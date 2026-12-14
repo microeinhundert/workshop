@@ -1,6 +1,7 @@
 import { Array, Effect, Function, Option, Record, Schema, Tuple } from 'effect';
 
-import { CursorPositionSchema, PROVIDER_PAGE_SIZES, type ResumedRound, type SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
+import { PROVIDER_PAGE_SIZES } from '#src/shared/model/provider-page-sizes.ts';
+import { CursorPositionSchema, type ResumedRound, type SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
 import { ProviderResponseInvalid, SnapshotCursorError, SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
 import type { SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';

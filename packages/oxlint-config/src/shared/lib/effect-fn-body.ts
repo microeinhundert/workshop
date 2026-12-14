@@ -33,5 +33,9 @@ const isNamedConstructor = (references: References, node: ESTree.Node): boolean 
  * `Effect.fnUntraced(function* …)`, `Effect.fn(function* …)` or `Effect.fn('name')(function* …)`.
  */
 export const isEffectFnCall = (references: References, node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && (isReferenceTo(references, node.callee, EFFECT_FN_CONSTRUCTORS) || isNamedConstructor(references, node.callee));
+  if (node.type !== 'CallExpression') {
+    return false;
+  }
+
+  return isReferenceTo(references, node.callee, EFFECT_FN_CONSTRUCTORS) || isNamedConstructor(references, node.callee);
 };

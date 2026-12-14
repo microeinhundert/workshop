@@ -1,9 +1,8 @@
-import { Function, Match } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { defineRule } from 'vite-plus/lint/plugins';
 
 import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
 import { isPipeMethod } from '../../shared/lib/pipe-calls.ts';
-import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 
 /**
  * The package whose `Effect` module defines `Effect.fn`.

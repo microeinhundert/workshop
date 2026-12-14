@@ -1,12 +1,13 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, DateTime, Duration, Effect, Number, Ref } from 'effect';
+import { assertNone } from '@effect/vitest/utils';
+import { Array, DateTime, Duration, Effect, Number, Option, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { type CompositionRepository, Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import { Images, type ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
-import type { DraftId } from '#src/shared/model/identifiers.ts';
+import type { DraftId, ImageId } from '#src/shared/model/identifiers.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { prepared } from '#tests/helpers/application-scenarios.ts';
@@ -199,6 +200,45 @@ layer(applicationLayer, {
 
       assert.strictEqual(failure._tag, 'ValidationError');
       assert.strictEqual(puts, 0);
+    });
+  });
+
+  it.effect('removes the stored image of an upload that lost its room to an attachment written meanwhile', () => {
+    return Effect.gen(function* () {
+      const { app, draft } = yield* prepared;
+      const { ports } = yield* ApplicationFixture;
+      const stored = yield* Ref.make(Option.none<ImageId>());
+
+      yield* Effect.forEach(
+        Array.range(1, 7),
+        (index) => {
+          return app.attachImage(attachment(draft.id, `outfit_${index}`));
+        },
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+
+      const last = yield* detached((studio) => {
+        return studio.attachImage(attachment(draft.id, 'outfit_8'));
+      });
+
+      const recorded = Images.of({
+        ...ports.images,
+        put: (id, image) => {
+          return Effect.andThen(Ref.set(stored, Option.some(id)), ports.images.put(id, image));
+        },
+      });
+
+      const images = yield* meanwhile(recorded, last);
+      const failure = yield* app.attachImage(attachment(draft.id, 'outfit_9')).pipe(Effect.provideService(Images, images), Effect.flip);
+
+      const imageId = yield* Effect.flatMap(Ref.get(stored), Effect.fromOption);
+      const kept = yield* ports.images.get(imageId);
+
+      assert.strictEqual(failure._tag, 'ValidationError');
+      assertNone(kept);
     });
   });
 

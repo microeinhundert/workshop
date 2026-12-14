@@ -1,18 +1,13 @@
-import { LookupTable } from '@microeinhundert/effect-kit';
-import { Schema } from 'effect';
+import { Number, Record, Schema } from 'effect';
 
-import { CommonsContinuationSchema } from '#src/features/commons/model/commons-continuation.ts';
-import { COMMONS_PAGE_SIZE } from '#src/features/commons/model/commons-page-size.ts';
-import { FlickrContinuationSchema } from '#src/features/flickr/model/flickr-continuation.ts';
-import { FLICKR_PAGE_SIZE } from '#src/features/flickr/model/flickr-page-size.ts';
-import { OpenverseContinuationSchema } from '#src/features/openverse/model/openverse-continuation.ts';
-import { OPENVERSE_PAGE_SIZE } from '#src/features/openverse/model/openverse-page-size.ts';
-import { SnapshotIdSchema, type SnapshotProviderName, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
+import { CommonsContinuationSchema, PageNumberContinuationSchema } from '#src/shared/model/provider-continuations.ts';
+import { PROVIDER_PAGE_SIZES } from '#src/shared/model/provider-page-sizes.ts';
+import { SnapshotIdSchema, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
 
 /**
- * The most providers one round holds: Commons, Openverse and Flickr.
+ * The most providers one round holds: every provider there is.
  */
-const MAX_ROUND_PROVIDERS = 3;
+const MAX_ROUND_PROVIDERS = SnapshotProviderNameSchema.literals.length;
 
 /**
  * Longest search cursor accepted, rejecting oversized values before they are decoded.
@@ -43,17 +38,7 @@ const providerPositionOf = <Continuation extends Schema.Top>(continuation: Conti
  * The most merged candidates one round of a search holds: the pages of the three providers together, which bounds how
  * far into a round a cursor can claim a page got.
  */
-export const MAX_ROUND_CANDIDATES = COMMONS_PAGE_SIZE + OPENVERSE_PAGE_SIZE + FLICKR_PAGE_SIZE;
-
-/**
- * The most candidates each provider's page holds, the page size the finder asks it for: a page with more is no answer
- * the finder can page through, since its round would outgrow what a cursor can hold.
- */
-export const PROVIDER_PAGE_SIZES = LookupTable.make<SnapshotProviderName, number>({
-  commons: COMMONS_PAGE_SIZE,
-  flickr: FLICKR_PAGE_SIZE,
-  openverse: OPENVERSE_PAGE_SIZE,
-});
+export const MAX_ROUND_CANDIDATES = /* @__PURE__ */ Number.sumAll(/* @__PURE__ */ Record.values(PROVIDER_PAGE_SIZES.entries));
 
 /**
  * The round a page ended inside: the providers whose pages formed it, which the next search asks again at the positions
@@ -78,8 +63,8 @@ export type ResumedRound = typeof ResumedRoundSchema.Type;
  */
 export const SearchPositionSchema = Schema.Struct({
   commons: Schema.optionalKey(CommonsContinuationSchema.pipe(providerPositionOf)),
-  flickr: Schema.optionalKey(FlickrContinuationSchema.pipe(providerPositionOf)),
-  openverse: Schema.optionalKey(OpenverseContinuationSchema.pipe(providerPositionOf)),
+  flickr: Schema.optionalKey(PageNumberContinuationSchema.pipe(providerPositionOf)),
+  openverse: Schema.optionalKey(PageNumberContinuationSchema.pipe(providerPositionOf)),
   resumed: Schema.optionalKey(ResumedRoundSchema),
 });
 

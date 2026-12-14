@@ -1,9 +1,3 @@
-export { COMMONS_IMAGE_HOSTS } from '#src/features/commons/model/commons-image-hosts.ts';
-
-export { FLICKR_IMAGE_HOSTS } from '#src/features/flickr/model/flickr-image-hosts.ts';
-
-export { OPENVERSE_IMAGE_HOSTS } from '#src/features/openverse/model/openverse-image-hosts.ts';
-
 export { type AuthenticityStatus, AuthenticityStatusSchema } from '#src/shared/model/authenticity.ts';
 
 export { type SnapshotCamera } from '#src/shared/model/camera.ts';
@@ -34,7 +28,7 @@ export { SnapshotCursorSchema } from '#src/shared/model/snapshot-cursor.ts';
 
 export { type SnapshotDetail, SnapshotDetailSchema, type SnapshotExif } from '#src/shared/model/snapshot-detail.ts';
 
-export { SNAPSHOT_ORIGINAL_HOSTS, SNAPSHOT_VARIANT_HOSTS } from '#src/shared/model/snapshot-download-hosts.ts';
+export { COMMONS_IMAGE_HOSTS, FLICKR_IMAGE_HOSTS, OPENVERSE_IMAGE_HOSTS, SNAPSHOT_ORIGINAL_HOSTS, SNAPSHOT_VARIANT_HOSTS } from '#src/shared/model/snapshot-download-hosts.ts';
 
 export { MAX_ORIGINAL_BYTES, requireDownloadTarget, SnapshotDownloadOffer, snapshotDownloadOffer, type SnapshotDownloadTarget, type SnapshotDownloadVariant, SnapshotDownloadVariantSchema } from '#src/shared/model/snapshot-download-target.ts';
 

@@ -1,9 +1,28 @@
 import { Array, Function, pipe, Predicate, Result, String } from 'effect';
 import { Url } from 'effect/http';
 
-import { COMMONS_IMAGE_HOSTS, COMMONS_ORIGINAL_HOSTS } from '#src/features/commons/model/commons-image-hosts.ts';
-import { FLICKR_IMAGE_HOSTS } from '#src/features/flickr/model/flickr-image-hosts.ts';
-import { OPENVERSE_IMAGE_HOSTS } from '#src/features/openverse/model/openverse-image-hosts.ts';
+/**
+ * The hosts Commons serves files and previews from, which the gallery's pages allow by exact host in `img-src`.
+ */
+export const COMMONS_IMAGE_HOSTS: readonly string[] = ['thumb.wikimedia.org', 'upload.wikimedia.org'];
+
+/**
+ * The host Commons serves the original uploads from, byte for byte with their embedded metadata; its other image host
+ * renders scaled previews.
+ */
+const COMMONS_ORIGINAL_HOSTS: readonly string[] = ['upload.wikimedia.org'];
+
+/**
+ * The host Flickr serves its photographs from, which the gallery's pages allow by exact host in `img-src` only while
+ * the Flickr adapter is on.
+ */
+export const FLICKR_IMAGE_HOSTS: readonly string[] = ['live.staticflickr.com'];
+
+/**
+ * The hosts Openverse serves previews from, which the gallery's pages allow by exact host in `img-src`: the API's own
+ * thumbnail endpoint, which proxies the provider's file.
+ */
+export const OPENVERSE_IMAGE_HOSTS: readonly string[] = ['api.openverse.org'];
 
 /**
  * The hosts the finder fetches a provider's original from: the Commons upload host, Flickr's photo host and the

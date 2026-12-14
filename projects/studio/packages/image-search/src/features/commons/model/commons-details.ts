@@ -1,7 +1,7 @@
+import { COMMONS_IMAGE_HOSTS, isOnHosts } from '#src/shared/model/snapshot-download-hosts.ts';
 import { Array, Option, pipe, String } from 'effect';
 
 import { commonsExif } from '#src/features/commons/model/commons-exif.ts';
-import { isCommonsImageUrl } from '#src/features/commons/model/commons-image-hosts.ts';
 import { metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsDetailPage, CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
 import { isImageFile, snapshotFacts, thumbnailOf } from '#src/features/commons/model/commons-snapshot-facts.ts';

@@ -4,7 +4,7 @@ import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/
 import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { returnedExpression } from '../../shared/lib/predicate-lambdas.ts';
-import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { isReferenceStartingWith, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 import { constInitializer } from '../../shared/lib/variable-bindings.ts';

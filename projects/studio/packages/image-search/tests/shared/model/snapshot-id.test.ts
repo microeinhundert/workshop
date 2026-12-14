@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Schema } from 'effect';
+import { pipe, Schema, String } from 'effect';
 
-import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
+import { providerIdOf, SnapshotIdSchema, snapshotIdText, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
 
 /**
  * Whether a text is a snapshot id.
@@ -50,5 +50,33 @@ describe('Snapshot id', () => {
     },
   ])('rejects $id', ({ id }) => {
     assert.isFalse(isSnapshotId(id));
+  });
+
+  it.each([
+    {
+      id: 'commons:128734512',
+      provider: 'commons' as const,
+      providerId: '128734512',
+    },
+    {
+      id: 'openverse:9070e62d-f73b-41f9-b7aa-28f35a5ee13c',
+      provider: 'openverse' as const,
+      providerId: '9070e62d-f73b-41f9-b7aa-28f35a5ee13c',
+    },
+    {
+      id: 'flickr:53000000001',
+      provider: 'flickr' as const,
+      providerId: '53000000001',
+    },
+  ])('writes $id from the provider and its own id, and reads that id back', ({ id, provider, providerId }) => {
+    assert.strictEqual(snapshotIdText(provider, providerId), id);
+    assert.strictEqual(providerIdOf(SnapshotIdSchema.make(id)), providerId);
+  });
+
+  it.prop('reads back the provider\'s own id of every id it writes', [SnapshotProviderNameSchema, SnapshotIdSchema], ([provider, id]) => {
+    const providerId = providerIdOf(id);
+
+    assert.isFalse(pipe(providerId, String.includes(':')));
+    assert.strictEqual(providerIdOf(SnapshotIdSchema.make(snapshotIdText(provider, providerId), { disableChecks: true })), providerId);
   });
 });
