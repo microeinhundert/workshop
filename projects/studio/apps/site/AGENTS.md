@@ -5,7 +5,7 @@ Standing requirements from the repository owner. They apply to every change. Lin
 Read on demand:
 
 - **Composition workflow**: before changing the plugin's tool descriptions, the cards' flow, the generation modes, polling or a tool result's content, read [`docs/composition-workflow.md`](docs/composition-workflow.md).
-- **Walk through** keeps the Studio widget hidden while the user answers questions in chat. Routine reads and saves must leave the question visible.
+- **Walk through** requires ChatGPT’s native questionnaire tool for every question, clarification and retry. Keep the Studio widget hidden during questions. If the tool is unavailable, pause on the current stage.
 - **Frontend structure**: before adding or moving a page, a component or a stylesheet, or changing a chat card, read [`docs/frontend-requirements.md`](docs/frontend-requirements.md).
 - **Gates**: before running lint, format, tests or coverage, read [`docs/gates.md`](docs/gates.md).
 

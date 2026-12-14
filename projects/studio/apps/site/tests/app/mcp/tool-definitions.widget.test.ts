@@ -64,6 +64,16 @@ const contractOf = (name: ToolName) => {
 };
 
 describe('Widget links of the tool contracts', () => {
+  it.effect('directs Walk through to the native questionnaire when reading stages and saving answers', () => {
+    return Effect.gen(function* () {
+      const catalog = yield* contractOf('compose_stage_catalog');
+      const update = yield* contractOf('compose_update');
+
+      assert.include(catalog.description ?? '', 'native questionnaire');
+      assert.include(update.description ?? '', 'native questionnaire');
+    });
+  });
+
   it.effect.each<{
     readonly name: ToolName;
   }>([
