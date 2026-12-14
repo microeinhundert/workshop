@@ -9,7 +9,7 @@ import type { ToolName } from '#tests/helpers/tool-success.ts';
  */
 const WIDGET_LINK = {
   ui: {
-    resourceUri: 'ui://studio/widget-v5.html',
+    resourceUri: 'ui://studio/widget-v6.html',
   },
 };
 
@@ -23,10 +23,7 @@ const DRAFT_TOOLS: readonly {
     name: 'compose_create',
   },
   {
-    name: 'compose_read',
-  },
-  {
-    name: 'compose_draft_state',
+    name: 'compose_show_draft',
   },
   {
     name: 'compose_attach_image_url',
@@ -67,6 +64,32 @@ const contractOf = (name: ToolName) => {
 };
 
 describe('Widget links of the tool contracts', () => {
+  it.effect.each<{
+    readonly name: ToolName;
+  }>([
+    {
+      name: 'compose_draft_state',
+    },
+    {
+      name: 'compose_read',
+    },
+    {
+      name: 'compose_stage_catalog',
+    },
+    {
+      name: 'compose_update',
+    },
+    {
+      name: 'compose_remove_reference',
+    },
+  ])('leaves Walk through questions in chat during $name', ({ name }) => {
+    return Effect.gen(function* () {
+      const tool = yield* contractOf(name);
+
+      assert.isUndefined(tool._meta?.ui);
+    });
+  });
+
   it.effect.each(DRAFT_TOOLS)('links $name to the widget resource that shows its draft', ({ name }) => {
     return Effect.gen(function* () {
       const tool = yield* contractOf(name);
@@ -91,11 +114,20 @@ describe('Widget links of the tool contracts', () => {
     });
   });
 
-  it.effect('links the attachment tool to the widget and limits its caller to the widget', () => {
+  it.effect.each<{
+    readonly name: ToolName;
+  }>([
+    {
+      name: 'compose_attach_image',
+    },
+    {
+      name: 'compose_choose_mode',
+    },
+  ])('lets only the widget call $name', ({ name }) => {
     return Effect.gen(function* () {
-      const attachment = yield* contractOf('compose_attach_image');
+      const tool = yield* contractOf(name);
 
-      assert.deepStrictEqual(attachment._meta, {
+      assert.deepStrictEqual(tool._meta, {
         ui: {
           ...WIDGET_LINK.ui,
           visibility: ['app'],

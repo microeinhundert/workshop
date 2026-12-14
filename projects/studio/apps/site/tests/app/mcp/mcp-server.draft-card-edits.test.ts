@@ -47,9 +47,13 @@ describe(
       return Effect.gen(function* () {
         const { draft, fixture } = yield* prepared;
 
-        const result = yield* fixture.call('compose_update', {
+        yield* fixture.tool('compose_update', {
           draftId: draft.id,
           resolution: '4k',
+        });
+
+        const result = yield* fixture.call('compose_show_draft', {
+          draftId: draft.id,
         });
 
         const card = yield* cardOf(result);
@@ -65,9 +69,13 @@ describe(
       return Effect.gen(function* () {
         const { draft, fixture } = yield* prepared;
 
-        const result = yield* fixture.call('compose_remove_reference', {
+        yield* fixture.tool('compose_remove_reference', {
           draftId: draft.id,
           referenceKey: 'outfit',
+        });
+
+        const result = yield* fixture.call('compose_show_draft', {
+          draftId: draft.id,
         });
 
         const card = yield* cardOf(result);
@@ -82,9 +90,8 @@ describe(
         const fixture = yield* studio();
         const draft = yield* fixture.draftWithImages;
 
-        const result = yield* fixture.call('compose_update', {
+        const result = yield* fixture.call('compose_show_draft', {
           draftId: draft.id,
-          resolution: '2k',
         });
 
         const card = yield* cardOf(result);
@@ -108,7 +115,7 @@ describe(
 
         const draft = yield* fixture.draftWithImages;
 
-        const result = yield* fixture.call('compose_draft_state', {
+        const result = yield* fixture.call('compose_show_draft', {
           draftId: draft.id,
         });
 

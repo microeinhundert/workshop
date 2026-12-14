@@ -5,6 +5,7 @@ import { DELETING_TOOL, OPEN_WORLD_TOOL, READING_TOOL, STUDIO_TOOL } from '#src/
 import { APP_TOOL_WIDGET_META, TOOL_WIDGET_META } from '#src/app/mcp/widget-meta.ts';
 import { UploadAttachmentSchema, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { DraftAddressSchema, DraftDeletionSchema, DraftReadSummarySchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema, ReferenceRequestSchema } from '#src/features/drafts/model/draft-views.ts';
+import { ModeChoiceSchema } from '#src/features/drafts/model/mode-choice.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { StudioFocusSchema, StudioOverviewSchema } from '#src/features/drafts/model/studio-overview.ts';
 import { EditRequestSchema, GenerationDeletionSchema, PollOutcomeSchema, PollRequestSchema, RepeatRequestSchema, StoredResultSchema, SubmittedGenerationSummarySchema } from '#src/features/generations/model/generation-views.ts';
@@ -84,6 +85,17 @@ export const ComposeDraftState = Tool.make('compose_draft_state', {
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
   success: DraftViewSchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Restores the upload and mode controls when the draft card is missing.
+ */
+export const ComposeShowDraft = Tool.make('compose_show_draft', {
+  description:
+    'Show the draft card only when the user needs to upload the scene or person, choose the generation mode, or recover missing photo previews after compose_read. During Walk through, use compose_draft_state for progress and keep questions in chat.',
+  failure: ToolFailureSchema,
+  parameters: DraftAddressSchema,
+  success: DraftViewSchema,
 })
   .annotateMerge(READING_TOOL)
   .annotate(Tool.Meta, TOOL_WIDGET_META);
@@ -97,9 +109,19 @@ export const ComposeRead = Tool.make('compose_read', {
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
   success: DraftReadSummarySchema,
+}).annotateMerge(READING_TOOL);
+
+/**
+ * Saves the choice made on the draft card and returns the photos for its message.
+ */
+export const ComposeChooseMode = Tool.make('compose_choose_mode', {
+  description: 'Save the generation mode selected on the draft card.',
+  failure: ToolFailureSchema,
+  parameters: ModeChoiceSchema,
+  success: DraftViewSchema,
 })
-  .annotateMerge(READING_TOOL)
-  .annotate(Tool.Meta, TOOL_WIDGET_META);
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, APP_TOOL_WIDGET_META);
 
 /**
  * Attaches the photo the user uploaded in the draft card; only the widget calls it.
@@ -148,9 +170,7 @@ export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
   failure: ToolFailureSchema,
   parameters: ReferenceRemovalSchema,
   success: DraftViewSchema,
-})
-  .annotateMerge(STUDIO_TOOL)
-  .annotate(Tool.Meta, TOOL_WIDGET_META);
+}).annotateMerge(STUDIO_TOOL);
 
 /**
  * Reads the stage catalog that orders the questionnaire.
@@ -171,9 +191,7 @@ export const ComposeUpdate = Tool.make('compose_update', {
   failure: ToolFailureSchema,
   parameters: DraftRevisionSchema,
   success: DraftViewSchema,
-})
-  .annotateMerge(STUDIO_TOOL)
-  .annotate(Tool.Meta, TOOL_WIDGET_META);
+}).annotateMerge(STUDIO_TOOL);
 
 /**
  * Lists the saved generations of one draft.

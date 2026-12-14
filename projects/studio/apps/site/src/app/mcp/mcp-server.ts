@@ -7,6 +7,7 @@ import { JsonTools } from '#src/app/mcp/tool-registry.ts';
 import { receiveWidgetFailure } from '#src/app/mcp/widget-failures.ts';
 import { widgetResource } from '#src/app/mcp/widget-resource.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
+import { PHOTO_VIEWS } from '#src/app/views/photo-views.ts';
 import { SNAPSHOT_TOOL_VIEWS } from '#src/app/views/snapshot-tool-views.ts';
 import { PlatformRoute } from '#src/shared/model/routes/server-route.ts';
 
@@ -23,6 +24,9 @@ const jsonToolHandlers = JsonTools.toLayer({
   compose_delete_group: (input) => {
     return respond(LINKED_VIEWS.deleteGroup, input);
   },
+  compose_draft_state: (input) => {
+    return respond(LINKED_VIEWS.draftState, input);
+  },
   compose_edit: (input) => {
     return respond(LINKED_VIEWS.edit, input);
   },
@@ -35,6 +39,9 @@ const jsonToolHandlers = JsonTools.toLayer({
   compose_open: (input) => {
     return respond(LINKED_VIEWS.status, input);
   },
+  compose_remove_reference: (input) => {
+    return respond(PHOTO_VIEWS.removeReference, input);
+  },
   compose_repeat: (input) => {
     return respond(LINKED_VIEWS.repeat, input);
   },
@@ -44,6 +51,9 @@ const jsonToolHandlers = JsonTools.toLayer({
   },
   compose_status: (input) => {
     return respond(LINKED_VIEWS.status, input);
+  },
+  compose_update: (input) => {
+    return respond(LINKED_VIEWS.update, input);
   },
   snapshot_saved: (input) => {
     return respond(SNAPSHOT_TOOL_VIEWS.savedSnapshots, input);

@@ -22,7 +22,7 @@ export const ATTACH_TOOL = 'compose_attach_image';
 /**
  * The tool that saves the mode the user chose on the card.
  */
-export const UPDATE_TOOL = 'compose_update';
+export const CHOOSE_MODE_TOOL = 'compose_choose_mode';
 
 /**
  * Longest the host's upload of a photo may take before it counts as failed. The upload and the share of the thumbnails
@@ -327,7 +327,7 @@ const referenceImagesOf = (result: typeof ToolResultSchema.Type) => {
 const saveMode = Effect.fnUntraced(function* (bridge: McpAppsBridgePort, { draftId, mode }: ModeChoice) {
   const result = yield* bridge.callTool({
     arguments: yield* Effect.mapError(encodeModeChoice(draftId, mode), requestUnwritable),
-    name: UPDATE_TOOL,
+    name: CHOOSE_MODE_TOOL,
   });
 
   yield* shareSavedThumbnails(bridge, result);

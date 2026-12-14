@@ -17,7 +17,7 @@ const CHOICE = {
 };
 
 describe('Choosing a generation mode on the draft card', () => {
-  it.effect('saves the mode with the tool that saves a draft answers, shows the model the thumbnails, then asks for the image in the conversation', () => {
+  it.effect('saves the mode through the card, shows the model the thumbnails, then asks for the image in the conversation', () => {
     return Effect.gen(function* () {
       const { bridge, requests } = recordingBridge({
         callTool: () => {
@@ -39,7 +39,7 @@ describe('Choosing a generation mode on the draft card', () => {
               },
               draftId: ATTACHED_DRAFT_CARD.id,
             },
-            name: 'compose_update',
+            name: 'compose_choose_mode',
           },
         }),
       );

@@ -69,7 +69,7 @@ describe('Public tool contracts', () => {
       const attachment = yield* contractOf('compose_attach_image');
 
       assert.deepStrictEqual(attachment._meta?.ui, {
-        resourceUri: 'ui://studio/widget-v5.html',
+        resourceUri: 'ui://studio/widget-v6.html',
         visibility: ['app'],
       });
     });
@@ -80,7 +80,7 @@ describe('Public tool contracts', () => {
       const report = yield* contractOf('compose_report_widget_failure');
 
       assert.deepStrictEqual(report._meta?.ui, {
-        resourceUri: 'ui://studio/widget-v5.html',
+        resourceUri: 'ui://studio/widget-v6.html',
         visibility: ['app'],
       });
     });

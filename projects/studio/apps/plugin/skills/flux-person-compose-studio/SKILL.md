@@ -22,7 +22,7 @@ Start with `compose_status`. Resolve targets through `compose_draft_state`, `com
 For creation and editing, read `compose_stage_catalog` once per chat. Follow each draft’s `awaiting`.
 
 - **result** → [Track lastJob](references/generation-rules.md).
-- **user** → Save supplied answers or [ask only nextStage](references/rich-chat-ui.md).
+- **user** → Save supplied answers or [ask only nextStage](references/rich-chat-ui.md). In Walk through, finish tool calls before asking. Leave the question visible in chat and wait for the answer.
 - **assistant** → Build now. In Surprise me resolve creative choices from photos and preferences in catalog order.
 
 Stop on request. For holds or preparation only, immediately save `held:true` with `compose_update`. Release with `held:false` only on an explicit render request for that draft. Holds cannot cancel accepted jobs.

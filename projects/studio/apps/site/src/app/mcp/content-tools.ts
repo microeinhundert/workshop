@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Effect, flow, Function, Layer, Struct } from 'effect';
+import { Array, Effect, Function, Layer } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '#src/app/mcp/attachment-diagnostics.ts';
@@ -12,18 +12,17 @@ import { ComposeAttachSnapshot, SnapshotInspect, SnapshotPreview } from '#src/ap
 import {
   ComposeAttachImage,
   ComposeAttachImageUrl,
+  ComposeChooseMode,
   ComposeCreate,
-  ComposeDraftState,
   ComposeGenerate,
   ComposeGenerateGroup,
   ComposeGroupStatus,
   ComposePoll,
   ComposePollGroup,
   ComposeRead,
-  ComposeRemoveReference,
   ComposeRequestReference,
   ComposeResult,
-  ComposeUpdate,
+  ComposeShowDraft,
 } from '#src/app/mcp/tool-definitions.ts';
 import type { ContentToolkit } from '#src/app/mcp/tool-registry.ts';
 import { withDraftCard } from '#src/app/views/draft-card-view.ts';
@@ -102,19 +101,22 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     tool: ComposeAttachSnapshot,
     view: withDraftCard(SNAPSHOT_TOOL_VIEWS.attachSnapshot),
   }),
+  compose_choose_mode: contentTool({
+    ...draftCardOutputs(ComposeChooseMode.successSchema),
+    blocks: withoutBlocks,
+    failure: failureResult,
+    tool: ComposeChooseMode,
+    view: withDraftCard({
+      ...LINKED_VIEWS.update,
+      input: ComposeChooseMode.parametersSchema,
+    }),
+  }),
   compose_create: contentTool({
     ...draftCardOutputs(ComposeCreate.successSchema),
     blocks: withoutBlocks,
     failure: failureResult,
     tool: ComposeCreate,
     view: withDraftCard(LINKED_VIEWS.create),
-  }),
-  compose_draft_state: contentTool({
-    ...draftCardOutputs(ComposeDraftState.successSchema),
-    blocks: withoutBlocks,
-    failure: failureResult,
-    tool: ComposeDraftState,
-    view: withDraftCard(LINKED_VIEWS.draftState),
   }),
   compose_generate: contentTool({
     ...resultCardOutputs(ComposeGenerate.successSchema),
@@ -156,18 +158,11 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     view: withResultCard(LINKED_VIEWS.pollGroup, groupSubjects),
   }),
   compose_read: contentTool({
-    ...draftCardOutputs(ComposeRead.successSchema),
-    blocks: flow(Struct.get('view'), referenceImages),
+    ...outputs(ComposeRead.successSchema),
+    blocks: referenceImages,
     failure: failureResult,
     tool: ComposeRead,
-    view: withDraftCard(LINKED_VIEWS.read),
-  }),
-  compose_remove_reference: contentTool({
-    ...draftCardOutputs(ComposeRemoveReference.successSchema),
-    blocks: withoutBlocks,
-    failure: failureResult,
-    tool: ComposeRemoveReference,
-    view: withDraftCard(PHOTO_VIEWS.removeReference),
+    view: LINKED_VIEWS.read,
   }),
   compose_request_reference: contentTool({
     ...draftCardOutputs(ComposeRequestReference.successSchema),
@@ -187,12 +182,12 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     tool: ComposeResult,
     view: withResultCard(LINKED_VIEWS.result, singleSubjects),
   }),
-  compose_update: contentTool({
-    ...draftCardOutputs(ComposeUpdate.successSchema),
+  compose_show_draft: contentTool({
+    ...draftCardOutputs(ComposeShowDraft.successSchema),
     blocks: withoutBlocks,
     failure: failureResult,
-    tool: ComposeUpdate,
-    view: withDraftCard(LINKED_VIEWS.update),
+    tool: ComposeShowDraft,
+    view: withDraftCard(LINKED_VIEWS.draftState),
   }),
   snapshot_inspect: contentTool({
     ...outputs(SnapshotInspect.successSchema),
