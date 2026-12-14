@@ -1,9 +1,9 @@
-import { Effect, Option, Schema, type Scope } from 'effect';
-import { Headers, type HttpClient, HttpClientError, type HttpClientRequest, type HttpClientResponse } from 'effect/http';
+import { Duration, Effect, Option, Schema, type Scope } from 'effect';
+import { Headers, type HttpClient, HttpClientError, type HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { optionalField } from '#src/shared/lib/optional-field.ts';
-import { ProviderRateLimited, ProviderUnavailable, SnapshotProviderError, type SnapshotProviderFailureReason } from '#src/shared/model/snapshot-failures.ts';
-import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
+import type { ProviderVoice } from '#src/shared/model/provider-voice.ts';
+import { ProviderRateLimited, ProviderResponseInvalid, ProviderUnavailable, SnapshotProviderError, type SnapshotProviderFailureReason } from '#src/shared/model/snapshot-failures.ts';
 
 /**
  * The seconds a provider asked to wait, when its `Retry-After` header holds a whole number of them.
@@ -16,13 +16,20 @@ const RETRY_AFTER_SECONDS = Schema.decodeOption(Schema.NumberFromString.check(Sc
 export type ScopedHttpClient = HttpClient.HttpClient.With<HttpClientError.HttpClientError, Scope.Scope>;
 
 /**
- * Who a failure is reported for: the provider, and the name its messages use. Every provider adapter reports a refusal
- * to go faster (429, with the wait the provider asked for), any other status than success, a request that cannot be
- * sent and a search that outlived its deadline the same way.
+ * The longest one search or detail of a provider may take, from its first request to decoding its last answer.
  */
-export interface ProviderVoice {
-  readonly label: string;
-  readonly provider: SnapshotProviderName;
+const PROVIDER_TIMEOUT = Duration.seconds(10);
+
+/**
+ * How a response is read into an answer.
+ */
+type ResponseReader<Value, Failure, Needs = never> = (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure, Needs>;
+
+/**
+ * How the responses of further statuses are read, by the status.
+ */
+interface StatusReaders<Value, Failure> {
+  readonly [status: number]: ResponseReader<Value, Failure>;
 }
 
 /**
@@ -32,14 +39,6 @@ export interface ProviderFailureDetail {
   readonly cause?: unknown;
   readonly message: string;
   readonly reason: SnapshotProviderFailureReason;
-}
-
-/**
- * A request to a provider and how its answer is read.
- */
-export interface ProviderExchange<Answer, ReadFailure, Needs> {
-  readonly readAnswer: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Answer, ReadFailure, Needs>;
-  readonly request: HttpClientRequest.HttpClientRequest;
 }
 
 /**
@@ -83,7 +82,7 @@ export const providerFailure = (voice: ProviderVoice, detail: ProviderFailureDet
 /**
  * The failure for a refusal to go faster, with the wait the provider asked for when it named one.
  */
-export const providerRateLimited = (voice: ProviderVoice, response: HttpClientResponse.HttpClientResponse) => {
+const providerRateLimited = (voice: ProviderVoice, response: HttpClientResponse.HttpClientResponse) => {
   const retryAfter = Option.flatMap(Headers.get(response.headers, 'retry-after'), RETRY_AFTER_SECONDS);
 
   return Effect.fail(
@@ -97,7 +96,7 @@ export const providerRateLimited = (voice: ProviderVoice, response: HttpClientRe
 /**
  * The failure for any other status than success.
  */
-export const providerRefused = (voice: ProviderVoice, response: HttpClientResponse.HttpClientResponse) => {
+const providerRefused = (voice: ProviderVoice, response: HttpClientResponse.HttpClientResponse) => {
   return Effect.fail(
     providerFailure(voice, {
       message: `${voice.label} answered with status ${response.status}`,
@@ -107,22 +106,36 @@ export const providerRefused = (voice: ProviderVoice, response: HttpClientRespon
 };
 
 /**
- * The failure of a search that outlived its deadline.
+ * A successful response's body, decoded by `decode`: a body that does not decode is `invalid-response`.
  */
-export const providerTimedOut = (voice: ProviderVoice) => {
-  return Effect.fail(
-    providerFailure(voice, {
-      message: `${voice.label} did not answer in time`,
-      reason: ProviderUnavailable.make(),
-    }),
-  );
+export const decodedBody = <Answer, DecodeFailure>(voice: ProviderVoice, decode: ResponseReader<Answer, DecodeFailure>) => {
+  return (response: HttpClientResponse.HttpClientResponse) => {
+    return decode(response).pipe(
+      Effect.mapError((cause) => {
+        return providerFailure(voice, {
+          cause,
+          message: `${voice.label} answered with a response the finder cannot read`,
+          reason: ProviderResponseInvalid.make(),
+        });
+      }),
+    );
+  };
 };
 
 /**
- * Sends a request and reads the answer to it, failing `unavailable` when it cannot be sent.
+ * Sends a request and reads the answer to it. Every provider adapter reports the same way: a successful response is
+ * read with `read`, a refusal to go faster (429) is `rate-limited` with the wait the provider asked for, a status
+ * `otherStatuses` names is read as it says, any other status is `unavailable`, and so is a request that cannot be
+ * sent.
  */
-export const sendToProvider = Effect.fnUntraced(function* <Answer, ReadFailure, Needs>(voice: ProviderVoice, client: ScopedHttpClient, exchange: ProviderExchange<Answer, ReadFailure, Needs>) {
-  const response = yield* client.execute(exchange.request).pipe(
+export const answerTo = Effect.fnUntraced(function* <Value, Failure, Needs, OtherValue = never, OtherFailure = never>(
+  voice: ProviderVoice,
+  client: ScopedHttpClient,
+  request: HttpClientRequest.HttpClientRequest,
+  read: ResponseReader<Value, Failure, Needs>,
+  otherStatuses: StatusReaders<OtherValue, OtherFailure> = {},
+) {
+  const response = yield* client.execute(request).pipe(
     Effect.mapError((cause) => {
       return providerFailure(voice, {
         cause,
@@ -132,5 +145,37 @@ export const sendToProvider = Effect.fnUntraced(function* <Answer, ReadFailure, 
     }),
   );
 
-  return yield* exchange.readAnswer(response);
+  return yield* HttpClientResponse.matchStatus(response, {
+    ...otherStatuses,
+    '2xx': read,
+    429: () => {
+      return providerRateLimited(voice, response);
+    },
+    orElse: () => {
+      return providerRefused(voice, response);
+    },
+  });
 });
+
+/**
+ * Bounds a search or detail by the deadline that covers its requests, the reading of their bodies and their decoding;
+ * the scope releases the responses, read or not, once it ends. One that outlives the deadline fails `unavailable`.
+ */
+export const withinProviderDeadline = (voice: ProviderVoice) => {
+  return <Value, Failure, Requirements>(request: Effect.Effect<Value, Failure, Requirements>) => {
+    return request.pipe(
+      Effect.scoped,
+      Effect.timeoutOrElse({
+        duration: PROVIDER_TIMEOUT,
+        orElse: () => {
+          return Effect.fail(
+            providerFailure(voice, {
+              message: `${voice.label} did not answer in time`,
+              reason: ProviderUnavailable.make(),
+            }),
+          );
+        },
+      }),
+    );
+  };
+};

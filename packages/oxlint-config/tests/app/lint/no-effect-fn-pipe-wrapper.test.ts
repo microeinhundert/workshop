@@ -40,6 +40,11 @@ ruleTester.run('house/no-effect-fn-pipe-wrapper', noEffectFnPipeWrapper, {
       errors: [ERROR],
       name: 'a function declaration over Effect.fnUntraced',
     },
+    {
+      code: 'const chainConfig = Effect.fnUntracedEager(function* (file: string) { return yield* read(file); }); export function loadConfig(file: string) { return chainConfig(file).pipe(Effect.timeout(limit)); }',
+      errors: [ERROR],
+      name: 'a function declaration over Effect.fnUntracedEager',
+    },
   ],
   valid: [
     `${CHAIN} export const loadConfig = Effect.fn('chainConfig')(function* (file: string) { return yield* read(file); }, Effect.timeout(limit));`,

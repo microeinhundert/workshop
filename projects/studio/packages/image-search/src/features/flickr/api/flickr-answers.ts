@@ -1,15 +1,10 @@
-import { Array, Duration, Effect, Schema } from 'effect';
-import { type HttpClientRequest, HttpClientResponse } from 'effect/http';
+import { Array, Effect, Schema } from 'effect';
+import type { HttpClientResponse } from 'effect/http';
 
 import { type FlickrFailure, FlickrFailureSchema } from '#src/features/flickr/model/flickr-responses.ts';
-import { FLICKR, flickrFailure } from '#src/features/flickr/model/flickr-voice.ts';
-import { providerRateLimited, providerRefused, type ScopedHttpClient, sendToProvider } from '#src/shared/lib/provider-answers.ts';
-import { ProviderNotConfigured, ProviderResponseInvalid, ProviderUnavailable, type SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
-
-/**
- * The longest one Flickr search or detail may take, from the first request to decoding the last answer.
- */
-export const FLICKR_TIMEOUT = Duration.seconds(10);
+import { decodedBody, providerFailure } from '#src/shared/lib/provider-answers.ts';
+import { FLICKR } from '#src/shared/model/provider-voice.ts';
+import { ProviderNotConfigured, ProviderUnavailable, type SnapshotProviderError, type SnapshotProviderFailureReason } from '#src/shared/model/snapshot-failures.ts';
 
 /**
  * The error codes of Flickr's REST API that say the key itself is refused: 100 (invalid API key, or one that was
@@ -22,6 +17,18 @@ const KEY_REFUSED_CODES: readonly number[] = [95, 96, 97, 98, 99, 100];
  * Whether an answer's JSON is Flickr's failure object.
  */
 const isFailure = Schema.is(FlickrFailureSchema);
+
+/**
+ * The failure of a Flickr answer of one kind, with its message and, when there is one, the cause it keeps for the
+ * server.
+ */
+export const flickrFailure = (reason: SnapshotProviderFailureReason, message: string, cause?: unknown) => {
+  return providerFailure(FLICKR, {
+    cause,
+    message,
+    reason,
+  });
+};
 
 /**
  * What Flickr's failure code says: the key is refused (`not-configured`, whose message names the effect and whose cause
@@ -55,12 +62,10 @@ export const readerHandling = <Answer extends object, DecodeFailure, Value, Fail
   valueOf: (answer: Answer) => Effect.Effect<Value, Failure>,
   onFailure: (failure: FlickrFailure) => Effect.Effect<Value, HandledFailure>,
 ) => {
+  const body = decodedBody(FLICKR, decode);
+
   return Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-    const answer = yield* decode(response).pipe(
-      Effect.mapError((cause) => {
-        return flickrFailure(ProviderResponseInvalid.make(), 'Flickr answered with a response the finder cannot read', cause);
-      }),
-    );
+    const answer = yield* body(response);
 
     if (isFailure(answer)) {
       return yield* onFailure(answer);
@@ -76,23 +81,4 @@ export const readerHandling = <Answer extends object, DecodeFailure, Value, Fail
  */
 export const readerOf = <Answer extends object, DecodeFailure, Value, Failure>(decode: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Answer | FlickrFailure, DecodeFailure>, valueOf: (answer: Answer) => Effect.Effect<Value, Failure>) => {
   return readerHandling(decode, valueOf, failedAnswer);
-};
-
-/**
- * Sends a request and reads the answer to it with `read`: a refusal to go faster (429) is `rate-limited`, any other
- * status than success `unavailable`, and a request that cannot be sent `unavailable` too.
- */
-export const answerTo = <Value, Failure>(client: ScopedHttpClient, request: HttpClientRequest.HttpClientRequest, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure>) => {
-  return sendToProvider(FLICKR, client, {
-    readAnswer: HttpClientResponse.matchStatus({
-      '2xx': read,
-      429: (response) => {
-        return providerRateLimited(FLICKR, response);
-      },
-      orElse: (response) => {
-        return providerRefused(FLICKR, response);
-      },
-    }),
-    request,
-  });
 };

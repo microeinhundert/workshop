@@ -1,11 +1,11 @@
 import { Config, Duration, Effect, Exit, Function, Option } from 'effect';
-import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
+import { HttpIncomingMessage } from 'effect/http';
 
-import { OPENVERSE } from '#src/features/openverse/api/openverse-answers.ts';
 import { openverseTokenRequest } from '#src/features/openverse/api/openverse-requests.ts';
 import { type OpenverseTokenResponse, OpenverseTokenResponseSchema } from '#src/features/openverse/model/openverse-responses.ts';
-import { providerFailure, providerRateLimited, providerRefused, type ScopedHttpClient, sendToProvider } from '#src/shared/lib/provider-answers.ts';
-import { ProviderNotConfigured, ProviderResponseInvalid } from '#src/shared/model/snapshot-failures.ts';
+import { answerTo, decodedBody, providerFailure, type ScopedHttpClient } from '#src/shared/lib/provider-answers.ts';
+import { OPENVERSE } from '#src/shared/model/provider-voice.ts';
+import { ProviderNotConfigured } from '#src/shared/model/snapshot-failures.ts';
 
 /**
  * The setting that holds the client id of a registered Openverse client.
@@ -38,24 +38,9 @@ const CREDENTIALS = Config.all({
 );
 
 /**
- * The body of the token endpoint's answer, decoded.
+ * The token of a successful answer of the token endpoint: a body that is no token answer is `invalid-response`.
  */
-const tokenBody = HttpIncomingMessage.schemaBodyJson(OpenverseTokenResponseSchema);
-
-/**
- * The token of a successful answer of the token endpoint.
- */
-const readToken = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-  return yield* tokenBody(response).pipe(
-    Effect.mapError((cause) => {
-      return providerFailure(OPENVERSE, {
-        cause,
-        message: 'Openverse answered the token request with a response the finder cannot read',
-        reason: ProviderResponseInvalid.make(),
-      });
-    }),
-  );
-});
+const readToken = decodedBody(OPENVERSE, HttpIncomingMessage.schemaBodyJson(OpenverseTokenResponseSchema));
 
 /**
  * Openverse refused the client credentials: the settings are wrong.
@@ -70,20 +55,12 @@ const credentialsRefused = () => {
 };
 
 /**
- * The token endpoint's answer: a refusal of the credentials (400, 401) is `not-configured`, a refusal to go faster
- * `rate-limited`, any other status than success `unavailable`.
+ * The statuses of the token endpoint that refuse the credentials (400, 401): `not-configured`.
  */
-const readTokenAnswer = HttpClientResponse.matchStatus({
-  '2xx': readToken,
+const REFUSALS = {
   400: credentialsRefused,
   401: credentialsRefused,
-  429: (response) => {
-    return providerRateLimited(OPENVERSE, response);
-  },
-  orElse: (response) => {
-    return providerRefused(OPENVERSE, response);
-  },
-});
+};
 
 /**
  * What a token request gives: the bearer token and the seconds it stays valid, or none while the credentials are not
@@ -123,10 +100,7 @@ export const requestToken = Effect.fnUntraced(function* (client: ScopedHttpClien
   return yield* Option.match(credentials, {
     onNone: Function.constant(Effect.succeedNone),
     onSome: ({ id, secret }) => {
-      return sendToProvider(OPENVERSE, client, {
-        readAnswer: readTokenAnswer,
-        request: openverseTokenRequest(id, secret),
-      }).pipe(Effect.scoped, Effect.asSome);
+      return answerTo(OPENVERSE, client, openverseTokenRequest(id, secret), readToken, REFUSALS).pipe(Effect.scoped, Effect.asSome);
     },
   });
 });

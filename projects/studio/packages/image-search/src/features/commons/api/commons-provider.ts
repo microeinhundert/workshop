@@ -1,13 +1,14 @@
-import { Array, Config, Duration, Effect, Option, pipe, Schema } from 'effect';
+import { Array, Config, Effect, Option, pipe, Schema } from 'effect';
 import { HttpClient, HttpIncomingMessage } from 'effect/http';
 
-import { answerTo, commonsFailure, readerOf } from '#src/features/commons/api/commons-answers.ts';
+import { commonsFailure, readerOf } from '#src/features/commons/api/commons-answers.ts';
 import { commonsDetailRequest, commonsSearchRequest } from '#src/features/commons/api/commons-requests.ts';
 import { commonsDetail } from '#src/features/commons/model/commons-details.ts';
 import { type CommonsDetailResponse, CommonsDetailResponseSchema, CommonsSearchResponseSchema } from '#src/features/commons/model/commons-responses.ts';
 import { commonsPage } from '#src/features/commons/model/commons-snapshots.ts';
-import type { ScopedHttpClient } from '#src/shared/lib/provider-answers.ts';
-import { ProviderNotConfigured, ProviderUnavailable, SnapshotNotFoundError } from '#src/shared/model/snapshot-failures.ts';
+import { answerTo, type ScopedHttpClient, withinProviderDeadline } from '#src/shared/lib/provider-answers.ts';
+import { COMMONS } from '#src/shared/model/provider-voice.ts';
+import { ProviderNotConfigured, SnapshotNotFoundError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
 import type { ProviderSearch, SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
 
@@ -15,11 +16,6 @@ import type { ProviderSearch, SnapshotProviderPort } from '#src/shared/model/sna
  * The setting that holds the identifying user agent the Commons requests carry.
  */
 const USER_AGENT_SETTING = 'WIKIMEDIA_USER_AGENT';
-
-/**
- * The longest one Commons request may take, from sending it to decoding the answer.
- */
-const REQUEST_TIMEOUT = Duration.seconds(10);
 
 /**
  * The identifying user agent from the settings.
@@ -65,25 +61,9 @@ const foundDetail = (id: SnapshotId) => {
 };
 
 /**
- * The failure of a request that outlived its deadline.
+ * Bounds a request by the providers' deadline.
  */
-const timedOut = () => {
-  return Effect.fail(commonsFailure(ProviderUnavailable.make(), 'Wikimedia Commons did not answer in time'));
-};
-
-/**
- * Bounds a request by the deadline that covers sending it, reading the body and decoding it; the scope releases the
- * response, read or not, once the request ends.
- */
-const withinDeadline = <Value, Failure, Requirements>(request: Effect.Effect<Value, Failure, Requirements>) => {
-  return request.pipe(
-    Effect.scoped,
-    Effect.timeoutOrElse({
-      duration: REQUEST_TIMEOUT,
-      orElse: timedOut,
-    }),
-  );
-};
+const withinDeadline = withinProviderDeadline(COMMONS);
 
 /**
  * Searches Commons for one page of files, under a deadline.
@@ -92,7 +72,7 @@ const searchWith = (client: ScopedHttpClient) => {
   return Effect.fn('CommonsProvider.search')(function* (search: ProviderSearch) {
     const userAgent = yield* USER_AGENT;
 
-    return yield* withinDeadline(answerTo(client, commonsSearchRequest(search, userAgent), readPage));
+    return yield* withinDeadline(answerTo(COMMONS, client, commonsSearchRequest(search, userAgent), readPage));
   });
 };
 
@@ -104,7 +84,7 @@ const detailWith = (client: ScopedHttpClient) => {
   return Effect.fn('CommonsProvider.detail')(function* (id: SnapshotId) {
     const userAgent = yield* USER_AGENT;
 
-    return yield* withinDeadline(answerTo(client, commonsDetailRequest(id, userAgent), readerOf(detailBody, foundDetail(id))));
+    return yield* withinDeadline(answerTo(COMMONS, client, commonsDetailRequest(id, userAgent), readerOf(detailBody, foundDetail(id))));
   });
 };
 

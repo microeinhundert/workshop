@@ -1,21 +1,14 @@
 import { Effect, Predicate } from 'effect';
-import { type HttpClientRequest, HttpClientResponse } from 'effect/http';
+import type { HttpClientResponse } from 'effect/http';
 
-import { providerFailure, providerRateLimited, providerRefused, type ProviderVoice, type ScopedHttpClient, sendToProvider } from '#src/shared/lib/provider-answers.ts';
+import { decodedBody, providerFailure } from '#src/shared/lib/provider-answers.ts';
+import { COMMONS } from '#src/shared/model/provider-voice.ts';
 import { ProviderResponseInvalid, type SnapshotProviderFailureReason } from '#src/shared/model/snapshot-failures.ts';
-
-/**
- * Who the Commons failures are reported for.
- */
-export const COMMONS: ProviderVoice = {
-  label: 'Wikimedia Commons',
-  provider: 'commons',
-};
 
 /**
  * What every answer of the Commons API may hold besides its result: the error it reports instead.
  */
-export interface CommonsAnswer {
+interface CommonsAnswer {
   readonly error?: {
     readonly code: string;
   };
@@ -37,36 +30,15 @@ export const commonsFailure = (reason: SnapshotProviderFailureReason, message: s
  * does not decode, or one that reports an error, is `invalid-response`.
  */
 export const readerOf = <Answer extends CommonsAnswer, DecodeFailure, Value, Failure>(decode: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Answer, DecodeFailure>, valueOf: (answer: Answer) => Effect.Effect<Value, Failure>) => {
+  const body = decodedBody(COMMONS, decode);
+
   return Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-    const answer = yield* decode(response).pipe(
-      Effect.mapError((cause) => {
-        return commonsFailure(ProviderResponseInvalid.make(), 'Wikimedia Commons answered with a response the finder cannot read', cause);
-      }),
-    );
+    const answer = yield* body(response);
 
     if (Predicate.isNotUndefined(answer.error)) {
       return yield* commonsFailure(ProviderResponseInvalid.make(), `Wikimedia Commons reported the error ${answer.error.code}`);
     }
 
     return yield* valueOf(answer);
-  });
-};
-
-/**
- * Sends a request and reads the answer to it with `read`: a refusal to go faster (429) is `rate-limited`, any other
- * status than success `unavailable`, and a request that cannot be sent `unavailable` too.
- */
-export const answerTo = <Value, Failure>(client: ScopedHttpClient, request: HttpClientRequest.HttpClientRequest, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure>) => {
-  return sendToProvider(COMMONS, client, {
-    readAnswer: HttpClientResponse.matchStatus({
-      '2xx': read,
-      429: (response) => {
-        return providerRateLimited(COMMONS, response);
-      },
-      orElse: (response) => {
-        return providerRefused(COMMONS, response);
-      },
-    }),
-    request,
   });
 };

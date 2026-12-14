@@ -14,7 +14,7 @@ const Tone = LookupTable.make({ error: 'red', info: 'blue' });
 Tone.lookup('info'); // Option.some('blue')
 ```
 
-A browser build resolves the `browser` condition of the `exports` map and gets an entry without the process and command-line helpers (`AnswerRecord`, `answering`, `failWithoutAnswer`, `NoVerdict`, `failClosedTeardown`, `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures), since a child process needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). A module whose exports run only in Node.js starts with the line `// @node-only: <why>`, and the browser entry leaves its exports out; `tests/app/effect-kit-browser.test.ts` fails, naming the marker, when the two differ.
+A browser build resolves the `browser` condition of the `exports` map and gets an entry without the process and command-line helpers (`AnswerRecord`, `answering`, `failWithoutAnswer`, `NoVerdict`, `failClosedTeardown`, `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `unfinishedReport`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures), since a child process needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). A module whose exports run only in Node.js starts with the line `// @node-only: <why>`, and the browser entry leaves its exports out; `tests/app/effect-kit-browser.test.ts` fails, naming the marker, when the two differ.
 
 ## Reference
 
@@ -89,7 +89,7 @@ run.pipe(
 
 ### unfinishedReport
 
-`unfinishedReport(tool, reason)` words the four reasons of a `ProcessUnfinished` in plain words as `{ message, output }` (`output` is what a signalled process printed), for a caller that only wraps them in its own failure class. A caller with its own wording maps the reasons itself. It runs in the browser too.
+`unfinishedReport(tool, reason)` words the four reasons of a `ProcessUnfinished` in plain words as `{ message, output }` (`output` is what a signalled process printed), for a caller that only wraps them in its own failure class. A caller with its own wording maps the reasons itself.
 
 ### streamProcessLines
 

@@ -1,6 +1,8 @@
 import { Array, Function, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { EFFECT_FN_CONSTRUCTORS } from '../../shared/lib/effect-fn-body.ts';
+
 /**
  * Expression types that create a function value directly.
  * A constant initialized with one of them is a function and needs a comment at any depth.
@@ -10,7 +12,7 @@ const FUNCTION_TYPES = HashSet.make('ArrowFunctionExpression', 'FunctionExpressi
 /**
  * Factories that return a new function, called by their qualified name (`Effect.fn(...)`, `clientEntry(...)`).
  */
-const FUNCTION_FACTORIES = HashSet.make('clientEntry', 'Effect.fn', 'Effect.fnUntraced');
+const FUNCTION_FACTORIES = HashSet.fromIterable(['clientEntry', ...EFFECT_FN_CONSTRUCTORS]);
 
 /**
  * Qualified name of a static member reference (`Effect.fn`), or none when either side is not a plain name.

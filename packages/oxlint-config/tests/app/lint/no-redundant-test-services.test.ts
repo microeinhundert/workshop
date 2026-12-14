@@ -154,6 +154,11 @@ ruleTester.run('house/no-redundant-test-services', noRedundantTestServices, {
       errors: [SCOPE_ERROR],
     },
     {
+      code: "import { it } from '@effect/vitest'; it.effect('opens', Effect.fnUntracedEager(function* () { yield* open; }, Effect.scoped));",
+      errors: [SCOPE_ERROR],
+      name: 'a scope piped after the generator of Effect.fnUntracedEager',
+    },
+    {
       code: "import { it } from '@effect/vitest'; it.effect('opens', Effect.fn('opens')(function* () { yield* open; }, Effect.scoped));",
       errors: [SCOPE_ERROR],
     },

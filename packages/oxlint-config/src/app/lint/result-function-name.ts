@@ -1,10 +1,11 @@
 import { Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
 import { identifierName } from '../../shared/lib/effect-source-scope.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo } from '../../shared/lib/references.ts';
-import { annotatedReturnType, createScope, isEffectFunction, isForeignType, isResultType, REQUIRE_NAME, returnsResult, type Scope } from '../../shared/lib/result-functions.ts';
+import { annotatedReturnType, createScope, isForeignType, isResultType, REQUIRE_NAME, returnsResult, type Scope } from '../../shared/lib/result-functions.ts';
 
 /**
  * Whether an expression is an `Effect.gen(…)` call, or a `.pipe(…)` or `pipe(…)` of one: a constant effect, not a
@@ -83,7 +84,7 @@ const inferredProblem = (scope: Scope, name: string, value: ESTree.Node): Option
  * or from the `Result` it builds and returns.
  */
 const nameProblem = (scope: Scope, name: string, value: ESTree.Node): Option.Option<NameProblem> => {
-  if (isEffectFunction(scope, value) || isEffectGenValue(scope, value)) {
+  if (isEffectFnCall(scope.references, value) || isEffectGenValue(scope, value)) {
     return misnamedRequire(name);
   }
 

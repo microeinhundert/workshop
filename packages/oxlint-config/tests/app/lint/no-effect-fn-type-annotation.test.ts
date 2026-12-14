@@ -16,6 +16,11 @@ ruleTester.run('house/no-effect-fn-type-annotation', noEffectFnTypeAnnotation, {
       name: 'a function type on an Effect.fnUntraced constant',
     },
     {
+      code: 'const climb: (folder: string) => Effect.Effect<Checkout> = Effect.fnUntracedEager(function* (folder: string) { return yield* look(folder); });',
+      errors: [ERROR],
+      name: 'a function type on an Effect.fnUntracedEager constant',
+    },
+    {
       code: "const climb: (folder: string) => Effect.Effect<Checkout> = Effect.fn('climb')(function* (folder: string) { return yield* look(folder); });",
       errors: [ERROR],
       name: 'a function type on a named Effect.fn constant',

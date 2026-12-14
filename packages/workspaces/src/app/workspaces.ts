@@ -1,10 +1,10 @@
-export { markedFiles, type MarkedFilesOptions } from '#src/shared/api/marked-files.ts';
+export { markedFiles } from '#src/shared/api/marked-files.ts';
 
 export { packageRoot, repositoryRoot, workspaceRoot } from '#src/shared/api/repository-root.ts';
 
 export { type ReadOptions, repositoryAt, workspacesAt, workspacesMatching } from '#src/shared/api/repository.ts';
 
-export { type ManifestGlobs, manifestGlobs, workspaceGlobs } from '#src/shared/lib/workspace-globs.ts';
+export { workspaceGlobs } from '#src/shared/lib/workspace-globs.ts';
 
 export { decodeManifest, DEPENDENCY_FIELDS, type PackageManifest, PackageManifestSchema, type RepositoryField } from '#src/shared/model/package-manifest.ts';
 

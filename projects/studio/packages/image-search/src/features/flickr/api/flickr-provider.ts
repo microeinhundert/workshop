@@ -1,18 +1,18 @@
 import { DateTime, Effect, Schema } from 'effect';
 import { HttpClient, HttpIncomingMessage } from 'effect/http';
 
-import { answerTo, FLICKR_TIMEOUT, readerOf } from '#src/features/flickr/api/flickr-answers.ts';
+import { readerOf } from '#src/features/flickr/api/flickr-answers.ts';
 import { detailWith } from '#src/features/flickr/api/flickr-detail.ts';
 import { cachedLicences } from '#src/features/flickr/api/flickr-licences.ts';
 import { flickrSearchRequest } from '#src/features/flickr/api/flickr-requests.ts';
+import { flickrKey } from '#src/features/flickr/api/flickr-settings.ts';
 import { type FlickrLicences, searchableLicenceIds } from '#src/features/flickr/model/flickr-licence.ts';
 import { FlickrFailureSchema, FlickrSearchResponseSchema } from '#src/features/flickr/model/flickr-responses.ts';
-import { flickrKey } from '#src/features/flickr/model/flickr-settings.ts';
 import { flickrPage } from '#src/features/flickr/model/flickr-snapshots.ts';
-import { FLICKR } from '#src/features/flickr/model/flickr-voice.ts';
 import { flickrWordsOf } from '#src/features/flickr/model/flickr-words.ts';
-import { providerTimedOut, type ScopedHttpClient } from '#src/shared/lib/provider-answers.ts';
+import { answerTo, type ScopedHttpClient, withinProviderDeadline } from '#src/shared/lib/provider-answers.ts';
 import { captureWindowAt } from '#src/shared/model/capture-window.ts';
+import { FLICKR } from '#src/shared/model/provider-voice.ts';
 import type { SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { ProviderSearch, SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
 
@@ -41,6 +41,7 @@ const searchWith = (client: ScopedHttpClient, licences: Effect.Effect<FlickrLice
       });
 
       return yield* answerTo(
+        FLICKR,
         client,
         request,
         readerOf(searchBody, (answer) => {
@@ -48,13 +49,7 @@ const searchWith = (client: ScopedHttpClient, licences: Effect.Effect<FlickrLice
         }),
       );
     },
-    Effect.scoped,
-    Effect.timeoutOrElse({
-      duration: FLICKR_TIMEOUT,
-      orElse: () => {
-        return providerTimedOut(FLICKR);
-      },
-    }),
+    withinProviderDeadline(FLICKR),
   );
 };
 

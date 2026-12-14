@@ -1,8 +1,9 @@
 import { Effect, pipe, type Redacted, Schema, String } from 'effect';
 import { HttpIncomingMessage } from 'effect/http';
 
-import { answerTo, failedAnswer, FLICKR_TIMEOUT, readerHandling } from '#src/features/flickr/api/flickr-answers.ts';
+import { failedAnswer, readerHandling } from '#src/features/flickr/api/flickr-answers.ts';
 import { flickrPhotoRequest } from '#src/features/flickr/api/flickr-requests.ts';
+import { flickrKey } from '#src/features/flickr/api/flickr-settings.ts';
 import { flickrDetail } from '#src/features/flickr/model/flickr-details.ts';
 import { type FlickrExif, flickrExifOf, NO_EXIF } from '#src/features/flickr/model/flickr-exif.ts';
 import type { FlickrLicences } from '#src/features/flickr/model/flickr-licence.ts';
@@ -17,9 +18,8 @@ import {
   type FlickrSizesResponse,
   FlickrSizesResponseSchema,
 } from '#src/features/flickr/model/flickr-responses.ts';
-import { flickrKey } from '#src/features/flickr/model/flickr-settings.ts';
-import { FLICKR } from '#src/features/flickr/model/flickr-voice.ts';
-import { providerTimedOut, type ScopedHttpClient } from '#src/shared/lib/provider-answers.ts';
+import { answerTo, type ScopedHttpClient, withinProviderDeadline } from '#src/shared/lib/provider-answers.ts';
+import { FLICKR } from '#src/shared/model/provider-voice.ts';
 import { SnapshotNotFoundError, type SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
 
@@ -141,9 +141,9 @@ const answersOf = Effect.fnUntraced(function* (client: ScopedHttpClient, key: Re
 
   return yield* Effect.all(
     {
-      exif: answerTo(client, flickrPhotoRequest('flickr.photos.getExif', key, photoId), readExif),
-      info: answerTo(client, flickrPhotoRequest('flickr.photos.getInfo', key, photoId), readInfo(id)),
-      sizes: answerTo(client, flickrPhotoRequest('flickr.photos.getSizes', key, photoId), readSizes(id)),
+      exif: answerTo(FLICKR, client, flickrPhotoRequest('flickr.photos.getExif', key, photoId), readExif),
+      info: answerTo(FLICKR, client, flickrPhotoRequest('flickr.photos.getInfo', key, photoId), readInfo(id)),
+      sizes: answerTo(FLICKR, client, flickrPhotoRequest('flickr.photos.getSizes', key, photoId), readSizes(id)),
     },
     {
       concurrency: 'unbounded',
@@ -174,12 +174,6 @@ export const detailWith = (client: ScopedHttpClient, licences: Effect.Effect<Fli
         }),
       );
     },
-    Effect.scoped,
-    Effect.timeoutOrElse({
-      duration: FLICKR_TIMEOUT,
-      orElse: () => {
-        return providerTimedOut(FLICKR);
-      },
-    }),
+    withinProviderDeadline(FLICKR),
   );
 };

@@ -1,29 +1,8 @@
 import { Function, Match, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-
-/**
- * The function constructors of `Effect`, by their qualified names.
- */
-const FN_CONSTRUCTORS = ['Effect.fn', 'Effect.fnUntraced'];
-
-/**
- * Whether an expression is a function built by `Effect.fn`: `Effect.fnUntraced(function* …)`,
- * `Effect.fn(function* …)` or `Effect.fn('name')(function* …)`.
- */
-const isEffectFn = (references: References, node: ESTree.Expression): boolean => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      if (isReferenceTo(references, callee, FN_CONSTRUCTORS)) {
-        return true;
-      }
-
-      return callee.type === 'CallExpression' && isReferenceTo(references, callee.callee, FN_CONSTRUCTORS);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
 
 /**
  * Whether a declarator's annotation is a function type written out, `(folder: string) => Effect.Effect<…>`.
@@ -44,7 +23,7 @@ export const noEffectFnTypeAnnotation = defineRule({
 
     return {
       VariableDeclarator: (node) => {
-        if (Predicate.isNullish(node.init) || !hasFunctionTypeAnnotation(node) || !isEffectFn(references, node.init)) {
+        if (Predicate.isNullish(node.init) || !hasFunctionTypeAnnotation(node) || !isEffectFnCall(references, node.init)) {
           return;
         }
 

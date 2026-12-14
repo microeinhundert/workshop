@@ -4,7 +4,7 @@ import { FetchHttpClient } from 'effect/http';
 
 import { FlickrProvider } from '#src/features/flickr/api/flickr-provider.ts';
 import { isFlickrImageUrl } from '#src/features/flickr/model/flickr-image-hosts.ts';
-import { isFlickrOn } from '#src/features/flickr/model/flickr-settings.ts';
+import { isFlickrOn } from '#src/features/flickr/api/flickr-settings.ts';
 
 /**
  * The switch that lets a run reach the providers: `SNAPSHOTS_LIVE=1`, which the run fails without.

@@ -1,5 +1,5 @@
 import { PROCESS_GRACE, type ProcessRun, type ProcessUnfinished, runBoundedProcess, unfinishedReport } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Option, pipe, String } from 'effect';
+import { Array, type Duration, Effect, Option, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';

@@ -1,17 +1,13 @@
 import { Array, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { returnedExpression } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 import { constInitializer } from '../../shared/lib/variable-bindings.ts';
-
-/**
- * The function constructors of `Effect`, by their qualified names.
- */
-const FN_CONSTRUCTORS = ['Effect.fn', 'Effect.fnUntraced'];
 
 /**
  * A function the rule inspects: a named arrow, function expression or function declaration.
@@ -25,24 +21,6 @@ interface Inspection {
   readonly context: Context;
   readonly references: References;
 }
-
-/**
- * Whether an expression is a function built by `Effect.fn`: `Effect.fnUntraced(function* …)`,
- * `Effect.fn(function* …)` or `Effect.fn('name')(function* …)`.
- */
-const isEffectFn = (references: References, node: ESTree.Expression): boolean => {
-  const built = unwrapSyntax(node);
-
-  if (built.type !== 'CallExpression') {
-    return false;
-  }
-
-  if (isReferenceTo(references, built.callee, FN_CONSTRUCTORS)) {
-    return true;
-  }
-
-  return built.callee.type === 'CallExpression' && isReferenceTo(references, built.callee.callee, FN_CONSTRUCTORS);
-};
 
 /**
  * Whether a binding is read exactly once in its module: the wrapper is its only caller, so the combinator can move into
@@ -105,7 +83,7 @@ const callsEffectFnBinding = ({ context, references }: Inspection, node: ESTree.
     }
 
     return Option.exists(constInitializer(variable), (initializer) => {
-      return isEffectFn(references, initializer);
+      return isEffectFnCall(references, unwrapSyntax(initializer));
     });
   });
 };

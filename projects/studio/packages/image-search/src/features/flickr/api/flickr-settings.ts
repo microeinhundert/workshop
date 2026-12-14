@@ -1,6 +1,6 @@
 import { Config, Effect, Function } from 'effect';
 
-import { flickrFailure } from '#src/features/flickr/model/flickr-voice.ts';
+import { flickrFailure } from '#src/features/flickr/api/flickr-answers.ts';
 import { ProviderNotConfigured } from '#src/shared/model/snapshot-failures.ts';
 
 /**

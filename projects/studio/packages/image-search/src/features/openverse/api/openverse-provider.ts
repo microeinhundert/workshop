@@ -1,49 +1,28 @@
 import { Effect, Option } from 'effect';
-import { HttpClient, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
+import { HttpClient, type HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
-import { OPENVERSE, OPENVERSE_TIMEOUT } from '#src/features/openverse/api/openverse-answers.ts';
 import { detailWith } from '#src/features/openverse/api/openverse-detail.ts';
 import { openverseSearchRequest } from '#src/features/openverse/api/openverse-requests.ts';
 import { cachedToken, type TokenAnswer } from '#src/features/openverse/api/openverse-token.ts';
 import { OpenverseSearchResponseSchema } from '#src/features/openverse/model/openverse-responses.ts';
 import { openversePage } from '#src/features/openverse/model/openverse-snapshots.ts';
-import { providerFailure, providerRateLimited, providerRefused, providerTimedOut, type ScopedHttpClient, sendToProvider } from '#src/shared/lib/provider-answers.ts';
-import { ProviderResponseInvalid, type SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
+import { answerTo, decodedBody, type ScopedHttpClient, withinProviderDeadline } from '#src/shared/lib/provider-answers.ts';
+import { OPENVERSE } from '#src/shared/model/provider-voice.ts';
+import type { SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { ProviderSearch, SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
 
 /**
- * The body of a search's answer, decoded.
+ * The body of a search's answer, decoded: a body that is not a search answer is `invalid-response`.
  */
-const searchBody = HttpIncomingMessage.schemaBodyJson(OpenverseSearchResponseSchema);
+const searchBody = decodedBody(OPENVERSE, HttpIncomingMessage.schemaBodyJson(OpenverseSearchResponseSchema));
 
 /**
- * The page of a successful answer: a body that is not a search answer is `invalid-response`.
+ * The page of a successful answer.
  */
 const readPage = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-  const answer = yield* searchBody(response).pipe(
-    Effect.mapError((cause) => {
-      return providerFailure(OPENVERSE, {
-        cause,
-        message: 'Openverse answered with a response the finder cannot read',
-        reason: ProviderResponseInvalid.make(),
-      });
-    }),
-  );
+  const answer = yield* searchBody(response);
 
   return openversePage(answer);
-});
-
-/**
- * The search's answer: a refusal to go faster (429) is `rate-limited`, any other status than success `unavailable`.
- */
-const readAnswer = HttpClientResponse.matchStatus({
-  '2xx': readPage,
-  429: (response) => {
-    return providerRateLimited(OPENVERSE, response);
-  },
-  orElse: (response) => {
-    return providerRefused(OPENVERSE, response);
-  },
 });
 
 /**
@@ -60,18 +39,9 @@ const searchWith = (client: ScopedHttpClient, token: Effect.Effect<TokenAnswer, 
         return granted.access_token;
       });
 
-      return yield* sendToProvider(OPENVERSE, client, {
-        readAnswer,
-        request: openverseSearchRequest(search, bearer),
-      });
+      return yield* answerTo(OPENVERSE, client, openverseSearchRequest(search, bearer), readPage);
     },
-    Effect.scoped,
-    Effect.timeoutOrElse({
-      duration: OPENVERSE_TIMEOUT,
-      orElse: () => {
-        return providerTimedOut(OPENVERSE);
-      },
-    }),
+    withinProviderDeadline(OPENVERSE),
   );
 };
 
