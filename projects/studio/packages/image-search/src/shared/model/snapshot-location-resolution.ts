@@ -10,7 +10,7 @@ import { type SnapshotLocation, UNKNOWN_LOCATION } from '#src/shared/model/snaps
  * What a provider's answer holds about where a photograph was taken: the camera's coordinate, the country its explicit
  * capture-location metadata names, and the words of its categories and tags.
  */
-export interface LocationClues {
+interface LocationClues {
   readonly cameraPoint: Option.Option<GeoPoint>;
   readonly captureCountry: Option.Option<CountryCode>;
   readonly mentions: readonly string[];

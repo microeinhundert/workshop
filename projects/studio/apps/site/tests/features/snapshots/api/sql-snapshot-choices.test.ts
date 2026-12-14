@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertNone } from '@effect/vitest/utils';
-import { Array, DateTime, Effect, Option } from 'effect';
+import { assertNone, assertSome } from '@effect/vitest/utils';
+import { Array, DateTime, Effect, Option, Schema } from 'effect';
+import { findOne } from 'effect/sql/SqlSchema';
 
 import { SqlSnapshotChoices } from '#src/features/snapshots/api/sql-snapshot-choices.ts';
-import { DEFAULT_SNAPSHOT_PREFERENCES, MAX_FAVORITES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { DEFAULT_SNAPSHOT_PREFERENCES, MAX_FAVORITES, MAX_REJECTIONS, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -40,23 +41,43 @@ const NONCOMMERCIAL: SnapshotPreferences = {
 };
 
 /**
- * A press on Ada's snapshot at a time, to reject it or to take its rejection back.
+ * More than a day after the second save, by when an undo saved then is forgotten.
  */
-const rejection = (chosenAt: DateTime.Utc, isRejected: boolean) => {
+const DAYS_LATER = DateTime.makeUnsafe('2026-01-05T00:00:00.000Z');
+
+/**
+ * A press on a snapshot at a time, Ada's unless another is named, to reject it or to take its rejection back.
+ */
+const rejection = (chosenAt: DateTime.Utc, isRejected: boolean, id = ADA.id) => {
   return {
     chosenAt,
-    id: ADA.id,
+    id,
     isRejected,
   };
 };
 
 /**
- * The owner's snapshot choices, and another user's on the same fresh migrated database.
+ * A row that holds a count.
+ */
+const CountSchema = Schema.Struct({
+  count: Schema.Int,
+});
+
+/**
+ * The owner's snapshot choices, and another user's on the same fresh migrated database, with how many rejection rows
+ * the database keeps.
  */
 const choices = Effect.map(migratedDatabase, (database) => {
   return {
     other: new SqlSnapshotChoices(userRecords(database, UserIdSchema.make('bob'))),
     owner: new SqlSnapshotChoices(userRecords(database, OWNER)),
+    rejectionRows: findOne({
+      execute: () => {
+        return database.sql`SELECT COUNT(*) AS count FROM snapshot_rejections`;
+      },
+      Request: Schema.Void,
+      Result: CountSchema,
+    })(),
   };
 });
 
@@ -226,13 +247,13 @@ describe('SQL snapshot choices', () => {
     it.effect('list a rejection once however often it is saved, and drop it on undo', () => {
       return Effect.gen(function* () {
         const { owner } = yield* choices;
-        yield* owner.setRejection(rejection(FIRST, true));
-        yield* owner.setRejection(rejection(FIRST, true));
+        yield* owner.setRejection(rejection(FIRST, true), FIRST);
+        yield* owner.setRejection(rejection(FIRST, true), FIRST);
 
         const rejected = yield* owner.listRejections;
 
-        yield* owner.setRejection(rejection(SECOND, false));
-        yield* owner.setRejection(rejection(SECOND, false));
+        yield* owner.setRejection(rejection(SECOND, false), SECOND);
+        yield* owner.setRejection(rejection(SECOND, false), SECOND);
 
         const undone = yield* owner.listRejections;
 
@@ -243,8 +264,8 @@ describe('SQL snapshot choices', () => {
     it.effect('leave the snapshot not rejected when the undo is saved before the rejection', () => {
       return Effect.gen(function* () {
         const { owner } = yield* choices;
-        yield* owner.setRejection(rejection(SECOND, false));
-        yield* owner.setRejection(rejection(FIRST, true));
+        yield* owner.setRejection(rejection(SECOND, false), SECOND);
+        yield* owner.setRejection(rejection(FIRST, true), FIRST);
 
         const rejected = yield* owner.listRejections;
 
@@ -255,8 +276,8 @@ describe('SQL snapshot choices', () => {
     it.effect('leave the snapshot rejected when the rejection is saved after an undo of an earlier press', () => {
       return Effect.gen(function* () {
         const { owner } = yield* choices;
-        yield* owner.setRejection(rejection(FIRST, false));
-        yield* owner.setRejection(rejection(SECOND, true));
+        yield* owner.setRejection(rejection(FIRST, false), FIRST);
+        yield* owner.setRejection(rejection(SECOND, true), SECOND);
 
         const rejected = yield* owner.listRejections;
 
@@ -264,11 +285,60 @@ describe('SQL snapshot choices', () => {
       });
     });
 
+    it.effect('answer the state the later press left when an earlier press is saved after it', () => {
+      return Effect.gen(function* () {
+        const { owner } = yield* choices;
+
+        const undone = yield* owner.setRejection(rejection(SECOND, false), SECOND);
+        const late = yield* owner.setRejection(rejection(FIRST, true), SECOND);
+
+        assert.deepStrictEqual([undone, late], [Option.some(false), Option.some(false)]);
+      });
+    });
+
+    it.effect('keep at most MAX_REJECTIONS: a new one is refused past it, a kept one still changes', () => {
+      return Effect.gen(function* () {
+        const { owner } = yield* choices;
+
+        yield* Effect.forEach(
+          Array.range(1, MAX_REJECTIONS),
+          (pageId) => {
+            return owner.setRejection(rejection(FIRST, true, commonsSnapshotTakenOn(pageId, '2026-05-01').id), FIRST);
+          },
+          {
+            concurrency: 1,
+          },
+        );
+
+        const refused = yield* owner.setRejection(rejection(SECOND, true, commonsSnapshotTakenOn(MAX_REJECTIONS + 1, '2026-05-01').id), SECOND);
+        const undone = yield* owner.setRejection(rejection(SECOND, false), SECOND);
+        const listed = yield* owner.listRejections;
+
+        assertNone(refused);
+        assertSome(undone, false);
+        assert.lengthOf(listed, MAX_REJECTIONS - 1);
+      });
+    });
+
+    it.effect('forget an undo a day after its press, and keep a rejection', () => {
+      return Effect.gen(function* () {
+        const { owner, rejectionRows } = yield* choices;
+        yield* owner.setRejection(rejection(FIRST, true), FIRST);
+        yield* owner.setRejection(rejection(SECOND, false, BEN.id), SECOND);
+
+        yield* owner.setRejection(rejection(DAYS_LATER, true, commonsSnapshotTakenOn(3, '2026-05-03').id), DAYS_LATER);
+
+        const { count } = yield* rejectionRows;
+
+        assert.strictEqual(count, 2);
+      });
+    });
+
     it.effect('stay each user their own for a rejection and its undo', () => {
       return Effect.gen(function* () {
         const { other, owner } = yield* choices;
-        yield* owner.setRejection(rejection(FIRST, true));
-        yield* other.setRejection(rejection(SECOND, false));
+        yield* owner.setRejection(rejection(FIRST, true), FIRST);
+        yield* other.setRejection(rejection(SECOND, false), SECOND);
 
         assert.deepStrictEqual([yield* owner.listRejections, yield* other.listRejections], [[ADA.id], []]);
       });

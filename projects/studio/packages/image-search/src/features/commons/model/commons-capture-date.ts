@@ -7,7 +7,7 @@ import { CaptureDateEvidence, type CaptureDatePrecision, type CaptureDateSourceS
  * the extended metadata) and the date the camera wrote into the file (EXIF `DateTimeOriginal` of the common metadata),
  * each as written. The upload timestamp is no capture date and is never read.
  */
-export interface CommonsCaptureStatements {
+interface CommonsCaptureStatements {
   readonly camera: Option.Option<string>;
   readonly description: Option.Option<string>;
 }

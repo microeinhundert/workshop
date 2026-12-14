@@ -2,6 +2,7 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { DateTime, Duration, Schema } from 'effect';
 
 import { ProviderStatusSchema } from '#src/features/generations/model/provider-outcome.ts';
+import { SUBMISSION_GRACE } from '#src/shared/model/submission-windows.ts';
 
 /**
  * Lifecycle of a generation: the provider statuses plus the states Studio itself assigns while submitting,
@@ -39,11 +40,6 @@ const PHASES = LookupTable.make<typeof GenerationStatusSchema.Type, GenerationPh
   'Task not found': 'failed',
   Unknown: 'unknown',
 });
-
-/**
- * How long a generation may stay `Submitting`: BFL answers or times out within 30 seconds.
- */
-const SUBMISSION_GRACE = Duration.minutes(1);
 
 /**
  * A generation's stored status and when it was created, which together give the status it stands at.

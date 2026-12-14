@@ -15,7 +15,7 @@ export type Scene = typeof SceneSchema.Type;
  * A scene preset: how its chip reads, and the German and English words a photograph of the scene is described with.
  * The words are a fixed table; no understanding of the text is claimed.
  */
-export interface ScenePreset {
+interface ScenePreset {
   readonly english: readonly string[];
   readonly german: readonly string[];
   readonly label: string;

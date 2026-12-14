@@ -8,7 +8,7 @@ import type { Snapshot } from '#src/shared/model/snapshot.ts';
  * A geotag as Flickr states it: the coordinate and how accurately it was recorded (1 world to 16 street), each left out
  * when Flickr states none.
  */
-export interface FlickrGeotag {
+interface FlickrGeotag {
   readonly accuracy?: number;
   readonly latitude?: number;
   readonly longitude?: number;
@@ -17,7 +17,7 @@ export interface FlickrGeotag {
 /**
  * What a photograph's own words say of where it was taken: its geotag and its tags.
  */
-export interface FlickrEvidenceSource {
+interface FlickrEvidenceSource {
   readonly point: FlickrGeotag;
   readonly tags: readonly string[];
 }

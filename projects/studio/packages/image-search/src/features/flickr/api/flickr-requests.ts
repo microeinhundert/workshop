@@ -42,7 +42,7 @@ const END_OF_DAY = '23:59:59';
  * The parameters of a search besides the method and the key: the capture-date bounds of the window, the licences, the
  * words and the area, and the page.
  */
-export interface FlickrSearchParameters {
+interface FlickrSearchParameters {
   readonly continuation: Option.Option<ProviderContinuation>;
   readonly licenceIds: string;
   readonly window: CaptureWindow;

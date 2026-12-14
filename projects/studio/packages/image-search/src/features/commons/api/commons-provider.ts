@@ -72,7 +72,12 @@ const searchWith = (client: ScopedHttpClient) => {
   return Effect.fn('CommonsProvider.search')(function* (search: ProviderSearch) {
     const userAgent = yield* USER_AGENT;
 
-    return yield* withinDeadline(answerTo(COMMONS, client, commonsSearchRequest(search, userAgent), readPage));
+    return yield* withinDeadline(
+      answerTo(COMMONS, client, {
+        read: readPage,
+        request: commonsSearchRequest(search, userAgent),
+      }),
+    );
   });
 };
 
@@ -84,7 +89,12 @@ const detailWith = (client: ScopedHttpClient) => {
   return Effect.fn('CommonsProvider.detail')(function* (id: SnapshotId) {
     const userAgent = yield* USER_AGENT;
 
-    return yield* withinDeadline(answerTo(COMMONS, client, commonsDetailRequest(id, userAgent), readerOf(detailBody, foundDetail(id))));
+    return yield* withinDeadline(
+      answerTo(COMMONS, client, {
+        read: readerOf(detailBody, foundDetail(id)),
+        request: commonsDetailRequest(id, userAgent),
+      }),
+    );
   });
 };
 

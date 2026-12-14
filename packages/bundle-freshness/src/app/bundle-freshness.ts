@@ -16,6 +16,8 @@ export { ensureBuilt } from '#src/shared/lib/ensure-built.ts';
 
 export { pack } from '#src/shared/lib/pack.ts';
 
+export { type RecordedBuild, withRecordedSources } from '#src/shared/lib/recorded-sources.ts';
+
 export { type BuildOutput, runBuild } from '#src/shared/lib/run-build.ts';
 
 export { bundledSources, SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';

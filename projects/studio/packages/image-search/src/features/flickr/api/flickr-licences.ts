@@ -40,16 +40,19 @@ const readLicences = readerOf(licencesBody, (answer) => {
  * Flickr's licences from `flickr.photos.licenses.getInfo`, resolved at run time by the address of their terms, never by
  * ids written into the finder.
  */
-export const requestLicences = Effect.fnUntraced(function* (client: ScopedHttpClient) {
+const requestLicences = Effect.fnUntraced(function* (client: ScopedHttpClient) {
   const key = yield* flickrKey;
 
-  return yield* answerTo(FLICKR, client, flickrLicencesRequest(key), readLicences).pipe(Effect.scoped);
+  return yield* answerTo(FLICKR, client, {
+    read: readLicences,
+    request: flickrLicencesRequest(key),
+  }).pipe(Effect.scoped);
 });
 
 /**
  * How long a licence list is kept: a day, and not at all when asking for it failed.
  */
-export const licencesLifetime = (exit: Exit.Exit<FlickrLicences, unknown>) => {
+const licencesLifetime = (exit: Exit.Exit<FlickrLicences, unknown>) => {
   return Exit.match(exit, {
     onFailure: Function.constant(Duration.zero),
     onSuccess: Function.constant(LICENCES_LIFETIME),

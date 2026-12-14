@@ -38,6 +38,7 @@ export {
   OriginalUnavailable,
   ProviderNotConfigured,
   ProviderRateLimited,
+  ProviderResponseInvalid,
   ProviderRestricted,
   ProviderUnavailable,
   type SnapshotCursorError,

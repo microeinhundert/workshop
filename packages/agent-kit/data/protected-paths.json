@@ -16,7 +16,19 @@
     "packages/agent-kit/src/shared/lib/verdict-report.ts",
     "packages/agent-kit/src/shared/model/gate-failures.ts",
     "packages/agent-kit/src/shared/model/github-records.ts",
+    "packages/effect-kit/package.json",
+    "packages/effect-kit/src/app/effect-kit-browser.ts",
+    "packages/effect-kit/src/app/effect-kit.ts",
     "packages/effect-kit/src/shared/lib/answer-failures.ts",
-    "packages/effect-kit/src/shared/lib/answer-record.ts"
+    "packages/effect-kit/src/shared/lib/answer-record.ts",
+    "packages/effect-kit/src/shared/lib/fail-closed-teardown.ts",
+    "packages/effect-kit/src/shared/lib/glob-match.ts",
+    "packages/effect-kit/src/shared/lib/process-failures.ts",
+    "packages/effect-kit/src/shared/lib/run-bounded-process.ts",
+    "packages/effect-kit/src/shared/lib/run-process.ts",
+    "packages/effect-kit/src/shared/lib/server-only-cause.ts",
+    "packages/git/package.json",
+    "packages/git/src/app/git.ts",
+    "packages/git/src/shared/lib/repository-slug.ts"
   ]
 }

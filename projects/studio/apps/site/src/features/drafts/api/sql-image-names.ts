@@ -3,6 +3,7 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 
 import type { ImageNameRegistry } from '#src/features/drafts/model/image-names.ts';
 import { liveGenerationRows } from '#src/shared/api/database/live-generation-rows.ts';
+import { unrecordedClaim } from '#src/shared/api/database/unrecorded-claim.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import type { DraftId, ImageId, UserId } from '#src/shared/model/identifiers.ts';
@@ -30,10 +31,7 @@ export class SqlImageNames implements ImageNameRegistry {
       const rows = yield* this.sql`SELECT 1 FROM (SELECT 1)
         WHERE EXISTS (SELECT 1 FROM drafts WHERE user_id = ${this.userId} AND instr(body, ${imageId}) > 0)
         OR EXISTS (SELECT 1 FROM generations WHERE user_id = ${this.userId} AND ${liveGenerationRows(this.sql)} AND instr(body, ${imageId}) > 0)
-        OR EXISTS (SELECT 1 FROM drafts AS draft WHERE draft.user_id = ${this.userId} AND draft.id = ${draftId}
-          AND json_extract(draft.body, '$.lastJob') IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM generations AS claimed WHERE claimed.user_id = draft.user_id AND claimed.draft_id = draft.id
-            AND claimed.request_id = json_extract(draft.body, '$.lastJob')))`;
+        OR EXISTS (SELECT 1 FROM drafts AS claimed WHERE claimed.user_id = ${this.userId} AND claimed.id = ${draftId} AND ${unrecordedClaim(this.sql)})`;
 
       return Array.isReadonlyArrayNonEmpty(rows);
     },

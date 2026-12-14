@@ -9,7 +9,7 @@ import { PlaceIdSchema } from '#src/shared/model/geography/place-id.ts';
  * EXIF GPS or the provider's geo of the camera), by explicit capture-location metadata (`metadata`), only by what its
  * categories and tags say (`inferred`), or not at all (`unknown`).
  */
-export const LocationEvidenceSchema = Schema.Literals(['gps', 'metadata', 'inferred', 'unknown']);
+const LocationEvidenceSchema = Schema.Literals(['gps', 'metadata', 'inferred', 'unknown']);
 
 /**
  * How well a snapshot's location is supported, as {@link LocationEvidenceSchema} decodes it.

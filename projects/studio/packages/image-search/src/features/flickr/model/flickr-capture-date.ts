@@ -7,7 +7,7 @@ import { CaptureDateEvidence, type CaptureDatePrecision } from '#src/shared/mode
  * What Flickr states of when a photograph was taken: the date as written (`2023-05-01 12:34:56`), its granularity
  * (0 exact, 4 month, 6 year, 8 circa) and whether the date is unknown (Flickr then fills in the upload time).
  */
-export interface FlickrTakenDate {
+interface FlickrTakenDate {
   readonly granularity: number;
   readonly taken: string;
   readonly unknown: number;

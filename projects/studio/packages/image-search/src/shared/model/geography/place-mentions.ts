@@ -8,7 +8,7 @@ import { PLACES } from '#src/shared/model/geography/places.ts';
 /**
  * What words name: a country, a shortcut place, or both (a shortcut place that lies in a country).
  */
-export interface PlaceMention {
+interface PlaceMention {
   readonly country?: CountryCode;
   readonly place?: PlaceId;
 }

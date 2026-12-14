@@ -76,6 +76,36 @@ layer(NodeServices.layer)('Settings file', (it) => {
     });
   });
 
+  it.effect('writes through a settings file that is a symbolic link, which stays a link to the file that holds the new text', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const real = yield* settingsFile;
+      const root = yield* temporaryDirectory();
+      const linked = path.join(root, 'settings.json');
+      yield* fileSystem.symlink(real, linked);
+
+      const read = yield* readSettings(linked);
+
+      yield* writeSettings(
+        linked,
+        {
+          ...read.settings,
+          hooks: {},
+        },
+        read,
+      );
+
+      const target = yield* fileSystem.readLink(linked);
+      const written = yield* fileSystem.readFileString(real);
+      const beside = yield* fileSystem.readDirectory(root);
+
+      assert.strictEqual(target, real);
+      assert.include(written, '"hooks": {}');
+      assert.deepStrictEqual(beside, ['settings.json']);
+    });
+  });
+
   it.effect('writes a file that does not exist yet, with its folder, and keeps the mode of one that does', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

@@ -59,7 +59,7 @@ const isCameraCoordinate = (coordinate: CommonsCoordinate) => {
 /**
  * What the location of a file reads of its page: the coordinates GeoData holds for it.
  */
-export type LocatedPage = Pick<CommonsPage, 'coordinates'>;
+type LocatedPage = Pick<CommonsPage, 'coordinates'>;
 
 /**
  * The camera's coordinate GeoData holds for the file page.

@@ -4,7 +4,7 @@ import { Array, type Option, pipe, Schema, String } from 'effect';
 /**
  * The media types a downloaded file may have: the formats the providers hold originals in.
  */
-export const SnapshotFileMediaTypeSchema = Schema.Literals(['image/jpeg', 'image/png', 'image/tiff', 'image/webp']);
+const SnapshotFileMediaTypeSchema = Schema.Literals(['image/jpeg', 'image/png', 'image/tiff', 'image/webp']);
 
 /**
  * A media type a downloaded file may have, as {@link SnapshotFileMediaTypeSchema} decodes it.

@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
-import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';
+import { ConnectionChangeSchema, ConnectionOutcomeSchema } from '#src/features/connections/model/connection-view.ts';
 
 /**
  * What the connection page is told: the key form submitted a key or the disconnect form was submitted, and the key
@@ -42,11 +42,12 @@ export const ConnectionPageProps = Schema.Struct({
 });
 
 /**
- * What the connection page holds beside the connection status it queries: whether a change is in flight, the latest
- * notice, a confirmation or a failure, and the Worker's rejection of the last key the key form submitted.
+ * What the connection page holds beside the connection status it queries: the change of the saved key in flight, the
+ * latest outcome its notice tells, a confirmation or a failure, and the Worker's rejection of the last key the key form
+ * submitted.
  */
 export const ConnectionPageModel = Schema.Struct({
-  busy: Schema.Boolean,
-  notice: Schema.Option(PageNoticeSchema),
+  change: ConnectionChangeSchema,
+  notice: Schema.Option(ConnectionOutcomeSchema),
   rejection: Schema.Option(Schema.String),
 });

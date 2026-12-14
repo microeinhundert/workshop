@@ -3,8 +3,8 @@ import { Array, Config, Effect, Layer, Option, Schema } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
 import { FlickrProvider } from '#src/features/flickr/api/flickr-provider.ts';
-import { isFlickrImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { isFlickrOn } from '#src/features/flickr/api/flickr-settings.ts';
+import { isFlickrImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 
 /**
  * The switch that lets a run reach the providers: `SNAPSHOTS_LIVE=1`, which the run fails without.

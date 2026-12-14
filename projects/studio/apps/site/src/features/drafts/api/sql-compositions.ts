@@ -207,7 +207,7 @@ export class SqlCompositions implements CompositionRepository {
       self: this,
     },
     function* (draftId: DraftId) {
-      const found = yield* this.sql`SELECT 1 FROM drafts WHERE user_id = ${this.userId} AND id = ${draftId}`;
+      const found = yield* this.sql`SELECT 1 FROM drafts WHERE user_id = ${this.userId} AND id = ${draftId} LIMIT 1`;
 
       return Array.isReadonlyArrayNonEmpty(found);
     },
@@ -215,18 +215,20 @@ export class SqlCompositions implements CompositionRepository {
   );
 
   /**
-   * Reads the user's draft rows in id order, up to the listing limit.
+   * Reads the rows of the drafts the user changed last, the latest first and up to the listing limit. A draft's body
+   * holds the time of its last change (`updated` of `Composition`) as ISO text of one form, which sorts as time; the id
+   * settles a tie.
    */
   readonly listRows = findAll({
     execute: () => {
-      return this.sql`SELECT body FROM drafts WHERE user_id = ${this.userId} ORDER BY id LIMIT ${LISTED_DRAFTS_LIMIT}`;
+      return this.sql`SELECT body FROM drafts WHERE user_id = ${this.userId} ORDER BY json_extract(body, '$.updated') DESC, id LIMIT ${LISTED_DRAFTS_LIMIT}`;
     },
     Request: Schema.Void,
     Result: DraftRowSchema,
   });
 
   /**
-   * Lists the user's drafts in id order, up to the listing limit.
+   * Lists the drafts the user changed last, the latest first and up to the listing limit.
    */
   get list() {
     return this.listRows().pipe(

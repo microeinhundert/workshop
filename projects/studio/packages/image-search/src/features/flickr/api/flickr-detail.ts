@@ -136,9 +136,18 @@ const answersOf = Effect.fnUntraced(function* (client: ScopedHttpClient, key: Re
 
   return yield* Effect.all(
     {
-      exif: answerTo(FLICKR, client, flickrPhotoRequest('flickr.photos.getExif', key, photoId), readExif),
-      info: answerTo(FLICKR, client, flickrPhotoRequest('flickr.photos.getInfo', key, photoId), readInfo(id)),
-      sizes: answerTo(FLICKR, client, flickrPhotoRequest('flickr.photos.getSizes', key, photoId), readSizes(id)),
+      exif: answerTo(FLICKR, client, {
+        read: readExif,
+        request: flickrPhotoRequest('flickr.photos.getExif', key, photoId),
+      }),
+      info: answerTo(FLICKR, client, {
+        read: readInfo(id),
+        request: flickrPhotoRequest('flickr.photos.getInfo', key, photoId),
+      }),
+      sizes: answerTo(FLICKR, client, {
+        read: readSizes(id),
+        request: flickrPhotoRequest('flickr.photos.getSizes', key, photoId),
+      }),
     },
     {
       concurrency: 'unbounded',
@@ -152,23 +161,20 @@ const answersOf = Effect.fnUntraced(function* (client: ScopedHttpClient, key: Re
  * in both the info and the sizes.
  */
 export const detailWith = (client: ScopedHttpClient, licences: Effect.Effect<FlickrLicences, SnapshotProviderError>) => {
-  return Effect.fn('FlickrProvider.detail')(
-    function* (id: SnapshotId) {
-      const key = yield* flickrKey;
-      const list = yield* licences;
-      const answers = yield* answersOf(client, key, id);
+  return Effect.fn('FlickrProvider.detail')(function* (id: SnapshotId) {
+    const key = yield* flickrKey;
+    const list = yield* licences;
+    const answers = yield* answersOf(client, key, id);
 
-      return yield* Effect.fromOption(
-        flickrDetail({
-          ...answers,
-          licences: list,
-        }),
-      ).pipe(
-        Effect.mapError((cause) => {
-          return notFound(id, cause);
-        }),
-      );
-    },
-    withinProviderDeadline(FLICKR),
-  );
+    return yield* Effect.fromOption(
+      flickrDetail({
+        ...answers,
+        licences: list,
+      }),
+    ).pipe(
+      Effect.mapError((cause) => {
+        return notFound(id, cause);
+      }),
+    );
+  }, withinProviderDeadline(FLICKR));
 };

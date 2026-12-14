@@ -2,8 +2,7 @@ import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
-import { REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { ERASED_NOTICE } from '#src/features/connections/model/erasure-copy.ts';
+import { CONNECTING, ConnectionOutcomeSchema, isChanging, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionPageMessage } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 import { ConnectionPageNoDeps, ConnectKey, Disconnect } from '#src/pages/connect/connection-page/connection-page.ts';
 import { submitted } from '#tests/helpers/connection-harness.ts';
@@ -25,7 +24,7 @@ describe('Connection page story', () => {
         .expectExact(ConnectKey);
 
       assert.deepStrictEqual(story.model, {
-        busy: true,
+        change: CONNECTING,
         notice: Option.none(),
         rejection: Option.none(),
       });
@@ -60,11 +59,8 @@ describe('Connection page story', () => {
       );
 
       assert.deepStrictEqual(story.model, {
-        busy: false,
-        notice: Option.some({
-          failed: false,
-          message: REMOVED_NOTICE,
-        }),
+        change: NO_CHANGE,
+        notice: Option.some(ConnectionOutcomeSchema.cases.Removed.make({})),
         rejection: Option.none(),
       });
     });
@@ -80,11 +76,30 @@ describe('Connection page story', () => {
         })
         .send(ConnectionPageMessage.SucceededErase());
 
-      assert.deepStrictEqual(
-        story.model.notice,
-        Option.some({
-          failed: false,
-          message: ERASED_NOTICE,
+      assert.deepStrictEqual(story.model.notice, Option.some(ConnectionOutcomeSchema.cases.Erased.make({})));
+    });
+  });
+
+  it.effect('stays busy with a key connection in flight when the erasure ends, and ignores a disconnect', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ConnectionPageNoDeps, {});
+
+      story
+        .loaded('status', {
+          connected: true,
+        })
+        .send(submitted(TEST_KEY))
+        .send(ConnectionPageMessage.SucceededErase())
+        .send(ConnectionPageMessage.SubmittedDisconnect())
+        .expectExact(ConnectKey);
+
+      assert.isTrue(isChanging(story.model.change));
+      story.resolve(
+        ConnectKey,
+        ConnectionPageMessage.SucceededConnectKey({
+          state: {
+            connected: true,
+          },
         }),
       );
     });
@@ -110,7 +125,7 @@ describe('Connection page story', () => {
 
       story.send(submitted(TEST_KEY)).expectExact(ConnectKey);
 
-      assert.deepStrictEqual([rejected.rejection, rejected.notice, rejected.busy], [Option.some('Enter a valid BFL key'), Option.none(), false]);
+      assert.deepStrictEqual([rejected.rejection, rejected.notice, rejected.change], [Option.some('Enter a valid BFL key'), Option.none(), NO_CHANGE]);
       assert.deepStrictEqual(story.model.rejection, Option.none());
       story.resolve(
         ConnectKey,
@@ -141,11 +156,12 @@ describe('Connection page story', () => {
       );
 
       assert.deepStrictEqual(story.model, {
-        busy: false,
-        notice: Option.some({
-          failed: true,
-          message: 'Studio could not remove the key',
-        }),
+        change: NO_CHANGE,
+        notice: Option.some(
+          ConnectionOutcomeSchema.cases.Failed.make({
+            message: 'Studio could not remove the key',
+          }),
+        ),
         rejection: Option.none(),
       });
     });

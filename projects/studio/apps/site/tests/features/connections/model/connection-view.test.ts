@@ -1,49 +1,116 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Boolean, Equal, Option, pipe, Predicate, Schema } from 'effect';
+import { Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 
-import { connectionNotice, ConnectionNoticeSchema, connectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';
-import { failedFor, isBusy, MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
+import { CONNECTED_NOTICE, connectionCardView, ConnectionChangeSchema, connectionOutcome, ConnectionOutcomeSchema, NO_CHANGE, outcomeNotice, REMOVED_NOTICE, submitLabel } from '#src/features/connections/model/connection-view.ts';
+import { ERASED_NOTICE } from '#src/features/connections/model/erasure-copy.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 
 describe('Connection view', () => {
-  it.prop(
-    'shows the failure of the last change instead of the notice, keeping whether a key is saved',
+  it.each([
     {
-      notice: ConnectionNoticeSchema,
-      reason: Schema.String,
+      connected: true,
+      outcome: ConnectionOutcomeSchema.cases.Connected.make({}),
+      shown: CONNECTED_NOTICE,
     },
-    ({ notice, reason }) => {
-      const view = connectionView(notice, failedFor(reason));
+    {
+      connected: false,
+      outcome: ConnectionOutcomeSchema.cases.Connected.make({}),
+      shown: '',
+    },
+    {
+      connected: false,
+      outcome: ConnectionOutcomeSchema.cases.Removed.make({}),
+      shown: REMOVED_NOTICE,
+    },
+    {
+      connected: true,
+      outcome: ConnectionOutcomeSchema.cases.Removed.make({}),
+      shown: '',
+    },
+    {
+      connected: true,
+      outcome: ConnectionOutcomeSchema.cases.Erased.make({}),
+      shown: ERASED_NOTICE,
+    },
+    {
+      connected: false,
+      outcome: ConnectionOutcomeSchema.cases.Erased.make({}),
+      shown: ERASED_NOTICE,
+    },
+    {
+      connected: true,
+      outcome: ConnectionOutcomeSchema.cases.Failed.make({
+        message: 'Studio could not remove the key',
+      }),
+      shown: 'Studio could not remove the key',
+    },
+  ])('shows "$shown" for the outcome $outcome._tag over a loaded status of connected $connected', ({ connected, outcome, shown }) => {
+    const view = connectionCardView({
+      change: NO_CHANGE,
+      notice: Option.some(outcome),
+      status: AsyncResult.success({
+        connected,
+      }),
+    });
 
-      return pipe(
-        view,
-        Predicate.Struct({
-          busy: Boolean.not,
-          connected: Equal.equals(notice.connected),
-          failed: Equal.equals(true),
-          message: Equal.equals(reason),
-        }),
-      );
+    assert.deepStrictEqual([view.message, view.connected], [shown, connected]);
+  });
+
+  it.prop(
+    'shows every outcome while the status has not loaded, without a saved key',
+    {
+      outcome: ConnectionOutcomeSchema,
+    },
+    ({ outcome }) => {
+      const view = connectionCardView({
+        change: NO_CHANGE,
+        notice: Option.some(outcome),
+        status: AsyncResult.initial(true),
+      });
+
+      assert.deepStrictEqual(view, {
+        ...outcomeNotice(outcome),
+        busy: false,
+        connected: false,
+      });
     },
   );
 
-  it.prop(
-    'shows the notice while no change failed, busy while one runs',
-    {
-      notice: ConnectionNoticeSchema,
-      progress: Schema.Union([MutationProgressSchema.cases.Busy, MutationProgressSchema.cases.Idle]),
-    },
-    ({ notice, progress }) => {
-      const view = connectionView(notice, progress);
-
-      return pipe(
-        view,
-        Predicate.Struct({
-          busy: Equal.equals(isBusy(progress)),
-          connected: Equal.equals(notice.connected),
-          failed: Equal.equals(notice.failed),
-          message: Equal.equals(notice.message),
+  it('shows why a status that never loaded failed while no outcome is told', () => {
+    const view = connectionCardView({
+      change: NO_CHANGE,
+      notice: Option.none(),
+      status: AsyncResult.fail(
+        OperationError.make({
+          message: 'Studio could not read the connection',
         }),
-      );
+      ),
+    });
+
+    assert.deepStrictEqual(view, {
+      busy: false,
+      connected: false,
+      failed: true,
+      message: 'Studio could not read the connection',
+    });
+  });
+
+  it.prop(
+    'disables the forms exactly while a change is in flight',
+    {
+      change: ConnectionChangeSchema,
+    },
+    ({ change }) => {
+      const view = connectionCardView({
+        change,
+        notice: Option.none(),
+        status: AsyncResult.success({
+          connected: true,
+        }),
+      });
+
+      assert.strictEqual(view.busy, change._tag !== 'Idle');
     },
   );
 
@@ -88,10 +155,10 @@ describe('Connection view', () => {
       notice: 'removed',
     },
   ])('names the known confirmation $notice from the notice parameter', ({ notice }) => {
-    assert.isTrue(Option.isSome(connectionNotice(notice)));
+    assert.isTrue(Option.isSome(connectionOutcome(notice)));
   });
 
   it('names no confirmation for an unknown notice parameter', () => {
-    assert.deepStrictEqual(connectionNotice('toString'), Option.none());
+    assert.deepStrictEqual(connectionOutcome('toString'), Option.none());
   });
 });

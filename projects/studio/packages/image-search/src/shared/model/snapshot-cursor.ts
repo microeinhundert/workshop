@@ -5,11 +5,6 @@ import { PROVIDER_PAGE_SIZES } from '#src/shared/model/provider-page-sizes.ts';
 import { SnapshotIdSchema, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
 
 /**
- * The most providers one round holds: every provider there is.
- */
-const MAX_ROUND_PROVIDERS = SnapshotProviderNameSchema.literals.length;
-
-/**
  * Longest search cursor accepted, rejecting oversized values before they are decoded.
  */
 const MAX_CURSOR_LENGTH = 12_288;
@@ -19,11 +14,6 @@ const MAX_CURSOR_LENGTH = 12_288;
  * issued it.
  */
 export const SnapshotCursorSchema = Schema.NonEmptyString.check(Schema.isMaxLength(MAX_CURSOR_LENGTH)).pipe(Schema.brand('SnapshotCursor'));
-
-/**
- * The cursor of a page of snapshots, as {@link SnapshotCursorSchema} decodes it.
- */
-export type SnapshotCursor = typeof SnapshotCursorSchema.Type;
 
 /**
  * Where one provider's results continue: at their `start` (nothing of them is shown yet, or its last request failed),
@@ -47,8 +37,8 @@ export const MAX_ROUND_CANDIDATES = /* @__PURE__ */ Number.sumAll(/* @__PURE__ *
  * candidates. A round is rebuilt from exactly these providers, so a provider that failed or recovered since cannot move
  * the candidates, and shown by their keys, so a round that shrank cannot skip one.
  */
-export const ResumedRoundSchema = Schema.Struct({
-  providers: Schema.Array(SnapshotProviderNameSchema).check(Schema.isMinLength(1), Schema.isMaxLength(MAX_ROUND_PROVIDERS)),
+const ResumedRoundSchema = Schema.Struct({
+  providers: Schema.Array(SnapshotProviderNameSchema).check(Schema.isMinLength(1), Schema.isMaxLength(SnapshotProviderNameSchema.literals.length)),
   shown: Schema.Array(SnapshotIdSchema).check(Schema.isMinLength(1), Schema.isMaxLength(MAX_ROUND_CANDIDATES)),
 });
 
@@ -61,7 +51,7 @@ export type ResumedRound = typeof ResumedRoundSchema.Type;
  * Where a search continues at each provider, and the round the page it follows ended inside, if it did. A provider the
  * cursor does not name starts at its first page.
  */
-export const SearchPositionSchema = Schema.Struct({
+const SearchPositionSchema = Schema.Struct({
   commons: Schema.optionalKey(CommonsContinuationSchema.pipe(providerPositionOf)),
   flickr: Schema.optionalKey(PageNumberContinuationSchema.pipe(providerPositionOf)),
   openverse: Schema.optionalKey(PageNumberContinuationSchema.pipe(providerPositionOf)),

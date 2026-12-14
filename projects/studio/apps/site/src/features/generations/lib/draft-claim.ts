@@ -1,19 +1,13 @@
-import { DateTime, Duration, Effect, Option, pipe, Predicate } from 'effect';
+import { DateTime, Effect, Option, pipe, Predicate } from 'effect';
 
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
-import { requireCurrentPlan, requireSubmissionClaim, requireUnclaimed, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
+import { isRecentClaim, requireCurrentPlan, requireSubmissionClaim, requireUnclaimed, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
 import { type GenerationRecord, isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { isGenerationFailed } from '#src/features/generations/model/generation-status.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-
-/**
- * How long a claim holds a draft while no record of the claiming generation exists yet. A submission writes its record
- * right after its claim, so a claim still without one after this long was abandoned.
- */
-const CLAIM_GRACE = Duration.minutes(1);
 
 /**
  * Whether a generation record was deleted.
@@ -37,18 +31,8 @@ const hasFailed: Predicate.Predicate<GenerationRecord> = ({ status }) => {
 const isReplaceable: Predicate.Predicate<GenerationRecord> = pipe(Predicate.not(isSingleGeneration), Predicate.or(isDeleted), Predicate.or(hasFailed));
 
 /**
- * Whether a claim without a record still holds the draft: a submission, individual or group, claimed it less than
- * `CLAIM_GRACE` ago. Draft deletion judges an unrecorded claim by the same bound.
- */
-export const isRecentClaim = ({ claimedAt }: Composition, now: DateTime.Utc) => {
-  return Option.exists(claimedAt, (at) => {
-    return Duration.isLessThan(DateTime.distance(at, now), CLAIM_GRACE);
-  });
-};
-
-/**
  * Whether the draft's named request still stands: by its record, or, while it has none, by how recently a submission
- * claimed the draft.
+ * claimed the draft (`isRecentClaim`).
  */
 const isStanding = (named: Option.Option<GenerationRecord>, composition: Composition, now: DateTime.Utc) => {
   return Option.match(named, {

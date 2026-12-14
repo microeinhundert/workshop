@@ -31,7 +31,7 @@ export interface CaptureWindow {
  * Why a capture date keeps a photograph out of the window: none is known, its sources disagree, it lies after today
  * or before the window, or its precision spans one of the window's ends, so it may lie on either side.
  */
-export const CaptureExclusionSchema = Schema.Literals(['before-window', 'boundary-ambiguous', 'conflicting', 'future', 'unknown']);
+const CaptureExclusionSchema = Schema.Literals(['before-window', 'boundary-ambiguous', 'conflicting', 'future', 'unknown']);
 
 /**
  * Why a capture date keeps a photograph out of the window, as {@link CaptureExclusionSchema} decodes it.

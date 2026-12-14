@@ -17,7 +17,7 @@ import type { SnapshotLicence } from '#src/shared/model/snapshot.ts';
  * What a photograph's detail is made of: the answers of `getInfo`, `getSizes` and `getExif`, and the licences Flickr
  * lists.
  */
-export interface FlickrDetailAnswers {
+interface FlickrDetailAnswers {
   readonly exif: FlickrExif;
   readonly info: FlickrInfoResponse;
   readonly licences: FlickrLicences;

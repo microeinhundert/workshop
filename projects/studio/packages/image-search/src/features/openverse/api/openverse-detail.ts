@@ -44,20 +44,21 @@ const readImage = (id: SnapshotId) => {
  * registered client when its credentials are set, under the deadline of a search: a missing image (404) is not found.
  */
 export const detailWith = (client: ScopedHttpClient, token: Effect.Effect<TokenAnswer, SnapshotProviderError>) => {
-  return Effect.fn('OpenverseProvider.detail')(
-    function* (id: SnapshotId) {
-      const answer = yield* token;
+  return Effect.fn('OpenverseProvider.detail')(function* (id: SnapshotId) {
+    const answer = yield* token;
 
-      const bearer = Option.map(answer, (granted) => {
-        return granted.access_token;
-      });
+    const bearer = Option.map(answer, (granted) => {
+      return granted.access_token;
+    });
 
-      return yield* answerTo(OPENVERSE, client, openverseDetailRequest(providerIdOf(id), bearer), readImage(id), {
+    return yield* answerTo(OPENVERSE, client, {
+      otherStatuses: {
         404: () => {
           return Effect.fail(notFound(id));
         },
-      });
-    },
-    withinProviderDeadline(OPENVERSE),
-  );
+      },
+      read: readImage(id),
+      request: openverseDetailRequest(providerIdOf(id), bearer),
+    });
+  }, withinProviderDeadline(OPENVERSE));
 };

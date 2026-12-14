@@ -3,7 +3,7 @@ import { Schema } from 'effect';
 /**
  * What took the photograph, by its EXIF make: a camera, a phone, or unknown without a make.
  */
-export const CameraKindSchema = Schema.Literals(['camera', 'phone', 'unknown']);
+const CameraKindSchema = Schema.Literals(['camera', 'phone', 'unknown']);
 
 /**
  * What took the photograph, as {@link CameraKindSchema} decodes it.

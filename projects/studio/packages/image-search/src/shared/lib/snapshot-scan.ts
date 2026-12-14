@@ -100,7 +100,7 @@ const isOutOfBudget = (scan: Scan) => {
  * Whether a failure passes with time: the provider is unavailable or asked to slow down (a provider held to an earlier
  * wait is rate-limited too). Any other, such as a provider turned off or one whose answer cannot be read, does not.
  */
-export const isTransientFailure = (failure: SnapshotProviderError) => {
+const isTransientFailure = (failure: SnapshotProviderError) => {
   return Predicate.isTagged(failure.reason, 'ProviderUnavailable') || Predicate.isTagged(failure.reason, 'ProviderRateLimited');
 };
 
@@ -246,7 +246,7 @@ export const providerScanOf = (track: Track): ProviderScan => {
 /**
  * How a scan is sized: how many snapshots its page holds at most, and the round it resumes.
  */
-export interface ScanSizes {
+interface ScanSizes {
   readonly pageSize: number;
   /**
    * The round the scan resumes, none when it holds no providers.

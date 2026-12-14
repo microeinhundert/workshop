@@ -14,7 +14,7 @@ const DEFAULT_PLACE = 'Germany';
 /**
  * What a person asked for in words: a scene preset, free text, or both, and the place or country they chose.
  */
-export interface SearchWords extends LocationTarget {
+interface SearchWords extends LocationTarget {
   readonly scene?: Scene;
   readonly text?: string;
 }

@@ -35,7 +35,7 @@ type StatusReaders<Value, Failure> = {
 /**
  * What a failure of a provider says: why, in which words and, when there is one, the cause it keeps for the server.
  */
-export interface ProviderFailureDetail {
+interface ProviderFailureDetail {
   readonly cause?: unknown;
   readonly message: string;
   readonly reason: SnapshotProviderFailureReason;
@@ -123,19 +123,30 @@ export const decodedBody = <Answer, DecodeFailure>(voice: ProviderVoice, decode:
 };
 
 /**
- * Sends a request and reads the answer to it. Every provider adapter reports the same way: a successful response is
- * read with `read`, a refusal to go faster (429) is `rate-limited` with the wait the provider asked for, a status
- * `otherStatuses` names is read as it says, any other status is `unavailable`, and so is a request that cannot be
- * sent.
+ * A request to a provider and how its answer is read.
  */
-export const answerTo = Effect.fnUntraced(function* <Value, Failure, Needs, OtherValue = never, OtherFailure = never>(
-  voice: ProviderVoice,
-  client: ScopedHttpClient,
-  request: HttpClientRequest.HttpClientRequest,
-  read: ResponseReader<Value, Failure, Needs>,
-  otherStatuses: StatusReaders<OtherValue, OtherFailure> = {},
-) {
-  const response = yield* client.execute(request).pipe(
+interface ProviderExchange<Value, Failure, Needs, OtherValue, OtherFailure> {
+  /**
+   * How the responses of further statuses are read, such as a 404 that says a photograph is not held.
+   */
+  readonly otherStatuses?: StatusReaders<OtherValue, OtherFailure>;
+  /**
+   * How a successful response is read.
+   */
+  readonly read: ResponseReader<Value, Failure, Needs>;
+  /**
+   * The request to send.
+   */
+  readonly request: HttpClientRequest.HttpClientRequest;
+}
+
+/**
+ * Sends a request and reads the answer to it. Every provider adapter reports the same way: a successful response is
+ * read as the exchange says, a refusal to go faster (429) is `rate-limited` with the wait the provider asked for, any
+ * other status the exchange does not name is `unavailable`, and so is a request that cannot be sent.
+ */
+export const answerTo = Effect.fnUntraced(function* <Value, Failure, Needs, OtherValue = never, OtherFailure = never>(voice: ProviderVoice, client: ScopedHttpClient, exchange: ProviderExchange<Value, Failure, Needs, OtherValue, OtherFailure>) {
+  const response = yield* client.execute(exchange.request).pipe(
     Effect.mapError((cause) => {
       return providerFailure(voice, {
         cause,
@@ -146,8 +157,8 @@ export const answerTo = Effect.fnUntraced(function* <Value, Failure, Needs, Othe
   );
 
   return yield* HttpClientResponse.matchStatus(response, {
-    ...otherStatuses,
-    '2xx': read,
+    ...exchange.otherStatuses,
+    '2xx': exchange.read,
     429: () => {
       return providerRateLimited(voice, response);
     },

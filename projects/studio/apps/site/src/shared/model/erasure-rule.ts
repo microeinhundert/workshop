@@ -1,12 +1,7 @@
 import { Duration, Result } from 'effect';
 
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
-
-/**
- * How long ago work may have started and still be running: a submission is paid for and recorded within its deadline,
- * and BFL answers or times out within 30 seconds, so a user erases their data only once nothing they own is younger.
- */
-export const ERASURE_GRACE = Duration.minutes(5);
+import { ERASURE_GRACE } from '#src/shared/model/submission-windows.ts';
 
 /**
  * The grace period in words, as the refusal and the erasure dialog tell it.

@@ -1,39 +1,44 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array } from 'effect';
+import { Array, Schema } from 'effect';
 
-import { advances } from '#src/features/observe/model/deployments.ts';
-import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
+import { advances, type DeploymentPoint, isOpen, withStatus } from '#src/features/observe/model/deployments.ts';
+import { type Deployment, type DeploymentStatus, DeploymentStatusSchema } from '#src/shared/model/github-records.ts';
 import { REJECTED_DEPLOYMENT } from '#tests/helpers/release-scenario.ts';
 
 /**
- * A state of a Deployment's newest status, or `new` for a Deployment that has no status yet.
+ * Every state a Deployment status has.
  */
-type From = 'new' | DeploymentStatus['state'];
+const StateSchema = DeploymentStatusSchema.fields.state;
 
 /**
- * Every point a Deployment can be at.
+ * Every point a Deployment can be at: without a status yet, or at the state of its newest one.
  */
-const EVERY_FROM: readonly From[] = ['new', 'error', 'failure', 'inactive', 'in_progress', 'pending', 'queued', 'success'];
+const PointSchema = Schema.Union([Schema.Literal('new'), StateSchema]);
+
+/**
+ * Every point a Deployment can be at, in the order the rows list them.
+ */
+const EVERY_POINT: readonly DeploymentPoint[] = ['new', 'error', 'failure', 'inactive', 'in_progress', 'pending', 'queued', 'success'];
 
 /**
  * A row of the table: a state to add, and the points a Deployment moves from by adding it.
  */
 interface TransitionRow {
-  readonly from: readonly From[];
+  readonly from: readonly DeploymentPoint[];
   readonly to: DeploymentStatus['state'];
 }
 
 /**
  * A Deployment at a point: its newest status of that state over an older `pending` one, or no status at all.
  */
-const deploymentAt = (from: From): Deployment => {
-  if (from !== 'new') {
+const deploymentAt = (point: DeploymentPoint): Deployment => {
+  if (point !== 'new') {
     return {
       ...REJECTED_DEPLOYMENT,
       statuses: [
         {
           description: '',
-          state: from,
+          state: point,
         },
         {
           description: '',
@@ -56,39 +61,75 @@ describe('Deployment status transitions', () => {
       to: 'pending',
     },
     {
-      from: ['new', 'error', 'failure', 'inactive', 'pending', 'queued', 'success'],
+      from: ['new', 'pending', 'queued'],
       to: 'in_progress',
     },
     {
-      from: ['new', 'error', 'failure', 'inactive', 'in_progress', 'pending', 'queued'],
+      from: ['new', 'in_progress', 'pending', 'queued'],
       to: 'success',
     },
     {
-      from: ['new', 'error', 'inactive', 'in_progress', 'pending', 'queued', 'success'],
+      from: ['new', 'in_progress', 'pending', 'queued'],
       to: 'failure',
     },
     {
-      from: ['new', 'failure', 'inactive', 'in_progress', 'pending', 'queued', 'success'],
-      to: 'error',
-    },
-    {
-      from: ['new', 'error', 'failure', 'in_progress', 'pending', 'queued', 'success'],
+      from: ['new', 'in_progress', 'pending', 'queued'],
       to: 'inactive',
     },
     {
-      from: ['new', 'error', 'failure', 'inactive', 'in_progress', 'pending', 'success'],
+      from: [],
+      to: 'error',
+    },
+    {
+      from: [],
       to: 'queued',
     },
   ])('adds $to only from the points its row lists', ({ from, to }) => {
-    const moved = Array.filter(EVERY_FROM, (point) => {
+    const moved = Array.filter(EVERY_POINT, (point) => {
       return advances(deploymentAt(point), to);
     });
 
     assert.deepStrictEqual(moved, from);
   });
 
-  it('reads the newest status alone, whatever the history holds', () => {
-    assert.isFalse(advances(REJECTED_DEPLOYMENT, 'failure'));
-    assert.isTrue(advances(REJECTED_DEPLOYMENT, 'success'));
+  it.prop('moves only an open Deployment, and never to the state it is at', [PointSchema, StateSchema], ([point, to]) => {
+    const deployment = deploymentAt(point);
+
+    if (advances(deployment, to)) {
+      assert.isTrue(isOpen(deployment));
+      assert.notStrictEqual(point, to);
+    }
+  });
+
+  it.prop('a status that moved a Deployment does not move the Deployment it left', [PointSchema, StateSchema], ([point, to]) => {
+    const deployment = deploymentAt(point);
+
+    const moved = withStatus(deployment, {
+      description: '',
+      state: to,
+    });
+
+    if (advances(deployment, to)) {
+      assert.isFalse(advances(moved, to));
+    }
+  });
+
+  it('keeps a recorded rejection the newest status: nothing follows it', () => {
+    const followed = Array.filter(StateSchema.literals, (to) => {
+      return advances(REJECTED_DEPLOYMENT, to);
+    });
+
+    assert.deepStrictEqual(followed, []);
+  });
+
+  it('puts an added status first, over the ones the Deployment had', () => {
+    const moved = withStatus(deploymentAt('pending'), {
+      description: 'Moving.',
+      state: 'in_progress',
+    });
+
+    assert.deepStrictEqual(Array.map(moved.statuses, (status) => {
+      return status.state;
+    }), ['in_progress', 'pending', 'pending']);
   });
 });

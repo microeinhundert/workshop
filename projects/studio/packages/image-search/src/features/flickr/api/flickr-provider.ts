@@ -27,30 +27,25 @@ const searchBody = HttpIncomingMessage.schemaBodyJson(Schema.Union([FlickrSearch
  * A search without the key and the operator's confirmation fails before any request is made.
  */
 const searchWith = (client: ScopedHttpClient, licences: Effect.Effect<FlickrLicences, SnapshotProviderError>) => {
-  return Effect.fn('FlickrProvider.search')(
-    function* (search: ProviderSearch) {
-      const key = yield* flickrKey;
-      const list = yield* licences;
-      const now = yield* DateTime.now;
+  return Effect.fn('FlickrProvider.search')(function* (search: ProviderSearch) {
+    const key = yield* flickrKey;
+    const list = yield* licences;
+    const now = yield* DateTime.now;
 
-      const request = flickrSearchRequest(key, {
-        continuation: search.continuation,
-        licenceIds: searchableLicenceIds(list),
-        window: captureWindowAt(now),
-        words: flickrWordsOf(search.query),
-      });
+    const request = flickrSearchRequest(key, {
+      continuation: search.continuation,
+      licenceIds: searchableLicenceIds(list),
+      window: captureWindowAt(now),
+      words: flickrWordsOf(search.query),
+    });
 
-      return yield* answerTo(
-        FLICKR,
-        client,
-        request,
-        readerOf(searchBody, (answer) => {
-          return Effect.succeed(flickrPage(answer, list));
-        }),
-      );
-    },
-    withinProviderDeadline(FLICKR),
-  );
+    return yield* answerTo(FLICKR, client, {
+      read: readerOf(searchBody, (answer) => {
+        return Effect.succeed(flickrPage(answer, list));
+      }),
+      request,
+    });
+  }, withinProviderDeadline(FLICKR));
 };
 
 /**

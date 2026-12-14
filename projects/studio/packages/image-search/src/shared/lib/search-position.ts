@@ -15,7 +15,7 @@ export type ProviderPosition = 'ended' | 'start' | ProviderContinuation;
 /**
  * One provider's position in a search: the provider and where its results continue.
  */
-export type ProviderPositionEntry = readonly [SnapshotProviderName, ProviderPosition];
+type ProviderPositionEntry = readonly [SnapshotProviderName, ProviderPosition];
 
 /**
  * Decodes a cursor into where the search continues at each provider.

@@ -3,6 +3,7 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 
 import { liveGenerationRows } from '#src/shared/api/database/live-generation-rows.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
+import { claimTime, unrecordedClaim } from '#src/shared/api/database/unrecorded-claim.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
@@ -98,8 +99,6 @@ export class SqlUserErasure implements UserErasure {
 
     return this.sql`(EXISTS (SELECT 1 FROM generations WHERE user_id = ${this.userId} AND ${liveGenerationRows(this.sql)} AND created > ${from})
       OR EXISTS (SELECT 1 FROM drafts AS claimed WHERE claimed.user_id = ${this.userId}
-        AND json_extract(claimed.body, '$.lastJob') IS NOT NULL AND json_extract(claimed.body, '$.claimedAt') > ${from}
-        AND NOT EXISTS (SELECT 1 FROM generations AS recorded WHERE recorded.user_id = claimed.user_id AND recorded.draft_id = claimed.id
-          AND recorded.request_id = json_extract(claimed.body, '$.lastJob'))))`;
+        AND ${claimTime(this.sql)} > ${from} AND ${unrecordedClaim(this.sql)}))`;
   }
 }

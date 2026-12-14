@@ -9,7 +9,7 @@ export const REQUEST_BUILD_TIMEOUT = Duration.seconds(10);
 /**
  * Time limit for sending a submission to BFL; after it the outcome is uncertain.
  */
-export const SUBMISSION_DEADLINE = Duration.seconds(30);
+export const SUBMISSION_TIMEOUT = Duration.seconds(30);
 
 /**
  * The time the writes around a submission (its claim, its record, its outcome) are given beyond its two time limits.
@@ -20,7 +20,7 @@ const WRITE_MARGIN = Duration.seconds(20);
  * How long a generation may stay `Submitting`: the request is built and BFL answers or times out within the two time
  * limits above, so a submission older than this lost its outcome.
  */
-export const SUBMISSION_GRACE = Duration.sum(Duration.sum(REQUEST_BUILD_TIMEOUT, SUBMISSION_DEADLINE), WRITE_MARGIN);
+export const SUBMISSION_GRACE = Duration.sum(Duration.sum(REQUEST_BUILD_TIMEOUT, SUBMISSION_TIMEOUT), WRITE_MARGIN);
 
 /**
  * How long a claim holds a draft while no record of the claiming generation exists yet. A submission writes its record

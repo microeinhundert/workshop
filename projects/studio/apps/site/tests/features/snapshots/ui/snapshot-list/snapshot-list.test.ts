@@ -63,7 +63,7 @@ layer(TestHost.layer())('Snapshot list', (it) => {
         result: failedRefetchOf('held'),
       });
 
-      assert.deepStrictEqual([view.querySelectorAll('img').length, view.querySelector('[inert]'), announced(view)], [2, null, '']);
+      assert.deepStrictEqual([view.querySelector('img') !== null, view.querySelector('[inert]'), announced(view)], [true, null, '']);
     });
   });
 

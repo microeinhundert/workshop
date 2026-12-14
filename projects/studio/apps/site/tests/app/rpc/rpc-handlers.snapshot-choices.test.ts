@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, DateTime, Effect } from 'effect';
+import { Array, DateTime, Duration, Effect } from 'effect';
 import { RpcTest } from 'effect/rpc';
+import { TestClock } from 'effect/testing';
 
 import { DEFAULT_SNAPSHOT_PREFERENCES, MAX_FAVORITES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
@@ -124,6 +125,7 @@ layer(handlersLayer, {
   it.effect('lists a rejection until a later press takes it back', () => {
     return Effect.gen(function* () {
       const client = yield* RpcTest.makeClient(StudioRpcs);
+      yield* TestClock.setTime(DateTime.toEpochMillis(SECOND));
 
       yield* client.SetSnapshotRejection({
         chosenAt: FIRST,
@@ -142,6 +144,54 @@ layer(handlersLayer, {
       const undone = yield* client.ListSnapshotRejections();
 
       assert.deepStrictEqual([rejected.ids, undone.ids], [[ADA.id], []]);
+    });
+  });
+
+  it.effect('takes a press stamped ahead of its own clock as pressed now, so a later press still wins', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      yield* TestClock.setTime(DateTime.toEpochMillis(FIRST));
+
+      yield* client.SetSnapshotRejection({
+        chosenAt: SECOND,
+        id: ADA.id,
+        isRejected: true,
+      });
+
+      yield* TestClock.adjust(Duration.minutes(2));
+
+      const undone = yield* client.SetSnapshotRejection({
+        chosenAt: DateTime.add(FIRST, {
+          minutes: 1,
+        }),
+        id: ADA.id,
+        isRejected: false,
+      });
+
+      const listed = yield* client.ListSnapshotRejections();
+
+      assert.deepStrictEqual([undone.isRejected, listed.ids], [false, []]);
+    });
+  });
+
+  it.effect('answers the state an earlier press found, not the one it asked for', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      yield* TestClock.setTime(DateTime.toEpochMillis(SECOND));
+
+      yield* client.SetSnapshotRejection({
+        chosenAt: SECOND,
+        id: ADA.id,
+        isRejected: false,
+      });
+
+      const late = yield* client.SetSnapshotRejection({
+        chosenAt: FIRST,
+        id: ADA.id,
+        isRejected: true,
+      });
+
+      assert.isFalse(late.isRejected);
     });
   });
 

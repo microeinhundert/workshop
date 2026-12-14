@@ -1,8 +1,9 @@
 import { DateTime, Effect } from 'effect';
 
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import { ERASURE_GRACE, requireErasable } from '#src/shared/model/erasure-rule.ts';
+import { requireErasable } from '#src/shared/model/erasure-rule.ts';
 import { ErasureSchema } from '#src/shared/model/erasure-view.ts';
+import { ERASURE_GRACE } from '#src/shared/model/submission-windows.ts';
 import { Erasure } from '#src/shared/model/user-erasure.ts';
 
 /**

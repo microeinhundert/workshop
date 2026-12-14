@@ -1,12 +1,21 @@
 import { assert, describe, it } from '@effect/vitest';
 import { pipe, Schema, String } from 'effect';
 
-import { providerIdOf, SnapshotIdSchema, snapshotIdText } from '#src/shared/model/snapshot-id.ts';
+import { providerIdOf, SnapshotIdSchema, snapshotIdText, type SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
 
 /**
  * Whether a text is a snapshot id.
  */
 const isSnapshotId = Schema.is(SnapshotIdSchema);
+
+/**
+ * A snapshot id, and the provider and the provider's own id it is written from.
+ */
+interface WrittenId {
+  readonly id: string;
+  readonly provider: SnapshotProviderName;
+  readonly providerId: string;
+}
 
 describe('Snapshot id', () => {
   it.each([
@@ -52,20 +61,20 @@ describe('Snapshot id', () => {
     assert.isFalse(isSnapshotId(id));
   });
 
-  it.each([
+  it.each<WrittenId>([
     {
       id: 'commons:128734512',
-      provider: 'commons' as const,
+      provider: 'commons',
       providerId: '128734512',
     },
     {
       id: 'openverse:9070e62d-f73b-41f9-b7aa-28f35a5ee13c',
-      provider: 'openverse' as const,
+      provider: 'openverse',
       providerId: '9070e62d-f73b-41f9-b7aa-28f35a5ee13c',
     },
     {
       id: 'flickr:53000000001',
-      provider: 'flickr' as const,
+      provider: 'flickr',
       providerId: '53000000001',
     },
   ])('writes $id from the provider and its own id, and reads that id back', ({ id, provider, providerId }) => {
@@ -73,7 +82,7 @@ describe('Snapshot id', () => {
     assert.strictEqual(providerIdOf(SnapshotIdSchema.make(id)), providerId);
   });
 
-  it.prop('reads the provider\'s own id as what follows the colon of every id', [SnapshotIdSchema], ([id]) => {
+  it.prop("reads the provider's own id as what follows the colon of every id", [SnapshotIdSchema], ([id]) => {
     const providerId = providerIdOf(id);
 
     assert.isFalse(pipe(providerId, String.includes(':')));

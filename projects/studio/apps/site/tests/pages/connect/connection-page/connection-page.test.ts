@@ -60,14 +60,14 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
       const save = yield* Effect.fromNullishOr(restore === false ? undefined : restore);
 
       const pending = {
-        busy: true,
+        change: CONNECTING,
         notice: Option.none(),
         rejection: Option.some('Enter a valid BFL key'),
       };
 
       const saved = yield* Schema.decodeUnknownEffect(ConnectionPageModel)(save(pending, {}));
 
-      assert.deepStrictEqual([saved.busy, saved.rejection], [false, Option.some('Enter a valid BFL key')]);
+      assert.deepStrictEqual([saved.change, saved.rejection], [NO_CHANGE, Option.some('Enter a valid BFL key')]);
     });
   });
 });

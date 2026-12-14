@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Array, DateTime, Effect, Function, Option, Predicate, Ref, Schema } from 'effect';
+import { Array, DateTime, Duration, Effect, Function, Option, Predicate, Ref, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findOne } from 'effect/sql/SqlSchema';
 
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
-import type { Composition } from '#src/features/drafts/model/composition.ts';
+import { Composition } from '#src/features/drafts/model/composition.ts';
 import { requireSubmissionClaim, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
 import { DraftIdSchema, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { OperationError, StorageConflictError, ValidationError } from '#src/shared/model/studio-failures.ts';
@@ -123,6 +123,40 @@ describe('SQL composition repository', () => {
 
       assert.isTrue(stored);
       assert.isFalse(unknown);
+    });
+  });
+
+  it.effect('lists the thirty drafts changed last, the latest first', () => {
+    return Effect.gen(function* () {
+      const database = yield* migratedDatabase;
+      const compositions = new SqlCompositions(userRecords(database, OWNER));
+
+      yield* Effect.forEach(
+        Array.range(1, 31),
+        (minute) => {
+          return compositions.add(
+            Composition.make({
+              ...draft(),
+              id: DraftIdSchema.make(`draft-${(minute * 7) % 31}`),
+              updated: DateTime.add(SUBMITTED, {
+                minutes: minute,
+              }),
+            }),
+          );
+        },
+        {
+          discard: true,
+        },
+      );
+
+      const listed = yield* compositions.list;
+
+      assert.deepStrictEqual(
+        Array.map(listed, (listedDraft) => {
+          return DateTime.distance(SUBMITTED, listedDraft.updated).pipe(Duration.toMinutes);
+        }),
+        Array.reverse(Array.range(2, 31)),
+      );
     });
   });
 

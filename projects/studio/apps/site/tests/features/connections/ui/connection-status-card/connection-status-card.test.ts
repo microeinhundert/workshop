@@ -6,7 +6,7 @@ import { accessibilityViolations, renderedSendingView } from '@microeinhundert/t
 import { Effect, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
+import { ConnectionOutcomeSchema, NO_CHANGE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionStatusCard, type ConnectionStatusCardProps } from '#src/features/connections/ui/connection-status-card/connection-status-card.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 
@@ -14,7 +14,7 @@ import { OperationError } from '#src/shared/model/studio-failures.ts';
  * The card over a status that has not loaded yet, with no notice and nothing in flight.
  */
 const LOADING: ConnectionStatusCardProps = {
-  busy: false,
+  change: NO_CHANGE,
   notice: Option.none(),
   rejection: Option.none(),
   status: AsyncResult.initial(true),
@@ -72,10 +72,7 @@ layer(TestHost.layer())('Connection status card', (it) => {
     return Effect.gen(function* () {
       const card = yield* cardFor({
         ...CONNECTED,
-        notice: Option.some({
-          failed: false,
-          message: REMOVED_NOTICE,
-        }),
+        notice: Option.some(ConnectionOutcomeSchema.cases.Removed.make({})),
       });
 
       assert.strictEqual(card.querySelector('#connection-state')?.textContent, 'Connected');
@@ -87,10 +84,11 @@ layer(TestHost.layer())('Connection status card', (it) => {
     return Effect.gen(function* () {
       const card = yield* cardFor({
         ...CONNECTED,
-        notice: Option.some({
-          failed: true,
-          message: 'Enter a valid BFL key',
-        }),
+        notice: Option.some(
+          ConnectionOutcomeSchema.cases.Failed.make({
+            message: 'Enter a valid BFL key',
+          }),
+        ),
       });
 
       assert.strictEqual(card.querySelector('#status')?.textContent, 'Enter a valid BFL key');

@@ -1,6 +1,7 @@
-import { Effect, FileSystem, Option, Path } from 'effect';
+import { causeProblem } from '@microeinhundert/kit-foundation';
+import { Array, Clock, Duration, Effect, FileSystem, Option, Path, pipe, Random, String } from 'effect';
 
-import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
+import { absentWhenMissing, absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * How {@link writeFileAtomic} writes a file.
@@ -12,6 +13,18 @@ export interface AtomicWrite {
    */
   readonly directory?: string;
 }
+
+/**
+ * The start of the name of every temporary file of {@link writeFileAtomic}: hidden, and the kit's own, so one a killed
+ * write left behind is told from every other file of its folder.
+ */
+export const TEMPORARY_PREFIX = '.harness-kit-tmp-';
+
+/**
+ * How long ago a temporary file must have been written before a later write into its folder removes it as left
+ * behind: far longer than any write takes, so the temporary file of a write that still goes on is never removed.
+ */
+const LEFTOVER_AGE = Duration.hours(1);
 
 /**
  * The first value past the permission bits of a mode: what lies below it is the permissions, what lies above the file's
@@ -32,19 +45,134 @@ const modeOf = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
+ * The name of a temporary file for a file of the given name: {@link TEMPORARY_PREFIX}, the file's name and random
+ * digits and letters, which no other write has.
+ */
+const temporaryName = Effect.fnUntraced(function* (name: string) {
+  const high = yield* Random.nextInt;
+  const low = yield* Random.nextInt;
+
+  return `${TEMPORARY_PREFIX}${name}.${Math.abs(high).toString(36)}${Math.abs(low).toString(36)}`;
+});
+
+/**
+ * Logs that a temporary file left behind could not be removed, at the debug level.
+ */
+const leftoverKept = (file: string, problem: string) => {
+  return Effect.logDebug('temporary_file_not_removed').pipe(
+    Effect.annotateLogs({
+      file,
+      problem,
+    }),
+  );
+};
+
+/**
+ * Removes a temporary file of the folder when it is a file last written longer than {@link LEFTOVER_AGE} ago, read
+ * without following a symbolic link; one that cannot be read or removed stays, with a line in the debug log.
+ */
+const removeLeftover = Effect.fnUntraced(
+  function* (file: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const now = yield* Clock.currentTimeMillis;
+    const info = yield* absentWhenUnreadable(fileSystem.lstat(file));
+
+    const isLeftBehind = pipe(
+      info,
+      Option.filter((found) => {
+        return found.type === 'File';
+      }),
+      Option.flatMap((found) => {
+        return found.mtime;
+      }),
+      Option.exists((written) => {
+        return now - written.getTime() > Duration.toMillis(LEFTOVER_AGE);
+      }),
+    );
+
+    if (isLeftBehind) {
+      yield* fileSystem.remove(file, {
+        force: true,
+      });
+    }
+  },
+  (effect, file) => {
+    return effect.pipe(
+      Effect.catch((error) => {
+        return leftoverKept(file, causeProblem(error));
+      }),
+      Effect.catchDefect((defect) => {
+        return leftoverKept(file, causeProblem(defect));
+      }),
+    );
+  },
+);
+
+/**
+ * Removes the temporary files that writes killed half way left in the folder ({@link removeLeftover}); a folder that
+ * cannot be listed is left as it is.
+ */
+const removeLeftovers = Effect.fnUntraced(function* (directory: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const names = yield* absentWhenUnreadable(fileSystem.readDirectory(directory));
+
+  const leftovers = pipe(names, Option.getOrElse(Array.empty<string>), Array.filter(String.startsWith(TEMPORARY_PREFIX)));
+
+  yield* Effect.forEach(
+    leftovers,
+    (name) => {
+      return removeLeftover(path.join(directory, name));
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
+ * Creates the temporary file of a write, empty, which fails where a file of its name exists, so no write ever writes
+ * into the temporary file of another; it is removed when the scope closes, whatever the end of the write, and a rename
+ * has moved it away by then where the write went well.
+ */
+const temporaryFile = Effect.fnUntraced(function* (directory: string, name: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const temporary = path.join(directory, yield* temporaryName(name));
+
+  yield* Effect.acquireRelease(
+    fileSystem.writeFileString(temporary, '', {
+      flag: 'wx',
+    }),
+    () => {
+      return Effect.ignore(
+        fileSystem.remove(temporary, {
+          force: true,
+        }),
+      );
+    },
+  );
+
+  return temporary;
+});
+
+/**
  * Writes a file atomically: the text goes into a temporary file that is then renamed over the file, so a reader sees
- * the old text or the new one, never a part of either, and a write that fails or is killed half way leaves the old file
- * as it was. A file that exists keeps its permission bits. The temporary file is removed with the write, whatever its
- * end.
+ * the old text or the new one, never a part of either, and a write that fails half way leaves the old file as it was.
+ * A file that exists keeps its permission bits; a symbolic link at the file's place is replaced by the file, never
+ * written through, so a caller that writes through links names the link's real path. The temporary file is one file in
+ * the file's folder (or `directory`), named `.harness-kit-tmp-<name>.<random>` and removed with the write, whatever its
+ * end; one a killed write left behind is removed by a later write into the folder, once it is an hour old.
  */
 export const writeFileAtomic = Effect.fn('writeFileAtomic')(function* (file: string, text: string, options: AtomicWrite = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const directory = options.directory ?? path.dirname(file);
   const mode = yield* modeOf(file);
 
-  const temporary = yield* fileSystem.makeTempFileScoped({
-    directory: options.directory ?? path.dirname(file),
-  });
+  yield* removeLeftovers(directory);
+  const temporary = yield* temporaryFile(directory, path.basename(file));
 
   yield* fileSystem.writeFileString(temporary, text);
 

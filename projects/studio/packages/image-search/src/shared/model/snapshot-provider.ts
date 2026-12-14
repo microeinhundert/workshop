@@ -8,7 +8,7 @@ import type { Snapshot } from '#src/shared/model/snapshot.ts';
 /**
  * Where a provider's results continue: the provider's own continuation parameters, passed back as it gave them.
  */
-export const ProviderContinuationSchema = Schema.Record(Schema.String, Schema.String);
+const ProviderContinuationSchema = Schema.Record(Schema.String, Schema.String);
 
 /**
  * Where a provider's results continue, as {@link ProviderContinuationSchema} decodes it.
@@ -51,7 +51,7 @@ export interface SnapshotProviderPort {
 /**
  * The providers the finder searches, in the order their results lead.
  */
-export interface SnapshotProvidersPort {
+interface SnapshotProvidersPort {
   readonly providers: readonly SnapshotProviderPort[];
 }
 

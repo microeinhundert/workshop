@@ -49,14 +49,9 @@ export const ProviderStatusSchema = Schema.TaggedUnion({
 });
 
 /**
- * How one provider answered a page, as {@link ProviderStatusSchema} decodes it.
- */
-export type ProviderStatus = typeof ProviderStatusSchema.Type;
-
-/**
  * A provider and how it answered the page.
  */
-export const ProviderScanSchema = Schema.Struct({
+const ProviderScanSchema = Schema.Struct({
   provider: SnapshotProviderNameSchema,
   status: ProviderStatusSchema,
 });
@@ -71,7 +66,7 @@ export type ProviderScan = typeof ProviderScanSchema.Type;
  * with zeros), whether it stopped on its request budget while a provider had more, how many requests it made (all
  * providers together) and how each provider answered.
  */
-export const SnapshotScanSchema = Schema.Struct({
+const SnapshotScanSchema = Schema.Struct({
   candidates: Schema.Int,
   dropped: Schema.Record(FilterRuleSchema, Schema.Int),
   isBudgetSpent: Schema.Boolean,

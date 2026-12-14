@@ -1,18 +1,16 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Function, Option, Predicate, Schema } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import type { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
-import { CONNECTED_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { ERASED_NOTICE } from '#src/features/connections/model/erasure-copy.ts';
+import { ConnectionChangeSchema, ConnectionOutcomeSchema, CONNECTING, DISCONNECTING, isChanging, isConnected, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
 import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.ts';
 import { ConnectionPageColumn } from '#src/pages/connect/connection-page/connection-page-column.ts';
 import { ConnectionPageMessage, ConnectionPageModel, ConnectionPageProps } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 import { initialRejection, openingNotice } from '#src/pages/connect/connection-page/connection-page-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
-import { type CallFailure, settleCall } from '#src/shared/model/call-failure.ts';
+import { settleCall } from '#src/shared/model/call-failure.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
@@ -126,22 +124,28 @@ const HEADER = {
 };
 
 /**
- * Whether the loaded connection status says a key is saved; not while it loads or failed before it held a value.
+ * The change in flight once a key connection answered: none, while a disconnect in flight stays.
  */
-const isConnected = (status: AsyncResult.AsyncResult<typeof ConnectionStateSchema.Type, CallFailure>) => {
-  return Option.exists(AsyncResult.value(status), ({ connected }) => {
-    return connected;
-  });
-};
+const afterConnect = ConnectionChangeSchema.match({
+  Connecting: Function.constant(NO_CHANGE),
+  Disconnecting: Function.constant(DISCONNECTING),
+  Idle: Function.constant(NO_CHANGE),
+});
 
 /**
- * The notice of a failed change: its message.
+ * The change in flight once a disconnect answered: none, while a key connection in flight stays.
  */
-const failedNotice = (message: string) => {
-  return Option.some({
-    failed: true,
-    message,
-  });
+const afterDisconnect = ConnectionChangeSchema.match({
+  Connecting: Function.constant(CONNECTING),
+  Disconnecting: Function.constant(NO_CHANGE),
+  Idle: Function.constant(NO_CHANGE),
+});
+
+/**
+ * The notice of an outcome.
+ */
+const noticeOf = (outcome: typeof ConnectionOutcomeSchema.Type) => {
+  return Option.some(outcome);
 };
 
 /**
@@ -163,7 +167,7 @@ export const ConnectionPageNoDeps = Html.component({
   restore: (model) => {
     return ConnectionPageModel.make({
       ...model,
-      busy: false,
+      change: NO_CHANGE,
     });
   },
 }).make({
@@ -172,7 +176,7 @@ export const ConnectionPageNoDeps = Html.component({
   },
   init: ($) => {
     return {
-      busy: false,
+      change: NO_CHANGE,
       notice: openingNotice($.props),
       rejection: initialRejection($.props),
     };
@@ -180,32 +184,36 @@ export const ConnectionPageNoDeps = Html.component({
   update: {
     FailedConnectKey: ($, { message }) => {
       return $.evolve({
-        busy: false,
+        change: afterConnect,
         rejection: Option.some(message),
       });
     },
     FailedDisconnect: ($, { message }) => {
       return $.evolve({
-        busy: false,
-        notice: failedNotice(message),
+        change: afterDisconnect,
+        notice: noticeOf(
+          ConnectionOutcomeSchema.cases.Failed.make({
+            message,
+          }),
+        ),
       });
     },
     SubmittedDisconnect: ($) => {
-      if ($.model.busy) {
+      if (isChanging($.model.change)) {
         return $.model;
       }
 
       return $.evolve({
-        busy: true,
+        change: DISCONNECTING,
       }).run(Disconnect.make());
     },
     SubmittedKey: ($, { key }) => {
-      if ($.model.busy) {
+      if (isChanging($.model.change)) {
         return $.model;
       }
 
       return $.evolve({
-        busy: true,
+        change: CONNECTING,
         rejection: Option.none(),
       }).run(
         ConnectKey.make({
@@ -215,29 +223,19 @@ export const ConnectionPageNoDeps = Html.component({
     },
     SucceededConnectKey: ($) => {
       return $.evolve({
-        busy: false,
-        notice: Option.some({
-          failed: false,
-          message: CONNECTED_NOTICE,
-        }),
+        change: afterConnect,
+        notice: noticeOf(ConnectionOutcomeSchema.cases.Connected.make({})),
       });
     },
     SucceededDisconnect: ($) => {
       return $.evolve({
-        busy: false,
-        notice: Option.some({
-          failed: false,
-          message: REMOVED_NOTICE,
-        }),
+        change: afterDisconnect,
+        notice: noticeOf(ConnectionOutcomeSchema.cases.Removed.make({})),
       });
     },
     SucceededErase: ($) => {
       return $.evolve({
-        busy: false,
-        notice: Option.some({
-          failed: false,
-          message: ERASED_NOTICE,
-        }),
+        notice: noticeOf(ConnectionOutcomeSchema.cases.Erased.make({})),
       });
     },
   },

@@ -8,7 +8,7 @@ import { SnapshotSchema, SnapshotThumbnailSchema } from '#src/shared/model/snaps
  * focal length in millimetres, the ISO speed and the lens model. Serial numbers and the owner's name are never read, so
  * no field names a device or a person; each field is left out when the file states none.
  */
-export const SnapshotExifSchema = Schema.Struct({
+const SnapshotExifSchema = Schema.Struct({
   aperture: Schema.optionalKey(Schema.Finite),
   exposureTime: Schema.optionalKey(Schema.String),
   focalLength: Schema.optionalKey(Schema.Finite),

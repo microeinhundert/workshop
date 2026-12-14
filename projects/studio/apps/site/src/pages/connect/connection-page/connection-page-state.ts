@@ -1,6 +1,6 @@
-import { Option, pipe } from 'effect';
+import { Option } from 'effect';
 
-import { connectionNotice } from '#src/features/connections/model/connection-view.ts';
+import { connectionOutcome } from '#src/features/connections/model/connection-view.ts';
 import type { ConnectionPageProps } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 
 /**
@@ -11,17 +11,8 @@ export const initialRejection = (props: typeof ConnectionPageProps.Type) => {
 };
 
 /**
- * The notice the page opens with: the confirmation its `initialNotice` prop names, else none.
+ * The outcome the page opens with: the one its `initialNotice` prop names, else none.
  */
 export const openingNotice = (props: typeof ConnectionPageProps.Type) => {
-  return pipe(
-    Option.fromUndefinedOr(props.initialNotice),
-    Option.flatMap(connectionNotice),
-    Option.map((message) => {
-      return {
-        failed: false,
-        message,
-      };
-    }),
-  );
+  return Option.flatMap(Option.fromUndefinedOr(props.initialNotice), connectionOutcome);
 };

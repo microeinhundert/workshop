@@ -3,13 +3,13 @@ import { Option, pipe, String } from 'effect';
 import { commonsAuthenticity } from '#src/features/commons/model/commons-authenticity.ts';
 import { commonsCamera } from '#src/features/commons/model/commons-camera.ts';
 import { commonsCaptureDate } from '#src/features/commons/model/commons-capture-date.ts';
-import { isCommonsImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { commonsLicenceKind } from '#src/features/commons/model/commons-licence.ts';
 import { commonsLocation } from '#src/features/commons/model/commons-location.ts';
 import { fileMetadataText, metadataMarkup, metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsImageInfo, CommonsPage } from '#src/features/commons/model/commons-responses.ts';
 import { commonsSetting } from '#src/features/commons/model/commons-setting.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
+import { isCommonsImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { SnapshotIdSchema, snapshotIdText } from '#src/shared/model/snapshot-id.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
 
@@ -75,7 +75,7 @@ const captureDateOf = (info: CommonsImageInfo) => {
 /**
  * The file page every snapshot's facts come from: its stable page id and its title.
  */
-export type CommonsFilePage = Pick<CommonsPage, 'coordinates' | 'pageid' | 'title'>;
+type CommonsFilePage = Pick<CommonsPage, 'coordinates' | 'pageid' | 'title'>;
 
 /**
  * Whether a file is an image, by its media type.

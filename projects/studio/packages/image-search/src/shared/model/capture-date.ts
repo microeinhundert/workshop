@@ -3,7 +3,7 @@ import { Schema } from 'effect';
 /**
  * How finely a capture date is known: to the day, the month or the year.
  */
-export const CaptureDatePrecisionSchema = Schema.Literals(['day', 'month', 'year']);
+const CaptureDatePrecisionSchema = Schema.Literals(['day', 'month', 'year']);
 
 /**
  * How finely a capture date is known, as {@link CaptureDatePrecisionSchema} decodes it.

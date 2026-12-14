@@ -71,7 +71,7 @@ export type TokenAnswer = Option.Option<OpenverseTokenResponse>;
 /**
  * How long a token is kept: until shortly before it expires, and not at all when asking for it failed or there is none.
  */
-export const tokenLifetime = (exit: Exit.Exit<TokenAnswer, unknown>) => {
+const tokenLifetime = (exit: Exit.Exit<TokenAnswer, unknown>) => {
   return Exit.match(exit, {
     onFailure: Function.constant(Duration.zero),
     onSuccess: Option.match({
@@ -86,7 +86,7 @@ export const tokenLifetime = (exit: Exit.Exit<TokenAnswer, unknown>) => {
 /**
  * The bearer token of the registered client, when the credentials are set: asked for from the token endpoint.
  */
-export const requestToken = Effect.fnUntraced(function* (client: ScopedHttpClient) {
+const requestToken = Effect.fnUntraced(function* (client: ScopedHttpClient) {
   const credentials = yield* CREDENTIALS.pipe(
     Effect.mapError((cause) => {
       return providerFailure(OPENVERSE, {
@@ -100,7 +100,11 @@ export const requestToken = Effect.fnUntraced(function* (client: ScopedHttpClien
   return yield* Option.match(credentials, {
     onNone: Function.constant(Effect.succeedNone),
     onSome: ({ id, secret }) => {
-      return answerTo(OPENVERSE, client, openverseTokenRequest(id, secret), readToken, REFUSALS).pipe(Effect.scoped, Effect.asSome);
+      return answerTo(OPENVERSE, client, {
+        otherStatuses: REFUSALS,
+        read: readToken,
+        request: openverseTokenRequest(id, secret),
+      }).pipe(Effect.scoped, Effect.asSome);
     },
   });
 });

@@ -10,7 +10,7 @@ import type { SnapshotLicence } from '#src/shared/model/snapshot.ts';
  * A licence Flickr lists that the finder can classify: its id on Flickr, its kind, the name it is shown under and the
  * address of its terms.
  */
-export interface FlickrLicence {
+interface FlickrLicence {
   readonly id: number;
   readonly kind: LicenceKind;
   readonly name: string;

@@ -2,13 +2,13 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Number, Option, pipe, Result, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 
-import { isOpenverseImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { openverseLicence } from '#src/features/openverse/model/openverse-licence.ts';
 import { type OpenverseImage, OpenverseImageSchema, type OpenverseSearchResponse } from '#src/features/openverse/model/openverse-responses.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { nextPageOf } from '#src/shared/model/provider-continuations.ts';
 import { settingFromNames } from '#src/shared/model/setting-evidence.ts';
+import { isOpenverseImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { SnapshotIdSchema, snapshotIdText } from '#src/shared/model/snapshot-id.ts';
 import { resolveLocation } from '#src/shared/model/snapshot-location-resolution.ts';
 import type { ProviderPage } from '#src/shared/model/snapshot-provider.ts';

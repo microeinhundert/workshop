@@ -12,6 +12,7 @@ import { Generator, type ImageGenerator, type SubmissionInput } from '#src/featu
 import type { BflPollingUrl } from '#src/features/generations/model/provider-outcome.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { BflError, BflNotSent } from '#src/shared/model/bfl-failures.ts';
+import { REQUEST_BUILD_TIMEOUT, SUBMISSION_TIMEOUT } from '#src/shared/model/submission-windows.ts';
 
 /**
  * BFL endpoint used to verify a key without spending credits.
@@ -31,15 +32,9 @@ const DOWNLOAD_DEADLINE: Deadline = {
  * resubmitted.
  */
 const SUBMISSION_DEADLINE: Deadline = {
-  duration: Duration.seconds(30),
+  duration: SUBMISSION_TIMEOUT,
   message: 'BFL submission timed out; outcome is uncertain. Resume the same request.',
 };
-
-/**
- * Time limit for building a submission request (reading its reference images); the record is claimed meanwhile, and
- * nothing has been sent when it runs out.
- */
-const REQUEST_BUILD_TIMEOUT = Duration.seconds(10);
 
 /**
  * Time limit for verifying a BFL key.

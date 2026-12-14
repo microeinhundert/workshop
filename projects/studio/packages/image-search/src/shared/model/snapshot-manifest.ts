@@ -34,7 +34,7 @@ export const SnapshotManifestSchema = Schema.Struct({
 /**
  * The attribution manifest of a download, as {@link SnapshotManifestSchema} decodes it.
  */
-export type SnapshotManifest = typeof SnapshotManifestSchema.Type;
+type SnapshotManifest = typeof SnapshotManifestSchema.Type;
 
 /**
  * What each variant says of its modification: the original is the provider's file byte for byte, the preview a smaller

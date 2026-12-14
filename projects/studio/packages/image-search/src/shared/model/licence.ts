@@ -26,7 +26,7 @@ export type LicenceMode = typeof LicenceModeSchema.Type;
 /**
  * What a licence asks of its user: to credit the creator, to stay off commercial use, to share adaptations alike.
  */
-export const LicenceObligationsSchema = Schema.Struct({
+const LicenceObligationsSchema = Schema.Struct({
   attribution: Schema.Boolean,
   noncommercial: Schema.Boolean,
   shareAlike: Schema.Boolean,
@@ -35,7 +35,7 @@ export const LicenceObligationsSchema = Schema.Struct({
 /**
  * What a licence asks of its user, as {@link LicenceObligationsSchema} decodes it.
  */
-export type LicenceObligations = typeof LicenceObligationsSchema.Type;
+type LicenceObligations = typeof LicenceObligationsSchema.Type;
 
 /**
  * The obligations of a licence that asks nothing.
@@ -118,10 +118,17 @@ export interface KnownLicence {
 }
 
 /**
+ * The condition codes of the Creative Commons licences.
+ */
+type ConditionCode = 'by' | 'by-nc' | 'by-nc-nd' | 'by-nc-sa' | 'by-nd' | 'by-sa';
+
+/**
  * What a Creative Commons condition code (`by-nc-sa`, as the licence's terms address and the providers write it)
  * stands for. A provider adds the codes it writes the two public dedications with.
  */
-export const CREATIVE_COMMONS_LICENCES = {
+export const CREATIVE_COMMONS_LICENCES: {
+  readonly [Code in ConditionCode]: KnownLicence;
+} = {
   by: {
     kind: 'cc-by',
     name: 'CC BY',
@@ -146,8 +153,6 @@ export const CREATIVE_COMMONS_LICENCES = {
     kind: 'cc-by-sa',
     name: 'CC BY-SA',
   },
-} satisfies {
-  readonly [Code in string]: KnownLicence;
 };
 
 /**

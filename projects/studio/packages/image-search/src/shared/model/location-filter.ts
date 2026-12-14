@@ -17,7 +17,7 @@ export const LocationEvidenceFilterSchema = Schema.Literals(['strict', 'with-inf
 /**
  * How strictly a location filter holds, as {@link LocationEvidenceFilterSchema} decodes it.
  */
-export type LocationEvidenceFilter = typeof LocationEvidenceFilterSchema.Type;
+type LocationEvidenceFilter = typeof LocationEvidenceFilterSchema.Type;
 
 /**
  * Where a search asks for photographs: a country and a shortcut place, either or both, and how strictly their evidence

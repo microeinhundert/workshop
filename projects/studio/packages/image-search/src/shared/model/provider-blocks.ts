@@ -14,7 +14,7 @@ export interface ProviderBlock {
 /**
  * What the finder remembers between searches of the providers that asked it to slow down.
  */
-export interface ProviderBlocksPort {
+interface ProviderBlocksPort {
   /**
    * Remembers that a provider must not be asked until the block ends.
    */

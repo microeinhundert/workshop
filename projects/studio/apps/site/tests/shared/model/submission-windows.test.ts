@@ -1,12 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Duration } from 'effect';
 
-import { CLAIM_GRACE, ERASURE_GRACE, REQUEST_BUILD_TIMEOUT, SUBMISSION_DEADLINE, SUBMISSION_GRACE } from '#src/shared/model/submission-windows.ts';
+import { CLAIM_GRACE, ERASURE_GRACE, REQUEST_BUILD_TIMEOUT, SUBMISSION_GRACE, SUBMISSION_TIMEOUT } from '#src/shared/model/submission-windows.ts';
 
 /**
  * The longest a submission takes from its claim to its recorded outcome, before the writes around it.
  */
-const LONGEST_SUBMISSION = Duration.sum(REQUEST_BUILD_TIMEOUT, SUBMISSION_DEADLINE);
+const LONGEST_SUBMISSION = Duration.sum(REQUEST_BUILD_TIMEOUT, SUBMISSION_TIMEOUT);
 
 describe('Submission windows', () => {
   it('lets a submission stand longer than building and sending it can take', () => {

@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Record, Result, String } from 'effect';
+import { Array, Function, Option, pipe, Record, Result, String, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
@@ -62,19 +62,45 @@ export const isOpen = (deployment: Deployment) => {
 };
 
 /**
- * Whether adding a status of a state moves a Deployment, the one table of its status transitions: `pending` only opens
- * a Deployment, so it is added as the first status alone, and any other state is added unless it is the newest one
- * already. A step that finds its Deployment where it wants it writes nothing, which is what lets a rerun go on from
- * what a cut-off run left.
+ * Where a Deployment is: `new` before its first status, else the state of its newest one.
+ */
+export type DeploymentPoint = 'new' | DeploymentStatus['state'];
+
+/**
+ * The table of a Deployment's status transitions: for each point a Deployment can be at, the states whose status
+ * release-kit adds there. Only an open Deployment moves: `pending` opens one, so it is the first status alone;
+ * `in_progress` follows no status or a waiting one; `success`, `failure` and `inactive` close an open one. A closed
+ * Deployment (succeeded, failed, a recorded rejection among the failed, superseded or torn down) stays as it is, and a
+ * later deployment of its version makes a new one. release-kit writes neither `error` nor `queued`.
+ */
+const TRANSITIONS: { readonly [Point in DeploymentPoint]: readonly DeploymentStatus['state'][] } = {
+  error: [],
+  failure: [],
+  in_progress: ['failure', 'inactive', 'success'],
+  inactive: [],
+  new: ['failure', 'in_progress', 'inactive', 'pending', 'success'],
+  pending: ['failure', 'in_progress', 'inactive', 'success'],
+  queued: ['failure', 'in_progress', 'inactive', 'success'],
+  success: [],
+};
+
+/**
+ * Whether adding a status of a state moves a Deployment ({@link TRANSITIONS}). A step that finds its Deployment where
+ * it wants it writes nothing, which is what lets a rerun go on from what a cut-off run left.
  */
 export const advances = (deployment: Deployment, to: DeploymentStatus['state']) => {
-  const newest = newestState(deployment);
+  const point: DeploymentPoint = Option.getOrElse(newestState(deployment), Function.constant('new'));
 
-  if (to !== 'pending') {
-    return !Option.contains(newest, to);
-  }
+  return Array.contains(TRANSITIONS[point], to);
+};
 
-  return Option.isNone(newest);
+/**
+ * A Deployment with a status added as its newest, as GitHub lists it after the write.
+ */
+export const withStatus = (deployment: Deployment, status: DeploymentStatus): Deployment => {
+  return Struct.evolve(deployment, {
+    statuses: Array.prepend(status),
+  });
 };
 
 /**

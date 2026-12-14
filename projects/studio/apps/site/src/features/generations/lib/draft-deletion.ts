@@ -8,20 +8,21 @@ import { imageIdsOf } from '#src/features/drafts/model/draft-image-ids.ts';
 import { type DraftAddressSchema, DraftDeletionSchema } from '#src/features/drafts/model/draft-views.ts';
 import { ImageNames } from '#src/features/drafts/model/image-names.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
-import { isRecentClaim } from '#src/features/generations/lib/draft-claim.ts';
+import { isRecentClaim } from '#src/features/drafts/model/submission-claim.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
- * Whether a request claimed the draft less than a minute ago and has no generation record yet: the submission that
+ * Whether a request claimed the draft within `CLAIM_GRACE` and has no generation record yet: the submission that
  * claimed it is about to write its record, so the draft is kept. An older claim without a record was abandoned and
  * blocks nothing, the bound a new submission applies too (`isRecentClaim`).
  */
 const hasUnrecordedClaim = Effect.fnUntraced(function* (draft: Composition) {
   const { lastJob } = draft;
+  const now = yield* DateTime.now;
 
-  if (Predicate.isUndefined(lastJob)) {
+  if (Predicate.isUndefined(lastJob) || !isRecentClaim(draft, now)) {
     return false;
   }
 
@@ -34,13 +35,7 @@ const hasUnrecordedClaim = Effect.fnUntraced(function* (draft: Composition) {
     }),
   );
 
-  const now = yield* DateTime.now;
-
-  if (Option.isSome(claimed)) {
-    return false;
-  }
-
-  return isRecentClaim(draft, now);
+  return Option.isNone(claimed);
 });
 
 /**

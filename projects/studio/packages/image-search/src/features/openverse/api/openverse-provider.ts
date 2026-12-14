@@ -31,18 +31,18 @@ const readPage = Effect.fnUntraced(function* (response: HttpClientResponse.HttpC
  * or not, once the search ends.
  */
 const searchWith = (client: ScopedHttpClient, token: Effect.Effect<TokenAnswer, SnapshotProviderError>) => {
-  return Effect.fn('OpenverseProvider.search')(
-    function* (search: ProviderSearch) {
-      const answer = yield* token;
+  return Effect.fn('OpenverseProvider.search')(function* (search: ProviderSearch) {
+    const answer = yield* token;
 
-      const bearer = Option.map(answer, (granted) => {
-        return granted.access_token;
-      });
+    const bearer = Option.map(answer, (granted) => {
+      return granted.access_token;
+    });
 
-      return yield* answerTo(OPENVERSE, client, openverseSearchRequest(search, bearer), readPage);
-    },
-    withinProviderDeadline(OPENVERSE),
-  );
+    return yield* answerTo(OPENVERSE, client, {
+      read: readPage,
+      request: openverseSearchRequest(search, bearer),
+    });
+  }, withinProviderDeadline(OPENVERSE));
 };
 
 /**

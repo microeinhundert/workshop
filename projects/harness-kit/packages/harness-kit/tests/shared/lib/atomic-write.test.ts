@@ -1,0 +1,109 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { Duration, Effect, FileSystem, Path, PlatformError, Ref } from 'effect';
+import { TestClock } from 'effect/testing';
+
+import { TEMPORARY_PREFIX, writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
+
+/**
+ * A file system that notes the path every rename moves away, in the given list.
+ */
+const notingRenames = (fileSystem: FileSystem.FileSystem, renamed: Ref.Ref<readonly string[]>): FileSystem.FileSystem => {
+  return {
+    ...fileSystem,
+    rename: (from, to) => {
+      return Effect.andThen(
+        Ref.update(renamed, (noted) => {
+          return [...noted, from];
+        }),
+        fileSystem.rename(from, to),
+      );
+    },
+  };
+};
+
+/**
+ * A file system whose every rename fails, as one does where the file's place cannot be written.
+ */
+const unrenamable = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
+  return {
+    ...fileSystem,
+    rename: () => {
+      return Effect.fail(
+        PlatformError.systemError({
+          _tag: 'PermissionDenied',
+          method: 'rename',
+          module: 'FileSystem',
+        }),
+      );
+    },
+  };
+};
+
+layer(NodeServices.layer)('Atomic write', (it) => {
+  it.effect("writes through one temporary file in the file's folder that carries the kit's prefix and the file's name", () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const renamed = yield* Ref.make<readonly string[]>([]);
+
+      const root = yield* temporaryDirectory({
+        'record.json': 'old',
+      });
+
+      yield* writeFileAtomic(path.join(root, 'record.json'), 'new').pipe(Effect.provideService(FileSystem.FileSystem, notingRenames(fileSystem, renamed)));
+      const [temporary = ''] = yield* Ref.get(renamed);
+      const left = yield* fileSystem.readDirectory(root);
+      const text = yield* fileSystem.readFileString(path.join(root, 'record.json'));
+
+      assert.strictEqual(path.dirname(temporary), root);
+      assert.isTrue(path.basename(temporary).startsWith(`${TEMPORARY_PREFIX}record.json.`));
+      assert.deepStrictEqual(left, ['record.json']);
+      assert.strictEqual(text, 'new');
+    });
+  });
+
+  it.effect('leaves the file as it was and no temporary file behind when the rename fails', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'record.json': 'old',
+      });
+
+      const failure = yield* writeFileAtomic(path.join(root, 'record.json'), 'new').pipe(Effect.provideService(FileSystem.FileSystem, unrenamable(fileSystem)), Effect.flip);
+      const left = yield* fileSystem.readDirectory(root);
+      const text = yield* fileSystem.readFileString(path.join(root, 'record.json'));
+
+      assert.strictEqual(failure.reason._tag, 'PermissionDenied');
+      assert.deepStrictEqual(left, ['record.json']);
+      assert.strictEqual(text, 'old');
+    });
+  });
+
+  it.effect('removes a temporary file a killed write left in the folder over an hour ago, and keeps a newer one and every other file', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const now = Date.now();
+      const longAgo = Duration.toSeconds(Duration.millis(now - Duration.toMillis(Duration.hours(2))));
+
+      const root = yield* temporaryDirectory({
+        [`${TEMPORARY_PREFIX}other.json.left`]: 'cut',
+        [`${TEMPORARY_PREFIX}record.json.going`]: 'being written',
+        'old-notes.txt': 'kept',
+      });
+
+      yield* fileSystem.utimes(path.join(root, `${TEMPORARY_PREFIX}other.json.left`), longAgo, longAgo);
+      yield* fileSystem.utimes(path.join(root, 'old-notes.txt'), longAgo, longAgo);
+      yield* TestClock.setTime(now);
+
+      yield* writeFileAtomic(path.join(root, 'record.json'), 'new');
+      const left = yield* fileSystem.readDirectory(root);
+
+      assert.deepStrictEqual(left.toSorted(), [`${TEMPORARY_PREFIX}record.json.going`, 'old-notes.txt', 'record.json']);
+    });
+  });
+});

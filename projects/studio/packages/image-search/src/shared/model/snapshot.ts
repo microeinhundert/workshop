@@ -24,7 +24,7 @@ export type PixelSize = typeof PixelSizeSchema.Type;
 /**
  * The file a provider holds as the photograph's original upload: its size and its media type.
  */
-export const SnapshotOriginalSchema = Schema.Struct({
+const SnapshotOriginalSchema = Schema.Struct({
   ...PixelSizeSchema.fields,
   mediaType: Schema.String,
 });
@@ -57,7 +57,7 @@ export type SnapshotLicence = typeof SnapshotLicenceSchema.Type;
  * One place a photograph is known to come from: the id of its snapshot at that provider, the provider and the page that
  * describes it there.
  */
-export const SnapshotOriginSchema = Schema.Struct({
+const SnapshotOriginSchema = Schema.Struct({
   id: SnapshotIdSchema,
   provider: SnapshotProviderNameSchema,
   sourceUrl: Schema.String,

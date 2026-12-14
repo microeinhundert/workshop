@@ -67,7 +67,7 @@ export type CommonsCoordinate = typeof CommonsCoordinateSchema.Type;
  * One file page a search found: its stable page id, its title, its place among the search's results, its coordinates
  * and its file's information, which a batch may leave for the continuation.
  */
-export const CommonsPageSchema = Schema.Struct({
+const CommonsPageSchema = Schema.Struct({
   coordinates: CommonsCoordinateSchema.pipe(Schema.Array, Schema.optionalKey),
   imageinfo: CommonsImageInfoSchema.pipe(Schema.Array, Schema.optionalKey),
   index: Schema.optionalKey(Schema.Int),

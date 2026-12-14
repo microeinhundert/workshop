@@ -2,13 +2,13 @@ import { Array, Function, Option, pipe, Schema, String } from 'effect';
 
 import { flickrCaptureDate } from '#src/features/flickr/model/flickr-capture-date.ts';
 import { evidenceOf, tagsOf } from '#src/features/flickr/model/flickr-evidence.ts';
-import { isFlickrImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { type FlickrLicences, licenceOf } from '#src/features/flickr/model/flickr-licence.ts';
 import { mediaTypeOfFormat } from '#src/features/flickr/model/flickr-media-types.ts';
 import { type FlickrPhoto, FlickrPhotoSchema, type FlickrSearchResponse } from '#src/features/flickr/model/flickr-responses.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { nextPageOf } from '#src/shared/model/provider-continuations.ts';
+import { isFlickrImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { SnapshotIdSchema, snapshotIdText } from '#src/shared/model/snapshot-id.ts';
 import type { ProviderPage } from '#src/shared/model/snapshot-provider.ts';
 import { type PixelSize, type Snapshot, SnapshotSchema } from '#src/shared/model/snapshot.ts';
