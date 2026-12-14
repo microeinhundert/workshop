@@ -38,11 +38,15 @@ const RELEASE = unindent`
 `;
 
 /**
- * A repository with the two workflows above.
+ * A repository of one package with the two workflows above.
  */
 const WORKFLOWS: FileTree = {
   '.github/workflows/ci.yml': CI,
   '.github/workflows/release.yml': RELEASE,
+  'package.json': {
+    name: 'root',
+    workspaces: [],
+  },
 };
 
 /**

@@ -1,6 +1,6 @@
-import { type Option, Result, Schema } from 'effect';
+import { Match, type Option, Result, Schema } from 'effect';
 
-import { MAX_COLLECTION_NAME_LENGTH, MAX_COLLECTIONS, SnapshotCollectionNameSchema } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { MAX_COLLECTION_MEMBERS, MAX_COLLECTION_NAME_LENGTH, MAX_COLLECTIONS, type SnapshotCollectionAdditionOutcome, SnapshotCollectionNameSchema } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { NotFoundError, ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -50,4 +50,32 @@ export const requireRoomForCollection = <Value>(created: Option.Option<Value>): 
  */
 export const requireSnapshotCollection = <Value>(found: Option.Option<Value>): Result.Result<Value, NotFoundError> => {
   return Result.fromOption(found, notCollection);
+};
+
+/**
+ * The failure of adding a snapshot to a collection that keeps the most there may be.
+ */
+const collectionFull = () => {
+  return ValidationError.make({
+    message: `A collection keeps at most ${MAX_COLLECTION_MEMBERS} snapshots: remove one to add another`,
+  });
+};
+
+/**
+ * Passes an addition the collection holds, failing not found for a collection that is none and with a validation
+ * failure for one that keeps the most snapshots there may be.
+ */
+export const requireAddedToCollection = (outcome: SnapshotCollectionAdditionOutcome): Result.Result<void, NotFoundError | ValidationError> => {
+  return Match.value(outcome).pipe(
+    Match.when('added', () => {
+      return Result.void;
+    }),
+    Match.when('full', () => {
+      return Result.fail(collectionFull());
+    }),
+    Match.when('missing', () => {
+      return Result.fail(notCollection());
+    }),
+    Match.exhaustive,
+  );
 };

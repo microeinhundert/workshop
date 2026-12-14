@@ -1,13 +1,15 @@
 import { type SnapshotId, SnapshotIdSchema, SnapshotSchema } from '@microeinhundert/studio-image-search';
-import { type DateTime, Effect, Option, Schema } from 'effect';
+import { type DateTime, Effect, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption, void as run } from 'effect/sql/SqlSchema';
 
 import type { SnapshotCollectionRepository } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
 import {
+  MAX_COLLECTION_MEMBERS,
   MAX_COLLECTIONS,
   type SnapshotCollection,
   type SnapshotCollectionAddition,
+  type SnapshotCollectionAdditionOutcome,
   SnapshotCollectionMemberSchema,
   SnapshotCollectionNameSchema,
   SnapshotCollectionSchema,
@@ -72,39 +74,64 @@ const MembersRequestSchema = Schema.Struct({
 /**
  * Keeps one user's snapshot collections in the `snapshot_collections` and `snapshot_collection_members` tables. Each
  * write is keyed by the user, so it reaches no other user's rows, and is one statement, so a repeat changes nothing: a
- * collection is created once under its id, a snapshot joins a collection once and keeps the record and time of its
- * first addition, and a rename sets the name. Deleting a collection is one batch that deletes its members and the
+ * collection is created once under its id, a snapshot joins a collection once, while the collection has room, and
+ * keeps the record and time of its first addition, and a rename sets the name. Deleting a collection is one batch that deletes its members and the
  * collection; no statement touches the favorites. Every time is written as the ISO text of
  * `Schema.DateTimeUtcFromString`.
  */
 export class SqlSnapshotCollections implements SnapshotCollectionRepository {
   /**
-   * Adds a snapshot to a collection of the user; a snapshot already in it, or a collection that is none, changes
-   * nothing.
+   * Adds a snapshot to a collection of the user while the collection exists and keeps fewer than
+   * {@link MAX_COLLECTION_MEMBERS}; a snapshot already in it keeps its first record and time, which the cap never
+   * refuses. The checks, the insert and the answer are one statement: it returns the member's snapshot id, or no row
+   * for a collection that is none or full.
    */
-  readonly addRow = run({
+  readonly addRow = findOneOption({
     execute: ({ addedAt, collectionId, snapshot, snapshotId }: typeof AdditionWriteSchema.Encoded) => {
       return this.sql`INSERT INTO snapshot_collection_members (user_id, collection_id, snapshot_id, snapshot, added_at)
         SELECT ${this.userId}, ${collectionId}, ${snapshotId}, ${snapshot}, ${addedAt}
         WHERE EXISTS (SELECT 1 FROM snapshot_collections WHERE user_id = ${this.userId} AND collection_id = ${collectionId})
-        ON CONFLICT (user_id, collection_id, snapshot_id) DO NOTHING`;
+          AND ((SELECT COUNT(*) FROM snapshot_collection_members WHERE user_id = ${this.userId} AND collection_id = ${collectionId}) < ${MAX_COLLECTION_MEMBERS}
+            OR EXISTS (SELECT 1 FROM snapshot_collection_members WHERE user_id = ${this.userId} AND collection_id = ${collectionId} AND snapshot_id = ${snapshotId}))
+        ON CONFLICT (user_id, collection_id, snapshot_id) DO UPDATE SET snapshot_id = excluded.snapshot_id
+        RETURNING snapshot_id`;
     },
     Request: AdditionWriteSchema,
+    Result: AdditionWriteSchema.mapFields(Struct.pick(['snapshotId'])),
   });
 
   /**
-   * Adds a snapshot to a collection, which keeps the record of its first addition.
+   * Adds a snapshot to a collection, which keeps the record of its first addition, and answers how it ended: the
+   * collection holds the snapshot, or it kept nothing because it is full or none, which a read of the collection tells
+   * apart.
    */
   readonly add = Effect.fn('SqlSnapshotCollections.add')(
     {
       self: this,
     },
     function* ({ collectionId, snapshot }: SnapshotCollectionAddition, now: DateTime.Utc) {
-      yield* this.addRow({
+      const added = yield* this.addRow({
         addedAt: now,
         collectionId,
         snapshot,
         snapshotId: snapshot.id,
+      });
+
+      if (Option.isSome(added)) {
+        return 'added';
+      }
+
+      const collection = yield* this.collectionRow({
+        id: collectionId,
+      });
+
+      return Option.match(collection, {
+        onNone: (): SnapshotCollectionAdditionOutcome => {
+          return 'missing';
+        },
+        onSome: () => {
+          return 'full';
+        },
       });
     },
     Effect.mapError(failure),

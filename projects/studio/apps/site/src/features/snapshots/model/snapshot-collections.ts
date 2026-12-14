@@ -19,6 +19,12 @@ export const MAX_COLLECTIONS = 200;
 export const MAX_COLLECTION_MEMBERS = 500;
 
 /**
+ * How an addition to a collection ended: the collection holds the snapshot (`added`, also when it held it before), it
+ * keeps {@link MAX_COLLECTION_MEMBERS} others (`full`), or it is none (`missing`).
+ */
+export type SnapshotCollectionAdditionOutcome = 'added' | 'full' | 'missing';
+
+/**
  * A collection's name: one to {@link MAX_COLLECTION_NAME_LENGTH} characters, without space around it.
  */
 export const SnapshotCollectionNameSchema = Schema.Trim.check(

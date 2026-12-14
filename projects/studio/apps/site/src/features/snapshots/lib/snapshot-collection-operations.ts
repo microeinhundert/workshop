@@ -2,7 +2,7 @@ import type { SnapshotId } from '@microeinhundert/studio-image-search';
 import { DateTime, Effect } from 'effect';
 
 import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
-import { requireRoomForCollection, requireSnapshotCollection } from '#src/features/snapshots/model/snapshot-collection-rule.ts';
+import { requireAddedToCollection, requireRoomForCollection, requireSnapshotCollection } from '#src/features/snapshots/model/snapshot-collection-rule.ts';
 import { MAX_COLLECTION_MEMBERS, type SnapshotCollectionAddition, type SnapshotMembership } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
@@ -49,12 +49,18 @@ const deleteSnapshotCollection = Effect.fn('Snapshots.deleteSnapshotCollection')
 });
 
 /**
- * Adds a snapshot to a collection with the finder's record of it; one already in it stays as it was added.
+ * Adds a snapshot to a collection with the finder's record of it; one already in it stays as it was added. It fails
+ * not found for a collection that is none and with a validation failure for one that keeps the most snapshots there
+ * may be.
  */
 const addToSnapshotCollection = Effect.fn('Snapshots.addToSnapshotCollection')(function* (addition: SnapshotCollectionAddition) {
   const snapshotCollections = yield* SnapshotCollections;
   const now = yield* DateTime.now;
-  yield* snapshotCollections.add(addition, now);
+  const outcome = yield* snapshotCollections.add(addition, now);
+
+  yield* domain(() => {
+    return requireAddedToCollection(outcome);
+  });
 
   return {
     collectionId: addition.collectionId,

@@ -21,6 +21,11 @@ describe('decodeWorkflow', () => {
             ],
           },
         },
+        on: {
+          push: {
+            branches: ['main'],
+          },
+        },
         permissions: {},
       });
     });
