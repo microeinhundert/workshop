@@ -51,7 +51,7 @@ export interface LineAssignment {
  * Whether a word part is a command or process substitution, or holds one inside double quotes or an element of an
  * array value; every kind of part is named, so that a new one fails the type check instead of reading as text.
  */
-export const isSubstitution = (part: DoubleQuotedPart | WordPart): boolean => {
+const isSubstitution = (part: DoubleQuotedPart | WordPart): boolean => {
   return Match.value(part).pipe(
     Match.tag('DoubleQuoted', ({ parts }) => {
       return Array.some(parts, isSubstitution);
@@ -186,7 +186,7 @@ export const assignedValues = (assignments: readonly LineAssignment[]): Variable
 /**
  * The names of the variables a text references.
  */
-export const referencedNames = (text: string) => {
+const referencedNames = (text: string) => {
   return pipe(
     text,
     String.matchAll(VARIABLE_REFERENCE),

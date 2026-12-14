@@ -1,4 +1,4 @@
-import { Array, Effect, HashMap, Layer, Option, Order, pipe, Ref, String } from 'effect';
+import { Array, Effect, HashMap, Layer, Option, Order, pipe, Ref, String, Tuple } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
@@ -54,20 +54,53 @@ const entriesBelow = (entries: HashMap.HashMap<string, string>, folder: string) 
 };
 
 /**
- * The entries of every session, held in memory: read, written, listed and removed by name.
+ * The key of an entry every session of the checkout with the given git dir shares.
+ */
+const sharedKey = (gitDir: string, name: string) => {
+  return `${gitDir}//${name}`;
+};
+
+/**
+ * Sets the entry of the given key to the empty text unless it is held: whether this call set it, with the entries after
+ * it.
+ */
+const claimed = (key: string) => {
+  return (held: HashMap.HashMap<string, string>) => {
+    if (HashMap.has(held, key)) {
+      return Tuple.make(false, held);
+    }
+
+    return Tuple.make(true, HashMap.set(held, key, ''));
+  };
+};
+
+/**
+ * The entries of every session, held in memory: read, written, listed, removed and claimed by name.
  */
 const memoryEntries = (entries: Ref.Ref<HashMap.HashMap<string, string>>) => {
   return {
+    claim: (gitDir: string, name: string) => {
+      return Ref.modify(entries, claimed(sharedKey(gitDir, name)));
+    },
+    isClaimed: (gitDir: string, name: string) => {
+      return Effect.map(Ref.get(entries), HashMap.has(sharedKey(gitDir, name)));
+    },
     list: (call: SessionCall, folder: string) => {
       return Effect.map(Ref.get(entries), (held) => {
         return entriesBelow(held, entryKey(call, folder));
       });
+    },
+    once: (call: SessionCall, name: string) => {
+      return Ref.modify(entries, claimed(entryKey(call, name)));
     },
     read: (call: SessionCall, name: string) => {
       return Effect.map(Ref.get(entries), HashMap.get(entryKey(call, name)));
     },
     remove: (call: SessionCall, name: string) => {
       return Ref.update(entries, HashMap.remove(entryKey(call, name)));
+    },
+    sweep: () => {
+      return Effect.succeed(0);
     },
     write: (call: SessionCall, name: string, text: string) => {
       return Ref.update(entries, HashMap.set(entryKey(call, name), text));
@@ -76,22 +109,37 @@ const memoryEntries = (entries: Ref.Ref<HashMap.HashMap<string, string>>) => {
 };
 
 /**
+ * How many hexadecimal digits of a text's fingerprint name the entry it identifies, as on the file system.
+ */
+const KEY_LENGTH = 16;
+
+/**
  * A session state held in memory, empty at first, whose working copies are the given ones.
  */
 const make = Effect.fnUntraced(function* (checkouts: readonly Checkout[]) {
   const entries = yield* Ref.make(HashMap.empty<string, string>());
   const digest = yield* Digest.Digest;
 
+  /**
+   * The SHA-256 digest of a text, in hexadecimal.
+   */
+  const fingerprint = (text: string) => {
+    return digest.digestHex(Digest.sha256, new TextEncoder().encode(text));
+  };
+
   return SessionState.of({
     ...memoryEntries(entries),
     checkout: (folder: string) => {
       return Effect.succeed(checkoutOf(checkouts, folder));
     },
-    fingerprint: (text: string) => {
-      return digest.digestHex(Digest.sha256, new TextEncoder().encode(text));
-    },
+    fingerprint,
     folder: (call: SessionCall) => {
       return Effect.succeed(`${MEMORY_FOLDER}/${stateName(call.sessionId)}`);
+    },
+    keyed: (folder: string, text: string) => {
+      return Effect.map(fingerprint(text), (hex) => {
+        return `${folder}/${pipe(hex, String.slice(0, KEY_LENGTH))}`;
+      });
     },
   });
 });

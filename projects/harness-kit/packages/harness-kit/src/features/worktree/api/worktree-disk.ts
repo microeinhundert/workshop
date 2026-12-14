@@ -64,7 +64,7 @@ const registeredWorktrees = Effect.fnUntraced(function* (mainRoot: string) {
  * Where the disk check looks for installs: the main checkout and the checkout the session works in, which are left
  * out, and the folder where worktrees are made.
  */
-export interface InstallSearch {
+interface InstallSearch {
   readonly mainRoot: string;
   readonly root: string;
   /**

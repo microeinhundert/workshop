@@ -12,7 +12,7 @@ import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 /**
  * The id messages name the broken configuration's Policy by.
  */
-export const BROKEN_CONFIG_POLICY_ID = PolicyIdSchema.make('harness-config');
+const BROKEN_CONFIG_POLICY_ID = PolicyIdSchema.make('harness-config');
 
 /**
  * The id of the Policy that shows a broken configuration's problem.
@@ -41,7 +41,7 @@ const READING_TOOLS = ['Glob', 'Grep', 'LS', 'Read'];
 /**
  * Resolves a path a tool call names against the call's working directory, to an absolute path.
  */
-export type ResolvePath = (cwd: string, file: string) => string;
+type ResolvePath = (cwd: string, file: string) => string;
 
 /**
  * A `PreToolUse` call.
@@ -119,7 +119,7 @@ const editsConfig = (failure: ConfigFailure, resolvePath: ResolvePath) => {
 /**
  * What looks up the commands that repair the kit in the project the given folder lies in.
  */
-export type RepairLookup = (cwd: string) => Effect.Effect<Option.Option<RepairCommands>, never, FileSystem.FileSystem | Path.Path>;
+type RepairLookup = (cwd: string) => Effect.Effect<Option.Option<RepairCommands>, never, FileSystem.FileSystem | Path.Path>;
 
 /**
  * The commands that repair the kit in the project a tool call runs in, loaded with their module on the first tool call

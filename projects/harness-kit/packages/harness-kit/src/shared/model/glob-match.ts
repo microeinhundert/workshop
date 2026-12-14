@@ -26,19 +26,6 @@ export const matchesGlob = (glob: string) => {
 };
 
 /**
- * Whether a path matches at least one of the given globs.
- */
-export const matchesAnyGlob = (globs: readonly string[]) => {
-  const matchers = Array.map(globs, matchesGlob);
-
-  return (path: string) => {
-    return Array.some(matchers, (matches) => {
-      return matches(path);
-    });
-  };
-};
-
-/**
  * The segments that name no entry of their own: a glob is matched against normalised relative paths, which hold none,
  * and `Glob` makes a pattern with one after `**` match nothing at all.
  */

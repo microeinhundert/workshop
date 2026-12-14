@@ -93,6 +93,7 @@ export const bashAfter = (command: string, cwd: string, response: Schema.Json = 
     ...Struct.omit(preToolUse(command), ['_tag']),
     cwd,
     toolResponse: Option.some(response),
+    toolUseId: Option.none(),
   });
 };
 
@@ -111,6 +112,7 @@ export const mcpCall = (call: McpCall, cwd: string): HookInput => {
     },
     toolName: call.tool,
     toolResponse: Option.some(call.response),
+    toolUseId: Option.none(),
   });
 };
 

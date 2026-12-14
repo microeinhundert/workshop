@@ -1,6 +1,7 @@
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, type PlatformError, Schema, String } from 'effect';
 
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
+import { writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
@@ -43,29 +44,35 @@ export const manifestName = (owner: string): string => {
 };
 
 /**
- * The paths a manifest lists; none when it is missing or unreadable, which counts as no manifest.
+ * What a manifest's file holds: none when it is missing; else the paths it lists, none inside when its text is no
+ * manifest (a file cut short by a kit that wrote it in place, or written by hand). A manifest that is there but cannot
+ * be read is never taken for a missing one, since only a target without any manifest is cleared of what no manifest
+ * lists.
  */
 export const readManifest = Effect.fnUntraced(function* (manifest: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const text = yield* absentWhenUnreadable(fileSystem.readFileString(manifest));
 
-  return yield* Effect.transposeOption(Option.map(text, decodeManifest)).pipe(
-    Effect.map((found) => {
-      return Option.map(found, ({ files }) => {
-        return files;
-      });
-    }),
-    Effect.orElseSucceed(() => {
-      return Option.none<readonly string[]>();
+  if (Option.isNone(text)) {
+    return Option.none<Option.Option<readonly string[]>>();
+  }
+
+  const listed = yield* Effect.option(decodeManifest(text.value));
+
+  return Option.some(
+    Option.map(listed, ({ files }) => {
+      return files;
     }),
   );
 });
 
 /**
- * Records the paths below the target in the manifest, sorted.
+ * Records the paths below the target in the manifest, sorted, atomically (`writeFileAtomic`), so a reader sees the old
+ * manifest or the new one, never a part of either; the temporary file is made beside the target, never in it, where a
+ * sync of another owner would meet it.
  */
 export const writeManifest = Effect.fnUntraced(function* (manifest: string, destinations: readonly string[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
 
   const text = yield* Effect.orDie(
     encodeManifest({
@@ -73,7 +80,9 @@ export const writeManifest = Effect.fnUntraced(function* (manifest: string, dest
     }),
   );
 
-  yield* fileSystem.writeFileString(manifest, text);
+  yield* writeFileAtomic(manifest, text, {
+    directory: path.dirname(path.dirname(manifest)),
+  });
 });
 
 /**
@@ -82,6 +91,30 @@ export const writeManifest = Effect.fnUntraced(function* (manifest: string, dest
 const isManifestName = (name: string): boolean => {
   return pipe(name, String.startsWith(MANIFEST_PREFIX)) && pipe(name, String.endsWith(MANIFEST_SUFFIX));
 };
+
+/**
+ * The paths every manifest in the target lists, of every owner; none when one of them cannot be read, so what it lists
+ * is unknown.
+ */
+const listedByAnyOwner = Effect.fnUntraced(function* (target: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const names = yield* absentWhenUnreadable(fileSystem.readDirectory(target));
+
+  const manifestNames = pipe(names, Option.getOrElse(Array.empty<string>), Array.filter(isManifestName));
+
+  const manifests = yield* Effect.forEach(
+    manifestNames,
+    (name) => {
+      return readManifest(path.join(target, name));
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return pipe(manifests, Array.getSomes, Option.all, Option.map(Array.flatten));
+});
 
 /**
  * Whether the target holds the manifest of an owner other than the one named: someone has migrated to manifests
@@ -161,6 +194,67 @@ export const removeStale = Effect.fnUntraced(function* (target: string, previous
     },
     {
       concurrency: 1,
+    },
+  );
+});
+
+/**
+ * Removes an entry of a target that is a file or a link, and the folders that leaves empty; a folder, and an entry that
+ * is gone, stay as they are.
+ */
+const removeFile = Effect.fnUntraced(function* (target: string, entry: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(target, entry);
+  const info = yield* absentWhenUnreadable(fileSystem.lstat(file));
+
+  const isFolder = Option.exists(info, (found) => {
+    return found.type === 'Directory';
+  });
+
+  if (Option.isNone(info) || isFolder) {
+    return;
+  }
+
+  yield* fileSystem.remove(file, {
+    force: true,
+  });
+  yield* pruneEmpty(target, path.dirname(file));
+});
+
+/**
+ * Removes from a target written before manifests existed what no manifest lists, and the folders that leaves empty. The
+ * entries are listed first and the manifests read after, and every owner records its manifest before it copies a file
+ * (`refillTarget`), so a file another owner's sync copies meanwhile is either not among the entries or listed by then,
+ * and stays. Where a manifest cannot be read, nothing is removed.
+ */
+export const removeUnlisted = Effect.fnUntraced(function* (target: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  const entries = yield* absentWhenUnreadable(
+    fileSystem.readDirectory(target, {
+      recursive: true,
+    }),
+  );
+
+  const listed = yield* listedByAnyOwner(target);
+
+  if (Option.isNone(listed)) {
+    return;
+  }
+
+  const unlisted = Array.filter(Option.getOrElse(entries, Array.empty<string>), (entry) => {
+    return !isManifestName(entry) && !Array.contains(listed.value, entry);
+  });
+
+  yield* Effect.forEach(
+    unlisted,
+    (entry) => {
+      return removeFile(target, entry);
+    },
+    {
+      concurrency: 1,
+      discard: true,
     },
   );
 });

@@ -13,7 +13,7 @@ export const JIRA_PAGE_SIZE = 100;
 /**
  * One search: the operation it serves, its JQL and the fields it asks for.
  */
-export interface JiraQuery {
+interface JiraQuery {
   readonly fields: readonly string[];
   readonly jql: string;
   readonly operation: string;

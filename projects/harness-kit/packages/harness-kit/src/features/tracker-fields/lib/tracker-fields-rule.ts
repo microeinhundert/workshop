@@ -13,6 +13,7 @@ import { type FinishedCall, mcpInputIssue, writtenKeys } from '#src/features/tra
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
 import type { IssueDetails, Sprint } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
@@ -54,7 +55,7 @@ const unreadableOverride = (file: string) => {
 const readOverride = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const text = yield* fileSystem.readFileString(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)), Effect.mapError(unreadableOverride(file)));
+  const text = yield* absentWhenMissing(fileSystem.readFileString(file)).pipe(Effect.mapError(unreadableOverride(file)));
 
   if (Option.isNone(text)) {
     return Option.none<RequiredFields>();

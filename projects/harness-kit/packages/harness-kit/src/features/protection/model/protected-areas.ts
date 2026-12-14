@@ -323,7 +323,7 @@ const codeMentions = (places: ProtectedPlaces, project: string, area: ProtectedA
 /**
  * Where code an interpreter runs is checked: the guarded areas, their places and the project folder.
  */
-export interface CodeScope {
+interface CodeScope {
   readonly guarded: readonly ProtectedArea[];
   readonly places: ProtectedPlaces;
   readonly project: string;

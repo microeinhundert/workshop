@@ -35,7 +35,7 @@ const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: st
 /**
  * A loaded configuration: its Policies, the files of its `extend` chain and the package manager it names.
  */
-export interface LoadedPolicies {
+interface LoadedPolicies {
   readonly files: readonly string[];
   readonly packageManager: Option.Option<SupportedPackageManager>;
   readonly policies: readonly Policy<ConstructorServices>[];

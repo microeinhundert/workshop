@@ -4,7 +4,7 @@ import { Array, Function, Option, pipe, Predicate, Record, Result, Schema, Schem
  * A marker of a stack: a file a folder holds, such as `Gemfile`, or that a folder up to `depth` levels below it holds
  * (`depth` 0, the default, is the folder alone).
  */
-export const DetectRuleSchema = Schema.Struct({
+const DetectRuleSchema = Schema.Struct({
   depth: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
     .annotate({
       description: 'How many folder levels below the folder the file may be; 0, the folder alone, when absent.',
@@ -25,7 +25,7 @@ export type DetectRule = typeof DetectRuleSchema.Type;
 /**
  * A stack as the configuration declares it: the markers that detect it, any of which is enough.
  */
-export const StackSchema = Schema.Struct({
+const StackSchema = Schema.Struct({
   detect: Schema.NonEmptyArray(DetectRuleSchema).annotate({
     description: 'The markers that detect the stack, any of which is enough.',
   }),
@@ -206,7 +206,7 @@ export const fileScope = (file: string): PolicyScope => {
 /**
  * The scope of an entry's `stack`, from the configuration's stacks; none when no stack has that name.
  */
-export const stackScope = (stacks: Stacks, stack: string) => {
+const stackScope = (stacks: Stacks, stack: string) => {
   return Option.map(Record.get(stacks, stack), (declared): PolicyScope => {
     return {
       detect: declared.detect,

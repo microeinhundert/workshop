@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { git, writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Record, type Schema, String, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Option, Record, type Schema, String, Tuple } from 'effect';
 
 import { bashAfter, bashBefore, editedIn, formatOutcome, type FormatProject, formatProject } from '#tests/helpers/format-project.ts';
 import { commitAll } from '#tests/helpers/git-repositories.ts';
@@ -129,6 +129,24 @@ const makeOld = Effect.fnUntraced(function* (project: FormatProject, ...names: r
 });
 
 layer(SESSION_STATE_LAYER)('format-on-edit shellWrites', (it) => {
+  it.effect('two Bash calls that overlap, each with its id, both get the files written while they ran formatted', () => {
+    return Effect.gen(function* () {
+      const project = yield* shellProject(SHELL_WRITES);
+      const first = Option.some('toolu_first');
+      const second = Option.some('toolu_second');
+
+      yield* formatOutcome(project, bashBefore(project.root, 'generate', first));
+      yield* formatOutcome(project, bashBefore(project.root, 'build', second));
+      yield* writeFiles(project.root, filesOf('export const a = 1;', 'first.ts'));
+      const afterFirst = yield* formatOutcome(project, bashAfter(project.root, 'generate', first));
+      yield* writeFiles(project.root, filesOf('export const b = 1;', 'second.ts'));
+      const afterSecond = yield* formatOutcome(project, bashAfter(project.root, 'build', second));
+
+      assert.deepStrictEqual(afterFirst.calls, [`tidy in ${project.root}: ${project.root}/first.ts`]);
+      assert.include(afterSecond.calls, `tidy in ${project.root}: ${project.root}/second.ts`);
+    });
+  });
+
   it.effect('a file a heredoc writes is formatted', () => {
     return Effect.gen(function* () {
       const project = yield* shellProject(SHELL_WRITES);

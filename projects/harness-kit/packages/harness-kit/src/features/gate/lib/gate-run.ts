@@ -1,12 +1,14 @@
 import { Cause, Clock, Console, DateTime, Duration, Effect, Function, Number, Option, Path } from 'effect';
 
 import { runCommand, runnerPid } from '#src/features/gate/api/gate-processes.ts';
-import { type GateStore, lockOf, openStore, pollInterval, type RunFiles, runFilesIn, writeAtomically } from '#src/features/gate/api/gate-store.ts';
+import { type GateStore, lockOf, openStore, pollInterval, type RunFiles, runFilesIn } from '#src/features/gate/api/gate-store.ts';
 import { withLock } from '#src/features/gate/lib/gate-lock.ts';
+import { sweepRuns } from '#src/features/gate/lib/gate-sweep.ts';
 import { GateOutcome, outcomeExitCode, outcomeText } from '#src/features/gate/model/gate-outcome.ts';
 import { type GateCall, type GateRequest, requireGateRequest } from '#src/features/gate/model/gate-request.ts';
 import { type RunId, runIdOf } from '#src/features/gate/model/gate-run-id.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
+import { writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
 import { exitWith, interruptWith } from '#src/shared/lib/command-exit.ts';
 
 /**
@@ -134,7 +136,7 @@ const finish = Effect.fnUntraced(function* (run: StartedRun, outcome: GateOutcom
   const text = outcomeText(outcome);
   const exitCode = outcomeExitCode(outcome);
 
-  yield* writeAtomically(run.files.exit, `${text}\n`);
+  yield* writeFileAtomic(run.files.exit, `${text}\n`);
   yield* say(run, text);
 
   if (exitCode === 0) {
@@ -149,18 +151,27 @@ const finish = Effect.fnUntraced(function* (run: StartedRun, outcome: GateOutcom
 });
 
 /**
+ * Sweeps the finished runs nothing wrote for two weeks out of the store (`sweepRuns`); a sweep that fails or dies is
+ * dropped, so it never stops a run.
+ */
+const sweepDropped = (store: GateStore) => {
+  return sweepRuns(store).pipe(Effect.ignore, Effect.catchDefect(Function.constant(Effect.void)));
+};
+
+/**
  * Starts the run: its id from the gate's name, the time and the runner's process id, its process id file written at
- * once, and its first line, which names the log and the record before the run queues or starts.
+ * once, and its first line, which names the log and the record before the run queues or starts. Before that it sweeps
+ * the store ({@link sweepDropped}).
  */
 const startRun = Effect.fnUntraced(function* (request: GateRequest) {
   const path = yield* Path.Path;
-  const store = yield* openStore();
+  const store = yield* Effect.tap(openStore(), sweepDropped);
   const pid = yield* runnerPid();
   const now = yield* DateTime.now;
   const runId = runIdOf(request.name, now, pid);
   const files = runFilesIn(path, store.runs, runId);
 
-  yield* writeAtomically(files.pid, `${pid}\n`);
+  yield* writeFileAtomic(files.pid, `${pid}\n`);
   yield* Console.log(`harness-kit gate: ${request.name} · log ${files.log} · record ${files.exit}`);
 
   const run: StartedRun = {

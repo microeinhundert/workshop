@@ -3,7 +3,7 @@ import { Array, Function, Number, Option, pipe, Predicate, String } from 'effect
 /**
  * How a program's options read: what counts as an option, and the options that take the next word as their value.
  */
-export interface OptionGrammar {
+interface OptionGrammar {
   readonly isOption: Predicate.Predicate<string>;
   readonly valueOptions: readonly string[];
 }

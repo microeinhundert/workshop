@@ -26,15 +26,18 @@ describe('Hook input codec', () => {
           },
           toolName: 'Bash',
           toolResponse: Option.none(),
+          toolUseId: Option.none(),
           transcriptPath: '/tmp/t.jsonl',
         }),
       );
     });
   });
 
-  it.effect('reads the file of an Edit call after it ran, with what the tool answered', () => {
+  it.effect('reads the file of an Edit call after it ran, with what the tool answered and the id of the call', () => {
     return Effect.gen(function* () {
-      const input = yield* decodeHookInput('{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"/work/repo/a.ts"},"tool_response":{"success":true}}');
+      const input = yield* decodeHookInput(
+        '{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"/work/repo/a.ts"},"tool_response":{"success":true},"tool_use_id":"toolu_01"}',
+      );
 
       assert.deepStrictEqual(
         input,
@@ -55,6 +58,7 @@ describe('Hook input codec', () => {
           toolResponse: Option.some({
             success: true,
           }),
+          toolUseId: Option.some('toolu_01'),
           transcriptPath: '/tmp/t.jsonl',
         }),
       );
@@ -101,6 +105,7 @@ describe('Hook input codec', () => {
           },
           toolName: 'Bash',
           toolResponse: Option.none(),
+          toolUseId: Option.none(),
           transcriptPath: '/tmp/t.jsonl',
         }),
       );
@@ -130,6 +135,7 @@ describe('Hook input codec', () => {
           },
           toolName: 'Grep',
           toolResponse: Option.none(),
+          toolUseId: Option.none(),
           transcriptPath: '/tmp/t.jsonl',
         }),
       );

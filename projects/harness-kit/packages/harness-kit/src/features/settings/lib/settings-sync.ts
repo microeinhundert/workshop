@@ -212,8 +212,8 @@ const configuredTarget = (target: HookTarget, hookRuntime: Option.Option<string>
 };
 
 /**
- * The settings file of the scope, as it is (with its JSON) and as it is once synced with its configuration, beside the
- * configuration itself and the project's package manager, which lays out where the hooks find the kit; fails with
+ * The settings file of the scope, as it is (and as it was read) and as it is once synced with its configuration, beside
+ * the configuration itself and the project's package manager, which lays out where the hooks find the kit; fails with
  * `SettingsConfigBroken` when the configuration cannot be used or the package manager cannot be named.
  */
 export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScope, flag: Option.Option<string>) {
@@ -239,12 +239,12 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
   return {
     config,
     current: read.settings,
-    json: read.json,
     kit: {
       ...install,
       manager,
     },
     place,
+    read,
     synced: syncHooks(read.settings, target, config.policies),
   };
 });
@@ -255,7 +255,7 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
  * as it is.
  */
 export const syncSettings = Effect.fn('syncSettings')(function* (scope: SettingsScope, flag: Option.Option<string>) {
-  const { current, json, kit, place, synced } = yield* settingsOf(scope, flag);
+  const { current, kit, place, read, synced } = yield* settingsOf(scope, flag);
 
   if (!kit.installed) {
     yield* Console.log(`${place.root} has no ${kit.bin.path} yet, which the hook entries run: run \`${kit.manager.install}\` there before the hooks run.`);
@@ -265,7 +265,7 @@ export const syncSettings = Effect.fn('syncSettings')(function* (scope: Settings
     return yield* Console.log(`${place.file} already has the hook entries ${place.configFile} needs.`);
   }
 
-  yield* writeSettings(place.file, synced, json);
+  yield* writeSettings(place.file, synced, read);
 
   return yield* Console.log(`Wrote the hook entries ${place.configFile} needs into ${place.file}.`);
 });

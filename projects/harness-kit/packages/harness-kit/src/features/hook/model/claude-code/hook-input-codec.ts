@@ -154,6 +154,15 @@ const TOOL_FIELDS = {
       description: 'What the tool answered, as JSON; Claude Code sends it only with `PostToolUse`.',
     }),
   ),
+  toolUseId: Schema.OptionFromOptionalKey(
+    Schema.String.annotate({
+      examples: ['toolu_01ABC123'],
+    }),
+  ).pipe(
+    Schema.annotateEncoded({
+      description: 'The id of the tool call, the same in its `PreToolUse` and its `PostToolUse`; absent from a Claude Code that sends none.',
+    }),
+  ),
 };
 
 /**
@@ -164,6 +173,7 @@ const TOOL_KEYS = {
   toolInput: 'tool_input',
   toolName: 'tool_name',
   toolResponse: 'tool_response',
+  toolUseId: 'tool_use_id',
 };
 
 /**
@@ -263,7 +273,7 @@ export type HookEvent = typeof HookEventSchema.Type;
 /**
  * The part of every Claude Code hook payload read first: the event it was sent for.
  */
-export const HookEnvelopeSchema = Schema.Struct({
+const HookEnvelopeSchema = Schema.Struct({
   hook_event_name: HookEventSchema,
 });
 

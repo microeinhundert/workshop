@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
-import { installedVersion, pinnedVersion, versionMatches, versionVerdict } from '#src/features/toolchain/model/version-pin.ts';
+import { installedVersion, pinnedVersion, versionVerdict } from '#src/features/toolchain/model/version-pin.ts';
 
 describe('version pins', () => {
   it('reads the first dotted version a tool prints, without its v or patch level', () => {
@@ -21,16 +21,16 @@ describe('version pins', () => {
   it('compares exactly, by prefix and by major', () => {
     assert.deepStrictEqual(
       [
-        versionMatches('exact', '1.4.8', '1.4.8'),
-        versionMatches('exact', '1.4.9', '1.4.8'),
-        versionMatches('prefix', '3.3.6', '3.3'),
-        versionMatches('prefix', '3.3.6', '3.3.6'),
-        versionMatches('prefix', '3.30.1', '3.3'),
-        versionMatches('prefix', '2.6.10', '3.3'),
-        versionMatches('major', '24.1.0', '24'),
-        versionMatches('major', '20.9.0', '24'),
+        versionVerdict('exact', '1.4.8', '1.4.8'),
+        versionVerdict('exact', '1.4.9', '1.4.8'),
+        versionVerdict('prefix', '3.3.6', '3.3'),
+        versionVerdict('prefix', '3.3.6', '3.3.6'),
+        versionVerdict('prefix', '3.30.1', '3.3'),
+        versionVerdict('prefix', '2.6.10', '3.3'),
+        versionVerdict('major', '24.1.0', '24'),
+        versionVerdict('major', '20.9.0', '24'),
       ],
-      [true, false, true, true, false, false, true, false],
+      ['same', 'different', 'same', 'same', 'different', 'different', 'same', 'different'],
     );
   });
 
@@ -66,8 +66,6 @@ describe('version pins', () => {
 
   it('reads a prerelease tag of a printed version, which the other comparisons ignore', () => {
     assert.deepStrictEqual(Array.map(['v1.2.3-rc.1 (build)', '1.2.3'], installedVersion), [Option.some('1.2.3-rc.1'), Option.some('1.2.3')]);
-    assert.isTrue(versionMatches('exact', '1.2.3-rc.1', '1.2.3'));
-    assert.isTrue(versionMatches('atLeast', '1.2.4', '1.2.3'));
-    assert.isFalse(versionMatches('atLeast', '1.2.2', '1.2.3'));
+    assert.deepStrictEqual([versionVerdict('exact', '1.2.3-rc.1', '1.2.3'), versionVerdict('atLeast', '1.2.4', '1.2.3'), versionVerdict('atLeast', '1.2.2', '1.2.3')], ['same', 'newer', 'different']);
   });
 });

@@ -11,7 +11,7 @@ import { liesWithin } from '#src/shared/model/path-containment.ts';
 /**
  * A user-level allow file a call read: its absolute path and its entries.
  */
-export interface UserAllowFile {
+interface UserAllowFile {
   readonly lines: readonly string[];
   readonly path: string;
 }

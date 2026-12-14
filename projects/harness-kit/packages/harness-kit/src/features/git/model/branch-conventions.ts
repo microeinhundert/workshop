@@ -83,7 +83,7 @@ const matchesParts = (parts: readonly [string, ...string[]], rest: string): bool
 /**
  * Whether a branch name matches a glob of a branch list, where `*` stands for any text, `/` included.
  */
-export const matchesBranchGlob = (glob: string, name: string) => {
+const matchesBranchGlob = (glob: string, name: string) => {
   const parts = String.split(glob, '*');
   const first = Array.headNonEmpty(parts);
   const others = Array.tailNonEmpty(parts);

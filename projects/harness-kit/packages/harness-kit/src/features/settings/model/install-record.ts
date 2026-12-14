@@ -38,7 +38,7 @@ const INSTALL_RECORD_PROGRAM = Array.join(
  * command and its option that names the folder to install, the folder the settings belong to as the hook entries name
  * it (`$CLAUDE_PROJECT_DIR`), and the Node program the hook entries run.
  */
-export interface InstallCheck {
+interface InstallCheck {
   readonly checksInstall: boolean;
   readonly install: string;
   readonly root: string;

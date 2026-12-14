@@ -19,6 +19,14 @@ export const absentWhenUnreadable = <Value, Context>(read: Effect.Effect<Value, 
 };
 
 /**
+ * The result of a file system call, none when its path is missing (`NotFound`); every other failure stays the call's
+ * own, for the caller to answer.
+ */
+export const absentWhenMissing = <Value, Context>(read: Effect.Effect<Value, PlatformError.PlatformError, Context>): Effect.Effect<Option.Option<Value>, PlatformError.PlatformError, Context> => {
+  return read.pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+};
+
+/**
  * The answer of a `fileSystem.exists` check, false where the path cannot be looked at (`absentWhenUnreadable`), as
  * `test -e` answers; any other failure is a defect, never a missing path.
  */

@@ -226,7 +226,7 @@ export const finishOf = (comments: readonly GqlComment[], finishMarker: Option.O
  * What `pr_get` reads of a pull request beyond its first answer: every review thread with every comment, and the
  * newest comment that carries the finish marker, however old.
  */
-export interface PullRequestPages {
+interface PullRequestPages {
   readonly finish: Option.Option<ForgeComment>;
   readonly threads: readonly ReviewThread[];
 }

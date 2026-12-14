@@ -6,7 +6,7 @@ import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude
  * A hook call the bin answers without loading its command line: the event, and the configuration `--config` names, if
  * any.
  */
-export interface HookCall {
+interface HookCall {
   readonly config: Option.Option<string>;
   readonly event: HookEvent;
 }

@@ -17,7 +17,7 @@ import { braceAlternatives } from '#src/shared/model/glob-match.ts';
 /**
  * What the guards make of a Bash command beyond the files its walk names.
  */
-export interface LineResolution {
+interface LineResolution {
   /**
    * The first command a script of the line hides in text bash evaluates.
    */

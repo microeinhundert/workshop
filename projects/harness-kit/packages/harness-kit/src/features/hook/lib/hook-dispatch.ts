@@ -1,6 +1,7 @@
 import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Array, Duration, Effect, Match, MutableHashSet, PlatformError, Predicate } from 'effect';
+import { Array, Duration, Effect, Match, MutableHashMap, MutableHashSet, Option, PlatformError, Predicate } from 'effect';
 
+import { CallTranscripts } from '#src/features/hook/model/call-transcripts.ts';
 import type { HookEvent, HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { appliesTo, type Policy, type PolicyId } from '#src/features/hook/model/policy.ts';
@@ -251,7 +252,8 @@ const logOutcome = (policy: PolicyId, decision: Decision, duration: Duration.Dur
 
 /**
  * Runs every Policy that applies to a hook call concurrently, each under its own timeout, and gives what each decided
- * and how long it took, in the order the Policies are given. Nothing runs after the Verdict.
+ * and how long it took, in the order the Policies are given. Nothing runs after the Verdict. The Policies of the call
+ * share each read of a transcript (`CallTranscripts`).
  */
 export const decideEach = Effect.fn('decideEach')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) {
   const running: Running = {
@@ -277,7 +279,7 @@ export const decideEach = Effect.fn('decideEach')(function* <Requirements>(polic
     {
       concurrency: 'unbounded',
     },
-  );
+  ).pipe(Effect.provideService(CallTranscripts, Option.some(MutableHashMap.empty())));
 });
 
 /**

@@ -10,17 +10,13 @@ import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { sessionWrites } from '#src/features/session/lib/written-files.ts';
+import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
 import { type GitCommand, gitCommands, type GitLocation } from '#src/shared/model/git-commands.ts';
 
 /**
  * The folder of the session state that holds a marker for each set of foreign files the guard refused once.
  */
 const REFUSED = 'stage-scope';
-
-/**
- * How many hexadecimal digits of a set's fingerprint name its marker.
- */
-const MARKER_LENGTH = 16;
 
 /**
  * Git's global options that keep it from quoting the paths it prints.
@@ -51,7 +47,7 @@ const canonical = Effect.fnUntraced(function* (file: string) {
 const isFile = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const info = yield* fileSystem.stat(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+  const info = yield* absentWhenMissing(fileSystem.stat(file));
 
   return Option.exists(info, (found) => {
     return found.type === 'File';
@@ -166,21 +162,15 @@ const firstForeign = (call: BashCall, start: Location, written: readonly string[
 };
 
 /**
- * Whether the guard refused this set of files before, which it records now if it did not: it refuses a set once.
+ * Whether the guard refused this set of files before, which it records now if it did not: it refuses a set once, also
+ * of two calls at once (`SessionState.once`).
  */
 const refusedBefore = Effect.fnUntraced(function* (input: HookInput, foreign: readonly string[]) {
   const sessionState = yield* SessionState;
-  const fingerprint = yield* sessionState.fingerprint(Array.join(foreign, '\n'));
-  const marker = `${REFUSED}/${pipe(fingerprint, String.slice(0, MARKER_LENGTH))}`;
-  const seen = yield* sessionState.read(input, marker);
+  const marker = yield* sessionState.keyed(REFUSED, Array.join(foreign, '\n'));
+  const isFirst = yield* sessionState.once(input, marker);
 
-  if (Option.isSome(seen)) {
-    return true;
-  }
-
-  yield* sessionState.write(input, marker, 'refused');
-
-  return false;
+  return !isFirst;
 });
 
 /**

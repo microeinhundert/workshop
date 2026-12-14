@@ -159,7 +159,7 @@ const withoutLauncher = (table: CommandTable, argv: readonly string[]) => {
  * The command the table screens in a command's words (the program first), with the invocation the parser read it
  * from; none when it is another program's, or lacks the table's subcommand prefix.
  */
-export const commandCall = (table: CommandTable, argv: readonly string[], invocation: Option.Option<Invocation>) => {
+const commandCall = (table: CommandTable, argv: readonly string[], invocation: Option.Option<Invocation>) => {
   const launched = withoutLauncher(table, argv);
 
   return Option.flatMap(Array.head(launched), (program): Option.Option<CommandCall> => {

@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, Option, Path, pipe, String } from 'effect';
+import { Array, Duration, Effect, Option, Path, pipe } from 'effect';
 
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -16,11 +16,6 @@ import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 const TOUCHES = 'touches';
 
 /**
- * How many hexadecimal digits of a Touch's fingerprint name its entry.
- */
-const ENTRY_NAME_LENGTH = 16;
-
-/**
  * How long recording a Touch may take: a few small file reads and one write.
  */
 const TOUCH_TIMEOUT = Duration.seconds(2);
@@ -28,7 +23,7 @@ const TOUCH_TIMEOUT = Duration.seconds(2);
 /**
  * Records that the call's session touched the branch checked out in the working copy the given folder lies in, and
  * returns the Touch; records nothing outside a repository or on a detached `HEAD`. A Touch is one state entry named by
- * its fingerprint, so recording it again, or from two hooks at once, keeps one.
+ * its text (`SessionState.keyed`), so recording it again, or from two hooks at once, keeps one.
  */
 export const recordTouch = Effect.fn('recordTouch')(function* (call: SessionCall, folder: string) {
   const sessionState = yield* SessionState;
@@ -48,8 +43,8 @@ export const recordTouch = Effect.fn('recordTouch')(function* (call: SessionCall
   }
 
   const text = yield* encodeTouch(touch.value);
-  const fingerprint = yield* sessionState.fingerprint(text);
-  yield* sessionState.write(call, `${TOUCHES}/${pipe(fingerprint, String.slice(0, ENTRY_NAME_LENGTH))}`, text);
+  const entry = yield* sessionState.keyed(TOUCHES, text);
+  yield* sessionState.write(call, entry, text);
 
   return touch;
 });
@@ -75,25 +70,11 @@ export const sessionTouches = Effect.fn('sessionTouches')(function* (call: Sessi
 });
 
 /**
- * The reader of `git commit` places, with the shell parser it reads a command line by, loaded on the first finished
- * Bash call, so no other hook call loads the parser for it.
+ * The reader of the folders a command line commits in, with the shell parser it reads a command line by, loaded on the
+ * first finished Bash call, so no other hook call loads the parser for it.
  */
 const commitReader = loadChunk(() => {
   return import('#src/features/session/model/commit-places.ts');
-});
-
-/**
- * The folders a Bash command line, run from the given folder, runs `git commit` in, each resolved to an absolute path.
- */
-const commitFolders = Effect.fnUntraced(function* (command: string, cwd: string) {
-  const path = yield* Path.Path;
-  const { commitPlaces } = yield* commitReader;
-
-  return Array.dedupe(
-    Array.map(commitPlaces(command, cwd), (place) => {
-      return path.resolve(place.cwd, ...place.moves);
-    }),
-  );
 });
 
 /**
@@ -115,7 +96,9 @@ const touchedFolders = Effect.fnUntraced(function* (input: HookInput) {
   );
 
   if (Option.isSome(command)) {
-    return yield* commitFolders(command.value, input.cwd);
+    const { commitFolders } = yield* commitReader;
+
+    return commitFolders(command.value, input.cwd);
   }
 
   const file = Option.flatMap(call, (finished) => {
@@ -156,7 +139,7 @@ const recordCallTouches = Effect.fn('recordCallTouches')(function* (input: HookI
 /**
  * The Policy that records Touches, for stop checks to judge: after every edit tool (`Edit`, `MultiEdit`,
  * `NotebookEdit`, `Write`) the branch the edited file lies on, and after a Bash command that runs `git commit` (read by
- * the shell parser, `commitPlaces`) the branch of each working copy it commits in. It never objects and fails open, so
+ * the shell parser, `commitFolders`) the branch of each working copy it commits in. It never objects and fails open, so
  * a Touch it cannot record only spares the session a stop check.
  */
 export const touchPolicy: Policy<Path.Path | SessionState> = {

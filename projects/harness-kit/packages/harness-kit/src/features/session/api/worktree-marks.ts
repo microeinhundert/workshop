@@ -1,20 +1,27 @@
 import { Effect, FileSystem, Function, Option, Path } from 'effect';
 
-import type { RuleGate } from '#src/features/config/lib/built-in-constructor.ts';
-import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { type Checkout, findCheckout } from '#src/features/session/api/git-checkout.ts';
+import { sharedPlace } from '#src/features/session/api/state-entry.ts';
 
 /**
- * The folder of a linked worktree's git dir that holds a mark for each session-start check that ran on the worktree.
+ * The folder of the kit's state in a linked worktree's git dir that holds a mark for each session-start check that ran
+ * on the worktree.
  */
-const CHECKED_MARKS = 'harness-kit/session-start-checked';
+export const CHECKED_MARKS = 'session-start-checked';
+
+/**
+ * The name of the given Policy's mark among the entries the sessions of a worktree share (`SessionState.claim`).
+ */
+export const checkedMark = (id: PolicyId) => {
+  return `${CHECKED_MARKS}/${id}`;
+};
 
 /**
  * The git dir of the checkout when it is a linked worktree, one whose git dir names the repository's common git dir
  * (`commondir`); none for a main checkout and outside a repository.
  */
-export const linkedGitDir = Effect.fnUntraced(function* (checkout: Option.Option<Checkout>) {
+const linkedGitDir = Effect.fnUntraced(function* (checkout: Option.Option<Checkout>) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -29,48 +36,29 @@ export const linkedGitDir = Effect.fnUntraced(function* (checkout: Option.Option
 });
 
 /**
- * The folder of a linked worktree's git dir, given its git dir, that holds the marks of the checks run on it, and the
- * path of the given Policy's mark in it.
+ * The git dir of the linked worktree the given folder lies in; none for a folder in a main checkout or in no
+ * repository.
  */
-export const checkedMark = (path: Path.Path, gitDir: string, id: PolicyId) => {
-  const folder = path.join(gitDir, CHECKED_MARKS);
+export const linkedWorktreeOf = Effect.fnUntraced(function* (cwd: string) {
+  const checkout = yield* findCheckout(cwd);
 
-  return {
-    file: path.join(folder, id),
-    folder,
-  };
-};
+  return yield* linkedGitDir(checkout);
+});
 
 /**
- * Whether a tool call comes from a linked worktree that has no mark of the given Policy yet.
+ * Whether the given folder lies in a linked worktree that has no mark of the given Policy yet, read from the file
+ * system alone, so the gate of a Policy answers it without the session state.
  */
-const unmarkedWorktree = Effect.fnUntraced(function* (cwd: string, id: PolicyId) {
+export const unmarkedWorktree = Effect.fnUntraced(function* (cwd: string, id: PolicyId) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const checkout = yield* findCheckout(cwd);
-  const gitDir = yield* linkedGitDir(checkout);
+  const gitDir = yield* linkedWorktreeOf(cwd);
 
   if (Option.isNone(gitDir)) {
     return false;
   }
 
-  const marked = yield* fileSystem.exists(checkedMark(path, gitDir.value, id).file);
+  const marked = yield* fileSystem.exists(sharedPlace(path, gitDir.value, checkedMark(id)).entry);
 
   return !marked;
 });
-
-/**
- * Whether the given Policy's worktree check has anything to do for a call: always at a session start, and on a tool
- * call only from a linked worktree that has no mark of the Policy yet. It reads a few files and loads nothing, so the
- * rule's module loads for neither a call from a main checkout nor one from a worktree already checked. A read that
- * fails or dies admits the call, whose rule recovers from it and logs it (`worktreeFirstCallRule`).
- */
-export const worktreeCheckPending = (id: PolicyId): RuleGate => {
-  return (input: HookInput) => {
-    if (HookInputSchema.isAnyOf(['SessionStart'])(input)) {
-      return Effect.succeed(true);
-    }
-
-    return unmarkedWorktree(input.cwd, id).pipe(Effect.orElseSucceed(Function.constTrue), Effect.catchDefect(Function.constant(Effect.succeed(true))));
-  };
-};

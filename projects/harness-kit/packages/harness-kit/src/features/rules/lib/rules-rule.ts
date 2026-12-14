@@ -232,7 +232,7 @@ const announcement = (settings: RulesSettings, changed: readonly ChangedRule[]):
  * The contexts of a rules sync in the session's folder: why it wrote nothing, the problems it met, the new or changed
  * rules when announced, and the warning when git does not ignore its target; none when it wrote every rule quietly.
  */
-export const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookInput, settings: RulesSettings, entry: ConstructedEntry) {
+const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookInput, settings: RulesSettings, entry: ConstructedEntry) {
   const path = yield* Path.Path;
   const folder = yield* sessionFolder(Option.some(input.cwd));
   const skip = yield* skipReason(folder);

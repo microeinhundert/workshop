@@ -133,7 +133,7 @@ const moveTo = (shell: Shell, cwd: Option.Option<string>): Shell => {
 /**
  * A command that may change the shell's folder: its program name, its argument words and their texts.
  */
-export interface DirectoryCommand {
+interface DirectoryCommand {
   readonly args: readonly Word[];
   readonly program: string;
   readonly texts: readonly string[];

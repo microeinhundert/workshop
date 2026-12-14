@@ -28,6 +28,7 @@ const exploreCall = (cwd: string, projectPath: Option.Option<string>) => {
     },
     toolName: CODEGRAPH_EXPLORE_TOOL,
     toolResponse: Option.none(),
+    toolUseId: Option.none(),
     transcriptPath: '/work/transcript.jsonl',
   });
 };

@@ -1,6 +1,6 @@
 import { PROCESS_GRACE, type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Array, Effect, FileSystem, Function, Option, Path, type PlatformError, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, type PlatformError, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { CodeGraphSyncFailed, CodeGraphSyncUnresolved } from '#src/features/codegraph/model/codegraph-failures.ts';
@@ -8,6 +8,8 @@ import { type LockLook, LockLookSchema } from '#src/features/codegraph/model/cod
 import { isAlive } from '#src/features/gate/api/gate-processes.ts';
 import type { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { pidOf } from '#src/features/gate/model/gate-run-id.ts';
+import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
+import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
 
 /**
  * Fails with what a sync printed when it exited with an error.
@@ -31,7 +33,7 @@ const checkSynced = (exitCode: ChildProcessSpawner.ExitCode, output: string) => 
  * error ("database is locked"). A sync that exits with an error fails with `CodeGraphSyncFailed`, with what it printed;
  * one that cannot be run or that a signal ends fails as its process does.
  */
-export const syncIndex = Effect.fn('syncIndex')(function* (bin: string, root: string) {
+const syncIndex = Effect.fn('syncIndex')(function* (bin: string, root: string) {
   const { exitCode, stderr, stdout } = yield* runProcess(
     ChildProcess.make(bin, ['sync', root], {
       cwd: root,
@@ -63,7 +65,7 @@ const lockHolderAt = Effect.fnUntraced(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const text = yield* fileSystem.readFileString(path.join(root, LOCK_FILE)).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+  const text = yield* absentWhenMissing(fileSystem.readFileString(path.join(root, LOCK_FILE)));
 
   return Option.flatMap(text, lockHolder);
 });
@@ -199,10 +201,10 @@ const clearAndSyncAgain = Effect.fnUntraced(function* (bin: string, root: string
  * lives, hence the look first; it counts as removed only when it exits with 0) and the sync runs once more: at most one
  * unlock and two syncs per call. A sync that still fails ends as `CodeGraphSyncUnresolved`, with its failure and the
  * lock as a last look finds it (`Held` for a live holder, whose lock stays); a sync that cannot be run or that a signal
- * ends fails as its process does.
+ * ends fails as its process does. Under a dry run (`DryRun`) no command runs and the sync counts as done.
  */
 export const syncClearingStaleLock = Effect.fn('syncClearingStaleLock')(function* (bin: string, root: string) {
-  return yield* syncIndex(bin, root).pipe(
+  return yield* unlessDryRun(syncIndex(bin, root), undefined).pipe(
     Effect.catchTag('CodeGraphSyncFailed', (first) => {
       return Effect.gen(function* () {
         const look = yield* lockLook(root);

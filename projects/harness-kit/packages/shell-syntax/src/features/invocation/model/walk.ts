@@ -40,7 +40,7 @@ export interface Stage {
  * A script a wrapper runs from a string or its input: its text, the span of the command that holds it, the wrappers
  * that led to it, and whether it runs on a remote host (`ssh host …`).
  */
-export interface Derivation {
+interface Derivation {
   readonly remote: boolean;
   readonly span: Span;
   readonly text: string;

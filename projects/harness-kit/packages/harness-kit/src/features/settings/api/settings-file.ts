@@ -1,8 +1,9 @@
-import { Effect, FileSystem, Path, Schema } from 'effect';
+import { Effect, Equivalence, FileSystem, Function, Option, Path, Schema } from 'effect';
 
 import { type SettingsFile, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
 import { orderedLike } from '#src/features/settings/model/key-order.ts';
 import { SettingsUnreadable } from '#src/features/settings/model/settings-failures.ts';
+import { writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
 
 /**
  * A settings file's JSON text as the JSON it holds, its keys in the file's order, written two spaces deep as Claude
@@ -38,6 +39,10 @@ const encodeSettings = Schema.encodeEffect(SettingsFileSchema);
 export interface SettingsRead {
   readonly json: Schema.Json;
   readonly settings: SettingsFile;
+  /**
+   * The file's text; none when the file did not exist. A write compares it with the file as it then stands.
+   */
+  readonly text: Option.Option<string>;
 }
 
 /**
@@ -51,19 +56,31 @@ const unreadable = (file: string, problem: string) => {
 };
 
 /**
- * The settings a file holds, with its JSON; none yet (`{}`) when the file does not exist.
+ * The text of a settings file; none when the file does not exist.
  */
-export const readSettings = Effect.fn('readSettings')(function* (file: string) {
+const settingsText = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const text = yield* fileSystem.readFileString(file).pipe(
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeed('{}');
-    }),
+  return yield* fileSystem.readFileString(file).pipe(
+    Effect.asSome,
+    Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)),
     Effect.mapError((error) => {
       return unreadable(file, error.message);
     }),
   );
+});
+
+/**
+ * The JSON text of a file that holds no settings yet.
+ */
+const NO_SETTINGS = '{}';
+
+/**
+ * The settings a file holds, with its JSON and its text; none yet (`{}`) when the file does not exist.
+ */
+export const readSettings = Effect.fn('readSettings')(function* (file: string) {
+  const found = yield* settingsText(file);
+  const text = Option.getOrElse(found, Function.constant(NO_SETTINGS));
 
   /**
    * The failure for text that does not hold settings.
@@ -78,26 +95,40 @@ export const readSettings = Effect.fn('readSettings')(function* (file: string) {
   const read: SettingsRead = {
     json,
     settings,
+    text: found,
   };
 
   return read;
 });
 
 /**
- * Writes the settings to a file, creating its folder when it is missing, with their keys in the order of the JSON the
- * file held (`orderedLike`), so a sync changes only what it changes.
+ * Whether two texts of a settings file, none for a file that does not exist, are the same.
  */
-export const writeSettings = Effect.fn('writeSettings')(function* (file: string, settings: SettingsFile, previous: Schema.Json) {
+const sameText = Option.makeEquivalence(Equivalence.String);
+
+/**
+ * Writes the settings to a file, creating its folder when it is missing, with their keys in the order of the JSON the
+ * file held (`orderedLike`), so a sync changes only what it changes. The write is atomic (`writeFileAtomic`): Claude
+ * Code, which reads the file while sessions run and loads no hook from one it cannot parse, sees the old settings or
+ * the new ones, never a part of either. A file whose text is no longer what `previous` read, because Claude Code or a
+ * person wrote it meanwhile, is left as it is and the write fails, saying to run the sync again.
+ */
+export const writeSettings = Effect.fn('writeSettings')(function* (file: string, settings: SettingsFile, previous: SettingsRead) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const json = yield* Effect.orDie(encodeSettings(settings));
-  const text = yield* Effect.orDie(encodeJson(orderedLike(previous, json)));
+  const text = yield* Effect.orDie(encodeJson(orderedLike(previous.json, json)));
+  const current = yield* settingsText(file);
+
+  if (!sameText(current, previous.text)) {
+    return yield* unreadable(file, 'it changed while harness-kit synced it, so it was not written over');
+  }
 
   const folder = fileSystem.makeDirectory(path.dirname(file), {
     recursive: true,
   });
 
-  yield* Effect.andThen(folder, fileSystem.writeFileString(file, `${text}\n`)).pipe(
+  return yield* Effect.andThen(folder, writeFileAtomic(file, `${text}\n`)).pipe(
     Effect.mapError((error) => {
       return unreadable(file, error.message);
     }),

@@ -43,7 +43,7 @@ export const KIT_NAME = '@microeinhundert/harness-kit';
  * which a build of the kit may name with `--prefix` (empty when no folder is known), and the project root with the
  * option of the install that names it (`--prefix`), each empty when not known.
  */
-export interface RestoreCommands {
+interface RestoreCommands {
   readonly folder: string;
   readonly install: string;
   readonly manager: string;
@@ -310,7 +310,7 @@ const PLUGIN_RESTORE_ONLY_PROGRAM = Array.join(
  * kit's folder, the folder the settings belong to with the option of the install that names it, and the tools only
  * fail-open Policies run for.
  */
-export interface MissingBinGuard {
+interface MissingBinGuard {
   readonly folder: string;
   readonly install: string;
   /**

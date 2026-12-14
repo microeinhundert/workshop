@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
@@ -53,13 +53,26 @@ interface MarkPlace {
   readonly folder: string;
   readonly policy: string;
   readonly time: number;
+  /**
+   * The id Claude Code gives the tool call, the same before and after it; none from a Claude Code that sends none.
+   */
+  readonly toolUse: Option.Option<string>;
 }
 
 /**
- * The state entry of a Policy's mark.
+ * The state entry of a Policy's mark for a tool call: one per call where the call has an id, so calls of one session
+ * that overlap (parallel tool calls, a subagent beside the main agent) each keep their own; one per Policy where it has
+ * none, which such calls share. A state name holds no `.`, so the two forms never name the same entry.
  */
-const markName = (policy: string) => {
-  return `shell-marks/${stateName(policy)}`;
+const markName = (policy: string, toolUse: Option.Option<string>) => {
+  const shared = `shell-marks/${stateName(policy)}`;
+
+  return Option.match(toolUse, {
+    onNone: Function.constant(shared),
+    onSome: (id) => {
+      return `${shared}.${stateName(id)}`;
+    },
+  });
 };
 
 /**
@@ -163,7 +176,7 @@ export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: M
     time: place.time,
   });
 
-  yield* sessionState.write(call, markName(place.policy), text);
+  yield* sessionState.write(call, markName(place.policy, place.toolUse), text);
 });
 
 /**
@@ -182,15 +195,16 @@ const writtenAfter = (mark: ShellMark, survey: Survey) => {
 
 /**
  * The files a `Bash` call added or touched once it ended, by absolute path: those changed or untracked now that the
- * mark did not list, or whose modification time is later than the mark's. The mark is used once. None while a merge, a
+ * mark of the call ({@link markName}) did not list, or whose modification time is later than the mark's. The mark is
+ * used once. None while a merge, a
  * rebase or a cherry-pick is in progress, and where no mark was taken.
  */
-export const writtenSince = Effect.fnUntraced(function* (call: SessionCall, policy: string, folder: string) {
+export const writtenSince = Effect.fnUntraced(function* (call: SessionCall, { folder, policy, toolUse }: Omit<MarkPlace, 'time'>) {
   const sessionState = yield* SessionState;
-  const text = yield* sessionState.read(call, markName(policy));
-  const mark = Option.flatMap(text, decodeMark);
+  const name = markName(policy, toolUse);
+  const mark = yield* Effect.map(sessionState.read(call, name), Option.flatMap(decodeMark));
 
-  yield* sessionState.remove(call, markName(policy));
+  yield* sessionState.remove(call, name);
 
   const survey = yield* surveyed(folder);
 

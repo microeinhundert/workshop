@@ -3,7 +3,7 @@ import { Effect, FileSystem, Path } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
-import { worktreeCheckPending } from '#src/features/session/api/worktree-marks.ts';
+import { worktreeCheckPending } from '#src/features/session/lib/worktree-check-pending.ts';
 import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links-constructor.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';

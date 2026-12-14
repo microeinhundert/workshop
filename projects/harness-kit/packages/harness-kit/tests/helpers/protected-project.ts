@@ -106,6 +106,7 @@ export const bashIn = (cwd: string, command: string): ToolCall => {
     },
     toolName: 'Bash',
     toolResponse: Option.none(),
+    toolUseId: Option.none(),
   });
 };
 
@@ -137,6 +138,7 @@ export const editIn = (cwd: string, toolName: string, file: string): ToolCall =>
     toolInput,
     toolName,
     toolResponse: Option.none(),
+    toolUseId: Option.none(),
   });
 };
 

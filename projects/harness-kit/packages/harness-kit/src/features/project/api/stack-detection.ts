@@ -93,7 +93,7 @@ const holds = Effect.fnUntraced(function* (folder: string, rule: DetectRule): Ef
 /**
  * Whether a folder holds any of the given markers.
  */
-export const detectsAt = Effect.fn('detectsAt')(function* (folder: string, detect: readonly DetectRule[]) {
+const detectsAt = Effect.fn('detectsAt')(function* (folder: string, detect: readonly DetectRule[]) {
   const found = yield* Effect.findFirst(detect, (rule) => {
     return holds(folder, rule);
   });

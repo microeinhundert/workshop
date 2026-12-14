@@ -18,7 +18,7 @@ const IssueRefSchema = Schema.Struct({
 /**
  * A status of Jira: its name and the key of its category (`new`, `indeterminate` or `done`).
  */
-export const JiraStatusSchema = Schema.Struct({
+const JiraStatusSchema = Schema.Struct({
   name: Schema.String,
   statusCategory: Schema.Struct({
     key: Schema.String,
@@ -34,7 +34,7 @@ export type JiraStatus = typeof JiraStatusSchema.Type;
  * A link of a Jira issue as the issue lists it: its id, its type with the type's name, and the issue at its other end,
  * inward (it points at this issue) or outward (this issue points at it).
  */
-export const JiraIssueLinkSchema = Schema.Struct({
+const JiraIssueLinkSchema = Schema.Struct({
   id: LinkIdSchema,
   inwardIssue: IssueRefSchema.pipe(Schema.optionalKey),
   outwardIssue: IssueRefSchema.pipe(Schema.optionalKey),
@@ -85,7 +85,7 @@ export type JiraIssue = typeof JiraIssueSchema.Type;
 /**
  * An issue of a search page: its key and the fields the search asked for, each read where it is needed.
  */
-export const JiraFoundIssueSchema = Schema.Struct({
+const JiraFoundIssueSchema = Schema.Struct({
   fields: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
   key: Schema.String,
 });
@@ -165,7 +165,7 @@ export const JiraCreatedSchema = Schema.Struct({
 /**
  * A transition an issue can take now: its id and the status it leads to.
  */
-export const JiraTransitionSchema = Schema.Struct({
+const JiraTransitionSchema = Schema.Struct({
   id: Schema.String.pipe(Schema.brand('TransitionId')),
   to: JiraStatusSchema,
 });

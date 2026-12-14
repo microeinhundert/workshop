@@ -1,3 +1,4 @@
+import { matchesAnyGlob } from '@microeinhundert/effect-kit';
 import { Array, Clock, type Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
@@ -10,7 +11,6 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
-import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 
 /**
  * The absolute path of the file an editing call changed, read from the call's folder; none for another call or an
@@ -187,6 +187,18 @@ const formatAll = (taken: readonly TakenFile[], root: string, deadline: Duration
 };
 
 /**
+ * The id Claude Code gives a tool call, if it sends one; none for any other call.
+ */
+const toolUseOf = (input: HookInput) => {
+  return pipe(
+    Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse', 'PreToolUse'])),
+    Option.flatMap((call) => {
+      return call.toolUseId;
+    }),
+  );
+};
+
+/**
  * Formats the files a `Bash` call wrote (`writtenSince`): none past `shellWritesLimit`, where a note names the count.
  */
 const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOptions, entry: ConstructedEntry) => {
@@ -196,7 +208,13 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
   return Effect.fnUntraced(
     function* (input: HookInput) {
       const { root } = yield* PolicyRoot;
-      const written = yield* writtenSince(input, entry.id, root);
+
+      const written = yield* writtenSince(input, {
+        folder: root,
+        policy: entry.id,
+        toolUse: toolUseOf(input),
+      });
+
       const taken = yield* takenFiles(formatters, root)(written);
 
       if (taken.length > limit) {
@@ -224,6 +242,7 @@ const markWorkingCopy = (entry: ConstructedEntry) => {
         folder: root,
         policy: entry.id,
         time,
+        toolUse: toolUseOf(input),
       });
     },
     Effect.provideServiceEffect(GitReads, GitReads.make),

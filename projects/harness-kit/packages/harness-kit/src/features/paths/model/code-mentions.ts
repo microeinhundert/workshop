@@ -10,7 +10,7 @@ import { braceAlternatives, WILDCARD } from '#src/shared/model/glob-match.ts';
  * A reading of a protected glob in the code an interpreter runs: the glob and the program that finds a name of a path
  * it matches in code.
  */
-export interface CodeMention {
+interface CodeMention {
   /**
    * Whether the program reads the glob, rather than being the fallback of a glob too large to read, which every code
    * matches.

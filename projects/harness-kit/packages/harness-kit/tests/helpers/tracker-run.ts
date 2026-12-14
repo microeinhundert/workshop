@@ -1,8 +1,8 @@
+import { failClosedTeardown } from '@microeinhundert/effect-kit';
 import { Effect, type Exit, MutableRef, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import type { TrackerSettings } from '#src/features/tracker/model/tracker-settings.ts';
-import { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 import { recordingTracker, type TrackerAnswers } from '#tests/helpers/fake-tracker.ts';
 import { runHarnessKitOnTracker } from '#tests/helpers/harness-kit-run.ts';
 

@@ -27,7 +27,7 @@ const HEREDOC_OPERATORS: readonly ('<<' | '<<-')[] = ['<<', '<<-'];
 /**
  * The operators that start a redirection.
  */
-export const REDIRECTION_OPERATORS: readonly Operator[] = [...FILE_OPERATORS, ...HEREDOC_OPERATORS, '<<<'];
+const REDIRECTION_OPERATORS: readonly Operator[] = [...FILE_OPERATORS, ...HEREDOC_OPERATORS, '<<<'];
 
 /**
  * The word after a redirection operator; a missing one records a failure and reads as an empty word.

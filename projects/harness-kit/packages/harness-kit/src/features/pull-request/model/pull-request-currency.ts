@@ -30,7 +30,7 @@ interface OwedThread {
 /**
  * What a pull request owes its branch: the commits to push, a stale body, threads and a ready mark.
  */
-export interface OwedCurrency {
+interface OwedCurrency {
   readonly ahead: number;
   readonly request: BranchRequest;
   readonly staleBody: boolean;

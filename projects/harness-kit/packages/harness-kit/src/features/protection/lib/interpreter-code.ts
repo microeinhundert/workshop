@@ -47,7 +47,7 @@ export interface InterpreterMention {
 /**
  * The guarded areas a call is checked against, with where they lie.
  */
-export interface GuardedPlaces {
+interface GuardedPlaces {
   readonly guarded: readonly ProtectedArea[];
   readonly places: ProtectedPlaces;
 }

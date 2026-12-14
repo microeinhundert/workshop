@@ -60,7 +60,7 @@ const failureOf = (operation: string, kind: GhFailureKind, stderr: string) => {
 /**
  * The failure of a `gh` call whose answer the adapter cannot read.
  */
-export const unreadableAnswer = (operation: string, problem: string) => {
+const unreadableAnswer = (operation: string, problem: string) => {
   return ExternalProtocolViolated.make(callFailureFields(GH, operation, `protocol violated: ${problem}`));
 };
 

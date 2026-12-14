@@ -4,7 +4,10 @@ import { Array, Cause, DateTime, Duration, Effect, Exit, FileSystem, Function, O
 import { ChildProcess } from 'effect/process';
 
 import { BUILD_ARGUMENTS, BUILD_LOG, endLine, generationName, generationOf, INDEX_FILE, type IndexBuild, indexBuildOf, latestOf } from '#src/features/codegraph/model/codegraph-build.ts';
-import { FOLDER_MODE, STATE_FOLDER } from '#src/features/session/api/state-entry.ts';
+import { makeFolder, STATE_FOLDER } from '#src/features/session/api/state-entry.ts';
+import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
+import { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';
+import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
 
 /**
  * The name `sh` gives the scripts below as `$0`.
@@ -20,25 +23,6 @@ const BUILD_SCRIPT = unindent`
   shift
   "$@" </dev/null >>"$log" 2>&1
   echo "${endLine('$?')}" >>"$log"
-`;
-
-/**
- * Starts the script of its first argument, {@link BUILD_SCRIPT}, on the arguments after it in the background and ends
- * at once. The build is detached from the hook's standard streams and from hang-ups (`nohup`), and from the hook's
- * process group too: where `setsid` is installed (Linux), in a session of its own, elsewhere (macOS has no `setsid`) in
- * a process group of its own, which the job control of `set -m` gives every background job. So it outlives the hook,
- * which Claude Code waits for no longer than the Policy's deadline, at a session start or a call of
- * `codegraph_explore`.
- */
-const START_SCRIPT = unindent`
-  build=$1
-  shift
-  if command -v setsid >/dev/null 2>&1; then
-    setsid nohup sh -c "$build" "$0" "$@" </dev/null >/dev/null 2>&1 &
-  else
-    set -m 2>/dev/null
-    nohup sh -c "$build" "$0" "$@" </dev/null >/dev/null 2>&1 &
-  fi
 `;
 
 /**
@@ -65,10 +49,10 @@ export const hasIndex = Effect.fn('hasIndex')(function* (root: string) {
  * How long ago the file at `file` last changed; none when it does not exist. A file the file system gives no time for
  * counts as just changed.
  */
-export const idleSince = Effect.fn('idleSince')(function* (file: string) {
+const idleSince = Effect.fn('idleSince')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const info = yield* fileSystem.stat(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+  const info = yield* absentWhenMissing(fileSystem.stat(file));
 
   if (Option.isNone(info)) {
     return Option.none<Duration.Duration>();
@@ -101,7 +85,7 @@ export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string
     return Option.none<IndexBuild>();
   }
 
-  const text = yield* fileSystem.readFileString(log).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+  const text = yield* absentWhenMissing(fileSystem.readFileString(log));
 
   return Option.map(text, (found) => {
     return indexBuildOf(found, idle.value);
@@ -281,12 +265,14 @@ const removeOlder = Effect.fnUntraced(
 );
 
 /**
- * Starts the build script in the background ({@link START_SCRIPT}) and waits for the start to end.
+ * Starts the build script in the background, detached from the hook ({@link DETACHED_START_SCRIPT}), and waits for the
+ * start to end. So the build outlives the hook, which Claude Code waits for no longer than the Policy's deadline, at a
+ * session start or a call of `codegraph_explore`.
  */
 const spawnBuild = (bin: string, root: string, log: string) => {
   // Not detached: the spawner stops the process group of a detached process once it ends, the build with it.
   return runProcess(
-    ChildProcess.make('sh', ['-c', START_SCRIPT, SCRIPT_NAME, BUILD_SCRIPT, log, bin, ...BUILD_ARGUMENTS, root], {
+    ChildProcess.make('sh', ['-c', DETACHED_START_SCRIPT, SCRIPT_NAME, 'sh', '-c', BUILD_SCRIPT, SCRIPT_NAME, log, bin, ...BUILD_ARGUMENTS, root], {
       cwd: root,
       detached: false,
       forceKillAfter: PROCESS_GRACE,
@@ -344,24 +330,25 @@ const claimedStart = Effect.fnUntraced(function* (bin: string, root: string, { g
  * calls that found the same generation stale, the one whose exclusive create of the next wins starts the build. Once
  * the build runs, the older generations are removed by name, best-effort ({@link removeOlder}). Uninterruptible are
  * only the exclusive create with its close, and the release's removal; the older generations' removals run
- * interruptibly.
+ * interruptibly. Under a dry run (`DryRun`) nothing is claimed, started or removed, and the build counts as started.
  */
 export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: string, root: string, next: NextBuild) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  yield* fileSystem.makeDirectory(path.dirname(next.log), {
-    mode: FOLDER_MODE,
-    recursive: true,
-  });
+  return yield* unlessDryRun(
+    Effect.gen(function* () {
+      yield* makeFolder(path.dirname(next.log));
 
-  const outcome = yield* claimedStart(bin, root, next);
+      const outcome = yield* claimedStart(bin, root, next);
 
-  if (outcome !== BUILD_FORKED) {
-    return false;
-  }
+      if (outcome !== BUILD_FORKED) {
+        return false;
+      }
 
-  yield* removeOlder(next.log, next.generation);
+      yield* removeOlder(next.log, next.generation);
 
-  return true;
+      return true;
+    }),
+    true,
+  );
 });

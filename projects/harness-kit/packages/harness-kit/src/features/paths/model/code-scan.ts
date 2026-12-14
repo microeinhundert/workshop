@@ -34,7 +34,7 @@ export interface ScanProgress {
 /**
  * The part of the code a scan reads: from a place to a limit, where the match of a scan that stops there must end.
  */
-export interface ScanBounds {
+interface ScanBounds {
   readonly from: number;
   readonly limit: number;
 }

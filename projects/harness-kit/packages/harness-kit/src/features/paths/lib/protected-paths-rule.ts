@@ -1,3 +1,4 @@
+import { matchesAnyGlob } from '@microeinhundert/effect-kit';
 import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
@@ -13,7 +14,7 @@ import type { FileWrite } from '#src/features/protection/model/protected-areas.t
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
 import type { Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { caseFold } from '#src/shared/model/case-folding.ts';
-import { braceAlternatives, matchesAnyGlob, nameSegments, PathSegment, patternSegments, segmentsMeet, WILDCARD } from '#src/shared/model/glob-match.ts';
+import { braceAlternatives, nameSegments, PathSegment, patternSegments, segmentsMeet, WILDCARD } from '#src/shared/model/glob-match.ts';
 
 /**
  * The plain segments of the globs (`settings.json` of `.claude/settings.json`), which raw command text names a

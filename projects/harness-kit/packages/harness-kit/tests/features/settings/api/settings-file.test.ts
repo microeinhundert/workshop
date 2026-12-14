@@ -1,0 +1,100 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { Effect, FileSystem, Path, pipe, PlatformError, String } from 'effect';
+
+import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
+
+/**
+ * A settings file that holds one setting and no hooks.
+ */
+const SETTINGS_TEXT = '{\n  "permissions": {\n    "allow": ["Bash(git status)"]\n  }\n}\n';
+
+/**
+ * A temporary project whose settings file holds {@link SETTINGS_TEXT}; the file's path.
+ */
+const settingsFile = Effect.gen(function* () {
+  const path = yield* Path.Path;
+
+  const root = yield* temporaryDirectory({
+    '.claude/settings.json': SETTINGS_TEXT,
+  });
+
+  return path.join(root, '.claude', 'settings.json');
+});
+
+/**
+ * A file system whose every text write stores the first characters of the text and then fails, as a write killed half
+ * way does.
+ */
+const cutShort = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
+  return {
+    ...fileSystem,
+    writeFileString: (file, data, options) => {
+      return Effect.andThen(
+        fileSystem.writeFileString(file, pipe(data, String.slice(0, 5)), options),
+        Effect.fail(
+          PlatformError.systemError({
+            _tag: 'Unknown',
+            method: 'writeFileString',
+            module: 'FileSystem',
+          }),
+        ),
+      );
+    },
+  };
+};
+
+layer(NodeServices.layer)('Settings file', (it) => {
+  it.effect('keeps the file as it was when a write of it fails half way', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const file = yield* settingsFile;
+      const read = yield* readSettings(file);
+
+      const failure = yield* writeSettings(file, read.settings, read).pipe(Effect.provideService(FileSystem.FileSystem, cutShort(fileSystem)), Effect.flip);
+      const text = yield* fileSystem.readFileString(file);
+
+      assert.strictEqual(failure._tag, 'SettingsUnreadable');
+      assert.strictEqual(text, SETTINGS_TEXT);
+    });
+  });
+
+  it.effect('refuses to write over a file that changed since it was read, naming the step', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const file = yield* settingsFile;
+      const read = yield* readSettings(file);
+      const changed = '{\n  "permissions": {\n    "allow": ["Bash(git status)", "Bash(ls)"]\n  }\n}\n';
+
+      yield* fileSystem.writeFileString(file, changed);
+      const failure = yield* Effect.flip(writeSettings(file, read.settings, read));
+      const text = yield* fileSystem.readFileString(file);
+
+      assert.include(failure.message, 'changed while harness-kit synced it');
+      assert.strictEqual(text, changed);
+    });
+  });
+
+  it.effect('writes a file that does not exist yet, with its folder, and keeps the mode of one that does', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory();
+      const fresh = path.join(root, '.claude', 'settings.json');
+      const kept = yield* settingsFile;
+      yield* fileSystem.chmod(kept, 0o600);
+
+      const none = yield* readSettings(fresh);
+      yield* writeSettings(fresh, none.settings, none);
+      const held = yield* readSettings(kept);
+      yield* writeSettings(kept, held.settings, held);
+
+      const written = yield* fileSystem.readFileString(fresh);
+      const info = yield* fileSystem.stat(kept);
+
+      assert.strictEqual(written, '{}\n');
+      assert.strictEqual(info.mode % 0o1000, 0o600);
+    });
+  });
+});

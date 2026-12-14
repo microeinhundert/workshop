@@ -12,7 +12,7 @@ export const GH_DEADLINE = Duration.seconds(30);
 /**
  * The state of an issue on GitHub.
  */
-export const IssueStateSchema = Schema.Literals(['closed', 'open']);
+const IssueStateSchema = Schema.Literals(['closed', 'open']);
 
 /**
  * The state of an issue: open or closed.

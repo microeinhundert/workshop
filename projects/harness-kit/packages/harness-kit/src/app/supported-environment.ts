@@ -28,7 +28,7 @@ export const SUPPORTED_PLATFORMS: readonly string[] = ENVIRONMENT.platforms.map(
 /**
  * How the bin answers in an environment the kit does not run in: the message, the stream it goes to and the exit code.
  */
-export interface EnvironmentRefusal {
+interface EnvironmentRefusal {
   readonly code: 0 | 2;
   readonly stream: 'stderr' | 'stdout';
   readonly text: string;

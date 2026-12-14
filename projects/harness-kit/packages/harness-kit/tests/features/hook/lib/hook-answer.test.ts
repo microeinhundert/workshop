@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, Fiber, Function, PlatformError, Sink, Stdio, Stream } from 'effect';
+import { Duration, Effect, Fiber, Function, Number, PlatformError, Ref, Sink, Stdio, Stream } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { answerHook } from '#src/features/hook/lib/hook-answer.ts';
@@ -7,6 +7,7 @@ import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
 import { inMemorySessionState } from '#src/features/testing/api/in-memory-session-state.ts';
 import { hookPayload } from '#src/features/testing/lib/hook-payloads.ts';
 import { HOOK_INPUT_DEADLINE } from '#src/shared/lib/hook-input.ts';
@@ -71,6 +72,24 @@ const answerWith = (policies: readonly Policy[], event: HookEvent, payload: stri
       }),
     ),
   );
+};
+
+/**
+ * Runs an effect on the session state it has, with the given effect as its sweep.
+ */
+const withSweep = (sweep: Effect.Effect<number>) => {
+  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
+    return Effect.provideServiceEffect(
+      effect,
+      SessionState,
+      SessionState.useSync((sessionState) => {
+        return SessionState.of({
+          ...sessionState,
+          sweep: Function.constant(sweep),
+        });
+      }),
+    );
+  };
 };
 
 // The hook writes its debug log, when it is on, to the session state; a test console per case.
@@ -152,6 +171,34 @@ layer(inMemorySessionState([]), {
 
       const printed = yield* TestConsole.logLines;
       assert.deepStrictEqual(printed, ['harness-kit could not check the session start: HookInputInvalid: The hook could not read its Claude Code payload: its input is not JSON with a known hook_event_name']);
+    });
+  });
+
+  it.effect('sweeps the session state once at a session start and at no other event', () => {
+    return Effect.gen(function* () {
+      const sweeps = yield* Ref.make(0);
+      const start = yield* hookPayload('SessionStart');
+      const stop = yield* hookPayload('Stop');
+
+      yield* Effect.gen(function* () {
+        yield* answerWith([], 'SessionStart', start);
+        yield* answerWith([], 'Stop', stop);
+      }).pipe(withSweep(Effect.as(Ref.update(sweeps, Number.increment), 1)));
+
+      const swept = yield* Ref.get(sweeps);
+
+      assert.strictEqual(swept, 1);
+    });
+  });
+
+  it.effect('answers a session start whose sweep dies as one whose sweep ran', () => {
+    return Effect.gen(function* () {
+      const start = yield* hookPayload('SessionStart');
+
+      yield* answerWith([], 'SessionStart', start).pipe(withSweep(Effect.die('the sweep broke')));
+
+      const printed = yield* TestConsole.logLines;
+      assert.deepStrictEqual(printed, []);
     });
   });
 });

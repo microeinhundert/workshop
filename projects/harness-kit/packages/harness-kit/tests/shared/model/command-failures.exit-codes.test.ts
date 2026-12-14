@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { failClosedTeardown } from '@microeinhundert/effect-kit';
 import { Cause, Context, Exit, MutableRef, Runtime } from 'effect';
 import { CliError } from 'effect/cli';
 
-import { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 import { CommandExited, CommandFailed } from '#src/shared/model/command-failures.ts';
 import { MarkedFailure } from '#tests/helpers/stand-in-failures.ts';
 
@@ -19,7 +19,7 @@ const exitCodeOf = (exit: Exit.Exit<unknown, unknown>) => {
   return MutableRef.get(code);
 };
 
-describe('Fail-closed teardown', () => {
+describe('Exit codes of the command line', () => {
   it.each([
     {
       exit: Exit.void,

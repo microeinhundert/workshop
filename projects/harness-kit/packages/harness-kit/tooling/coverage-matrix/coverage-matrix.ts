@@ -4,12 +4,12 @@ import { Schema } from 'effect';
  * The stable id of a row of the coverage matrix: `<inventory>/<entry>` for an inventory entry,
  * `<inventory>/<entry>/<n>` for its n-th edge case. An id is never reused for another row.
  */
-export const CoverageIdSchema = Schema.NonEmptyString.pipe(Schema.brand('CoverageId'));
+const CoverageIdSchema = Schema.NonEmptyString.pipe(Schema.brand('CoverageId'));
 
 /**
  * The id of a test of this package: its file, relative to the package, and its own title, as `<file> > <title>`.
  */
-export const TestIdSchema = Schema.NonEmptyString.pipe(Schema.brand('TestId'));
+const TestIdSchema = Schema.NonEmptyString.pipe(Schema.brand('TestId'));
 
 /**
  * A test id: `<test file> > <test title>`, the file relative to this package (`../shell-syntax/tests/…` for a sibling).
@@ -42,7 +42,7 @@ export const PlannedCoverageSchema = Schema.Struct({
  * What proves a row: the tests that cover it, the reason it is waived, or the open issue of spec #643 that will cover
  * it; exactly one of them, so a row that is both tested and planned fails to decode.
  */
-export const CoverageSchema = Schema.Union([TestsCoverageSchema, WaivedCoverageSchema, PlannedCoverageSchema], {
+const CoverageSchema = Schema.Union([TestsCoverageSchema, WaivedCoverageSchema, PlannedCoverageSchema], {
   mode: 'oneOf',
 });
 

@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { matchesAnyGlob } from '@microeinhundert/effect-kit';
 
-import { matchesAnyGlob, matchesGlob } from '#src/shared/model/glob-match.ts';
+import { matchesGlob } from '#src/shared/model/glob-match.ts';
 
 describe('matchesGlob', () => {
   it.each([
