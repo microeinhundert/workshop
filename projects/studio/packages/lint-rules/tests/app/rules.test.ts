@@ -25,6 +25,7 @@ describe('STUDIO_RULES', () => {
     const { rules } = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 
     assert.propertyVal(rules, 'studio/no-bare-ignore-in-client-module', 'off');
+    assert.propertyVal(rules, 'studio/no-discarded-save-outcome', 'off');
     assert.propertyVal(rules, 'studio/no-status-literal-in-sql', 'off');
     assert.propertyVal(rules, 'studio/require-settle-call', 'off');
     assert.propertyVal(rules, 'studio/require-user-scoped-sql', 'off');

@@ -16,7 +16,8 @@ The other four rules are off in `STUDIO_RULES`: a package enables each itself, w
 
 - `studio/prefer-studio-select` reports a native `h.select`, which the Studio's select component of its design system replaces.
 - `studio/no-bare-ignore-in-client-module` reports a bare `Effect.ignore` or `Effect.ignoreCause` in a `client/` module, whose helpers commands run and `house/no-silent-command-failure` does not follow; `ignoreLogged` and `ignoreCauseLogged` replace it.
-- `studio/no-status-literal-in-sql` reports a `sql` template that compares a `status` column with a quoted literal outside the Site's `live-generation-rows.ts` and its migrations; `liveGenerationRows(sql)` and the statuses of the transition table, bound with `sql.in`, replace it.
+- `studio/no-discarded-save-outcome` reports a `yield* generations.save(…)` that stands as a statement of its own: a save answers a `SaveOutcome`, and a use case that never reads it announces a change that may not have happened. Bind the outcome, save through `saveLiveRecord`, or wrap the save in `Effect.asVoid`.
+- `studio/no-status-literal-in-sql` reports a `sql` template that compares a `status` column, or the status of a JSON body, with a quoted literal (`=`, `==`, `<>`, `!=`, `IS`, `IN`, `CASE … WHEN`, in either order) outside the Site's `live-generation-rows.ts` and its migrations; `liveGenerationRows(sql)` and the statuses of the transition table, bound with `sql.in`, replace it.
 - `studio/require-settle-call` reports a command that settles its call with a hand-written `Effect.match` or one of its variants instead of `settleCall`.
 - `studio/require-user-scoped-sql` reports a statement of a per-user SQL adapter that does not name `user_id`; one scoped elsewhere or global carries `studio-allow-unscoped-sql`.
 

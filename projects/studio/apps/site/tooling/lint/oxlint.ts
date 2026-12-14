@@ -53,6 +53,7 @@ export const SITE_LINT: OxlintConfig = {
     'studio/no-bare-ignore-in-client-module': 'error',
     // A statement spells no stored status: rows that were not deleted come from `liveGenerationRows`
     // (`src/shared/api/database/live-generation-rows.ts`), the statuses a save replaces from the transition table.
+    'studio/no-discarded-save-outcome': 'error',
     'studio/no-status-literal-in-sql': 'error',
     'studio/require-settle-call': 'error',
     // Every statement of a per-user SQL adapter names `user_id`; one scoped elsewhere or global carries

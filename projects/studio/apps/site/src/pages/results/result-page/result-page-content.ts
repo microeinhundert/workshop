@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Placeholder, type Shown } from '@microeinhundert/studio-ui';
+import { Placeholder } from '@microeinhundert/studio-ui';
 import { Data, type DateTime, Function, type Option, Result } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

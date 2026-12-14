@@ -52,6 +52,48 @@ ruleTester.run('studio/no-status-literal-in-sql', noStatusLiteralInSql, {
       filename: ADAPTER,
       name: 'a literal compared with a status, the literal first',
     },
+    {
+      code: "const live = sql`status IS NOT 'Deleted'`;",
+      errors: [ERROR],
+      filename: ADAPTER,
+      name: 'a status compared with `IS NOT`',
+    },
+    {
+      code: "const ready = sql`status == 'Ready'`;",
+      errors: [ERROR],
+      filename: ADAPTER,
+      name: 'a status compared with `==`',
+    },
+    {
+      code: "const ready = sql`\"status\" = 'Ready'`;",
+      errors: [ERROR],
+      filename: ADAPTER,
+      name: 'a status under a quoted identifier',
+    },
+    {
+      code: "const rank = sql`CASE status WHEN 'Ready' THEN 0 ELSE 1 END`;",
+      errors: [ERROR],
+      filename: ADAPTER,
+      name: 'a status matched by a `CASE`',
+    },
+    {
+      code: "const ready = sql`json_extract(body, '$.status') = 'Ready'`;",
+      errors: [ERROR],
+      filename: ADAPTER,
+      name: 'the status of a JSON body',
+    },
+    {
+      code: "const ready = sql`'Ready' IN (status)`;",
+      errors: [ERROR],
+      filename: ADAPTER,
+      name: 'a literal looked up in a list that holds the status',
+    },
+    {
+      code: "const ended = sql`status IN (${first}, 'Ready')`;",
+      errors: [ERROR],
+      filename: ADAPTER,
+      name: 'a literal behind a bound value of a list',
+    },
   ],
   valid: [
     {
@@ -68,6 +110,16 @@ ruleTester.run('studio/no-status-literal-in-sql', noStatusLiteralInSql, {
       code: 'const saved = this.sql`UPDATE generations SET status = ${row.status} WHERE user_id = ${userId} AND ${this.sql.in("status", before)}`;',
       filename: ADAPTER,
       name: 'a status bound from a value',
+    },
+    {
+      code: "const groups = this.sql`${this.sql.in('status', before)} AND kind = 'group'`;",
+      filename: ADAPTER,
+      name: 'a literal of another column after a bound list of statuses',
+    },
+    {
+      code: "const groups = this.sql`status IN (${first}) AND kind = 'group'`;",
+      filename: ADAPTER,
+      name: 'a literal of another column after a list of bound statuses',
     },
     {
       code: "const groups = this.sql`kind = 'group'`;",
