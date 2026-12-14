@@ -32,7 +32,7 @@ export interface SubmissionInput {
  */
 export interface ImageGenerator {
   readonly download: (url: string | undefined, age: Duration.Duration) => Operation<ImageBytes>;
-  readonly poll: (url: BflPollingUrl, key: Redacted.Redacted, timeout?: Duration.Duration) => Operation<ProviderObservation>;
+  readonly poll: (url: BflPollingUrl, key: Redacted.Redacted, timeout: Duration.Duration) => Operation<ProviderObservation>;
   readonly submit: (input: SubmissionInput, key: Redacted.Redacted) => Operation<ProviderSubmission>;
 }
 

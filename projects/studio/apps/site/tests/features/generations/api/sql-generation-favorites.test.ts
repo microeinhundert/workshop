@@ -85,7 +85,7 @@ describe('SQL generation favorites', () => {
   it.effect('marks a live generation a favorite, which it then reads with', () => {
     return Effect.gen(function* () {
       const { favorites, generations } = yield* ownerRepositories;
-      yield* generations.save(generation('Ready'));
+      yield* generations.claim(generation('Ready'));
 
       const favorited = yield* favorites.favorite(generation('Ready').ref, FAVORITED);
 
@@ -98,7 +98,7 @@ describe('SQL generation favorites', () => {
   it.effect('keeps the first favorite time when a favorite is marked again', () => {
     return Effect.gen(function* () {
       const { favorites, generations } = yield* ownerRepositories;
-      yield* generations.save(generation('Ready'));
+      yield* generations.claim(generation('Ready'));
       yield* favorites.favorite(generation('Ready').ref, FAVORITED);
 
       const again = yield* favorites.favorite(generation('Ready').ref, DELETED);
@@ -110,7 +110,7 @@ describe('SQL generation favorites', () => {
   it.effect('keeps a favorite when a later save replaces the record', () => {
     return Effect.gen(function* () {
       const { favorites, generations } = yield* ownerRepositories;
-      yield* generations.save(generation('Pending'));
+      yield* generations.claim(generation('Pending'));
       yield* favorites.favorite(generation('Pending').ref, FAVORITED);
 
       yield* generations.save(generation('Ready'));
@@ -123,7 +123,7 @@ describe('SQL generation favorites', () => {
   it.effect('unmarks a favorite', () => {
     return Effect.gen(function* () {
       const { favorites, generations } = yield* ownerRepositories;
-      yield* generations.save(generation('Ready'));
+      yield* generations.claim(generation('Ready'));
       yield* favorites.favorite(generation('Ready').ref, FAVORITED);
 
       const unmarked = yield* favorites.unfavorite(generation('Ready').ref);
@@ -137,7 +137,7 @@ describe('SQL generation favorites', () => {
   it.effect('clears the favorite of a generation when its tombstone is saved', () => {
     return Effect.gen(function* () {
       const { favorites, generations } = yield* ownerRepositories;
-      yield* generations.save(generation('Ready'));
+      yield* generations.claim(generation('Ready'));
       yield* favorites.favorite(generation('Ready').ref, FAVORITED);
 
       yield* generations.save(generation('Ready').delete(DELETED));
@@ -153,8 +153,8 @@ describe('SQL generation favorites', () => {
     return Effect.gen(function* () {
       const { favorites, generations } = yield* ownerRepositories;
       const group = emptyGroup();
-      yield* generations.save(readyRequest('draft', 'gone').delete(DELETED));
-      yield* generations.save(group);
+      yield* generations.claim(readyRequest('draft', 'gone').delete(DELETED));
+      yield* generations.claim(group);
 
       const outcomes = yield* Effect.forEach(
         [readyRequest('draft', 'gone').ref, readyRequest('draft', 'unknown').ref, group.ref],
@@ -181,7 +181,7 @@ describe('SQL generation favorites', () => {
         origin: 'bulk',
       });
 
-      yield* Effect.forEach([readyRequest('a', 'first'), readyRequest('b', 'tie'), readyRequest('a', 'tie'), member, readyRequest('c', 'plain')], generations.save, {
+      yield* Effect.forEach([readyRequest('a', 'first'), readyRequest('b', 'tie'), readyRequest('a', 'tie'), member, readyRequest('c', 'plain')], generations.claim, {
         concurrency: 1,
         discard: true,
       });
@@ -203,7 +203,7 @@ describe('SQL generation favorites', () => {
       const beach = promptedGeneration('beach', 'A woman on the beach');
       const city = promptedGeneration('city', 'A woman in a city street');
       const unstarred = promptedGeneration('unstarred', 'Another beach');
-      yield* Effect.forEach([beach, city, unstarred], generations.save, {
+      yield* Effect.forEach([beach, city, unstarred], generations.claim, {
         concurrency: 1,
         discard: true,
       });
@@ -226,7 +226,7 @@ describe('SQL generation favorites', () => {
         Array.range(100, 160),
         Effect.fnUntraced(function* (index) {
           const record = readyRequest('draft', `request-${index}`);
-          yield* generations.save(record);
+          yield* generations.claim(record);
           yield* favorites.favorite(record.ref, DateTime.addDuration(FAVORITED, Duration.minutes(index)));
         }),
         {
@@ -257,7 +257,7 @@ describe('SQL generation favorites', () => {
         Array.range(100, 160),
         Effect.fnUntraced(function* (index) {
           const record = readyRequest('draft', `request-${index}`);
-          yield* generations.save(record);
+          yield* generations.claim(record);
           yield* favorites.favorite(record.ref, DateTime.addDuration(FAVORITED, Duration.minutes(index)));
         }),
         {
@@ -306,7 +306,7 @@ describe('SQL generation favorites', () => {
     return Effect.gen(function* () {
       const database = yield* migratedDatabase;
       const bob = repositoriesOf(database, UserIdSchema.make('bob'));
-      yield* bob.generations.save(generation('Ready'));
+      yield* bob.generations.claim(generation('Ready'));
       yield* bob.favorites.favorite(generation('Ready').ref, FAVORITED);
 
       const owner = repositoriesOf(database, OWNER);

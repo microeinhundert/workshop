@@ -6,7 +6,7 @@ export { type ReadOptions, repositoryAt, workspacesAt, workspacesMatching } from
 
 export { type ManifestGlobs, manifestGlobs, workspaceGlobs } from '#src/shared/lib/workspace-globs.ts';
 
-export { decodeManifest, type PackageManifest, PackageManifestSchema, type RepositoryField } from '#src/shared/model/package-manifest.ts';
+export { decodeManifest, DEPENDENCY_FIELDS, type PackageManifest, PackageManifestSchema, type RepositoryField } from '#src/shared/model/package-manifest.ts';
 
 export type { Repository, Workspace } from '#src/shared/model/workspace.ts';
 

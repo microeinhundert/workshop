@@ -1,13 +1,14 @@
-import { Data, Function, Result } from 'effect';
+import { Data, Result } from 'effect';
 
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
- * What saving a generation record did: it was written, or it was refused because the stored record is a deletion
- * tombstone or, for a save of an unfinished record, a finished one, which the outcome carries so callers need not read
- * it again. A `Data.TaggedEnum`, not a Schema union: it is never encoded, and a Schema constructor would rebuild a
- * generation tombstone as the group class its fields also satisfy.
+ * What saving a generation record did: it was written, or it was refused because no record exists under its key, the
+ * stored record is a deletion tombstone, or the stored record is one the saved record may not follow (a finished or
+ * failed generation, `predecessorsOf`), which the outcome carries so callers need not read it again. A
+ * `Data.TaggedEnum`, not a Schema union: it is never encoded, and a Schema constructor would rebuild a generation
+ * tombstone as the group class its fields also satisfy.
  */
 export type SaveOutcome = Data.TaggedEnum<{
   readonly Deleted: {
@@ -15,6 +16,9 @@ export type SaveOutcome = Data.TaggedEnum<{
   };
   readonly Kept: {
     readonly stored: GenerationRecord;
+  };
+  readonly Missing: {
+    readonly [Key in never]: never;
   };
   readonly Written: {
     readonly [Key in never]: never;
@@ -32,16 +36,37 @@ export const SAVE_OUTCOME = Data.taggedEnum<SaveOutcome>();
 export const WRITTEN = SAVE_OUTCOME.Written();
 
 /**
- * Fails with a not-found error unless the save was written, so a record deleted meanwhile ends the operation.
+ * The outcome of a save that found no record under the key: a save creates none, so a record erased meanwhile stays
+ * gone.
  */
-export const requireWritten = SAVE_OUTCOME.$match({
-  Deleted: (): Result.Result<void, NotFoundError> => {
-    return Result.fail(
-      NotFoundError.make({
-        message: 'Generation deleted',
-      }),
-    );
-  },
-  Kept: Function.constant(Result.void),
-  Written: Function.constant(Result.void),
-});
+export const MISSING = SAVE_OUTCOME.Missing();
+
+/**
+ * The record that stands after a save of the given one: that record once written, or the stored one the save kept.
+ * Fails with a not-found error when the record was deleted or erased meanwhile, which ends the operation that would
+ * have revived it.
+ */
+export const storedAfter = (saved: GenerationRecord) => {
+  return SAVE_OUTCOME.$match({
+    Deleted: (): Result.Result<GenerationRecord, NotFoundError> => {
+      return Result.fail(
+        NotFoundError.make({
+          message: 'Generation deleted',
+        }),
+      );
+    },
+    Kept: ({ stored }): Result.Result<GenerationRecord, NotFoundError> => {
+      return Result.succeed(stored);
+    },
+    Missing: (): Result.Result<GenerationRecord, NotFoundError> => {
+      return Result.fail(
+        NotFoundError.make({
+          message: 'Job not found',
+        }),
+      );
+    },
+    Written: (): Result.Result<GenerationRecord, NotFoundError> => {
+      return Result.succeed(saved);
+    },
+  });
+};

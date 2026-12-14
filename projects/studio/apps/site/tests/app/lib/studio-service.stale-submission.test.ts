@@ -7,6 +7,7 @@ import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared } from '#tests/helpers/application-scenarios.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 
 /**
  * Makes the next save of a generation record fail, so BFL's answer to a submission is never saved.
@@ -61,7 +62,7 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const { app, ref } = yield* leftSubmitting;
 
-      const state = yield* app.poll(ref);
+      const state = yield* checkGeneration(app, ref);
 
       assert.strictEqual(state.status, 'Submitting');
     });
@@ -72,7 +73,7 @@ layer(applicationLayer, {
       const { app, ref } = yield* leftSubmitting;
       yield* TestClock.adjust(Duration.minutes(1));
 
-      const state = yield* app.poll(ref);
+      const state = yield* checkGeneration(app, ref);
 
       assert.strictEqual(state.status, 'Unknown');
     });

@@ -12,6 +12,7 @@ import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { withoutBflConnection } from '#tests/helpers/bfl-connection.ts';
 import { CAPTION, REPLACEMENT_ROW } from '#tests/helpers/draft-inputs.ts';
 import { failingLastWrite } from '#tests/helpers/failing-last-write.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
@@ -31,7 +32,7 @@ const completedWithFaceBox = Effect.gen(function* () {
     prompt: CAPTION,
   });
   yield* setup.app.generate(setup.ref);
-  yield* setup.app.poll(setup.ref);
+  yield* checkGeneration(setup.app, setup.ref);
 
   return setup;
 });

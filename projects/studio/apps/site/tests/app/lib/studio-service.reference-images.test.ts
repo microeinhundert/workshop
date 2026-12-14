@@ -10,6 +10,7 @@ import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { layout } from '#tests/helpers/draft-inputs.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 
 /**
  * A request for the 640-pixel tile preview the details show a reference at.
@@ -108,7 +109,7 @@ layer(applicationLayer, {
       const { app, draft, ref } = yield* prepared;
       yield* storeScene(app, draft.id);
       yield* app.generate(ref);
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
       const original = yield* app.referenceDownload(referenceOf(ref, 1));
 
@@ -122,7 +123,7 @@ layer(applicationLayer, {
       const { app, draft, ref } = yield* prepared;
       yield* storeScene(app, draft.id);
       yield* app.generate(ref);
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
       yield* app.attachImage({
         draftId: draft.id,

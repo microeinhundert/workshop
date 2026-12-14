@@ -1,14 +1,13 @@
 import { DateTime, type Duration, Effect, Function, Option } from 'effect';
 
 import { loadSavedBflKey } from '#src/features/connections/lib/saved-bfl-key.ts';
-import { saveLiveRecord, saveUnfinishedRecord } from '#src/features/generations/lib/live-records.ts';
+import { saveLiveGeneration } from '#src/features/generations/lib/live-records.ts';
 import { resultDescriptor, type StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { DerivedFileSchema } from '#src/features/generations/model/derived-file.ts';
 import { type GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { isGenerationFailed } from '#src/features/generations/model/generation-status.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import type { Generator } from '#src/features/generations/model/image-generator.ts';
-import { POLL_REQUEST_TIMEOUT } from '#src/features/generations/model/polling-policy.ts';
 import type { PreviewPreparation } from '#src/features/generations/model/preview-preparation.ts';
 import { type BflPollingUrl, deliveredSample } from '#src/features/generations/model/provider-outcome.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
@@ -40,20 +39,12 @@ interface ProviderCheck {
 
 /**
  * Saves the generation as rejected because its result expired before it was fetched, which releases its draft. A
- * generation another poll finished meanwhile keeps its stored result: the generation as observed is returned instead.
+ * generation another poll finished meanwhile keeps its stored result: the stored generation is returned instead.
  */
-const recordExpiry = Effect.fn('Generations.recordExpiry')(function* (generation: Generation) {
-  const expired = generation.expired();
-
+const recordExpiry = (generation: Generation) => {
   // The download is interruptible; the recorded outcome finishes despite a disconnect.
-  const isKept = yield* Effect.uninterruptible(saveUnfinishedRecord(expired));
-
-  if (isKept) {
-    return generation;
-  }
-
-  return expired;
-});
+  return Effect.uninterruptible(saveLiveGeneration(generation.expired()));
+};
 
 /**
  * How long ago the generation was created, read from the clock: the age a refused download is judged by.
@@ -66,7 +57,8 @@ const ageOf = Effect.fn('Generations.ageOf')(function* (generation: Generation) 
 
 /**
  * Downloads the finished image from BFL and stores it together with the generation record that points at it, unless the
- * generation was deleted meanwhile. A result whose delivery expired is recorded as such instead (`Generation.expired`).
+ * generation was deleted meanwhile, and answers the generation that stands afterwards. A result whose delivery expired
+ * is recorded as such instead (`Generation.expired`).
  */
 const storeResult = Effect.fn('Generations.storeResult')(function* (services: ObservationServices, generation: Generation, sample: string | undefined) {
   const age = yield* ageOf(generation);
@@ -82,7 +74,7 @@ const storeResult = Effect.fn('Generations.storeResult')(function* (services: Ob
 
   // The download above is interruptible; storing the image with the record that points at it finishes despite a
   // disconnect.
-  yield* Effect.uninterruptible(
+  return yield* Effect.uninterruptible(
     services.storedResult.store(
       DerivedFileSchema.cases.Original.make({
         generation: downloaded,
@@ -90,12 +82,12 @@ const storeResult = Effect.fn('Generations.storeResult')(function* (services: Ob
       }),
     ),
   );
-
-  return downloaded;
 });
 
 /**
- * Asks BFL for the generation's progress and saves it, storing the image as soon as it is ready.
+ * Asks BFL for the generation's progress and saves it, storing the image as soon as it is ready. Answers the
+ * generation that stands afterwards: progress saved late never replaces the result or the failure another check
+ * stored while this one asked.
  */
 const observeProvider = Effect.fn('Generations.observeProvider')(function* (services: ObservationServices, generation: Generation, { pollingUrl, timeout }: ProviderCheck) {
   const key = yield* loadSavedBflKey(RECONNECT_BFL);
@@ -104,9 +96,7 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (serv
 
   // The provider check above is interruptible; the saved progress finishes despite a disconnect.
   if (!observed.isReady) {
-    yield* Effect.uninterruptible(saveLiveRecord(observed));
-
-    return observed;
+    return yield* Effect.uninterruptible(saveLiveGeneration(observed));
   }
 
   return yield* storeResult(services, observed, Option.getOrUndefined(deliveredSample(observation)));
@@ -150,7 +140,7 @@ const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(functio
  * alone, so a group poll can check several members and project once.
  */
 export const observeOperation = (services: ObservationServices) => {
-  return Effect.fn('Generations.observe')(function* (ref: GenerationRef, requestedTimeout?: Duration.Duration) {
+  return Effect.fn('Generations.observe')(function* (ref: GenerationRef, timeout: Duration.Duration) {
     const { generation, result } = yield* services.storedResult.lookup(ref);
 
     if (Option.isSome(result)) {
@@ -159,6 +149,6 @@ export const observeOperation = (services: ObservationServices) => {
       return resultDescriptor(result.value);
     }
 
-    return yield* refreshFromProvider(services, generation, requestedTimeout ?? POLL_REQUEST_TIMEOUT);
+    return yield* refreshFromProvider(services, generation, timeout);
   });
 };

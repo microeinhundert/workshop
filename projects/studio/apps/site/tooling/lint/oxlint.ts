@@ -51,6 +51,9 @@ export const SITE_LINT: OxlintConfig = {
     // it. A `client/` module's helpers run inside commands, so a bare `Effect.ignore` there is as silent as one in a
     // command: `ignoreLogged` and `ignoreCauseLogged`.
     'studio/no-bare-ignore-in-client-module': 'error',
+    // A statement spells no stored status: rows that were not deleted come from `liveGenerationRows`
+    // (`src/shared/api/database/live-generation-rows.ts`), the statuses a save replaces from the transition table.
+    'studio/no-status-literal-in-sql': 'error',
     'studio/require-settle-call': 'error',
     // Every statement of a per-user SQL adapter names `user_id`; one scoped elsewhere or global carries
     // `studio-allow-unscoped-sql`.

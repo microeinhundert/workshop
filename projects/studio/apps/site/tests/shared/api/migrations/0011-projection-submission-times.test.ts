@@ -31,7 +31,7 @@ const groupWithoutSubmissionTimes = Effect.gen(function* () {
   });
 
   yield* earlier.migrate;
-  yield* new SqlGenerations(userRecords(database, OWNER)).save(emptyGroup().observe([generation('Ready')]));
+  yield* new SqlGenerations(userRecords(database, OWNER)).claim(emptyGroup().observe([generation('Ready')]));
   yield* database.sql`UPDATE generations SET body = json_remove(body, '$.projection.submittedAt') WHERE kind = 'group'`;
 
   return database;

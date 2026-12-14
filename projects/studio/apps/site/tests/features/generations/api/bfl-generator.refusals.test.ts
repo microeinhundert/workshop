@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { respondWith } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
+import { POLL_REQUEST_TIMEOUT } from '#src/features/generations/model/polling-policy.ts';
 import { BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { generatorWith, TEST_KEY } from '#tests/helpers/bfl-adapter.ts';
 import { BFL_POLL_URL } from '#tests/helpers/bfl-api.ts';
@@ -140,7 +141,7 @@ describe('BFL refusals', () => {
     return Effect.gen(function* () {
       const generator = yield* generatorWith(answeringWith(status));
 
-      const failure = yield* Effect.flip(generator.poll(BflPollingUrlSchema.make(BFL_POLL_URL), TEST_KEY));
+      const failure = yield* Effect.flip(generator.poll(BflPollingUrlSchema.make(BFL_POLL_URL), TEST_KEY, POLL_REQUEST_TIMEOUT));
 
       assert.strictEqual(failure.reason._tag, 'BflKeyRejected');
     });
@@ -150,7 +151,7 @@ describe('BFL refusals', () => {
     return Effect.gen(function* () {
       const generator = yield* generatorWith(answeringWith(status));
 
-      const failure = yield* Effect.flip(generator.poll(BflPollingUrlSchema.make(BFL_POLL_URL), TEST_KEY));
+      const failure = yield* Effect.flip(generator.poll(BflPollingUrlSchema.make(BFL_POLL_URL), TEST_KEY, POLL_REQUEST_TIMEOUT));
 
       assert.strictEqual(failure.reason._tag, 'BflRequestFailed');
       assert.strictEqual(failure.message, `Polling failed (HTTP ${status}); resume the same job later`);

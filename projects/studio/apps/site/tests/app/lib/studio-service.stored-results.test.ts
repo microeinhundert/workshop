@@ -8,6 +8,7 @@ import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/ident
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
 
@@ -172,7 +173,7 @@ layer(applicationLayer, {
       const wire = yield* wireRef(ref);
       yield* deleteBeforeWrite(ref, resultKey(wire));
 
-      const failure = yield* Effect.flip(app.poll(ref));
+      const failure = yield* Effect.flip(checkGeneration(app, ref));
 
       assert.strictEqual(failure._tag, 'NotFoundError');
       assert.isFalse(isStored(applicationFixture.ports.bucket, resultKey(wire)));

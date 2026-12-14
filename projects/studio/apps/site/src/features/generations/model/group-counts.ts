@@ -1,17 +1,13 @@
 import { Schema } from 'effect';
 
-/**
- * Number of members of a generation group in each status.
- */
-export const GroupCountsSchema = Schema.Struct({
-  active: Schema.Int,
-  deleted: Schema.Int,
-  failed: Schema.Int,
-  ready: Schema.Int,
-  unknown: Schema.Int,
-});
+import { GenerationPhaseSchema } from '#src/features/generations/model/generation-status.ts';
 
 /**
- * Number of members of a generation group in each status.
+ * Number of members of a generation group in each phase.
+ */
+export const GroupCountsSchema = Schema.Record(GenerationPhaseSchema, Schema.Int);
+
+/**
+ * Number of members of a generation group in each phase.
  */
 export type GroupCounts = typeof GroupCountsSchema.Type;

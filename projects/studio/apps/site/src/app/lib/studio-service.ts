@@ -74,7 +74,6 @@ const makeGenerationOperations = Effect.gen(function* () {
     listGenerations: generation.list,
     listGroups: generation.listGroups,
     listImages: generation.listImages,
-    poll: generation.poll,
     pollGroup: generation.pollGroup,
     repeat: generation.repeat,
     submitGroup: generation.submitGroup,

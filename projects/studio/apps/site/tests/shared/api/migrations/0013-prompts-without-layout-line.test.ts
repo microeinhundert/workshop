@@ -51,7 +51,7 @@ const migratedPrompt = Effect.fnUntraced(function* (submittedPrompt: string) {
   });
 
   yield* earlier.migrate;
-  yield* generations.save(
+  yield* generations.claim(
     Generation.make({
       ...GENERATION,
       created: CREATED,

@@ -19,6 +19,7 @@
     "test": "vp test --project unit",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "test:live": "vp test --project live",
+    "test:models": "vp test run --config model-checks.config.ts",
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {

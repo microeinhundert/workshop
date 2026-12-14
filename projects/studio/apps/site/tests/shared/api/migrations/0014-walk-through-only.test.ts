@@ -77,7 +77,7 @@ const migratedRecords = Effect.gen(function* () {
     }),
   );
 
-  yield* new SqlGenerations(records).save(group);
+  yield* new SqlGenerations(records).claim(group);
   yield* database.sql`UPDATE drafts SET body = json_set(body, '$.answers.generationMode', json(${VERIFY_ANSWER}), '$.correction', json(${CORRECTION}))`;
   yield* database.sql`UPDATE generations SET body = json_set(body, '$.input.answers.generationMode', json(${VERIFY_ANSWER}), '$.input.correction', json(${CORRECTION}))`;
   yield* database.migrator.migrate;

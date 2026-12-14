@@ -123,7 +123,7 @@ describe('SQL generation groups', () => {
   it.effect('moves a generation that is alone into a new group, storing the group and the member that joins it', () => {
     return Effect.gen(function* () {
       const { generations, groups } = yield* ownerRepositories;
-      yield* generations.save(generation('Ready'));
+      yield* generations.claim(generation('Ready'));
 
       const joined = yield* startGroup(groups, 'group');
 
@@ -139,7 +139,7 @@ describe('SQL generation groups', () => {
     return Effect.gen(function* () {
       const { database, generations } = yield* ownerRepositories;
       const failing = new SqlGenerationGroups(userRecords(failingLastWrite(database), OWNER));
-      yield* generations.save(generation('Ready'));
+      yield* generations.claim(generation('Ready'));
 
       yield* Effect.flip(startGroup(failing, 'group'));
 
@@ -155,7 +155,7 @@ describe('SQL generation groups', () => {
   it.effect('leaves a generation alone while a record holds the key of the member that would join it', () => {
     return Effect.gen(function* () {
       const { generations, groups } = yield* ownerRepositories;
-      yield* generations.save(generation('Ready'));
+      yield* generations.claim(generation('Ready'));
       yield* generations.claim(repeatOf('repeat', LATER));
 
       const joined = yield* startGroup(groups, 'other');
@@ -170,7 +170,7 @@ describe('SQL generation groups', () => {
     return Effect.gen(function* () {
       const { generations, groups } = yield* ownerRepositories;
       yield* generations.claim(repeatOf('member', LATER));
-      yield* generations.save(generation('Ready'));
+      yield* generations.claim(generation('Ready'));
 
       const member = yield* groups.groupOf(generationRef('draft', 'member'));
       const alone = yield* groups.groupOf(generation('Ready').ref);
@@ -183,7 +183,7 @@ describe('SQL generation groups', () => {
   it.effect('lists the moved generation only through its group', () => {
     return Effect.gen(function* () {
       const { generations, groups } = yield* ownerRepositories;
-      yield* generations.save(generation('Ready'));
+      yield* generations.claim(generation('Ready'));
 
       yield* startGroup(groups, 'group');
 
@@ -195,7 +195,7 @@ describe('SQL generation groups', () => {
   it.effect('keeps a membership when the generation as read before it moved is saved again', () => {
     return Effect.gen(function* () {
       const { generations, groups } = yield* ownerRepositories;
-      yield* generations.save(generation('Pending'));
+      yield* generations.claim(generation('Pending'));
       yield* startGroup(groups, 'group');
 
       yield* generations.save(generation('Ready'));
@@ -210,7 +210,7 @@ describe('SQL generation groups', () => {
   it.effect('moves a generation into one group only, storing no group that lost the move', () => {
     return Effect.gen(function* () {
       const { generations, groups } = yield* ownerRepositories;
-      yield* generations.save(generation('Ready'));
+      yield* generations.claim(generation('Ready'));
       yield* startGroup(groups, 'first');
 
       const joined = yield* startGroup(groups, 'second');
@@ -224,7 +224,7 @@ describe('SQL generation groups', () => {
   it.effect('starts no group for a deleted generation', () => {
     return Effect.gen(function* () {
       const { generations, groups } = yield* ownerRepositories;
-      yield* generations.save(generation('Ready').delete(LATER));
+      yield* generations.claim(generation('Ready').delete(LATER));
 
       const joined = yield* startGroup(groups, 'group');
 

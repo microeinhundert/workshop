@@ -7,6 +7,7 @@ import { ApplicationFixture, applicationLayer } from '#tests/helpers/application
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { isStored, removeStored } from '#tests/helpers/bucket.ts';
 import { concurrently } from '#tests/helpers/concurrent-requests.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { expectSubmissions, keepPending } from '#tests/helpers/provider-probes.ts';
 import { resultKey } from '#tests/helpers/storage-keys.ts';
 
@@ -40,7 +41,7 @@ layer(applicationLayer, {
       yield* app.generate(ref);
       yield* keepPending;
 
-      const polled = yield* app.poll(ref);
+      const polled = yield* checkGeneration(app, ref);
 
       assert.strictEqual(polled.status, 'Pending');
     });
@@ -59,7 +60,7 @@ layer(applicationLayer, {
       const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
 
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
       assert.lengthOf(recordedCalls(applicationFixture.generator.download), 1);
     });
@@ -71,7 +72,7 @@ layer(applicationLayer, {
       const { app, ref } = yield* completed;
       const key = yield* loseStoredResult(ref);
 
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
       assert.isTrue(isStored(applicationFixture.ports.bucket, key));
     });
@@ -82,7 +83,7 @@ layer(applicationLayer, {
       const { app, ref } = yield* completed;
       yield* loseStoredResult(ref);
 
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
       yield* expectSubmissions(1);
     });

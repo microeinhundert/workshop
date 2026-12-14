@@ -6,6 +6,7 @@ import { referenceImagesOf } from '#src/features/drafts/model/reference-images.t
 import { requireReplacementLayout } from '#src/features/drafts/model/replacement-layout.ts';
 import { type Resolution, ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import { BflSubmissionBodySchema } from '#src/features/generations/api/bfl-requests.ts';
+import { POLL_REQUEST_TIMEOUT } from '#src/features/generations/model/polling-policy.ts';
 import { BflJobIdSchema, BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
 import { ImageIdSchema } from '#src/shared/model/identifiers.ts';
 import { generatorWith, TEST_KEY, unavailableOnce } from '#tests/helpers/bfl-adapter.ts';
@@ -286,7 +287,7 @@ describe('BFL image generator', () => {
     return Effect.gen(function* () {
       const generator = yield* generatorWith(fetch);
 
-      const observation = yield* generator.poll(BflPollingUrlSchema.make(BFL_POLL_URL), TEST_KEY);
+      const observation = yield* generator.poll(BflPollingUrlSchema.make(BFL_POLL_URL), TEST_KEY, POLL_REQUEST_TIMEOUT);
 
       assert.deepStrictEqual(observation.progress, expected);
     });

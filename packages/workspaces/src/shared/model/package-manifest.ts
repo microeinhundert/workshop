@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Schema, Struct } from 'effect';
 
 /**
  * A manifest's map of dependencies, package name to range.
@@ -31,17 +31,30 @@ const WorkspacesFieldSchema = Schema.Union([
 ]);
 
 /**
+ * A manifest's dependencies by kind, each optional.
+ */
+const DependencyFieldsSchema = Schema.Struct({
+  dependencies: DependenciesSchema,
+  devDependencies: DependenciesSchema,
+  optionalDependencies: DependenciesSchema,
+  peerDependencies: DependenciesSchema,
+});
+
+/**
+ * The names of the manifest fields that hold a map of dependencies, package name to range, read off the fields
+ * `PackageManifestSchema` is built from.
+ */
+export const DEPENDENCY_FIELDS = Struct.keys(DependencyFieldsSchema.fields);
+
+/**
  * The fields of a manifest the repository's tools read, each optional.
  */
 const MANIFEST_FIELDS = {
-  dependencies: DependenciesSchema,
-  devDependencies: DependenciesSchema,
+  ...DependencyFieldsSchema.fields,
   devEngines: Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.optionalKey),
   exports: Schema.String.pipe(Schema.NullOr, Schema.Tree, Schema.optionalKey),
   name: Schema.String.pipe(Schema.optionalKey),
-  optionalDependencies: DependenciesSchema,
   overrides: Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.optionalKey),
-  peerDependencies: DependenciesSchema,
   private: Schema.Boolean.pipe(Schema.optionalKey),
   repository: RepositoryFieldSchema.pipe(Schema.optionalKey),
   scripts: Schema.Record(Schema.String, Schema.String).pipe(Schema.optionalKey),

@@ -5,7 +5,6 @@ import { Array, DateTime, Duration, Effect, Function, Number, Option } from 'eff
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import type { ListedCard } from '#src/features/generations/model/listed-generations.ts';
-import { SAVE_OUTCOME, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import { DraftIdSchema, RequestIdSchema, UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
@@ -50,7 +49,7 @@ const keysOf = (cards: readonly ListedCard[]) => {
 };
 
 /**
- * The keys of the records saved by index, as `draft/request-<index>`, for the given indexes in order.
+ * The keys of the records claimed by index, as `draft/request-<index>`, for the given indexes in order.
  */
 const indexedKeys = (draftOf: (index: number) => string, indexes: readonly number[]) => {
   return Array.map(indexes, (index) => {
@@ -59,14 +58,14 @@ const indexedKeys = (draftOf: (index: number) => string, indexes: readonly numbe
 };
 
 /**
- * Saves sixty-one pending records, `request-100` to `request-160`, each created as many minutes after `CREATED` as
+ * Claims sixty-one pending records, `request-100` to `request-160`, each created as many minutes after `CREATED` as
  * its index and stored in the draft the index names.
  */
 const saveIndexed = (generations: SqlGenerations, draftOf: (index: number) => string) => {
   return Effect.forEach(
     Array.range(100, 160),
     (index) => {
-      return generations.save(pendingRequest(draftOf(index), `request-${index}`, index));
+      return generations.claim(pendingRequest(draftOf(index), `request-${index}`, index));
     },
     {
       concurrency: 1,
@@ -108,111 +107,6 @@ describe('SQL generation repository', () => {
     });
   });
 
-  it.effect('replaces a live record on save', () => {
-    return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
-      yield* generations.claim(generation('Submitting'));
-
-      const outcome = yield* generations.save(generation('Ready'));
-
-      assert.deepStrictEqual(outcome, WRITTEN);
-
-      const stored = yield* generations.get(generation('Ready').ref);
-
-      assertSome(
-        Option.map(stored, (record) => {
-          return record.status;
-        }),
-        'Ready',
-      );
-    });
-  });
-
-  it.effect('refuses to replace a tombstone with a live record and reports the tombstone', () => {
-    return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
-      const tombstone = generation('Pending').delete(DELETED);
-      yield* generations.save(tombstone);
-
-      const outcome = yield* generations.save(generation('Ready'));
-
-      assert.deepStrictEqual(
-        outcome,
-        SAVE_OUTCOME.Deleted({
-          tombstone,
-        }),
-      );
-    });
-  });
-
-  it.effect('keeps a finished record when an unfinished one is saved over it and reports the finished record', () => {
-    return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
-      const finished = generation('Ready');
-      yield* generations.save(finished);
-
-      const outcome = yield* generations.saveUnfinished(generation('Rejected'));
-
-      assert.deepStrictEqual(
-        outcome,
-        SAVE_OUTCOME.Kept({
-          stored: finished,
-        }),
-      );
-    });
-  });
-
-  it.effect('replaces an unfinished record when an unfinished one is saved over it', () => {
-    return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
-      yield* generations.save(generation('Pending'));
-
-      const outcome = yield* generations.saveUnfinished(generation('Rejected'));
-
-      const stored = yield* generations.get(generation('Rejected').ref);
-      assert.deepStrictEqual(outcome, WRITTEN);
-      assertSome(
-        Option.map(stored, (record) => {
-          return record.status;
-        }),
-        'Rejected',
-      );
-    });
-  });
-
-  it.effect('refuses to replace a tombstone when an unfinished record is saved over it', () => {
-    return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
-      const tombstone = generation('Pending').delete(DELETED);
-      yield* generations.save(tombstone);
-
-      const outcome = yield* generations.saveUnfinished(generation('Rejected'));
-
-      assert.deepStrictEqual(
-        outcome,
-        SAVE_OUTCOME.Deleted({
-          tombstone,
-        }),
-      );
-    });
-  });
-
-  it.effect('replaces a tombstone with another tombstone', () => {
-    return Effect.gen(function* () {
-      const generations = yield* ownerGenerations;
-      yield* generations.save(generation('Pending').delete(DELETED));
-      const replacement = generation('Ready').delete(DELETED);
-
-      const outcome = yield* generations.save(replacement);
-
-      assert.deepStrictEqual(outcome, WRITTEN);
-
-      const stored = yield* generations.get(replacement.ref);
-
-      assertSome(stored, replacement);
-    });
-  });
-
   it.effect('reads nothing for a request id that was never claimed', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
@@ -226,11 +120,11 @@ describe('SQL generation repository', () => {
   it.effect('lists live records of every draft newest first, ties by key, and hides tombstones', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
-      yield* generations.save(pendingRequest('a', 'old'));
-      yield* generations.save(pendingRequest('b', 'new', 60));
-      yield* generations.save(pendingRequest('a', 'tie', 30));
-      yield* generations.save(pendingRequest('b', 'tie', 30));
-      yield* generations.save(pendingRequest('a', 'gone', 90).delete(DELETED));
+      yield* generations.claim(pendingRequest('a', 'old'));
+      yield* generations.claim(pendingRequest('b', 'new', 60));
+      yield* generations.claim(pendingRequest('a', 'tie', 30));
+      yield* generations.claim(pendingRequest('b', 'tie', 30));
+      yield* generations.claim(pendingRequest('a', 'gone', 90).delete(DELETED));
 
       const page = yield* generations.listAll({});
 
@@ -260,7 +154,7 @@ describe('SQL generation repository', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
       yield* saveIndexed(generations, Function.constant('draft'));
-      yield* generations.save(pendingRequest('other', 'request', 200));
+      yield* generations.claim(pendingRequest('other', 'request', 200));
 
       const first = yield* generations.list(DraftIdSchema.make('draft'), {});
 
@@ -291,7 +185,7 @@ describe('SQL generation repository', () => {
   it.effect('keeps every user to their own records', () => {
     return Effect.gen(function* () {
       const database = yield* migratedDatabase;
-      yield* new SqlGenerations(userRecords(database, UserIdSchema.make('bob'))).save(generation('Pending'));
+      yield* new SqlGenerations(userRecords(database, UserIdSchema.make('bob'))).claim(generation('Pending'));
 
       const page = yield* new SqlGenerations(userRecords(database, OWNER)).listAll({});
 

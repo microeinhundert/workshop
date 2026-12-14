@@ -6,6 +6,6 @@ import studioPlugin from '#src/app/plugin.ts';
 describe('studioPlugin', () => {
   it('names the plugin `studio` and holds the Studio rules', () => {
     assert.strictEqual(studioPlugin.meta?.name, 'studio');
-    assert.deepStrictEqual(Record.keys(studioPlugin.rules), ['no-bare-ignore-in-client-module', 'prefer-studio-select', 'require-settle-call', 'require-user-scoped-sql']);
+    assert.deepStrictEqual(Record.keys(studioPlugin.rules), ['no-bare-ignore-in-client-module', 'no-status-literal-in-sql', 'prefer-studio-select', 'require-settle-call', 'require-user-scoped-sql']);
   });
 });

@@ -6,6 +6,7 @@ import type { GenerationRecord } from '#src/features/generations/model/generatio
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
 
 /**
@@ -47,7 +48,7 @@ layer(applicationLayer, {
         deletion,
       );
 
-      yield* Effect.exit(app.poll(ref));
+      yield* Effect.exit(checkGeneration(app, ref));
 
       const stored = yield* applicationFixture.ports.generations.get(ref);
       assertSome(

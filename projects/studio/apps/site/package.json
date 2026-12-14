@@ -40,7 +40,7 @@
     "test:artifact": "vp test tests/app/worker.artifact",
     "test:changed": "vp test run --changed",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
-    "test:models": "everystate tooling/models/CompositionFlow.tla",
+    "test:models": "everystate tooling/models/CompositionFlow.tla && vp test run --config model-checks.config.ts",
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {

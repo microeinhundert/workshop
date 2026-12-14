@@ -83,7 +83,7 @@ describe('SQL generation repository, abandoned submissions', () => {
   it.effect('lists a group whose member was submitting when it was projected as needing attention a minute later', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
-      yield* generations.save(emptyGroup().observe([generation('Ready'), generation('Submitting')]));
+      yield* generations.claim(emptyGroup().observe([generation('Ready'), generation('Submitting')]));
       yield* secondsAfterCreation(60);
 
       const page = yield* generations.listGroups({});
@@ -96,7 +96,7 @@ describe('SQL generation repository, abandoned submissions', () => {
   it.effect('lists a group whose member is still submitting as generating', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
-      yield* generations.save(emptyGroup().observe([generation('Ready'), generation('Submitting')]));
+      yield* generations.claim(emptyGroup().observe([generation('Ready'), generation('Submitting')]));
       yield* secondsAfterCreation(59);
 
       const page = yield* generations.listGroups({});

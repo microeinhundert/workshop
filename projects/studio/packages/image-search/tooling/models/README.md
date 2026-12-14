@@ -5,7 +5,9 @@ A model of how `searchSnapshots` pages through several providers with one statel
 
 ## Run it
 
-From the package (everystate reads `SnapshotPaging.cfg` beside the model; any other configuration needs `-config` with an absolute path):
+`npm run test:models` in the package runs every configuration and asserts its exit code
+(`tests/shared/lib/snapshot-search.model.test.ts`); CI runs it as the Turbo task `test:models`. One configuration by hand
+(everystate reads `SnapshotPaging.cfg` beside the model; any other configuration needs `-config` with an absolute path):
 
 ```sh
 npx everystate tooling/models/SnapshotPaging.tla
@@ -13,20 +15,21 @@ npx everystate -config "$PWD/tooling/models/SnapshotPagingThree.cfg" tooling/mod
 ```
 
 Every configuration models the code as it is (`PermEnds` and `SkipByIds` `TRUE`). Those without `Duplicate` in their name must exit 0; the
-`SnapshotPagingDuplicate*.cfg` configurations pin the two duplicate cases the design accepts and must exit 12.
+`SnapshotPagingDuplicate*.cfg` configurations pin the two duplicate cases the design accepts and must exit 12, each on the one invariant it
+checks.
 
-| Configuration                             | Layout     | PageSize | MaxTrans | MaxPerm | Checks                                           | Last result                    |
-| ----------------------------------------- | ---------- | -------- | -------- | ------- | ------------------------------------------------ | ------------------------------ |
-| `SnapshotPaging.cfg`                      | aligned    | 2        | 2        | 1       | `NoSkip`, `Terminates`                           | 229 distinct states, no error  |
-| `SnapshotPagingPageSize1.cfg`             | aligned    | 1        | 2        | 1       | `NoSkip`, `Terminates`                           | 545 distinct states, no error  |
-| `SnapshotPagingThree.cfg`                 | three      | 2        | 2        | 1       | `NoSkip`, `Terminates`                           | 1582 distinct states, no error |
-| `SnapshotPagingMisaligned.cfg`            | misaligned | 2        | 2        | 1       | `NoSkip`, `Terminates`                           | 294 distinct states, no error  |
-| `SnapshotPagingNoTransient.cfg`           | aligned    | 2        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` | 22 distinct states, no error   |
-| `SnapshotPagingNoTransientPageSize1.cfg`  | aligned    | 1        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` | 37 distinct states, no error   |
-| `SnapshotPagingNoTransientThree.cfg`      | three      | 2        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` | 46 distinct states, no error   |
-| `SnapshotPagingNoTransientMisaligned.cfg` | misaligned | 2        | 0        | 1       | `NoRepeat`, `NoSkip`, `Terminates`               | 33 distinct states, no error   |
-| `SnapshotPagingDuplicateAfterFailure.cfg` | misaligned | 2        | 1        | 0       | `NoRepeat`                                       | exit 12, `NoRepeat` violated   |
-| `SnapshotPagingDuplicateAcrossPages.cfg`  | misaligned | 2        | 0        | 0       | `MergedOnce`                                     | exit 12, `MergedOnce` violated |
+| Configuration                             | Layout     | PageSize | MaxTrans | MaxPerm | Checks                                           |
+| ----------------------------------------- | ---------- | -------- | -------- | ------- | ------------------------------------------------ |
+| `SnapshotPaging.cfg`                      | aligned    | 2        | 2        | 1       | `NoSkip`, `Terminates`                           |
+| `SnapshotPagingPageSize1.cfg`             | aligned    | 1        | 2        | 1       | `NoSkip`, `Terminates`                           |
+| `SnapshotPagingThree.cfg`                 | three      | 2        | 2        | 1       | `NoSkip`, `Terminates`                           |
+| `SnapshotPagingMisaligned.cfg`            | misaligned | 2        | 2        | 1       | `NoSkip`, `Terminates`                           |
+| `SnapshotPagingNoTransient.cfg`           | aligned    | 2        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` |
+| `SnapshotPagingNoTransientPageSize1.cfg`  | aligned    | 1        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` |
+| `SnapshotPagingNoTransientThree.cfg`      | three      | 2        | 0        | 1       | `NoRepeat`, `MergedOnce`, `NoSkip`, `Terminates` |
+| `SnapshotPagingNoTransientMisaligned.cfg` | misaligned | 2        | 0        | 1       | `NoRepeat`, `NoSkip`, `Terminates`               |
+| `SnapshotPagingDuplicateAfterFailure.cfg` | misaligned | 2        | 1        | 0       | `NoRepeat` (violated)                            |
+| `SnapshotPagingDuplicateAcrossPages.cfg`  | misaligned | 2        | 0        | 0       | `MergedOnce` (violated)                          |
 
 ## Properties
 
@@ -72,6 +75,7 @@ All paths are under `projects/studio/packages/image-search/src/shared/`.
 - A provider's page holds at most the page size it is asked for; a longer one is refused as an invalid response (`requireContinuationFits`),
   so a round never holds more than `MAX_ROUND_CANDIDATES` keys.
 
-## When to run it again
+## When it runs again
 
-After a change to `lib/snapshot-round.ts`, `lib/snapshot-scan.ts`, `lib/snapshot-search.ts`, `lib/search-position.ts` or `model/snapshot-cursor.ts`, run the configurations again.
+The Turbo task reruns after a change to `lib/snapshot-round.ts`, `lib/snapshot-scan.ts`, `lib/snapshot-search.ts`, `lib/search-position.ts`,
+`model/snapshot-cursor.ts` (the files the model's `Models:` line names) or to the model itself. A change to the paging changes the model with it.

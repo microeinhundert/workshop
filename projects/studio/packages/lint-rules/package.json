@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/studio-lint-rules",
   "private": true,
-  "description": "The Studio's own lint rules, the `studio` Oxlint plugin: the Studio's select component over a native select, `settleCall` in the Site's commands, and user-scoped SQL in the Site's per-user adapters. The Studio's packages add it to the house preset.",
+  "description": "The Studio's own lint rules, the `studio` Oxlint plugin: the Studio's select component over a native select, `settleCall` in the Site's commands, user-scoped SQL in the Site's per-user adapters, and no stored status spelled in the Site's SQL. The Studio's packages add it to the house preset.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",

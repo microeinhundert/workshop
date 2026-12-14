@@ -47,10 +47,10 @@ describe('SQL generation repository image search', () => {
   it.effect('lists only the images whose prompt holds the searched words, whatever their case', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
-      yield* generations.save(promptedGeneration('beach', 'A woman on the Beach at dusk', 10));
-      yield* generations.save(promptedGeneration('city', 'A woman in a city street', 20));
-      yield* generations.save(promptedGeneration('sea', 'The beachfront promenade', 30));
-      yield* generations.save(pendingRequest('draft', 'unprompted', 40));
+      yield* generations.claim(promptedGeneration('beach', 'A woman on the Beach at dusk', 10));
+      yield* generations.claim(promptedGeneration('city', 'A woman in a city street', 20));
+      yield* generations.claim(promptedGeneration('sea', 'The beachfront promenade', 30));
+      yield* generations.claim(pendingRequest('draft', 'unprompted', 40));
 
       const page = yield* generations.listImages({
         search: LibrarySearchSchema.make('beach'),
@@ -63,8 +63,8 @@ describe('SQL generation repository image search', () => {
   it.effect('matches the percent and underscore of a search as the characters they are', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
-      yield* generations.save(promptedGeneration('literal', '100%_sure', 10));
-      yield* generations.save(promptedGeneration('other', '100 percent sure', 20));
+      yield* generations.claim(promptedGeneration('literal', '100%_sure', 10));
+      yield* generations.claim(promptedGeneration('other', '100 percent sure', 20));
 
       const page = yield* generations.listImages({
         search: LibrarySearchSchema.make('0%_s'),
@@ -81,7 +81,7 @@ describe('SQL generation repository image search', () => {
       yield* Effect.forEach(
         Array.range(100, 160),
         (index) => {
-          return generations.save(promptedGeneration(`request-${index}`, `Match ${index}`, index));
+          return generations.claim(promptedGeneration(`request-${index}`, `Match ${index}`, index));
         },
         {
           concurrency: 1,
@@ -89,7 +89,7 @@ describe('SQL generation repository image search', () => {
         },
       );
 
-      yield* generations.save(promptedGeneration('miss', 'Other', 200));
+      yield* generations.claim(promptedGeneration('miss', 'Other', 200));
       const search = LibrarySearchSchema.make('match');
 
       const first = yield* generations.listImages({

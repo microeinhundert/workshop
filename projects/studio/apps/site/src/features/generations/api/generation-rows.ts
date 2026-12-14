@@ -2,6 +2,8 @@ import { Predicate, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 
 import { type GenerationRecord, GenerationRecordSchema, isListedRecord, isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
+import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
+import { GroupStatusSchema } from '#src/features/generations/model/group-status.ts';
 import { DraftIdSchema, RequestIdSchema, type UserId, UserIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -10,9 +12,9 @@ import { DraftIdSchema, RequestIdSchema, type UserId, UserIdSchema } from '#src/
 export const RecordBodySchema = Schema.fromJsonString(GenerationRecordSchema);
 
 /**
- * The columns a record's row is written with, encoded for SQL: the body as JSON text, the creation time as ISO text
- * and whether listings show the record as the 0 or 1 of its INTEGER column, since SQLite stores no booleans and a
- * driver may refuse to bind one.
+ * The columns a record's row is written with, encoded for SQL: the body as JSON text, the creation time as ISO text,
+ * the status as one a generation or a group can have, and whether listings show the record as the 0 or 1 of its INTEGER
+ * column, since SQLite stores no booleans and a driver may refuse to bind one.
  */
 const RecordColumnsSchema = Schema.Struct({
   body: RecordBodySchema,
@@ -22,7 +24,7 @@ const RecordColumnsSchema = Schema.Struct({
   isListed: Schema.BooleanFromBit,
   kind: Schema.Literals(['generation', 'group']),
   requestId: RequestIdSchema,
-  status: Schema.String,
+  status: Schema.Union([GenerationStatusSchema, GroupStatusSchema]),
   userId: UserIdSchema,
 });
 

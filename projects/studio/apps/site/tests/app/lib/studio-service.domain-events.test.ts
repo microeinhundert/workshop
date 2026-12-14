@@ -4,6 +4,7 @@ import { Array, Effect, PubSub } from 'effect';
 import { GenerationEvents, type GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import { applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 
 /**
  * The tags of the events published since the subscription was taken.
@@ -26,7 +27,7 @@ layer(applicationLayer, {
       const { app, ref } = yield* prepared;
 
       yield* app.generate(ref);
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
       yield* app.deleteGeneration(ref);
 
       const tags = yield* publishedTags(subscription);

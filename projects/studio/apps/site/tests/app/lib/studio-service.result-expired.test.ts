@@ -10,6 +10,7 @@ import { BflError, BflResultExpired } from '#src/shared/model/bfl-failures.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { submitted } from '#tests/helpers/application-scenarios.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
 
@@ -41,13 +42,15 @@ layer(applicationLayer, {
       const { app, ref } = yield* submitted;
       answerAlways(applicationFixture.generator.download, expiredDownload);
 
-      const polled = yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
-      assert.instanceOf(polled, Generation);
-      assert.strictEqual(polled.status, 'Rejected');
-      assert.include(polled.message ?? '', 'The result expired before it could be saved');
-      assert.include(polled.message ?? '', 'nothing more will be charged');
-      assertSome(polled.error, polled.message);
+      const stored = yield* applicationFixture.ports.generations.get(ref);
+      const recorded = yield* Effect.fromOption(stored);
+      assert.instanceOf(recorded, Generation);
+      assert.strictEqual(recorded.status, 'Rejected');
+      assert.include(recorded.message ?? '', 'The result expired before it could be saved');
+      assert.include(recorded.message ?? '', 'nothing more will be charged');
+      assertSome(recorded.error, recorded.message);
     });
   });
 
@@ -56,7 +59,7 @@ layer(applicationLayer, {
       const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* submitted;
       answerNext(applicationFixture.generator.download, expiredDownload);
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
       yield* app.generate({
         ...ref,
@@ -73,7 +76,7 @@ layer(applicationLayer, {
       const { app, ref } = yield* submitted;
       yield* TestClock.adjust(Duration.minutes(3));
 
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
       const [call] = recordedCalls(applicationFixture.generator.download);
       assert.deepStrictEqual(call?.[1], Duration.minutes(3));
@@ -85,9 +88,9 @@ layer(applicationLayer, {
       const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* submitted;
       answerNext(applicationFixture.generator.download, expiredDownload);
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
-      const polled = yield* app.poll(ref);
+      const polled = yield* checkGeneration(app, ref);
 
       assert.strictEqual(polled.status, 'Rejected');
       assert.lengthOf(recordedCalls(applicationFixture.generator.poll), 1);
@@ -101,19 +104,19 @@ layer(applicationLayer, {
       answerNext(applicationFixture.generator.download, expiredDownload);
 
       const concurrentPoll = yield* detached((studio) => {
-        return studio.poll(ref);
+        return checkGeneration(studio, ref);
       });
 
       beforeFirstWrite(
         {
-          operation: applicationFixture.ports.generations.unfinishedSaves,
-          write: applicationFixture.ports.generations.repository.saveUnfinished,
+          operation: applicationFixture.ports.generations.saves,
+          write: applicationFixture.ports.generations.repository.save,
         },
         isRejection,
         concurrentPoll,
       );
 
-      const polled = yield* app.poll(ref);
+      const polled = yield* checkGeneration(app, ref);
 
       const stored = yield* applicationFixture.ports.generations.get(ref);
       assert.strictEqual(polled.status, 'Ready');

@@ -6,6 +6,7 @@ import { generationRowKey } from '#src/features/generations/api/generation-row-k
 import { recordBody } from '#src/features/generations/api/generation-rows.ts';
 import { libraryRowsRequest, LibraryRowsRequestSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter, rowsMatching, rowsOrder } from '#src/features/generations/api/listing-rows.ts';
 import type { FavoriteRepository } from '#src/features/generations/model/favorite-repository.ts';
+import { liveGenerationRows } from '#src/shared/api/database/live-generation-rows.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import { type GenerationRef, GenerationRefSchema, type UserId } from '#src/shared/model/identifiers.ts';
@@ -124,6 +125,6 @@ export class SqlGenerationFavorites implements FavoriteRepository {
    * The condition that selects the user's live individual generation under a key: never a tombstone or a group.
    */
   liveGeneration(ref: typeof GenerationRefSchema.Encoded) {
-    return this.sql`${generationRowKey(this, ref)} AND kind = 'generation' AND status <> 'Deleted'`;
+    return this.sql`${generationRowKey(this, ref)} AND kind = 'generation' AND ${liveGenerationRows(this.sql)}`;
   }
 }

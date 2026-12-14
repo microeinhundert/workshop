@@ -8,6 +8,7 @@ import { AcceptedSubmissionSchema, BflJobIdSchema, BflPollingUrlSchema } from '#
 import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, onlyListedGroup, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -172,7 +173,7 @@ layer(applicationLayer, {
         const { app, group } = yield* startedGroup(2);
         const member = yield* memberRef(group, 0);
 
-        yield* app.poll(member);
+        yield* checkGeneration(app, member);
 
         const cover = yield* listedCover(app);
         assertSome(cover, member.requestId);
@@ -185,7 +186,7 @@ layer(applicationLayer, {
         const polled = yield* memberRef(group, 0);
         const deleted = yield* memberRef(group, 1);
 
-        yield* app.poll(polled);
+        yield* checkGeneration(app, polled);
         yield* app.deleteGeneration(deleted);
 
         const card = yield* onlyListedGroup(app);

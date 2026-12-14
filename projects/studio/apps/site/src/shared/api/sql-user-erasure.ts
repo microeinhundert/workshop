@@ -1,6 +1,7 @@
 import { Array, DateTime, Effect, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 
+import { liveGenerationRows } from '#src/shared/api/database/live-generation-rows.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import type { UserStorage } from '#src/shared/api/r2-user-storage.ts';
@@ -40,7 +41,9 @@ const decodeBlocked = Schema.decodeUnknownEffect(Schema.Tuple([BlockedSchema]));
  * deletions run as one atomic batch, so the condition is judged against the rows as the batch finds them, and a draft
  * created or claimed before the batch is either deleted with the rest or keeps everything in place; the batch deletes
  * the drafts first, so a request that comes after it finds no draft to claim. Every write path of a paid submission is
- * bounded by the submission deadline, so one that started before the given time has ended or been refused.
+ * bounded by the submission deadline, so one that started before the given time has ended or been refused. A poll or
+ * download of an older generation may still be in flight; it writes no record afterwards, since a save only updates a
+ * row that exists (`SqlGenerations.save`), and it removes the original it stored.
  */
 export class SqlUserErasure implements UserErasure {
   readonly database: RecordDatabase;
@@ -93,7 +96,7 @@ export class SqlUserErasure implements UserErasure {
   recentWork(since: DateTime.Utc) {
     const from = DateTime.formatIso(since);
 
-    return this.sql`(EXISTS (SELECT 1 FROM generations WHERE user_id = ${this.userId} AND status <> 'Deleted' AND created > ${from})
+    return this.sql`(EXISTS (SELECT 1 FROM generations WHERE user_id = ${this.userId} AND ${liveGenerationRows(this.sql)} AND created > ${from})
       OR EXISTS (SELECT 1 FROM drafts AS claimed WHERE claimed.user_id = ${this.userId}
         AND json_extract(claimed.body, '$.lastJob') IS NOT NULL AND json_extract(claimed.body, '$.claimedAt') > ${from}
         AND NOT EXISTS (SELECT 1 FROM generations AS recorded WHERE recorded.user_id = claimed.user_id AND recorded.draft_id = claimed.id

@@ -7,7 +7,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 - `src/shared/model/` holds the records, rules and ports; `src/shared/lib/` the search itself. A provider is a folder of `src/features/<provider>/`: `api/` talks HTTP on the given `HttpClient`, `model/` normalizes its answers into the canonical record.
 - A new provider is a `SnapshotProvider` port, a host list in `snapshot-download-hosts.ts` (`SNAPSHOT_ORIGINAL_HOSTS` and `SNAPSHOT_VARIANT_HOSTS` for downloads, an `…_IMAGE_HOSTS` list for a page's `img-src`), and a row in the README's settings table.
 - Provider failures are the tagged reasons of `snapshot-failures.ts`. A failure's `cause` is a `ServerOnlyCause` and is never encoded.
-- Change the paging (`lib/snapshot-round.ts`, `snapshot-scan.ts`, `snapshot-search.ts`, `search-position.ts`, `model/snapshot-cursor.ts`) only together with its TLA+ model [`tooling/models/SnapshotPaging.tla`](tooling/models/README.md): run its configurations again.
+- Change the paging (`lib/snapshot-round.ts`, `snapshot-scan.ts`, `snapshot-search.ts`, `search-position.ts`, `model/snapshot-cursor.ts`) only together with its TLA+ model [`tooling/models/SnapshotPaging.tla`](tooling/models/README.md): `npm run test:models` checks every configuration against its expected exit code.
 
 ## How the paging works
 
@@ -27,4 +27,5 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 
 - `npm test` runs project `unit`. Commons and Openverse fixtures (`tests/features/<provider>/fixtures/`) are trimmed real responses; two Openverse Wikimedia vector drawings are read as photographs by the tests that need them. Flickr fixtures are shaped from the documented API, not captured, because `api.flickr.com` was not reachable when they were written.
 - The `*.live.test.ts` suites form project `live` and run only with `npm run test:live` (the README's Development section has the settings).
+- `tests/shared/lib/snapshot-search.model.test.ts` is the model check; `npm test` leaves it out.
 - `tests/shared/model/snapshot-id.skill.test.ts` reads the plugin skill's snapshot ID table; the plugin's checks are in [`../plugin-cli/AGENTS.md`](../plugin-cli/AGENTS.md).

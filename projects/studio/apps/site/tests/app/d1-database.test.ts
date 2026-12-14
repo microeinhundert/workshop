@@ -94,7 +94,7 @@ layer(NodeServices.layer, {
         const records = userRecords(database, OWNER);
         const generations = new SqlGenerations(records);
         const favorites = new SqlGenerationFavorites(records);
-        yield* generations.save(generation('Ready'));
+        yield* generations.claim(generation('Ready'));
 
         yield* favorites.favorite(generation('Ready').ref, FAVORITED);
 
@@ -123,7 +123,7 @@ layer(NodeServices.layer, {
         const records = userRecords(database, OWNER);
         const generations = new SqlGenerations(records);
         const groups = new SqlGenerationGroups(records);
-        yield* generations.save(generation('Ready'));
+        yield* generations.claim(generation('Ready'));
 
         const joined = yield* groups.start(generation('Ready').ref, emptyGroup(), repeatJoining(emptyGroup()));
 

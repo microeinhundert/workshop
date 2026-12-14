@@ -1,36 +1,33 @@
 import { Effect } from 'effect';
 
-import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
+import { type GenerationRecord, requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
-import { requireWritten, SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
+import type { Generation } from '#src/features/generations/model/generation.ts';
+import { storedAfter } from '#src/features/generations/model/save-outcome.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
- * Saves a generation or group record that must still be live: observed progress, the generation that points at a
- * freshly stored original, and a group's projected summary. A record deleted meanwhile is left as its tombstone and
- * the save fails as not found, ending the operation that would have revived it.
+ * Saves a generation or group record that must still exist and answers the record that stands afterwards: the saved
+ * one, or the stored one the save may not follow, such as a result another poll stored meanwhile (`SaveOutcome`). A
+ * record deleted or erased meanwhile stays as it is and the save fails as not found, ending the operation that would
+ * have revived it.
  */
 export const saveLiveRecord = Effect.fn('Generations.saveLiveRecord')(function* (record: GenerationRecord) {
   const generations = yield* Generations;
   const outcome = yield* generations.save(record);
 
   return yield* domain(() => {
-    return requireWritten(outcome);
+    return storedAfter(record)(outcome);
   });
 });
 
 /**
- * Saves a generation record that must still be live and unfinished, such as a failure found late: a record deleted
- * meanwhile fails the save as not found, and one finished meanwhile (`Ready`) is left as it is. Answers whether the
- * stored record was kept, so the caller reports that stored record's outcome instead of its own.
+ * Saves an individual generation like `saveLiveRecord` and answers the generation that stands afterwards.
  */
-export const saveUnfinishedRecord = Effect.fn('Generations.saveUnfinishedRecord')(function* (record: GenerationRecord) {
-  const generations = yield* Generations;
-  const outcome = yield* generations.saveUnfinished(record);
+export const saveLiveGeneration = Effect.fn('Generations.saveLiveGeneration')(function* (generation: Generation) {
+  const stored = yield* saveLiveRecord(generation);
 
-  yield* domain(() => {
-    return requireWritten(outcome);
+  return yield* domain(() => {
+    return requireSingleGeneration(stored);
   });
-
-  return SAVE_OUTCOME.$is('Kept')(outcome);
 });

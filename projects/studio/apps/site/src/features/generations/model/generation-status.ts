@@ -13,7 +13,12 @@ export const GenerationStatusSchema = Schema.Literals([...ProviderStatusSchema.l
  * What a status means for a generation: still progressing, finished with its image, ended without one, of unknown
  * outcome or deleted.
  */
-export type GenerationPhase = 'active' | 'deleted' | 'failed' | 'ready' | 'unknown';
+export const GenerationPhaseSchema = Schema.Literals(['active', 'deleted', 'failed', 'ready', 'unknown']);
+
+/**
+ * What a status means for a generation.
+ */
+export type GenerationPhase = typeof GenerationPhaseSchema.Type;
 
 /**
  * The one classification of every status. A submission in flight is still progressing; one whose outcome was never

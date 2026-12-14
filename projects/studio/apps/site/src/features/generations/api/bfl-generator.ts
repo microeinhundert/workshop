@@ -19,11 +19,6 @@ import { BflError, BflNotSent } from '#src/shared/model/bfl-failures.ts';
 const CREDITS_URL = 'https://api.bfl.ai/v1/credits';
 
 /**
- * Provider timeout for a status poll when the caller gives none.
- */
-const DEFAULT_POLL_TIMEOUT = Duration.seconds(15);
-
-/**
  * Time limit for downloading a result image.
  */
 const DOWNLOAD_DEADLINE: Deadline = {
@@ -202,7 +197,7 @@ export class BflImageGenerator implements ImageGenerator, KeyVerifier {
   /**
    * Fetches the current status of a submitted job within the caller's timeout.
    */
-  poll(url: BflPollingUrl, key: Redacted.Redacted, timeout: Duration.Duration = DEFAULT_POLL_TIMEOUT) {
+  poll(url: BflPollingUrl, key: Redacted.Redacted, timeout: Duration.Duration) {
     return withDeadline({
       duration: timeout,
       message: 'Polling failed; resume the same job later',

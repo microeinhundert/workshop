@@ -7,6 +7,7 @@ import { recordBody, recordRow } from '#src/features/generations/api/generation-
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import type { GroupMembershipRepository } from '#src/features/generations/model/group-membership-repository.ts';
+import { liveGenerationRows } from '#src/shared/api/database/live-generation-rows.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
@@ -116,7 +117,7 @@ export class SqlGenerationGroups implements GroupMembershipRepository {
 
       yield* this.database.atomically([
         this.sql`UPDATE generations SET group_id = ${groupRow.requestId}, is_listed = 0
-          WHERE ${generationRowKey(this, original)} AND kind = 'generation' AND status <> 'Deleted' AND group_id IS NULL
+          WHERE ${generationRowKey(this, original)} AND kind = 'generation' AND ${liveGenerationRows(this.sql)} AND group_id IS NULL
           AND NOT EXISTS (SELECT 1 FROM generations WHERE ${generationRowKey(this, member)})`,
         this.sql`INSERT INTO generations (user_id, draft_id, request_id, kind, status, is_listed, created, body)
           SELECT ${groupRow.userId}, ${groupRow.draftId}, ${groupRow.requestId}, ${groupRow.kind}, ${groupRow.status}, ${groupRow.isListed}, ${groupRow.created}, ${groupRow.body}

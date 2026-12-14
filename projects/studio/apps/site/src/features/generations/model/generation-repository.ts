@@ -13,9 +13,10 @@ import type { Operation, Page } from '#src/shared/model/operation.ts';
  * draft has a record that was not deleted, and lists cards page by page from where a page starts, newest first: the
  * listed ones across all drafts or within one draft, every live individual generation (group members included, group
  * records never), narrowed to the prompts that hold the words of a search, and every listed group. Reads and listings
- * answer records and cards as they stand at the time of the read (`standingStatus`). A save refuses to replace a
- * deletion tombstone with a live record and reports the tombstone. Favorites (`Favorites`) and group memberships
- * (`GroupMemberships`) are kept by their own ports.
+ * answer records and cards as they stand at the time of the read (`standingStatus`). Only a claim creates a record. A
+ * save replaces the stored record only where the transition table lets the saved one follow it (`predecessorsOf`):
+ * it creates none, and a deleted, finished or failed generation is kept and reported (`SaveOutcome`). Favorites
+ * (`Favorites`) and group memberships (`GroupMemberships`) are kept by their own ports.
  */
 export interface GenerationRepository {
   readonly claim: (value: GenerationRecord) => Operation<boolean>;
@@ -26,10 +27,6 @@ export interface GenerationRepository {
   readonly listGroups: (start: ListingStart) => Operation<Page<ListedCard>>;
   readonly listImages: (start: LibraryStart) => Operation<Page<ListedCard>>;
   readonly save: (value: GenerationRecord) => Operation<SaveOutcome>;
-  /**
-   * Saves a record like `save`, but also refuses to replace a finished (`Ready`) record and reports it.
-   */
-  readonly saveUnfinished: (value: GenerationRecord) => Operation<SaveOutcome>;
 }
 
 /**

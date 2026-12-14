@@ -9,6 +9,7 @@ import { generationRef } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
 import { WALK_THROUGH_ANSWERS } from '#tests/helpers/composition-answers.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { commonsSnapshotDetail } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
@@ -119,7 +120,7 @@ export const completedFrom = Effect.fn('completedFrom')(function* (studio: Studi
     prompt: CAPTION,
   });
   yield* studio.generate(ref);
-  yield* studio.poll(ref);
+  yield* checkGeneration(studio, ref);
 
   return ref;
 });

@@ -15,7 +15,6 @@ export interface ScriptedGenerations extends GenerationRepository {
   readonly claims: ScriptedOperation<readonly [GenerationRecord], Operation<boolean>>;
   readonly repository: SqlGenerations;
   readonly saves: ScriptedOperation<readonly [GenerationRecord], Operation<SaveOutcome>>;
-  readonly unfinishedSaves: ScriptedOperation<readonly [GenerationRecord], Operation<SaveOutcome>>;
 }
 
 /**
@@ -25,7 +24,6 @@ export const scriptedGenerations = (records: UserDatabase): ScriptedGenerations 
   const repository = new SqlGenerations(records);
   const claims = scriptedEffect(repository.claim);
   const saves = scriptedEffect(repository.save);
-  const unfinishedSaves = scriptedEffect(repository.saveUnfinished);
 
   return {
     claim: claims.run,
@@ -41,7 +39,5 @@ export const scriptedGenerations = (records: UserDatabase): ScriptedGenerations 
     repository,
     save: saves.run,
     saves,
-    saveUnfinished: unfinishedSaves.run,
-    unfinishedSaves,
   };
 };

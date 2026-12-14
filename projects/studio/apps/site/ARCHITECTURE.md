@@ -305,7 +305,7 @@ The frontend is Effect UI: every page is an Effect UI component, rendered on the
   A finished result is downloaded only inside a poll, which passes the generation's age (read from the `Clock`) to the download.
   A delivery host's 403, 404 or 410 is read as an expiry only once the generation is older than `RESULT_EXPIRY_AGE` (`result-delivery.ts`: BFL's documented delivery window of about 10 minutes plus a safety margin), because such an answer can be transient (clock skew, storage not yet consistent): the download then fails as `BflResultExpired`, and the poll records the generation as `Rejected` with a message that the result expired before it could be saved and that nothing more will be charged (`Generation.expired`, in its `error` and `message`), which releases the draft; no status was added, so no migration.
   Inside the window the refusal is a resumable `BflRequestFailed`, the job stays pending and the next poll downloads again.
-  The expiry is saved by `saveUnfinished`, which never replaces a `Ready` record or a tombstone: a poll that finished meanwhile keeps its stored result, and the late poll answers with it.
+  The expiry is saved like every outcome of a poll, by `SqlGenerations.save`, which never replaces a `Ready` record or a tombstone: a poll that finished meanwhile keeps its stored result, and the late poll answers with it.
   A generation that ended without an image (`Rejected` included, so an expired one) is final: polling it asks BFL nothing and keeps its record, while an uncertain (`Unknown`) one is still resumed.
   Nothing paid is retried: a new image is a new request.
   A saved BFL key that no longer decrypts reads as no key, so the user is asked to connect BFL again.
@@ -313,9 +313,15 @@ The frontend is Effect UI: every page is an Effect UI component, rendered on the
 - Waits are bounded and awaited, never detached background work. No hidden server process continues work after a response.
 - A stored draft is only ever changed from what it holds: `CompositionRepository.change` reads the row, applies the change and swaps the row only while it still holds what was read, applying the change again after a concurrent write (`SqlCompositions.change`).
   There is no operation that replaces a draft, so an edit cannot erase the claim of a submitted request or another edit.
+- The lifecycle of a generation has one transition table, `generation-transitions.ts`: a submission in flight ends accepted (`Pending`), `Rejected`, `Unknown` or `Deleted`; a running job (`Pending`, `Reasoning`, `Generating`) takes every status BFL reports, the `Rejected` of an expired result or `Deleted`; a finished (`Ready`), failed or uncertain generation can only be deleted; nothing follows `Deleted`.
+  A group's record may be saved over every status but `Deleted`.
+  Only a claim creates a record (`SqlGenerations.claim`, `SqlGenerationGroups.start`). A save is one SQL `UPDATE` of the row of the same kind whose stored status is one the table lets the saved status follow (`predecessorsOf`, bound into the statement), and it reports what it did (`SaveOutcome`): `Written`, `Kept` with the record that stands, `Deleted` with the tombstone, or `Missing` when no row exists.
+  So the rules hold under concurrent writers: progress, a failure or an expiry saved late never replaces the result or the failure another poll stored, a late save never revives a deleted generation, and a poll or download still in flight during "Delete all my data" writes no record afterwards.
+  A use case saves through `saveLiveRecord` (`live-records.ts`), which answers the record that stands and fails as not found for a tombstone or a missing row; a poll that stored an original removes it again unless the generation that stands is `Ready` (`storeOperation`, `stored-result.ts`).
+  The interleavings of two polls, a deletion and an erasure over one record are modelled in `tooling/models/GenerationSaves.tla`: `GenerationSaves.cfg` holds `ReadyIsFinal`, `FailedIsFinal`, `DeletedIsFinal`, `ErasedStaysGone` and `FileMatchesRecord`, `GenerationSavesBuggyUpsert.cfg` (a save that inserts) violates `ErasedStaysGone`, and `GenerationSavesBuggyUnguarded.cfg` (a save guarded by the tombstone alone) violates `ReadyIsFinal`; `npm run test:models` asserts all three verdicts (`tests/features/generations/api/sql-generations.model.test.ts`).
+  No statement outside `src/shared/api/database/live-generation-rows.ts` and the migrations spells a stored status (`studio/no-status-literal-in-sql`).
 - Deletion writes a tombstone before removing bytes.
-  A tombstone is never replaced by a live record: a save is one SQL upsert whose condition refuses that replacement, so the rule holds under concurrent writers and late polling or preview work.
-  The same upsert clears the favorite of a generation it tombstones.
+  The save of a tombstone clears the favorite of its generation in the same statement.
 - **Retention and erasure.** An upload (`images/<id>` and its previews `image-previews/<id>/` in R2) is kept for as long as anything names its id, and removed by the operation that dropped the last name (`releaseUploads`, `draft-uploads.ts`).
   Something names it when any draft body or any live generation body of the user holds the id, or when a claim of the user's draft has no generation record yet (`SqlImageNames.isNamed`, one SQL statement; a tombstone purges its input, so it names nothing).
   The rule keeps when unsure: a check that fails, or a claim whose record is still being written leaves the upload in place, and a failure or defect of the check or the removal is logged (`upload_release_failed`, with the draft and image ids, by `ignoreCauseLogged`) and never fails the edit, since an orphan costs storage and a wrongly removed reference costs a paid generation.
@@ -367,7 +373,7 @@ The frontend is Effect UI: every page is an Effect UI component, rendered on the
   An outcome saved later replaces the row as any save does.
 - Result previews and reference previews share one cache protocol (`preview-cache.ts`): the cached preview, or else rendered while still missing (asked again once the codec permit is held, before the original is read; the original is read, and a reference's fetched, only then), stored and read back.
   Draft previews are not part of it: they answer the rendered preview even when it cannot be cached.
-- Every read of a stored result checks access first, and every live record save goes through one helper that respects tombstones. Original files are never overwritten or re-encoded for download.
+- Every read of a stored result checks access first, and every live record save goes through one helper (`saveLiveRecord`) that respects the transition table. Original files are never overwritten or re-encoded for download.
 - A generation's references are the images its saved `input` names by id.
   Uploads are written once under a fresh id and never overwritten, so a generation points at its references instead of copying them; an upload leaves only by the retention rule below.
   They are read only through the generation (`ReferenceService`), after the same access check as its result.

@@ -34,7 +34,7 @@ const saveNumbered = (generations: SqlGenerations, count: number) => {
   return Effect.forEach(
     Array.range(1, count),
     (index) => {
-      return generations.save(promptedGeneration(`request-${index}`, `Match ${index}`, index));
+      return generations.claim(promptedGeneration(`request-${index}`, `Match ${index}`, index));
     },
     {
       concurrency: 1,

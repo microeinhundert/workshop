@@ -66,8 +66,8 @@ const migratedRecords = Effect.gen(function* () {
     }),
   );
 
-  yield* new SqlGenerations(records).save(group);
-  yield* new SqlGenerations(records).save(generation('Ready'));
+  yield* new SqlGenerations(records).claim(group);
+  yield* new SqlGenerations(records).claim(generation('Ready'));
   yield* database.sql`UPDATE drafts SET body = json_set(body, '$.resolution', '1.5k')`;
   yield* database.sql`UPDATE generations SET body = json_set(body, '$.resolution', '768sq') WHERE kind = 'generation'`;
   yield* database.sql`UPDATE generations SET body = json_set(body, '$.resolution', 'match_input', '$.input.resolution', 'match_input') WHERE kind = 'group'`;

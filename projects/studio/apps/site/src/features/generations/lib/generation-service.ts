@@ -1,4 +1,4 @@
-import { Context, type Duration, Effect, Layer, Struct } from 'effect';
+import { Context, Effect, Layer, Struct } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';
 
 import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
@@ -22,7 +22,6 @@ import type { PollRequestSchema } from '#src/features/generations/model/generati
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { preparingOnce, PreviewPreparation } from '#src/features/generations/model/preview-preparation.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
  * The checks of a generation: one that prepares the previews of the result it finds stored, and, built fresh for
@@ -99,9 +98,6 @@ const checkOperations = (steps: Steps) => {
         ...ref,
         waitSeconds: 0,
       });
-    }),
-    poll: Effect.fn('Generations.poll')(function* (ref: GenerationRef, timeout?: Duration.Duration) {
-      return yield* steps.observe(ref, timeout).pipe(keepingGroupOf(steps.records, ref));
     }),
     wait,
   };

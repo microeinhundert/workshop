@@ -25,8 +25,18 @@
       "dependsOn": ["build"]
     },
     "test:models": {
-      "description": "Checks the creation and revision submission protocol with everystate.",
-      "inputs": ["tooling/models/CompositionFlow*", "src/features/drafts/model/**", "src/features/generations/lib/**", "package.json"],
+      "description": "Model-checks the creation and revision submission protocol and the generation saves with everystate; reruns only when a model, its test or the code it models changed.",
+      "inputs": [
+        "tooling/models/CompositionFlow*",
+        "tooling/models/GenerationSaves*",
+        "tests/**/*.model.test.ts",
+        "model-checks.config.ts",
+        "src/features/drafts/model/**",
+        "src/features/generations/lib/**",
+        "src/features/generations/model/**",
+        "src/features/generations/api/sql-generations.ts",
+        "package.json"
+      ],
       "dependsOn": []
     },
     "dev": {

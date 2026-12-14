@@ -5,6 +5,7 @@ import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { WALK_THROUGH_ANSWERS } from '#tests/helpers/composition-answers.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 
 /**
  * Creates a draft with both references and a layout, ready to generate.
@@ -58,7 +59,7 @@ export const submitted = Effect.gen(function* () {
  */
 export const completed = Effect.gen(function* () {
   const setup = yield* submitted;
-  yield* setup.app.poll(setup.ref);
+  yield* checkGeneration(setup.app, setup.ref);
 
   return setup;
 });

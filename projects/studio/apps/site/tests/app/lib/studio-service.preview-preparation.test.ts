@@ -10,6 +10,7 @@ import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { completed, startedGroup, submitted } from '#tests/helpers/application-scenarios.ts';
 import { keysUnder } from '#tests/helpers/bucket.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { previewPrefix } from '#tests/helpers/storage-keys.ts';
 
 /**
@@ -87,7 +88,7 @@ layer(applicationLayer, {
         );
       });
 
-      const state = yield* app.poll(ref);
+      const state = yield* checkGeneration(app, ref);
 
       assert.strictEqual(state.status, 'Ready');
     });
@@ -104,7 +105,7 @@ layer(applicationLayer, {
         });
       });
 
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
       const sizes = yield* renderedSourceSizes;
       assert.deepStrictEqual(sizes, [applicationFixture.bytes.length, applicationFixture.bytes.length, RENDERED_BYTES, RENDERED_BYTES]);
@@ -136,9 +137,9 @@ layer(applicationLayer, {
           }),
         );
       });
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
       const wire = yield* wireRef(ref);
       const prefix = previewPrefix(wire);
@@ -152,7 +153,7 @@ layer(applicationLayer, {
       const { app, ref } = yield* completed;
       forgetCalls(applicationFixture.ports.previewRenderer.render);
 
-      yield* app.poll(ref);
+      yield* checkGeneration(app, ref);
 
       assert.lengthOf(recordedCalls(applicationFixture.ports.previewRenderer.render), 0);
     });

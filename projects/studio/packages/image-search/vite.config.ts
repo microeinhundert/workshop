@@ -4,7 +4,7 @@ import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
- * The package's Oxlint configuration: the Studio's shared preset, and the unsafe variants it needs with their reasons.
+ * The package's Oxlint configuration: the house preset, and the unsafe variants it needs with their reasons.
  */
 const IMAGE_SEARCH_LINT: OxlintConfig = {
   ...HOUSE_PRESET,
@@ -65,7 +65,8 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          exclude: ['tests/**/*.live.test.ts'],
+          // The model checks run `everystate`; `npm run test:models` runs them (`model-checks.config.ts`).
+          exclude: ['tests/**/*.live.test.ts', 'tests/**/*.model.test.ts'],
           include: ['tests/**/*.test.ts'],
           // Test files of one worker share a module graph; a test keeps its state in its own scope or resets it.
           isolate: false,

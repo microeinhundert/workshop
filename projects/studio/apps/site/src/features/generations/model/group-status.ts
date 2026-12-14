@@ -1,6 +1,6 @@
 import { Array, Schema } from 'effect';
 
-import { generationPhase, type GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
+import { type GenerationPhase, generationPhase, type GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import type { GroupCounts } from '#src/features/generations/model/group-counts.ts';
 
 /**
@@ -33,7 +33,7 @@ export const countStatuses = (
   /**
    * How many members fall into one summary category.
    */
-  const count = (category: keyof GroupCounts) => {
+  const count = (category: GenerationPhase) => {
     return Array.countBy(categories, (member) => {
       return member === category;
     });

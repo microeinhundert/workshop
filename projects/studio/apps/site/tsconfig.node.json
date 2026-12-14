@@ -1,4 +1,4 @@
 {
   "extends": "@microeinhundert/typescript-config/node.json",
-  "include": ["scripts/**/*.ts", "tests/**/*.ts", "tooling/**/*.ts", "vite.config.ts", "src/app/studio-assets.d.ts", "src/app/import-meta-env.d.ts"]
+  "include": ["scripts/**/*.ts", "tests/**/*.ts", "tooling/**/*.ts", "vite.config.ts", "model-checks.config.ts", "src/app/studio-assets.d.ts", "src/app/import-meta-env.d.ts"]
 }

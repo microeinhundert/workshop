@@ -17,7 +17,7 @@ import { Generation } from '#src/features/generations/model/generation.ts';
 import type { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { Generator, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
-import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
+import { SAVE_OUTCOME, storedAfter } from '#src/features/generations/model/save-outcome.ts';
 import type { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { ignoreLogged } from '#src/shared/lib/logged-failures.ts';
@@ -131,7 +131,7 @@ const recordOf = (ref: GenerationRef, { input, submission }: PreparedSubmission,
 
 /**
  * Saves the submitted generation and announces it, or returns the tombstone when the generation was deleted while it
- * was being submitted.
+ * was being submitted. A record erased meanwhile fails as not found.
  */
 const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (events: SubmissionServices['events'], generation: Generation) {
   const { ref } = generation;
@@ -144,6 +144,9 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (ev
     });
   }
 
+  yield* domain(() => {
+    return storedAfter(generation)(outcome);
+  });
   yield* events.publish(
     GenerationEventSchema.cases.GenerationSubmitted.make({
       ref,

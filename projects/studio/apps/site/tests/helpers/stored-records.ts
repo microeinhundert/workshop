@@ -2,10 +2,11 @@ import { Effect, Option, Schema } from 'effect';
 
 import type { StudioDatabase } from '#src/app/request-database.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
+import { recordRow } from '#src/features/generations/api/generation-rows.ts';
 import { requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import type { DraftId } from '#src/shared/model/identifiers.ts';
-import { decodeRef, type WireRef } from '#tests/helpers/addresses.ts';
+import { decodeRef, OWNER, type WireRef } from '#tests/helpers/addresses.ts';
 import { ownerAdapters } from '#tests/helpers/owner-storage.ts';
 import type { StoredBucket } from '#tests/helpers/scripted-bucket.ts';
 
@@ -70,12 +71,17 @@ export const storedGenerationEncoded = Effect.fn('storedGenerationEncoded')(func
 });
 
 /**
- * Saves a generation, given in its encoded wire form, as the owner's record.
+ * Writes a generation, given in its encoded wire form, as the owner's record, whatever is stored under its key: a
+ * fixture states what is stored, which the repository's save, bound to the transition table, cannot always reach.
  */
 export const storeGeneration = Effect.fn('storeGeneration')(function* (stores: OwnerStores, encoded: typeof Generation.Encoded) {
   const generation = yield* decodeGeneration(encoded);
+  const row = yield* recordRow(OWNER, generation);
+  const { sql } = stores.database;
 
-  yield* repositories(stores).generations.save(generation);
+  yield* sql`INSERT INTO generations ${sql.insert(row)}
+    ON CONFLICT (user_id, draft_id, request_id) DO UPDATE SET status = excluded.status, body = excluded.body,
+      is_listed = CASE WHEN generations.group_id IS NULL THEN excluded.is_listed ELSE 0 END`;
 });
 
 /**
