@@ -189,7 +189,8 @@ describe('A client disconnect on a route that writes', () => {
       const kept = Option.getOrThrow(Array.last(waitedFor));
 
       // The aborted call is answered while its write is still held back. Of two promises that have settled, a race
-      // answers the first it was given, so it tells a wait that has ended from one that is still pending without a timer.
+      // answers the first it was given, so it tells a wait that has ended from one that is still pending without a
+      // timer.
       yield* Fiber.join(pending);
 
       const state = yield* Effect.promise(() => {

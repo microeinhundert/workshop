@@ -88,7 +88,8 @@ const PreferencesRowSchema = Schema.Struct({
  * tables. Each write is one statement keyed by the user and the snapshot id, so it is idempotent and a repeated or
  * interrupted save leaves one consistent row: a favorite is an upsert that refreshes the record and the licence check
  * and keeps its first save time, its rating and its notes; a rejection or its undo is an upsert that the later press
- * wins, after a delete of the taken-back rejections it forgets. Every time is written as the ISO text of `Schema.DateTimeUtcFromString`.
+ * wins, after a delete of the taken-back rejections it forgets. Every time is written as the ISO text of
+ * `Schema.DateTimeUtcFromString`.
  */
 export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   /**
@@ -260,11 +261,11 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
 
   /**
    * Saves the choice to reject a snapshot or to take its rejection back, which the later press wins: the row keeps the
-   * time of the press it holds, and a choice made before it changes nothing, so the saves of the two issuers of a choice
-   * leave the same row in whatever order they arrive, and a repeat changes nothing. A snapshot the user has no row for
-   * gets one only while the user keeps fewer than {@link MAX_REJECTIONS} rows. The count, the write and the answer are
-   * one statement: it returns whether the snapshot is rejected as the row now holds it, or no row when the cap refused
-   * it.
+   * time of the press it holds, and a choice made before it changes nothing, so the saves of the two issuers of a
+   * choice leave the same row in whatever order they arrive, and a repeat changes nothing. A snapshot the user has no
+   * row for gets one only while the user keeps fewer than {@link MAX_REJECTIONS} rows. The count, the write and the
+   * answer are one statement: it returns whether the snapshot is rejected as the row now holds it, or no row when the
+   * cap refused it.
    */
   readonly saveRejection = findOneOption({
     execute: ({ chosenAt, id, rejected }: typeof RejectionWriteSchema.Encoded) => {
@@ -280,6 +281,10 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
     Request: RejectionWriteSchema,
     Result: RejectionStateRowSchema,
   });
+
+  readonly sql: SqlClient;
+
+  readonly userId: UserId;
 
   /**
    * Rejects a snapshot, or takes its rejection back, as of the time of the press, answering whether the snapshot is
@@ -304,10 +309,6 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
     },
     Effect.mapError(failure),
   );
-
-  readonly sql: SqlClient;
-
-  readonly userId: UserId;
 
   /**
    * Removes a favorite with its rating and notes.

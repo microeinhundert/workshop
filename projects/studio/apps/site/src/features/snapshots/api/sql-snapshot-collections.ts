@@ -91,9 +91,9 @@ const refusalOf = (collection: Option.Option<SnapshotCollection>): SnapshotColle
 /**
  * Keeps one user's snapshot collections in the `snapshot_collections` and `snapshot_collection_members` tables. Each
  * write is keyed by the user, so it reaches no other user's rows, and is one statement, so a repeat changes nothing: a
- * collection is created once under its id, a snapshot joins a collection once, while the collection has room, and
- * keeps the record and time of its first addition, and a rename sets the name. Deleting a collection is one batch that deletes its members and the
- * collection; no statement touches the favorites. Every time is written as the ISO text of
+ * collection is created once under its id, a snapshot joins a collection once, while the collection has room, and keeps
+ * the record and time of its first addition, and a rename sets the name. Deleting a collection is one batch that
+ * deletes its members and the collection; no statement touches the favorites. Every time is written as the ISO text of
  * `Schema.DateTimeUtcFromString`.
  */
 export class SqlSnapshotCollections implements SnapshotCollectionRepository {
@@ -115,6 +115,18 @@ export class SqlSnapshotCollections implements SnapshotCollectionRepository {
     },
     Request: AdditionWriteSchema,
     Result: AdditionWriteSchema.mapFields(Struct.pick(['snapshotId'])),
+  });
+
+  /**
+   * Reads one collection of the user with its size, none for one that is none.
+   */
+  readonly collectionRow = findOneOption({
+    execute: ({ id }: typeof CollectionKeySchema.Encoded) => {
+      return this.sql`SELECT c.collection_id AS id, c.name, c.created_at, (SELECT COUNT(*) FROM snapshot_collection_members m WHERE m.user_id = c.user_id AND m.collection_id = c.collection_id) AS size
+        FROM snapshot_collections c WHERE c.user_id = ${this.userId} AND c.collection_id = ${id}`;
+    },
+    Request: CollectionKeySchema,
+    Result: SnapshotCollectionSchema,
   });
 
   /**
@@ -146,18 +158,6 @@ export class SqlSnapshotCollections implements SnapshotCollectionRepository {
     },
     Effect.mapError(failure),
   );
-
-  /**
-   * Reads one collection of the user with its size, none for one that is none.
-   */
-  readonly collectionRow = findOneOption({
-    execute: ({ id }: typeof CollectionKeySchema.Encoded) => {
-      return this.sql`SELECT c.collection_id AS id, c.name, c.created_at, (SELECT COUNT(*) FROM snapshot_collection_members m WHERE m.user_id = c.user_id AND m.collection_id = c.collection_id) AS size
-        FROM snapshot_collections c WHERE c.user_id = ${this.userId} AND c.collection_id = ${id}`;
-    },
-    Request: CollectionKeySchema,
-    Result: SnapshotCollectionSchema,
-  });
 
   /**
    * Reads the user's collections, newest first, up to the listing limit.

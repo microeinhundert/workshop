@@ -8,8 +8,8 @@ import type { GenerationGroup, GroupMembers } from '#src/features/generations/mo
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { type GenerationRecord, requireGenerationGroup } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
-import { isSameSavedProjection } from '#src/features/generations/model/group-projection.ts';
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
+import { isSameSavedProjection } from '#src/features/generations/model/group-projection.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { ignoreCauseLogged } from '#src/shared/lib/logged-failures.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';

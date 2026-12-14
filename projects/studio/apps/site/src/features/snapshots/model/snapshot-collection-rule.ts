@@ -1,4 +1,4 @@
-import { Match, type Option, Result, Schema } from 'effect';
+import { Function, Match, type Option, Result, Schema } from 'effect';
 
 import { MAX_COLLECTION_MEMBERS, MAX_COLLECTION_NAME_LENGTH, MAX_COLLECTIONS, type SnapshotCollectionAdditionOutcome, SnapshotCollectionNameSchema } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { NotFoundError, ValidationError } from '#src/shared/model/studio-failures.ts';
@@ -67,9 +67,7 @@ const collectionFull = () => {
  */
 export const requireAddedToCollection = (outcome: SnapshotCollectionAdditionOutcome): Result.Result<void, NotFoundError | ValidationError> => {
   return Match.value(outcome).pipe(
-    Match.when('added', () => {
-      return Result.void;
-    }),
+    Match.when('added', Function.constant(Result.void)),
     Match.when('full', () => {
       return Result.fail(collectionFull());
     }),

@@ -21,7 +21,12 @@ const countingMigrator = Effect.fnUntraced(function* (status: SchemaMigrator['st
 
   const migrator: SchemaMigrator = {
     migrate: Effect.succeed(CURRENT),
-    status: Effect.andThen(Ref.update(reads, (count) => count + 1), status),
+    status: Effect.andThen(
+      Ref.update(reads, (count) => {
+        return count + 1;
+      }),
+      status,
+    ),
   };
 
   return {

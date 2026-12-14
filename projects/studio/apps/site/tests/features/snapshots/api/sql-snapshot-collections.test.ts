@@ -5,8 +5,8 @@ import { Array, DateTime, Effect, Option, Struct } from 'effect';
 import { MAX_COLLECTION_MEMBERS, MAX_COLLECTIONS } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { SUMMER_ID, WINTER_ID } from '#tests/helpers/snapshot-collection-fixtures.ts';
-import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 import { ADA, addedTimesOf, addition, BEN, creatorsOf, FIRST, idsOf, membership, MISSING, SECOND, stores, titlesOf, withTwoCollections } from '#tests/helpers/snapshot-collection-stores.ts';
+import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 describe('SQL snapshot collections', () => {
   describe('Collections', () => {

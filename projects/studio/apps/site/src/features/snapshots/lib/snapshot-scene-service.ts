@@ -4,12 +4,12 @@ import { Context, DateTime, Effect, Layer } from 'effect';
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { ImageNormalizer } from '#src/features/drafts/model/image-normalizer.ts';
 import { MAX_ATTACHMENT_BYTES } from '#src/features/drafts/model/image-size-limits.ts';
+import { savedLicenceMode } from '#src/features/snapshots/lib/saved-licence-mode.ts';
 import { downloadTarget, requireRights } from '#src/features/snapshots/lib/snapshot-download-plan.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 import { SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
 import { snapshotProvenance } from '#src/features/snapshots/model/snapshot-provenance.ts';
 import { requireSnapshotId } from '#src/features/snapshots/model/snapshot-scene-id.ts';
-import { savedLicenceMode } from '#src/features/snapshots/lib/saved-licence-mode.ts';
 import type { SnapshotSceneRequest } from '#src/features/snapshots/model/snapshot-scene-request.ts';
 import { requireSceneVariant } from '#src/features/snapshots/model/snapshot-scene-variant.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
@@ -44,10 +44,10 @@ const uprightScene = Effect.fnUntraced(function* ({ normalizer, snapshotFiles }:
 /**
  * Attaches the snapshot the request names as the scene of its owned draft and answers the updated draft. The snapshot
  * is resolved from its provider, saved or not. Before anything is fetched, its rights are checked under the person's
- * saved licence mode, then its stated sizes choose the original, or the preview when the original is over the attachment
- * limits, and the rights are checked again for that file; the file is then read under the attachment size cap, and the
- * scene keeps where it came from and which file it is.
- * The writes that finish the attach run to their end once the file is read, normalized and validated.
+ * saved licence mode, then its stated sizes choose the original, or the preview when the original is over the
+ * attachment limits, and the rights are checked again for that file; the file is then read under the attachment size
+ * cap, and the scene keeps where it came from and which file it is. The writes that finish the attach run to their end
+ * once the file is read, normalized and validated.
  */
 const attachScene = Effect.fn('Snapshots.attachScene')(function* (services: SceneServices, request: SnapshotSceneRequest) {
   const id = yield* domain(() => {
