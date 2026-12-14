@@ -14,28 +14,18 @@ const STATUS_OWNERS = /(?:^|\/)shared\/api\/(?:database\/live-generation-rows\.t
 const BOUND_VALUE = '?';
 
 /**
- * A `status` column, plain, qualified or quoted (`status`, `excluded.status`, `"status"`), or the status read from a
- * JSON body (`json_extract(body, '$.status')`).
- */
-const STATUS = String.raw`(?:\b(?:\w+\.)?"?status\b"?|\$\.status'\s*\))`;
-
-/**
- * A comparison operator of SQLite: `=`, `==`, `<>`, `!=`, `IS` and `IS NOT`.
- */
-const COMPARISON = String.raw`(?:==?|<>|!=|\bIS(?:\s+NOT)?\b)`;
-
-/**
- * A status compared with a quoted literal, in either order and in every form SQLite reads as a comparison:
- * `status <> 'Deleted'`, `excluded.status == 'x'`, `"status" IS 'x'`, `json_extract(body, '$.status') = 'x'`,
- * `status NOT IN ('a', 'b')`, `status IN (?, 'x')` behind a bound value, `'Deleted' <> status`, `'x' IN (status)` and
- * `CASE status WHEN 'x'`.
+ * A status compared with a quoted literal, in either order and in every form SQLite reads as a comparison. The status
+ * is a `status` column, plain, qualified or quoted (`status`, `excluded.status`, `"status"`), or the status read from
+ * a JSON body (`json_extract(body, '$.status')`); the comparison is `=`, `==`, `<>`, `!=`, `IS` or `IS NOT`
+ * (`status <> 'Deleted'`, `'Deleted' <> status`), a list (`status NOT IN ('a', 'b')`, `status IN (?, 'x')` behind a
+ * bound value, `'x' IN (status)`) or a `CASE status WHEN 'x'`.
  */
 const STATUS_LITERALS = [
-  new RegExp(String.raw`${STATUS}\s*${COMPARISON}\s*'`, 'iu'),
-  new RegExp(String.raw`${STATUS}\s*(?:NOT\s+)?IN\s*\([^)]*'`, 'iu'),
-  new RegExp(String.raw`'\s*${COMPARISON}\s*${STATUS}`, 'iu'),
-  new RegExp(String.raw`'\s*(?:NOT\s+)?IN\s*\(\s*${STATUS}`, 'iu'),
-  new RegExp(String.raw`\bCASE\s+${STATUS}\s*WHEN\s*'`, 'iu'),
+  /(?:\b(?:\w+\.)?"?status\b"?|\$\.status'\s*\))\s*(?:==?|<>|!=|\bIS(?:\s+NOT)?\b)\s*'/iu,
+  /(?:\b(?:\w+\.)?"?status\b"?|\$\.status'\s*\))\s*(?:NOT\s+)?IN\s*\([^)]*'/iu,
+  /'\s*(?:==?|<>|!=|\bIS(?:\s+NOT)?\b)\s*(?:\b(?:\w+\.)?"?status\b"?|\$\.status'\s*\))/iu,
+  /'\s*(?:NOT\s+)?IN\s*\(\s*(?:\b(?:\w+\.)?"?status\b"?|\$\.status'\s*\))/iu,
+  /\bCASE\s+(?:\b(?:\w+\.)?"?status\b"?|\$\.status'\s*\))\s*WHEN\s*'/iu,
 ];
 
 /**

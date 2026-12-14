@@ -66,20 +66,27 @@ const snapshotCardOf = ({ _meta }: typeof ToolResultSchema.Type) => {
 };
 
 /**
- * The card the tool result the widget holds is shown as, none while the widget holds no result or one that no card
- * shows. The origin is the one the widget opens links on. A result is tried against each kind of card in turn; the
- * first that decodes it is the card.
+ * The card a tool result is shown as, none for a result that no card shows. The origin is the one the widget opens
+ * links on. A result is tried against each kind of card in turn; the first that decodes it is the card. The widget
+ * decodes a result here once, when it receives it, and keeps the card.
  */
-export const cardOf = (model: typeof WidgetAppModel.Type, origin: string) => {
-  return Option.flatMap(model.result, (result) => {
-    return draftCardOf(result).pipe(
-      Option.orElse(() => {
-        return resultCardOf(origin, result);
-      }),
-      Option.orElse(() => {
-        return snapshotCardOf(result);
-      }),
-    );
+export const cardOf = (origin: string, result: typeof ToolResultSchema.Type): Option.Option<typeof WidgetCard.Type> => {
+  return draftCardOf(result).pipe(
+    Option.orElse(() => {
+      return resultCardOf(origin, result);
+    }),
+    Option.orElse(() => {
+      return snapshotCardOf(result);
+    }),
+  );
+};
+
+/**
+ * The draft card among the cards, none for a card of another kind.
+ */
+const draftOf = (card: typeof WidgetCard.Type) => {
+  return Option.map(Option.liftPredicate(card, WidgetCard.guards.DraftCard), ({ card: draft }) => {
+    return draft;
   });
 };
 
@@ -92,47 +99,54 @@ export const saveTarget = (model: typeof WidgetAppModel.Type) => {
     return Option.none();
   }
 
-  return Option.flatMap(model.result, ({ _meta }) => {
-    return Option.map(decodeDraftCardMeta(_meta), ({ draftCard }) => {
-      return draftCard.id;
-    });
+  return Option.map(Option.flatMap(model.card, draftOf), ({ id }) => {
+    return id;
   });
 };
 
 /**
- * The thumbnails the widget shows the model for a tool result: those of its draft card when it carries some, none
- * otherwise.
+ * The thumbnails the widget shows the model for a card: those of a draft card that carries some, none otherwise.
  */
-export const thumbnailShareOf = ({ _meta }: typeof ToolResultSchema.Type): Option.Option<typeof ThumbnailShareSchema.Type> => {
-  return Option.flatMap(decodeDraftCardMeta(_meta), ({ draftCard }) => {
-    if (Array.isReadonlyArrayEmpty(draftCard.thumbnails)) {
+export const cardThumbnailShare = (card: typeof WidgetCard.Type): Option.Option<typeof ThumbnailShareSchema.Type> => {
+  return Option.flatMap(draftOf(card), (draft) => {
+    if (Array.isReadonlyArrayEmpty(draft.thumbnails)) {
       return Option.none();
     }
 
     return Option.some({
-      draftId: draftCard.id,
-      thumbnails: draftCard.thumbnails,
+      draftId: draft.id,
+      thumbnails: draft.thumbnails,
     });
   });
 };
 
 /**
- * The generation the widget tracks for a tool result: the one image of its result card while it is still generating,
- * none for a group's card, a finished or ended image or a result without a result card.
+ * The thumbnails the widget shows the model for a tool result a command holds: those of its draft card when it carries
+ * some, none otherwise.
  */
-export const trackedGenerationOf = ({ _meta }: typeof ToolResultSchema.Type): Option.Option<GenerationRef> => {
-  return Option.flatMap(decodeResultCardMeta(_meta), (meta) => {
-    const { images } = meta['studio/resultCard'];
+export const thumbnailShareOf = (result: typeof ToolResultSchema.Type): Option.Option<typeof ThumbnailShareSchema.Type> => {
+  return Option.flatMap(draftCardOf(result), cardThumbnailShare);
+};
 
-    if (images.length !== 1) {
-      return Option.none();
-    }
+/**
+ * The generation the widget tracks for a card: the one image of a result card while it is still generating, none for a
+ * group's card, a finished or ended image or a card of another kind.
+ */
+export const trackedGenerationOf = (card: typeof WidgetCard.Type): Option.Option<GenerationRef> => {
+  if (!WidgetCard.guards.ResultCard(card)) {
+    return Option.none();
+  }
 
-    return Option.map(Array.findFirst(images, isGenerating), ({ draftId, requestId }) => {
-      return {
-        draftId,
-        requestId,
-      };
-    });
+  const { images } = card.card;
+
+  if (images.length !== 1) {
+    return Option.none();
+  }
+
+  return Option.map(Array.findFirst(images, isGenerating), ({ draftId, requestId }) => {
+    return {
+      draftId,
+      requestId,
+    };
   });
 };

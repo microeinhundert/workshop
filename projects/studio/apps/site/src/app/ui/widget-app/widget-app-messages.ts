@@ -62,15 +62,6 @@ export const WidgetAppProps = Schema.Struct({
 });
 
 /**
- * What the widget holds: the latest tool result, none until the host sends the first, and where the save of its draft
- * card stands, the upload of a photo or the choice of a mode.
- */
-export const WidgetAppModel = Schema.Struct({
-  result: Schema.Option(ToolResultSchema),
-  upload: UploadStatusSchema,
-});
-
-/**
  * The cards the widget can draw, one per kind of tool result it shows, each decoded from the result's `_meta`: the
  * draft card shows the draft its tool result carries, the result card the generated images, the snapshot card the
  * snapshots shown for the person to choose among. Each further kind of card is a member here, with its own case in
@@ -86,6 +77,16 @@ export const WidgetCard = UiSchema.TaggedEnum({
   SnapshotCard: {
     card: SnapshotCardSchema,
   },
+});
+
+/**
+ * What the widget holds: the card the latest tool result is shown as, decoded once when the result arrives (`cardOf`),
+ * none until the host sends the first result or while the latest is one no card shows, and where the save of its draft
+ * card stands, the upload of a photo or the choice of a mode.
+ */
+export const WidgetAppModel = Schema.Struct({
+  card: Schema.Option(WidgetCard),
+  upload: UploadStatusSchema,
 });
 
 /**

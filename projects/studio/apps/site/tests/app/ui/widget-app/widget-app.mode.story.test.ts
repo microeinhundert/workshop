@@ -4,6 +4,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { cardOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { ChooseMode, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { savingMode } from '#tests/helpers/card-saves.ts';
@@ -82,7 +83,7 @@ describe('Widget app story, generation mode', () => {
         }),
       );
 
-      assert.deepStrictEqual(story.model.result, Option.some(saved));
+      assert.deepStrictEqual(story.model.card, cardOf('https://studio.example.org', saved));
       assert.deepStrictEqual(story.model.upload, UploadStatusSchema.cases.Idle.make({}));
     });
   });

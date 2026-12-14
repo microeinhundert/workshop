@@ -36,11 +36,11 @@ const widgetStory = Story.make(WidgetApp, {
 });
 
 describe('Widget app story', () => {
-  it.effect('holds no tool result until the host sends one', () => {
+  it.effect('holds no card until the host sends a tool result', () => {
     return Effect.gen(function* () {
       const story = yield* widgetStory;
 
-      assert.deepStrictEqual(story.model.result, Option.none());
+      assert.deepStrictEqual(story.model.card, Option.none());
     });
   });
 
@@ -52,13 +52,13 @@ describe('Widget app story', () => {
     });
   });
 
-  it.effect('holds the latest tool result the host sends through its subscription', () => {
+  it.effect('holds no card for a tool result that no card shows', () => {
     return Effect.gen(function* () {
       const story = yield* widgetStory;
 
       story.subscription(TOOL_RESULTS, receivedToolResult(STATUS_RESULT));
 
-      assert.deepStrictEqual(story.model.result, Option.some(STATUS_RESULT));
+      assert.deepStrictEqual(story.model.card, Option.none());
     });
   });
 

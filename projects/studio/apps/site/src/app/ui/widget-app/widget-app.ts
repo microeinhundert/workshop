@@ -4,14 +4,13 @@ import { Array, Function, Option, Schema, Stream } from 'effect';
 
 import { WidgetAppCardSending } from '#src/app/ui/widget-app/widget-app-card.ts';
 import { chooseMode, openSiteLink, shareThumbnails, uploadingPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
-import { ThumbnailShareSchema, WidgetAppMessage, WidgetAppModel, WidgetAppProps } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { cardOf, saveTarget, thumbnailShareOf, trackedGenerationOf } from '#src/app/ui/widget-app/widget-app-state.ts';
+import { ThumbnailShareSchema, WidgetAppMessage, WidgetAppModel, WidgetAppProps, type WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { cardOf, cardThumbnailShare, saveTarget, trackedGenerationOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { trackGeneration } from '#src/app/ui/widget-generation-tracking.ts';
 import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
 import { CardSaveSchema, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
-import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 import { DraftIdSchema, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 import styles from '#src/app/ui/widget-app/widget-app.module.css';
@@ -157,11 +156,11 @@ export class UploadPhoto extends Command.Service<UploadPhoto>()('@microeinhunder
 }
 
 /**
- * The command that shows the model the thumbnails of a tool result's draft card, none for a result without any.
+ * The command that shows the model the thumbnails of a draft card, none for a card without any.
  */
-const sharing = (result: typeof ToolResultSchema.Type) => {
+const sharing = (card: typeof WidgetCard.Type) => {
   return Option.toArray(
-    Option.map(thumbnailShareOf(result), (share) => {
+    Option.map(cardThumbnailShare(card), (share) => {
       return ShareThumbnails.make(share);
     }),
   );
@@ -172,15 +171,15 @@ const sharing = (result: typeof ToolResultSchema.Type) => {
  * failed runs, since it ended the card's share and shared nothing itself.
  */
 const sharingShown = (model: typeof WidgetAppModel.Type) => {
-  return Array.flatMap(Option.toArray(model.result), sharing);
+  return Array.flatMap(Option.toArray(model.card), sharing);
 };
 
 /**
- * The command that polls the generation a tool result's card tracks; for a result whose card tracks none, the one that
- * ends a poll in flight, so it cannot replace the card with an earlier one.
+ * The command that polls the generation the card of a tool result tracks; for a result without a card, or whose card
+ * tracks none, the one that ends a poll in flight, so it cannot replace the card with an earlier one.
  */
-const tracking = (result: typeof ToolResultSchema.Type) => {
-  return Option.match(trackedGenerationOf(result), {
+const tracking = (card: Option.Option<typeof WidgetCard.Type>) => {
+  return Option.match(Option.flatMap(card, trackedGenerationOf), {
     onNone: () => {
       return Command.interrupt(TrackGeneration);
     },
@@ -207,7 +206,7 @@ export const WidgetApp = Html.component({
 })
   .make({
     init: Function.constant({
-      result: Option.none(),
+      card: Option.none(),
       upload: UploadStatusSchema.cases.Idle.make({}),
     }),
     subscriptions: () => {
@@ -280,15 +279,17 @@ export const WidgetApp = Html.component({
         });
       },
       ReceivedToolResult: ($, { result }) => {
+        const card = cardOf($.props.origin, result);
+
         const received = $.evolve({
-          result: Option.some(result),
+          card: Function.constant(card),
         });
 
         if (UploadStatusSchema.guards.Saving($.model.upload)) {
-          return received.run(tracking(result));
+          return received.run(tracking(card));
         }
 
-        return received.run(...sharing(result), tracking(result));
+        return received.run(...Array.flatMap(Option.toArray(card), sharing), tracking(card));
       },
       RequestedOpenLink: ($, { url }) => {
         return $.run(
@@ -300,18 +301,20 @@ export const WidgetApp = Html.component({
       },
       SucceededChooseMode: ($, { result }) => {
         return $.evolve({
-          result: Option.some(result),
+          card: Function.constant(cardOf($.props.origin, result)),
           upload: UploadStatusSchema.cases.Idle.make({}),
         });
       },
       SucceededTrackGeneration: ($, { result }) => {
+        const card = cardOf($.props.origin, result);
+
         return $.evolve({
-          result: Option.some(result),
-        }).run(tracking(result));
+          card: Function.constant(card),
+        }).run(tracking(card));
       },
       SucceededUploadPhoto: ($, { result }) => {
         return $.evolve({
-          result: Option.some(result),
+          card: Function.constant(cardOf($.props.origin, result)),
           upload: UploadStatusSchema.cases.Idle.make({}),
         });
       },
@@ -321,7 +324,7 @@ export const WidgetApp = Html.component({
         WidgetAppCardSending(h, {
           props: {
             canUpload: h.props.canUpload,
-            card: cardOf(model, h.props.origin),
+            card: model.card,
             upload: model.upload,
           },
         }),

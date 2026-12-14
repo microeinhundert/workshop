@@ -3,9 +3,10 @@ import { Array, Effect, FileSystem, Option, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
 /**
- * Records the docs app's existing folders under their own names so a restored build works in another checkout.
+ * The hashes of the files of a docs app's source folders as they are at the call, one line each. A folder that is not
+ * there has none, and each is named by its own name, so a restored build works in another checkout.
  */
-const siteHashes = Effect.fn('siteHashes')(function* (sources: readonly string[]) {
+export const siteHashes = Effect.fn('siteHashes')(function* (sources: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -42,11 +43,10 @@ export const changedSinceBuild = Effect.fn('changedSinceBuild')(function* (recor
 });
 
 /**
- * Records the hashes of the sources a build reads in the given file.
+ * Records the hashes of the sources a build read ({@link siteHashes}, read before the build) in the given file.
  */
-export const writeSourceHashes = Effect.fn('writeSourceHashes')(function* (recordFile: string, sources: readonly string[]) {
+export const writeSourceHashes = Effect.fn('writeSourceHashes')(function* (recordFile: string, hashes: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const text = yield* siteHashes(sources);
 
-  yield* fileSystem.writeFileString(recordFile, text);
+  yield* fileSystem.writeFileString(recordFile, hashes);
 });

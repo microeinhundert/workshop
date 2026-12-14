@@ -4,6 +4,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { cardOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { ChooseMode, ShareThumbnails, UploadPhoto, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
 import { ATTACHED_DRAFT_CARD, EMPTY_DRAFT_CARD, MODE_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
@@ -61,7 +62,7 @@ describe('Widget app story, sharing thumbnails with the model', () => {
         Component.noop,
       );
 
-      assert.deepStrictEqual(story.model.result, Option.some(result));
+      assert.deepStrictEqual(story.model.card, cardOf('https://studio.example.org', result));
     });
   });
 

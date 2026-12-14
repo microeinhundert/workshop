@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import type { Config } from '@react-router/dev/config';
-import { Array, Effect, FileSystem, Path, String } from 'effect';
+import { Array, Effect, Fiber, FileSystem, Path, type PlatformError, String } from 'effect';
 
 import { removeLeakedTypings } from '#src/app/vite/leaked-typings.ts';
 import { layOutForPages } from '#src/app/vite/pages-layout.ts';
 import { prerenderPaths } from '#src/app/vite/prerender-paths.ts';
 import { environmentBasePath, siteLocation } from '#src/app/vite/site-location.ts';
-import { writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
+import { siteHashes, writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
 import type { DocsProfile } from '#src/shared/model/contribution.ts';
 import { encodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/project-metadata.ts';
 import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
@@ -71,15 +71,58 @@ const writeProjectMetadata = Effect.fn('writeProjectMetadata')(function* (buildD
 });
 
 /**
- * Records what the build was made from, beside the folder of the pages: the hashes of the app's page and example files.
+ * What a build of the app is made from, as it is at the call: the hashes of the app's page and example files.
  */
-const recordSources = (directory: string, buildDirectory: string) => {
-  return writeSourceHashes(
-    `${buildDirectory}/${SOURCE_HASHES_FILE}`,
+const readSources = (directory: string) => {
+  return siteHashes(
     Array.map(SITE_SOURCES, (source) => {
       return `${directory}/${source}`;
     }),
   );
+};
+
+/**
+ * A build of a docs app, from the moment React Router loads its configuration.
+ */
+export interface DocsBuild {
+  /**
+   * The step that ends the build, which React Router runs once every page is prerendered.
+   */
+  readonly end: () => Promise<void>;
+  /**
+   * The read of what the build is made from, the hashes of the app's page and example files, running since the build
+   * began.
+   */
+  readonly sources: Fiber.Fiber<string, PlatformError.PlatformError>;
+}
+
+/**
+ * Begins a docs app's build, when React Router loads the configuration: the sources are read from this call on, before
+ * the build reads a page. The step that ends the build lays the browser build out in `dist/pages/` as Pages serves it,
+ * removes the typings React Router left in the project's sources and writes the project's metadata and the record of
+ * those sources beside the pages. Read at the end instead, a page edited while the build ran would be recorded as
+ * built, though the site holds its older text. A read that failed fails the step.
+ */
+export const docsBuild = ({ basePath, directory, profile }: Required<DocsRouterOptions>): DocsBuild => {
+  const location = siteLocation(directory, basePath);
+  const buildDirectory = `${directory}/dist`;
+  const sources = readSources(directory).pipe(Effect.provide(NodeServices.layer), Effect.runFork);
+
+  return {
+    end: () => {
+      return layOutForPages(buildDirectory, location.base).pipe(
+        Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
+        Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)),
+        Effect.andThen(Fiber.join(sources)),
+        Effect.flatMap((hashes) => {
+          return writeSourceHashes(`${buildDirectory}/${SOURCE_HASHES_FILE}`, hashes);
+        }),
+        Effect.provide(NodeServices.layer),
+        Effect.runPromise,
+      );
+    },
+    sources,
+  };
 };
 
 /**
@@ -95,15 +138,11 @@ export const docsRouterConfig = ({ basePath = environmentBasePath(), directory, 
     appDirectory: APP_DIRECTORY,
     basename: location.base,
     buildDirectory,
-    buildEnd: () => {
-      return layOutForPages(buildDirectory, location.base).pipe(
-        Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
-        Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)),
-        Effect.andThen(recordSources(directory, buildDirectory)),
-        Effect.provide(NodeServices.layer),
-        Effect.runPromise,
-      );
-    },
+    buildEnd: docsBuild({
+      basePath,
+      directory,
+      profile,
+    }).end,
     prerender: ({ getStaticPaths }) => {
       return contentFiles(directory).pipe(
         Effect.map((files) => {
