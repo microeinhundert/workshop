@@ -1,21 +1,17 @@
 import { Array, Function, Option, Redacted } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
-import { FLICKR_PAGE_SIZE } from '#src/features/flickr/model/flickr-page-size.ts';
 import type { FlickrPhotoId } from '#src/features/flickr/model/flickr-responses.ts';
 import type { FlickrWords } from '#src/features/flickr/model/flickr-words.ts';
 import type { CaptureWindow } from '#src/shared/model/capture-window.ts';
+import { pageOf } from '#src/shared/model/provider-continuations.ts';
+import { PROVIDER_PAGE_SIZES } from '#src/shared/model/provider-page-sizes.ts';
 import type { ProviderContinuation } from '#src/shared/model/snapshot-provider.ts';
 
 /**
  * Flickr's REST endpoint.
  */
 const FLICKR_REST = 'https://api.flickr.com/services/rest/';
-
-/**
- * The page a search asks for when it has no continuation.
- */
-const FIRST_PAGE = '1';
 
 /**
  * The extras a search asks for with each photograph: the taken date and its granularity, the geotag, the licence, the
@@ -110,13 +106,8 @@ export const flickrSearchRequest = (key: Redacted.Redacted, search: FlickrSearch
     license: search.licenceIds,
     max_taken_date: `${search.window.last} ${END_OF_DAY}`,
     min_taken_date: `${search.window.first} ${START_OF_DAY}`,
-    page: Option.match(search.continuation, {
-      onNone: Function.constant(FIRST_PAGE),
-      onSome: (continuation) => {
-        return continuation.page ?? FIRST_PAGE;
-      },
-    }),
-    per_page: `${FLICKR_PAGE_SIZE}`,
+    page: pageOf(search.continuation),
+    per_page: `${PROVIDER_PAGE_SIZES.get('flickr')}`,
   });
 };
 

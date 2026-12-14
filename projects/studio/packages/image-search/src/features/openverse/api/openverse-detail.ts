@@ -1,4 +1,4 @@
-import { Effect, Option, pipe, String } from 'effect';
+import { Effect, Option } from 'effect';
 import { type HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { openverseDetailRequest } from '#src/features/openverse/api/openverse-requests.ts';
@@ -8,12 +8,7 @@ import { OpenverseImageSchema } from '#src/features/openverse/model/openverse-re
 import { answerTo, decodedBody, type ScopedHttpClient, withinProviderDeadline } from '#src/shared/lib/provider-answers.ts';
 import { OPENVERSE } from '#src/shared/model/provider-voice.ts';
 import { SnapshotNotFoundError, type SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
-import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
-
-/**
- * The prefix of the snapshot id of an Openverse image: the provider's name and a colon.
- */
-const ID_PREFIX = 'openverse:';
+import { providerIdOf, type SnapshotId } from '#src/shared/model/snapshot-id.ts';
 
 /**
  * The body of an image's answer, decoded: a body that is not an image is `invalid-response`.
@@ -57,7 +52,7 @@ export const detailWith = (client: ScopedHttpClient, token: Effect.Effect<TokenA
         return granted.access_token;
       });
 
-      return yield* answerTo(OPENVERSE, client, openverseDetailRequest(pipe(id, String.slice(ID_PREFIX.length)), bearer), readImage(id), {
+      return yield* answerTo(OPENVERSE, client, openverseDetailRequest(providerIdOf(id), bearer), readImage(id), {
         404: () => {
           return Effect.fail(notFound(id));
         },

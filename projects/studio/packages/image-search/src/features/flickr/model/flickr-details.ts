@@ -10,7 +10,7 @@ import { photoPageOf } from '#src/features/flickr/model/flickr-snapshots.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { plainText } from '#src/shared/lib/plain-text.ts';
 import { type SnapshotDetail, SnapshotDetailSchema } from '#src/shared/model/snapshot-detail.ts';
-import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
+import { SnapshotIdSchema, snapshotIdText } from '#src/shared/model/snapshot-id.ts';
 import type { SnapshotLicence } from '#src/shared/model/snapshot.ts';
 
 /**
@@ -138,7 +138,7 @@ const evidenceFactsOf = (answers: FlickrDetailAnswers): Pick<SnapshotDetail, 'au
 export const flickrDetail = (answers: FlickrDetailAnswers): Option.Option<SnapshotDetail> => {
   return Option.gen(function* () {
     const { photo } = answers.info;
-    const id = yield* decodeSnapshotId(`flickr:${photo.id}`);
+    const id = yield* decodeSnapshotId(snapshotIdText('flickr', photo.id));
     const size = yield* describedSizeOf(answers.sizes);
     const mediaType = yield* mediaTypeOfSize(size);
     const licence = licenceOf(answers.licences, photo.license);

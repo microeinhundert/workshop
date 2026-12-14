@@ -3,7 +3,7 @@ import { Array, Function, Option, pipe, Result, String } from 'effect';
 
 import type { FlickrLicencesResponse } from '#src/features/flickr/model/flickr-responses.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
-import { isLicenceAllowed, type LicenceKind } from '#src/shared/model/licence.ts';
+import { CC0_LICENCE, CREATIVE_COMMONS_LICENCES, isLicenceAllowed, type LicenceKind, PUBLIC_DOMAIN_MARK } from '#src/shared/model/licence.ts';
 import type { SnapshotLicence } from '#src/shared/model/snapshot.ts';
 
 /**
@@ -23,59 +23,18 @@ export interface FlickrLicence {
 export type FlickrLicences = readonly FlickrLicence[];
 
 /**
- * A licence the finder can classify: its kind and the name it is shown under before its version.
- */
-interface KnownLicence {
-  readonly kind: LicenceKind;
-  readonly name: string;
-}
-
-/**
  * The Creative Commons terms address of a licence: its code (`by-nc-sa`, `zero`, `mark`) and its version.
  */
 const TERMS_URL = /^https?:\/\/creativecommons\.org\/(?:licenses|publicdomain)\/([a-z-]+)\/(\d\.\d)\/?$/u;
 
 /**
- * The licence codes of Creative Commons terms addresses the finder can classify.
+ * What a terms address's code stands for: the Creative Commons condition codes, and the two the public dedications'
+ * addresses carry.
  */
-type TermsCode = 'by' | 'by-nc' | 'by-nc-nd' | 'by-nc-sa' | 'by-nd' | 'by-sa' | 'mark' | 'zero';
-
-/**
- * What a terms address's code stands for.
- */
-const KNOWN_LICENCES = LookupTable.make<TermsCode, KnownLicence>({
-  by: {
-    kind: 'cc-by',
-    name: 'CC BY',
-  },
-  'by-nc': {
-    kind: 'cc-by-nc',
-    name: 'CC BY-NC',
-  },
-  'by-nc-nd': {
-    kind: 'cc-by-nc-nd',
-    name: 'CC BY-NC-ND',
-  },
-  'by-nc-sa': {
-    kind: 'cc-by-nc-sa',
-    name: 'CC BY-NC-SA',
-  },
-  'by-nd': {
-    kind: 'cc-by-nd',
-    name: 'CC BY-ND',
-  },
-  'by-sa': {
-    kind: 'cc-by-sa',
-    name: 'CC BY-SA',
-  },
-  mark: {
-    kind: 'public-domain',
-    name: 'Public Domain Mark',
-  },
-  zero: {
-    kind: 'cc0',
-    name: 'CC0',
-  },
+const KNOWN_LICENCES = LookupTable.make({
+  ...CREATIVE_COMMONS_LICENCES,
+  mark: PUBLIC_DOMAIN_MARK,
+  zero: CC0_LICENCE,
 });
 
 /**

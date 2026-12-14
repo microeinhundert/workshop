@@ -1,7 +1,7 @@
 import type { Component } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import type { Snapshot, SnapshotId } from '@microeinhundert/studio-image-search';
-import { ButtonControl, LoadingRegion } from '@microeinhundert/studio-ui';
+import { ButtonControl } from '@microeinhundert/studio-ui';
 import { Array, Function, Match, Option, pipe, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -12,7 +12,7 @@ import { SnapshotCoverage } from '#src/features/snapshots/ui/snapshot-coverage/s
 import { SnapshotGrid } from '#src/features/snapshots/ui/snapshot-grid/snapshot-grid.ts';
 import { type CallFailure, callFailureMessage } from '#src/shared/model/call-failure.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
-import { PageFailureCause } from '#src/shared/ui/page-failure/page-failure-cause.ts';
+import { ResultRegion } from '#src/shared/ui/result-region.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.module.css';
 
@@ -249,34 +249,22 @@ const SnapshotGalleryRows = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
  * next page as the page scrolls to their end or as "Show more" is pressed.
  */
 export const SnapshotGallery = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryOptions<Msg>) => {
-  const { result } = options.props;
-
-  if (AsyncResult.isFailure(result) && result.pipe(AsyncResult.value, Option.isNone)) {
-    return PageFailureCause(h, {
-      onRetry: options.onRetry,
-      props: result,
-    });
-  }
-
-  return LoadingRegion(h, {
+  return ResultRegion(h, {
+    onRetry: options.onRetry,
     props: {
-      isLoading: !AsyncResult.isSuccess(result),
       label: 'Loading snapshots',
+      result: options.props.result,
     },
-    view: [
-      ...result.pipe(
-        AsyncResult.value,
-        Option.map((data) => {
-          return SnapshotGalleryRows(h, {
-            onFavorite: options.onFavorite,
-            onOpen: options.onOpen,
-            onReject: options.onReject,
-            onRequestMore: options.onRequestMore,
-            props: Struct.assign(data, Struct.pick(options.props, ['favoriteIds', 'query', 'rejectedIds'])),
-          });
+    view: (data) => {
+      return [
+        SnapshotGalleryRows(h, {
+          onFavorite: options.onFavorite,
+          onOpen: options.onOpen,
+          onReject: options.onReject,
+          onRequestMore: options.onRequestMore,
+          props: Struct.assign(data, Struct.pick(options.props, ['favoriteIds', 'query', 'rejectedIds'])),
         }),
-        Option.toArray,
-      ),
-    ],
+      ];
+    },
   });
 };

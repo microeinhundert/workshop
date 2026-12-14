@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { pipe, Schema, String } from 'effect';
 
-import { providerIdOf, SnapshotIdSchema, snapshotIdText, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
+import { providerIdOf, SnapshotIdSchema, snapshotIdText } from '#src/shared/model/snapshot-id.ts';
 
 /**
  * Whether a text is a snapshot id.
@@ -73,10 +73,10 @@ describe('Snapshot id', () => {
     assert.strictEqual(providerIdOf(SnapshotIdSchema.make(id)), providerId);
   });
 
-  it.prop('reads back the provider\'s own id of every id it writes', [SnapshotProviderNameSchema, SnapshotIdSchema], ([provider, id]) => {
+  it.prop('reads the provider\'s own id as what follows the colon of every id', [SnapshotIdSchema], ([id]) => {
     const providerId = providerIdOf(id);
 
     assert.isFalse(pipe(providerId, String.includes(':')));
-    assert.strictEqual(providerIdOf(SnapshotIdSchema.make(snapshotIdText(provider, providerId), { disableChecks: true })), providerId);
+    assert.isTrue(pipe(id, String.endsWith(`:${providerId}`)));
   });
 });

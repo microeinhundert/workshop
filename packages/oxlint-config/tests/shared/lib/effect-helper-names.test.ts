@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, FileSystem, HashSet, Option, Path, pipe, Record, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, HashSet, Layer, Option, Path, pipe, Record, String } from 'effect';
 
 import { renderHelperNames } from '#src/shared/lib/effect-helper-names-render.ts';
-import { installedHelpers, splitName } from '#src/shared/lib/effect-installed-helpers.ts';
+import { splitName } from '#src/shared/lib/effect-installed-helpers.ts';
 import { NOT_MEMBERS, QUOTED_NAME } from '#src/shared/lib/effect-member-names.ts';
-import type { Classification } from '#src/shared/lib/effect-signatures.ts';
+import { type ClassificationsByName, HelperClassifications } from '#tests/helpers/helper-classifications.ts';
 
 /**
  * How long the test waits for the syntax trees of every module of Effect, which takes seconds on a loaded machine.
@@ -149,23 +149,31 @@ const staleTables = (committed: string, generated: string) => {
 };
 
 /**
- * The helpers of the installed Effect, by `Module.name`.
+ * The modules the installed Effect has helpers in.
  */
-type Helpers = { readonly [Key in string]: Classification };
-
-/**
- * Whether a quoted name is one a rule lists as an Effect helper: of a module the installed Effect has, and no name that
- * is no helper on purpose.
- */
-const isListedHelper = (helpers: Helpers, name: string): boolean => {
-  const modules = pipe(
+const modulesOf = (helpers: ClassificationsByName): HashSet.HashSet<string> => {
+  return pipe(
     Record.keys(helpers),
     Array.map((helper) => {
       return Array.headNonEmpty(splitName(helper));
     }),
     HashSet.fromIterable,
   );
+};
 
+/**
+ * What a quoted name is checked against: the helpers of the installed Effect and the modules they are in.
+ */
+interface Installed {
+  readonly helpers: ClassificationsByName;
+  readonly modules: HashSet.HashSet<string>;
+}
+
+/**
+ * Whether a quoted name is one a rule lists as an Effect helper: of a module the installed Effect has, and no name that
+ * is no helper on purpose.
+ */
+const isListedHelper = (modules: HashSet.HashSet<string>, name: string): boolean => {
   return HashSet.has(modules, Array.headNonEmpty(splitName(name))) && !HashSet.has(NOT_MEMBERS, name);
 };
 
@@ -173,14 +181,14 @@ const isListedHelper = (helpers: Helpers, name: string): boolean => {
  * The `Module.name` strings a source quotes whose module is one of the installed Effect's, that the installed Effect
  * does not export.
  */
-const unknownNames = (source: string, helpers: Helpers): readonly string[] => {
+const unknownNames = (source: string, { helpers, modules }: Installed): readonly string[] => {
   return pipe(
     Array.fromIterable(String.matchAll(source, QUOTED_NAME)),
     Array.flatMap((found) => {
       return pipe(
         Array.get(found, 1),
         Option.filter((name) => {
-          return isListedHelper(helpers, name);
+          return isListedHelper(modules, name);
         }),
         Option.filter((name) => {
           return !Record.has(helpers, name);
@@ -194,17 +202,19 @@ const unknownNames = (source: string, helpers: Helpers): readonly string[] => {
 /**
  * The quoted names of a source file below a folder that the installed Effect does not export, each with the file.
  */
-const unknownNamesOfFile = Effect.fnUntraced(function* (root: string, file: string, helpers: Helpers) {
+const unknownNamesOfFile = Effect.fnUntraced(function* (root: string, file: string, installed: Installed) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const source = yield* fileSystem.readFileString(path.join(root, file));
 
-  return Array.map(unknownNames(source, helpers), (name) => {
+  return Array.map(unknownNames(source, installed), (name) => {
     return `${name} (${file})`;
   });
 });
 
-layer(NodeServices.layer)('the Effect helper tables', (it) => {
+layer(Layer.provideMerge(HelperClassifications.layer, NodeServices.layer), {
+  timeout: PARSE_TIMEOUT,
+})('the Effect helper tables', (it) => {
   it.effect(
     'cover every Module.name the rules list, so a name Effect does not export (`Effect.zipLeft`) fails here',
     () => {
@@ -212,7 +222,12 @@ layer(NodeServices.layer)('the Effect helper tables', (it) => {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const root = path.join(import.meta.dirname, '..', '..', '..', 'src');
-        const helpers = yield* installedHelpers;
+        const helperClassifications = yield* HelperClassifications;
+
+        const installed = {
+          helpers: helperClassifications,
+          modules: modulesOf(helperClassifications),
+        };
 
         const files = yield* fileSystem.readDirectory(root, {
           recursive: true,
@@ -221,7 +236,7 @@ layer(NodeServices.layer)('the Effect helper tables', (it) => {
         const unknown = yield* Effect.forEach(
           Array.filter(files, String.endsWith('.ts')),
           (file) => {
-            return unknownNamesOfFile(root, file, helpers);
+            return unknownNamesOfFile(root, file, installed);
           },
           {
             concurrency: 'unbounded',
@@ -241,9 +256,9 @@ layer(NodeServices.layer)('the Effect helper tables', (it) => {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const committed = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', '..', 'src', 'shared', 'lib', 'effect-helper-names.ts'));
-        const helpers = yield* installedHelpers;
+        const helperClassifications = yield* HelperClassifications;
 
-        const generated = renderHelperNames(helpers);
+        const generated = renderHelperNames(helperClassifications);
         const stale = staleTables(committed, generated);
 
         assert.deepStrictEqual(

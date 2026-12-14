@@ -3,14 +3,14 @@ import { Option, pipe, String } from 'effect';
 import { commonsAuthenticity } from '#src/features/commons/model/commons-authenticity.ts';
 import { commonsCamera } from '#src/features/commons/model/commons-camera.ts';
 import { commonsCaptureDate } from '#src/features/commons/model/commons-capture-date.ts';
-import { isCommonsImageUrl } from '#src/features/commons/model/commons-image-hosts.ts';
+import { isCommonsImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { commonsLicenceKind } from '#src/features/commons/model/commons-licence.ts';
 import { commonsLocation } from '#src/features/commons/model/commons-location.ts';
 import { fileMetadataText, metadataMarkup, metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsImageInfo, CommonsPage } from '#src/features/commons/model/commons-responses.ts';
 import { commonsSetting } from '#src/features/commons/model/commons-setting.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
-import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
+import { SnapshotIdSchema, snapshotIdText } from '#src/shared/model/snapshot-id.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
 
 /**
@@ -96,7 +96,7 @@ export const snapshotFacts = (page: CommonsFilePage, info: CommonsImageInfo): Om
     authenticity: commonsAuthenticity(info, camera),
     camera,
     captureDate: captureDateOf(info),
-    id: SnapshotIdSchema.make(`commons:${page.pageid}`),
+    id: SnapshotIdSchema.make(snapshotIdText('commons', page.pageid)),
     licence: licenceOf(info),
     location: commonsLocation(page, info),
     original: {

@@ -1,8 +1,8 @@
-import { Array, Function, Option, pipe, String, Struct } from 'effect';
+import { Array, Function, Option, Struct } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
-import { COMMONS_PAGE_SIZE } from '#src/features/commons/model/commons-page-size.ts';
-import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
+import { PROVIDER_PAGE_SIZES } from '#src/shared/model/provider-page-sizes.ts';
+import { providerIdOf, type SnapshotId } from '#src/shared/model/snapshot-id.ts';
 import type { ProviderSearch } from '#src/shared/model/snapshot-provider.ts';
 
 /**
@@ -35,11 +35,6 @@ const DETAIL_PREVIEW_WIDTH = 1600;
 const DETAIL_METADATA_FIELDS = [...METADATA_FIELDS, 'Attribution', 'Restrictions'];
 
 /**
- * The prefix of a snapshot id that names Commons, before the page id.
- */
-const ID_PREFIX = 'commons:';
-
-/**
  * What every search asks for of each file it finds, in the same batch: its size, media type, addresses, preview,
  * extended metadata, its own metadata and all its coordinates (`type`, `name` and `globe` too, to tell the camera's
  * from the depicted place's).
@@ -65,7 +60,7 @@ const FILE_PARAMETERS = {
 const searchParameters = (query: string) => {
   return Struct.assign(FILE_PARAMETERS, {
     generator: 'search',
-    gsrlimit: `${COMMONS_PAGE_SIZE}`,
+    gsrlimit: `${PROVIDER_PAGE_SIZES.get('commons')}`,
     gsrnamespace: '6',
     gsrsearch: `${query} filetype:bitmap`,
     gsrsort: 'create_timestamp_desc',
@@ -113,6 +108,6 @@ export const commonsSearchRequest = (search: ProviderSearch, userAgent: string) 
 export const commonsDetailRequest = (id: SnapshotId, userAgent: string) => {
   return HttpClientRequest.get(COMMONS_API, {
     headers: identifying(userAgent),
-    urlParams: detailParameters(pipe(id, String.slice(ID_PREFIX.length))),
+    urlParams: detailParameters(providerIdOf(id)),
   });
 };

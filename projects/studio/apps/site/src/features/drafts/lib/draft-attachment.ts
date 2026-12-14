@@ -4,7 +4,7 @@ import type { SecureRandom } from 'effect/crypto';
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { storedSize } from '#src/features/drafts/lib/draft-references.ts';
 import { changeDraft } from '#src/features/drafts/lib/draft-save.ts';
-import type { UploadServices } from '#src/features/drafts/lib/draft-uploads.ts';
+import { releaseUploads, type UploadServices } from '#src/features/drafts/lib/draft-uploads.ts';
 import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
 import type { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import type { Compositions } from '#src/features/drafts/model/composition-repository.ts';
@@ -152,6 +152,19 @@ const placeUpload = <Failure, Requirements>(services: PlacementServices, { refer
 };
 
 /**
+ * Releases the stored bytes of an upload whose placement failed in any way: the bytes are stored before the draft is
+ * written, and a write that loses to a concurrent change may find no room for them when it is applied again. They are
+ * removed only once nothing names them (`releaseUploads`), so a write whose outcome is unknown keeps its image.
+ */
+const releasingUnplaced = <Failure, Requirements>(services: PlacementServices, { reference, request }: PendingUpload<Failure, Requirements>) => {
+  const release = releaseUploads(services);
+
+  return Effect.onError(() => {
+    return release(request.draftId, [reference.id]);
+  });
+};
+
+/**
  * Builds the operation that downloads a chat attachment or web image, checks it against the combined
  * reference budget, stores it and places it on the draft.
  */
@@ -166,7 +179,7 @@ export const attachDraftImage = (services: AttachmentServices) => {
     const upload = yield* pendingUpload(services, request);
 
     // The download is read-only; storing the bytes and placing them on the draft finish despite a disconnect.
-    return yield* Effect.uninterruptible(change(request.draftId, placeUpload(services, upload)));
+    return yield* Effect.uninterruptible(change(request.draftId, placeUpload(services, upload))).pipe(releasingUnplaced(services, upload));
   });
 };
 
@@ -199,6 +212,6 @@ export const attachDraftScene = (services: PlacementServices) => {
       },
     };
 
-    return yield* Effect.uninterruptible(change(draftId, placeUpload(services, sourced)));
+    return yield* Effect.uninterruptible(change(draftId, placeUpload(services, sourced))).pipe(releasingUnplaced(services, sourced));
   });
 };

@@ -2,7 +2,7 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Function, Option } from 'effect';
 
 import { optionalField } from '#src/shared/lib/optional-field.ts';
-import type { LicenceKind } from '#src/shared/model/licence.ts';
+import { CC0_LICENCE, CREATIVE_COMMONS_LICENCES, type KnownLicence, type LicenceKind, PUBLIC_DOMAIN_MARK } from '#src/shared/model/licence.ts';
 
 /**
  * What an Openverse image states of its licence: the code, the address of the terms and the version, the last two
@@ -15,54 +15,13 @@ interface OpenverseLicenceFields {
 }
 
 /**
- * A licence the finder can classify: its kind, and the name it is shown under before its version.
+ * What an Openverse licence code stands for, by the code: the Creative Commons condition codes, and Openverse's own
+ * two for the public dedications.
  */
-interface KnownLicence {
-  readonly kind: LicenceKind;
-  readonly name: string;
-}
-
-/**
- * The licence codes of Openverse the finder can classify.
- */
-type OpenverseLicenceCode = 'by' | 'by-nc' | 'by-nc-nd' | 'by-nc-sa' | 'by-nd' | 'by-sa' | 'cc0' | 'pdm';
-
-/**
- * What an Openverse licence code stands for, by the code.
- */
-const KNOWN_LICENCES = LookupTable.make<OpenverseLicenceCode, KnownLicence>({
-  by: {
-    kind: 'cc-by',
-    name: 'CC BY',
-  },
-  'by-nc': {
-    kind: 'cc-by-nc',
-    name: 'CC BY-NC',
-  },
-  'by-nc-nd': {
-    kind: 'cc-by-nc-nd',
-    name: 'CC BY-NC-ND',
-  },
-  'by-nc-sa': {
-    kind: 'cc-by-nc-sa',
-    name: 'CC BY-NC-SA',
-  },
-  'by-nd': {
-    kind: 'cc-by-nd',
-    name: 'CC BY-ND',
-  },
-  'by-sa': {
-    kind: 'cc-by-sa',
-    name: 'CC BY-SA',
-  },
-  cc0: {
-    kind: 'cc0',
-    name: 'CC0',
-  },
-  pdm: {
-    kind: 'public-domain',
-    name: 'Public Domain Mark',
-  },
+const KNOWN_LICENCES = LookupTable.make({
+  ...CREATIVE_COMMONS_LICENCES,
+  cc0: CC0_LICENCE,
+  pdm: PUBLIC_DOMAIN_MARK,
 });
 
 /**

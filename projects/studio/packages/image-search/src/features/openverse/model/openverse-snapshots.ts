@@ -2,13 +2,14 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Number, Option, pipe, Result, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 
-import { isOpenverseImageUrl } from '#src/features/openverse/model/openverse-image-hosts.ts';
+import { isOpenverseImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { openverseLicence } from '#src/features/openverse/model/openverse-licence.ts';
 import { type OpenverseImage, OpenverseImageSchema, type OpenverseSearchResponse } from '#src/features/openverse/model/openverse-responses.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
+import { nextPageOf } from '#src/shared/model/provider-continuations.ts';
 import { settingFromNames } from '#src/shared/model/setting-evidence.ts';
-import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
+import { SnapshotIdSchema, snapshotIdText } from '#src/shared/model/snapshot-id.ts';
 import { resolveLocation } from '#src/shared/model/snapshot-location-resolution.ts';
 import type { ProviderPage } from '#src/shared/model/snapshot-provider.ts';
 import { type PixelSize, type Snapshot, type SnapshotOrigin, SnapshotSchema } from '#src/shared/model/snapshot.ts';
@@ -122,7 +123,7 @@ const commonsOriginOf = (image: OpenverseImage) => {
     }),
     Option.flatMap(decodePageId),
     Option.flatMap((pageId) => {
-      return decodeSnapshotId(`commons:${pageId}`);
+      return decodeSnapshotId(snapshotIdText('commons', pageId));
     }),
     Option.map((id): SnapshotOrigin => {
       return {
@@ -189,7 +190,7 @@ const titleOf = (image: OpenverseImage) => {
  */
 export const snapshotOf = (image: OpenverseImage): Option.Option<Snapshot> => {
   return Option.gen(function* () {
-    const id = yield* decodeSnapshotId(`openverse:${image.id}`);
+    const id = yield* decodeSnapshotId(snapshotIdText('openverse', image.id));
     const mediaType = yield* mediaTypeOf(image);
     const size = yield* sizeOf(image);
     const thumbnail = yield* thumbnailOf(image, size);
@@ -215,20 +216,6 @@ export const snapshotOf = (image: OpenverseImage): Option.Option<Snapshot> => {
 };
 
 /**
- * Where an Openverse search continues after its page: the next page number, until the last page of the search.
- */
-const continuationOf = (response: OpenverseSearchResponse) => {
-  return Option.liftPredicate(
-    {
-      page: `${response.page + 1}`,
-    },
-    () => {
-      return response.page < response.page_count;
-    },
-  );
-};
-
-/**
  * An Openverse search's answer as one page of candidates, in the search's order, where its results continue and how
  * many of its images were unreadable.
  */
@@ -241,7 +228,7 @@ export const openversePage = (response: OpenverseSearchResponse): ProviderPage =
 
   return {
     candidates,
-    continuation: continuationOf(response),
+    continuation: nextPageOf(response.page, response.page_count),
     unreadable: response.results.length - candidates.length,
   };
 };

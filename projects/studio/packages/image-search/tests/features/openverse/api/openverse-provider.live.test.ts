@@ -3,7 +3,7 @@ import { Array, Config, Effect, Layer, Option, Schema } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
 import { OpenverseProvider } from '#src/features/openverse/api/openverse-provider.ts';
-import { isOpenverseImageUrl } from '#src/features/openverse/model/openverse-image-hosts.ts';
+import { isOpenverseImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 
 /**
  * The switch that lets a run reach the providers: `SNAPSHOTS_LIVE=1`, which the run fails without.

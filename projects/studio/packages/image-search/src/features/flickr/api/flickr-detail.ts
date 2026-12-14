@@ -1,4 +1,4 @@
-import { Effect, pipe, type Redacted, Schema, String } from 'effect';
+import { Effect, pipe, type Redacted, Schema } from 'effect';
 import { HttpIncomingMessage } from 'effect/http';
 
 import { failedAnswer, readerHandling } from '#src/features/flickr/api/flickr-answers.ts';
@@ -21,12 +21,7 @@ import {
 import { answerTo, type ScopedHttpClient, withinProviderDeadline } from '#src/shared/lib/provider-answers.ts';
 import { FLICKR } from '#src/shared/model/provider-voice.ts';
 import { SnapshotNotFoundError, type SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
-import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
-
-/**
- * The prefix of the snapshot id of a Flickr photograph: the provider's name and a colon.
- */
-const ID_PREFIX = 'flickr:';
+import { providerIdOf, type SnapshotId } from '#src/shared/model/snapshot-id.ts';
 
 /**
  * Flickr's error code for a photograph it does not hold, or that is not public.
@@ -125,7 +120,7 @@ const readExif = readerHandling(
  */
 const photoIdOf = (id: SnapshotId) => {
   return pipe(
-    decodePhotoId(pipe(id, String.slice(ID_PREFIX.length))),
+    decodePhotoId(providerIdOf(id)),
     Effect.fromOption,
     Effect.mapError((cause) => {
       return notFound(id, cause);

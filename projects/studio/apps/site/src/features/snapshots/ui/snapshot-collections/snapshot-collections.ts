@@ -1,8 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { ChevronRightIcon, GroupsIcon } from '@microeinhundert/studio-icons';
-import { LoadingRegion } from '@microeinhundert/studio-ui';
 import { Array, Function, Option } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
+import type { AsyncResult } from 'effect/reactivity';
 
 import type { ListSnapshotCollections } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import type { SnapshotCollectionChoice } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
@@ -12,8 +11,8 @@ import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { PageFailureCause } from '#src/shared/ui/page-failure/page-failure-cause.ts';
 import { PageState, type PageStateProps } from '#src/shared/ui/page-state/page-state.ts';
+import { ResultRegion } from '#src/shared/ui/result-region.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-collections/snapshot-collections.module.css';
 
@@ -152,34 +151,20 @@ const SnapshotCollectionsRows = <Msg>(h: Html.H<Msg>, options: SnapshotCollectio
  * read, and otherwise the form that makes a collection above the collections, each a link to its page.
  */
 export const SnapshotCollections = <Msg>(h: Html.H<Msg>, options: SnapshotCollectionsOptions<Msg>) => {
-  const { result } = options.props;
-
-  if (AsyncResult.isFailure(result) && result.pipe(AsyncResult.value, Option.isNone)) {
-    return PageFailureCause(h, {
-      onRetry: options.onRetry,
-      props: result,
-    });
-  }
-
-  return LoadingRegion(h, {
+  return ResultRegion(h, {
+    onRetry: options.onRetry,
     props: {
-      isLoading: !AsyncResult.isSuccess(result),
       label: 'Loading collections',
+      result: options.props.result,
     },
-    view: result.pipe(
-      AsyncResult.value,
-      Option.match({
-        onNone: Function.constant([]),
-        onSome: ({ collections }) => {
-          return SnapshotCollectionsRows(h, {
-            onRequest: options.onRequest,
-            props: {
-              collections,
-              lastCreatedId: options.props.lastCreatedId,
-            },
-          });
+    view: ({ collections }) => {
+      return SnapshotCollectionsRows(h, {
+        onRequest: options.onRequest,
+        props: {
+          collections,
+          lastCreatedId: options.props.lastCreatedId,
         },
-      }),
-    ),
+      });
+    },
   });
 };

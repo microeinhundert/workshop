@@ -1,7 +1,8 @@
 import { Function, Option, pipe, Record, Redacted, String } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
-import { OPENVERSE_PAGE_SIZE } from '#src/features/openverse/model/openverse-page-size.ts';
+import { pageOf } from '#src/shared/model/provider-continuations.ts';
+import { PROVIDER_PAGE_SIZES } from '#src/shared/model/provider-page-sizes.ts';
 import type { ProviderSearch } from '#src/shared/model/snapshot-provider.ts';
 
 /**
@@ -24,11 +25,6 @@ const LICENCES = 'cc0,pdm,by,by-sa,by-nc,by-nc-sa';
  * The raster file extensions the finder reads.
  */
 const EXTENSIONS = 'jpg,jpeg,png,webp,gif';
-
-/**
- * The page a search asks for: the one its continuation names, or the first.
- */
-const FIRST_PAGE = '1';
 
 /**
  * The name of the parameter that holds the words to search for.
@@ -58,13 +54,8 @@ const searchParameters = (search: ProviderSearch) => {
     category: 'photograph',
     extension: EXTENSIONS,
     license: LICENCES,
-    page: Option.match(search.continuation, {
-      onNone: Function.constant(FIRST_PAGE),
-      onSome: (continuation) => {
-        return continuation.page ?? FIRST_PAGE;
-      },
-    }),
-    page_size: `${OPENVERSE_PAGE_SIZE}`,
+    page: pageOf(search.continuation),
+    page_size: `${PROVIDER_PAGE_SIZES.get('openverse')}`,
     ...Record.singleton(QUERY_PARAMETER, openverseWords(search.query)),
   };
 };

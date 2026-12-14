@@ -69,3 +69,27 @@ export const isOnHosts = (hosts: readonly string[], address: string) => {
     onSuccess: pipe(isDefaultHttps, Predicate.and(hasNoUserInformation), Predicate.and(isOnAnyHost(hosts))),
   });
 };
+
+/**
+ * Whether an address is an HTTPS address on the default port of one of {@link COMMONS_IMAGE_HOSTS}, with no user
+ * information.
+ */
+export const isCommonsImageUrl = (url: string) => {
+  return isOnHosts(COMMONS_IMAGE_HOSTS, url);
+};
+
+/**
+ * Whether an address is an HTTPS address on the default port of one of {@link FLICKR_IMAGE_HOSTS}, with no user
+ * information.
+ */
+export const isFlickrImageUrl = (url: string) => {
+  return isOnHosts(FLICKR_IMAGE_HOSTS, url);
+};
+
+/**
+ * Whether an address is an HTTPS address on the default port of one of {@link OPENVERSE_IMAGE_HOSTS}, with no user
+ * information.
+ */
+export const isOpenverseImageUrl = (url: string) => {
+  return isOnHosts(OPENVERSE_IMAGE_HOSTS, url);
+};

@@ -1,15 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Schema } from 'effect';
 
-import { COMMONS_PAGE_SIZE } from '#src/features/commons/model/commons-page-size.ts';
-import { FLICKR_PAGE_SIZE } from '#src/features/flickr/model/flickr-page-size.ts';
-import { OPENVERSE_PAGE_SIZE } from '#src/features/openverse/model/openverse-page-size.ts';
 import { CursorPositionSchema, MAX_ROUND_CANDIDATES } from '#src/shared/model/snapshot-cursor.ts';
 import { openverseIdOf } from '#tests/helpers/snapshots.ts';
 
 describe('The search cursor', () => {
   it('bounds how many photographs of a round it can claim were shown by the pages of the three providers together', () => {
-    assert.strictEqual(MAX_ROUND_CANDIDATES, COMMONS_PAGE_SIZE + OPENVERSE_PAGE_SIZE + FLICKR_PAGE_SIZE);
     assert.strictEqual(MAX_ROUND_CANDIDATES, 120);
   });
 

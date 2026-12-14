@@ -2,13 +2,14 @@ import { Array, Function, Option, pipe, Schema, String } from 'effect';
 
 import { flickrCaptureDate } from '#src/features/flickr/model/flickr-capture-date.ts';
 import { evidenceOf, tagsOf } from '#src/features/flickr/model/flickr-evidence.ts';
-import { isFlickrImageUrl } from '#src/features/flickr/model/flickr-image-hosts.ts';
+import { isFlickrImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { type FlickrLicences, licenceOf } from '#src/features/flickr/model/flickr-licence.ts';
 import { mediaTypeOfFormat } from '#src/features/flickr/model/flickr-media-types.ts';
 import { type FlickrPhoto, FlickrPhotoSchema, type FlickrSearchResponse } from '#src/features/flickr/model/flickr-responses.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
-import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
+import { nextPageOf } from '#src/shared/model/provider-continuations.ts';
+import { SnapshotIdSchema, snapshotIdText } from '#src/shared/model/snapshot-id.ts';
 import type { ProviderPage } from '#src/shared/model/snapshot-provider.ts';
 import { type PixelSize, type Snapshot, SnapshotSchema } from '#src/shared/model/snapshot.ts';
 
@@ -98,7 +99,7 @@ export const photoPageOf = (photo: Pick<FlickrPhoto, 'id' | 'owner'>) => {
  */
 export const snapshotOf = (photo: FlickrPhoto, licences: FlickrLicences): Option.Option<Snapshot> => {
   return Option.gen(function* () {
-    const id = yield* decodeSnapshotId(`flickr:${photo.id}`);
+    const id = yield* decodeSnapshotId(snapshotIdText('flickr', photo.id));
     const mediaType = yield* mediaTypeOfFormat(Option.fromNullishOr(photo.originalformat));
     const size = yield* sizeOf(photo);
     const thumbnail = yield* thumbnailOf(photo);
@@ -126,20 +127,6 @@ export const snapshotOf = (photo: FlickrPhoto, licences: FlickrLicences): Option
 };
 
 /**
- * Where a Flickr search continues after its page: the next page number, until the last page of the search.
- */
-const continuationOf = (response: FlickrSearchResponse) => {
-  return Option.liftPredicate(
-    {
-      page: `${response.photos.page + 1}`,
-    },
-    () => {
-      return response.photos.page < response.photos.pages;
-    },
-  );
-};
-
-/**
  * A Flickr search's answer as one page of candidates, in the search's order, where its results continue and how many of
  * its photographs were unreadable.
  */
@@ -154,7 +141,7 @@ export const flickrPage = (response: FlickrSearchResponse, licences: FlickrLicen
 
   return {
     candidates,
-    continuation: continuationOf(response),
+    continuation: nextPageOf(response.photos.page, response.photos.pages),
     unreadable: response.photos.photo.length - candidates.length,
   };
 };

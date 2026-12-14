@@ -28,9 +28,9 @@ type ResponseReader<Value, Failure, Needs = never> = (response: HttpClientRespon
 /**
  * How the responses of further statuses are read, by the status.
  */
-interface StatusReaders<Value, Failure> {
-  readonly [status: number]: ResponseReader<Value, Failure>;
-}
+type StatusReaders<Value, Failure> = {
+  readonly [Key in number]: ResponseReader<Value, Failure>;
+};
 
 /**
  * What a failure of a provider says: why, in which words and, when there is one, the cause it keeps for the server.

@@ -1,6 +1,6 @@
 import { Array, Boolean, Function, Option, Order, pipe, String } from 'effect';
 
-import { isFlickrImageUrl } from '#src/features/flickr/model/flickr-image-hosts.ts';
+import { isFlickrImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { mediaTypeOfFormat } from '#src/features/flickr/model/flickr-media-types.ts';
 import type { FlickrInfoResponse, FlickrSizesResponse } from '#src/features/flickr/model/flickr-responses.ts';
 

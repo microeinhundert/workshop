@@ -1,10 +1,10 @@
-import { COMMONS_IMAGE_HOSTS, isOnHosts } from '#src/shared/model/snapshot-download-hosts.ts';
 import { Array, Option, pipe, String } from 'effect';
 
 import { commonsExif } from '#src/features/commons/model/commons-exif.ts';
 import { metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsDetailPage, CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
 import { isImageFile, snapshotFacts, thumbnailOf } from '#src/features/commons/model/commons-snapshot-facts.ts';
+import { isCommonsImageUrl } from '#src/shared/model/snapshot-download-hosts.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { type SnapshotDetail, SnapshotDetailSchema } from '#src/shared/model/snapshot-detail.ts';
 

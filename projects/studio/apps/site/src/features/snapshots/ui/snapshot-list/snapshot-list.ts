@@ -2,16 +2,16 @@ import type { Html } from '@effect/ui/html';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { SnapshotsIcon, StarIcon } from '@microeinhundert/studio-icons';
 import type { Snapshot, SnapshotId } from '@microeinhundert/studio-image-search';
-import { ButtonLink, LoadingRegion } from '@microeinhundert/studio-ui';
-import { Array, Function, Option, Struct } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
+import { ButtonLink } from '@microeinhundert/studio-ui';
+import { Array, Struct } from 'effect';
+import type { AsyncResult } from 'effect/reactivity';
 
 import { SNAPSHOT_SAVED_EMPTY_COPY, type SnapshotSavedListKind } from '#src/features/snapshots/model/snapshot-saved-empty-copy.ts';
 import { SnapshotGrid } from '#src/features/snapshots/ui/snapshot-grid/snapshot-grid.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { PageFailureCause } from '#src/shared/ui/page-failure/page-failure-cause.ts';
 import { PageState } from '#src/shared/ui/page-state/page-state.ts';
+import { ResultRegion } from '#src/shared/ui/result-region.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-list/snapshot-list.module.css';
 
@@ -125,28 +125,11 @@ const SnapshotListRows = <Msg>(h: Html.H<Msg>, options: SnapshotListOptions<Msg>
  * tiles open the same lightbox as the gallery's.
  */
 export const SnapshotList = <Msg>(h: Html.H<Msg>, options: SnapshotListOptions<Msg>) => {
-  const { label, result } = options.props;
-
-  if (AsyncResult.isFailure(result) && result.pipe(AsyncResult.value, Option.isNone)) {
-    return PageFailureCause(h, {
-      onRetry: options.onRetry,
-      props: result,
-    });
-  }
-
-  return LoadingRegion(h, {
-    props: {
-      isLoading: !AsyncResult.isSuccess(result),
-      label,
+  return ResultRegion(h, {
+    onRetry: options.onRetry,
+    props: options.props,
+    view: () => {
+      return SnapshotListRows(h, options);
     },
-    view: result.pipe(
-      AsyncResult.value,
-      Option.match({
-        onNone: Function.constant([]),
-        onSome: () => {
-          return SnapshotListRows(h, options);
-        },
-      }),
-    ),
   });
 };

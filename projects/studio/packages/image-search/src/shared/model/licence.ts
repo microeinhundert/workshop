@@ -108,3 +108,60 @@ const ALLOWED_KINDS = LookupTable.make<LicenceMode, readonly LicenceKind[]>({
 export const isLicenceAllowed = (kind: LicenceKind, mode: LicenceMode): boolean => {
   return Array.contains(ALLOWED_KINDS.get(mode), kind);
 };
+
+/**
+ * A licence the finder can classify: its kind, and the name it is shown under before its version.
+ */
+export interface KnownLicence {
+  readonly kind: LicenceKind;
+  readonly name: string;
+}
+
+/**
+ * What a Creative Commons condition code (`by-nc-sa`, as the licence's terms address and the providers write it)
+ * stands for. A provider adds the codes it writes the two public dedications with.
+ */
+export const CREATIVE_COMMONS_LICENCES = {
+  by: {
+    kind: 'cc-by',
+    name: 'CC BY',
+  },
+  'by-nc': {
+    kind: 'cc-by-nc',
+    name: 'CC BY-NC',
+  },
+  'by-nc-nd': {
+    kind: 'cc-by-nc-nd',
+    name: 'CC BY-NC-ND',
+  },
+  'by-nc-sa': {
+    kind: 'cc-by-nc-sa',
+    name: 'CC BY-NC-SA',
+  },
+  'by-nd': {
+    kind: 'cc-by-nd',
+    name: 'CC BY-ND',
+  },
+  'by-sa': {
+    kind: 'cc-by-sa',
+    name: 'CC BY-SA',
+  },
+} satisfies {
+  readonly [Code in string]: KnownLicence;
+};
+
+/**
+ * The public dedication CC0, under the name it is shown.
+ */
+export const CC0_LICENCE: KnownLicence = {
+  kind: 'cc0',
+  name: 'CC0',
+};
+
+/**
+ * The Public Domain Mark, under the name it is shown.
+ */
+export const PUBLIC_DOMAIN_MARK: KnownLicence = {
+  kind: 'public-domain',
+  name: 'Public Domain Mark',
+};
