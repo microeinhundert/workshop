@@ -188,14 +188,18 @@ describe('A client disconnect on a route that writes', () => {
       const waitedFor = MutableRef.get(fixture.executionContext.kept);
       const kept = Option.getOrThrow(Array.last(waitedFor));
 
-      // Whether the held-back write had been let go when the Worker stopped being kept alive.
-      const endedAfterRelease = yield* Effect.promise(Function.constant(kept)).pipe(Effect.andThen(Deferred.isDone(stall.release)), Effect.forkChild);
-
-      // The aborted call is answered while its write is still held back.
+      // The aborted call is answered while its write is still held back. Of two promises that have settled, a race
+      // answers the first it was given, so it tells a wait that has ended from one that is still pending without a timer.
       yield* Fiber.join(pending);
+
+      const state = yield* Effect.promise(() => {
+        return Promise.race([kept, Promise.resolve('waiting')]);
+      });
+
+      assert.strictEqual(state, 'waiting');
+
       yield* Deferred.succeed(stall.release, undefined);
-      const wasReleased = yield* Fiber.join(endedAfterRelease);
-      assert.isTrue(wasReleased);
+      yield* Effect.promise(Function.constant(kept));
 
       const reader = yield* fixture.rpc();
       const page = yield* reader.ListImages({});

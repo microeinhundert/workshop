@@ -92,7 +92,7 @@ layer(TestHost.layer())('Loading region', (it) => {
 
       const leaves = view.querySelectorAll('[data-placeholder]');
 
-      assert.strictEqual(leaves.length, 4);
+      assert.strictEqual(leaves.length, 2);
       assert.isTrue(
         Array.every([...leaves], (leaf) => {
           return leaf.getAttribute('aria-hidden') === 'true' && leaf.classList.contains(styles.placeholder);

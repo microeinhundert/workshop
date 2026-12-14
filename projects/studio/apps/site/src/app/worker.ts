@@ -157,7 +157,7 @@ const requestEndings = (runtime: ManagedRuntime.ManagedRuntime<never, never>) =>
     return {
       end: Deferred.succeed(ended, undefined).pipe(Effect.asVoid),
       whenEnded: () => {
-        return runtime.runPromise(Effect.void);
+        return runtime.runPromise(Deferred.await(ended).pipe(Effect.timeoutOption(REQUEST_END_WAIT), Effect.asVoid));
       },
     };
   };
