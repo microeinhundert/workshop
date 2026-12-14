@@ -1,6 +1,6 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { countryNameOf, type LocationEvidence, placeOf, type SnapshotLocation } from '@microeinhundert/studio-image-search';
-import { Array, Function, Match, Option } from 'effect';
+import { Array, Option } from 'effect';
 
 /**
  * How each evidence class of a location reads: the camera's own coordinates, explicit capture-location metadata, only

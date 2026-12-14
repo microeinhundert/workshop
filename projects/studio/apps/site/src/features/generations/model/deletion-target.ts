@@ -1,6 +1,6 @@
-import { Function, Match, Option, Predicate, Schema, Struct } from 'effect';
+import { Schema, Struct } from 'effect';
 
-import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { GENERATION_REF_KEYS, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
  * The generation or group a deletion is confirmed for, by its generation reference; a group names its size.

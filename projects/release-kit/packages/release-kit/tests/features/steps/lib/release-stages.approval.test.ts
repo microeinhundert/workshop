@@ -158,8 +158,8 @@ layer(SCENARIO_SERVICES)('Release stages: approval', (it) => {
           return Array.map(deployment.statuses, Struct.get('state'));
         }),
         [
-          ['success', 'in_progress'],
           [state, 'pending'],
+          ['success', 'in_progress'],
         ],
       );
     });

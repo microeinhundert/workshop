@@ -22,8 +22,11 @@
         "src/shared/lib/snapshot-scan.ts",
         "src/shared/lib/search-position.ts",
         "src/shared/model/snapshot-cursor.ts",
+        "src/shared/model/provider-page-sizes.ts",
+        "src/shared/model/provider-continuations.ts",
         "model-checks.config.ts",
-        "package.json"
+        "package.json",
+        "$TURBO_ROOT$/package-lock.json"
       ]
     }
   }

@@ -115,7 +115,14 @@ layer(SCENARIO_SERVICES)('Lane Deployment statuses', (it) => {
     });
   });
 
-  it.effect.each<DeploymentStatus['state']>(['success', 'inactive'])('records no rejection on a Deployment at %s, writing nothing', (state) => {
+  it.effect.each<Pick<DeploymentStatus, 'state'>>([
+    {
+      state: 'success',
+    },
+    {
+      state: 'inactive',
+    },
+  ])('records no rejection on a Deployment at $state, writing nothing', ({ state }) => {
     return Effect.gen(function* () {
       const world = yield* deployedWorld;
 

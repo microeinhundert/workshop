@@ -1,8 +1,6 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import {
   type AuthenticityStatus,
-  CaptureDateEvidence,
-  type CaptureDatePrecision,
   type LicenceKind,
   licenceObligations,
   type Originated,
@@ -14,7 +12,7 @@ import {
   type SnapshotProviderName,
   type SnapshotSetting,
 } from '@microeinhundert/studio-image-search';
-import { Array, DateTime, Function, Match, Number, Option } from 'effect';
+import { Array, Function, Match, Number, Option } from 'effect';
 
 /**
  * The name each provider is shown under.

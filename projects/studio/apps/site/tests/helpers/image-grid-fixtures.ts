@@ -3,9 +3,10 @@ import { Html } from '@effect/ui/html';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Option, Schema } from 'effect';
 
-import { cardImage, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { cardImage } from '#tests/helpers/card-image.ts';
 
 /**
  * Two images of one day and one of an earlier day.

@@ -2,9 +2,9 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, Schema } from 'effect';
 
 import { changedBusy, deletedSelected, isSelectionBusy, type LibrarySelecting, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
-import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { cardImage } from '#tests/helpers/card-image.ts';
 
 /**
  * The key of the first image of the examples.

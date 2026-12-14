@@ -70,11 +70,6 @@ export const cardImageIn = (zone: Option.Option<DateTime.TimeZone>) => {
 };
 
 /**
- * The image a single listing card shows, its day and moment told in UTC, as the server renders them.
- */
-export const cardImage = cardImageIn(Option.none());
-
-/**
  * The image a group member shows, labelled by its number in the group.
  */
 export const memberImage = (item: typeof GroupItemSchema.Type): ViewerImage => {

@@ -91,7 +91,8 @@ layer(NodeServices.layer)('Openverse provider token', (it) => {
       });
 
       yield* Fiber.interrupt(first);
-      granted.resolve(yield* Effect.promise(answer(token, 200)));
+      const grant = yield* Effect.promise(answer(token, 200));
+      granted.resolve(grant);
       const page = yield* Fiber.join(second);
 
       assert.deepStrictEqual([createRequests(fetch)('auth_tokens').length, Array.isReadonlyArrayNonEmpty(page.candidates)], [1, true]);

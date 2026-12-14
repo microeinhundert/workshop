@@ -9,12 +9,9 @@ import { generationRef } from '#tests/helpers/addresses.ts';
 const ADDRESS = generationRef('draft', 'job');
 
 describe('Deletion targets', () => {
-  it('addresses the deletion of one generation by its draft and request alone', () => {
+  it('addresses the deletion of one generation by its draft and request', () => {
     assert.deepStrictEqual(
-      generationDeletion({
-        ...ADDRESS,
-        count: 2,
-      }),
+      generationDeletion(ADDRESS),
       DeletionTargetSchema.cases.Generation.make(ADDRESS),
     );
   });

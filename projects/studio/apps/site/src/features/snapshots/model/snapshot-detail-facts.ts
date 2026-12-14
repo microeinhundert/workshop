@@ -1,6 +1,6 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { CaptureDateEvidence, type LocationEvidence, type PixelSizeSchema, type SnapshotCamera, type SnapshotDetail, type SnapshotExif, type SnapshotLocation } from '@microeinhundert/studio-image-search';
-import { Array, DateTime, Function, Match, Number, Option, pipe, String } from 'effect';
+import { CaptureDateEvidence, type LocationEvidence, type SnapshotCamera, type SnapshotDetail, type SnapshotExif, type SnapshotLocation } from '@microeinhundert/studio-image-search';
+import { Array, DateTime, Function, Number, Option, pipe, String } from 'effect';
 
 import { authenticityLabel, licenceLabel, obligationsLabel, settingLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
 import { locationEvidenceLabel, locationPlacesLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';

@@ -2,7 +2,6 @@ import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
-import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerEvents, LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import { repeatOf, restoredViewer } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { DeleteGeneration, LibraryViewerNoDeps, MintRequestId, RepeatGeneration } from '#src/features/results/ui/library-viewer/library-viewer.ts';
@@ -12,6 +11,7 @@ import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { BUSY, failedFor, IDLE } from '#src/shared/model/mutation-progress.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { cardImage } from '#tests/helpers/card-image.ts';
 
 /**
  * The generation of the first image, the second of the viewer's.

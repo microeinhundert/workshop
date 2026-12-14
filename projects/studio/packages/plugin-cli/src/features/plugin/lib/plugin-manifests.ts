@@ -156,8 +156,8 @@ const readAppId = Effect.fnUntraced(function* (root: string, name: string) {
 
 /**
  * The fields of the interface the two manifests state differently, a field only one states included. Each is read at
- * its own place only, the primary's below its `com.openai` extension and the Codex manifest's at its top, where the plugin's
- * own manifests hold it: an interface stated at the other place counts as none.
+ * its own place only, the primary's below its `com.openai` extension and the Codex manifest's at its top, where the
+ * plugin's own manifests hold it: an interface stated at the other place counts as none.
  */
 const differingInterfaceFields = (primary: PluginManifest, codex: PluginManifest) => {
   const stated = primary.extensions?.['com.openai']?.interface ?? {};

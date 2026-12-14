@@ -44,15 +44,20 @@ export const pageOf = (continuation: Option.Option<ProviderContinuation>) => {
 };
 
 /**
- * Where a search by page number continues after a page: at the next page number, until the last page of the search.
+ * A continuation by page number, when it is one a cursor can hold.
+ */
+const heldPageNumber = Schema.decodeOption(PageNumberContinuationSchema);
+
+/**
+ * Where a search by page number continues after a page: at the next page number, until the last page of the search or
+ * the last page number a cursor can hold, where the search ends.
  */
 export const nextPageOf = (page: number, pages: number): Option.Option<ProviderContinuation> => {
-  return Option.liftPredicate(
-    {
-      page: `${page + 1}`,
-    },
-    () => {
-      return page < pages;
-    },
-  );
+  if (page >= pages) {
+    return Option.none();
+  }
+
+  return heldPageNumber({
+    page: `${page + 1}`,
+  });
 };

@@ -2,9 +2,9 @@ import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Array, Function, Schema } from 'effect';
 
-import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageViewer } from '#src/features/results/ui/image-viewer/image-viewer.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { cardImage } from '#tests/helpers/card-image.ts';
 
 /**
  * The one image the viewer under test shows.

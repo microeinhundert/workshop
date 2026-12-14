@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, pipe, Schema, String } from 'effect';
+import { Array, pipe, type Predicate, Schema, String } from 'effect';
 
 import { advances, type DeploymentPoint, isOpen, rejects, withStatus } from '#src/features/observe/model/deployments.ts';
 import { type Deployment, type DeploymentStatus, DeploymentStatusSchema } from '#src/shared/model/github-records.ts';
@@ -14,19 +14,6 @@ const PointSchema = Schema.Union([Schema.Literal('new'), DeploymentStatusSchema.
  * Every point a Deployment can be at: `new`, then every state the schema of a Deployment status has.
  */
 const EVERY_POINT: readonly DeploymentPoint[] = ['new', ...DeploymentStatusSchema.fields.state.literals];
-
-/**
- * The points among {@link EVERY_POINT} that hold of a Deployment there, sorted.
- */
-const pointsWhere = (holds: (deployment: Deployment) => boolean) => {
-  return pipe(
-    EVERY_POINT,
-    Array.filter((point) => {
-      return holds(deploymentAt(point));
-    }),
-    Array.sort(String.Order),
-  );
-};
 
 /**
  * A row of the table: a state to add, and the points a Deployment moves from by adding it.
@@ -60,6 +47,19 @@ const deploymentAt = (point: DeploymentPoint): Deployment => {
     ...REJECTED_DEPLOYMENT,
     statuses: [],
   };
+};
+
+/**
+ * The points among {@link EVERY_POINT} that hold of a Deployment there, sorted.
+ */
+const pointsWhere = (holds: Predicate.Predicate<Deployment>) => {
+  return pipe(
+    EVERY_POINT,
+    Array.filter((point) => {
+      return holds(deploymentAt(point));
+    }),
+    Array.sort(String.Order),
+  );
 };
 
 describe('Deployment status transitions', () => {

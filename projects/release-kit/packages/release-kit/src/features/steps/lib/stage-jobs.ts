@@ -1,7 +1,7 @@
 import { Array, Effect, Function, Option, Result, Struct } from 'effect';
 
 import { recordRejectionInput } from '#src/features/approval/lib/rejection-input.ts';
-import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
+import { type LoadedConfig, loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { probeNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
@@ -18,6 +18,7 @@ import { type JobScope, scopedPlan, type StageRun } from '#src/features/steps/mo
 import { type DeployReport, deploySummary, type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 import { Runner } from '#src/shared/api/runner.ts';
+import type { RunnerWriteFailed } from '#src/shared/model/runner-failures.ts';
 
 /**
  * Runs one effect per planned release, in order.
@@ -256,7 +257,7 @@ const settleScope = Effect.fn('settleScope')(function* (config: ReleaseConfig, s
 /**
  * Writes a deploy job's summary of what it settled ({@link deploySummary}), nothing where it settled nothing.
  */
-const reportDeploys = (scoped: ReleasePlan, report: DeployReport) => {
+const reportDeploys = (scoped: ReleasePlan, report: DeployReport): Effect.Effect<void, RunnerWriteFailed, Runner> => {
   return Option.match(deploySummary(scoped, report), {
     onNone: Function.constant(Effect.void),
     onSome: (summary) => {
@@ -266,6 +267,23 @@ const reportDeploys = (scoped: ReleasePlan, report: DeployReport) => {
     },
   });
 };
+
+/**
+ * The part of the Project's plan in a deploy job's scope, observed and planned afresh and then settled
+ * ({@link settleScope}), with the followers of the releases it published.
+ */
+const settledScope = Effect.fn('settledScope')(function* (loaded: LoadedConfig, event: ReleaseEvent, scope: JobScope) {
+  const project = yield* observedPlanOf(loaded, event);
+  const scoped = scopedPlan(project.plan, scope);
+  const followers = yield* followersOf(project, scoped.approved);
+
+  yield* settleScope(project.config, scoped);
+
+  return {
+    followers,
+    scoped,
+  };
+});
 
 /**
  * The summary of a deploy job that failed after it recorded a rejection: the rejection alone, since the record stands
@@ -306,23 +324,7 @@ export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope:
   const loaded = yield* loadReleaseConfig(run.configFlag);
   const recorded = yield* recordRejectionInput(loaded.config, run, scope);
 
-  /**
-   * The plan's part in the job's scope, settled, with the followers of the releases it published.
-   */
-  const settled = Effect.gen(function* () {
-    const project = yield* observedPlanOf(loaded, run.event);
-    const scoped = scopedPlan(project.plan, scope);
-    const followers = yield* followersOf(project, scoped.approved);
-
-    yield* settleScope(project.config, scoped);
-
-    return {
-      followers,
-      scoped,
-    };
-  });
-
-  const { followers, scoped } = yield* settled.pipe(
+  const { followers, scoped } = yield* settledScope(loaded, run.event, scope).pipe(
     Effect.tapError(() => {
       return reportRecorded(loaded.config, recorded);
     }),

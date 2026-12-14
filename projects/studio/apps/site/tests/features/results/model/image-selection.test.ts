@@ -2,10 +2,10 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
 import { downloadFileName, pressedSelection, selectedGenerations, selectionDeletionDescription, selectionSummary, toggledSelection, unfinishedNotice } from '#src/features/results/model/image-selection.ts';
-import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { cardImage } from '#tests/helpers/card-image.ts';
 
 /**
  * The key of the first image of {@link IMAGES}.

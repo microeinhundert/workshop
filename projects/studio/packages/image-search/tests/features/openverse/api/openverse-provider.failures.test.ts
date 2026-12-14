@@ -123,7 +123,10 @@ layer(NodeServices.layer)('Openverse provider failures', (it) => {
     return Effect.gen(function* () {
       const failure = yield* openverseSearchThrough(brokenOff, settings).pipe(Effect.flip);
 
-      assert.deepStrictEqual([failure.reason._tag, failure.message, Predicate.hasProperty(failure.cause, 'request'), Predicate.hasProperty(failure.cause, 'message')], ['ProviderUnavailable', 'Openverse stopped answering before its response was read', false, true]);
+      assert.deepStrictEqual(
+        [failure.reason._tag, failure.message, Predicate.hasProperty(failure.cause, 'request'), Predicate.hasProperty(failure.cause, 'message')],
+        ['ProviderUnavailable', 'Openverse stopped answering before its response was read', false, true],
+      );
     });
   });
 

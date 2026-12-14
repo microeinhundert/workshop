@@ -2,9 +2,9 @@ import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Array, Function, Schema } from 'effect';
 
-import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { ViewerStage } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { cardImage } from '#tests/helpers/card-image.ts';
 
 /**
  * The two images the stage under test shows: one on screen and one beside it, so each slide's zoom mount is told

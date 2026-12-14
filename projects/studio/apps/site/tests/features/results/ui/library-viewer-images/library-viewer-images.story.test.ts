@@ -3,13 +3,13 @@ import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Effect, Option } from 'effect';
 
-import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { LibraryViewerImagesEvents, LibraryViewerImagesMessage } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import { LibraryViewerImagesNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
+import { cardImage } from '#tests/helpers/card-image.ts';
 
 /**
  * The generation of the first image, the second of the viewer's.
