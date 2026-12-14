@@ -1,7 +1,8 @@
 ---- MODULE GenerationSaves ----
 \* Models: src/features/generations/model/generation-transitions.ts, src/features/generations/api/sql-generations.ts,
 \*         src/features/generations/lib/generation-observation.ts, src/features/generations/lib/stored-result.ts,
-\*         src/features/generations/lib/live-records.ts, src/features/generations/lib/generation-deletion.ts
+\*         src/features/generations/lib/live-records.ts, src/features/generations/lib/generation-deletion.ts,
+\*         src/shared/lib/erase-user-data.ts, src/shared/api/sql-user-erasure.ts
 \*
 \* Concurrent checks of one submitted generation (`observeOperation`: two tabs, a group poll beside a progress stream,
 \* `compose_poll` beside the page) against a deletion in another tab and "Delete all my data".
@@ -23,13 +24,18 @@
 \*   Insert = FALSE: a save only updates a row that exists (the design);
 \*            TRUE:  a save is an upsert, which inserts where no row exists.
 \*   Guard = "table":     a save replaces a stored status only where the transition table lets its status follow
-\*                        (`predecessorsOf`): a running job's, never a finished, failed or deleted generation's (the
-\*                        design);
+\*                        (`predecessorsOf`): a running job's by every status, a failed generation's by the result
+\*                        of a download that was in flight, never a finished or deleted generation's (the design);
+\*           "final":     a save replaces only a running job's status, so a failure another check recorded discards
+\*                        the result a download in flight brought;
 \*           "tombstone": a save replaces every stored status but a tombstone, and only the save of an expiry also
-\*                        keeps a finished generation (`saveUnfinished`).
+\*                        keeps a finished generation. It isolates one defect, the missing transition table: no
+\*                        version of the code had this guard together with a save that only updates.
 \*
-\* Narrowed: a check runs once per process, a submission in flight and the group summary are left out, and a save of
-\* a tombstone is the deletion's one step.
+\* Narrowed: a check runs once per process and there are two of them (three or more are not modelled), the provider's
+\* job ends once (a provider that reports a failure for a job it reported ready before is not modelled), a submission
+\* in flight and the group summary (GroupSummary.tla) are left out, a save the storage fails is left out, and a save
+\* of a tombstone is the deletion's one step.
 EXTENDS Naturals
 
 CONSTANTS Checks, Insert, Guard
@@ -74,7 +80,8 @@ Expire(p) == /\ pc[p] = "asked" /\ obs[p] = "Ready"
 
 \* Whether the save of check p replaces the stored row.
 Replaces(p) == IF row = "none" THEN Insert
-               ELSE IF Guard = "table" THEN row = "Pending"
+               ELSE IF Guard = "table" THEN (IF row = "Pending" THEN TRUE ELSE row = "Failed" /\ next[p] = "Ready")
+               ELSE IF Guard = "final" THEN row = "Pending"
                ELSE IF row = "Deleted" THEN FALSE
                ELSE IF obs[p] = "Ready" /\ next[p] = "Failed" THEN row # "Ready"
                ELSE TRUE
@@ -123,8 +130,17 @@ Quiet == /\ \A p \in Checks : pc[p] \in {"idle", "done"}
 \* A finished generation leaves `Ready` only by its deletion or the erasure.
 ReadyIsFinal == "Ready" \in past => row \in {"Ready", "Deleted", "none"}
 
-\* A generation that ended without an image stays as it ended, but for its deletion or the erasure.
-FailedIsFinal == "Failed" \in past => row \in {"Failed", "Deleted", "none"}
+\* A generation that ended without an image changes only by its deletion, by the erasure, or to the result of a
+\* download that was in flight when the failure was recorded: a check that wrote the original and is about to save
+\* the record that points at it. No check starts on a failed generation (`Read`).
+FailedGivesWayOnlyToAResult ==
+  [][row = "Failed" =>
+       \/ row' \in {"Failed", "Deleted", "none"}
+       \/ row' = "Ready" /\ \E p \in Checks : pc[p] = "saving" /\ wrote[p] /\ next[p] = "Ready"]_vars
+
+\* An image a check downloaded is kept: once nothing is in flight and nothing deleted or erased the generation, a
+\* generation whose original a check wrote is finished.
+ResultKept == (Quiet /\ del = "idle" /\ era = "idle" /\ \E p \in Checks : wrote[p]) => row = "Ready"
 
 \* A late save never revives a deleted generation.
 DeletedIsFinal == "Deleted" \in past => row \in {"Deleted", "none"}

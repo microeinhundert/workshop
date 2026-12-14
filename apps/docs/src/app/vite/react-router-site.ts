@@ -1,15 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import type { Config } from '@react-router/dev/config';
-import { Array, Effect, Fiber, FileSystem, Path, type PlatformError, String } from 'effect';
+import { Array, Effect, FileSystem, Path, String } from 'effect';
 
 import { removeLeakedTypings } from '#src/app/vite/leaked-typings.ts';
 import { layOutForPages } from '#src/app/vite/pages-layout.ts';
 import { prerenderPaths } from '#src/app/vite/prerender-paths.ts';
 import { environmentBasePath, siteLocation } from '#src/app/vite/site-location.ts';
-import { siteHashes, writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
+import { takeRecordedSources } from '#src/app/vite/source-record-plugin.ts';
 import type { DocsProfile } from '#src/shared/model/contribution.ts';
 import { encodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/project-metadata.ts';
-import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
+import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
  * What a project's `react-router.config.ts` gives the shell: its docs app's folder, which holds `content/docs/` and
@@ -71,64 +71,24 @@ const writeProjectMetadata = Effect.fn('writeProjectMetadata')(function* (buildD
 });
 
 /**
- * What a build of the app is made from, as it is at the call: the hashes of the app's page and example files.
+ * The step that ends a docs app's build, which React Router runs once every page is prerendered. It first writes the
+ * record of the sources beside the pages, from what the build's start read (`sourceRecordPlugin`), so a build that read
+ * none fails before anything is laid out; then it lays the browser build out in `dist/pages/` as Pages serves it,
+ * removes the typings React Router left in the project's sources and writes the project's metadata. Nothing runs when
+ * this is called, which React Router does on every load of the configuration, a dev server's included.
  */
-const readSources = (directory: string) => {
-  return siteHashes(
-    Array.map(SITE_SOURCES, (source) => {
-      return `${directory}/${source}`;
-    }),
-  );
-};
-
-/**
- * Records what the build was made from, beside the folder of the pages, once the read of it is done.
- */
-const recordSources = Effect.fn('recordSources')(function* (buildDirectory: string, sources: DocsBuild['sources']) {
-  const hashes = yield* Fiber.join(sources);
-
-  yield* writeSourceHashes(`${buildDirectory}/${SOURCE_HASHES_FILE}`, hashes);
-});
-
-/**
- * A build of a docs app, from the moment React Router loads its configuration.
- */
-export interface DocsBuild {
-  /**
-   * The step that ends the build, which React Router runs once every page is prerendered.
-   */
-  readonly end: () => Promise<void>;
-  /**
-   * The read of what the build is made from, the hashes of the app's page and example files, running since the build
-   * began.
-   */
-  readonly sources: Fiber.Fiber<string, PlatformError.PlatformError>;
-}
-
-/**
- * Begins a docs app's build, when React Router loads the configuration: the read of the sources starts at this call,
- * while the build still resolves its configuration and plugins and has read no page. The step that ends the build lays
- * the browser build out in `dist/pages/` as Pages serves it, removes the typings React Router left in the project's
- * sources and writes the project's metadata and the record of those sources beside the pages. Read at the end instead,
- * a page edited while the build ran would be recorded as built, though the site holds its older text. A read that
- * failed fails the step.
- */
-export const docsBuild = ({ basePath, directory, profile }: Required<DocsRouterOptions>): DocsBuild => {
+export const docsBuildEnd = ({ basePath, directory, profile }: Required<DocsRouterOptions>): (() => Promise<void>) => {
   const location = siteLocation(directory, basePath);
   const buildDirectory = `${directory}/dist`;
-  const sources = readSources(directory).pipe(Effect.provide(NodeServices.layer), Effect.runFork);
 
-  return {
-    end: () => {
-      return layOutForPages(buildDirectory, location.base).pipe(
-        Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
-        Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)),
-        Effect.andThen(recordSources(buildDirectory, sources)),
-        Effect.provide(NodeServices.layer),
-        Effect.runPromise,
-      );
-    },
-    sources,
+  return () => {
+    return takeRecordedSources(directory, `${buildDirectory}/${SOURCE_HASHES_FILE}`).pipe(
+      Effect.andThen(layOutForPages(buildDirectory, location.base)),
+      Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
+      Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)),
+      Effect.provide(NodeServices.layer),
+      Effect.runPromise,
+    );
   };
 };
 
@@ -145,11 +105,11 @@ export const docsRouterConfig = ({ basePath = environmentBasePath(), directory, 
     appDirectory: APP_DIRECTORY,
     basename: location.base,
     buildDirectory,
-    buildEnd: docsBuild({
+    buildEnd: docsBuildEnd({
       basePath,
       directory,
       profile,
-    }).end,
+    }),
     prerender: ({ getStaticPaths }) => {
       return contentFiles(directory).pipe(
         Effect.map((files) => {

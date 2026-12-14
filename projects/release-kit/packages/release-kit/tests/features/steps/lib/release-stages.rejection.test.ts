@@ -1,15 +1,14 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option, Record, Ref, Struct } from 'effect';
 
+import { withStatus } from '#src/features/observe/model/deployments.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
-import { deployJob } from '#src/features/steps/lib/stage-jobs.ts';
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
-import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
+import type { Deployment, DeploymentStatus, GitHubRelease } from '#src/shared/model/github-records.ts';
 import { failureTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
 import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
 import { approveOnNpm, checkoutVersion, factsOf, REJECTED_DEPLOYMENT, rejectOnNpm, summaryOf, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
-import { inJob, SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
+import { SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * The commit `main` moves to with `@acme/widgets` 1.4.0.
@@ -52,6 +51,33 @@ interface HeldVersion {
   readonly approved: boolean;
   readonly title: string;
 }
+
+/**
+ * A version whose Deployment was closed without a rejection: the states of the statuses added to it, oldest first, and
+ * what the refusal of its rejection says.
+ */
+interface ClosedVersion {
+  readonly message: string;
+  readonly states: readonly DeploymentStatus['state'][];
+}
+
+/**
+ * The world with a status of each state added in turn to each of its Deployments, without a rejection's marker.
+ */
+const closingDeployments = (states: ClosedVersion['states']) => {
+  return (world: World): World => {
+    return Struct.assign(world, {
+      deployments: Array.map(world.deployments, (deployment) => {
+        return Array.reduce(states, deployment, (closing, state) => {
+          return withStatus(closing, {
+            description: 'Closed by hand.',
+            state,
+          });
+        });
+      }),
+    });
+  };
+};
 
 /**
  * The newest status of each Deployment, by its state and description.
@@ -185,59 +211,36 @@ layer(SCENARIO_SERVICES)('Release stages: rejection input', (it) => {
     });
   });
 
-  it.effect('refuses a version that was released and then left the registry, keeping its successful Deployment', () => {
-    return Effect.gen(function* () {
-      const { configFile, world } = yield* stagedWorld();
-      yield* approveOnNpm(world, '1.3.0');
-      yield* workflowRun(world, configFile, 'run-2');
-      yield* Ref.update(world.state, (state): World => {
-        return Struct.assign(state, {
-          registry: {},
-        });
-      });
-
-      const before = yield* factsOf(world);
-      const exit = yield* rejectingRun(world, configFile, 'run-3');
-      const after = yield* factsOf(world);
-
-      assert.deepStrictEqual(failureTag(exit), Option.some('ApprovalRefused'));
-      assert.deepStrictEqual(after.deployments, before.deployments);
-    });
-  });
-
-  it.effect('says in its summary that it recorded the rejection though the job then failed to delete the draft', () => {
+  it.effect.each<ClosedVersion>([
+    {
+      message: '@acme/widgets 1.3.0 was released into prod, which no rejection undoes.',
+      states: ['success'],
+    },
+    {
+      message: '@acme/widgets 1.3.0 was released into prod, which no rejection undoes.',
+      states: ['success', 'inactive'],
+    },
+    {
+      message: '@acme/widgets 1.3.0 was superseded in prod by a newer release, so no rejection of it is recorded.',
+      states: ['inactive'],
+    },
+    {
+      message: 'The Deployment of @acme/widgets 1.3.0 to prod ended in an error, so it takes no rejection.',
+      states: ['error'],
+    },
+  ])('refuses a version the registry lacks whose Deployment went on to $states, saying why and keeping the Deployment', ({ message, states }) => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* stagedWorld();
       yield* rejectOnNpm(world, '1.3.0');
+      yield* Ref.update(world.state, closingDeployments(states));
 
-      const exit = yield* deployJob(
-        {
-          configFlag: configFile,
-          event: REJECTING,
-        },
-        {
-          lane: Option.some('prod'),
-          target: Option.some('@acme/widgets'),
-        },
-      ).pipe(
-        inJob(world, 'run-2', {
-          github: {
-            deleteRelease: () => {
-              return GitHubRequestFailed.make({
-                fix: 'Rerun the job.',
-                message: 'GitHub refused to delete the release.',
-              });
-            },
-          },
-        }),
-        Effect.exit,
-      );
+      const before = yield* factsOf(world);
+      const exit = yield* rejectingRun(world, configFile, 'run-2');
+      const after = yield* factsOf(world);
 
-      const summary = yield* summaryOf(world, 'run-2');
-
-      assert.deepStrictEqual(failureTag(exit), Option.some('GitHubRequestFailed'));
-      assert.include(summary, '## Deployments of widgets\n\n- @acme/widgets 1.3.0: its rejection on npmjs.com is recorded, so it is never staged again.');
-      assert.notInclude(summary, 'the draft GitHub Release left on widgets@1.3.0 is deleted');
+      assert.deepStrictEqual(failureTag(exit), Option.some('ApprovalRefused'));
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('message')), Option.some(message));
+      assert.deepStrictEqual(after.deployments, before.deployments);
     });
   });
 

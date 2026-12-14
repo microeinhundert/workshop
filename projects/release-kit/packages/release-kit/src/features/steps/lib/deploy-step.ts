@@ -1,14 +1,15 @@
-import { Effect } from 'effect';
+import { Array, Effect, Option } from 'effect';
 
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { npmHandle } from '#src/features/observe/model/deployments.ts';
+import { newestState, npmHandle } from '#src/features/observe/model/deployments.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { onceCurrent, rejectedIn } from '#src/features/plan/model/lane-history.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
-import { advance, historyOf, laneDeployments, markRejected, openOrNewDeployment, publishDrafts, versionDeployment } from '#src/features/steps/lib/lane-deployment.ts';
+import { advance, historyOf, laneDeployments, markRejected, openOrNewAmong, publishDrafts, versionDeployment } from '#src/features/steps/lib/lane-deployment.ts';
 import { sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
 import { claimsLatest } from '#src/features/steps/model/latest-badge.ts';
+import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
 
 /**
  * The description of each status release-kit gives a Deployment, beside a rejection's marker.
@@ -17,6 +18,13 @@ const DESCRIPTIONS = {
   inProgress: 'Approved on npm; publishing the GitHub Release.',
   pending: 'Awaiting approval on npm.',
   success: 'Approved on npm and released.',
+};
+
+/**
+ * Whether a Deployment status says the Deployment succeeded.
+ */
+const isSuccess = (status: DeploymentStatus) => {
+  return status.state === 'success';
 };
 
 /**
@@ -51,7 +59,10 @@ export const awaitApproval = Effect.fn('awaitApproval')(function* (config: Relea
  * succeeded. Probe: the version's Deployments in the lane. Done where one succeeded; nothing is published where one
  * records a rejection, whose draft the plan sweeps. Else the open one is gone on with (one awaiting approval, or an
  * `in_progress` a cut-off run left), and a new one is made where the version has none or only closed ones (superseded
- * or failed before the approval was finished), which keep their status ({@link openOrNewDeployment}).
+ * or failed before the approval was finished), which keep their status. The decision and the Deployment gone on with
+ * or made come from one read of the lane ({@link openOrNewAmong}): the deploy job runs inside its target × lane's
+ * concurrency group, so no other run's step writes the lane's Deployments between that read and the writes; a
+ * maintainer's `reject` runs in no group, but it refuses a version the registry holds, as an approved one is.
  */
 export const finishApproval = Effect.fn('finishApproval')(function* (config: ReleaseConfig, release: LaneRelease) {
   const deployments = yield* laneDeployments(config, release);
@@ -61,25 +72,51 @@ export const finishApproval = Effect.fn('finishApproval')(function* (config: Rel
     return;
   }
 
-  const deployment = yield* openOrNewDeployment(config, release, npmHandle(release.workspace, release.version));
+  const deployment = yield* openOrNewAmong(deployments)(config, release, npmHandle(release.workspace, release.version));
   const publishing = yield* advance(deployment, 'in_progress', DESCRIPTIONS.inProgress);
   yield* publishDrafts(release, claimsLatest(config, release));
   yield* advance(publishing, 'success', DESCRIPTIONS.success);
 });
 
 /**
+ * Why a closed Deployment takes no rejection, as the refusal says it: the version was released where the Deployment
+ * succeeded at any point of its history (GitHub covers a success with `inactive` once a newer one succeeds),
+ * superseded where it ended `inactive` without one, and else the Deployment ended in an error.
+ */
+const closedRefusal = (deployment: Deployment, { lane, version, workspace }: LaneRelease) => {
+  const label = `${workspace} ${version}`;
+  const instead = `Release a newer version of ${workspace} instead, or deprecate this one with \`npm deprecate\`.`;
+
+  if (Array.some(deployment.statuses, isSuccess)) {
+    return ApprovalRefused.make({
+      fix: instead,
+      message: `${label} was released into ${lane}, which no rejection undoes.`,
+    });
+  }
+
+  if (Option.contains(newestState(deployment), 'inactive')) {
+    return ApprovalRefused.make({
+      fix: instead,
+      message: `${label} was superseded in ${lane} by a newer release, so no rejection of it is recorded.`,
+    });
+  }
+
+  return ApprovalRefused.make({
+    fix: `release-kit writes no \`error\` status: find what set it on the Deployment on GitHub, then run this again once ${workspace} has a newer release, or deprecate this version with \`npm deprecate\`.`,
+    message: `The Deployment of ${label} to ${lane} ended in an error, so it takes no rejection.`,
+  });
+};
+
+/**
  * Records a release's rejection: the marker on its Deployment ({@link markRejected}), made where there is none.
- * Refused where the Deployment takes none and records none: the version was released or superseded there, which no
- * rejection undoes.
+ * Refused where the Deployment takes none and records none ({@link closedRefusal}): the version was released or
+ * superseded there, or its Deployment ended in an error.
  */
 export const recordRejection = Effect.fn('recordRejection')(function* (config: ReleaseConfig, release: LaneRelease) {
   const deployment = yield* approvalDeployment(config, release);
   const marked = yield* markRejected(deployment);
 
   if (!recordsRejection([marked], release.workspace, release.version)) {
-    return yield* ApprovalRefused.make({
-      fix: `Release a newer version of ${release.workspace} instead, or deprecate this one with \`npm deprecate\`.`,
-      message: `${release.workspace} ${release.version} was released into ${release.lane}, which no rejection undoes: its Deployment there is closed.`,
-    });
+    return yield* closedRefusal(marked, release);
   }
 });

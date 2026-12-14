@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, Result, Struct } from 'effect';
+import { Array, Cause, Effect, Exit, Function, Option, Predicate, Result, Struct } from 'effect';
 
 import { recordRejectionInput } from '#src/features/approval/lib/rejection-input.ts';
 import { type LoadedConfig, loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
@@ -286,34 +286,37 @@ const settledScope = Effect.fn('settledScope')(function* (loaded: LoadedConfig, 
 });
 
 /**
- * The summary of a deploy job that failed after it recorded a rejection: the rejection alone, since the record stands
- * whatever failed after it. Where the summary cannot be written either, that is logged and the job keeps the failure
- * it ends with.
+ * The summary of a deploy job that failed or died after it recorded a rejection: the rejection alone, since the record
+ * stands whatever ended the job after it. Where the summary cannot be written either (the write fails or dies), its
+ * cause is logged and dropped, so the job keeps the cause it ends with.
  */
-const reportRecorded = (config: ReleaseConfig, recorded: DeployReport['recorded']) => {
+const reportRecorded = Effect.fn('reportRecorded')(function* (config: ReleaseConfig, recorded: DeployReport['recorded']) {
   const report = reportDeploys(emptyPlan(config), {
     followers: [],
     recorded,
   });
 
-  return report.pipe(
-    Effect.tapError((failure) => {
-      return Effect.logWarning('deploy_summary_unwritten').pipe(
-        Effect.annotateLogs({
-          failure: failure._tag,
+  const written = yield* Effect.exit(report);
+
+  if (Exit.isFailure(written)) {
+    yield* Effect.logWarning('deploy_summary_unwritten').pipe(
+      Effect.annotateLogs({
+        failure: Option.match(Exit.findErrorOption(written), {
+          onNone: Function.constant('defect'),
+          onSome: Struct.get('_tag'),
         }),
-      );
-    }),
-    Effect.ignore,
-  );
-};
+      }),
+    );
+  }
+});
 
 /**
  * The `deploy` job of a target × lane: records the rejection a manual run's `reject` input names where it is of the
  * job's target and lane ({@link recordRejectionInput}), observes and plans the Project afresh (its configuration loaded
  * once for both), then runs the `Deploy` steps of the part of the plan in its scope ({@link settleScope}); it ends with
- * its summary of what it recorded and settled, where it did anything, and a job that fails after it recorded a
- * rejection still says so ({@link reportRecorded}). The reusable workflow runs it inside the target × lane's
+ * its summary of what it recorded and settled, where it did anything, and a job that fails or dies after it recorded
+ * a rejection still says so ({@link reportRecorded}); a job that is only cut off (cancelled) writes nothing more, and
+ * its rerun, which finds the rejection recorded, says it. The reusable workflow runs it inside the target × lane's
  * concurrency group. A dry run does nothing.
  */
 export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope: JobScope) {
@@ -325,7 +328,7 @@ export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope:
   const recorded = yield* recordRejectionInput(loaded.config, run, scope);
 
   const { followers, scoped } = yield* settledScope(loaded, run.event, scope).pipe(
-    Effect.tapError(() => {
+    Effect.tapCauseIf(Predicate.not(Cause.hasInterruptsOnly), () => {
       return reportRecorded(loaded.config, recorded);
     }),
   );

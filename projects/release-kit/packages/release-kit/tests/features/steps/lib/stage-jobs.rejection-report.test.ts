@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Cause, Effect, Exit, Option } from 'effect';
+import { Cause, Effect, Exit, Function, Option } from 'effect';
 
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { deployJob } from '#src/features/steps/lib/stage-jobs.ts';
@@ -71,9 +71,7 @@ const rejectingDeploy = Effect.fnUntraced(function* ({ deleting, summarizing }: 
     ),
     inJob(world, 'run-2', {
       github: {
-        deleteRelease: () => {
-          return deleting;
-        },
+        deleteRelease: Function.constant(deleting),
       },
     }),
     Effect.exit,

@@ -93,6 +93,17 @@ export const versionDeployment = Effect.fn('versionDeployment')(function* (confi
 });
 
 /**
+ * The Deployment a deployment of a version into its lane goes on with, among the lane's Deployments as a step already
+ * read them, so that what the step decided from that read and what it goes on with or makes come from one snapshot:
+ * the open one of the version, else a new one ({@link createDeployment}).
+ */
+export const openOrNewAmong = (deployments: readonly Deployment[]) => {
+  return (config: ReleaseConfig, deployed: Deployed, handle: string) => {
+    return orCreate(config, deployed, handle)(openDeployment(deployments, historyOf(config, deployed), deployed.version));
+  };
+};
+
+/**
  * The Deployment a deployment of a version into its lane goes on with. Probe: an open Deployment of the version there
  * (one awaiting its sign-off, or one a cut-off run left). Action: a new one ({@link createDeployment}), since a
  * rollback deploys a version whose earlier Deployment there is finished.
@@ -100,7 +111,7 @@ export const versionDeployment = Effect.fn('versionDeployment')(function* (confi
 export const openOrNewDeployment = Effect.fn('openOrNewDeployment')(function* (config: ReleaseConfig, deployed: Deployed, handle: string) {
   const deployments = yield* laneDeployments(config, deployed);
 
-  return yield* orCreate(config, deployed, handle)(openDeployment(deployments, historyOf(config, deployed), deployed.version));
+  return yield* openOrNewAmong(deployments)(config, deployed, handle);
 });
 
 /**

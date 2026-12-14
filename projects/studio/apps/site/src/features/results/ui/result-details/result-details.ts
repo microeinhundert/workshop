@@ -1,7 +1,7 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { AlertIcon, DownloadIcon } from '@microeinhundert/studio-icons';
-import { ButtonControl, ButtonLink, LoadingRegion, LoadingText, Placeholder, SheetActions, SheetDetails, SheetHead, type Shown } from '@microeinhundert/studio-ui';
+import { DownloadIcon } from '@microeinhundert/studio-icons';
+import { ButtonLink, LoadingRegion, LoadingText, Placeholder, SheetActions, SheetDetails, SheetHead, type Shown } from '@microeinhundert/studio-ui';
 import { Effect, Function, Option, Result, Schema } from 'effect';
 
 import { GenerationProgress } from '#src/features/generations/client/progress-queries.ts';
@@ -10,6 +10,7 @@ import { downloadLabel, formatDimensions, formatName, formatSize } from '#src/fe
 import { PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { ResultCredit } from '#src/features/results/ui/result-credit/result-credit.ts';
+import { ResultDetailsFailure } from '#src/features/results/ui/result-details/result-details-failure.ts';
 import { ResultDetailsEvents, ResultDetailsMessage, ResultDetailsProps } from '#src/features/results/ui/result-details/result-details-messages.ts';
 import { ResultDetailsPendingActions } from '#src/features/results/ui/result-details/result-details-pending-actions.ts';
 import { STAND_IN_DETAILS } from '#src/features/results/ui/result-details/result-details-stand-in.ts';
@@ -24,8 +25,6 @@ import { LOADING_MESSAGE } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { isBusy } from '#src/shared/model/mutation-progress.ts';
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
-
-import styles from '#src/features/results/ui/result-details/result-details.module.css';
 
 /**
  * Loads the details again: it does nothing itself, and its run marks the details' entry stale, which refetches it.
@@ -69,23 +68,6 @@ interface ResultDetailsContentOptions {
  */
 interface ResultDetailsActionsOptions<Msg> extends ResultDetailsContentOptions {
   readonly onRepeat: Msg;
-}
-
-/**
- * Options of {@link ResultDetailsFailure}.
- */
-interface ResultDetailsFailureOptions<Msg> {
-  /**
-   * The press that loads the details again.
-   */
-  readonly onRetry: Msg;
-  /**
-   * Why the details could not load, and whether they load again.
-   */
-  readonly props: {
-    readonly isWaiting: boolean;
-    readonly message: string;
-  };
 }
 
 /**
@@ -202,39 +184,6 @@ const ResultDetailsSections = <Msg>(h: Html.H<Msg>, options: ResultDetailsConten
  */
 const ResultDetailsContent = <Msg>(h: Html.H<Msg>, options: ResultDetailsActionsOptions<Msg>) => {
   return [SheetDetails(h).children(ResultDetailsHead(h, options), ResultDetailsActions(h, options), ...ResultDetailsSections(h, options))];
-};
-
-/**
- * Why the details could not load, under an alert icon in a danger-tinted lens, with the button that loads them again.
- * While they load again the failure stays, busy, and a press of the button asks nothing more: every press would restart
- * the fetch in flight.
- */
-const ResultDetailsFailure = <Msg>(h: Html.H<Msg>, options: ResultDetailsFailureOptions<Msg>) => {
-  const { onRetry, props } = options;
-
-  return LoadingRegion(h, {
-    props: {
-      isLoading: false,
-      isWaiting: props.isWaiting,
-      label: LOADING_MESSAGE,
-    },
-    view: [
-      h.div.class(styles.failure).children(
-        h.span.class(styles.alert).children(AlertIcon(h)),
-        h.p.class(styles.failureTitle).children('Details unavailable'),
-        h.output.class(styles.message).children(props.message),
-        ButtonControl(h, {
-          onPress: onRetry,
-          props: {
-            type: 'button',
-            variant: 'secondary',
-          },
-        })
-          .attr('id', 'details-retry')
-          .children('Try again'),
-      ),
-    ],
-  });
 };
 
 /**

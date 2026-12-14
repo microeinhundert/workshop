@@ -67,6 +67,6 @@ describe('the Vite configuration of a docs contribution', () => {
     });
 
     assert.lengthOf(Option.getOrThrow(Option.fromUndefinedOr(test.plugins)), 3);
-    assert.lengthOf(Option.getOrThrow(Option.fromUndefinedOr(build.plugins)), 4);
+    assert.lengthOf(Option.getOrThrow(Option.fromUndefinedOr(build.plugins)), 5);
   });
 });

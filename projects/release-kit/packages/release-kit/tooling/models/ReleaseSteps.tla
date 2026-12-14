@@ -284,7 +284,8 @@ DepPlan(r) ==
 \* is the version's newest, made where there is none (`versionDeployment`). Finishing
 \* (`finishApproval`), the job is done where it succeeded and writes nothing where it records a
 \* rejection; else it goes on with the open one, and makes a new one where the version has none
-\* or a closed one (`openOrNewDeployment`; the model keeps the version's newest), so a release it
+\* or a closed one, from the one read of the lane it decided on (`openOrNewAmong`, one action
+\* here; the model keeps the version's newest), so a release it
 \* publishes gets a Deployment that succeeds. A superseded version gets none made (`supersede`).
 DepEnsure(r) ==
   LET v == ver[r]

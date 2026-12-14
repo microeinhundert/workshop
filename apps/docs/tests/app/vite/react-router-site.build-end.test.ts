@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Fiber, FileSystem, Option, Path } from 'effect';
+import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
-import { docsBuild } from '#src/app/vite/react-router-site.ts';
+import { docsBuildEnd } from '#src/app/vite/react-router-site.ts';
+import { recordSourcesAtStart } from '#src/app/vite/source-record-plugin.ts';
 import { changedSinceBuild } from '#src/shared/lib/source-hashes.ts';
-import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
+import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
 
 /**
@@ -49,46 +50,63 @@ const builtApp = Effect.fn('builtApp')(function* () {
 const changedSource = Effect.fn('changedSource')(function* (directory: string) {
   const path = yield* Path.Path;
 
-  return yield* changedSinceBuild(path.join(directory, 'dist', SOURCE_HASHES_FILE), [path.join(directory, 'content'), path.join(directory, 'examples')]);
+  return yield* changedSinceBuild(
+    path.join(directory, 'dist', SOURCE_HASHES_FILE),
+    Array.map(SITE_SOURCES, (source) => {
+      return path.join(directory, source);
+    }),
+  );
 });
 
 layer(NodeServices.layer)("The end of a docs app's build", (it) => {
-  it.effect('records the sources the build was made from, so a build of unchanged pages counts as current', () => {
+  it.effect('records the sources the start of the build read and lays the pages out, so a page edited while the build ran counts as changed', () => {
     return Effect.gen(function* () {
-      const { directory } = yield* builtApp();
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { directory, page } = yield* builtApp();
 
-      const build = docsBuild({
+      const end = docsBuildEnd({
         basePath: '/fixture-base/',
         directory,
         profile: PROFILE,
       });
 
-      yield* Effect.promise(build.end);
+      yield* recordSourcesAtStart(directory);
+      yield* fileSystem.writeFileString(page, '# Edited while the build ran');
+      yield* Effect.promise(end);
 
       const changed = yield* changedSource(directory);
+      const laidOut = yield* fileSystem.exists(path.join(directory, 'dist', 'pages', 'index.html'));
 
-      assert.deepStrictEqual(changed, Option.none());
+      assert.deepStrictEqual(changed, Option.some('content/docs/index.mdx'));
+      assert.isTrue(laidOut);
     });
   });
 
-  it.effect('records a page as the build read it, so a page edited while the build ran counts as changed', () => {
+  it.effect('reads nothing when the configuration is loaded, and fails before it lays anything out when the build read no sources', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const { directory, page } = yield* builtApp();
+      const path = yield* Path.Path;
+      const { directory } = yield* builtApp();
 
-      const build = docsBuild({
+      const end = docsBuildEnd({
         basePath: '/fixture-base/',
         directory,
         profile: PROFILE,
       });
 
-      yield* Fiber.await(build.sources);
-      yield* fileSystem.writeFileString(page, '# Edited while the build ran');
-      yield* Effect.promise(build.end);
+      const started = yield* fileSystem.exists(path.join(directory, '.react-router'));
 
-      const changed = yield* changedSource(directory);
+      const failure = yield* Effect.tryPromise({
+        catch: globalThis.String,
+        try: end,
+      }).pipe(Effect.flip);
 
-      assert.deepStrictEqual(changed, Option.some('content/docs/index.mdx'));
+      const laidOut = yield* fileSystem.exists(path.join(directory, 'dist', 'pages'));
+
+      assert.isFalse(started);
+      assert.include(failure, 'ended without the hashes of its sources');
+      assert.isFalse(laidOut);
     });
   });
 });

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import type { Query } from '@effect/ui';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { renderedSendingView } from '@microeinhundert/test-kit/views';
@@ -14,9 +15,7 @@ import { ADA, BEN, PAGE } from '#tests/helpers/snapshot-choice-fixtures.ts';
 /**
  * The next page of a search that has none.
  */
-const NO_MORE = Data.tagged<{
-  readonly _tag: 'End';
-}>('End')();
+const NO_MORE = Data.taggedEnum<Query.More<never>>().End();
 
 /**
  * The gallery drawn for a result of its search.
