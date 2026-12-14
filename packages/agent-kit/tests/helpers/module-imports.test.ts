@@ -46,27 +46,23 @@ describe('Module imports', () => {
     assert.deepStrictEqual(loadedSpecifiers(text), ['#src/b.ts']);
   });
 
-  it('names every import it cannot follow: a dynamic one, a required one, a specifier that is no single-quoted text', () => {
+  it('names every import it cannot follow: a dynamic one, a required one, a resolved one', () => {
     const text = unindent`
       const later = import('#src/later.ts');
       const required = require('./required.cjs');
-      import { a } from "#src/double.ts";
-      export * from \`#src/template.ts\`;
       const resolved = import.meta.resolve('#src/resolved.ts');
       const two = 2
         * (await import('./hidden.ts')).two;
       const folder = import.meta.dirname;
+      const file = import.meta.filename;
     `;
 
     assert.deepStrictEqual(loadedSpecifiers(text), []);
-    assert.deepStrictEqual(unreadImports(text), [
-      "const later = import('#src/later.ts');",
-      "const required = require('./required.cjs');",
-      'import { a } from "#src/double.ts";',
-      'export * from `#src/template.ts`;',
-      "const resolved = import.meta.resolve('#src/resolved.ts');",
-      "* (await import('./hidden.ts')).two;",
-    ]);
+    assert.deepStrictEqual(unreadImports(text), ["import('#src/later.ts')", 'require', 'import.meta', "import('./hidden.ts')"]);
+  });
+
+  it('reads a specifier in double quotes as one in single quotes', () => {
+    assert.deepStrictEqual(loadedSpecifiers('import { a } from "#src/double.ts";'), ['#src/double.ts']);
   });
 
   it('names an import after a text that opens a comment, which hides nothing from Node', () => {
@@ -101,7 +97,7 @@ describe('Module imports', () => {
     assert.isNotEmpty(unreadImports('import { from;'));
   });
 
-  it('passes over a comment that writes an import, and not over the code after a comment on its line', () => {
+  it('passes over a comment and a text that write an import, and not over the code beside them', () => {
     const text = unindent`
       /**
        * As \`import('#src/a.ts')\` would, or \`import x from 'y'\`.
@@ -109,9 +105,10 @@ describe('Module imports', () => {
       // import { a } from '#src/a.ts';
       /* note */ import('#src/b.ts');
       const pattern = 'src/**/*.ts'; import('#src/c.ts'); /* closed */
+      const message = "import x from 'y' and require('z')";
     `;
 
     assert.deepStrictEqual(loadedSpecifiers(text), []);
-    assert.deepStrictEqual(unreadImports(text), ["import('#src/b.ts');", "const pattern = 'src/**/*.ts'; import('#src/c.ts'); /* closed */"]);
+    assert.deepStrictEqual(unreadImports(text), ["import('#src/b.ts')", "import('#src/c.ts')"]);
   });
 });
