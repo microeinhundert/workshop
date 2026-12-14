@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { unusedCrypto } from '@microeinhundert/test-kit';
 import { ConfigProvider, Context, Effect, Redacted } from 'effect';
 
-import { schemaGate } from '#src/app/schema-gate.ts';
+import { SchemaGate } from '#src/app/schema-gate.ts';
 import { storedUserData } from '#src/app/stored-user-data.ts';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
@@ -30,7 +30,7 @@ const vaultWithKey = Effect.fn('vaultWithKey')(function* (key: string) {
       },
     },
     environment: bindings,
-    gate: schemaGate(),
+    gate: yield* SchemaGate.make,
   });
 
   const ports = yield* userData.open(OWNER).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(bindings)));

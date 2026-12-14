@@ -101,7 +101,7 @@ interface UserDataSources {
   readonly crypto: VaultCrypto;
   readonly databases: Databases['Service'];
   readonly environment: Environment;
-  readonly gate: SchemaGate;
+  readonly gate: SchemaGate['Service'];
 }
 
 /**

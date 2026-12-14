@@ -11,7 +11,7 @@ import { ROUTER_CONFIG } from '#src/app/http/studio-route.ts';
 import { studioRouter } from '#src/app/http/studio-router.ts';
 import { UserData } from '#src/app/lib/user-data.ts';
 import { Databases } from '#src/app/request-database.ts';
-import { type SchemaGate, schemaGate } from '#src/app/schema-gate.ts';
+import { SchemaGate } from '#src/app/schema-gate.ts';
 import { storedUserData } from '#src/app/stored-user-data.ts';
 import type { Environment } from '#src/app/worker-environment.ts';
 import type { VaultCrypto } from '#src/features/connections/api/encrypted-credential-vault.ts';
@@ -81,7 +81,7 @@ interface RequestEnding {
 interface SharedApplication {
   readonly crypto: VaultCrypto;
   readonly databases: Databases['Service'];
-  readonly gate: SchemaGate;
+  readonly gate: SchemaGate['Service'];
   readonly handle: (request: Request, requestContext: RequestContext) => Promise<Response>;
   readonly requestEnds: () => RequestEnding;
 }
@@ -173,6 +173,7 @@ export const createApplication = (replacements?: Layer.Layer<never>) => {
   // Builds the application synchronously before the router shares it through the memo map.
   const crypto = runtime.runSync(VAULT_CRYPTO);
   const databases = runtime.runSync(Databases);
+  const gate = runtime.runSync(SchemaGate);
 
   const studio = HttpRouter.toWebHandler(studioRouter.pipe(Layer.provideMerge(Layer.merge(live, Layer.succeed(BrowserAssets, BROWSER_ASSETS)))), {
     disableLogger: true,
@@ -183,7 +184,7 @@ export const createApplication = (replacements?: Layer.Layer<never>) => {
   const fetch = serveRequests({
     crypto,
     databases,
-    gate: schemaGate(),
+    gate,
     handle: studio.handler,
     requestEnds: requestEndings(runtime),
   });

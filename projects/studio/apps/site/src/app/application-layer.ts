@@ -6,6 +6,7 @@ import { HttpClient } from 'effect/http';
 
 import { platformLayer } from '#src/app/platform-layer.ts';
 import { Databases } from '#src/app/request-database.ts';
+import { SchemaGate } from '#src/app/schema-gate.ts';
 import { studioLayer } from '#src/app/studio-layer.ts';
 import { measuredKeyVerifier } from '#src/features/connections/lib/measured-key-verifier.ts';
 import { ConnectionEvents, ConnectionEventSchema } from '#src/features/connections/model/connection-events.ts';
@@ -95,5 +96,5 @@ const DOMAIN_EVENTS = Layer.mergeAll(loggedDomainEvents(ConnectionEvents, Connec
  * replacement takes the place of the service of the same key, and the shared memo map builds it once.
  */
 export const applicationLayer = (replacements: Layer.Layer<never> = Layer.empty) => {
-  return studioLayer.pipe(Layer.provide(Layer.mergeAll(ADAPTERS, DOMAIN_EVENTS, replacements)), Layer.provideMerge(Layer.merge(Aead.layerWebCrypto, replacements)), Layer.provideMerge(Layer.mergeAll(platformLayer, Databases.layer, replacements)));
+  return studioLayer.pipe(Layer.provide(Layer.mergeAll(ADAPTERS, DOMAIN_EVENTS, replacements)), Layer.provideMerge(Layer.merge(Aead.layerWebCrypto, replacements)), Layer.provideMerge(Layer.mergeAll(platformLayer, Databases.layer, SchemaGate.layer, replacements)));
 };
