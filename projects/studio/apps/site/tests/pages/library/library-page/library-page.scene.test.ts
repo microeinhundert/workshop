@@ -7,7 +7,6 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option, Schema } from 'effect';
 
 import { NOT_SELECTING } from '#src/features/results/model/library-selecting.ts';
-
 import { LibraryPageMessage, LibraryPageModel } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';

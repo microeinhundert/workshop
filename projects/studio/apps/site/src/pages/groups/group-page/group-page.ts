@@ -11,13 +11,13 @@ import { GroupPageBody } from '#src/pages/groups/group-page/group-page-body.ts';
 import { groupViewerImages, isStatusRefreshing, settledImages } from '#src/pages/groups/group-page/group-page-content.ts';
 import { GroupPageEvents, GroupPageMessage, GroupPageModel, GroupPageProps, replacedWith, resolvedZone } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { contentOf, failedLookup, generatingGroup } from '#src/pages/groups/group-page/group-page-queries.ts';
+import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { knownZone, viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
-import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { asked, CLOSED, confirmed, declined, failedWith, isConfirmable, succeeded } from '#src/shared/model/confirmation.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
-import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 
 /**
  * Deletes the group its arguments address with every image in it, refreshing every query that shows generations. It
@@ -56,9 +56,12 @@ export class DeleteGroup extends Command.Service<DeleteGroup>()('@microeinhunder
  * Loads the group again: it does nothing itself, and its run marks the entries of the saved group and of its progress
  * stale, which fetches the one and reopens the other.
  */
-export class RefreshGroup extends Command.Service<RefreshGroup>()('@microeinhundert/studio-site/pages/groups/group-page/group-page/RefreshGroup', retryOptions(GenerationRefSchema, (address) => {
-  return [GroupStatus.entry(address), GroupProgress.entry(address)];
-})) {
+export class RefreshGroup extends Command.Service<RefreshGroup>()(
+  '@microeinhundert/studio-site/pages/groups/group-page/group-page/RefreshGroup',
+  retryOptions(GenerationRefSchema, (address) => {
+    return [GroupStatus.entry(address), GroupProgress.entry(address)];
+  }),
+) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */

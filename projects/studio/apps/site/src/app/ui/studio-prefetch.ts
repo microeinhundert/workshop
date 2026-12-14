@@ -20,16 +20,7 @@ import { SnapshotsPage } from '#src/pages/snapshots/snapshots-page/snapshots-pag
  * The query layers of every page `studioPrefetch` names, which `Router.prefetch` runs in the declaring root's context:
  * the root provides them, and the pages, which provide them too, read the same cache entries, keyed by query and args.
  */
-export const STUDIO_PAGE_QUERIES = [
-  ConnectionStatus.layer,
-  GroupProgress.layer,
-  GroupStatus.layer,
-  ListFavorites.layer,
-  ListGroups.layer,
-  ListImages.layer,
-  ResultInfo.layer,
-  ...SNAPSHOTS_PAGE_QUERY_LAYERS,
-];
+export const STUDIO_PAGE_QUERIES = [ConnectionStatus.layer, GroupProgress.layer, GroupStatus.layer, ListFavorites.layer, ListGroups.layer, ListImages.layer, ResultInfo.layer, ...SNAPSHOTS_PAGE_QUERY_LAYERS];
 
 /**
  * The prefetch of every route the browser Router takes over, with the props `StudioApp` gives its page: hovering,

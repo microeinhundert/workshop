@@ -7,12 +7,12 @@ import { Effect } from 'effect';
 
 import { LibrarySearchSchema } from '#src/shared/model/library-search.ts';
 import { ListingCursorSchema } from '#src/shared/model/listing-cursor.ts';
+import { cardImage } from '#tests/helpers/card-image.ts';
 import { FACTS, heading, link, pageLayer, READY_TILE, STATUS } from '#tests/helpers/library-page-fixtures.ts';
 import { libraryAt, libraryPageAnswering, newest, ONE_IMAGE, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { settledRuns } from '#tests/helpers/settled-runs.ts';
 import { AddressHistory, studioAppRecording } from '#tests/helpers/studio-app-at.ts';
-import { cardImage } from '#tests/helpers/card-image.ts';
 
 /**
  * The arrow named `name`, a link.

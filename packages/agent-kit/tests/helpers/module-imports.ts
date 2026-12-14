@@ -1,5 +1,5 @@
-import { Array, HashSet, pipe, Predicate, String } from 'effect';
-import { type Node, parseSync, Visitor } from 'oxc-parser';
+import { Array, HashSet, MutableRef, pipe, Predicate, String } from 'effect';
+import { type CallExpression, type NewExpression, type Node, parseSync, Visitor, type VisitorObject } from 'oxc-parser';
 
 /**
  * The name the parser reads a module's text under: its extension makes the text TypeScript.
@@ -37,81 +37,128 @@ interface ModuleImports {
 }
 
 /**
+ * What the walk over a syntax tree found so far, in the order found.
+ */
+type Found<Entry> = MutableRef.MutableRef<readonly Entry[]>;
+
+/**
+ * Adds an entry to what a walk found.
+ */
+const note = <Entry>(found: Found<Entry>, entry: Entry) => {
+  MutableRef.update(found, Array.append(entry));
+};
+
+/**
+ * Notes the specifier of a statement unless the statement carries types alone, which Node erases with its specifier.
+ */
+const noteLoaded = (loaded: Found<string>, kind: string | undefined, specifier: string) => {
+  if (kind !== 'type') {
+    note(loaded, specifier);
+  }
+};
+
+/**
+ * Whether a call or a construction is of `Function`, which evaluates text.
+ */
+const evaluatesText = ({ callee }: CallExpression | NewExpression) => {
+  return callee.type === 'Identifier' && callee.name === 'Function';
+};
+
+/**
+ * Notes the specifier of every import and re-export statement Node evaluates.
+ */
+const statementVisitor = (loaded: Found<string>): VisitorObject => {
+  return {
+    ExportAllDeclaration: (node) => {
+      noteLoaded(loaded, node.exportKind, node.source.value);
+    },
+    ExportNamedDeclaration: (node) => {
+      if (Predicate.isNotNull(node.source)) {
+        noteLoaded(loaded, node.exportKind, node.source.value);
+      }
+    },
+    ImportDeclaration: (node) => {
+      noteLoaded(loaded, node.importKind, node.source.value);
+    },
+  };
+};
+
+/**
+ * Notes every `import.meta` that is not read for where the module is. A walk enters `import.meta.dirname` before the
+ * `import.meta` in it, so the plain reads are known by their place when the walk reaches them.
+ */
+const metaVisitor = (text: string, unread: Found<string>): VisitorObject => {
+  const plain: Found<number> = MutableRef.make([]);
+
+  return {
+    MemberExpression: (node) => {
+      if (node.object.type === 'MetaProperty' && !node.computed && HashSet.has(PLAIN_META_PROPERTIES, node.property.name)) {
+        note(plain, node.object.start);
+      }
+    },
+    MetaProperty: (node) => {
+      if (!Array.contains(MutableRef.get(plain), node.start)) {
+        note(unread, pipe(text, String.slice(node.start, node.end)));
+      }
+    },
+  };
+};
+
+/**
+ * Notes what loads a module without an import statement, as written.
+ */
+const escapeVisitor = (text: string, unread: Found<string>): VisitorObject => {
+  const noteWritten = (node: Node) => {
+    note(unread, pipe(text, String.slice(node.start, node.end)));
+  };
+
+  return {
+    CallExpression: (node) => {
+      if (evaluatesText(node)) {
+        noteWritten(node);
+      }
+    },
+    Identifier: (node) => {
+      if (HashSet.has(LOADING_NAMES, node.name)) {
+        note(unread, node.name);
+      }
+    },
+    ImportExpression: noteWritten,
+    NewExpression: (node) => {
+      if (evaluatesText(node)) {
+        noteWritten(node);
+      }
+    },
+    TSImportEqualsDeclaration: noteWritten,
+  };
+};
+
+/**
  * Reads a module's text from its syntax tree, so a comment or a text never hides or invents an import. A statement of
  * types alone (`import type`, `export type … from`) is left out, since Node erases it with its specifier; an import
  * whose names are all types stays, since Node keeps its specifier.
  */
 const moduleImports = (text: string): ModuleImports => {
   const { errors, program } = parseSync(PARSED_AS, text);
-  const loaded: string[] = [];
-  const unread: string[] = [];
-  const plainMetas: number[] = [];
-
-  const written = ({ end, start }: Node) => {
-    return pipe(text, String.slice(start, end));
-  };
-
-  const load = (kind: string | undefined, specifier: string) => {
-    if (kind !== 'type') {
-      loaded.push(specifier);
-    }
-  };
+  const loaded: Found<string> = MutableRef.make([]);
+  const unread: Found<string> = MutableRef.make([]);
 
   new Visitor({
-    CallExpression: (node) => {
-      if (node.callee.type === 'Identifier' && node.callee.name === 'Function') {
-        unread.push(written(node));
-      }
-    },
-    ExportAllDeclaration: (node) => {
-      load(node.exportKind, node.source.value);
-    },
-    ExportNamedDeclaration: (node) => {
-      if (Predicate.isNotNull(node.source)) {
-        load(node.exportKind, node.source.value);
-      }
-    },
-    Identifier: (node) => {
-      if (HashSet.has(LOADING_NAMES, node.name)) {
-        unread.push(node.name);
-      }
-    },
-    ImportDeclaration: (node) => {
-      load(node.importKind, node.source.value);
-    },
-    ImportExpression: (node) => {
-      unread.push(written(node));
-    },
-    MemberExpression: (node) => {
-      if (node.object.type === 'MetaProperty' && !node.computed && HashSet.has(PLAIN_META_PROPERTIES, node.property.name)) {
-        plainMetas.push(node.object.start);
-      }
-    },
-    MetaProperty: (node) => {
-      if (!Array.contains(plainMetas, node.start)) {
-        unread.push(written(node));
-      }
-    },
-    NewExpression: (node) => {
-      if (node.callee.type === 'Identifier' && node.callee.name === 'Function') {
-        unread.push(written(node));
-      }
-    },
-    TSImportEqualsDeclaration: (node) => {
-      unread.push(written(node));
-    },
+    ...statementVisitor(loaded),
+    ...metaVisitor(text, unread),
+    ...escapeVisitor(text, unread),
   }).visit(program);
 
   return {
-    loaded,
+    loaded: MutableRef.get(loaded),
     unread: [
       ...Array.map(errors, ({ message }) => {
         return message;
       }),
-      ...Array.filter(loaded, (specifier) => {
+      ...Array.filter(MutableRef.get(loaded), (specifier) => {
         return HashSet.has(LOADING_MODULES, specifier);
       }),
-      ...unread,
+      ...MutableRef.get(unread),
     ],
   };
 };

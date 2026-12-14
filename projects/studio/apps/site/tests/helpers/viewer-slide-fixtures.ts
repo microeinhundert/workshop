@@ -4,8 +4,8 @@ import { Option, Schema } from 'effect';
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ViewerSlide } from '#src/features/results/ui/viewer-slide/viewer-slide.ts';
-import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { cardImage } from '#tests/helpers/card-image.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
  * The images a test draws a slide of, by name: a ready one, one still generating, one that did not finish and one a

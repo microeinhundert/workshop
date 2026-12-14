@@ -8,7 +8,7 @@ import { Effect } from 'effect';
 
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ResultDetailsEvents } from '#src/features/results/ui/result-details/result-details-messages.ts';
-import { RetryResultInfo, ResultDetailsNoDeps } from '#src/features/results/ui/result-details/result-details.ts';
+import { ResultDetailsNoDeps, RetryResultInfo } from '#src/features/results/ui/result-details/result-details.ts';
 import { BUSY } from '#src/shared/model/mutation-progress.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { CITING_ADDRESS, CITING_RESULT } from '#tests/helpers/citing-result.ts';

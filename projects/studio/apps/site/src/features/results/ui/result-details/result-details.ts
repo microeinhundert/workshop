@@ -19,11 +19,10 @@ import { ResultLineage } from '#src/features/results/ui/result-lineage/result-li
 import { ResultPrompt } from '#src/features/results/ui/result-prompt.ts';
 import { ResultReferences } from '#src/features/results/ui/result-references/result-references.ts';
 import { ResultRepeat, type ResultRepeatProps } from '#src/features/results/ui/result-repeat/result-repeat.ts';
+import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 import { LOADING_MESSAGE } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { isBusy } from '#src/shared/model/mutation-progress.ts';
-import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
-
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
@@ -31,9 +30,12 @@ import styles from '#src/features/results/ui/result-details/result-details.modul
 /**
  * Loads the details again: it does nothing itself, and its run marks the details' entry stale, which refetches it.
  */
-export class RetryResultInfo extends Command.Service<RetryResultInfo>()('@microeinhundert/studio-site/features/results/ui/result-details/result-details/RetryResultInfo', retryOptions(GenerationRefSchema, (address) => {
-  return [ResultInfo.entry(address)];
-})) {
+export class RetryResultInfo extends Command.Service<RetryResultInfo>()(
+  '@microeinhundert/studio-site/features/results/ui/result-details/result-details/RetryResultInfo',
+  retryOptions(GenerationRefSchema, (address) => {
+    return [ResultInfo.entry(address)];
+  }),
+) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */

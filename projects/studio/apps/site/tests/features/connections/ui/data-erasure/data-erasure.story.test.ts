@@ -13,8 +13,8 @@ import { GenerationProgress, GroupProgress } from '#src/features/generations/cli
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
-import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
+import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 describe('Data erasure', () => {

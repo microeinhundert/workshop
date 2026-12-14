@@ -5,8 +5,8 @@ import { Array, Option, Schema } from 'effect';
 
 import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
-import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { cardImage } from '#tests/helpers/card-image.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
  * Two images of one day and one of an earlier day.

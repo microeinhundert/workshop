@@ -6,10 +6,10 @@ import type { ResultInfoSchema } from '#src/features/results/model/result-views.
 import { cardImageIn, imageState, imageTileName, infoImageIn, memberImage, resultTitle, slideId, slidePosition } from '#src/features/results/model/viewer-image.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
+import { cardImage } from '#tests/helpers/card-image.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
 import { NEW_YORK } from '#tests/helpers/viewer-zone.ts';
-import { cardImage } from '#tests/helpers/card-image.ts';
 
 describe('Viewer image', () => {
   it('shows a ready card under the moment it was made with its preview, its day and its page', () => {

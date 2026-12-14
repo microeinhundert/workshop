@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Fiber, MutableHashMap } from 'effect';
+import { Effect, Fiber, Function, MutableHashMap } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
@@ -11,7 +11,7 @@ import { awaitCall, type PendingCalls, settleCall, TOOL_CALL_TIMEOUT } from '#sr
  */
 const waitingCall = Effect.gen(function* () {
   const pending: PendingCalls = MutableHashMap.empty();
-  const call = yield* awaitCall(pending, 1, () => {}).pipe(Effect.forkScoped);
+  const call = yield* awaitCall(pending, 1, Function.constVoid).pipe(Effect.forkScoped);
   yield* Effect.yieldNow;
 
   return {

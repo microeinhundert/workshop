@@ -3,9 +3,9 @@ import { type DateTime, Schema } from 'effect';
 
 import { VIEWER_MEMORY_FIELDS } from '#src/features/results/model/viewer-place.ts';
 import { ViewerZoneSchema } from '#src/shared/client/viewer-zone.ts';
+import { ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
-import { ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**

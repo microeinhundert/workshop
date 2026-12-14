@@ -7,9 +7,9 @@ import { LibraryViewerImagesEvents, LibraryViewerImagesMessage } from '#src/feat
 import { LibraryViewerImagesNoDeps, ReadPressTime, SetFavorite } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
+import { cardImage } from '#tests/helpers/card-image.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
-import { cardImage } from '#tests/helpers/card-image.ts';
 
 /**
  * The generation of the first image, the second of the viewer's.

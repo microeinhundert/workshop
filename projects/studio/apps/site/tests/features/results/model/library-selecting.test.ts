@@ -3,8 +3,8 @@ import { Array, Option, Schema } from 'effect';
 
 import { changedBusy, deletedSelected, isSelectionBusy, type LibrarySelecting, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
-import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { cardImage } from '#tests/helpers/card-image.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
  * The key of the first image of the examples.
@@ -24,7 +24,7 @@ const IMAGES = [cardImage(imageCard('first'))];
 /**
  * The page selecting the images of the keys.
  */
-const selecting = (keys: ReadonlyArray<typeof FIRST>) => {
+const selecting = (keys: readonly (typeof FIRST)[]) => {
   return LibrarySelectingSchema.cases.Selecting.make({
     keys,
   });
@@ -33,7 +33,7 @@ const selecting = (keys: ReadonlyArray<typeof FIRST>) => {
 /**
  * The page while a run of the images of the keys is in flight.
  */
-const running = (keys: ReadonlyArray<typeof FIRST>) => {
+const running = (keys: readonly (typeof FIRST)[]) => {
   return LibrarySelectingSchema.cases.Running.make({
     keys,
   });

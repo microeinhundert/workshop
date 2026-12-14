@@ -8,8 +8,8 @@ import { GroupPageEvents, GroupPageMessage, GroupPageModel, resolvedZone } from 
 import { GENERATING_GROUP } from '#src/pages/groups/group-page/group-page-queries.ts';
 import { DeleteGroup, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
 import { VIEWER_ZONE_SUBSCRIPTION } from '#src/shared/client/viewer-zone.ts';
-import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
+import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';

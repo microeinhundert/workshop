@@ -10,10 +10,7 @@ const ADDRESS = generationRef('draft', 'job');
 
 describe('Deletion targets', () => {
   it('addresses the deletion of one generation by its draft and request', () => {
-    assert.deepStrictEqual(
-      generationDeletion(ADDRESS),
-      DeletionTargetSchema.cases.Generation.make(ADDRESS),
-    );
+    assert.deepStrictEqual(generationDeletion(ADDRESS), DeletionTargetSchema.cases.Generation.make(ADDRESS));
   });
 
   it('addresses the deletion of a group by its draft and request and names its size', () => {

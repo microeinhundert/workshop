@@ -1,8 +1,8 @@
 import { Option } from 'effect';
 
 import { CLOSED } from '#src/shared/model/confirmation.ts';
-import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { cardImage } from '#tests/helpers/card-image.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
  * The props of the library viewer's images, open at the first of two images, the second of the viewer's, with no

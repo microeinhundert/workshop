@@ -12,11 +12,11 @@ import { GroupCompositionMessage, GroupCompositionProps } from '#src/features/re
 import { ResultLayout } from '#src/features/results/ui/result-layout/result-layout.ts';
 import { ResultPrompt } from '#src/features/results/ui/result-prompt.ts';
 import { ResultReferences } from '#src/features/results/ui/result-references/result-references.ts';
+import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
-import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 
 import styles from '#src/features/results/ui/group-composition/group-composition.module.css';
 
@@ -29,9 +29,12 @@ const SCOPE = 'group';
  * Loads the details of the composition's member again: it does nothing itself, and its run marks their entry stale,
  * which refetches it.
  */
-export class RetryMemberInfo extends Command.Service<RetryMemberInfo>()('@microeinhundert/studio-site/features/results/ui/group-composition/group-composition/RetryMemberInfo', retryOptions(GenerationRefSchema, (address) => {
-  return [ResultInfo.entry(address)];
-})) {
+export class RetryMemberInfo extends Command.Service<RetryMemberInfo>()(
+  '@microeinhundert/studio-site/features/results/ui/group-composition/group-composition/RetryMemberInfo',
+  retryOptions(GenerationRefSchema, (address) => {
+    return [ResultInfo.entry(address)];
+  }),
+) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */

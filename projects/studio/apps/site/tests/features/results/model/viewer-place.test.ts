@@ -2,22 +2,10 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
 import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import {
-  closedViewer,
-  closingViewer,
-  FRESH_VIEWER_MEMORY,
-  keyAt,
-  openedViewer,
-  openedViewerAt,
-  openerOf,
-  replacedViewerImage,
-  shownViewerAt,
-  viewerPlace,
-  viewerPosition,
-} from '#src/features/results/model/viewer-place.ts';
+import { closedViewer, closingViewer, FRESH_VIEWER_MEMORY, keyAt, openedViewer, openedViewerAt, openerOf, replacedViewerImage, shownViewerAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
-import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { cardImage } from '#tests/helpers/card-image.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
  * The viewer images of cards with the given request IDs, in order.

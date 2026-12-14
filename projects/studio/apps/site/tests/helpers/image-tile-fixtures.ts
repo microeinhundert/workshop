@@ -5,8 +5,8 @@ import { DateTime, Number, Option, Schema } from 'effect';
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.ts';
-import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { cardImage } from '#tests/helpers/card-image.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
  * A ready image with its own page.

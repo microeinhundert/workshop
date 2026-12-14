@@ -5,13 +5,13 @@ import { Effect, Option } from 'effect';
 import { LibraryViewerEvents, LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import { repeatOf, restoredViewer } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { DeleteGeneration, LibraryViewerNoDeps, MintRequestId, RepeatGeneration } from '#src/features/results/ui/library-viewer/library-viewer.ts';
+import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
-import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { BUSY, failedFor, IDLE } from '#src/shared/model/mutation-progress.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
-import { imageCard } from '#tests/helpers/listing-cards.ts';
 import { cardImage } from '#tests/helpers/card-image.ts';
+import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
  * The generation of the first image, the second of the viewer's.

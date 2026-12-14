@@ -11,9 +11,9 @@ import { LibraryViewerImagesEvents } from '#src/features/results/ui/library-view
 import { LibraryViewerImagesNoDeps } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
+import { cardImage } from '#tests/helpers/card-image.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
-import { cardImage } from '#tests/helpers/card-image.ts';
 
 /**
  * The props of a page's stage at its one image, which a moderation refused.

@@ -10,15 +10,15 @@ import { causeFailureMessage, type StreamFailure } from '#src/shared/model/call-
  * again and what else the content is told (`Extra`).
  */
 export type ShownContentProps<Value, Extra = unknown> =
-  | {
-      readonly _tag: 'Failed';
-      readonly message: string;
-    }
   | (Extra & {
       readonly _tag: 'Shown';
       readonly isWaiting: boolean;
       readonly shown: Shown<Value>;
-    });
+    })
+  | {
+      readonly _tag: 'Failed';
+      readonly message: string;
+    };
 
 /**
  * What a view shows for a query's result: the value it holds, kept while a refetch waits or after a refetch fails,

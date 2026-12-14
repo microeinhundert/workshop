@@ -8,6 +8,7 @@ import { ListGroups } from '#src/features/generations/client/listing-queries.ts'
 import { GroupFolders, GroupFoldersCount, groupFoldersProps } from '#src/features/generations/ui/group-folders/group-folders.ts';
 import { GroupsPageMessage, GroupsPageModel, resolvedZone } from '#src/pages/groups/groups-page/groups-page-messages.ts';
 import { followingGroups, generatingGroups } from '#src/pages/groups/groups-page/groups-page-queries.ts';
+import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { knownZone, viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -15,15 +16,17 @@ import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
-import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 
 /**
  * Loads the page of groups again, for the "Try again" of a failed listing: it does nothing itself, and its run marks
  * the entry of the page it starts at stale, which refetches it.
  */
-export class RetryGroups extends Command.Service<RetryGroups>()('@microeinhundert/studio-site/pages/groups/groups-page/groups-page/RetryGroups', retryOptions(ListingStartSchema, (start) => {
-  return [ListGroups.entry(start)];
-})) {
+export class RetryGroups extends Command.Service<RetryGroups>()(
+  '@microeinhundert/studio-site/pages/groups/groups-page/groups-page/RetryGroups',
+  retryOptions(ListingStartSchema, (start) => {
+    return [ListGroups.entry(start)];
+  }),
+) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */

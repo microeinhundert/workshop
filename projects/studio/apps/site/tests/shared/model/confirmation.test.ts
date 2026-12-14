@@ -39,7 +39,7 @@ const EventSchema = Schema.Literals(['asked', 'confirmed', 'declined', 'failed',
 /**
  * A confirmation after the events, in order.
  */
-const after = (start: Confirmation, events: ReadonlyArray<typeof EventSchema.Type>) => {
+const after = (start: Confirmation, events: readonly (typeof EventSchema.Type)[]) => {
   return Array.reduce(events, start, (confirmation, event) => {
     return EVENTS[event](confirmation);
   });

@@ -3,7 +3,6 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { DELETING, DOWNLOADING, IDLE_SELECTION, SelectionActivitySchema } from '#src/features/results/model/selection-activity.ts';
-
 import { LibrarySelectionEvents, LibrarySelectionMessage } from '#src/features/results/ui/library-selection/library-selection-messages.ts';
 import { DeleteImages, DownloadImages, LibrarySelectionNoDeps } from '#src/features/results/ui/library-selection/library-selection.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';

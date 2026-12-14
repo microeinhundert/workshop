@@ -4,7 +4,7 @@ import { Function, Option, Predicate, Schema } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import type { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
-import { ConnectionChangeSchema, ConnectionOutcomeSchema, CONNECTING, DISCONNECTING, isChanging, isConnected, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
+import { CONNECTING, ConnectionChangeSchema, ConnectionOutcomeSchema, DISCONNECTING, isChanging, isConnected, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
 import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.ts';
 import { ConnectionPageColumn } from '#src/pages/connect/connection-page/connection-page-column.ts';
 import { ConnectionPageMessage, ConnectionPageModel, ConnectionPageProps } from '#src/pages/connect/connection-page/connection-page-messages.ts';
