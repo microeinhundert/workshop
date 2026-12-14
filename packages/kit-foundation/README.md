@@ -54,6 +54,7 @@ The main entry holds:
 - Entries by id: `requireUniqueIds`, `mergeEntries`, `overriddenEntries` and `requireConstructor`; `entryConstructor` defines a constructor's `name`, `options`, `defaultId` and `loosenings`, its options decoded with unknown keys refused.
 - An entry's `hint` placeholders (`{name}`): `unknownPlaceholders`, `mentionsPlaceholder` and `bracedPlaceholders` for a message, and `filledPlaceholders`, which fills them in one pass, so a value is never expanded again.
 - `configFlag` and `rootFlag`.
+- `manifestEnvironmentDrift(environment, manifest)` lists where a tool's `package.json` (`os`, `engines.node`) and the environment its bin checks (`./supported-environment`, below) disagree, one sentence each, none where they name the same platforms and the same oldest Node.js. A tool's test can assert none over its own manifest.
 - `withFailureReport` and `writeUnreportedCause` write a cause the command line did not print on standard error; `withLayerFailureReport` does so for the entry point's layer.
 - `exitingTeardown` and `exitProcess` end the process with the teardown's code once standard output has flushed, success included.
 
@@ -61,7 +62,7 @@ Further entries, kept apart so that a module importing one loads only what it ne
 
 - `./command-reference`: `commandReferences`, every command of a tool's `effect/cli` tree as its `--help` shows it, for generating a command-line reference. It stays out of the main entry, so a module that imports it never loads `effect/cli`.
 - `./json-printer`: `printJson` runs a program as a Node entry point that prints its value as JSON on standard output and nothing else, every log and failure on standard error.
-- `./supported-environment`: `unsupportedEnvironment`, the platform and Node check and its message. It imports nothing, so an old Node runs it. `manifestEnvironmentDrift(environment, manifest)` of the main entry lists where a tool's `package.json` (`os`, `engines.node`) and the environment its bin checks disagree, none where they name the same: a tool's test asserts it over its own manifest.
+- `./supported-environment`: `unsupportedEnvironment`, the platform and Node check and its message. It imports nothing, so an old Node runs it.
 - `./compile-cache`: `enableCompileCache`, Node's compile cache in `node_modules/.cache/<tool>` of the bundle's package. It imports nothing.
 - `./effect/platform-node`: the `@effect/platform-node` modules a tool re-exports, without the network ones.
 

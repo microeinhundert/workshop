@@ -1,4 +1,4 @@
-import { Array, Function, Option, Order, pipe, Schema } from 'effect';
+import { Array, Equivalence, Function, Option, Order, pipe, Schema } from 'effect';
 
 import type { SupportedEnvironment } from '#src/app/supported-environment.ts';
 
@@ -21,14 +21,26 @@ const ManifestEnvironmentSchema = Schema.Struct({
 const decodeManifestEnvironment = Schema.decodeUnknownOption(ManifestEnvironmentSchema);
 
 /**
- * A list of platforms as a message names it, in alphabetical order.
+ * A list of platforms as a set: each once, in alphabetical order.
+ */
+const distinct = (platforms: readonly string[]): readonly string[] => {
+  return pipe(platforms, Array.dedupe, Array.sort(Order.String));
+};
+
+/**
+ * Whether two lists hold the same texts at the same places.
+ */
+const sameTexts = Array.makeEquivalence(Equivalence.strictEqual<string>());
+
+/**
+ * A set of platforms as a message names it.
  */
 const listed = (platforms: readonly string[]) => {
   if (Array.isReadonlyArrayEmpty(platforms)) {
     return 'nothing';
   }
 
-  return pipe(platforms, Array.sort(Order.String), Array.join(', '));
+  return Array.join(platforms, ', ');
 };
 
 /**
@@ -36,15 +48,19 @@ const listed = (platforms: readonly string[]) => {
  * set.
  */
 const platformDrift = (environment: SupportedEnvironment, os: readonly string[]): Option.Option<string> => {
-  const checked = Array.map(environment.platforms, ({ platform }) => {
-    return platform;
-  });
+  const declared = distinct(os);
 
-  if (listed(os) === listed(checked)) {
+  const checked = distinct(
+    Array.map(environment.platforms, ({ platform }) => {
+      return platform;
+    }),
+  );
+
+  if (sameTexts(declared, checked)) {
     return Option.none();
   }
 
-  return Option.some(`The manifest’s \`os\` lists ${listed(os)}, but the bin of ${environment.tool} runs on ${listed(checked)}.`);
+  return Option.some(`The manifest’s \`os\` lists ${listed(declared)}, but the bin of ${environment.tool} runs on ${listed(checked)}.`);
 };
 
 /**
@@ -64,8 +80,8 @@ const nodeDrift = (environment: SupportedEnvironment, node: Option.Option<string
 /**
  * Where a tool's `package.json` and the environment its bin checks before it loads anything disagree, one sentence
  * each: the manifest's `os` against the bin's platforms and its `engines.node` against the bin's oldest Node.js
- * (`>=<major>.0.0`). None where both name the same, which a tool's own test asserts over its manifest, so raising one
- * without the other fails there.
+ * (`>=<major>.0.0`). None where both name the same, so a tool's test that asserts none over its own manifest fails when
+ * one is raised without the other.
  */
 export const manifestEnvironmentDrift = (environment: SupportedEnvironment, manifest: Schema.Json): readonly string[] => {
   const declared = decodeManifestEnvironment(manifest);

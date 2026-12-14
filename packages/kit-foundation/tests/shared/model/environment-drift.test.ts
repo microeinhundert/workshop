@@ -23,7 +23,10 @@ const environmentOn = (platforms: readonly string[]): SupportedEnvironment => {
   return {
     ...DEMO_ENVIRONMENT,
     platforms: Array.map(platforms, (platform) => {
-      return { name: platform, platform };
+      return {
+        name: platform,
+        platform,
+      };
     }),
   };
 };
