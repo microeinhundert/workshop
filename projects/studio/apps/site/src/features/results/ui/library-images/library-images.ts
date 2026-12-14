@@ -10,7 +10,7 @@ import type { ImageGridState } from '#src/features/results/ui/image-grid/image-g
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import { LibraryImagesEmptyState } from '#src/features/results/ui/library-images/library-images-empty-state.ts';
 import { STAND_IN_PAGE } from '#src/features/results/ui/library-images/library-images-stand-in.ts';
-import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
+import { NO_VIEWER_IMAGES, type ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import { type LibraryQuery, libraryQueryAt, libraryStart } from '#src/shared/model/library-query.ts';
 import { ListingContent } from '#src/shared/ui/listing-content/listing-content.ts';
@@ -45,15 +45,6 @@ export type LibraryImagesProps = Data.TaggedEnum<{
  * The constructors and matcher of {@link LibraryImagesProps}.
  */
 const LIBRARY_IMAGES = Data.taggedEnum<LibraryImagesProps>();
-
-/**
- * What the viewer shows of a listing without images: nothing.
- */
-const NO_VIEWER_IMAGES: Omit<ViewerStageProps, 'shown'> = {
-  images: [],
-  isPlaceholder: false,
-  isWaiting: false,
-};
 
 /**
  * The props of the library listing for the listing query's result, the library query of the page it asked for. A

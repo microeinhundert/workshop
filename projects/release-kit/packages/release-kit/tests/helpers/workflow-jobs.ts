@@ -16,7 +16,7 @@ import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 import { siteFiles } from '#tests/helpers/fake-site.ts';
 import { type FakeWorld, inGroup, runExit, type World } from '#tests/helpers/fake-world.ts';
 import { jobToken } from '#tests/helpers/job-token.ts';
-import { groupOf, type GroupValues, type JobOutcome, type JobOutcomes, type PlanOutputs, type ShippedJob, shippedJob, type ShippedJobs, shippedJobs, startedBy } from '#tests/helpers/shipped-jobs.ts';
+import { ended, groupOf, type GroupValues, type JobOutcomes, type PlanOutputs, type ShippedJob, shippedJob, type ShippedJobs, shippedJobs, startedBy } from '#tests/helpers/shipped-jobs.ts';
 import { inWorld, type PortOverrides, withWorldPlatforms } from '#tests/helpers/world-services.ts';
 
 /**
@@ -202,7 +202,7 @@ const shippedJobRun = Effect.fnUntraced(function* <Failure, Requirements>(workfl
   });
 
   if (!starts) {
-    yield* Ref.update(outcomes, Record.set<string, JobOutcome>(key, 'skipped'));
+    yield* Ref.update(outcomes, ended(key, 'skipped'));
 
     return Exit.void;
   }
@@ -219,7 +219,7 @@ const shippedJobRun = Effect.fnUntraced(function* <Failure, Requirements>(workfl
 
   const failed = Array.findFirst(exits, Exit.isFailure);
 
-  yield* Ref.update(outcomes, Record.set<string, JobOutcome>(key, Option.isNone(failed) ? 'success' : 'failure'));
+  yield* Ref.update(outcomes, ended(key, Option.isNone(failed) ? 'success' : 'failure'));
 
   return Option.getOrElse(failed, Function.constant<Exit.Exit<unknown, Failure>>(Exit.void));
 });

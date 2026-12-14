@@ -21,6 +21,15 @@ export interface ViewerStageProps {
 }
 
 /**
+ * What a viewer shows of a page without images, a failed or an empty one: nothing.
+ */
+export const NO_VIEWER_IMAGES: Omit<ViewerStageProps, 'shown'> = {
+  images: [],
+  isPlaceholder: false,
+  isWaiting: false,
+};
+
+/**
  * What a stage draws from: the props of its images, and whether the Details sheet of the one on screen is open, which
  * leaves the lane of the arrow that steps on.
  */

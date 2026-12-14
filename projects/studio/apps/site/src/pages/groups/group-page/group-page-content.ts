@@ -11,7 +11,7 @@ import { GroupComposition } from '#src/features/results/ui/group-composition/gro
 import { GroupHero } from '#src/features/results/ui/group-hero/group-hero.ts';
 import type { ImageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
-import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
+import { NO_VIEWER_IMAGES, type ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { STAND_IN_GROUP } from '#src/pages/groups/group-page/group-page-stand-in.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import { PageFailure } from '#src/shared/ui/page-failure/page-failure.ts';
@@ -73,15 +73,6 @@ export const groupPageContentProps = (group: AsyncResult.AsyncResult<Group, Stre
       });
     },
   });
-};
-
-/**
- * What the viewer shows of a page without its group: nothing.
- */
-const NO_VIEWER_IMAGES: Omit<ViewerStageProps, 'shown'> = {
-  images: [],
-  isPlaceholder: false,
-  isWaiting: false,
 };
 
 /**

@@ -1,4 +1,4 @@
-import { Array, pipe, Predicate, String } from 'effect';
+import { Array, Function, pipe, Predicate, Result, String } from 'effect';
 
 /**
  * A comment that opens its line, to its end: a block comment (a documentation comment included) or a line comment. A
@@ -11,8 +11,7 @@ const LEADING_COMMENT = /^[ \t]*(?:\/\*[\s\S]*?\*\/|\/\/.*$)/gmu;
  * or a clause of a default name, a namespace and names in braces, with import attributes or none. `type` holds the
  * modifier of a statement that carries types alone, which Node erases with its specifier.
  */
-const MODULE_STATEMENT =
-  /^[ \t]*(?:import|export)\s+(?<type>type\s+(?!from\b))?(?:(?:[\w$]+(?:\s*,\s*(?:\{[\w$\s,]*\}|\*\s+as\s+[\w$]+))?|\{[\w$\s,]*\}|\*(?:\s+as\s+[\w$]+)?)\s*from\s*)?'(?<specifier>[^'\n]+)'(?:\s*with\s*\{[^}]*\})?;?[ \t]*$/gmu;
+const MODULE_STATEMENT = /^[ \t]*(?:import|export)\s+(?<type>type\s+(?!from\b))?(?:(?:[\w$]+(?:\s*,\s*(?:\{[\w$\s,]*\}|\*\s+as\s+[\w$]+))?|\{[\w$\s,]*\}|\*(?:\s+as\s+[\w$]+)?)\s*from\s*)?'(?<specifier>[^'\n]+)'(?:\s*with\s*\{[^}]*\})?;?[ \t]*$/gmu;
 
 /**
  * What marks a line that loads a module: the keyword `import` (but for the properties of `import.meta` that load
@@ -36,27 +35,36 @@ export const loadedSpecifiers = (text: string): readonly string[] => {
     withoutComments(text),
     String.matchAll(MODULE_STATEMENT),
     Array.fromIterable,
-    Array.flatMap(({ groups }) => {
-      const specifier = groups?.['specifier'];
+    Array.filterMap(({ groups }) => {
+      const specifier = groups?.specifier;
 
-      return Predicate.isUndefined(specifier) || Predicate.isNotUndefined(groups?.['type']) ? [] : [specifier];
+      if (Predicate.isUndefined(specifier) || Predicate.isNotUndefined(groups?.type)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(specifier);
     }),
   );
 };
 
 /**
- * The lines of a module's text that load a module in a way {@link loadedSpecifiers} does not read (a dynamic `import()`,
- * a `require`, a specifier that is no single-quoted text, a clause it does not know), trimmed: a caller that follows
- * imports fails on them, since what such a line loads is unknown.
+ * The lines of a module's text that load a module in a way {@link loadedSpecifiers} does not read (a dynamic
+ * `import()`, a `require`, a specifier that is no single-quoted text, a clause it does not know), trimmed: a caller
+ * that follows imports fails on them, since what such a line loads is unknown.
  */
 export const unreadImports = (text: string): readonly string[] => {
   return pipe(
     withoutComments(text),
     String.replaceAll(MODULE_STATEMENT, ''),
     String.split('\n'),
-    Array.map(String.trim),
-    Array.filter((line) => {
-      return LOADS_A_MODULE.test(line);
+    Array.filterMap((line) => {
+      return Result.liftPredicate(
+        String.trim(line),
+        (trimmed) => {
+          return LOADS_A_MODULE.test(trimmed);
+        },
+        Function.constUndefined,
+      );
     }),
   );
 };

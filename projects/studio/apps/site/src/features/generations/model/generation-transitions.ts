@@ -24,29 +24,36 @@ const AFTER_SUBMITTING: readonly GenerationStatus[] = ['Pending', 'Rejected', 'U
 const AFTER_RUNNING: readonly GenerationStatus[] = [...ProviderStatusSchema.literals, 'Rejected', 'Deleted'];
 
 /**
- * What may follow a generation that ended, with its image, without one or with an outcome nobody knows: only its
- * deletion.
+ * What may follow a generation that ended with its image or with an outcome nobody knows: only its deletion.
  */
 const AFTER_ENDED: readonly GenerationStatus[] = ['Deleted'];
 
 /**
+ * What may follow a generation that ended without an image: its deletion, and the result of a download that was in
+ * flight when another check recorded the failure. A paid image that arrived is kept; no check starts on a failed
+ * generation (`refreshFromProvider`), so nothing but such a download saves `Ready` over a failure.
+ */
+const AFTER_FAILED: readonly GenerationStatus[] = ['Ready', 'Deleted'];
+
+/**
  * The one transition table of a generation: the statuses a save may put in place of each stored status. A deletion
- * is final, and so is every end but for a deletion, so a late poll, a late download or a late submission outcome
- * never replaces a finished, failed or deleted generation.
+ * is final and so is a result, but for its deletion, so a late poll, a late download or a late submission outcome
+ * never replaces a finished or deleted generation; a failure gives way only to a deletion or to the result a download
+ * in flight brought.
  */
 const TRANSITIONS = LookupTable.make<GenerationStatus, readonly GenerationStatus[]>({
-  'Content Moderated': AFTER_ENDED,
+  'Content Moderated': AFTER_FAILED,
   Deleted: [],
-  Error: AFTER_ENDED,
-  Failed: AFTER_ENDED,
+  Error: AFTER_FAILED,
+  Failed: AFTER_FAILED,
   Generating: AFTER_RUNNING,
   Pending: AFTER_RUNNING,
   Ready: AFTER_ENDED,
   Reasoning: AFTER_RUNNING,
-  Rejected: AFTER_ENDED,
-  'Request Moderated': AFTER_ENDED,
+  Rejected: AFTER_FAILED,
+  'Request Moderated': AFTER_FAILED,
   Submitting: AFTER_SUBMITTING,
-  'Task not found': AFTER_ENDED,
+  'Task not found': AFTER_FAILED,
   Unknown: AFTER_ENDED,
 });
 

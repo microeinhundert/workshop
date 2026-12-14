@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { Array, Schema } from 'effect';
 
 import type { SupportedEnvironment } from '#src/app/supported-environment.ts';
 import { manifestEnvironmentDrift } from '#src/shared/model/environment-drift.ts';
@@ -15,7 +16,41 @@ const DEMO_ENVIRONMENT: SupportedEnvironment = {
   tool: 'demo-kit',
 };
 
+/**
+ * The demo tool's bin on the given platforms.
+ */
+const environmentOn = (platforms: readonly string[]): SupportedEnvironment => {
+  return {
+    ...DEMO_ENVIRONMENT,
+    platforms: Array.map(platforms, (platform) => {
+      return { name: platform, platform };
+    }),
+  };
+};
+
 describe('Environment drift', () => {
+  it.prop('finds none where the manifest lists the platforms of the bin, in any order and however often', [Schema.Array(Schema.String)], ([platforms]) => {
+    const drift = manifestEnvironmentDrift(environmentOn(platforms), {
+      engines: {
+        node: '>=26.0.0',
+      },
+      os: [...Array.reverse(platforms), ...platforms],
+    });
+
+    assert.deepStrictEqual(drift, []);
+  });
+
+  it.prop('names a manifest that lists the platforms of the bin as one text', [Schema.NonEmptyArray(Schema.String), Schema.String], ([platforms, further]) => {
+    const drift = manifestEnvironmentDrift(environmentOn([...platforms, further]), {
+      engines: {
+        node: '>=26.0.0',
+      },
+      os: [Array.join([...platforms, further], ', ')],
+    });
+
+    assert.lengthOf(drift, 1);
+  });
+
   it('finds none where the manifest names the platforms and the oldest Node.js the bin checks, in any order', () => {
     const drift = manifestEnvironmentDrift(DEMO_ENVIRONMENT, {
       engines: {

@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { matchesAnyGlob } from '@microeinhundert/effect-kit';
 import { type PackageManifest, type Repository, repositoryAt, type Workspace, workspaceRoot } from '@microeinhundert/workspaces';
-import { Array, Effect, FileSystem, Option, Path, pipe, type PlatformError, Predicate, Record, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, type PlatformError, Predicate, Record, String } from 'effect';
 
 import protectedPathsFile from '#data/protected-paths.json' with { type: 'json' };
 import { decodeProtectedPaths } from '#src/features/owner-approval/model/protected-paths.ts';
@@ -127,7 +127,7 @@ const filesOf = Effect.fnUntraced(function* (workspaces: readonly Workspace[], m
   }
 
   if (String.startsWith(specifier, '#')) {
-    return [`${workspace.folder}/package.json`, `${workspace.folder}/${String.slice(1)(specifier)}`];
+    return [`${workspace.folder}/package.json`, `${workspace.folder}/${pipe(specifier, String.slice(1))}`];
   }
 
   return pipe(
@@ -136,9 +136,7 @@ const filesOf = Effect.fnUntraced(function* (workspaces: readonly Workspace[], m
       return match.groups;
     }),
     Option.match({
-      onNone: (): readonly string[] => {
-        return [];
-      },
+      onNone: Function.constant<readonly string[]>([]),
       onSome: ({ name, subpath }) => {
         return entryFiles(workspaces, name ?? '', `.${subpath ?? ''}`);
       },
@@ -205,9 +203,7 @@ layer(NodeServices.layer)('The protected paths', (it) => {
       const decisive = yield* loaded(repository, [], [ENTRY]);
       const isProtected = matchesAnyGlob(protectedPaths.paths);
 
-      const unprotected = Array.filter(decisive, (file) => {
-        return !isProtected(file);
-      });
+      const unprotected = Array.filter(decisive, Predicate.not(isProtected));
 
       assert.include(decisive, 'packages/agent-kit/src/features/owner-approval/lib/owner-approval-reasons.ts');
       assert.include(decisive, 'packages/effect-kit/src/shared/lib/glob-match.ts');

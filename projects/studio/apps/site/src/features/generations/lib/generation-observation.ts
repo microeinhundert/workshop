@@ -12,6 +12,7 @@ import type { PreviewPreparation } from '#src/features/generations/model/preview
 import { type BflPollingUrl, deliveredSample } from '#src/features/generations/model/provider-outcome.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { Results } from '#src/shared/model/result-store.ts';
 
 /**
  * Shown when polling a submitted job finds the BFL key missing, which blocks resuming it.
@@ -38,12 +39,25 @@ interface ProviderCheck {
 }
 
 /**
- * Saves the generation as rejected because its result expired before it was fetched, which releases its draft. A
- * generation another poll finished meanwhile keeps its stored result: the stored generation is returned instead.
+ * Saves what a check found of a generation that has no result, and answers the generation that stands afterwards: a
+ * generation another check finished meanwhile keeps its stored result. A failure this save recorded removes whatever
+ * original an earlier check stored without getting its record saved, so a generation that ended without an image
+ * keeps none. The save and the removal finish despite a disconnect, since the provider call before them is
+ * interruptible.
  */
-const recordExpiry = (generation: Generation) => {
-  // The download is interruptible; the recorded outcome finishes despite a disconnect.
-  return Effect.uninterruptible(saveLiveGeneration(generation.expired()));
+const saveUnfinished = (generation: Generation) => {
+  return Effect.uninterruptible(
+    Effect.gen(function* () {
+      const { isWritten, record } = yield* saveLiveGeneration(generation);
+
+      if (isWritten && isGenerationFailed(record.status)) {
+        const results = yield* Results;
+        yield* results.remove(record.ref);
+      }
+
+      return record;
+    }),
+  );
 };
 
 /**
@@ -57,8 +71,10 @@ const ageOf = Effect.fn('Generations.ageOf')(function* (generation: Generation) 
 
 /**
  * Downloads the finished image from BFL and stores it together with the generation record that points at it, unless the
- * generation was deleted meanwhile, and answers the generation that stands afterwards. A result whose delivery expired
- * is recorded as such instead (`Generation.expired`).
+ * generation was deleted meanwhile, and answers the generation that stands afterwards. The check whose save made the
+ * generation ready announces it, in the same uninterruptible step as the save, so a disconnect loses neither and two
+ * checks that download side by side announce it once. A result whose delivery expired is recorded as rejected instead
+ * (`Generation.expired`), which releases its draft.
  */
 const storeResult = Effect.fn('Generations.storeResult')(function* (services: ObservationServices, generation: Generation, sample: string | undefined) {
   const age = yield* ageOf(generation);
@@ -66,7 +82,7 @@ const storeResult = Effect.fn('Generations.storeResult')(function* (services: Ob
   const fetched = yield* services.generator.download(sample, age).pipe(Effect.asSome, Effect.catchReason('BflError', 'BflResultExpired', Function.constant(Effect.succeedNone)));
 
   if (Option.isNone(fetched)) {
-    return yield* recordExpiry(generation);
+    return yield* saveUnfinished(generation.expired());
   }
 
   const image = fetched.value;
@@ -75,12 +91,24 @@ const storeResult = Effect.fn('Generations.storeResult')(function* (services: Ob
   // The download above is interruptible; storing the image with the record that points at it finishes despite a
   // disconnect.
   return yield* Effect.uninterruptible(
-    services.storedResult.store(
-      DerivedFileSchema.cases.Original.make({
-        generation: downloaded,
-        image,
-      }),
-    ),
+    Effect.gen(function* () {
+      const { isWritten, record } = yield* services.storedResult.store(
+        DerivedFileSchema.cases.Original.make({
+          generation: downloaded,
+          image,
+        }),
+      );
+
+      if (isWritten && record.isReady) {
+        yield* services.events.publish(
+          GenerationEventSchema.cases.GenerationCompleted.make({
+            ref: record.ref,
+          }),
+        );
+      }
+
+      return record;
+    }),
   );
 });
 
@@ -94,9 +122,8 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (serv
   const observation = yield* services.generator.poll(pollingUrl, key, timeout);
   const observed = generation.observe(observation);
 
-  // The provider check above is interruptible; the saved progress finishes despite a disconnect.
   if (!observed.isReady) {
-    return yield* Effect.uninterruptible(saveLiveGeneration(observed));
+    return yield* saveUnfinished(observed);
   }
 
   return yield* storeResult(services, observed, Option.getOrUndefined(deliveredSample(observation)));
@@ -104,8 +131,8 @@ const observeProvider = Effect.fn('Generations.observeProvider')(function* (serv
 
 /**
  * Polls BFL for a generation without a stored result and saves the outcome, unless it already ended without an image (a
- * failed generation, such as one whose result expired, is final and keeps its record); once the result is ready it is
- * announced, its previews are prepared and it is described.
+ * failed generation, such as one whose result expired, is not checked again and keeps its record); once the result is
+ * ready its previews are prepared and it is described.
  */
 const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(function* (services: ObservationServices, generation: Generation, timeout: Duration.Duration) {
   const { pollingUrl } = generation;
@@ -123,11 +150,6 @@ const refreshFromProvider = Effect.fn('Generations.refreshFromProvider')(functio
     return observed;
   }
 
-  yield* services.events.publish(
-    GenerationEventSchema.cases.GenerationCompleted.make({
-      ref: observed.ref,
-    }),
-  );
   yield* services.previews.prepare(observed.ref);
   const ready = yield* services.storedResult.ready(observed.ref);
 

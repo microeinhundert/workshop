@@ -42,31 +42,46 @@ export const WRITTEN = SAVE_OUTCOME.Written();
 export const MISSING = SAVE_OUTCOME.Missing();
 
 /**
+ * The record that stands after a save, and whether that save wrote it. Only a save that wrote its record made the
+ * change, so only it announces the change or cleans up after it.
+ */
+export interface StandingRecord<Stored extends GenerationRecord = GenerationRecord> {
+  readonly isWritten: boolean;
+  readonly record: Stored;
+}
+
+/**
  * The record that stands after a save of the given one: that record once written, or the stored one the save kept.
  * Fails with a not-found error when the record was deleted or erased meanwhile, which ends the operation that would
  * have revived it.
  */
 export const storedAfter = (saved: GenerationRecord) => {
   return SAVE_OUTCOME.$match({
-    Deleted: (): Result.Result<GenerationRecord, NotFoundError> => {
+    Deleted: (): Result.Result<StandingRecord, NotFoundError> => {
       return Result.fail(
         NotFoundError.make({
           message: 'Generation deleted',
         }),
       );
     },
-    Kept: ({ stored }): Result.Result<GenerationRecord, NotFoundError> => {
-      return Result.succeed(stored);
+    Kept: ({ stored }): Result.Result<StandingRecord, NotFoundError> => {
+      return Result.succeed({
+        isWritten: false,
+        record: stored,
+      });
     },
-    Missing: (): Result.Result<GenerationRecord, NotFoundError> => {
+    Missing: (): Result.Result<StandingRecord, NotFoundError> => {
       return Result.fail(
         NotFoundError.make({
           message: 'Job not found',
         }),
       );
     },
-    Written: (): Result.Result<GenerationRecord, NotFoundError> => {
-      return Result.succeed(saved);
+    Written: (): Result.Result<StandingRecord, NotFoundError> => {
+      return Result.succeed({
+        isWritten: true,
+        record: saved,
+      });
     },
   });
 };

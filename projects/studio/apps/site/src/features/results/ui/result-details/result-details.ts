@@ -2,8 +2,7 @@ import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { AlertIcon, DownloadIcon } from '@microeinhundert/studio-icons';
 import { ButtonControl, ButtonLink, LoadingRegion, LoadingText, Placeholder, SheetActions, SheetDetails, SheetHead } from '@microeinhundert/studio-ui';
-import { Effect, Function, Option, Schema } from 'effect';
-import { AsyncResult } from 'effect/reactivity';
+import { Effect, Function, Option, Result, Schema } from 'effect';
 
 import { GenerationProgress } from '#src/features/generations/client/progress-queries.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
@@ -20,10 +19,12 @@ import { ResultLineage } from '#src/features/results/ui/result-lineage/result-li
 import { ResultPrompt } from '#src/features/results/ui/result-prompt.ts';
 import { ResultReferences } from '#src/features/results/ui/result-references/result-references.ts';
 import { ResultRepeat, type ResultRepeatProps } from '#src/features/results/ui/result-repeat/result-repeat.ts';
-import { causeFailureMessage, LOADING_MESSAGE, type StreamFailure } from '#src/shared/model/call-failure.ts';
+import { LOADING_MESSAGE } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { isBusy } from '#src/shared/model/mutation-progress.ts';
 import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
+
+import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
 
@@ -77,9 +78,12 @@ interface ResultDetailsFailureOptions<Msg> {
    */
   readonly onRetry: Msg;
   /**
-   * The failed result.
+   * Why the details could not load, and whether they load again.
    */
-  readonly props: AsyncResult.Failure<unknown, StreamFailure>;
+  readonly props: {
+    readonly isWaiting: boolean;
+    readonly message: string;
+  };
 }
 
 /**
@@ -204,19 +208,19 @@ const ResultDetailsContent = <Msg>(h: Html.H<Msg>, options: ResultDetailsActions
  * the fetch in flight.
  */
 const ResultDetailsFailure = <Msg>(h: Html.H<Msg>, options: ResultDetailsFailureOptions<Msg>) => {
-  const { onRetry, props: info } = options;
+  const { onRetry, props } = options;
 
   return LoadingRegion(h, {
     props: {
       isLoading: false,
-      isWaiting: info.waiting,
+      isWaiting: props.isWaiting,
       label: LOADING_MESSAGE,
     },
     view: [
       h.div.class(styles.failure).children(
         h.span.class(styles.alert).children(AlertIcon(h)),
         h.p.class(styles.failureTitle).children('Details unavailable'),
-        h.output.class(styles.message).children(causeFailureMessage(info.cause)),
+        h.output.class(styles.message).children(props.message),
         ButtonControl(h, {
           onPress: onRetry,
           props: {
@@ -276,15 +280,20 @@ export const ResultDetailsNoDeps = Html.component({
   },
   view: (h) => {
     const { info, progress } = h.queries;
-    const shown = Placeholder.of(info, STAND_IN_DETAILS);
-    const isPlaceholder = Placeholder.isPlaceholder(shown);
+    const required = requireShownResult(info, STAND_IN_DETAILS);
 
-    if (AsyncResult.isFailure(info) && isPlaceholder) {
+    if (Result.isFailure(required)) {
       return ResultDetailsFailure(h, {
         onRetry: ResultDetailsMessage.ClickedRetry(),
-        props: info,
+        props: {
+          isWaiting: info.waiting,
+          message: required.failure,
+        },
       });
     }
+
+    const shown = required.success;
+    const isPlaceholder = Placeholder.isPlaceholder(shown);
 
     return LoadingRegion(h, {
       props: {

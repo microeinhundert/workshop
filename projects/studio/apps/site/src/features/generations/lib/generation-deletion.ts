@@ -2,10 +2,12 @@ import { Array, DateTime, Effect, Function, Option } from 'effect';
 
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import { liveGroupOf, loadGroup, loadMembers, projectGroup, type RecordServices, salvagingGroupOf } from '#src/features/generations/lib/group-records.ts';
+import { saveLiveRecord } from '#src/features/generations/lib/live-records.ts';
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireStoredGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import { GenerationDeletionSchema } from '#src/features/generations/model/generation-views.ts';
 import type { GroupDeletionSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
@@ -13,8 +15,9 @@ import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 
 /**
- * Tombstones an individual generation and removes its stored image, leaving its group alone. It does not cancel or
- * refund a running BFL job.
+ * Tombstones an individual generation and removes its stored image, leaving its group alone. The deletion that wrote
+ * the tombstone announces it; one that found the generation already deleted or erased only removes what is stored. It
+ * does not cancel or refund a running BFL job.
  */
 const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: RecordServices, ref: GenerationRef) {
   const found = yield* findAddressedRecord(services.draftAccess, ref);
@@ -25,9 +28,14 @@ const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: 
 
   const now = yield* DateTime.now;
   const generations = yield* Generations;
-  yield* generations.save(generation.delete(now));
+  const outcome = yield* generations.save(generation.delete(now));
   const results = yield* Results;
   yield* results.remove(ref);
+
+  if (!SAVE_OUTCOME.$is('Written')(outcome)) {
+    return;
+  }
+
   yield* services.events.publish(
     GenerationEventSchema.cases.GenerationDeleted.make({
       ref,
@@ -36,14 +44,19 @@ const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: 
 });
 
 /**
- * Tombstones a group whose every image was deleted, leaving its members' tombstones as they are.
+ * Tombstones a group whose every image was deleted, leaving its members' tombstones as they are, and names it. A group
+ * another request deleted or erased meanwhile is not named: that request reports it.
  */
 const deleteEmptiedGroup = Effect.fn('Generations.deleteEmptiedGroup')(function* (group: GenerationGroup) {
   const generations = yield* Generations;
   const now = yield* DateTime.now;
-  yield* generations.save(group.delete(now));
+  const outcome = yield* generations.save(group.delete(now));
 
-  return group.ref;
+  if (!SAVE_OUTCOME.$is('Written')(outcome)) {
+    return Option.none<GenerationRef>();
+  }
+
+  return Option.some(group.ref);
 });
 
 /**
@@ -69,9 +82,7 @@ const settleGroupOf = Effect.fn('Generations.settleGroupOf')(function* (services
     return Option.none<GenerationRef>();
   }
 
-  const emptied = yield* deleteEmptiedGroup(found.value);
-
-  return Option.some(emptied);
+  return yield* deleteEmptiedGroup(found.value);
 });
 
 /**
@@ -102,14 +113,14 @@ export const deleteOperation = (services: RecordServices) => {
 
 /**
  * Builds the operation that deletes a group and every member, tombstoning the group first, so no request or repeat
- * adds to it afterwards. Running BFL jobs are not cancelled.
+ * adds to it afterwards. A group another request deleted or erased meanwhile fails as not found. Running BFL jobs are
+ * not cancelled.
  */
 export const deleteGroupOperation = (services: RecordServices) => {
   return Effect.fn('Generations.deleteGroup')(function* (ref: GenerationRef) {
     const group = yield* loadGroup(services.draftAccess, ref, true);
-    const generations = yield* Generations;
     const now = yield* DateTime.now;
-    yield* generations.save(group.delete(now));
+    yield* saveLiveRecord(group.delete(now));
     const members = yield* loadMembers(group);
 
     yield* Effect.forEach(

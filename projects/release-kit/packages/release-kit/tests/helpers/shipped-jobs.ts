@@ -54,6 +54,15 @@ export type JobOutcome = 'failure' | 'skipped' | 'success';
 export type JobOutcomes = { readonly [Key in string]: JobOutcome };
 
 /**
+ * The outcomes with a job's added.
+ */
+export const ended = (key: string, outcome: JobOutcome) => {
+  return (outcomes: JobOutcomes): JobOutcomes => {
+    return Record.set(outcomes, key, outcome);
+  };
+};
+
+/**
  * The run's value of each expression a concurrency group may hold, by the expression's name.
  */
 export type GroupValues = { readonly [Name in string]: string };

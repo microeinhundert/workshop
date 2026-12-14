@@ -36,13 +36,13 @@ describe('Generation transitions', () => {
   );
 
   it.prop(
-    'lets a generation that ended without an image only be deleted',
+    'lets a generation that ended without an image only be deleted or take the result a download in flight brought',
     {
       next: GenerationStatusSchema,
       stored: FailedStatusSchema,
     },
     ({ next, stored }) => {
-      return mayFollow(stored, next) === (next === 'Deleted');
+      return mayFollow(stored, next) === Array.contains(['Deleted', 'Ready'], next);
     },
   );
 

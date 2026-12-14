@@ -131,7 +131,8 @@ const recordOf = (ref: GenerationRef, { input, submission }: PreparedSubmission,
 
 /**
  * Saves the submitted generation and announces it, or returns the tombstone when the generation was deleted while it
- * was being submitted. A record erased meanwhile fails as not found.
+ * was being submitted. A stored record the submission's outcome may not follow stands as it is and is answered
+ * unannounced. A record erased meanwhile fails as not found.
  */
 const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (events: SubmissionServices['events'], generation: Generation) {
   const { ref } = generation;
@@ -144,9 +145,16 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (ev
     });
   }
 
-  yield* domain(() => {
+  const { isWritten, record } = yield* domain(() => {
     return storedAfter(generation)(outcome);
   });
+
+  if (!isWritten) {
+    return yield* domain(() => {
+      return requireSingleGeneration(record);
+    });
+  }
+
   yield* events.publish(
     GenerationEventSchema.cases.GenerationSubmitted.make({
       ref,
@@ -175,7 +183,10 @@ const loadLiveGroup = Effect.fn('Generations.loadLiveGroup')(function* (ref: Gen
 const discardClaim = Effect.fn('Generations.discardClaim')(function* (generation: Generation) {
   const generations = yield* Generations;
   const now = yield* DateTime.now;
-  yield* generations.save(generation.delete(now));
+
+  // Whatever the save finds, the claim is not submitted: a tombstone already there or a record erased meanwhile
+  // needs nothing more.
+  yield* Effect.asVoid(generations.save(generation.delete(now)));
 });
 
 /**

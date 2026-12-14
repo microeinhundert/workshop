@@ -5,6 +5,7 @@ import { saveLiveGeneration } from '#src/features/generations/lib/live-records.t
 import { type DerivedFile, derivedFileRef, DerivedFileSchema } from '#src/features/generations/model/derived-file.ts';
 import type { UnlinkedStoredResult } from '#src/features/generations/model/generation-views.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
+import type { StandingRecord } from '#src/features/generations/model/save-outcome.ts';
 import { requireStoredResult } from '#src/features/generations/model/stored-result-guard.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -122,16 +123,21 @@ const findReadyResult = Effect.fnUntraced(function* (generation: Generation) {
 });
 
 /**
- * Confirms that the generation of a freshly written file still exists and answers it as it stands, failing as not
- * found when it was deleted: an original saves the generation record that points at it, a preview or its dimensions
- * re-check generation access.
+ * Confirms that the generation of a freshly written file still exists and answers it as it stands, with whether the
+ * confirmation wrote its record, failing as not found when it was deleted: an original saves the generation record
+ * that points at it, a preview or its dimensions re-check generation access and write no record.
  */
 const confirmOwner = (generationAccess: (typeof GenerationAccess)['Service']) => {
   /**
    * Re-checks access to the generation a cached file belongs to.
    */
   const confirmAccess = ({ ref }: { readonly ref: GenerationRef }) => {
-    return generationAccess.generation(ref);
+    return Effect.map(generationAccess.generation(ref), (record): StandingRecord<Generation> => {
+      return {
+        isWritten: false,
+        record,
+      };
+    });
   };
 
   return DerivedFileSchema.match({
@@ -145,8 +151,9 @@ const confirmOwner = (generationAccess: (typeof GenerationAccess)['Service']) =>
 
 /**
  * Builds the operation that stores a derived file only while its generation has a result: the file is written first,
- * then the generation is confirmed and answered as it stands. A deletion found by that check purges what was stored
- * and fails as not found, and a generation that ended without an image meanwhile has what was stored purged too.
+ * then the generation is confirmed and answered as it stands, with whether the confirmation wrote its record. A
+ * deletion found by that check purges what was stored and fails as not found, and a generation that stands without a
+ * result has what was stored purged too, with a `derived_file_discarded` warning.
  */
 const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) => {
   const confirm = confirmOwner(generationAccess);
@@ -161,7 +168,14 @@ const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) 
       }),
     );
 
-    if (!owner.isReady) {
+    if (!owner.record.isReady) {
+      yield* Effect.logWarning('derived_file_discarded').pipe(
+        Effect.annotateLogs({
+          file: file._tag,
+          requestId: owner.record.requestId,
+          status: owner.record.status,
+        }),
+      );
       yield* results.remove(derivedFileRef(file));
     }
 
