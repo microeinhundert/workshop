@@ -128,8 +128,11 @@ describe('Deployment status transitions', () => {
       state: 'in_progress',
     });
 
-    assert.deepStrictEqual(Array.map(moved.statuses, (status) => {
-      return status.state;
-    }), ['in_progress', 'pending', 'pending']);
+    assert.deepStrictEqual(
+      Array.map(moved.statuses, (status) => {
+        return status.state;
+      }),
+      ['in_progress', 'pending', 'pending'],
+    );
   });
 });

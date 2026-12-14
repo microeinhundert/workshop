@@ -1,9 +1,9 @@
-import { Cause, Context, Effect, flow, Function, Option, Result } from 'effect';
+import { Cause, Context, Effect, flow, Function, Option } from 'effect';
 import { McpSchema, McpServer } from 'effect/ai';
 import { SecureRandom } from 'effect/crypto';
-import { HttpServerRequest, Url } from 'effect/http';
+import { HttpServerRequest } from 'effect/http';
 
-import { requireAuthenticatedUser } from '#src/app/http/authenticated-user.ts';
+import { requestUrl, requestViewer } from '#src/app/http/chatgpt-identity.ts';
 import { reportDefect } from '#src/app/http/defect-reporting.ts';
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import type { StudioRequirements } from '#src/app/lib/studio-requirements.ts';
@@ -13,19 +13,7 @@ import type { LinkedView } from '#src/app/views/linked-view.ts';
 import { view } from '#src/app/views/view.ts';
 import { asViewer, Viewer } from '#src/app/views/viewer.ts';
 import { measureToolCall } from '#src/shared/lib/call-metrics.ts';
-import { domain } from '#src/shared/lib/domain-effect.ts';
-import { OperationError, type SchemaUpdatingError, ValidationError } from '#src/shared/model/studio-failures.ts';
-
-/**
- * Parses the absolute URL of an incoming request; the runtime only hands over valid URLs.
- */
-const requireRequestUrl = (href: string) => {
-  return Result.mapError(Url.fromString(href), () => {
-    return ValidationError.make({
-      message: 'Invalid request URL',
-    });
-  });
-};
+import { OperationError, type SchemaUpdatingError, type ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Reports a defect through the application's error reporters, which log only its error type, and succeeds with
@@ -91,16 +79,11 @@ const INVALID_REQUEST_URL = McpSchema.InvalidRequest.make({
 });
 
 /**
- * The caller of one HTTP request: its user's programs run as the viewer of the request's origin, on the request's
- * repositories and the application's Studio facade.
+ * The caller of one HTTP request: its user's programs run as the viewer `requestViewer` reads from the request, on the
+ * request's repositories and the application's Studio facade.
  */
 const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
-  const url = yield* Effect.mapError(
-    domain(() => {
-      return requireRequestUrl(request.originalUrl);
-    }),
-    Function.constant(INVALID_REQUEST_URL),
-  );
+  yield* Effect.mapError(requestUrl, Function.constant(INVALID_REQUEST_URL));
 
   const userData = yield* UserData;
   const studio = yield* StudioService;
@@ -109,22 +92,11 @@ const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpSer
 
   return McpCaller.of({
     provide: (effect) => {
-      const identity = domain(() => {
-        return requireAuthenticatedUser(request.headers);
+      const program = Effect.flatMap(requestViewer, (viewer) => {
+        return Effect.provideService(asViewer(effect), Viewer, viewer);
       });
 
-      const program = Effect.flatMap(identity, (userId) => {
-        return Effect.provideService(
-          asViewer(effect),
-          Viewer,
-          Viewer.of({
-            origin: url.origin,
-            userId,
-          }),
-        );
-      });
-
-      return Effect.provideContext(reportingDefects(program), services);
+      return Effect.provideContext(reportingDefects(program), Context.add(services, HttpServerRequest.HttpServerRequest, request));
     },
   });
 });

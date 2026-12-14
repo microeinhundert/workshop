@@ -1,10 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Duration, Effect, FileSystem, Path, PlatformError, Ref } from 'effect';
+import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, PlatformError, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { TEMPORARY_PREFIX, writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
+
+/**
+ * The moment the writes run at: 2026-06-01T00:00:00Z, in epoch milliseconds.
+ */
+const NOW = 1_780_272_000_000;
 
 /**
  * A file system that notes the path every rename moves away, in the given list.
@@ -53,12 +58,13 @@ layer(NodeServices.layer)('Atomic write', (it) => {
       });
 
       yield* writeFileAtomic(path.join(root, 'record.json'), 'new').pipe(Effect.provideService(FileSystem.FileSystem, notingRenames(fileSystem, renamed)));
-      const [temporary = ''] = yield* Ref.get(renamed);
+      const noted = yield* Ref.get(renamed);
+      const temporary = Option.getOrElse(Array.head(noted), Function.constant(''));
       const left = yield* fileSystem.readDirectory(root);
       const text = yield* fileSystem.readFileString(path.join(root, 'record.json'));
 
       assert.strictEqual(path.dirname(temporary), root);
-      assert.isTrue(path.basename(temporary).startsWith(`${TEMPORARY_PREFIX}record.json.`));
+      assert.isTrue(pipe(path.basename(temporary), String.startsWith(`${TEMPORARY_PREFIX}record.json.`)));
       assert.deepStrictEqual(left, ['record.json']);
       assert.strictEqual(text, 'new');
     });
@@ -87,8 +93,8 @@ layer(NodeServices.layer)('Atomic write', (it) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const now = Date.now();
-      const longAgo = Duration.toSeconds(Duration.millis(now - Duration.toMillis(Duration.hours(2))));
+      const recently = Duration.toSeconds(Duration.millis(NOW));
+      const longAgo = recently - Duration.toSeconds(Duration.hours(2));
 
       const root = yield* temporaryDirectory({
         [`${TEMPORARY_PREFIX}other.json.left`]: 'cut',
@@ -97,13 +103,14 @@ layer(NodeServices.layer)('Atomic write', (it) => {
       });
 
       yield* fileSystem.utimes(path.join(root, `${TEMPORARY_PREFIX}other.json.left`), longAgo, longAgo);
+      yield* fileSystem.utimes(path.join(root, `${TEMPORARY_PREFIX}record.json.going`), recently, recently);
       yield* fileSystem.utimes(path.join(root, 'old-notes.txt'), longAgo, longAgo);
-      yield* TestClock.setTime(now);
+      yield* TestClock.setTime(NOW);
 
       yield* writeFileAtomic(path.join(root, 'record.json'), 'new');
       const left = yield* fileSystem.readDirectory(root);
 
-      assert.deepStrictEqual(left.toSorted(), [`${TEMPORARY_PREFIX}record.json.going`, 'old-notes.txt', 'record.json']);
+      assert.deepStrictEqual(Array.sort(left, String.Order), [`${TEMPORARY_PREFIX}record.json.going`, 'old-notes.txt', 'record.json']);
     });
   });
 });

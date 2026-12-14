@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, ConfigProvider, Effect, Exit, Layer, Option, Record, Ref, Struct } from 'effect';
+import { Array, ConfigProvider, Effect, Exit, Function, Layer, Option, Record, Ref, Struct } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { planSummary } from '#src/features/plan/model/plan-summary.ts';
@@ -158,9 +158,7 @@ const groupValues = ({ configFlag }: StageRun, entry: Option.Option<MatrixEntry>
   };
 
   return Option.match(entry, {
-    onNone: (): { readonly [Name in string]: string } => {
-      return values;
-    },
+    onNone: Function.constant(values),
     onSome: ({ lane, target }) => {
       return {
         ...values,

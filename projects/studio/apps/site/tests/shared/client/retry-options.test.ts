@@ -1,28 +1,28 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Schema } from 'effect';
 
+import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
+
+/**
+ * The result whose details a retry loads again.
+ */
+const ADDRESS = generationRef('draft', 'result');
 
 describe('Retry options', () => {
   it('queue the runs of a retry and mark the entries named from its args stale', () => {
-    const options = retryOptions(
-      {
-        id: Schema.String,
-      },
-      ({ id }) => {
-        return [id];
-      },
-    );
+    const options = retryOptions(GenerationRefSchema, (address) => {
+      return [ResultInfo.entry(address)];
+    });
 
     assert.deepStrictEqual(
       {
-        invalidates: options.invalidates({
-          id: 'a',
-        }),
+        invalidates: options.invalidates(ADDRESS),
         mode: options.mode,
       },
       {
-        invalidates: ['a'],
+        invalidates: [ResultInfo.entry(ADDRESS)],
         mode: 'queue',
       },
     );

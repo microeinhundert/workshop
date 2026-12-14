@@ -70,12 +70,9 @@ const marksAfter = Effect.fnUntraced(function* (project: FormatProject, toolUse:
   const call = bashBefore(project.root, 'generate', Option.some(toolUse));
 
   const rule = yield* Effect.fromResult(
-    FORMAT_ON_EDIT.requireRule(
-      OPTIONS,
-      {
-        id: PolicyIdSchema.make('format'),
-      },
-    ),
+    FORMAT_ON_EDIT.requireRule(OPTIONS, {
+      id: PolicyIdSchema.make('format'),
+    }),
   );
 
   const afterVerdict = yield* Effect.fromNullishOr(rule.afterVerdict);

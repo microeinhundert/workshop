@@ -1,3 +1,4 @@
+import { DEPENDENCY_FIELDS } from '@microeinhundert/workspaces';
 import { Array, Equal, Function, Match, Option, pipe, Record, Schema, String } from 'effect';
 
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
@@ -30,11 +31,6 @@ const CHANGESET_FOLDER = '.changeset/';
 export const changesetFile = (changeset: PendingChangeset) => {
   return `${CHANGESET_FOLDER}${changeset.id}.md`;
 };
-
-/**
- * The manifest fields whose ranges of the repository's own workspaces versioning moves.
- */
-const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
 
 /**
  * The names of the files whose content decides whether versioning wrote them.

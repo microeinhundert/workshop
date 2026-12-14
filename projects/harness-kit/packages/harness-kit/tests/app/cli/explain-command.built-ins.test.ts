@@ -1,157 +1,18 @@
 import { assert, layer } from '@effect/vitest';
 import { git, recordingSpawner, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Array, ConfigProvider, Effect, FileSystem, Order, Path, pipe, Record, type Schema, String, Tuple } from 'effect';
+import { Array, ConfigProvider, Effect, FileSystem, Match, Option, Order, Path, pipe, Record, String, Tuple } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { type BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
+import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { hookInputOf, hookPayloadOf, postToolUseEdit, preToolUse, sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
+import { EXPLAINED_BUILT_INS, type ExplainedBuiltIn } from '#tests/helpers/explained-built-ins.ts';
 import { fixtureExecutable } from '#tests/helpers/fixture-executables.ts';
 import { commitAll } from '#tests/helpers/git-repositories.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { editIn } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-
-/**
- * The name of a built-in Policy constructor.
- */
-type BuiltInName = (typeof BUILT_IN_CONSTRUCTORS)[number]['name'];
-
-/**
- * What the case knows of a built-in Policy: options it accepts, and the programs it starts when `harness-kit explain`
- * runs it, each of which it starts to read what its Decision depends on: git with a subcommand that only reads, `df`
- * for the free disk space, and the executable of an external Policy, whose answer is the Decision.
- */
-interface ExplainedBuiltIn {
-  readonly options: Schema.Json;
-  readonly starts: readonly string[];
-}
-
-/**
- * A built-in that takes no options and starts nothing.
- */
-const QUIET: ExplainedBuiltIn = {
-  options: {},
-  starts: [],
-};
-
-/**
- * A built-in that takes no options and reads the repository through git.
- */
-const READS_GIT: ExplainedBuiltIn = {
-  options: {},
-  starts: ['git'],
-};
-
-/**
- * Every built-in Policy with what `harness-kit explain` may start for it; a new built-in has no entry until it is
- * added here, which the type check refuses.
- */
-const BUILT_INS: { readonly [Name in BuiltInName]: ExplainedBuiltIn } = {
-  'allowed-paths': {
-    options: {
-      allowOnly: ['src/**'],
-    },
-    starts: [],
-  },
-  'branch-name': READS_GIT,
-  'branch-switch': QUIET,
-  codegraph: QUIET,
-  'command-policy': QUIET,
-  'commit-subject': QUIET,
-  external: {
-    options: {
-      adapter: 'guard',
-      events: ['PreToolUse'],
-    },
-    starts: ['external'],
-  },
-  'forge-guard': QUIET,
-  'format-on-edit': {
-    options: {
-      formatters: [
-        {
-          glob: '**/*.ts',
-          run: ['tidy', '{file}'],
-        },
-      ],
-      shellWrites: true,
-    },
-    starts: [],
-  },
-  'generated-paths': {
-    options: {
-      mirrors: [
-        {
-          path: 'docs/decisions',
-        },
-      ],
-    },
-    starts: [],
-  },
-  'hook-bypass': QUIET,
-  'keep-awake': QUIET,
-  'merge-method': QUIET,
-  'new-file': {
-    options: {
-      glob: 'db/migrate/*.rb',
-      nameRegex: '^(\\d{14})_',
-      timestampWithinMinutes: 15,
-    },
-    starts: [],
-  },
-  'plugin-freshness': QUIET,
-  'protected-paths': {
-    options: {
-      paths: ['secrets/**'],
-    },
-    starts: [],
-  },
-  'pull-request': QUIET,
-  'push-target': READS_GIT,
-  'readonly-agents': QUIET,
-  references: QUIET,
-  rules: {
-    options: {
-      sources: [
-        {
-          from: 'harness-rules',
-          scope: 'always',
-        },
-      ],
-    },
-    starts: ['git'],
-  },
-  'self-protection': QUIET,
-  'stage-scope': QUIET,
-  'stash-safety': QUIET,
-  'status-sync': {
-    options: {
-      roles: [
-        {
-          role: 'in_flight',
-          status: 'In Progress',
-        },
-      ],
-    },
-    starts: [],
-  },
-  'stop-command': {
-    options: {
-      run: 'true',
-    },
-    starts: [],
-  },
-  toolchain: QUIET,
-  'tracker-fields': QUIET,
-  'work-saved': QUIET,
-  'workspace-links': QUIET,
-  'worktree-health': {
-    options: {},
-    starts: ['df', 'git'],
-  },
-};
 
 /**
  * An external Policy's executable that allows every call it decides.
@@ -207,15 +68,21 @@ const entriesBelow = Effect.fnUntraced(function* (folders: readonly string[]) {
           const entry = path.join(folder, name);
           const info = yield* fileSystem.lstat(entry);
 
-          if (info.type === 'SymbolicLink') {
-            return Tuple.make(entry, `-> ${yield* fileSystem.readLink(entry)}`);
-          }
+          const text = yield* Match.value(info.type).pipe(
+            Match.when('SymbolicLink', () => {
+              return Effect.map(fileSystem.readLink(entry), (target) => {
+                return `-> ${target}`;
+              });
+            }),
+            Match.when('File', () => {
+              return fileSystem.readFileString(entry);
+            }),
+            Match.orElse(() => {
+              return Effect.succeed('');
+            }),
+          );
 
-          if (info.type === 'File') {
-            return Tuple.make(entry, yield* fileSystem.readFileString(entry));
-          }
-
-          return Tuple.make(entry, '');
+          return Tuple.make(entry, text);
         }),
         {
           concurrency: 1,
@@ -234,7 +101,7 @@ const entriesBelow = Effect.fnUntraced(function* (folders: readonly string[]) {
  * A committed git working copy with a source file, an untracked file and a configuration that names the given built-in
  * alone, beside a home folder and a temporary folder of its own.
  */
-const builtInProject = Effect.fnUntraced(function* (name: BuiltInName) {
+const builtInProject = Effect.fnUntraced(function* ({ name, options }: ExplainedBuiltIn) {
   const root = yield* temporaryDirectory({
     'harness-rules/style.md': 'Write short sentences.\n',
     'src/total.ts': 'export const total = 1;\n',
@@ -257,7 +124,7 @@ const builtInProject = Effect.fnUntraced(function* (name: BuiltInName) {
       policies: [
         {
           id: name,
-          options: BUILT_INS[name].options,
+          options,
           use: name,
         },
       ],
@@ -277,7 +144,9 @@ const builtInProject = Effect.fnUntraced(function* (name: BuiltInName) {
  * one of {@link GIT_READS}.
  */
 const startOf = (line: string) => {
-  const [program = '', ...args] = String.split(line, ' ');
+  const words = String.split(line, ' ');
+  const program = Array.headNonEmpty(words);
+  const args = Array.tailNonEmpty(words);
 
   if (program !== 'git') {
     return Array.lastNonEmpty(String.split(program, '/'));
@@ -287,15 +156,34 @@ const startOf = (line: string) => {
     return pipe(` ${Array.join(args, ' ')} `, String.includes(` ${subcommand} `));
   });
 
-  return read._tag === 'Some' ? 'git' : line;
+  if (Option.isNone(read)) {
+    return line;
+  }
+
+  return 'git';
 };
 
-layer(SESSION_STATE_LAYER)('Explain command over every built-in Policy', (it) => {
-  it.effect.each(Array.sort(Record.keys(BUILT_INS), Order.String))(
-    '%s: explaining each kind of call writes no file and starts only what reads',
-    (name) => {
+// A test console per case, so each reads only what its own run printed.
+layer(SESSION_STATE_LAYER, {
+  buildPerTest: true,
+})('Explain command over every built-in Policy', (it) => {
+  it('has a case for every built-in Policy', () => {
+    const cases = Array.map(EXPLAINED_BUILT_INS, (builtIn) => {
+      return builtIn.name;
+    });
+
+    const builtIns = Array.map(BUILT_IN_CONSTRUCTORS, (constructor) => {
+      return globalThis.String(constructor.name);
+    });
+
+    assert.deepStrictEqual(cases, Array.sort(builtIns, Order.String));
+  });
+
+  it.effect.each(EXPLAINED_BUILT_INS)(
+    '$name: explaining each kind of call writes no file and starts only what reads',
+    (builtIn) => {
       return Effect.gen(function* () {
-        const { home, root, temporary } = yield* builtInProject(name);
+        const { home, root, temporary } = yield* builtInProject(builtIn);
         const { spawned, spawner } = yield* recordingSpawner;
         const before = yield* entriesBelow([root, home, temporary]);
 
@@ -321,12 +209,13 @@ layer(SESSION_STATE_LAYER)('Explain command over every built-in Policy', (it) =>
         );
 
         const after = yield* entriesBelow([root, home, temporary]);
-        const printed = globalThis.String(yield* TestConsole.logLines);
-        const started = pipe(yield* spawned, Array.map(startOf), Array.dedupe, Array.sort(Order.String));
+        const lines = yield* TestConsole.logLines;
+        const lineStarts = yield* spawned;
+        const started = pipe(lineStarts, Array.map(startOf), Array.dedupe, Array.sort(Order.String));
 
-        assert.include(printed, `- ${name} `);
+        assert.include(globalThis.String(lines), `- ${builtIn.name} `);
         assert.deepStrictEqual(after, before);
-        assert.deepStrictEqual(started, BUILT_INS[name].starts);
+        assert.deepStrictEqual(started, builtIn.starts);
       });
     },
     60_000,

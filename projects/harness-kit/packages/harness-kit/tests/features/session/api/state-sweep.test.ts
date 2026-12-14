@@ -99,7 +99,6 @@ const agedSession = Effect.fn('agedSession')(function* (days: number, folder: st
   yield* aged(days, entries);
 });
 
-
 /**
  * A file system that runs the given effect before every rename and removal, as a call of another process that lands
  * between a sweep's listing and what it then does to a folder.
@@ -236,71 +235,71 @@ layer(SESSION_STATE_LAYER)('The sweep of the session state', (it) => {
   });
 
   describe('beside other calls', () => {
-  it.effect('keeps the state of a session that writes again between the listing and the removal, with what it held before', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const sessionState = yield* SessionState;
-      const { kit, root } = yield* copyWithSessions(['own', 'resumed']);
-      yield* agedSession(30, `${kit}/resumed`);
+    it.effect('keeps the state of a session that writes again between the listing and the removal, with what it held before', () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const sessionState = yield* SessionState;
+        const { kit, root } = yield* copyWithSessions(['own', 'resumed']);
+        yield* agedSession(30, `${kit}/resumed`);
 
-      const resumes = yield* sessionState.write(callOf(root, 'resumed'), 'stop/check', 'blocked').pipe(Effect.orDie, Effect.cached);
+        const resumes = yield* sessionState.write(callOf(root, 'resumed'), 'stop/check', 'blocked').pipe(Effect.orDie, Effect.cached);
 
-      const removed = yield* sweepSessions(callOf(root, 'own')).pipe(Effect.provideService(FileSystem.FileSystem, withBeforeChanges(fileSystem, resumes)));
-      const left = yield* fileSystem.readDirectory(kit);
-      const before = yield* sessionState.read(callOf(root, 'resumed'), 'touches/one');
-      const since = yield* sessionState.read(callOf(root, 'resumed'), 'stop/check');
+        const removed = yield* sweepSessions(callOf(root, 'own')).pipe(Effect.provideService(FileSystem.FileSystem, withBeforeChanges(fileSystem, resumes)));
+        const left = yield* fileSystem.readDirectory(kit);
+        const before = yield* sessionState.read(callOf(root, 'resumed'), 'touches/one');
+        const since = yield* sessionState.read(callOf(root, 'resumed'), 'stop/check');
 
-      assert.strictEqual(removed, 0);
-      assert.deepStrictEqual(Array.sort(left, String.Order), ['own', 'resumed']);
-      assert.deepStrictEqual(before, Option.some('text'));
-      assert.deepStrictEqual(since, Option.some('blocked'));
-    }).pipe(withEnvironment({}));
-  });
+        assert.strictEqual(removed, 0);
+        assert.deepStrictEqual(Array.sort(left, String.Order), ['own', 'resumed']);
+        assert.deepStrictEqual(before, Option.some('text'));
+        assert.deepStrictEqual(since, Option.some('blocked'));
+      }).pipe(withEnvironment({}));
+    });
 
-  it.effect('removes the other stale sessions, one at a time, where one of them cannot be removed', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const { kit, root } = yield* copyWithSessions(['own', 'stuck', 'stale-a', 'stale-b']);
-      yield* agedSession(30, `${kit}/stuck`);
-      yield* agedSession(20, `${kit}/stale-a`);
-      yield* agedSession(20, `${kit}/stale-b`);
+    it.effect('removes the other stale sessions, one at a time, where one of them cannot be removed', () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const { kit, root } = yield* copyWithSessions(['own', 'stuck', 'stale-a', 'stale-b']);
+        yield* agedSession(30, `${kit}/stuck`);
+        yield* agedSession(20, `${kit}/stale-a`);
+        yield* agedSession(20, `${kit}/stale-b`);
 
-      const running = yield* Ref.make({
-        most: 0,
-        now: 0,
-      });
+        const running = yield* Ref.make({
+          most: 0,
+          now: 0,
+        });
 
-      const removed = yield* sweepSessions(callOf(root, 'own')).pipe(Effect.provideService(FileSystem.FileSystem, withRemovals(fileSystem, 'stuck', running)));
-      const left = yield* fileSystem.readDirectory(kit);
-      const { most } = yield* Ref.get(running);
+        const removed = yield* sweepSessions(callOf(root, 'own')).pipe(Effect.provideService(FileSystem.FileSystem, withRemovals(fileSystem, 'stuck', running)));
+        const left = yield* fileSystem.readDirectory(kit);
+        const { most } = yield* Ref.get(running);
 
-      const sessions = Array.filter(left, (name) => {
-        return !pipe(name, String.startsWith('stuck'));
-      });
+        const sessions = Array.filter(left, (name) => {
+          return !pipe(name, String.startsWith('stuck'));
+        });
 
-      assert.strictEqual(removed, 2);
-      assert.deepStrictEqual(sessions, ['own']);
-      assert.strictEqual(most, 1);
-    }).pipe(withEnvironment({}));
-  });
+        assert.strictEqual(removed, 2);
+        assert.deepStrictEqual(sessions, ['own']);
+        assert.strictEqual(most, 1);
+      }).pipe(withEnvironment({}));
+    });
 
-  it.effect('removes each stale session once where two sweeps run at once, and neither fails', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const { kit, root } = yield* copyWithSessions(['own', 'other', 'stale-a', 'stale-b', 'stale-c']);
-      yield* agedSession(20, `${kit}/stale-a`);
-      yield* agedSession(20, `${kit}/stale-b`);
-      yield* agedSession(20, `${kit}/stale-c`);
+    it.effect('removes each stale session once where two sweeps run at once, and neither fails', () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const { kit, root } = yield* copyWithSessions(['own', 'other', 'stale-a', 'stale-b', 'stale-c']);
+        yield* agedSession(20, `${kit}/stale-a`);
+        yield* agedSession(20, `${kit}/stale-b`);
+        yield* agedSession(20, `${kit}/stale-c`);
 
-      const removed = yield* Effect.all([sweepSessions(callOf(root, 'own')), sweepSessions(callOf(root, 'other'))], {
-        concurrency: 'unbounded',
-      });
+        const removed = yield* Effect.all([sweepSessions(callOf(root, 'own')), sweepSessions(callOf(root, 'other'))], {
+          concurrency: 'unbounded',
+        });
 
-      const left = yield* fileSystem.readDirectory(kit);
+        const left = yield* fileSystem.readDirectory(kit);
 
-      assert.strictEqual(Number.sumAll(removed), 3);
-      assert.deepStrictEqual(Array.sort(left, String.Order), ['other', 'own']);
-    }).pipe(withEnvironment({}));
-  });
+        assert.strictEqual(Number.sumAll(removed), 3);
+        assert.deepStrictEqual(Array.sort(left, String.Order), ['other', 'own']);
+      }).pipe(withEnvironment({}));
+    });
   });
 });
