@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { matchesAnyGlob } from '@microeinhundert/effect-kit';
-import { type Workspace, workspaceRoot, workspacesAt } from '@microeinhundert/workspaces';
-import { Array, Effect, FileSystem, Option, Path, pipe, type PlatformError, Predicate, Record, type Schema, String } from 'effect';
+import { type PackageManifest, type Repository, repositoryAt, type Workspace, workspaceRoot } from '@microeinhundert/workspaces';
+import { Array, Effect, FileSystem, Option, Path, pipe, type PlatformError, Predicate, Record, String } from 'effect';
 
 import protectedPathsFile from '#data/protected-paths.json' with { type: 'json' };
 import { decodeProtectedPaths } from '#src/features/owner-approval/model/protected-paths.ts';
@@ -68,48 +68,60 @@ interface Reached {
  * as alias` is read as `name`.
  */
 const runtimeNames = (clause: string): readonly string[] => {
-  return pipe(
-    String.split(clause, ','),
-    Array.map(String.trim),
-    Array.filter((name) => {
-      return String.isNonEmpty(name) && !String.startsWith(name, 'type ');
-    }),
-    Array.map((name) => {
-      return pipe(String.split(name, ' as '), Array.headNonEmpty);
-    }),
-  );
+  return Array.flatMap(String.split(clause, ','), (written) => {
+    const name = String.trim(written);
+
+    if (String.isEmpty(name) || String.startsWith(name, 'type ')) {
+      return [];
+    }
+
+    return [pipe(name, String.split(' as '), Array.headNonEmpty)];
+  });
 };
 
 /**
  * The imports and re-exports of a module's text that exist at run time.
  */
 const importsIn = (text: string): readonly ModuleImport[] => {
-  const named = Array.flatMap(Array.fromIterable(String.matchAll(text, NAMED_IMPORT)), ({ groups }) => {
-    return Option.all({
-      names: Option.map(Option.fromUndefinedOr(groups?.names), runtimeNames),
-      specifier: Option.fromUndefinedOr(groups?.specifier),
-    }).pipe(Option.toArray);
-  });
+  const named = pipe(
+    String.matchAll(text, NAMED_IMPORT),
+    Array.fromIterable,
+    Array.flatMap(({ groups }) => {
+      return Option.all({
+        names: Option.map(Option.fromUndefinedOr(groups?.names), runtimeNames),
+        specifier: Option.fromUndefinedOr(groups?.specifier),
+      }).pipe(Option.toArray);
+    }),
+  );
 
-  const defaults = Array.flatMap(Array.fromIterable(String.matchAll(text, DEFAULT_IMPORT)), ({ groups }) => {
-    return Option.fromUndefinedOr(groups?.specifier).pipe(
-      Option.map((specifier) => {
-        return {
-          names: [],
-          specifier,
-        };
-      }),
-      Option.toArray,
-    );
-  });
+  const defaults = pipe(
+    String.matchAll(text, DEFAULT_IMPORT),
+    Array.fromIterable,
+    Array.flatMap(({ groups }) => {
+      return Option.fromUndefinedOr(groups?.specifier).pipe(
+        Option.map((specifier) => {
+          return {
+            names: [],
+            specifier,
+          };
+        }),
+        Option.toArray,
+      );
+    }),
+  );
 
   return [...named, ...defaults];
 };
 
 /**
- * Every target a package's `exports` names for its entry `.`, whatever the condition.
+ * A manifest's `exports` and every value nested in it.
  */
-const entryTargets = (exports: Schema.Tree<string | null>): readonly string[] => {
+type ExportsTree = Exclude<PackageManifest['exports'], undefined>;
+
+/**
+ * Every target a package's `exports` names, whatever the subpath or the condition.
+ */
+const entryTargets = (exports: ExportsTree): readonly string[] => {
   if (Predicate.isString(exports)) {
     return [exports];
   }
@@ -118,7 +130,7 @@ const entryTargets = (exports: Schema.Tree<string | null>): readonly string[] =>
     return [];
   }
 
-  if (Array.isArray(exports)) {
+  if (Array.isArray<ExportsTree>(exports)) {
     return Array.flatMap(exports, entryTargets);
   }
 
@@ -162,7 +174,7 @@ const ownFile = (workspace: Workspace, specifier: string): Option.Option<Reached
  * entry, which names the module of every export, and the modules the imported names are exported from, which are
  * followed. A module the entry loads for another name is not reached.
  */
-const entryReach = Effect.fnUntraced(function* (root: string, workspaces: readonly Workspace[], { names, specifier }: ModuleImport) {
+const entryReach = Effect.fnUntraced(function* ({ root, workspaces }: Repository, { names, specifier }: ModuleImport) {
   const fileSystem = yield* FileSystem.FileSystem;
 
   const workspace = pipe(
@@ -178,17 +190,23 @@ const entryReach = Effect.fnUntraced(function* (root: string, workspaces: readon
     return `${workspace.folder}/${String.replace(target, /^\.\//u, '')}`;
   });
 
-  const modules = yield* Effect.forEach(entries, (entry) => {
-    return Effect.map(fileSystem.readFileString(`${root}/${entry}`), (text) => {
-      return Array.flatMap(importsIn(text), (exported) => {
-        if (Array.isReadonlyArrayEmpty(Array.intersection(exported.names, names))) {
-          return [];
-        }
+  const modules = yield* Effect.forEach(
+    entries,
+    (entry) => {
+      return Effect.map(fileSystem.readFileString(`${root}/${entry}`), (text) => {
+        return Array.flatMap(importsIn(text), (exported) => {
+          if (Array.isReadonlyArrayEmpty(Array.intersection(exported.names, names))) {
+            return [];
+          }
 
-        return Option.toArray(ownFile(workspace, exported.specifier));
+          return Option.toArray(ownFile(workspace, exported.specifier));
+        });
       });
-    });
-  });
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
 
   const fixed = Array.map([`${workspace.folder}/package.json`, ...entries], (file) => {
     return {
@@ -204,22 +222,29 @@ const entryReach = Effect.fnUntraced(function* (root: string, workspaces: readon
  * What a module reaches through its imports: the files of its own package and, through the entries of other workspace
  * packages, the modules its imported names come from. A package outside the workspace reaches nothing.
  */
-const reachOf = Effect.fnUntraced(function* (root: string, workspaces: readonly Workspace[], module: string) {
+const reachOf = Effect.fnUntraced(function* (repository: Repository, module: string) {
+  const { root, workspaces } = repository;
   const fileSystem = yield* FileSystem.FileSystem;
   const text = yield* fileSystem.readFileString(`${root}/${module}`);
   const workspace = workspaceOf(workspaces, module);
 
-  const reached = yield* Effect.forEach(importsIn(text), (imported) => {
-    if (WORKSPACE_SPECIFIER.test(imported.specifier)) {
-      return entryReach(root, workspaces, imported);
-    }
+  const reached = yield* Effect.forEach(
+    importsIn(text),
+    (imported) => {
+      if (WORKSPACE_SPECIFIER.test(imported.specifier)) {
+        return entryReach(repository, imported);
+      }
 
-    if (String.startsWith(imported.specifier, WORKSPACE_SCOPE)) {
-      return assert.fail(`${module} imports ${imported.specifier}, a subpath entry, which this test does not follow yet: extend it first`);
-    }
+      if (String.startsWith(imported.specifier, WORKSPACE_SCOPE)) {
+        return assert.fail(`${module} imports ${imported.specifier}, a subpath entry, which this test does not follow yet: extend it first`);
+      }
 
-    return Effect.succeed(Option.toArray(ownFile(workspace, imported.specifier)));
-  });
+      return Effect.succeed(Option.toArray(ownFile(workspace, imported.specifier)));
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
 
   return Array.flatten(reached);
 });
@@ -227,7 +252,7 @@ const reachOf = Effect.fnUntraced(function* (root: string, workspaces: readonly 
 /**
  * Every file reachable from the pending ones, those seen already included.
  */
-const reachable = Effect.fnUntraced(function* (root: string, workspaces: readonly Workspace[], seen: readonly string[], pending: readonly Reached[]): Effect.fn.Return<readonly string[], PlatformError.PlatformError, FileSystem.FileSystem> {
+const reachable = Effect.fnUntraced(function* (repository: Repository, seen: readonly string[], pending: readonly Reached[]): Effect.fn.Return<readonly string[], PlatformError.PlatformError, FileSystem.FileSystem> {
   const [next, ...rest] = pending;
 
   if (Predicate.isUndefined(next)) {
@@ -235,24 +260,24 @@ const reachable = Effect.fnUntraced(function* (root: string, workspaces: readonl
   }
 
   if (Array.contains(seen, next.file)) {
-    return yield* reachable(root, workspaces, seen, rest);
+    return yield* reachable(repository, seen, rest);
   }
 
   if (!next.isFollowed) {
-    return yield* reachable(root, workspaces, [...seen, next.file], rest);
+    return yield* reachable(repository, [...seen, next.file], rest);
   }
 
-  const reached = yield* reachOf(root, workspaces, next.file);
+  const reached = yield* reachOf(repository, next.file);
 
-  return yield* reachable(root, workspaces, [...seen, next.file], [...rest, ...reached]);
+  return yield* reachable(repository, [...seen, next.file], [...rest, ...reached]);
 });
 
 /**
  * What a wiring module reaches outside its own package, which is followed; its own package's modules are not.
  */
-const wiringReach = Effect.fnUntraced(function* (root: string, workspaces: readonly Workspace[], module: string) {
-  const reached = yield* reachOf(root, workspaces, module);
-  const { folder } = workspaceOf(workspaces, module);
+const wiringReach = Effect.fnUntraced(function* (repository: Repository, module: string) {
+  const reached = yield* reachOf(repository, module);
+  const { folder } = workspaceOf(repository.workspaces, module);
 
   return Array.filter(reached, ({ file }) => {
     return !String.startsWith(file, `${folder}/`);
@@ -264,11 +289,18 @@ layer(NodeServices.layer)('The protected paths', (it) => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const root = yield* workspaceRoot(import.meta.dirname);
-      const workspaces = yield* workspacesAt(root);
+      const repository = yield* repositoryAt(root);
       const protectedPaths = yield* decodeProtectedPaths(protectedPathsFile);
-      const wired = yield* Effect.forEach(WIRING, (module) => {
-        return wiringReach(root, workspaces, module);
-      });
+
+      const wired = yield* Effect.forEach(
+        WIRING,
+        (module) => {
+          return wiringReach(repository, module);
+        },
+        {
+          concurrency: 'unbounded',
+        },
+      );
 
       const roots = Array.map(ROOTS, (file) => {
         return {
@@ -277,7 +309,7 @@ layer(NodeServices.layer)('The protected paths', (it) => {
         };
       });
 
-      const decisive = yield* reachable(root, workspaces, [], [...roots, ...Array.flatten(wired)]);
+      const decisive = yield* reachable(repository, [], [...roots, ...Array.flatten(wired)]);
       const isProtected = matchesAnyGlob(protectedPaths.paths);
 
       const unprotected = Array.filter([...WIRING, ...decisive], (module) => {

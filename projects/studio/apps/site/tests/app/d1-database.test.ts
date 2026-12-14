@@ -10,7 +10,7 @@ import { SqlGenerationGroups } from '#src/features/generations/api/sql-generatio
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import { ListedGenerationSchema } from '#src/features/generations/model/listed-generations.ts';
 import { SqlSnapshotCollections } from '#src/features/snapshots/api/sql-snapshot-collections.ts';
-import { MAX_LISTED_COLLECTION_MEMBERS } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { MAX_COLLECTION_MEMBERS } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SQL_NAMING } from '#src/shared/api/database/sql-naming.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { emptyGroup, generation, repeatJoining } from '#tests/helpers/generation-records.ts';
@@ -167,7 +167,7 @@ layer(NodeServices.layer, {
             const database = yield* openD1Database(binding);
             const collections = new SqlSnapshotCollections(userRecords(database, OWNER));
 
-            return yield* collections.members(SUMMER_ID, MAX_LISTED_COLLECTION_MEMBERS);
+            return yield* collections.members(SUMMER_ID, MAX_COLLECTION_MEMBERS);
           }),
         );
 

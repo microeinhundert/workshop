@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Boolean, Function, Option, pipe, Record, Result, String, Tuple } from 'effect';
+import { Array, Boolean, Function, Option, pipe, Predicate, Record, Result, Schema, String, Tuple } from 'effect';
 
 import type { NamedWorkflow, Permissions, Workflow, WorkflowJob, WorkflowStep } from '#src/features/workflows/model/workflow.ts';
 
@@ -293,4 +293,47 @@ export const checksMissingFromCi = (checkScript: string, ci: Workflow): readonly
   const checked = pipe(checkScript, String.split('&&'), Array.flatMap(lineChecks), Array.map(ciTaskFor), Array.dedupe);
 
   return Array.difference(checked, workflowChecks(ci));
+};
+
+/**
+ * The events that start pull request checks.
+ */
+const PULL_REQUEST_EVENTS: readonly string[] = ['pull_request', 'pull_request_target'];
+
+/**
+ * Whether a value is a list of event names.
+ */
+const isEventList = Schema.is(Schema.Array(Schema.String));
+
+/**
+ * The names of the events a workflow is triggered by, none for one that names no event.
+ */
+const eventsOf = ({ on }: Workflow): readonly string[] => {
+  if (Predicate.isUndefined(on)) {
+    return [];
+  }
+
+  if (Predicate.isString(on)) {
+    return [on];
+  }
+
+  if (isEventList(on)) {
+    return on;
+  }
+
+  return Record.keys(on);
+};
+
+/**
+ * The names of the checks a workflow's jobs report, where it runs on a pull request: a job's `name:`, its key where it
+ * has none; nothing for a workflow that no pull request event triggers.
+ */
+export const pullRequestCheckNames = (workflow: Workflow): readonly string[] => {
+  if (Array.isReadonlyArrayEmpty(Array.intersection(eventsOf(workflow), PULL_REQUEST_EVENTS))) {
+    return [];
+  }
+
+  return Array.map(Record.toEntries(workflow.jobs), ([key, job]) => {
+    return job.name ?? key;
+  });
 };

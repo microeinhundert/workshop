@@ -107,11 +107,24 @@ export const readSettings = Effect.fn('readSettings')(function* (file: string) {
 const sameText = Option.makeEquivalence(Equivalence.String);
 
 /**
+ * The file a write of the settings file replaces: the file a symbolic link at its place names (a settings file kept
+ * in a dotfiles folder), so the link stays and the file it names gets the text; the file itself where it is no link or
+ * does not exist yet.
+ */
+const writtenFile = Effect.fnUntraced(function* (file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  return yield* fileSystem.realPath(file).pipe(Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeed(file))));
+});
+
+/**
  * Writes the settings to a file, creating its folder when it is missing, with their keys in the order of the JSON the
  * file held (`orderedLike`), so a sync changes only what it changes. The write is atomic (`writeFileAtomic`): Claude
  * Code, which reads the file while sessions run and loads no hook from one it cannot parse, sees the old settings or
- * the new ones, never a part of either. A file whose text is no longer what `previous` read, because Claude Code or a
- * person wrote it meanwhile, is left as it is and the write fails, saying to run the sync again.
+ * the new ones, never a part of either. A settings file that is a symbolic link is written through ({@link
+ * writtenFile}). A file whose text is no longer what `previous` read, because Claude Code or a person wrote it
+ * meanwhile, is not written over and the write fails, saying to run the sync again; the text is compared right before
+ * the rename, not with it, so a write that lands between the two is still replaced.
  */
 export const writeSettings = Effect.fn('writeSettings')(function* (file: string, settings: SettingsFile, previous: SettingsRead) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -124,13 +137,15 @@ export const writeSettings = Effect.fn('writeSettings')(function* (file: string,
     return yield* unreadable(file, 'it changed while harness-kit synced it, so it was not written over');
   }
 
-  const folder = fileSystem.makeDirectory(path.dirname(file), {
-    recursive: true,
+  const written = Effect.gen(function* () {
+    yield* fileSystem.makeDirectory(path.dirname(file), {
+      recursive: true,
+    });
+
+    return yield* writeFileAtomic(yield* writtenFile(file), `${text}\n`);
   });
 
-  return yield* Effect.andThen(folder, writeFileAtomic(file, `${text}\n`)).pipe(
-    Effect.mapError((error) => {
-      return unreadable(file, error.message);
-    }),
-  );
+  return yield* Effect.mapError(written, (error) => {
+    return unreadable(file, error.message);
+  });
 });

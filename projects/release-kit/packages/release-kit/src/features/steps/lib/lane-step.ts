@@ -5,8 +5,7 @@ import { npmHandle, signOffDescription } from '#src/features/observe/model/deplo
 import { newestDeployment } from '#src/features/plan/model/lane-history.ts';
 import type { Drift, LaneDeploy } from '#src/features/plan/model/lane-moves.ts';
 import type { LaneRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
-import { advance, draftsOn, historyOf, laneDeployments, openOrNewDeployment } from '#src/features/steps/lib/lane-deployment.ts';
-import { GitHub } from '#src/shared/api/github.ts';
+import { advance, historyOf, laneDeployments, openOrNewDeployment, publishDrafts } from '#src/features/steps/lib/lane-deployment.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 
@@ -14,7 +13,7 @@ import type { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
  * A status write made while another failure ends the step: where it fails too, the write's failure is logged with its
  * tag and dropped, so that the step ends with the failure that caused it, and its fix.
  */
-const keepingFailure = <Requirements>(write: Effect.Effect<void, GitHubRequestFailed, Requirements>) => {
+const keepingFailure = <Requirements>(write: Effect.Effect<unknown, GitHubRequestFailed, Requirements>) => {
   return write.pipe(
     Effect.tapError((failure) => {
       return Effect.logWarning('deployment_failure_status_unwritten').pipe(
@@ -61,14 +60,14 @@ const laneMoveDeployment = (config: ReleaseConfig, deploy: LaneDeploy) => {
 const deployToLane = Effect.fn('deployToLane')(function* (config: ReleaseConfig, deploy: LaneDeploy) {
   const deployment = yield* laneMoveDeployment(config, deploy);
 
-  yield* advance(deployment, 'in_progress', `Moving the dist-tag ${deploy.distTag} to ${deploy.version}.`);
+  const moving = yield* advance(deployment, 'in_progress', `Moving the dist-tag ${deploy.distTag} to ${deploy.version}.`);
 
   yield* moveDistTag(deploy.workspace, deploy.version, deploy.distTag).pipe(
     Effect.tapError((failure) => {
-      return advance(deployment, 'failure', `Moving the dist-tag ${deploy.distTag} to ${deploy.version} failed: ${failure.message}`).pipe(keepingFailure);
+      return advance(moving, 'failure', `Moving the dist-tag ${deploy.distTag} to ${deploy.version} failed: ${failure.message}`).pipe(keepingFailure);
     }),
   );
-  yield* advance(deployment, 'success', `Deployed to ${deploy.lane} under the dist-tag ${deploy.distTag}.`);
+  yield* advance(moving, 'success', `Deployed to ${deploy.lane} under the dist-tag ${deploy.distTag}.`);
 });
 
 /**
@@ -84,36 +83,15 @@ const awaitSignOff = Effect.fn('awaitSignOff')(function* (config: ReleaseConfig,
 });
 
 /**
- * Publishes the draft GitHub Releases on a release's tag without the latest badge, which a release older than its
- * lane's intended one never claims.
- */
-const publishQuietly = Effect.fn('publishQuietly')(function* (release: LaneRelease) {
-  const gitHub = yield* GitHub;
-  const drafts = yield* draftsOn(release.tag);
-
-  yield* Effect.forEach(
-    drafts,
-    (draft) => {
-      return gitHub.publishRelease(draft.id, {
-        makeLatest: false,
-        prerelease: release.prerelease,
-      });
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
-});
-
-/**
  * The `Deploy` step of a version approved on npm after a newer release became its lane's intended one: its draft
- * GitHub Release published without the latest badge (the version is on npm), then its Deployment `inactive`, never
- * `success`, so the lane's intended release stays the newer one; the plan's drift correction moves the dist-tag npm
- * moved back. Probe: the drafts on the tag and the Deployment's newest status.
+ * GitHub Release published without the latest badge, which a release older than its lane's intended one never claims
+ * (the version is on npm), then its Deployment `inactive`, never `success`, so the lane's intended release stays the
+ * newer one; the plan's drift correction moves the dist-tag npm moved back. Probe: the drafts on the tag and the
+ * newest Deployment of the version in the lane, read after the drafts are published; none is made where the version
+ * has none, and a closed one keeps its status.
  */
 export const supersede = Effect.fn('supersede')(function* (config: ReleaseConfig, release: LaneRelease) {
-  yield* publishQuietly(release);
+  yield* publishDrafts(release, false);
   const deployments = yield* laneDeployments(config, release);
   const found = newestDeployment(deployments, historyOf(config, release), release.version);
 

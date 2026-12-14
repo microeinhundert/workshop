@@ -1,4 +1,4 @@
-import { Array, Deferred, Effect, Function, MutableHashMap, Option, Schema, Struct } from 'effect';
+import { Array, Deferred, Duration, Effect, Function, MutableHashMap, Option, Schema, Struct } from 'effect';
 
 import { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
 import { CallToolResultSchema, ErrorResponseSchema, type ResponseSchema, type ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
@@ -22,6 +22,17 @@ const UNREADABLE_RESULT = 'The Studio could not read the answer to this request.
  * What the user is told when a tool failed without saying why.
  */
 const UNEXPLAINED_FAILURE = 'The Studio could not finish this request. Try again.';
+
+/**
+ * How long the widget waits on the host's answer to a tool call: three times the longest wait a Studio tool takes by
+ * design (the 20 seconds of a poll), so only a host that lost the call runs it out.
+ */
+export const TOOL_CALL_TIMEOUT = Duration.seconds(60);
+
+/**
+ * What the user is told when the host did not answer a tool call in time.
+ */
+const UNANSWERED_CALL = 'ChatGPT did not answer this request in time. Try again.';
 
 /**
  * Decodes the result of a host's answer as a tool's result.
@@ -107,8 +118,22 @@ export const settleCall = (pending: PendingCalls, response: typeof ResponseSchem
 };
 
 /**
+ * Fails a tool call the host did not answer in time as a failure of the host itself, which the same call may not meet
+ * again.
+ */
+const callUnanswered = () => {
+  return Effect.fail(
+    HostRequestFailed.make({
+      message: UNANSWERED_CALL,
+      retryable: true,
+    }),
+  );
+};
+
+/**
  * Waits on the host's answer to the tool call under the given id, which `post` sends once the widget waits: the
- * answer is the call's outcome, and the call is forgotten once it settles or the wait is interrupted.
+ * answer is the call's outcome, a host that does not answer within {@link TOOL_CALL_TIMEOUT} fails the call
+ * ({@link callUnanswered}), and the call is forgotten once it settles, times out or the wait is interrupted.
  */
 export const awaitCall = Effect.fnUntraced(
   function* (pending: PendingCalls, id: number, post: () => void) {
@@ -118,6 +143,10 @@ export const awaitCall = Effect.fnUntraced(
 
     return yield* Deferred.await(call);
   },
+  Effect.timeoutOrElse({
+    duration: TOOL_CALL_TIMEOUT,
+    orElse: callUnanswered,
+  }),
   (effect, pending, id) => {
     return Effect.ensuring(
       effect,

@@ -1,5 +1,5 @@
 import { SnapshotIdSchema, SnapshotSchema } from '@microeinhundert/studio-image-search';
-import { Schema, Struct } from 'effect';
+import { Duration, Schema, Struct } from 'effect';
 
 import { DEFAULT_SNAPSHOT_QUERY, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
 
@@ -31,6 +31,17 @@ export const SnapshotNotesSchema = Schema.String.check(
  * The most favorites a person keeps, which the favorites view lists in full: saving a new one past it is refused.
  */
 export const MAX_FAVORITES = 500;
+
+/**
+ * The most rejections a person keeps, taken-back ones of the last day included: rejecting another snapshot past it is
+ * refused.
+ */
+export const MAX_REJECTIONS = 2000;
+
+/**
+ * How long a rejection that was taken back is kept, so that an earlier press saved after it still loses to it.
+ */
+export const UNDONE_REJECTION_KEPT = Duration.days(1);
 
 /**
  * A snapshot a person saved: the finder's own record of it, which holds the attribution (creator, licence and the
@@ -124,7 +135,7 @@ export const SnapshotRejectionChoiceSchema = Schema.Struct({
 });
 
 /**
- * What a save of a rejection answers: the snapshot's id and whether it was rejected, as the person pressed.
+ * What a save of a rejection answers: the snapshot's id and whether it is rejected, as the save left it.
  */
 export const SnapshotRejectionStateSchema = SnapshotRejectionChoiceSchema.mapFields(Struct.omit(['chosenAt']));
 

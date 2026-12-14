@@ -1,0 +1,118 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { unindent } from '@microeinhundert/effect-kit';
+import { CheckIdSchema } from '@microeinhundert/workspace-checks';
+import { type FileTree, runCheck, temporaryRepository } from '@microeinhundert/workspace-checks/testing';
+import { Effect } from 'effect';
+
+import { REQUIRED_CHECKS_CONSTRUCTOR } from '#src/features/workflows/lib/required-checks-constructor.ts';
+import { builtCheck } from '#tests/helpers/built-check.ts';
+
+/**
+ * A workflow a pull request triggers, with a job named `Tasks` and a job known by its key, `lint`.
+ */
+const CI = unindent`
+  on:
+    pull_request:
+      branches: [main]
+  jobs:
+    tasks:
+      name: Tasks
+      steps:
+        - run: npm test
+    lint:
+      steps:
+        - run: npm run lint
+`;
+
+/**
+ * A workflow only a push triggers, with a job named `Deploy`.
+ */
+const RELEASE = unindent`
+  on: [push]
+  jobs:
+    deploy:
+      name: Deploy
+      steps:
+        - run: npm run deploy
+`;
+
+/**
+ * A repository with the two workflows above.
+ */
+const WORKFLOWS: FileTree = {
+  '.github/workflows/ci.yml': CI,
+  '.github/workflows/release.yml': RELEASE,
+};
+
+/**
+ * The new Violations of the `required-checks` Check over the repository of the given files.
+ */
+const newViolations = Effect.fn('newViolations')(function* (files: FileTree) {
+  const root = yield* temporaryRepository(files);
+  const check = yield* builtCheck(REQUIRED_CHECKS_CONSTRUCTOR);
+  const run = yield* runCheck(check, root);
+
+  return run.newViolations;
+});
+
+layer(NodeServices.layer)('The required-checks Check', (it) => {
+  it.effect('passes when every required check is a job of a workflow a pull request triggers, by its name or its key', () => {
+    return Effect.gen(function* () {
+      const violations = yield* newViolations({
+        ...WORKFLOWS,
+        'packages/agent-kit/data/required-checks.json': {
+          names: ['Tasks', 'lint'],
+        },
+      });
+
+      assert.deepStrictEqual(violations, []);
+    });
+  });
+
+  it.effect('reports a required check that only a workflow no pull request triggers reports, and one no job reports', () => {
+    return Effect.gen(function* () {
+      const violations = yield* newViolations({
+        ...WORKFLOWS,
+        'packages/agent-kit/data/required-checks.json': {
+          names: ['Tasks', 'Deploy', 'Coverage'],
+        },
+      });
+
+      assert.deepStrictEqual(violations, [
+        {
+          entry: CheckIdSchema.make('required-checks'),
+          fix: 'Name a job of a workflow triggered by `pull_request` or `pull_request_target` so (its `name:`, or its key where it has none), or take the name out of packages/agent-kit/data/required-checks.json.',
+          message: 'Deploy is a required check of the merge gate, but no job of a workflow a pull request triggers reports it, so no pull request could ever be merged.',
+          subject: 'Deploy',
+        },
+        {
+          entry: CheckIdSchema.make('required-checks'),
+          fix: 'Name a job of a workflow triggered by `pull_request` or `pull_request_target` so (its `name:`, or its key where it has none), or take the name out of packages/agent-kit/data/required-checks.json.',
+          message: 'Coverage is a required check of the merge gate, but no job of a workflow a pull request triggers reports it, so no pull request could ever be merged.',
+          subject: 'Coverage',
+        },
+      ]);
+    });
+  });
+
+  it.effect('reports a list of required checks that names none, which would let the merge gate pass without a check', () => {
+    return Effect.gen(function* () {
+      const violations = yield* newViolations({
+        ...WORKFLOWS,
+        'packages/agent-kit/data/required-checks.json': {
+          names: [],
+        },
+      });
+
+      assert.deepStrictEqual(violations, [
+        {
+          entry: CheckIdSchema.make('required-checks'),
+          fix: 'List the names of the checks a pull request needs in its `names`.',
+          message: 'packages/agent-kit/data/required-checks.json names no required check, so the merge gate waits for none.',
+          subject: 'packages/agent-kit/data/required-checks.json',
+        },
+      ]);
+    });
+  });
+});

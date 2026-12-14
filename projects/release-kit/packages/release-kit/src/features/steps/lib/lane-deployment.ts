@@ -1,9 +1,10 @@
 import { Array, Effect, Option, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { advances, deploymentOf, laneEnvironment } from '#src/features/observe/model/deployments.ts';
+import { advances, deploymentOf, laneEnvironment, withStatus } from '#src/features/observe/model/deployments.ts';
 import { recordsRejection, REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { type LaneOfTarget, openDeployment } from '#src/features/plan/model/lane-history.ts';
+import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { currentRun } from '#src/shared/api/current-run.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
@@ -104,19 +105,26 @@ export const openOrNewDeployment = Effect.fn('openOrNewDeployment')(function* (c
 
 /**
  * Moves a Deployment to a state by adding a status; with {@link markRejected}, the only writes of a Deployment's
- * status release-kit has. Probe: the Deployment as it was read, which the status does not change where
- * {@link advances} says so (it is there already, or a `pending` would follow an earlier status), and then nothing is
- * written.
+ * status release-kit has. Probe: the Deployment as it was read, which the status does not move where the table of
+ * transitions says so ({@link advances}: it is closed, there already, or a `pending` would follow an earlier status),
+ * and then nothing is written. Answers with the Deployment as the write leaves it ({@link withStatus}), which the next
+ * write of a step is judged against, so a chain of writes never reads the Deployment as it was before the first.
  */
 export const advance = Effect.fn('advance')(function* (deployment: Deployment, to: DeploymentStatus['state'], description: string) {
   const gitHub = yield* GitHub;
 
-  if (advances(deployment, to)) {
-    yield* gitHub.createDeploymentStatus(deployment.id, {
-      description,
-      state: to,
-    });
+  if (!advances(deployment, to)) {
+    return deployment;
   }
+
+  const status: DeploymentStatus = {
+    description,
+    state: to,
+  };
+
+  yield* gitHub.createDeploymentStatus(deployment.id, status);
+
+  return withStatus(deployment, status);
 });
 
 /**
@@ -143,4 +151,27 @@ export const draftsOn = Effect.fn('draftsOn')(function* (tag: string) {
   const found = yield* gitHub.releases(tag);
 
   return Array.filter(found, Struct.get('draft'));
+});
+
+/**
+ * Publishes the draft GitHub Releases on a release's tag, with the latest badge or without it. Probe: the drafts on
+ * the tag, so a second run publishes nothing.
+ */
+export const publishDrafts = Effect.fn('publishDrafts')(function* (release: Pick<LaneRelease, 'prerelease' | 'tag'>, makeLatest: boolean) {
+  const gitHub = yield* GitHub;
+  const drafts = yield* draftsOn(release.tag);
+
+  yield* Effect.forEach(
+    drafts,
+    (draft) => {
+      return gitHub.publishRelease(draft.id, {
+        makeLatest,
+        prerelease: release.prerelease,
+      });
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
 });

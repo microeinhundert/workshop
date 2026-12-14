@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
-import { MAX_COLLECTIONS } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { MAX_COLLECTION_MEMBERS, MAX_COLLECTIONS } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
@@ -41,6 +41,50 @@ const clientWithCollections = Effect.gen(function* () {
 layer(handlersLayer, {
   buildPerTest: true,
 })('Studio RPC handlers for snapshot collections', (it) => {
+  it.effect('fail an addition to a collection that does not exist as not found', () => {
+    return Effect.gen(function* () {
+      const client = yield* clientWithCollections;
+
+      const failure = yield* client
+        .AddToSnapshotCollection({
+          collectionId: MISSING,
+          snapshot: ADA,
+        })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'NotFoundError');
+    });
+  });
+
+  it.effect('fail an addition to a collection that keeps the most snapshots there may be as a validation failure', () => {
+    return Effect.gen(function* () {
+      const client = yield* clientWithCollections;
+
+      yield* Effect.forEach(
+        Array.range(1, MAX_COLLECTION_MEMBERS),
+        (pageId) => {
+          return client.AddToSnapshotCollection({
+            collectionId: SUMMER_ID,
+            snapshot: commonsSnapshotTakenOn(pageId, '2026-05-01'),
+          });
+        },
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+
+      const failure = yield* client
+        .AddToSnapshotCollection({
+          collectionId: SUMMER_ID,
+          snapshot: commonsSnapshotTakenOn(MAX_COLLECTION_MEMBERS + 1, '2026-05-01'),
+        })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ValidationError');
+    });
+  });
+
   it.effect('list the collections that were made', () => {
     return Effect.gen(function* () {
       const client = yield* clientWithCollections;

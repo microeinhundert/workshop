@@ -4,10 +4,9 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import { newestState, npmHandle } from '#src/features/observe/model/deployments.ts';
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
-import { advance, draftsOn, laneDeployments, markRejected, versionDeployment } from '#src/features/steps/lib/lane-deployment.ts';
+import { advance, laneDeployments, markRejected, publishDrafts, versionDeployment } from '#src/features/steps/lib/lane-deployment.ts';
 import { sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
 import { claimsLatest } from '#src/features/steps/model/latest-badge.ts';
-import { GitHub } from '#src/shared/api/github.ts';
 
 /**
  * The description of each status release-kit gives a Deployment, beside a rejection's marker.
@@ -44,32 +43,11 @@ export const awaitApproval = Effect.fn('awaitApproval')(function* (config: Relea
 });
 
 /**
- * Publishes the draft GitHub Releases on an approved release's tag, `make_latest` true only where the Project claims
- * it and the release is no prerelease ({@link claimsLatest}).
- */
-const publishDrafts = Effect.fn('publishDrafts')(function* (config: ReleaseConfig, release: LaneRelease) {
-  const gitHub = yield* GitHub;
-  const drafts = yield* draftsOn(release.tag);
-
-  yield* Effect.forEach(
-    drafts,
-    (draft) => {
-      return gitHub.publishRelease(draft.id, {
-        makeLatest: claimsLatest(config, release),
-        prerelease: release.prerelease,
-      });
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
-});
-
-/**
  * The `Deploy` step of a version approved on the registry: its Deployment `in_progress`, its draft GitHub Release
- * published, then the Deployment `success`. Probe: the Deployment's newest status, done at `success`; an
- * `in_progress` left by a cut-off run goes on from there.
+ * published (`make_latest` true only where the Project claims it and the release is no prerelease,
+ * {@link claimsLatest}), then the Deployment `success`. Probe: the Deployment's newest status, done at `success`; an
+ * `in_progress` left by a cut-off run goes on from there, and a closed Deployment (a recorded rejection) keeps its
+ * status.
  */
 export const finishApproval = Effect.fn('finishApproval')(function* (config: ReleaseConfig, release: LaneRelease) {
   const deployment = yield* approvalDeployment(config, release);
@@ -78,9 +56,9 @@ export const finishApproval = Effect.fn('finishApproval')(function* (config: Rel
     return;
   }
 
-  yield* advance(deployment, 'in_progress', DESCRIPTIONS.inProgress);
-  yield* publishDrafts(config, release);
-  yield* advance(deployment, 'success', DESCRIPTIONS.success);
+  const publishing = yield* advance(deployment, 'in_progress', DESCRIPTIONS.inProgress);
+  yield* publishDrafts(release, claimsLatest(config, release));
+  yield* advance(publishing, 'success', DESCRIPTIONS.success);
 });
 
 /**

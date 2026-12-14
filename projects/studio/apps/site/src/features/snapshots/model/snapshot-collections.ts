@@ -14,9 +14,9 @@ export const MAX_COLLECTION_NAME_LENGTH = 80;
 export const MAX_COLLECTIONS = 200;
 
 /**
- * The most snapshots a collection's page lists.
+ * The most snapshots a collection keeps, which its page lists in full: adding another past it is refused.
  */
-export const MAX_LISTED_COLLECTION_MEMBERS = 500;
+export const MAX_COLLECTION_MEMBERS = 500;
 
 /**
  * A collection's name: one to {@link MAX_COLLECTION_NAME_LENGTH} characters, without space around it.

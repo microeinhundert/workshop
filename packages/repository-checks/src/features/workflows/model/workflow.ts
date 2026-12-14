@@ -36,10 +36,11 @@ const StepSchema = Schema.Struct({
 export type WorkflowStep = typeof StepSchema.Type;
 
 /**
- * A job, as far as the checks read it: the permissions it asks for (or grants the workflow it calls), the workflow it
- * calls and its steps.
+ * A job, as far as the checks read it: the `name:` that becomes its check's name, the permissions it asks for (or
+ * grants the workflow it calls), the workflow it calls and its steps.
  */
 const JobSchema = Schema.Struct({
+  name: Schema.optionalKey(Schema.String),
   permissions: Schema.optionalKey(PermissionsSchema),
   steps: StepSchema.pipe(Schema.Array, Schema.optionalKey),
   uses: Schema.optionalKey(Schema.String),
@@ -51,10 +52,17 @@ const JobSchema = Schema.Struct({
 export type WorkflowJob = typeof JobSchema.Type;
 
 /**
- * A workflow, as far as the checks read it: the permissions it grants its jobs and its jobs by name.
+ * The `on:` of a workflow: an event name, a list of them or an object keyed by them.
+ */
+const TriggersSchema = Schema.Union([Schema.String, Schema.Array(Schema.String), Schema.Record(Schema.String, Schema.Unknown)]);
+
+/**
+ * A workflow, as far as the checks read it: the events that trigger it, the permissions it grants its jobs and its jobs
+ * by key.
  */
 const WorkflowSchema = Schema.Struct({
   jobs: Schema.Record(Schema.String, JobSchema),
+  on: Schema.optionalKey(TriggersSchema),
   permissions: Schema.optionalKey(PermissionsSchema),
 });
 

@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Record, Result, String, Struct } from 'effect';
+import { Array, Function, Option, pipe, Record, Result, String } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
@@ -98,9 +98,10 @@ export const advances = (deployment: Deployment, to: DeploymentStatus['state']) 
  * A Deployment with a status added as its newest, as GitHub lists it after the write.
  */
 export const withStatus = (deployment: Deployment, status: DeploymentStatus): Deployment => {
-  return Struct.evolve(deployment, {
-    statuses: Array.prepend(status),
-  });
+  return {
+    ...deployment,
+    statuses: Array.prepend(deployment.statuses, status),
+  };
 };
 
 /**

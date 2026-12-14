@@ -7,6 +7,7 @@ import { accessibilityViolations } from '@microeinhundert/test-kit/views';
 import { Array, Effect, Layer, Option, Predicate, Redacted, Schema } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
+import { CONNECTING, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionPageModel } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 import { ConnectionPage, ConnectionPageNoDeps, ConnectKey, Disconnect } from '#src/pages/connect/connection-page/connection-page.ts';
 import { pageWithStatus } from '#tests/helpers/connection-fixtures.ts';

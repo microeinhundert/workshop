@@ -23,7 +23,7 @@ A usage error never reads as a refusal or a pass: exit 0 is a printed `passed` v
 
 ### `owner-approval`
 
-Passes when the pull request changes no protected path, or when the owner approved it. A renamed file counts under both names. The protected paths are the globs of [`data/protected-paths.json`](data/protected-paths.json) (`*` within a segment, `**` across segments, dotfiles included): the harness configuration, the Claude settings, the owner-approval workflow and this package's own data, manifest and the code that decides, so weakening the check needs the approval too. The file's globs may not be empty or start with `!`.
+Passes when the pull request changes no protected path, or when the owner approved it. A renamed file counts under both names. The protected paths are the globs of [`data/protected-paths.json`](data/protected-paths.json) (`*` within a segment, `**` across segments, dotfiles included): the harness configuration, the Claude settings, the owner-approval workflow, this package's own data, manifest and the code that decides, and the manifests, entries and modules of the workspace packages that code imports, so weakening the check needs the approval too. The file's globs may not be empty or start with `!`.
 
 The pull request's `changed_files` is the total of its file list (GitHub lists at most 3000 files), so a protected path past the cap cannot go unseen.
 

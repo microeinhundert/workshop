@@ -1,9 +1,10 @@
 import type { Snapshot, SnapshotId } from '@microeinhundert/studio-image-search';
-import { DateTime, Effect, Struct } from 'effect';
+import { DateTime, Effect } from 'effect';
 
 import { SnapshotChoices } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
 import type { SnapshotAssessment, SnapshotPreferences, SnapshotRejectionChoice } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { requireFavoriteSnapshot, requireRoomForFavorite } from '#src/features/snapshots/model/snapshot-favorite-rule.ts';
+import { pressedBy, requireKeptRejection } from '#src/features/snapshots/model/snapshot-rejection-rule.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
@@ -62,13 +63,23 @@ const listFavoriteSnapshots = Effect.fn('Snapshots.listFavoriteSnapshots')(funct
 
 /**
  * Rejects a snapshot or takes its rejection back, as of the time of the press the choice carries, which the later press
- * wins whatever order the saves arrive in. The gallery leaves a rejected snapshot out.
+ * wins whatever order the saves arrive in; a press stamped ahead of the server's clock counts as pressed now
+ * (`pressedBy`). It answers the state the save left, which is the later press's, and refuses a new rejection with a
+ * validation failure while the person keeps the most there may be. The gallery leaves a rejected snapshot out.
  */
 const setSnapshotRejection = Effect.fn('Snapshots.setSnapshotRejection')(function* (choice: SnapshotRejectionChoice) {
   const snapshotChoices = yield* SnapshotChoices;
-  yield* snapshotChoices.setRejection(choice);
+  const now = yield* DateTime.now;
+  const stored = yield* snapshotChoices.setRejection(pressedBy(choice, now), now);
 
-  return Struct.pick(choice, ['id', 'isRejected']);
+  const isRejected = yield* domain(() => {
+    return requireKeptRejection(stored, choice);
+  });
+
+  return {
+    id: choice.id,
+    isRejected,
+  };
 });
 
 /**

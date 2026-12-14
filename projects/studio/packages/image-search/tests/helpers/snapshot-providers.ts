@@ -47,24 +47,21 @@ interface AnsweringOptions {
 }
 
 /**
- * A provider that answers every search with the same candidates, continuation and count of unreadable files, and
- * records the searches it got.
+ * A provider that answers its numbered search (from 0) with what the script says, and records the searches it got.
  */
-export const providerAnswering = Effect.fnUntraced(function* (candidates: readonly Snapshot[], continuation: Option.Option<ProviderContinuation>, options: AnsweringOptions = {}) {
+export const providerScripted = Effect.fnUntraced(function* (name: SnapshotProviderName, script: (search: ProviderSearch, call: number) => Effect.Effect<ProviderPage, SnapshotProviderError>) {
   const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
 
   const provider: SnapshotProviderPort = {
-    detail: holdingNone(options.name ?? 'commons'),
-    name: options.name ?? 'commons',
-    search: (search) => {
-      return Ref.update(searches, Array.append(search)).pipe(
-        Effect.as({
-          candidates,
-          continuation,
-          unreadable: options.unreadable ?? 0,
-        }),
-      );
-    },
+    detail: holdingNone(name),
+    name,
+    search: Effect.fnUntraced(function* (search) {
+      const call = yield* Ref.modify(searches, (seen) => {
+        return Tuple.make(seen.length, Array.append(seen, search));
+      });
+
+      return yield* script(search, call);
+    }),
   };
 
   return {
@@ -72,6 +69,20 @@ export const providerAnswering = Effect.fnUntraced(function* (candidates: readon
     searches,
   };
 });
+
+/**
+ * A provider that answers every search with the same candidates, continuation and count of unreadable files, and
+ * records the searches it got.
+ */
+export const providerAnswering = (candidates: readonly Snapshot[], continuation: Option.Option<ProviderContinuation>, options: AnsweringOptions = {}) => {
+  return providerScripted(options.name ?? 'commons', () => {
+    return Effect.succeed({
+      candidates,
+      continuation,
+      unreadable: options.unreadable ?? 0,
+    });
+  });
+};
 
 /**
  * The continuation Commons gives after a first page of fifty files.
@@ -96,43 +107,6 @@ export const idsOf = (snapshots: readonly Snapshot[]) => {
 export const FIRST_PAGE = {
   filters: DEFAULT_SNAPSHOT_FILTERS,
 };
-
-/**
- * A provider that answers each search with the next of the pages, in order, each continuing after the last until the
- * pages end, and records the searches it got.
- */
-export const providerPaging = Effect.fnUntraced(function* (pages: readonly (readonly Snapshot[])[]) {
-  const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
-
-  const provider: SnapshotProviderPort = {
-    detail: holdingNone('commons'),
-    name: 'commons',
-    search: (search) => {
-      return Ref.modify(searches, (seen) => {
-        const index = seen.length;
-
-        return [
-          {
-            candidates: pages[index] ?? [],
-            continuation:
-              index + 1 < pages.length
-                ? Option.some({
-                    continue: 'gsroffset||',
-                    gsroffset: `${(index + 1) * 50}`,
-                  })
-                : Option.none(),
-          },
-          Array.append(seen, search),
-        ];
-      });
-    },
-  };
-
-  return {
-    provider,
-    searches,
-  };
-});
 
 /**
  * The index of the page a search asks for: the first without a continuation, else the one its offset names.
@@ -163,32 +137,34 @@ const continuationAfter = (index: number, count: number) => {
 };
 
 /**
+ * The page of an index among the pages, continuing after it until the pages end.
+ */
+const pageAt = (pages: readonly (readonly Snapshot[])[], index: number): ProviderPage => {
+  return {
+    candidates: pages[index] ?? [],
+    continuation: continuationAfter(index, pages.length),
+  };
+};
+
+/**
+ * A provider that answers each search with the next of the pages, in order, each continuing after the last until the
+ * pages end, and records the searches it got.
+ */
+export const providerPaging = (pages: readonly (readonly Snapshot[])[]) => {
+  return providerScripted('commons', (_search, call) => {
+    return Effect.succeed(pageAt(pages, call));
+  });
+};
+
+/**
  * A provider that answers each search with the page its continuation names, whenever it is asked: the first page
  * without a continuation, and the page after each other one, and records the searches it got.
  */
-export const providerByContinuation = Effect.fnUntraced(function* (pages: readonly (readonly Snapshot[])[]) {
-  const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
-
-  const provider: SnapshotProviderPort = {
-    detail: holdingNone('commons'),
-    name: 'commons',
-    search: (search) => {
-      const index = pageIndexOf(search);
-
-      return Ref.update(searches, Array.append(search)).pipe(
-        Effect.as({
-          candidates: pages[index] ?? [],
-          continuation: continuationAfter(index, pages.length),
-        }),
-      );
-    },
-  };
-
-  return {
-    provider,
-    searches,
-  };
-});
+export const providerByContinuation = (pages: readonly (readonly Snapshot[])[]) => {
+  return providerScripted('commons', (search) => {
+    return Effect.succeed(pageAt(pages, pageIndexOf(search)));
+  });
+};
 
 /**
  * Snapshots numbered from a first page id, all captured inside the window.
@@ -203,30 +179,6 @@ export const eligible = (first: number, count: number) => {
  * Sets the test clock to 28 November 2026 in Berlin.
  */
 export const onTestDay = DateTime.makeUnsafe('2026-11-28T10:00:00Z').pipe(DateTime.toEpochMillis, TestClock.setTime);
-
-/**
- * A provider that answers its numbered search (from 0) with what the script says, and records the searches it got.
- */
-export const providerScripted = Effect.fnUntraced(function* (name: SnapshotProviderName, script: (search: ProviderSearch, call: number) => Effect.Effect<ProviderPage, SnapshotProviderError>) {
-  const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
-
-  const provider: SnapshotProviderPort = {
-    detail: holdingNone(name),
-    name,
-    search: Effect.fnUntraced(function* (search) {
-      const call = yield* Ref.modify(searches, (seen) => {
-        return Tuple.make(seen.length, Array.append(seen, search));
-      });
-
-      return yield* script(search, call);
-    }),
-  };
-
-  return {
-    provider,
-    searches,
-  };
-});
 
 /**
  * A provider failure of a provider.

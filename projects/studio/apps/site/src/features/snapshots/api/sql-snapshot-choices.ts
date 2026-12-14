@@ -1,5 +1,5 @@
 import { type Snapshot, type SnapshotId, SnapshotIdSchema, SnapshotSchema } from '@microeinhundert/studio-image-search';
-import { Array, type DateTime, Effect, Function, Option, Schema, Struct } from 'effect';
+import { Array, DateTime, Effect, Function, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption, void as run } from 'effect/sql/SqlSchema';
 
@@ -8,6 +8,7 @@ import type { SnapshotChoiceRepository } from '#src/features/snapshots/model/sna
 import {
   DEFAULT_SNAPSHOT_PREFERENCES,
   MAX_FAVORITES,
+  MAX_REJECTIONS,
   type SnapshotAssessment,
   SnapshotNotesSchema,
   type SnapshotPreferences,
@@ -15,6 +16,7 @@ import {
   SnapshotRatingSchema,
   type SnapshotRejectionChoice,
   SnapshotRejectionChoiceSchema,
+  UNDONE_REJECTION_KEPT,
 } from '#src/features/snapshots/model/snapshot-choices.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
@@ -46,6 +48,11 @@ const RejectionWriteSchema = Schema.Struct({
   id: SnapshotIdSchema,
   rejected: Schema.BooleanFromBit,
 });
+
+/**
+ * The row a rejection's save answers: whether the snapshot is rejected, as a bit.
+ */
+const RejectionStateRowSchema = RejectionWriteSchema.mapFields(Struct.pick(['rejected']));
 
 /**
  * What a save of the search defaults writes: the filters as JSON and the time of the save.
@@ -81,7 +88,7 @@ const PreferencesRowSchema = Schema.Struct({
  * tables. Each write is one statement keyed by the user and the snapshot id, so it is idempotent and a repeated or
  * interrupted save leaves one consistent row: a favorite is an upsert that refreshes the record and the licence check
  * and keeps its first save time, its rating and its notes; a rejection or its undo is an upsert that the later press
- * wins. Every time is written as the ISO text of `Schema.DateTimeUtcFromString`.
+ * wins, after a delete of the taken-back rejections it forgets. Every time is written as the ISO text of `Schema.DateTimeUtcFromString`.
  */
 export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   /**
@@ -213,11 +220,12 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   });
 
   /**
-   * Reads the user's rejected snapshot ids.
+   * Reads the user's rejected snapshot ids, newest rejection first, up to the most a user keeps.
    */
   readonly rejectionRows = findAll({
     execute: () => {
-      return this.sql`SELECT snapshot_id FROM snapshot_rejections WHERE user_id = ${this.userId} AND rejected = 1 ORDER BY chosen_at DESC, snapshot_id`;
+      return this.sql`SELECT snapshot_id FROM snapshot_rejections WHERE user_id = ${this.userId} AND rejected = 1
+        ORDER BY chosen_at DESC, snapshot_id LIMIT ${MAX_REJECTIONS}`;
     },
     Request: Schema.Void,
     Result: IdRowSchema,
@@ -251,33 +259,48 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   );
 
   /**
-   * Saves the choice to reject a snapshot or to take its rejection back, which the later press wins, by the browser's
-   * clock: the row keeps the time of the press it holds, and a choice made before it changes nothing, so the saves of
-   * the two issuers of a choice leave the same row in whatever order they arrive, and a repeat changes nothing.
+   * Saves the choice to reject a snapshot or to take its rejection back, which the later press wins: the row keeps the
+   * time of the press it holds, and a choice made before it changes nothing, so the saves of the two issuers of a choice
+   * leave the same row in whatever order they arrive, and a repeat changes nothing. A snapshot the user has no row for
+   * gets one only while the user keeps fewer than {@link MAX_REJECTIONS} rows. The count, the write and the answer are
+   * one statement: it returns whether the snapshot is rejected as the row now holds it, or no row when the cap refused
+   * it.
    */
-  readonly saveRejection = run({
+  readonly saveRejection = findOneOption({
     execute: ({ chosenAt, id, rejected }: typeof RejectionWriteSchema.Encoded) => {
       return this.sql`INSERT INTO snapshot_rejections (user_id, snapshot_id, rejected, chosen_at)
-        VALUES (${this.userId}, ${id}, ${rejected}, ${chosenAt})
-        ON CONFLICT (user_id, snapshot_id) DO UPDATE SET rejected = excluded.rejected, chosen_at = excluded.chosen_at
-        WHERE excluded.chosen_at > snapshot_rejections.chosen_at`;
+        SELECT ${this.userId}, ${id}, ${rejected}, ${chosenAt}
+        WHERE (SELECT COUNT(*) FROM snapshot_rejections WHERE user_id = ${this.userId}) < ${MAX_REJECTIONS}
+          OR EXISTS (SELECT 1 FROM snapshot_rejections WHERE user_id = ${this.userId} AND snapshot_id = ${id})
+        ON CONFLICT (user_id, snapshot_id) DO UPDATE SET
+          rejected = CASE WHEN excluded.chosen_at > snapshot_rejections.chosen_at THEN excluded.rejected ELSE snapshot_rejections.rejected END,
+          chosen_at = max(excluded.chosen_at, snapshot_rejections.chosen_at)
+        RETURNING rejected`;
     },
     Request: RejectionWriteSchema,
+    Result: RejectionStateRowSchema,
   });
 
   /**
-   * Rejects a snapshot, or takes its rejection back, as of the time of the press.
+   * Rejects a snapshot, or takes its rejection back, as of the time of the press, answering whether the snapshot is
+   * rejected as the save left it, or none when the cap refused a new row. The user's taken-back rejections pressed more
+   * than {@link UNDONE_REJECTION_KEPT} before the given time are forgotten first, so they hold no room.
    */
   readonly setRejection = Effect.fn('SqlSnapshotChoices.setRejection')(
     {
       self: this,
     },
-    function* ({ chosenAt, id, isRejected }: SnapshotRejectionChoice) {
-      yield* this.saveRejection({
+    function* ({ chosenAt, id, isRejected }: SnapshotRejectionChoice, now: DateTime.Utc) {
+      const forgottenBefore = DateTime.formatIso(DateTime.subtractDuration(now, UNDONE_REJECTION_KEPT));
+      yield* this.sql`DELETE FROM snapshot_rejections WHERE user_id = ${this.userId} AND rejected = 0 AND chosen_at < ${forgottenBefore}`;
+
+      const saved = yield* this.saveRejection({
         chosenAt,
         id,
         rejected: isRejected,
       });
+
+      return Option.map(saved, Struct.get('rejected'));
     },
     Effect.mapError(failure),
   );

@@ -1,7 +1,8 @@
 import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Array, Clock, Duration, Effect, FileSystem, Option, Path, pipe, Random, String } from 'effect';
+import { Array, Clock, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import { absentWhenMissing, absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
+import { randomToken } from '#src/shared/lib/random-token.ts';
 
 /**
  * How {@link writeFileAtomic} writes a file.
@@ -45,15 +46,14 @@ const modeOf = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * The name of a temporary file for a file of the given name: {@link TEMPORARY_PREFIX}, the file's name and random
- * digits and letters, which no other write has.
+ * The name of a temporary file for a file of the given name: {@link TEMPORARY_PREFIX}, the file's name and a token no
+ * other write has (`randomToken`).
  */
-const temporaryName = Effect.fnUntraced(function* (name: string) {
-  const high = yield* Random.nextInt;
-  const low = yield* Random.nextInt;
-
-  return `${TEMPORARY_PREFIX}${name}.${Math.abs(high).toString(36)}${Math.abs(low).toString(36)}`;
-});
+const temporaryName = (name: string) => {
+  return Effect.map(randomToken, (token) => {
+    return `${TEMPORARY_PREFIX}${name}.${token}`;
+  });
+};
 
 /**
  * Logs that a temporary file left behind could not be removed, at the debug level.

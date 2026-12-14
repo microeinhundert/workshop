@@ -20,7 +20,9 @@ export interface NewestFavorites {
  * - the newest favorites are read up to a limit, with the count of all of them;
  * - a rating and notes are saved on a favorite, answering the favorite, or none for a snapshot that is none;
  * - a rejection and its undo are one choice with the time of its press, by which the later press wins in whatever order
- *   the saves arrive;
+ *   the saves arrive; the save answers whether the snapshot is rejected as it left it, or none when it kept no choice
+ *   because the user keeps `MAX_REJECTIONS`, and forgets the user's taken-back rejections older than
+ *   `UNDONE_REJECTION_KEPT` at the given time;
  * - the search defaults are saved whole.
  * Every write is one idempotent statement, so a repeated or interrupted save leaves one consistent state.
  */
@@ -32,7 +34,7 @@ export interface SnapshotChoiceRepository {
   readonly newestFavorites: (limit: number) => Operation<NewestFavorites>;
   readonly readPreferences: Operation<SnapshotPreferences>;
   readonly savePreferences: (preferences: SnapshotPreferences, now: DateTime.Utc) => Operation<void>;
-  readonly setRejection: (choice: SnapshotRejectionChoice) => Operation<void>;
+  readonly setRejection: (choice: SnapshotRejectionChoice, now: DateTime.Utc) => Operation<Option.Option<boolean>>;
   readonly unfavorite: (id: SnapshotId) => Operation<void>;
 }
 
