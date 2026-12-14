@@ -1,7 +1,7 @@
 import { Component } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { Effect } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { cardOf } from '#src/app/ui/widget-app/widget-app-state.ts';

@@ -82,6 +82,15 @@ const readSources = (directory: string) => {
 };
 
 /**
+ * Records what the build was made from, beside the folder of the pages, once the read of it is done.
+ */
+const recordSources = Effect.fn('recordSources')(function* (buildDirectory: string, sources: DocsBuild['sources']) {
+  const hashes = yield* Fiber.join(sources);
+
+  yield* writeSourceHashes(`${buildDirectory}/${SOURCE_HASHES_FILE}`, hashes);
+});
+
+/**
  * A build of a docs app, from the moment React Router loads its configuration.
  */
 export interface DocsBuild {
@@ -97,8 +106,8 @@ export interface DocsBuild {
 }
 
 /**
- * Begins a docs app's build, when React Router loads the configuration: the sources are read from this call on, before
- * the build reads a page. The step that ends the build lays the browser build out in `dist/pages/` as Pages serves it,
+ * Begins a docs app's build, when React Router loads the configuration: the read of the sources starts at this call,
+ * while the build still resolves its configuration and plugins and has read no page. The step that ends the build lays the browser build out in `dist/pages/` as Pages serves it,
  * removes the typings React Router left in the project's sources and writes the project's metadata and the record of
  * those sources beside the pages. Read at the end instead, a page edited while the build ran would be recorded as
  * built, though the site holds its older text. A read that failed fails the step.
@@ -113,10 +122,7 @@ export const docsBuild = ({ basePath, directory, profile }: Required<DocsRouterO
       return layOutForPages(buildDirectory, location.base).pipe(
         Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
         Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)),
-        Effect.andThen(Fiber.join(sources)),
-        Effect.flatMap((hashes) => {
-          return writeSourceHashes(`${buildDirectory}/${SOURCE_HASHES_FILE}`, hashes);
-        }),
+        Effect.andThen(recordSources(buildDirectory, sources)),
         Effect.provide(NodeServices.layer),
         Effect.runPromise,
       );

@@ -63,7 +63,7 @@ layer(NodeServices.layer)("The end of a docs app's build", (it) => {
         profile: PROFILE,
       });
 
-      yield* Effect.tryPromise(build.end);
+      yield* Effect.promise(build.end);
 
       const changed = yield* changedSource(directory);
 
@@ -84,7 +84,7 @@ layer(NodeServices.layer)("The end of a docs app's build", (it) => {
 
       yield* Fiber.await(build.sources);
       yield* fileSystem.writeFileString(page, '# Edited while the build ran');
-      yield* Effect.tryPromise(build.end);
+      yield* Effect.promise(build.end);
 
       const changed = yield* changedSource(directory);
 
