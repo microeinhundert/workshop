@@ -1,13 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { answerNext, createRequests } from '@microeinhundert/test-kit';
-import { Array, Deferred, Duration, Effect, Fiber, Function, MutableRef, Option, Schema } from 'effect';
+import { Array, Deferred, Effect, Fiber, Function, MutableRef, Option, Schema } from 'effect';
 import { findAll } from 'effect/sql/SqlSchema';
 
 import { AdminRoute } from '#src/shared/model/routes/server-route.ts';
 import { BFL_RESULT_URL, readyStatus } from '#tests/helpers/bfl-api.ts';
 import { abortableToolCall, clientConnection, droppedDuringWrite, studioWithStallableWrites } from '#tests/helpers/client-disconnect.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
-import { settlesWithin } from '#tests/helpers/request-end.ts';
 import { MIGRATION_TOKEN } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -188,18 +187,15 @@ describe('A client disconnect on a route that writes', () => {
 
       const waitedFor = MutableRef.get(fixture.executionContext.kept);
       const kept = Option.getOrThrow(Array.last(waitedFor));
-      const hasEnded = yield* Deferred.make<void>();
 
-      yield* Effect.promise(Function.constant(kept)).pipe(Effect.andThen(Deferred.succeed(hasEnded, undefined)), Effect.forkChild);
+      // Whether the held-back write had been let go when the Worker stopped being kept alive.
+      const endedAfterRelease = yield* Effect.promise(Function.constant(kept)).pipe(Effect.andThen(Deferred.isDone(stall.release)), Effect.forkChild);
 
-      yield* Effect.sleep(20);
-      const isEarly = yield* Deferred.isDone(hasEnded);
-      assert.isFalse(isEarly);
-
-      yield* Deferred.succeed(stall.release, undefined);
-      const isSettled = yield* settlesWithin(fixture, Duration.seconds(2));
-      assert.isTrue(isSettled);
+      // The aborted call is answered while its write is still held back.
       yield* Fiber.join(pending);
+      yield* Deferred.succeed(stall.release, undefined);
+      const wasReleased = yield* Fiber.join(endedAfterRelease);
+      assert.isTrue(wasReleased);
 
       const reader = yield* fixture.rpc();
       const page = yield* reader.ListImages({});
