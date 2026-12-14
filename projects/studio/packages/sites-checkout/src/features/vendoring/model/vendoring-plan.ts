@@ -1,6 +1,6 @@
 import { Array, Function, Option, pipe, Record, Result, String, Tuple } from 'effect';
 
-import { type Dependencies, type ManifestJson, type PackageManifest, studioDependencies } from '#src/shared/api/package-manifest.ts';
+import { type Dependencies, type ManifestJson, type PackageManifest, workspaceDependencies } from '#src/shared/api/package-manifest.ts';
 import { type PreparationFailed, preparationFailed } from '#src/shared/model/preparation-failures.ts';
 
 /**
@@ -49,7 +49,7 @@ interface Requirement {
  * The requirements of the workspace packages a manifest section lists.
  */
 const requirements = (dependencies: Option.Option<Dependencies>, requiredBy: string, section: DependencySection) => {
-  return Array.map(studioDependencies(dependencies), (name): Requirement => {
+  return Array.map(workspaceDependencies(dependencies), (name): Requirement => {
     return {
       name,
       requiredBy,

@@ -2,6 +2,9 @@ import { ProviderBlocks, type SnapshotCursorError, type SnapshotId, type Snapsho
 import { searchSnapshots, snapshotDetail } from '@microeinhundert/studio-image-search/server';
 import { Context, Effect, Layer } from 'effect';
 
+import { snapshotChoiceOperations } from '#src/features/snapshots/lib/snapshot-choice-operations.ts';
+import { searchStartOf, type SnapshotFindRequest } from '#src/features/snapshots/model/snapshot-find-request.ts';
+import { foundPage } from '#src/features/snapshots/model/snapshot-found-page.ts';
 import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
 import { NotFoundError, ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -73,14 +76,27 @@ const make = Effect.gen(function* () {
     );
   });
 
+  /**
+   * One page of a search as a model reads it: the person's saved search defaults, narrowed by what the request names,
+   * under their saved licence mode, which no request relaxes.
+   */
+  const find = Effect.fn('Snapshots.find')(function* (request: SnapshotFindRequest) {
+    const preferences = yield* snapshotChoiceOperations.readSnapshotPreferences();
+    const page = yield* search(searchStartOf(preferences, request));
+
+    return foundPage(page, preferences.licenceMode);
+  });
+
   return {
     detail,
+    find,
     search,
   };
 });
 
 /**
- * The Snapshot Finder's use cases: one page of the gallery's search and the detail of one snapshot, whose provider
+ * The Snapshot Finder's use cases: one page of the gallery's search, one page as a model reads it and the detail of one
+ * snapshot, whose provider
  * failures, missing photographs and foreign cursors become Studio failures.
  */
 export class SnapshotService extends Context.Service<SnapshotService>()('@microeinhundert/studio-site/features/snapshots/lib/snapshot-service/SnapshotService', {

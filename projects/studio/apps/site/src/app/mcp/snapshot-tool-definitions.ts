@@ -1,4 +1,3 @@
-import { Struct } from 'effect';
 import { Tool } from 'effect/ai';
 
 import { ToolFailureSchema } from '#src/app/mcp/tool-failure-schema.ts';
@@ -66,7 +65,7 @@ export const SnapshotInspect = Tool.make('snapshot_inspect', {
 export const ComposeAttachSnapshot = Tool.make('compose_attach_snapshot', {
   description: `Attach a snapshot, by its snapshot ID from snapshot_search, snapshot_saved or one the person pasted, as the scene of an existing draft, replacing the scene it had. Checks the snapshot’s rights under the person’s saved licence mode before fetching its file, stores the photograph as an upright JPEG with its creator, licence and source page, and returns the updated draft. ${SNAPSHOT_NOTICE}`,
   failure: ToolFailureSchema,
-  parameters: SnapshotSceneRequestSchema.mapFields(Struct.omit(['licenceMode'])),
+  parameters: SnapshotSceneRequestSchema,
   success: DraftViewSchema,
 })
   .annotateMerge(OPEN_WORLD_TOOL)

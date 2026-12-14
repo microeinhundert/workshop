@@ -3,8 +3,8 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Deferred, Effect, FileSystem, Order, Path, pipe, PlatformError, Ref, type Schema, String } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
-import { filesBelow, gitRepository, rulesStart } from '#tests/helpers/rules-world.ts';
 import { DryRun } from '#src/shared/lib/dry-run.ts';
+import { filesBelow, gitRepository, rulesStart } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -171,6 +171,7 @@ layer(SESSION_STATE_LAYER)('the manifests of the rules owners', (it) => {
       assert.strictEqual(manifest, '{"files":["a.md"]}');
     });
   });
+
   it.effect('removes at the next sync a file its source dropped that an interrupted sync left in the target', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

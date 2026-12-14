@@ -7,10 +7,11 @@ import { MAX_PREVIEW_SIDE, ReferencePreviews } from '#src/features/drafts/model/
 import { cardPreviewPlan, MAX_CARD_PREVIEW_TOTAL_BYTES } from '#src/features/results/model/result-card-budget.ts';
 import { downloadTarget } from '#src/features/snapshots/lib/snapshot-download-plan.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
-import type { SnapshotCardRequest, SnapshotCardTile } from '#src/features/snapshots/model/snapshot-card.ts';
+import { savedLicenceMode } from '#src/features/snapshots/lib/saved-licence-mode.ts';
+import type { SnapshotCardIds, SnapshotCardTile } from '#src/features/snapshots/model/snapshot-card.ts';
 import { type SnapshotBytes, SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
 import { MAX_SNAPSHOT_PREVIEW_BYTES } from '#src/features/snapshots/model/snapshot-preview-bytes.ts';
-import { type SnapshotPreview, type SnapshotPreviewRequest, SnapshotPreviewSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
+import { type SnapshotPreview, type SnapshotPreviewIds, SnapshotPreviewSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
 import { fairPermitLine, type FairPermitLine } from '#src/shared/lib/fair-permit-line.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import { PreviewUnavailableError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
@@ -183,11 +184,11 @@ const previewOf = Effect.fnUntraced(function* (services: PreviewServices, plan: 
  * Previews the snapshots the request names, each once, one after the other to bound memory use; the previews together
  * stay within `MAX_SNAPSHOT_PREVIEW_BYTES`, each with an equal share.
  */
-const preview = Effect.fn('Snapshots.preview')(function* (services: PreviewServices, request: SnapshotPreviewRequest) {
+const preview = Effect.fn('Snapshots.preview')(function* (services: PreviewServices, request: SnapshotPreviewIds) {
   const ids = Array.dedupe(request.ids);
 
   const plan: PreviewPlan = {
-    licenceMode: request.licenceMode,
+    licenceMode: yield* savedLicenceMode,
     maxBytes: Math.floor(MAX_SNAPSHOT_PREVIEW_BYTES / ids.length),
   };
 
@@ -317,12 +318,12 @@ const tileOf = (services: PreviewServices, plan: TilePlan, id: SnapshotId) => {
  * Shows the snapshots the request names as a card, each once, one after the other to bound memory use; the pictures
  * together stay within `MAX_CARD_PREVIEW_TOTAL_BYTES`, each with an equal share no larger than a card's image may take.
  */
-const card = Effect.fn('Snapshots.card')(function* (services: PreviewServices, request: SnapshotCardRequest) {
+const card = Effect.fn('Snapshots.card')(function* (services: PreviewServices, request: SnapshotCardIds) {
   const ids = Array.dedupe(request.ids);
   const { maxBytes, widths } = cardPreviewPlan(ids.length);
 
   const plan: TilePlan = {
-    licenceMode: request.licenceMode,
+    licenceMode: yield* savedLicenceMode,
     maxBytes: Number.min(maxBytes, Math.floor(MAX_CARD_PREVIEW_TOTAL_BYTES / ids.length)),
     sides: widths,
   };
@@ -354,10 +355,10 @@ const make = Effect.gen(function* () {
   };
 
   return {
-    card: (request: SnapshotCardRequest) => {
+    card: (request: SnapshotCardIds) => {
       return card(services, request);
     },
-    preview: (request: SnapshotPreviewRequest) => {
+    preview: (request: SnapshotPreviewIds) => {
       return preview(services, request);
     },
   };

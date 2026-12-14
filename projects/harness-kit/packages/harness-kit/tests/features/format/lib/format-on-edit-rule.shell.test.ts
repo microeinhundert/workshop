@@ -337,6 +337,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites', (it) => {
       assert.lengthOf(outcome.calls, 1);
     });
   });
+
   it.effect('a Bash call the Verdict refuses leaves no mark', () => {
     return Effect.gen(function* () {
       const project = yield* shellProject(SHELL_WRITES);

@@ -5,6 +5,7 @@ import { recordedCalls } from '@microeinhundert/test-kit';
 import { Array, Effect } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
+import { DEFAULT_SNAPSHOT_PREFERENCES } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
@@ -114,16 +115,18 @@ layer(applicationLayer, {
     });
   });
 
-  it.effect('accepts the same licence under the noncommercial licence mode', () => {
+  it.effect('accepts the same licence once the person saved the noncommercial licence mode', () => {
     return Effect.gen(function* () {
       const ports = yield* providerHolds(CC_BY_NC);
       const studio = yield* StudioService;
       const draft = yield* studio.create();
 
-      const updated = yield* studio.attachSnapshotScene({
-        ...sceneOf(draft.id, 'commons:1'),
+      yield* studio.saveSnapshotPreferences({
+        ...DEFAULT_SNAPSHOT_PREFERENCES,
         licenceMode: 'noncommercial',
       });
+
+      const updated = yield* studio.attachSnapshotScene(sceneOf(draft.id, 'commons:1'));
 
       assert.strictEqual(updated.scene?.provenance?.licence.kind, 'cc-by-nc');
       assert.lengthOf(recordedCalls(ports.snapshotFile), 1);

@@ -61,7 +61,7 @@ Further entries, kept apart so that a module importing one loads only what it ne
 
 - `./command-reference`: `commandReferences`, every command of a tool's `effect/cli` tree as its `--help` shows it, for generating a command-line reference. It stays out of the main entry, so a module that imports it never loads `effect/cli`.
 - `./json-printer`: `printJson` runs a program as a Node entry point that prints its value as JSON on standard output and nothing else, every log and failure on standard error.
-- `./supported-environment`: `unsupportedEnvironment`, the platform and Node check and its message. It imports nothing, so an old Node runs it. `environmentDrift(environment, manifest)` of the main entry lists where a tool's `package.json` (`os`, `engines.node`) and the environment its bin checks disagree, none where they name the same: a tool's test asserts it over its own manifest.
+- `./supported-environment`: `unsupportedEnvironment`, the platform and Node check and its message. It imports nothing, so an old Node runs it. `manifestEnvironmentDrift(environment, manifest)` of the main entry lists where a tool's `package.json` (`os`, `engines.node`) and the environment its bin checks disagree, none where they name the same: a tool's test asserts it over its own manifest.
 - `./compile-cache`: `enableCompileCache`, Node's compile cache in `node_modules/.cache/<tool>` of the bundle's package. It imports nothing.
 - `./effect/platform-node`: the `@effect/platform-node` modules a tool re-exports, without the network ones.
 

@@ -12,7 +12,8 @@ import { DryRun } from '#src/shared/lib/dry-run.ts';
 /**
  * Explains the payload on standard input with the Policies of the configuration `--config` names, or the one at the
  * repository root, on a session state that writes nothing, with which every Policy, configured or the kit's own, is
- * built, and as a dry run (`DryRun`), under which a built-in Policy starts no process and writes no file of its own.
+ * built, and as a dry run (`DryRun`), under which a built-in Policy writes no file and starts only what it reads its
+ * Decision from (git reads, `df`, the executable of an external Policy, the command of a `stop-command`).
  */
 const explainConfigured = Effect.gen(function* () {
   const configFlag = yield* ConfigFlag;

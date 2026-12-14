@@ -34,6 +34,6 @@ export { type ConfigCandidates, configFileNames, type KitTool } from '#src/featu
 
 export { causeProblem } from '#src/shared/model/cause-problem.ts';
 
-export { environmentDrift } from '#src/shared/model/environment-drift.ts';
+export { manifestEnvironmentDrift } from '#src/shared/model/environment-drift.ts';
 
 export { type FixableFailure, withFixLine } from '#src/shared/model/fix-line.ts';

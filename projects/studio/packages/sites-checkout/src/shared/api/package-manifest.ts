@@ -60,13 +60,13 @@ const encodeManifest = Schema.encodeEffect(ManifestTextSchema);
 /**
  * The scope every workspace package is published under.
  */
-const STUDIO_SCOPE = '@microeinhundert/';
+const WORKSPACE_SCOPE = '@microeinhundert/';
 
 /**
  * The names of the workspace packages a dependency section lists, in its order.
  */
-export const studioDependencies = (dependencies: Option.Option<Dependencies>) => {
-  return pipe(dependencies, Option.getOrElse(Record.empty<string, string>), Record.keys, Array.filter(String.startsWith(STUDIO_SCOPE)));
+export const workspaceDependencies = (dependencies: Option.Option<Dependencies>) => {
+  return pipe(dependencies, Option.getOrElse(Record.empty<string, string>), Record.keys, Array.filter(String.startsWith(WORKSPACE_SCOPE)));
 };
 
 /**

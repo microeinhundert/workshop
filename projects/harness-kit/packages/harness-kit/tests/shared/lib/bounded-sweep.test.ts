@@ -1,28 +1,56 @@
 import { assert, it } from '@effect/vitest';
-import { Duration, Effect, Fiber, Logger, Ref, References } from 'effect';
+import { Array, Duration, Effect, Fiber, Logger, MutableRef, PlatformError, References } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { sweepWithinDeadline } from '#src/shared/lib/bounded-sweep.ts';
 
 /**
- * Runs a sweep as housekeeping under the event `swept`; the annotations of every line it logged.
+ * What one logged line says of a sweep's end.
  */
-const loggedBy = Effect.fn('loggedBy')(function* (sweep: Effect.Effect<number, Error>) {
-  const lines = yield* Ref.make<readonly { readonly [Key in string]: unknown }[]>([]);
+interface LoggedEnd {
+  /**
+   * What the sweep removed, where it finished.
+   */
+  readonly outcome: unknown;
+
+  /**
+   * Why the sweep removed nothing, where it did not finish.
+   */
+  readonly problem: unknown;
+}
+
+/**
+ * A sweep's failure: a folder that cannot be listed.
+ */
+const NO_FOLDER = PlatformError.badArgument({
+  description: 'no folder',
+  method: 'readDirectory',
+  module: 'FileSystem',
+});
+
+/**
+ * Runs a sweep as housekeeping under the event `swept`; what every line it logged says of its end.
+ */
+const loggedBy = Effect.fn('loggedBy')(function* (sweep: Effect.Effect<number, PlatformError.PlatformError>) {
+  const lines = MutableRef.make(Array.empty<LoggedEnd>());
 
   const collector = Logger.make((options: Logger.Options<unknown>) => {
-    Effect.runSync(
-      Ref.update(lines, (logged) => {
-        return [...logged, options.fiber.getRef(References.CurrentLogAnnotations)];
+    const annotations = options.fiber.getRef(References.CurrentLogAnnotations);
+
+    MutableRef.update(
+      lines,
+      Array.append<LoggedEnd>({
+        outcome: annotations['outcome'],
+        problem: annotations['problem'],
       }),
     );
   });
 
-  const fiber = yield* sweepWithinDeadline('swept', sweep).pipe(Effect.withLogger(collector), Effect.provideService(References.MinimumLogLevel, 'Debug'), Effect.forkChild);
+  const fiber = yield* sweepWithinDeadline(Effect.logDebug('swept'), sweep).pipe(Effect.withLogger(collector), Effect.provideService(References.MinimumLogLevel, 'Debug'), Effect.forkChild);
   yield* TestClock.adjust(Duration.seconds(3));
   yield* Fiber.join(fiber);
 
-  return yield* Ref.get(lines);
+  return MutableRef.get(lines);
 });
 
 it.effect('logs what a sweep removed', () => {
@@ -32,6 +60,7 @@ it.effect('logs what a sweep removed', () => {
     assert.deepStrictEqual(logged, [
       {
         outcome: 'removed 3',
+        problem: undefined,
       },
     ]);
   });
@@ -39,22 +68,25 @@ it.effect('logs what a sweep removed', () => {
 
 it.effect('drops a sweep that fails, one that dies and one that outlasts two seconds, each with its problem logged', () => {
   return Effect.gen(function* () {
-    const failed = yield* loggedBy(Effect.fail(new Error('no folder')));
-    const died = yield* loggedBy(Effect.die(new Error('a bug')));
+    const failed = yield* loggedBy(Effect.fail(NO_FOLDER));
+    const died = yield* loggedBy(Effect.die(new TypeError('a bug')));
     const late = yield* loggedBy(Effect.never);
 
     assert.deepStrictEqual(failed, [
       {
-        problem: 'Error: no folder',
+        outcome: undefined,
+        problem: 'BadArgument: FileSystem.readDirectory: no folder',
       },
     ]);
     assert.deepStrictEqual(died, [
       {
-        problem: 'Error: a bug',
+        outcome: undefined,
+        problem: 'TypeError: a bug',
       },
     ]);
     assert.deepStrictEqual(late, [
       {
+        outcome: undefined,
         problem: 'not finished within 2s',
       },
     ]);

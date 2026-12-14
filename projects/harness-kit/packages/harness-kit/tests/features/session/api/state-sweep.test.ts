@@ -195,7 +195,14 @@ const withBeforeChanges = (fileSystem: FileSystem.FileSystem, before: Effect.Eff
  * A file system that cannot remove an entry whose path holds the given text, and counts in the given cell the most
  * removals that ran at once.
  */
-const withRemovals = (fileSystem: FileSystem.FileSystem, unremovable: string, running: Ref.Ref<{ readonly most: number; readonly now: number }>): FileSystem.FileSystem => {
+const withRemovals = (
+  fileSystem: FileSystem.FileSystem,
+  unremovable: string,
+  running: Ref.Ref<{
+    readonly most: number;
+    readonly now: number;
+  }>,
+): FileSystem.FileSystem => {
   return {
     ...fileSystem,
     remove: (entry, options) => {

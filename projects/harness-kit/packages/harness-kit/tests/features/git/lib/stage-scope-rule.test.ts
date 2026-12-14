@@ -283,6 +283,7 @@ layer(SESSION_STATE_LAYER)('stage-scope', (it) => {
     },
     GIT_SCENARIO_TIMEOUT,
   );
+
   it.effect(
     'fails, for its fail mode to answer, where the refusal cannot be recorded, and refuses the same stage once it can',
     () => {

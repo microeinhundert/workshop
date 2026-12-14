@@ -91,12 +91,11 @@ export const providerDelivers = Effect.fnUntraced(function* (detail: SnapshotDet
 });
 
 /**
- * A request to attach the given snapshot as the scene of the draft, under the commercial licence mode.
+ * A request to attach the given snapshot as the scene of the draft.
  */
 export const sceneOf = (draftId: DraftId, snapshotId: string): SnapshotSceneRequest => {
   return {
     draftId,
-    licenceMode: 'commercial',
     snapshotId,
   };
 };

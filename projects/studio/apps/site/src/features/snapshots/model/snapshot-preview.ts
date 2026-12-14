@@ -1,4 +1,4 @@
-import { LicenceModeSchema, PixelSizeSchema, SnapshotIdSchema } from '@microeinhundert/studio-image-search';
+import { PixelSizeSchema, SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Schema, Struct } from 'effect';
 
 /**
@@ -19,18 +19,9 @@ export const SnapshotPreviewIdsSchema = Schema.Struct({
 });
 
 /**
- * What previewing snapshots takes: their ids and the licence mode their rights are checked against, which is the
- * person's saved one.
+ * The snapshots to preview, as {@link SnapshotPreviewIdsSchema} decodes them.
  */
-export const SnapshotPreviewRequestSchema = Schema.Struct({
-  ...SnapshotPreviewIdsSchema.fields,
-  licenceMode: LicenceModeSchema,
-});
-
-/**
- * What previewing snapshots takes, as {@link SnapshotPreviewRequestSchema} decodes it.
- */
-export type SnapshotPreviewRequest = typeof SnapshotPreviewRequestSchema.Type;
+export type SnapshotPreviewIds = typeof SnapshotPreviewIdsSchema.Type;
 
 /**
  * The preview of one snapshot: its id and title, the size of its original, and the encoded image, at most 1280 pixels

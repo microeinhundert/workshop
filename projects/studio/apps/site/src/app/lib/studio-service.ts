@@ -134,6 +134,7 @@ const makeSnapshotOperations = Effect.gen(function* () {
     assessSnapshot: committed(snapshotChoiceOperations.assessSnapshot),
     attachSnapshotScene: snapshotScene.attach,
     favoriteSnapshot: committed(snapshotChoiceOperations.favoriteSnapshot),
+    findSnapshots: snapshot.find,
     inspectSnapshots: snapshotPreview.preview,
     listFavoriteSnapshots: snapshotChoiceOperations.listFavoriteSnapshots,
     listSnapshotRejections: snapshotChoiceOperations.listSnapshotRejections,

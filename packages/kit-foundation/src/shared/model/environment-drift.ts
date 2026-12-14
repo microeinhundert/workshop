@@ -67,7 +67,7 @@ const nodeDrift = (environment: SupportedEnvironment, node: Option.Option<string
  * (`>=<major>.0.0`). None where both name the same, which a tool's own test asserts over its manifest, so raising one
  * without the other fails there.
  */
-export const environmentDrift = (environment: SupportedEnvironment, manifest: Schema.Json): readonly string[] => {
+export const manifestEnvironmentDrift = (environment: SupportedEnvironment, manifest: Schema.Json): readonly string[] => {
   const declared = decodeManifestEnvironment(manifest);
 
   const os = Option.flatMapNullishOr(declared, (held) => {

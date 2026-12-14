@@ -158,6 +158,7 @@ layer(GATE_SERVICES)('The sweep of the gate runs', (it) => {
       assert.deepStrictEqual(gates, ['fresh', 'held', 'log-written', 'unfinished']);
     });
   });
+
   it.effect('looks only at the finish record of a run whose record was written within 14 days', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

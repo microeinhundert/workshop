@@ -241,28 +241,34 @@ RelSweep(r) ==
   /\ UNCHANGED <<merged, ver, art, localVars, lane, reg, regC, offered, tag, dep, latest, webRej, rejRec,
                  crashes>>
 
-\* The deploy job enters the target x lane group and plans afresh: a staged version awaits its
-\* approval, a published one is finished or, where a newer version already succeeded, superseded;
-\* one the registry lacks with a recorded rejection is swept.
+\* The deploy job enters the target x lane group and plans afresh (`decideVersion`): a version
+\* with a recorded rejection is swept, whatever the registry holds of it; a staged one awaits its
+\* approval; a published one is finished or, where a newer version already succeeded, superseded.
 DepPlan(r) ==
   LET v == ver[r] IN
   /\ pc[r] = "depplan"
   /\ lane = None
   /\ lane' = r
-  /\ CASE reg[v] = "staged" ->
+  /\ CASE v \in rejRec ->
+            /\ plan' = [plan EXCEPT ![r] = "none"]
+            /\ pc' = [pc EXCEPT ![r] = "depsweep"]
+       [] v \notin rejRec /\ reg[v] = "staged" ->
             /\ plan' = [plan EXCEPT ![r] = "await"]
             /\ pc' = [pc EXCEPT ![r] = "depensure"]
-       [] reg[v] = "published" ->
-            /\ plan' = [plan EXCEPT ![r] =
-                 IF \E w \in Versions : w > v /\ dep[w] = "success" THEN "supersede" ELSE "approve"]
-            /\ pc' = [pc EXCEPT ![r] = "depensure"]
+       [] v \notin rejRec /\ reg[v] = "published" ->
+            IF \E w \in Versions : w > v /\ dep[w] = "success"
+              THEN /\ plan' = [plan EXCEPT ![r] = "supersede"]
+                   /\ pc' = [pc EXCEPT ![r] = "deppublish"]
+              ELSE /\ plan' = [plan EXCEPT ![r] = "approve"]
+                   /\ pc' = [pc EXCEPT ![r] = "depensure"]
        [] OTHER ->
             /\ plan' = [plan EXCEPT ![r] = "none"]
-            /\ pc' = [pc EXCEPT ![r] = IF v \in rejRec THEN "depsweep" ELSE "next"]
+            /\ pc' = [pc EXCEPT ![r] = "next"]
   /\ UNCHANGED <<merged, ver, art, seen, snap, aim, rel, worldVars, crashes>>
 
-\* The version's Deployment, made where there is none (`versionDeployment`), and its newest
-\* status as the job goes on to use it: every status write below acts on this read (`advance`).
+\* The Deployment of a version awaiting or finishing its approval, made where there is none
+\* (`versionDeployment`), and its newest status as the job goes on to use it: the status writes
+\* below start from this read (`advance`). A superseded version gets none made (`supersede`).
 DepEnsure(r) ==
   LET v == ver[r]
       found == IF dep[v] = "none" THEN "new" ELSE dep[v] IN
@@ -270,81 +276,82 @@ DepEnsure(r) ==
   /\ dep' = [dep EXCEPT ![v] = found]
   /\ snap' = [snap EXCEPT ![r] = found]
   /\ pc' = [pc EXCEPT ![r] =
-       CASE plan[r] = "await" -> "depreread"
-         [] plan[r] = "supersede" -> IF found = "inactive" THEN "driftread" ELSE "deppublish"
-         [] OTHER -> IF found = "success" THEN "driftread" ELSE "depinprogress"]
+       IF plan[r] = "await" THEN "depreread" ELSE IF found = "success" THEN "driftread" ELSE "depinprogress"]
   /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
                  webRej, rejRec, crashes>>
 
 \* `awaitApproval` reads the Deployments again: a rejection recorded while the run was in flight
-\* sweeps what the run left instead of awaiting an approval.
+\* sweeps what the run left (`sweepRejected`) instead of awaiting an approval.
 DepReread(r) ==
   LET v == ver[r] IN
   /\ pc[r] = "depreread"
   /\ IF v \in rejRec
-       THEN /\ ghN' = [ghN EXCEPT ![v] = SweptN(v)]
-            /\ gh' = [gh EXCEPT ![v] = SweptGh(v)]
+       THEN /\ Sweep(v)
             /\ pc' = [pc EXCEPT ![r] = "next"]
        ELSE /\ pc' = [pc EXCEPT ![r] = "deppending"]
-            /\ UNCHANGED <<ghN, gh>>
-  /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, reg, regC, offered, tag, dep, latest, webRej,
-                 rejRec, crashes>>
+            /\ UNCHANGED <<reg, regC, ghN, gh>>
+  /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, offered, tag, dep, latest, webRej, rejRec, crashes>>
 
-\* The `pending` status, added only as a Deployment's first status (`advances`), by what the job
-\* read of it: a rejection recorded since the second read stays in the history under it.
+\* The `pending` status, a Deployment's first status alone, by what the job read of it: a
+\* rejection recorded since the second read stays in the history under it.
 DepPending(r) ==
-  LET v == ver[r] IN
   /\ pc[r] = "deppending"
-  /\ dep' = [dep EXCEPT ![v] = IF snap[r] = "new" THEN "pending" ELSE @]
+  /\ Advance(r, ver[r], "pending")
   /\ pc' = [pc EXCEPT ![r] = "next"]
-  /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, reg, regC, offered, tag, ghN, gh, latest, webRej,
-                 rejRec, crashes>>
+  /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
+                 webRej, rejRec, crashes>>
 
-\* `finishApproval`, first write: `in_progress`, unless a cut-off run left it there.
+\* `finishApproval`, first write: `in_progress`, unless a cut-off run left it there or the
+\* Deployment is closed.
 DepInProgress(r) ==
-  LET v == ver[r] IN
   /\ pc[r] = "depinprogress"
-  /\ dep' = [dep EXCEPT ![v] = IF snap[r] = "in_progress" THEN @ ELSE "in_progress"]
+  /\ Advance(r, ver[r], "in_progress")
   /\ pc' = [pc EXCEPT ![r] = "deppublish"]
-  /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, reg, regC, offered, tag, ghN, gh, latest, webRej,
-                 rejRec, crashes>>
+  /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
+                 webRej, rejRec, crashes>>
 
 \* `finishApproval`, second write, and `supersede`, first write: the draft GitHub Release on the
-\* tag is published.
+\* tag is published (`publishDrafts`).
 DepPublish(r) ==
   LET v == ver[r] IN
   /\ pc[r] = "deppublish"
   /\ gh' = [gh EXCEPT ![v] = IF @ = "draft" THEN "published" ELSE @]
-  /\ pc' = [pc EXCEPT ![r] = IF plan[r] = "supersede" THEN "depinactive" ELSE "depsuccess"]
+  /\ pc' = [pc EXCEPT ![r] = IF plan[r] = "supersede" THEN "depsupread" ELSE "depsuccess"]
   /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, reg, regC, offered, tag, ghN, dep, latest, webRej,
                  rejRec, crashes>>
 
-\* `finishApproval`, third write: `success`.
+\* `finishApproval`, third write: `success`, judged against the Deployment as the first write
+\* left it.
 DepSuccess(r) ==
   /\ pc[r] = "depsuccess"
-  /\ dep' = [dep EXCEPT ![ver[r]] = "success"]
+  /\ Advance(r, ver[r], "success")
   /\ pc' = [pc EXCEPT ![r] = "driftread"]
-  /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, reg, regC, offered, tag, ghN, gh, latest, webRej,
-                 rejRec, crashes>>
+  /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
+                 webRej, rejRec, crashes>>
+
+\* `supersede`, read: the version's Deployment in the lane as it is now, "none" where the version
+\* has none (a run was cut off before it made one); `supersede` makes none.
+DepSupRead(r) ==
+  /\ pc[r] = "depsupread"
+  /\ snap' = [snap EXCEPT ![r] = dep[ver[r]]]
+  /\ pc' = [pc EXCEPT ![r] = "depinactive"]
+  /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, worldVars, crashes>>
 
 \* `supersede`, second write: a late approval of a version older than the lane's intended release
-\* is `inactive`.
+\* is `inactive`, where the version has an open Deployment.
 DepInactive(r) ==
   /\ pc[r] = "depinactive"
-  /\ dep' = [dep EXCEPT ![ver[r]] = "inactive"]
+  /\ Advance(r, ver[r], "inactive")
   /\ pc' = [pc EXCEPT ![r] = "driftread"]
-  /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, reg, regC, offered, tag, ghN, gh, latest, webRej,
-                 rejRec, crashes>>
+  /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
+                 webRej, rejRec, crashes>>
 
 \* The deploy job's sweep of a version with a recorded rejection (`sweepRejected`).
 DepSweep(r) ==
-  LET v == ver[r] IN
   /\ pc[r] = "depsweep"
-  /\ ghN' = [ghN EXCEPT ![v] = SweptN(v)]
-  /\ gh' = [gh EXCEPT ![v] = SweptGh(v)]
+  /\ Sweep(ver[r])
   /\ pc' = [pc EXCEPT ![r] = "next"]
-  /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, reg, regC, offered, tag, dep, latest, webRej,
-                 rejRec, crashes>>
+  /\ UNCHANGED <<merged, ver, art, localVars, lane, rel, offered, tag, dep, latest, webRej, rejRec, crashes>>
 
 \* Drift correction, read: the lane's intended release and whether the registry published it.
 DriftRead(r) ==
@@ -397,8 +404,8 @@ Crash(r) ==
 RunStep(r) ==
   \/ Start(r) \/ Build(r) \/ PubCheck(r) \/ PubStage(r) \/ RelRead(r) \/ TagAndProbe(r) \/ RelCreate(r)
   \/ RelSweep(r) \/ DepPlan(r) \/ DepEnsure(r) \/ DepReread(r) \/ DepPending(r) \/ DepInProgress(r)
-  \/ DepPublish(r) \/ DepSuccess(r) \/ DepInactive(r) \/ DepSweep(r) \/ DriftRead(r) \/ DriftWrite(r)
-  \/ NextVersion(r) \/ Fail(r)
+  \/ DepPublish(r) \/ DepSuccess(r) \/ DepSupRead(r) \/ DepInactive(r) \/ DepSweep(r) \/ DriftRead(r)
+  \/ DriftWrite(r) \/ NextVersion(r) \/ Fail(r)
 
 \* ---- People ----
 
@@ -459,7 +466,8 @@ TypeOK ==
   /\ merged \in Versions
   /\ pc \in [Runs -> {"idle", "build", "pubcheck", "pubstage", "relread", "tag", "relcreate", "relsweep",
                       "depplan", "depensure", "depreread", "deppending", "depinprogress", "deppublish",
-                      "depsuccess", "depinactive", "depsweep", "driftread", "driftwrite", "next", "failed"}]
+                      "depsuccess", "depsupread", "depinactive", "depsweep", "driftread", "driftwrite", "next",
+                      "failed"}]
   /\ ver \in [Runs -> Versions]
   /\ art \in [Runs -> Contents \union {NoContent}]
   /\ seen \in [Runs -> BOOLEAN]
@@ -499,9 +507,11 @@ RejectionIsNewestStatus == \A v \in rejRec : dep[v] = "rejected"
 
 \* Converged: every version is either fully released or closed out as rejected (its rejection in
 \* the Deployment's history, whatever its newest status), and the lane points at its intended
-\* release.
+\* release. A version superseded before any run made its Deployment is released without one.
+Superseded(v) == \E w \in Versions : w > v /\ dep[w] = "success"
 FullyReleased(v) ==
-  reg[v] = "published" /\ tag[v] /\ ghN[v] = 1 /\ gh[v] = "published" /\ dep[v] \in {"success", "inactive"}
+  /\ reg[v] = "published" /\ tag[v] /\ ghN[v] = 1 /\ gh[v] = "published"
+  /\ dep[v] \in {"success", "inactive"} \/ (dep[v] = "none" /\ Superseded(v))
 ClosedRejected(v) == v \in rejRec /\ reg[v] = "none" /\ ghN[v] = 0
 Converged ==
   /\ merged = NumVersions

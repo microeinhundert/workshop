@@ -1,4 +1,4 @@
-import { LicenceModeSchema, SnapshotIdSchema } from '@microeinhundert/studio-image-search';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { Array, Predicate, Schema, Struct } from 'effect';
 
 import { SnapshotPreviewSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
@@ -21,18 +21,9 @@ export const SnapshotCardIdsSchema = Schema.Struct({
 });
 
 /**
- * What showing snapshots as a card takes: their ids and the licence mode their rights are checked against, which is the
- * person's saved one.
+ * The snapshots a card shows, as {@link SnapshotCardIdsSchema} decodes them.
  */
-export const SnapshotCardRequestSchema = Schema.Struct({
-  ...SnapshotCardIdsSchema.fields,
-  licenceMode: LicenceModeSchema,
-});
-
-/**
- * What showing snapshots as a card takes, as {@link SnapshotCardRequestSchema} decodes it.
- */
-export type SnapshotCardRequest = typeof SnapshotCardRequestSchema.Type;
+export type SnapshotCardIds = typeof SnapshotCardIdsSchema.Type;
 
 /**
  * A tile's picture as the card carries it: its encoded bytes as base64, and their image type, one a preview has.

@@ -4,7 +4,7 @@ import { Array, ConfigProvider, Effect, FileSystem, Order, Path, pipe, Record, t
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
+import { type BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { hookInputOf, hookPayloadOf, postToolUseEdit, preToolUse, sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { fixtureExecutable } from '#tests/helpers/fixture-executables.ts';
