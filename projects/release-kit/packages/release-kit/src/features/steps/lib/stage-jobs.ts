@@ -7,7 +7,7 @@ import { probeNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { observedPlanOf, observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
-import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import { emptyPlan, type LaneRelease, type PlannedRelease, type ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { dryRunNotice } from '#src/features/steps/lib/dry-run.ts';
 import { moveLanes } from '#src/features/steps/lib/lane-step.ts';
 import { deleteDrafts } from '#src/features/steps/lib/rejection-sweep.ts';

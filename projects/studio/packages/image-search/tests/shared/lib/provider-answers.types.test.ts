@@ -35,7 +35,7 @@ describe('the statuses an exchange may read in its own way', () => {
     }>().not.toExtend<Readers>();
 
     expectTypeOf<{
-      readonly 304: Reader;
+      readonly 204: Reader;
     }>().not.toExtend<Readers>();
   });
 });

@@ -75,14 +75,27 @@ Intended == IF Succeeded = {} THEN 0 ELSE Max(Succeeded)
 \* A version the registry lacks was handled before: tagged, or with a rejection recorded.
 Handled(v) == tag[v] \/ v \in rejRec
 
-\* The table of a Deployment's status transitions (`advances`, `TRANSITIONS`): only an open
-\* Deployment moves. `pending` is a first status alone, `in_progress` follows no status or a
-\* waiting one, and `success` and `inactive` close an open one; a closed one ("success",
-\* "inactive", "rejected") keeps its status, and where there is no Deployment nothing is written.
-Moves(from, to) ==
-  CASE to = "pending" -> from = "new"
-    [] to = "in_progress" -> from \in {"new", "pending"}
-    [] OTHER -> from \in {"new", "pending", "in_progress"}
+\* The table of a Deployment's status transitions, row by row as `TRANSITIONS` of
+\* `observe/model/deployments.ts` has it, for the points the model has: the states a status moves
+\* a Deployment to from the point it is at. Only an open Deployment moves; a closed one
+\* ("success", "inactive", "rejected") keeps its status, and where there is no Deployment
+\* ("none") nothing is written. Of the code's table the model leaves out the `queued` and `error`
+\* rows, which no step writes, and the `failure` state, which it has only as "rejected": the
+\* plain failure of a dist-tag move belongs to promotions and rollbacks, which the model leaves
+\* out.
+MovesFrom(from) ==
+  CASE from = "new" -> {"pending", "in_progress", "success", "inactive"}
+    [] from = "pending" -> {"in_progress", "success", "inactive"}
+    [] from = "in_progress" -> {"success", "inactive"}
+    [] OTHER -> {}
+Moves(from, to) == to \in MovesFrom(from)
+
+\* Whether a Deployment is open: some status moves it (`isOpen`).
+Open(point) == MovesFrom(point) # {}
+
+\* Whether a rejection is recorded on a Deployment (`rejects`): on an open one, made where the
+\* version has none (`recordRejection`); never on a released or superseded one.
+Rejects(point) == point = "none" \/ Open(point)
 
 Init ==
   /\ merged = 1
@@ -266,17 +279,25 @@ DepPlan(r) ==
             /\ pc' = [pc EXCEPT ![r] = "next"]
   /\ UNCHANGED <<merged, ver, art, seen, snap, aim, rel, worldVars, crashes>>
 
-\* The Deployment of a version awaiting or finishing its approval, made where there is none
-\* (`versionDeployment`), and its newest status as the job goes on to use it: the status writes
-\* below start from this read (`advance`). A superseded version gets none made (`supersede`).
+\* The Deployment of a version awaiting or finishing its approval, and its newest status as the
+\* job goes on to use it: the status writes below start from this read (`advance`). Awaiting, it
+\* is the version's newest, made where there is none (`versionDeployment`). Finishing
+\* (`finishApproval`), the job is done where it succeeded and writes nothing where it records a
+\* rejection; else it goes on with the open one, and makes a new one where the version has none
+\* or a closed one (`openOrNewDeployment`; the model keeps the version's newest), so a release it
+\* publishes gets a Deployment that succeeds. A superseded version gets none made (`supersede`).
 DepEnsure(r) ==
   LET v == ver[r]
-      found == IF dep[v] = "none" THEN "new" ELSE dep[v] IN
+      renewed == dep[v] = "none" \/ (plan[r] = "approve" /\ dep[v] = "inactive")
+      found == IF renewed THEN "new" ELSE dep[v] IN
   /\ pc[r] = "depensure"
   /\ dep' = [dep EXCEPT ![v] = found]
   /\ snap' = [snap EXCEPT ![r] = found]
   /\ pc' = [pc EXCEPT ![r] =
-       IF plan[r] = "await" THEN "depreread" ELSE IF found = "success" THEN "driftread" ELSE "depinprogress"]
+       CASE plan[r] = "await" -> "depreread"
+         [] plan[r] # "await" /\ found = "success" -> "driftread"
+         [] plan[r] # "await" /\ found = "rejected" -> "next"
+         [] OTHER -> "depinprogress"]
   /\ UNCHANGED <<merged, ver, art, seen, plan, aim, lane, rel, reg, regC, offered, tag, ghN, gh, latest,
                  webRej, rejRec, crashes>>
 
@@ -433,11 +454,13 @@ RejectOnNpm(v) ==
 
 \* The second half of `release-kit reject`, in no concurrency group (a manual run's `reject` input
 \* does the same from its deploy job, inside the lane group, which only excludes more): record the
-\* rejection on the Deployment and delete the draft release. Refused for a version on the registry.
+\* rejection on the Deployment and delete the draft release. Refused for a version on the registry
+\* and for one whose Deployment takes no rejection (`Rejects`: it was released or superseded).
 RecordReject(v) ==
   /\ v \in webRej
   /\ v \notin rejRec
   /\ reg[v] = "none"
+  /\ Rejects(dep[v])
   /\ rejRec' = rejRec \union {v}
   /\ dep' = [dep EXCEPT ![v] = "rejected"]
   /\ ghN' = [ghN EXCEPT ![v] = IF gh[v] = "draft" THEN 0 ELSE @]

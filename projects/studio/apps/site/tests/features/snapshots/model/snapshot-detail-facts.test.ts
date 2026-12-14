@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { CaptureDateEvidence, SnapshotDetailSchema } from '@microeinhundert/studio-image-search';
 import { Array, Function, Option, Struct } from 'effect';
 
-import { attributionLabel, cameraLabel, detailSections, downloadLabel, exposureLabel, formatLabel, orientationLabel } from '#src/features/snapshots/model/snapshot-detail-facts.ts';
+import { attributionLabel, cameraLabel, detailSections, downloadLabel, exposureLabel, formatLabel } from '#src/features/snapshots/model/snapshot-detail-facts.ts';
 import { commonsSnapshotDetail } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
@@ -175,25 +175,6 @@ describe('Snapshot detail facts', () => {
     const credited = SnapshotDetailSchema.make(Struct.omit(DETAIL, ['attribution']));
 
     assert.strictEqual(attributionLabel(credited), '“Photo 7” by Ada Example, CC BY-SA 4.0');
-  });
-
-  it.each([
-    {
-      expected: 'Portrait',
-      size: {
-        height: 4,
-        width: 3,
-      },
-    },
-    {
-      expected: 'Square',
-      size: {
-        height: 3,
-        width: 3,
-      },
-    },
-  ])('reads a $size.width by $size.height original as $expected', ({ expected, size }) => {
-    assert.strictEqual(orientationLabel(size), expected);
   });
 
   it('reads a camera with only a model by that model', () => {

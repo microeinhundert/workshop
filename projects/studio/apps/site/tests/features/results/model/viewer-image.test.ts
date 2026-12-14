@@ -3,7 +3,7 @@ import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, DateTime, Option } from 'effect';
 
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { cardImage, cardImageIn, imageAddress, imageState, imageTileName, infoImage, infoImageIn, memberImage, resultTitle, slideId, slidePosition } from '#src/features/results/model/viewer-image.ts';
+import { cardImage, cardImageIn, imageState, imageTileName, infoImageIn, memberImage, resultTitle, slideId, slidePosition } from '#src/features/results/model/viewer-image.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';

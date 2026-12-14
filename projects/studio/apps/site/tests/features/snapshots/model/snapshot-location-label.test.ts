@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import type { SnapshotLocation } from '@microeinhundert/studio-image-search';
 
-import { locationLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';
+import { locationEvidenceLabel, locationPlacesLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';
 
 describe('Snapshot location label', () => {
   it.each<{
@@ -34,13 +34,16 @@ describe('Snapshot location label', () => {
         place: 'hamburg',
       },
     },
-    {
-      label: 'Location unknown',
-      location: {
-        evidence: 'unknown',
-      },
-    },
   ])('reads a location as "$label"', ({ label, location }) => {
-    assert.strictEqual(locationLabel(location), label);
+    assert.strictEqual(`${locationPlacesLabel(location)} · ${locationEvidenceLabel(location.evidence)}`, label);
+  });
+
+  it('names no place of a location that says none', () => {
+    assert.strictEqual(
+      locationPlacesLabel({
+        evidence: 'unknown',
+      }),
+      '',
+    );
   });
 });
