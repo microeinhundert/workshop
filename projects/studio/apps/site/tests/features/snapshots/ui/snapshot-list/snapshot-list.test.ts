@@ -3,7 +3,7 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { renderedSendingView } from '@microeinhundert/test-kit/views';
-import { Effect } from 'effect';
+import { Effect, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { SnapshotList, type SnapshotListOptions } from '#src/features/snapshots/ui/snapshot-list/snapshot-list.ts';

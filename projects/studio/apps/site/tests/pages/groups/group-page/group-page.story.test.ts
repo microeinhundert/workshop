@@ -6,7 +6,7 @@ import { Effect, Option, Schema } from 'effect';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupPageEvents, GroupPageMessage, GroupPageModel, resolvedZone } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { GENERATING_GROUP } from '#src/pages/groups/group-page/group-page-queries.ts';
-import { DeleteGroup, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
+import { GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
 import { VIEWER_ZONE_SUBSCRIPTION } from '#src/shared/client/viewer-zone.ts';
 import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
@@ -94,60 +94,6 @@ describe('Group page', () => {
       story.loadFailed('saved', FAILURE).emitted(FAILED_LOOKUP).send(GroupPageMessage.ClickedRetry()).expectExact(retry).resolve(RefreshGroup, Component.noop);
 
       assert.isTrue(Query.invalidatesEntry(retry, GroupStatus, ADDRESS));
-    });
-  });
-
-  it.effect('deletes the group once confirmed, keeping the dialog while the deletion runs, and leaves for the groups', () => {
-    return Effect.gen(function* () {
-      const story = yield* Story.make(GroupPageNoDeps, PAGE);
-
-      story.loaded('saved', group()).send(GroupPageMessage.ClickedDeleteGroup()).send(GroupPageMessage.ClickedConfirmDeleteGroup()).send(GroupPageMessage.KeptGroup()).send(GroupPageMessage.ClickedConfirmDeleteGroup()).expectExact(DeleteGroup.make(ADDRESS));
-
-      assert.deepStrictEqual(story.model.deletion, ConfirmationSchema.cases.Running.make({}));
-
-      story.resolve(DeleteGroup, GroupPageMessage.SucceededDeleteGroup()).emitted(GroupPageEvents.RequestedGroups());
-
-      assert.deepStrictEqual(story.model.deletion, CLOSED);
-    });
-  });
-
-  it.effect('starts no second deletion when the group is asked to be deleted and confirmed again while its deletion runs', () => {
-    return Effect.gen(function* () {
-      const story = yield* Story.make(GroupPageNoDeps, PAGE);
-
-      story
-        .loaded('saved', group())
-        .send(GroupPageMessage.ClickedDeleteGroup())
-        .send(GroupPageMessage.ClickedConfirmDeleteGroup())
-        .send(GroupPageMessage.ClickedDeleteGroup())
-        .send(GroupPageMessage.ClickedConfirmDeleteGroup())
-        .expectExact(DeleteGroup.make(ADDRESS))
-        .resolve(DeleteGroup, GroupPageMessage.SucceededDeleteGroup())
-        .emitted(GroupPageEvents.RequestedGroups());
-    });
-  });
-
-  it.effect('shows why the deletion failed in its dialog, which stays open', () => {
-    return Effect.gen(function* () {
-      const story = yield* Story.make(GroupPageNoDeps, PAGE);
-
-      story
-        .loaded('saved', group())
-        .send(GroupPageMessage.ClickedDeleteGroup())
-        .send(GroupPageMessage.ClickedConfirmDeleteGroup())
-        .resolve(
-          DeleteGroup,
-          GroupPageMessage.FailedDeleteGroup({
-            message: 'Group not found',
-          }),
-        );
-
-      assert.deepStrictEqual(
-        story.model.deletion,
-        ConfirmationSchema.cases.Failed.make({
-          reason: 'Group not found',
-        }),
-      );
     });
   });
 

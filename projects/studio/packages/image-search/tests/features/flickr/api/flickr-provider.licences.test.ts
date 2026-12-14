@@ -111,6 +111,7 @@ layer(NodeServices.layer)('Flickr provider licence list', (it) => {
       const asked = sentTo(fetch, LICENCES_METHOD).length;
       assert.strictEqual(asked, 2);
       const page = yield* Fiber.join(third);
+
       const failures = yield* Effect.forEach([first, second], Fiber.await, {
         concurrency: 1,
       });

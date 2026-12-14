@@ -153,6 +153,7 @@ layer(NodeServices.layer)('Openverse provider token', (it) => {
       const asked = createRequests(fetch)('auth_tokens').length;
       assert.strictEqual(asked, 2);
       const page = yield* Fiber.join(third);
+
       const failures = yield* Effect.forEach([first, second], Fiber.await, {
         concurrency: 1,
       });
