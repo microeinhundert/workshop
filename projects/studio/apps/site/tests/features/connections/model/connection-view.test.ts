@@ -110,7 +110,7 @@ describe('Connection view', () => {
         }),
       });
 
-      assert.strictEqual(view.busy, change._tag !== 'Idle');
+      assert.strictEqual(view.busy, !ConnectionChangeSchema.guards.Idle(change));
     },
   );
 

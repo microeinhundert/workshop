@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
 import { repositoryAt } from '@microeinhundert/workspaces';
-import { Effect } from 'effect';
+import { Effect, Struct } from 'effect';
 
 import { loadedFiles } from '#tests/helpers/loaded-files.ts';
 
@@ -26,8 +27,8 @@ const REPOSITORY: FileTree = {
     name: 'atlas',
   },
   'packages/atlas/src/atlas.ts': "export * from './places.ts';\n",
-  'packages/atlas/src/maps.ts': 'export const MAPS = 1;\n',
   'packages/atlas/src/maps-browser.ts': 'export const MAPS = 2;\n',
+  'packages/atlas/src/maps.ts': 'export const MAPS = 1;\n',
   'packages/atlas/src/places.ts': 'export const PLACES = 1;\n',
   'packages/kit/data/paths.json': {
     paths: [],
@@ -48,10 +49,7 @@ const REPOSITORY: FileTree = {
  * The files Node reads from `packages/kit/src/cli.ts` on, in a repository of {@link REPOSITORY} and the given files.
  */
 const loadedFrom = Effect.fnUntraced(function* (files: FileTree) {
-  const root = yield* temporaryDirectory({
-    ...REPOSITORY,
-    ...files,
-  });
+  const root = yield* temporaryDirectory(Struct.assign(REPOSITORY, files));
 
   const repository = yield* repositoryAt(root);
 
@@ -74,16 +72,15 @@ layer(NodeServices.layer)('The files an entry loads', (it) => {
     return Effect.gen(function* () {
       const loaded = yield* loadedFrom({
         'packages/kit/lib/old.ts': 'export const OLD = 1;\n',
-        'packages/kit/src/cli.ts': [
-          "import paths from '#data/paths.json' with { type: 'json' };",
-          "import { command } from './command.ts';",
-          "import { OLD } from '#src/moved/old.ts';",
-          "import { PLACES } from 'atlas';",
-          "import { MAPS } from 'atlas/maps';",
-          "import { Effect } from 'effect';",
-          "import { readFile } from 'node:fs';",
-          '',
-        ].join('\n'),
+        'packages/kit/src/cli.ts': unindent`
+          import paths from '#data/paths.json' with { type: 'json' };
+          import { command } from './command.ts';
+          import { OLD } from '#src/moved/old.ts';
+          import { PLACES } from 'atlas';
+          import { MAPS } from 'atlas/maps';
+          import { Effect } from 'effect';
+          import { readFile } from 'node:fs';
+        `,
       });
 
       assert.deepStrictEqual(loaded, [

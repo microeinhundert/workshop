@@ -202,8 +202,10 @@ export const answerTo = Effect.fnUntraced(function* <Value, Failure, Needs, Othe
 });
 
 /**
- * Bounds a search or detail by the deadline that covers its requests, the reading of their bodies and their decoding;
- * the scope releases the responses, read or not, once it ends. One that outlives the deadline fails `unavailable`.
+ * Bounds a search, a detail or a request whose answer is kept for several of them (a token, a licence list) by the
+ * deadline that covers its requests, the reading of their bodies and their decoding; the scope releases the responses,
+ * read or not, once it ends. One that outlives the deadline fails `unavailable`. A search waiting for a kept answer
+ * waits no longer than its own deadline, while the request for that answer runs under a deadline of its own.
  */
 export const withinProviderDeadline = (voice: ProviderVoice) => {
   return <Value, Failure, Requirements>(request: Effect.Effect<Value, Failure, Requirements>) => {

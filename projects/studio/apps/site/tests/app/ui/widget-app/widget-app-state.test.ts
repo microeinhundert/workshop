@@ -45,7 +45,8 @@ const kindOf = (result: Parameters<typeof cardOf>[1]) => {
 describe('Widget app state', () => {
   it.effect('shows a tool result that carries a draft card as that draft card, with its thumbnails to share', () => {
     return Effect.gen(function* () {
-      const card = cardOf(ORIGIN, yield* toolResultOf(ATTACHED_DRAFT_CARD));
+      const result = yield* toolResultOf(ATTACHED_DRAFT_CARD);
+      const card = cardOf(ORIGIN, result);
 
       assert.deepStrictEqual(
         [
@@ -67,7 +68,8 @@ describe('Widget app state', () => {
 
   it.effect('shares no thumbnails of a draft card without any', () => {
     return Effect.gen(function* () {
-      const card = cardOf(ORIGIN, yield* toolResultOf(EMPTY_DRAFT_CARD));
+      const result = yield* toolResultOf(EMPTY_DRAFT_CARD);
+      const card = cardOf(ORIGIN, result);
 
       assert.deepStrictEqual(Option.flatMap(card, cardThumbnailShare), Option.none());
     });

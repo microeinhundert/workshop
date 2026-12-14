@@ -6,7 +6,7 @@ import { flickrLicencesRequest } from '#src/features/flickr/api/flickr-requests.
 import { flickrKey } from '#src/features/flickr/api/flickr-settings.ts';
 import { type FlickrLicences, flickrLicencesOf, searchableLicenceIds } from '#src/features/flickr/model/flickr-licence.ts';
 import { FlickrFailureSchema, FlickrLicencesResponseSchema } from '#src/features/flickr/model/flickr-responses.ts';
-import { answerTo, type ScopedHttpClient } from '#src/shared/lib/provider-answers.ts';
+import { answerTo, type ScopedHttpClient, withinProviderDeadline } from '#src/shared/lib/provider-answers.ts';
 import { FLICKR } from '#src/shared/model/provider-voice.ts';
 import { ProviderResponseInvalid } from '#src/shared/model/snapshot-failures.ts';
 
@@ -46,7 +46,7 @@ const requestLicences = Effect.fnUntraced(function* (client: ScopedHttpClient) {
   return yield* answerTo(FLICKR, client, {
     read: readLicences,
     request: flickrLicencesRequest(key),
-  }).pipe(Effect.scoped);
+  });
 });
 
 /**
@@ -60,8 +60,12 @@ const licencesLifetime = (exit: Exit.Exit<FlickrLicences, unknown>) => {
 };
 
 /**
- * The licences of Flickr, asked for once and kept for a day.
+ * The licences of Flickr, asked for once and kept for a day. The request runs for every search waiting for it and not
+ * under the deadline of any one, so it has the deadline of a search of its own: a request that hangs fails, is not
+ * kept, and the next search asks again.
  */
 export const cachedLicences = (client: ScopedHttpClient) => {
-  return Effect.cachedWithTTL(requestLicences(client), licencesLifetime);
+  const request = requestLicences(client).pipe(withinProviderDeadline(FLICKR));
+
+  return Effect.cachedWithTTL(request, licencesLifetime);
 };

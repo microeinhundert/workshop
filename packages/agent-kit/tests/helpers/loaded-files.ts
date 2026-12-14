@@ -1,20 +1,8 @@
 import type { PackageManifest, Repository, Workspace } from '@microeinhundert/workspaces';
-import { Array, Effect, FileSystem, Option, Order, Path, pipe, type PlatformError, Predicate, Record, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Order, Path, pipe, type PlatformError, Predicate, Record, Schema, String } from 'effect';
 
+import { ImportNotFollowed } from '#tests/helpers/loaded-files-failures.ts';
 import { loadedSpecifiers, unreadImports } from '#tests/helpers/module-imports.ts';
-
-/**
- * What a module loads could not be told, so the files Node reads from an entry on are unknown: the message names the
- * module and what in it was not followed.
- */
-export class ImportNotFollowed extends Schema.TaggedError<
-  ImportNotFollowed,
-  {
-    readonly brand: unique symbol;
-  }
->()('ImportNotFollowed', {
-  message: Schema.String,
-}) {}
 
 /**
  * The conditions Node resolves a target of `exports` or `imports` under when it imports a package.
@@ -138,11 +126,34 @@ const patternTarget = (specifier: string, key: string, tree: TargetTree): Option
 };
 
 /**
+ * The workspace a file of the repository belongs to: the one with the longest folder that holds it.
+ */
+const workspaceOf = Effect.fnUntraced(function* (workspaces: readonly Workspace[], file: string) {
+  const holding = pipe(
+    workspaces,
+    Array.filter(({ folder }) => {
+      return pipe(file, String.startsWith(`${folder}/`));
+    }),
+    Array.sortWith(({ folder }) => {
+      return String.length(folder);
+    }, Order.flip(Order.Number)),
+    Array.head,
+  );
+
+  if (Option.isNone(holding)) {
+    return yield* notFollowed(file, 'it is in no workspace of the repository');
+  }
+
+  return holding.value;
+});
+
+/**
  * The files a `#…` specifier makes Node read: the manifest of the module's own package, whose `imports` map it, and
  * the file under the longest key that matches. It fails on a specifier the manifest does not map.
  */
-const ownFiles = Effect.fnUntraced(function* (root: string, module: string, workspace: Workspace, specifier: string) {
+const ownFiles = Effect.fnUntraced(function* ({ root, workspaces }: Repository, module: string, specifier: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const workspace = yield* workspaceOf(workspaces, module);
   const manifest = `${workspace.folder}/package.json`;
   const text = yield* fileSystem.readFileString(`${root}/${manifest}`);
 
@@ -154,11 +165,9 @@ const ownFiles = Effect.fnUntraced(function* (root: string, module: string, work
 
   const target = pipe(
     Record.toEntries(imports),
-    Array.sort(
-      Order.mapInput(Order.flip(Order.Number), ([key]: readonly [string, TargetTree]) => {
-        return String.length(key);
-      }),
-    ),
+    Array.sortWith(([key]) => {
+      return String.length(key);
+    }, Order.flip(Order.Number)),
     Array.findFirst(([key, tree]) => {
       return patternTarget(specifier, key, tree);
     }),
@@ -185,36 +194,12 @@ const packageEntry = (specifier: string) => {
 };
 
 /**
- * The workspace a file of the repository belongs to: the one with the longest folder that holds it.
- */
-const workspaceOf = Effect.fnUntraced(function* (workspaces: readonly Workspace[], file: string) {
-  const holding = pipe(
-    workspaces,
-    Array.filter(({ folder }) => {
-      return pipe(file, String.startsWith(`${folder}/`));
-    }),
-    Array.sort(
-      Order.mapInput(Order.flip(Order.Number), ({ folder }: Workspace) => {
-        return String.length(folder);
-      }),
-    ),
-    Array.head,
-  );
-
-  if (Option.isNone(holding)) {
-    return yield* notFollowed(file, 'it is in no workspace of the repository');
-  }
-
-  return holding.value;
-});
-
-/**
  * The files of the repository a specifier in a module makes Node read: a relative file, a file of the module's own
  * package (`#…`, through the `imports` of its manifest) with that manifest, or the manifest and entry of a workspace
  * package, whatever its scope. A package that is no workspace of the repository (`effect`, `node:…`) gives none: the
  * lockfile pins those.
  */
-const filesOf = Effect.fnUntraced(function* ({ root, workspaces }: Repository, module: string, specifier: string) {
+const filesOf = Effect.fnUntraced(function* (repository: Repository, module: string, specifier: string) {
   const path = yield* Path.Path;
 
   if (pipe(specifier, String.startsWith('.'))) {
@@ -222,14 +207,12 @@ const filesOf = Effect.fnUntraced(function* ({ root, workspaces }: Repository, m
   }
 
   if (pipe(specifier, String.startsWith('#'))) {
-    const own = yield* workspaceOf(workspaces, module);
-
-    return yield* ownFiles(root, module, own, specifier);
+    return yield* ownFiles(repository, module, specifier);
   }
 
   const { name, subpath } = packageEntry(specifier);
 
-  const imported = Array.findFirst(workspaces, (candidate) => {
+  const imported = Array.findFirst(repository.workspaces, (candidate) => {
     return candidate.name === name;
   });
 

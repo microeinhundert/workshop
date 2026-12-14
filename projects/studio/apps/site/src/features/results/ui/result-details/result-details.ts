@@ -1,7 +1,7 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { AlertIcon, DownloadIcon } from '@microeinhundert/studio-icons';
-import { ButtonControl, ButtonLink, LoadingRegion, LoadingText, Placeholder, SheetActions, SheetDetails, SheetHead } from '@microeinhundert/studio-ui';
+import { ButtonControl, ButtonLink, LoadingRegion, LoadingText, Placeholder, SheetActions, SheetDetails, SheetHead, type Shown } from '@microeinhundert/studio-ui';
 import { Effect, Function, Option, Result, Schema } from 'effect';
 
 import { GenerationProgress } from '#src/features/generations/client/progress-queries.ts';
@@ -238,6 +238,49 @@ const ResultDetailsFailure = <Msg>(h: Html.H<Msg>, options: ResultDetailsFailure
 };
 
 /**
+ * Options of {@link ResultDetailsShown}.
+ */
+interface ResultDetailsShownOptions<Msg> {
+  /**
+   * The press that asks for a repeat.
+   */
+  readonly onRepeat: Msg;
+  /**
+   * The details held, or their stand-in, whether they load again, and the image's repeat.
+   */
+  readonly props: {
+    readonly isWaiting: boolean;
+    readonly repeat: ResultRepeatProps;
+    readonly shown: Shown<typeof ResultInfoSchema.Type>;
+  };
+}
+
+/**
+ * The details the query holds, or their stand-in while it holds none: inert and announced while they are the stand-in,
+ * busy while they load again.
+ */
+const ResultDetailsShown = <Msg>(h: Html.H<Msg>, options: ResultDetailsShownOptions<Msg>) => {
+  const { isWaiting, repeat, shown } = options.props;
+  const isPlaceholder = Placeholder.isPlaceholder(shown);
+
+  return LoadingRegion(h, {
+    props: {
+      isLoading: isPlaceholder,
+      isWaiting,
+      label: LOADING_MESSAGE,
+    },
+    view: ResultDetailsContent(h, {
+      onRepeat: options.onRepeat,
+      props: {
+        info: shown.value,
+        isPlaceholder,
+        repeat,
+      },
+    }),
+  });
+};
+
+/**
  * The details of one finished image, loaded on demand: drawn from a stand-in while they load, inert and announced as
  * loading, why they could not load with a way to try again, or their content. The details follow the progress of the
  * repeat their owner submitted, and ask their owner to repeat the image.
@@ -294,26 +337,16 @@ export const ResultDetailsNoDeps = Html.component({
       });
     }
 
-    const shown = required.success;
-    const isPlaceholder = Placeholder.isPlaceholder(shown);
-
-    return LoadingRegion(h, {
+    return ResultDetailsShown(h, {
+      onRepeat: ResultDetailsMessage.ClickedRepeat(),
       props: {
-        isLoading: isPlaceholder,
         isWaiting: info.waiting,
-        label: LOADING_MESSAGE,
-      },
-      view: ResultDetailsContent(h, {
-        onRepeat: ResultDetailsMessage.ClickedRepeat(),
-        props: {
-          info: shown.value,
-          isPlaceholder,
-          repeat: {
-            progress: Option.as(h.props.repeat.repeated, progress),
-            submission: h.props.repeat.submission,
-          },
+        repeat: {
+          progress: Option.as(h.props.repeat.repeated, progress),
+          submission: h.props.repeat.submission,
         },
-      }),
+        shown: required.success,
+      },
     });
   },
 });

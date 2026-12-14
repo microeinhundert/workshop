@@ -108,6 +108,9 @@ const metaVisitor = (text: string, unread: Found<string>): VisitorObject => {
  * Notes what loads a module without an import statement, as written.
  */
 const escapeVisitor = (text: string, unread: Found<string>): VisitorObject => {
+  /**
+   * Notes a node as the text writes it.
+   */
   const noteWritten = (node: Node) => {
     note(unread, pipe(text, String.slice(node.start, node.end)));
   };

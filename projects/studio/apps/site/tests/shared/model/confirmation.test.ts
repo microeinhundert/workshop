@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Option, Schema } from 'effect';
 
 import { asked, CLOSED, type Confirmation, confirmationFailure, ConfirmationSchema, confirmed, declined, failedWith, isConfirmable, isOpen, isRunning, succeeded } from '#src/shared/model/confirmation.ts';
@@ -23,13 +24,13 @@ const FAILED = ConfirmationSchema.cases.Failed.make({
 /**
  * What can happen to a confirmation, by name.
  */
-const EVENTS = {
+const EVENTS = LookupTable.make({
   asked,
   confirmed,
   declined,
   failed: failedWith('Studio is busy'),
   succeeded,
-};
+});
 
 /**
  * One of the events of a confirmation.
@@ -41,12 +42,16 @@ const EventSchema = Schema.Literals(['asked', 'confirmed', 'declined', 'failed',
  */
 const after = (start: Confirmation, events: readonly (typeof EventSchema.Type)[]) => {
   return Array.reduce(events, start, (confirmation, event) => {
-    return EVENTS[event](confirmation);
+    return EVENTS.get(event)(confirmation);
   });
 };
 
 describe('Confirmation', () => {
-  it.each([
+  it.each<{
+    readonly event: typeof EventSchema.Type;
+    readonly from: Confirmation;
+    readonly to: Confirmation;
+  }>([
     {
       event: 'asked',
       from: CLOSED,
@@ -149,8 +154,8 @@ describe('Confirmation', () => {
       from: FAILED,
       to: FAILED,
     },
-  ] as const)('goes from $from._tag to $to._tag when $event', ({ event, from, to }) => {
-    assert.deepStrictEqual(EVENTS[event](from), to);
+  ])('goes from $from._tag to $to._tag when $event', ({ event, from, to }) => {
+    assert.deepStrictEqual(EVENTS.get(event)(from), to);
   });
 
   it.prop(

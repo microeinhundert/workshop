@@ -3,13 +3,20 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { renderedSendingView } from '@microeinhundert/test-kit/views';
-import { Effect } from 'effect';
+import { Data, Effect, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { type GalleryResult, SnapshotGallery } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { DEFAULT_SNAPSHOT_QUERY } from '#src/shared/model/snapshot-query.ts';
 import { failedFirstLoad, failedRefetchOf } from '#tests/helpers/failed-refetch.ts';
 import { ADA, BEN, PAGE } from '#tests/helpers/snapshot-choice-fixtures.ts';
+
+/**
+ * The next page of a search that has none.
+ */
+const NO_MORE = Data.tagged<{
+  readonly _tag: 'End';
+}>('End')();
 
 /**
  * The gallery drawn for a result of its search.
@@ -59,14 +66,12 @@ layer(TestHost.layer())('Snapshot gallery', (it) => {
       const view = yield* renderedGallery(
         failedRefetchOf({
           items: [ADA, BEN],
-          more: {
-            _tag: 'End',
-          },
+          more: NO_MORE,
           pages: [PAGE],
         }),
       );
 
-      assert.deepStrictEqual([view.querySelector('img') !== null, view.querySelector('[inert]'), announced(view)], [true, null, '']);
+      assert.deepStrictEqual([Predicate.isNotNull(view.querySelector('img')), view.querySelector('[inert]'), announced(view)], [true, null, '']);
     });
   });
 

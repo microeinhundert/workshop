@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Option, Schema } from 'effect';
 
 import { changedBusy, deletedSelected, isSelectionBusy, type LibrarySelecting, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
@@ -42,13 +43,13 @@ const running = (keys: readonly (typeof FIRST)[]) => {
 /**
  * What can happen to the page's selecting, by name.
  */
-const EVENTS = {
+const EVENTS = LookupTable.make({
   deleted: deletedSelected([FIRST]),
   ended: changedBusy(false),
   pressed: pressedImage(IMAGES, 0),
   started: changedBusy(true),
   toggled: toggledSelecting,
-};
+});
 
 /**
  * One of the events of the page's selecting.
@@ -83,7 +84,7 @@ describe('Library selecting', () => {
     },
     ({ events }) => {
       const reached = Array.reduce(events, NOT_SELECTING, (state: LibrarySelecting, event) => {
-        return EVENTS[event](state);
+        return EVENTS.get(event)(state);
       });
 
       assert.deepStrictEqual([reached, isSelectionBusy(reached), selectedKeys(reached)], [NOT_SELECTING, false, Option.none()]);
@@ -98,10 +99,10 @@ describe('Library selecting', () => {
     },
     ({ events, start }) => {
       const reached = Array.reduce(events, start, (state: LibrarySelecting, event) => {
-        return EVENTS[event](state);
+        return EVENTS.get(event)(state);
       });
 
-      assert.strictEqual(isSelectionBusy(reached), reached._tag === 'Running');
+      assert.strictEqual(isSelectionBusy(reached), LibrarySelectingSchema.guards.Running(reached));
     },
   );
 });

@@ -3,7 +3,7 @@ import { HttpIncomingMessage } from 'effect/http';
 
 import { openverseTokenRequest } from '#src/features/openverse/api/openverse-requests.ts';
 import { type OpenverseTokenResponse, OpenverseTokenResponseSchema } from '#src/features/openverse/model/openverse-responses.ts';
-import { answerTo, decodedBody, providerFailure, type ScopedHttpClient } from '#src/shared/lib/provider-answers.ts';
+import { answerTo, decodedBody, providerFailure, type ScopedHttpClient, withinProviderDeadline } from '#src/shared/lib/provider-answers.ts';
 import { OPENVERSE } from '#src/shared/model/provider-voice.ts';
 import { ProviderNotConfigured } from '#src/shared/model/snapshot-failures.ts';
 
@@ -104,15 +104,19 @@ const requestToken = Effect.fnUntraced(function* (client: ScopedHttpClient) {
         otherStatuses: REFUSALS,
         read: readToken,
         request: openverseTokenRequest(id, secret),
-      }).pipe(Effect.scoped, Effect.asSome);
+      }).pipe(Effect.asSome);
     },
   });
 });
 
 /**
  * The bearer token of the registered client, asked for once and kept until it nearly expires, or none while the
- * credentials are not set: the finder then searches anonymously.
+ * credentials are not set: the finder then searches anonymously. The request runs for every search waiting for it and
+ * not under the deadline of any one, so it has the deadline of a search of its own: a request that hangs fails, is
+ * not kept, and the next search asks again.
  */
 export const cachedToken = (client: ScopedHttpClient) => {
-  return Effect.cachedWithTTL(requestToken(client), tokenLifetime);
+  const request = requestToken(client).pipe(withinProviderDeadline(OPENVERSE));
+
+  return Effect.cachedWithTTL(request, tokenLifetime);
 };

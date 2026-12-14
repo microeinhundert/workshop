@@ -12,7 +12,14 @@ describe('Snapshot choices', () => {
     assert.isTrue(Array.every(RATINGS, Schema.is(SnapshotRatingSchema)));
   });
 
-  it.each([0, 6])('takes no rating of %i', (rating) => {
+  it.each([
+    {
+      rating: 0,
+    },
+    {
+      rating: 6,
+    },
+  ])('takes no rating of $rating', ({ rating }) => {
     assert.isFalse(Schema.is(SnapshotRatingSchema)(rating));
   });
 

@@ -142,13 +142,6 @@ const afterDisconnect = ConnectionChangeSchema.match({
 });
 
 /**
- * The notice of an outcome.
- */
-const noticeOf = (outcome: typeof ConnectionOutcomeSchema.Type) => {
-  return Option.some(outcome);
-};
-
-/**
  * The connection page without its query and command layers, where the user saves, replaces or removes their BFL key.
  * With JavaScript the forms run {@link ConnectKey} and {@link Disconnect} and update the page in place; without it they
  * post to the server, which answers with this page. Its Model holds no copy of the connection status it queries.
@@ -191,7 +184,7 @@ export const ConnectionPageNoDeps = Html.component({
     FailedDisconnect: ($, { message }) => {
       return $.evolve({
         change: afterDisconnect,
-        notice: noticeOf(
+        notice: Option.some<typeof ConnectionOutcomeSchema.Type>(
           ConnectionOutcomeSchema.cases.Failed.make({
             message,
           }),
@@ -224,18 +217,18 @@ export const ConnectionPageNoDeps = Html.component({
     SucceededConnectKey: ($) => {
       return $.evolve({
         change: afterConnect,
-        notice: noticeOf(ConnectionOutcomeSchema.cases.Connected.make({})),
+        notice: Option.some<typeof ConnectionOutcomeSchema.Type>(ConnectionOutcomeSchema.cases.Connected.make({})),
       });
     },
     SucceededDisconnect: ($) => {
       return $.evolve({
         change: afterDisconnect,
-        notice: noticeOf(ConnectionOutcomeSchema.cases.Removed.make({})),
+        notice: Option.some<typeof ConnectionOutcomeSchema.Type>(ConnectionOutcomeSchema.cases.Removed.make({})),
       });
     },
     SucceededErase: ($) => {
       return $.evolve({
-        notice: noticeOf(ConnectionOutcomeSchema.cases.Erased.make({})),
+        notice: Option.some<typeof ConnectionOutcomeSchema.Type>(ConnectionOutcomeSchema.cases.Erased.make({})),
       });
     },
   },

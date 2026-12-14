@@ -27,8 +27,9 @@ const readPage = Effect.fnUntraced(function* (response: HttpClientResponse.HttpC
 
 /**
  * Searches Openverse for one page of images, as the registered client when its credentials are set, under a deadline
- * that covers the token, the request, the reading of the body and its decoding; the scope releases the response, read
- * or not, once the search ends.
+ * that covers the wait for the token, the request, the reading of the body and its decoding; the scope releases the
+ * response, read or not, once the search ends. The token request itself runs under a deadline of its own
+ * (`cachedToken`), since searches share it.
  */
 const searchWith = (client: ScopedHttpClient, token: Effect.Effect<TokenAnswer, SnapshotProviderError>) => {
   return Effect.fn('OpenverseProvider.search')(function* (search: ProviderSearch) {

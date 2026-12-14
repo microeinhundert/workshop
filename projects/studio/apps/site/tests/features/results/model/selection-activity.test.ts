@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Schema } from 'effect';
 
 import { askedDelete, DELETING, DOWNLOADING, IDLE_SELECTION, isAskingDelete, isDeleteDialogOpen, isSelectionRunning, keptImages, type SelectionActivity, SelectionActivitySchema } from '#src/features/results/model/selection-activity.ts';
@@ -11,10 +12,10 @@ const ASKING = SelectionActivitySchema.cases.AskingDelete.make({});
 /**
  * What the person can do to the selection's dialog, by name.
  */
-const EVENTS = {
+const EVENTS = LookupTable.make({
   asked: askedDelete,
   kept: keptImages,
-};
+});
 
 describe('Selection activity', () => {
   it.each([
@@ -50,7 +51,7 @@ describe('Selection activity', () => {
     },
     ({ events, run }) => {
       const reached = Array.reduce(events, run, (activity: SelectionActivity, event) => {
-        return EVENTS[event](activity);
+        return EVENTS.get(event)(activity);
       });
 
       assert.deepStrictEqual(reached, run);

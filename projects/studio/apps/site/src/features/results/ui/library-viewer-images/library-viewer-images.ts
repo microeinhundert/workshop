@@ -256,8 +256,8 @@ export const LibraryViewerImagesNoDeps = Html.component({
     },
     ShowedViewerImage: ($, { index }) => {
       return $.evolve({
-        isDetailsOpen: (isOpen) => {
-          return isOpen && index === $.props.shown;
+        isDetailsOpen: (isDetailsOpen) => {
+          return isDetailsOpen && index === $.props.shown;
         },
       }).emit(
         LibraryViewerImagesEvents.Showed({
