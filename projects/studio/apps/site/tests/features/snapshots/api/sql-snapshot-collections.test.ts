@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, DateTime, Effect, Option, Struct } from 'effect';
 
-import { MAX_COLLECTIONS, MAX_COLLECTION_MEMBERS } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { MAX_COLLECTION_MEMBERS, MAX_COLLECTIONS } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { SUMMER_ID, WINTER_ID } from '#tests/helpers/snapshot-collection-fixtures.ts';
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';

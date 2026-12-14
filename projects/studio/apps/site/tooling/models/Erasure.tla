@@ -1,4 +1,7 @@
 ---- MODULE Erasure ----
+\* Models: src/shared/lib/erase-user-data.ts, src/shared/api/sql-user-erasure.ts, src/shared/model/erasure-rule.ts,
+\*         src/shared/model/submission-windows.ts, src/shared/api/database/unrecorded-claim.ts
+\*
 \* A user's erasure ("Delete my data", `eraseUserData`) against the work they have at the same time.
 \*
 \* The records are a draft, a generation row and the saved key (`creds`). A draft is created, claimed by an individual

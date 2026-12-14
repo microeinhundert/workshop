@@ -8,8 +8,3 @@ import { Schema } from 'effect';
 export const SnapshotDetailRequestSchema = Schema.Struct({
   id: SnapshotIdSchema,
 });
-
-/**
- * What the detail of one snapshot is asked by, as {@link SnapshotDetailRequestSchema} decodes it.
- */
-export type SnapshotDetailRequest = typeof SnapshotDetailRequestSchema.Type;

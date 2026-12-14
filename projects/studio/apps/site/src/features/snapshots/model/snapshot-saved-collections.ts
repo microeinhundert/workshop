@@ -27,11 +27,6 @@ export const SavedCollectionSchema = Schema.Struct({
 });
 
 /**
- * A collection as a model reads it, as {@link SavedCollectionSchema} decodes it.
- */
-export type SavedCollection = typeof SavedCollectionSchema.Type;
-
-/**
  * The collections a person made, newest first, as a model reads them: how many there are and at most
  * {@link MAX_SAVED_COLLECTIONS} of them.
  */

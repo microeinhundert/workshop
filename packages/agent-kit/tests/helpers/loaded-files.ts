@@ -194,10 +194,44 @@ const packageEntry = (specifier: string) => {
 };
 
 /**
+ * Whether a specifier names a file by where it is and not a package: an absolute path, or a URL of any scheme but
+ * `node:`, which names a built-in module.
+ */
+const isLocated = (specifier: string) => {
+  if (pipe(specifier, String.startsWith('/'))) {
+    return true;
+  }
+
+  return pipe(specifier, String.includes(':')) && !pipe(specifier, String.startsWith('node:'));
+};
+
+/**
+ * The files a bare specifier makes Node read: the manifest and entry of the workspace package it names, none for a
+ * package that is no workspace. It fails on a file named by an absolute path or a URL, which it does not resolve.
+ */
+const packageFiles = Effect.fnUntraced(function* (workspaces: readonly Workspace[], module: string, specifier: string) {
+  if (isLocated(specifier)) {
+    return yield* notFollowed(module, `it imports ${specifier}, a file by its absolute path or a URL`);
+  }
+
+  const { name, subpath } = packageEntry(specifier);
+
+  const imported = Array.findFirst(workspaces, (candidate) => {
+    return candidate.name === name;
+  });
+
+  if (Option.isNone(imported)) {
+    return [];
+  }
+
+  return yield* entryFiles(module, imported.value, subpath);
+});
+
+/**
  * The files of the repository a specifier in a module makes Node read: a relative file, a file of the module's own
  * package (`#…`, through the `imports` of its manifest) with that manifest, or the manifest and entry of a workspace
  * package, whatever its scope. A package that is no workspace of the repository (`effect`, `node:…`) gives none: the
- * lockfile pins those.
+ * lockfile pins those. It fails on a file named by an absolute path or a URL, which it does not resolve.
  */
 const filesOf = Effect.fnUntraced(function* (repository: Repository, module: string, specifier: string) {
   const path = yield* Path.Path;
@@ -210,17 +244,7 @@ const filesOf = Effect.fnUntraced(function* (repository: Repository, module: str
     return yield* ownFiles(repository, module, specifier);
   }
 
-  const { name, subpath } = packageEntry(specifier);
-
-  const imported = Array.findFirst(repository.workspaces, (candidate) => {
-    return candidate.name === name;
-  });
-
-  if (Option.isNone(imported)) {
-    return [];
-  }
-
-  return yield* entryFiles(module, imported.value, subpath);
+  return yield* packageFiles(repository.workspaces, module, specifier);
 });
 
 /**

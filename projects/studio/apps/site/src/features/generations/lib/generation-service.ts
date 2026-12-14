@@ -20,7 +20,8 @@ import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { GenerationEvents } from '#src/features/generations/model/generation-events.ts';
 import type { PollRequestSchema } from '#src/features/generations/model/generation-views.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
-import { preparingOnce, PreviewPreparation } from '#src/features/generations/model/preview-preparation.ts';
+import { preparingOnce } from '#src/features/generations/lib/single-preview-preparation.ts';
+import { PreviewPreparation } from '#src/features/generations/model/preview-preparation.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 
 /**

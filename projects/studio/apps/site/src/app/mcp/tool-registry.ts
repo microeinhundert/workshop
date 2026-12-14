@@ -75,7 +75,8 @@ export const ContentToolkit = Toolkit.make(
 );
 
 /**
- * The one registry of public tools: adding a tool means listing it in one of the two toolkits above and writing its
- * handler. The server, its tests and every test that needs the full tool list derive from it.
+ * The one list of public tools: adding a tool means listing it in one of the two toolkits above and writing its
+ * handler. The server registers the two toolkits themselves (`studioTools` of `mcp-server.ts`); the tests that need
+ * the full tool list read it here.
  */
 export const StudioToolkit = Toolkit.merge(JsonTools, ContentToolkit);

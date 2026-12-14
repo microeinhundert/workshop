@@ -8,10 +8,3 @@ import type { SchemaMigrations } from '#src/shared/model/schema-migrations.ts';
  * What a program on the Studio facade needs: the facade itself and the repositories of the signed-in user.
  */
 export type StudioRequirements = StudioService | UserPorts;
-
-/**
- * The application services an inbound request runs on: the global facade, the request's repository opener, its
- * schema migrations, the randomness that names a reported defect and the digests the operator endpoints
- * compare migration tokens by.
- */
-export type RequestServices = Digest.Digest | SchemaMigrations | SecureRandom.SecureRandom | StudioService | UserData;

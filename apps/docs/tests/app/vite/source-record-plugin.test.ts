@@ -98,10 +98,32 @@ layer(NodeServices.layer)("The record of a docs app's sources", (it) => {
       const fileSystem = yield* FileSystem.FileSystem;
       const { directory, page, record } = yield* appWithPage();
 
-      yield* recordSourcesAtStart(directory);
+      const { buildStart } = sourceRecordPlugin(directory);
+
+      yield* Effect.promise(buildStart.handler);
       yield* fileSystem.writeFileString(page, '# Edited between the browser build and the server build');
-      yield* recordSourcesAtStart(directory);
+      yield* Effect.promise(buildStart.handler);
       yield* takeRecordedSources(directory, record);
+
+      const changed = yield* changedSource(directory, record);
+
+      assert.deepStrictEqual(changed, Option.some('content/docs/index.mdx'));
+    });
+  });
+
+  it.effect('is read anew by a build that follows one that broke off before its end, whose sources were others', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { directory, page, record } = yield* appWithPage();
+      const brokenOff = sourceRecordPlugin(directory);
+      const following = sourceRecordPlugin(directory);
+
+      yield* fileSystem.writeFileString(page, '# As the build that broke off read it');
+      yield* Effect.promise(brokenOff.buildStart.handler);
+      yield* fileSystem.writeFileString(page, '# As the build reads it');
+      yield* Effect.promise(following.buildStart.handler);
+      yield* takeRecordedSources(directory, record);
+      yield* fileSystem.writeFileString(page, '# As the build that broke off read it');
 
       const changed = yield* changedSource(directory, record);
 
@@ -143,7 +165,7 @@ layer(NodeServices.layer)("The record of a docs app's sources", (it) => {
   it.effect('is read by a plugin that runs in a build alone, ahead of the other plugins', () => {
     return Effect.gen(function* () {
       const { directory, record } = yield* appWithPage();
-      const { apply, buildStart } = sourceRecordPlugin(directory);
+      const { apply, buildStart, sharedDuringBuild } = sourceRecordPlugin(directory);
 
       yield* Effect.promise(buildStart.handler);
       yield* takeRecordedSources(directory, record);
@@ -151,6 +173,7 @@ layer(NodeServices.layer)("The record of a docs app's sources", (it) => {
       const changed = yield* changedSource(directory, record);
 
       assert.strictEqual(apply, 'build');
+      assert.isTrue(sharedDuringBuild);
       assert.strictEqual(buildStart.order, 'pre');
       assert.deepStrictEqual(changed, Option.none());
     });

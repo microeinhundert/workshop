@@ -139,6 +139,21 @@ layer(NodeServices.layer)('The files an entry loads', (it) => {
       names: 'packages/kit/data/missing.json',
     },
     {
+      escape: "import '/work/elsewhere/absolute.ts';\n",
+      form: 'a file named by its absolute path',
+      names: '/work/elsewhere/absolute.ts',
+    },
+    {
+      escape: "import 'file:///work/elsewhere/located.ts';\n",
+      form: 'a file named by a URL',
+      names: 'file:///work/elsewhere/located.ts',
+    },
+    {
+      escape: "import 'data:text/javascript,export {}';\n",
+      form: 'a module written into its specifier',
+      names: 'data:text/javascript',
+    },
+    {
       escape: "import '#lib/unmapped.ts';\n",
       form: 'an own specifier the manifest does not map',
       names: '#lib/unmapped.ts',

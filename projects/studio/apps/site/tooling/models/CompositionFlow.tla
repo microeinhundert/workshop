@@ -1,4 +1,6 @@
 ---- MODULE CompositionFlow ----
+\* Models: src/features/generations/lib/draft-claim.ts, src/features/generations/lib/generation-submission.ts,
+\*         src/features/generations/lib/group-submission.ts, src/features/drafts/model/submission-claim.ts
 \* npx everystate projects/studio/apps/site/tooling/models/CompositionFlow.tla
 \* Checked against the Studio changes for #2044 on 2cdb0823a.
 \* One new draft or one child of an immutable Ready version. One stable request

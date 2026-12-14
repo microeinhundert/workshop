@@ -93,6 +93,49 @@ describe('Module imports', () => {
     assert.isNotEmpty(unreadImports("import loaded = require('./loaded.cjs');"));
   });
 
+  it('names `Function` wherever it is reached but as the module of Effect whose members a module reads', () => {
+    assert.isNotEmpty(unreadImports("const made = globalThis.Function('return 1');"));
+    assert.isNotEmpty(unreadImports('const Made = Function;'));
+    assert.isNotEmpty(unreadImports("const made = (() => {}).constructor('return 1');"));
+    assert.isNotEmpty(unreadImports("const made = Reflect.construct(Function, ['return 1']);"));
+  });
+
+  it('passes over the `Function` module of Effect read by its members, and over the constructor of a class', () => {
+    const text = unindent`
+      import { Function } from 'effect';
+      export const one = Function.constant(1);
+      export class Held {
+        constructor(readonly value: number) {}
+      }
+    `;
+
+    assert.deepStrictEqual(unreadImports(text), []);
+  });
+
+  it.each([
+    {
+      module: 'child_process',
+    },
+    {
+      module: 'cluster',
+    },
+    {
+      module: 'inspector',
+    },
+    {
+      module: 'module',
+    },
+    {
+      module: 'vm',
+    },
+    {
+      module: 'worker_threads',
+    },
+  ])('names the built-in module $module, which runs code no import states, with the node: prefix and without', ({ module }) => {
+    assert.deepStrictEqual(unreadImports(`import '${module}';`), [module]);
+    assert.deepStrictEqual(unreadImports(`import * as held from 'node:${module}';`), [`node:${module}`]);
+  });
+
   it('names a text it cannot parse, whose imports are unknown', () => {
     assert.isNotEmpty(unreadImports('import { from;'));
   });
