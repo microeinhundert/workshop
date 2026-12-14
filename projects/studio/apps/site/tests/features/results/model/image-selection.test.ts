@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
-import { downloadFileName, pressedSelection, selectedGenerations, selectionSummary, toggledSelection, unfinishedNotice } from '#src/features/results/model/image-selection.ts';
+import { downloadFileName, pressedSelection, selectedGenerations, selectionDeletionDescription, selectionSummary, toggledSelection, unfinishedNotice } from '#src/features/results/model/image-selection.ts';
 import { cardImage } from '#src/features/results/model/viewer-image.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
@@ -73,6 +73,19 @@ describe('Image selection', () => {
     assert.deepStrictEqual(unfinishedNotice(0, 'deleted'), Option.none());
     assert.deepStrictEqual(unfinishedNotice(1, 'deleted'), Option.some('1 image could not be deleted.'));
     assert.deepStrictEqual(unfinishedNotice(2, 'downloaded'), Option.some('2 images could not be downloaded.'));
+  });
+
+  it.each([
+    {
+      count: 1,
+      description: 'This deletes the selected image from your library. This cannot be undone.',
+    },
+    {
+      count: 3,
+      description: 'This deletes the 3 selected images from your library. This cannot be undone.',
+    },
+  ])('says what deleting a selection of $count deletes', ({ count, description }) => {
+    assert.strictEqual(selectionDeletionDescription(count), description);
   });
 
   it('names a downloaded file after its generation and the type of its bytes, a JPEG when the type is unknown', () => {

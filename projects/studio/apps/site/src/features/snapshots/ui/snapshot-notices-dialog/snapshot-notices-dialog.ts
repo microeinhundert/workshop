@@ -4,7 +4,7 @@ import { AlertIcon } from '@microeinhundert/studio-icons';
 import { IconButton, Modal, ModalHead, ModalIdSchema, ModalPanel } from '@microeinhundert/studio-ui';
 import { Array, Number, Option, pipe } from 'effect';
 
-import { noticeCountOf, SnapshotSearchNoticesSchema } from '#src/features/snapshots/model/snapshot-search-notices.ts';
+import { noticeCountOf, noticesLabel, SnapshotSearchNoticesSchema } from '#src/features/snapshots/model/snapshot-search-notices.ts';
 import { SnapshotNoticesDialogMessage, SnapshotNoticesDialogModel } from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog-messages.ts';
 import { SnapshotNoticesDialogNotices } from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog-notices.ts';
 
@@ -89,7 +89,7 @@ const SnapshotNoticesDialogOpen = (h: Html.H<typeof SnapshotNoticesDialogMessage
         .trigger(
           IconButton(h, {
             props: {
-              label: `Search notices (${count})`,
+              label: noticesLabel(count),
               tone: 'warning',
               type: 'button',
             },

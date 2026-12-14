@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
 import type { SnapshotScanCoverage } from '#src/features/snapshots/model/snapshot-scan.ts';
-import { NO_SEARCH_NOTICES, noticeCountOf, searchNoticesOf } from '#src/features/snapshots/model/snapshot-search-notices.ts';
+import { NO_SEARCH_NOTICES, noticeCountOf, noticesLabel, searchNoticesOf } from '#src/features/snapshots/model/snapshot-search-notices.ts';
 
 /**
  * The coverage of a search whose providers all answered and whose scan the provider's results ended.
@@ -104,5 +104,9 @@ describe('Snapshot search notices', () => {
     });
 
     assert.strictEqual(noticeCountOf(notices), 3);
+  });
+
+  it('calls the button that opens the notices with how many there are', () => {
+    assert.strictEqual(noticesLabel(3), 'Search notices (3)');
   });
 });

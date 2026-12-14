@@ -2,6 +2,7 @@ import { Array, Function, Option, Result } from 'effect';
 import { Mime } from 'effect/http';
 
 import { generationKey, imageGeneration, imageKey, imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { ImageKey } from '#src/shared/model/image-key.ts';
 
@@ -50,17 +51,6 @@ export const selectedGenerations = (images: readonly ViewerImage[], selection: r
 };
 
 /**
- * The count of images in words.
- */
-const selectionNoun = (count: number) => {
-  if (count === 1) {
-    return '1 image';
-  }
-
-  return `${count} images`;
-};
-
-/**
  * What the selection bar says of the images selected.
  */
 export const selectionSummary = (count: number) => {
@@ -68,7 +58,18 @@ export const selectionSummary = (count: number) => {
     return 'Select images';
   }
 
-  return `${selectionNoun(count)} selected`;
+  return `${countedNoun(count, 'image')} selected`;
+};
+
+/**
+ * What the delete dialog of the selection says of what it deletes.
+ */
+export const selectionDeletionDescription = (count: number) => {
+  if (count === 1) {
+    return 'This deletes the selected image from your library. This cannot be undone.';
+  }
+
+  return `This deletes the ${count} selected images from your library. This cannot be undone.`;
 };
 
 /**
@@ -89,5 +90,5 @@ export const unfinishedNotice = (failed: number, verb: 'deleted' | 'downloaded')
     return Option.none<string>();
   }
 
-  return Option.some(`${selectionNoun(failed)} could not be ${verb}.`);
+  return Option.some(`${countedNoun(failed, 'image')} could not be ${verb}.`);
 };

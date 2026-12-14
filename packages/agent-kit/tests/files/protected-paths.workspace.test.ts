@@ -6,112 +6,23 @@ import { Array, Effect, FileSystem, Option, Path, pipe, type PlatformError, Pred
 
 import protectedPathsFile from '#data/protected-paths.json' with { type: 'json' };
 import { decodeProtectedPaths } from '#src/features/owner-approval/model/protected-paths.ts';
+import { loadedSpecifiers, unreadImports } from '#tests/helpers/module-imports.ts';
 
 /**
- * The module of the owner-approval command, relative to the repository: it and what it imports, transitively, decide
- * the approval.
+ * The module `node src/app/cli.ts owner-approval` starts, relative to the repository: Node evaluates it and every
+ * module it imports, transitively, before the command decides, so each of them can change the decision.
  */
-const ROOTS = ['packages/agent-kit/src/app/cli/owner-approval-command.ts'];
+const ENTRY = 'packages/agent-kit/src/app/cli.ts';
 
 /**
- * The modules that wire the command into the command line, where dropping it would disable the check: they are
- * protected too, and so is what they import from another workspace package, but the modules of this package they import
- * besides the command are not followed.
+ * A specifier of a workspace package: its name and the subpath of its entry, none for the entry `.`.
  */
-const WIRING = ['packages/agent-kit/src/app/cli.ts', 'packages/agent-kit/src/app/cli/agent-kit-command.ts'];
+const WORKSPACE_SPECIFIER = /^(?<name>@microeinhundert\/[\w-]+)(?<subpath>\/.+)?$/u;
 
 /**
- * An import or a re-export of names that exist at run time (`import type { … }` does not match): the names and the
- * specifier.
+ * The conditions Node resolves an `exports` target under when it imports a package.
  */
-const NAMED_IMPORT = /(?:import|export) \{(?<names>[^}]*)\} from '(?<specifier>[^']+)'/gu;
-
-/**
- * An import of a module's default export, as a data file is imported.
- */
-const DEFAULT_IMPORT = /import \w+ from '(?<specifier>[^']+)'/gu;
-
-/**
- * A specifier of the `imports` map every workspace package declares (`#src/*` is `./src/*`, `#data/*` is `./data/*`).
- */
-const OWN_SPECIFIER = /^#(?<file>.+)$/u;
-
-/**
- * A specifier of a workspace package's entry.
- */
-const WORKSPACE_SPECIFIER = /^@microeinhundert\/[\w-]+$/u;
-
-/**
- * The scope of the repository's packages, whose every import must resolve to a workspace entry.
- */
-const WORKSPACE_SCOPE = '@microeinhundert/';
-
-/**
- * What a module imports: the names it takes at run time (none for a default import) and where from.
- */
-interface ModuleImport {
-  readonly names: readonly string[];
-  readonly specifier: string;
-}
-
-/**
- * A file the command's decision reaches, relative to the repository, and whether its own imports are followed: a module
- * is, while a data file, a manifest and a package's entry (whose re-exports are followed by name) are not.
- */
-interface Reached {
-  readonly file: string;
-  readonly isFollowed: boolean;
-}
-
-/**
- * The names of an import clause that exist at run time, each as its module exports it: `type Name` is erased and `name
- * as alias` is read as `name`.
- */
-const runtimeNames = (clause: string): readonly string[] => {
-  return Array.flatMap(String.split(clause, ','), (written) => {
-    const name = String.trim(written);
-
-    if (String.isEmpty(name) || String.startsWith(name, 'type ')) {
-      return [];
-    }
-
-    return [pipe(name, String.split(' as '), Array.headNonEmpty)];
-  });
-};
-
-/**
- * The imports and re-exports of a module's text that exist at run time.
- */
-const importsIn = (text: string): readonly ModuleImport[] => {
-  const named = pipe(
-    String.matchAll(text, NAMED_IMPORT),
-    Array.fromIterable,
-    Array.flatMap(({ groups }) => {
-      return Option.all({
-        names: Option.map(Option.fromUndefinedOr(groups?.names), runtimeNames),
-        specifier: Option.fromUndefinedOr(groups?.specifier),
-      }).pipe(Option.toArray);
-    }),
-  );
-
-  const defaults = pipe(
-    String.matchAll(text, DEFAULT_IMPORT),
-    Array.fromIterable,
-    Array.flatMap(({ groups }) => {
-      return Option.fromUndefinedOr(groups?.specifier).pipe(
-        Option.map((specifier) => {
-          return {
-            names: [],
-            specifier,
-          };
-        }),
-        Option.toArray,
-      );
-    }),
-  );
-
-  return [...named, ...defaults];
-};
+const NODE_CONDITIONS: readonly string[] = ['default', 'import', 'module-sync', 'node', 'node-addons'];
 
 /**
  * A manifest's `exports` and every value nested in it.
@@ -119,22 +30,44 @@ const importsIn = (text: string): readonly ModuleImport[] => {
 type ExportsTree = Exclude<PackageManifest['exports'], undefined>;
 
 /**
- * Every target a package's `exports` names, whatever the subpath or the condition.
+ * The target Node loads from one value of `exports`: the text itself, the first fallback that resolves, or the value of
+ * the first condition Node imports under; none for `null`.
  */
-const entryTargets = (exports: ExportsTree): readonly string[] => {
+const nodeTarget = (exports: ExportsTree): Option.Option<string> => {
   if (Predicate.isString(exports)) {
-    return [exports];
+    return Option.some(exports);
   }
 
   if (Predicate.isNull(exports)) {
-    return [];
+    return Option.none();
   }
 
   if (Array.isArray<ExportsTree>(exports)) {
-    return Array.flatMap(exports, entryTargets);
+    return Array.findFirst(exports, nodeTarget);
   }
 
-  return Array.flatMap(Record.values(exports), entryTargets);
+  return pipe(
+    Record.toEntries(exports),
+    Array.findFirst(([condition]) => {
+      return Array.contains(NODE_CONDITIONS, condition);
+    }),
+    Option.flatMap(([, held]) => {
+      return nodeTarget(held);
+    }),
+  );
+};
+
+/**
+ * The value of `exports` for an entry: the subpath's where `exports` maps subpaths, the whole of it for `.` otherwise.
+ */
+const exportsOf = (exports: ExportsTree, subpath: string): Option.Option<ExportsTree> => {
+  if (Predicate.isReadonlyObject(exports) && !Array.isArray<ExportsTree>(exports) && Array.some(Record.keys(exports), String.startsWith('.'))) {
+    return Record.get(exports, subpath);
+  }
+
+  return Option.liftPredicate(exports, () => {
+    return subpath === '.';
+  });
 };
 
 /**
@@ -152,171 +85,131 @@ const workspaceOf = (workspaces: readonly Workspace[], file: string): Workspace 
 };
 
 /**
- * The file of a workspace an own specifier (`#src/…`, `#data/…`) names, none for any other specifier.
+ * The files an import of a workspace package's entry makes Node read: the package's manifest, whose `exports` name the
+ * entry, and the entry module, relative to the repository. It fails on a package or an entry the repository lacks.
  */
-const ownFile = (workspace: Workspace, specifier: string): Option.Option<Reached> => {
-  return pipe(
-    String.match(specifier, OWN_SPECIFIER),
-    Option.flatMapNullishOr((match) => {
-      return match.groups?.file;
+const entryFiles = (workspaces: readonly Workspace[], name: string, subpath: string): readonly string[] => {
+  const workspace = pipe(
+    Array.findFirst(workspaces, (candidate) => {
+      return candidate.name === name;
     }),
-    Option.map((file) => {
-      return {
-        file: `${workspace.folder}/${file}`,
-        isFollowed: String.startsWith(file, 'src/'),
-      };
+    Option.getOrElse(() => {
+      return assert.fail(`${name} is no workspace of the repository`);
     }),
   );
+
+  const target = pipe(
+    Option.fromUndefinedOr(workspace.manifest.exports),
+    Option.flatMap((exports) => {
+      return exportsOf(exports, subpath);
+    }),
+    Option.flatMap(nodeTarget),
+    Option.getOrElse(() => {
+      return assert.fail(`${name} exports no entry ${subpath} that Node imports`);
+    }),
+  );
+
+  return [`${workspace.folder}/package.json`, `${workspace.folder}/${String.replace(target, /^\.\//u, '')}`];
 };
 
 /**
- * What an import of a workspace package's entry reaches: the package's manifest, whose `exports` name the entry, each
- * entry, which names the module of every export, and the modules the imported names are exported from, which are
- * followed. A module the entry loads for another name is not reached.
+ * The files of the repository a specifier in a module makes Node read: a relative file, a file of the module's own
+ * package (`#src/…`, `#data/…`, which every workspace package maps to its folders) with the manifest that maps it, or
+ * the manifest and entry of another workspace package. A package outside the repository's workspaces (`effect`,
+ * `node:…`) gives none: the lockfile pins those.
  */
-const entryReach = Effect.fnUntraced(function* ({ root, workspaces }: Repository, { names, specifier }: ModuleImport) {
-  const fileSystem = yield* FileSystem.FileSystem;
-
-  const workspace = pipe(
-    Array.findFirst(workspaces, ({ name }) => {
-      return name === specifier;
-    }),
-    Option.getOrElse(() => {
-      return assert.fail(`${specifier} is the entry of no workspace: a subpath entry is not followed yet, extend this test before importing one`);
-    }),
-  );
-
-  const entries = Array.map(entryTargets(workspace.manifest.exports ?? null), (target) => {
-    return `${workspace.folder}/${String.replace(target, /^\.\//u, '')}`;
-  });
-
-  const modules = yield* Effect.forEach(
-    entries,
-    (entry) => {
-      return Effect.map(fileSystem.readFileString(`${root}/${entry}`), (text) => {
-        return Array.flatMap(importsIn(text), (exported) => {
-          if (Array.isReadonlyArrayEmpty(Array.intersection(exported.names, names))) {
-            return [];
-          }
-
-          return Option.toArray(ownFile(workspace, exported.specifier));
-        });
-      });
-    },
-    {
-      concurrency: 'unbounded',
-    },
-  );
-
-  const fixed = Array.map([`${workspace.folder}/package.json`, ...entries], (file) => {
-    return {
-      file,
-      isFollowed: false,
-    };
-  });
-
-  return [...fixed, ...Array.flatten(modules)];
-});
-
-/**
- * What a module reaches through its imports: the files of its own package and, through the entries of other workspace
- * packages, the modules its imported names come from. A package outside the workspace reaches nothing.
- */
-const reachOf = Effect.fnUntraced(function* (repository: Repository, module: string) {
-  const { root, workspaces } = repository;
-  const fileSystem = yield* FileSystem.FileSystem;
-  const text = yield* fileSystem.readFileString(`${root}/${module}`);
+const filesOf = Effect.fnUntraced(function* (workspaces: readonly Workspace[], module: string, specifier: string) {
+  const path = yield* Path.Path;
   const workspace = workspaceOf(workspaces, module);
 
-  const reached = yield* Effect.forEach(
-    importsIn(text),
-    (imported) => {
-      if (WORKSPACE_SPECIFIER.test(imported.specifier)) {
-        return entryReach(repository, imported);
-      }
+  if (String.startsWith(specifier, '.')) {
+    return [path.join(path.dirname(module), specifier)];
+  }
 
-      if (String.startsWith(imported.specifier, WORKSPACE_SCOPE)) {
-        return assert.fail(`${module} imports ${imported.specifier}, a subpath entry, which this test does not follow yet: extend it first`);
-      }
+  if (String.startsWith(specifier, '#')) {
+    return [`${workspace.folder}/package.json`, `${workspace.folder}/${String.slice(1)(specifier)}`];
+  }
 
-      return Effect.succeed(Option.toArray(ownFile(workspace, imported.specifier)));
+  return pipe(
+    String.match(specifier, WORKSPACE_SPECIFIER),
+    Option.flatMapNullishOr((match) => {
+      return match.groups;
+    }),
+    Option.match({
+      onNone: (): readonly string[] => {
+        return [];
+      },
+      onSome: ({ name, subpath }) => {
+        return entryFiles(workspaces, name ?? '', `.${subpath ?? ''}`);
+      },
+    }),
+  );
+});
+
+/**
+ * The files a module makes Node read through its imports and re-exports. It fails on a module with an import the reader
+ * does not understand, so a form it cannot follow is never passed over.
+ */
+const importedFiles = Effect.fnUntraced(function* ({ root, workspaces }: Repository, module: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const text = yield* fileSystem.readFileString(`${root}/${module}`);
+  const unread = unreadImports(text);
+
+  if (Array.isReadonlyArrayNonEmpty(unread)) {
+    return assert.fail(`${module} holds imports this test cannot follow, so it cannot tell what the command loads: ${Array.join(unread, ' | ')}`);
+  }
+
+  const files = yield* Effect.forEach(
+    loadedSpecifiers(text),
+    (specifier) => {
+      return filesOf(workspaces, module, specifier);
     },
     {
       concurrency: 'unbounded',
     },
   );
 
-  return Array.flatten(reached);
+  return Array.flatten(files);
 });
 
 /**
- * Every file reachable from the pending ones, those seen already included.
+ * Every file Node reads from the pending ones on, those seen already included: a TypeScript module's imports are
+ * followed, a manifest and a data file are read and import nothing.
  */
-const reachable = Effect.fnUntraced(function* (repository: Repository, seen: readonly string[], pending: readonly Reached[]): Effect.fn.Return<readonly string[], PlatformError.PlatformError, FileSystem.FileSystem> {
+const loaded = Effect.fnUntraced(function* (repository: Repository, seen: readonly string[], pending: readonly string[]): Effect.fn.Return<readonly string[], PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
   const [next, ...rest] = pending;
 
   if (Predicate.isUndefined(next)) {
     return seen;
   }
 
-  if (Array.contains(seen, next.file)) {
-    return yield* reachable(repository, seen, rest);
+  if (Array.contains(seen, next)) {
+    return yield* loaded(repository, seen, rest);
   }
 
-  if (!next.isFollowed) {
-    return yield* reachable(repository, [...seen, next.file], rest);
+  if (!String.endsWith(next, '.ts')) {
+    return yield* loaded(repository, [...seen, next], rest);
   }
 
-  const reached = yield* reachOf(repository, next.file);
+  const imported = yield* importedFiles(repository, next);
 
-  return yield* reachable(repository, [...seen, next.file], [...rest, ...reached]);
-});
-
-/**
- * What a wiring module reaches outside its own package, which is followed; its own package's modules are not.
- */
-const wiringReach = Effect.fnUntraced(function* (repository: Repository, module: string) {
-  const reached = yield* reachOf(repository, module);
-  const { folder } = workspaceOf(repository.workspaces, module);
-
-  return Array.filter(reached, ({ file }) => {
-    return !String.startsWith(file, `${folder}/`);
-  });
+  return yield* loaded(repository, [...seen, next], [...rest, ...imported]);
 });
 
 layer(NodeServices.layer)('The protected paths', (it) => {
-  it.effect('cover the modules the owner-approval command imports, transitively and across workspace packages, so weakening the check needs the owner', () => {
+  it.effect('cover every file of the repository the owner-approval command loads before it decides, so weakening the check needs the owner', () => {
     return Effect.gen(function* () {
-      const path = yield* Path.Path;
       const root = yield* workspaceRoot(import.meta.dirname);
       const repository = yield* repositoryAt(root);
       const protectedPaths = yield* decodeProtectedPaths(protectedPathsFile);
-
-      const wired = yield* Effect.forEach(
-        WIRING,
-        (module) => {
-          return wiringReach(repository, module);
-        },
-        {
-          concurrency: 'unbounded',
-        },
-      );
-
-      const roots = Array.map(ROOTS, (file) => {
-        return {
-          file,
-          isFollowed: true,
-        };
-      });
-
-      const decisive = yield* reachable(repository, [], [...roots, ...Array.flatten(wired)]);
+      const decisive = yield* loaded(repository, [], [ENTRY]);
       const isProtected = matchesAnyGlob(protectedPaths.paths);
 
-      const unprotected = Array.filter([...WIRING, ...decisive], (module) => {
-        return !isProtected(path.normalize(module));
+      const unprotected = Array.filter(decisive, (file) => {
+        return !isProtected(file);
       });
 
-      assert.isAbove(decisive.length, ROOTS.length);
+      assert.include(decisive, 'packages/agent-kit/src/features/owner-approval/lib/owner-approval-reasons.ts');
       assert.include(decisive, 'packages/effect-kit/src/shared/lib/glob-match.ts');
       assert.deepStrictEqual(unprotected, []);
     });

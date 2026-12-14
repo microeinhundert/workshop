@@ -54,6 +54,14 @@ export type JobOutcome = 'failure' | 'skipped' | 'success';
 export type JobOutcomes = { readonly [Key in string]: JobOutcome };
 
 /**
+ * A run as far as it got: how its jobs ended so far, and the plan job's outputs.
+ */
+export interface RunSoFar {
+  readonly outcomes: JobOutcomes;
+  readonly outputs: PlanOutputs;
+}
+
+/**
  * One comparison of a job's `if` with a plan output: `needs.plan.outputs.<name> == '<text>'`, or `!=`.
  */
 const OUTPUT_COMPARISON = /needs\.plan\.outputs\.(?<name>[\w-]+) (?<operator>==|!=) '(?<text>[^']*)'/gu;
@@ -102,7 +110,11 @@ const needsOf = (job: ShippedJob): readonly string[] => {
     return [];
   }
 
-  return Predicate.isString(job.needs) ? [job.needs] : job.needs;
+  if (Predicate.isString(job.needs)) {
+    return [job.needs];
+  }
+
+  return job.needs;
 };
 
 /**
@@ -146,7 +158,7 @@ const outputsStart = (condition: string, outputs: PlanOutputs) => {
  * reads no other use of a status check function, and no job before the ones before it ended: both are mistakes in the
  * scenario's helper.
  */
-export const startedBy = Effect.fn('startedBy')(function* (jobs: ShippedJobs, key: string, outputs: PlanOutputs, outcomes: JobOutcomes) {
+export const startedBy = Effect.fn('startedBy')(function* (jobs: ShippedJobs, key: string, { outcomes, outputs }: RunSoFar) {
   const job = yield* shippedJob(jobs, key);
   const condition = job.if ?? '';
   const isUnlessFailed = String.includes(condition, UNLESS_FAILED);
@@ -194,10 +206,10 @@ export const groupOf = Effect.fn('groupOf')(function* (job: ShippedJob, values: 
   }
 
   const named = Array.reduce(Record.toEntries(values), group, (text, [name, value]) => {
-    return String.replaceAll(`\${{ ${name} }}`, value)(text);
+    return String.replaceAll(text, `\${{ ${name} }}`, value);
   });
 
-  if (String.includes(EXPRESSION_START)(named)) {
+  if (String.includes(named, EXPRESSION_START)) {
     return yield* Effect.die(`The scenario helper has no value for an expression of the concurrency group \`${group}\`.`);
   }
 

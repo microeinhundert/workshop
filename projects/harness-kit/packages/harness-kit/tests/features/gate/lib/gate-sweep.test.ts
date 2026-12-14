@@ -176,7 +176,7 @@ layer(GATE_SERVICES)('The sweep of the gate runs', (it) => {
             return Result.failVoid;
           }
 
-          return Result.succeed(Array.lastNonEmpty(String.split(entry, '.')));
+          return Result.succeed(pipe(entry, String.split('.'), Array.lastNonEmpty));
         }),
       );
 

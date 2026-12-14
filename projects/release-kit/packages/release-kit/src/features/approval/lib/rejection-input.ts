@@ -6,7 +6,7 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import { rejectedReference, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { recordRejection } from '#src/features/steps/lib/deploy-step.ts';
-import { inScope, type JobScope } from '#src/features/steps/model/job-scope.ts';
+import { inScope, type JobScope, type StageRun } from '#src/features/steps/model/job-scope.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 
 /**
@@ -45,7 +45,7 @@ const refuseHeld = Effect.fn('refuseHeld')(function* (configFlag: string, releas
  * records nothing. A version the registry still holds (staged or published) is refused, since npm frees only a rejected
  * one.
  */
-export const recordRejectionInput = Effect.fn('recordRejectionInput')(function* (config: ReleaseConfig, configFlag: string, event: ReleaseEvent, scope: JobScope) {
+export const recordRejectionInput = Effect.fn('recordRejectionInput')(function* (config: ReleaseConfig, { configFlag, event }: StageRun, scope: JobScope) {
   const named = yield* rejectedRelease(config, event);
   const ours = Option.filter(named, inScope(scope));
 

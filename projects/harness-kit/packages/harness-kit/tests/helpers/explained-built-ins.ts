@@ -3,7 +3,8 @@ import type { Schema } from 'effect';
 /**
  * What a test knows of a built-in Policy: its name, options it accepts, and the programs it starts when
  * `harness-kit explain` runs it, each of which it starts to read what its Decision depends on: git with a subcommand
- * that only reads, `df` for the free disk space, and the executable of an external Policy, whose answer is the Decision.
+ * that only reads, `df` for the free disk space, and the executable of an external Policy, whose answer is the
+ * Decision.
  */
 export interface ExplainedBuiltIn {
   readonly name: string;

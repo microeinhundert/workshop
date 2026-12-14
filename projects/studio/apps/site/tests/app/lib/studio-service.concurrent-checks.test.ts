@@ -1,11 +1,14 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { answerNext, recordedCalls } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, MutableHashMap, Option } from 'effect';
+import { Array, Duration, Effect, MutableHashMap, Option, PubSub } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
+import { BflError, BflResultExpired } from '#src/shared/model/bfl-failures.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { submitted } from '#tests/helpers/application-scenarios.ts';
 import { checkGeneration } from '#tests/helpers/generation-checks.ts';
@@ -39,6 +42,38 @@ const providerFailure = () => {
 };
 
 /**
+ * A save the storage could not complete.
+ */
+const storageFailure = () => {
+  return Effect.fail(
+    OperationError.make({
+      message: 'Studio could not complete this operation',
+    }),
+  );
+};
+
+/**
+ * Download of a result whose delivery URL expired.
+ */
+const expiredDownload = () => {
+  return Effect.fail(
+    BflError.make({
+      message: 'The delivery URL expired',
+      reason: BflResultExpired.make(),
+    }),
+  );
+};
+
+/**
+ * How many results were announced as completed since the subscription was taken.
+ */
+const completions = Effect.fn('completions')(function* (subscription: PubSub.Subscription<typeof GenerationEventSchema.Type>) {
+  const events = yield* PubSub.takeAll(subscription);
+
+  return Array.length(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationCompleted'])));
+});
+
+/**
  * Matches the save of a generation whose result was downloaded.
  */
 const isResult = (record: GenerationRecord) => {
@@ -68,6 +103,8 @@ layer(applicationLayer, {
     return Effect.gen(function* () {
       const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* submitted;
+      const generationEvents = yield* GenerationEvents;
+      const subscription = yield* generationEvents.subscribe;
       answerNext(applicationFixture.generator.poll, stillGenerating);
 
       const concurrentCheck = yield* detached((studio) => {
@@ -94,6 +131,34 @@ layer(applicationLayer, {
         'Ready',
       );
       assert.lengthOf(recordedCalls(applicationFixture.generator.download), 1);
+      assert.deepStrictEqual(yield* completions(subscription), 1);
+    });
+  });
+
+  it.effect('announces the result once when two checks download it side by side', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+      const generationEvents = yield* GenerationEvents;
+      const subscription = yield* generationEvents.subscribe;
+
+      const concurrentCheck = yield* detached((studio) => {
+        return checkGeneration(studio, ref);
+      });
+
+      beforeFirstWrite(
+        {
+          operation: applicationFixture.ports.generations.saves,
+          write: applicationFixture.ports.generations.repository.save,
+        },
+        isResult,
+        concurrentCheck,
+      );
+
+      const checked = yield* checkGeneration(app, ref);
+
+      assert.strictEqual(checked.status, 'Ready');
+      assert.deepStrictEqual(yield* completions(subscription), 1);
     });
   });
 
@@ -130,11 +195,10 @@ layer(applicationLayer, {
     });
   });
 
-  it.effect('removes the result it downloaded when another check recorded a failure meanwhile, and answers with the failure', () => {
+  it.effect('keeps the result it downloaded when another check recorded a failure meanwhile, and answers with the result', () => {
     return Effect.gen(function* () {
       const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* submitted;
-      const before = yield* storedFiles;
 
       const concurrentCheck = yield* detached((studio) => {
         return checkGeneration(studio, ref);
@@ -155,8 +219,32 @@ layer(applicationLayer, {
 
       const checked = yield* checkGeneration(app, ref);
 
+      const stored = yield* applicationFixture.ports.generations.get(ref);
+      const original = yield* applicationFixture.ports.results.head(ref);
+      assert.strictEqual(checked.status, 'Ready');
+      assertSome(
+        Option.map(stored, (record) => {
+          return record.status;
+        }),
+        'Ready',
+      );
+      assert.isTrue(Option.isSome(original));
+    });
+  });
+
+  it.effect('leaves no original behind when its record could not be saved and the result expired before the next check', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+      const before = yield* storedFiles;
+      answerNext(applicationFixture.ports.generations.saves, storageFailure);
+
+      yield* Effect.flip(checkGeneration(app, ref));
+      answerNext(applicationFixture.generator.download, expiredDownload);
+      const checked = yield* checkGeneration(app, ref);
+
       const after = yield* storedFiles;
-      assert.strictEqual(checked.status, 'Failed');
+      assert.strictEqual(checked.status, 'Rejected');
       assert.deepStrictEqual(after, before);
     });
   });

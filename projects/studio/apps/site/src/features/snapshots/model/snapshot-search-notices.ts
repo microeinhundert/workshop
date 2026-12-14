@@ -71,6 +71,13 @@ export const noticeCountOf = (notices: typeof SnapshotSearchNoticesSchema.Type) 
 };
 
 /**
+ * What the button that opens a search's notices is called: with how many there are.
+ */
+export const noticesLabel = (count: number) => {
+  return `Search notices (${count})`;
+};
+
+/**
  * The notices of a search that scanned nothing yet: none.
  */
 export const NO_SEARCH_NOTICES: typeof SnapshotSearchNoticesSchema.Type = {

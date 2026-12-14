@@ -6,14 +6,9 @@ import { type Deployment, type DeploymentStatus, DeploymentStatusSchema } from '
 import { REJECTED_DEPLOYMENT } from '#tests/helpers/release-scenario.ts';
 
 /**
- * Every state a Deployment status has.
- */
-const StateSchema = DeploymentStatusSchema.fields.state;
-
-/**
  * Every point a Deployment can be at: without a status yet, or at the state of its newest one.
  */
-const PointSchema = Schema.Union([Schema.Literal('new'), StateSchema]);
+const PointSchema = Schema.Union([Schema.Literal('new'), DeploymentStatusSchema.fields.state]);
 
 /**
  * Every point a Deployment can be at, in the order the rows list them.
@@ -92,7 +87,7 @@ describe('Deployment status transitions', () => {
     assert.deepStrictEqual(moved, from);
   });
 
-  it.prop('moves only an open Deployment, and never to the state it is at', [PointSchema, StateSchema], ([point, to]) => {
+  it.prop('moves only an open Deployment, and never to the state it is at', [PointSchema, DeploymentStatusSchema.fields.state], ([point, to]) => {
     const deployment = deploymentAt(point);
 
     if (advances(deployment, to)) {
@@ -101,7 +96,7 @@ describe('Deployment status transitions', () => {
     }
   });
 
-  it.prop('a status that moved a Deployment does not move the Deployment it left', [PointSchema, StateSchema], ([point, to]) => {
+  it.prop('a status that moved a Deployment does not move the Deployment it left', [PointSchema, DeploymentStatusSchema.fields.state], ([point, to]) => {
     const deployment = deploymentAt(point);
 
     const moved = withStatus(deployment, {
@@ -115,7 +110,7 @@ describe('Deployment status transitions', () => {
   });
 
   it('keeps a recorded rejection the newest status: nothing follows it', () => {
-    const followed = Array.filter(StateSchema.literals, (to) => {
+    const followed = Array.filter(DeploymentStatusSchema.fields.state.literals, (to) => {
       return advances(REJECTED_DEPLOYMENT, to);
     });
 

@@ -1,3 +1,4 @@
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, pipe, Record, Result, String } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
@@ -73,7 +74,7 @@ export type DeploymentPoint = 'new' | DeploymentStatus['state'];
  * Deployment (succeeded, failed, a recorded rejection among the failed, superseded or torn down) stays as it is, and a
  * later deployment of its version makes a new one. release-kit writes neither `error` nor `queued`.
  */
-const TRANSITIONS: { readonly [Point in DeploymentPoint]: readonly DeploymentStatus['state'][] } = {
+const TRANSITIONS = LookupTable.make<DeploymentPoint, readonly DeploymentStatus['state'][]>({
   error: [],
   failure: [],
   in_progress: ['failure', 'inactive', 'success'],
@@ -82,7 +83,7 @@ const TRANSITIONS: { readonly [Point in DeploymentPoint]: readonly DeploymentSta
   pending: ['failure', 'in_progress', 'inactive', 'success'],
   queued: ['failure', 'in_progress', 'inactive', 'success'],
   success: [],
-};
+});
 
 /**
  * Whether adding a status of a state moves a Deployment ({@link TRANSITIONS}). A step that finds its Deployment where
@@ -91,7 +92,7 @@ const TRANSITIONS: { readonly [Point in DeploymentPoint]: readonly DeploymentSta
 export const advances = (deployment: Deployment, to: DeploymentStatus['state']) => {
   const point: DeploymentPoint = Option.getOrElse(newestState(deployment), Function.constant('new'));
 
-  return Array.contains(TRANSITIONS[point], to);
+  return Array.contains(TRANSITIONS.get(point), to);
 };
 
 /**

@@ -92,9 +92,7 @@ const callerOf = Effect.fnUntraced(function* (request: HttpServerRequest.HttpSer
 
   return McpCaller.of({
     provide: (effect) => {
-      const program = Effect.flatMap(requestViewer, (viewer) => {
-        return Effect.provideService(asViewer(effect), Viewer, viewer);
-      });
+      const program = Effect.provideServiceEffect(asViewer(effect), Viewer, requestViewer);
 
       return Effect.provideContext(reportingDefects(program), Context.add(services, HttpServerRequest.HttpServerRequest, request));
     },

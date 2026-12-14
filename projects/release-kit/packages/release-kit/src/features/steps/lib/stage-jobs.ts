@@ -274,14 +274,14 @@ const reportDeploys = (scoped: ReleasePlan, report: DeployReport) => {
  * its summary of what it recorded and settled, where it did anything. The reusable workflow runs it inside the target
  * × lane's concurrency group. A dry run does nothing.
  */
-export const deployJob = Effect.fn('deployJob')(function* ({ configFlag, event }: StageRun, scope: JobScope) {
-  if (isDryRun(event)) {
+export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope: JobScope) {
+  if (isDryRun(run.event)) {
     return yield* dryRunNotice('deploy');
   }
 
-  const loaded = yield* loadReleaseConfig(configFlag);
-  const recorded = yield* recordRejectionInput(loaded.config, configFlag, event, scope);
-  const project = yield* observedPlanOf(loaded, event);
+  const loaded = yield* loadReleaseConfig(run.configFlag);
+  const recorded = yield* recordRejectionInput(loaded.config, run, scope);
+  const project = yield* observedPlanOf(loaded, run.event);
   const scoped = scopedPlan(project.plan, scope);
   const followers = yield* followersOf(project, scoped.approved);
 

@@ -3,7 +3,7 @@ import { DownloadIcon, TrashIcon } from '@microeinhundert/studio-icons';
 import { AlertModal, ButtonControl, ModalIdSchema } from '@microeinhundert/studio-ui';
 import { Function, Option } from 'effect';
 
-import { selectionSummary } from '#src/features/results/model/image-selection.ts';
+import { selectionDeletionDescription, selectionSummary } from '#src/features/results/model/image-selection.ts';
 import { LibrarySelectionMessage } from '#src/features/results/ui/library-selection/library-selection-messages.ts';
 
 import styles from '#src/features/results/ui/library-selection/library-selection-bar.module.css';
@@ -30,17 +30,6 @@ export interface LibrarySelectionBarOptions {
 }
 
 /**
- * What the delete dialog says of what it deletes.
- */
-const deletionDescription = (count: number) => {
-  if (count === 1) {
-    return 'This deletes the selected image from your library. This cannot be undone.';
-  }
-
-  return `This deletes the ${count} selected images from your library. This cannot be undone.`;
-};
-
-/**
  * The alert dialog (`#delete-images-dialog`) that asks before the selected images are deleted: Keep closes it and the
  * confirm deletes them, busy until the deletion ends.
  */
@@ -57,7 +46,7 @@ const LibrarySelectionDialog = (h: Html.H<typeof LibrarySelectionMessage.Type>, 
         keep: 'keep-images',
       },
       confirmLabel: 'Delete images',
-      description: deletionDescription(count),
+      description: selectionDeletionDescription(count),
       failure: Option.none(),
       id: ModalIdSchema.make('delete-images-dialog'),
       isBusy,

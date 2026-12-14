@@ -215,7 +215,7 @@ const recordedLine = (release: Pick<LaneRelease, 'version' | 'workspace'>) => {
  * that only keeps a version awaiting approval writes nothing. The plan's notices stay in the plan job's summary.
  */
 export const deploySummary = (plan: ReleasePlan, { followers, recorded }: DeployReport) => {
-  const done = Array.appendAll(Array.map(Option.toArray(recorded), recordedLine), settledLines(plan));
+  const done = pipe(Option.toArray(recorded), Array.map(recordedLine), Array.appendAll(settledLines(plan)));
   const awaiting = section('Awaiting sign-off', Array.map(plan.signOffs, signOffLine));
   const drift = section('Drift', Array.map(plan.drift, driftLine));
   const sections = pipe(awaiting, String.concat(drift), String.concat(followingSection(followers)));

@@ -1,6 +1,9 @@
 import type { Html } from '@effect/ui/html';
 import { LoadingText, SheetActions } from '@microeinhundert/studio-ui';
 
+import { downloadLabel } from '#src/features/results/model/file-labels.ts';
+import { REPEAT_COPY } from '#src/features/results/model/repeat-display.ts';
+
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
 
 /**
@@ -42,10 +45,10 @@ const ResultDetailsPendingAction = <Msg>(h: Html.H<Msg>, options: ResultDetailsP
 export const ResultDetailsPendingActions = <Msg>(h: Html.H<Msg>, options: ResultDetailsPendingActionsOptions) => {
   return SheetActions(h, {
     primary: ResultDetailsPendingAction(h, {
-      props: `Download ${options.props}`,
+      props: downloadLabel(options.props),
     }),
     secondary: ResultDetailsPendingAction(h, {
-      props: 'Repeat',
+      props: REPEAT_COPY.action,
     }),
   });
 };

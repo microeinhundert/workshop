@@ -7,7 +7,7 @@ import { AsyncResult } from 'effect/reactivity';
 
 import { GenerationProgress } from '#src/features/generations/client/progress-queries.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
-import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
+import { downloadLabel, formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 import { PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
 import { ResultCredit } from '#src/features/results/ui/result-credit/result-credit.ts';
@@ -106,7 +106,7 @@ const ResultDetailsActions = <Msg>(h: Html.H<Msg>, options: ResultDetailsActions
         download: '',
         id: 'download',
       })
-      .children(DownloadIcon(h), `Download ${format}`),
+      .children(DownloadIcon(h), downloadLabel(format)),
     secondary: ResultRepeat(h, {
       onRepeat: options.onRepeat,
       props: repeat,

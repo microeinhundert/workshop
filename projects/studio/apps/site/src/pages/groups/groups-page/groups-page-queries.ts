@@ -2,6 +2,7 @@ import { Subscription } from '@effect/ui';
 import { Array, Function, Option, Stream } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
+import { isFolderGenerating } from '#src/features/generations/model/group-folder.ts';
 import { pageGroups } from '#src/features/generations/model/group-folders.ts';
 import type { GroupCardSchema, ListingPage } from '#src/features/generations/model/listing-views.ts';
 import { POLL_CHECK_INTERVAL } from '#src/features/generations/model/polling-policy.ts';
@@ -19,13 +20,6 @@ export const FOLLOWING_GROUPS = 'following-groups';
 type GroupsResult = AsyncResult.AsyncResult<ListingPage, StreamFailure>;
 
 /**
- * Whether the group's members still generate, so its saved summary stays as it was until someone polls it.
- */
-const isGenerating = (card: typeof GroupCardSchema.Type) => {
-  return card.status === 'Generating';
-};
-
-/**
  * The groups of the page the listing holds that generate; none while it holds no page, and none once it failed, since
  * a failure keeps the previous page and the poll must not retry what "Try again" is shown for.
  */
@@ -39,7 +33,7 @@ const generatingCards = (groups: GroupsResult) => {
     onSome: pageGroups,
   });
 
-  return Array.filter(cards, isGenerating);
+  return Array.filter(cards, isFolderGenerating);
 };
 
 /**

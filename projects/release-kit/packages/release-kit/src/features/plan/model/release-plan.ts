@@ -13,6 +13,7 @@ import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { rejectedReference, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { releasesVersions, requireObservedLane, type StagingLane } from '#src/features/plan/model/release-lanes.ts';
 import { NO_SITES, planSites, SiteReleaseSchema, withSites } from '#src/features/plan/model/site-plan.ts';
+import { countingRejection, type TargetVersion } from '#src/features/plan/model/target-version.ts';
 import { decideVersion, VersionDecision } from '#src/features/plan/model/version-decision.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 import { NPM_RELEASE_STEPS, StepSchema } from '#src/features/steps/model/step.ts';
@@ -112,37 +113,6 @@ export const emptyPlan = (config: ReleaseConfig): ReleasePlan => {
     signOffs: [],
     superseded: [],
   };
-};
-
-/**
- * A version of an observed npm target, in a run of an observed state under a configuration.
- */
-interface TargetVersion {
-  readonly config: ReleaseConfig;
-  /**
-   * Whether it is the manifest's version, rather than an earlier one.
-   */
-  readonly current: boolean;
-  /**
-   * The version a manual run's `reject` input names, whose rejection the run's deploy job records.
-   */
-  readonly rejection: Option.Option<VersionReference>;
-  readonly state: ObservedState;
-  readonly target: ObservedNpmTarget;
-}
-
-/**
- * Whether a version counts as rejected: its rejection is recorded, or the run's `reject` input names it and the
- * registry lacks it (npm freed it on the rejection the run is about to record), so that no job of that run stages it
- * again before its deploy job has recorded the rejection. A named version the registry still holds is planned as it
- * is observed, and the deploy job refuses to record it.
- */
-const countsAsRejected = ({ rejection, target }: TargetVersion, observed: ObservedVersion) => {
-  const isNamedAndFreed = Option.exists(rejection, (named) => {
-    return named.workspace === target.workspace && named.version === observed.version && Option.isNone(observed.registry);
-  });
-
-  return observed.rejected || isNamedAndFreed;
 };
 
 /**
@@ -260,7 +230,6 @@ const applyDecisions = (version: TargetVersion, inLane: VersionInLane, plan: Rel
           inLane.observed.version,
         );
       }),
-      rejected: countsAsRejected(version, inLane.observed),
     }),
     workspace: version.target.workspace,
   });
@@ -296,7 +265,7 @@ const planVersion = (version: TargetVersion) => {
           version,
           {
             lane: found,
-            observed,
+            observed: countingRejection(version, observed),
             state,
             target,
           },

@@ -2,15 +2,10 @@ import { Html } from '@effect/ui/html';
 import { ButtonControl, Chip, FORM_FIELD_CONTROL, FormField, SectionTitle } from '@microeinhundert/studio-ui';
 import { Array, Function, Option, Struct } from 'effect';
 
-import { MAX_NOTES_LENGTH } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { MAX_NOTES_LENGTH, ratingLabel, RATINGS } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { SnapshotAssessmentEvents, SnapshotAssessmentMessage, SnapshotAssessmentModel, SnapshotAssessmentProps } from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment-messages.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment.module.css';
-
-/**
- * The ratings a person can give, one (poor) to five (ideal).
- */
-const RATINGS = [1, 2, 3, 4, 5];
 
 /**
  * The assessment as the person left it, ready to save: the notes and the rating, which is left out while none is
@@ -69,7 +64,7 @@ const SnapshotAssessmentRating = (h: Html.H<typeof SnapshotAssessmentMessage.Typ
   })
     .key(`rating-${rating}`)
     .attrs({
-      'aria-label': `Rate ${rating} of 5`,
+      'aria-label': ratingLabel(rating),
       'aria-pressed': String(isPressed),
     })
     .on(

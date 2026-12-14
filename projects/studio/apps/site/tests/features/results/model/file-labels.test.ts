@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { ByteSize, Schema } from 'effect';
 
-import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
+import { downloadLabel, formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 
 /**
  * Download sizes up to 8 MiB, in bytes.
@@ -87,5 +87,9 @@ describe('File labels', () => {
       }),
       '1536 × 2048 px',
     );
+  });
+
+  it('calls the download of an image by its format', () => {
+    assert.strictEqual(downloadLabel('PNG'), 'Download PNG');
   });
 });

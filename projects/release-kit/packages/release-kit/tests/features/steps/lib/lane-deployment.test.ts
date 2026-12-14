@@ -76,6 +76,9 @@ layer(SCENARIO_SERVICES)('Lane Deployment statuses', (it) => {
     return Effect.gen(function* () {
       const world = yield* deployedWorld;
 
+      /**
+       * Five writes in a row, each on the Deployment the one before returned.
+       */
       const chained = Effect.gen(function* () {
         const moving = yield* advance(NEW_DEPLOYMENT, 'in_progress', 'Moving.');
         const waiting = yield* advance(moving, 'pending', 'Waiting.');

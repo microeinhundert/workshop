@@ -1,17 +1,39 @@
 import { SnapshotIdSchema, SnapshotSchema } from '@microeinhundert/studio-image-search';
-import { Duration, Schema, Struct } from 'effect';
+import { Array, Duration, Schema, Struct } from 'effect';
 
 import { DEFAULT_SNAPSHOT_QUERY, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
+
+/**
+ * The lowest rating a snapshot takes: poor.
+ */
+const MIN_RATING = 1;
+
+/**
+ * The highest rating a snapshot takes: ideal.
+ */
+export const MAX_RATING = 5;
 
 /**
  * How suitable a person finds a snapshot for placing a person into it by hand: one (poor) to five (ideal).
  */
 export const SnapshotRatingSchema = Schema.Int.check(
   Schema.isBetween({
-    maximum: 5,
-    minimum: 1,
+    maximum: MAX_RATING,
+    minimum: MIN_RATING,
   }),
 );
+
+/**
+ * The ratings a person can give, lowest first.
+ */
+export const RATINGS: readonly number[] = Array.range(MIN_RATING, MAX_RATING);
+
+/**
+ * What a rating's control is called: the rating of the highest one.
+ */
+export const ratingLabel = (rating: number) => {
+  return `Rate ${rating} of ${MAX_RATING}`;
+};
 
 /**
  * The most characters of notes kept with a favorite.

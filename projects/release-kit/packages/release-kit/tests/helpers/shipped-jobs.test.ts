@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, Option, Record, String } from 'effect';
 
-import { groupOf, type JobOutcomes, jobsBefore, shippedJob, shippedJobs, type ShippedJobs, startedBy } from '#tests/helpers/shipped-jobs.ts';
+import { groupOf, type JobOutcomes, jobsBefore, type RunSoFar, shippedJob, shippedJobs, type ShippedJobs, startedBy } from '#tests/helpers/shipped-jobs.ts';
 
 /**
  * The plan job's outputs of a run that releases nothing and has one deploy and one Pages leg.
@@ -36,7 +36,7 @@ const withoutStatusFunction = (jobs: ShippedJobs): ShippedJobs => {
 
     return {
       ...job,
-      if: String.replaceAll('!failure() && !cancelled() && ', '')(job.if ?? ''),
+      if: String.replaceAll(job.if ?? '', '!failure() && !cancelled() && ', ''),
     };
   });
 };
@@ -46,7 +46,10 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
     return Effect.gen(function* () {
       const jobs = yield* shippedJobs();
 
-      const starts = yield* startedBy(jobs, 'deploy', NOTHING_RELEASED, RELEASE_SKIPPED);
+      const starts = yield* startedBy(jobs, 'deploy', {
+        outcomes: RELEASE_SKIPPED,
+        outputs: NOTHING_RELEASED,
+      });
 
       assert.isTrue(starts);
     });
@@ -56,7 +59,10 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
     return Effect.gen(function* () {
       const jobs = yield* shippedJobs();
 
-      const starts = yield* startedBy(withoutStatusFunction(jobs), 'deploy', NOTHING_RELEASED, RELEASE_SKIPPED);
+      const starts = yield* startedBy(withoutStatusFunction(jobs), 'deploy', {
+        outcomes: RELEASE_SKIPPED,
+        outputs: NOTHING_RELEASED,
+      });
 
       assert.isFalse(starts);
     });
@@ -66,15 +72,13 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
     return Effect.gen(function* () {
       const jobs = yield* shippedJobs();
 
-      const starts = yield* startedBy(
-        jobs,
-        'deploy',
-        {
+      const starts = yield* startedBy(jobs, 'deploy', {
+        outcomes: RELEASE_SKIPPED,
+        outputs: {
           ...NOTHING_RELEASED,
           deploy: '[]',
         },
-        RELEASE_SKIPPED,
-      );
+      });
 
       assert.isFalse(starts);
     });
@@ -90,23 +94,29 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
         releases: 'true',
       };
 
-      const release = yield* startedBy(jobs, 'release', outputs, {
-        build: 'success',
-        plan: 'success',
-        publish: 'failure',
-        verify: 'success',
+      const release = yield* startedBy(jobs, 'release', {
+        outcomes: {
+          build: 'success',
+          plan: 'success',
+          publish: 'failure',
+          verify: 'success',
+        },
+        outputs,
       });
 
-      const behindRelease: JobOutcomes = {
-        build: 'success',
-        plan: 'success',
-        publish: 'failure',
-        release: 'skipped',
-        verify: 'success',
+      const behindRelease: RunSoFar = {
+        outcomes: {
+          build: 'success',
+          plan: 'success',
+          publish: 'failure',
+          release: 'skipped',
+          verify: 'success',
+        },
+        outputs,
       };
 
-      const deploy = yield* startedBy(jobs, 'deploy', outputs, behindRelease);
-      const pages = yield* startedBy(jobs, 'pages', outputs, behindRelease);
+      const deploy = yield* startedBy(jobs, 'deploy', behindRelease);
+      const pages = yield* startedBy(jobs, 'pages', behindRelease);
 
       assert.deepStrictEqual([release, deploy, pages], [false, false, false]);
     });
@@ -116,9 +126,12 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
     return Effect.gen(function* () {
       const jobs = yield* shippedJobs();
 
-      const starts = yield* startedBy(jobs, 'pages', NOTHING_RELEASED, {
-        ...RELEASE_SKIPPED,
-        deploy: 'failure',
+      const starts = yield* startedBy(jobs, 'pages', {
+        outcomes: {
+          ...RELEASE_SKIPPED,
+          deploy: 'failure',
+        },
+        outputs: NOTHING_RELEASED,
       });
 
       assert.notInclude(jobsBefore(jobs, 'pages'), 'deploy');

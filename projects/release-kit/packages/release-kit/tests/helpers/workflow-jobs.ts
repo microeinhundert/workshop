@@ -173,9 +173,9 @@ const groupValues = ({ configFlag }: StageRun, entry: Option.Option<MatrixEntry>
  * Runs a job's leg inside the concurrency group the shipped job names for it (`groupOf`), outside any where it names
  * none.
  */
-const inShippedGroup = (world: FakeWorld, run: StageRun, shipped: ShippedJob, entry: Option.Option<MatrixEntry>) => {
+const inShippedGroup = (world: FakeWorld, shipped: ShippedJob, values: ReturnType<typeof groupValues>) => {
   return Effect.fnUntraced(function* <Value, Failure, Requirements>(leg: Effect.Effect<Value, Failure, Requirements>) {
-    const group = yield* groupOf(shipped, groupValues(run, entry));
+    const group = yield* groupOf(shipped, values);
 
     if (Option.isNone(group)) {
       return yield* leg;
@@ -204,8 +204,11 @@ const ended = (key: string, outcome: JobOutcome) => {
 const shippedJobRun = Effect.fnUntraced(function* <Failure, Requirements>(workflow: WorkflowRun, key: string, legs: readonly JobLeg<Failure, Requirements>[]) {
   const { jobs, outcomes, outputs, run, world } = workflow;
   const shipped = yield* shippedJob(jobs, key);
-  const before = yield* Ref.get(outcomes);
-  const starts = yield* startedBy(jobs, key, outputs, before);
+
+  const starts = yield* startedBy(jobs, key, {
+    outcomes: yield* Ref.get(outcomes),
+    outputs,
+  });
 
   if (!starts) {
     yield* Ref.update(outcomes, ended(key, 'skipped'));
@@ -216,7 +219,7 @@ const shippedJobRun = Effect.fnUntraced(function* <Failure, Requirements>(workfl
   const exits = yield* Effect.forEach(
     legs,
     ({ entry, work }) => {
-      return work.pipe(withWorldPlatforms(world, jobToken(world, shipped)), inShippedGroup(world, run, shipped, entry), Effect.exit);
+      return work.pipe(withWorldPlatforms(world, jobToken(world, shipped)), inShippedGroup(world, shipped, groupValues(run, entry)), Effect.exit);
     },
     {
       concurrency: 1,
@@ -227,9 +230,7 @@ const shippedJobRun = Effect.fnUntraced(function* <Failure, Requirements>(workfl
 
   yield* Ref.update(outcomes, ended(key, Option.isNone(failed) ? 'success' : 'failure'));
 
-  return Option.getOrElse(failed, (): Exit.Exit<unknown, Failure> => {
-    return Exit.void;
-  });
+  return Option.getOrElse(failed, Function.constant<Exit.Exit<unknown, Failure>>(Exit.void));
 });
 
 /**
@@ -333,7 +334,31 @@ const planMatrices = Effect.fn('planMatrices')(function* (world: FakeWorld, jobs
     return matrices;
   });
 
-  return yield* planJob.pipe(withWorldPlatforms(world, jobToken(world, shipped)), inShippedGroup(world, run, shipped, Option.none()));
+  return yield* planJob.pipe(withWorldPlatforms(world, jobToken(world, shipped)), inShippedGroup(world, shipped, groupValues(run, Option.none())));
+});
+
+/**
+ * A run after its plan job: the matrices the plan job hands on, and the run with the plan job's outputs and its
+ * outcome.
+ */
+const plannedRun = Effect.fnUntraced(function* (world: FakeWorld, { jobs, out, run }: Pick<WorkflowRun, 'jobs' | 'out' | 'run'>) {
+  const matrices = yield* planMatrices(world, jobs, run);
+
+  const workflow: WorkflowRun = {
+    jobs,
+    out,
+    outcomes: yield* Ref.make<JobOutcomes>({
+      plan: 'success',
+    }),
+    outputs: yield* planOutputs(matrices),
+    run,
+    world,
+  };
+
+  return {
+    matrices,
+    workflow,
+  };
 });
 
 /**
@@ -365,18 +390,11 @@ export const workflowRunOn = (event: ReleaseEvent, meeting: Effect.Effect<void> 
      * The plan job, the verify and build jobs, then the later jobs, and the first failure among their legs.
      */
     const workflowJobs = Effect.gen(function* () {
-      const matrices = yield* planMatrices(world, jobs, stageRun);
-
-      const workflow: WorkflowRun = {
+      const { matrices, workflow } = yield* plannedRun(world, {
         jobs,
         out,
-        outcomes: yield* Ref.make<JobOutcomes>({
-          plan: 'success',
-        }),
-        outputs: yield* planOutputs(matrices),
         run: stageRun,
-        world,
-      };
+      });
 
       const verified = yield* shippedJobRun(workflow, 'verify', oneLeg(Effect.void));
       const built = yield* shippedJobRun(workflow, 'build', oneLeg(buildJob(stageRun, out)));

@@ -25,6 +25,13 @@ export const formatName = (mime: string) => {
 };
 
 /**
+ * What the action that downloads an image of a format is called.
+ */
+export const downloadLabel = (format: string) => {
+  return `Download ${format}`;
+};
+
+/**
  * A file size of `sizeBytes` bytes in the largest binary unit below it, with at most one decimal (`77.6 KiB`,
  * `2.5 MiB`), and at least `1 KiB`; a count that is no size of bytes (negative or fractional) is labelled as the
  * smallest.
