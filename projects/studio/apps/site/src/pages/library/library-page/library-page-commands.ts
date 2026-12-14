@@ -7,23 +7,20 @@ import type { LibraryPageProps } from '#src/pages/library/library-page/library-p
 import { LibraryQuerySchema, libraryStart } from '#src/shared/model/library-query.ts';
 import { LibrarySearchSchema } from '#src/shared/model/library-search.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { retryOptions } from '#src/shared/client/retry-options.ts';
 
 /**
  * Loads the library's listing again, for the "Try again" of a failed listing: it does nothing itself, and its run marks
  * the entry of the listing the library query shows stale, the favorites or every image, which refetches it.
  */
-export class RetryLibrary extends Command.Service<RetryLibrary>()('@microeinhundert/studio-site/pages/library/library-page/library-page-commands/RetryLibrary', {
-  args: LibraryQuerySchema,
-  invalidates: (query) => {
-    return [
-      shownListing(query, {
-        favorites: ListFavorites.entry(libraryStart(query)),
-        images: ListImages.entry(libraryStart(query)),
-      }),
-    ];
-  },
-  mode: 'queue',
-}) {
+export class RetryLibrary extends Command.Service<RetryLibrary>()('@microeinhundert/studio-site/pages/library/library-page/library-page-commands/RetryLibrary', retryOptions(LibraryQuerySchema, (query) => {
+  return [
+    shownListing(query, {
+      favorites: ListFavorites.entry(libraryStart(query)),
+      images: ListImages.entry(libraryStart(query)),
+    }),
+  ];
+})) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */

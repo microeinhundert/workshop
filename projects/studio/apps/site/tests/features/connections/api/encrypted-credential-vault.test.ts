@@ -70,6 +70,25 @@ describe('Encrypted credential vault', () => {
     });
   });
 
+  it.effect('answers whether removing found a saved key', () => {
+    return Effect.gen(function* () {
+      const crypto = yield* unusedCrypto;
+      const database = yield* migratedDatabase;
+
+      const vault = new EncryptedCredentialVault(userRecords(database, OWNER), {
+        crypto,
+        encryptionKey: Effect.succeedSome(Redacted.make(String.repeat('0', 16 * 2))),
+      });
+
+      yield* vault.save(Redacted.make('bfl-key'));
+
+      const first = yield* vault.remove;
+      const second = yield* vault.remove;
+
+      assert.deepStrictEqual([first, second], [true, false]);
+    });
+  });
+
   it.effect('reports a saved key as connected only while it decrypts', () => {
     return Effect.gen(function* () {
       const crypto = yield* unusedCrypto;

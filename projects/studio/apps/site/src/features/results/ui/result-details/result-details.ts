@@ -23,19 +23,16 @@ import { ResultRepeat, type ResultRepeatProps } from '#src/features/results/ui/r
 import { causeFailureMessage, LOADING_MESSAGE, type StreamFailure } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { isBusy } from '#src/shared/model/mutation-progress.ts';
+import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 
 import styles from '#src/features/results/ui/result-details/result-details.module.css';
 
 /**
  * Loads the details again: it does nothing itself, and its run marks the details' entry stale, which refetches it.
  */
-export class RefetchResultInfo extends Command.Service<RefetchResultInfo>()('@microeinhundert/studio-site/features/results/ui/result-details/result-details/RefetchResultInfo', {
-  args: GenerationRefSchema,
-  invalidates: (address) => {
-    return [ResultInfo.entry(address)];
-  },
-  mode: 'queue',
-}) {
+export class RetryResultInfo extends Command.Service<RetryResultInfo>()('@microeinhundert/studio-site/features/results/ui/result-details/result-details/RetryResultInfo', retryOptions(GenerationRefSchema, (address) => {
+  return [ResultInfo.entry(address)];
+})) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
@@ -270,11 +267,11 @@ export const ResultDetailsNoDeps = Html.component({
       return $.emit(ResultDetailsEvents.RequestedRepeat());
     },
     ClickedRetry: ($) => {
-      if ($.queries.info.waiting) {
+      if (!isRetryable($.queries.info)) {
         return $.model;
       }
 
-      return $.run(RefetchResultInfo.make($.props.address));
+      return $.run(RetryResultInfo.make($.props.address));
     },
   },
   view: (h) => {
@@ -313,4 +310,4 @@ export const ResultDetailsNoDeps = Html.component({
 /**
  * {@link ResultDetailsNoDeps} with the queries and the command it needs.
  */
-export const ResultDetails = ResultDetailsNoDeps.pipe(Component.provide([GenerationProgress.layer, RefetchResultInfo.layer, ResultInfo.layer]));
+export const ResultDetails = ResultDetailsNoDeps.pipe(Component.provide([GenerationProgress.layer, RetryResultInfo.layer, ResultInfo.layer]));

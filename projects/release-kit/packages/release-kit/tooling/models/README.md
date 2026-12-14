@@ -8,7 +8,7 @@ Run one configuration by hand from the repository root:
 npx everystate -workers auto projects/release-kit/packages/release-kit/tooling/models/ReleaseSteps.tla
 ```
 
-That reads `ReleaseSteps.cfg` and passes (exit 0, about 1,400,000 distinct states, under a minute). Another configuration runs with absolute paths, since everystate resolves a relative `-config` against its own package:
+That reads `ReleaseSteps.cfg` and passes (exit 0, about 1,240,000 distinct states, a minute or two). Another configuration runs with absolute paths, since everystate resolves a relative `-config` against its own package:
 
 ```sh
 npx everystate -config "$PWD/projects/release-kit/packages/release-kit/tooling/models/ReleaseStepsStageGap.cfg" "$PWD/projects/release-kit/packages/release-kit/tooling/models/ReleaseSteps.tla"
@@ -26,18 +26,20 @@ One npm target, versions `1..NumVersions` merged to the default branch over time
 | `RelRead`                                   | the release job enters the release group and reads the `Publish` back (`readBack`): tag and draft, sweep a version npm freed, or fail for one never staged                                                 |
 | `TagAndProbe`, `RelCreate`                  | the `Tag` step (create-if-absent) with the `GitHubRelease` step's probe, then its action (create the draft), two actions because GitHub accepts a second draft on the same tag; the job leaves             |
 | `RelSweep`                                  | the release job deletes the draft left on a version npm freed; the job leaves                                                                                                                              |
-| `DepPlan`                                   | the deploy job enters the lane group and plans afresh: await the approval of a staged version, finish or supersede a published one, sweep a rejected one                                                   |
-| `DepEnsure`                                 | the version's Deployment, made where there is none, and its newest status as the job read it (`versionDeployment`); every status write acts on this read (`advance`)                                       |
+| `DepPlan`                                   | the deploy job enters the lane group and plans afresh: sweep a version with a recorded rejection, whatever the registry holds of it, await the approval of a staged one, finish or supersede a published one |
+| `DepEnsure`                                 | the Deployment of a version awaiting or finishing its approval, made where there is none, and its newest status as the job read it (`versionDeployment`); the status writes start from this read           |
 | `DepReread`, `DepPending`                   | `awaitApproval`: read the Deployments again (a rejection recorded meanwhile sweeps instead), then `pending` as the Deployment's first status                                                               |
-| `DepInProgress`, `DepPublish`, `DepSuccess` | `finishApproval`: `in_progress`, the draft GitHub Release published, `success`                                                                                                                             |
-| `DepPublish`, `DepInactive`                 | `supersede`: the draft published, then `inactive` for an approval that came after a newer release became the lane's intended one                                                                           |
-| `DepSweep`                                  | the deploy job deletes the draft left on a version with a recorded rejection                                                                                                                               |
+| `DepInProgress`, `DepPublish`, `DepSuccess` | `finishApproval`: `in_progress`, the draft GitHub Release published, `success`, each status judged against the Deployment as the write before left it                                                      |
+| `DepPublish`, `DepSupRead`, `DepInactive`   | `supersede`: the draft published, then the version's Deployment read and, where it has an open one, `inactive`; it makes none                                                                              |
+| `DepSweep`                                  | `sweepRejected`: the deploy job rejects the staged publish and deletes the draft left on a version with a recorded rejection                                                                               |
 | `DriftRead`, `DriftWrite`                   | drift correction: read the lane's intended release (its newest successful Deployment), then move `latest` to it                                                                                            |
 | `NextVersion`, `Fail`                       | the deploy job ends and leaves the lane group, or a job ends with a final failure                                                                                                                          |
 | `Crash`                                     | a run cut off before any step (cancelled, runner lost, retries exhausted), at most `MaxCrashes` times; it leaves the groups it held                                                                        |
 | `Merge`                                     | a release pull request merges                                                                                                                                                                              |
 | `Approve`                                   | `npm stage approve` (on npmjs.com or by `release-kit approve`): the version is published and takes `latest`                                                                                                |
 | `RejectOnNpm`, `RecordReject`               | `npm stage reject` frees the version; `release-kit reject`'s second half records it on the Deployment and deletes the draft, in no group (a manual run's `reject` input does the same from its deploy job) |
+
+Every status write is `advance` judged by the table of status transitions (`Moves`, the `advances` of `features/observe/model/deployments.ts`): only an open Deployment (new, `pending`, `in_progress`) moves, and a closed one, a recorded rejection included, keeps its status.
 
 The promises it checks:
 
@@ -77,6 +79,7 @@ A mutation of the spec itself, which its first draft had: a `supersede` that set
 ## What it leaves out
 
 - The registry probe and the guard's reads in `Publish` are one action (`PubCheck`), as are the release job's reads (`RelRead`) and the deploy job's plan (`DepPlan`): each is a set of reads with no write between them.
+- The sweep's read of npm's staged publishes and its `npm stage reject` are one action (`Sweep`): an approval between the two makes npm refuse the reject and the job fail, and the next run plans the published version afresh.
 - One Deployment per version: `versionDeployment` lists and then creates, and `release-kit reject` does the same outside every group, so two can be made for one version; the code reads the newest of a version, the model keeps one.
 - The lane group is always taken; no configuration switches it off.
 - One target, one lane: no promotion along an `after` chain, no rollback, no snapshot lanes, lane instances or teardown, no Pages kind, no follow-on releases, no prerelease trains, no release pull request or verification.

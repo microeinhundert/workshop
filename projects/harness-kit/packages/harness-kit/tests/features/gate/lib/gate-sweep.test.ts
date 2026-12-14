@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, FileSystem, Path, pipe, Ref, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, pipe, Ref, Result, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { lockOf, openStore, runFilesIn } from '#src/features/gate/api/gate-store.ts';
@@ -171,9 +171,12 @@ layer(GATE_SERVICES)('The sweep of the gate runs', (it) => {
 
       const ofFresh = pipe(
         noted,
-        Array.filter(String.includes('/fresh.')),
-        Array.map((entry) => {
-          return Array.lastNonEmpty(String.split(entry, '.'));
+        Array.filterMap((entry) => {
+          if (!pipe(entry, String.includes('/fresh.'))) {
+            return Result.failVoid;
+          }
+
+          return Result.succeed(Array.lastNonEmpty(String.split(entry, '.')));
         }),
       );
 

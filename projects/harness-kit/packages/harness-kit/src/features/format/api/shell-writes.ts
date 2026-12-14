@@ -184,7 +184,9 @@ const dropUnusedMarks = Effect.fnUntraced(function* (call: SessionCall, { policy
 
   const unused = pipe(
     texts,
-    Array.map(decodeMark),
+    Array.map((text) => {
+      return decodeMark(text);
+    }),
     Array.getSomes,
     Array.filter((mark) => {
       return Option.contains(mark.policy, policy) && time - mark.time > Duration.toMillis(UNUSED_AGE);

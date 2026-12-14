@@ -10,7 +10,7 @@ import { Array, Effect, Function, Stream } from 'effect';
 import { GenerationProgress } from '#src/features/generations/client/progress-queries.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { RefetchResultInfo, ResultDetailsNoDeps } from '#src/features/results/ui/result-details/result-details.ts';
+import { RetryResultInfo, ResultDetailsNoDeps } from '#src/features/results/ui/result-details/result-details.ts';
 import type { OperationError } from '#src/shared/model/studio-failures.ts';
 import { CITING_RESULT } from '#tests/helpers/citing-result.ts';
 import { IDLE_PROPS } from '#tests/helpers/result-details-fixtures.ts';
@@ -19,7 +19,7 @@ import { IDLE_PROPS } from '#tests/helpers/result-details-fixtures.ts';
  * The details of {@link CITING_ADDRESS} with their query answered by `fetch`, for a server render.
  */
 const detailsAnswering = (fetch: Effect.Effect<typeof ResultInfoSchema.Type, OperationError>) => {
-  return ResultDetailsNoDeps.pipe(Component.provide([ResultInfo.toLayer(fetch.pipe(Function.constant, Effect.succeed)), GenerationProgress.toLayer(Stream.never.pipe(Function.constant, Effect.succeed)), RefetchResultInfo.layer]));
+  return ResultDetailsNoDeps.pipe(Component.provide([ResultInfo.toLayer(fetch.pipe(Function.constant, Effect.succeed)), GenerationProgress.toLayer(Stream.never.pipe(Function.constant, Effect.succeed)), RetryResultInfo.layer]));
 };
 
 layer(TestHost.layer())('Image details', (it) => {

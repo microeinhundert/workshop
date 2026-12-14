@@ -8,7 +8,7 @@ import { accessibilityViolations } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
-import { GroupCompositionNoDeps, RefetchMemberInfo } from '#src/features/results/ui/group-composition/group-composition.ts';
+import { GroupCompositionNoDeps, RetryMemberInfo } from '#src/features/results/ui/group-composition/group-composition.ts';
 import { STAND_IN_GROUP } from '#src/pages/groups/group-page/group-page-stand-in.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { CITING_RESULT } from '#tests/helpers/citing-result.ts';
@@ -19,7 +19,7 @@ import { finishedGroup } from '#tests/helpers/page-views.ts';
  */
 const CitingComposition = GroupCompositionNoDeps.pipe(
   Component.provide([
-    RefetchMemberInfo.layer,
+    RetryMemberInfo.layer,
     ResultInfo.toLayer(
       Effect.succeed(() => {
         return Effect.succeed(CITING_RESULT);

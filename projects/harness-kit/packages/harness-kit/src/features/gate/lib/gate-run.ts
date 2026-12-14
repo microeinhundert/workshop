@@ -157,7 +157,7 @@ const finish = Effect.fnUntraced(function* (run: StartedRun, outcome: GateOutcom
  * (`gate_runs_swept`) and dropped, so it never stops a run nor holds one up.
  */
 const sweepDropped = (store: GateStore) => {
-  return sweepWithinDeadline(Effect.logDebug('gate_runs_swept'),sweepRuns(store));
+  return sweepWithinDeadline(Effect.logDebug('gate_runs_swept'), sweepRuns(store));
 };
 
 /**

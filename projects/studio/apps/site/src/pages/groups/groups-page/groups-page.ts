@@ -15,18 +15,15 @@ import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
+import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 
 /**
  * Loads the page of groups again, for the "Try again" of a failed listing: it does nothing itself, and its run marks
  * the entry of the page it starts at stale, which refetches it.
  */
-export class RetryGroups extends Command.Service<RetryGroups>()('@microeinhundert/studio-site/pages/groups/groups-page/groups-page/RetryGroups', {
-  args: ListingStartSchema,
-  invalidates: (start) => {
-    return [ListGroups.entry(start)];
-  },
-  mode: 'queue',
-}) {
+export class RetryGroups extends Command.Service<RetryGroups>()('@microeinhundert/studio-site/pages/groups/groups-page/groups-page/RetryGroups', retryOptions(ListingStartSchema, (start) => {
+  return [ListGroups.entry(start)];
+})) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
@@ -124,7 +121,7 @@ export const GroupsPageNoDeps = Html.component({
       return next.viewTransition(['groups']);
     },
     ClickedRetry: ($) => {
-      if ($.queries.groups.waiting) {
+      if (!isRetryable($.queries.groups)) {
         return $.model;
       }
 

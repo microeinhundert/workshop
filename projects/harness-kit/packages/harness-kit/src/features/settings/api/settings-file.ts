@@ -137,12 +137,17 @@ export const writeSettings = Effect.fn('writeSettings')(function* (file: string,
     return yield* unreadable(file, 'it changed while harness-kit synced it, so it was not written over');
   }
 
+  /**
+   * Writes the text to where the file really is, its folder made first.
+   */
   const written = Effect.gen(function* () {
     yield* fileSystem.makeDirectory(path.dirname(file), {
       recursive: true,
     });
 
-    return yield* writeFileAtomic(yield* writtenFile(file), `${text}\n`);
+    const real = yield* writtenFile(file);
+
+    return yield* writeFileAtomic(real, `${text}\n`);
   });
 
   return yield* Effect.mapError(written, (error) => {

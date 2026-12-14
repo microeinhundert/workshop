@@ -8,7 +8,7 @@ import { Effect } from 'effect';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { COMPOSITION_COPY } from '#src/features/results/model/group-composition.ts';
-import { GroupCompositionNoDeps, RefetchMemberInfo } from '#src/features/results/ui/group-composition/group-composition.ts';
+import { GroupCompositionNoDeps, RetryMemberInfo } from '#src/features/results/ui/group-composition/group-composition.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { group } from '#tests/helpers/group-states.ts';
@@ -75,8 +75,8 @@ describe('Group composition', () => {
           }),
         )
         .click(RETRY)
-        .expectExact(RefetchMemberInfo.make(MEMBER))
-        .resolve(RefetchMemberInfo, Component.noop);
+        .expectExact(RetryMemberInfo.make(MEMBER))
+        .resolve(RetryMemberInfo, Component.noop);
     });
   });
 });

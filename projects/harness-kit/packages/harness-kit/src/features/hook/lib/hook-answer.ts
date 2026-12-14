@@ -92,7 +92,7 @@ const sweepAtStart = (input: HookInput) => {
     return Effect.void;
   }
 
-  return sweepWithinDeadline(Effect.logDebug('session_state_swept'),sweepState(input));
+  return sweepWithinDeadline(Effect.logDebug('session_state_swept'), sweepState(input));
 };
 
 /**

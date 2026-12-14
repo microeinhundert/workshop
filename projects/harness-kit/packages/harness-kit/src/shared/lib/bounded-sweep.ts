@@ -12,32 +12,37 @@ const SWEEP_DEADLINE = Duration.seconds(2);
  * level): what it removed (`outcome`), or why it removed nothing (`problem`) where it failed, died or ran out of time.
  * An interruption of the caller still interrupts.
  */
-export const sweepWithinDeadline = <Failure, Requirements>(logged: Effect.Effect<void>, sweep: Effect.Effect<number, Failure, Requirements>) => {
-  /**
-   * Logs why the sweep removed nothing.
-   */
-  const dropped = (problem: string) => {
-    return Effect.annotateLogs(logged, {
-      problem,
-    });
-  };
-
-  return Effect.gen(function* () {
+export const sweepWithinDeadline = Effect.fnUntraced(
+  function* <Failure, Requirements>(logged: Effect.Effect<void>, sweep: Effect.Effect<number, Failure, Requirements>) {
     const removed = yield* Effect.timeoutOption(sweep, SWEEP_DEADLINE);
 
-    if (Option.isNone(removed)) {
-      return yield* dropped(`not finished within ${Duration.format(SWEEP_DEADLINE)}`);
-    }
-
-    return yield* Effect.annotateLogs(logged, {
-      outcome: `removed ${removed.value}`,
+    const outcome = Option.match(removed, {
+      onNone: () => {
+        return {
+          problem: `not finished within ${Duration.format(SWEEP_DEADLINE)}`,
+        };
+      },
+      onSome: (count) => {
+        return {
+          outcome: `removed ${count}`,
+        };
+      },
     });
-  }).pipe(
-    Effect.catch((error) => {
-      return dropped(causeProblem(error));
-    }),
-    Effect.catchDefect((defect) => {
-      return dropped(causeProblem(defect));
-    }),
-  );
-};
+
+    yield* Effect.annotateLogs(logged, outcome);
+  },
+  (effect, logged) => {
+    return effect.pipe(
+      Effect.catch((error) => {
+        return Effect.annotateLogs(logged, {
+          problem: causeProblem(error),
+        });
+      }),
+      Effect.catchDefect((defect) => {
+        return Effect.annotateLogs(logged, {
+          problem: causeProblem(defect),
+        });
+      }),
+    );
+  },
+);

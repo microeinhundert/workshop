@@ -132,6 +132,25 @@ const removeLeftovers = Effect.fnUntraced(function* (directory: string) {
 });
 
 /**
+ * Removes the temporary file of a write that ended, where the write did not rename it away; one that cannot be removed
+ * stays, with a line in the debug log.
+ */
+const removeTemporary = Effect.fnUntraced(
+  function* (temporary: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+
+    yield* fileSystem.remove(temporary, {
+      force: true,
+    });
+  },
+  (effect, temporary) => {
+    return Effect.catch(effect, (error) => {
+      return leftoverKept(temporary, causeProblem(error));
+    });
+  },
+);
+
+/**
  * Creates the temporary file of a write, empty, which fails where a file of its name exists, so no write ever writes
  * into the temporary file of another; it is removed when the scope closes, whatever the end of the write, and a rename
  * has moved it away by then where the write went well. One that cannot be removed stays, with a line in the debug log,
@@ -148,15 +167,7 @@ const temporaryFile = Effect.fnUntraced(function* (directory: string, name: stri
       flag: 'wx',
     }),
     () => {
-      return fileSystem
-        .remove(temporary, {
-          force: true,
-        })
-        .pipe(
-          Effect.catch((error) => {
-            return leftoverKept(temporary, causeProblem(error));
-          }),
-        );
+      return removeTemporary(temporary);
     },
   );
 

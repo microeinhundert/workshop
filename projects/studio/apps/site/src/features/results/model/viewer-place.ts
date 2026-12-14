@@ -85,7 +85,7 @@ export type OpenerTile = typeof OpenerTileSchema.Type;
 /**
  * The tile of an image that opens a viewer, whose close has not been asked for.
  */
-export const openingTile = (image: ImageKey): OpenerTile => {
+const openingTile = (image: ImageKey): OpenerTile => {
   return {
     image,
     isClosing: false,
@@ -95,7 +95,7 @@ export const openingTile = (image: ImageKey): OpenerTile => {
 /**
  * The tile that opened a viewer once its close was asked for.
  */
-export const closingTile = (tile: OpenerTile): OpenerTile => {
+const closingTile = (tile: OpenerTile): OpenerTile => {
   return {
     ...tile,
     isClosing: true,

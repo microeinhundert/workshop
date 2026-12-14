@@ -11,18 +11,15 @@ import { knownZone, viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { lookupFailure } from '#src/shared/model/lookup-failure.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
+import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 
 /**
  * Loads the result's details again after its page failed to load them: it does nothing itself, and its run marks the
  * entry of the result's details stale, which refetches it.
  */
-export class RetryResult extends Command.Service<RetryResult>()('@microeinhundert/studio-site/pages/results/result-page/result-page/RetryResult', {
-  args: GenerationRefSchema,
-  invalidates: (address) => {
-    return [ResultInfo.entry(address)];
-  },
-  mode: 'queue',
-}) {
+export class RetryResult extends Command.Service<RetryResult>()('@microeinhundert/studio-site/pages/results/result-page/result-page/RetryResult', retryOptions(GenerationRefSchema, (address) => {
+  return [ResultInfo.entry(address)];
+})) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
@@ -91,7 +88,7 @@ export const ResultPageNoDeps = Html.component({
       });
     },
     ClickedRetry: ($) => {
-      if ($.queries.info.waiting) {
+      if (!isRetryable($.queries.info)) {
         return $.model;
       }
 

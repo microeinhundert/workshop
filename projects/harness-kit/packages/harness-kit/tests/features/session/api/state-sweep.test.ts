@@ -1,4 +1,4 @@
-import { assert, layer } from '@effect/vitest';
+import { assert, describe, layer } from '@effect/vitest';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, FileSystem, Number, Option, Path, pipe, PlatformError, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -99,6 +99,67 @@ const agedSession = Effect.fn('agedSession')(function* (days: number, folder: st
   yield* aged(days, entries);
 });
 
+
+/**
+ * A file system that runs the given effect before every rename and removal, as a call of another process that lands
+ * between a sweep's listing and what it then does to a folder.
+ */
+const withBeforeChanges = (fileSystem: FileSystem.FileSystem, before: Effect.Effect<void>): FileSystem.FileSystem => {
+  return {
+    ...fileSystem,
+    remove: (entry, options) => {
+      return Effect.andThen(before, fileSystem.remove(entry, options));
+    },
+    rename: (from, to) => {
+      return Effect.andThen(before, fileSystem.rename(from, to));
+    },
+  };
+};
+
+/**
+ * A file system that cannot remove an entry whose path holds the given text, and counts in the given cell the most
+ * removals that ran at once.
+ */
+const withRemovals = (
+  fileSystem: FileSystem.FileSystem,
+  unremovable: string,
+  running: Ref.Ref<{
+    readonly most: number;
+    readonly now: number;
+  }>,
+): FileSystem.FileSystem => {
+  return {
+    ...fileSystem,
+    remove: (entry, options) => {
+      if (pipe(entry, String.includes(unremovable))) {
+        return Effect.fail(
+          PlatformError.systemError({
+            _tag: 'Unknown',
+            method: 'remove',
+            module: 'FileSystem',
+          }),
+        );
+      }
+
+      const started = Ref.update(running, ({ most, now }) => {
+        return {
+          most: Number.max(most, now + 1),
+          now: now + 1,
+        };
+      });
+
+      const ended = Ref.update(running, ({ most, now }) => {
+        return {
+          most,
+          now: now - 1,
+        };
+      });
+
+      return Effect.andThen(started, Effect.ensuring(fileSystem.remove(entry, options), ended));
+    },
+  };
+};
+
 layer(SESSION_STATE_LAYER)('The sweep of the session state', (it) => {
   it.effect('removes the state of another session nothing wrote for 14 days and keeps one written since', () => {
     return Effect.gen(function* () {
@@ -173,69 +234,8 @@ layer(SESSION_STATE_LAYER)('The sweep of the session state', (it) => {
       assert.strictEqual(removed, 0);
     }).pipe(withEnvironment({}));
   });
-});
 
-/**
- * A file system that runs the given effect before every rename and removal, as a call of another process that lands
- * between a sweep's listing and what it then does to a folder.
- */
-const withBeforeChanges = (fileSystem: FileSystem.FileSystem, before: Effect.Effect<void>): FileSystem.FileSystem => {
-  return {
-    ...fileSystem,
-    remove: (entry, options) => {
-      return Effect.andThen(before, fileSystem.remove(entry, options));
-    },
-    rename: (from, to) => {
-      return Effect.andThen(before, fileSystem.rename(from, to));
-    },
-  };
-};
-
-/**
- * A file system that cannot remove an entry whose path holds the given text, and counts in the given cell the most
- * removals that ran at once.
- */
-const withRemovals = (
-  fileSystem: FileSystem.FileSystem,
-  unremovable: string,
-  running: Ref.Ref<{
-    readonly most: number;
-    readonly now: number;
-  }>,
-): FileSystem.FileSystem => {
-  return {
-    ...fileSystem,
-    remove: (entry, options) => {
-      if (pipe(entry, String.includes(unremovable))) {
-        return Effect.fail(
-          PlatformError.systemError({
-            _tag: 'Unknown',
-            method: 'remove',
-            module: 'FileSystem',
-          }),
-        );
-      }
-
-      const started = Ref.update(running, ({ most, now }) => {
-        return {
-          most: Math.max(most, now + 1),
-          now: now + 1,
-        };
-      });
-
-      const ended = Ref.update(running, ({ most, now }) => {
-        return {
-          most,
-          now: now - 1,
-        };
-      });
-
-      return Effect.andThen(started, Effect.ensuring(fileSystem.remove(entry, options), ended));
-    },
-  };
-};
-
-layer(SESSION_STATE_LAYER)('The sweep of the session state beside other calls', (it) => {
+  describe('beside other calls', () => {
   it.effect('keeps the state of a session that writes again between the listing and the removal, with what it held before', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -243,7 +243,7 @@ layer(SESSION_STATE_LAYER)('The sweep of the session state beside other calls', 
       const { kit, root } = yield* copyWithSessions(['own', 'resumed']);
       yield* agedSession(30, `${kit}/resumed`);
 
-      const resumes = yield* Effect.cached(Effect.orDie(sessionState.write(callOf(root, 'resumed'), 'stop/check', 'blocked')));
+      const resumes = yield* sessionState.write(callOf(root, 'resumed'), 'stop/check', 'blocked').pipe(Effect.orDie, Effect.cached);
 
       const removed = yield* sweepSessions(callOf(root, 'own')).pipe(Effect.provideService(FileSystem.FileSystem, withBeforeChanges(fileSystem, resumes)));
       const left = yield* fileSystem.readDirectory(kit);
@@ -301,5 +301,6 @@ layer(SESSION_STATE_LAYER)('The sweep of the session state beside other calls', 
       assert.strictEqual(Number.sumAll(removed), 3);
       assert.deepStrictEqual(Array.sort(left, String.Order), ['other', 'own']);
     }).pipe(withEnvironment({}));
+  });
   });
 });

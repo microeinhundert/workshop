@@ -3,7 +3,7 @@ import { Array, Clock, Effect, FileSystem, Option, Path, pipe, String } from 'ef
 import { type GateStore, readHolder, removeEntry, runFilesIn } from '#src/features/gate/api/gate-store.ts';
 import { RECORD_SUFFIX, type RunId, runIdOfRecord } from '#src/features/gate/model/gate-run-id.ts';
 import { SWEEP_AGE, SWEEP_CONCURRENCY, SWEEP_LIMIT } from '#src/features/session/api/state-sweep.ts';
-import { type ListedEntry, staleEntries } from '#src/features/session/model/stale-entries.ts';
+import { type ListedEntry, staleEntries, type StaleQuestion } from '#src/features/session/model/stale-entries.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
@@ -118,22 +118,12 @@ const removeRuns = Effect.fnUntraced(function* (store: GateStore, runs: readonly
 });
 
 /**
- * Removes the files of the finished runs nothing wrote for `SWEEP_AGE`, at most `SWEEP_LIMIT` runs, the one written
- * longest ago first; how many runs it removed. A run is finished once it has its finish record, which its runner
- * writes last, so a run that still goes on, or was killed before its record, is never removed, nor is a run a lock
- * still names. The sweep looks at the finish record of every finished run and at the other files only of a run whose
- * record is that old, so the runs of the last two weeks cost one look each. Only the four files of a run are removed,
- * each by its name, never through a symbolic link.
+ * The finished runs whose finish record nothing wrote for the question's age and no lock names: the only runs a sweep
+ * looks at the other files of.
  */
-export const sweepRuns = Effect.fn('sweepRuns')(function* (store: GateStore) {
+const oldRuns = Effect.fnUntraced(function* (store: GateStore, question: Pick<StaleQuestion, 'keep' | 'maxAge' | 'now'>) {
   const path = yield* Path.Path;
   const finished = yield* finishedRuns(store);
-
-  const question = {
-    keep: yield* lockedRuns(store),
-    maxAge: SWEEP_AGE,
-    now: yield* Clock.currentTimeMillis,
-  };
 
   const records = yield* listedRuns(finished, (runId) => {
     return [runFilesIn(path, store.runs, runId).exit];
@@ -144,9 +134,29 @@ export const sweepRuns = Effect.fn('sweepRuns')(function* (store: GateStore) {
     limit: finished.length,
   });
 
-  const candidates = Array.filter(finished, (runId) => {
+  return Array.filter(finished, (runId) => {
     return Array.contains(oldRecords, runId);
   });
+});
+
+/**
+ * Removes the files of the finished runs nothing wrote for `SWEEP_AGE`, at most `SWEEP_LIMIT` runs, the one written
+ * longest ago first; how many runs it removed. A run is finished once it has its finish record, which its runner
+ * writes last, so a run that still goes on, or was killed before its record, is never removed, nor is a run a lock
+ * still names. The sweep looks at the finish record of every finished run and at the other files only of a run whose
+ * record is that old, so the runs of the last two weeks cost one look each. Only the four files of a run are removed,
+ * each by its name, never through a symbolic link.
+ */
+export const sweepRuns = Effect.fn('sweepRuns')(function* (store: GateStore) {
+  const path = yield* Path.Path;
+
+  const question = {
+    keep: yield* lockedRuns(store),
+    maxAge: SWEEP_AGE,
+    now: yield* Clock.currentTimeMillis,
+  };
+
+  const candidates = yield* oldRuns(store, question);
 
   const listing = yield* listedRuns(candidates, (runId) => {
     return filesOf(path, store, runId);

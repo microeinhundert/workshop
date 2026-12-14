@@ -23,6 +23,13 @@ const announceConnection = Effect.fnUntraced(function* (events: (typeof Connecti
 });
 
 /**
+ * The connection state of a user without a saved key.
+ */
+const DISCONNECTED = {
+  connected: false,
+};
+
+/**
  * Builds the connection service from the credential vault, the provider's key check and the connection event bus.
  */
 const make = Effect.gen(function* () {
@@ -52,11 +59,16 @@ const make = Effect.gen(function* () {
   });
 
   /**
-   * Removes the saved BFL key so later generations require a new connection.
+   * Removes the saved BFL key so later generations require a new connection. The change is announced only when a key
+   * was removed: a disconnect that found none changed nothing.
    */
   const disconnect = Effect.fn('Connections.disconnect')(function* () {
     const credentials = yield* Credentials;
-    yield* credentials.remove;
+    const isRemoved = yield* credentials.remove;
+
+    if (!isRemoved) {
+      return DISCONNECTED;
+    }
 
     return yield* announceConnection(connectionEvents, false);
   });

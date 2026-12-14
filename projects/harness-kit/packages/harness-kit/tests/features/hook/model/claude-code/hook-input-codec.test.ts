@@ -1,7 +1,19 @@
 import { assert, describe, it } from '@effect/vitest';
+import { encodeJson } from '@microeinhundert/test-kit';
 import { Array, Effect, Option } from 'effect';
 
-import { AgentIdSchema, decodeHookEnvelope, decodeHookInput, encodeHookInput, HookEventSchema, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { AgentIdSchema, decodeHookEnvelope, decodeHookInput, encodeHookInput, HookEventSchema, type HookInput, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+
+/**
+ * The id of the tool call an input names; the text `no tool call` for an input of another event.
+ */
+const toolUseIdOf = (input: HookInput) => {
+  if (!HookInputSchema.isAnyOf(['PreToolUse'])(input)) {
+    return Option.some('no tool call');
+  }
+
+  return input.toolUseId;
+};
 
 describe('Hook input codec', () => {
   it.effect('reads a PreToolUse call of Bash with its command, ignoring the fields it does not name', () => {
@@ -35,13 +47,36 @@ describe('Hook input codec', () => {
 
   it.effect('reads a tool call whose id is not a text as a call without one', () => {
     return Effect.gen(function* () {
-      const inputs = yield* Effect.forEach(['null', '17', '{"id":"toolu_01"}'], (id) => {
-        return decodeHookInput(`{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"},"tool_use_id":${id}}`);
-      });
+      const inputs = yield* Effect.forEach(
+        [
+          null,
+          17,
+          {
+            id: 'toolu_01',
+          },
+        ],
+        (id) => {
+          return Effect.flatMap(
+            encodeJson({
+              cwd: '/work/repo',
+              hook_event_name: 'PreToolUse',
+              session_id: 'abc-123',
+              tool_input: {
+                command: 'ls',
+              },
+              tool_name: 'Bash',
+              tool_use_id: id,
+              transcript_path: '/tmp/t.jsonl',
+            }),
+            decodeHookInput,
+          );
+        },
+        {
+          concurrency: 1,
+        },
+      );
 
-      const ids = Array.map(inputs, (input) => {
-        return HookInputSchema.isAnyOf(['PreToolUse'])(input) ? input.toolUseId : Option.some('no tool call');
-      });
+      const ids = Array.map(inputs, toolUseIdOf);
 
       assert.deepStrictEqual(ids, [Option.none(), Option.none(), Option.none()]);
     });

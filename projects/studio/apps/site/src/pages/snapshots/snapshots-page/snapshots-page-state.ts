@@ -1,11 +1,10 @@
 import type { Component } from '@effect/ui';
 import type { Snapshot, SnapshotId } from '@microeinhundert/studio-image-search';
-import { Clipboard } from '@microeinhundert/studio-ui';
-import { Array, Boolean, Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
+import { Array, Boolean, Function, Option, Predicate, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
-import { saveChoice, type SnapshotChoice, type SnapshotChoiceClient } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import type { SnapshotChoice } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import type { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { namedSnapshotId, snapshotAddress } from '#src/features/snapshots/model/snapshot-address.ts';
@@ -322,23 +321,6 @@ export const favoriteChoiceOf = (id: SnapshotId, page: SnapshotsPageUpdate) => {
 };
 
 /**
- * Puts a snapshot's ID on the clipboard and answers with the page's message for whether it worked: a refused write is
- * no failure of the page, it asks the person to copy the ID by hand.
- */
-export const copiedId = (clipboard: Pick<Clipboard['Service'], 'writeText'>, id: SnapshotId) => {
-  return clipboard.writeText(id).pipe(Effect.as(SnapshotsPageMessage.SucceededCopySnapshotId()), Effect.catchTag('ClipboardRefused', Function.constant(Effect.succeed(SnapshotsPageMessage.FailedCopySnapshotId()))));
-};
-
-/**
- * The copy of a snapshot's ID through the Studio's clipboard, the body of the page's `CopySnapshotId` command.
- */
-export const copyingSnapshotId = Clipboard.use((clipboard) => {
-  return Effect.succeed(({ id }: { readonly id: SnapshotId }) => {
-    return copiedId(clipboard, id);
-  });
-});
-
-/**
  * Why the next page could not be loaded, while the lightbox that waited for it is released without a snapshot to move
  * to.
  */
@@ -362,15 +344,6 @@ export const movedAfterLoad = (page: SnapshotsPageUpdate) => {
       });
     }),
   );
-};
-
-/**
- * The save of a choice through the Studio RPC client, answered with the page's message.
- */
-export const savingChoice = (client: SnapshotChoiceClient) => {
-  return ({ choice }: { readonly choice: SnapshotChoice }) => {
-    return saveChoice(client, choice).pipe(settledChoice(choice));
-  };
 };
 
 /**

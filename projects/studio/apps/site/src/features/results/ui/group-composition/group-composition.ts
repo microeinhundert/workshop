@@ -16,6 +16,7 @@ import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 
 import styles from '#src/features/results/ui/group-composition/group-composition.module.css';
 
@@ -28,13 +29,9 @@ const SCOPE = 'group';
  * Loads the details of the composition's member again: it does nothing itself, and its run marks their entry stale,
  * which refetches it.
  */
-export class RefetchMemberInfo extends Command.Service<RefetchMemberInfo>()('@microeinhundert/studio-site/features/results/ui/group-composition/group-composition/RefetchMemberInfo', {
-  args: GenerationRefSchema,
-  invalidates: (address) => {
-    return [ResultInfo.entry(address)];
-  },
-  mode: 'queue',
-}) {
+export class RetryMemberInfo extends Command.Service<RetryMemberInfo>()('@microeinhundert/studio-site/features/results/ui/group-composition/group-composition/RetryMemberInfo', retryOptions(GenerationRefSchema, (address) => {
+  return [ResultInfo.entry(address)];
+})) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
@@ -240,11 +237,11 @@ export const GroupCompositionNoDeps = Html.component({
     ClickedRetry: ($) => {
       const member = compositionMember($.props.group);
 
-      if (Option.isNone(member) || $.queries.info.waiting) {
+      if (Option.isNone(member) || !isRetryable($.queries.info)) {
         return $.model;
       }
 
-      return $.run(RefetchMemberInfo.make(member.value));
+      return $.run(RetryMemberInfo.make(member.value));
     },
   },
   view: (h) => {
@@ -287,7 +284,7 @@ export const GroupCompositionNoDeps = Html.component({
  * 34 ms against 30 ms). The browser builds the composition fresh instead of adopting the server's markup.
  */
 export const GroupComposition = GroupCompositionNoDeps.pipe(
-  Component.provide(RefetchMemberInfo.layer),
+  Component.provide(RetryMemberInfo.layer),
   Component.provide(ResultInfo.layer, {
     server: false,
   }),

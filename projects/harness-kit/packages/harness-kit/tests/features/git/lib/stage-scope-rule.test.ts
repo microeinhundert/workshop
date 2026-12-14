@@ -293,7 +293,7 @@ layer(SESSION_STATE_LAYER)('stage-scope', (it) => {
         const unrecorded = yield* answer(root, 'git add -A').pipe(withoutClaims, Effect.flip);
         const next = yield* answer(root, 'git add -A');
 
-        assert.strictEqual(unrecorded._tag, 'PlatformError');
+        assert.include(unrecorded.message, 'PermissionDenied');
         assert.include(next, 'theirs.txt');
       }).pipe(withEnvironment({}));
     },

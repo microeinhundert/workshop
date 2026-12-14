@@ -17,6 +17,7 @@ import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { asked, CLOSED, confirmed, declined, failedWith, isConfirmable, succeeded } from '#src/shared/model/confirmation.ts';
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
+import { isRetryable, retryOptions } from '#src/shared/client/retry-options.ts';
 
 /**
  * Deletes the group its arguments address with every image in it, refreshing every query that shows generations. It
@@ -55,13 +56,9 @@ export class DeleteGroup extends Command.Service<DeleteGroup>()('@microeinhunder
  * Loads the group again: it does nothing itself, and its run marks the entries of the saved group and of its progress
  * stale, which fetches the one and reopens the other.
  */
-export class RefreshGroup extends Command.Service<RefreshGroup>()('@microeinhundert/studio-site/pages/groups/group-page/group-page/RefreshGroup', {
-  args: GenerationRefSchema,
-  invalidates: (address) => {
-    return [GroupStatus.entry(address), GroupProgress.entry(address)];
-  },
-  mode: 'queue',
-}) {
+export class RefreshGroup extends Command.Service<RefreshGroup>()('@microeinhundert/studio-site/pages/groups/group-page/group-page/RefreshGroup', retryOptions(GenerationRefSchema, (address) => {
+  return [GroupStatus.entry(address), GroupProgress.entry(address)];
+})) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
@@ -181,7 +178,7 @@ export const GroupPageNoDeps = Html.component({
       }).run(RefreshGroup.make($.props.route.params));
     },
     ClickedRetry: ($) => {
-      if ($.queries.saved.waiting || $.queries.progress.waiting) {
+      if (!isRetryable($.queries.saved, $.queries.progress)) {
         return $.model;
       }
 

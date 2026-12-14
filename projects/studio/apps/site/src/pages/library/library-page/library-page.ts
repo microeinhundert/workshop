@@ -22,6 +22,7 @@ import { isSameLibraryQuery, type LibraryQuery } from '#src/shared/model/library
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
+import { isRetryable } from '#src/shared/client/retry-options.ts';
 
 /**
  * The library query the page's route names: its search but the image its viewer shows.
@@ -159,7 +160,7 @@ export const LibraryPageNoDeps = Html.component({
     ClickedRetry: ($) => {
       const query = libraryQuery($.props);
 
-      if (shownListing(query, $.queries).waiting) {
+      if (!isRetryable(shownListing(query, $.queries))) {
         return $.model;
       }
 

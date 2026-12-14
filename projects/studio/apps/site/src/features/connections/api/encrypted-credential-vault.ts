@@ -1,4 +1,4 @@
-import { Effect, Function, Match, Option, Redacted, Schema } from 'effect';
+import { Array, Effect, Function, Match, Option, Redacted, Schema } from 'effect';
 import { Aead, type CryptoError, type SecureRandom } from 'effect/crypto';
 import { Hex } from 'effect/encoding';
 import type { SqlClient } from 'effect/sql/SqlClient';
@@ -210,10 +210,10 @@ export class EncryptedCredentialVault implements CredentialVault {
   }
 
   /**
-   * Deletes the saved key.
+   * Deletes the saved key and answers whether there was one.
    */
   get remove() {
-    return this.sql`DELETE FROM credentials WHERE user_id = ${this.userId} AND provider = ${PROVIDER}`.pipe(Effect.asVoid, Effect.mapError(failure));
+    return this.sql`DELETE FROM credentials WHERE user_id = ${this.userId} AND provider = ${PROVIDER} RETURNING provider`.pipe(Effect.map(Array.isReadonlyArrayNonEmpty), Effect.mapError(failure));
   }
 
   /**

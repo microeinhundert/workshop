@@ -40,8 +40,8 @@ const loggedBy = Effect.fn('loggedBy')(function* (sweep: Effect.Effect<number, P
     MutableRef.update(
       lines,
       Array.append<LoggedEnd>({
-        outcome: annotations['outcome'],
-        problem: annotations['problem'],
+        outcome: annotations.outcome,
+        problem: annotations.problem,
       }),
     );
   });

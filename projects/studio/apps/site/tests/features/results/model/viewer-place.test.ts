@@ -2,7 +2,19 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option } from 'effect';
 
 import { cardImage, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import { keyAt, openedViewer, openerOf, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import {
+  closedViewer,
+  closingViewer,
+  FRESH_VIEWER_MEMORY,
+  keyAt,
+  openedViewer,
+  openedViewerAt,
+  openerOf,
+  replacedViewerImage,
+  shownViewerAt,
+  viewerPlace,
+  viewerPosition,
+} from '#src/features/results/model/viewer-place.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
@@ -186,5 +198,67 @@ describe('Viewer place', () => {
         shown: 0,
       },
     );
+  });
+
+  it('keeps the tile of the image that opened the viewer drawn, as a new request, and shows its position', () => {
+    const image = ImageKeySchema.make('a');
+
+    assert.deepStrictEqual(openedViewerAt(FRESH_VIEWER_MEMORY, image, 2), {
+      opener: Option.some({
+        image,
+        isClosing: false,
+      }),
+      opening: 1,
+      shownAt: Option.some(2),
+    });
+  });
+
+  it('asks again to keep the opener tile in range once the image the address names was replaced', () => {
+    const opened = openedViewerAt(FRESH_VIEWER_MEMORY, ImageKeySchema.make('a'), 2);
+
+    assert.deepStrictEqual(replacedViewerImage(opened), {
+      ...opened,
+      opening: 2,
+    });
+  });
+
+  it('marks the opener tile as closing, as a new request, once the viewer is asked to close', () => {
+    const image = ImageKeySchema.make('a');
+
+    assert.deepStrictEqual(closingViewer(openedViewerAt(FRESH_VIEWER_MEMORY, image, 2)), {
+      opener: Option.some({
+        image,
+        isClosing: true,
+      }),
+      opening: 2,
+      shownAt: Option.some(2),
+    });
+  });
+
+  it('counts a close asked of a viewer without an opener tile as a new request', () => {
+    assert.deepStrictEqual(closingViewer(FRESH_VIEWER_MEMORY), {
+      ...FRESH_VIEWER_MEMORY,
+      opening: 1,
+    });
+  });
+
+  it('forgets the opener tile once the close has played out, at the position last shown', () => {
+    const closing = closingViewer(openedViewerAt(FRESH_VIEWER_MEMORY, ImageKeySchema.make('a'), 2));
+
+    assert.deepStrictEqual(closedViewer(closing), {
+      opener: Option.none(),
+      opening: 2,
+      shownAt: Option.some(2),
+    });
+  });
+
+  it('shows the position the viewer moved to, as a new request, with the same opener tile', () => {
+    const opened = openedViewerAt(FRESH_VIEWER_MEMORY, ImageKeySchema.make('a'), 2);
+
+    assert.deepStrictEqual(shownViewerAt(opened, 3), {
+      opener: opened.opener,
+      opening: 2,
+      shownAt: Option.some(3),
+    });
   });
 });

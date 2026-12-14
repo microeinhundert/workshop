@@ -1,4 +1,4 @@
-import type { Command, Query } from '@effect/ui';
+import type { Query } from '@effect/ui';
 import { SnapshotFiltersSchema } from '@microeinhundert/studio-image-search';
 import { Schema } from 'effect';
 
@@ -6,6 +6,7 @@ import { ListSnapshotFavorites } from '#src/features/snapshots/client/snapshot-c
 import { ListSnapshotCollectionMembers, ListSnapshotCollections } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { SnapshotCollectionRequestSchema } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { retryOptions } from '#src/shared/client/retry-options.ts';
 
 /**
  * The list of snapshots a page failed to load, which "Try again" loads again: one collection's snapshots by its id, the
@@ -49,20 +50,14 @@ const retriedEntries = SnapshotRetryTargetSchema.match({
 });
 
 /**
- * How runs of a retry are scheduled: one after the other.
- */
-const QUEUE: Command.Mode = 'queue';
-
-/**
  * The options of the Snapshot Finder's retry: the list it loads again, whose entry its run marks stale, which refetches
  * it.
  */
-export const RETRY_SNAPSHOT_LIST = {
-  args: {
+export const RETRY_SNAPSHOT_LIST = retryOptions(
+  {
     target: SnapshotRetryTargetSchema,
   },
-  invalidates: ({ target }: { readonly target: SnapshotRetryTarget }) => {
+  ({ target }) => {
     return retriedEntries(target);
   },
-  mode: QUEUE,
-};
+);

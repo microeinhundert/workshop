@@ -3,8 +3,8 @@ import { SnapshotIdSchema } from '@microeinhundert/studio-image-search';
 import { answerNext, recordedCalls } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
+import { copiedId } from '#src/pages/snapshots/snapshots-page/snapshots-page-commands.ts';
 import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { copiedId } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { refusedClipboardWrite, scriptedClipboardWrite } from '#tests/helpers/clipboard-fixture.ts';
 
 /**
@@ -12,7 +12,7 @@ import { refusedClipboardWrite, scriptedClipboardWrite } from '#tests/helpers/cl
  */
 const ID = SnapshotIdSchema.make('commons:2');
 
-describe('Snapshots page state, copying an ID', () => {
+describe('Snapshots page commands, copying an ID', () => {
   it.effect('writes the ID exactly and answers that it worked', () => {
     return Effect.gen(function* () {
       const writes = scriptedClipboardWrite();

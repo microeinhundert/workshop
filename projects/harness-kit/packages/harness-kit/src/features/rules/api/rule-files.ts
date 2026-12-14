@@ -260,7 +260,6 @@ const fillTarget = Effect.fnUntraced(function* (target: string, manifestFile: st
   }
 
   yield* copyRules(target, files);
-  yield* removeIfEmpty(target);
 });
 
 /**
@@ -276,7 +275,7 @@ const fillTarget = Effect.fnUntraced(function* (target: string, manifestFile: st
 export const refillTarget = Effect.fn('refillTarget')(function* (target: string, files: readonly RuleFile[], owner: string) {
   const changed = yield* changedRules(target, files);
 
-  yield* unlessDryRun(fillTarget(target, manifestName(owner), files), undefined);
+  yield* unlessDryRun(Effect.andThen(fillTarget(target, manifestName(owner), files), removeIfEmpty(target)), undefined);
 
   return changed;
 });
