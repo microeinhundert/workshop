@@ -81,6 +81,25 @@ describe('Image details scene', () => {
     });
   });
 
+  it.effect('keeps the details it held, with their download, when loading them again fails', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(ResultDetailsNoDeps, IDLE_PROPS);
+
+      scene
+        .loaded('info', CITING_RESULT)
+        .loadFailed(
+          'info',
+          OperationError.make({
+            message: 'Studio could not load the image',
+          }),
+        )
+        .expect(DOWNLOAD)
+        .toHaveAttribute('href', CITING_RESULT.downloadUrl)
+        .expect(Locator.attr('id', 'details-retry'))
+        .toBeAbsent();
+    });
+  });
+
   it.effect('keeps the failure busy while the details load again, and asks nothing more of a press', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(ResultDetailsNoDeps, IDLE_PROPS);

@@ -115,6 +115,15 @@ describe('house/require-block-comments', () => {
           name: 'an exported declare function',
         },
         {
+          code: '/**\n * Runs.\n */\nconst run = Effect.gen(function* () {\n  const helper = Effect.fnUntracedEager(body);\n  return helper;\n});',
+          errors: [
+            {
+              messageId: 'missing',
+            },
+          ],
+          name: 'a function nested in a generator, built from a named body by a constructor of Effect that starts it at once',
+        },
+        {
           code: '/**\n * Runs.\n */\nconst run = Effect.gen(function* () {\n  const helper = () => {\n    return 1;\n  };\n  return helper;\n});',
           errors: [
             {

@@ -16,7 +16,7 @@ import { STAND_IN_GROUP } from '#src/pages/groups/group-page/group-page-stand-in
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import { PageFailure } from '#src/shared/ui/page-failure/page-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
-import { requireShownResult } from '#src/shared/ui/shown-result.ts';
+import { requireShownResult, type ShownContentProps } from '#src/shared/ui/shown-result.ts';
 
 /**
  * A generation group's state.
@@ -27,16 +27,12 @@ type Group = typeof GroupStateSchema.Type;
  * What the group's page shows: the failure's copy when its queries failed before they held the group, and otherwise
  * the group, or its stand-in while it loads, with whether it is fetched again and whether its status is followed.
  */
-export type GroupPageContentProps = Data.TaggedEnum<{
-  readonly Failed: {
-    readonly message: string;
-  };
-  readonly Shown: {
+export type GroupPageContentProps = ShownContentProps<
+  Group,
+  {
     readonly isRefreshing: boolean;
-    readonly isWaiting: boolean;
-    readonly shown: Shown<Group>;
-  };
-}>;
+  }
+>;
 
 /**
  * The props of a group the page shows.

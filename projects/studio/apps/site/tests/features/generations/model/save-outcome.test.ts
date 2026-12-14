@@ -32,15 +32,18 @@ describe('Save outcome', () => {
     );
   });
 
-  it('answers the saved record after a written save', () => {
+  it('answers the saved record as written after a written save', () => {
     const saved = generation('Pending');
 
     const stored = storedAfter(saved)(WRITTEN);
 
-    assertSuccess(stored, saved);
+    assertSuccess(stored, {
+      isWritten: true,
+      record: saved,
+    });
   });
 
-  it('answers the stored record after a save that kept it', () => {
+  it('answers the stored record as not written after a save that kept it', () => {
     const kept = generation('Ready');
 
     const stored = storedAfter(generation('Generating'))(
@@ -49,6 +52,9 @@ describe('Save outcome', () => {
       }),
     );
 
-    assertSuccess(stored, kept);
+    assertSuccess(stored, {
+      isWritten: false,
+      record: kept,
+    });
   });
 });

@@ -24,7 +24,7 @@ export const BUNDLE: BundleConfig = {
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `shared/lib/source-hashes.ts`       | The inputs of a bundle and the manifest fields its hashes cover (`sourceHashes`, `bundledSources`)                                      |
 | `shared/lib/recorded-sources.ts`    | A bundling step with `dist/sources.sha256` beside its bundle: the hashes read before the step, written after it (`withRecordedSources`) |
-| `shared/lib/write-source-hashes.ts` | The write of `dist/sources.sha256` by a kit's build                                                                                     |
+| `shared/lib/write-source-hashes.ts` | The write of `dist/sources.sha256` from the sources as they are at the call (`writeSourceHashes`); a build uses `withRecordedSources`   |
 | `shared/lib/build-bundle.ts`        | A kit's build: `vp pack` and the hashes, staged, under the build lock, swapped in once the lock is still held                           |
 | `shared/lib/pack.ts`                | `vp pack` into a folder (`pack`, with `packEnvironment`)                                                                                |
 | `shared/lib/staged-build.ts`        | A build into a sibling folder, swapped in after the check of the lock (`buildInStaging`)                                                |

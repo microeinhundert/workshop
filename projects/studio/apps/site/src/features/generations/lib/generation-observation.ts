@@ -1,4 +1,4 @@
-import { DateTime, type Duration, Effect, Function, Option } from 'effect';
+import { DateTime, type Duration, Effect, Function, Option, Struct } from 'effect';
 
 import { loadSavedBflKey } from '#src/features/connections/lib/saved-bfl-key.ts';
 import { saveLiveGeneration } from '#src/features/generations/lib/live-records.ts';
@@ -12,7 +12,6 @@ import type { PreviewPreparation } from '#src/features/generations/model/preview
 import { type BflPollingUrl, deliveredSample } from '#src/features/generations/model/provider-outcome.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
-import { Results } from '#src/shared/model/result-store.ts';
 
 /**
  * Shown when polling a submitted job finds the BFL key missing, which blocks resuming it.
@@ -40,24 +39,11 @@ interface ProviderCheck {
 
 /**
  * Saves what a check found of a generation that has no result, and answers the generation that stands afterwards: a
- * generation another check finished meanwhile keeps its stored result. A failure this save recorded removes whatever
- * original an earlier check stored without getting its record saved, so a generation that ended without an image
- * keeps none. The save and the removal finish despite a disconnect, since the provider call before them is
- * interruptible.
+ * generation another check finished meanwhile keeps its stored result. The save finishes despite a disconnect, since
+ * the provider call before it is interruptible.
  */
 const saveUnfinished = (generation: Generation) => {
-  return Effect.uninterruptible(
-    Effect.gen(function* () {
-      const { isWritten, record } = yield* saveLiveGeneration(generation);
-
-      if (isWritten && isGenerationFailed(record.status)) {
-        const results = yield* Results;
-        yield* results.remove(record.ref);
-      }
-
-      return record;
-    }),
-  );
+  return Effect.uninterruptible(Effect.map(saveLiveGeneration(generation), Struct.get('record')));
 };
 
 /**

@@ -12,21 +12,13 @@ import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { PageFailure, type PageFailureProps } from '#src/shared/ui/page-failure/page-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
-import { requireShownResult } from '#src/shared/ui/shown-result.ts';
+import { requireShownResult, type ShownContentProps } from '#src/shared/ui/shown-result.ts';
 
 /**
  * What the result's page shows: the failure's copy when its query failed before it held the result, and otherwise
  * the result's image, or its stand-in while it loads, with whether it is fetched again.
  */
-export type ResultPageContentProps = Data.TaggedEnum<{
-  readonly Failed: {
-    readonly message: string;
-  };
-  readonly Shown: {
-    readonly isWaiting: boolean;
-    readonly shown: Shown<ViewerImage>;
-  };
-}>;
+export type ResultPageContentProps = ShownContentProps<ViewerImage>;
 
 /**
  * The constructors and matcher of {@link ResultPageContentProps}.

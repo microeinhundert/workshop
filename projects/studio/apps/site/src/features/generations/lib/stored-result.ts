@@ -152,8 +152,9 @@ const confirmOwner = (generationAccess: (typeof GenerationAccess)['Service']) =>
 /**
  * Builds the operation that stores a derived file only while its generation has a result: the file is written first,
  * then the generation is confirmed and answered as it stands, with whether the confirmation wrote its record. A
- * deletion found by that check purges what was stored and fails as not found, and a generation that stands without a
- * result has what was stored purged too, with a `derived_file_discarded` warning.
+ * confirmation that fails, as not found for a deletion or because the record could not be saved, purges what was
+ * stored and fails the same way, so no file stays without the record that points at it; a generation that stands
+ * without a result has what was stored purged too, with a `derived_file_discarded` warning.
  */
 const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) => {
   const confirm = confirmOwner(generationAccess);
@@ -163,7 +164,7 @@ const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) 
     yield* writeFile(results)(file);
 
     const owner = yield* confirm(file).pipe(
-      Effect.tapErrorTag('NotFoundError', () => {
+      Effect.tapError(() => {
         return results.remove(derivedFileRef(file));
       }),
     );

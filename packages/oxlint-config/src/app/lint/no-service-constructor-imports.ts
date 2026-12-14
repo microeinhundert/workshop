@@ -2,6 +2,7 @@ import { Array, Function, HashSet, Match, Option, pipe, Predicate, Record, Strin
 import type { Expression } from 'oxc-parser';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { EFFECT_FN_CONSTRUCTORS } from '../../shared/lib/effect-fn-body.ts';
 import { definitionsOf, type Scope, scopeOf } from '../../shared/lib/effect-source-scope.ts';
 import { localModule } from '../../shared/lib/local-module.ts';
 import { importedName } from '../../shared/lib/module-imports.ts';
@@ -14,10 +15,10 @@ import { packageReferences, referencePath, type References } from '../../shared/
 const SERVICE_MODULES = HashSet.make('Effect', 'Layer');
 
 /**
- * The `Effect` functions that make a function returning an Effect rather than an Effect: what they build takes its
- * input as parameters, so the module that has the input calls it.
+ * The constructors of `Effect` that make a function returning an Effect rather than an Effect, by their qualified
+ * names: what they build takes its input as parameters, so the module that has the input calls it.
  */
-const FUNCTION_BUILDERS = HashSet.make('fn', 'fnUntraced');
+const FUNCTION_BUILDERS = HashSet.fromIterable(EFFECT_FN_CONSTRUCTORS);
 
 /**
  * The Effect module a local name of a module stands for: `Effect` for `import { Effect } from 'effect'` and for
@@ -53,11 +54,9 @@ const isServiceModuleConstructor = (scope: Scope, callee: Expression): boolean =
 
   const builder = callee.property.name;
 
-  const isServiceModule = Option.exists(effectModuleOf(scope, callee.object.name), (module) => {
-    return HashSet.has(SERVICE_MODULES, module);
+  return Option.exists(effectModuleOf(scope, callee.object.name), (module) => {
+    return HashSet.has(SERVICE_MODULES, module) && !HashSet.has(FUNCTION_BUILDERS, `${module}.${builder}`);
   });
-
-  return isServiceModule && !HashSet.has(FUNCTION_BUILDERS, builder);
 };
 
 /**

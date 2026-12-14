@@ -5,9 +5,9 @@ import { scriptRuleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
  * The root of the fixture package under `tests/fixtures/`, whose modules export a service constructor
- * (`issue-service.ts`), a pure factory (`lexer.ts`) and a builder from a run-time value (`project-resolver.ts`),
- * all in `src/shared/lib/`, and whose `package.json` maps `#src/*` to `./src/*` and `#issues` to the service
- * constructor's module.
+ * (`issue-service.ts`), a pure factory (`lexer.ts`) and builders from a run-time value (`project-resolver.ts`,
+ * `project-reader.ts`), all in `src/shared/lib/`, and whose `package.json` maps `#src/*` to `./src/*` and `#issues` to
+ * the service constructor's module.
  */
 const FIXTURE_ROOT = join(import.meta.dirname, '..', '..', 'fixtures', 'service-package');
 
@@ -67,6 +67,10 @@ scriptRuleTester.run('house/no-service-constructor-imports', noServiceConstructo
     },
     {
       code: 'import { makeProjectResolver } from "./project-resolver.ts";',
+      filename: inFixture('src/shared/lib/runtime.ts'),
+    },
+    {
+      code: 'import { makeProjectReader } from "./project-reader.ts";',
       filename: inFixture('src/shared/lib/runtime.ts'),
     },
     {
