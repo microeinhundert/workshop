@@ -2,8 +2,11 @@
 \* Models: src/features/steps/lib/stage-jobs.ts, src/features/steps/lib/deploy-step.ts,
 \*   src/features/steps/lib/lane-deployment.ts, src/features/steps/lib/lane-step.ts,
 \*   src/features/steps/lib/rejection-sweep.ts, src/features/steps/lib/github-release-step.ts,
-\*   src/features/steps/lib/tag-step.ts, src/features/kinds/lib/npm-kind.ts,
-\*   src/features/approval/lib/rejection-input.ts, workflow/release-kit.yml
+\*   src/features/steps/lib/tag-step.ts, src/features/steps/lib/release-stages.ts,
+\*   src/features/kinds/lib/npm-kind.ts, src/features/approval/lib/rejection-input.ts,
+\*   src/features/approval/lib/reject-version.ts, src/features/observe/model/deployments.ts,
+\*   src/features/observe/model/rejection.ts, src/features/plan/model/version-decision.ts,
+\*   workflow/release-kit.yml
 \*
 \* release-kit's step protocol for one npm target with one approval lane (`prod`, approved by a
 \* person with 2FA on `npm stage publish`), released by runs that re-probe durable state before
@@ -72,6 +75,15 @@ Intended == IF Succeeded = {} THEN 0 ELSE Max(Succeeded)
 \* A version the registry lacks was handled before: tagged, or with a rejection recorded.
 Handled(v) == tag[v] \/ v \in rejRec
 
+\* The table of a Deployment's status transitions (`advances`, `TRANSITIONS`): only an open
+\* Deployment moves. `pending` is a first status alone, `in_progress` follows no status or a
+\* waiting one, and `success` and `inactive` close an open one; a closed one ("success",
+\* "inactive", "rejected") keeps its status, and where there is no Deployment nothing is written.
+Moves(from, to) ==
+  CASE to = "pending" -> from = "new"
+    [] to = "in_progress" -> from \in {"new", "pending"}
+    [] OTHER -> from \in {"new", "pending", "in_progress"}
+
 Init ==
   /\ merged = 1
   /\ pc = [r \in Runs |-> "idle"]
@@ -107,6 +119,24 @@ Forget(r) ==
 \* The draft GitHub Release left on a rejected version is deleted (`deleteDrafts`): drafts only.
 SweptN(v) == IF SweepRejectedDrafts /\ gh[v] = "draft" THEN 0 ELSE ghN[v]
 SweptGh(v) == IF SweepRejectedDrafts /\ gh[v] = "draft" THEN "none" ELSE gh[v]
+
+\* What a deploy job's sweep leaves of a version whose rejection is recorded (`sweepRejected`): a
+\* publish npm still holds staged (a run staged it after the rejection was recorded) is rejected,
+\* which frees the version, and the draft on its tag deleted.
+Sweep(v) ==
+  /\ reg' = [reg EXCEPT ![v] = IF @ = "staged" THEN "none" ELSE @]
+  /\ regC' = [regC EXCEPT ![v] = IF reg[v] = "staged" THEN NoContent ELSE @]
+  /\ ghN' = [ghN EXCEPT ![v] = SweptN(v)]
+  /\ gh' = [gh EXCEPT ![v] = SweptGh(v)]
+
+\* A status write of a deploy job (`advance`): judged by the table against the Deployment as the
+\* job holds it, which is what the write before left, and added on top of whatever the Deployment
+\* holds by now.
+Advance(r, v, to) ==
+  IF Moves(snap[r], to)
+    THEN /\ dep' = [dep EXCEPT ![v] = to]
+         /\ snap' = [snap EXCEPT ![r] = to]
+    ELSE UNCHANGED <<dep, snap>>
 
 \* `npm stage publish`, create-if-absent on npm: a version staged meanwhile is compared instead.
 Staging(r, v, then) ==

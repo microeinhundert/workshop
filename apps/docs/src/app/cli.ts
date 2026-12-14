@@ -3,8 +3,7 @@ import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Console, Effect, Path } from 'effect';
 import { Argument, Command } from 'effect/cli';
 
-import { assemble } from '#src/app/cli/assemble.ts';
-import { DOCS_BASE_PATH } from '#src/app/vite/site-location.ts';
+import { assembleDeployment } from '#src/app/cli/assemble.ts';
 
 /**
  * Version the command line reports; the package is private and unversioned.
@@ -17,7 +16,7 @@ const VERSION = '0.0.0';
 const assembleFromWorkspace = Effect.fn('assembleFromWorkspace')(function* (out: string) {
   const path = yield* Path.Path;
   const root = yield* workspaceRoot(import.meta.dirname);
-  const projects = yield* assemble(root, path.resolve(out), DOCS_BASE_PATH);
+  const projects = yield* assembleDeployment(root, path.resolve(out));
 
   yield* Console.log(`assembled ${projects.length} documented project(s) into ${out}: ${Array.join(projects, ', ')}`);
 });

@@ -17,7 +17,7 @@ Bind selections to the original draft, stage, option meanings and reference IDs.
 
 Save concrete choices in `answers`, including `hairstyle.hasLongVisibleHair` and any requested `groupCount.count`. Put refinements in the relevant answer’s details. Revisit only invalidated decisions.
 
-For paid controls, disclose the charge and bind the exact source, change or count. Only a concrete `revision_change`, explicit `submit_held` or verified `continue_group` authorizes its stated action. Opening options or leaving a custom change blank buys nothing.
+For paid controls, disclose the charge and bind the exact source, change or count. Only a concrete change to a named result, an explicit request to render a held draft or a confirmed continuation of an interrupted group authorizes its stated action. Opening options or leaving a custom change blank buys nothing.
 
 ## Results
 

@@ -72,6 +72,23 @@ const MembersRequestSchema = Schema.Struct({
 });
 
 /**
+ * The outcome of an addition the collection holds.
+ */
+const ADDED: SnapshotCollectionAdditionOutcome = 'added';
+
+/**
+ * Why an addition kept nothing, by the collection as read after it: one that is none is missing, one that exists is
+ * full.
+ */
+const refusalOf = (collection: Option.Option<SnapshotCollection>): SnapshotCollectionAdditionOutcome => {
+  if (Option.isNone(collection)) {
+    return 'missing';
+  }
+
+  return 'full';
+};
+
+/**
  * Keeps one user's snapshot collections in the `snapshot_collections` and `snapshot_collection_members` tables. Each
  * write is keyed by the user, so it reaches no other user's rows, and is one statement, so a repeat changes nothing: a
  * collection is created once under its id, a snapshot joins a collection once, while the collection has room, and
@@ -118,21 +135,14 @@ export class SqlSnapshotCollections implements SnapshotCollectionRepository {
       });
 
       if (Option.isSome(added)) {
-        return 'added';
+        return ADDED;
       }
 
       const collection = yield* this.collectionRow({
         id: collectionId,
       });
 
-      return Option.match(collection, {
-        onNone: (): SnapshotCollectionAdditionOutcome => {
-          return 'missing';
-        },
-        onSome: () => {
-          return 'full';
-        },
-      });
+      return refusalOf(collection);
     },
     Effect.mapError(failure),
   );

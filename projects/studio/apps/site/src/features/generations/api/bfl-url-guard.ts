@@ -1,8 +1,8 @@
-import { Option, pipe, Result, String } from 'effect';
-import { Url } from 'effect/http';
+import { type Cause, Match, Option, pipe, Result, String } from 'effect';
 
 import { BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
-import { hasCredentials, hasHostSuffix } from '#src/shared/api/url-checks.ts';
+import { hasHostSuffix } from '#src/shared/api/url-checks.ts';
+import { EMBEDDED_CREDENTIALS, NON_HTTPS, NONSTANDARD_PORT, requireUrlWith, type UrlFailures, type UrlPolicy } from '#src/shared/api/url-policy.ts';
 import { BflError, BflResponseInvalid } from '#src/shared/model/bfl-failures.ts';
 
 /**
@@ -23,6 +23,21 @@ const BFL_HOST_SUFFIX = '.bfl.ai';
 const RESULT_HOST_SUFFIXES = ['.bfl.ai', '.bfl.ml', '.blob.core.windows.net', '.amazonaws.com'];
 
 /**
+ * The rejection of a result URL on a host BFL does not deliver from.
+ */
+const UNKNOWN_RESULT_HOST = 'unknown_result_host';
+
+/**
+ * What a refused polling URL reads as.
+ */
+const INVALID_POLLING_URL = 'Invalid BFL polling host';
+
+/**
+ * What a refused result URL reads as, unless only its host is unknown.
+ */
+const INVALID_RESULT_URL = 'Invalid BFL result URL';
+
+/**
  * Whether a hostname belongs to BFL and may receive the API key.
  */
 const isBflHost = (hostname: string) => {
@@ -30,55 +45,110 @@ const isBflHost = (hostname: string) => {
 };
 
 /**
- * Whether a hostname is one of BFL's known result delivery hosts.
+ * The polling URLs the API key is sent to: plain HTTPS on a BFL host, on the default port and without embedded
+ * credentials.
  */
-const isResultHost = (hostname: string) => {
-  return hasHostSuffix(hostname, RESULT_HOST_SUFFIXES);
+const POLLING_POLICY: UrlPolicy = {
+  advice: '',
+  rejections: [
+    NON_HTTPS,
+    [
+      'not_bfl_host',
+      (url) => {
+        return !isBflHost(url.hostname);
+      },
+    ],
+    EMBEDDED_CREDENTIALS,
+    NONSTANDARD_PORT,
+  ],
 };
 
 /**
- * Parses a provider URL, failing with the given message when it is missing or malformed.
+ * The result URLs the Worker downloads: plain HTTPS on the default port without embedded credentials, and last, on a
+ * host BFL delivers from, so a URL that is wrong in another way reads as invalid.
  */
-const requireUrl = (value: string | undefined, message: string): Result.Result<URL, BflError> => {
-  return Option.match(Option.fromUndefinedOr(value), {
-    onNone: () => {
-      return Result.fail(
-        BflError.make({
-          message,
-          reason: BflResponseInvalid.make(),
-        }),
-      );
-    },
-    onSome: (text) => {
-      return Result.mapError(Url.fromString(text), (cause) => {
-        return BflError.make({
-          cause,
-          message,
-          reason: BflResponseInvalid.make(),
-        });
-      });
-    },
+const RESULT_POLICY: UrlPolicy = {
+  advice: '',
+  rejections: [
+    NON_HTTPS,
+    EMBEDDED_CREDENTIALS,
+    NONSTANDARD_PORT,
+    [
+      UNKNOWN_RESULT_HOST,
+      (url) => {
+        return !hasHostSuffix(url.hostname, RESULT_HOST_SUFFIXES);
+      },
+    ],
+  ],
+};
+
+/**
+ * The failure of a provider URL the adapter refuses, with the given message.
+ */
+const refused = (message: string) => {
+  return BflError.make({
+    message,
+    reason: BflResponseInvalid.make(),
   });
 };
 
 /**
- * Accepts only HTTPS polling URLs on BFL hosts without embedded credentials, since the API key is sent to
- * them, and returns the accepted URL as a BFL polling URL.
+ * The failure of a provider URL that does not parse, which keeps the parser's failure for server-side diagnosis.
+ */
+const malformed = (message: string) => {
+  return (cause: Cause.IllegalArgumentError) => {
+    return BflError.make({
+      cause,
+      message,
+      reason: BflResponseInvalid.make(),
+    });
+  };
+};
+
+/**
+ * How a polling URL fails: malformed or rejected, it reads the same.
+ */
+const POLLING_FAILURES: UrlFailures<BflError> = {
+  invalid: malformed(INVALID_POLLING_URL),
+  rejected: () => {
+    return refused(INVALID_POLLING_URL);
+  },
+};
+
+/**
+ * How a result URL fails: one on an unknown host says the result stays at BFL, any other reads as invalid.
+ */
+const RESULT_FAILURES: UrlFailures<BflError> = {
+  invalid: malformed(INVALID_RESULT_URL),
+  rejected: (_policy, _url, rejection) => {
+    return Match.value(rejection).pipe(
+      Match.when(UNKNOWN_RESULT_HOST, () => {
+        return refused('Unrecognized BFL download host; result remains at BFL');
+      }),
+      Match.orElse(() => {
+        return refused(INVALID_RESULT_URL);
+      }),
+    );
+  },
+};
+
+/**
+ * Checks a polling URL under the polling policy.
+ */
+const requirePolledUrl = requireUrlWith(POLLING_FAILURES, POLLING_POLICY);
+
+/**
+ * Checks a result URL under the result policy.
+ */
+const requireDeliveredUrl = requireUrlWith(RESULT_FAILURES, RESULT_POLICY);
+
+/**
+ * Accepts only HTTPS polling URLs on BFL hosts, on the default port and without embedded credentials, since the API
+ * key is sent to them, and returns the accepted URL as a BFL polling URL.
  */
 export const requirePollingUrl = (value: string) => {
-  return Result.gen(function* () {
-    const url = yield* requireUrl(value, 'Invalid BFL polling host');
-
-    if (url.protocol !== 'https:' || !isBflHost(url.hostname) || hasCredentials(url)) {
-      return yield* Result.fail(
-        BflError.make({
-          message: 'Invalid BFL polling host',
-          reason: BflResponseInvalid.make(),
-        }),
-      );
-    }
-
-    return BflPollingUrlSchema.make(url.href);
+  return Result.map(requirePolledUrl(value), (href) => {
+    return BflPollingUrlSchema.make(href);
   });
 };
 
@@ -86,37 +156,20 @@ export const requirePollingUrl = (value: string) => {
  * The failure for a redirect, which stops the request before credentials could be forwarded.
  */
 export const unexpectedRedirect = () => {
-  return BflError.make({
-    message: 'BFL returned an unexpected redirect. The request was stopped without forwarding credentials.',
-    reason: BflResponseInvalid.make(),
-  });
+  return refused('BFL returned an unexpected redirect. The request was stopped without forwarding credentials.');
 };
 
 /**
- * Accepts only HTTPS result URLs on known delivery hosts without embedded credentials.
+ * Accepts only HTTPS result URLs on known delivery hosts, on the default port and without embedded credentials; a
+ * result without a URL is refused as invalid.
  */
 export const requireResultUrl = (value: string | undefined) => {
-  return Result.gen(function* () {
-    const url = yield* requireUrl(value, 'Invalid BFL result URL');
-
-    if (url.protocol !== 'https:' || hasCredentials(url)) {
-      return yield* Result.fail(
-        BflError.make({
-          message: 'Invalid BFL result URL',
-          reason: BflResponseInvalid.make(),
-        }),
-      );
-    }
-
-    if (!isResultHost(url.hostname)) {
-      return yield* Result.fail(
-        BflError.make({
-          message: 'Unrecognized BFL download host; result remains at BFL',
-          reason: BflResponseInvalid.make(),
-        }),
-      );
-    }
-
-    return url;
+  return Option.match(Option.fromUndefinedOr(value), {
+    onNone: () => {
+      return Result.fail(refused(INVALID_RESULT_URL));
+    },
+    onSome: (text) => {
+      return requireDeliveredUrl(text);
+    },
   });
 };

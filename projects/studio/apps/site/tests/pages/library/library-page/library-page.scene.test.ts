@@ -6,6 +6,8 @@ import { Locator, Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option, Schema } from 'effect';
 
+import { NOT_SELECTING } from '#src/features/results/model/library-selecting.ts';
+
 import { LibraryPageMessage, LibraryPageModel } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
@@ -68,11 +70,10 @@ describe('Library page scene', () => {
               heldQuery: {
                 filter: 'favorites',
               },
-              isSelectionBusy: false,
               listed: 'once',
               opener: Option.none(),
               opening: 0,
-              selection: Option.none(),
+              selecting: NOT_SELECTING,
               shownAt: Option.none(),
               zone: Option.none(),
             }),
@@ -195,14 +196,13 @@ describe('Library page scene', () => {
           save(
             {
               heldQuery: {},
-              isSelectionBusy: false,
               listed: 'again',
               opener: Option.some({
                 image: ImageKeySchema.make('a'),
                 isClosing: true,
               }),
               opening: 0,
-              selection: Option.none(),
+              selecting: NOT_SELECTING,
               shownAt: Option.some(0),
               zone: Option.none(),
             },

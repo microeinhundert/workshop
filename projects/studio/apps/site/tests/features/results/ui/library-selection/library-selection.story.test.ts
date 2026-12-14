@@ -2,6 +2,8 @@ import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
+import { DELETING, DOWNLOADING, IDLE_SELECTION, SelectionActivitySchema } from '#src/features/results/model/selection-activity.ts';
+
 import { LibrarySelectionEvents, LibrarySelectionMessage } from '#src/features/results/ui/library-selection/library-selection-messages.ts';
 import { DeleteImages, DownloadImages, LibrarySelectionNoDeps } from '#src/features/results/ui/library-selection/library-selection.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
@@ -56,7 +58,7 @@ describe('Library selection story', () => {
             }),
           );
 
-        assert.isTrue(story.model.isBusy);
+        assert.deepStrictEqual(story.model.activity, DOWNLOADING);
 
         story
           .resolve(
@@ -71,7 +73,7 @@ describe('Library selection story', () => {
             }),
           );
 
-        assert.deepStrictEqual([story.model.isBusy, story.model.notice], [false, Option.some('1 image could not be downloaded.')]);
+        assert.deepStrictEqual([story.model.activity, story.model.notice], [IDLE_SELECTION, Option.some('1 image could not be downloaded.')]);
       });
     });
 
@@ -81,7 +83,7 @@ describe('Library selection story', () => {
 
         story.send(LibrarySelectionMessage.ClickedDownload()).expectNone();
 
-        assert.isFalse(story.model.isBusy);
+        assert.deepStrictEqual(story.model.activity, IDLE_SELECTION);
       });
     });
   });
@@ -93,11 +95,11 @@ describe('Library selection story', () => {
 
         story.send(LibrarySelectionMessage.ConfirmedDelete()).expectNone().send(LibrarySelectionMessage.ClickedDelete());
 
-        assert.isTrue(story.model.isDeleting);
+        assert.deepStrictEqual(story.model.activity, SelectionActivitySchema.cases.AskingDelete.make({}));
 
         story.send(LibrarySelectionMessage.KeptImages());
 
-        assert.isFalse(story.model.isDeleting);
+        assert.deepStrictEqual(story.model.activity, IDLE_SELECTION);
 
         story
           .send(LibrarySelectionMessage.ClickedDelete())
@@ -114,7 +116,7 @@ describe('Library selection story', () => {
           )
           .send(LibrarySelectionMessage.KeptImages());
 
-        assert.deepStrictEqual([story.model.isBusy, story.model.isDeleting], [true, true]);
+        assert.deepStrictEqual(story.model.activity, DELETING);
 
         story
           .resolve(
@@ -167,7 +169,7 @@ describe('Library selection story', () => {
             }),
           );
 
-        assert.deepStrictEqual([story.model.isBusy, story.model.isDeleting, story.model.notice], [false, false, Option.some('1 image could not be deleted.')]);
+        assert.deepStrictEqual([story.model.activity, story.model.notice], [IDLE_SELECTION, Option.some('1 image could not be deleted.')]);
       });
     });
 
@@ -177,7 +179,7 @@ describe('Library selection story', () => {
 
         story.send(LibrarySelectionMessage.ClickedDelete());
 
-        assert.isFalse(story.model.isDeleting);
+        assert.deepStrictEqual(story.model.activity, IDLE_SELECTION);
       });
     });
   });

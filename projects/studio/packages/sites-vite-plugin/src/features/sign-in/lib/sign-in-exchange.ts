@@ -3,13 +3,9 @@ import { Headers, Url, UrlParams } from 'effect/http';
 
 import { returnPath } from '#src/features/sign-in/lib/return-path.ts';
 import type { SignInAction } from '#src/features/sign-in/lib/sign-in-server.ts';
+import { RETURN_TO } from '#src/features/sign-in/model/auth-routes.ts';
 import { bareAnswer, PRIVATE_NO_STORE, SIGN_IN_OUTCOME, type SignInOutcome } from '#src/features/sign-in/model/sign-in-outcome.ts';
 import type { SiteRequest } from '#src/features/sign-in/model/site-request.ts';
-
-/**
- * Query parameter naming the path a sign-in or sign-out returns to.
- */
-const RETURN_TO = 'return_to';
 
 /**
  * Whether the request comes from another origin or another site, which may not sign the browser in or out.

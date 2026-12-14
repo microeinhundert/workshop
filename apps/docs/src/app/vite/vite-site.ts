@@ -4,7 +4,7 @@ import { fumadocsMdx } from 'fumadocs-mdx/vite';
 import type { UserConfig } from 'vite-plus';
 
 import { docsSitePlugin } from '#src/app/vite/docs-site-plugin.ts';
-import { DOCS_BASE_PATH, siteLocation } from '#src/app/vite/site-location.ts';
+import { environmentBasePath, siteLocation } from '#src/app/vite/site-location.ts';
 
 /**
  * The module of a project's docs app that exports its contribution, below the app's folder.
@@ -50,7 +50,7 @@ export interface DocsSiteOptions {
  * compile its MDX, style it, route it and tell the shell's app which project it builds, and the stylesheet alias. A
  * project's `vite.config.ts` adds its lint and test configuration.
  */
-export const docsSiteConfig = ({ basePath = DOCS_BASE_PATH, directory, framework = true, root = directory }: DocsSiteOptions): UserConfig => {
+export const docsSiteConfig = ({ basePath = environmentBasePath(), directory, framework = true, root = directory }: DocsSiteOptions): UserConfig => {
   const location = siteLocation(directory, basePath);
 
   const site = docsSitePlugin({

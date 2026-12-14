@@ -1,6 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
+import { SelectionActivitySchema } from '#src/features/results/model/selection-activity.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeysSchema } from '#src/shared/model/image-key.ts';
 
@@ -13,12 +14,11 @@ export const SelectedGenerationsSchema = Schema.Struct({
 });
 
 /**
- * What the selection holds: whether the delete dialog is open, whether a download or a deletion is in flight, and what
- * the last of them could not do, as a notice, none while all went well.
+ * What the selection holds: what it is doing (`activity`: nothing, a download, the delete dialog asking or the deletion
+ * it confirmed), and what the last download or deletion could not do, as a notice, none while all went well.
  */
 export const LibrarySelectionModel = Schema.Struct({
-  isBusy: Schema.Boolean,
-  isDeleting: Schema.Boolean,
+  activity: SelectionActivitySchema,
   notice: Schema.Option(Schema.String),
 });
 

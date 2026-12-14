@@ -1,4 +1,4 @@
-import { Array, HashSet, Option, pipe, type Predicate, Result, String, Tuple } from 'effect';
+import { Array, type Cause, HashSet, Option, pipe, type Predicate, Result, String, Tuple } from 'effect';
 import { Url } from 'effect/http';
 
 import { hasCredentials, hasHostSuffix } from '#src/shared/api/url-checks.ts';
@@ -38,10 +38,11 @@ export interface UrlPolicy {
 }
 
 /**
- * How a download fails: a URL that does not parse, and one the policy rejects with the rejection's reason.
+ * How a download fails: a URL that does not parse, with the parser's failure as its cause, and one the policy rejects
+ * with the rejection's reason.
  */
 export interface UrlFailures<Failure> {
-  readonly invalid: () => Failure;
+  readonly invalid: (cause: Cause.IllegalArgumentError) => Failure;
   readonly rejected: (policy: UrlPolicy, url: URL, rejection: string) => Failure;
 }
 

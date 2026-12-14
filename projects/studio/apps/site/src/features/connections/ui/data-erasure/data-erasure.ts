@@ -7,7 +7,7 @@ import { DataErasureEvents, DataErasureMessage, DataErasureModel } from '#src/fe
 import { ERASED_TAGS } from '#src/shared/client/rpc/query-tags.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
-import { BUSY, failedFor, IDLE, isBusy } from '#src/shared/model/mutation-progress.ts';
+import { asked, CLOSED, confirmed, declined, failedWith, isConfirmable, succeeded } from '#src/shared/model/confirmation.ts';
 
 /**
  * Erases all the signed-in user's data, which the confirmed dialog asked for, and refreshes the connection status, as
@@ -57,56 +57,43 @@ export const DataErasureNoDeps = Html.component({
   name: 'DataErasure',
   restore: () => {
     return DataErasureModel.make({
-      isAsking: false,
-      progress: IDLE,
+      erasure: CLOSED,
     });
   },
 }).make({
   init: () => {
     return {
-      isAsking: false,
-      progress: IDLE,
+      erasure: CLOSED,
     };
   },
   update: {
     ClickedConfirmErase: ($) => {
-      if (isBusy($.model.progress)) {
+      if (!isConfirmable($.model.erasure)) {
         return $.model;
       }
 
       return $.evolve({
-        progress: BUSY,
+        erasure: confirmed,
       }).run(EraseAll.make());
     },
     ClickedErase: ($) => {
-      if (isBusy($.model.progress)) {
-        return $.model;
-      }
-
       return $.evolve({
-        isAsking: true,
-        progress: IDLE,
+        erasure: asked,
       });
     },
     FailedEraseAll: ($, { message }) => {
       return $.evolve({
-        progress: failedFor(message),
+        erasure: failedWith(message),
       });
     },
     KeptData: ($) => {
-      if (isBusy($.model.progress)) {
-        return $.model;
-      }
-
       return $.evolve({
-        isAsking: false,
-        progress: IDLE,
+        erasure: declined,
       });
     },
     SucceededEraseAll: ($) => {
       return $.evolve({
-        isAsking: false,
-        progress: IDLE,
+        erasure: succeeded,
       }).emit(DataErasureEvents.Erased());
     },
   },

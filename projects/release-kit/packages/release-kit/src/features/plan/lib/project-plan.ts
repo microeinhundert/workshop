@@ -1,7 +1,7 @@
 import { Array, Effect, Function } from 'effect';
 
 import { feedingNotices } from '#src/features/check/lib/feeding-notices.ts';
-import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
+import { type LoadedConfig, loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import { observeProject } from '#src/features/observe/lib/observe-project.ts';
 import { partitionedChangesets, pendingBumps } from '#src/features/plan/lib/partitioned-changesets.ts';
 import { eventProblems } from '#src/features/plan/model/deploy-request.ts';
@@ -81,14 +81,13 @@ const refuseTrain = (project: string, problems: readonly string[]) => {
 };
 
 /**
- * The Project whose configuration `--config` names, observed through the platform services, with the workspaces its
- * pending changesets bump ({@link pendingBumps}), and planned for the event that started the run: its configuration and
- * its file, the repository root and workspaces, each target with its workspace, and the plan. An event no lane accepts,
- * a manual run's refused deployment, and a prerelease train whose npm target has no stable version on the registry are
- * refused before anything is planned. Every stage starts here, re-planning its own slice from fresh state.
+ * A loaded Project, observed through the platform services, with the workspaces its pending changesets bump
+ * ({@link pendingBumps}), and planned for the event that started the run: its configuration and its file, the
+ * repository root and workspaces, each target with its workspace, and the plan. An event no lane accepts, a manual
+ * run's refused deployment, and a prerelease train whose npm target has no stable version on the registry are refused
+ * before anything is planned.
  */
-export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (configFlag: string, event: ReleaseEvent) {
-  const loaded = yield* loadReleaseConfig(configFlag);
+export const observedPlanOf = Effect.fn('observedPlanOf')(function* (loaded: LoadedConfig, event: ReleaseEvent) {
   const { config, file } = loaded;
   const repository = yield* currentRepository;
   const targets = yield* targetWorkspaces(file, config, repository);
@@ -107,4 +106,14 @@ export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (c
     targets,
     workspaces,
   };
+});
+
+/**
+ * The Project whose configuration `--config` names, loaded, observed and planned for the event that started the run
+ * ({@link observedPlanOf}). Every stage starts here, re-planning its own slice from fresh state.
+ */
+export const observedProjectPlan = Effect.fn('observedProjectPlan')(function* (configFlag: string, event: ReleaseEvent) {
+  const loaded = yield* loadReleaseConfig(configFlag);
+
+  return yield* observedPlanOf(loaded, event);
 });

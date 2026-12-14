@@ -2,20 +2,9 @@ import { Array, Clock, Effect, FileSystem, Option, Path, pipe, String } from 'ef
 
 import { type GateStore, readHolder, removeEntry, runFilesIn } from '#src/features/gate/api/gate-store.ts';
 import { RECORD_SUFFIX, type RunId, runIdOfRecord } from '#src/features/gate/model/gate-run-id.ts';
-import { SWEEP_AGE } from '#src/features/session/api/state-sweep.ts';
+import { SWEEP_AGE, SWEEP_CONCURRENCY, SWEEP_LIMIT } from '#src/features/session/api/state-sweep.ts';
 import { type ListedEntry, staleEntries } from '#src/features/session/model/stale-entries.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
-
-/**
- * How many runs one sweep removes at most, so a run starts at once where much has piled up; the next runs take the
- * rest.
- */
-const SWEEP_LIMIT = 32;
-
-/**
- * How many entries a sweep looks at or removes at once.
- */
-const SWEEP_CONCURRENCY = 16;
 
 /**
  * The runs the locks of the store name, which may still be looked at by a run that waits for one of them.
@@ -48,15 +37,15 @@ const filesOf = (path: Path.Path, store: GateStore, runId: RunId) => {
 };
 
 /**
- * A finished run as a sweep lists it: its id with the times its files were last modified, read without following a
- * symbolic link. A file that is not there has no time; no times at all where one cannot be read, which keeps the run.
+ * A finished run as a sweep lists it by the given of its files: its id with the times they were last modified, read
+ * without following a symbolic link. A file that is not there has no time; no times at all where one cannot be read,
+ * which keeps the run.
  */
-const listedRun = Effect.fnUntraced(function* (store: GateStore, runId: RunId) {
+const listedRun = Effect.fnUntraced(function* (runId: RunId, files: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
 
   const infos = yield* Effect.forEach(
-    filesOf(path, store, runId),
+    files,
     (file) => {
       return absentWhenUnreadable(fileSystem.lstat(file));
     },
@@ -78,6 +67,21 @@ const listedRun = Effect.fnUntraced(function* (store: GateStore, runId: RunId) {
 
   return listed;
 });
+
+/**
+ * The given runs as a sweep lists them, each by the files the given function names for it.
+ */
+const listedRuns = (runs: readonly RunId[], filesOfRun: (runId: RunId) => readonly string[]) => {
+  return Effect.forEach(
+    runs,
+    (runId) => {
+      return listedRun(runId, filesOfRun(runId));
+    },
+    {
+      concurrency: SWEEP_CONCURRENCY,
+    },
+  );
+};
 
 /**
  * The runs of the store that have their finish record.
@@ -114,32 +118,46 @@ const removeRuns = Effect.fnUntraced(function* (store: GateStore, runs: readonly
 });
 
 /**
- * Removes the files of the finished runs nothing wrote for `SWEEP_AGE`, at most {@link SWEEP_LIMIT} runs, the one
- * written longest ago first; how many runs it removed. A run is finished once it has its finish record, which its
- * runner writes last, so a run that still goes on, or was killed before its record, is never removed, nor is a run a
- * lock still names. Only the four files of a run are removed, each by its name, never through a symbolic link.
+ * Removes the files of the finished runs nothing wrote for `SWEEP_AGE`, at most `SWEEP_LIMIT` runs, the one written
+ * longest ago first; how many runs it removed. A run is finished once it has its finish record, which its runner
+ * writes last, so a run that still goes on, or was killed before its record, is never removed, nor is a run a lock
+ * still names. The sweep looks at the finish record of every finished run and at the other files only of a run whose
+ * record is that old, so the runs of the last two weeks cost one look each. Only the four files of a run are removed,
+ * each by its name, never through a symbolic link.
  */
 export const sweepRuns = Effect.fn('sweepRuns')(function* (store: GateStore) {
+  const path = yield* Path.Path;
   const finished = yield* finishedRuns(store);
 
-  const listing = yield* Effect.forEach(
-    finished,
-    (runId) => {
-      return listedRun(store, runId);
-    },
-    {
-      concurrency: SWEEP_CONCURRENCY,
-    },
-  );
-
-  const stale = staleEntries(listing, {
+  const question = {
     keep: yield* lockedRuns(store),
-    limit: SWEEP_LIMIT,
     maxAge: SWEEP_AGE,
     now: yield* Clock.currentTimeMillis,
+  };
+
+  const records = yield* listedRuns(finished, (runId) => {
+    return [runFilesIn(path, store.runs, runId).exit];
   });
 
-  const staleRuns = Array.filter(finished, (runId) => {
+  const oldRecords = staleEntries(records, {
+    ...question,
+    limit: finished.length,
+  });
+
+  const candidates = Array.filter(finished, (runId) => {
+    return Array.contains(oldRecords, runId);
+  });
+
+  const listing = yield* listedRuns(candidates, (runId) => {
+    return filesOf(path, store, runId);
+  });
+
+  const stale = staleEntries(listing, {
+    ...question,
+    limit: SWEEP_LIMIT,
+  });
+
+  const staleRuns = Array.filter(candidates, (runId) => {
     return Array.contains(stale, runId);
   });
 

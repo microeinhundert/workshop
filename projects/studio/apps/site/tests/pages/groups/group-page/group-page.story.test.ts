@@ -9,7 +9,7 @@ import { GENERATING_GROUP } from '#src/pages/groups/group-page/group-page-querie
 import { DeleteGroup, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
 import { VIEWER_ZONE_SUBSCRIPTION } from '#src/shared/client/viewer-zone.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
-import { BUSY, failedFor, IDLE } from '#src/shared/model/mutation-progress.ts';
+import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -103,11 +103,27 @@ describe('Group page', () => {
 
       story.loaded('saved', group()).send(GroupPageMessage.ClickedDeleteGroup()).send(GroupPageMessage.ClickedConfirmDeleteGroup()).send(GroupPageMessage.KeptGroup()).send(GroupPageMessage.ClickedConfirmDeleteGroup()).expectExact(DeleteGroup.make(ADDRESS));
 
-      assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress], [true, BUSY]);
+      assert.deepStrictEqual(story.model.deletion, ConfirmationSchema.cases.Running.make({}));
 
       story.resolve(DeleteGroup, GroupPageMessage.SucceededDeleteGroup()).emitted(GroupPageEvents.RequestedGroups());
 
-      assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress], [false, IDLE]);
+      assert.deepStrictEqual(story.model.deletion, CLOSED);
+    });
+  });
+
+  it.effect('starts no second deletion when the group is asked to be deleted and confirmed again while its deletion runs', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story
+        .loaded('saved', group())
+        .send(GroupPageMessage.ClickedDeleteGroup())
+        .send(GroupPageMessage.ClickedConfirmDeleteGroup())
+        .send(GroupPageMessage.ClickedDeleteGroup())
+        .send(GroupPageMessage.ClickedConfirmDeleteGroup())
+        .expectExact(DeleteGroup.make(ADDRESS))
+        .resolve(DeleteGroup, GroupPageMessage.SucceededDeleteGroup())
+        .emitted(GroupPageEvents.RequestedGroups());
     });
   });
 
@@ -126,7 +142,12 @@ describe('Group page', () => {
           }),
         );
 
-      assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress], [true, failedFor('Group not found')]);
+      assert.deepStrictEqual(
+        story.model.deletion,
+        ConfirmationSchema.cases.Failed.make({
+          reason: 'Group not found',
+        }),
+      );
     });
   });
 
@@ -288,8 +309,7 @@ describe('Group page', () => {
       const saved = yield* Schema.decodeUnknownEffect(GroupPageModel)(
         save(
           {
-            deletionProgress: BUSY,
-            isDeleting: true,
+            deletion: ConfirmationSchema.cases.Running.make({}),
             isFollowing: true,
             opener: Option.some({
               image: ImageKeySchema.make('a'),
@@ -304,8 +324,7 @@ describe('Group page', () => {
       );
 
       assert.deepStrictEqual(saved, {
-        deletionProgress: IDLE,
-        isDeleting: false,
+        deletion: CLOSED,
         isFollowing: true,
         opener: Option.none(),
         opening: 2,

@@ -4,7 +4,7 @@
   "tags": ["tooling"],
   "tasks": {
     "test": {
-      "description": "Runs every suite, including the check that every required check of the merge gate is a job of a pull request workflow: it reads the repository's workflows, so every file of the repository is an input.",
+      "description": "Runs every suite, including the check that the protected paths cover every file the owner-approval command imports: it reads the repository's workspaces and the modules of other packages, so every file of the repository is an input.",
       "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"]
     },
     "test:coverage": {

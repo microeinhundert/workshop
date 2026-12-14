@@ -91,23 +91,3 @@ export const unfinishedNotice = (failed: number, verb: 'deleted' | 'downloaded')
 
   return Option.some(`${selectionNoun(failed)} could not be ${verb}.`);
 };
-
-/**
- * The selection after the Select button was pressed: one that starts, empty, while the page does not select images, and
- * none while it does.
- */
-export const toggledSelecting = (selection: Option.Option<readonly ImageKey[]>): Option.Option<readonly ImageKey[]> => {
-  if (Option.isSome(selection)) {
-    return Option.none();
-  }
-
-  return Option.some(Array.empty<ImageKey>());
-};
-
-/**
- * The selection a deletion leaves: every selected image it did not delete, whether it failed or was never addressed
- * (it is not on the page shown), none once nothing is left.
- */
-export const remainingSelection = (selection: readonly ImageKey[], deleted: readonly ImageKey[]): Option.Option<readonly ImageKey[]> => {
-  return Option.liftPredicate(Array.difference(selection, deleted), Array.isReadonlyArrayNonEmpty);
-};

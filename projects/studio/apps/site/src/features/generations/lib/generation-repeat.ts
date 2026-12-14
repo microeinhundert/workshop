@@ -1,10 +1,10 @@
-import { DateTime, Effect, Function, Option, Result } from 'effect';
+import { Array, DateTime, Effect, Function, Option, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import type { MemberSubmission } from '#src/features/generations/lib/generation-submission.ts';
-import { keepingGroupOf, loadGroup, type RecordServices } from '#src/features/generations/lib/group-records.ts';
+import { keepingGroupOf, loadGroup, loadMembers, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import { claimIn, type MemberClaim } from '#src/features/generations/lib/member-claim.ts';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireStoredGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
@@ -14,7 +14,7 @@ import type { RepeatRequestSchema } from '#src/features/generations/model/genera
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import type { GroupMembership } from '#src/features/generations/model/group-membership.ts';
-import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import { requireRoomInGroup, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema, newId, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
@@ -89,7 +89,8 @@ const repeatIn = (original: Generation, groupId: RequestId): GroupMembership => 
 };
 
 /**
- * Joins a repeat to a group that stands, once the group is confirmed visible.
+ * Joins a repeat to a group that stands, once the group is confirmed visible and has room for one more image
+ * (`requireRoomInGroup`).
  */
 const joinStanding = Effect.fn('Generations.joinStanding')(function* (draftAccess: RecordServices['draftAccess'], original: Generation, groupId: RequestId) {
   const group = yield* loadGroup(
@@ -99,6 +100,12 @@ const joinStanding = Effect.fn('Generations.joinStanding')(function* (draftAcces
       requestId: groupId,
     }),
   );
+
+  const members = yield* loadMembers(group);
+
+  yield* domain(() => {
+    return requireRoomInGroup(Array.length(members), 1);
+  });
 
   return claimIn(repeatIn(original, group.requestId));
 });

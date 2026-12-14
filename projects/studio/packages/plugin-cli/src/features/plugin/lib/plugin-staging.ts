@@ -1,13 +1,8 @@
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, type PlatformError, String } from 'effect';
 
+import { MANIFEST_FILES } from '#src/features/plugin/lib/plugin-manifests.ts';
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
 import { failedWith, validationFailed } from '#src/shared/model/validation-failures.ts';
-
-/**
- * The manifests of the plugin deliverable, relative to the plugin root. Everything else in the plugin folder
- * (`package.json`, `turbo.json`, caches) is workspace tooling and no part of a release.
- */
-const MANIFESTS: readonly string[] = ['plugin.json', '.codex-plugin/plugin.json', '.app.json'];
 
 /**
  * The folder of the plugin deliverable that holds its skills, relative to the plugin root.
@@ -184,11 +179,13 @@ const stageFiles = (root: string, target: string, relatives: readonly string[]) 
 };
 
 /**
- * Stages the plugin deliverable: `plugin.json`, `.codex-plugin/plugin.json`, `.app.json` and every file below
- * `skills/`, minus file metadata (`._*`, `.DS_Store`, `__MACOSX`), into a new folder, and returns the plugin-relative
- * paths it copied, in order. The release archives and the update uploaded with `update_plugin` are made from this
- * folder, so what ships is this list and nothing the plugin folder happens to hold. When staging fails after copying
- * has started, the folder, which this run found empty or created, is removed again so that the next run finds it fresh.
+ * Stages the plugin deliverable: its manifests (`plugin.json`, `.codex-plugin/plugin.json`, `.app.json`) and every file
+ * below `skills/`; everything else in the plugin folder (`package.json`, `turbo.json`, caches) is workspace tooling and
+ * no part of a release. It copies them, minus file metadata (`._*`, `.DS_Store`, `__MACOSX`), into a new folder, and
+ * returns the plugin-relative paths it copied, in order. The release archives and the update uploaded with
+ * `update_plugin` are made from this folder, so what ships is this list and nothing the plugin folder happens to hold.
+ * When staging fails after copying has started, the folder, which this run found empty or created, is removed again so
+ * that the next run finds it fresh.
  */
 export const stagePlugin = Effect.fn('stagePlugin')(
   function* (directory: string, out: string) {
@@ -202,7 +199,7 @@ export const stagePlugin = Effect.fn('stagePlugin')(
       return path.relative(root, file);
     });
 
-    const relatives = Array.filter([...MANIFESTS, ...skills], (relative) => {
+    const relatives = Array.filter([...MANIFEST_FILES, ...skills], (relative) => {
       return !isMetadata(relative, path.sep);
     });
 

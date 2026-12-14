@@ -225,8 +225,10 @@ const removeFile = Effect.fnUntraced(function* (target: string, entry: string) {
 /**
  * Removes from a target written before manifests existed what no manifest lists, and the folders that leaves empty. The
  * entries are listed first and the manifests read after, and every owner records its manifest before it copies a file
- * (`refillTarget`), so a file another owner's sync copies meanwhile is either not among the entries or listed by then,
- * and stays. Where a manifest cannot be read, nothing is removed.
+ * (`refillTarget`), so a new file another owner's sync copies meanwhile is either not among the entries or listed by
+ * then, and stays. Where a manifest cannot be read, nothing is removed. The one file this does not keep is a file of
+ * the old target that another owner's first sync, running at the same moment, writes anew under its old name before
+ * its manifest is read here: it is removed once, and that owner's next sync writes it again.
  */
 export const removeUnlisted = Effect.fnUntraced(function* (target: string) {
   const fileSystem = yield* FileSystem.FileSystem;

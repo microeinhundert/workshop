@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
+import { LOCAL_SIGN_IN_COOKIE } from '@microeinhundert/studio-sites-vite-plugin';
 import { executableOptions, installedChromium } from '@microeinhundert/test-kit/browsers';
 import { chromium, type Cookie, defineConfig, type PlaywrightTestConfig } from '@playwright/test';
 import { Config, Effect, Function, Option } from 'effect';
 
 import { BASELINE_FOLDER_VARIABLE, DEFAULT_SITE_ORIGIN, DEFAULT_SPEC_OUTPUT, REFERENCE_FOLDER_VARIABLE, REPORT_FILE, SITE_ORIGIN_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { VIDEO_FRAME } from '#src/features/report/model/video-frame.ts';
-import { SIGN_IN_COOKIE_NAME, SIGN_IN_COOKIE_VALUE } from '#src/features/site/model/sign-in-cookie.ts';
 
 /**
  * Origin of the dev server the specs open, set by the CLI that starts the run. Without it (`playwright test --list`,
@@ -68,11 +68,11 @@ const SIGN_IN_COOKIE: Cookie = {
   domain: 'localhost',
   expires: -1,
   httpOnly: true,
-  name: SIGN_IN_COOKIE_NAME,
+  name: LOCAL_SIGN_IN_COOKIE.name,
   path: '/',
   sameSite: 'Lax',
   secure: false,
-  value: SIGN_IN_COOKIE_VALUE,
+  value: LOCAL_SIGN_IN_COOKIE.value,
 };
 
 /**

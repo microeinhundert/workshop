@@ -1,3 +1,4 @@
+import { signInPathTo } from '@microeinhundert/studio-sites-vite-plugin';
 import { Array, Console, Effect, Option } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
@@ -12,9 +13,10 @@ import { standInOrigin, standInServerLayer } from '#src/features/stand-in/lib/st
 import { commandFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
- * The page the mock sign-in sends a person to: the connection page, where a key is entered.
+ * Where a person signs in to the dev server: the mock sign-in, which returns to the connection page, where a key is
+ * entered.
  */
-const SIGN_IN_PATH = '/signin-with-chatgpt?return_to=/connect';
+const SIGN_IN_PATH = signInPathTo('/connect');
 
 /**
  * What `serve` is started with: the dev server's port, whether it runs the DevTools, how the fake BFL treats

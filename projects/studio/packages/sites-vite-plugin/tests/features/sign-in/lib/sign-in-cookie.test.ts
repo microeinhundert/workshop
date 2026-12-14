@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
 import { Option } from 'effect';
 
-import { isSignedIn, requestCookies, requireSignInCookies } from '#src/features/sign-in/lib/sign-in-cookie.ts';
+import { isSignedIn, LOCAL_SIGN_IN_COOKIE, requestCookies, requireSignInCookies } from '#src/features/sign-in/lib/sign-in-cookie.ts';
 
 describe('Sign-in cookie', () => {
   it('separates the sign-in cookie from the application cookies, which keep their pairs verbatim', () => {
@@ -40,6 +40,12 @@ describe('Sign-in cookie', () => {
     },
   ])('treats $header as signed in: $signedIn', ({ header, signedIn }) => {
     assert.strictEqual(Option.some(header).pipe(requestCookies, isSignedIn), signedIn);
+  });
+
+  it('treats a request that carries the cookie it hands to callers as signed in', () => {
+    const header = `theme=dark; ${LOCAL_SIGN_IN_COOKIE.name}=${LOCAL_SIGN_IN_COOKIE.value}`;
+
+    assert.isTrue(Option.some(header).pipe(requestCookies, isSignedIn));
   });
 
   it('signs in with a site-wide, script-hidden, same-site cookie and out by expiring it', () => {

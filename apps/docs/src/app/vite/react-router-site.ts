@@ -5,7 +5,7 @@ import { Array, Effect, FileSystem, Path, String } from 'effect';
 import { removeLeakedTypings } from '#src/app/vite/leaked-typings.ts';
 import { layOutForPages } from '#src/app/vite/pages-layout.ts';
 import { prerenderPaths } from '#src/app/vite/prerender-paths.ts';
-import { DOCS_BASE_PATH, siteLocation } from '#src/app/vite/site-location.ts';
+import { environmentBasePath, siteLocation } from '#src/app/vite/site-location.ts';
 import { writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
 import type { DocsProfile } from '#src/shared/model/contribution.ts';
 import { encodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/project-metadata.ts';
@@ -16,7 +16,17 @@ import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources
  * receives `dist/`, and its profile.
  */
 export interface DocsRouterOptions {
+  /**
+   * The base path of the deployment; the value of the environment when omitted.
+   */
+  readonly basePath?: string;
+  /**
+   * The folder of the project's docs app, which holds `content/docs/` and receives `dist/`.
+   */
   readonly directory: string;
+  /**
+   * What the landing page of the documented projects lists the project by.
+   */
   readonly profile: DocsProfile;
 }
 
@@ -77,8 +87,8 @@ const recordSources = (directory: string, buildDirectory: string) => {
  * page and the search index prerendered, then laid out in `dist/pages/` as Pages serves it, with the project's metadata
  * beside it. The app (root layout, routes, pages) is the shell's, whose folder `appDirectory` names.
  */
-export const docsRouterConfig = ({ directory, profile }: DocsRouterOptions): Config => {
-  const location = siteLocation(directory, DOCS_BASE_PATH);
+export const docsRouterConfig = ({ basePath = environmentBasePath(), directory, profile }: DocsRouterOptions): Config => {
+  const location = siteLocation(directory, basePath);
   const buildDirectory = `${directory}/dist`;
 
   return {

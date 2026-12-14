@@ -12,7 +12,7 @@ import { requireGeneration, requireVisibleGeneration } from '#src/features/gener
 import { type GenerationRecord, requireGenerationGroup } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GROUP_WORK_PER_CALL } from '#src/features/generations/model/group-members.ts';
-import { type GroupRequest, requireGroupRequestCount, requireGroupRequestMembers, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import { type GroupRequest, requireGroupRequestCount, requireGroupRequestMembers, requireRoomInGroup, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { GroupAdditionRequestSchema, GroupStartRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { DraftId, GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -114,7 +114,8 @@ const requestMembers = Effect.fn('Generations.requestMembers')(function* (digest
 });
 
 /**
- * The images of a request that have not joined the group yet, in request order.
+ * The images of a request that have not joined the group yet, in request order, once the group has room for them
+ * (`requireRoomInGroup`).
  */
 const unsubmittedMembers = Effect.fn('Generations.unsubmittedMembers')(function* (digest: Digest.Digest['Service'], group: GenerationGroup, request: GroupRequest) {
   const requested = yield* requestMembers(digest, group, request);
@@ -126,9 +127,15 @@ const unsubmittedMembers = Effect.fn('Generations.unsubmittedMembers')(function*
     }),
   );
 
-  return Array.filter(requested, (ref) => {
+  const unsubmitted = Array.filter(requested, (ref) => {
     return !HashSet.has(joined, ref.requestId);
   });
+
+  yield* domain(() => {
+    return requireRoomInGroup(Array.length(members), Array.length(unsubmitted));
+  });
+
+  return unsubmitted;
 });
 
 /**

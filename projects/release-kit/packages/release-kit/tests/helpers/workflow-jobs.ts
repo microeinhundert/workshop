@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { ConfigProvider, Effect, Layer, Option, Record, Ref, Schema, Struct } from 'effect';
+import { Array, ConfigProvider, Effect, Exit, Layer, Option, Record, Ref, Struct } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { planSummary } from '#src/features/plan/model/plan-summary.ts';
@@ -9,14 +9,14 @@ import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
 import { buildJob, plannedMatrices } from '#src/features/steps/lib/job-runs.ts';
 import { siteDeployedJob, siteFailedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
-import { type JobMatrices, type MatrixEntry, MatrixEntrySchema } from '#src/features/steps/model/job-matrices.ts';
+import { encodeMatrix, type JobMatrices, type MatrixEntry } from '#src/features/steps/model/job-matrices.ts';
 import type { JobScope, StageRun } from '#src/features/steps/model/job-scope.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 import { siteFiles } from '#tests/helpers/fake-site.ts';
 import { type FakeWorld, inGroup, runExit, type World } from '#tests/helpers/fake-world.ts';
 import { jobToken } from '#tests/helpers/job-token.ts';
-import { type PlanOutputs, type ShippedJob, shippedJob, shippedJobs, startedBy } from '#tests/helpers/shipped-jobs.ts';
+import { groupOf, type JobOutcome, type JobOutcomes, type PlanOutputs, type ShippedJob, shippedJob, type ShippedJobs, shippedJobs, startedBy } from '#tests/helpers/shipped-jobs.ts';
 import { inWorld, type PortOverrides, withWorldPlatforms } from '#tests/helpers/world-services.ts';
 
 /**
@@ -39,12 +39,17 @@ export const EVERY_TARGET: JobScope = {
 export const WIDGETS_WORKFLOW = '.github/workflows/widgets-release.yml';
 
 /**
+ * The repository whose jobs the scenarios run.
+ */
+const REPOSITORY = 'acme/widgets';
+
+/**
  * The environment of a GitHub Actions job of `acme/widgets` in the given run.
  */
 const jobEnv = (run: string) => {
   return ConfigProvider.fromEnv({
     env: {
-      GITHUB_REPOSITORY: 'acme/widgets',
+      GITHUB_REPOSITORY: REPOSITORY,
       GITHUB_RUN_ID: run,
     },
   });
@@ -73,11 +78,6 @@ export const inJob = (world: FakeWorld, run: string, overrides: PortOverrides = 
 };
 
 /**
- * Encodes a job matrix as the JSON the plan job sets as its output.
- */
-const encodeMatrix = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(MatrixEntrySchema)));
-
-/**
  * The outputs the plan job sets from its matrices, which the later jobs' `if` conditions read.
  */
 const planOutputs = Effect.fn('planOutputs')(function* (matrices: JobMatrices) {
@@ -102,44 +102,137 @@ const scopeOf = ({ lane, target }: MatrixEntry): JobScope => {
 };
 
 /**
- * The concurrency group of the workflow's `build` and `release` jobs: one per Project.
- */
-const RELEASE_GROUP = 'release';
-
-/**
- * The concurrency group of the workflow's `publish`, `deploy` and `pages` jobs of a matrix entry: one per target ×
- * lane.
- */
-const laneGroup = ({ lane, target }: MatrixEntry) => {
-  return `${target}-${lane}`;
-};
-
-/**
- * One run of the reusable workflow in the world: the jobs of the shipped workflow file, the plan job's outputs that
- * start or skip them, and where the build job's artifacts are handed over.
+ * One run of the reusable workflow in the world: the jobs of the shipped workflow file, the plan job's outputs and
+ * the outcomes of the jobs that ended, which start or skip the later ones, and where the build job's artifacts are
+ * handed over.
  */
 interface WorkflowRun {
-  readonly jobs: { readonly [Key in string]: ShippedJob };
+  readonly jobs: ShippedJobs;
   readonly out: string;
+  readonly outcomes: Ref.Ref<JobOutcomes>;
   readonly outputs: PlanOutputs;
   readonly run: StageRun;
   readonly world: FakeWorld;
 }
 
 /**
- * Runs a job of the shipped workflow where the plan job's outputs start it, with the token its `permissions` grant
- * (so a job that writes what its permissions lack fails, and one that only reads contents sees no draft); skipped
- * otherwise, as GitHub Actions skips a job whose `if` is false.
+ * One leg of a job: its work, and its matrix entry where the job is a matrix.
  */
-const shippedJobRun = ({ jobs, outputs, world }: WorkflowRun, key: string) => {
-  return Effect.fnUntraced(function* <Failure, Requirements>(job: Effect.Effect<unknown, Failure, Requirements>) {
-    const shipped = yield* shippedJob(jobs, key);
+interface JobLeg<Failure, Requirements> {
+  readonly entry: Option.Option<MatrixEntry>;
+  readonly work: Effect.Effect<unknown, Failure, Requirements>;
+}
 
-    if (startedBy(shipped, outputs)) {
-      yield* job.pipe(withWorldPlatforms(world, jobToken(world, shipped)));
-    }
+/**
+ * The one leg of a job that is no matrix.
+ */
+const oneLeg = <Failure, Requirements>(work: Effect.Effect<unknown, Failure, Requirements>): readonly JobLeg<Failure, Requirements>[] => {
+  return [
+    {
+      entry: Option.none(),
+      work,
+    },
+  ];
+};
+
+/**
+ * The legs of a matrix job, one per entry of its matrix.
+ */
+const matrixLegs = <Failure, Requirements>(entries: readonly MatrixEntry[], leg: (scope: JobScope) => Effect.Effect<unknown, Failure, Requirements>) => {
+  return Array.map(entries, (entry): JobLeg<Failure, Requirements> => {
+    return {
+      entry: Option.some(entry),
+      work: leg(scopeOf(entry)),
+    };
   });
 };
+
+/**
+ * The run's value of each expression a job's concurrency group may hold: the repository, the `config` input and, for
+ * a matrix leg, its target and lane.
+ */
+const groupValues = ({ configFlag }: StageRun, entry: Option.Option<MatrixEntry>) => {
+  const values = {
+    'github.repository': REPOSITORY,
+    'inputs.config': configFlag,
+  };
+
+  return Option.match(entry, {
+    onNone: (): { readonly [Name in string]: string } => {
+      return values;
+    },
+    onSome: ({ lane, target }) => {
+      return {
+        ...values,
+        'matrix.lane': lane,
+        'matrix.target': target,
+      };
+    },
+  });
+};
+
+/**
+ * Runs a job's leg inside the concurrency group the shipped job names for it (`groupOf`), outside any where it names
+ * none.
+ */
+const inShippedGroup = (world: FakeWorld, run: StageRun, shipped: ShippedJob, entry: Option.Option<MatrixEntry>) => {
+  return Effect.fnUntraced(function* <Value, Failure, Requirements>(leg: Effect.Effect<Value, Failure, Requirements>) {
+    const group = yield* groupOf(shipped, groupValues(run, entry));
+
+    if (Option.isNone(group)) {
+      return yield* leg;
+    }
+
+    return yield* leg.pipe(inGroup(world, group.value));
+  });
+};
+
+/**
+ * The outcomes with a job's added.
+ */
+const ended = (key: string, outcome: JobOutcome) => {
+  return (outcomes: JobOutcomes): JobOutcomes => {
+    return Record.set(outcomes, key, outcome);
+  };
+};
+
+/**
+ * Runs a job of the shipped workflow as GitHub Actions does, and records how it ended: skipped where its `if` and the
+ * jobs before it say so (`startedBy`); else each of its legs inside its concurrency group, with the token the job's
+ * `permissions` grant (so a job that writes what its permissions lack fails, and one that only reads contents sees no
+ * draft). Every leg runs though another failed, as the workflow's `fail-fast: false` has it, and the job failed where
+ * a leg did. Its exit: the first failed leg's, a success for a job that succeeded or was skipped.
+ */
+const shippedJobRun = Effect.fnUntraced(function* <Failure, Requirements>(workflow: WorkflowRun, key: string, legs: readonly JobLeg<Failure, Requirements>[]) {
+  const { jobs, outcomes, outputs, run, world } = workflow;
+  const shipped = yield* shippedJob(jobs, key);
+  const before = yield* Ref.get(outcomes);
+  const starts = yield* startedBy(jobs, key, outputs, before);
+
+  if (!starts) {
+    yield* Ref.update(outcomes, ended(key, 'skipped'));
+
+    return Exit.void;
+  }
+
+  const exits = yield* Effect.forEach(
+    legs,
+    ({ entry, work }) => {
+      return work.pipe(withWorldPlatforms(world, jobToken(world, shipped)), inShippedGroup(world, run, shipped, entry), Effect.exit);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  const failed = Array.findFirst(exits, Exit.isFailure);
+
+  yield* Ref.update(outcomes, ended(key, Option.isNone(failed) ? 'success' : 'failure'));
+
+  return Option.getOrElse(failed, (): Exit.Exit<unknown, Failure> => {
+    return Exit.void;
+  });
+});
 
 /**
  * The folder a `pages` job unpacks the site it deploys into, beside the run's artifacts.
@@ -183,64 +276,51 @@ const pagesJob = Effect.fn('pagesJob')(function* ({ out, run, world }: WorkflowR
 });
 
 /**
- * The legs of a matrix job, one per entry, each inside its target × lane's concurrency group.
- */
-const matrixLegs = (workflow: WorkflowRun, key: string, entries: readonly MatrixEntry[]) => {
-  return <Failure, Requirements>(leg: (scope: JobScope) => Effect.Effect<unknown, Failure, Requirements>) => {
-    return Effect.forEach(
-      entries,
-      (entry) => {
-        return leg(scopeOf(entry)).pipe(shippedJobRun(workflow, key), inGroup(workflow.world, laneGroup(entry)));
-      },
-      {
-        concurrency: 1,
-        discard: true,
-      },
-    );
-  };
-};
-
-/**
- * The jobs of a run after the build, as the shipped workflow orders, gates and groups them: a `publish` leg per entry
- * of its matrix, the `release` job in the Project's release group, then a `deploy` and a `pages` leg per entry of
- * theirs, each reading the artifacts downloaded from the build.
+ * The jobs of a run after the build, each started, grouped and permitted as the shipped workflow says
+ * ({@link shippedJobRun}): a `publish` leg per entry of its matrix, the `release` job, then a `deploy` and a `pages`
+ * leg per entry of theirs, each reading the artifacts downloaded from the build. The exits of every leg that ran.
  */
 const laterJobs = Effect.fn('laterJobs')(function* (workflow: WorkflowRun, matrices: JobMatrices) {
-  const { out, run, world } = workflow;
+  const { out, run } = workflow;
   const downloaded = yield* readArtifacts(out);
 
-  yield* matrixLegs(
+  const published = yield* shippedJobRun(
     workflow,
     'publish',
-    matrices.publish,
-  )((scope) => {
-    return publishJob(run, downloaded, scope);
-  });
+    matrixLegs(matrices.publish, (scope) => {
+      return publishJob(run, downloaded, scope);
+    }),
+  );
 
-  yield* releaseJob(run, downloaded).pipe(shippedJobRun(workflow, 'release'), inGroup(world, RELEASE_GROUP));
+  const released = yield* shippedJobRun(workflow, 'release', oneLeg(releaseJob(run, downloaded)));
 
-  yield* matrixLegs(
+  const deployed = yield* shippedJobRun(
     workflow,
     'deploy',
-    matrices.deploy,
-  )((scope) => {
-    return deployJob(run, scope);
-  });
+    matrixLegs(matrices.deploy, (scope) => {
+      return deployJob(run, scope);
+    }),
+  );
 
-  yield* matrixLegs(
+  const served = yield* shippedJobRun(
     workflow,
     'pages',
-    matrices.pages,
-  )((scope) => {
-    return pagesJob(workflow, scope);
+    matrixLegs(matrices.pages, (scope) => {
+      return pagesJob(workflow, scope);
+    }),
+  );
+
+  return yield* Effect.all([published, released, deployed, served], {
+    concurrency: 1,
+    discard: true,
   });
 });
 
 /**
- * The plan job of a run, with the plan job's token: writes the plan's summary and returns the matrices it hands the
- * later jobs.
+ * The plan job of a run, inside its concurrency group and with the plan job's token: writes the plan's summary and
+ * returns the matrices it hands the later jobs.
  */
-const planMatrices = Effect.fn('planMatrices')(function* (world: FakeWorld, jobs: { readonly [Key in string]: ShippedJob }, run: StageRun) {
+const planMatrices = Effect.fn('planMatrices')(function* (world: FakeWorld, jobs: ShippedJobs, run: StageRun) {
   const shipped = yield* shippedJob(jobs, 'plan');
 
   /**
@@ -255,18 +335,21 @@ const planMatrices = Effect.fn('planMatrices')(function* (world: FakeWorld, jobs
     return matrices;
   });
 
-  return yield* planJob.pipe(withWorldPlatforms(world, jobToken(world, shipped)));
+  return yield* planJob.pipe(withWorldPlatforms(world, jobToken(world, shipped)), inShippedGroup(world, run, shipped, Option.none()));
 });
 
 /**
  * One run of the reusable workflow for an event against the world, as GitHub Actions runs it in jobs of `acme/widgets`
  * (the run's id is its name, which a rerun of the run keeps). The jobs are those of the shipped workflow file, each
- * observing and planning afresh: the plan job, whose outputs start or skip the others as their `if` says; the build
- * job, which writes the artifacts into a folder the later jobs read back, as `actions/upload-artifact` and
- * `actions/download-artifact` hand them over; then the publish, release, deploy and `pages` jobs, each with the token
- * its `permissions` grant and inside its concurrency group. Concurrent runs given one meeting point (`meetingPoint`)
- * start their publish jobs together. The suite provides the `Digest` that makes each artifact's digest
- * (`SCENARIO_SERVICES`). Its exit, interrupted where the world cut it off.
+ * observing and planning afresh: the plan job, a failure of which ends the run; the verify job, whose verify workflow
+ * succeeds; the build job, which writes the artifacts into a folder the later jobs read back, as
+ * `actions/upload-artifact` and `actions/download-artifact` hand them over; then the publish, release, deploy and
+ * `pages` jobs. Each job starts or is skipped as its `needs` and `if` say of the plan job's outputs and of the jobs
+ * before it, with the token its `permissions` grant and inside the concurrency group it names, and a failed job or leg
+ * stops only the jobs the file puts behind it (`shippedJobRun`). The helper fixes only the order it starts the jobs
+ * in, which a job started before one it needs fails. Concurrent runs given one meeting point (`meetingPoint`) start
+ * their publish jobs together. The suite provides the `Digest` that makes each artifact's digest
+ * (`SCENARIO_SERVICES`). Its exit: the first failed leg's where one failed, interrupted where the world cut it off.
  */
 export const workflowRunOn = (event: ReleaseEvent, meeting: Effect.Effect<void> = Effect.void) => {
   return Effect.fnUntraced(function* (world: FakeWorld, configFile: string, run: string) {
@@ -281,7 +364,7 @@ export const workflowRunOn = (event: ReleaseEvent, meeting: Effect.Effect<void> 
     };
 
     /**
-     * The plan job, then the build job, then the later jobs the plan's outputs start.
+     * The plan job, the verify and build jobs, then the later jobs, and the first failure among their legs.
      */
     const workflowJobs = Effect.gen(function* () {
       const matrices = yield* planMatrices(world, jobs, stageRun);
@@ -289,14 +372,23 @@ export const workflowRunOn = (event: ReleaseEvent, meeting: Effect.Effect<void> 
       const workflow: WorkflowRun = {
         jobs,
         out,
+        outcomes: yield* Ref.make<JobOutcomes>({
+          plan: 'success',
+        }),
         outputs: yield* planOutputs(matrices),
         run: stageRun,
         world,
       };
 
-      yield* buildJob(stageRun, out).pipe(shippedJobRun(workflow, 'build'), inGroup(world, RELEASE_GROUP));
+      const verified = yield* shippedJobRun(workflow, 'verify', oneLeg(Effect.void));
+      const built = yield* shippedJobRun(workflow, 'build', oneLeg(buildJob(stageRun, out)));
       yield* meeting;
-      yield* laterJobs(workflow, matrices);
+      const later = yield* Effect.exit(laterJobs(workflow, matrices));
+
+      yield* Effect.all([verified, built, later], {
+        concurrency: 1,
+        discard: true,
+      });
     });
 
     return yield* workflowJobs.pipe(inJob(world, run), runExit(world));

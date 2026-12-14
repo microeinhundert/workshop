@@ -2,6 +2,9 @@ import { assert, layer } from '@effect/vitest';
 import { recordedCalls } from '@microeinhundert/test-kit';
 import { Array, Effect } from 'effect';
 
+import { Generation } from '#src/features/generations/model/generation.ts';
+import { MAX_GROUP_MEMBERS } from '#src/features/generations/model/group-request.ts';
+import { replaceFields } from '#src/shared/lib/replace-fields.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { startedGroup } from '#tests/helpers/application-scenarios.ts';
@@ -36,6 +39,48 @@ layer(applicationLayer, {
 
       assert.strictEqual(group.count, 3);
       yield* expectSubmissions(3);
+    });
+  });
+
+  it.effect('refuses an addition that would pass the most images a group keeps, and submits none of it', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* startedGroup(1);
+      const { ports } = yield* ApplicationFixture;
+      const members = yield* ports.groupMemberships.members(ref);
+      const first = yield* Effect.fromOption(Array.head(members));
+
+      yield* Effect.forEach(
+        Array.range(2, MAX_GROUP_MEMBERS - 1),
+        (index) => {
+          return ports.generations.claim(
+            replaceFields(Generation, first, {
+              requestId: RequestIdSchema.make(`seeded-${index}`),
+            }),
+          );
+        },
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+
+      const failure = yield* app
+        .addToGroup({
+          ...ref,
+          additionRequestId: ADDITION,
+          count: 2,
+        })
+        .pipe(Effect.flip);
+
+      const fitting = yield* app.addToGroup({
+        ...ref,
+        additionRequestId: RequestIdSchema.make('one-more'),
+        count: 1,
+      });
+
+      assert.strictEqual(failure._tag, 'ValidationError');
+      assert.strictEqual(fitting.count, MAX_GROUP_MEMBERS);
+      yield* expectSubmissions(2);
     });
   });
 

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, HashSet, Number, pipe, Result, Schema, String } from 'effect';
 
-import { requireGroupRequestCount, requireGroupRequestMembers, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import { MAX_GROUP_MEMBERS, requireGroupRequestCount, requireGroupRequestMembers, requireRoomInGroup, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
@@ -40,7 +40,28 @@ const isGroupSize = (count: number) => {
   });
 };
 
+/**
+ * How many members a group may have, and how many images a request may still add to it.
+ */
+const GroupSize = Schema.Int.check(
+  Schema.isBetween({
+    maximum: 600,
+    minimum: 0,
+  }),
+);
+
 describe('Group requests', () => {
+  it.prop(
+    'has room for the images a request still adds exactly while the group stays within the most it keeps',
+    {
+      additions: GroupSize,
+      members: GroupSize,
+    },
+    ({ additions, members }) => {
+      return Result.isSuccess(requireRoomInGroup(members, additions)) === (additions === 0 || members + additions <= MAX_GROUP_MEMBERS);
+    },
+  );
+
   it.prop(
     'accepts exactly the whole image counts from 1 to 50',
     {

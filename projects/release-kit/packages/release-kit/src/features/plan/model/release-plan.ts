@@ -1,5 +1,6 @@
 import { Array, Option, pipe, Result, Schema, Struct } from 'effect';
 
+import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import { LaneNameSchema, type ReleaseConfig, TargetSchema } from '#src/features/config/model/release-config.ts';
 import { deploymentOf, laneEnvironment } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
@@ -9,7 +10,7 @@ import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
 import { DriftSchema, LaneDeploySchema, type LaneSettled, SiteDeploySchema } from '#src/features/plan/model/lane-moves.ts';
 import { promotions } from '#src/features/plan/model/lane-promotions.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
-import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
+import { rejectedReference, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { releasesVersions, requireObservedLane, type StagingLane } from '#src/features/plan/model/release-lanes.ts';
 import { NO_SITES, planSites, SiteReleaseSchema, withSites } from '#src/features/plan/model/site-plan.ts';
 import { decideVersion, VersionDecision } from '#src/features/plan/model/version-decision.ts';
@@ -122,9 +123,27 @@ interface TargetVersion {
    * Whether it is the manifest's version, rather than an earlier one.
    */
   readonly current: boolean;
+  /**
+   * The version a manual run's `reject` input names, whose rejection the run's deploy job records.
+   */
+  readonly rejection: Option.Option<VersionReference>;
   readonly state: ObservedState;
   readonly target: ObservedNpmTarget;
 }
+
+/**
+ * Whether a version counts as rejected: its rejection is recorded, or the run's `reject` input names it and the
+ * registry lacks it (npm freed it on the rejection the run is about to record), so that no job of that run stages it
+ * again before its deploy job has recorded the rejection. A named version the registry still holds is planned as it
+ * is observed, and the deploy job refuses to record it.
+ */
+const countsAsRejected = ({ rejection, target }: TargetVersion, observed: ObservedVersion) => {
+  const isNamedAndFreed = Option.exists(rejection, (named) => {
+    return named.workspace === target.workspace && named.version === observed.version && Option.isNone(observed.registry);
+  });
+
+  return observed.rejected || isNamedAndFreed;
+};
 
 /**
  * A version of a target in the lane it is staged into.
@@ -241,6 +260,7 @@ const applyDecisions = (version: TargetVersion, inLane: VersionInLane, plan: Rel
           inLane.observed.version,
         );
       }),
+      rejected: countsAsRejected(version, inLane.observed),
     }),
     workspace: version.target.workspace,
   });
@@ -291,11 +311,12 @@ const planVersion = (version: TargetVersion) => {
  * Adds what the plan does about one observed npm target to the plan so far: its manifest's version, then each earlier
  * version, which the newer one never waits for.
  */
-const planTarget = (config: ReleaseConfig, state: ObservedState) => {
+const planTarget = (config: ReleaseConfig, state: ObservedState, rejection: Option.Option<VersionReference>) => {
   return (plan: ReleasePlan, target: ObservedNpmTarget): ReleasePlan => {
     const withCurrent = planVersion({
       config,
       current: true,
+      rejection,
       state,
       target,
     })(plan, target);
@@ -306,6 +327,7 @@ const planTarget = (config: ReleaseConfig, state: ObservedState) => {
       planVersion({
         config,
         current: false,
+        rejection,
         state,
         target,
       }),
@@ -361,12 +383,13 @@ const planLanes = (config: ReleaseConfig) => {
  * The release plan of a Project for the state observed and the event that started the run: pure, so that it is tested
  * as a table. An event that starts the `release` lanes (a push to the default branch, or a manual run there) stages
  * each npm target's untagged manifest version into its release lane and settles the versions made before (awaiting
- * approval, approved, superseded or rejected); a manual run's `target`, `version` and `lane` inputs deploy that release
+ * approval, approved, superseded or rejected, a version the run's `reject` input names counting as rejected once the
+ * registry lacks it); a manual run's `target`, `version` and `lane` inputs deploy that release
  * ({@link requireRequestedDeploy}, refused before planning where it is invalid); then every plan promotes along the
  * `after` chains and corrects every lane's drift. The Pages targets are planned alongside ({@link planSites}).
  */
 export const planReleases = (config: ReleaseConfig, state: ObservedState, event: ReleaseEvent): ReleasePlan => {
-  const released = releasesVersions(config, event, state.defaultBranch) ? Array.reduce(state.targets, emptyPlan(config), planTarget(config, state)) : emptyPlan(config);
+  const released = releasesVersions(config, event, state.defaultBranch) ? Array.reduce(state.targets, emptyPlan(config), planTarget(config, state, rejectedReference(event))) : emptyPlan(config);
 
   const requested = requireRequestedDeploy(config, state, event).pipe(Result.getSuccess, Option.flatten);
 

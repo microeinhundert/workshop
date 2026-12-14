@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit, Option, Record, Struct } from 'effect';
+import { Array, Effect, Exit, Option, Record, Ref, Struct } from 'effect';
 
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
 import { failureTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
-import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
+import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
 import { approveOnNpm, checkoutVersion, factsOf, REJECTED_DEPLOYMENT, rejectOnNpm, summaryOf, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
 import { SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
 
@@ -80,6 +80,50 @@ layer(SCENARIO_SERVICES)('Release stages: rejection input', (it) => {
       assert.isTrue(Record.has(recorded.tags, 'widgets@1.3.0'));
       assert.include(summary, '- @acme/widgets 1.3.0: rejected; the draft GitHub Release left on widgets@1.3.0 is deleted, the tag kept.');
       assert.deepStrictEqual(status, Option.none());
+    });
+  });
+
+  it.effect('says in its summary that it recorded the rejection where the version has no draft left to delete', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* stagedWorld();
+      yield* rejectOnNpm(world, '1.3.0');
+      yield* Ref.update(world.state, (state): World => {
+        return Struct.assign(state, {
+          releases: [],
+        });
+      });
+
+      const exit = yield* rejectingRun(world, configFile, 'run-2');
+      const summary = yield* summaryOf(world, 'run-2');
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.include(summary, '## Deployments of widgets\n\n- @acme/widgets 1.3.0: its rejection on npmjs.com is recorded, so it is never staged again.');
+      assert.notInclude(summary, 'the draft GitHub Release left on widgets@1.3.0 is deleted');
+    });
+  });
+
+  it.effect('records the rejection of a version npm freed before it was tagged, staging nothing', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* widgetsRepository('1.3.0');
+      const world = yield* makeWorld();
+
+      const exit = yield* rejectingRun(world, configFile, 'run-2');
+      const recorded = yield* factsOf(world);
+      yield* workflowRun(world, configFile, 'run-3');
+      const status = yield* registryStatus(world);
+      const after = yield* factsOf(world);
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual(newestStatuses(recorded.deployments), [
+        Option.some({
+          description: REJECTION_MARKER,
+          state: 'failure',
+        }),
+      ]);
+      assert.deepStrictEqual(recorded.registry, {});
+      assert.deepStrictEqual(recorded.tags, {});
+      assert.deepStrictEqual(status, Option.none());
+      assert.deepStrictEqual(after.releases, []);
     });
   });
 

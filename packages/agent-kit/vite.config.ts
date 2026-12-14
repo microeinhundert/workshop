@@ -22,8 +22,8 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,
-    // The repository checks list and read every tracked file, which takes seconds while a workspace-wide run loads the
-    // machine.
+    // The protected-paths suite reads the repository's manifests and the modules the command imports, and the command
+    // suites start processes, which takes seconds while a workspace-wide run loads the machine.
     testTimeout: 30_000,
     unstubGlobals: true,
   },

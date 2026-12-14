@@ -19,12 +19,12 @@ const BEGUN = 'writes-begun';
 
 /**
  * Records the files as written by the call's session, each as one state entry named by its path
- * (`SessionState.keyed`), so recording a file again keeps one, and notes that the record began, once
- * (`SessionState.once`).
+ * (`SessionState.keyed`), so recording a file again keeps one, and then notes that the record began, once
+ * (`SessionState.once`): after the entries, so a call that reads the record as begun finds the files of the call that
+ * began it, and a first call whose entries could not be written leaves the record not begun.
  */
 export const recordWrites = Effect.fn('recordWrites')(function* (call: SessionCall, files: readonly string[]) {
   const sessionState = yield* SessionState;
-  yield* sessionState.once(call, BEGUN);
 
   yield* Effect.forEach(
     files,
@@ -38,6 +38,8 @@ export const recordWrites = Effect.fn('recordWrites')(function* (call: SessionCa
       discard: true,
     },
   );
+
+  yield* sessionState.once(call, BEGUN);
 });
 
 /**

@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, pipe, Predicate, String } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { pluginCommand } from '#src/app/cli/plugin-command.ts';
-import { filesFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
+import { pluginFixture } from '#tests/helpers/plugin-fixture.ts';
 import { unreadableDirectory } from '#tests/helpers/unreadable-directory.ts';
 
 /**
@@ -33,7 +34,7 @@ layer(NodeServices.layer, {
         'package.json': '{}',
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const path = yield* Path.Path;
       yield* runPlugin(['stage', root, path.join(parent, 'stage')]);
       const lines = yield* TestConsole.logLines;

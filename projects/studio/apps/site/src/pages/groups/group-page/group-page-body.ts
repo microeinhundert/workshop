@@ -92,10 +92,7 @@ export const GroupPageBody = (h: Html.H<typeof GroupPageMessage.Type>, options: 
       ...GroupPageDeletion(h, {
         props: {
           content,
-          deletion: {
-            isDeleting: model.isDeleting,
-            progress: model.deletionProgress,
-          },
+          deletion: model.deletion,
         },
       }),
     ],

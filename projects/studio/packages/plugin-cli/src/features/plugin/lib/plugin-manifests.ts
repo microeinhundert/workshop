@@ -1,15 +1,53 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Record, Schema, String } from 'effect';
+import { Array, Effect, Equal, FileSystem, Option, Path, pipe, Record, Schema, String, Tuple } from 'effect';
 
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
 import { validationFailed } from '#src/shared/model/validation-failures.ts';
 
 /**
- * The shared identity fields consumed from both plugin manifests.
+ * The primary manifest, relative to the plugin root.
  */
-const PluginIdentitySchema = Schema.Struct({
+const PRIMARY_MANIFEST = 'plugin.json';
+
+/**
+ * The manifest Codex reads, relative to the plugin root.
+ */
+const CODEX_MANIFEST = '.codex-plugin/plugin.json';
+
+/**
+ * The App binding, relative to the plugin root.
+ */
+const APP_BINDINGS = '.app.json';
+
+/**
+ * The manifests of the plugin deliverable, relative to the plugin root.
+ */
+export const MANIFEST_FILES: readonly string[] = [PRIMARY_MANIFEST, CODEX_MANIFEST, APP_BINDINGS];
+
+/**
+ * What validation reads of either plugin manifest: its identity, and what both state of the plugin's presentation.
+ * The primary manifest holds the interface below its `com.openai` extension, the Codex manifest at its top.
+ */
+const PluginManifestSchema = Schema.Struct({
+  author: Schema.optionalKey(Schema.Json),
+  description: Schema.optionalKey(Schema.String),
+  extensions: Schema.optionalKey(
+    Schema.Struct({
+      'com.openai': Schema.optionalKey(
+        Schema.Struct({
+          interface: Schema.optionalKey(Schema.JsonObject),
+        }),
+      ),
+    }),
+  ),
+  interface: Schema.optionalKey(Schema.JsonObject),
   name: Schema.NonEmptyString,
   version: Schema.NonEmptyString,
 });
+
+/**
+ * What validation reads of a plugin manifest, as {@link PluginManifestSchema} decodes it.
+ */
+type PluginManifest = typeof PluginManifestSchema.Type;
 
 /**
  * The opaque App identity stored in the plugin binding.
@@ -34,9 +72,9 @@ const AppBindingsSchema = Schema.Struct({
 const decodeJson = Schema.decodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
- * Decodes the identity fields of a plugin manifest.
+ * Decodes the fields validation reads of a plugin manifest.
  */
-const decodeIdentity = Schema.decodeUnknownEffect(PluginIdentitySchema);
+const decodeManifest = Schema.decodeUnknownEffect(PluginManifestSchema);
 
 /**
  * Decodes the App bindings without inventing an absent binding.
@@ -83,11 +121,11 @@ const validateJson = Effect.fnUntraced(function* (root: string) {
 /**
  * Reads the fields used from a named manifest through its boundary decoder.
  */
-const readIdentity = Effect.fnUntraced(function* (root: string, file: string) {
+const readManifest = Effect.fnUntraced(function* (root: string, file: string) {
   const path = yield* Path.Path;
   const json = yield* readJson(path.join(root, file));
 
-  return yield* decodeIdentity(json).pipe(
+  return yield* decodeManifest(json).pipe(
     Effect.catchTag('SchemaError', () => {
       return Effect.fail(validationFailed(`${file} requires a nonempty name and version`));
     }),
@@ -99,7 +137,7 @@ const readIdentity = Effect.fnUntraced(function* (root: string, file: string) {
  */
 const readAppId = Effect.fnUntraced(function* (root: string, name: string) {
   const path = yield* Path.Path;
-  const json = yield* readJson(path.join(root, '.app.json'));
+  const json = yield* readJson(path.join(root, APP_BINDINGS));
 
   const bindings = yield* decodeBindings(json).pipe(
     Effect.catchTag('SchemaError', () => {
@@ -117,25 +155,67 @@ const readAppId = Effect.fnUntraced(function* (root: string, name: string) {
 });
 
 /**
- * Requires matching manifest identities and a nonempty App binding for that exact plugin name.
+ * The interface a manifest states, at whichever of its two places; none is an empty one.
+ */
+const interfaceOf = (manifest: PluginManifest) => {
+  return manifest.interface ?? manifest.extensions?.['com.openai']?.interface ?? {};
+};
+
+/**
+ * The fields of the interface the two manifests state differently, a field only one states included.
+ */
+const differingInterfaceFields = (primary: PluginManifest, codex: PluginManifest) => {
+  const stated = interfaceOf(primary);
+  const restated = interfaceOf(codex);
+
+  return Array.filter(Array.dedupe([...Record.keys(stated), ...Record.keys(restated)]), (field) => {
+    return !Equal.equals(Record.get(stated, field), Record.get(restated, field));
+  });
+};
+
+/**
+ * What the two manifests disagree on, the first of: the name, the version, the description, the author and the
+ * interface, with the fields that differ. Both restate these, and ChatGPT may show either.
+ */
+const disagreementOf = (primary: PluginManifest, codex: PluginManifest): Option.Option<string> => {
+  const fields = differingInterfaceFields(primary, codex);
+
+  return pipe(
+    [
+      Tuple.make(primary.name !== codex.name, `${PRIMARY_MANIFEST} (${primary.name}) and ${CODEX_MANIFEST} (${codex.name}) disagree on the name`),
+      Tuple.make(primary.version !== codex.version, `${PRIMARY_MANIFEST} (${primary.version}) and ${CODEX_MANIFEST} (${codex.version}) disagree on the version`),
+      Tuple.make(primary.description !== codex.description, `${PRIMARY_MANIFEST} and ${CODEX_MANIFEST} disagree on the description`),
+      Tuple.make(!Equal.equals(primary.author, codex.author), `${PRIMARY_MANIFEST} and ${CODEX_MANIFEST} disagree on the author`),
+      Tuple.make(Array.isReadonlyArrayNonEmpty(fields), `${PRIMARY_MANIFEST} and ${CODEX_MANIFEST} disagree on the interface (${Array.join(fields, ', ')})`),
+    ],
+    Array.findFirst(([isDisagreeing]) => {
+      return isDisagreeing;
+    }),
+    Option.map(([, message]) => {
+      return message;
+    }),
+  );
+};
+
+/**
+ * Requires manifests that agree on the identity and the presentation both state, and a nonempty App binding for that
+ * exact plugin name.
  */
 export const validateManifests = Effect.fn('validateManifests')(function* (root: string) {
   yield* validateJson(root);
-  const primary = yield* readIdentity(root, 'plugin.json');
-  const compatibility = yield* readIdentity(root, '.codex-plugin/plugin.json');
+  const primary = yield* readManifest(root, PRIMARY_MANIFEST);
+  const codex = yield* readManifest(root, CODEX_MANIFEST);
+  const disagreement = disagreementOf(primary, codex);
 
-  if (primary.name !== compatibility.name) {
-    return yield* validationFailed(`plugin.json (${primary.name}) and .codex-plugin/plugin.json (${compatibility.name}) disagree on the name`);
-  }
-
-  if (primary.version !== compatibility.version) {
-    return yield* validationFailed(`plugin.json (${primary.version}) and .codex-plugin/plugin.json (${compatibility.version}) disagree on the version`);
+  if (Option.isSome(disagreement)) {
+    return yield* validationFailed(disagreement.value);
   }
 
   const appId = yield* readAppId(root, primary.name);
 
   return {
     appId,
-    ...primary,
+    name: primary.name,
+    version: primary.version,
   };
 });

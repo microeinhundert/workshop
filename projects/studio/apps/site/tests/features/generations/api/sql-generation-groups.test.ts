@@ -8,10 +8,11 @@ import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
+import { replaceFields } from '#src/shared/lib/replace-fields.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef, OWNER } from '#tests/helpers/addresses.ts';
 import { failingLastWrite } from '#tests/helpers/failing-last-write.ts';
-import { A_MINUTE_LATER, CREATED, generation, repeatJoining } from '#tests/helpers/generation-records.ts';
+import { A_MINUTE_LATER, CREATED, generation, promptedGeneration, repeatJoining } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
@@ -105,6 +106,32 @@ describe('SQL generation groups', () => {
       const members = yield* memberIds(groups, 'group');
 
       assert.deepStrictEqual(members, ['first', 'second']);
+    });
+  });
+
+  it.effect('lists a member with what its group shows of it, and without the input and prompt it was submitted with', () => {
+    return Effect.gen(function* () {
+      const { generations, groups } = yield* ownerRepositories;
+
+      const member = replaceFields(Generation, promptedGeneration('prompted', 'A quiet street'), {
+        error: Option.some('Provider failed'),
+        groupId: RequestIdSchema.make('group'),
+        message: 'Failed at the provider',
+        origin: 'repeat',
+        repeatOf: RequestIdSchema.make('request'),
+        status: 'Failed',
+      });
+
+      yield* generations.claim(member);
+
+      const members = yield* groups.members(generationRef('draft', 'group'));
+
+      assert.deepStrictEqual(
+        Array.map(members, (listed) => {
+          return [listed.ref, listed.status, listed.created, listed.origin, listed.repeatOf, listed.error, listed.message, listed.input, listed.submittedPrompt];
+        }),
+        [[member.ref, 'Failed', member.created, 'repeat', member.repeatOf, Option.some('Provider failed'), 'Failed at the provider', undefined, undefined]],
+      );
     });
   });
 

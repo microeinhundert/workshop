@@ -8,6 +8,7 @@ import { repeatOf, restoredViewer } from '#src/features/results/ui/library-viewe
 import { DeleteGeneration, LibraryViewerNoDeps, MintRequestId, RepeatGeneration } from '#src/features/results/ui/library-viewer/library-viewer.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
+import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { BUSY, failedFor, IDLE } from '#src/shared/model/mutation-progress.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
@@ -203,7 +204,7 @@ describe('Library viewer', () => {
         .send(LibraryViewerMessage.ConfirmedDeleteImages())
         .expectExact(DeleteGeneration.make(FIRST));
 
-      assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress], [true, BUSY]);
+      assert.deepStrictEqual(story.model.deletion, ConfirmationSchema.cases.Running.make({}));
 
       story.resolve(
         DeleteGeneration,
@@ -212,7 +213,12 @@ describe('Library viewer', () => {
         }),
       );
 
-      assert.deepStrictEqual(story.model.deletionProgress, failedFor('Generation not found'));
+      assert.deepStrictEqual(
+        story.model.deletion,
+        ConfirmationSchema.cases.Failed.make({
+          reason: 'Generation not found',
+        }),
+      );
 
       story
         .send(LibraryViewerMessage.ConfirmedDeleteImages())
@@ -230,7 +236,35 @@ describe('Library viewer', () => {
         .send(LibraryViewerMessage.ConfirmedDeleteImages())
         .expectNone();
 
-      assert.deepStrictEqual([story.model.isDeleting, story.model.deletionProgress, story.model.deletion], [false, IDLE, Option.some(FIRST)]);
+      assert.deepStrictEqual([story.model.deletion, story.model.deletionTarget], [CLOSED, Option.some(FIRST)]);
+    });
+  });
+
+  it.effect('starts no second deletion when an image is asked to be deleted and confirmed again while a deletion runs', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryViewerNoDeps, VIEWING);
+
+      const requested = LibraryViewerMessage.RequestedDeleteImages({
+        generation: FIRST,
+      });
+
+      story
+        .send(requested)
+        .send(LibraryViewerMessage.ConfirmedDeleteImages())
+        .send(requested)
+        .send(LibraryViewerMessage.ConfirmedDeleteImages())
+        .expectExact(DeleteGeneration.make(FIRST))
+        .resolve(
+          DeleteGeneration,
+          LibraryViewerMessage.SucceededDeleteGeneration({
+            emptiedGroup: false,
+          }),
+        )
+        .emitted(
+          LibraryViewerEvents.DeletedImage({
+            emptiedGroup: false,
+          }),
+        );
     });
   });
 
@@ -281,9 +315,8 @@ describe('Library viewer', () => {
 
   it('saves for history neither a repeat nor a deletion in flight nor an open dialog, keeping the repeat request ID', () => {
     const restored = restoredViewer({
-      deletion: Option.some(FIRST),
-      deletionProgress: BUSY,
-      isDeleting: true,
+      deletion: ConfirmationSchema.cases.Running.make({}),
+      deletionTarget: Option.some(FIRST),
       repeats: {
         [FIRST_KEY]: {
           repeated: Option.some(REPEATED),
@@ -294,9 +327,8 @@ describe('Library viewer', () => {
     });
 
     assert.deepStrictEqual(restored, {
-      deletion: Option.some(FIRST),
-      deletionProgress: IDLE,
-      isDeleting: false,
+      deletion: CLOSED,
+      deletionTarget: Option.some(FIRST),
       repeats: {
         [FIRST_KEY]: {
           repeated: Option.some(REPEATED),

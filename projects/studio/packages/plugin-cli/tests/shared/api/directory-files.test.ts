@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, String } from 'effect';
 
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
-import { filesFixture } from '#tests/helpers/plugin-fixture.ts';
 import { unreadableDirectory } from '#tests/helpers/unreadable-directory.ts';
 
 layer(NodeServices.layer, {
@@ -11,7 +11,7 @@ layer(NodeServices.layer, {
 })('Directory files', (it) => {
   it.effect('includes nested hidden manifests and excludes installed dependencies', () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
+      const root = yield* temporaryDirectory({
         '.codex-plugin/plugin.json': '{}',
         'node_modules/ignored/broken.json': 'invalid',
         'references/work.md': '# Work',
@@ -30,7 +30,7 @@ layer(NodeServices.layer, {
 
   it.effect('fails when a descendant directory cannot be read', () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
+      const root = yield* temporaryDirectory({
         'blocked/broken.json': 'invalid',
       });
 

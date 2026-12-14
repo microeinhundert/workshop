@@ -10,3 +10,7 @@ import { localSignInPlugin } from '#src/app/vite/local-sign-in-plugin.ts';
 export const sitesVitePlugin = (): readonly Plugin[] => {
   return [localSignInPlugin(), hostingManifestPlugin()];
 };
+
+export { LOCAL_SIGN_IN_COOKIE } from '#src/features/sign-in/lib/sign-in-cookie.ts';
+
+export { signInPathTo } from '#src/features/sign-in/model/auth-routes.ts';

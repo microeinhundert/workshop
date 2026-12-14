@@ -1,0 +1,69 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Schema } from 'effect';
+
+import { askedDelete, DELETING, DOWNLOADING, IDLE_SELECTION, isAskingDelete, isDeleteDialogOpen, isSelectionRunning, keptImages, type SelectionActivity, SelectionActivitySchema } from '#src/features/results/model/selection-activity.ts';
+
+/**
+ * The selection asking before it deletes.
+ */
+const ASKING = SelectionActivitySchema.cases.AskingDelete.make({});
+
+/**
+ * What the person can do to the selection's dialog, by name.
+ */
+const EVENTS = {
+  asked: askedDelete,
+  kept: keptImages,
+};
+
+describe('Selection activity', () => {
+  it.each([
+    {
+      asked: ASKING,
+      from: IDLE_SELECTION,
+      kept: IDLE_SELECTION,
+    },
+    {
+      asked: ASKING,
+      from: ASKING,
+      kept: IDLE_SELECTION,
+    },
+    {
+      asked: DOWNLOADING,
+      from: DOWNLOADING,
+      kept: DOWNLOADING,
+    },
+    {
+      asked: DELETING,
+      from: DELETING,
+      kept: DELETING,
+    },
+  ])('from $from._tag, asks into $asked._tag and keeps into $kept._tag', ({ asked, from, kept }) => {
+    assert.deepStrictEqual([askedDelete(from), keptImages(from)], [asked, kept]);
+  });
+
+  it.prop(
+    'leaves a run in flight to its own answer, whatever the person presses',
+    {
+      events: Schema.Array(Schema.Literals(['asked', 'kept'])),
+      run: Schema.Union([SelectionActivitySchema.cases.Deleting, SelectionActivitySchema.cases.Downloading]),
+    },
+    ({ events, run }) => {
+      const reached = Array.reduce(events, run, (activity: SelectionActivity, event) => {
+        return EVENTS[event](activity);
+      });
+
+      assert.deepStrictEqual(reached, run);
+    },
+  );
+
+  it.prop(
+    'starts a deletion only from an open dialog with no run in flight',
+    {
+      activity: SelectionActivitySchema,
+    },
+    ({ activity }) => {
+      assert.strictEqual(isAskingDelete(activity), isDeleteDialogOpen(activity) && !isSelectionRunning(activity));
+    },
+  );
+});

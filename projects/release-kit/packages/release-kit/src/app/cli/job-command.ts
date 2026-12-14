@@ -13,7 +13,7 @@ import { buildJob, jobRun, planJob } from '#src/features/steps/lib/job-runs.ts';
 import { siteDeployedJob, siteFailedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
-import { type JobMatrices, MatrixEntrySchema } from '#src/features/steps/model/job-matrices.ts';
+import { encodeMatrix, type JobMatrices } from '#src/features/steps/model/job-matrices.ts';
 import type { JobScope } from '#src/features/steps/model/job-scope.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
@@ -21,11 +21,6 @@ import { Runner } from '#src/shared/api/runner.ts';
  * Encodes a release plan as the JSON of the `plan` job's output.
  */
 const encodePlan = Schema.encodeEffect(Schema.fromJsonString(ReleasePlanSchema));
-
-/**
- * Encodes a job matrix as the JSON its job's `strategy.matrix.include` reads.
- */
-const encodeMatrix = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(MatrixEntrySchema)));
 
 /**
  * `--artifacts <folder>`: where the job downloaded the build job's artifacts.

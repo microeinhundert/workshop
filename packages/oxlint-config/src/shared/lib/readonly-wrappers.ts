@@ -374,7 +374,7 @@ const wrapperMessageId = (context: Context, node: ESTree.TSTypeReference, kind: 
  * Reports a wrapper that stands in for the `readonly` modifier, and replaces it when that is safe: `readonlyGeneric`
  * reports a `Readonly<T>` it cannot replace.
  */
-export const checkWrapper = (context: Context, node: ESTree.TSTypeReference, kind: WrapperKind) => {
+export const reportReadonlyWrapper = (context: Context, node: ESTree.TSTypeReference, kind: WrapperKind) => {
   if (kind === 'recordWrapper' && isReadonlyArgument(context, node)) {
     return;
   }

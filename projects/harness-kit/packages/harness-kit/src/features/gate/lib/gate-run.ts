@@ -9,6 +9,7 @@ import { type GateCall, type GateRequest, requireGateRequest } from '#src/featur
 import { type RunId, runIdOf } from '#src/features/gate/model/gate-run-id.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
+import { sweepWithinDeadline } from '#src/shared/lib/bounded-sweep.ts';
 import { exitWith, interruptWith } from '#src/shared/lib/command-exit.ts';
 
 /**
@@ -151,11 +152,12 @@ const finish = Effect.fnUntraced(function* (run: StartedRun, outcome: GateOutcom
 });
 
 /**
- * Sweeps the finished runs nothing wrote for two weeks out of the store (`sweepRuns`); a sweep that fails or dies is
- * dropped, so it never stops a run.
+ * Sweeps the finished runs nothing wrote for two weeks out of the store (`sweepRuns`) as housekeeping
+ * (`sweepWithinDeadline`): a sweep that fails, dies or runs out of time is logged at the debug level
+ * (`gate_runs_swept`) and dropped, so it never stops a run nor holds one up.
  */
 const sweepDropped = (store: GateStore) => {
-  return sweepRuns(store).pipe(Effect.ignore, Effect.catchDefect(Function.constant(Effect.void)));
+  return sweepWithinDeadline('gate_runs_swept', sweepRuns(store));
 };
 
 /**

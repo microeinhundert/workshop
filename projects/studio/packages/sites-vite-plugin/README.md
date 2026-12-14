@@ -29,6 +29,8 @@ A middleware emulates the sign-in the Sites platform provides in production:
 - From this machine, `/callback` gets `501`: only the Sites platform completes a real sign-in.
 - The application never sees the sign-in cookie; while the browser is signed in, it receives the local account's identity headers instead.
 
+`LOCAL_SIGN_IN_COOKIE` is the name and value of the sign-in cookie, and `signInPathTo(returnTo)` the path that signs in and returns to a page: a tool that drives the dev server signs a browser in with them instead of restating either.
+
 ## Development
 
 What to do when the original changes is in [`AGENTS.md`](AGENTS.md).

@@ -14,6 +14,7 @@ import { actionsOf } from '#src/features/results/ui/library-viewer-images/librar
 import { repeatOf } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { ResultDetails } from '#src/features/results/ui/result-details/result-details.ts';
 import { ViewerActions } from '#src/features/results/ui/viewer-actions/viewer-actions.ts';
+import { type Confirmation, confirmationFailure, isOpen, isRunning } from '#src/shared/model/confirmation.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { isBusy, type MutationProgress, progressFailure } from '#src/shared/model/mutation-progress.ts';
 
@@ -23,10 +24,9 @@ import { isBusy, type MutationProgress, progressFailure } from '#src/shared/mode
  */
 export interface LibraryViewerImagesActionState {
   readonly choice: Option.Option<boolean>;
-  readonly deletion: Option.Option<GenerationRef>;
-  readonly deletionProgress: MutationProgress;
+  readonly deletion: Confirmation;
+  readonly deletionTarget: Option.Option<GenerationRef>;
   readonly favoriteFailure: Option.Option<string>;
-  readonly isDeleting: boolean;
   readonly isDetailsOpen: boolean;
   readonly isRepeating: boolean;
   readonly repeated: Option.Option<GenerationRef>;
@@ -66,7 +66,7 @@ export const shownFavorite = (image: ViewerImage, model: Pick<LibraryViewerImage
  */
 const deletionProps = (image: ViewerImage, model: LibraryViewerImagesActionState): AlertModalProps => {
   const target = generationDeletion(
-    Option.getOrElse(model.deletion, () => {
+    Option.getOrElse(model.deletionTarget, () => {
       return imageGeneration(image);
     }),
   );
@@ -80,11 +80,11 @@ const deletionProps = (image: ViewerImage, model: LibraryViewerImagesActionState
     },
     confirmLabel: choices.confirm,
     description: deletionDescription(target),
-    failure: progressFailure(model.deletionProgress),
+    failure: confirmationFailure(model.deletion),
     id: ModalIdSchema.make('delete-dialog'),
-    isBusy: isBusy(model.deletionProgress),
+    isBusy: isRunning(model.deletion),
     keepLabel: choices.keep,
-    open: model.isDeleting,
+    open: isOpen(model.deletion),
     title: deletionTitle(target),
   };
 };
@@ -213,9 +213,8 @@ export const imageActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, 
         ...actionsOf(model, imageKey(image)),
         ...repeatOf(props.repeats, imageKey(image)),
         deletion: props.deletion,
-        deletionProgress: props.deletionProgress,
+        deletionTarget: props.deletionTarget,
         image,
-        isDeleting: props.isDeleting,
       },
     });
   };
@@ -247,9 +246,8 @@ export const imageRetry = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, op
         ...actionsOf(model, imageKey(image)),
         ...repeatOf(props.repeats, imageKey(image)),
         deletion: props.deletion,
-        deletionProgress: props.deletionProgress,
+        deletionTarget: props.deletionTarget,
         image,
-        isDeleting: props.isDeleting,
       },
     });
   };

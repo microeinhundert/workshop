@@ -1,9 +1,10 @@
-import { Array, ByteSize, Context, Effect, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
+import { Array, ByteSize, Context, Effect, FileSystem, Layer, Option, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { type EntryPlace, foldersTrusted, makeFolders, placeOf, requireUsable, type SessionCall, sharedPlace, type StateServices, trusted } from '#src/features/session/api/state-entry.ts';
 import { sweepSessions } from '#src/features/session/api/state-sweep.ts';
+import { keyedName } from '#src/features/session/model/keyed-name.ts';
 import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
 import { writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
 
@@ -208,17 +209,11 @@ const fingerprint = (text: string) => {
 };
 
 /**
- * How many hexadecimal digits of a text's fingerprint name the entry it identifies.
- */
-const KEY_LENGTH = 16;
-
-/**
- * The name of the entry in a folder of the session state that a text identifies: the folder and the first digits of the
- * text's fingerprint, so the same text names the same entry, whatever characters it holds.
+ * The name of the entry in a folder of the session state that a text identifies (`keyedName`).
  */
 const keyed = (folder: string, text: string) => {
   return Effect.map(fingerprint(text), (hex) => {
-    return `${folder}/${pipe(hex, String.slice(0, KEY_LENGTH))}`;
+    return keyedName(folder, hex);
   });
 };
 

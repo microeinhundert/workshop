@@ -12,6 +12,7 @@ import { LibraryViewerImagesEvents, LibraryViewerImagesMessage, LibraryViewerIma
 import { actionsOf, FRESH_ACTIONS, isRepeatingShown, isSubject, neighbourOf, restoredViewerImages, shownImage, shownReadyImage, VIEWER_KEYS } from '#src/features/results/ui/library-viewer-images/library-viewer-images-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
+import { isOpen } from '#src/shared/model/confirmation.ts';
 import type { ImageKey } from '#src/shared/model/image-key.ts';
 
 /**
@@ -94,7 +95,7 @@ export const LibraryViewerImagesNoDeps = Html.component({
     };
   },
   subscriptions: ($) => {
-    return [$.props.open && !$.props.isDeleting && !$.props.isPlaceholder && !isRepeatingShown($.model, $.props) && HtmlSubscription.shortcuts(VIEWER_KEYS)];
+    return [$.props.open && !isOpen($.props.deletion) && !$.props.isPlaceholder && !isRepeatingShown($.model, $.props) && HtmlSubscription.shortcuts(VIEWER_KEYS)];
   },
   update: {
     ClickedConfirmDelete: ($) => {

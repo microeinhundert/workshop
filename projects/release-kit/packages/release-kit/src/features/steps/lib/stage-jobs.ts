@@ -1,10 +1,11 @@
 import { Array, Effect, Function, Option, Result, Struct } from 'effect';
 
 import { recordRejectionInput } from '#src/features/approval/lib/rejection-input.ts';
+import { loadReleaseConfig } from '#src/features/config/lib/config-loading.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { probeNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
-import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
+import { observedPlanOf, observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { dryRunNotice } from '#src/features/steps/lib/dry-run.ts';
@@ -14,7 +15,7 @@ import { deployStep, followersToCome, publishedReleases, type ReleasedProject, s
 import { awaitSiteSignOffs, releaseSites } from '#src/features/steps/lib/site-jobs.ts';
 import { type Artifact, type BuiltArtifact, requireBuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { type JobScope, scopedPlan, type StageRun } from '#src/features/steps/model/job-scope.ts';
-import { deploySummary, type FollowerToCome, type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
+import { type DeployReport, deploySummary, type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
 import { Npm } from '#src/shared/api/npm.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
@@ -172,10 +173,27 @@ const publishedOutcomes = (outcomes: readonly ReleaseOutcome[]) => {
 };
 
 /**
+ * The targets of the repository's other Projects that follow the releases a job found published; the other Projects
+ * are loaded only where a stable one is among them.
+ */
+const followersOf = Effect.fn('followersOf')(function* (project: ReleasedProject, found: readonly LaneRelease[]) {
+  const published = publishedReleases(found);
+
+  if (Array.isReadonlyArrayEmpty(published)) {
+    return [];
+  }
+
+  const siblings = yield* siblingConfigs(project);
+
+  return followersToCome(siblings, published);
+});
+
+/**
  * The `release` job: observes and plans the Project afresh, reads each planned release's `Publish` back and finds its
  * artifact ({@link readBack}, every release before the first write, so a missing or mismatched artifact fails the job
- * with nothing tagged), then runs the `Tag` and `GitHubRelease` steps of each release the publish jobs staged and of
- * each Pages site it releases ({@link releaseSites}), and writes its summary. A dry run does nothing.
+ * with nothing tagged) and the followers of those it found published ({@link followersOf}, before the first write
+ * too), then runs the `Tag` and `GitHubRelease` steps of each release the publish jobs staged and of each Pages site
+ * it releases ({@link releaseSites}), and writes its summary. A dry run does nothing.
  */
 export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event }: StageRun, artifacts: readonly BuiltArtifact[]) {
   if (isDryRun(event)) {
@@ -184,11 +202,12 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
 
   const runner = yield* Runner;
   const project = yield* observedProjectPlan(configFlag, event);
-  const siblings = yield* siblingConfigs(project);
 
   const outcomes = yield* eachRelease(project.plan.releases, (release) => {
     return readBack(project.config, artifacts, release);
   });
+
+  const followers = yield* followersOf(project, publishedOutcomes(outcomes));
 
   yield* Effect.forEach(
     outcomes,
@@ -205,27 +224,11 @@ export const releaseJob = Effect.fn('releaseJob')(function* ({ configFlag, event
 
   yield* runner.summary(
     runSummary(configFlag, project.plan, {
-      followers: followersToCome(siblings, publishedReleases(publishedOutcomes(outcomes))),
+      followers,
       outcomes,
       sites: project.plan.siteReleases,
     }),
   );
-});
-
-/**
- * The targets of the repository's other Projects that follow the releases a deploy job publishes, the approved ones of
- * its scope; the other Projects are loaded only where it publishes a stable one.
- */
-const followersOf = Effect.fn('followersOf')(function* (project: ReleasedProject, approved: readonly LaneRelease[]) {
-  const published = publishedReleases(approved);
-
-  if (Array.isReadonlyArrayEmpty(published)) {
-    return [];
-  }
-
-  const siblings = yield* siblingConfigs(project);
-
-  return followersToCome(siblings, published);
 });
 
 /**
@@ -253,8 +256,8 @@ const settleScope = Effect.fn('settleScope')(function* (config: ReleaseConfig, s
 /**
  * Writes a deploy job's summary of what it settled ({@link deploySummary}), nothing where it settled nothing.
  */
-const reportDeploys = (scoped: ReleasePlan, followers: readonly FollowerToCome[]) => {
-  return Option.match(deploySummary(scoped, followers), {
+const reportDeploys = (scoped: ReleasePlan, report: DeployReport) => {
+  return Option.match(deploySummary(scoped, report), {
     onNone: Function.constant(Effect.void),
     onSome: (summary) => {
       return Runner.use((runner) => {
@@ -266,21 +269,25 @@ const reportDeploys = (scoped: ReleasePlan, followers: readonly FollowerToCome[]
 
 /**
  * The `deploy` job of a target × lane: records the rejection a manual run's `reject` input names where it is of the
- * job's target and lane ({@link recordRejectionInput}), observes and plans the Project afresh, then runs the `Deploy`
- * steps of the part of the plan in its scope ({@link settleScope}); it ends with its summary of what it settled, where
- * it settled anything. The reusable workflow runs it inside the target × lane's concurrency group. A dry run does
- * nothing.
+ * job's target and lane ({@link recordRejectionInput}), observes and plans the Project afresh (its configuration loaded
+ * once for both), then runs the `Deploy` steps of the part of the plan in its scope ({@link settleScope}); it ends with
+ * its summary of what it recorded and settled, where it did anything. The reusable workflow runs it inside the target
+ * × lane's concurrency group. A dry run does nothing.
  */
 export const deployJob = Effect.fn('deployJob')(function* ({ configFlag, event }: StageRun, scope: JobScope) {
   if (isDryRun(event)) {
     return yield* dryRunNotice('deploy');
   }
 
-  yield* recordRejectionInput(configFlag, event, scope);
-  const project = yield* observedProjectPlan(configFlag, event);
+  const loaded = yield* loadReleaseConfig(configFlag);
+  const recorded = yield* recordRejectionInput(loaded.config, configFlag, event, scope);
+  const project = yield* observedPlanOf(loaded, event);
   const scoped = scopedPlan(project.plan, scope);
   const followers = yield* followersOf(project, scoped.approved);
 
   yield* settleScope(project.config, scoped);
-  yield* reportDeploys(scoped, followers);
+  yield* reportDeploys(scoped, {
+    followers,
+    recorded,
+  });
 });

@@ -1,16 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
 
 import { validateSkill } from '#src/features/skill/lib/skill-validation.ts';
-import { filesFixture } from '#tests/helpers/plugin-fixture.ts';
 
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Skill validation', (it) => {
   it.effect('does not accept metadata appearing only in the body', () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
+      const root = yield* temporaryDirectory({
         'example/SKILL.md': '# Example\nname: example\ndescription: Not frontmatter',
       });
 
@@ -22,7 +22,7 @@ layer(NodeServices.layer, {
 
   it.effect('requires a nonempty description in the header', () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
+      const root = yield* temporaryDirectory({
         'example/SKILL.md': '---\nname: example\n---\n# Example',
       });
 
@@ -34,7 +34,7 @@ layer(NodeServices.layer, {
 
   it.effect('requires a catalog skill to defer to the stage catalog', () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
+      const root = yield* temporaryDirectory({
         'catalog/SKILL.md': '---\nname: catalog\ndescription: Studio\n---\n# Studio',
       });
 
@@ -46,7 +46,7 @@ layer(NodeServices.layer, {
 
   it.effect('rejects a numbered stage list in a catalog skill', () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
+      const root = yield* temporaryDirectory({
         'catalog/SKILL.md': '---\nname: catalog\ndescription: Studio\n---\ncompose_stage_catalog\n1. **First stage**',
       });
 

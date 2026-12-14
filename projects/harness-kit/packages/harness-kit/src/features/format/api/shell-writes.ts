@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
+import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
@@ -10,12 +10,16 @@ import { skipMarkers } from '#src/features/work-saved/model/work-saved.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
- * What a `Bash` call found: when the mark was taken, and each file git listed as changed or untracked, by absolute
- * path, with its modification time in milliseconds.
+ * What a `Bash` call found: when the mark was taken, each file git listed as changed or untracked, by absolute path,
+ * with its modification time in milliseconds, and whose mark it is, the Policy's id and the call's (absent from a
+ * Claude Code that sends none), by which a later call finds the entry of a mark that was never used
+ * ({@link dropUnusedMarks}). A mark of a kit that did not write whose it is names no Policy.
  */
 const ShellMarkSchema = Schema.Struct({
   files: Schema.Record(Schema.String, Schema.Finite),
+  policy: Schema.OptionFromOptionalKey(Schema.String),
   time: Schema.Finite,
+  toolUse: Schema.OptionFromOptionalKey(Schema.String),
 });
 
 /**
@@ -47,6 +51,17 @@ interface Survey {
 }
 
 /**
+ * The folder of the session state that holds the marks.
+ */
+const MARKS = 'shell-marks';
+
+/**
+ * How long after a mark was taken a later call of its Policy drops it as never used: far longer than a `Bash` call
+ * runs, so the mark of a call that still runs stays.
+ */
+const UNUSED_AGE = Duration.hours(1);
+
+/**
  * Where a mark is taken: the Policy's id, the folder it works in and the time.
  */
 interface MarkPlace {
@@ -65,7 +80,7 @@ interface MarkPlace {
  * none, which such calls share. A state name holds no `.`, so the two forms never name the same entry.
  */
 const markName = (policy: string, toolUse: Option.Option<string>) => {
-  const shared = `shell-marks/${stateName(policy)}`;
+  const shared = `${MARKS}/${stateName(policy)}`;
 
   return Option.match(toolUse, {
     onNone: Function.constant(shared),
@@ -160,8 +175,37 @@ const surveyed = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * Stores the mark of the folder's working copy before a `Bash` call in the session's state; nothing outside a working
- * copy.
+ * Removes the marks of the Policy that were taken longer than {@link UNUSED_AGE} before the given time: those of calls
+ * that never ended, such as one the user declined, whose `PostToolUse` never came to use the mark.
+ */
+const dropUnusedMarks = Effect.fnUntraced(function* (call: SessionCall, { policy, time }: MarkPlace) {
+  const sessionState = yield* SessionState;
+  const texts = yield* sessionState.list(call, MARKS);
+
+  const unused = pipe(
+    texts,
+    Array.map(decodeMark),
+    Array.getSomes,
+    Array.filter((mark) => {
+      return Option.contains(mark.policy, policy) && time - mark.time > Duration.toMillis(UNUSED_AGE);
+    }),
+  );
+
+  yield* Effect.forEach(
+    unused,
+    (mark) => {
+      return sessionState.remove(call, markName(policy, mark.toolUse));
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
+ * Stores the mark of the folder's working copy before a `Bash` call in the session's state, after dropping the
+ * Policy's marks that were never used ({@link dropUnusedMarks}); nothing outside a working copy.
  */
 export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: MarkPlace) {
   const sessionState = yield* SessionState;
@@ -171,9 +215,13 @@ export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: M
     return;
   }
 
+  yield* dropUnusedMarks(call, place);
+
   const text = yield* encodeMark({
     files: survey.value.files,
+    policy: Option.some(place.policy),
     time: place.time,
+    toolUse: place.toolUse,
   });
 
   yield* sessionState.write(call, markName(place.policy, place.toolUse), text);
@@ -196,8 +244,7 @@ const writtenAfter = (mark: ShellMark, survey: Survey) => {
 /**
  * The files a `Bash` call added or touched once it ended, by absolute path: those changed or untracked now that the
  * mark of the call ({@link markName}) did not list, or whose modification time is later than the mark's. The mark is
- * used once. None while a merge, a
- * rebase or a cherry-pick is in progress, and where no mark was taken.
+ * used once. None while a merge, a rebase or a cherry-pick is in progress, and where no mark was taken.
  */
 export const writtenSince = Effect.fnUntraced(function* (call: SessionCall, { folder, policy, toolUse }: Omit<MarkPlace, 'time'>) {
   const sessionState = yield* SessionState;

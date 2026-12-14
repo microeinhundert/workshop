@@ -4,16 +4,15 @@ import { AlertModal, ButtonControl, ModalIdSchema } from '@microeinhundert/studi
 
 import { ERASE_CHOICES, ERASE_DESCRIPTION, ERASE_HEADING, ERASE_SUMMARY, ERASE_TITLE } from '#src/features/connections/model/erasure-copy.ts';
 import { DataErasureMessage } from '#src/features/connections/ui/data-erasure/data-erasure-messages.ts';
-import { isBusy, type MutationProgress, progressFailure } from '#src/shared/model/mutation-progress.ts';
+import { type Confirmation, confirmationFailure, isOpen, isRunning } from '#src/shared/model/confirmation.ts';
 
 import styles from '#src/features/connections/ui/data-erasure/data-erasure.module.css';
 
 /**
- * Props of {@link DataErasureCard}: whether the dialog is open, and the progress of the erasure.
+ * Props of {@link DataErasureCard}: where the dialog and the erasure it confirms stand.
  */
 export interface DataErasureCardProps {
-  readonly isAsking: boolean;
-  readonly progress: MutationProgress;
+  readonly erasure: Confirmation;
 }
 
 /**
@@ -31,7 +30,7 @@ export interface DataErasureCardOptions {
  * and why an erasure failed shows in it as an alert; both are off while the erasure runs.
  */
 const DataErasureDialog = (h: Html.H<typeof DataErasureMessage.Type>, options: DataErasureCardOptions) => {
-  const { isAsking, progress } = options.props;
+  const { erasure } = options.props;
 
   return AlertModal(h, {
     icon: TrashIcon(h),
@@ -44,11 +43,11 @@ const DataErasureDialog = (h: Html.H<typeof DataErasureMessage.Type>, options: D
       },
       confirmLabel: ERASE_CHOICES.confirm,
       description: ERASE_DESCRIPTION,
-      failure: progressFailure(progress),
+      failure: confirmationFailure(erasure),
       id: ModalIdSchema.make('erase-all-dialog'),
-      isBusy: isBusy(progress),
+      isBusy: isRunning(erasure),
       keepLabel: ERASE_CHOICES.keep,
-      open: isAsking,
+      open: isOpen(erasure),
       title: ERASE_TITLE,
     },
   });

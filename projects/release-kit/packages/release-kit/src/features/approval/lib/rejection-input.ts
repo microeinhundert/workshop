@@ -1,31 +1,13 @@
 import { Effect, Function, Option } from 'effect';
 
-import { approvalRelease, laneReleaseOf } from '#src/features/approval/lib/approval-release.ts';
+import { laneReleaseOf } from '#src/features/approval/lib/approval-release.ts';
 import { ApprovalRefused } from '#src/features/approval/model/approval-failures.ts';
-import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
+import { rejectedReference, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { recordRejection } from '#src/features/steps/lib/deploy-step.ts';
 import { inScope, type JobScope } from '#src/features/steps/model/job-scope.ts';
 import { Npm } from '#src/shared/api/npm.ts';
-
-/**
- * The reference a manual run's `reject` input names, none for a push, a pull request or a manual run without it.
- */
-const rejectionInput = (event: ReleaseEvent) => {
-  return ReleaseEventSchema.match(event, {
-    dispatch: ({ reject }) => {
-      return Option.fromUndefinedOr(reject);
-    },
-    pull_request: () => {
-      return Option.none<VersionReference>();
-    },
-    push: () => {
-      return Option.none<VersionReference>();
-    },
-  });
-};
 
 /**
  * The version a manual run's `reject` input names, as it was made in its release lane; none for a run without the
@@ -33,7 +15,7 @@ const rejectionInput = (event: ReleaseEvent) => {
  * to no version the Project stages is refused.
  */
 export const rejectedRelease = (config: ReleaseConfig, event: ReleaseEvent) => {
-  return Option.match(rejectionInput(event), {
+  return Option.match(rejectedReference(event), {
     onNone: Function.constant(Effect.succeedNone),
     onSome: (reference) => {
       return Effect.asSome(laneReleaseOf(config, reference));
@@ -58,23 +40,21 @@ const refuseHeld = Effect.fn('refuseHeld')(function* (configFlag: string, releas
 
 /**
  * Records the rejection a manual run's `reject` input names, made on npmjs.com, in the deploy job of the version's
- * target and lane, before that job plans: its plan then deletes the version's draft and never stages it again. A job of
- * another scope records nothing. A version the registry still holds (staged or published) is refused, since npm frees
- * only a rejected one.
+ * target and lane, before that job plans: its plan then deletes the version's draft and never stages it again. Answers
+ * with the version whose rejection it recorded, none for a run without the input and for a job of another scope, which
+ * records nothing. A version the registry still holds (staged or published) is refused, since npm frees only a rejected
+ * one.
  */
-export const recordRejectionInput = Effect.fn('recordRejectionInput')(function* (configFlag: string, event: ReleaseEvent, scope: JobScope) {
-  const input = rejectionInput(event);
+export const recordRejectionInput = Effect.fn('recordRejectionInput')(function* (config: ReleaseConfig, configFlag: string, event: ReleaseEvent, scope: JobScope) {
+  const named = yield* rejectedRelease(config, event);
+  const ours = Option.filter(named, inScope(scope));
 
-  if (Option.isNone(input)) {
-    return;
+  if (Option.isNone(ours)) {
+    return ours;
   }
 
-  const { config, release } = yield* approvalRelease(configFlag, input.value);
+  yield* refuseHeld(configFlag, ours.value);
+  yield* recordRejection(config, ours.value);
 
-  if (!inScope(scope)(release)) {
-    return;
-  }
-
-  yield* refuseHeld(configFlag, release);
-  yield* recordRejection(config, release);
+  return ours;
 });

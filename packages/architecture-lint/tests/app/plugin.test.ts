@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { ruleTester } from '@microeinhundert/oxlint-config/rule-tester';
 import { Option, Record } from 'effect';
 
-import { architecturePlugin } from '#src/app/plugin.ts';
+import { architecturePlugin, architectureRulePlugin } from '#src/app/plugin.ts';
 import type { Architecture } from '#src/shared/model/architecture.ts';
 import { LAYERED_ARCHITECTURE, type LayeredRole } from '#tests/helpers/layered-architecture.ts';
 
@@ -32,6 +32,18 @@ describe('architecturePlugin', () => {
 
     assert.strictEqual(plugin.meta?.name, 'atlas');
     assert.deepStrictEqual(Record.keys(plugin.rules), ['hexagonal-architecture']);
+  });
+
+  it('gives the configuration that loads the plugin module and enables the rule as an error', () => {
+    const parts = architectureRulePlugin('atlas', LAYERED_ARCHITECTURE);
+
+    assert.deepStrictEqual(parts.config('./tooling/lint/atlas-plugin.ts'), {
+      jsPlugins: ['./tooling/lint/atlas-plugin.ts'],
+      rules: {
+        'atlas/hexagonal-architecture': 'error',
+      },
+    });
+    assert.strictEqual(parts.plugin.meta?.name, 'atlas');
   });
 });
 

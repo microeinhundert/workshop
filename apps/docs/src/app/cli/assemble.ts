@@ -3,7 +3,7 @@ import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
 import { LANDING_FILE, landingPage, LLMS_FILE, NOT_FOUND_FILE, notFoundPage, rootLlms, rootSitemap, SITEMAP_FILE } from '#src/app/cli/root-files.ts';
 import { FONTS_FOLDER, rootStylesheet } from '#src/app/cli/root-style.ts';
-import { projectOf } from '#src/app/vite/site-location.ts';
+import { docsBasePath, projectOf } from '#src/app/vite/site-location.ts';
 import { decodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 
 /**
@@ -178,4 +178,14 @@ export const assemble = Effect.fn('assemble')(function* (root: string, out: stri
   return Array.map(metadata, (entry) => {
     return entry.project;
   });
+});
+
+/**
+ * Assembles the deployment in `out` like {@link assemble}, under the base path the configuration gives
+ * (`docsBasePath`), read when the program runs.
+ */
+export const assembleDeployment = Effect.fn('assembleDeployment')(function* (root: string, out: string) {
+  const basePath = yield* docsBasePath;
+
+  return yield* assemble(root, out, basePath);
 });

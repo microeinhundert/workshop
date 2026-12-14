@@ -1,9 +1,56 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Option, Path } from 'effect';
+import { Effect, FileSystem, Option, Path, type Schema } from 'effect';
 
 import { validatePlugin } from '#src/features/plugin/lib/plugin-validation.ts';
 import { pluginFixture } from '#tests/helpers/plugin-fixture.ts';
+
+/**
+ * The identity both manifests of the fixture plugin state.
+ */
+const IDENTITY = {
+  name: 'example',
+  version: '1.0.0',
+};
+
+/**
+ * What both manifests say of how the plugin is presented.
+ */
+const PRESENTATION = {
+  author: {
+    name: 'App developer',
+  },
+  description: 'An example plugin',
+  interface: {
+    displayName: 'Example',
+    websiteURL: 'https://example.test',
+  },
+};
+
+/**
+ * The primary manifest, which holds the interface below its OpenAI extension.
+ */
+const PRIMARY_MANIFEST = {
+  ...IDENTITY,
+  author: PRESENTATION.author,
+  description: PRESENTATION.description,
+  extensions: {
+    'com.openai': {
+      apps: './.app.json',
+      interface: PRESENTATION.interface,
+    },
+  },
+};
+
+/**
+ * A field of the presentation the Codex manifest states otherwise, and how the failure names it.
+ */
+interface PresentationCase {
+  readonly codex: {
+    readonly [Key in string]: Schema.Json;
+  };
+  readonly field: string;
+}
 
 layer(NodeServices.layer, {
   buildPerTest: true,
@@ -34,6 +81,77 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(validatePlugin(root, Option.none()));
       assert.strictEqual(failure.message, 'plugin.json (example) and .codex-plugin/plugin.json (different) disagree on the name');
+    });
+  });
+
+  it.effect.each<PresentationCase>([
+    {
+      codex: {
+        description: 'Another description',
+      },
+      field: 'description',
+    },
+    {
+      codex: {
+        author: {
+          name: 'Somebody else',
+        },
+      },
+      field: 'author',
+    },
+    {
+      codex: {
+        interface: {
+          ...PRESENTATION.interface,
+          displayName: 'Another name',
+        },
+      },
+      field: 'interface (displayName)',
+    },
+    {
+      codex: {
+        interface: {
+          displayName: PRESENTATION.interface.displayName,
+        },
+      },
+      field: 'interface (websiteURL)',
+    },
+  ])('requires both manifests to agree on the $field', ({ codex, field }) => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture({
+        '.codex-plugin/plugin.json': {
+          ...IDENTITY,
+          ...PRESENTATION,
+          ...codex,
+        },
+        'plugin.json': PRIMARY_MANIFEST,
+      });
+
+      const failure = yield* Effect.flip(validatePlugin(root, Option.none()));
+
+      assert.strictEqual(failure.message, `plugin.json and .codex-plugin/plugin.json disagree on the ${field}`);
+    });
+  });
+
+  it.effect('accepts manifests that state the same presentation, each at its own place and in its own key order', () => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture({
+        '.codex-plugin/plugin.json': {
+          ...IDENTITY,
+          author: PRESENTATION.author,
+          description: PRESENTATION.description,
+          interface: {
+            displayName: PRESENTATION.interface.displayName,
+            websiteURL: PRESENTATION.interface.websiteURL,
+          },
+          skills: './skills',
+        },
+        'plugin.json': PRIMARY_MANIFEST,
+      });
+
+      const identity = yield* validatePlugin(root, Option.none());
+
+      assert.strictEqual(identity.name, 'example');
     });
   });
 

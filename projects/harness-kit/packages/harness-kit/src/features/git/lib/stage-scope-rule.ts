@@ -163,7 +163,11 @@ const firstForeign = (call: BashCall, start: Location, written: readonly string[
 
 /**
  * Whether the guard refused this set of files before, which it records now if it did not: it refuses a set once, also
- * of two calls at once (`SessionState.once`).
+ * of two calls at once (`SessionState.once`). The claim is the last thing the rule does before it answers, and it
+ * stays ahead of the refusal because the claim is what tells the two calls apart; a claim that fails fails the rule,
+ * which fails open as for a stage it cannot read, with nothing recorded, so the next stage of the set is judged anew.
+ * What is left is a hook that dies between the claim and its answer: Claude Code blocks that call, and the retry is
+ * not refused again.
  */
 const refusedBefore = Effect.fnUntraced(function* (input: HookInput, foreign: readonly string[]) {
   const sessionState = yield* SessionState;

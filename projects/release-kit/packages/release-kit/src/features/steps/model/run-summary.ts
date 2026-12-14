@@ -187,13 +187,35 @@ export const runSummary = (configFile: string, plan: ReleasePlan, { followers, o
 };
 
 /**
- * A deploy job's summary in Markdown, of the part of the plan in its scope: each approval it finished or recorded as
- * superseded, each rejected draft it deleted and each lane deployment it made ({@link settledLines}), then the
- * promotions awaiting a manual run's sign-off, the drift it corrected and the followers of the releases it published.
- * None where the job had nothing of these to do, so a leg that only keeps a version awaiting approval writes nothing.
+ * What a deploy job did beside its plan.
  */
-export const deploySummary = (plan: ReleasePlan, followers: readonly FollowerToCome[]) => {
-  const done = settledLines(plan);
+export interface DeployReport {
+  /**
+   * The followers of the releases the job published.
+   */
+  readonly followers: readonly FollowerToCome[];
+  /**
+   * The version whose rejection the job recorded from a manual run's `reject` input, none where it recorded none.
+   */
+  readonly recorded: Option.Option<Pick<LaneRelease, 'version' | 'workspace'>>;
+}
+
+/**
+ * The line of a rejection made on npmjs.com that the job recorded from a manual run's `reject` input.
+ */
+const recordedLine = (release: Pick<LaneRelease, 'version' | 'workspace'>) => {
+  return `- ${release.workspace} ${release.version}: its rejection on npmjs.com is recorded, so it is never staged again.`;
+};
+
+/**
+ * A deploy job's summary in Markdown, of the part of the plan in its scope: the rejection it recorded from a manual
+ * run's `reject` input, each approval it finished or recorded as superseded, each rejected draft it deleted and each
+ * lane deployment it made ({@link settledLines}), then the promotions awaiting a manual run's sign-off, the drift it
+ * corrected and the followers of the releases it published. None where the job had nothing of these to do, so a leg
+ * that only keeps a version awaiting approval writes nothing. The plan's notices stay in the plan job's summary.
+ */
+export const deploySummary = (plan: ReleasePlan, { followers, recorded }: DeployReport) => {
+  const done = Array.appendAll(Array.map(Option.toArray(recorded), recordedLine), settledLines(plan));
   const awaiting = section('Awaiting sign-off', Array.map(plan.signOffs, signOffLine));
   const drift = section('Drift', Array.map(plan.drift, driftLine));
   const sections = pipe(awaiting, String.concat(drift), String.concat(followingSection(followers)));

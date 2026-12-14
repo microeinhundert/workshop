@@ -1,4 +1,4 @@
-import { Option, Record, Schema, SchemaTransformation, Struct, Tuple } from 'effect';
+import { Option, Predicate, Record, Schema, SchemaTransformation, Struct, Tuple } from 'effect';
 
 /**
  * The session a hook call belongs to, as Claude Code names it.
@@ -135,6 +135,19 @@ const CALL_KEYS = {
 };
 
 /**
+ * Reads a value that may be there as the text it is, none where it is anything else: a field no Policy decides by,
+ * such as the id of a tool call, never fails the payload it comes in.
+ */
+const TEXT_OR_NONE = SchemaTransformation.transform({
+  decode: (value: Option.Option<unknown>): Option.Option<string> => {
+    return Option.filter(value, Predicate.isString);
+  },
+  encode: (text: Option.Option<string>): Option.Option<unknown> => {
+    return text;
+  },
+});
+
+/**
  * The fields of a tool call, sent with `PreToolUse` and `PostToolUse`; `toolResponse`, what the tool answered, only
  * with `PostToolUse`.
  */
@@ -155,12 +168,13 @@ const TOOL_FIELDS = {
     }),
   ),
   toolUseId: Schema.OptionFromOptionalKey(
-    Schema.String.annotate({
+    Schema.Unknown.annotate({
       examples: ['toolu_01ABC123'],
     }),
   ).pipe(
+    Schema.decodeTo(Schema.Option(Schema.String), TEXT_OR_NONE),
     Schema.annotateEncoded({
-      description: 'The id of the tool call, the same in its `PreToolUse` and its `PostToolUse`; absent from a Claude Code that sends none.',
+      description: 'The id of the tool call, a text, the same in its `PreToolUse` and its `PostToolUse`; absent from a Claude Code that sends none, and read as absent where it is not a text.',
     }),
   ),
 };

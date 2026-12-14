@@ -1,9 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Deferred, Effect, FileSystem, Order, Path, Ref, type Schema, String } from 'effect';
+import { Array, Deferred, Effect, FileSystem, Order, Path, pipe, PlatformError, Ref, type Schema, String } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { filesBelow, gitRepository, rulesStart } from '#tests/helpers/rules-world.ts';
+import { DryRun } from '#src/shared/lib/dry-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -69,6 +70,29 @@ const overtakenAt = Effect.fnUntraced(function* (folder: string, gate: Deferred.
 
   return overtaking;
 });
+
+/**
+ * A file system that cannot remove an entry whose path ends with the given text, as a sync killed before it removed
+ * the entry leaves it.
+ */
+const unremovable = (fileSystem: FileSystem.FileSystem, ending: string): FileSystem.FileSystem => {
+  return {
+    ...fileSystem,
+    remove: (entry, options) => {
+      if (pipe(entry, String.endsWith(ending))) {
+        return Effect.fail(
+          PlatformError.systemError({
+            _tag: 'Unknown',
+            method: 'remove',
+            module: 'FileSystem',
+          }),
+        );
+      }
+
+      return fileSystem.remove(entry, options);
+    },
+  };
+};
 
 layer(SESSION_STATE_LAYER)('the manifests of the rules owners', (it) => {
   it.effect('two owners that fill one fresh target at once both end with their files', () => {
@@ -145,6 +169,58 @@ layer(SESSION_STATE_LAYER)('the manifests of the rules owners', (it) => {
 
       assert.deepStrictEqual(kept, ['a.md: rule', 'foreign.md: another owner']);
       assert.strictEqual(manifest, '{"files":["a.md"]}');
+    });
+  });
+  it.effect('removes at the next sync a file its source dropped that an interrupted sync left in the target', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const harness = yield* temporaryDirectory({
+        'rules/dropped.md': 'dropped\n',
+        'rules/kept.md': 'kept\n',
+      });
+
+      const cwd = yield* gitRepository();
+      const target = yield* targetIn(cwd);
+
+      const session = {
+        cwd,
+      };
+
+      yield* rulesStart(optionsFor(harness), session);
+      yield* fileSystem.remove(`${harness}/rules/dropped.md`);
+      yield* rulesStart(optionsFor(harness), session).pipe(Effect.provideService(FileSystem.FileSystem, unremovable(fileSystem, 'dropped.md')));
+      const interrupted = yield* filesBelow(target);
+      yield* rulesStart(optionsFor(harness), session);
+      const synced = yield* filesBelow(target);
+
+      assert.deepStrictEqual(interrupted, ['dropped.md: dropped', 'kept.md: kept']);
+      assert.deepStrictEqual(synced, ['kept.md: kept']);
+    });
+  });
+
+  it.effect('writes no rule, adds nothing to the exclude file of the repository and warns of nothing as a dry run', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const harness = yield* temporaryDirectory({
+        'rules/a.md': 'a\n',
+      });
+
+      const cwd = yield* gitRepository();
+      const target = yield* targetIn(cwd);
+      const before = yield* filesBelow(`${cwd}/.git/info`);
+
+      const context = yield* rulesStart(optionsFor(harness), {
+        cwd,
+      }).pipe(Effect.provideService(DryRun, true));
+
+      const after = yield* filesBelow(`${cwd}/.git/info`);
+      const written = yield* fileSystem.exists(target);
+
+      assert.notInclude(context, 'git does not ignore');
+      assert.deepStrictEqual(after, before);
+      assert.isFalse(written);
     });
   });
 });

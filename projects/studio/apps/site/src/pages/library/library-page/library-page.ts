@@ -1,14 +1,14 @@
-import { Component, Head, type UiStruct } from '@effect/ui';
+import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Number, Option, Predicate, Struct } from 'effect';
+import { Option, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
-import { pressedSelection, remainingSelection, toggledSelecting } from '#src/features/results/model/image-selection.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
-import { closingTile, keyAt, openedViewer, openerOf, openingTile, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { changedBusy, deletedSelected, isSelectionBusy, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
+import { closedViewer, closingViewer, FRESH_VIEWER_MEMORY, keyAt, openedViewer, openedViewerAt, openerOf, replacedViewerImage, shownViewerAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { imageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
 import { LibraryImages, type LibraryImagesProps, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
@@ -22,14 +22,6 @@ import { isSameLibraryQuery, type LibraryQuery } from '#src/shared/model/library
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
-
-/**
- * The page once it stops selecting images: whether its bar said it is done or failed, no run of the bar is left busy.
- */
-const NOT_SELECTING: UiStruct.EvolveFields<typeof LibraryPageModel.Type> = {
-  isSelectionBusy: false,
-  selection: Option.none(),
-};
 
 /**
  * The library query the page's route names: its search but the image its viewer shows.
@@ -55,8 +47,8 @@ const headerOf = (libraryImages: LibraryImagesProps, query: LibraryQuery, model:
     onSearch: submittedSearch,
     onSelect: LibraryPageMessage.ToggledSelecting(),
     props: {
-      isSelecting: Option.isSome(model.selection),
-      isSelectionBusy: model.isSelectionBusy,
+      isSelecting: !LibrarySelectingSchema.guards.NotSelecting(model.selecting),
+      isSelectionBusy: isSelectionBusy(model.selecting),
       libraryImages,
       query,
     },
@@ -101,10 +93,9 @@ export const LibraryPageNoDeps = Html.component({
   restore: (model) => {
     return LibraryPageModel.make({
       ...model,
-      isSelectionBusy: false,
       listed: 'never',
       opener: Option.none(),
-      selection: Option.none(),
+      selecting: NOT_SELECTING,
     });
   },
 }).make({
@@ -114,12 +105,9 @@ export const LibraryPageNoDeps = Html.component({
   init: ($) => {
     return {
       heldQuery: libraryQuery($.props),
-      isSelectionBusy: false,
       listed: 'never',
-      opener: Option.none(),
-      opening: 0,
-      selection: Option.none(),
-      shownAt: Option.none(),
+      ...FRESH_VIEWER_MEMORY,
+      selecting: NOT_SELECTING,
       zone: Option.none(),
     };
   },
@@ -137,7 +125,7 @@ export const LibraryPageNoDeps = Html.component({
   update: {
     ChangedBusySelected: ($, { isBusy }) => {
       return $.evolve({
-        isSelectionBusy: isBusy,
+        selecting: changedBusy(isBusy),
       });
     },
     ChangedImages: ($) => {
@@ -178,22 +166,22 @@ export const LibraryPageNoDeps = Html.component({
       return $.run(RetryLibrary.make(query));
     },
     ClosedViewer: ($) => {
-      return $.evolve({
-        opener: Option.none(),
-      });
+      return $.evolve(closedViewer($.model));
     },
     DeletedSelected: ($, { deleted }) => {
       return $.evolve({
-        selection: Option.flatMap($.model.selection, (selection) => {
-          return remainingSelection(selection, deleted);
-        }),
+        selecting: deletedSelected(deleted),
       });
     },
     EndedSelected: ($) => {
-      return $.evolve(NOT_SELECTING);
+      return $.evolve({
+        selecting: NOT_SELECTING,
+      });
     },
     FailedSelection: ($) => {
-      return $.evolve(NOT_SELECTING);
+      return $.evolve({
+        selecting: NOT_SELECTING,
+      });
     },
     OpenedImage: ($, { index }) => {
       const listing = shownListing(libraryQuery($.props), $.queries);
@@ -202,11 +190,9 @@ export const LibraryPageNoDeps = Html.component({
         return $.model;
       }
 
-      if (Option.isSome($.model.selection)) {
+      if (!LibrarySelectingSchema.guards.NotSelecting($.model.selecting)) {
         return $.evolve({
-          selection: Option.map($.model.selection, (selection) => {
-            return pressedSelection(selection, listedImages(listing, $.model.zone), index);
-          }),
+          selecting: pressedImage(listedImages(listing, $.model.zone), index),
         });
       }
 
@@ -215,24 +201,15 @@ export const LibraryPageNoDeps = Html.component({
           return $.model;
         },
         onSome: (image) => {
-          return $.evolve({
-            opener: Option.some(openingTile(image)),
-            opening: Number.increment,
-            shownAt: Option.some(index),
-          }).run(namedImage($.props.route, image));
+          return $.evolve(openedViewerAt($.model, image, index)).run(namedImage($.props.route, image));
         },
       });
     },
     ReplacedImage: ($, { image }) => {
-      return $.evolve({
-        opening: Number.increment,
-      }).run(namedImage($.props.route, image));
+      return $.evolve(replacedViewerImage($.model)).run(namedImage($.props.route, image));
     },
     RequestedCloseViewer: ($) => {
-      return $.evolve({
-        opener: Option.map(closingTile),
-        opening: Number.increment,
-      }).run(namedImage($.props.route, undefined));
+      return $.evolve(closingViewer($.model)).run(namedImage($.props.route, undefined));
     },
     ResolvedZone: ($, { zone }) => {
       return $.evolve(knownZone(zone));
@@ -244,21 +221,14 @@ export const LibraryPageNoDeps = Html.component({
         return $.model;
       }
 
-      return $.evolve({
-        opening: Number.increment,
-        shownAt: Option.some(index),
-      }).run(namedImage($.props.route, key.value));
+      return $.evolve(shownViewerAt($.model, index)).run(namedImage($.props.route, key.value));
     },
     SubmittedSearch: ($, { search }) => {
       return $.run(searchedLibrary($.props.route, search));
     },
     ToggledSelecting: ($) => {
-      if ($.model.isSelectionBusy) {
-        return $.model;
-      }
-
       return $.evolve({
-        selection: toggledSelecting($.model.selection),
+        selecting: toggledSelecting,
       });
     },
   },
@@ -273,13 +243,13 @@ export const LibraryPageNoDeps = Html.component({
           onRetry: LibraryPageMessage.ClickedRetry(),
           props: {
             listing: libraryImages,
-            state: imageGridState(JOINED_ENTER.get(model.listed), openerOf(model), model.selection),
+            state: imageGridState(JOINED_ENTER.get(model.listed), openerOf(model), selectedKeys(model.selecting)),
           },
         }),
         ...LibraryPageSelection(h, {
           props: {
             libraryImages,
-            selection: model.selection,
+            selection: selectedKeys(model.selecting),
           },
         }),
         LibraryPageViewer(h, {

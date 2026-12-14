@@ -2,7 +2,7 @@ import { HashMap, HashSet, Match, Option, pipe } from 'effect';
 import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
 
 import { isAmbient } from '../../shared/lib/ambient-modules.ts';
-import { checkWrapper, globalTypeName, TIGHT_PARENTS, wrapperKind } from '../../shared/lib/readonly-wrappers.ts';
+import { globalTypeName, reportReadonlyWrapper, TIGHT_PARENTS, wrapperKind } from '../../shared/lib/readonly-wrappers.ts';
 
 /**
  * Array and tuple type nodes, which describe mutable sequences unless prefixed with `readonly`.
@@ -121,7 +121,7 @@ const checkReference = (context: Context, node: ESTree.TSTypeReference) => {
       checkCollectionReference(context, node, node.typeName);
     },
     onSome: (kind) => {
-      checkWrapper(context, node, kind);
+      reportReadonlyWrapper(context, node, kind);
     },
   });
 };

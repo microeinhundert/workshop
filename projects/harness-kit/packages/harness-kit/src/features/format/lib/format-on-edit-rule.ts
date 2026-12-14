@@ -8,6 +8,7 @@ import { formatWith, rootHolds, skipNote } from '#src/features/format/lib/format
 import { formatDeadline, type FormatOnEditOptions, type Formatter, formatterOf, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/formatter.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
@@ -230,11 +231,17 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
 };
 
 /**
- * Marks the working copy before a `Bash` call, for the files it writes to be told after it.
+ * Marks the working copy before a `Bash` call, for the files it writes to be told after it; not for a call the
+ * Verdict refuses, which never runs. A call the Verdict asks the user about is marked, since it runs once they allow
+ * it; the mark of one they decline is dropped by a later call (`takeMark`).
  */
 const markWorkingCopy = (entry: ConstructedEntry) => {
   return Effect.fnUntraced(
-    function* (input: HookInput) {
+    function* (input: HookInput, verdict: Verdict) {
+      if (Option.isSome(verdict.denial)) {
+        return;
+      }
+
       const { root } = yield* PolicyRoot;
       const time = yield* Clock.currentTimeMillis;
 
@@ -260,9 +267,9 @@ export const formatOnEditRule = (options: FormatOnEditOptions, entry: Constructe
   const mark = markWorkingCopy(entry);
   const formatShell = formatWritten(formatters, options, entry);
 
-  return (input) => {
+  return (input, verdict) => {
     if (options.shellWrites === true && HookInputSchema.isAnyOf(['PreToolUse'])(input) && input.toolName === 'Bash') {
-      return mark(input);
+      return mark(input, verdict);
     }
 
     if (options.shellWrites === true && HookInputSchema.isAnyOf(['PostToolUse'])(input) && input.toolName === 'Bash') {

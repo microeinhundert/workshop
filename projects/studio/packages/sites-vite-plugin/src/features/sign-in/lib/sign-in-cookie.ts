@@ -12,6 +12,15 @@ const SIGN_IN_COOKIE = '__sites_local_auth';
 const SIGNED_IN = '1';
 
 /**
+ * The cookie a browser carries while it is signed in to the local account, for a tool that starts a browser signed
+ * in, or forwards a request as the local account, without going through the sign-in path.
+ */
+export const LOCAL_SIGN_IN_COOKIE = {
+  name: SIGN_IN_COOKIE,
+  value: SIGNED_IN,
+};
+
+/**
  * Prefix of the sign-in cookie's pair in a `Cookie` header.
  */
 const SIGN_IN_PAIR = `${SIGN_IN_COOKIE}=`;

@@ -8,20 +8,13 @@ import { groupDeletion } from '#src/features/generations/model/deletion-target.t
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { type GroupPageContentProps, shownGroup } from '#src/pages/groups/group-page/group-page-content.ts';
 import { GroupPageMessage } from '#src/pages/groups/group-page/group-page-messages.ts';
-import { isBusy, type MutationProgress, progressFailure } from '#src/shared/model/mutation-progress.ts';
+import { type Confirmation, confirmationFailure, isOpen, isRunning } from '#src/shared/model/confirmation.ts';
 
 /**
- * Props of {@link GroupPageDeletion}: whether the delete dialog is open, and the progress of the deletion.
+ * Props of {@link GroupPageDeletionDialog}: the group it deletes, and where the dialog and the deletion stand.
  */
-export interface GroupPageDeletionProps {
-  readonly isDeleting: boolean;
-  readonly progress: MutationProgress;
-}
-
-/**
- * Props of {@link GroupPageDeletionDialog}: the group it deletes, and what the dialog shows.
- */
-interface GroupPageDeletionDialogProps extends GroupPageDeletionProps {
+interface GroupPageDeletionDialogProps {
+  readonly deletion: Confirmation;
   readonly group: typeof GroupStateSchema.Type;
 }
 
@@ -36,11 +29,11 @@ interface GroupPageDeletionDialogOptions {
 }
 
 /**
- * Props of {@link GroupPageDeletion}: the page's content, and what the dialog shows.
+ * Props of {@link GroupPageDeletion}: the page's content, and where the dialog and the deletion stand.
  */
 interface GroupPageDeletionPartProps {
   readonly content: GroupPageContentProps;
-  readonly deletion: GroupPageDeletionProps;
+  readonly deletion: Confirmation;
 }
 
 /**
@@ -59,7 +52,7 @@ export interface GroupPageDeletionOptions {
  * alert; both are off while the deletion runs.
  */
 const GroupPageDeletionDialog = (h: Html.H<typeof GroupPageMessage.Type>, options: GroupPageDeletionDialogOptions) => {
-  const { group, isDeleting, progress } = options.props;
+  const { deletion, group } = options.props;
   const target = groupDeletion(group);
   const choices = deletionChoices(target);
 
@@ -74,11 +67,11 @@ const GroupPageDeletionDialog = (h: Html.H<typeof GroupPageMessage.Type>, option
       },
       confirmLabel: choices.confirm,
       description: deletionDescription(target),
-      failure: progressFailure(progress),
+      failure: confirmationFailure(deletion),
       id: ModalIdSchema.make('delete-group-dialog'),
-      isBusy: isBusy(progress),
+      isBusy: isRunning(deletion),
       keepLabel: choices.keep,
-      open: isDeleting,
+      open: isOpen(deletion),
       title: deletionTitle(target),
     },
   });
@@ -95,7 +88,7 @@ export const GroupPageDeletion = (h: Html.H<typeof GroupPageMessage.Type>, optio
     Option.map(shownGroup(content), (group) => {
       return GroupPageDeletionDialog(h, {
         props: {
-          ...deletion,
+          deletion,
           group,
         },
       });

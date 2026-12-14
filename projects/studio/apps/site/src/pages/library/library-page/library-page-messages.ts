@@ -1,7 +1,8 @@
 import { UiSchema } from '@effect/ui';
 import { type DateTime, Schema } from 'effect';
 
-import { OpenerTileSchema } from '#src/features/results/model/viewer-place.ts';
+import { LibrarySelectingSchema } from '#src/features/results/model/library-selecting.ts';
+import { VIEWER_MEMORY_FIELDS } from '#src/features/results/model/viewer-place.ts';
 import { ViewerZoneSchema } from '#src/shared/client/viewer-zone.ts';
 import { type ImageKey, ImageKeySchema, ImageKeysSchema } from '#src/shared/model/image-key.ts';
 import { LibraryQuerySchema } from '#src/shared/model/library-query.ts';
@@ -72,21 +73,18 @@ export const LibraryPageProps = Schema.Struct({
  * image at (`shownAt`), never a copy of it: the address names the image, and the image whose tile opened the viewer
  * (`opener`, with whether the viewer is closing), which the grid keeps drawn until the viewer's close has played out so
  * its close gives focus back to that tile, and how many times the viewer opened, moved to another image or was asked to
- * close (`opening`), which makes each of them a new request to keep that tile in range, whether a download or a
- * deletion of them runs (`isSelectionBusy`), which Select must not cut off, the keys of the images selected while the
- * page selects images (`selection`, none while it does not), and the viewer's time zone (`zone`), which the dates and
+ * close (`opening`), which makes each of them a new request to keep that tile in range, whether the page selects images
+ * (`selecting`: it does not, it selects the images of its keys, or a download or a deletion of them runs, which Select
+ * must not cut off), and the viewer's time zone (`zone`), which the dates and
  * day sections are told in once the browser knows it. The images of the first page shown are simply there; an image
  * that joins a later one rises into place. A closed viewer keeps its position, so it shows its images while its close
  * plays out, and the neighbour of an image that left the listing takes its place.
  */
 export const LibraryPageModel = Schema.Struct({
   heldQuery: LibraryQuerySchema,
-  isSelectionBusy: Schema.Boolean,
   listed: ListingAnswersSchema,
-  opener: Schema.Option(OpenerTileSchema),
-  opening: Schema.Int,
-  selection: Schema.Option(ImageKeysSchema),
-  shownAt: Schema.Option(Schema.Int),
+  ...VIEWER_MEMORY_FIELDS,
+  selecting: LibrarySelectingSchema,
   zone: ViewerZoneSchema,
 });
 

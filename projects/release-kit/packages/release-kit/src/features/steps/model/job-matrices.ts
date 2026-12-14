@@ -22,6 +22,12 @@ export const MatrixEntrySchema = Schema.Struct({
 export type MatrixEntry = typeof MatrixEntrySchema.Type;
 
 /**
+ * Encodes a job matrix as the JSON the plan job sets as its output, which a job's `strategy.matrix.include` and `if`
+ * read.
+ */
+export const encodeMatrix = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(MatrixEntrySchema)));
+
+/**
  * What the plan job hands the later jobs of the reusable workflow: the target × lane entries the publish jobs run for
  * (the plan's releases), those the deploy jobs run for (the releases, the versions made before and the lane moves, a
  * Pages site awaiting its sign-off included, and the version a manual run's `reject` input names, whose rejection the

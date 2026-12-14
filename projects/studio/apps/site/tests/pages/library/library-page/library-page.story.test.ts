@@ -5,6 +5,8 @@ import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
+import { LibrarySelectingSchema, NOT_SELECTING } from '#src/features/results/model/library-selecting.ts';
+
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { RetryLibrary } from '#src/pages/library/library-page/library-page-commands.ts';
 import { LibraryPageMessage, resolvedZone } from '#src/pages/library/library-page/library-page-messages.ts';
@@ -45,7 +47,12 @@ describe('Library page viewer story', () => {
 
       story.keepPending('images').send(LibraryPageMessage.ToggledSelecting());
 
-      assert.deepStrictEqual(story.model.selection, Option.some([]));
+      assert.deepStrictEqual(
+        story.model.selecting,
+        LibrarySelectingSchema.cases.Selecting.make({
+          keys: [],
+        }),
+      );
 
       story
         .send(
@@ -55,7 +62,12 @@ describe('Library page viewer story', () => {
         )
         .send(LibraryPageMessage.ToggledSelecting());
 
-      assert.deepStrictEqual(story.model.selection, Option.some([]));
+      assert.deepStrictEqual(
+        story.model.selecting,
+        LibrarySelectingSchema.cases.Running.make({
+          keys: [],
+        }),
+      );
 
       story.send(
         LibraryPageMessage.ChangedBusySelected({
@@ -65,7 +77,7 @@ describe('Library page viewer story', () => {
 
       story.send(LibraryPageMessage.ToggledSelecting());
 
-      assert.deepStrictEqual(story.model.selection, Option.none());
+      assert.deepStrictEqual(story.model.selecting, NOT_SELECTING);
     });
   });
 
@@ -83,8 +95,7 @@ describe('Library page viewer story', () => {
         )
         .send(LibraryPageMessage.FailedSelection());
 
-      assert.deepStrictEqual(story.model.selection, Option.none());
-      assert.isFalse(story.model.isSelectionBusy);
+      assert.deepStrictEqual(story.model.selecting, NOT_SELECTING);
     });
   });
 

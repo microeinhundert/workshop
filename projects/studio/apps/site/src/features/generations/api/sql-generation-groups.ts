@@ -64,11 +64,12 @@ export class SqlGenerationGroups implements GroupMembershipRepository {
 
   /**
    * Reads the rows of a group's members, in the order they were created and ties in the order their rows were
-   * written.
+   * written, each without the input and prompt it was submitted with: a group shows neither of a member, and the two
+   * are most of a body, which every poll of the group would otherwise read for every member.
    */
   readonly memberRows = findAll({
     execute: (group: typeof GenerationRefSchema.Encoded) => {
-      return this.sql`SELECT ${recordBody(this.sql)} AS body FROM generations
+      return this.sql`SELECT json_remove(${recordBody(this.sql)}, '$.input', '$.submittedPrompt') AS body FROM generations
         WHERE user_id = ${this.userId} AND draft_id = ${group.draftId} AND group_id = ${group.requestId}
         ORDER BY created, rowid`;
     },
@@ -78,7 +79,7 @@ export class SqlGenerationGroups implements GroupMembershipRepository {
 
   /**
    * Lists a group's members, tombstones included, in the order they were created, each as it stands now
-   * (`Generation.abandoned`).
+   * (`Generation.abandoned`) and without its input and submitted prompt, so a listed member is read, never saved.
    */
   readonly members = Effect.fn('SqlGenerationGroups.members')(
     {

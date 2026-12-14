@@ -1,10 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { withEnvironment, writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, type Schema } from 'effect';
+import { Array, Effect, PlatformError, type Schema } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
 import { touchPolicy } from '#src/features/session/lib/touches.ts';
 import { postToolUseEdit } from '#src/features/testing/lib/hook-payloads.ts';
 import { answerText } from '#tests/helpers/command-guards.ts';
@@ -68,6 +69,30 @@ const sharedClone = Effect.fnUntraced(function* () {
 
   return repository;
 });
+
+/**
+ * Runs an effect on the session state it has, which cannot claim an entry of a session.
+ */
+const withoutClaims = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
+  return Effect.provideServiceEffect(
+    effect,
+    SessionState,
+    SessionState.useSync((sessionState) => {
+      return SessionState.of({
+        ...sessionState,
+        once: () => {
+          return Effect.fail(
+            PlatformError.systemError({
+              _tag: 'PermissionDenied',
+              method: 'writeFileString',
+              module: 'FileSystem',
+            }),
+          );
+        },
+      });
+    }),
+  );
+};
 
 layer(SESSION_STATE_LAYER)('stage-scope', (it) => {
   it.effect(
@@ -254,6 +279,21 @@ layer(SESSION_STATE_LAYER)('stage-scope', (it) => {
         });
 
         assert.include(text, 'and 1 more');
+      }).pipe(withEnvironment({}));
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+  it.effect(
+    'fails, for its fail mode to answer, where the refusal cannot be recorded, and refuses the same stage once it can',
+    () => {
+      return Effect.gen(function* () {
+        const { root } = yield* sharedClone();
+
+        const unrecorded = yield* answer(root, 'git add -A').pipe(withoutClaims, Effect.flip);
+        const next = yield* answer(root, 'git add -A');
+
+        assert.strictEqual(unrecorded._tag, 'PlatformError');
+        assert.include(next, 'theirs.txt');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,

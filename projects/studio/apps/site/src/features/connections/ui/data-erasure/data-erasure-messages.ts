@@ -1,7 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
-import { MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
+import { ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 
 /**
  * What the erasure is told: the user opened its dialog, kept their data, or confirmed; the erasure succeeded or failed.
@@ -24,11 +24,10 @@ export const DataErasureEvents = UiSchema.TaggedEnum({
 });
 
 /**
- * The erasure's UI state: whether its dialog is open and the progress of the erasure.
+ * The erasure's UI state: where its dialog and the erasure it confirms stand.
  */
 export const DataErasureModel = Schema.Struct({
-  isAsking: Schema.Boolean,
-  progress: MutationProgressSchema,
+  erasure: ConfirmationSchema,
 });
 
 /**

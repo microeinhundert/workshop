@@ -7,6 +7,7 @@ import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-c
 import { decodeHookEnvelope, decodeHookInput, type HookEvent, type HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
+import { sweepWithinDeadline } from '#src/shared/lib/bounded-sweep.ts';
 import { HOOK_INPUT_DEADLINE, hookInput } from '#src/shared/lib/hook-input.ts';
 import { HookInputInvalid } from '#src/shared/model/hook-failures.ts';
 
@@ -62,22 +63,6 @@ const checkEvent = (text: string, event: HookEvent) => {
 };
 
 /**
- * How long the sweep of a session start may take before it is left for the next start.
- */
-const SWEEP_DEADLINE = Duration.seconds(2);
-
-/**
- * Logs how the sweep of a session start ended, at the debug level.
- */
-const swept = (outcome: string) => {
-  return Effect.logDebug('session_state_swept').pipe(
-    Effect.annotateLogs({
-      outcome,
-    }),
-  );
-};
-
-/**
  * Whether a hook call is a session start.
  */
 const isSessionStart = Predicate.isTagged('SessionStart');
@@ -98,36 +83,17 @@ const sweepState = Effect.fnUntraced(function* (input: HookInput) {
 
 /**
  * At a session start, once its Policies have decided: removes the state of the sessions beside the call's that nothing
- * wrote for two weeks ({@link sweepState}), under {@link SWEEP_DEADLINE}. It is housekeeping, never part of the answer:
- * a sweep that fails, dies or runs out of time is logged at the debug level and dropped. Every other event sweeps
- * nothing.
+ * wrote for two weeks ({@link sweepState}). It is housekeeping, never part of the answer (`sweepWithinDeadline`): a
+ * sweep that fails, dies or runs out of time is logged at the debug level (`session_state_swept`) and dropped. Every
+ * other event sweeps nothing.
  */
-const sweepAtStart = Effect.fnUntraced(
-  function* (input: HookInput) {
-    if (!isSessionStart(input)) {
-      return;
-    }
+const sweepAtStart = (input: HookInput) => {
+  if (!isSessionStart(input)) {
+    return Effect.void;
+  }
 
-    const removed = yield* Effect.timeoutOption(sweepState(input), SWEEP_DEADLINE);
-
-    yield* swept(
-      Option.match(removed, {
-        onNone: () => {
-          return `not finished within ${Duration.format(SWEEP_DEADLINE)}`;
-        },
-        onSome: (count) => {
-          return `removed ${count}`;
-        },
-      }),
-    );
-  },
-  Effect.catch((error) => {
-    return swept(causeProblem(error));
-  }),
-  Effect.catchDefect((defect) => {
-    return swept(causeProblem(defect));
-  }),
-);
+  return sweepWithinDeadline('session_state_swept', sweepState(input));
+};
 
 /**
  * Reads the payload of the given event, runs the Policies on it and answers Claude Code. A payload of the event that

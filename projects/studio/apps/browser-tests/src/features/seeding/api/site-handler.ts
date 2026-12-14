@@ -1,13 +1,12 @@
 import type { Handler } from '@microeinhundert/studio-site/testing';
+import { LOCAL_SIGN_IN_COOKIE } from '@microeinhundert/studio-sites-vite-plugin';
 import { Result, String } from 'effect';
 import { Url } from 'effect/http';
-
-import { SIGN_IN_COOKIE_NAME, SIGN_IN_COOKIE_VALUE } from '#src/features/site/model/sign-in-cookie.ts';
 
 /**
  * The mock sign-in cookie as a request header carries it.
  */
-export const SIGN_IN_COOKIE = `${SIGN_IN_COOKIE_NAME}=${SIGN_IN_COOKIE_VALUE}`;
+export const SIGN_IN_COOKIE = `${LOCAL_SIGN_IN_COOKIE.name}=${LOCAL_SIGN_IN_COOKIE.value}`;
 
 /**
  * The headers of a forwarded request: the fixture's own, signed in as the local user and, where the fixture states

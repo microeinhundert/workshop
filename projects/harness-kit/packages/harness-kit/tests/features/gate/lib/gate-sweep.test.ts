@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path, pipe, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { lockOf, openStore, runFilesIn } from '#src/features/gate/api/gate-store.ts';
@@ -118,6 +118,23 @@ const sweptStore = Effect.fn('sweptStore')(function* () {
   return yield* sweepRuns(store);
 });
 
+/**
+ * A file system that notes every path whose information is read without following a link, in the given list.
+ */
+const notingLooks = (fileSystem: FileSystem.FileSystem, looked: Ref.Ref<readonly string[]>): FileSystem.FileSystem => {
+  return {
+    ...fileSystem,
+    lstat: (entry) => {
+      return Effect.andThen(
+        Ref.update(looked, (noted) => {
+          return [...noted, entry];
+        }),
+        fileSystem.lstat(entry),
+      );
+    },
+  };
+};
+
 layer(GATE_SERVICES)('The sweep of the gate runs', (it) => {
   it.effect('removes the files of a finished run nothing wrote for 14 days, and keeps a newer one, an unfinished one and one a lock names', () => {
     return Effect.gen(function* () {
@@ -139,6 +156,27 @@ layer(GATE_SERVICES)('The sweep of the gate runs', (it) => {
 
       assert.strictEqual(removed, 1);
       assert.deepStrictEqual(gates, ['fresh', 'held', 'log-written', 'unfinished']);
+    });
+  });
+  it.effect('looks only at the finish record of a run whose record was written within 14 days', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      yield* TestClock.setTime(NOW);
+      const folder = yield* temporaryDirectory({});
+      const looked = yield* Ref.make<readonly string[]>([]);
+
+      yield* sweptStore().pipe(inGateStore(folder), Effect.provideService(FileSystem.FileSystem, notingLooks(fileSystem, looked)));
+      const noted = yield* Ref.get(looked);
+
+      const ofFresh = pipe(
+        noted,
+        Array.filter(String.includes('/fresh.')),
+        Array.map((entry) => {
+          return Array.lastNonEmpty(String.split(entry, '.'));
+        }),
+      );
+
+      assert.deepStrictEqual(ofFresh, ['exit']);
     });
   });
 });

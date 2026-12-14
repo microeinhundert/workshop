@@ -161,3 +161,85 @@ export const openedViewer = <Images extends ViewerImages>(place: ViewerPlace, im
     shown: Option.getOrElse(position, Function.constant(0)),
   };
 };
+
+/**
+ * The fields a page with a viewer keeps in its Model: the tile that opened the viewer (`opener`), how many times the
+ * viewer opened, moved to another image or was asked to close (`opening`), and the position it last showed an image
+ * at (`shownAt`), never a copy of the image, which the address names.
+ */
+export const VIEWER_MEMORY_FIELDS = {
+  opener: Schema.Option(OpenerTileSchema),
+  opening: Schema.Int,
+  shownAt: Schema.Option(Schema.Int),
+};
+
+/**
+ * What a page with a viewer keeps in its Model, as {@link VIEWER_MEMORY_FIELDS} read it.
+ */
+export interface ViewerPageMemory extends OpenerMemory, ViewerMemory {}
+
+/**
+ * What a page remembers of a viewer that never opened.
+ */
+export const FRESH_VIEWER_MEMORY: ViewerPageMemory = {
+  opener: Option.none(),
+  opening: 0,
+  shownAt: Option.none(),
+};
+
+/**
+ * The memory once the tile of an image at a position opened the viewer: that tile is kept drawn, as a new request,
+ * and the viewer shows the position.
+ */
+export const openedViewerAt = (memory: ViewerPageMemory, image: ImageKey, index: number): ViewerPageMemory => {
+  return {
+    opener: Option.some(openingTile(image)),
+    opening: Number.increment(memory.opening),
+    shownAt: Option.some(index),
+  };
+};
+
+/**
+ * The memory once the image the address names was replaced by another, or by none: a new request to keep the opener
+ * tile in range.
+ */
+export const replacedViewerImage = (memory: ViewerPageMemory): ViewerPageMemory => {
+  return {
+    ...memory,
+    opening: Number.increment(memory.opening),
+  };
+};
+
+/**
+ * The memory once the viewer was asked to close: its opener tile is closing, as a new request, so the close gives
+ * focus back to it.
+ */
+export const closingViewer = (memory: ViewerPageMemory): ViewerPageMemory => {
+  return {
+    ...memory,
+    opener: Option.map(memory.opener, closingTile),
+    opening: Number.increment(memory.opening),
+  };
+};
+
+/**
+ * The memory once the viewer's close has played out: no tile is kept drawn for it.
+ */
+export const closedViewer = (memory: ViewerPageMemory): ViewerPageMemory => {
+  return {
+    ...memory,
+    opener: Option.none(),
+  };
+};
+
+/**
+ * The memory once the viewer moved to the image at another position: it shows that position, as a new request to keep
+ * the opener tile in range.
+ */
+export const shownViewerAt = (memory: ViewerPageMemory, index: number): ViewerPageMemory => {
+  return {
+    ...memory,
+    opening: Number.increment(memory.opening),
+    shownAt: Option.some(index),
+  };
+};

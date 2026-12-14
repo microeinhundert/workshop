@@ -1,11 +1,11 @@
 import { UiSchema } from '@effect/ui';
 import { type DateTime, Schema } from 'effect';
 
-import { OpenerTileSchema } from '#src/features/results/model/viewer-place.ts';
+import { VIEWER_MEMORY_FIELDS } from '#src/features/results/model/viewer-place.ts';
 import { ViewerZoneSchema } from '#src/shared/client/viewer-zone.ts';
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
-import { MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
+import { ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
@@ -80,16 +80,13 @@ export const GroupPageProps = Schema.Struct({
  * it, since the address names the image; the tile that opened the viewer (`opener`, with whether the viewer is
  * closing), which the grid keeps drawn until the viewer's close has played out so its close gives focus back to that
  * tile, with how many times the viewer opened, moved to another image or was asked to close (`opening`), which makes
- * each of them a new request to keep that tile in range; whether the delete dialog is open, with the progress of the
- * deletion, and the viewer's time zone (`zone`), which the hero's day is told in once the browser knows it.
+ * each of them a new request to keep that tile in range; where the delete dialog and the deletion it confirms stand
+ * (`deletion`), and the viewer's time zone (`zone`), which the hero's day is told in once the browser knows it.
  */
 export const GroupPageModel = Schema.Struct({
-  deletionProgress: MutationProgressSchema,
-  isDeleting: Schema.Boolean,
+  deletion: ConfirmationSchema,
   isFollowing: Schema.Boolean,
-  opener: Schema.Option(OpenerTileSchema),
-  opening: Schema.Int,
-  shownAt: Schema.Option(Schema.Int),
+  ...VIEWER_MEMORY_FIELDS,
   zone: ViewerZoneSchema,
 });
 

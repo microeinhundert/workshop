@@ -1,7 +1,7 @@
 import { Option } from 'effect';
 
 import { cardImage } from '#src/features/results/model/viewer-image.ts';
-import { IDLE } from '#src/shared/model/mutation-progress.ts';
+import { CLOSED } from '#src/shared/model/confirmation.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
 /**
@@ -9,10 +9,9 @@ import { imageCard } from '#tests/helpers/listing-cards.ts';
  * repeat and no deletion of the viewer's.
  */
 export const VIEWING_FIRST = {
-  deletion: Option.none(),
-  deletionProgress: IDLE,
+  deletion: CLOSED,
+  deletionTarget: Option.none(),
   images: [cardImage(imageCard('newer')), cardImage(imageCard('first'))],
-  isDeleting: false,
   isPlaceholder: false,
   isWaiting: false,
   open: true,

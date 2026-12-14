@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { Array, Effect, Option } from 'effect';
 
 import { AgentIdSchema, decodeHookEnvelope, decodeHookInput, encodeHookInput, HookEventSchema, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
@@ -30,6 +30,20 @@ describe('Hook input codec', () => {
           transcriptPath: '/tmp/t.jsonl',
         }),
       );
+    });
+  });
+
+  it.effect('reads a tool call whose id is not a text as a call without one', () => {
+    return Effect.gen(function* () {
+      const inputs = yield* Effect.forEach(['null', '17', '{"id":"toolu_01"}'], (id) => {
+        return decodeHookInput(`{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"},"tool_use_id":${id}}`);
+      });
+
+      const ids = Array.map(inputs, (input) => {
+        return HookInputSchema.isAnyOf(['PreToolUse'])(input) ? input.toolUseId : Option.some('no tool call');
+      });
+
+      assert.deepStrictEqual(ids, [Option.none(), Option.none(), Option.none()]);
     });
   });
 

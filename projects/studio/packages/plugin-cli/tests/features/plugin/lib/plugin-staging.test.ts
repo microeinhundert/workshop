@@ -1,9 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, String } from 'effect';
 
 import { stagePlugin } from '#src/features/plugin/lib/plugin-staging.ts';
-import { filesFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
+import { pluginFixture } from '#tests/helpers/plugin-fixture.ts';
 
 /**
  * Files a plugin folder holds that no release carries: workspace tooling and file metadata.
@@ -51,7 +52,7 @@ layer(NodeServices.layer, {
   it.effect('copies the manifests and the skills and leaves out workspace tooling and file metadata', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture(NOISE);
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
       const staged = yield* stagePlugin(root, out);
@@ -66,7 +67,7 @@ layer(NodeServices.layer, {
   it.effect('copies the bytes of every file', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       yield* stagePlugin(root, path.join(parent, 'stage'));
@@ -81,7 +82,7 @@ layer(NodeServices.layer, {
   it.effect('stages into an existing empty directory', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
-      const out = yield* filesFixture({});
+      const out = yield* temporaryDirectory({});
       const staged = yield* stagePlugin(root, out);
 
       assert.sameMembers([...staged], STAGED);
@@ -92,7 +93,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
 
-      const out = yield* filesFixture({
+      const out = yield* temporaryDirectory({
         'old.json': '{}',
       });
 
@@ -123,11 +124,11 @@ layer(NodeServices.layer, {
 
   it.effect('fails with a diagnostic when a manifest is missing', () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
+      const root = yield* temporaryDirectory({
         'skills/example/SKILL.md': '# Router',
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const path = yield* Path.Path;
       const failure = yield* Effect.flip(stagePlugin(root, path.join(parent, 'stage')));
 
@@ -138,13 +139,13 @@ layer(NodeServices.layer, {
 
   it.effect('removes what it copied when staging fails, so the next run finds the folder fresh', () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
+      const root = yield* temporaryDirectory({
         '.codex-plugin/plugin.json': '{}',
         'plugin.json': '{}',
         'skills/example/SKILL.md': '# Router',
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
@@ -167,11 +168,11 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
 
-      const outside = yield* filesFixture({
+      const outside = yield* temporaryDirectory({
         'secret.md': 'secret',
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
@@ -192,8 +193,8 @@ layer(NodeServices.layer, {
   it.effect('refuses a symbolic link as the staging directory and leaves its destination alone', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
-      const destination = yield* filesFixture({});
-      const parent = yield* filesFixture({});
+      const destination = yield* temporaryDirectory({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
@@ -214,11 +215,11 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
 
-      const outside = yield* filesFixture({
+      const outside = yield* temporaryDirectory({
         'plugin.json': '{}',
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
@@ -241,7 +242,7 @@ layer(NodeServices.layer, {
   it.effect('refuses a staging directory that reaches the plugin through a symbolic link', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
 
@@ -256,13 +257,13 @@ layer(NodeServices.layer, {
 
   it.effect('removes an existing empty staging directory when staging fails', () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
+      const root = yield* temporaryDirectory({
         '.codex-plugin/plugin.json': '{}',
         'plugin.json': '{}',
         'skills/example/SKILL.md': '# Router',
       });
 
-      const out = yield* filesFixture({});
+      const out = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const failure = yield* Effect.flip(stagePlugin(root, out));
       const left = yield* fileSystem.exists(out);

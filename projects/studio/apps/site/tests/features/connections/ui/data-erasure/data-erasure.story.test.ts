@@ -14,7 +14,7 @@ import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
-import { BUSY, failedFor, IDLE } from '#src/shared/model/mutation-progress.ts';
+import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 describe('Data erasure', () => {
@@ -23,11 +23,11 @@ describe('Data erasure', () => {
       const story = yield* Story.make(DataErasureNoDeps, {});
 
       story.send(DataErasureMessage.ClickedErase());
-      assert.isTrue(story.model.isAsking);
+      assert.deepStrictEqual(story.model.erasure, ConfirmationSchema.cases.Asking.make({}));
 
       story.send(DataErasureMessage.ClickedConfirmErase()).expectExact(EraseAll.make()).resolve(EraseAll, DataErasureMessage.SucceededEraseAll()).emitted(DataErasureEvents.Erased());
 
-      assert.deepStrictEqual([story.model.isAsking, story.model.progress], [false, IDLE]);
+      assert.deepStrictEqual(story.model.erasure, CLOSED);
     });
   });
 
@@ -37,7 +37,7 @@ describe('Data erasure', () => {
 
       story.send(DataErasureMessage.ClickedErase()).send(DataErasureMessage.KeptData());
 
-      assert.deepStrictEqual([story.model.isAsking, story.model.progress], [false, IDLE]);
+      assert.deepStrictEqual(story.model.erasure, CLOSED);
     });
   });
 
@@ -48,11 +48,11 @@ describe('Data erasure', () => {
       story.send(DataErasureMessage.ClickedErase()).send(DataErasureMessage.ClickedConfirmErase()).expectExact(EraseAll.make());
       story.send(DataErasureMessage.ClickedConfirmErase()).send(DataErasureMessage.KeptData());
 
-      assert.deepStrictEqual([story.model.isAsking, story.model.progress], [true, BUSY]);
+      assert.deepStrictEqual(story.model.erasure, ConfirmationSchema.cases.Running.make({}));
 
       story.resolve(EraseAll, DataErasureMessage.SucceededEraseAll()).emitted(DataErasureEvents.Erased());
 
-      assert.deepStrictEqual([story.model.isAsking, story.model.progress], [false, IDLE]);
+      assert.deepStrictEqual(story.model.erasure, CLOSED);
     });
   });
 
@@ -70,7 +70,12 @@ describe('Data erasure', () => {
           }),
         );
 
-      assert.deepStrictEqual([story.model.isAsking, story.model.progress], [true, failedFor('A generation may still be running.')]);
+      assert.deepStrictEqual(
+        story.model.erasure,
+        ConfirmationSchema.cases.Failed.make({
+          reason: 'A generation may still be running.',
+        }),
+      );
 
       story.send(DataErasureMessage.ClickedConfirmErase()).expectExact(EraseAll.make()).resolve(EraseAll, DataErasureMessage.SucceededEraseAll()).emitted(DataErasureEvents.Erased());
     });

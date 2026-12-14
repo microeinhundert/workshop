@@ -2,6 +2,7 @@ import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
 import { ViewerImageSchema } from '#src/features/results/model/viewer-image.ts';
+import { ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
@@ -89,13 +90,13 @@ export type LibraryViewerRepeats = typeof LibraryViewerRepeatsSchema.Type;
 /**
  * What the viewer holds of its images' saves, as long as the page: the repeat of every image it repeated, kept by the
  * image's key so a repeat in flight stays busy whichever image is on screen and its answer reaches its own image;
- * then whether the delete dialog is open, the generation it would delete, kept after it closes so its copy holds while
- * its close plays out, and how the deletion goes.
+ * then where the delete dialog and the deletion it confirms stand (`deletion`), and the generation the dialog was last
+ * opened on (`deletionTarget`), kept after it closes so its copy holds while its close plays out; it changes only when
+ * the dialog is asked for with no deletion in flight.
  */
 export const LibraryViewerModel = Schema.Struct({
-  deletion: Schema.Option(GenerationRefSchema),
-  deletionProgress: MutationProgressSchema,
-  isDeleting: Schema.Boolean,
+  deletion: ConfirmationSchema,
+  deletionTarget: Schema.Option(GenerationRefSchema),
   repeats: LibraryViewerRepeatsSchema,
 });
 

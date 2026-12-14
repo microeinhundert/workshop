@@ -7,6 +7,7 @@ import { invalidatesGenerations } from '#src/features/generations/client/generat
 import { deleteImages } from '#src/features/results/client/image-deletions.ts';
 import { downloadImages } from '#src/features/results/client/image-downloads.ts';
 import { unfinishedNotice } from '#src/features/results/model/image-selection.ts';
+import { askedDelete, DELETING, DOWNLOADING, IDLE_SELECTION, isAskingDelete, isDeleteDialogOpen, isSelectionRunning, keptImages } from '#src/features/results/model/selection-activity.ts';
 import { generationKey } from '#src/features/results/model/viewer-image.ts';
 import { LibrarySelectionBar } from '#src/features/results/ui/library-selection/library-selection-bar.ts';
 import { LibrarySelectionEvents, LibrarySelectionMessage, LibrarySelectionModel, SelectedGenerationsSchema } from '#src/features/results/ui/library-selection/library-selection-messages.ts';
@@ -87,42 +88,40 @@ export const LibrarySelectionNoDeps = Html.component({
   restore: (model) => {
     return {
       ...model,
-      isBusy: false,
-      isDeleting: false,
+      activity: IDLE_SELECTION,
     };
   },
 }).make({
   init: () => {
     return {
-      isBusy: false,
-      isDeleting: false,
+      activity: IDLE_SELECTION,
       notice: Option.none(),
     };
   },
   update: {
     ClickedDelete: ($) => {
-      if ($.model.isBusy || Array.isReadonlyArrayEmpty($.props.generations)) {
+      if (Array.isReadonlyArrayEmpty($.props.generations)) {
         return $.model;
       }
 
       return $.evolve({
-        isDeleting: true,
+        activity: askedDelete,
       });
     },
     ClickedDone: ($) => {
-      if ($.model.isBusy) {
+      if (isSelectionRunning($.model.activity)) {
         return $.model;
       }
 
       return $.emit(LibrarySelectionEvents.Ended());
     },
     ClickedDownload: ($) => {
-      if ($.model.isBusy || Array.isReadonlyArrayEmpty($.props.generations)) {
+      if (isSelectionRunning($.model.activity) || Array.isReadonlyArrayEmpty($.props.generations)) {
         return $.model;
       }
 
       return $.evolve({
-        isBusy: true,
+        activity: DOWNLOADING,
         notice: Option.none(),
       })
         .emit(
@@ -138,8 +137,7 @@ export const LibrarySelectionNoDeps = Html.component({
     },
     CompletedDeleteImages: ($, { deleted, failed }) => {
       return $.evolve({
-        isBusy: false,
-        isDeleting: false,
+        activity: IDLE_SELECTION,
         notice: unfinishedNotice(failed.length, 'deleted'),
       })
         .emit(
@@ -155,7 +153,7 @@ export const LibrarySelectionNoDeps = Html.component({
     },
     CompletedDownloadImages: ($, { failed }) => {
       return $.evolve({
-        isBusy: false,
+        activity: IDLE_SELECTION,
         notice: unfinishedNotice(failed.length, 'downloaded'),
       }).emit(
         LibrarySelectionEvents.ChangedBusy({
@@ -164,12 +162,12 @@ export const LibrarySelectionNoDeps = Html.component({
       );
     },
     ConfirmedDelete: ($) => {
-      if ($.model.isBusy || !$.model.isDeleting) {
+      if (!isAskingDelete($.model.activity)) {
         return $.model;
       }
 
       return $.evolve({
-        isBusy: true,
+        activity: DELETING,
         notice: Option.none(),
       })
         .emit(
@@ -184,12 +182,8 @@ export const LibrarySelectionNoDeps = Html.component({
         );
     },
     KeptImages: ($) => {
-      if ($.model.isBusy) {
-        return $.model;
-      }
-
       return $.evolve({
-        isDeleting: false,
+        activity: keptImages,
       });
     },
   },
@@ -197,7 +191,9 @@ export const LibrarySelectionNoDeps = Html.component({
     return LibrarySelectionBar(h, {
       props: {
         count: h.props.generations.length,
-        ...model,
+        isBusy: isSelectionRunning(model.activity),
+        isDeleting: isDeleteDialogOpen(model.activity),
+        notice: model.notice,
       },
     });
   },

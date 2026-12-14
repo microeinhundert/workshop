@@ -159,9 +159,11 @@ const placeUpload = <Failure, Requirements>(services: PlacementServices, { refer
 const releasingUnplaced = <Failure, Requirements>(services: PlacementServices, { reference, request }: PendingUpload<Failure, Requirements>) => {
   const release = releaseUploads(services);
 
-  return Effect.onError(() => {
-    return release(request.draftId, [reference.id]);
-  });
+  return <Value, PlacementFailure, PlacementRequirements>(placement: Effect.Effect<Value, PlacementFailure, PlacementRequirements>) => {
+    return Effect.onError(placement, () => {
+      return release(request.draftId, [reference.id]);
+    });
+  };
 };
 
 /**

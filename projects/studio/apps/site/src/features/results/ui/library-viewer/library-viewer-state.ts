@@ -1,6 +1,7 @@
 import { Function, Option, Record, Struct } from 'effect';
 
 import type { LibraryViewerModel, LibraryViewerRepeatModel, LibraryViewerRepeats } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
+import { CLOSED } from '#src/shared/model/confirmation.ts';
 import type { GenerationRef, RequestId } from '#src/shared/model/identifiers.ts';
 import type { ImageKey } from '#src/shared/model/image-key.ts';
 import { BUSY, failedFor, IDLE } from '#src/shared/model/mutation-progress.ts';
@@ -86,8 +87,7 @@ export const acceptedRepeat = (model: LibraryViewerModel, image: ImageKey, repea
 export const restoredViewer = (model: LibraryViewerModel): LibraryViewerModel => {
   return {
     ...model,
-    deletionProgress: IDLE,
-    isDeleting: false,
+    deletion: CLOSED,
     repeats: Record.map(model.repeats, (repeat) => {
       return {
         ...repeat,

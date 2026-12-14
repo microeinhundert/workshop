@@ -24,6 +24,7 @@
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/studio-site": "*",
+    "@microeinhundert/studio-sites-vite-plugin": "*",
     "@microeinhundert/studio-vite-plugins": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/workspaces": "*",

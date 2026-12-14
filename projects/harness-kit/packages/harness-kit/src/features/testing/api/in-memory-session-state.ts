@@ -4,6 +4,7 @@ import { Digest } from 'effect/crypto';
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
+import { keyedName } from '#src/features/session/model/keyed-name.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
 
 /**
@@ -109,11 +110,6 @@ const memoryEntries = (entries: Ref.Ref<HashMap.HashMap<string, string>>) => {
 };
 
 /**
- * How many hexadecimal digits of a text's fingerprint name the entry it identifies, as on the file system.
- */
-const KEY_LENGTH = 16;
-
-/**
  * A session state held in memory, empty at first, whose working copies are the given ones.
  */
 const make = Effect.fnUntraced(function* (checkouts: readonly Checkout[]) {
@@ -138,7 +134,7 @@ const make = Effect.fnUntraced(function* (checkouts: readonly Checkout[]) {
     },
     keyed: (folder: string, text: string) => {
       return Effect.map(fingerprint(text), (hex) => {
-        return `${folder}/${pipe(hex, String.slice(0, KEY_LENGTH))}`;
+        return keyedName(folder, hex);
       });
     },
   });

@@ -1,11 +1,11 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Effect, Function, Number, Option, Predicate } from 'effect';
+import { Effect, Function, Option, Predicate } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
-import { closingTile, keyAt, openingTile, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { closedViewer, closingViewer, FRESH_VIEWER_MEMORY, keyAt, openedViewerAt, replacedViewerImage, shownViewerAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
 import { GroupPageBody } from '#src/pages/groups/group-page/group-page-body.ts';
 import { groupViewerImages, isStatusRefreshing, settledImages } from '#src/pages/groups/group-page/group-page-content.ts';
@@ -15,7 +15,7 @@ import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { knownZone, viewerZone } from '#src/shared/client/viewer-zone.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-import { BUSY, failedFor, IDLE, isBusy } from '#src/shared/model/mutation-progress.ts';
+import { asked, CLOSED, confirmed, declined, failedWith, isConfirmable, succeeded } from '#src/shared/model/confirmation.ts';
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
 
 /**
@@ -111,8 +111,7 @@ export const GroupPageNoDeps = Html.component({
   restore: (model) => {
     return GroupPageModel.make({
       ...model,
-      deletionProgress: IDLE,
-      isDeleting: false,
+      deletion: CLOSED,
       opener: Option.none(),
     });
   },
@@ -122,12 +121,9 @@ export const GroupPageNoDeps = Html.component({
   },
   init: () => {
     return {
-      deletionProgress: IDLE,
-      isDeleting: false,
+      deletion: CLOSED,
+      ...FRESH_VIEWER_MEMORY,
       isFollowing: false,
-      opener: Option.none(),
-      opening: 0,
-      shownAt: Option.none(),
       zone: Option.none(),
     };
   },
@@ -162,18 +158,17 @@ export const GroupPageNoDeps = Html.component({
       });
     },
     ClickedConfirmDeleteGroup: ($) => {
-      if (isBusy($.model.deletionProgress)) {
+      if (!isConfirmable($.model.deletion)) {
         return $.model;
       }
 
       return $.evolve({
-        deletionProgress: BUSY,
+        deletion: confirmed,
       }).run(DeleteGroup.make($.props.route.params));
     },
     ClickedDeleteGroup: ($) => {
       return $.evolve({
-        deletionProgress: IDLE,
-        isDeleting: true,
+        deletion: asked,
       });
     },
     ClickedRefresh: ($) => {
@@ -193,9 +188,7 @@ export const GroupPageNoDeps = Html.component({
       return $.run(RefreshGroup.make($.props.route.params));
     },
     ClosedViewer: ($) => {
-      return $.evolve({
-        opener: Option.none(),
-      });
+      return $.evolve(closedViewer($.model));
     },
     DeletedImageViewer: ($, { emptiedGroup }) => {
       if (!emptiedGroup) {
@@ -206,7 +199,7 @@ export const GroupPageNoDeps = Html.component({
     },
     FailedDeleteGroup: ($, { message }) => {
       return $.evolve({
-        deletionProgress: failedFor(message),
+        deletion: failedWith(message),
       });
     },
     FoundGroupGenerating: ($) => {
@@ -215,12 +208,8 @@ export const GroupPageNoDeps = Html.component({
       });
     },
     KeptGroup: ($) => {
-      if (isBusy($.model.deletionProgress)) {
-        return $.model;
-      }
-
       return $.evolve({
-        isDeleting: false,
+        deletion: declined,
       });
     },
     OpenedImage: ($, { index }) => {
@@ -233,25 +222,16 @@ export const GroupPageNoDeps = Html.component({
             return $.model;
           },
           onSome: (image) => {
-            return $.evolve({
-              opener: Option.some(openingTile(image)),
-              opening: Number.increment,
-              shownAt: Option.some(index),
-            }).run(namedImage($.props.route, image));
+            return $.evolve(openedViewerAt($.model, image, index)).run(namedImage($.props.route, image));
           },
         },
       );
     },
     ReplacedImage: ($, { image }) => {
-      return $.evolve({
-        opening: Number.increment,
-      }).run(namedImage($.props.route, image));
+      return $.evolve(replacedViewerImage($.model)).run(namedImage($.props.route, image));
     },
     RequestedCloseViewer: ($) => {
-      return $.evolve({
-        opener: Option.map(closingTile),
-        opening: Number.increment,
-      }).run(namedImage($.props.route, undefined));
+      return $.evolve(closingViewer($.model)).run(namedImage($.props.route, undefined));
     },
     ResolvedZone: ($, { zone }) => {
       return $.evolve(knownZone(zone));
@@ -263,15 +243,11 @@ export const GroupPageNoDeps = Html.component({
         return $.model;
       }
 
-      return $.evolve({
-        opening: Number.increment,
-        shownAt: Option.some(index),
-      }).run(namedImage($.props.route, key.value));
+      return $.evolve(shownViewerAt($.model, index)).run(namedImage($.props.route, key.value));
     },
     SucceededDeleteGroup: ($) => {
       return $.evolve({
-        deletionProgress: IDLE,
-        isDeleting: false,
+        deletion: succeeded,
       }).emit(GroupPageEvents.RequestedGroups());
     },
   },

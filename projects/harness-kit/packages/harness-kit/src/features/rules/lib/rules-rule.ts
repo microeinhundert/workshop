@@ -10,6 +10,7 @@ import { type ChangedRule, refillTarget, type RuleFile, ruleFilesIn, skipReason 
 import { targetIgnoreWarning } from '#src/features/rules/api/target-ignore.ts';
 import { type AppliedSource, appliedSources, type RepositoryTraits, type RulesOptions, type RulesSettings, rulesSettings } from '#src/features/rules/model/rules-options.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
+import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
 
 /**
  * What the sync knows of the repository: its traits, and the problem that left them unknown, if any.
@@ -231,6 +232,8 @@ const announcement = (settings: RulesSettings, changed: readonly ChangedRule[]):
 /**
  * The contexts of a rules sync in the session's folder: why it wrote nothing, the problems it met, the new or changed
  * rules when announced, and the warning when git does not ignore its target; none when it wrote every rule quietly.
+ * Under a dry run (`DryRun`) it writes no rule (`refillTarget`), and neither asks git whether the target is ignored nor
+ * adds it to the exclude file, so it warns of nothing there.
  */
 const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookInput, settings: RulesSettings, entry: ConstructedEntry) {
   const path = yield* Path.Path;
@@ -243,7 +246,7 @@ const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookInput, se
 
   const { files, problems } = yield* applicableFiles(input.cwd, settings, entry.configFolder);
   const changed = yield* refillTarget(path.join(folder, settings.target), files, entry.id);
-  const warning = yield* targetIgnoreWarning(folder, settings.target, settings.ignore);
+  const warning = yield* unlessDryRun(targetIgnoreWarning(folder, settings.target, settings.ignore), Option.none());
 
   return [...problems, ...Option.toArray(announcement(settings, changed)), ...Option.toArray(warning)];
 });

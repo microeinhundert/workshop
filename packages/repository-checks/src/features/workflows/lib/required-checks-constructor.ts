@@ -58,6 +58,7 @@ const requiredChecksUnreported = Effect.fnUntraced(function* (context: CheckCont
   const text = yield* fileSystem.readFileString(path.join(context.root, REQUIRED_CHECKS_FILE));
   const required = yield* decodeRequiredChecks(text);
   const workflows = yield* repositoryWorkflows(context.root);
+
   const reported = Array.flatMap(workflows, (named) => {
     return pullRequestCheckNames(Tuple.get(named, 1));
   });

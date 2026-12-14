@@ -15,7 +15,8 @@ export interface GroupMembershipRepository {
    */
   readonly groupOf: (ref: GenerationRef) => Operation<Option.Option<RequestId>>;
   /**
-   * Lists a group's members, tombstones included, in the order they were created.
+   * Lists a group's members, tombstones included, in the order they were created, each without the input and prompt it
+   * was submitted with: a listed member says how it stands and is never saved, since a save would drop both.
    */
   readonly members: (group: GenerationRef) => Operation<readonly Generation[]>;
   /**

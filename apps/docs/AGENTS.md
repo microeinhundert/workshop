@@ -6,7 +6,7 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app 
 
 - The app reads a project only through the virtual module `virtual:docs-site` (`docsSitePlugin`), which exports the contribution and where its sub-site is served (`PROJECT`, `SITE_BASE`, `SITE_URL`); `docsSiteConfig` aliases the `docs-contribution-styles` import of `app.css` to the project's stylesheet. A static import of a project's file would put its name into the shell.
 - `projectOf` derives a project's name from the location of its docs app. The fixture project's folder (`tests/fixtures/projects/fixture/apps/docs/`) has that shape for this reason.
-- `DOCS_BASE_PATH` is read in `src/app/vite/site-location.ts` alone, and no source or test writes a repository name: the tests use the fixture base `/fixture-base/`.
+- `DOCS_BASE_PATH` is read through `docsBasePath` of `src/app/vite/site-location.ts` alone (a `Config` the assembler yields; `environmentBasePath` runs it for a build configuration, when the factory is called and never when a module loads), and no source or test writes a repository name: the tests use the fixture base `/fixture-base/`.
 
 ## Traps
 
