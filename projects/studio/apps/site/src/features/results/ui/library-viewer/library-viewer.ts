@@ -11,9 +11,10 @@ import { LibraryViewerEvents, LibraryViewerMessage, LibraryViewerModel, LibraryV
 import { acceptedRepeat, failedRepeat, mintedRepeat, repeatOf, restoredViewer, submittedRepeat } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
-import { asked, CLOSED, confirmed, declined, failedWith, isConfirmable, isRunning, succeeded } from '#src/shared/model/confirmation.ts';
+import { CLOSED, declined, isConfirmable, succeeded } from '#src/shared/model/confirmation.ts';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { isBusy } from '#src/shared/model/mutation-progress.ts';
+import { askedFor, confirmationTarget, confirmedTarget, failedTargetWith } from '#src/shared/model/targeted-confirmation.ts';
 import { freshRequestId } from '#src/shared/ui/request-intent.ts';
 
 /**
@@ -182,7 +183,6 @@ export const LibraryViewerNoDeps = Html.component({
   init: () => {
     return {
       deletion: CLOSED,
-      deletionTarget: Option.none(),
       repeats: {},
     };
   },
@@ -209,20 +209,20 @@ export const LibraryViewerNoDeps = Html.component({
         return $.model;
       }
 
-      return Option.match($.model.deletionTarget, {
+      return Option.match(confirmationTarget($.model.deletion), {
         onNone: () => {
           return $.model;
         },
         onSome: (target) => {
           return $.evolve({
-            deletion: confirmed,
+            deletion: confirmedTarget,
           }).run(DeleteGeneration.make(target));
         },
       });
     },
     FailedDeleteGeneration: ($, { message }) => {
       return $.evolve({
-        deletion: failedWith(message),
+        deletion: failedTargetWith(message),
       });
     },
     FailedRepeatGeneration: ($, { image, message }) => {
@@ -237,13 +237,8 @@ export const LibraryViewerNoDeps = Html.component({
       return $.emit(LibraryViewerEvents.RequestedClose());
     },
     RequestedDeleteImages: ($, { generation }) => {
-      if (isRunning($.model.deletion)) {
-        return $.model;
-      }
-
       return $.evolve({
-        deletion: asked,
-        deletionTarget: Option.some(generation),
+        deletion: askedFor(generation),
       });
     },
     RequestedRepeatImages: ($, { generation }) => {

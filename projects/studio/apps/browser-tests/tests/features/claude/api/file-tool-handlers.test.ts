@@ -1,7 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { git, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, type Schema, Stream } from 'effect';
 
 import { fileToolHandlers } from '#src/features/claude/api/file-tool-handlers.ts';

@@ -1,3 +1,4 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { AnthropicClient, AnthropicLanguageModel } from '@effect/ai-anthropic';
 import { Array, Config, Context, Duration, Effect, FileSystem, Layer, Path, type Redacted, Schedule, type Schema, Stream } from 'effect';
 import { type AiError, Chat, LanguageModel } from 'effect/ai';
@@ -7,7 +8,6 @@ import { ChildProcessSpawner } from 'effect/process';
 import { fileToolHandlers } from '#src/features/claude/api/file-tool-handlers.ts';
 import type { FileAccess } from '#src/features/claude/model/file-access.ts';
 import { FileTools } from '#src/features/claude/model/file-tools.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Most model rounds Claude takes to explore before it gives its answer.

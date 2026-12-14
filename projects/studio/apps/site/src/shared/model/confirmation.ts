@@ -23,7 +23,7 @@ export type Confirmation = typeof ConfirmationSchema.Type;
 /**
  * The dialog is closed: before any question, once the person declined and after a run succeeded.
  */
-export const CLOSED: Confirmation = ConfirmationSchema.cases.Closed.make({});
+export const CLOSED = ConfirmationSchema.cases.Closed.make({});
 
 /**
  * The dialog asks.
@@ -91,19 +91,22 @@ export const confirmed = ConfirmationSchema.match({
 });
 
 /**
- * The person declined: the dialog closes; a run in flight stays, with its dialog open.
+ * The person declined: the dialog closes; a run in flight stays, with its dialog open. It holds for a confirmation
+ * that names its target too (`TargetedConfirmation`), whose run in flight keeps its target.
  */
-export const declined = ConfirmationSchema.match({
-  Asking: Function.constant(CLOSED),
-  Closed: Function.constant(CLOSED),
-  Failed: Function.constant(CLOSED),
-  Running: Function.constant(RUNNING),
-});
+export const declined = <Held extends Confirmation>(confirmation: Held): Held | typeof CLOSED => {
+  if (isRunning(confirmation)) {
+    return confirmation;
+  }
+
+  return CLOSED;
+};
 
 /**
  * The run in flight succeeded: the dialog closes. The answer of a run the confirmation does not hold changes nothing.
+ * It holds for a confirmation that names its target too (`TargetedConfirmation`).
  */
-export const succeeded = (confirmation: Confirmation): Confirmation => {
+export const succeeded = <Held extends Confirmation>(confirmation: Held): Held | typeof CLOSED => {
   if (!isRunning(confirmation)) {
     return confirmation;
   }

@@ -1,6 +1,7 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, type PlatformError, type Scope, String, Struct } from 'effect';
+import { Array, Duration, Effect, FileSystem, type PlatformError, type Scope, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+
+import { gitRunWithin, REDIRECTING_GIT } from '#src/shared/lib/working-copy.ts';
 
 /**
  * Environment variables a test's git runs with beside the inherited ones, such as `GIT_COMMITTER_DATE`.
@@ -24,22 +25,10 @@ const HERMETIC_GIT = {
 } as const satisfies GitEnvironment;
 
 /**
- * The variables a test's git does not inherit, each set to `undefined` to remove it: those that point git at another
- * repository, work tree, index or object store, or add configuration, which a git hook running the tests sets (a
- * pre-commit hook runs with `GIT_DIR` and `GIT_INDEX_FILE`), so git acts on `cwd` alone.
+ * How long a test's own git call may take: far above what a commit or a clone of a fixture takes on a loaded machine,
+ * so only a git that hangs meets it.
  */
-const REDIRECTING_GIT = {
-  GIT_ALTERNATE_OBJECT_DIRECTORIES: undefined,
-  GIT_COMMON_DIR: undefined,
-  GIT_CONFIG: undefined,
-  GIT_CONFIG_PARAMETERS: undefined,
-  GIT_DIR: undefined,
-  GIT_INDEX_FILE: undefined,
-  GIT_NAMESPACE: undefined,
-  GIT_OBJECT_DIRECTORY: undefined,
-  GIT_PREFIX: undefined,
-  GIT_WORK_TREE: undefined,
-} as const satisfies { readonly [Name in string]: undefined };
+const TEST_GIT_DEADLINE = Duration.minutes(2);
 
 /**
  * The environment a hermetic git runs with, given the empty file it reads as its global configuration.
@@ -57,25 +46,20 @@ const hermeticEnvironment = (globalConfig: string) => {
  * returns its trimmed standard output, with no variable inherited from a git that runs the test pointing it elsewhere.
  * Its global configuration is an empty temporary file of its own, removed once it ends: never `/dev/null`, which a
  * `git config --global` would replace with a regular file for every process of the machine. A git that exits with an
- * error fails the test at its setup, with what git wrote to standard error. Every test helper that runs git runs it
- * through this.
+ * error, or does not run to one, fails the test at its setup, with what git wrote to standard error. Every test helper
+ * that runs git runs it through this.
  */
 export const git = Effect.fnUntraced(function* (cwd: string, args: readonly string[], env: GitEnvironment = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
 
   const { exitCode, stderr, stdout } = yield* Effect.scoped(
     Effect.flatMap(fileSystem.makeTempFileScoped(), (globalConfig) => {
-      return runProcess(
-        ChildProcess.make('git', args, {
-          cwd,
-          env: Struct.assign(hermeticEnvironment(globalConfig), env),
-          extendEnv: true,
-          forceKillAfter: PROCESS_GRACE,
-          stdin: 'ignore',
-        }),
-      );
+      return gitRunWithin(cwd, args, {
+        deadline: TEST_GIT_DEADLINE,
+        environment: Struct.assign(hermeticEnvironment(globalConfig), env),
+      });
     }),
-  );
+  ).pipe(Effect.catchTag('GitFailed', Effect.die));
 
   if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return yield* Effect.die(`git ${Array.join(args, ' ')} exited with ${exitCode} in ${cwd}: ${String.trim(stderr)}`);

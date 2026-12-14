@@ -4,18 +4,19 @@ import { AlertModal, ButtonControl, ModalIdSchema } from '@microeinhundert/studi
 import { Function, Option } from 'effect';
 
 import { selectionDeletionDescription, selectionSummary } from '#src/features/results/model/image-selection.ts';
+import { isDeleteDialogOpen, isSelectionRunning, type SelectionActivity } from '#src/features/results/model/selection-activity.ts';
 import { LibrarySelectionMessage } from '#src/features/results/ui/library-selection/library-selection-messages.ts';
 
 import styles from '#src/features/results/ui/library-selection/library-selection-bar.module.css';
 
 /**
- * Props of {@link LibrarySelectionBar}: how many images are selected, whether the delete dialog is open, whether a
- * download or a deletion is in flight, and the notice of the last one that could not finish, if any.
+ * Props of {@link LibrarySelectionBar}: what the selection is doing, from which the bar reads whether the delete dialog
+ * is open and whether a download or a deletion is in flight, how many images are selected, and the notice of the last
+ * run that could not finish, if any.
  */
 export interface LibrarySelectionBarProps {
+  readonly activity: SelectionActivity;
   readonly count: number;
-  readonly isBusy: boolean;
-  readonly isDeleting: boolean;
   readonly notice: Option.Option<string>;
 }
 
@@ -34,7 +35,7 @@ export interface LibrarySelectionBarOptions {
  * confirm deletes them, busy until the deletion ends.
  */
 const LibrarySelectionDialog = (h: Html.H<typeof LibrarySelectionMessage.Type>, options: LibrarySelectionBarOptions) => {
-  const { count, isBusy, isDeleting } = options.props;
+  const { activity, count } = options.props;
 
   return AlertModal(h, {
     icon: TrashIcon(h),
@@ -49,9 +50,9 @@ const LibrarySelectionDialog = (h: Html.H<typeof LibrarySelectionMessage.Type>, 
       description: selectionDeletionDescription(count),
       failure: Option.none(),
       id: ModalIdSchema.make('delete-images-dialog'),
-      isBusy,
+      isBusy: isSelectionRunning(activity),
       keepLabel: 'Keep images',
-      open: isDeleting,
+      open: isDeleteDialogOpen(activity),
       title: count === 1 ? 'Delete this image?' : 'Delete these images?',
     },
   });
@@ -109,7 +110,7 @@ const LibrarySelectionDone = (h: Html.H<typeof LibrarySelectionMessage.Type>, op
   return LibrarySelectionAction(h, {
     onPress: LibrarySelectionMessage.ClickedDone(),
     props: {
-      isOff: options.props.isBusy,
+      isOff: isSelectionRunning(options.props.activity),
       variant: 'primary',
     },
   })
@@ -121,8 +122,8 @@ const LibrarySelectionDone = (h: Html.H<typeof LibrarySelectionMessage.Type>, op
  * The actions on the selected images: download and delete, off while no image is selected and while one runs.
  */
 const LibrarySelectionActions = (h: Html.H<typeof LibrarySelectionMessage.Type>, options: LibrarySelectionBarOptions) => {
-  const { count, isBusy } = options.props;
-  const isOff = count === 0 || isBusy;
+  const { activity, count } = options.props;
+  const isOff = count === 0 || isSelectionRunning(activity);
 
   return [
     LibrarySelectionAction(h, {

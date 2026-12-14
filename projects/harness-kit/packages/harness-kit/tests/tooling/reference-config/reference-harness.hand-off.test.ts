@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Option, Path } from 'effect';
 
 import { PR_GET_OPERATION } from '#src/features/forge/model/forge-operations.ts';

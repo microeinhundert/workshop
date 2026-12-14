@@ -1,4 +1,5 @@
-import { type FileTree, git, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { type FileTree, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Match, Order, Path, pipe, type Schema, String } from 'effect';
 
 import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';

@@ -1,3 +1,4 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Console, Effect, FileSystem, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
@@ -10,7 +11,7 @@ import { requireNoRebuild } from '#src/features/capture/model/site-rebuild.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
 import { sitePath } from '#src/shared/lib/package-paths.ts';
-import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
+import { commandFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * The Site's browser references, relative to the Site's root, unless the caller picks another folder.

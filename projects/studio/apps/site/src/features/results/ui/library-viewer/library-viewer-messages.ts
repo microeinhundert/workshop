@@ -2,10 +2,10 @@ import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
 import { ViewerImageSchema } from '#src/features/results/model/viewer-image.ts';
-import { ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { MutationProgressSchema } from '#src/shared/model/mutation-progress.ts';
+import { targetedConfirmationSchema } from '#src/shared/model/targeted-confirmation.ts';
 
 /**
  * What the viewer is told: its images asked to close the viewer, finished closing it or showed another image; they
@@ -90,13 +90,12 @@ export type LibraryViewerRepeats = typeof LibraryViewerRepeatsSchema.Type;
 /**
  * What the viewer holds of its images' saves, as long as the page: the repeat of every image it repeated, kept by the
  * image's key so a repeat in flight stays busy whichever image is on screen and its answer reaches its own image;
- * then where the delete dialog and the deletion it confirms stand (`deletion`), and the generation the dialog was last
- * opened on (`deletionTarget`), kept after it closes so its copy holds while its close plays out; it changes only when
- * the dialog is asked for with no deletion in flight.
+ * then where the delete dialog and the deletion it confirms stand (`deletion`), which names the generation the dialog
+ * was opened on for as long as it is open, so a confirm always deletes that generation; it changes only when the
+ * dialog is asked for with no deletion in flight.
  */
 export const LibraryViewerModel = Schema.Struct({
-  deletion: ConfirmationSchema,
-  deletionTarget: Schema.Option(GenerationRefSchema),
+  deletion: targetedConfirmationSchema(GenerationRefSchema),
   repeats: LibraryViewerRepeatsSchema,
 });
 

@@ -1,7 +1,6 @@
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { originUrl, parseRepositorySlug, repositorySlugText } from '@microeinhundert/git';
+import { ghRun, originUrl, parseRepositorySlug, repositorySlugText } from '@microeinhundert/git';
 import { Duration, Effect, Option, pipe, Redacted, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { currentRepository } from '#src/shared/api/current-repository.ts';
 import type { RunPlace } from '#src/shared/api/github-connection.ts';
@@ -20,16 +19,17 @@ type Spawner = ChildProcessSpawner.ChildProcessSpawner['Service'];
 const LOOKUP_TIMEOUT = Duration.seconds(10);
 
 /**
- * What a command printed, trimmed, where it ran and succeeded with output; none where it is missing, failed or printed
- * nothing, which leaves the lookup to the variable it stands in for.
+ * The token `gh` is signed in with on a maintainer's machine (`gh auth token`), none where `gh` is missing, signed out
+ * or prints nothing, which leaves the lookup to the variable it stands in for.
  */
-const printedBy = (spawner: Spawner, command: string, args: readonly string[]) => {
-  return runBoundedProcess(
-    ChildProcess.make(command, args, {
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-    LOOKUP_TIMEOUT,
+const ghToken = (spawner: Spawner) => {
+  return ghRun(
+    {
+      args: ['auth', 'token'],
+    },
+    {
+      deadline: LOOKUP_TIMEOUT,
+    },
   ).pipe(
     Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
     Effect.option,
@@ -43,17 +43,10 @@ const printedBy = (spawner: Spawner, command: string, args: readonly string[]) =
           return String.trim(run.stdout);
         }),
         Option.filter(String.isNonEmpty),
+        Option.map(Redacted.make),
       );
     }),
   );
-};
-
-/**
- * The token `gh` is signed in with on a maintainer's machine (`gh auth token`), none where `gh` is missing or signed
- * out.
- */
-const ghToken = (spawner: Spawner) => {
-  return Effect.map(printedBy(spawner, 'gh', ['auth', 'token']), Option.map(Redacted.make));
 };
 
 /**

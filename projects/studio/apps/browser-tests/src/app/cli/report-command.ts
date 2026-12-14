@@ -1,3 +1,4 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Console, Effect, FileSystem, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
@@ -7,7 +8,6 @@ import { upsertComment } from '#src/features/pull-request/api/pull-request-comme
 import { placeVideos } from '#src/features/report/lib/report-videos.ts';
 import { REPORT_MARKER, reportComment } from '#src/features/report/model/report-comment.ts';
 import { readManifest } from '#src/features/results/api/results-folder.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * What `report` is started with: the results folder, then either the pull request to comment on or the local file

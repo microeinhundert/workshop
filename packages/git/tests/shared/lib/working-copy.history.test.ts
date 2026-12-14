@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path } from 'effect';
 
 import { changedPaths, headCommit, isIgnored, mergeBase, verifyCommit } from '#src/shared/lib/working-copy.ts';
 import { DEADLINE, repository } from '#tests/helpers/working-copy-repository.ts';
+import { git } from '#tests/helpers/hermetic-git.ts';
+import { temporaryDirectory } from '#tests/helpers/temporary-directory.ts';
 
 // A live clock, since the deadline of a bounded process only a real clock fires.
 layer(NodeServices.layer, {

@@ -37,11 +37,14 @@
     "packages/effect-kit/src/shared/lib/signal-process.ts",
     "packages/effect-kit/src/shared/lib/source-hashes.ts",
     "packages/effect-kit/src/shared/lib/stream-process-lines.ts",
+    "packages/effect-kit/src/shared/lib/tool-failures.ts",
+    "packages/effect-kit/src/shared/lib/tool-run.ts",
     "packages/effect-kit/src/shared/lib/unfinished-report.ts",
     "packages/effect-kit/src/shared/lib/unindent.ts",
     "packages/git/package.json",
     "packages/git/src/app/git.ts",
     "packages/git/src/shared/lib/git-failures.ts",
+    "packages/git/src/shared/lib/github-cli.ts",
     "packages/git/src/shared/lib/repository-slug.ts",
     "packages/git/src/shared/lib/working-copy.ts"
   ]

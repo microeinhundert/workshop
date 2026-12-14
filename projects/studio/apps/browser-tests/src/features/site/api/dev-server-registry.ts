@@ -1,10 +1,10 @@
-import { PROCESS_GRACE, signalProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, signalProcess, runTool } from '@microeinhundert/effect-kit';
 import { Array, Cause, Effect, FileSystem, Function, Number, Option, Path, pipe, Schema, String } from 'effect';
 import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
 
 import { DevServerEntrySchema } from '#src/features/site/api/dev-server-recording.ts';
 import { type GroupOutcome, groupOutcomeOfKill, keepsEntry } from '#src/features/site/model/group-outcome.ts';
-import { QUICK_TOOL, runTool } from '#src/shared/api/tool-run.ts';
+import { QUICK_TOOL } from '#src/shared/model/tool-deadlines.ts';
 import { repositoryPath } from '#src/shared/lib/package-paths.ts';
 
 /**

@@ -171,6 +171,17 @@ const EFFECT_KIT_CYCLE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number
 };
 
 /**
+ * `@microeinhundert/oxlint-config` lints `@microeinhundert/git` and so cannot depend on it: the suite that reads every
+ * tracked stylesheet lists them with a git of its own.
+ */
+const GIT_CYCLE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['tests/shared/lib/stylesheet-comments.workspace.test.ts'],
+  rules: {
+    'house/no-raw-git-command': 'off',
+  },
+};
+
+/**
  * `check-wrapper.ts` runs while the configuration is evaluated, before Oxlint starts and outside any Effect: it reads
  * the process's command line and environment and throws, since the configuration cannot fail otherwise.
  */
@@ -222,6 +233,7 @@ export default defineConfig({
       LOOKUP_TABLE_EXEMPTIONS,
       WIDENED_LOOKUP_EXEMPTIONS,
       EFFECT_KIT_CYCLE_EXEMPTIONS,
+  GIT_CYCLE_EXEMPTIONS,
       CHECK_WRAPPER_EXEMPTION,
       RULE_TEST_EXEMPTIONS,
     ],

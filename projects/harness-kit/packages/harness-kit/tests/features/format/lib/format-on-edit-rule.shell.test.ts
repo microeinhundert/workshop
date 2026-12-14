@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option, Record, type Schema, String, Tuple } from 'effect';
 
 import { bashAfter, bashBefore, editedIn, formatOutcome, type FormatProject, formatProject } from '#tests/helpers/format-project.ts';

@@ -5,13 +5,14 @@ import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/s
 import { SnapshotCollectionToolsDeletion } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools-deletion.ts';
 import { SnapshotCollectionToolsEvents, SnapshotCollectionToolsMessage, SnapshotCollectionToolsModel, SnapshotCollectionToolsProps } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools-messages.ts';
 import { SnapshotCollectionToolsRename } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools-rename.ts';
+import { asked, CLOSED, declined, isConfirmable, isOpen } from '#src/shared/model/confirmation.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools.module.css';
 
 /**
  * The tools of the collection a collection page shows: a form that renames it, and a button that deletes it after a
  * dialog asks. The dialog (`#delete-collection-dialog`) keeps the collection with Keep, Escape or a press outside, and
- * confirms with "Delete collection", which closes it; the save of the rename and the deletion is the page's, which the
+ * confirms with "Delete collection", which closes it and asks once however often it is pressed; the save of the rename and the deletion is the page's, which the
  * tools ask for (`RequestedCollection`), so it outlives the dialog. A restored page shows the dialog closed.
  */
 export const SnapshotCollectionTools = Html.component({
@@ -23,20 +24,24 @@ export const SnapshotCollectionTools = Html.component({
   restore: (model) => {
     return {
       ...model,
-      isDeleting: false,
+      deletion: CLOSED,
     };
   },
 }).make({
   init: () => {
     return {
-      isDeleting: false,
+      deletion: CLOSED,
       name: Option.none(),
     };
   },
   update: {
     ClickedConfirmDelete: ($) => {
+      if (!isConfirmable($.model.deletion)) {
+        return $.model;
+      }
+
       return $.evolve({
-        isDeleting: false,
+        deletion: CLOSED,
       }).emit(
         SnapshotCollectionToolsEvents.RequestedCollection({
           change: SnapshotCollectionChoiceSchema.cases.Delete.make({
@@ -47,12 +52,12 @@ export const SnapshotCollectionTools = Html.component({
     },
     ClickedDelete: ($) => {
       return $.evolve({
-        isDeleting: true,
+        deletion: asked,
       });
     },
     KeptCollection: ($) => {
       return $.evolve({
-        isDeleting: false,
+        deletion: declined,
       });
     },
     SubmittedName: ($) => {
@@ -82,7 +87,7 @@ export const SnapshotCollectionTools = Html.component({
       ...SnapshotCollectionToolsDeletion(h, {
         props: {
           collection: h.props.collection,
-          isOpen: model.isDeleting,
+          isOpen: isOpen(model.deletion),
         },
       }),
     );

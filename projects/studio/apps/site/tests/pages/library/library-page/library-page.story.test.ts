@@ -54,11 +54,7 @@ describe('Library page viewer story', () => {
       );
 
       story
-        .send(
-          LibraryPageMessage.ChangedBusySelected({
-            isBusy: true,
-          }),
-        )
+        .send(LibraryPageMessage.StartedRunSelected())
         .send(LibraryPageMessage.ToggledSelecting());
 
       assert.deepStrictEqual(
@@ -68,11 +64,7 @@ describe('Library page viewer story', () => {
         }),
       );
 
-      story.send(
-        LibraryPageMessage.ChangedBusySelected({
-          isBusy: false,
-        }),
-      );
+      story.send(LibraryPageMessage.EndedRunSelected());
 
       story.send(LibraryPageMessage.ToggledSelecting());
 
@@ -87,11 +79,7 @@ describe('Library page viewer story', () => {
       story
         .keepPending('images')
         .send(LibraryPageMessage.ToggledSelecting())
-        .send(
-          LibraryPageMessage.ChangedBusySelected({
-            isBusy: true,
-          }),
-        )
+        .send(LibraryPageMessage.StartedRunSelected())
         .send(LibraryPageMessage.FailedSelection());
 
       assert.deepStrictEqual(story.model.selecting, NOT_SELECTING);

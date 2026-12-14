@@ -130,8 +130,9 @@ layer(applicationLayer, {
         }),
         'Ready',
       );
+      const announced = yield* completions(subscription);
       assert.lengthOf(recordedCalls(applicationFixture.generator.download), 1);
-      assert.deepStrictEqual(yield* completions(subscription), 1);
+      assert.strictEqual(announced, 1);
     });
   });
 
@@ -156,9 +157,10 @@ layer(applicationLayer, {
       );
 
       const checked = yield* checkGeneration(app, ref);
+      const announced = yield* completions(subscription);
 
       assert.strictEqual(checked.status, 'Ready');
-      assert.deepStrictEqual(yield* completions(subscription), 1);
+      assert.strictEqual(announced, 1);
     });
   });
 

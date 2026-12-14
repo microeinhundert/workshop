@@ -71,24 +71,29 @@ export const toggledSelecting = LibrarySelectingSchema.match({
 });
 
 /**
- * The page after the selection's bar said a run started or ended; a page that does not select images has no run.
+ * The page after the selection's bar said a run started: the images selected stay selected under the run; a page that
+ * does not select images has no run.
  */
-export const changedBusy = (isBusy: boolean) => {
-  return (state: LibrarySelecting): LibrarySelecting => {
-    return Option.match(selectedKeys(state), {
-      onNone: Function.constant(NOT_SELECTING),
-      onSome: (keys) => {
-        if (isBusy) {
-          return LibrarySelectingSchema.cases.Running.make({
-            keys,
-          });
-        }
-
-        return selecting(keys);
-      },
+export const startedRun = LibrarySelectingSchema.match({
+  NotSelecting: Function.constant(NOT_SELECTING),
+  Running: Function.identity<LibrarySelecting>,
+  Selecting: ({ keys }): LibrarySelecting => {
+    return LibrarySelectingSchema.cases.Running.make({
+      keys,
     });
-  };
-};
+  },
+});
+
+/**
+ * The page after the selection's bar said its run ended: the images selected stay selected, with no run.
+ */
+export const endedRun = LibrarySelectingSchema.match({
+  NotSelecting: Function.constant(NOT_SELECTING),
+  Running: ({ keys }) => {
+    return selecting(keys);
+  },
+  Selecting: Function.identity<LibrarySelecting>,
+});
 
 /**
  * The page after the image at a position of the listing was pressed while it selects images: that image toggled

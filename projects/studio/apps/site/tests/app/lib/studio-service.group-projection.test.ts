@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
-import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
+import { type GenerationRecord, isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
@@ -11,7 +11,7 @@ import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
  * Matches the save of a group's summary.
  */
 const isSummary = (record: GenerationRecord) => {
-  return record instanceof GenerationGroup && !record.isDeleted;
+  return !isSingleGeneration(record) && !record.isDeleted;
 };
 
 layer(applicationLayer, {

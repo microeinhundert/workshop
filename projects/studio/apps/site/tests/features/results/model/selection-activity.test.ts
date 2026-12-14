@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Schema } from 'effect';
 
-import { askedDelete, DELETING, DOWNLOADING, IDLE_SELECTION, isAskingDelete, isDeleteDialogOpen, isSelectionRunning, keptImages, type SelectionActivity, SelectionActivitySchema } from '#src/features/results/model/selection-activity.ts';
+import { askedDelete, clickedDownload, isSelectionIdle, DELETING, DOWNLOADING, IDLE_SELECTION, isAskingDelete, isDeleteDialogOpen, isSelectionRunning, keptImages, type SelectionActivity, SelectionActivitySchema } from '#src/features/results/model/selection-activity.ts';
 
 /**
  * The selection asking before it deletes.
@@ -14,6 +14,7 @@ const ASKING = SelectionActivitySchema.cases.AskingDelete.make({});
  */
 const EVENTS = LookupTable.make({
   asked: askedDelete,
+  downloaded: clickedDownload,
   kept: keptImages,
 });
 
@@ -43,10 +44,15 @@ describe('Selection activity', () => {
     assert.deepStrictEqual([askedDelete(from), keptImages(from)], [asked, kept]);
   });
 
+  it('starts a download only where the selection does nothing', () => {
+    assert.deepStrictEqual([IDLE_SELECTION, ASKING, DOWNLOADING, DELETING].map(clickedDownload), [DOWNLOADING, ASKING, DOWNLOADING, DELETING]);
+    assert.deepStrictEqual([IDLE_SELECTION, ASKING, DOWNLOADING, DELETING].map(isSelectionIdle), [true, false, false, false]);
+  });
+
   it.prop(
     'leaves a run in flight to its own answer, whatever the person presses',
     {
-      events: Schema.Array(Schema.Literals(['asked', 'kept'])),
+      events: Schema.Array(Schema.Literals(['asked', 'downloaded', 'kept'])),
       run: Schema.Union([SelectionActivitySchema.cases.Deleting, SelectionActivitySchema.cases.Downloading]),
     },
     ({ events, run }) => {

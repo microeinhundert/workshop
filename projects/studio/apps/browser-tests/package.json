@@ -22,6 +22,7 @@
     "@effect/platform-node": "4.2.1",
     "@effect/vitest": "4.2.1",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/git": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/studio-site": "*",
     "@microeinhundert/studio-sites-vite-plugin": "*",

@@ -1,10 +1,12 @@
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { Effect } from 'effect';
 
 import { LibraryViewerEvents, LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import { DeleteGeneration, LibraryViewerNoDeps } from '#src/features/results/ui/library-viewer/library-viewer.ts';
-import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
+import { CLOSED } from '#src/shared/model/confirmation.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { targetedConfirmationSchema } from '#src/shared/model/targeted-confirmation.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { cardImage } from '#tests/helpers/card-image.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
@@ -13,6 +15,11 @@ import { imageCard } from '#tests/helpers/listing-cards.ts';
  * The generation whose image the viewer shows.
  */
 const FIRST = generationRef('draft', 'first');
+
+/**
+ * Where the delete dialog of the viewer stands.
+ */
+const DeletionSchema = targetedConfirmationSchema(GenerationRefSchema);
 
 /**
  * The viewer's props while it shows the image of {@link FIRST}, the second of two.
@@ -26,7 +33,7 @@ const VIEWING = {
 };
 
 describe('Library viewer deleting an image', () => {
-  it.effect('deletes the image its dialog was opened on once confirmed, keeping the dialog while the deletion runs and its target once it closes', () => {
+  it.effect('deletes the image its dialog was opened on once confirmed, keeping the dialog and its image while the deletion runs and after it failed', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryViewerNoDeps, VIEWING);
 
@@ -41,7 +48,12 @@ describe('Library viewer deleting an image', () => {
         .send(LibraryViewerMessage.ConfirmedDeleteImages())
         .expectExact(DeleteGeneration.make(FIRST));
 
-      assert.deepStrictEqual(story.model.deletion, ConfirmationSchema.cases.Running.make({}));
+      assert.deepStrictEqual(
+        story.model.deletion,
+        DeletionSchema.cases.Running.make({
+          target: FIRST,
+        }),
+      );
 
       story.resolve(
         DeleteGeneration,
@@ -52,8 +64,9 @@ describe('Library viewer deleting an image', () => {
 
       assert.deepStrictEqual(
         story.model.deletion,
-        ConfirmationSchema.cases.Failed.make({
+        DeletionSchema.cases.Failed.make({
           reason: 'Generation not found',
+          target: FIRST,
         }),
       );
 
@@ -73,7 +86,7 @@ describe('Library viewer deleting an image', () => {
         .send(LibraryViewerMessage.ConfirmedDeleteImages())
         .expectNone();
 
-      assert.deepStrictEqual([story.model.deletion, story.model.deletionTarget], [CLOSED, Option.some(FIRST)]);
+      assert.deepStrictEqual(story.model.deletion, CLOSED);
     });
   });
 

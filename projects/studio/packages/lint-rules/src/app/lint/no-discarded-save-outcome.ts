@@ -1,6 +1,11 @@
 import { memberName } from '@microeinhundert/oxlint-config/rule-kit';
-import { Function, Match, Option } from 'effect';
+import { Function, Match, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+
+/**
+ * A test file: a test saves a record to arrange its case and asserts on what is stored, so the rule leaves it alone.
+ */
+const TEST_FILE = /(?:^|\/)tests\//v;
 
 /**
  * Whether a node is the generation repository as the Site's use cases name it: `generations`, or `generations` read
@@ -34,10 +39,15 @@ const isGenerationSave = (node: ESTree.Node | null | undefined): boolean => {
  * save of a generation record answers a `SaveOutcome` (the Site's `save-outcome.ts`): it wrote the record, kept a
  * stored one it may not follow, or found it deleted or missing, and a use case that goes on as if the record were
  * written announces a change that did not happen. Bind the outcome and decide by it, save through `saveLiveRecord`,
- * which fails for a deleted or missing record, or state that every outcome is the same with `Effect.asVoid`.
+ * which fails for a deleted or missing record, or state that every outcome is the same with `Effect.asVoid`. Files
+ * under a `tests/` folder are not checked: a test's save arranges its case.
  */
 export const noDiscardedSaveOutcome = defineRule({
   create: (context) => {
+    if (TEST_FILE.test(pipe(context.filename, String.replaceAll('\\', '/')))) {
+      return {};
+    }
+
     return {
       ExpressionStatement: (node) => {
         const { expression } = node;

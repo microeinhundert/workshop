@@ -1,9 +1,9 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Context, Duration, Effect, Exit, Layer, Path, Schema } from 'effect';
 import { UrlParams } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { gh } from '#src/shared/api/github-cli.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Where GitHub takes the files that issue and pull request bodies and comments show, as GitHub's CLI uploads them

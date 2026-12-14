@@ -62,10 +62,10 @@ const comparesStatusLiteral = (template: ESTree.TemplateLiteral): boolean => {
 
 /**
  * Reports a `sql` template that compares a `status` column, or the status of a JSON body, with a quoted literal. Which
- * stored status a save may replace is the transition table's to say (`predecessorsOf` of the Site's `generation-transitions.ts`, bound with
- * `sql.in`), and "not deleted" is the one condition `liveGenerationRows` spells, so a status written by hand into
- * another statement is a second copy of a rule that drifts from the table without failing a check. The migrations and
- * the owner of that condition are not checked.
+ * stored status a save may replace is the transition table's to say (`predecessorsOf` of the Site's
+ * `generation-transitions.ts`, bound with `sql.in`), and "not deleted" is the one condition `liveGenerationRows`
+ * spells, so a status written by hand into another statement is a second copy of a rule that drifts from the table
+ * without failing a check. The migrations and the owner of that condition are not checked.
  */
 export const noStatusLiteralInSql = defineRule({
   create: (context) => {

@@ -1,21 +1,15 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { gitRunWithin, REDIRECTING_GIT } from '@microeinhundert/git';
+import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 
 import { TextFilesUnlisted } from '#src/shared/api/text-file-failures.ts';
 import { trackedPaths } from '#src/shared/lib/tracked-paths.ts';
 import type { TextFile } from '#src/shared/model/text-file.ts';
 
 /**
- * The variables that point git at another repository, index or work tree, which a git hook running the checks sets:
- * each is removed, so git lists the files of the folder it runs in.
+ * How long a listing may take: far above what `git ls-files` needs in a large repository, so only a git that hangs
+ * meets it.
  */
-const REDIRECTING_GIT = {
-  GIT_COMMON_DIR: undefined,
-  GIT_DIR: undefined,
-  GIT_INDEX_FILE: undefined,
-  GIT_WORK_TREE: undefined,
-} as const satisfies { readonly [Name in string]: undefined };
+const LISTING_DEADLINE = Duration.minutes(2);
 
 /**
  * The character that marks a file as binary: text files never hold it.
@@ -23,18 +17,15 @@ const REDIRECTING_GIT = {
 const NUL = '\u0000';
 
 /**
- * The standard output of `git <args>` run in the root, failing with `TextFilesUnlisted` when git exits non-zero.
+ * The standard output of `git <args>` run in the root, on the root's repository alone: none of the variables that point
+ * git elsewhere is inherited (`REDIRECTING_GIT`), which a git hook running the checks sets. It fails with
+ * `TextFilesUnlisted` when git exits non-zero and with `GitFailed` when git does not run to an exit code.
  */
 const gitListing = Effect.fn('gitListing')(function* (root: string, args: readonly string[]) {
-  const listing = yield* runProcess(
-    ChildProcess.make('git', args, {
-      cwd: root,
-      env: REDIRECTING_GIT,
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
+  const listing = yield* gitRunWithin(root, args, {
+    deadline: LISTING_DEADLINE,
+    environment: REDIRECTING_GIT,
+  });
 
   if (listing.exitCode !== 0) {
     return yield* TextFilesUnlisted.make({

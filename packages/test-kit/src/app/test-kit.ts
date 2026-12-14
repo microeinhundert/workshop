@@ -22,8 +22,6 @@ export { fixtureRepository, fixtureTree } from '#src/shared/lib/fixture-reposito
 
 export { runGlobalSetup } from '#src/shared/lib/global-setup.ts';
 
-export { git, hermeticGit } from '#src/shared/lib/hermetic-git.ts';
-
 export { exitedWith, exitStatusOf, signalledExit, type StandInExit, unobservedExit } from '#src/shared/lib/process-exits.ts';
 
 export { answerAlways, answerNext, forgetCalls, recordedCalls, scriptedEffect, type ScriptedOperation, scriptedOperation } from '#src/shared/lib/scripted-operation.ts';

@@ -25,7 +25,6 @@ import { isBusy, type MutationProgress, progressFailure } from '#src/shared/mode
 export interface LibraryViewerImagesActionState {
   readonly choice: Option.Option<boolean>;
   readonly deletion: Confirmation;
-  readonly deletionTarget: Option.Option<GenerationRef>;
   readonly favoriteFailure: Option.Option<string>;
   readonly isDetailsOpen: boolean;
   readonly isRepeating: boolean;
@@ -61,15 +60,12 @@ export const shownFavorite = (image: ViewerImage, model: Pick<LibraryViewerImage
 };
 
 /**
- * The props of the delete dialog of the image on screen: the copy of the generation it would delete, the one it was
- * opened on while it stays open or closes, its open state and how the deletion goes.
+ * The props of the delete dialog of the image on screen: the copy of the deletion of one generation, which reads the
+ * same for every image, its open state and how the deletion goes. The generation a confirm deletes is the one the
+ * viewer's `deletion` names.
  */
 const deletionProps = (image: ViewerImage, model: LibraryViewerImagesActionState): AlertModalProps => {
-  const target = generationDeletion(
-    Option.getOrElse(model.deletionTarget, () => {
-      return imageGeneration(image);
-    }),
-  );
+  const target = generationDeletion(imageGeneration(image));
 
   const choices = deletionChoices(target);
 
@@ -213,7 +209,6 @@ export const imageActions = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, 
         ...actionsOf(model, imageKey(image)),
         ...repeatOf(props.repeats, imageKey(image)),
         deletion: props.deletion,
-        deletionTarget: props.deletionTarget,
         image,
       },
     });
@@ -246,7 +241,6 @@ export const imageRetry = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, op
         ...actionsOf(model, imageKey(image)),
         ...repeatOf(props.repeats, imageKey(image)),
         deletion: props.deletion,
-        deletionTarget: props.deletionTarget,
         image,
       },
     });

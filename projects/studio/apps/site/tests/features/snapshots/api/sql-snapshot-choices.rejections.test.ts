@@ -22,9 +22,14 @@ const SECOND = DateTime.makeUnsafe('2026-01-03T00:00:00.000Z');
 const DAYS_LATER = DateTime.makeUnsafe('2026-01-05T00:00:00.000Z');
 
 /**
- * The snapshot of the examples.
+ * The first snapshot of the examples.
  */
 const ADA = commonsSnapshotTakenOn(1, '2026-05-01');
+
+/**
+ * The second snapshot of the examples.
+ */
+const BEN = commonsSnapshotTakenOn(2, '2026-05-02');
 
 /**
  * A press on a snapshot at a time, Ada's unless another is named, to reject it or to take its rejection back.

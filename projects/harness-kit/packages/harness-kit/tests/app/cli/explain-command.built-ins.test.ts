@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git, recordingSpawner, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { recordingSpawner, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Array, ConfigProvider, Effect, FileSystem, Match, Option, Order, Path, pipe, Record, String, Tuple } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';

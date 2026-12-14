@@ -1,6 +1,9 @@
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { gitRead } from '@microeinhundert/git';
 import { Array, BigInt, ByteSize, type Duration, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcess } from 'effect/process';
+
+import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
 
 /**
  * One worktree's installed dependencies: the `node_modules` folder and, when it could be measured, its size.
@@ -40,18 +43,13 @@ export const freeSpace = Effect.fn('freeSpace')(function* (directory: string) {
 const registeredWorktrees = Effect.fnUntraced(function* (mainRoot: string) {
   const path = yield* Path.Path;
 
-  const { exitCode, stdout } = yield* runProcess(
-    ChildProcess.make('git', ['-C', mainRoot, 'worktree', 'list', '--porcelain'], {
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
+  const listed = yield* gitRead(mainRoot, ['worktree', 'list', '--porcelain'], GIT_READ_DEADLINE);
 
-  if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
+  if (Option.isNone(listed)) {
     return Array.empty<string>();
   }
 
-  return Array.filterMap(String.split(stdout, '\n'), (line) => {
+  return Array.filterMap(String.split(listed.value, '\n'), (line) => {
     if (!pipe(line, String.startsWith('worktree '))) {
       return Result.failVoid;
     }

@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git, temporaryDirectory, unspawnableSpawner } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { temporaryDirectory, unspawnableSpawner } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 

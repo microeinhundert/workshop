@@ -1,6 +1,6 @@
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { ghRun } from '@microeinhundert/git';
 import { Array, Context, Duration, Effect, Function, Layer, Option, pipe, Schema, Stream, String, Tuple } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { GitHubFailed } from '#src/shared/model/gate-failures.ts';
 
@@ -8,11 +8,6 @@ import { GitHubFailed } from '#src/shared/model/gate-failures.ts';
  * How many items a page of a list holds at most, which the commands ask for (`per_page=100`).
  */
 const PAGE_SIZE = 100;
-
-/**
- * The program that reads GitHub.
- */
-const GH = 'gh';
 
 /**
  * The most pages of a list a read follows: 100 pages of 100 items, far above what a pull request or a commit has.
@@ -43,12 +38,13 @@ const firstLine = (text: string) => {
  */
 const ghGet = (childProcessSpawner: ChildProcessSpawner.ChildProcessSpawner['Service']) => {
   return Effect.fn('GitHub.get')(function* (path: string) {
-    const run = yield* runBoundedProcess(
-      ChildProcess.make(GH, ['api', path], {
-        forceKillAfter: PROCESS_GRACE,
-        stdin: 'ignore',
-      }),
-      CALL_DEADLINE,
+    const run = yield* ghRun(
+      {
+        args: ['api', path],
+      },
+      {
+        deadline: CALL_DEADLINE,
+      },
     ).pipe(
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, childProcessSpawner),
       Effect.mapError((failure) => {

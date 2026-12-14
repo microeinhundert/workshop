@@ -4,8 +4,8 @@ import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { git, hermeticGit } from '#src/shared/lib/hermetic-git.ts';
-import { temporaryDirectory } from '#src/shared/lib/temporary-files.ts';
+import { git, hermeticGit } from '#tests/helpers/hermetic-git.ts';
+import { temporaryDirectory } from '#tests/helpers/temporary-directory.ts';
 
 /**
  * A git alias that writes the global configuration and then reads back the file it wrote to, in one run of git.

@@ -1,3 +1,4 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Context, Effect, FileSystem, Function, Match, Number, Option, Path, type PlatformError, Ref, Schema } from 'effect';
 
 import { type SpecWorkspace, writeSpec } from '#src/features/authoring/api/spec-workspace.ts';
@@ -7,7 +8,6 @@ import type { SpecOutcome } from '#src/features/browser/model/spec-outcome.ts';
 import { Claude, type ClaudeTask } from '#src/features/claude/api/claude.ts';
 import type { CaseId } from '#src/features/plan/model/case-id.ts';
 import { type PlannedCase, PlannedCaseSchema } from '#src/features/plan/model/plan.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Separates the sections of a prompt by a blank line.

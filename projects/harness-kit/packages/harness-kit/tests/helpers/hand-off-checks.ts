@@ -1,4 +1,5 @@
-import { git, temporaryDirectory } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Option, Predicate, Record, Ref, type Schema, Struct } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';

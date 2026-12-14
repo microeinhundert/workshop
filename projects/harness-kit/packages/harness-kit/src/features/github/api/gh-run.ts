@@ -1,6 +1,6 @@
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, Stream, String, Struct } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ghRun } from '@microeinhundert/git';
+import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, String, Struct } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { type GhFailureKind, ghFailureKind } from '#src/features/github/model/gh-failure-kind.ts';
 import { processSetupFailed } from '#src/shared/api/process-setup-failed.ts';
@@ -82,29 +82,22 @@ const hostArgs = (connection: GhEndpoint) => {
 };
 
 /**
- * The `gh` command of a request on the connection's host, with its body on standard input or none.
- */
-const ghCommand = (connection: GhEndpoint, request: GhRequest) => {
-  return ChildProcess.make(GH, [...request.args, ...hostArgs(connection)], {
-    cwd: Option.getOrUndefined(request.cwd),
-    forceKillAfter: PROCESS_GRACE,
-    stdin: Option.match(request.input, {
-      onNone: Function.constant<ChildProcess.CommandInput>('ignore'),
-      onSome: (text) => {
-        return Stream.encodeText(Stream.make(text));
-      },
-    }),
-  });
-};
-
-/**
  * Runs `gh` with a request made for the given operation, on the connection's host, and returns what it printed. A `gh`
  * that cannot be started fails with `ExternalSetupFailed`, one a signal ends with `ExternalProtocolViolated`, one still
  * running after the connection's timeout with `ExternalTimedOut`, and a failing one with the protocol failure of its
  * kind (`ghFailureKind`): `ExternalNotFound`, `ExternalRefused` or `ExternalSetupFailed`.
  */
 export const runGh = Effect.fn('runGh')(function* (connection: GhEndpoint, operation: string, request: GhRequest) {
-  const run = yield* runBoundedProcess(ghCommand(connection, request), connection.timeout).pipe(
+  const run = yield* ghRun(
+    {
+      args: [...request.args, ...hostArgs(connection)],
+      cwd: Option.getOrUndefined(request.cwd),
+      input: Option.getOrUndefined(request.input),
+    },
+    {
+      deadline: connection.timeout,
+    },
+  ).pipe(
     Effect.mapError((error) => {
       return Match.value(error.reason).pipe(
         Match.tags({

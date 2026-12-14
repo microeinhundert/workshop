@@ -41,9 +41,7 @@ describe('Library selection story', () => {
         story
           .send(LibrarySelectionMessage.ClickedDownload())
           .emitted(
-            LibrarySelectionEvents.ChangedBusy({
-              isBusy: true,
-            }),
+            LibrarySelectionEvents.StartedRun(),
           )
           .expectExact(
             DownloadImages.make({
@@ -67,9 +65,7 @@ describe('Library selection story', () => {
             }),
           )
           .emitted(
-            LibrarySelectionEvents.ChangedBusy({
-              isBusy: false,
-            }),
+            LibrarySelectionEvents.EndedRun(),
           );
 
         assert.deepStrictEqual([story.model.activity, story.model.notice], [IDLE_SELECTION, Option.some('1 image could not be downloaded.')]);
@@ -104,9 +100,7 @@ describe('Library selection story', () => {
           .send(LibrarySelectionMessage.ClickedDelete())
           .send(LibrarySelectionMessage.ConfirmedDelete())
           .emitted(
-            LibrarySelectionEvents.ChangedBusy({
-              isBusy: true,
-            }),
+            LibrarySelectionEvents.StartedRun(),
           )
           .expectExact(
             DeleteImages.make({
@@ -126,9 +120,7 @@ describe('Library selection story', () => {
             }),
           )
           .emitted(
-            LibrarySelectionEvents.ChangedBusy({
-              isBusy: false,
-            }),
+            LibrarySelectionEvents.EndedRun(),
           )
           .emitted(
             LibrarySelectionEvents.Deleted({
@@ -146,9 +138,7 @@ describe('Library selection story', () => {
           .send(LibrarySelectionMessage.ClickedDelete())
           .send(LibrarySelectionMessage.ConfirmedDelete())
           .emitted(
-            LibrarySelectionEvents.ChangedBusy({
-              isBusy: true,
-            }),
+            LibrarySelectionEvents.StartedRun(),
           )
           .resolve(
             DeleteImages,
@@ -158,9 +148,7 @@ describe('Library selection story', () => {
             }),
           )
           .emitted(
-            LibrarySelectionEvents.ChangedBusy({
-              isBusy: false,
-            }),
+            LibrarySelectionEvents.EndedRun(),
           )
           .emitted(
             LibrarySelectionEvents.Deleted({
@@ -183,6 +171,16 @@ describe('Library selection story', () => {
     });
   });
 
+  it.effect('starts no download while its dialog asks before it deletes the images', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibrarySelectionNoDeps, selecting());
+
+      story.send(LibrarySelectionMessage.ClickedDelete()).send(LibrarySelectionMessage.ClickedDownload()).expectNone();
+
+      assert.deepStrictEqual(story.model.activity, SelectionActivitySchema.cases.AskingDelete.make({}));
+    });
+  });
+
   it.effect('tells its page that the person is done, unless a download or a deletion is in flight', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibrarySelectionNoDeps, selecting());
@@ -190,9 +188,7 @@ describe('Library selection story', () => {
       story
         .send(LibrarySelectionMessage.ClickedDownload())
         .emitted(
-          LibrarySelectionEvents.ChangedBusy({
-            isBusy: true,
-          }),
+          LibrarySelectionEvents.StartedRun(),
         )
         .send(LibrarySelectionMessage.ClickedDone())
         .resolve(
@@ -202,9 +198,7 @@ describe('Library selection story', () => {
           }),
         )
         .emitted(
-          LibrarySelectionEvents.ChangedBusy({
-            isBusy: false,
-          }),
+          LibrarySelectionEvents.EndedRun(),
         )
         .send(LibrarySelectionMessage.ClickedDone())
         .emitted(LibrarySelectionEvents.Ended());

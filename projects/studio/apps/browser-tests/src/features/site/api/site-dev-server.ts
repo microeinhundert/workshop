@@ -1,4 +1,4 @@
-import { ownProcessId, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { ownProcessId, WRITE_GRACE, ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Deferred, Duration, Effect, Function, type Option, type PlatformError, Ref, Schedule, Stream, String } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess } from 'effect/process';
@@ -9,7 +9,6 @@ import { type FreePortFailure, siteOrigin } from '#src/features/site/api/free-po
 import { PORT_TAKEN_TEXT, retryingTakenPort } from '#src/features/site/api/taken-port-retry.ts';
 import { siteEnvironment, type SiteEnvironmentOptions, TEST_MIGRATION_TOKEN } from '#src/features/site/model/site-environment.ts';
 import { packagePath, sitePath } from '#src/shared/lib/package-paths.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 import { VP } from '#src/shared/model/vite-plus.ts';
 
 /**

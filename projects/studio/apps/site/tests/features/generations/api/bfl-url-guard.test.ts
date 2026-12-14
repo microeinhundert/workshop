@@ -7,7 +7,14 @@ import { requirePollingUrl, requireResultUrl } from '#src/features/generations/a
 /**
  * The message of a guard's refusal, or none for a URL it accepted.
  */
-const refusal = <Value>(checked: Result.Result<Value, { readonly message: string }>) => {
+const refusal = <Value>(
+  checked: Result.Result<
+    Value,
+    {
+      readonly message: string;
+    }
+  >,
+) => {
   return Result.match(checked, {
     onFailure: (failure) => {
       return failure.message;

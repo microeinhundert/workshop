@@ -7,6 +7,7 @@ import { findOne } from 'effect/sql/SqlSchema';
 import { SqlCompositions } from '#src/features/drafts/api/sql-compositions.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { requireSubmissionClaim, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
+import { replaceFields } from '#src/shared/lib/replace-fields.ts';
 import { DraftIdSchema, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { OperationError, StorageConflictError, ValidationError } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
@@ -135,8 +136,7 @@ describe('SQL composition repository', () => {
         Array.range(1, 31),
         (minute) => {
           return compositions.add(
-            Composition.make({
-              ...draft(),
+            replaceFields(Composition, draft(), {
               id: DraftIdSchema.make(`draft-${(minute * 7) % 31}`),
               updated: DateTime.add(SUBMITTED, {
                 minutes: minute,
@@ -145,6 +145,7 @@ describe('SQL composition repository', () => {
           );
         },
         {
+          concurrency: 1,
           discard: true,
         },
       );

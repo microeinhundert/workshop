@@ -74,29 +74,27 @@ export const loadMembers = Effect.fn('Generations.loadMembers')((group: Generati
  * otherwise the summary is saved again from the members as they are now, until the rounds are spent, which logs
  * `group_summary_unsettled` and leaves the summary to the next projection (`tooling/models/GroupSummary.tla`).
  */
-const saveSummary = (group: GenerationGroup, members: GroupMembers, roundsLeft: number): Effect.Effect<GroupMembers, StudioFailure, Generations | GroupMemberships> => {
-  return Effect.gen(function* () {
-    const observed = group.observe(members);
-    yield* saveLiveRecord(observed);
-    const current = yield* loadMembers(group);
+const saveSummary = Effect.fnUntraced(function* (group: GenerationGroup, members: GroupMembers, roundsLeft: number): Effect.fn.Return<GroupMembers, StudioFailure, Generations | GroupMemberships> {
+  const observed = group.observe(members);
+  yield* saveLiveRecord(observed);
+  const current = yield* loadMembers(group);
 
-    if (isSameSavedProjection(observed.projection, group.observe(current).projection)) {
-      return members;
-    }
+  if (isSameSavedProjection(observed.projection, group.observe(current).projection)) {
+    return members;
+  }
 
-    if (roundsLeft === 0) {
-      yield* Effect.logWarning('group_summary_unsettled').pipe(
-        Effect.annotateLogs({
-          requestId: group.requestId,
-        }),
-      );
+  if (roundsLeft === 0) {
+    yield* Effect.logWarning('group_summary_unsettled').pipe(
+      Effect.annotateLogs({
+        requestId: group.requestId,
+      }),
+    );
 
-      return members;
-    }
+    return members;
+  }
 
-    return yield* saveSummary(group, current, roundsLeft - 1);
-  });
-};
+  return yield* saveSummary(group, current, roundsLeft - 1);
+});
 
 /**
  * Recomputes, saves and announces the group summary from its members, failing when the group was deleted meanwhile.

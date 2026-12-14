@@ -14,7 +14,7 @@ import { domain } from '#src/shared/lib/domain-effect.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 /**
- * Whether a request claimed the draft within `CLAIM_GRACE` and has no generation record yet: the submission that
+ * Whether a request claimed the draft within `SUBMISSION_GRACE` and has no generation record yet: the submission that
  * claimed it is about to write its record, so the draft is kept. An older claim without a record was abandoned and
  * blocks nothing, the bound a new submission applies too (`isRecentClaim`).
  */

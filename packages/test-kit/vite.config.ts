@@ -60,16 +60,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // A git hook that runs the tests sets `GIT_DIR` in the test process's own environment; the test of `git` sets it
-    // the same way, for its scope, to show the helper does not inherit it.
-    files: ['tests/shared/lib/hermetic-git.test.ts'],
-    rules: {
-      'effecttsgo/process-env-in-effect': 'off',
-      'eslint/no-restricted-properties': 'off',
-      'house/no-mutation': 'off',
-    },
-  },
-  {
     // `forkUntilSleeping` reads the test clock's pending sleeps with `TestClock.stateUnsafe()`, which has no safe
     // variant; it reads them inside `Effect.sync`.
     files: ['src/shared/lib/sleeping-fiber.ts'],

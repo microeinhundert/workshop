@@ -21,15 +21,13 @@ import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
  * browser host skips it under reduced motion.
  */
 export const LibraryPageMessage = UiSchema.TaggedEnum({
-  ChangedBusySelected: {
-    isBusy: Schema.Boolean,
-  },
   ChangedImages: {},
   ClickedRetry: {},
   ClosedViewer: {},
   DeletedSelected: {
     deleted: ImageKeysSchema,
   },
+  EndedRunSelected: {},
   EndedSelected: {},
   FailedSelection: {},
   OpenedImage: {
@@ -45,6 +43,7 @@ export const LibraryPageMessage = UiSchema.TaggedEnum({
   ShowedViewer: {
     index: Schema.Int,
   },
+  StartedRunSelected: {},
   SubmittedSearch: {
     search: Schema.String,
   },

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertNone, assertSome } from '@effect/vitest/utils';
+import { assertNone } from '@effect/vitest/utils';
 import { Array, DateTime, Effect, Option } from 'effect';
 
 import { DEFAULT_SNAPSHOT_PREFERENCES, MAX_FAVORITES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';

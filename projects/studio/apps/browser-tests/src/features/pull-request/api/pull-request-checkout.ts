@@ -1,10 +1,9 @@
-import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
+import { ToolFailed } from '@microeinhundert/effect-kit';
+import { type GitFailed, gitText, headCommit } from '@microeinhundert/git';
 import { Array, Effect, Option, String } from 'effect';
-import { ChildProcess } from 'effect/process';
 
 import type { PullRequest } from '#src/features/pull-request/api/pull-requests.ts';
-import { checkSuccess, QUICK_TOOL, runTool } from '#src/shared/api/tool-run.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
+import { QUICK_TOOL } from '#src/shared/model/tool-deadlines.ts';
 
 /**
  * The commits the checkout stands on: its `HEAD` and, when `HEAD` is a merge commit such as the one GitHub tests a
@@ -38,31 +37,23 @@ export const mergedCommit = (rawCommit: string) => {
 };
 
 /**
- * What a git command printed, trimmed; a failing command fails.
+ * The failure of a git read of the checkout as the tool failure the command line prints: git's own words, with what it
+ * wrote to standard error where it refused.
  */
-const git = Effect.fnUntraced(function* (args: readonly string[]) {
-  const run = yield* Effect.flatMap(
-    runTool(
-      'git',
-      ChildProcess.make('git', args, {
-        forceKillAfter: PROCESS_GRACE,
-        stdin: 'ignore',
-      }),
-      QUICK_TOOL,
-    ),
-    checkSuccess,
-  );
-
-  return String.trim(run.stdout);
-});
+const gitToolFailed = (failure: GitFailed) => {
+  return ToolFailed.make({
+    message: failure.message,
+    output: failure.reason._tag === 'GitRefused' ? failure.reason.stderr : '',
+  });
+};
 
 /**
  * Fails unless the checkout is the pull request's code: a run plans from the pull request's diff but starts the Site
  * from the checkout, so a checkout of another commit would test code the pull request does not hold.
  */
 export const checkPullRequestCheckout = Effect.fn('checkPullRequestCheckout')(function* (pullRequest: PullRequest) {
-  const head = yield* git(['rev-parse', 'HEAD']);
-  const rawHead = yield* git(['cat-file', '-p', head]);
+  const head = yield* Effect.mapError(headCommit('.', QUICK_TOOL), gitToolFailed);
+  const rawHead = yield* Effect.mapError(gitText('.', ['cat-file', '-p', head], QUICK_TOOL), gitToolFailed);
   const mergedHead = mergedCommit(rawHead);
 
   if (

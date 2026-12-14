@@ -16,6 +16,30 @@ const GIT_ENVIRONMENT = {
 };
 
 /**
+ * The variables that point git at another repository, work tree, index or object store, or add configuration, each set
+ * to `undefined`, which removes it from what a command inherits. A git hook sets them for what it starts (a pre-commit
+ * hook runs with `GIT_DIR` and `GIT_INDEX_FILE`), so a command that must act on its folder alone, whoever started the
+ * tool, passes them as its `environment`.
+ */
+export const REDIRECTING_GIT = {
+  GIT_ALTERNATE_OBJECT_DIRECTORIES: undefined,
+  GIT_COMMON_DIR: undefined,
+  GIT_CONFIG: undefined,
+  GIT_CONFIG_PARAMETERS: undefined,
+  GIT_DIR: undefined,
+  GIT_INDEX_FILE: undefined,
+  GIT_NAMESPACE: undefined,
+  GIT_OBJECT_DIRECTORY: undefined,
+  GIT_PREFIX: undefined,
+  GIT_WORK_TREE: undefined,
+} as const satisfies { readonly [Name in string]: undefined };
+
+/**
+ * Variables a command runs with: a value sets one, `undefined` removes an inherited one.
+ */
+export type ProcessEnvironment = { readonly [Name in string]: string | undefined };
+
+/**
  * The separator of `-z` output's paths.
  */
 const NUL = '\u0000';
@@ -84,6 +108,11 @@ export interface GitLimits {
    */
   readonly deadline: Duration.Duration;
   /**
+   * Variables the command runs with beside the inherited ones and those every command gets, over both: `REDIRECTING_GIT`
+   * for a git that acts on its folder alone, a test's identity and configuration.
+   */
+  readonly environment?: ProcessEnvironment;
+  /**
    * How long the process has to end after `SIGTERM` before it is killed; `PROCESS_GRACE` when not given.
    */
   readonly grace?: Duration.Duration;
@@ -98,7 +127,10 @@ export const gitRunWithin = Effect.fn('gitRunWithin')(function* (root: string, a
   return yield* runBoundedProcess(
     ChildProcess.make('git', args, {
       cwd: root,
-      env: GIT_ENVIRONMENT,
+      env: {
+        ...GIT_ENVIRONMENT,
+        ...limits.environment,
+      },
       extendEnv: true,
       forceKillAfter: limits.grace ?? PROCESS_GRACE,
       stdin: 'ignore',

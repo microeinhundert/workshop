@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path, Record } from 'effect';
 
 import { fixtureRepository, fixtureTree } from '#src/shared/lib/fixture-repository.ts';
-import { git } from '#src/shared/lib/hermetic-git.ts';
+import { git } from '@microeinhundert/git/testing';
 import { readJson, temporaryDirectory, writeFiles } from '#src/shared/lib/temporary-files.ts';
 
 layer(NodeServices.layer)('Fixture repositories', (it) => {

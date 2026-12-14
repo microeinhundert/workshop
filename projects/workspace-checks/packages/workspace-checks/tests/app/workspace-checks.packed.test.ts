@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
+import { gitStdout } from '@microeinhundert/git';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, FileSystem, Path, pipe, Record, Schema, String } from 'effect';
 import { Url } from 'effect/http';
@@ -159,11 +160,8 @@ const packedTarball = Effect.fnUntraced(function* (folder: string) {
   const stage = yield* temporaryDirectory();
   const vitePlus = yield* installedFolder('vite-plus');
 
-  const tracked = yield* runIn(root, 'git', ['ls-files', '-z', '.']);
-
-  assert.strictEqual(tracked.exitCode, 0, tracked.stderr);
-
-  const sources = Array.filter(String.split(tracked.stdout, '\0'), String.isNonEmpty);
+  const tracked = yield* gitStdout(root, ['ls-files', '-z', '.'], Duration.minutes(1));
+  const sources = Array.filter(String.split(tracked, '\0'), String.isNonEmpty);
 
   yield* Effect.forEach(
     sources,

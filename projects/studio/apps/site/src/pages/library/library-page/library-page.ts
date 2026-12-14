@@ -7,7 +7,7 @@ import { ListFavorites, ListImages } from '#src/features/generations/client/list
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
-import { changedBusy, deletedSelected, isSelectionBusy, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
+import { deletedSelected, endedRun, startedRun, isSelectionBusy, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
 import { closedViewer, closingViewer, FRESH_VIEWER_MEMORY, keyAt, openedViewer, openedViewerAt, openerOf, replacedViewerImage, shownViewerAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { imageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
 import { LibraryImages, type LibraryImagesProps, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
@@ -124,11 +124,6 @@ export const LibraryPageNoDeps = Html.component({
     return [viewerZone(resolvedZone), ...replaced];
   },
   update: {
-    ChangedBusySelected: ($, { isBusy }) => {
-      return $.evolve({
-        selecting: changedBusy(isBusy),
-      });
-    },
     ChangedImages: ($) => {
       const listing = shownListing(libraryQuery($.props), $.queries);
 
@@ -172,6 +167,11 @@ export const LibraryPageNoDeps = Html.component({
     DeletedSelected: ($, { deleted }) => {
       return $.evolve({
         selecting: deletedSelected(deleted),
+      });
+    },
+    EndedRunSelected: ($) => {
+      return $.evolve({
+        selecting: endedRun,
       });
     },
     EndedSelected: ($) => {
@@ -223,6 +223,11 @@ export const LibraryPageNoDeps = Html.component({
       }
 
       return $.evolve(shownViewerAt($.model, index)).run(namedImage($.props.route, key.value));
+    },
+    StartedRunSelected: ($) => {
+      return $.evolve({
+        selecting: startedRun,
+      });
     },
     SubmittedSearch: ($, { search }) => {
       return $.run(searchedLibrary($.props.route, search));

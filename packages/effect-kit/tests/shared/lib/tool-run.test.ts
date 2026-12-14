@@ -1,10 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Duration, Effect } from 'effect';
+import { CliError } from 'effect/cli';
 import { ChildProcess } from 'effect/process';
 
-import { runTool } from '#src/shared/api/tool-run.ts';
+import { PROCESS_GRACE } from '#src/shared/lib/run-bounded-process.ts';
+import { ToolFailed } from '#src/shared/lib/tool-failures.ts';
+import { checkSuccess, runTool } from '#src/shared/lib/tool-run.ts';
 
 /**
  * A deadline no case reaches, for a tool that ends by itself.
@@ -92,5 +94,31 @@ layer(NodeServices.layer, {
       assert.strictEqual(failure.message, 'node had not finished after 300ms and was stopped');
       assert.strictEqual(failure.output, '');
     });
+  });
+
+  it.effect('checkSuccess passes a tool that exited with 0 and fails one that exited with an error, with its output', () => {
+    return Effect.gen(function* () {
+      const passed = yield* Effect.flatMap(runTool('node', answerWithWarning, LONG_ENOUGH), checkSuccess);
+
+      const failing = ChildProcess.make('node', ['-e', "process.stdout.write('out '); process.stderr.write('err'); process.exit(3);"], {
+        forceKillAfter: PROCESS_GRACE,
+        stdin: 'ignore',
+      });
+
+      const failure = yield* Effect.flip(Effect.flatMap(runTool('node script', failing, LONG_ENOUGH), checkSuccess));
+
+      assert.strictEqual(passed.stdout, 'answer');
+      assert.deepStrictEqual([failure._tag, failure.message, failure.output], ['ToolFailed', 'node script failed with exit code 3.', 'out err']);
+      assert.strictEqual(failure[CliError.userMessage], 'node script failed with exit code 3.\n\nout err');
+    });
+  });
+
+  it('a failure without output reads as its message alone', () => {
+    const failure = ToolFailed.make({
+      message: 'The tool is missing.',
+      output: ' \n',
+    });
+
+    assert.strictEqual(failure[CliError.userMessage], 'The tool is missing.');
   });
 });

@@ -65,7 +65,7 @@ ruleTester.run('studio/no-status-literal-in-sql', noStatusLiteralInSql, {
       name: 'a status compared with `==`',
     },
     {
-      code: "const ready = sql`\"status\" = 'Ready'`;",
+      code: 'const ready = sql`"status" = \'Ready\'`;',
       errors: [ERROR],
       filename: ADAPTER,
       name: 'a status under a quoted identifier',

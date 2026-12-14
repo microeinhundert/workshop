@@ -1,8 +1,8 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Number, Option, Ref } from 'effect';
 
 import { failedOnTakenPort, retryingTakenPort } from '#src/features/site/api/taken-port-retry.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * The failure of a dev server that Vite stopped because its port was taken.

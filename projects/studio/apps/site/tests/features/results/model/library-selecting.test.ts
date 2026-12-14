@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Option, Schema } from 'effect';
 
-import { changedBusy, deletedSelected, isSelectionBusy, type LibrarySelecting, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
+import { deletedSelected, endedRun, startedRun, isSelectionBusy, type LibrarySelecting, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { cardImage } from '#tests/helpers/card-image.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
@@ -45,9 +45,9 @@ const running = (keys: readonly (typeof FIRST)[]) => {
  */
 const EVENTS = LookupTable.make({
   deleted: deletedSelected([FIRST]),
-  ended: changedBusy(false),
+  ended: endedRun,
   pressed: pressedImage(IMAGES, 0),
-  started: changedBusy(true),
+  started: startedRun,
   toggled: toggledSelecting,
 });
 
@@ -66,7 +66,7 @@ describe('Library selecting', () => {
   });
 
   it('follows the bar into a run and out of it, keeping the images selected', () => {
-    assert.deepStrictEqual([changedBusy(true)(selecting([FIRST])), changedBusy(false)(running([FIRST]))], [running([FIRST]), selecting([FIRST])]);
+    assert.deepStrictEqual([startedRun(selecting([FIRST])), endedRun(running([FIRST]))], [running([FIRST]), selecting([FIRST])]);
   });
 
   it('toggles the image pressed while it selects', () => {

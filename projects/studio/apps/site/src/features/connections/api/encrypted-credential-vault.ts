@@ -213,7 +213,12 @@ export class EncryptedCredentialVault implements CredentialVault {
    * Deletes the saved key and answers whether there was one.
    */
   get remove() {
-    return this.sql`DELETE FROM credentials WHERE user_id = ${this.userId} AND provider = ${PROVIDER} RETURNING provider`.pipe(Effect.map(Array.isReadonlyArrayNonEmpty), Effect.mapError(failure));
+    return this.sql`DELETE FROM credentials WHERE user_id = ${this.userId} AND provider = ${PROVIDER} RETURNING provider`.pipe(
+      Effect.mapBoth({
+        onFailure: failure,
+        onSuccess: Array.isReadonlyArrayNonEmpty,
+      }),
+    );
   }
 
   /**

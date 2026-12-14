@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Fiber, Function, MutableRef } from 'effect';
+import { Duration, Effect, Fiber, Function, MutableRef, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
@@ -86,6 +86,53 @@ describe('Widget generation tracking', () => {
 
       assert.deepStrictEqual(answer, WidgetAppMessage.FailedTrackGeneration());
       assert.deepStrictEqual(MutableRef.get(requests), [POLL, POLL, POLL, POLL, POLL]);
+    });
+  });
+
+  it.effect('ends the tracking 190 seconds after it began on a host that answers no poll, and not a second sooner', () => {
+    return Effect.gen(function* () {
+      const { bridge, requests } = recordingBridge({
+        callTool: Function.constant(Effect.never),
+      });
+
+      const tracking = yield* Effect.forkChild(trackGeneration(bridge, GENERATION));
+
+      yield* TestClock.adjust(Duration.seconds(189));
+      const early = Option.fromUndefinedOr(tracking.pollUnsafe());
+
+      yield* TestClock.adjust(Duration.seconds(1));
+      const answer = yield* Fiber.join(tracking);
+
+      assert.deepStrictEqual([Option.isNone(early), answer], [true, WidgetAppMessage.FailedTrackGeneration()]);
+      assert.deepStrictEqual(MutableRef.get(requests), [POLL, POLL, POLL, POLL, POLL]);
+    });
+  });
+
+  it.effect('polls again after a poll the host left unanswered for 30 seconds, and answers what the next poll says', () => {
+    return Effect.gen(function* () {
+      const polls = MutableRef.make(0);
+      const { bridge, requests } = recordingBridge({
+        callTool: () => {
+          if (MutableRef.incrementAndGet(polls) === 1) {
+            return Effect.never;
+          }
+
+          return Effect.succeed(SAVED_RESULT);
+        },
+      });
+
+      const tracking = yield* Effect.forkChild(trackGeneration(bridge, GENERATION));
+
+      yield* TestClock.adjust(Duration.seconds(36));
+      const answer = yield* Fiber.join(tracking);
+
+      assert.deepStrictEqual(
+        answer,
+        WidgetAppMessage.SucceededTrackGeneration({
+          result: SAVED_RESULT,
+        }),
+      );
+      assert.deepStrictEqual(MutableRef.get(requests), [POLL, POLL]);
     });
   });
 

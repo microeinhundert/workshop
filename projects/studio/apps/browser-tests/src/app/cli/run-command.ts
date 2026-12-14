@@ -1,3 +1,4 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Console, DateTime, Duration, Effect, Function, Match, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
@@ -17,7 +18,7 @@ import { prepareResultsFolder, writeManifest } from '#src/features/results/api/r
 import type { CasesManifest, Manifest } from '#src/features/results/model/manifest.ts';
 import { runCases, timeLeft } from '#src/features/run/lib/plan-run.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
-import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
+import { commandFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * How long a run may take unless the caller picks another limit.

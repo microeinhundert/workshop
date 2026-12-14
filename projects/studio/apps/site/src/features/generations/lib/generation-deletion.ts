@@ -2,17 +2,17 @@ import { Array, DateTime, Effect, Function, Option } from 'effect';
 
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import { liveGroupOf, loadGroup, loadMembers, projectGroup, type RecordServices, salvagingGroupOf } from '#src/features/generations/lib/group-records.ts';
-import { saveLiveRecord } from '#src/features/generations/lib/live-records.ts';
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireStoredGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
-import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import { GenerationDeletionSchema } from '#src/features/generations/model/generation-views.ts';
 import type { GroupDeletionSchema } from '#src/features/generations/model/group-views.ts';
+import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
+import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Tombstones an individual generation and removes its stored image, leaving its group alone. The deletion that wrote
@@ -112,15 +112,30 @@ export const deleteOperation = (services: RecordServices) => {
 };
 
 /**
+ * Tombstones a group that is to be deleted with its members. A group that already is a tombstone stays one, so a
+ * repeated deletion goes on to its members; a group erased meanwhile fails as not found.
+ */
+const tombstoneGroup = Effect.fn('Generations.tombstoneGroup')(function* (group: GenerationGroup) {
+  const generations = yield* Generations;
+  const now = yield* DateTime.now;
+  const outcome = yield* generations.save(group.delete(now));
+
+  if (SAVE_OUTCOME.$is('Missing')(outcome)) {
+    return yield* NotFoundError.make({
+      message: 'Job not found',
+    });
+  }
+});
+
+/**
  * Builds the operation that deletes a group and every member, tombstoning the group first, so no request or repeat
- * adds to it afterwards. A group another request deleted or erased meanwhile fails as not found. Running BFL jobs are
- * not cancelled.
+ * adds to it afterwards. A deletion repeated after the group was deleted succeeds again; a group erased meanwhile
+ * fails as not found. Running BFL jobs are not cancelled.
  */
 export const deleteGroupOperation = (services: RecordServices) => {
   return Effect.fn('Generations.deleteGroup')(function* (ref: GenerationRef) {
     const group = yield* loadGroup(services.draftAccess, ref, true);
-    const now = yield* DateTime.now;
-    yield* saveLiveRecord(group.delete(now));
+    yield* tombstoneGroup(group);
     const members = yield* loadMembers(group);
 
     yield* Effect.forEach(

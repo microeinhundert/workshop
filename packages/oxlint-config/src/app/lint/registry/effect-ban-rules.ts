@@ -27,6 +27,7 @@ import { noNumberConstructor } from '../no-number-constructor.ts';
 import { noOptionInFilterMap } from '../no-option-in-filter-map.ts';
 import { noPipeFlatMap } from '../no-pipe-flat-map.ts';
 import { noRawChildProcessSpawn } from '../no-raw-child-process-spawn.ts';
+import { noRawGitCommand } from '../no-raw-git-command.ts';
 import { noReduceAccumulatorCopy } from '../no-reduce-accumulator-copy.ts';
 import { noRedundantSuspend } from '../no-redundant-suspend.ts';
 import { noResultMatchAfterEffectResult } from '../no-result-match-after-effect-result.ts';
@@ -163,6 +164,10 @@ export const effectBanRules: RuleTable = {
   'no-raw-child-process-spawn': {
     level: 'error',
     rule: noRawChildProcessSpawn,
+  },
+  'no-raw-git-command': {
+    level: 'error',
+    rule: noRawGitCommand,
   },
   'no-reduce-accumulator-copy': {
     level: 'error',

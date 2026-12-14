@@ -36,6 +36,11 @@ ruleTester.run('studio/no-discarded-save-outcome', noDiscardedSaveOutcome, {
       name: 'a save whose outcome is discarded by name',
     },
     {
+      code: 'const run = function* () { yield* generations.save(record); };',
+      filename: 'tests/features/generations/api/sql-generations.test.ts',
+      name: 'a save that arranges a test',
+    },
+    {
       code: 'const run = function* () { yield* credentials.save(key); };',
       name: 'a save of another repository',
     },

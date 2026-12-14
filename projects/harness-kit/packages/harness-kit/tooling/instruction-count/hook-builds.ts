@@ -1,6 +1,7 @@
 import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { gitStdout } from '@microeinhundert/git';
 import { workspaceRoot } from '@microeinhundert/workspaces';
-import { Array, Console, Effect, FileSystem, Path } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { linkConfigImports } from '../test/config-imports.ts';
@@ -45,12 +46,32 @@ const run = Effect.fn('run')(function* (command: string, args: readonly string[]
 });
 
 /**
+ * How long adding or removing a worktree may take.
+ */
+const WORKTREE_DEADLINE = Duration.minutes(2);
+
+/**
+ * Runs a git command that changes the repository's worktrees and fails unless it exits 0, naming it and its standard
+ * error.
+ */
+const worktreeGit = (repository: string, args: readonly string[]) => {
+  return gitStdout(repository, args, WORKTREE_DEADLINE).pipe(
+    Effect.mapError((error) => {
+      return MeasurementFailed.make({
+        cause: error,
+        message: error.message,
+      });
+    }),
+  );
+};
+
+/**
  * A detached worktree of the repository at the given revision in the given folder, removed with the scope; a removal
  * that fails leaves the worktree registered, which the measurement says, with how to clear it, without failing.
  */
 const checkoutAt = Effect.fn('checkoutAt')(function* (repository: string, revision: string, folder: string) {
-  return yield* Effect.acquireRelease(Effect.as(run('git', ['-C', repository, 'worktree', 'add', '--detach', folder, revision], repository), folder), () => {
-    return run('git', ['-C', repository, 'worktree', 'remove', '--force', folder], repository).pipe(
+  return yield* Effect.acquireRelease(Effect.as(worktreeGit(repository, ['worktree', 'add', '--detach', folder, revision]), folder), () => {
+    return worktreeGit(repository, ['worktree', 'remove', '--force', folder]).pipe(
       Effect.asVoid,
       Effect.catch((error) => {
         return Console.error(`The worktree ${folder} could not be removed, so git still lists it; run \`git worktree prune\` to clear it.\n${error.message}`);

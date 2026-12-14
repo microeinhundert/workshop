@@ -1,10 +1,10 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, DateTime, Duration, Effect, Function, Option, Result } from 'effect';
 
 import type { CaseAuthor } from '#src/features/authoring/model/case-author.ts';
 import type { PlannedCase } from '#src/features/plan/model/plan.ts';
 import type { CaseResult, NotTested } from '#src/features/results/model/manifest.ts';
 import { runCase, type RunOptions } from '#src/features/run/lib/case-run.ts';
-import type { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Why a planned case did not run when the run's time was up.

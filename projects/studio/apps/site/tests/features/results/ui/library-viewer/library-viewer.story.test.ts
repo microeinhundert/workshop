@@ -5,10 +5,11 @@ import { Effect, Option } from 'effect';
 import { LibraryViewerEvents, LibraryViewerMessage } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';
 import { repeatOf, restoredViewer } from '#src/features/results/ui/library-viewer/library-viewer-state.ts';
 import { LibraryViewerNoDeps, MintRequestId, RepeatGeneration } from '#src/features/results/ui/library-viewer/library-viewer.ts';
-import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
-import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { CLOSED } from '#src/shared/model/confirmation.ts';
+import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { BUSY, failedFor, IDLE } from '#src/shared/model/mutation-progress.ts';
+import { targetedConfirmationSchema } from '#src/shared/model/targeted-confirmation.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { cardImage } from '#tests/helpers/card-image.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
@@ -211,8 +212,9 @@ describe('Library viewer', () => {
 
   it('saves for history neither a repeat nor a deletion in flight nor an open dialog, keeping the repeat request ID', () => {
     const restored = restoredViewer({
-      deletion: ConfirmationSchema.cases.Running.make({}),
-      deletionTarget: Option.some(FIRST),
+      deletion: targetedConfirmationSchema(GenerationRefSchema).cases.Running.make({
+        target: FIRST,
+      }),
       repeats: {
         [FIRST_KEY]: {
           repeated: Option.some(REPEATED),
@@ -224,7 +226,6 @@ describe('Library viewer', () => {
 
     assert.deepStrictEqual(restored, {
       deletion: CLOSED,
-      deletionTarget: Option.some(FIRST),
       repeats: {
         [FIRST_KEY]: {
           repeated: Option.some(REPEATED),

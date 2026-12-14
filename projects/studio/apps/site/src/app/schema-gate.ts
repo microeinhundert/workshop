@@ -1,5 +1,6 @@
-import { Context, Effect, Layer, Ref, Semaphore } from 'effect';
+import { Context, Duration, Effect, Layer, Ref } from 'effect';
 
+import { fairPermitLine } from '#src/shared/lib/fair-permit-line.ts';
 import { isSchemaCurrent, type SchemaMigrator } from '#src/shared/model/schema-migrations.ts';
 import { SchemaUpdatingError } from '#src/shared/model/studio-failures.ts';
 
@@ -7,6 +8,31 @@ import { SchemaUpdatingError } from '#src/shared/model/studio-failures.ts';
  * Checks a request's database schema before user data is read, failing while migrations are pending.
  */
 type SchemaAdmission = (migrator: SchemaMigrator) => Effect.Effect<void, SchemaUpdatingError>;
+
+/**
+ * How often a request waiting for the schema read of another looks whether that read has ended.
+ */
+export const READ_CHECK_INTERVAL = Duration.millis(50);
+
+/**
+ * The line of requests that read the schema: one reads, the others wait for it at most ten seconds, and a reader that
+ * stopped without leaving the line gives its place up after thirty.
+ */
+const READ_LINE = {
+  checkInterval: READ_CHECK_INTERVAL,
+  maxWait: Duration.seconds(10),
+  permits: 1,
+  staleAge: Duration.seconds(30),
+};
+
+/**
+ * The failure of a request while the schema does not match the code, or while it waited too long for its status.
+ */
+const updating = () => {
+  return SchemaUpdatingError.make({
+    message: 'Studio is updating; try again in a minute',
+  });
+};
 
 /**
  * Fails while the database schema does not match the code, or while its status cannot be read.
@@ -19,11 +45,7 @@ const checkCurrentSchema = (migrator: SchemaMigrator) => {
         message: 'Studio could not read its database schema',
       });
     }),
-    Effect.filterOrFail(isSchemaCurrent, () => {
-      return SchemaUpdatingError.make({
-        message: 'Studio is updating; try again in a minute',
-      });
-    }),
+    Effect.filterOrFail(isSchemaCurrent, updating),
     Effect.asVoid,
   );
 };
@@ -31,12 +53,12 @@ const checkCurrentSchema = (migrator: SchemaMigrator) => {
 /**
  * Builds the gate of one isolate. Once a request has seen the schema current, the isolate remembers it: migrations
  * only move the schema forward, and new code starts new isolates. Requests that arrive while the schema is being read
- * wait for that one read behind a permit instead of each reading it; a read that failed or found a migration pending
- * is not remembered, so the next request reads again.
+ * wait for that one read in a fair permit line instead of each reading it, and fail as updating when it takes too
+ * long; a read that failed or found a migration pending is not remembered, so the next request reads again.
  */
 const make = Effect.gen(function* () {
   const isVerified = yield* Ref.make(false);
-  const reading = yield* Semaphore.make(1);
+  const readLine = yield* fairPermitLine(READ_LINE);
 
   /**
    * Reads the schema unless a request that held the permit before has seen it current.
@@ -50,12 +72,15 @@ const make = Effect.gen(function* () {
     yield* Ref.set(isVerified, true);
   });
 
+  /**
+   * Admits a request at once when the schema was seen current, and otherwise after the one read in the line.
+   */
   const admit: SchemaAdmission = Effect.fnUntraced(function* (migrator: SchemaMigrator) {
     if (yield* Ref.get(isVerified)) {
       return;
     }
 
-    yield* Semaphore.withPermit(reading, verify(migrator));
+    yield* readLine.withPermit(updating)(verify(migrator));
   });
 
   return admit;

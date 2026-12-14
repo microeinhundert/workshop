@@ -96,6 +96,7 @@
     "@effect/vitest": "4.2.1",
     "@microeinhundert/bundle-freshness": "*",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/git": "*",
     "@microeinhundert/kit-foundation": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/release-kit": "*",

@@ -48,11 +48,10 @@ export const LibrarySelectionMessage = UiSchema.TaggedEnum({
  * selected), and that the person ended selecting.
  */
 export const LibrarySelectionEvents = UiSchema.TaggedEnum({
-  ChangedBusy: {
-    isBusy: Schema.Boolean,
-  },
   Deleted: {
     deleted: ImageKeysSchema,
   },
   Ended: {},
+  EndedRun: {},
+  StartedRun: {},
 });

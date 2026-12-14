@@ -26,6 +26,10 @@ export { changedSource, type HashSource, hashSources } from '#src/shared/lib/sou
 
 export { streamProcessLines } from '#src/shared/lib/stream-process-lines.ts';
 
+export { ToolFailed } from '#src/shared/lib/tool-failures.ts';
+
+export { checkSuccess, runTool, type ToolRun } from '#src/shared/lib/tool-run.ts';
+
 export { type UnfinishedReport, unfinishedReport } from '#src/shared/lib/unfinished-report.ts';
 
 export { unindent, type UnindentValue } from '#src/shared/lib/unindent.ts';

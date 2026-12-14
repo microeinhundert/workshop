@@ -1,7 +1,7 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option, Order, pipe, Record, Schema, String, Tuple } from 'effect';
 
 import { type CapturedPage, CapturedVisitSchema } from '#src/features/capture/model/captured-page.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * The builds the captured pages loaded, each as its build hash and the pages that loaded it, in alphabetical order. A

@@ -1,4 +1,5 @@
-import { type FileTree, fixtureRepository, git, temporaryDirectory } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { type FileTree, fixtureRepository, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
 
 /**

@@ -1,3 +1,4 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Console, Effect, FileSystem, Function, Option, Path, Schema, Struct } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
@@ -11,7 +12,7 @@ import { requireNoRebuild } from '#src/features/capture/model/site-rebuild.ts';
 import { parseSelection, selectedPages, type StateSelection } from '#src/features/capture/model/state-selection.ts';
 import { verificationProblems } from '#src/features/capture/model/verification.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
-import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
+import { commandFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * What `verify` is started with: the dev server's port, the capture folder it checks against, if not the default,

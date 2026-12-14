@@ -69,6 +69,24 @@ export const askedDelete = SelectionActivitySchema.match({
 });
 
 /**
+ * The person asked to download the images: the download runs where the selection did nothing; a dialog that asks
+ * and a run in flight stay, so no download starts beside them.
+ */
+export const clickedDownload = SelectionActivitySchema.match({
+  AskingDelete: Function.constant(ASKING_DELETE),
+  Deleting: Function.constant(DELETING),
+  Downloading: Function.constant(DOWNLOADING),
+  Idle: Function.constant(DOWNLOADING),
+});
+
+/**
+ * Whether the selection does nothing, so a download may start.
+ */
+export const isSelectionIdle = (activity: SelectionActivity) => {
+  return SelectionActivitySchema.guards.Idle(activity);
+};
+
+/**
  * The person kept the images: the dialog closes; a run in flight stays.
  */
 export const keptImages = SelectionActivitySchema.match({

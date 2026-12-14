@@ -1,19 +1,12 @@
-import { type ProcessUnfinished, runBoundedProcess, unfinishedReport } from '@microeinhundert/effect-kit';
-import { Duration, Effect, String } from 'effect';
+// @node-only: runs a tool as a child process, which only Node can.
+
+import { type Duration, Effect, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
-
-/**
- * The deadline of a tool that reads and answers at once (`git`, `ps`, a Playwright dry run): none of them takes a
- * minute unless it hangs.
- */
-export const QUICK_TOOL = Duration.minutes(1);
-
-/**
- * The deadline of a tool that talks to GitHub (`gh`), which may upload a recording of several megabytes.
- */
-export const REMOTE_TOOL = Duration.minutes(5);
+import type { ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
+import { runBoundedProcess } from '#src/shared/lib/run-bounded-process.ts';
+import { ToolFailed } from '#src/shared/lib/tool-failures.ts';
+import { unfinishedReport } from '#src/shared/lib/unfinished-report.ts';
 
 /**
  * The outcome of a tool that ran to its end.
@@ -37,7 +30,7 @@ const unfinished = (tool: string) => {
 
 /**
  * Runs a tool to its end within a deadline and returns its exit code, its standard output on its own (what a caller
- * decodes) and everything it printed (what a failure shows). The deadline is the caller's to give ({@link QUICK_TOOL},
+ * decodes) and everything it printed (what a failure shows). The deadline is the caller's to give (
  * `Duration.infinity` for a tool whose length is unbounded by nature, with the reason at the call). Fails when the tool
  * cannot be run at all, was lost, has not ended by its deadline, and when a signal stopped it, with what it printed;
  * what a non-zero exit code means is the caller's to decide.

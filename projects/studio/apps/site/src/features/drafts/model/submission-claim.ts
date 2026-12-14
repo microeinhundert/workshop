@@ -4,7 +4,7 @@ import { COMPOSITION_FIELDS } from '#src/features/drafts/model/composition-field
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { RequestId } from '#src/shared/model/identifiers.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
-import { CLAIM_GRACE } from '#src/shared/model/submission-windows.ts';
+import { SUBMISSION_GRACE } from '#src/shared/model/submission-windows.ts';
 
 /**
  * The claim a submission lays on its draft: the request about to be submitted and, if the draft names another request
@@ -61,9 +61,9 @@ const isFreeFor = (draft: Composition, claim: SubmissionClaim) => {
 };
 
 /**
- * Whether a request claimed the draft less than `CLAIM_GRACE` ago: while that request has no record, its submission,
- * individual or group, is about to write one, so the claim still holds the draft. A new submission and draft deletion
- * both judge a claim without a record by this bound; an older one was abandoned.
+ * Whether a request claimed the draft less than `SUBMISSION_GRACE` ago: while that request has no record, its
+ * submission, individual or group, is about to write one, so the claim still holds the draft. A new submission and
+ * draft deletion both judge a claim without a record by this bound; an older one was abandoned.
  */
 export const isRecentClaim = ({ claimedAt, lastJob }: Composition, now: DateTime.Utc) => {
   if (Predicate.isUndefined(lastJob)) {
@@ -71,7 +71,7 @@ export const isRecentClaim = ({ claimedAt, lastJob }: Composition, now: DateTime
   }
 
   return Option.exists(claimedAt, (at) => {
-    return Duration.isLessThan(DateTime.distance(at, now), CLAIM_GRACE);
+    return Duration.isLessThan(DateTime.distance(at, now), SUBMISSION_GRACE);
   });
 };
 

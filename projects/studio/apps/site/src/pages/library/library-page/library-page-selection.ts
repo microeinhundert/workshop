@@ -32,11 +32,6 @@ export interface LibraryPageSelectionOptions {
  * The page's messages for the events of its selection's bar.
  */
 const SELECTION_EVENTS: View.Child.EmitHandlers<typeof LibrarySelectionEvents.Type, typeof LibraryPageMessage.Type> = {
-  ChangedBusy: ({ isBusy }) => {
-    return LibraryPageMessage.ChangedBusySelected({
-      isBusy,
-    });
-  },
   Deleted: ({ deleted }) => {
     return LibraryPageMessage.DeletedSelected({
       deleted,
@@ -44,6 +39,12 @@ const SELECTION_EVENTS: View.Child.EmitHandlers<typeof LibrarySelectionEvents.Ty
   },
   Ended: () => {
     return LibraryPageMessage.EndedSelected();
+  },
+  EndedRun: () => {
+    return LibraryPageMessage.EndedRunSelected();
+  },
+  StartedRun: () => {
+    return LibraryPageMessage.StartedRunSelected();
   },
 };
 

@@ -18,15 +18,11 @@ const WRITE_MARGIN = Duration.seconds(20);
 
 /**
  * How long a generation may stay `Submitting`: the request is built and BFL answers or times out within the two time
- * limits above, so a submission older than this lost its outcome.
+ * limits above, so a submission older than this lost its outcome. A claim holds its draft as long while no record of
+ * the claiming generation exists yet: a submission writes its record right after its claim, so a claim still without
+ * one after this long was abandoned.
  */
 export const SUBMISSION_GRACE = Duration.sum(Duration.sum(REQUEST_BUILD_TIMEOUT, SUBMISSION_TIMEOUT), WRITE_MARGIN);
-
-/**
- * How long a claim holds a draft while no record of the claiming generation exists yet. A submission writes its record
- * right after its claim, so a claim still without one after this long was abandoned.
- */
-export const CLAIM_GRACE = SUBMISSION_GRACE;
 
 /**
  * How long ago work may have started and still be running: a submission is paid for and recorded within

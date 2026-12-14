@@ -1,6 +1,6 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { ghRun } from '@microeinhundert/git';
 import { Context, Duration, Effect, Layer, pipe, Schema, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { IssueStateUnreadable } from './coverage-matrix-failures.ts';
 
@@ -41,11 +41,13 @@ const unreadable = (issue: number, reason: string, cause: unknown) => {
  */
 const readIssueState = Effect.fn('readIssueState')(
   function* (issue: number) {
-    const run = yield* runProcess(
-      ChildProcess.make('gh', ['api', `repos/{owner}/{repo}/issues/${issue}`, '--jq', '.state'], {
-        forceKillAfter: PROCESS_GRACE,
-        stdin: 'ignore',
-      }),
+    const run = yield* ghRun(
+      {
+        args: ['api', `repos/{owner}/{repo}/issues/${issue}`, '--jq', '.state'],
+      },
+      {
+        deadline: GH_DEADLINE,
+      },
     );
 
     if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
@@ -56,20 +58,13 @@ const readIssueState = Effect.fn('readIssueState')(
 
     return yield* decodeIssueState(pipe(run.stdout, String.trim));
   },
-  Effect.timeout(GH_DEADLINE),
   (effect, issue) => {
     return Effect.catchTags(effect, {
-      PlatformError: (cause) => {
-        return Effect.fail(unreadable(issue, cause.message, cause));
-      },
-      ProcessSignalled: (cause) => {
+      ProcessUnfinished: (cause) => {
         return Effect.fail(unreadable(issue, cause.message, cause));
       },
       SchemaError: (cause) => {
         return Effect.fail(unreadable(issue, cause.message, cause));
-      },
-      TimeoutError: (cause) => {
-        return Effect.fail(unreadable(issue, `no answer within ${Duration.format(GH_DEADLINE)}`, cause));
       },
     });
   },

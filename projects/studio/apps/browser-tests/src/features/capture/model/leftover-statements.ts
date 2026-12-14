@@ -1,7 +1,7 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, pipe, Result, String } from 'effect';
 import { type OxcError, parseSync } from 'oxc-parser';
 
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * A top-level statement the browser bundle keeps whose value nothing reads, with the module that wrote it: either a

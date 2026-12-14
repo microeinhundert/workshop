@@ -1,3 +1,4 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { BROWSER_ENTRIES } from '@microeinhundert/studio-site/browser-bundle';
 import { type BundleFile, bundleUnminifiedEntries, type UnminifiedBuild, type UnminifiedBundle } from '@microeinhundert/studio-vite-plugins/browser-bundle';
 import { lineModules } from '@microeinhundert/studio-vite-plugins/bundle-modules';
@@ -6,7 +7,7 @@ import { Command } from 'effect/cli';
 
 import { type LeftoverStatement, requireLeftoverStatements } from '#src/features/capture/model/leftover-statements.ts';
 import { sitePath } from '#src/shared/lib/package-paths.ts';
-import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
+import { commandFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * The top-level statements nothing reads of every chunk of an unminified build, each with the module it starts in (see

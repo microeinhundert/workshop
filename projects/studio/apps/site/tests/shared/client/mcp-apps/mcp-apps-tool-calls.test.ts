@@ -1,9 +1,22 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Fiber, Function, MutableHashMap } from 'effect';
+import { Duration, Effect, Fiber, Function, MutableHashMap, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { HostRequestFailed } from '#src/shared/client/mcp-apps/mcp-apps-failures.ts';
-import { awaitCall, type PendingCalls, settleCall, TOOL_CALL_TIMEOUT } from '#src/shared/client/mcp-apps/mcp-apps-tool-calls.ts';
+import type { ResponseSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
+import { awaitCall, type PendingCalls, settleCall } from '#src/shared/client/mcp-apps/mcp-apps-tool-calls.ts';
+
+/**
+ * The host's answer to the call under the id 1: a tool result that says the Studio saved.
+ */
+const SAVED_ANSWER: typeof ResponseSchema.Type = {
+  id: 1,
+  jsonrpc: '2.0',
+  result: {
+    structuredContent: {
+      status: 'saved',
+    },
+  },
+};
 
 /**
  * A call the widget waits on under the id 1, on a host that the test answers or leaves silent: the calls pending and
@@ -21,45 +34,38 @@ const waitingCall = Effect.gen(function* () {
 });
 
 describe('MCP Apps tool calls', () => {
-  it.effect('fails a call the host never answers as a failure of the host, and forgets it', () => {
+  it.effect('keeps waiting on a call the host has not answered after an hour, and answers with its result then', () => {
     return Effect.gen(function* () {
       const { call, pending } = yield* waitingCall;
 
-      yield* TestClock.adjust(TOOL_CALL_TIMEOUT);
-      const failure = yield* Fiber.join(call).pipe(Effect.flip);
+      yield* TestClock.adjust(Duration.hours(1));
+      const unsettled = call.pollUnsafe();
+
+      yield* settleCall(pending, SAVED_ANSWER);
+      const result = yield* Fiber.join(call);
 
       assert.deepStrictEqual(
-        [failure, MutableHashMap.size(pending)],
+        [Option.isNone(Option.fromUndefinedOr(unsettled)), result.structuredContent, MutableHashMap.size(pending)],
         [
-          HostRequestFailed.make({
-            message: 'ChatGPT did not answer this request in time. Try again.',
-            retryable: true,
-          }),
+          true,
+          {
+            status: 'saved',
+          },
           0,
         ],
       );
     });
   });
 
-  it.effect('answers with the result the host sends before the wait runs out', () => {
+  it.effect('forgets a call whose wait was given up, so the answer the host sends afterwards settles nothing', () => {
     return Effect.gen(function* () {
       const { call, pending } = yield* waitingCall;
 
-      yield* settleCall(pending, {
-        id: 1,
-        jsonrpc: '2.0',
-        result: {
-          structuredContent: {
-            status: 'saved',
-          },
-        },
-      });
-      yield* TestClock.adjust(TOOL_CALL_TIMEOUT);
-      const result = yield* Fiber.join(call);
+      yield* Fiber.interrupt(call);
+      const waiting = MutableHashMap.size(pending);
+      yield* settleCall(pending, SAVED_ANSWER);
 
-      assert.deepStrictEqual(result.structuredContent, {
-        status: 'saved',
-      });
+      assert.deepStrictEqual([waiting, MutableHashMap.size(pending)], [0, 0]);
     });
   });
 });

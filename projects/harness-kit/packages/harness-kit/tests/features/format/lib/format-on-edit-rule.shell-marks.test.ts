@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
 import { Duration, Effect, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 

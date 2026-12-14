@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Deferred, Effect, Fiber, Ref } from 'effect';
+import { Deferred, Effect, Fiber, Number, Ref } from 'effect';
+import { TestClock } from 'effect/testing';
 
-import { SchemaGate } from '#src/app/schema-gate.ts';
+import { READ_CHECK_INTERVAL, SchemaGate } from '#src/app/schema-gate.ts';
 import type { MigrationStatus, SchemaMigrator } from '#src/shared/model/schema-migrations.ts';
 import { OperationError, SchemaUpdatingError } from '#src/shared/model/studio-failures.ts';
 
@@ -21,12 +22,7 @@ const countingMigrator = Effect.fnUntraced(function* (status: SchemaMigrator['st
 
   const migrator: SchemaMigrator = {
     migrate: Effect.succeed(CURRENT),
-    status: Effect.andThen(
-      Ref.update(reads, (count) => {
-        return count + 1;
-      }),
-      status,
-    ),
+    status: Effect.andThen(Ref.update(reads, Number.increment), status),
   };
 
   return {
@@ -52,9 +48,12 @@ describe('Schema gate', () => {
 
       yield* Deferred.succeed(answer, CURRENT);
       yield* Fiber.join(first);
+      yield* TestClock.adjust(READ_CHECK_INTERVAL);
       yield* Fiber.join(second);
 
-      assert.strictEqual(yield* reads, 1);
+      const count = yield* reads;
+
+      assert.strictEqual(count, 1);
     });
   });
 
@@ -81,8 +80,10 @@ describe('Schema gate', () => {
       yield* gate(migrator);
       yield* gate(migrator);
 
+      const count = yield* reads;
+
       assert.instanceOf(failure, SchemaUpdatingError);
-      assert.strictEqual(yield* reads, 2);
+      assert.strictEqual(count, 2);
     });
   });
 });
