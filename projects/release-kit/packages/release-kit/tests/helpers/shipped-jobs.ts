@@ -54,6 +54,11 @@ export type JobOutcome = 'failure' | 'skipped' | 'success';
 export type JobOutcomes = { readonly [Key in string]: JobOutcome };
 
 /**
+ * The run's value of each expression a concurrency group may hold, by the expression's name.
+ */
+export type GroupValues = { readonly [Name in string]: string };
+
+/**
  * A run as far as it got: how its jobs ended so far, and the plan job's outputs.
  */
 export interface RunSoFar {
@@ -198,7 +203,7 @@ export const startedBy = Effect.fn('startedBy')(function* (jobs: ShippedJobs, ke
  * replaced by the run's value of it (`github.repository`, `inputs.config`, and a matrix leg's `matrix.target` and
  * `matrix.lane`). An expression the run has no value for is a mistake in the scenario's helper.
  */
-export const groupOf = Effect.fn('groupOf')(function* (job: ShippedJob, values: { readonly [Name in string]: string }) {
+export const groupOf = Effect.fn('groupOf')(function* (job: ShippedJob, values: GroupValues) {
   const group = job.concurrency?.group;
 
   if (Predicate.isUndefined(group)) {

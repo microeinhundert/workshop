@@ -16,7 +16,7 @@ import { SiteCommandFailed } from '#src/shared/model/site-failures.ts';
 import { siteFiles } from '#tests/helpers/fake-site.ts';
 import { type FakeWorld, inGroup, runExit, type World } from '#tests/helpers/fake-world.ts';
 import { jobToken } from '#tests/helpers/job-token.ts';
-import { groupOf, type JobOutcome, type JobOutcomes, type PlanOutputs, type ShippedJob, shippedJob, type ShippedJobs, shippedJobs, startedBy } from '#tests/helpers/shipped-jobs.ts';
+import { groupOf, type GroupValues, type JobOutcome, type JobOutcomes, type PlanOutputs, type ShippedJob, shippedJob, type ShippedJobs, shippedJobs, startedBy } from '#tests/helpers/shipped-jobs.ts';
 import { inWorld, type PortOverrides, withWorldPlatforms } from '#tests/helpers/world-services.ts';
 
 /**
@@ -173,7 +173,7 @@ const groupValues = ({ configFlag }: StageRun, entry: Option.Option<MatrixEntry>
  * Runs a job's leg inside the concurrency group the shipped job names for it (`groupOf`), outside any where it names
  * none.
  */
-const inShippedGroup = (world: FakeWorld, shipped: ShippedJob, values: ReturnType<typeof groupValues>) => {
+const inShippedGroup = (world: FakeWorld, shipped: ShippedJob, values: GroupValues) => {
   return Effect.fnUntraced(function* <Value, Failure, Requirements>(leg: Effect.Effect<Value, Failure, Requirements>) {
     const group = yield* groupOf(shipped, values);
 
@@ -183,15 +183,6 @@ const inShippedGroup = (world: FakeWorld, shipped: ShippedJob, values: ReturnTyp
 
     return yield* leg.pipe(inGroup(world, group.value));
   });
-};
-
-/**
- * The outcomes with a job's added.
- */
-const ended = (key: string, outcome: JobOutcome) => {
-  return (outcomes: JobOutcomes): JobOutcomes => {
-    return Record.set(outcomes, key, outcome);
-  };
 };
 
 /**
@@ -211,7 +202,7 @@ const shippedJobRun = Effect.fnUntraced(function* <Failure, Requirements>(workfl
   });
 
   if (!starts) {
-    yield* Ref.update(outcomes, ended(key, 'skipped'));
+    yield* Ref.update(outcomes, Record.set<string, JobOutcome>(key, 'skipped'));
 
     return Exit.void;
   }
@@ -228,7 +219,7 @@ const shippedJobRun = Effect.fnUntraced(function* <Failure, Requirements>(workfl
 
   const failed = Array.findFirst(exits, Exit.isFailure);
 
-  yield* Ref.update(outcomes, ended(key, Option.isNone(failed) ? 'success' : 'failure'));
+  yield* Ref.update(outcomes, Record.set<string, JobOutcome>(key, Option.isNone(failed) ? 'success' : 'failure'));
 
   return Option.getOrElse(failed, Function.constant<Exit.Exit<unknown, Failure>>(Exit.void));
 });
