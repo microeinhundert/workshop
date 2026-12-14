@@ -87,13 +87,6 @@ const dayLabel = (iso: string) => {
 };
 
 /**
- * Which way an original's long side runs.
- */
-export const orientationLabel = (size: typeof PixelSizeSchema.Type) => {
-  return Match.value(Number.sign(size.width - size.height)).pipe(Match.when(1, Function.constant('Landscape')), Match.when(-1, Function.constant('Portrait')), Match.orElse(Function.constant('Square')));
-};
-
-/**
  * The file format a media type names: the subtype in capitals (`image/jpeg` as `JPEG`).
  */
 export const formatLabel = (mediaType: string) => {

@@ -4,14 +4,23 @@ import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import { saveLiveRecord } from '#src/features/generations/lib/live-records.ts';
 import { type GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
-import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
+import type { GenerationGroup, GroupMembers } from '#src/features/generations/model/generation-group.ts';
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { type GenerationRecord, requireGenerationGroup } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
+import { isSameSavedProjection } from '#src/features/generations/model/group-projection.ts';
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { ignoreCauseLogged } from '#src/shared/lib/logged-failures.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
+
+/**
+ * How many more times a projection saves a group's summary after its first save, each time because a member changed
+ * while the summary before was being saved. A change to a member is followed by a projection of its own, so only
+ * that many changes landing inside one projection's saves leave the summary to the next projection.
+ */
+const MAX_PROJECTION_ROUNDS = 3;
 
 /**
  * The collaborators the record steps share: draft access, which every load checks first, and domain events, which
@@ -59,13 +68,44 @@ export const loadMembers = Effect.fn('Generations.loadMembers')((group: Generati
 });
 
 /**
+ * Saves the summary projected from the members, reads the members again and answers the members the summary that
+ * stands was projected from: the save of a summary replaces whatever summary is stored, so of two projections the one
+ * that read the members first may save last. The save is settled when the members still project to what it saved;
+ * otherwise the summary is saved again from the members as they are now, until the rounds are spent, which logs
+ * `group_summary_unsettled` and leaves the summary to the next projection (`tooling/models/GroupSummary.tla`).
+ */
+const saveSummary = (group: GenerationGroup, members: GroupMembers, roundsLeft: number): Effect.Effect<GroupMembers, StudioFailure, Generations | GroupMemberships> => {
+  return Effect.gen(function* () {
+    const observed = group.observe(members);
+    yield* saveLiveRecord(observed);
+    const current = yield* loadMembers(group);
+
+    if (isSameSavedProjection(observed.projection, group.observe(current).projection)) {
+      return members;
+    }
+
+    if (roundsLeft === 0) {
+      yield* Effect.logWarning('group_summary_unsettled').pipe(
+        Effect.annotateLogs({
+          requestId: group.requestId,
+        }),
+      );
+
+      return members;
+    }
+
+    return yield* saveSummary(group, current, roundsLeft - 1);
+  });
+};
+
+/**
  * Recomputes, saves and announces the group summary from its members, failing when the group was deleted meanwhile.
+ * The summary that stands when no change to a member is in flight is the one the members project to (`saveSummary`).
  */
 export const projectGroup = Effect.fn('Generations.projectGroup')(function* (events: RecordServices['events'], group: GenerationGroup) {
-  const members = yield* loadMembers(group);
+  const loaded = yield* loadMembers(group);
+  const members = yield* saveSummary(group, loaded, MAX_PROJECTION_ROUNDS);
   const observed = group.observe(members);
-  yield* saveLiveRecord(observed);
-
   const detail = observed.detail(members);
   yield* events.publish(
     GenerationEventSchema.cases.GroupProgressed.make({

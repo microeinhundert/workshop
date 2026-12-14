@@ -1,8 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, ConfigProvider, Effect, Struct } from 'effect';
 
-import { advance } from '#src/features/steps/lib/lane-deployment.ts';
-import type { Deployment } from '#src/shared/model/github-records.ts';
+import { withStatus } from '#src/features/observe/model/deployments.ts';
+import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
+import { advance, markRejected } from '#src/features/steps/lib/lane-deployment.ts';
+import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
 import { type FakeWorld, makeWorld } from '#tests/helpers/fake-world.ts';
 import { factsOf, JOB_ENV } from '#tests/helpers/release-scenario.ts';
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
@@ -93,6 +95,40 @@ layer(SCENARIO_SERVICES)('Lane Deployment statuses', (it) => {
 
       assert.deepStrictEqual(written, ['success', 'in_progress']);
       assert.deepStrictEqual(Array.map(left.statuses, Struct.get('state')), ['success', 'in_progress']);
+    });
+  });
+
+  it.effect('records a rejection on an open Deployment as a failure carrying the marker', () => {
+    return Effect.gen(function* () {
+      const world = yield* deployedWorld;
+
+      const rejected = yield* markRejected(NEW_DEPLOYMENT).pipe(asJob(world));
+      const written = yield* writtenStates(world);
+
+      assert.deepStrictEqual(rejected.statuses, [
+        {
+          description: REJECTION_MARKER,
+          state: 'failure',
+        },
+      ]);
+      assert.deepStrictEqual(written, ['failure']);
+    });
+  });
+
+  it.effect.each<DeploymentStatus['state']>(['success', 'inactive'])('records no rejection on a Deployment at %s, writing nothing', (state) => {
+    return Effect.gen(function* () {
+      const world = yield* deployedWorld;
+
+      const closed = withStatus(NEW_DEPLOYMENT, {
+        description: 'Closed.',
+        state,
+      });
+
+      const kept = yield* markRejected(closed).pipe(asJob(world));
+      const written = yield* writtenStates(world);
+
+      assert.deepStrictEqual(kept, closed);
+      assert.deepStrictEqual(written, []);
     });
   });
 

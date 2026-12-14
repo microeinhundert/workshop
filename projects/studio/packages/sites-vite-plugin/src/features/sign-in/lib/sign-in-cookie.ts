@@ -18,7 +18,7 @@ const SIGNED_IN = '1';
 export const LOCAL_SIGN_IN_COOKIE = {
   name: SIGN_IN_COOKIE,
   value: SIGNED_IN,
-};
+} as const;
 
 /**
  * Prefix of the sign-in cookie's pair in a `Cookie` header.

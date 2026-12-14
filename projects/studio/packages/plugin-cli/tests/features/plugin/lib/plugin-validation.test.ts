@@ -155,6 +155,111 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('reads the interface of the Codex manifest at its top only', () => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture({
+        '.codex-plugin/plugin.json': PRIMARY_MANIFEST,
+        'plugin.json': PRIMARY_MANIFEST,
+      });
+
+      const failure = yield* Effect.flip(validatePlugin(root, Option.none()));
+
+      assert.strictEqual(failure.message, 'plugin.json and .codex-plugin/plugin.json disagree on the interface (displayName, websiteURL)');
+    });
+  });
+
+  it.effect('reads the interface of the primary manifest below its OpenAI extension only', () => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture({
+        '.codex-plugin/plugin.json': {
+          ...IDENTITY,
+          ...PRESENTATION,
+        },
+        'plugin.json': {
+          ...PRIMARY_MANIFEST,
+          extensions: {
+            'com.openai': {
+              interface: {
+                ...PRESENTATION.interface,
+                displayName: 'Another name',
+              },
+            },
+          },
+          interface: PRESENTATION.interface,
+        },
+      });
+
+      const failure = yield* Effect.flip(validatePlugin(root, Option.none()));
+
+      assert.strictEqual(failure.message, 'plugin.json and .codex-plugin/plugin.json disagree on the interface (displayName)');
+    });
+  });
+
+  it.effect.each([
+    {
+      disagreement: Option.none<string>(),
+      restated: ['compose', 'library'],
+    },
+    {
+      disagreement: Option.some('plugin.json and .codex-plugin/plugin.json disagree on the interface (capabilities)'),
+      restated: ['compose'],
+    },
+  ])('compares a list in the interface by its items ($restated)', ({ disagreement, restated }) => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture({
+        '.codex-plugin/plugin.json': {
+          ...IDENTITY,
+          interface: {
+            capabilities: restated,
+            screenshots: {
+              wide: ['a.png'],
+            },
+          },
+        },
+        'plugin.json': {
+          ...IDENTITY,
+          extensions: {
+            'com.openai': {
+              interface: {
+                capabilities: ['compose', 'library'],
+                screenshots: {
+                  wide: ['a.png'],
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const failure = yield* validatePlugin(root, Option.none()).pipe(
+        Effect.flip,
+        Effect.map((failed) => {
+          return failed.message;
+        }),
+        Effect.option,
+      );
+
+      assert.deepStrictEqual(failure, disagreement);
+    });
+  });
+
+  it.effect('names the field of a manifest that has the wrong type', () => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture({
+        'plugin.json': {
+          description: 5,
+          name: 'example',
+          version: '1.0.0',
+        },
+      });
+
+      const failure = yield* Effect.flip(validatePlugin(root, Option.none()));
+
+      assert.include(failure.message, 'plugin.json is not a valid manifest: ');
+      assert.include(failure.message, 'description');
+    });
+  });
+
   it.effect('requires an App binding for the exact plugin name', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture({
@@ -228,7 +333,8 @@ layer(NodeServices.layer, {
       });
 
       const failure = yield* Effect.flip(validatePlugin(root, Option.none()));
-      assert.strictEqual(failure.message, '.codex-plugin/plugin.json requires a nonempty name and version');
+      assert.include(failure.message, '.codex-plugin/plugin.json is not a valid manifest: ');
+      assert.include(failure.message, 'version');
     });
   });
 

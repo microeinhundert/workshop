@@ -3,11 +3,13 @@ import { Array, Effect, Exit, Option, Record, Ref, Struct } from 'effect';
 
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
+import { deployJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
 import { failureTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
 import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
 import { approveOnNpm, checkoutVersion, factsOf, REJECTED_DEPLOYMENT, rejectOnNpm, summaryOf, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
-import { SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
+import { inJob, SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * The commit `main` moves to with `@acme/widgets` 1.4.0.
@@ -17,15 +19,18 @@ const NEXT_COMMIT = 'c0ffee0000000000000000000000000000000002';
 /**
  * A manual run of the release workflow on `main` whose `reject` input names `@acme/widgets` 1.3.0.
  */
-const rejectingRun = workflowRunOn(
-  ReleaseEventSchema.cases.dispatch.make({
-    branch: 'main',
-    reject: {
-      version: '1.3.0',
-      workspace: '@acme/widgets',
-    },
-  }),
-);
+const REJECTING = ReleaseEventSchema.cases.dispatch.make({
+  branch: 'main',
+  reject: {
+    version: '1.3.0',
+    workspace: '@acme/widgets',
+  },
+});
+
+/**
+ * A run of the workflow for {@link REJECTING}.
+ */
+const rejectingRun = workflowRunOn(REJECTING);
 
 /**
  * The draft GitHub Release of `@acme/widgets` 1.3.0 a run in flight made after the version's rejection was recorded.
@@ -177,6 +182,62 @@ layer(SCENARIO_SERVICES)('Release stages: rejection input', (it) => {
         'widgets@1.3.0': RELEASED_COMMIT,
       });
       assert.deepStrictEqual(status, Option.none());
+    });
+  });
+
+  it.effect('refuses a version that was released and then left the registry, keeping its successful Deployment', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* stagedWorld();
+      yield* approveOnNpm(world, '1.3.0');
+      yield* workflowRun(world, configFile, 'run-2');
+      yield* Ref.update(world.state, (state): World => {
+        return Struct.assign(state, {
+          registry: {},
+        });
+      });
+
+      const before = yield* factsOf(world);
+      const exit = yield* rejectingRun(world, configFile, 'run-3');
+      const after = yield* factsOf(world);
+
+      assert.deepStrictEqual(failureTag(exit), Option.some('ApprovalRefused'));
+      assert.deepStrictEqual(after.deployments, before.deployments);
+    });
+  });
+
+  it.effect('says in its summary that it recorded the rejection though the job then failed to delete the draft', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* stagedWorld();
+      yield* rejectOnNpm(world, '1.3.0');
+
+      const exit = yield* deployJob(
+        {
+          configFlag: configFile,
+          event: REJECTING,
+        },
+        {
+          lane: Option.some('prod'),
+          target: Option.some('@acme/widgets'),
+        },
+      ).pipe(
+        inJob(world, 'run-2', {
+          github: {
+            deleteRelease: () => {
+              return GitHubRequestFailed.make({
+                fix: 'Rerun the job.',
+                message: 'GitHub refused to delete the release.',
+              });
+            },
+          },
+        }),
+        Effect.exit,
+      );
+
+      const summary = yield* summaryOf(world, 'run-2');
+
+      assert.deepStrictEqual(failureTag(exit), Option.some('GitHubRequestFailed'));
+      assert.include(summary, '## Deployments of widgets\n\n- @acme/widgets 1.3.0: its rejection on npmjs.com is recorded, so it is never staged again.');
+      assert.notInclude(summary, 'the draft GitHub Release left on widgets@1.3.0 is deleted');
     });
   });
 

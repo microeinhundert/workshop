@@ -37,6 +37,11 @@ export const SavedProjectionSchema = Schema.Struct({
 type SavedProjection = typeof SavedProjectionSchema.Type;
 
 /**
+ * Whether two group records save the same projection; a deleted group saves none.
+ */
+export const isSameSavedProjection = Schema.toEquivalence(Schema.UndefinedOr(SavedProjectionSchema));
+
+/**
  * A member as the projection reads it: its request id, its status, when it was created and whether its image is ready.
  */
 interface ProjectedMember {

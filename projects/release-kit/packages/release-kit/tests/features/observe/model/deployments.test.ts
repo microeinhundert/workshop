@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Schema } from 'effect';
+import { Array, pipe, Schema, String } from 'effect';
 
-import { advances, type DeploymentPoint, isOpen, withStatus } from '#src/features/observe/model/deployments.ts';
+import { advances, type DeploymentPoint, isOpen, rejects, withStatus } from '#src/features/observe/model/deployments.ts';
 import { type Deployment, type DeploymentStatus, DeploymentStatusSchema } from '#src/shared/model/github-records.ts';
 import { REJECTED_DEPLOYMENT } from '#tests/helpers/release-scenario.ts';
 
@@ -11,9 +11,22 @@ import { REJECTED_DEPLOYMENT } from '#tests/helpers/release-scenario.ts';
 const PointSchema = Schema.Union([Schema.Literal('new'), DeploymentStatusSchema.fields.state]);
 
 /**
- * Every point a Deployment can be at, in the order the rows list them.
+ * Every point a Deployment can be at: `new`, then every state the schema of a Deployment status has.
  */
-const EVERY_POINT: readonly DeploymentPoint[] = ['new', 'error', 'failure', 'inactive', 'in_progress', 'pending', 'queued', 'success'];
+const EVERY_POINT: readonly DeploymentPoint[] = ['new', ...DeploymentStatusSchema.fields.state.literals];
+
+/**
+ * The points among {@link EVERY_POINT} that hold of a Deployment there, sorted.
+ */
+const pointsWhere = (holds: (deployment: Deployment) => boolean) => {
+  return pipe(
+    EVERY_POINT,
+    Array.filter((point) => {
+      return holds(deploymentAt(point));
+    }),
+    Array.sort(String.Order),
+  );
+};
 
 /**
  * A row of the table: a state to add, and the points a Deployment moves from by adding it.
@@ -60,15 +73,15 @@ describe('Deployment status transitions', () => {
       to: 'in_progress',
     },
     {
-      from: ['new', 'in_progress', 'pending', 'queued'],
+      from: ['in_progress', 'new', 'pending', 'queued'],
       to: 'success',
     },
     {
-      from: ['new', 'in_progress', 'pending', 'queued'],
+      from: ['in_progress', 'new', 'pending', 'queued'],
       to: 'failure',
     },
     {
-      from: ['new', 'in_progress', 'pending', 'queued'],
+      from: ['in_progress', 'new', 'pending', 'queued'],
       to: 'inactive',
     },
     {
@@ -80,11 +93,29 @@ describe('Deployment status transitions', () => {
       to: 'queued',
     },
   ])('adds $to only from the points its row lists', ({ from, to }) => {
-    const moved = Array.filter(EVERY_POINT, (point) => {
-      return advances(deploymentAt(point), to);
+    const moved = pointsWhere((deployment) => {
+      return advances(deployment, to);
     });
 
     assert.deepStrictEqual(moved, from);
+  });
+
+  it.prop('counts a Deployment as open exactly where some status moves it', [PointSchema], ([point]) => {
+    const deployment = deploymentAt(point);
+
+    const moves = Array.some(DeploymentStatusSchema.fields.state.literals, (to) => {
+      return advances(deployment, to);
+    });
+
+    assert.strictEqual(isOpen(deployment), moves);
+  });
+
+  it('records a rejection on an open Deployment and on one that failed plainly, never on a released or superseded one', () => {
+    assert.deepStrictEqual(pointsWhere(rejects), ['failure', 'in_progress', 'new', 'pending', 'queued']);
+  });
+
+  it('records a rejection once: a Deployment whose history holds one takes no second', () => {
+    assert.isFalse(rejects(REJECTED_DEPLOYMENT));
   });
 
   it.prop('moves only an open Deployment, and never to the state it is at', [PointSchema, DeploymentStatusSchema.fields.state], ([point, to]) => {

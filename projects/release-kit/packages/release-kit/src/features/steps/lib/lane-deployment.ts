@@ -1,8 +1,8 @@
 import { Array, Effect, Option, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { advances, deploymentOf, laneEnvironment, withStatus } from '#src/features/observe/model/deployments.ts';
-import { recordsRejection, REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
+import { advances, deploymentOf, laneEnvironment, rejects, withStatus } from '#src/features/observe/model/deployments.ts';
+import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { type LaneOfTarget, openDeployment } from '#src/features/plan/model/lane-history.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { currentRun } from '#src/shared/api/current-run.ts';
@@ -128,19 +128,26 @@ export const advance = Effect.fn('advance')(function* (deployment: Deployment, t
 });
 
 /**
- * Records a rejection on a Deployment: a `failure` status carrying the marker. Probe: a rejection the Deployment
- * records at any point of its history, so the marker is written once even where a later status followed it, and also
- * where the Deployment's newest status is a failure of another kind.
+ * Records a rejection on a Deployment: a `failure` status carrying the marker. Probe: the Deployment as it was read,
+ * which takes the marker only where {@link rejects} says so (it is open or failed plainly, and records no rejection
+ * yet), and else nothing is written. Answers with the Deployment as the write leaves it, so the caller reads off it
+ * whether the rejection is recorded.
  */
 export const markRejected = Effect.fn('markRejected')(function* (deployment: Deployment) {
   const gitHub = yield* GitHub;
 
-  if (!recordsRejection([deployment], deployment.payload.target, deployment.payload.version)) {
-    yield* gitHub.createDeploymentStatus(deployment.id, {
-      description: REJECTION_MARKER,
-      state: 'failure',
-    });
+  if (!rejects(deployment)) {
+    return deployment;
   }
+
+  const status: DeploymentStatus = {
+    description: REJECTION_MARKER,
+    state: 'failure',
+  };
+
+  yield* gitHub.createDeploymentStatus(deployment.id, status);
+
+  return withStatus(deployment, status);
 });
 
 /**

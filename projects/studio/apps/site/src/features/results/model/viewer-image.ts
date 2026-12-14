@@ -131,11 +131,6 @@ export const resultTitle = (info: typeof ResultInfoSchema.Type, zone: Option.Opt
 };
 
 /**
- * The image a result page shows, its day and moment told in UTC, as the server renders them.
- */
-export const infoImage = infoImageIn(Option.none());
-
-/**
  * Where an image stands for its tile's badge.
  */
 export const imageState = (image: ViewerImage): ViewerImageState => {
@@ -242,12 +237,4 @@ export const slidePosition = (index: number, total: number) => {
   }
 
   return Option.some(`${index + 1} of ${total}`);
-};
-
-/**
- * The address of the image at a position of the images a viewer shows, which the page shows while the viewer is on
- * it: the image's own page, or none for an image without one or a position without an image.
- */
-export const imageAddress = (images: readonly ViewerImage[], index: number) => {
-  return Option.flatMap(Array.get(images, index), Struct.get('viewUrl'));
 };

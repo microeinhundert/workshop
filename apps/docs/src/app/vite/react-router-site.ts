@@ -107,10 +107,11 @@ export interface DocsBuild {
 
 /**
  * Begins a docs app's build, when React Router loads the configuration: the read of the sources starts at this call,
- * while the build still resolves its configuration and plugins and has read no page. The step that ends the build lays the browser build out in `dist/pages/` as Pages serves it,
- * removes the typings React Router left in the project's sources and writes the project's metadata and the record of
- * those sources beside the pages. Read at the end instead, a page edited while the build ran would be recorded as
- * built, though the site holds its older text. A read that failed fails the step.
+ * while the build still resolves its configuration and plugins and has read no page. The step that ends the build lays
+ * the browser build out in `dist/pages/` as Pages serves it, removes the typings React Router left in the project's
+ * sources and writes the project's metadata and the record of those sources beside the pages. Read at the end instead,
+ * a page edited while the build ran would be recorded as built, though the site holds its older text. A read that
+ * failed fails the step.
  */
 export const docsBuild = ({ basePath, directory, profile }: Required<DocsRouterOptions>): DocsBuild => {
   const location = siteLocation(directory, basePath);

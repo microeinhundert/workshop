@@ -63,7 +63,7 @@ describe('Viewer image', () => {
 
   it('shows a result page image as ready at its preview', () => {
     const info = finishedResult(generationRef('draft', 'job'));
-    const image = infoImage(info);
+    const image = infoImageIn(Option.none())(info);
 
     assert.strictEqual(imageState(image), 'ready');
     assertSome(image.imageUrl, info.previewUrl);
@@ -169,12 +169,5 @@ describe('Viewer image', () => {
 
   it('has no place to count among a single slide', () => {
     assertNone(slidePosition(0, 1));
-  });
-
-  it("shows an image's own page as the viewer's address, and none past the images", () => {
-    const images = [cardImage(imageCard('first')), cardImage(imageCard('second'))];
-
-    assertSome(imageAddress(images, 1), '/results/draft/second');
-    assertNone(imageAddress(images, 2));
   });
 });

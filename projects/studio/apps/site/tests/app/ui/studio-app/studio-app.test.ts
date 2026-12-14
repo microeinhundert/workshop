@@ -119,7 +119,7 @@ describe('Studio app', () => {
 
   layer(studioAppAt('/no/such/page'), {
     buildPerTest: true,
-  })('on a page Effect UI does not render', (it) => {
+  })('on a route no page renders', (it) => {
     it.effect('renders only the main landmark', () => {
       return Effect.gen(function* () {
         const page = yield* ssr(StudioApp, Router.props(StudioRoute));

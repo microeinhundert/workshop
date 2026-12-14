@@ -28,6 +28,24 @@ const refusal = (
   });
 };
 
+/**
+ * A successful answer whose body breaks off while it is read.
+ */
+const brokenOff = scriptedFetch(() => {
+  return Promise.resolve(
+    new Response(
+      new ReadableStream({
+        start: (controller) => {
+          controller.error(new TypeError('connection reset'));
+        },
+      }),
+      {
+        status: 200,
+      },
+    ),
+  );
+});
+
 layer(NodeServices.layer)('Openverse provider failures', (it) => {
   it.effect('reports a refusal to go faster as rate-limited, with the seconds Retry-After names', () => {
     return Effect.gen(function* () {
@@ -92,6 +110,23 @@ layer(NodeServices.layer)('Openverse provider failures', (it) => {
     });
   });
 
+  it.effect.each([
+    {
+      name: 'search',
+      settings: ANONYMOUS,
+    },
+    {
+      name: 'token',
+      settings: REGISTERED,
+    },
+  ])('reports a $name answer whose body breaks off as unavailable, keeping no request in its cause', ({ settings }) => {
+    return Effect.gen(function* () {
+      const failure = yield* openverseSearchThrough(brokenOff, settings).pipe(Effect.flip);
+
+      assert.deepStrictEqual([failure.reason._tag, failure.message, Predicate.hasProperty(failure.cause, 'request'), Predicate.hasProperty(failure.cause, 'message')], ['ProviderUnavailable', 'Openverse stopped answering before its response was read', false, true]);
+    });
+  });
+
   it.effect('fails as unavailable, in its own words, when Openverse does not answer in time', () => {
     return Effect.gen(function* () {
       const search = yield* openverseSearchThrough(neverAnswering(), ANONYMOUS).pipe(Effect.flip, Effect.forkChild);
@@ -134,7 +169,7 @@ layer(NodeServices.layer)('Openverse provider failures', (it) => {
     return Effect.gen(function* () {
       const failure = yield* openverseSearchThrough(scriptedFetch(answer('{"access_token":""}', 200)), REGISTERED).pipe(Effect.flip);
 
-      assert.strictEqual(failure.reason._tag, 'ProviderResponseInvalid');
+      assert.deepStrictEqual([failure.reason._tag, failure.message], ['ProviderResponseInvalid', 'Openverse answered the token request with a response the finder cannot read']);
     });
   });
 

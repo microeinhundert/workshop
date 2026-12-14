@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { createRequests, scriptedFetch } from '@microeinhundert/test-kit';
-import { ConfigProvider, Duration, Effect, Function, Option, Predicate, String } from 'effect';
+import { Array, ConfigProvider, Duration, Effect, Fiber, Function, Option, pipe, Predicate, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { germanyFetch, openverseProviderOn, openverseSearchThrough, PARTIAL, REGISTERED, registeredFetch } from '#tests/helpers/openverse-search.ts';
+import { answer } from '#tests/helpers/commons-fixtures.ts';
+import { germanyFetch, openverseFixture, openverseProviderOn, openverseSearchThrough, PARTIAL, REGISTERED, registeredFetch } from '#tests/helpers/openverse-search.ts';
 
 layer(NodeServices.layer)('Openverse provider token', (it) => {
   it.effect('searches anonymously when only one of the two credentials is set', () => {
@@ -55,6 +56,45 @@ layer(NodeServices.layer)('Openverse provider token', (it) => {
       const failure = yield* openverseSearchThrough(fetch, REGISTERED).pipe(Effect.flip);
 
       assert.deepStrictEqual([failure.reason._tag, Predicate.hasProperty(failure.cause, 'request'), Predicate.hasProperty(failure.cause, 'message')], ['ProviderResponseInvalid', false, true]);
+    });
+  });
+
+  it.effect('gives a second search the token a first search asked for and then left', () => {
+    return Effect.gen(function* () {
+      const token = yield* openverseFixture('token');
+      const captured = yield* openverseFixture('germany-search');
+      const granted = Promise.withResolvers<Response>();
+
+      const fetch = scriptedFetch((input) => {
+        if (pipe(new Request(input).url, String.includes('auth_tokens'))) {
+          return granted.promise;
+        }
+
+        return answer(captured, 200)();
+      });
+
+      const provider = yield* openverseProviderOn(fetch);
+
+      const search = provider
+        .search({
+          continuation: Option.none(),
+          query: 'Germany',
+        })
+        .pipe(Effect.provideService(ConfigProvider.ConfigProvider, REGISTERED));
+
+      const first = yield* Effect.forkChild(search, {
+        startImmediately: true,
+      });
+
+      const second = yield* Effect.forkChild(search, {
+        startImmediately: true,
+      });
+
+      yield* Fiber.interrupt(first);
+      granted.resolve(yield* Effect.promise(answer(token, 200)));
+      const page = yield* Fiber.join(second);
+
+      assert.deepStrictEqual([createRequests(fetch)('auth_tokens').length, Array.isReadonlyArrayNonEmpty(page.candidates)], [1, true]);
     });
   });
 });

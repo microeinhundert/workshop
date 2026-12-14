@@ -43,16 +43,3 @@ export const locationEvidenceLabel = (evidence: LocationEvidence) => {
 export const locationPlacesLabel = (location: SnapshotLocation) => {
   return Array.join(placeNamesOf(location), ', ');
 };
-
-/**
- * Where a snapshot was taken as its tile reads it, with its evidence class: `Germany · GPS-supported`,
- * `Hamburg, Germany · Inferred`, or `Location unknown`.
- */
-export const locationLabel = (location: SnapshotLocation) => {
-  return Match.value(location.evidence).pipe(
-    Match.when('unknown', Function.constant('Location unknown')),
-    Match.orElse((evidence) => {
-      return `${locationPlacesLabel(location)} · ${locationEvidenceLabel(evidence)}`;
-    }),
-  );
-};

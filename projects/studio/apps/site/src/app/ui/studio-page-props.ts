@@ -1,26 +1,18 @@
 import { Struct } from 'effect';
 
+import type { GroupPageRoute } from '#src/pages/groups/group-page/group-page-messages.ts';
+import type { LibraryPageRoute } from '#src/pages/library/library-page/library-page-messages.ts';
 import type { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * A route the library page renders: the root and `/library`, both with the library query in their search.
  */
-export type LibraryRoute = Extract<
-  typeof StudioRoute.Type,
-  {
-    readonly _tag: 'Home' | 'Library';
-  }
->;
+export type LibraryRoute = typeof LibraryPageRoute.Type;
 
 /**
  * The route of a group's page, with the image its viewer shows in its search.
  */
-export type GroupRoute = Extract<
-  typeof StudioRoute.Type,
-  {
-    readonly _tag: 'Group';
-  }
->;
+export type GroupRoute = typeof GroupPageRoute.Type;
 
 /**
  * The route of a result's page.

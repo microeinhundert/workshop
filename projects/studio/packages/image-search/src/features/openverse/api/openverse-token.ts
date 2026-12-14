@@ -40,7 +40,7 @@ const CREDENTIALS = Config.all({
 /**
  * The token of a successful answer of the token endpoint: a body that is no token answer is `invalid-response`.
  */
-const readToken = decodedBody(OPENVERSE, HttpIncomingMessage.schemaBodyJson(OpenverseTokenResponseSchema));
+const readToken = decodedBody(OPENVERSE, HttpIncomingMessage.schemaBodyJson(OpenverseTokenResponseSchema), 'Openverse answered the token request with a response the finder cannot read');
 
 /**
  * Openverse refused the client credentials: the settings are wrong.

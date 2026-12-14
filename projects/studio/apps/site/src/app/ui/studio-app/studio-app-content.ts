@@ -18,7 +18,7 @@ import { type SnapshotCollectionRoute, type SnapshotCollectionsRoute, type Snaps
  * the Worker's 404, from the router's default handler or from `routeAnswer` of `app/http/effect-ui-pages.ts` when the
  * page router matches the URL only through `NotFound`, after any redirect; so this only marks the gap.
  */
-const StudioAppUnported = <Msg>(h: Html.H<Msg>) => {
+const StudioAppNotFound = <Msg>(h: Html.H<Msg>) => {
   return h.main.attr('id', 'main');
 };
 
@@ -153,7 +153,7 @@ interface StudioAppRouteContentOptions {
 /**
  * The page of a route: the library, group, result, groups and connection pages keyed by their path, so a new path
  * mounts a fresh page while a search change updates it in place, the connection page with the server's rejection at the
- * key form's action, and the unported page for every route Effect UI does not render yet.
+ * key form's action, and the empty main landmark for a route no page renders (`NotFound`).
  */
 export const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, options: StudioAppRouteContentOptions) => {
   const { rejection, route } = options.props;
@@ -175,7 +175,7 @@ export const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, o
     Groups: groupsPageIn(h),
     Home: libraryPageIn(h),
     Library: libraryPageIn(h),
-    NotFound: Function.constant(StudioAppUnported(h)),
+    NotFound: Function.constant(StudioAppNotFound(h)),
     Result: resultPageIn(h),
     SnapshotCollection: snapshotsPageIn(h),
     SnapshotCollections: snapshotsPageIn(h),

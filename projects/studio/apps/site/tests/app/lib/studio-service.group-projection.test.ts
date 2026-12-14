@@ -36,7 +36,10 @@ layer(applicationLayer, {
         concurrentDeletion,
       );
 
-      yield* app.pollGroup(ref);
+      yield* app.pollGroup({
+        ...ref,
+        pollCursor: 0,
+      });
 
       const stored = yield* Effect.flatMap(applicationFixture.ports.generations.get(ref), Effect.fromOption);
       const members = yield* applicationFixture.ports.groupMemberships.members(ref);

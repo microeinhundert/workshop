@@ -1,7 +1,8 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit, Option } from 'effect';
+import { Array, Effect, Exit, Option, Ref, Struct } from 'effect';
 
-import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
+import { withStatus } from '#src/features/observe/model/deployments.ts';
+import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
 import { approveOnNpm, checkoutVersion, cutOffAfter, factsOf, summaryOf, uncut, WIDGETS_CONFIG, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
 import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
@@ -20,6 +21,30 @@ const approvedWorld = Effect.fnUntraced(function* (configFile: string) {
 
   return world;
 });
+
+/**
+ * A state that closed the Deployment of a version before its approval was finished.
+ */
+interface ClosedDeployment {
+  readonly state: 'failure' | 'inactive';
+  readonly title: string;
+}
+
+/**
+ * The world with a status of a closing state added to each of its Deployments, without a rejection's marker.
+ */
+const closingDeployments = (state: ClosedDeployment['state']) => {
+  return (world: World): World => {
+    return Struct.assign(world, {
+      deployments: Array.map(world.deployments, (deployment) => {
+        return withStatus(deployment, {
+          description: 'Closed by hand.',
+          state,
+        });
+      }),
+    });
+  };
+};
 
 /**
  * Stages, approves and finishes a version of `@acme/widgets` in a Project that claims GitHub's latest badge, with a
@@ -105,6 +130,38 @@ layer(SCENARIO_SERVICES)('Release stages: approval', (it) => {
       const summary = yield* summaryOf(world, 'run-2');
       assert.include(summary, '- @acme/widgets 1.3.0: approved on npm; its GitHub Release is published and its Deployment to prod succeeded.');
       assert.notInclude(summary, '### Awaiting approval');
+    });
+  });
+
+  it.effect.each<ClosedDeployment>([
+    {
+      state: 'inactive',
+      title: 'superseded',
+    },
+    {
+      state: 'failure',
+      title: 'failed',
+    },
+  ])('finishes the approval on a new Deployment where the version’s newest one is $title, so the published release has a successful one', ({ state }) => {
+    return Effect.gen(function* () {
+      const configFile = yield* widgetsRepository('1.3.0');
+      const world = yield* approvedWorld(configFile);
+      yield* Ref.update(world.state, closingDeployments(state));
+
+      const exit = yield* workflowRun(world, configFile, 'run-2');
+      const facts = yield* factsOf(world);
+
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual(Array.map(facts.releases, Struct.get('draft')), [false]);
+      assert.deepStrictEqual(
+        Array.map(facts.deployments, (deployment) => {
+          return Array.map(deployment.statuses, Struct.get('state'));
+        }),
+        [
+          ['success', 'in_progress'],
+          [state, 'pending'],
+        ],
+      );
     });
   });
 

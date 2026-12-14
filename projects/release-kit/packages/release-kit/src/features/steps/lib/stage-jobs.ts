@@ -268,11 +268,35 @@ const reportDeploys = (scoped: ReleasePlan, report: DeployReport) => {
 };
 
 /**
+ * The summary of a deploy job that failed after it recorded a rejection: the rejection alone, since the record stands
+ * whatever failed after it. Where the summary cannot be written either, that is logged and the job keeps the failure
+ * it ends with.
+ */
+const reportRecorded = (config: ReleaseConfig, recorded: DeployReport['recorded']) => {
+  const report = reportDeploys(emptyPlan(config), {
+    followers: [],
+    recorded,
+  });
+
+  return report.pipe(
+    Effect.tapError((failure) => {
+      return Effect.logWarning('deploy_summary_unwritten').pipe(
+        Effect.annotateLogs({
+          failure: failure._tag,
+        }),
+      );
+    }),
+    Effect.ignore,
+  );
+};
+
+/**
  * The `deploy` job of a target × lane: records the rejection a manual run's `reject` input names where it is of the
  * job's target and lane ({@link recordRejectionInput}), observes and plans the Project afresh (its configuration loaded
  * once for both), then runs the `Deploy` steps of the part of the plan in its scope ({@link settleScope}); it ends with
- * its summary of what it recorded and settled, where it did anything. The reusable workflow runs it inside the target
- * × lane's concurrency group. A dry run does nothing.
+ * its summary of what it recorded and settled, where it did anything, and a job that fails after it recorded a
+ * rejection still says so ({@link reportRecorded}). The reusable workflow runs it inside the target × lane's
+ * concurrency group. A dry run does nothing.
  */
 export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope: JobScope) {
   if (isDryRun(run.event)) {
@@ -281,11 +305,29 @@ export const deployJob = Effect.fn('deployJob')(function* (run: StageRun, scope:
 
   const loaded = yield* loadReleaseConfig(run.configFlag);
   const recorded = yield* recordRejectionInput(loaded.config, run, scope);
-  const project = yield* observedPlanOf(loaded, run.event);
-  const scoped = scopedPlan(project.plan, scope);
-  const followers = yield* followersOf(project, scoped.approved);
 
-  yield* settleScope(project.config, scoped);
+  /**
+   * The plan's part in the job's scope, settled, with the followers of the releases it published.
+   */
+  const settled = Effect.gen(function* () {
+    const project = yield* observedPlanOf(loaded, run.event);
+    const scoped = scopedPlan(project.plan, scope);
+    const followers = yield* followersOf(project, scoped.approved);
+
+    yield* settleScope(project.config, scoped);
+
+    return {
+      followers,
+      scoped,
+    };
+  });
+
+  const { followers, scoped } = yield* settled.pipe(
+    Effect.tapError(() => {
+      return reportRecorded(loaded.config, recorded);
+    }),
+  );
+
   yield* reportDeploys(scoped, {
     followers,
     recorded,

@@ -17,28 +17,6 @@ import {
 import { Array, DateTime, Function, Match, Number, Option } from 'effect';
 
 /**
- * How a capture date reads at each precision, told in UTC, where its ISO date lies. The formatters are built once,
- * since building one resolves its locale and zone and costs far more than formatting with it.
- */
-const CAPTURE_FORMATS = LookupTable.make<CaptureDatePrecision, Intl.DateTimeFormat>({
-  day: /* @__PURE__ */ new Intl.DateTimeFormat('en-US', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-    year: 'numeric',
-  }),
-  month: /* @__PURE__ */ new Intl.DateTimeFormat('en-US', {
-    month: 'long',
-    timeZone: 'UTC',
-    year: 'numeric',
-  }),
-  year: /* @__PURE__ */ new Intl.DateTimeFormat('en-US', {
-    timeZone: 'UTC',
-    year: 'numeric',
-  }),
-});
-
-/**
  * The name each provider is shown under.
  */
 const PROVIDER_NAMES = LookupTable.make<SnapshotProviderName, string>({
@@ -46,11 +24,6 @@ const PROVIDER_NAMES = LookupTable.make<SnapshotProviderName, string>({
   flickr: 'Flickr',
   openverse: 'Openverse',
 });
-
-/**
- * How a capture date nobody states reads.
- */
-const UNKNOWN_CAPTURE = 'Capture date unknown';
 
 /**
  * Pixels in a megapixel.
@@ -62,24 +35,6 @@ const PIXELS_PER_MEGAPIXEL = 1_000_000;
  */
 export const sourceLabel = (provider: SnapshotProviderName) => {
   return PROVIDER_NAMES.get(provider);
-};
-
-/**
- * When a snapshot was taken, as its tile reads it: the date at its precision, or that it is unknown or unclear.
- */
-export const captureLabel = (evidence: CaptureDateEvidence) => {
-  return CaptureDateEvidence.match(evidence, {
-    Conflicting: Function.constant('Capture date unclear'),
-    Known: (known) => {
-      return Option.match(DateTime.make(known.date), {
-        onNone: Function.constant(UNKNOWN_CAPTURE),
-        onSome: (date) => {
-          return `Taken ${DateTime.formatIntl(date, CAPTURE_FORMATS.get(known.precision))}`;
-        },
-      });
-    },
-    Unknown: Function.constant(UNKNOWN_CAPTURE),
-  });
 };
 
 /**

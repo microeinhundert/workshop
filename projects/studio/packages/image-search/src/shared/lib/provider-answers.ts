@@ -26,10 +26,29 @@ const PROVIDER_TIMEOUT = Duration.seconds(10);
 type ResponseReader<Value, Failure, Needs = never> = (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure, Needs>;
 
 /**
- * How the responses of further statuses are read, by the status.
+ * A decimal digit of a status.
  */
-type StatusReaders<Value, Failure> = {
+type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
+
+/**
+ * A status every exchange reads the same way, so that no exchange may name it: a success, which `read` reads, and the
+ * refusal to go faster (429).
+ */
+type FixedStatus = '429' | `2${Digit}${Digit}`;
+
+/**
+ * How the responses of statuses are read, by the status.
+ */
+type ReadersByStatus<Value, Failure> = {
   readonly [Key in number]: ResponseReader<Value, Failure>;
+};
+
+/**
+ * How the responses of further statuses are read, by the status. A reader under a fixed status is refused, also in
+ * an object built elsewhere.
+ */
+export type StatusReaders<Value, Failure> = ReadersByStatus<Value, Failure> & {
+  readonly [Key in FixedStatus]?: never;
 };
 
 /**
@@ -106,20 +125,32 @@ const providerRefused = (voice: ProviderVoice, response: HttpClientResponse.Http
 };
 
 /**
- * A successful response's body, decoded by `decode`: a body that does not decode is `invalid-response`.
+ * A successful response's body, decoded by `decode`. The body is read first, which the response keeps for `decode`: a
+ * body that breaks off is `unavailable`, since the next request may get all of it, and a body that does not decode is
+ * `invalid-response`, in the words of `unreadable`.
  */
-export const decodedBody = <Answer, DecodeFailure>(voice: ProviderVoice, decode: ResponseReader<Answer, DecodeFailure>) => {
-  return (response: HttpClientResponse.HttpClientResponse) => {
-    return decode(response).pipe(
+export const decodedBody = <Answer, DecodeFailure>(voice: ProviderVoice, decode: ResponseReader<Answer, DecodeFailure>, unreadable = `${voice.label} answered with a response the finder cannot read`) => {
+  return Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
+    yield* response.text.pipe(
       Effect.mapError((cause) => {
         return providerFailure(voice, {
           cause,
-          message: `${voice.label} answered with a response the finder cannot read`,
+          message: `${voice.label} stopped answering before its response was read`,
+          reason: ProviderUnavailable.make(),
+        });
+      }),
+    );
+
+    return yield* decode(response).pipe(
+      Effect.mapError((cause) => {
+        return providerFailure(voice, {
+          cause,
+          message: unreadable,
           reason: ProviderResponseInvalid.make(),
         });
       }),
     );
-  };
+  });
 };
 
 /**
@@ -156,8 +187,10 @@ export const answerTo = Effect.fnUntraced(function* <Value, Failure, Needs, Othe
     }),
   );
 
+  const otherStatuses: ReadersByStatus<OtherValue, OtherFailure> = exchange.otherStatuses ?? {};
+
   return yield* HttpClientResponse.matchStatus(response, {
-    ...exchange.otherStatuses,
+    ...otherStatuses,
     '2xx': exchange.read,
     429: () => {
       return providerRateLimited(voice, response);

@@ -126,8 +126,8 @@ const readManifest = Effect.fnUntraced(function* (root: string, file: string) {
   const json = yield* readJson(path.join(root, file));
 
   return yield* decodeManifest(json).pipe(
-    Effect.catchTag('SchemaError', () => {
-      return Effect.fail(validationFailed(`${file} requires a nonempty name and version`));
+    Effect.catchTag('SchemaError', (error) => {
+      return Effect.fail(validationFailed(`${file} is not a valid manifest: ${error.message}`));
     }),
   );
 });
@@ -155,18 +155,13 @@ const readAppId = Effect.fnUntraced(function* (root: string, name: string) {
 });
 
 /**
- * The interface a manifest states, at whichever of its two places; none is an empty one.
- */
-const interfaceOf = (manifest: PluginManifest) => {
-  return manifest.interface ?? manifest.extensions?.['com.openai']?.interface ?? {};
-};
-
-/**
- * The fields of the interface the two manifests state differently, a field only one states included.
+ * The fields of the interface the two manifests state differently, a field only one states included. Each is read at
+ * its own place only, the primary's below its `com.openai` extension and the Codex manifest's at its top, where the plugin's
+ * own manifests hold it: an interface stated at the other place counts as none.
  */
 const differingInterfaceFields = (primary: PluginManifest, codex: PluginManifest) => {
-  const stated = interfaceOf(primary);
-  const restated = interfaceOf(codex);
+  const stated = primary.extensions?.['com.openai']?.interface ?? {};
+  const restated = codex.interface ?? {};
 
   return Array.filter(Array.dedupe([...Record.keys(stated), ...Record.keys(restated)]), (field) => {
     return !Equal.equals(Record.get(stated, field), Record.get(restated, field));
