@@ -79,7 +79,7 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(validateReferences(invalid));
       assert.strictEqual(failure._tag, 'ValidationFailed');
-      assert.include(failure.message, 'invalid encoded destination');
+      assert.match(failure.message, /invalid encoded destination: \S/v);
     });
   });
 });

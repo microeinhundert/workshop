@@ -180,7 +180,7 @@ layer(NodeServices.layer, {
       });
 
       const failure = yield* Effect.flip(validatePlugin(root, Option.none()));
-      assert.strictEqual(failure.message, '.app.json requires a nonempty id for every bound app');
+      assert.match(failure.message, /^\.app\.json requires a nonempty id for every bound app: .+\n {2}at \["apps"\]\["example"\]\["id"\]$/v);
     });
   });
 
@@ -191,7 +191,7 @@ layer(NodeServices.layer, {
       });
 
       const failure = yield* Effect.flip(validatePlugin(root, Option.none()));
-      assert.include(failure.message, 'config/broken.json is not valid JSON');
+      assert.match(failure.message, /config\/broken\.json is not valid JSON: \S/v);
     });
   });
 
@@ -240,7 +240,7 @@ layer(NodeServices.layer, {
       });
 
       const failure = yield* Effect.flip(validatePlugin(root, Option.none()));
-      assert.strictEqual(failure.message, '.codex-plugin/plugin.json requires a nonempty name and version');
+      assert.match(failure.message, /^\.codex-plugin\/plugin\.json requires a nonempty name and version: .+\n {2}at \["version"\]$/v);
     });
   });
 

@@ -73,8 +73,8 @@ const resolveLink = Effect.fnUntraced(function* (root: string, document: Markdow
   const path = yield* Path.Path;
 
   const decoded = yield* decodeDestination(destination).pipe(
-    Effect.mapError(() => {
-      return validationFailed(`${path.relative(root, document.file)} -> ${destination}: invalid encoded destination`);
+    Effect.mapError((error) => {
+      return validationFailed(`${path.relative(root, document.file)} -> ${destination}: invalid encoded destination: ${error.message}`);
     }),
   );
 

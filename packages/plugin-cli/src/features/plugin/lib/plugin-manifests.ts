@@ -100,8 +100,8 @@ const readJson = Effect.fn('readJson')(
     return yield* decodeJson(text);
   },
   (effect, file) => {
-    return Effect.catchTag(effect, 'SchemaError', () => {
-      return Effect.fail(validationFailed(`${file} is not valid JSON`));
+    return Effect.catchTag(effect, 'SchemaError', (error) => {
+      return Effect.fail(validationFailed(`${file} is not valid JSON: ${error.message}`));
     });
   },
 );
@@ -148,8 +148,8 @@ const readOptionalJson = Effect.fnUntraced(function* (root: string, file: string
  */
 const decodeManifest = (file: string, json: Schema.Json) => {
   return decodeIdentity(json).pipe(
-    Effect.catchTag('SchemaError', () => {
-      return Effect.fail(validationFailed(`${file} requires a nonempty name and version`));
+    Effect.catchTag('SchemaError', (error) => {
+      return Effect.fail(validationFailed(`${file} requires a nonempty name and version: ${error.message}`));
     }),
   );
 };
@@ -198,8 +198,8 @@ const readAppId = Effect.fnUntraced(function* (root: string, name: string) {
   }
 
   const bindings = yield* decodeBindings(json.value).pipe(
-    Effect.catchTag('SchemaError', () => {
-      return Effect.fail(validationFailed(`${APP_BINDINGS} requires a nonempty id for every bound app`));
+    Effect.catchTag('SchemaError', (error) => {
+      return Effect.fail(validationFailed(`${APP_BINDINGS} requires a nonempty id for every bound app: ${error.message}`));
     }),
   );
 
