@@ -1,42 +1,69 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Array, Effect, Order, Record, Schema } from 'effect';
+import { findAll } from 'effect/sql/SqlSchema';
 
-import { recordRow } from '#src/features/generations/api/generation-rows.ts';
-import { Generation } from '#src/features/generations/model/generation.ts';
-import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { listedBody } from '#src/features/generations/api/generation-rows.ts';
+import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
-import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
+import { promptedGeneration } from '#tests/helpers/generation-records.ts';
+import { migratedDatabase } from '#tests/helpers/memory-database.ts';
+import { userRecords } from '#tests/helpers/user-records.ts';
 
 /**
- * A ready generation that belongs to group `group`, so it shows only through its group.
+ * A JSON object as the plain record its keys name.
  */
-const groupMember = () => {
-  return Generation.make({
-    created: CREATED,
-    draftId: DraftIdSchema.make('draft'),
-    groupId: RequestIdSchema.make('group'),
-    requestId: RequestIdSchema.make('member'),
-    resolution: '2k',
-    status: 'Ready',
-  });
+const PlainRecordSchema = Schema.Record(Schema.String, Schema.Unknown);
+
+/**
+ * A selected body decoded as the plain record its JSON holds.
+ */
+const PlainBodySchema = Schema.Struct({
+  body: Schema.fromJsonString(PlainRecordSchema),
+});
+
+/**
+ * The sorted keys of a record.
+ */
+const sortedKeys = (record: { readonly [key: string]: unknown }) => {
+  return Array.sort(Record.keys(record), Order.String);
 };
 
-describe('Generation rows', () => {
-  it.effect('encodes a listed record as is_listed 1, the integer every SQLite driver binds', () => {
-    return Effect.gen(function* () {
-      const alone = yield* recordRow(OWNER, generation('Ready'));
-      const group = yield* recordRow(OWNER, emptyGroup());
+/**
+ * The body a listing selects of the one generation stored for the owner, as a plain record.
+ */
+const selectedBody = Effect.gen(function* () {
+  const database = yield* migratedDatabase;
+  const generations = new SqlGenerations(userRecords(database, OWNER));
+  yield* generations.claim(promptedGeneration('request-1', 'A prompt'));
 
-      assert.strictEqual(alone.isListed, 1);
-      assert.strictEqual(group.isListed, 1);
+  const rows = yield* findAll({
+    execute: () => {
+      return database.sql`SELECT ${listedBody(database.sql)} AS body FROM generations`;
+    },
+    Request: Schema.Void,
+    Result: PlainBodySchema,
+  })();
+
+  const row = yield* Effect.fromOption(Array.head(rows));
+
+  return row.body;
+});
+
+describe('The body a listing selects', () => {
+  it.effect('holds the fields a card shows of the record and none of the rest', () => {
+    return Effect.gen(function* () {
+      const body = yield* selectedBody;
+
+      assert.deepStrictEqual(sortedKeys(body), ['created', 'draftId', 'input', 'requestId', 'resolution', 'status']);
     });
   });
 
-  it.effect('encodes a group member as is_listed 0', () => {
+  it.effect('holds the input fields a history entry shows and none of the rest', () => {
     return Effect.gen(function* () {
-      const member = yield* recordRow(OWNER, groupMember());
+      const body = yield* selectedBody;
+      const input = yield* Schema.decodeUnknownEffect(PlainRecordSchema)(body.input);
 
-      assert.strictEqual(member.isListed, 0);
+      assert.deepStrictEqual(sortedKeys(input), ['boxes', 'prompt']);
     });
   });
 });

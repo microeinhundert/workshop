@@ -3,7 +3,7 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
-import { recordBody } from '#src/features/generations/api/generation-rows.ts';
+import { listedBody } from '#src/features/generations/api/generation-rows.ts';
 import { libraryRowsRequest, LibraryRowsRequestSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter, rowsMatching, rowsOrder } from '#src/features/generations/api/listing-rows.ts';
 import type { FavoriteRepository } from '#src/features/generations/model/favorite-repository.ts';
 import { liveGenerationRows } from '#src/shared/api/database/live-generation-rows.ts';
@@ -69,7 +69,7 @@ export class SqlGenerationFavorites implements FavoriteRepository {
    */
   readonly favoriteRows = findAll({
     execute: ({ after, search }: typeof LibraryRowsRequestSchema.Encoded) => {
-      return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, favorited_at AS time FROM generations
+      return this.sql`SELECT kind, ${listedBody(this.sql)} AS body, draft_id, request_id, favorited_at AS time FROM generations
         WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, this.sql`favorited_at IS NOT NULL`, ...rowsMatching(this.sql, search), ...rowsAfter(this.sql, 'favorited_at', after)])}
         ${rowsOrder(this.sql, 'favorited_at', after)} LIMIT ${ROWS_PER_PAGE}`;
     },

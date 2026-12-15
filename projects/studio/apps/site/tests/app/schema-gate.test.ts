@@ -57,7 +57,6 @@ describe('Schema gate', () => {
     });
   });
 
-
   it.effect('reads the schema once for requests that arrive while it is being read', () => {
     return Effect.gen(function* () {
       const gate = yield* SchemaGate.make;

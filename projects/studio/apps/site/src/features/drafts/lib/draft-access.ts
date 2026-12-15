@@ -5,7 +5,7 @@ import { Compositions } from '#src/features/drafts/model/composition-repository.
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { DraftId } from '#src/shared/model/identifiers.ts';
-import { NotFoundError } from '#src/shared/model/studio-failures.ts';
+import type { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Turns a repository lookup into a Result that fails with NotFoundError when the draft

@@ -26,19 +26,23 @@ const build = Effect.gen(function* () {
   yield* underBuildLock(
     packageRoot,
     buildKitInStaging(path.join(packageRoot, 'dist'), (staging) => {
-      return withRecordedSources(
-        {
-          config: BUNDLE,
-          folder: staging,
-          packageRoot,
-        },
-        Effect.gen(function* () {
-          yield* pack(packageRoot, staging);
-          yield* applyCompileHints(packageRoot, staging);
-          yield* writeReference(staging);
-          yield* writeBuildFiles(staging);
-        }),
-      );
+      return Effect.gen(function* () {
+        yield* withRecordedSources(
+          {
+            config: BUNDLE,
+            folder: staging,
+            packageRoot,
+          },
+          Effect.gen(function* () {
+            yield* pack(packageRoot, staging);
+            yield* applyCompileHints(packageRoot, staging);
+            yield* writeReference(staging);
+          }),
+        );
+
+        // The list comes last, after the hashes are written, so that it names them too.
+        yield* writeBuildFiles(staging);
+      });
     }),
   );
 });

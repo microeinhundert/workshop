@@ -130,7 +130,7 @@ describe('Issue states', () => {
 
       const failure = yield* Fiber.join(fiber);
 
-      assert.strictEqual(failure.message, 'The state of issue #664 could not be read through gh: no answer within 30s');
+      assert.strictEqual(failure.message, 'The state of issue #664 could not be read through gh: had not ended after 30s');
     });
   });
 });

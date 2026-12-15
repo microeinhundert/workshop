@@ -78,3 +78,27 @@ export const RecordRowSchema = Schema.Struct({
 export const recordBody = (sql: SqlClient) => {
   return sql`json_patch(body, json_object('favoritedAt', favorited_at, 'groupId', group_id))`;
 };
+
+/**
+ * The body a listing selects: only the fields its cards and history entries decode (the favorite time of the
+ * `favorited_at` column included), with the input cut to its boxes, parent and prompt, so the rest of a stored record
+ * never leaves the database. The merge patch drops each field the record lacks.
+ */
+export const listedBody = (sql: SqlClient) => {
+  return sql`json_patch('{}', json_object(
+    'created', json_extract(body, '$.created'),
+    'draftId', json_extract(body, '$.draftId'),
+    'error', json_extract(body, '$.error'),
+    'favoritedAt', favorited_at,
+    'input', CASE WHEN json_type(body, '$.input') = 'object' THEN json_patch('{}', json_object(
+      'boxes', json_extract(body, '$.input.boxes'),
+      'parent', json_extract(body, '$.input.parent'),
+      'prompt', json_extract(body, '$.input.prompt')
+    )) END,
+    'kind', json_extract(body, '$.kind'),
+    'projection', json_extract(body, '$.projection'),
+    'requestId', json_extract(body, '$.requestId'),
+    'resolution', json_extract(body, '$.resolution'),
+    'status', json_extract(body, '$.status')
+  ))`;
+};

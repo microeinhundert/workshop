@@ -4,7 +4,7 @@ import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 import type { Fragment } from 'effect/sql/Statement';
 
 import { generationRowKey } from '#src/features/generations/api/generation-row-key.ts';
-import { recordBody, recordRow, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
+import { listedBody, recordBody, recordRow, RecordRowSchema } from '#src/features/generations/api/generation-rows.ts';
 import { libraryRowsRequest, LibraryRowsRequestSchema, listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter, rowsMatching, rowsOrder } from '#src/features/generations/api/listing-rows.ts';
 import { type GenerationRecord, standingRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
@@ -85,7 +85,7 @@ export class SqlGenerations implements GenerationRepository {
    */
   readonly draftRows = findAll({
     execute: ({ after, draftId }: typeof DraftAfterSchema.Encoded) => {
-      return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, created AS time FROM generations
+      return this.sql`SELECT kind, ${listedBody(this.sql)} AS body, draft_id, request_id, created AS time FROM generations
         WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, this.sql`draft_id = ${draftId}`, this.sql`is_listed = 1`, ...rowsAfter(this.sql, 'created', after)])}
         ${rowsOrder(this.sql, 'created', after)} LIMIT ${ROWS_PER_PAGE}`;
     },
@@ -308,7 +308,7 @@ export class SqlGenerations implements GenerationRepository {
    * all drafts, newest first and ties by key, after the position.
    */
   newestRows(selection: readonly Fragment[], after: typeof ListingAfterSchema.Encoded) {
-    return this.sql`SELECT kind, ${recordBody(this.sql)} AS body, draft_id, request_id, created AS time FROM generations
+    return this.sql`SELECT kind, ${listedBody(this.sql)} AS body, draft_id, request_id, created AS time FROM generations
       WHERE ${this.sql.and([this.sql`user_id = ${this.userId}`, ...selection, ...rowsAfter(this.sql, 'created', after)])}
       ${rowsOrder(this.sql, 'created', after)} LIMIT ${ROWS_PER_PAGE}`;
   }
