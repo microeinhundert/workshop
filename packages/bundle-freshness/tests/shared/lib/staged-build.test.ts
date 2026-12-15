@@ -189,6 +189,59 @@ layer(NodeServices.layer)('A staged build', (it) => {
     });
   });
 
+  it.effect('moves the previous build back when the new one cannot take its place', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'dist/cli.mjs': 'previous',
+      });
+
+      const target = path.join(root, 'dist');
+
+      // A build that removes its own staging folder makes the second rename of the swap fail.
+      const failure = yield* Effect.flip(
+        buildInStaging(target, (staging) => {
+          return fileSystem.remove(staging, {
+            recursive: true,
+          });
+        }),
+      );
+
+      const bin = yield* textOf(target, 'cli.mjs');
+      const siblings = yield* fileSystem.readDirectory(root);
+
+      assert.strictEqual(failure._tag, 'PlatformError');
+      assert.strictEqual(bin, 'previous');
+      assert.deepStrictEqual(siblings, ['dist']);
+    });
+  });
+
+  it.effect('leaves no target when there was none and the new build cannot take its place', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory();
+      const target = path.join(root, 'dist');
+
+      const failure = yield* Effect.flip(
+        buildInStaging(target, (staging) => {
+          return fileSystem.remove(staging, {
+            recursive: true,
+          });
+        }),
+      );
+
+      const siblings = yield* fileSystem.readDirectory(root);
+
+      // The failure is the new build's rename: with no previous build there is nothing to move back.
+      assert.strictEqual(failure._tag, 'PlatformError');
+      assert.notInclude(failure.message, '.previous');
+      assert.deepStrictEqual(siblings, []);
+    });
+  });
+
   it.effect('leaves no staging folder behind when the swap fails', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
