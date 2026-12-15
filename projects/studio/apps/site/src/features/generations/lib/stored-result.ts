@@ -179,9 +179,11 @@ const purgeQuietly = (purgeFile: Effect.Effect<void, StudioFailure>) => {
 
 /**
  * Purges what a derived file stored after its record could not be saved or confirmed for a reason other than a
- * deletion: an original goes unless the record that stands is ready, since another check saved the result that points
- * at it, and a record that cannot be read keeps it too, since a purge could take the file a ready record points at; a
- * preview stays for the next request.
+ * deletion: an original goes only when a read confirms that no record or only a deletion tombstone stands. Any other
+ * record keeps it, as does a record that cannot be read: a check that stored the same original side by side may save
+ * the result that points at it after this read, so a purge could take the file of a ready record for good. A kept
+ * original beside a record that never becomes ready is removed by the deletion or the erasure of its generation
+ * (`results.remove(ref)`, the removal of the user's files); a preview stays for the next request.
  */
 const purgeAfterFailure = (results: ResultStore) => {
   return DerivedFileSchema.match({
@@ -201,13 +203,16 @@ const purgeAfterFailure = (results: ResultStore) => {
         Effect.option,
       );
 
-      const isKept =
-        Option.isNone(standing) ||
-        Option.exists(standing.value, (record) => {
-          return record.status === 'Ready';
+      const isGone =
+        Option.isSome(standing) &&
+        Option.match(standing.value, {
+          onNone: Function.constant(true),
+          onSome: (record) => {
+            return record.isDeleted;
+          },
         });
 
-      if (!isKept) {
+      if (isGone) {
         yield* purgeQuietly(results.remove(generation.ref));
       }
     }),

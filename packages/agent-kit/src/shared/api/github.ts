@@ -32,27 +32,34 @@ const firstLine = (text: string) => {
 };
 
 /**
+ * Runs `gh api` on a REST path, failing with `GitHubFailed` where `gh` cannot run or does not end in time.
+ */
+const ghApi = (childProcessSpawner: ChildProcessSpawner.ChildProcessSpawner['Service'], path: string) => {
+  return ghRun(
+    {
+      args: ['api', path],
+    },
+    {
+      deadline: CALL_DEADLINE,
+    },
+  ).pipe(
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, childProcessSpawner),
+    Effect.mapError((failure) => {
+      return GitHubFailed.make({
+        message: `gh api ${path} did not finish: ${failure.message}`,
+      });
+    }),
+  );
+};
+
+/**
  * Reads a REST path through `gh api`, which takes its token from `GH_TOKEN` or `GITHUB_TOKEN` of the environment: the
  * answer as parsed JSON, failing with `GitHubFailed` where `gh` cannot run, does not end in time, exits non-zero or
  * prints something else.
  */
 const ghGet = (childProcessSpawner: ChildProcessSpawner.ChildProcessSpawner['Service']) => {
   return Effect.fn('GitHub.get')(function* (path: string) {
-    const run = yield* ghRun(
-      {
-        args: ['api', path],
-      },
-      {
-        deadline: CALL_DEADLINE,
-      },
-    ).pipe(
-      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, childProcessSpawner),
-      Effect.mapError((failure) => {
-        return GitHubFailed.make({
-          message: `gh api ${path} did not finish: ${failure.message}`,
-        });
-      }),
-    );
+    const run = yield* ghApi(childProcessSpawner, path);
 
     if (run.exitCode !== 0) {
       return yield* GitHubFailed.make({

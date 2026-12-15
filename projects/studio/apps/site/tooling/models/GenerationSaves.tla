@@ -17,15 +17,19 @@
 \* statement, `SqlGenerations.save`, so it is one step; when it wrote nothing the record that stands is read by a
 \* second statement (`Refusal`, `SqlGenerations.refusal`), and a check that wrote an original removes it again unless
 \* the generation that stands is ready (`Settle`, `storeOperation`). A save the storage fails (`SaveFails`) is no
-\* statement that wrote: the check reads the record that stands (`Reread`, `purgeAfterFailure`) and removes its
-\* original only when it is not ready. A deletion is a tombstone and then the removal of
+\* statement that wrote: the check reads the record that stands (`Reread`, `purgeAfterFailure`), a read that may fail
+\* too (its answer is then "unknown"), and removes its original only when the read confirms that no record or only a
+\* deletion tombstone stands (`RemoveUnconfirmed`); any other record, and a read that failed, keeps it. A deletion is
+\* a tombstone and then the removal of
 \* the files (`generation-deletion.ts`); the erasure deletes the row and then the files (`eraseUserData`; its guard
 \* against recent work is the subject of Erasure.tla, and this generation is older than that guard).
 \*
 \* Three knobs switch the design to the discarded ones:
-\*   Purge = "reread": a check whose save failed removes its original only when the record that stands, read again,
-\*                     is not ready (the design);
-\*           "always": it removes it whatever stands, so a result another check made ready loses its file.
+\*   Purge = "reread":   a check whose save failed removes its original only when the record that stands, read again,
+\*                       is gone: no record or a tombstone (the design);
+\*           "notReady": it removes it unless the record that stands is ready, so a check whose read answers a
+\*                       pending record removes the file a concurrent check saves its result for a moment later;
+\*           "always":   it removes it whatever stands, so a result another check made ready loses its file.
 \*   Insert = FALSE: a save only updates a row that exists (the design);
 \*            TRUE:  a save is an upsert, which inserts where no row exists.
 \*   Guard = "table":     a save replaces a stored status only where the transition table lets its status follow
@@ -37,11 +41,17 @@
 \*                        keeps a finished generation. It isolates one defect, the missing transition table: no
 \*                        version of the code had this guard together with a save that only updates.
 \*
-\* Narrowed: a check runs once per process and there are two of them (three or more are not modelled), the provider's
-\* job ends once (a provider that reports a failure for a job it reported ready before is not modelled), a submission
-\* in flight and the group summary (GroupSummary.tla) are left out, a save the storage fails is left out, and a save
-\* of a tombstone is the deletion's one step. The record read after a failed save and the removal
-\* of the original are two steps (`Reread`, `Settle`).
+\* Kept on purpose: an original whose save failed and whose record cannot be read, or reads as a record that does not
+\* become ready, stays until the deletion of its generation or the erasure removes it (`FileHasRecord` holds only for
+\* runs without a failed save). A deletion or erasure that completes before such a check writes leaves that original
+\* behind when the read fails too.
+\*
+\* Narrowed: a check runs once per process and there are two of them (three or more are not modelled), so a kept
+\* original is never stored again by a later check (the next poll of the code does, `Read` allows it for a ready
+\* record without an original), the provider's job ends once (a provider that reports a failure for a job it reported
+\* ready before is not modelled), a submission in flight and the group summary (GroupSummary.tla) are left out, and a
+\* save of a tombstone is the deletion's one step. The record read after a failed save and the removal of the original
+\* are two steps (`Reread`, `RemoveUnconfirmed`).
 EXTENDS Naturals
 
 CONSTANTS Checks, Insert, Guard, Purge
@@ -105,20 +115,28 @@ SaveFails(p) == /\ pc[p] = "saving" /\ pc' = [pc EXCEPT ![p] = "failed"]
                 /\ failed' = TRUE
                 /\ UNCHANGED <<row, file, job, obs, next, wrote, ans, del, era, past, erased>>
 
-\* The check whose save failed reads the record that stands, or purges at once.
+\* The check whose save failed reads the record that stands; the read may fail too.
 Reread(p) == /\ pc[p] = "failed"
-             /\ IF Purge = "reread"
-                THEN ans' = [ans EXCEPT ![p] = row]
-                ELSE ans' = ans
-             /\ pc' = [pc EXCEPT ![p] = "settle"]
+             /\ ans' \in {[ans EXCEPT ![p] = row], [ans EXCEPT ![p] = "unknown"]}
+             /\ pc' = [pc EXCEPT ![p] = "purge"]
              /\ UNCHANGED <<row, file, job, obs, next, wrote, del, era, past, erased, failed>>
+
+\* Whether the check whose save failed removes its original, given what its read answered.
+Removes(a) == IF Purge = "reread" THEN a \in {"none", "Deleted"}
+              ELSE IF Purge = "notReady" THEN a \notin {"Ready", "unknown"}
+              ELSE TRUE
+
+\* The removal of the original after a failed save (`purgeAfterFailure`).
+RemoveUnconfirmed(p) == /\ pc[p] = "purge" /\ pc' = [pc EXCEPT ![p] = "done"]
+                        /\ file' = IF wrote[p] /\ Removes(ans[p]) THEN FALSE ELSE file
+                        /\ UNCHANGED <<row, job, obs, next, wrote, ans, del, era, past, erased, failed>>
 
 \* A refused save reads the record that stands, in a second statement.
 Refusal(p) == /\ pc[p] = "refused" /\ ans' = [ans EXCEPT ![p] = row] /\ pc' = [pc EXCEPT ![p] = "settle"]
               /\ UNCHANGED <<row, file, job, obs, next, wrote, del, era, past, erased, failed>>
 
-\* A check that wrote an original removes it unless the generation that stands is ready (`ans`; a failed save that
-\* did not read it again answers none).
+\* A check whose save did not fail and that wrote an original removes it unless the generation that stands is ready
+\* (`ans`).
 Settle(p) == /\ pc[p] = "settle" /\ pc' = [pc EXCEPT ![p] = "done"]
              /\ file' = IF wrote[p] /\ ans[p] # "Ready" THEN FALSE ELSE file
              /\ UNCHANGED <<row, job, obs, next, wrote, ans, del, era, past, erased, failed>>
@@ -139,7 +157,7 @@ EraseFiles == /\ era = "records" /\ file' = FALSE /\ era' = "done"
               /\ UNCHANGED <<row, job, pc, obs, next, wrote, ans, del, past, erased, failed>>
 
 Next == \/ JobEnds \/ Tombstone \/ RemoveFiles \/ EraseRecords \/ EraseFiles
-        \/ \E p \in Checks : Read(p) \/ Ask(p) \/ Observe(p) \/ Download(p) \/ Expire(p) \/ Save(p) \/ SaveFails(p) \/ Reread(p) \/ Refusal(p) \/ Settle(p)
+        \/ \E p \in Checks : Read(p) \/ Ask(p) \/ Observe(p) \/ Download(p) \/ Expire(p) \/ Save(p) \/ SaveFails(p) \/ Reread(p) \/ RemoveUnconfirmed(p) \/ Refusal(p) \/ Settle(p)
 
 Spec == Init /\ [][Next]_vars
 
@@ -168,12 +186,14 @@ DeletedIsFinal == "Deleted" \in past => row \in {"Deleted", "none"}
 \* A late save never writes a record again after the erasure.
 ErasedStaysGone == erased => row = "none"
 
-\* Once nothing is in flight, an original is stored only for a finished generation.
-FileHasRecord == Quiet => (file => row = "Ready")
+\* Once nothing is in flight and no save failed, an original is stored only for a finished generation.
+FileHasRecord == (Quiet /\ ~failed) => (file => row = "Ready")
 
-\* A check whose save failed removes its original from a ready record only after it read the record that stood (an
-\* original another check stored between that read and the removal is lost, and the next check on the ready record
-\* without an original stores it again: `Read`).
-PurgeReadsFirst ==
-  [][\A p \in Checks : (pc[p] = "settle" /\ pc'[p] = "done" /\ file /\ ~file' /\ row = "Ready") => ans[p] # "none"]_vars
+\* A finished generation keeps its original once nothing is in flight and nothing deleted or erased it, also when a
+\* save failed: a check never removes an original that a concurrent check saves its result for.
+ReadyHasFile == (Quiet /\ del = "idle" /\ era = "idle" /\ row = "Ready") => file
+
+\* A check whose save failed removes its original only after its read confirmed that no record or a tombstone stood.
+PurgeNeedsGoneRecord ==
+  [][\A p \in Checks : (pc[p] = "purge" /\ pc'[p] = "done" /\ file /\ ~file') => ans[p] \in {"none", "Deleted"}]_vars
 ====

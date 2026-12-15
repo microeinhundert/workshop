@@ -41,7 +41,7 @@
     "test:changed": "vp test run --changed",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "test:models": "vp test run --config model-checks.config.ts",
-    "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
+    "typecheck": "effect-tsgo tsc -p tsconfig.app.json; app=$?; effect-tsgo tsc -p tsconfig.node.json && exit $app"
   },
   "dependencies": {
     "@effect/sql-d1": "4.2.1",

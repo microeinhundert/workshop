@@ -100,6 +100,44 @@ layer(NodeServices.layer)('The required-checks Check', (it) => {
     });
   });
 
+  it.effect('fails the run, naming the file, when the required checks file is absent', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(newViolations(WORKFLOWS));
+
+      assert.strictEqual(failure._tag, 'PlatformError');
+      assert.include(failure.message, 'required-checks.json');
+    });
+  });
+
+  it.effect('fails the run with a decoding failure when the required checks file is not what the merge gate reads', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        newViolations({
+          ...WORKFLOWS,
+          'packages/agent-kit/data/required-checks.json': {
+            names: 'Tasks',
+          },
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'SchemaError');
+      assert.include(failure.message, 'names');
+    });
+  });
+
+  it.effect('fails the run with a decoding failure when the required checks file is not JSON', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        newViolations({
+          ...WORKFLOWS,
+          'packages/agent-kit/data/required-checks.json': '{ names: [',
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'SchemaError');
+    });
+  });
+
   it.effect('reports a list of required checks that names none, which would let the merge gate pass without a check', () => {
     return Effect.gen(function* () {
       const violations = yield* newViolations({

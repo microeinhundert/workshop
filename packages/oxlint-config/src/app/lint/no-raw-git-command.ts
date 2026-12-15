@@ -1,8 +1,8 @@
 import { Array, Option, pipe, String } from 'effect';
-import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { MAKE } from '../../shared/lib/child-process-options.ts';
-import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { staticString } from '../../shared/lib/static-name.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
@@ -14,24 +14,30 @@ import { constInitializer } from '../../shared/lib/variable-bindings.ts';
 const PROGRAMS = ['git', 'gh'];
 
 /**
+ * The text a node writes out as a string, or that a name of a `const` of this file binds to.
+ */
+const staticTextOf = (sourceCode: SourceCode, written: ESTree.Node): Option.Option<string> => {
+  if (written.type !== 'Identifier') {
+    return staticString(written);
+  }
+
+  return pipe(
+    resolveVariable(sourceCode, written),
+    Option.flatMap(constInitializer),
+    Option.flatMap((initializer) => {
+      return staticString(unwrapSyntax(initializer));
+    }),
+  );
+};
+
+/**
  * The program a node names, when it is one of {@link PROGRAMS}: a string written out, or a name a `const` of this file
  * binds to one (`const GH = 'gh'`).
  */
 const programOf = (sourceCode: SourceCode, node: ESTree.Node): Option.Option<string> => {
   const written = unwrapSyntax(node);
 
-  const text =
-    written.type === 'Identifier'
-      ? pipe(
-          resolveVariable(sourceCode, written),
-          Option.flatMap(constInitializer),
-          Option.flatMap((initializer) => {
-            return staticString(unwrapSyntax(initializer));
-          }),
-        )
-      : staticString(written);
-
-  return Option.filter(text, (name) => {
+  return Option.filter(staticTextOf(sourceCode, written), (name) => {
     return Array.contains(PROGRAMS, name);
   });
 };
@@ -77,6 +83,54 @@ const programOfArguments = (sourceCode: SourceCode, args: readonly ESTree.Node[]
 };
 
 /**
+ * The program a call starts: the first argument of a `ChildProcess.make`, else the program its arguments show.
+ */
+const programOfCall = (sourceCode: SourceCode, references: References, node: ESTree.CallExpression): Option.Option<string> => {
+  if (!isReferenceTo(references, node.callee, MAKE)) {
+    return programOfArguments(sourceCode, node.arguments);
+  }
+
+  return Option.flatMap(Array.head(node.arguments), (first) => {
+    return programOf(sourceCode, first);
+  });
+};
+
+/**
+ * The program a `ChildProcess.make` template starts: the first word of its first text.
+ */
+const programOfTemplate = (node: ESTree.TaggedTemplateExpression): Option.Option<string> => {
+  return pipe(
+    Array.head(node.quasi.quasis),
+    Option.flatMapNullishOr((quasi) => {
+      return quasi.value.cooked;
+    }),
+    Option.map((text) => {
+      return pipe(String.trim(text), String.split(' '), Array.headNonEmpty);
+    }),
+    Option.filter((name) => {
+      return Array.contains(PROGRAMS, name);
+    }),
+  );
+};
+
+/**
+ * Reports a node that starts one of {@link PROGRAMS}; a node that starts none is let pass.
+ */
+const reportProgram = (context: Context, node: ESTree.Node, program: Option.Option<string>) => {
+  if (Option.isNone(program)) {
+    return;
+  }
+
+  context.report({
+    data: {
+      program: program.value,
+    },
+    messageId: 'rawCommand',
+    node,
+  });
+};
+
+/**
  * Bans starting git or GitHub's command line (`gh`) anywhere but through `@microeinhundert/git`, which owns how both
  * run: no optional locks and no credential prompt, a deadline, the stop and the kill after it, the variables that
  * point git at another repository (`REDIRECTING_GIT`) and one tagged failure. Reported are a `ChildProcess.make` whose
@@ -93,49 +147,14 @@ export const noRawGitCommand = defineRule({
 
     return {
       CallExpression: (node) => {
-        const program = isReferenceTo(references, node.callee, MAKE) ? Option.flatMap(Array.head(node.arguments), (first) => programOf(context.sourceCode, first)) : programOfArguments(context.sourceCode, node.arguments);
-
-        if (Option.isNone(program)) {
-          return;
-        }
-
-        context.report({
-          data: {
-            program: program.value,
-          },
-          messageId: 'rawCommand',
-          node,
-        });
+        reportProgram(context, node, programOfCall(context.sourceCode, references, node));
       },
       TaggedTemplateExpression: (node) => {
         if (!isReferenceTo(references, node.tag, MAKE)) {
           return;
         }
 
-        const program = pipe(
-          Array.head(node.quasi.quasis),
-          Option.flatMapNullishOr((quasi) => {
-            return quasi.value.cooked;
-          }),
-          Option.flatMap((text) => {
-            return Array.head(String.split(String.trim(text), ' '));
-          }),
-          Option.filter((name) => {
-            return Array.contains(PROGRAMS, name);
-          }),
-        );
-
-        if (Option.isNone(program)) {
-          return;
-        }
-
-        context.report({
-          data: {
-            program: program.value,
-          },
-          messageId: 'rawCommand',
-          node,
-        });
+        reportProgram(context, node, programOfTemplate(node));
       },
     };
   },

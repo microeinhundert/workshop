@@ -1,14 +1,9 @@
-import { REQUIRED_CHECKS_FILE, RequiredChecksSchema } from '@microeinhundert/agent-kit/required-checks';
+import { decodeRequiredChecksText, REQUIRED_CHECKS_FILE } from '@microeinhundert/agent-kit/required-checks';
 import { checkConstructor, type CheckContext, type Finding, NoOptionsSchema } from '@microeinhundert/workspace-checks';
-import { Array, Effect, FileSystem, Path, Schema, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Path, Tuple } from 'effect';
 
 import { repositoryWorkflows } from '#src/features/workflows/lib/repository-workflows.ts';
 import { pullRequestCheckNames } from '#src/features/workflows/lib/workflow-checks.ts';
-
-/**
- * Decodes the text of the required checks' file.
- */
-const decodeRequiredChecks = Schema.decodeEffect(Schema.fromJsonString(RequiredChecksSchema));
 
 /**
  * The finding of a required checks' file that names no check.
@@ -44,7 +39,7 @@ const requiredChecksUnreported = Effect.fnUntraced(function* (context: CheckCont
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const text = yield* fileSystem.readFileString(path.join(context.root, REQUIRED_CHECKS_FILE));
-  const required = yield* decodeRequiredChecks(text);
+  const required = yield* decodeRequiredChecksText(text);
   const workflows = yield* repositoryWorkflows(context.root);
 
   const reported = Array.flatMap(workflows, (named) => {

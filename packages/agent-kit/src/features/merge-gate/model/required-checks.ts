@@ -13,6 +13,11 @@ export const RequiredChecksSchema = Schema.Struct({
 });
 
 /**
- * Decodes the required checks' file.
+ * Decodes the required checks' file as the typed JSON import of the merge gate holds it.
  */
-export const decodeRequiredChecks = Schema.decodeUnknownEffect(RequiredChecksSchema);
+export const decodeRequiredChecks = Schema.decodeEffect(RequiredChecksSchema);
+
+/**
+ * Decodes the text of the required checks' file.
+ */
+export const decodeRequiredChecksText = Schema.decodeEffect(Schema.fromJsonString(RequiredChecksSchema));

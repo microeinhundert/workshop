@@ -12,7 +12,7 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./required-checks": "./src/features/merge-gate/model/required-checks.ts"
+    "./required-checks": "./src/app/required-checks.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

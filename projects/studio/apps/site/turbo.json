@@ -27,10 +27,7 @@
     "test:models": {
       "description": "Model-checks the creation and revision submission protocol, the user erasure, the generation saves and the group summary with everystate; reruns only when a model, its test or the code it models changed.",
       "inputs": [
-        "tooling/models/CompositionFlow*",
-        "tooling/models/Erasure*",
-        "tooling/models/GenerationSaves*",
-        "tooling/models/GroupSummary*",
+        "tooling/models/**",
         "tests/**/*.model.test.ts",
         "model-checks.config.ts",
         "src/features/drafts/model/**",

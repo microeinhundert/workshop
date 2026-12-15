@@ -11,7 +11,7 @@ const MODEL = 'GenerationSaves.tla';
 
 layer(NodeServices.layer)('The generation saves model', (it) => {
   it.effect(
-    'every interleaving of two checks, a deletion and an erasure keeps a result and a deletion final, lets a failure give way only to a downloaded result, keeps an erased record gone and an original stored only for a finished generation and a purge after a failed save that reads the record first',
+    'every interleaving of two checks, a deletion and an erasure keeps a result and a deletion final, lets a failure give way only to a downloaded result, keeps an erased record gone, an original stored only for a finished generation and a ready generation's original in place, and removes the original of a failed save only after a read confirms its record is gone',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck(MODEL, 'GenerationSaves.cfg');
@@ -68,8 +68,21 @@ layer(NodeServices.layer)('The generation saves model', (it) => {
       return Effect.gen(function* () {
         const run = yield* modelCheck(MODEL, 'GenerationSavesBuggyPurge.cfg');
 
-        assert.strictEqual(run.exitCode, 13, run.stdout);
-        assert.include(run.stdout, 'Action property PurgeReadsFirst is violated');
+        assert.strictEqual(run.exitCode, 12, run.stdout);
+        assert.include(run.stdout, 'Invariant ReadyHasFile is violated');
+      });
+    },
+    CHECK_TIMEOUT,
+  );
+
+  it.effect(
+    'a check whose save failed that removes its original unless the record read again is ready deletes the file of a result a concurrent check saves next (only a confirmed absence removes it)',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck(MODEL, 'GenerationSavesBuggyPurgeNotReady.cfg');
+
+        assert.strictEqual(run.exitCode, 12, run.stdout);
+        assert.include(run.stdout, 'Invariant ReadyHasFile is violated');
       });
     },
     CHECK_TIMEOUT,
