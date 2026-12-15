@@ -31,6 +31,18 @@ const UNREACHABLE_GUIDE = {
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Plugin CLI', (it) => {
+  it.effect('names itself and OpenAI plugins in its help', () => {
+    return Effect.gen(function* () {
+      yield* runPlugin(['--help']);
+      const lines = yield* TestConsole.logLines;
+      const help = pipe(lines, Array.map(Inspectable.toStringUnknown), Array.join('\n'));
+
+      assert.include(help, 'openai-plugin <subcommand>');
+      assert.include(help, 'Validate and stage OpenAI plugins for ChatGPT and Codex');
+      assert.include(help, 'Check OpenAI plugin folders');
+    });
+  });
+
   it.effect('validates a bound plugin and prints its identity and surfaces', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
