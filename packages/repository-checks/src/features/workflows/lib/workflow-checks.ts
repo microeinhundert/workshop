@@ -301,39 +301,110 @@ export const checksMissingFromCi = (checkScript: string, ci: Workflow): readonly
 const PULL_REQUEST_EVENTS: readonly string[] = ['pull_request', 'pull_request_target'];
 
 /**
+ * The filters of a pull request trigger that let a pull request through without a run: one that touches other paths
+ * or targets another branch starts none.
+ */
+const PULL_REQUEST_FILTERS: readonly string[] = ['branches', 'branches-ignore', 'paths', 'paths-ignore'];
+
+/**
+ * The activity types a pull request trigger needs for a run on every pull request: its opening and each push to it.
+ */
+const PULL_REQUEST_TYPES: readonly string[] = ['opened', 'synchronize'];
+
+/**
  * Whether a value is a list of event names.
  */
 const isEventList = Schema.is(Schema.Array(Schema.String));
 
 /**
- * The names of the events a workflow is triggered by, none for one that names no event.
+ * Whether a value is the configuration of an event (a trigger with `branches:`, `types:` and the like), not a trigger
+ * left empty.
  */
-const eventsOf = ({ on }: Workflow): readonly string[] => {
-  if (Predicate.isUndefined(on)) {
-    return [];
+const isEventConfiguration = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
+
+/**
+ * Whether a pull request event's configuration starts a run on every pull request: it has none of the
+ * {@link PULL_REQUEST_FILTERS}, and its `types:` (a list or one name) leave out neither of the {@link PULL_REQUEST_TYPES},
+ * where it has any.
+ */
+const startsRunOnEveryPullRequest = (configuration: unknown) => {
+  if (!isEventConfiguration(configuration)) {
+    return true;
   }
 
-  if (Predicate.isString(on)) {
-    return [on];
+  const filtered = Array.some(PULL_REQUEST_FILTERS, (filter) => {
+    return Record.has(configuration, filter);
+  });
+
+  if (filtered) {
+    return false;
   }
 
-  if (isEventList(on)) {
-    return on;
+  const types = Option.getOrElse(Record.get(configuration, 'types'), Function.constUndefined);
+
+  if (Predicate.isUndefined(types)) {
+    return true;
   }
 
-  return Record.keys(on);
+  const listed = Predicate.isString(types) ? [types] : types;
+
+  return (
+    isEventList(listed) &&
+    Array.every(PULL_REQUEST_TYPES, (type) => {
+      return Array.contains(listed, type);
+    })
+  );
 };
 
 /**
- * The names of the checks a workflow's jobs report, where it runs on a pull request: a job's `name:`, its key where it
- * has none; nothing for a workflow that no pull request event triggers.
+ * Whether a workflow's `on:` starts a run on every pull request: it names `pull_request` or `pull_request_target` as an
+ * event, or one of them in an object, without a filter that skips pull requests.
+ */
+const triggersEveryPullRequest = ({ on }: Workflow) => {
+  if (Predicate.isUndefined(on)) {
+    return false;
+  }
+
+  if (Predicate.isString(on)) {
+    return Array.contains(PULL_REQUEST_EVENTS, on);
+  }
+
+  if (isEventList(on)) {
+    return Array.some(PULL_REQUEST_EVENTS, (event) => {
+      return Array.contains(on, event);
+    });
+  }
+
+  return Array.some(PULL_REQUEST_EVENTS, (event) => {
+    return Option.exists(Record.get(on, event), startsRunOnEveryPullRequest);
+  });
+};
+
+/**
+ * Whether a job's check shows up under the same name on every run: it has no expression in its name (a matrix or an
+ * input makes the name differ), and it calls no reusable workflow (whose jobs report the check, with the caller's name
+ * before theirs).
+ */
+const reportsFixedName = (job: WorkflowJob) => {
+  return Predicate.isUndefined(job.uses) && !pipe(job.name ?? '', String.includes('${{'));
+};
+
+/**
+ * The names of the checks a workflow's jobs report on every pull request: a job's `name:`, its key where it has none.
+ * A workflow that a pull request event triggers only under a filter (`paths`, `branches`, or `types` that leave out
+ * `opened` or `synchronize`) reports none, since a pull request may start no run of it; neither does a job whose name
+ * holds an expression, or one that calls a reusable workflow, since neither reports its name as written.
  */
 export const pullRequestCheckNames = (workflow: Workflow): readonly string[] => {
-  if (Array.isReadonlyArrayEmpty(Array.intersection(eventsOf(workflow), PULL_REQUEST_EVENTS))) {
+  if (!triggersEveryPullRequest(workflow)) {
     return [];
   }
 
-  return Array.map(Record.toEntries(workflow.jobs), ([key, job]) => {
-    return job.name ?? key;
+  return Array.filterMap(Record.toEntries(workflow.jobs), ([key, job]) => {
+    if (!reportsFixedName(job)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(job.name ?? key);
   });
 };
