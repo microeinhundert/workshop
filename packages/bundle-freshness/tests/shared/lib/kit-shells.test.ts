@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Config, ConfigProvider, Duration, Effect, FileSystem, Layer, Path, pipe, String } from 'effect';
+import { Array, Config, ConfigProvider, Duration, Effect, FileSystem, Layer, Path, pipe, Record, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
@@ -22,36 +22,41 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(60));
 /**
  * The shell module the scripts below import.
  */
-const SHELLS = new URL('../../../src/shared/lib/kit-shells.ts', import.meta.url).href;
+const SHELLS = import.meta.resolve('#src/shared/lib/kit-shells.ts');
 
 /**
  * A kit's tooling module as the kit writes it, run by Node: `runPackBuild(import.meta.dirname, config)`, where the
  * configuration is the one the case passes as its first argument and the folder is the one it passes as its second.
  */
-const PACK_BUILD_SCRIPT = `
-import { runPackBuild } from '${SHELLS}';
+const PACK_BUILD_SCRIPT = unindent`
+  import { runPackBuild } from '${SHELLS}';
 
-runPackBuild(process.argv[3], JSON.parse(process.argv[2]));
+  runPackBuild(process.argv[3], JSON.parse(process.argv[2]));
 `;
 
 /**
  * The Vitest global setup of a kit as its setup file writes it, handed the project the case describes: it prints what
  * the setup provides to the tests, as `key=value` lines, in the order it provides them.
  */
-const GLOBAL_SETUP_SCRIPT = `
-import { bundleGlobalSetup } from '${SHELLS}';
+const GLOBAL_SETUP_SCRIPT = unindent`
+  import { bundleGlobalSetup } from '${SHELLS}';
 
-const config = JSON.parse(process.argv[2]);
-const build = process.argv[4] === undefined ? undefined : { build: { args: [process.argv[4]], command: 'node' } };
-const setup = bundleGlobalSetup(config, build);
+  const config = JSON.parse(process.argv[2]);
+  const build = process.argv[4] === undefined ? undefined : { build: { args: [process.argv[4]], command: 'node' } };
+  const setup = bundleGlobalSetup(config, build);
 
-await setup({
-  config: { root: process.argv[3] },
-  provide: (key, value) => {
-    process.stdout.write(key + '=' + value + '\\n');
-  },
-});
+  await setup({
+    config: { root: process.argv[3] },
+    provide: (key, value) => {
+      process.stdout.write(key + '=' + value + '\\n');
+    },
+  });
 `;
+
+/**
+ * The staged configuration as the text a script reads from its first argument.
+ */
+const encodeConfig = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /**
  * A stand-in for `vp pack` that writes a bundle into the folder `--out-dir` names and ends with the given status.
@@ -63,7 +68,11 @@ const standInVp = (status: number) => {
 /**
  * A package with one source file, in a repository root of its own, and `tooling/pack/` for the kit's build module.
  */
-const kitPackage = Effect.fnUntraced(function* (files: Record<string, string> = {}) {
+const kitPackage = Effect.fnUntraced(function* (
+  files: {
+    readonly [key: string]: string;
+  } = {},
+) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -75,11 +84,12 @@ const kitPackage = Effect.fnUntraced(function* (files: Record<string, string> = 
   });
 
   yield* Effect.forEach(
-    Array.filter(Object.keys(files), String.startsWith('bin/')),
+    pipe(Record.keys(files), Array.filter(String.startsWith('bin/'))),
     (file) => {
       return fileSystem.chmod(path.join(root, file), 0o755);
     },
     {
+      concurrency: 1,
       discard: true,
     },
   );
@@ -92,6 +102,7 @@ const kitPackage = Effect.fnUntraced(function* (files: Record<string, string> = 
  * what it wrote.
  */
 const runScript = Effect.fnUntraced(function* (root: string, script: string, args: readonly string[]) {
+  const config = yield* encodeConfig(STAGED_CONFIG);
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const systemPath = yield* Config.String('PATH').parse(ConfigProvider.fromEnv());
@@ -100,7 +111,7 @@ const runScript = Effect.fnUntraced(function* (root: string, script: string, arg
   yield* fileSystem.writeFileString(file, script);
 
   return yield* runBoundedProcess(
-    ChildProcess.make('node', ['--no-warnings', file, ...args], {
+    ChildProcess.make('node', ['--no-warnings', file, config, ...args], {
       cwd: root,
       env: {
         NODE_V8_COVERAGE: undefined,
@@ -115,6 +126,7 @@ const runScript = Effect.fnUntraced(function* (root: string, script: string, arg
 });
 
 layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
+  buildPerTest: true,
   excludeTestServices: true,
 })('The shells of a kit’s tooling', (it) => {
   it.effect('runs a kit’s pretest program in the package two folders above its tooling folder', () => {
@@ -127,7 +139,8 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
         recursive: true,
       });
       yield* fileSystem.writeFileString(path.join(root, 'dist', 'cli.mjs'), '');
-      yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), yield* sourceHashes(root, STAGED_CONFIG.ownSources));
+      const hashes = yield* sourceHashes(root, STAGED_CONFIG.ownSources);
+      yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), hashes);
       yield* fileSystem.writeFileString(path.join(root, 'src', 'app', 'cli.ts'), 'export const changed = 1;\n');
 
       const before = yield* TestConsole.logLines;
@@ -154,11 +167,12 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
+
         const root = yield* kitPackage({
           'bin/vp': standInVp(0),
         });
 
-        const run = yield* runScript(root, PACK_BUILD_SCRIPT, [JSON.stringify(STAGED_CONFIG), path.join(root, 'tooling', 'pack')]);
+        const run = yield* runScript(root, PACK_BUILD_SCRIPT, [path.join(root, 'tooling', 'pack')]);
 
         const bundle = yield* fileSystem.exists(path.join(root, 'dist', 'cli.mjs'));
         const hashes = yield* fileSystem.exists(path.join(root, SOURCE_HASHES_FILE));
@@ -174,11 +188,12 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
     () => {
       return Effect.gen(function* () {
         const path = yield* Path.Path;
+
         const root = yield* kitPackage({
           'bin/vp': standInVp(3),
         });
 
-        const run = yield* runScript(root, PACK_BUILD_SCRIPT, [JSON.stringify(STAGED_CONFIG), path.join(root, 'tooling', 'pack')]);
+        const run = yield* runScript(root, PACK_BUILD_SCRIPT, [path.join(root, 'tooling', 'pack')]);
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
         assert.include(run.stderr, 'vp pack exited 3');
@@ -194,7 +209,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
       return Effect.gen(function* () {
         const root = yield* kitPackage();
 
-        const run = yield* runScript(root, GLOBAL_SETUP_SCRIPT, [JSON.stringify(STAGED_CONFIG), root]);
+        const run = yield* runScript(root, GLOBAL_SETUP_SCRIPT, [root]);
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
         assert.isTrue(String.startsWith(run.stdout, 'staleBundle='));
@@ -218,9 +233,10 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
         yield* fileSystem.makeDirectory(path.join(root, 'dist'), {
           recursive: true,
         });
-        yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), yield* sourceHashes(root, STAGED_CONFIG.ownSources));
+        const hashes = yield* sourceHashes(root, STAGED_CONFIG.ownSources);
+        yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), hashes);
 
-        const run = yield* runScript(root, GLOBAL_SETUP_SCRIPT, [JSON.stringify(STAGED_CONFIG), root, path.join(root, 'build.mjs')]);
+        const run = yield* runScript(root, GLOBAL_SETUP_SCRIPT, [root, path.join(root, 'build.mjs')]);
 
         assert.deepStrictEqual([run.exitCode, run.stdout], [ChildProcessSpawner.ExitCode(0), 'staleBundle=\n']);
       });
