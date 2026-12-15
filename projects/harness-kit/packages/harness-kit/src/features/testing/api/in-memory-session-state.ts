@@ -76,6 +76,16 @@ const claimed = (key: string) => {
 };
 
 /**
+ * The text a read of the entry of the given key gives: what the file system's session state would read of it
+ * (`readableText`), none where no entry is held.
+ */
+const readOf = (entries: Ref.Ref<HashMap.HashMap<string, string>>, key: string) => {
+  return Effect.map(Ref.get(entries), (held) => {
+    return Option.map(HashMap.get(held, key), readableText);
+  });
+};
+
+/**
  * The entries of every session, held in memory: read, written, listed, removed and claimed by name. A read or a listing
  * gives the text the file system's session state would read of it (`readableText`).
  */
@@ -96,9 +106,7 @@ const memoryEntries = (entries: Ref.Ref<HashMap.HashMap<string, string>>) => {
       return Ref.modify(entries, claimed(entryKey(call, name)));
     },
     read: (call: SessionCall, name: string) => {
-      return Effect.map(Ref.get(entries), (held) => {
-        return Option.map(HashMap.get(held, entryKey(call, name)), readableText);
-      });
+      return readOf(entries, entryKey(call, name));
     },
     remove: (call: SessionCall, name: string) => {
       return Ref.update(entries, HashMap.remove(entryKey(call, name)));

@@ -1,4 +1,4 @@
-import { assert, layer } from '@effect/vitest';
+import { assert, describe, layer } from '@effect/vitest';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { ByteSize, Effect, Layer, Option, pipe, String } from 'effect';
 
@@ -57,22 +57,28 @@ const EXPECTED = {
   read: [Option.some(''), Option.some('fingerprint'), Option.some(LONGEST)],
 };
 
-layer(SESSION_STATE_LAYER)('SessionState entry size on the file system', (it) => {
-  it.effect('reads an entry as long as the file is, an empty one as empty text and a larger one than 64 KiB cut there', () => {
-    return Effect.gen(function* () {
-      const root = yield* temporaryDirectory({
-        '.git/HEAD': 'ref: refs/heads/main\n',
-      });
+describe('SessionState entry size', () => {
+  layer(SESSION_STATE_LAYER)('on the file system', (it) => {
+    it.effect('reads an entry as long as the file is, an empty one as empty text and a larger one than 64 KiB cut there', () => {
+      return Effect.gen(function* () {
+        const root = yield* temporaryDirectory({
+          '.git/HEAD': 'ref: refs/heads/main\n',
+        });
 
-      assert.deepStrictEqual(yield* readBack(root), EXPECTED);
-    }).pipe(withEnvironment({}));
+        const read = yield* readBack(root);
+
+        assert.deepStrictEqual(read, EXPECTED);
+      }).pipe(withEnvironment({}));
+    });
   });
-});
 
-layer(Layer.fresh(inMemorySessionState([])))('SessionState entry size in memory', (it) => {
-  it.effect('reads an entry as long as it was written, an empty one as empty text and a larger one than 64 KiB cut there', () => {
-    return Effect.gen(function* () {
-      assert.deepStrictEqual(yield* readBack('/memory/project'), EXPECTED);
+  layer(Layer.fresh(inMemorySessionState([])))('in memory', (it) => {
+    it.effect('reads an entry as long as it was written, an empty one as empty text and a larger one than 64 KiB cut there', () => {
+      return Effect.gen(function* () {
+        const read = yield* readBack('/memory/project');
+
+        assert.deepStrictEqual(read, EXPECTED);
+      });
     });
   });
 });

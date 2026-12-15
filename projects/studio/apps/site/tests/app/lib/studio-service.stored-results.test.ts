@@ -1,13 +1,14 @@
 import { assert, layer } from '@effect/vitest';
-import { answerNext, forgetCalls, recordedCalls } from '@microeinhundert/test-kit';
-import { Effect, pipe, Schema, String } from 'effect';
+import { answerAlways, answerNext, forgetCalls, recordedCalls, structuredLogs } from '@microeinhundert/test-kit';
+import { Array, Effect, Layer, Option, pipe, Predicate, Schema, String } from 'effect';
+import { TestConsole } from 'effect/testing';
 
 import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
-import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
+import { completed, prepared, submitted } from '#tests/helpers/application-scenarios.ts';
 import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
 import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
@@ -69,7 +70,7 @@ const forgetRenders = ApplicationFixture.useSync((applicationFixture) => {
   forgetCalls(applicationFixture.ports.previewRenderer.render);
 });
 
-layer(applicationLayer, {
+layer(Layer.merge(applicationLayer, structuredLogs), {
   buildPerTest: true,
 })('Stored results', (it) => {
   it.effect('downloads the original byte for byte', () => {
@@ -207,6 +208,39 @@ layer(applicationLayer, {
 
       assert.strictEqual(failure._tag, 'OperationError');
       assert.isTrue(isStored(applicationFixture.ports.bucket, resultKey(wire)));
+    });
+  });
+
+  it.effect('answers a preview whose generation stands without a result when its file could not be removed', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+      const pending = yield* applicationFixture.ports.generations.get(ref);
+      yield* checkGeneration(app, ref);
+      const wire = yield* wireRef(ref);
+
+      beforeFirstPut(
+        applicationFixture.ports.bucket,
+        (write) => {
+          return Effect.succeed(pipe(write.key, String.startsWith(previewPrefix(wire))));
+        },
+        Effect.sync(() => {
+          answerNext(applicationFixture.ports.generations.reads, () => {
+            return Effect.succeed(pending);
+          });
+          answerAlways(applicationFixture.ports.bucket.deletes, () => {
+            return Promise.reject(new Error('The bucket could not delete the preview'));
+          });
+        }),
+      );
+
+      yield* app.image(ref, DETAIL_960);
+
+      const lines = yield* TestConsole.logLines;
+      const messages = Array.filterMap(lines, (line) => {
+        return Predicate.hasProperty(line, 'message') ? Option.some(line.message) : Option.none();
+      });
+      assert.deepStrictEqual(Array.filter(messages, (message) => message === 'derived_file_unpurged'), ['derived_file_unpurged']);
     });
   });
 });

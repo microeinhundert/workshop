@@ -206,6 +206,27 @@ const dropUnusedMarks = Effect.fnUntraced(function* (call: SessionCall, { policy
 });
 
 /**
+ * Whether a mark's text is above the size a state entry is read to, logged at the debug level (`shell_mark_too_large`,
+ * with the size) where it is: a longer mark would be read cut off and never decode, and the sweep of unused marks
+ * (`dropUnusedMarks`) decodes each to read its age.
+ */
+const tooLarge = Effect.fnUntraced(function* (text: string) {
+  const size = ByteSize.bytes(new TextEncoder().encode(text).length);
+
+  if (!ByteSize.isGreaterThan(size, MAX_ENTRY_SIZE)) {
+    return false;
+  }
+
+  yield* Effect.logDebug('shell_mark_too_large').pipe(
+    Effect.annotateLogs({
+      size: ByteSize.format(size),
+    }),
+  );
+
+  return true;
+});
+
+/**
  * Stores the mark of the folder's working copy before a `Bash` call in the session's state, after dropping the
  * Policy's marks that were never used ({@link dropUnusedMarks}); nothing outside a working copy.
  */
@@ -226,18 +247,9 @@ export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: M
     toolUse: place.toolUse,
   });
 
-  // A state entry is read only up to `MAX_ENTRY_SIZE`: a longer mark would be read cut off and never decode, and the
-  // sweep of unused marks (`dropUnusedMarks`) decodes each to read its age. A working copy with that many changed files
-  // takes no mark, and a call's own writes go unformatted, as they do where no mark can be read.
-  const size = ByteSize.bytes(new TextEncoder().encode(text).length);
-
-  if (ByteSize.isGreaterThan(size, MAX_ENTRY_SIZE)) {
-    yield* Effect.logDebug('shell_mark_too_large').pipe(
-      Effect.annotateLogs({
-        size: ByteSize.format(size),
-      }),
-    );
-
+  // A working copy with that many changed files takes no mark, and a call's own writes go unformatted, as they do where
+  // no mark can be read.
+  if (yield* tooLarge(text)) {
     return;
   }
 

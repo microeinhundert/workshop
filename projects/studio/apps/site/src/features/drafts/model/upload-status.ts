@@ -150,7 +150,7 @@ export const savingMode = (mode: typeof GenerationModeAnswerSchema.Type): Upload
  */
 export const savingPhoto = (slot: UploadSlot): UploadStatus => {
   return UploadStatusSchema.cases.Saving.make({
-    isSlow: false,
+    isSlow: true,
     resultDuringSave: false,
     what: CardSaveSchema.cases.Photo.make({
       preview: Option.none(),

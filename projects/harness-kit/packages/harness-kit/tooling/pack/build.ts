@@ -12,6 +12,16 @@ import { BUNDLE } from './bundle-config.ts';
 import { buildKitInStaging } from './staged-build.ts';
 
 /**
+ * What the record of the bundled sources covers: `vp pack`, the compile hints and the reference, written into the
+ * staging folder.
+ */
+const bundleSteps = Effect.fnUntraced(function* (packageRoot: string, staging: string) {
+  yield* pack(packageRoot, staging);
+  yield* applyCompileHints(packageRoot, staging);
+  yield* writeReference(staging);
+});
+
+/**
  * The package's build (`npm run build`): `vp pack`, then the compile hints, the reference and the list of the files it
  * wrote (`dist/files.txt`, which tells a `dist/` holding another build's files, left by a turbo cache restore, from
  * this build's), all written into a folder of its own beside `dist/` (`dist.next-<unique>/`), which replaces `dist/`
@@ -33,11 +43,7 @@ const build = Effect.gen(function* () {
             folder: staging,
             packageRoot,
           },
-          Effect.gen(function* () {
-            yield* pack(packageRoot, staging);
-            yield* applyCompileHints(packageRoot, staging);
-            yield* writeReference(staging);
-          }),
+          bundleSteps(packageRoot, staging),
         );
 
         // The list comes last, after the hashes are written, so that it names them too.

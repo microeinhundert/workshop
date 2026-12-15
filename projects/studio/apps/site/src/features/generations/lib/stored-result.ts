@@ -222,7 +222,8 @@ const purgeAfterFailure = (results: ResultStore) => {
  * deletion found by that check purges what was stored and fails as not found, so no file stays without the record that
  * points at it; an original whose record could not be saved otherwise (a storage failure) is purged unless the record
  * that stands is ready, and a preview stays for the next request. A generation that stands without a result has what
- * was stored purged too, with a `derived_file_discarded` warning.
+ * was stored purged too, with a `derived_file_discarded` warning, and a purge that fails there is logged as
+ * `derived_file_unpurged` while the store still answers the generation as it stands.
  */
 const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) => {
   const confirm = confirmOwner(generationAccess);
@@ -249,7 +250,7 @@ const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) 
           status: owner.record.status,
         }),
       );
-      yield* purge(results)(file);
+      yield* purgeQuietly(purge(results)(file));
     }
 
     return owner;
