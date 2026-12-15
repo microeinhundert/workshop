@@ -21,7 +21,7 @@ Read the request against the plans already in the conversation. Ask which image 
 
 ## Gather the photos
 
-The scene comes first and the person second; a further photo is a **reference** that contributes only the traits the user names (an outfit, a product, a pose). Get each photo into FLUX as [generate and deliver](references/generate-and-deliver.md#photos) describes, look at both before any question, and ask for whichever is missing. A person photo whose face is hidden, tiny or shared with others gets one question about whom to use.
+The scene comes first and the person second; a further photo is a **reference** that contributes only the traits the user names (an outfit, a product, a pose). Get each photo into FLUX as [generate and deliver](references/generate-and-deliver.md#photos) describes, look at both before any question, and ask for whichever is missing. A missing scene the user names or describes, and a named product, are searched for on the web first ([photos from the web](references/web-search.md)); the person photo always comes from the user and is never searched for. A person photo whose face is hidden, tiny or shared with others gets one question about whom to use.
 
 ## Choose the mode
 

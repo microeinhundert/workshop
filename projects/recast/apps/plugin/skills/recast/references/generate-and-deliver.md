@@ -6,6 +6,7 @@ How the photos reach FLUX, what each `generate_image` call sends, and how result
 
 - **Uploaded photos**: call `request_upload_url`, PUT the photo's bytes to the signed URL it returns, and keep the media ID in the plan as `{id}`. Keep the signed URL out of the chat.
 - **Photos at a public link**: keep the link as `{url}`; nothing is uploaded.
+- **Photos found on the web**: keep the image's direct URL as `{url}` ([photos from the web](web-search.md)).
 - **Earlier results**: a FLUX result is referenced by its request ID as `{id}`.
 - **When the upload fails** (ChatGPT cannot reach the signed URL, or the bytes are not available), ask the user for a public link to the photo instead, and say why in one sentence.
 
@@ -17,16 +18,16 @@ Before the first generation of the conversation, call `get_credits` once and say
 
 Each image is one entry of `generate_image`'s `requests`, up to 8 entries in one call. Every entry sends:
 
-| Field            | Value                                                                                               |
-| ---------------- | --------------------------------------------------------------------------------------------------- |
-| `prompt`         | The caption, after the [optimization pass](flux-prompting-rules.md#optimization-pass).              |
-| `model`          | `flux31_image`.                                                                                     |
-| `mode`           | `quality`.                                                                                          |
-| `grounding`      | `off`: the caption describes the scene itself, and no web lookup should change it.                  |
-| `input_medias`   | The scene, the person and the references, in the plan's order.                                      |
-| `bounding_boxes` | The [layout](box-layout.md) rows.                                                                   |
-| `aspect_ratio`   | `match_first_image`, so the result keeps the scene's frame.                                         |
-| `resolution`     | `2k` for a new composition, or the user's choice (`4k` for print); a change keeps the plan's value. |
+| Field            | Value                                                                                                                            |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`         | The caption, after the [optimization pass](flux-prompting-rules.md#optimization-pass).                                           |
+| `model`          | `flux31_image`.                                                                                                                  |
+| `mode`           | `quality`.                                                                                                                       |
+| `grounding`      | `off`: a real product or place comes in as a checked photo ([photos from the web](web-search.md)), never from FLUX's own lookup. |
+| `input_medias`   | The scene, the person and the references, in the plan's order.                                                                   |
+| `bounding_boxes` | The [layout](box-layout.md) rows.                                                                                                |
+| `aspect_ratio`   | `match_first_image`, so the result keeps the scene's frame.                                                                      |
+| `resolution`     | `2k` for a new composition, or the user's choice (`4k` for print); a change keeps the plan's value.                              |
 
 No `mask` and no `output_format`: the defaults hold. Several images of one plan are several entries with the same caption and layout; FLUX makes each one differently.
 
