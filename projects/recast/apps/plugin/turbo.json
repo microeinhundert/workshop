@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["artifact"],
+  "tasks": {
+    "lint": {
+      "description": "Validates the plugin: a parseable manifest, an https MCP server and well-formed skills whose reference links resolve.",
+      "inputs": ["$TURBO_DEFAULT$"]
+    }
+  }
+}

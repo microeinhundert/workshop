@@ -14,7 +14,7 @@ The Site declares the `mcp` capability in [`projects/studio/apps/site/.openai/ho
 - [`apps/site`](apps/site/README.md): the Site, `@microeinhundert/studio-site`.
 - [`apps/plugin`](apps/plugin/): the ChatGPT plugin, `@microeinhundert/studio-plugin`.
 - [`apps/browser-tests`](apps/browser-tests/README.md): the CLI that runs the Site against a fake BFL, `@microeinhundert/studio-browser-tests`. Development tooling, never published.
-- [`packages/`](packages/): development tooling and libraries that are never published, each `@microeinhundert/studio-<name>`: [`ui`](packages/ui/README.md), [`icons`](packages/icons/README.md), [`image-search`](packages/image-search/README.md), [`vite-plugins`](packages/vite-plugins/README.md), [`sites-vite-plugin`](packages/sites-vite-plugin/README.md), [`sites-checkout`](packages/sites-checkout/README.md), [`plugin-cli`](packages/plugin-cli/README.md) and [`lint-rules`](packages/lint-rules/README.md). `ui`, `icons` and `image-search` reach users bundled into the Site's Worker.
+- [`packages/`](packages/): development tooling and libraries that are never published, each `@microeinhundert/studio-<name>`: [`ui`](packages/ui/README.md), [`icons`](packages/icons/README.md), [`image-search`](packages/image-search/README.md), [`vite-plugins`](packages/vite-plugins/README.md), [`sites-vite-plugin`](packages/sites-vite-plugin/README.md), [`sites-checkout`](packages/sites-checkout/README.md) and [`lint-rules`](packages/lint-rules/README.md). `ui`, `icons` and `image-search` reach users bundled into the Site's Worker.
 
 ## Usage
 

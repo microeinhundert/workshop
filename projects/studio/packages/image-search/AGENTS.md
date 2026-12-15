@@ -27,4 +27,4 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 
 - `npm test` runs project `unit`. Commons and Openverse fixtures (`tests/features/<provider>/fixtures/`) are trimmed real responses; two Openverse Wikimedia vector drawings are read as photographs by the tests that need them. Flickr fixtures are shaped from the documented API, not captured, because `api.flickr.com` was not reachable when they were written.
 - The `*.live.test.ts` suites form project `live` and run only with `npm run test:live` (the README's Development section has the settings).
-- `tests/shared/model/snapshot-id.skill.test.ts` reads the plugin skill's snapshot ID table; the plugin's checks are in [`../plugin-cli/AGENTS.md`](../plugin-cli/AGENTS.md).
+- `tests/shared/model/snapshot-id.skill.test.ts` reads the plugin skill's snapshot ID table; the plugin's checks are in [`../../apps/plugin/AGENTS.md`](../../apps/plugin/AGENTS.md).

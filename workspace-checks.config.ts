@@ -167,7 +167,7 @@ export default defineConfig({
       },
       {
         file: 'GLOSSARY-MAP.md',
-        projects: ['harness-kit', 'release-kit', 'studio', 'workspace-checks'],
+        projects: ['harness-kit', 'recast', 'release-kit', 'studio', 'workspace-checks'],
         reason: 'The glossary map is the one index of the contexts, one per project.',
       },
       {
@@ -182,7 +182,7 @@ export default defineConfig({
       },
       {
         file: 'package-lock.json',
-        projects: ['harness-kit', 'release-kit', 'studio', 'workspace-checks'],
+        projects: ['harness-kit', 'recast', 'release-kit', 'studio', 'workspace-checks'],
         reason: 'The lockfile names every workspace.',
       },
       {
