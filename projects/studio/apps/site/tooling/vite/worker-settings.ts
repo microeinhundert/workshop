@@ -24,7 +24,7 @@ export const WORKER_BINDINGS = {
     name: 'studio-local',
     type: 'd1',
   },
-} as const satisfies Partial<Record<keyof Environment, WorkerBinding>>;
+} as const satisfies { readonly [Key in keyof Environment]?: WorkerBinding };
 
 /**
  * The names of the {@link WORKER_BINDINGS}.
