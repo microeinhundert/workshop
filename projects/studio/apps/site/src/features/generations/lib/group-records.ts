@@ -68,19 +68,21 @@ export const loadMembers = Effect.fn('Generations.loadMembers')((group: Generati
 });
 
 /**
- * Saves the summary projected from the members, reads the members again and answers the members the summary that
- * stands was projected from: the save of a summary replaces whatever summary is stored, so of two projections the one
- * that read the members first may save last. The save is settled when the members still project to what it saved;
- * otherwise the summary is saved again from the members as they are now, until the rounds are spent, which logs
- * `group_summary_unsettled` and leaves the summary to the next projection (`tooling/models/GroupSummary.tla`).
+ * Saves the summary projected from the members, reads the members again and answers the members as that last read
+ * found them: the save of a summary replaces whatever summary is stored, so of two projections the one that read the
+ * members first may save last. The save is settled when the members still project to what it saved, so the answer is
+ * the members the stored summary was projected from; otherwise the summary is saved again from the members as they
+ * are now, until the rounds are spent, which logs `group_summary_unsettled`, leaves the summary to the next
+ * projection and answers the members of that last read (`tooling/models/GroupSummary.tla`). Whether the save wrote the
+ * summary or kept a stored one is not asked: the read after it decides.
  */
 const saveSummary = Effect.fnUntraced(function* (group: GenerationGroup, members: GroupMembers, roundsLeft: number): Effect.fn.Return<GroupMembers, StudioFailure, Generations | GroupMemberships> {
   const observed = group.observe(members);
-  yield* saveLiveRecord(observed);
+  yield* saveLiveRecord(observed).pipe(Effect.asVoid);
   const current = yield* loadMembers(group);
 
   if (isSameSavedProjection(observed.projection, group.observe(current).projection)) {
-    return members;
+    return current;
   }
 
   if (roundsLeft === 0) {
@@ -90,7 +92,7 @@ const saveSummary = Effect.fnUntraced(function* (group: GenerationGroup, members
       }),
     );
 
-    return members;
+    return current;
   }
 
   return yield* saveSummary(group, current, roundsLeft - 1);
