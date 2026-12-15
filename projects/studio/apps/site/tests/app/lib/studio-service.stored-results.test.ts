@@ -237,10 +237,17 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
       yield* app.image(ref, DETAIL_960);
 
       const lines = yield* TestConsole.logLines;
-      const messages = Array.filterMap(lines, (line) => {
-        return Predicate.hasProperty(line, 'message') ? Option.some(line.message) : Option.none();
-      });
-      assert.deepStrictEqual(Array.filter(messages, (message) => message === 'derived_file_unpurged'), ['derived_file_unpurged']);
+      assert.deepStrictEqual(
+        Array.findFirst(lines, (line) => {
+          return Predicate.hasProperty(line, 'message') && line.message === 'derived_file_unpurged';
+        }),
+        Option.some({
+          annotations: {
+            failure: 'OperationError',
+          },
+          message: 'derived_file_unpurged',
+        }),
+      );
     });
   });
 });
