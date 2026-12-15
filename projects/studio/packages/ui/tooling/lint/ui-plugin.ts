@@ -1,9 +1,6 @@
-import { architecturePlugin } from '@microeinhundert/architecture-lint/plugin';
-
-import { UI_ARCHITECTURE } from '../architecture.ts';
+import { UI_PLUGIN } from './ui-rules.ts';
 
 /**
- * The UI kit's own lint rule, `ui/hexagonal-architecture`: the dependencies of `src/` that `tooling/architecture.ts`
- * allows, enforced by the rule of `@microeinhundert/architecture-lint`.
+ * The UI kit's own lint plugin, the module Oxlint loads (`ui/hexagonal-architecture`, `ui-rules.ts`).
  */
-export default architecturePlugin('ui', UI_ARCHITECTURE);
+export default UI_PLUGIN.plugin;

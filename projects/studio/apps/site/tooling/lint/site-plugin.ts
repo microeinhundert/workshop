@@ -1,9 +1,6 @@
-import { architecturePlugin } from '@microeinhundert/architecture-lint/plugin';
-
-import { SITE_ARCHITECTURE } from '../architecture.ts';
+import { SITE_PLUGIN } from './site-rules.ts';
 
 /**
- * The Site's own lint rule, `site/hexagonal-architecture`: the hexagonal layering of `src/` that
- * `tooling/architecture.ts` defines, enforced by the rule of `@microeinhundert/architecture-lint`.
+ * The Site's own lint plugin, the module Oxlint loads (`site/hexagonal-architecture`, `site-rules.ts`).
  */
-export default architecturePlugin('site', SITE_ARCHITECTURE);
+export default SITE_PLUGIN.plugin;

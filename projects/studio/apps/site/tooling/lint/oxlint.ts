@@ -5,11 +5,12 @@ import type { OxlintConfig } from 'vite-plus/lint';
 
 import { GENERATED_PATHS } from '../vite/project-paths.ts';
 import { SITE_EXEMPTIONS } from './site-exemptions.ts';
+import { SITE_RULES } from './site-rules.ts';
 
 /**
- * The house preset with the Studio's own rules.
+ * The house preset with the Studio's own rules and the Site's architecture rule.
  */
-const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
+const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES, SITE_RULES]);
 
 /**
  * The Site's Oxlint configuration: the house preset with the Studio's own rules, the Site's architecture rule (the
@@ -18,7 +19,6 @@ const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 export const SITE_LINT: OxlintConfig = {
   ...PRESET_WITH_STUDIO_RULES,
   ignorePatterns: GENERATED_PATHS,
-  jsPlugins: [...(PRESET_WITH_STUDIO_RULES.jsPlugins ?? []), './tooling/lint/site-plugin.ts'],
   overrides: [...(PRESET_WITH_STUDIO_RULES.overrides ?? []), ...SITE_EXEMPTIONS],
   rules: {
     ...PRESET_WITH_STUDIO_RULES.rules,
@@ -46,7 +46,6 @@ export const SITE_LINT: OxlintConfig = {
     'house/no-worker-environment-import': 'error',
     // A use case's `lib/*-service.ts` module exports exactly one service.
     'house/single-service-module': 'error',
-    'site/hexagonal-architecture': 'error',
     // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with
     // it. A `client/` module's helpers run inside commands, so a bare `Effect.ignore` there is as silent as one in a
     // command: `ignoreLogged` and `ignoreCauseLogged`.

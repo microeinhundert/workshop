@@ -24,7 +24,7 @@ const PlainBodySchema = Schema.Struct({
 /**
  * The sorted keys of a record.
  */
-const sortedKeys = (record: { readonly [key: string]: unknown }) => {
+const sortedKeys = (record: typeof PlainRecordSchema.Type) => {
   return Array.sort(Record.keys(record), Order.String);
 };
 

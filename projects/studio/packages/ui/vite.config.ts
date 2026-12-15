@@ -12,10 +12,12 @@ import type { OxlintConfig } from 'vite-plus/lint';
 import { playwright } from 'vite-plus/test/browser-playwright';
 import { configDefaults } from 'vite-plus/test/config';
 
+import { UI_RULES } from './tooling/lint/ui-rules.ts';
+
 /**
- * The house preset with the Studio's own rules.
+ * The house preset with the Studio's own rules and the kit's architecture rule.
  */
-const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
+const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES, UI_RULES]);
 
 /**
  * The UI kit's Oxlint configuration: the Studio's shared preset and the kit's architecture rule (the `ui` plugin in
@@ -24,7 +26,6 @@ const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 const UI_LINT: OxlintConfig = {
   ...PRESET_WITH_STUDIO_RULES,
   ignorePatterns: ['src/**/*.module.css.d.ts'],
-  jsPlugins: [...(PRESET_WITH_STUDIO_RULES.jsPlugins ?? []), './tooling/lint/ui-plugin.ts'],
   overrides: [
     ...(PRESET_WITH_STUDIO_RULES.overrides ?? []),
     {
