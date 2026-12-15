@@ -4,6 +4,7 @@ import { UserData } from '#src/app/lib/user-data.ts';
 import type { Databases } from '#src/app/request-database.ts';
 import type { SchemaGate } from '#src/app/schema-gate.ts';
 import type { Environment } from '#src/app/worker-environment.ts';
+import { credentialStorageUnconfigured } from '#src/features/connections/api/encryption-key-guard.ts';
 import { EncryptedCredentialVault, type VaultCrypto } from '#src/features/connections/api/encrypted-credential-vault.ts';
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { R2Images } from '#src/features/drafts/api/r2-images.ts';
@@ -31,7 +32,6 @@ import { SqlUserErasure } from '#src/shared/api/sql-user-erasure.ts';
 import { credentialEncryptionKey } from '#src/shared/lib/credential-encryption-key.ts';
 import type { UserId } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
-import { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
 import { Erasure } from '#src/shared/model/user-erasure.ts';
 
 /**
@@ -86,12 +86,7 @@ const userRepositories = (stores: UserStores) => {
  * key is a credential configuration failure.
  */
 const CREDENTIAL_KEY = credentialEncryptionKey.pipe(
-  Effect.mapError((cause) => {
-    return CredentialConfigurationError.make({
-      cause,
-      message: 'Credential storage needs configuration',
-    });
-  }),
+  Effect.mapError(credentialStorageUnconfigured),
 );
 
 /**

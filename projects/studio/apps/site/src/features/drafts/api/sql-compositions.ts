@@ -3,12 +3,13 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import type { CompositionRepository, DraftChange, DraftCheck } from '#src/features/drafts/model/composition-repository.ts';
+import { compositionNotFound } from '#src/features/drafts/model/composition-not-found.ts';
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import { type DraftId, DraftIdSchema, type UserId } from '#src/shared/model/identifiers.ts';
-import { NotFoundError, StorageConflictError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
+import { type NotFoundError, StorageConflictError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Most drafts returned by a listing.
@@ -53,11 +54,7 @@ const encodeBody = Schema.encodeEffect(DraftBodySchema);
  * Fails with NotFoundError when no draft row was found.
  */
 const requireStoredDraft = <Row>(stored: Option.Option<Row>): Result.Result<Row, NotFoundError> => {
-  return Result.fromOption(stored, () => {
-    return NotFoundError.make({
-      message: 'Composition not found',
-    });
-  });
+  return Result.fromOption(stored, compositionNotFound);
 };
 
 /**

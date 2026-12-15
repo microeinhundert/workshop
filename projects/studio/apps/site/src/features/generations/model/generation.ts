@@ -4,13 +4,14 @@ import { type GenerationInput, GenerationInputSchema } from '#src/features/draft
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
 import type { SubmittedLayoutRow } from '#src/features/drafts/model/submitted-layout-row.ts';
+import { generationDeleted } from '#src/features/generations/model/generation-deleted.ts';
 import { GenerationStatusSchema, isGenerationReady, standingStatus } from '#src/features/generations/model/generation-status.ts';
 import { type GroupMembership, GroupOriginSchema } from '#src/features/generations/model/group-membership.ts';
 import type { PromptDetails } from '#src/features/generations/model/prompt-details.ts';
 import { BflJobIdSchema, BflPollingUrlSchema, type ProviderObservation, type ProviderSubmission, reportedError } from '#src/features/generations/model/provider-outcome.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
 import { GENERATION_REF_KEYS, type GenerationRef, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { GenerationNotReadyError, NotFoundError } from '#src/shared/model/studio-failures.ts';
+import { GenerationNotReadyError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Longest provider error message kept on a record, so a verbose BFL failure cannot bloat stored jobs.
@@ -303,9 +304,7 @@ export class Generation extends Schema.Class<
    */
   requireRepeatInput() {
     return Result.fromNullishOr(this.input, () => {
-      return NotFoundError.make({
-        message: 'Generation deleted',
-      });
+      return generationDeleted();
     });
   }
 

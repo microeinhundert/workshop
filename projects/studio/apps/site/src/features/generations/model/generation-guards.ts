@@ -1,5 +1,6 @@
 import { type Option, Result } from 'effect';
 
+import { generationDeleted } from '#src/features/generations/model/generation-deleted.ts';
 import { type GenerationRecord, requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
@@ -27,9 +28,7 @@ export const requireStoredGeneration = (found: Option.Option<GenerationRecord>) 
 export const requireVisibleGeneration = (value: GenerationRecord): Result.Result<GenerationRecord, NotFoundError> => {
   if (value.isDeleted) {
     return Result.fail(
-      NotFoundError.make({
-        message: 'Generation deleted',
-      }),
+      generationDeleted(),
     );
   }
 

@@ -6,6 +6,7 @@ import { findAddressedRecord } from '#src/features/generations/lib/addressed-rec
 import type { MemberSubmission } from '#src/features/generations/lib/generation-submission.ts';
 import { keepingGroupOf, loadGroup, loadMembers, type RecordServices } from '#src/features/generations/lib/group-records.ts';
 import { claimIn, type MemberClaim } from '#src/features/generations/lib/member-claim.ts';
+import { generationDeleted } from '#src/features/generations/model/generation-deleted.ts';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireStoredGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
@@ -18,7 +19,6 @@ import type { GroupMembership } from '#src/features/generations/model/group-memb
 import { requireRoomInGroup, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema, newId, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The collaborators a repeat uses: the record steps, secure randomness for the id of a new group and the member
@@ -120,9 +120,7 @@ const unstarted = Effect.fn('Generations.unstarted')(function* (generation: Gene
   const stored = yield* generations.get(generation.ref);
 
   if (Option.isNone(stored)) {
-    return yield* NotFoundError.make({
-      message: 'Generation deleted',
-    });
+    return yield* generationDeleted();
   }
 
   return {

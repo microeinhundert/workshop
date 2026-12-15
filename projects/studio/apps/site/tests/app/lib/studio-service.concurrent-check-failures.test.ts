@@ -1,8 +1,8 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { answerAlways, answerNext } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, MutableHashMap, MutableRef, Option } from 'effect';
-import { TestClock } from 'effect/testing';
+import { answerAlways, answerNext, structuredLogs } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, Layer, MutableHashMap, MutableRef, Option, Predicate } from 'effect';
+import { TestClock, TestConsole } from 'effect/testing';
 
 import { BflError, BflResultExpired } from '#src/shared/model/bfl-failures.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
@@ -49,7 +49,7 @@ const storedFiles = Effect.gen(function* () {
   return ports.bucket.objects.pipe(MutableHashMap.keys, Array.fromIterable);
 });
 
-layer(applicationLayer, {
+layer(Layer.merge(applicationLayer, structuredLogs), {
   buildPerTest: true,
 })('A check whose record could not be saved or whose user erased their data', (it) => {
   it.effect('leaves no original behind when its record could not be saved and the result expired before the next check', () => {
@@ -147,7 +147,53 @@ layer(applicationLayer, {
       yield* Effect.flip(checkGeneration(app, ref));
 
       const after = yield* storedFiles;
+      const lines = yield* TestConsole.logLines;
       assert.strictEqual(after.length, before.length + 1);
+      assert.deepStrictEqual(
+        Array.findFirst(lines, (line) => {
+          return Predicate.hasProperty(line, 'message') && line.message === 'derived_file_kept_unconfirmed';
+        }),
+        Option.some({
+          annotations: {
+            failure: 'OperationError',
+            requestId: ref.requestId,
+          },
+          message: 'derived_file_kept_unconfirmed',
+        }),
+      );
+    });
+  });
+
+  it.effect('answers not found when the original of a generation erased meanwhile could not be removed', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+      yield* TestClock.adjust(AFTER_ERASURE_GRACE);
+
+      const erasing = yield* detached((studio) => {
+        return studio.eraseAll();
+      });
+
+      beforeFirstWrite(
+        {
+          operation: applicationFixture.ports.generations.saves,
+          write: applicationFixture.ports.generations.repository.save,
+        },
+        isReadyRecord,
+        erasing.pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              answerAlways(applicationFixture.ports.bucket.deletes, () => {
+                return Promise.reject(new Error('The bucket could not delete the original'));
+              });
+            }),
+          ),
+        ),
+      );
+
+      const check = yield* checkGeneration(app, ref).pipe(Effect.flip);
+
+      assert.strictEqual(check._tag, 'NotFoundError');
     });
   });
 });

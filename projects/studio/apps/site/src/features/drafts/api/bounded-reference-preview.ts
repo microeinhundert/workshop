@@ -1,7 +1,7 @@
 import { ByteSize, Effect, Layer, Number, Option } from 'effect';
 
 import { MAX_IMAGE_PIXELS } from '#src/features/drafts/model/image-size-limits.ts';
-import { type ReferencePreviewRenderer, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
+import { previewUnavailable, type ReferencePreviewRenderer, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
 import { CodecPermit, MAX_PERMIT_IO } from '#src/shared/api/image-codec-permit.ts';
 import { type OpenedImage, openImage } from '#src/shared/api/opened-image.ts';
 import { uprightPipeline } from '#src/shared/api/upright-jpeg.ts';
@@ -25,16 +25,6 @@ const MAX_PASSTHROUGH_BYTES = ByteSize.toNumberUnsafe(ByteSize.kibibytes(256));
 const LIMITS = {
   maxFrames: 1,
   maxPixels: MAX_IMAGE_PIXELS,
-};
-
-/**
- * The typed failure for a reference that cannot be decoded or encoded.
- */
-const previewUnavailable = (cause: unknown) => {
-  return PreviewUnavailableError.make({
-    cause,
-    message: 'A saved reference could not be prepared for viewing. Read the draft again; do not ask for the photo again.',
-  });
 };
 
 /**

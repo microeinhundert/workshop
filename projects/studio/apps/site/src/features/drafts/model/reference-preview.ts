@@ -4,6 +4,7 @@ import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import { type PreviewKey, PreviewKeySchema } from '#src/shared/model/preview-key.ts';
+import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Longest side of a reference preview, in pixels: enough to judge identity, clothing and placement and to measure
@@ -21,6 +22,17 @@ export const REFERENCE_PREVIEW_KEY = PreviewKeySchema.make(`${PREVIEW_VERSION}/a
  * and small enough that two of them travel in one tool result.
  */
 export const MAX_THUMBNAIL_SIDE = 640;
+
+/**
+ * The failure of a stored reference that cannot be prepared for viewing, with the cause that stopped it when there is
+ * one.
+ */
+export const previewUnavailable = (cause?: unknown) => {
+  return PreviewUnavailableError.make({
+    cause,
+    message: 'A saved reference could not be prepared for viewing. Read the draft again; do not ask for the photo again.',
+  });
+};
 
 /**
  * A bounded rendition of a stored reference: the longest side it is scaled down to and the key it is cached under

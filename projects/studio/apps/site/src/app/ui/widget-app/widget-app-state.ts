@@ -96,7 +96,7 @@ const draftOf = (card: typeof WidgetCard.Type) => {
  * draft card leaves the card the widget shows.
  */
 export const cardAfterSave = (model: typeof WidgetAppModel.Type, answer: typeof ToolResultSchema.Type) => {
-  if (model.resultDuringSave) {
+  if (UploadStatusSchema.guards.Saving(model.upload) && model.upload.resultDuringSave) {
     return model.card;
   }
 

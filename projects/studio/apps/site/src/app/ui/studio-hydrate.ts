@@ -4,6 +4,7 @@ import { Clipboard } from '@microeinhundert/studio-ui';
 import { DateTime, Effect, Function, Layer, Option, Schema } from 'effect';
 
 import { markHydrated } from '#src/app/ui/hydration-mark.ts';
+import { pageFailureReportingLayer } from '#src/app/ui/page-failure-reporting.ts';
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
 import { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
 import { STUDIO_CLIENT_ROUTES } from '#src/app/ui/studio-client-routes.ts';
@@ -40,7 +41,8 @@ const textOf = (selector: string) => {
 /**
  * Hydrates the server-rendered Studio app in `#app` with the state the server shipped and the root props it rendered
  * with (`studioHydrationProps`: those it shipped with a rejection, else the URL's), so its instances adopt the server's
- * DOM and the queries it settled are not fetched again; it then keeps the app running. The browser Router takes over
+ * DOM and the queries it settled are not fetched again; it then keeps the app running. What its code hands
+ * `ErrorReporter.report` is logged by `pageFailureReportingLayer`. The browser Router takes over
  * the links of the Effect UI pages only, and the queries call the Worker over HTTP. Shipped root props that do not
  * decode (`HtmlHydrate.decodeProps`) fail it without recovery: the server and this script ship from one build, so no
  * fallback props could describe the page the server rendered, and the server's HTML stays as it is, its forms posting
@@ -66,6 +68,7 @@ export const hydrateStudio = Effect.gen(function* () {
     StudioRpcClient.layerHttp,
     Clipboard.layerBrowser,
     DateTime.layerCurrentZoneLocal,
+    pageFailureReportingLayer,
     studioDevTools,
   ]),
 );

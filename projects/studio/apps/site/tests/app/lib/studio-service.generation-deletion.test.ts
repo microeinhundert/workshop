@@ -1,7 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { answerNext } from '@microeinhundert/test-kit';
-import { Array, Effect, Option, PubSub } from 'effect';
+import { Array, Deferred, Effect, Fiber, Option, PubSub } from 'effect';
+import { TestClock } from 'effect/testing';
+
+import { DELETION_TIMEOUT } from '#src/features/generations/lib/generation-deletion.ts';
 
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
@@ -35,6 +38,15 @@ const isDeletionOf = (ref: GenerationRef) => {
 const isLiveSaveOf = (ref: GenerationRef) => {
   return (record: GenerationRecord) => {
     return record.requestId === ref.requestId && !record.isDeleted;
+  };
+};
+
+/**
+ * A bucket delete that reports its start and never answers.
+ */
+const hangingDelete = (entered: Deferred.Deferred<void>) => {
+  return () => {
+    return Effect.runPromise(Deferred.succeed(entered, undefined).pipe(Effect.andThen(Effect.never)));
   };
 };
 
@@ -132,10 +144,58 @@ layer(applicationLayer, {
         return Promise.reject(new Error('The bucket could not delete the image'));
       });
 
-      yield* Effect.exit(app.deleteGeneration(ref));
+      const failure = yield* Effect.flip(app.deleteGeneration(ref));
 
       const events = yield* PubSub.takeAll(subscription);
+      assert.strictEqual(failure._tag, 'OperationError');
       assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
+    });
+  });
+
+  it.effect('finishes a deletion whose request is interrupted while its tombstone is being saved', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* submitted;
+      const applicationFixture = yield* ApplicationFixture;
+      const generationEvents = yield* GenerationEvents;
+      const subscription = yield* generationEvents.subscribe;
+      const entered = yield* Deferred.make<void>();
+      const released = yield* Deferred.make<void>();
+
+      answerNext(applicationFixture.ports.generations.saves, (record) => {
+        return Deferred.succeed(entered, undefined).pipe(
+          Effect.andThen(Deferred.await(released)),
+          Effect.andThen(applicationFixture.ports.generations.repository.save(record)),
+        );
+      });
+
+      const deleting = yield* Effect.forkChild(app.deleteGeneration(ref));
+      yield* Deferred.await(entered);
+      const interrupting = yield* Effect.forkChild(Fiber.interrupt(deleting));
+      yield* Effect.yieldNow;
+      yield* Deferred.succeed(released, undefined);
+      yield* Fiber.join(interrupting);
+
+      const events = yield* PubSub.takeAll(subscription);
+      const original = yield* applicationFixture.ports.results.head(ref);
+      assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
+      assert.isTrue(Option.isNone(original));
+    });
+  });
+
+  it.effect('fails a deletion whose storage does not answer within the deletion timeout', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* submitted;
+      const applicationFixture = yield* ApplicationFixture;
+      const entered = yield* Deferred.make<void>();
+
+      answerNext(applicationFixture.ports.bucket.deletes, hangingDelete(entered));
+
+      const deleting = yield* app.deleteGeneration(ref).pipe(Effect.flip, Effect.forkChild);
+      yield* Deferred.await(entered);
+      yield* TestClock.adjust(DELETION_TIMEOUT);
+
+      const failure = yield* Fiber.join(deleting);
+      assert.strictEqual(failure._tag, 'OperationError');
     });
   });
 });

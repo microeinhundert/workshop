@@ -152,6 +152,15 @@ export const DELETE_SUMMER = collectionChoice(
 );
 
 /**
+ * The choice to delete Autumn.
+ */
+export const DELETE_AUTUMN = collectionChoice(
+  SnapshotCollectionChoiceSchema.cases.Delete.make({
+    id: AUTUMN_ID,
+  }),
+);
+
+/**
  * The failure the failing collection client ends every call with.
  */
 export const COLLECTIONS_GONE = NotFoundError.make({

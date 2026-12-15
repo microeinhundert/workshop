@@ -417,6 +417,7 @@ The browser bundle never imports application services or storage adapters.
 - Defects are reported through `ErrorReporter` with a generated request id, the route and method and the allowlisted error class.
   Raw messages, stacks, URLs, payloads and credentials are excluded, and the safe 500 carries only the correlation id.
   Pure interruption is propagated, not reported as a defect.
+  The hydrated Studio page installs its own reporter (`pageFailureReportingLayer`, `src/app/ui/page-failure-reporting.ts`), which logs each reported cause to the console as `studio_page_failure`, and the widget installs the one of `watchingWidgetFailures`.
 
 ## Verification
 

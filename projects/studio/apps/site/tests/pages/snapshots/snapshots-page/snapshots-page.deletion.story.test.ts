@@ -6,13 +6,20 @@ import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapsh
 import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { saved, saving } from '#tests/helpers/snapshot-choice-fixtures.ts';
-import { DELETE_SUMMER } from '#tests/helpers/snapshot-collection-fixtures.ts';
+import { DELETE_AUTUMN, DELETE_SUMMER } from '#tests/helpers/snapshot-collection-fixtures.ts';
 
 /**
  * The person's request to delete Summer streets.
  */
 const REQUEST = SnapshotsPageMessage.RequestedCollectionChoice({
   change: DELETE_SUMMER.change,
+});
+
+/**
+ * The person's request to delete Autumn.
+ */
+const REQUEST_AUTUMN = SnapshotsPageMessage.RequestedCollectionChoice({
+  change: DELETE_AUTUMN.change,
 });
 
 /**
@@ -41,6 +48,14 @@ describe('Snapshots page collection deletion story', () => {
       const story = yield* summerStory;
 
       story.send(REQUEST).send(REQUEST).send(REQUEST).resolve(saving(DELETE_SUMMER), saved(DELETE_SUMMER)).expectNone();
+    });
+  });
+
+  it.effect('keeps ignoring the deletion of the newest collection when the deletion of an earlier one ends first', () => {
+    return Effect.gen(function* () {
+      const story = yield* summerStory;
+
+      story.send(REQUEST).send(REQUEST_AUTUMN).resolve(saving(DELETE_SUMMER), saved(DELETE_SUMMER)).send(REQUEST_AUTUMN).resolve(saving(DELETE_AUTUMN), saved(DELETE_AUTUMN)).expectNone();
     });
   });
 

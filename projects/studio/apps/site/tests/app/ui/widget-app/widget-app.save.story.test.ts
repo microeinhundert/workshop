@@ -1,7 +1,7 @@
 import { Component } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { Array, Effect, Option } from 'effect';
 
 import { WidgetAppMessage, WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { ChooseMode, UploadPhoto, WatchSave, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
@@ -141,7 +141,34 @@ describe('Widget app story, the answer of a save', () => {
     });
   });
 
-  it.effect('says the save is slow once its watch answers, and ends the watch with the save', () => {
+  it.effect('ends the watch of a save when the save answers before the watch does', () => {
+    return Effect.gen(function* () {
+      const story = yield* storyShowingModes;
+      const answer = yield* toolResultOf(EMPTY_DRAFT_CARD);
+
+      story
+        .send(
+          WidgetAppMessage.ChoseMode({
+            mode: SURPRISE_ME_MODE,
+          }),
+        )
+        .resolve(
+          SAVING_MODE,
+          WidgetAppMessage.SucceededChooseMode({
+            result: answer,
+          }),
+        );
+
+      assert.deepStrictEqual(
+        Array.map(story.interrupted, ({ name }) => {
+          return name;
+        }),
+        [WatchSave.make({}).name],
+      );
+    });
+  });
+
+  it.effect('says the save is slow once its watch answers, and ends the save’s status with its answer', () => {
     return Effect.gen(function* () {
       const story = yield* storyShowingModes;
       const answer = yield* toolResultOf(EMPTY_DRAFT_CARD);

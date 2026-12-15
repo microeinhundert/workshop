@@ -1,4 +1,4 @@
-import { Array, DateTime, Effect, Function, Option } from 'effect';
+import { Array, DateTime, Duration, Effect, Function, Option } from 'effect';
 
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import { liveGroupOf, loadGroup, loadMembers, projectGroup, type RecordServices, salvagingGroupOf } from '#src/features/generations/lib/group-records.ts';
@@ -10,9 +10,15 @@ import { GenerationDeletionSchema } from '#src/features/generations/model/genera
 import type { GroupDeletionSchema } from '#src/features/generations/model/group-views.ts';
 import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import { failure } from '#src/shared/lib/studio-io.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
+
+/**
+ * How long the tombstone, its announcement and the removal of the image of one generation may take together.
+ */
+export const DELETION_TIMEOUT = Duration.seconds(30);
 
 /**
  * Tombstones an individual generation and removes its stored image, leaving its group alone. The deletion that wrote
@@ -30,23 +36,24 @@ const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: 
   const generations = yield* Generations;
   const results = yield* Results;
 
-  // The tombstone, its announcement and the removal of the image finish together despite a disconnect, and a removal
-  // that fails leaves the announcement made: a repeated deletion finds the tombstone and only removes the image.
-  yield* Effect.uninterruptible(
-    Effect.gen(function* () {
-      const outcome = yield* generations.save(generation.delete(now));
+  // The order is the point: the tombstone is saved first, its announcement follows only a save that wrote it, and the
+  // image goes last, so a removal that fails leaves the announcement made and a repeated deletion finds the tombstone
+  // and only removes the image. The service's `committed` already masks interruption for its callers; the region keeps
+  // the order for any other caller and bounds the whole run by `DELETION_TIMEOUT`, which interrupts storage that does
+  // not answer.
+  yield* Effect.gen(function* () {
+    const outcome = yield* generations.save(generation.delete(now));
 
-      if (SAVE_OUTCOME.$is('Written')(outcome)) {
-        yield* services.events.publish(
-          GenerationEventSchema.cases.GenerationDeleted.make({
-            ref,
-          }),
-        );
-      }
+    if (SAVE_OUTCOME.$is('Written')(outcome)) {
+      yield* services.events.publish(
+        GenerationEventSchema.cases.GenerationDeleted.make({
+          ref,
+        }),
+      );
+    }
 
-      yield* results.remove(ref);
-    }),
-  );
+    yield* results.remove(ref);
+  }).pipe(Effect.timeout(DELETION_TIMEOUT), Effect.mapError(failure), Effect.uninterruptible);
 });
 
 /**

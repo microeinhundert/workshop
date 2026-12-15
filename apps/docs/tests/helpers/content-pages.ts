@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { Array, Context, Duration, Effect, FileSystem, Layer, Path, pipe, Predicate, String } from 'effect';
+import { Array, type Context, Duration, Effect, FileSystem, Layer, Path, pipe, type Predicate, String } from 'effect';
 
 /**
  * A page of the docs as it is written: where it lies, for a failure to name, and its text.

@@ -9,6 +9,7 @@ import type { Generation } from '#src/features/generations/model/generation.ts';
 import type { StandingRecord } from '#src/features/generations/model/save-outcome.ts';
 import { requireStoredResult } from '#src/features/generations/model/stored-result-guard.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import { ignoreLogged, logFailure } from '#src/shared/lib/logged-failures.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Results, type ResultStore } from '#src/shared/model/result-store.ts';
 import { sceneCreditField } from '#src/shared/model/scene-credit.ts';
@@ -169,6 +170,14 @@ const purge = (results: ResultStore) => {
 };
 
 /**
+ * Purges what a derived file stored as a best effort: a purge that fails is logged as `derived_file_unpurged` and the
+ * failure that led to it stays the answer.
+ */
+const purgeQuietly = (purgeFile: Effect.Effect<void, StudioFailure>) => {
+  return purgeFile.pipe(ignoreLogged(Effect.logWarning('derived_file_unpurged')));
+};
+
+/**
  * Purges what a derived file stored after its record could not be saved or confirmed for a reason other than a
  * deletion: an original goes unless the record that stands is ready, since another check saved the result that points
  * at it, and a record that cannot be read keeps it too, since a purge could take the file a ready record points at; a
@@ -178,7 +187,19 @@ const purgeAfterFailure = (results: ResultStore) => {
   return DerivedFileSchema.match({
     Original: Effect.fnUntraced(function* ({ generation }) {
       const generations = yield* Generations;
-      const standing = yield* Effect.option(generations.get(generation.ref));
+
+      const standing = yield* generations.get(generation.ref).pipe(
+        Effect.tapError(
+          logFailure(
+            Effect.logWarning('derived_file_kept_unconfirmed').pipe(
+              Effect.annotateLogs({
+                requestId: generation.requestId,
+              }),
+            ),
+          ),
+        ),
+        Effect.option,
+      );
 
       const isKept =
         Option.isNone(standing) ||
@@ -187,7 +208,7 @@ const purgeAfterFailure = (results: ResultStore) => {
         });
 
       if (!isKept) {
-        yield* results.remove(generation.ref);
+        yield* purgeQuietly(results.remove(generation.ref));
       }
     }),
     Preview: Function.constant(Effect.void),
@@ -213,7 +234,7 @@ const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) 
     const owner = yield* confirm(file).pipe(
       Effect.tapError((failure) => {
         if (Predicate.isTagged(failure, 'NotFoundError')) {
-          return purge(results)(file);
+          return purgeQuietly(purge(results)(file));
         }
 
         return purgeAfterFailure(results)(file);

@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
 import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
-import { isSavingMode, photoSaveIn, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
+import { isSavingMode, photoSaveIn, resultReceivedDuringSave, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
 import { savingMode, savingPhoto } from '#tests/helpers/card-saves.ts';
 import { OUTFIT_SLOT } from '#tests/helpers/draft-cards.ts';
 import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
@@ -31,6 +31,31 @@ describe('Upload status', () => {
 
   it('adds the preview read from the chosen photo to the save of that photo', () => {
     assert.deepStrictEqual(withPhotoPreview(savingPhoto(OUTFIT_SLOT), PREVIEW), savingPhoto(OUTFIT_SLOT, Option.some(PREVIEW)));
+  });
+
+  it('notes a tool result that arrived while a save is under way', () => {
+    assert.deepStrictEqual(resultReceivedDuringSave(savingMode(SURPRISE_ME_MODE)), {
+      ...savingMode(SURPRISE_ME_MODE),
+      resultDuringSave: true,
+    });
+  });
+
+  it('starts every save without a tool result noted', () => {
+    assert.isFalse(savingPhoto(OUTFIT_SLOT).resultDuringSave);
+    assert.isFalse(savingMode(SURPRISE_ME_MODE).resultDuringSave);
+  });
+
+  it('keeps the note of a tool result while the preview of the photo arrives', () => {
+    assert.deepStrictEqual(withPhotoPreview(resultReceivedDuringSave(savingPhoto(OUTFIT_SLOT)), PREVIEW), {
+      ...savingPhoto(OUTFIT_SLOT, Option.some(PREVIEW)),
+      resultDuringSave: true,
+    });
+  });
+
+  it('notes no tool result for a status that saves nothing', () => {
+    const idle = UploadStatusSchema.cases.Idle.make({});
+
+    assert.deepStrictEqual(resultReceivedDuringSave(idle), idle);
   });
 
   it('leaves a status that saves no photo as it is when a preview arrives', () => {

@@ -13,7 +13,14 @@ import { REQUEST_END_WAIT, requestEndings } from '#src/app/worker.ts';
 const testRuntime = Effect.gen(function* () {
   const context = yield* Effect.map(Effect.context(), Context.pick(Clock.Clock, Console.Console));
 
-  return ManagedRuntime.make(Layer.merge(Layer.succeedContext(context), structuredLogs));
+  return yield* Effect.acquireRelease(
+    Effect.sync(() => {
+      return ManagedRuntime.make(Layer.merge(Layer.succeedContext(context), structuredLogs));
+    }),
+    (runtime) => {
+      return runtime.disposeEffect;
+    },
+  );
 });
 
 describe('The wait for the end of a request', () => {

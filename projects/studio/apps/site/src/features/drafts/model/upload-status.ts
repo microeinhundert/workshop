@@ -19,8 +19,9 @@ export const CardSaveSchema = Schema.TaggedUnion({
 
 /**
  * Where the save of a draft card stands, the upload of a photo or the choice of a generation mode: nothing chosen yet,
- * a choice being saved, with what it is and whether the save has taken longer than the card waits quietly (`isSlow`),
- * or one that could not be saved, with the reason the user is shown.
+ * a choice being saved, with what it is, whether the save has taken longer than the card waits quietly (`isSlow`) and
+ * whether the host sent a tool result while it runs (`resultDuringSave`), or one that could not be saved, with the
+ * reason the user is shown.
  */
 export const UploadStatusSchema = Schema.TaggedUnion({
   Failed: {
@@ -29,6 +30,7 @@ export const UploadStatusSchema = Schema.TaggedUnion({
   Idle: {},
   Saving: {
     isSlow: Schema.Boolean,
+    resultDuringSave: Schema.Boolean,
     what: CardSaveSchema,
   },
 });
@@ -90,6 +92,7 @@ export const withPhotoPreview = (upload: UploadStatus, preview: string): UploadS
 
   return UploadStatusSchema.cases.Saving.make({
     isSlow: upload.isSlow,
+    resultDuringSave: upload.resultDuringSave,
     what: CardSaveSchema.cases.Photo.make({
       preview: Option.some(preview),
       slot: upload.what.slot,
@@ -108,6 +111,22 @@ export const slowedSave = (upload: UploadStatus): UploadStatus => {
 
   return UploadStatusSchema.cases.Saving.make({
     isSlow: true,
+    resultDuringSave: upload.resultDuringSave,
+    what: upload.what,
+  });
+};
+
+/**
+ * The status once the host sent a tool result: a save under way notes it, any other status stays as it is.
+ */
+export const resultReceivedDuringSave = (upload: UploadStatus): UploadStatus => {
+  if (!UploadStatusSchema.guards.Saving(upload)) {
+    return upload;
+  }
+
+  return UploadStatusSchema.cases.Saving.make({
+    isSlow: upload.isSlow,
+    resultDuringSave: true,
     what: upload.what,
   });
 };
@@ -119,6 +138,7 @@ export const slowedSave = (upload: UploadStatus): UploadStatus => {
 export const savingMode = (mode: typeof GenerationModeAnswerSchema.Type): UploadStatus => {
   return UploadStatusSchema.cases.Saving.make({
     isSlow: false,
+    resultDuringSave: false,
     what: CardSaveSchema.cases.Mode.make({
       mode,
     }),
@@ -131,6 +151,7 @@ export const savingMode = (mode: typeof GenerationModeAnswerSchema.Type): Upload
 export const savingPhoto = (slot: UploadSlot): UploadStatus => {
   return UploadStatusSchema.cases.Saving.make({
     isSlow: false,
+    resultDuringSave: false,
     what: CardSaveSchema.cases.Photo.make({
       preview: Option.none(),
       slot,

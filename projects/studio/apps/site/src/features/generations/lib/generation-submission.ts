@@ -1,4 +1,4 @@
-import { Cause, DateTime, Effect, ErrorReporter, Function, Option, Predicate, type Redacted, Result } from 'effect';
+import { Array, Cause, DateTime, Effect, ErrorReporter, Function, Option, Predicate, type Redacted, Result } from 'effect';
 
 import type { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import type { DraftService } from '#src/features/drafts/lib/draft-service.ts';
@@ -14,15 +14,15 @@ import { requireGeneration, requireVisibleGeneration } from '#src/features/gener
 import { isSingleGeneration, requireSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
-import type { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
-import { groupFull, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
+import { groupFull, MAX_GROUP_MEMBERS, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { Generator, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
 import { SAVE_OUTCOME, storedAfter } from '#src/features/generations/model/save-outcome.ts';
 import type { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { ignoreLogged } from '#src/shared/lib/logged-failures.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
-import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
+import { StorageConflictError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The collaborators a submission uses: draft access and references for its input, the provider it pays, and domain
@@ -211,18 +211,47 @@ const loadStandingGroup = Effect.fn('Generations.loadStandingGroup')(function* (
 });
 
 /**
- * The generation another submission claimed first under the request ID; a claim that lost to none was refused by the
- * cap of its group, which fails as a full group.
+ * Whether the group of a member that lost its claim keeps {@link MAX_GROUP_MEMBERS} images that were not deleted.
+ */
+const isGroupAtCap = Effect.fn('Generations.isGroupAtCap')(function* (group: GenerationRef) {
+  const groupMemberships = yield* GroupMemberships;
+  const members = yield* groupMemberships.members(group);
+
+  const live = Array.filter(members, (member) => {
+    return !member.isDeleted;
+  });
+
+  return Array.length(live) >= MAX_GROUP_MEMBERS;
+});
+
+/**
+ * The generation another submission claimed first under the request ID. A claim is refused for one of two reasons the
+ * repository does not tell apart (a record under the request ID exists, or the group keeps its most), so a claim that
+ * lost to no stored record is read from the group as it stands: a group at its most refuses the member as full, any
+ * other fails as a conflict that repeating the request resolves, since the record that won the claim was erased or
+ * moved meanwhile. The group is read after the claim, so a group that reached its most or fell below it in between
+ * answers as it stands then.
  */
 const claimedFirst = Effect.fn('Generations.claimedFirst')(function* (generation: Generation) {
   const generations = yield* Generations;
   const stored = yield* generations.get(generation.ref);
 
-  if (Option.isNone(stored) && Predicate.isNotUndefined(generation.groupId)) {
+  if (Option.isSome(stored) || Predicate.isUndefined(generation.groupId)) {
+    return Option.getOrElse(Option.filter(stored, isSingleGeneration), Function.constant(generation));
+  }
+
+  const group = GenerationRefSchema.make({
+    draftId: generation.draftId,
+    requestId: generation.groupId,
+  });
+
+  if (yield* isGroupAtCap(group)) {
     return yield* groupFull();
   }
 
-  return Option.getOrElse(Option.filter(stored, isSingleGeneration), Function.constant(generation));
+  return yield* StorageConflictError.make({
+    message: 'Group changed concurrently; retry the same request',
+  });
 });
 
 /**

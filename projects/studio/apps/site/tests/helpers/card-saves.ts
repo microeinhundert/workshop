@@ -10,6 +10,7 @@ import { CardSaveSchema, UploadStatusSchema } from '#src/features/drafts/model/u
 export const savingMode = (mode: ChosenMode) => {
   return UploadStatusSchema.cases.Saving.make({
     isSlow: false,
+    resultDuringSave: false,
     what: CardSaveSchema.cases.Mode.make({
       mode,
     }),
@@ -22,6 +23,7 @@ export const savingMode = (mode: ChosenMode) => {
 export const savingPhoto = (slot: UploadSlot, preview: Option.Option<string> = Option.none()) => {
   return UploadStatusSchema.cases.Saving.make({
     isSlow: false,
+    resultDuringSave: false,
     what: CardSaveSchema.cases.Photo.make({
       preview,
       slot,

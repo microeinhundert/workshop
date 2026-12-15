@@ -87,7 +87,6 @@ export const WidgetCard = UiSchema.TaggedEnum({
  */
 export const WidgetAppModel = Schema.Struct({
   card: Schema.Option(WidgetCard),
-  resultDuringSave: Schema.Boolean,
   upload: UploadStatusSchema,
 });
 

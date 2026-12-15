@@ -10,7 +10,7 @@ import { cardAfterSave, cardOf, cardThumbnailShare, saveTarget, trackedGeneratio
 import { trackGeneration } from '#src/app/ui/widget-generation-tracking.ts';
 import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
-import { failedSave, savingMode, savingPhoto, slowedSave, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
+import { failedSave, resultReceivedDuringSave, savingMode, savingPhoto, slowedSave, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import { DraftIdSchema, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
@@ -199,7 +199,6 @@ export const WidgetApp = Html.component({
   .make({
     init: Function.constant({
       card: Option.none(),
-      resultDuringSave: false,
       upload: UploadStatusSchema.cases.Idle.make({}),
     }),
     subscriptions: () => {
@@ -214,7 +213,6 @@ export const WidgetApp = Html.component({
         }
 
         return $.evolve({
-          resultDuringSave: false,
           upload: savingMode(mode),
         }).run(
           Command.interrupt(ShareThumbnails),
@@ -239,13 +237,11 @@ export const WidgetApp = Html.component({
         }
 
         return $.evolve({
-          resultDuringSave: false,
           upload: savingPhoto(slot),
         }).run(Command.interrupt(ShareThumbnails), WatchSave.make({}), UploadPhoto.make(upload.value));
       },
       FailedChooseMode: ($, { message }) => {
         return $.evolve({
-          resultDuringSave: false,
           upload: failedSave(message),
         }).run(Command.interrupt(WatchSave), ...sharingShown($.model));
       },
@@ -254,7 +250,6 @@ export const WidgetApp = Html.component({
       },
       FailedUploadPhoto: ($, { message }) => {
         return $.evolve({
-          resultDuringSave: false,
           upload: failedSave(message),
         }).run(Command.interrupt(WatchSave), ...sharingShown($.model));
       },
@@ -269,7 +264,7 @@ export const WidgetApp = Html.component({
         if (UploadStatusSchema.guards.Saving($.model.upload)) {
           return $.evolve({
             card,
-            resultDuringSave: true,
+            upload: resultReceivedDuringSave,
           }).run(tracking(card));
         }
 
@@ -295,7 +290,6 @@ export const WidgetApp = Html.component({
 
         return $.evolve({
           card,
-          resultDuringSave: false,
           upload: UploadStatusSchema.cases.Idle.make({}),
         }).run(Command.interrupt(WatchSave), ...Array.flatMap(Option.toArray(card), sharing));
       },
@@ -311,7 +305,6 @@ export const WidgetApp = Html.component({
 
         return $.evolve({
           card,
-          resultDuringSave: false,
           upload: UploadStatusSchema.cases.Idle.make({}),
         }).run(Command.interrupt(WatchSave), ...Array.flatMap(Option.toArray(card), sharing));
       },

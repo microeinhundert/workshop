@@ -1,19 +1,11 @@
 import { Context, Effect, Layer, type Option, Result } from 'effect';
 
+import { compositionNotFound } from '#src/features/drafts/model/composition-not-found.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { DraftId } from '#src/shared/model/identifiers.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
-
-/**
- * The failure of addressing a draft the signed-in user does not have.
- */
-const compositionNotFound = () => {
-  return NotFoundError.make({
-    message: 'Composition not found',
-  });
-};
 
 /**
  * Turns a repository lookup into a Result that fails with NotFoundError when the draft

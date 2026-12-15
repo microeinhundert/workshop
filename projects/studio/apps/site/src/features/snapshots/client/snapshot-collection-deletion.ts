@@ -38,10 +38,13 @@ export const startedDeletion = (deleting: Option.Option<SnapshotCollectionId>, c
 };
 
 /**
- * The collection whose deletion is in flight once a save of the choice ended: none when the choice was a deletion.
+ * The collection whose deletion is in flight once a save of the choice ended: none when the choice deleted that
+ * collection, else the one before (the deletion of an earlier collection may end while a later one is in flight).
  */
 export const endedDeletion = (deleting: Option.Option<SnapshotCollectionId>, choice: SnapshotChoice) => {
-  if (Option.isNone(deletedCollectionId(choice))) {
+  const endedId = deletedCollectionId(choice);
+
+  if (!Option.isSome(endedId) || !Option.contains(deleting, endedId.value)) {
     return deleting;
   }
 

@@ -1,5 +1,6 @@
 import { Data, Result } from 'effect';
 
+import { generationDeleted } from '#src/features/generations/model/generation-deleted.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
@@ -58,11 +59,7 @@ export interface StandingRecord<Stored extends GenerationRecord = GenerationReco
 export const storedAfter = (saved: GenerationRecord) => {
   return SAVE_OUTCOME.$match({
     Deleted: (): Result.Result<StandingRecord, NotFoundError> => {
-      return Result.fail(
-        NotFoundError.make({
-          message: 'Generation deleted',
-        }),
-      );
+      return Result.fail(generationDeleted());
     },
     Kept: ({ stored }): Result.Result<StandingRecord, NotFoundError> => {
       return Result.succeed({

@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { recordedCalls } from '@microeinhundert/test-kit';
+import { answerNext, recordedCalls } from '@microeinhundert/test-kit';
 import { Array, Effect, pipe, String, Struct } from 'effect';
 
 import { Generation } from '#src/features/generations/model/generation.ts';
@@ -129,6 +129,26 @@ layer(applicationLayer, {
       assert.strictEqual(failure._tag, 'ValidationError');
       assert.lengthOf(kept, MAX_GROUP_MEMBERS);
       yield* expectSubmissions(1);
+    });
+  });
+
+  it.effect('answers a conflict, not a full group, when a refused claim leaves no record and the group has room', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* startedGroup(1);
+      const { ports } = yield* ApplicationFixture;
+      answerNext(ports.generations.claims, () => {
+        return Effect.succeed(false);
+      });
+
+      const failure = yield* app
+        .addToGroup({
+          ...ref,
+          additionRequestId: ADDITION,
+          count: 1,
+        })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'StorageConflictError');
     });
   });
 
