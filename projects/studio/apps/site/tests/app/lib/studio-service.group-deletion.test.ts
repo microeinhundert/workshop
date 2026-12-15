@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { answerAlways } from '@microeinhundert/test-kit';
+import { answerAlways, answerNext } from '@microeinhundert/test-kit';
 import { Effect, Exit, Function, Option, Predicate, Struct } from 'effect';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
@@ -261,6 +261,27 @@ layer(applicationLayer, {
 
       const isGroupDeleted = yield* isTombstone(ref);
       assert.deepStrictEqual(deletion.emptiedGroup, ref);
+      assert.isTrue(isGroupDeleted);
+    });
+  });
+
+  it.effect('deletes the group of its last image even when the removal of that image fails', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, group, ref } = yield* startedGroup(2);
+      const first = yield* memberRef(group, 0);
+      const last = yield* memberRef(group, 1);
+      yield* app.deleteGeneration(first);
+      answerNext(applicationFixture.ports.bucket.deletes, () => {
+        return Promise.reject(new Error('storage unavailable'));
+      });
+
+      const failure = yield* app.deleteGeneration(last).pipe(Effect.flip);
+
+      const listed = yield* app.listGenerations({});
+      const isGroupDeleted = yield* isTombstone(ref);
+      assert.strictEqual(failure._tag, 'OperationError');
+      assert.deepStrictEqual(listed.generations, []);
       assert.isTrue(isGroupDeleted);
     });
   });

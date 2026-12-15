@@ -33,7 +33,7 @@ type AssistantLine = typeof AssistantLineSchema.Type;
 /**
  * Reads a transcript line as an assistant message, if it is one.
  */
-const decodeAssistantLine = Schema.decodeUnknownOption(Schema.fromJsonString(AssistantLineSchema));
+const decodeAssistantLine = Schema.decodeOption(Schema.fromJsonString(AssistantLineSchema));
 
 /**
  * The text blocks of an assistant line.

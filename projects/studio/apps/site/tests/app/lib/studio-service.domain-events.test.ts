@@ -10,7 +10,7 @@ import { checkGeneration } from '#tests/helpers/generation-checks.ts';
  * The tags of the events published since the subscription was taken.
  */
 const publishedTags = Effect.fn('publishedTags')(function* (subscription: PubSub.Subscription<typeof GenerationEventSchema.Type>) {
-  const events = yield* PubSub.takeAll(subscription);
+  const events = yield* PubSub.takeUpTo(subscription, 10);
 
   return Array.map(events, (event) => {
     return event._tag;

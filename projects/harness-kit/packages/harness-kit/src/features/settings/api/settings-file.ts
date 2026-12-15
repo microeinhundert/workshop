@@ -1,6 +1,6 @@
-import { Effect, Equivalence, FileSystem, Function, Option, Path, Schema } from 'effect';
+import { absentWhenMissing, writeFileAtomic } from '@microeinhundert/effect-kit';
+import { Effect, Equivalence, FileSystem, Function, Option, Path, type PlatformError, Schema } from 'effect';
 
-import { writeFileAtomic } from '@microeinhundert/effect-kit';
 import { type SettingsFile, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
 import { orderedLike } from '#src/features/settings/model/key-order.ts';
 import { SettingsChangedMeanwhile, SettingsUnreadable } from '#src/features/settings/model/settings-failures.ts';
@@ -108,23 +108,38 @@ const sameText = Option.makeEquivalence(Equivalence.String);
 
 /**
  * The file a write of the settings file replaces: the file a symbolic link at its place names (a settings file kept
- * in a dotfiles folder), so the link stays and the file it names gets the text; the file itself where it is no link or
- * does not exist yet.
+ * in a dotfiles folder), so the link stays and the file it names gets the text, also where that file does not exist
+ * yet (the link's target, relative to the link's folder, then the file it names in turn); the file itself where it is
+ * no link or does not exist yet.
  */
-const writtenFile = Effect.fnUntraced(function* (file: string) {
+const writtenFile = Effect.fnUntraced(function* (file: string): Effect.fn.Return<string, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
   const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const real = yield* absentWhenMissing(fileSystem.realPath(file));
 
-  return yield* fileSystem.realPath(file).pipe(Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeed(file))));
+  if (Option.isSome(real)) {
+    return real.value;
+  }
+
+  const target = yield* absentWhenMissing(fileSystem.readLink(file));
+
+  return yield* Option.match(target, {
+    onNone: Function.constant(Effect.succeed(file)),
+    onSome: (named) => {
+      return writtenFile(path.resolve(path.dirname(file), named));
+    },
+  });
 });
 
 /**
  * Writes the settings to a file, creating its folder when it is missing, with their keys in the order of the JSON the
  * file held (`orderedLike`), so a sync changes only what it changes. The write is atomic (`writeFileAtomic`): Claude
  * Code, which reads the file while sessions run and loads no hook from one it cannot parse, sees the old settings or
- * the new ones, never a part of either. A settings file that is a symbolic link is written through ({@link
- * writtenFile}). A file whose text is no longer what `previous` read, because Claude Code or a person wrote it
- * meanwhile, is not written over and the write fails with `SettingsChangedMeanwhile`, saying to run the sync again; the text is compared right before
- * the rename, not with it, so a write that lands between the two is still replaced.
+ * the new ones, never a part of either. A settings file that is a symbolic link is written through, also when the file
+ * it names does not exist yet ({@link writtenFile}). A file whose text is no longer what `previous` read, because
+ * Claude Code or a person wrote it meanwhile, is not written over and the write fails with `SettingsChangedMeanwhile`,
+ * saying to run the sync again; the text is compared right before the rename, not with it, so a write that lands
+ * between the two is still replaced.
  */
 export const writeSettings = Effect.fn('writeSettings')(function* (file: string, settings: SettingsFile, previous: SettingsRead) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -144,11 +159,11 @@ export const writeSettings = Effect.fn('writeSettings')(function* (file: string,
    * Writes the text to where the file really is, its folder made first.
    */
   const written = Effect.gen(function* () {
-    yield* fileSystem.makeDirectory(path.dirname(file), {
+    const real = yield* writtenFile(file);
+
+    yield* fileSystem.makeDirectory(path.dirname(real), {
       recursive: true,
     });
-
-    const real = yield* writtenFile(file);
 
     return yield* writeFileAtomic(real, `${text}\n`);
   });

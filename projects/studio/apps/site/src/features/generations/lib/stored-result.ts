@@ -232,10 +232,13 @@ const purgeAfterFailure = (results: ResultStore) => {
  * Builds the operation that stores a derived file only while its generation has a result: the file is written first,
  * then the generation is confirmed and answered as it stands, with whether the confirmation wrote its record. A
  * deletion found by that check purges what was stored and fails as not found, so no file stays without the record that
- * points at it; an original whose record could not be saved otherwise (a storage failure) is purged unless the record
- * that stands is ready, and a preview stays for the next request. A generation that stands without a result has what
- * was stored purged too, with a `derived_file_discarded` warning, and a purge that fails there is logged as
- * `derived_file_unpurged` while the store still answers the generation as it stands.
+ * points at it; an original whose record could not be saved otherwise (a storage failure) is purged only when a fresh
+ * read of its record finds it gone (no row, or a tombstone): a record that stands, pending or ready, and a read that
+ * fails keep it, and a preview stays for the next request. A generation that stands without a result has what was
+ * stored purged too, with a `derived_file_discarded` warning, and a purge that fails there is logged as
+ * `derived_file_unpurged` while the store still answers the generation as it stands. The write, the confirmation and
+ * the purge are one uninterruptible region, so no caller, a preview request that nothing else masks included, can be
+ * interrupted between the write and the confirmation and leave a file without its record.
  */
 const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) => {
   const confirm = confirmOwner(generationAccess);
@@ -266,7 +269,7 @@ const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) 
     }
 
     return owner;
-  });
+  }, Effect.uninterruptible);
 };
 
 /**

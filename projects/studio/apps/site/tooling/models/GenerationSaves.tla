@@ -21,8 +21,13 @@
 \* too (its answer is then "unknown"), and removes its original only when the read confirms that no record or only a
 \* deletion tombstone stands (`RemoveUnconfirmed`); any other record, and a read that failed, keeps it. A deletion is
 \* a tombstone and then the removal of
-\* the files (`generation-deletion.ts`); the erasure deletes the row and then the files (`eraseUserData`; its guard
-\* against recent work is the subject of Erasure.tla, and this generation is older than that guard).
+\* the files (`generation-deletion.ts`), a removal that times out leaves the tombstone and is repeated by the next
+\* deletion (`RemoveFails`); the erasure deletes the row and then the files (`eraseUserData`; its guard against recent
+\* work is the subject of Erasure.tla, and this generation is older than that guard).
+\*
+\* The file is the generation's original only. Its previews follow the same confirmation that the original does:
+\* `storeOperation` writes a preview and confirms that the generation stands in one uninterruptible region, so an
+\* interrupted request cannot leave a preview behind, and a preview adds no state of its own.
 \*
 \* Three knobs switch the design to the discarded ones:
 \*   Purge = "reread":   a check whose save failed removes its original only when the record that stands, read again,
@@ -141,13 +146,22 @@ Settle(p) == /\ pc[p] = "settle" /\ pc' = [pc EXCEPT ![p] = "done"]
              /\ file' = IF wrote[p] /\ ans[p] # "Ready" THEN FALSE ELSE file
              /\ UNCHANGED <<row, job, obs, next, wrote, ans, del, era, past, erased, failed>>
 
-\* The user deletes the generation in another tab: the tombstone, then the files.
-Tombstone == /\ del = "idle" /\ row \in {"Pending", "Ready", "Failed"}
-             /\ row' = "Deleted" /\ past' = past \cup {"Deleted"} /\ del' = "tombstoned"
-             /\ UNCHANGED <<file, job, pc, obs, next, wrote, ans, era, erased, failed>>
+\* The user deletes the generation in another tab: the tombstone, then the files. A deletion whose removal timed out
+\* is repeated: its tombstone is saved again on the row that is already one (`loadGroup` and the tombstone save read
+\* a tombstoned generation), which writes nothing new.
+Tombstone == \/ /\ del = "idle" /\ row \in {"Pending", "Ready", "Failed"}
+                /\ row' = "Deleted" /\ past' = past \cup {"Deleted"} /\ del' = "tombstoned"
+                /\ UNCHANGED <<file, job, pc, obs, next, wrote, ans, era, erased, failed>>
+             \/ /\ del = "timedOut" /\ row = "Deleted" /\ del' = "tombstoned"
+                /\ UNCHANGED <<row, file, job, pc, obs, next, wrote, ans, era, past, erased, failed>>
 
 RemoveFiles == /\ del = "tombstoned" /\ file' = FALSE /\ del' = "done"
                /\ UNCHANGED <<row, job, pc, obs, next, wrote, ans, era, past, erased, failed>>
+
+\* The removal times out (`DELETION_TIMEOUT`) or the storage fails it: the original stays, the tombstone stands, and
+\* the deletion is answered as failed until it is repeated.
+RemoveFails == /\ del = "tombstoned" /\ del' = "timedOut"
+               /\ UNCHANGED <<row, file, job, pc, obs, next, wrote, ans, era, past, erased, failed>>
 
 \* "Delete all my data": the rows, then the files.
 EraseRecords == /\ era = "idle" /\ row' = "none" /\ erased' = TRUE /\ era' = "records"
@@ -156,7 +170,7 @@ EraseRecords == /\ era = "idle" /\ row' = "none" /\ erased' = TRUE /\ era' = "re
 EraseFiles == /\ era = "records" /\ file' = FALSE /\ era' = "done"
               /\ UNCHANGED <<row, job, pc, obs, next, wrote, ans, del, past, erased, failed>>
 
-Next == \/ JobEnds \/ Tombstone \/ RemoveFiles \/ EraseRecords \/ EraseFiles
+Next == \/ JobEnds \/ Tombstone \/ RemoveFiles \/ RemoveFails \/ EraseRecords \/ EraseFiles
         \/ \E p \in Checks : Read(p) \/ Ask(p) \/ Observe(p) \/ Download(p) \/ Expire(p) \/ Save(p) \/ SaveFails(p) \/ Reread(p) \/ RemoveUnconfirmed(p) \/ Refusal(p) \/ Settle(p)
 
 Spec == Init /\ [][Next]_vars

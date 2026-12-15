@@ -23,14 +23,23 @@ export const READ_CHECK_INTERVAL = Duration.millis(50);
 export const READ_TIMEOUT = Duration.seconds(15);
 
 /**
- * The line of requests that read the schema: one reads, the others wait for it at most twenty seconds, which is longer
- * than `READ_TIMEOUT`, and a reader that stopped without leaving the line gives its place up after thirty.
+ * How long a request waits in the line for its turn to read: two full reads, so a request queued behind a read that
+ * timed out waits for the read of the request behind that one as well, which gets its own whole `READ_TIMEOUT`, and the
+ * third request, whose wait ends when that read finds the schema current, is admitted by it instead of failing as
+ * updating. Each hand-off from one reader to the next takes up to one check interval.
+ */
+const READ_LINE_MAX_WAIT = Duration.sum(Duration.times(READ_TIMEOUT, 2), Duration.times(READ_CHECK_INTERVAL, 2));
+
+/**
+ * The line of requests that read the schema: one reads, the others wait for it at most `READ_LINE_MAX_WAIT`, and a
+ * reader that stopped without leaving the line gives its place up once it could no longer be reading: after the longest
+ * wait, one `READ_TIMEOUT` of reading and a check interval.
  */
 const READ_LINE = {
   checkInterval: READ_CHECK_INTERVAL,
-  maxWait: Duration.seconds(20),
+  maxWait: READ_LINE_MAX_WAIT,
   permits: 1,
-  staleAge: Duration.seconds(30),
+  staleAge: Duration.sum(READ_LINE_MAX_WAIT, Duration.sum(READ_TIMEOUT, READ_CHECK_INTERVAL)),
 };
 
 /**

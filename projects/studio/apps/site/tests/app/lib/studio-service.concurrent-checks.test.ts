@@ -38,7 +38,7 @@ const providerFailure = () => {
  * How many results were announced as completed since the subscription was taken.
  */
 const completions = Effect.fn('completions')(function* (subscription: PubSub.Subscription<typeof GenerationEventSchema.Type>) {
-  const events = yield* PubSub.takeAll(subscription);
+  const events = yield* PubSub.takeUpTo(subscription, 10);
 
   return Array.length(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationCompleted'])));
 });

@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import { answerAlways, answerNext, forgetCalls, recordedCalls, structuredLogs } from '@microeinhundert/test-kit';
-import { Array, Effect, Layer, Option, pipe, Predicate, Schema, String } from 'effect';
-import { TestConsole } from 'effect/testing';
+import { answerAlways, answerNext, forgetCalls, forkUntilSleeping, recordedCalls, structuredLogs } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, Fiber, Layer, Option, pipe, Predicate, Schema, String } from 'effect';
+import { TestClock, TestConsole } from 'effect/testing';
 
 import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
@@ -10,6 +10,7 @@ import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared, submitted } from '#tests/helpers/application-scenarios.ts';
 import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
+import { endedWithin } from '#tests/helpers/bounded-waits.ts';
 import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
@@ -50,6 +51,11 @@ const deleteBeforeWrite = Effect.fn('deleteBeforeWrite')(function* (ref: Generat
     action,
   );
 });
+
+/**
+ * How long the confirmation of a stored file takes, on the test clock.
+ */
+const CONFIRMATION_TIME = Duration.seconds(1);
 
 /**
  * The wire form of a generation reference, as storage keys spell it.
@@ -163,6 +169,43 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
       const failure = yield* Effect.flip(app.image(ref, DETAIL_960));
 
       assert.strictEqual(failure._tag, 'NotFoundError');
+      assert.deepStrictEqual(keysUnder(applicationFixture.ports.bucket, previewPrefix(wire)), []);
+    });
+  });
+
+  it.effect('purges a preview whose request is interrupted between its write and its confirmation', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* completed;
+      const wire = yield* wireRef(ref);
+      const deletion = yield* detached((studio) => {
+        return studio.deleteGeneration(ref);
+      });
+
+      beforeFirstPut(
+        applicationFixture.ports.bucket,
+        (write) => {
+          return Effect.succeed(pipe(write.key, String.startsWith(previewPrefix(wire))));
+        },
+        deletion.pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              answerNext(applicationFixture.ports.generations.reads, () => {
+                return Effect.sleep(CONFIRMATION_TIME).pipe(Effect.andThen(applicationFixture.ports.generations.repository.get(ref)));
+              });
+            }),
+          ),
+        ),
+      );
+
+      const requesting = yield* forkUntilSleeping(app.image(ref, DETAIL_960), CONFIRMATION_TIME);
+      const interrupting = yield* Effect.forkChild(Fiber.interrupt(requesting), {
+        startImmediately: true,
+      });
+      yield* TestClock.adjust(CONFIRMATION_TIME);
+      const ended = yield* endedWithin(interrupting);
+
+      assert.isTrue(Option.isSome(ended));
       assert.deepStrictEqual(keysUnder(applicationFixture.ports.bucket, previewPrefix(wire)), []);
     });
   });

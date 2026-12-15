@@ -4,6 +4,8 @@ import { answerNext } from '@microeinhundert/test-kit';
 import { Array, Deferred, Effect, Fiber, Option, PubSub } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
+import { deleteOperation } from '#src/features/generations/lib/generation-deletion.ts';
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { DELETION_TIMEOUT } from '#src/shared/model/deletion-windows.ts';
@@ -11,6 +13,7 @@ import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
 import { checkGeneration } from '#tests/helpers/generation-checks.ts';
+import { endedWithin } from '#tests/helpers/bounded-waits.ts';
 import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
 
 /**
@@ -43,13 +46,28 @@ const isLiveSaveOf = (ref: GenerationRef) => {
 /**
  * A bucket delete that reports its start and never answers.
  */
-const hangingDelete = (entered: Deferred.Deferred<void>) => {
+const hangingDelete = Effect.fn('hangingDelete')(function* (entered: Deferred.Deferred<void>) {
+  const services = yield* Effect.context();
+
   return () => {
-    return Effect.runPromise(Deferred.succeed(entered, undefined)).then(() => {
-      return Promise.withResolvers<void>().promise;
-    });
+    return Effect.runPromiseWith(services)(Deferred.succeed(entered, undefined).pipe(Effect.andThen(Effect.never)));
   };
-};
+});
+
+/**
+ * Holds the next save of a record until the test releases it, and reports when that save has started.
+ */
+const holdingNextSave = Effect.fn('holdingNextSave')(function* () {
+  const applicationFixture = yield* ApplicationFixture;
+  const entered = yield* Deferred.make<void>();
+  const released = yield* Deferred.make<void>();
+
+  answerNext(applicationFixture.ports.generations.saves, (record) => {
+    return Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(released)), Effect.andThen(applicationFixture.ports.generations.repository.save(record)));
+  });
+
+  return { entered, released };
+});
 
 layer(applicationLayer, {
   buildPerTest: true,
@@ -106,7 +124,7 @@ layer(applicationLayer, {
 
       yield* app.deleteGeneration(ref);
 
-      const events = yield* PubSub.takeAll(subscription);
+      const events = yield* PubSub.takeUpTo(subscription, 2);
       assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
     });
   });
@@ -147,7 +165,7 @@ layer(applicationLayer, {
 
       const failure = yield* Effect.flip(app.deleteGeneration(ref));
 
-      const events = yield* PubSub.takeAll(subscription);
+      const events = yield* PubSub.takeUpTo(subscription, 2);
       assert.strictEqual(failure._tag, 'OperationError');
       assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
     });
@@ -159,21 +177,46 @@ layer(applicationLayer, {
       const applicationFixture = yield* ApplicationFixture;
       const generationEvents = yield* GenerationEvents;
       const subscription = yield* generationEvents.subscribe;
-      const entered = yield* Deferred.make<void>();
-      const released = yield* Deferred.make<void>();
-
-      answerNext(applicationFixture.ports.generations.saves, (record) => {
-        return Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(released)), Effect.andThen(applicationFixture.ports.generations.repository.save(record)));
-      });
+      const { entered, released } = yield* holdingNextSave();
 
       const deleting = yield* Effect.forkChild(app.deleteGeneration(ref));
       yield* Deferred.await(entered);
-      const interrupting = yield* Effect.forkChild(Fiber.interrupt(deleting));
-      yield* Effect.yieldNow;
+      const interrupting = yield* Effect.forkChild(Fiber.interrupt(deleting), {
+        startImmediately: true,
+      });
       yield* Deferred.succeed(released, undefined);
       yield* Fiber.join(interrupting);
 
-      const events = yield* PubSub.takeAll(subscription);
+      const events = yield* PubSub.takeUpTo(subscription, 2);
+      const original = yield* applicationFixture.ports.results.head(ref);
+      assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
+      assert.isTrue(Option.isNone(original));
+    });
+  });
+
+  it.effect('finishes the deletion of the generation module, called without the facade, whose request is interrupted while its tombstone is being saved', () => {
+    return Effect.gen(function* () {
+      const { ref } = yield* submitted;
+      const applicationFixture = yield* ApplicationFixture;
+      const generationEvents = yield* GenerationEvents;
+      const subscription = yield* generationEvents.subscribe;
+      const draftAccess = yield* DraftAccess.pipe(Effect.provide(DraftAccess.layer));
+      const { entered, released } = yield* holdingNextSave();
+
+      const deleting = yield* Effect.forkChild(
+        deleteOperation({
+          draftAccess,
+          events: generationEvents,
+        })(ref),
+      );
+      yield* Deferred.await(entered);
+      const interrupting = yield* Effect.forkChild(Fiber.interrupt(deleting), {
+        startImmediately: true,
+      });
+      yield* Deferred.succeed(released, undefined);
+      yield* Fiber.join(interrupting);
+
+      const events = yield* PubSub.takeUpTo(subscription, 2);
       const original = yield* applicationFixture.ports.results.head(ref);
       assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
       assert.isTrue(Option.isNone(original));
@@ -183,24 +226,20 @@ layer(applicationLayer, {
   it.effect('announces a deletion whose tombstone takes longer to save than the deletion timeout', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* submitted;
-      const applicationFixture = yield* ApplicationFixture;
       const generationEvents = yield* GenerationEvents;
       const subscription = yield* generationEvents.subscribe;
-      const entered = yield* Deferred.make<void>();
-      const released = yield* Deferred.make<void>();
-
-      answerNext(applicationFixture.ports.generations.saves, (record) => {
-        return Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(released)), Effect.andThen(applicationFixture.ports.generations.repository.save(record)));
-      });
+      const { entered, released } = yield* holdingNextSave();
 
       const deleting = yield* Effect.forkChild(app.deleteGeneration(ref));
       yield* Deferred.await(entered);
       yield* TestClock.adjust(DELETION_TIMEOUT);
       yield* Deferred.succeed(released, undefined);
 
+      const ended = yield* endedWithin(deleting);
+      assert.isTrue(Option.isSome(ended));
       const deletion = yield* Fiber.join(deleting);
 
-      const events = yield* PubSub.takeAll(subscription);
+      const events = yield* PubSub.takeUpTo(subscription, 2);
       assert.isTrue(deletion.deleted);
       assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
     });
@@ -212,12 +251,14 @@ layer(applicationLayer, {
       const applicationFixture = yield* ApplicationFixture;
       const entered = yield* Deferred.make<void>();
 
-      answerNext(applicationFixture.ports.bucket.deletes, hangingDelete(entered));
+      answerNext(applicationFixture.ports.bucket.deletes, yield* hangingDelete(entered));
 
       const deleting = yield* app.deleteGeneration(ref).pipe(Effect.flip, Effect.forkChild);
       yield* Deferred.await(entered);
       yield* TestClock.adjust(DELETION_TIMEOUT);
 
+      const ended = yield* endedWithin(deleting);
+      assert.isTrue(Option.isSome(ended));
       const failure = yield* Fiber.join(deleting);
       assert.strictEqual(failure._tag, 'OperationError');
     });

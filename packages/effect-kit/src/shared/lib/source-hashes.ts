@@ -30,15 +30,31 @@ interface Found {
 }
 
 /**
- * What an entry of a folder is: a file, a folder to walk, or neither (a link or another kind of file, which no source
- * counts).
+ * The type of an entry of a folder as the listing gives it, which is the entry's own, a symbolic link being a link and
+ * neither the file nor the folder it names; where the listing cannot tell (`Unknown`), the entry's own type from one
+ * `lstat`.
  */
-const foundAt = Effect.fnUntraced(function* (root: string, relative: string) {
+const typeOf = Effect.fnUntraced(function* (root: string, relative: string, listedType: FileSystem.File.Type) {
+  if (listedType !== 'Unknown') {
+    return listedType;
+  }
+
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const info = yield* fileSystem.stat(path.join(root, relative));
+  const info = yield* fileSystem.lstat(path.join(root, relative));
 
-  return Match.value(info.type).pipe(
+  return info.type;
+});
+
+/**
+ * What an entry of a folder is: a file, a folder to walk, or neither. A symbolic link is neither, whatever it names (a
+ * file, a folder, an ancestor of its own folder or nothing at all), and so is any other kind of file: no source counts
+ * them, and a walk never follows a link into a loop.
+ */
+const foundAt = Effect.fnUntraced(function* (root: string, relative: string, listedType: FileSystem.File.Type) {
+  const type = yield* typeOf(root, relative, listedType);
+
+  return Match.value(type).pipe(
     Match.when('Directory', (): Found => {
       return {
         files: [],
@@ -66,14 +82,14 @@ const foundAt = Effect.fnUntraced(function* (root: string, relative: string) {
 const listed = Effect.fnUntraced(function* (root: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const entries = yield* fileSystem.readDirectory(path.join(root, folder));
+  const entries = yield* fileSystem.readDirectoryEntries(path.join(root, folder));
 
   const found = yield* Effect.forEach(
-    Array.filter(entries, (entry) => {
-      return entry !== DEPENDENCY_FOLDER;
+    Array.filter(entries, ({ name }) => {
+      return name !== DEPENDENCY_FOLDER;
     }),
-    (entry) => {
-      return foundAt(root, path.join(folder, entry));
+    ({ name, type }) => {
+      return foundAt(root, path.join(folder, name), type);
     },
     {
       concurrency: 1,
@@ -123,8 +139,9 @@ const filesBelow = Effect.fnUntraced(function* (root: string, folders: readonly 
 });
 
 /**
- * The files below a source, relative to the package, or the source itself when it is a file. Those below a
- * `node_modules` folder are left out.
+ * The files below a source, relative to the package, or the source itself when it is not a folder. A source is read as
+ * the caller names it, so one that is a link is followed (a missing one fails the build); the links below a source
+ * are not ({@link foundAt}). Those below a `node_modules` folder are left out.
  */
 const sourceFiles = Effect.fn('sourceFiles')(function* ({ root, source }: HashSource) {
   const fileSystem = yield* FileSystem.FileSystem;

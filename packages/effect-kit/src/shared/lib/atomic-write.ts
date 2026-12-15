@@ -154,8 +154,10 @@ const removeTemporary = Effect.fnUntraced(
 /**
  * Creates the temporary file of a write, empty, which fails where a file of its name exists, so no write ever writes
  * into the temporary file of another; it is removed when the scope closes, whatever the end of the write, and a rename
- * has moved it away by then where the write went well. One that cannot be removed stays, with a line in the debug log,
- * for a later write to remove ({@link removeLeftovers}).
+ * has moved it away by then where the write went well. The acquire only creates the file (the text is written after,
+ * in the write's own step), so nothing can fail between the creation and the registered removal that would leave the
+ * file behind. One that cannot be removed stays, with a line in the debug log, for a later write to remove
+ * ({@link removeLeftovers}).
  */
 const temporaryFile = Effect.fnUntraced(function* (directory: string, name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -164,9 +166,11 @@ const temporaryFile = Effect.fnUntraced(function* (directory: string, name: stri
   const temporary = path.join(directory, temporaryBase);
 
   yield* Effect.acquireRelease(
-    fileSystem.writeFileString(temporary, '', {
-      flag: 'wx',
-    }),
+    Effect.scoped(
+      fileSystem.open(temporary, {
+        flag: 'wx',
+      }),
+    ),
     () => {
       return removeTemporary(temporary);
     },

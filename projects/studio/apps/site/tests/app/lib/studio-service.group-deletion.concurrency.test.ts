@@ -1,14 +1,13 @@
 import { assert, layer } from '@effect/vitest';
-import { answerAlways } from '@microeinhundert/test-kit';
-import { Array, Deferred, Duration, Effect, Fiber, Queue } from 'effect';
+import { answerAlways, answerNext, recordedCalls } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, Fiber, Option, Queue } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { MEMBER_DELETION_CONCURRENCY } from '#src/features/generations/lib/generation-deletion.ts';
-import { MAX_GROUP_MEMBERS } from '#src/features/generations/model/group-request.ts';
 import { DELETION_TIMEOUT } from '#src/shared/model/deletion-windows.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { startedGroup } from '#tests/helpers/application-scenarios.ts';
-import { seedMembers } from '#tests/helpers/seeded-group-members.ts';
+import { endedWithin, takenWithin } from '#tests/helpers/bounded-waits.ts';
 
 /**
  * How long the bucket takes to remove one image, on the test clock.
@@ -26,21 +25,6 @@ const slowRemovals = Effect.fn('slowRemovals')(function* () {
 
   answerAlways(applicationFixture.ports.bucket.deletes, () => {
     return Effect.runPromiseWith(services)(Queue.offer(started, undefined).pipe(Effect.andThen(Effect.sleep(REMOVAL_TIME))));
-  });
-
-  return started;
-});
-
-/**
- * Makes every removal of an image hang, and answers the queue that gets one entry for each removal that starts.
- */
-const hangingRemovals = Effect.fn('hangingRemovals')(function* () {
-  const applicationFixture = yield* ApplicationFixture;
-  const services = yield* Effect.context();
-  const started = yield* Queue.unbounded<void>();
-
-  answerAlways(applicationFixture.ports.bucket.deletes, () => {
-    return Effect.runPromiseWith(services)(Queue.offer(started, undefined).pipe(Effect.andThen(Effect.never)));
   });
 
   return started;
@@ -69,6 +53,29 @@ const startedGroupOfTwelve = Effect.fn('startedGroupOfTwelve')(function* () {
   return setup;
 });
 
+/**
+ * Makes the first `count` removals of an image hang and every later one succeed at once, and answers the queue that
+ * gets one entry for each removal that hangs.
+ */
+const firstRemovalsHanging = Effect.fn('firstRemovalsHanging')(function* (count: number) {
+  const applicationFixture = yield* ApplicationFixture;
+  const services = yield* Effect.context();
+  const started = yield* Queue.unbounded<void>();
+
+  Array.forEach(Array.range(1, count), () => {
+    answerNext(applicationFixture.ports.bucket.deletes, () => {
+      return Effect.runPromiseWith(services)(Queue.offer(started, undefined).pipe(Effect.andThen(Effect.never)));
+    });
+  });
+
+  return started;
+});
+
+/**
+ * How long, on the real clock, the test waits for a removal beyond the first round to start, which must not happen.
+ */
+const NO_START_WINDOW = Duration.millis(200);
+
 layer(applicationLayer, {
   buildPerTest: true,
 })('Generation group deletion concurrency', (it) => {
@@ -78,36 +85,49 @@ layer(applicationLayer, {
       const started = yield* slowRemovals();
 
       const deleting = yield* Effect.forkChild(app.deleteGroup(ref));
-      yield* Queue.takeN(started, MEMBER_DELETION_CONCURRENCY);
+      const firstRound = yield* takenWithin(started, MEMBER_DELETION_CONCURRENCY);
+      const beyondFirstRound = yield* takenWithin(started, 1, NO_START_WINDOW);
       yield* TestClock.adjust(REMOVAL_TIME);
-      yield* Queue.takeN(started, 12 - MEMBER_DELETION_CONCURRENCY);
+      const secondRound = yield* takenWithin(started, 12 - MEMBER_DELETION_CONCURRENCY);
       yield* TestClock.adjust(REMOVAL_TIME);
+      const ended = yield* endedWithin(deleting);
 
+      assert.isTrue(Option.isSome(firstRound));
+      assert.isTrue(Option.isNone(beyondFirstRound));
+      assert.isTrue(Option.isSome(secondRound));
+      assert.isTrue(Option.isSome(ended));
       const deletion = yield* Fiber.join(deleting);
       assert.strictEqual(deletion.count, 12);
     });
   });
 
-  it.effect('fails the deletion of the most members a group keeps, whose removals all hang, after one removal timeout, without starting a removal beyond the first round', () => {
+  it.effect('deletes every other member of a group whose first round of removals hangs, then fails after one removal timeout', () => {
     return Effect.gen(function* () {
-      const { app, ref } = yield* startedGroup(1);
-      yield* seedMembers(ref, MAX_GROUP_MEMBERS);
-      const started = yield* hangingRemovals();
+      const { app, ref } = yield* startedGroupOfTwelve();
+      const { ports } = yield* ApplicationFixture;
+      const started = yield* firstRemovalsHanging(MEMBER_DELETION_CONCURRENCY);
 
-      const ended = yield* Deferred.make<void>();
+      const deleting = yield* app.deleteGroup(ref).pipe(Effect.flip, Effect.forkChild);
 
-      const deleting = yield* app.deleteGroup(ref).pipe(Effect.flip, Effect.ensuring(Deferred.succeed(ended, undefined)), Effect.forkChild);
-
-      yield* Queue.takeN(started, MEMBER_DELETION_CONCURRENCY);
+      const firstRound = yield* takenWithin(started, MEMBER_DELETION_CONCURRENCY);
+      assert.isTrue(Option.isSome(firstRound));
       yield* TestClock.adjust(Duration.subtract(DELETION_TIMEOUT, Duration.millis(1)));
-      const endedEarly = yield* Deferred.isDone(ended);
-      assert.isFalse(endedEarly);
+      const endedEarly = yield* endedWithin(deleting, NO_START_WINDOW);
+      assert.isTrue(Option.isNone(endedEarly));
       yield* TestClock.adjust(Duration.millis(1));
 
+      const ended = yield* endedWithin(deleting);
+      assert.isTrue(Option.isSome(ended));
       const failure = yield* Fiber.join(deleting);
-      const startedBeyondFirstRound = yield* Queue.size(started);
+      const members = yield* ports.groupMemberships.members(ref);
+      const removals = recordedCalls(ports.bucket.deletes);
       assert.strictEqual(failure._tag, 'OperationError');
-      assert.strictEqual(startedBeyondFirstRound, 0);
+      assert.strictEqual(removals.length, 12);
+      assert.isTrue(
+        Array.every(members, (member) => {
+          return member.isDeleted;
+        }),
+      );
     });
   });
 });

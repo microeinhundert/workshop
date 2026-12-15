@@ -15,7 +15,7 @@ export type IssueFields = typeof IssueFieldsSchema.Type;
 /**
  * Reads a field value given on the command line as JSON, such as `3` or `["web"]`.
  */
-const decodeJsonValue = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Json));
+const decodeJsonValue = Schema.decodeOption(Schema.fromJsonString(Schema.Json));
 
 /**
  * A field value given on the command line: the JSON it reads as, such as a number or a list, or else the text itself.

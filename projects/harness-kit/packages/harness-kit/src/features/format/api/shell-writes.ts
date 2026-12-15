@@ -30,7 +30,7 @@ type ShellMark = typeof ShellMarkSchema.Type;
 /**
  * Reads a mark from its text; none for text that is no mark.
  */
-const decodeMark = Schema.decodeUnknownOption(Schema.fromJsonString(ShellMarkSchema));
+const decodeMark = Schema.decodeOption(Schema.fromJsonString(ShellMarkSchema));
 
 /**
  * Writes a mark as text.
@@ -169,6 +169,13 @@ const modifiedAt = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
+ * How many changed files are looked at at once for their modification time: a working copy that a build or a checkout
+ * changed lists thousands, and a `stat` of each at the same moment would hold that many descriptors' worth of work in
+ * the thread pool and could pass the limit of open files a process has (256 by default on macOS).
+ */
+const MODIFIED_AT_CONCURRENCY = 16;
+
+/**
  * The working copy of the folder with its changed files and their modification times; none outside a working copy.
  */
 const surveyed = Effect.fnUntraced(function* (folder: string) {
@@ -182,7 +189,7 @@ const surveyed = Effect.fnUntraced(function* (folder: string) {
   const files = yield* changedFiles(checkout.value);
 
   const times = yield* Effect.forEach(files, modifiedAt, {
-    concurrency: 'unbounded',
+    concurrency: MODIFIED_AT_CONCURRENCY,
   });
 
   return Option.some<Survey>({

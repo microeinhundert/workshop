@@ -1,7 +1,7 @@
 import { Array, DateTime, Effect, Function, Option } from 'effect';
 
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
-import { liveGroupOf, loadGroup, loadMembers, projectGroup, type RecordServices, salvagingGroupOf } from '#src/features/generations/lib/group-records.ts';
+import { liveGroupOf, loadGroup, loadMembers, projectGroup, type RecordServices, salvage } from '#src/features/generations/lib/group-records.ts';
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { requireStoredGeneration } from '#src/features/generations/model/generation-guards.ts';
@@ -21,7 +21,8 @@ import { NotFoundError } from '#src/shared/model/studio-failures.ts';
  * other could take 500 times as long as one removal; at this many at once, the 500 members take at most 63 rounds of
  * removals, each as long as its slowest removal (at most `DELETION_TIMEOUT`). "Rounds" is an upper bound: a slot that
  * finishes early takes the next member at once. The timer bounds the removals alone, not the save of each tombstone,
- * so the time of a group deletion is the removals' bound plus the saves, which the Worker's request limit bounds.
+ * so the time of a group deletion is the removals' bound plus the saves, which the Worker's request limit bounds. A
+ * removal that fails or hangs does not stop the others: every member is tried within this bound.
  */
 export const MEMBER_DELETION_CONCURRENCY = 8;
 
@@ -108,12 +109,20 @@ const settleGroupOf = Effect.fn('Generations.settleGroupOf')(function* (services
 
 /**
  * Builds the operation that deletes an individual generation. A group member's group stays with its summary
- * refreshed, unless the member was its last image: then the group is deleted with it and the deletion names it.
+ * refreshed, unless the member was its last image: then the group is deleted with it and the deletion names it. Once
+ * the tombstone is saved the group is settled also when the removal of the image fails, but only the attempt whose
+ * removal succeeds names the emptied group: a retry finds the group already deleted and does not.
  */
 export const deleteOperation = (services: RecordServices) => {
   return Effect.fn('Generations.delete')(function* (ref: GenerationRef) {
-    // A failed deletion only saves the summary: an emptied group is deleted by the attempt that can report it.
-    yield* deleteRecord(services, ref).pipe(salvagingGroupOf(services, ref));
+    // Once the tombstone is saved the group is settled whether or not the image's removal then failed, so a group
+    // left without an image is deleted and a retry finds it gone; the cleanup of `onError` is uninterruptible and its
+    // own failure is only logged.
+    yield* deleteRecord(services, ref).pipe(
+      Effect.onError(() => {
+        return salvage(settleGroupOf(services, ref));
+      }),
+    );
     const emptiedGroup = yield* settleGroupOf(services, ref);
 
     return GenerationDeletionSchema.make({
@@ -150,8 +159,11 @@ const tombstoneGroup = Effect.fn('Generations.tombstoneGroup')(function* (group:
 
 /**
  * Builds the operation that deletes a group and every member, tombstoning the group first, so no request or repeat
- * adds to it afterwards. A deletion repeated after the group was deleted succeeds again; a group erased meanwhile
- * fails as not found. Running BFL jobs are not cancelled.
+ * adds to it afterwards. Every member is tried, `MEMBER_DELETION_CONCURRENCY` at a time, whether or not another
+ * member's deletion failed; the deletion then fails with the first failure in member order (a defect still ends it as
+ * a defect). A failed member leaves only itself with its image, and a deletion repeated after it finishes that
+ * member, since `loadGroup` reads a tombstoned group. A deletion repeated after the group was deleted succeeds again;
+ * a group erased meanwhile fails as not found. Running BFL jobs are not cancelled.
  */
 export const deleteGroupOperation = (services: RecordServices) => {
   return Effect.fn('Generations.deleteGroup')(function* (ref: GenerationRef) {
@@ -159,16 +171,20 @@ export const deleteGroupOperation = (services: RecordServices) => {
     yield* tombstoneGroup(group);
     const members = yield* loadMembers(group);
 
-    yield* Effect.forEach(
+    const [, failures] = yield* Effect.partition(
       members,
       (member) => {
         return deleteRecord(services, member.ref);
       },
       {
         concurrency: MEMBER_DELETION_CONCURRENCY,
-        discard: true,
       },
     );
+
+    yield* Option.match(Array.head(failures), {
+      onNone: Function.constant(Effect.void),
+      onSome: Effect.fail,
+    });
 
     const deletion: Omit<typeof GroupDeletionSchema.Type, 'viewUrl'> = {
       ...ref,

@@ -1,8 +1,10 @@
 import { Duration } from 'effect';
 
 /**
- * How long the server waits for the storage to remove the image of one generation. Only that removal is bounded: the
- * tombstone and its announcement are saved and published before it and are never cut by this timer.
+ * How long the server waits for the storage to remove the image of one generation: its original, the listing and
+ * deleting of its previews and the D1 row of its preview dimensions, together (`R2Results.remove`). Only that removal
+ * is bounded: the tombstone and its announcement are saved and published before it and are never cut by this timer.
+ * A group deletion gives each member this bound, with `MEMBER_DELETION_CONCURRENCY` members at a time.
  */
 export const DELETION_TIMEOUT = Duration.seconds(30);
 

@@ -50,12 +50,12 @@ export type AgentId = typeof AgentIdSchema.Type;
 /**
  * Reads a transcript line as a background agent's launch, if it is one.
  */
-const decodeLaunch = Schema.decodeUnknownOption(Schema.fromJsonString(LaunchSchema));
+const decodeLaunch = Schema.decodeOption(Schema.fromJsonString(LaunchSchema));
 
 /**
  * Reads a transcript line as a notice the agent was handed, if it is one.
  */
-const decodeNotice = Schema.decodeUnknownOption(Schema.fromJsonString(NoticeSchema));
+const decodeNotice = Schema.decodeOption(Schema.fromJsonString(NoticeSchema));
 
 /**
  * A completion notice: text that starts with `<task-notification>` and names its agent in the first `<task-id>` tag.

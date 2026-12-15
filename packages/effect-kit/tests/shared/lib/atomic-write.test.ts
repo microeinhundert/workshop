@@ -67,6 +67,28 @@ const unrenamable = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem =
   };
 };
 
+/**
+ * A file system whose every `writeFileString` writes its text and then fails, as a disk does that fills up while the
+ * file is written: the file exists by then.
+ */
+const failingAfterWriting = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
+  return {
+    ...fileSystem,
+    writeFileString: (file, text, options) => {
+      return Effect.andThen(
+        fileSystem.writeFileString(file, text, options),
+        Effect.fail(
+          PlatformError.systemError({
+            _tag: 'Unknown',
+            method: 'writeFileString',
+            module: 'FileSystem',
+          }),
+        ),
+      );
+    },
+  };
+};
+
 layer(NodeServices.layer)('Atomic write', (it) => {
   it.effect("writes through one temporary file in the file's folder that carries the prefix and the file's name", () => {
     return Effect.gen(function* () {
@@ -105,6 +127,25 @@ layer(NodeServices.layer)('Atomic write', (it) => {
       const text = yield* fileSystem.readFileString(path.join(root, 'record.json'));
 
       assert.strictEqual(failure.reason._tag, 'PermissionDenied');
+      assert.deepStrictEqual(left, ['record.json']);
+      assert.strictEqual(text, 'old');
+    });
+  });
+
+  it.effect('leaves the file as it was and no temporary file behind when a write fails after it created the file', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'record.json': 'old',
+      });
+
+      const failure = yield* writeFileAtomic(path.join(root, 'record.json'), 'new').pipe(Effect.provideService(FileSystem.FileSystem, failingAfterWriting(fileSystem)), Effect.flip);
+      const left = yield* fileSystem.readDirectory(root);
+      const text = yield* fileSystem.readFileString(path.join(root, 'record.json'));
+
+      assert.strictEqual(failure.reason._tag, 'Unknown');
       assert.deepStrictEqual(left, ['record.json']);
       assert.strictEqual(text, 'old');
     });

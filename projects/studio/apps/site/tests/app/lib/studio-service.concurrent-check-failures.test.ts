@@ -64,6 +64,7 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
       // The first check saves while the other one has stored its original and waits to save its own: the first
       // check's save fails, its re-read finds the record pending, and only then does the other save the result.
       const otherFiber = yield* Deferred.make<Fiber.Fiber<void>>();
+      const testScope = yield* Effect.scope;
 
       answerAlways(applicationFixture.ports.generations.saves, (record) => {
         if (!isReadyRecord(record)) {
@@ -72,7 +73,8 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
 
         if (MutableRef.getAndIncrement(savesCount) === 0) {
           return Effect.gen(function* () {
-            const forked = yield* Effect.forkChild(otherCheck);
+            // Forked in the test's scope: a child of the first check's fiber ends with it, which interrupts the other check.
+            const forked = yield* Effect.forkIn(otherCheck, testScope);
             yield* Deferred.succeed(otherFiber, forked);
             yield* Deferred.await(otherAtSave);
 

@@ -17,9 +17,9 @@ const present = Effect.fnUntraced(function* (place: EntryPlace) {
 });
 
 /**
- * The most a state entry is read of: its entries are a fingerprint, a Touch or a shell mark, far smaller (a shell mark
- * lists the changed files of a working copy, and `takeMark` takes none that would pass this size); a larger file is no
- * entry the kit wrote, and its cut text matches nothing the kit compares it with.
+ * The most a state entry is read of: an entry is a fingerprint or a Touch, far smaller, or a shell mark, which lists
+ * the changed files of a working copy and can approach this size (`takeMark` takes none that would pass it); a larger
+ * file is no entry the kit wrote, and its cut text matches nothing the kit compares it with.
  */
 export const MAX_ENTRY_SIZE = ByteSize.kibibytes(64);
 

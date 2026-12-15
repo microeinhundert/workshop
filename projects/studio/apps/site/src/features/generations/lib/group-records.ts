@@ -170,7 +170,7 @@ export const refreshGroupOf = Effect.fn('Generations.refreshGroupOf')(function* 
  * Brings the group of a member up to date after a change that failed or was interrupted; a summary that cannot be
  * saved then is left to the next status read.
  */
-const salvage = <Failure, Requirements>(refresh: Effect.Effect<unknown, Failure, Requirements>) => {
+export const salvage = <Failure, Requirements>(refresh: Effect.Effect<unknown, Failure, Requirements>) => {
   return refresh.pipe(ignoreCauseLogged(Effect.logWarning('group_summary_salvage_failed')));
 };
 

@@ -45,7 +45,7 @@ const SECTION_HEADING = /^## /mu;
 /**
  * The text of a JSON object, none for any other text.
  */
-const decodeObject = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.JsonObject));
+const decodeObject = Schema.decodeOption(Schema.fromJsonString(Schema.JsonObject));
 
 /**
  * A JSON value that is an object, none for any other value.

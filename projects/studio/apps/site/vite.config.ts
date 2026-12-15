@@ -14,12 +14,11 @@ import { SITE_LINT } from './tooling/lint/oxlint.ts';
 import { ArtifactSuiteUnbuilt } from './tooling/vite/artifact-suite-failures.ts';
 import { BROWSER_ENTRIES, BROWSER_KEPT_OUT } from './tooling/vite/browser-bundle.ts';
 import { PERSIST_STATE } from './tooling/vite/persist-state.ts';
-import { WORKER_SECRETS } from './tooling/vite/worker-settings.ts';
+import { WORKER_BINDINGS, WORKER_SECRETS } from './tooling/vite/worker-settings.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry, the bindings declared in `.openai/hosting.json` and
- * {@link WORKER_SECRETS}. The R2 bucket and D1 database names only name the local bucket and database that `vp dev`
- * persists under `.cloudflare/state`.
+ * {@link WORKER_SECRETS}. The bindings are {@link WORKER_BINDINGS}, under the names the manifest gives them.
  */
 const WORKER: WorkerConfig = {
   compatibilityDate: '2026-11-01',
@@ -28,16 +27,10 @@ const WORKER: WorkerConfig = {
   compatibilityFlags: ['enable_request_signal'],
   entrypoint: './src/app/worker.ts',
   env: {
-    [hosting.d1]: {
-      id: 'studio-local',
-      name: 'studio-local',
-      type: 'd1',
-    },
-    [hosting.r2]: {
-      name: 'studio-local',
-      type: 'r2',
-    },
     ...WORKER_SECRETS,
+    // After the secrets, so that a binding wins over a secret of the same name.
+    [hosting.d1]: WORKER_BINDINGS.DB,
+    [hosting.r2]: WORKER_BINDINGS.BUCKET,
   },
   name: 'studio',
 };

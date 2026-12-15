@@ -15,7 +15,7 @@ const TimestampedLineSchema = Schema.Struct({
 /**
  * Reads a transcript line as a timestamped one, if it is one.
  */
-const decodeTimestamped = Schema.decodeUnknownOption(Schema.fromJsonString(TimestampedLineSchema));
+const decodeTimestamped = Schema.decodeOption(Schema.fromJsonString(TimestampedLineSchema));
 
 /**
  * A timestamp git can read as a date: `YYYY-MM-DDTHH:MM:SS`, then anything.

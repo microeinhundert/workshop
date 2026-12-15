@@ -124,6 +124,28 @@ describe('SQL snapshot rejections', () => {
     });
   });
 
+  it.effect('accept a later rejection of a snapshot that is already rejected at the most rejections', () => {
+    return Effect.gen(function* () {
+      const { owner } = yield* choices;
+
+      yield* Effect.forEach(
+        Array.range(1, MAX_REJECTIONS),
+        (pageId) => {
+          return owner.setRejection(rejection(FIRST, true, commonsSnapshotTakenOn(pageId, '2026-05-01').id), FIRST);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const again = yield* owner.setRejection(rejection(SECOND, true), SECOND);
+      const listed = yield* owner.listRejections;
+
+      assertSome(again, true);
+      assert.lengthOf(listed, MAX_REJECTIONS);
+    });
+  });
+
   it.effect('count only the rejected snapshots toward the most: a new one is kept once another was taken back', () => {
     return Effect.gen(function* () {
       const { owner } = yield* choices;

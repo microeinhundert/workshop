@@ -35,7 +35,7 @@ const RefusalBodySchema = Schema.Struct({
 /**
  * Reads the message of a refusal's body.
  */
-const decodeRefusal = Schema.decodeUnknownOption(Schema.fromJsonString(RefusalBodySchema));
+const decodeRefusal = Schema.decodeOption(Schema.fromJsonString(RefusalBodySchema));
 
 /**
  * GitHub's message in a refusal's body, none where it gave none.

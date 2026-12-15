@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Deferred, Duration, Effect, Fiber, Number, Ref } from 'effect';
+import { Array, Deferred, Duration, Effect, Exit, Fiber, Number, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { READ_CHECK_INTERVAL, READ_TIMEOUT, SchemaGate } from '#src/app/schema-gate.ts';
@@ -32,7 +32,7 @@ const countingMigrator = Effect.fnUntraced(function* (status: SchemaMigrator['st
 });
 
 describe('Schema gate', () => {
-  it.effect('fails a request as updating when the read of the schema never answers, and lets the request behind it read', () => {
+  it.effect('fails each of two requests as updating after the timeout of its own read of a schema that never answers', () => {
     return Effect.gen(function* () {
       const gate = yield* SchemaGate.make;
       const { migrator, reads } = yield* countingMigrator(Effect.never);
@@ -54,6 +54,40 @@ describe('Schema gate', () => {
       assert.instanceOf(leaderFailure, SchemaUpdatingError);
       assert.instanceOf(waiterFailure, SchemaUpdatingError);
       assert.strictEqual(count, 2);
+    });
+  });
+
+  it.effect('gives a request queued behind a read that timed out its own full read, and admits the one queued behind both', () => {
+    return Effect.gen(function* () {
+      const gate = yield* SchemaGate.make;
+      const requested = yield* Ref.make(0);
+
+      const { migrator } = yield* countingMigrator(
+        Effect.flatMap(Ref.getAndUpdate(requested, Number.increment), (earlier) => {
+          if (earlier === 0) {
+            return Effect.never;
+          }
+
+          return Effect.delay(Effect.succeed(CURRENT), Duration.subtract(READ_TIMEOUT, READ_CHECK_INTERVAL));
+        }),
+      );
+
+      const requests = yield* Effect.forEach(
+        Array.range(1, 3),
+        () => {
+          return Effect.forkChild(Effect.exit(gate(migrator)), {
+            startImmediately: true,
+          });
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      yield* TestClock.adjust(Duration.times(READ_TIMEOUT, 3));
+      const exits = yield* Fiber.joinAll(requests);
+
+      assert.deepStrictEqual(Array.map(exits, Exit.isSuccess), [false, true, true]);
     });
   });
 

@@ -14,13 +14,20 @@ const isDependencyPath = (path: string) => {
 
 /**
  * The platform file system, except that anything below a `node_modules` folder dies when read: a listing that descends
- * into one, and a listing or a stat of a path inside one.
+ * into one, and a listing, a stat or an lstat of a path inside one.
  */
 const withoutDependencyReads = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
 
   const guarded: FileSystem.FileSystem = {
     ...fileSystem,
+    lstat: (file) => {
+      if (isDependencyPath(file)) {
+        return Effect.die(`${file} was read, below a node_modules folder`);
+      }
+
+      return fileSystem.lstat(file);
+    },
     readDirectory: (folder, options) => {
       if (isDependencyPath(folder)) {
         return Effect.die(`${folder} was listed, below a node_modules folder`);
@@ -35,6 +42,13 @@ const withoutDependencyReads = Effect.gen(function* () {
           return Effect.void;
         }),
       );
+    },
+    readDirectoryEntries: (folder) => {
+      if (isDependencyPath(folder)) {
+        return Effect.die(`${folder} was listed, below a node_modules folder`);
+      }
+
+      return fileSystem.readDirectoryEntries(folder);
     },
     stat: (file) => {
       if (isDependencyPath(file)) {
@@ -149,6 +163,66 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a bui
       ]).pipe(Effect.provideService(FileSystem.FileSystem, guarded));
 
       assert.match(hashes, /^[0-9a-f]{64} {2}src\/one\.ts\n$/u);
+    });
+  });
+
+  it.effect('leaves out the symbolic links below a source, whatever they name: a file, a folder, an ancestor and nothing', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const app = yield* fileSystem.makeTempDirectoryScoped();
+      const src = path.join(app, 'src');
+
+      yield* fileSystem.makeDirectory(path.join(src, 'nested'), {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(path.join(src, 'one.ts'), 'export {};');
+      yield* fileSystem.writeFileString(path.join(src, 'nested', 'two.ts'), 'export {};');
+      yield* fileSystem.symlink(path.join(src, 'one.ts'), path.join(src, 'linked-file.ts'));
+      yield* fileSystem.symlink(path.join(src, 'nested'), path.join(src, 'linked-folder'));
+      yield* fileSystem.symlink(app, path.join(src, 'nested', 'above'));
+      yield* fileSystem.symlink(path.join(src, 'missing.ts'), path.join(src, 'dangling.ts'));
+
+      const hashes = yield* hashSources([
+        {
+          root: app,
+          source: 'src',
+        },
+      ]);
+
+      assert.match(hashes, /^[0-9a-f]{64} {2}src\/nested\/two\.ts\n[0-9a-f]{64} {2}src\/one\.ts\n$/u);
+    });
+  });
+
+  it.effect('follows a source that is itself a symbolic link, and fails on one that names nothing', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const app = yield* fileSystem.makeTempDirectoryScoped();
+
+      yield* fileSystem.makeDirectory(path.join(app, 'shared'));
+      yield* fileSystem.writeFileString(path.join(app, 'shared', 'one.ts'), 'export {};');
+      yield* fileSystem.symlink(path.join(app, 'shared'), path.join(app, 'src'));
+      yield* fileSystem.symlink(path.join(app, 'missing'), path.join(app, 'gone'));
+
+      const hashes = yield* hashSources([
+        {
+          root: app,
+          source: 'src',
+        },
+      ]);
+
+      const failure = yield* Effect.flip(
+        hashSources([
+          {
+            root: app,
+            source: 'gone',
+          },
+        ]),
+      );
+
+      assert.match(hashes, /^[0-9a-f]{64} {2}src\/one\.ts\n$/u);
+      assert.strictEqual(failure._tag, 'PlatformError');
     });
   });
 });

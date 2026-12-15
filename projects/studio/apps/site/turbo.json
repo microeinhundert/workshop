@@ -25,7 +25,7 @@
       "dependsOn": ["build"]
     },
     "test:models": {
-      "description": "Model-checks the creation and revision submission protocol, the user erasure, the generation saves and the group summary with everystate; reruns only when a model, its test or the code it models changed.",
+      "description": "Model-checks the creation and revision submission protocol, the user erasure, the generation saves, the group claim and the group summary with everystate; reruns only when a model, its test or the code it models changed.",
       "inputs": [
         "tooling/models/**",
         "tests/**/*.model.test.ts",

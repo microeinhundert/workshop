@@ -7,8 +7,10 @@ import { SUPPORTED_ENVIRONMENT } from '#src/app/supported-environment.ts';
 /**
  * The bin `workspace-checks`. It first checks that workspace-checks runs on this platform and Node version (macOS or
  * Linux, Node 26 or newer, as the manifest's `os` and `engines.node` say) and, where it does not, says what it needs
- * and what it found before it loads anything else: every module it imports statically imports nothing, so an old Node
- * neither fails to link the bin nor parses the bundle. It then turns on Node's compile cache, so a warm run reuses the
+ * and what it found before it loads anything else: of the three modules it imports statically, `compile-cache` and
+ * `supported-environment` of kit-foundation import nothing and workspace-checks' own `supported-environment` imports
+ * only a type of the latter, which is erased, so an old Node neither fails to link the bin nor parses the bundle. It
+ * then turns on Node's compile cache, so a warm run reuses the
  * compiled bundle and the type-stripped `workspace-checks.config.ts`, and only then loads the command line
  * (`src/app/cli.ts`), dynamically and without a top-level `await`, which would turn off the build's chunk
  * optimizations.

@@ -15,7 +15,9 @@ const CLOCK_DRIFT_TOLERATED = Duration.minutes(5);
  * one, while the presses of a device inside the tolerance keep their order. A press stamped ahead by less than the
  * tolerance keeps its stamp, so it outranks the presses of a correct clock for as long as it is ahead; the tolerance
  * trades that for the order of the presses of one device, which clamping every press to the server's clock would lose
- * whenever their saves arrive out of order.
+ * whenever their saves arrive out of order. Clamping touches only a stamp in the future: a press queued offline for
+ * longer than `UNDONE_REJECTION_KEPT` keeps its old stamp, so when it arrives after the row of the undo that should
+ * beat it was purged it finds nothing to lose to and brings the rejection back.
  */
 export const pressedBy = (choice: SnapshotRejectionChoice, now: DateTime.Utc): SnapshotRejectionChoice => {
   if (DateTime.isLessThanOrEqualTo(choice.chosenAt, DateTime.addDuration(now, CLOCK_DRIFT_TOLERATED))) {

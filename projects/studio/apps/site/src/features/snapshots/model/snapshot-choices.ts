@@ -58,7 +58,9 @@ export const MAX_FAVORITES = 500;
  * The most rejected snapshots a person keeps: rejecting another snapshot past it is refused. Taken-back ones are not
  * counted; the rows of taken-back rejections, those of the last day, are held to the same number: taking back the
  * rejection of another snapshot past it keeps no row, which answers the snapshot as not rejected. The rows only let an
- * earlier press that is saved late lose to the undo, and a day forgets them (`UNDONE_REJECTION_KEPT`).
+ * earlier press that is saved late lose to the undo, and a day forgets them (`UNDONE_REJECTION_KEPT`): a press queued
+ * offline for longer than that arrives after its undo row was purged and brings the rejection back, since the
+ * server's clamp of a stamp (`pressedBy`) touches only stamps in the future.
  */
 export const MAX_REJECTIONS = 2000;
 

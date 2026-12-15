@@ -24,7 +24,7 @@ layer(applicationLayer, {
 
       const first = yield* Effect.provideService(studio.disconnect(), Credentials, vault);
       const second = yield* Effect.provideService(studio.disconnect(), Credentials, vault);
-      const events = yield* PubSub.takeAll(subscription);
+      const events = yield* PubSub.takeUpTo(subscription, 2);
 
       assert.deepStrictEqual(
         [first, second],

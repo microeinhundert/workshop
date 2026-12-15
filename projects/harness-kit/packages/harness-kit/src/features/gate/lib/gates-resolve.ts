@@ -24,7 +24,7 @@ const BROKEN_CONFIG = 2;
 /**
  * Reads a JSON file's text; none for any other text.
  */
-const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Json));
+const decodeJson = Schema.decodeOption(Schema.fromJsonString(Schema.Json));
 
 /**
  * Whether a derived gate applies to the repository at the given root: its file holds JSON with a value at its path that

@@ -11,7 +11,7 @@ const MODEL = 'GroupClaim.tla';
 
 layer(NodeServices.layer)('The group claim model', (it) => {
   it.effect(
-    'every interleaving of three claims on a group of two places leaves at most two live members and a full answer only at the cap',
+    'every interleaving of three claims on a group of two places and the deletion of its members leaves at most two live members, a full answer only after a read that found the cap and a retry only after a read that found room',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck(MODEL, 'GroupClaim.cfg');
@@ -31,6 +31,19 @@ layer(NodeServices.layer)('The group claim model', (it) => {
 
         assert.strictEqual(run.exitCode, 12, run.stdout);
         assert.include(run.stdout, 'Invariant CapHolds is violated');
+      });
+    },
+    CHECK_TIMEOUT,
+  );
+
+  it.effect(
+    'a refused claim that answers a full group without reading the group again tells a submitter the group is full after a member was deleted (the group is read again)',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck(MODEL, 'GroupClaimBuggyFullWithoutReread.cfg');
+
+        assert.strictEqual(run.exitCode, 13, run.stdout);
+        assert.include(run.stdout, 'Action property FullMeansAtCap is violated');
       });
     },
     CHECK_TIMEOUT,

@@ -5,9 +5,31 @@ import { Record } from 'effect';
 import type { Environment } from '../../src/app/worker-environment.ts';
 
 /**
- * The bindings of the {@link Environment}, which the hosting manifest declares and no `.env` sets.
+ * A binding of the Worker, as the Cloudflare plugin takes it.
  */
-type Binding = 'BUCKET' | 'DB';
+type WorkerBinding = NonNullable<WorkerConfig['env']>[string];
+
+/**
+ * The bindings of the {@link Environment}, which the hosting manifest declares and no `.env` sets, by the name each has
+ * in the Environment: the D1 database and the R2 bucket, which only name the local database and bucket that `vp dev`
+ * persists under `.cloudflare/state`. {@link WORKER_SETTINGS} leaves out exactly the names listed here.
+ */
+export const WORKER_BINDINGS = {
+  BUCKET: {
+    name: 'studio-local',
+    type: 'r2',
+  },
+  DB: {
+    id: 'studio-local',
+    name: 'studio-local',
+    type: 'd1',
+  },
+} as const satisfies Partial<Record<keyof Environment, WorkerBinding>>;
+
+/**
+ * The names of the {@link WORKER_BINDINGS}.
+ */
+type Binding = keyof typeof WORKER_BINDINGS;
 
 /**
  * Every setting of the {@link Environment}, in a table the compiler keeps exhaustive: a setting added to the
