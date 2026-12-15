@@ -21,6 +21,21 @@ ruleTester.run('release-kit-writes/only-lane-deployment-writes-statuses', onlyLa
       errors: [ERROR],
       name: 'a call by a string key',
     },
+    {
+      code: 'createDeploymentStatus(deployment.id, status);',
+      errors: [ERROR],
+      name: 'a call of a bare identifier',
+    },
+    {
+      code: 'const { createDeploymentStatus } = gitHub;',
+      errors: [ERROR],
+      name: 'a destructured declaration',
+    },
+    {
+      code: 'const write = ({ createDeploymentStatus }) => createDeploymentStatus(deployment.id, status);',
+      errors: [ERROR, ERROR],
+      name: 'a destructured parameter, with its call',
+    },
   ],
-  valid: ['gitHub.createDeployment(release);', 'const write = { createDeploymentStatus: createDeploymentStatus(connection) };', 'createDeploymentStatus(deployment, status);'],
+  valid: ['gitHub.createDeployment(release);', 'const { createDeployment } = gitHub;', 'const write = { createDeploymentStatus: write };'],
 });

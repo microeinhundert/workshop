@@ -1,4 +1,4 @@
-import { pagesWithReadme } from '@microeinhundert/docs/contribution-files';
+import { pagesWithReadme } from '@microeinhundert/docs/testing';
 import { Effect } from 'effect';
 
 import { referenceGeneration } from '#src/shared/lib/generated-pages.ts';

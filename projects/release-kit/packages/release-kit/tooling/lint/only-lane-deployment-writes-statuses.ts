@@ -1,4 +1,4 @@
-import { memberName } from '@microeinhundert/oxlint-config/rule-kit';
+import { memberName, staticKeyName } from '@microeinhundert/oxlint-config/rule-kit';
 import { Option } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
@@ -8,23 +8,36 @@ import { defineRule } from 'vite-plus/lint/plugins';
 const STATUS_WRITE = 'createDeploymentStatus';
 
 /**
- * Forbids a call of the port's `createDeploymentStatus`: a Deployment's statuses are written in
- * `src/features/steps/lib/lane-deployment.ts` alone (`advance` and `markRejected`), which check the table of status
- * transitions first, so a write anywhere else could move a closed Deployment. That module is exempted in the
- * package's configuration.
+ * Forbids reaching the port's `createDeploymentStatus` anywhere but `src/features/steps/lib/lane-deployment.ts`: a call
+ * of the member (`gitHub.createDeploymentStatus(…)`, `gitHub['createDeploymentStatus'](…)`), a call of a bare
+ * identifier of that name, and a destructuring that pulls the member out (`const { createDeploymentStatus } = gitHub`).
+ * A Deployment's statuses are written there alone (`advance` and `markRejected`), which check the table of status
+ * transitions first, so a write anywhere else could move a closed Deployment. That module is exempted in the package's
+ * configuration.
  */
 export const onlyLaneDeploymentWritesStatuses = defineRule({
   create: (context) => {
     return {
       CallExpression: (node) => {
-        if (node.callee.type !== 'MemberExpression' || !Option.contains(memberName(node.callee), STATUS_WRITE)) {
-          return;
-        }
+        const written =
+          node.callee.type === 'MemberExpression'
+            ? Option.contains(memberName(node.callee), STATUS_WRITE)
+            : node.callee.type === 'Identifier' && node.callee.name === STATUS_WRITE;
 
-        context.report({
-          messageId: 'statusWrite',
-          node,
-        });
+        if (written) {
+          context.report({
+            messageId: 'statusWrite',
+            node,
+          });
+        }
+      },
+      Property: (node) => {
+        if (node.parent.type === 'ObjectPattern' && Option.contains(staticKeyName(node), STATUS_WRITE)) {
+          context.report({
+            messageId: 'statusWrite',
+            node,
+          });
+        }
       },
     };
   },

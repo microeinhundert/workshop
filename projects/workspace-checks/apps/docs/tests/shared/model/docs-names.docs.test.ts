@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { guideText, PRINT_TIMEOUT } from '@microeinhundert/docs/contribution-files';
+import { guideText, PRINT_TIMEOUT } from '@microeinhundert/docs/testing';
 import { Array, Effect, pipe, String } from 'effect';
 
 import { unknownDocsNames } from '#src/shared/model/docs-names.ts';

@@ -10,7 +10,6 @@
   },
   "exports": {
     ".": "./src/app/docs.ts",
-    "./contribution-files": "./tests/helpers/content-pages.ts",
     "./generators": "./src/app/generators.ts",
     "./mdx": "./src/app/mdx.ts",
     "./reference-generator": "./src/app/reference-generator.ts",

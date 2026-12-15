@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
+import { assert, inject, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Duration, Effect, Path } from 'effect';
+import { Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -59,6 +59,8 @@ layer(NodeServices.layer, {
           ChildProcess.make('node', ['--import', path.join(root, 'register.mjs'), '--no-warnings', bin, 'plan'], {
             cwd: root,
             env: {
+              NODE_COMPILE_CACHE: inject('compileCache'),
+              NODE_DISABLE_COMPILE_CACHE: undefined,
               NODE_V8_COVERAGE: undefined,
             },
             extendEnv: true,
@@ -77,7 +79,7 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
-    'keeps Node’s compile cache in node_modules/.cache/release-kit of the package that holds the bin',
+    'keeps Node’s compile cache where NODE_COMPILE_CACHE names it, as the tests point it at their own folder',
     () => {
       return Effect.gen(function* () {
         const path = yield* Path.Path;
@@ -86,6 +88,39 @@ layer(NodeServices.layer, {
 
         const run = yield* runBoundedProcess(
           ChildProcess.make('node', ['--import', path.join(root, 'register.mjs'), '--import', path.join(root, 'report-cache.mjs'), '--no-warnings', bin, 'plan'], {
+            cwd: root,
+            env: {
+              NODE_COMPILE_CACHE: inject('compileCache'),
+              NODE_DISABLE_COMPILE_CACHE: undefined,
+              NODE_V8_COVERAGE: undefined,
+            },
+            extendEnv: true,
+            forceKillAfter: PROCESS_GRACE,
+            stdin: 'ignore',
+          }),
+          RUN_DEADLINE,
+        );
+
+        assert.include(run.stderr, `compile-cache-dir=${inject('compileCache')}/`);
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'keeps Node’s compile cache in node_modules/.cache/release-kit of the package that holds the bundle, outside dist',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* temporaryDirectory(UNLOADABLE_CLI);
+        const copy = yield* fileSystem.makeTempDirectoryScoped();
+        const home = yield* fileSystem.realPath(copy);
+
+        yield* fileSystem.copy(path.join(import.meta.dirname, '..', '..', 'dist'), path.join(copy, 'dist'));
+
+        const run = yield* runBoundedProcess(
+          ChildProcess.make('node', ['--import', path.join(root, 'report-cache.mjs'), '--no-warnings', path.join(copy, 'dist', 'cli.mjs'), 'plan'], {
             cwd: root,
             env: {
               NODE_COMPILE_CACHE: undefined,
@@ -99,7 +134,7 @@ layer(NodeServices.layer, {
           RUN_DEADLINE,
         );
 
-        assert.include(run.stderr, `compile-cache-dir=${path.join(import.meta.dirname, '..', '..', 'src', 'node_modules', '.cache', 'release-kit', 'compile-cache')}`);
+        assert.include(run.stderr, `compile-cache-dir=${path.join(home, 'node_modules', '.cache', 'release-kit', 'compile-cache')}/`);
       });
     },
     CASE_TIMEOUT,

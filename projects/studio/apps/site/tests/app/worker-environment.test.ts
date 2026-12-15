@@ -1,31 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, String } from 'effect';
 
-import type { Environment } from '#src/app/worker-environment.ts';
-
-/**
- * The bindings of the {@link Environment}, which the hosting manifest declares and no `.env` sets.
- */
-type Binding = 'BUCKET' | 'DB';
-
-/**
- * Every setting of the {@link Environment}, in a table the compiler keeps exhaustive: a setting added to the
- * Environment fails the type check until it is listed here.
- */
-const WORKER_SETTINGS = LookupTable.make<Exclude<keyof Environment, Binding>, true>({
-  CREDENTIAL_ENCRYPTION_KEY: true,
-  FLICKR_API_KEY: true,
-  FLICKR_KEY_USE_CONFIRMED: true,
-  MIGRATION_TOKEN: true,
-  OPENVERSE_CLIENT_ID: true,
-  OPENVERSE_CLIENT_SECRET: true,
-  SENTRY_DSN: true,
-  SENTRY_ENVIRONMENT: true,
-  STUDIO_ORIGIN: true,
-  WIKIMEDIA_USER_AGENT: true,
-});
+import { WORKER_SETTINGS } from '#tooling/vite/worker-settings.ts';
 
 /**
  * The settings the `npm run db` CLI reads from `.env` beside the Worker's (`scripts/database/operator-endpoints.ts`).

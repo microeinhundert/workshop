@@ -137,7 +137,7 @@ export const createDeployment = (connection: GitHubConnection) => {
 /**
  * Adds a status to a Deployment, with `auto_inactive`, so that a success retires the environment's earlier ones.
  */
-export const createDeploymentStatus = (connection: GitHubConnection) => {
+export const deploymentStatusWriterOf = (connection: GitHubConnection) => {
   return Effect.fn('GitHub.createDeploymentStatus')(function* (deployment: number, status: DeploymentStatus) {
     const repository = yield* repositoryUrl(connection);
 

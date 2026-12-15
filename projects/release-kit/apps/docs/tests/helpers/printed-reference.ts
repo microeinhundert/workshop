@@ -1,4 +1,4 @@
-import { printedReferenceLayer } from '@microeinhundert/docs/contribution-files';
+import { printedReferenceLayer } from '@microeinhundert/docs/testing';
 import { Context } from 'effect';
 
 import { referenceGeneration } from '#src/shared/lib/generated-pages.ts';

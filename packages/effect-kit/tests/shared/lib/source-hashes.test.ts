@@ -58,4 +58,28 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a bui
       assert.deepStrictEqual(changedSource(first, edited), Option.some('content/docs/page.mdx'));
     });
   });
+
+  it.effect('leaves the files of a node_modules folder below a source out, where a tool keeps its cache', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const app = yield* fileSystem.makeTempDirectoryScoped();
+      const cached = path.join(app, 'src', 'node_modules', '.cache', 'tool', 'compiled');
+
+      yield* fileSystem.makeDirectory(path.dirname(cached), {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(path.join(app, 'src', 'one.ts'), 'export {};');
+      yield* fileSystem.writeFileString(cached, 'compiled');
+
+      const hashes = yield* hashSources([
+        {
+          root: app,
+          source: 'src',
+        },
+      ]);
+
+      assert.match(hashes, /^[0-9a-f]{64} {2}src\/one\.ts\n$/u);
+    });
+  });
 });

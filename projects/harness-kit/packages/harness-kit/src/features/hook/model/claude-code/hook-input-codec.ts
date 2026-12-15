@@ -139,10 +139,10 @@ const CALL_KEYS = {
  * such as the id of a tool call, never fails the payload it comes in.
  */
 const TEXT_OR_NONE = SchemaTransformation.transform({
-  decode: (value: Option.Option<unknown>): Option.Option<string> => {
+  decode: (value: Option.Option<Schema.Json>): Option.Option<string> => {
     return Option.filter(value, Predicate.isString);
   },
-  encode: (text: Option.Option<string>): Option.Option<unknown> => {
+  encode: (text: Option.Option<string>): Option.Option<Schema.Json> => {
     return text;
   },
 });
@@ -168,7 +168,7 @@ const TOOL_FIELDS = {
     }),
   ),
   toolUseId: Schema.OptionFromOptionalKey(
-    Schema.Unknown.annotate({
+    Schema.Json.annotate({
       examples: ['toolu_01ABC123'],
     }),
   ).pipe(

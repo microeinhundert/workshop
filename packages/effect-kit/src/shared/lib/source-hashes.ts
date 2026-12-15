@@ -16,7 +16,14 @@ export interface HashSource {
 const HASH_SEPARATOR = '  ';
 
 /**
- * The files below a source, relative to the package, or the source itself when it is a file.
+ * The folder whose files no source counts: installed packages, and the caches tools keep there (Node's compile cache
+ * of a bin run from source), which a run changes without a change to the sources.
+ */
+const DEPENDENCY_FOLDER = 'node_modules';
+
+/**
+ * The files below a source, relative to the package, or the source itself when it is a file. Those below a
+ * `node_modules` folder are left out.
  */
 const sourceFiles = Effect.fn('sourceFiles')(function* ({ root, source }: HashSource) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -36,8 +43,12 @@ const sourceFiles = Effect.fn('sourceFiles')(function* ({ root, source }: HashSo
     recursive: true,
   });
 
+  const own = Array.filter(entries, (entry) => {
+    return !pipe(entry, String.split(path.sep), Array.contains(DEPENDENCY_FOLDER));
+  });
+
   const files = yield* Effect.filter(
-    entries,
+    own,
     Effect.fnUntraced(function* (entry) {
       const found = yield* fileSystem.stat(path.join(root, source, entry));
 

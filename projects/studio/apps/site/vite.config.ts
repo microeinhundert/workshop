@@ -14,40 +14,7 @@ import { SITE_LINT } from './tooling/lint/oxlint.ts';
 import { ArtifactSuiteUnbuilt } from './tooling/vite/artifact-suite-failures.ts';
 import { BROWSER_ENTRIES, BROWSER_KEPT_OUT } from './tooling/vite/browser-bundle.ts';
 import { PERSIST_STATE } from './tooling/vite/persist-state.ts';
-
-/**
- * Every secret and setting of `Environment` (`src/app/worker-environment.ts`) as a secret binding, which the Cloudflare
- * plugin fills from `.dev.vars`, `.env` or the process environment and leaves out when none sets it.
- */
-const WORKER_SECRETS: WorkerConfig['env'] = {
-  CREDENTIAL_ENCRYPTION_KEY: {
-    type: 'secret',
-  },
-  FLICKR_API_KEY: {
-    type: 'secret',
-  },
-  FLICKR_KEY_USE_CONFIRMED: {
-    type: 'secret',
-  },
-  MIGRATION_TOKEN: {
-    type: 'secret',
-  },
-  OPENVERSE_CLIENT_ID: {
-    type: 'secret',
-  },
-  OPENVERSE_CLIENT_SECRET: {
-    type: 'secret',
-  },
-  SENTRY_DSN: {
-    type: 'secret',
-  },
-  STUDIO_ORIGIN: {
-    type: 'secret',
-  },
-  WIKIMEDIA_USER_AGENT: {
-    type: 'secret',
-  },
-};
+import { WORKER_SECRETS } from './tooling/vite/worker-settings.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry, the bindings declared in `.openai/hosting.json` and

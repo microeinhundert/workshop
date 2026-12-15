@@ -1,4 +1,4 @@
-import { HashSet, Option, Predicate } from 'effect';
+import { Function, HashSet, Option, Predicate } from 'effect';
 
 import type { SnapshotChoice } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import type { SnapshotCollectionChoice } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
@@ -43,9 +43,7 @@ export const startedDeletion = (deleting: HashSet.HashSet<SnapshotCollectionId>,
  */
 export const endedDeletion = (deleting: HashSet.HashSet<SnapshotCollectionId>, choice: SnapshotChoice) => {
   return Option.match(deletedCollectionId(choice), {
-    onNone: () => {
-      return deleting;
-    },
+    onNone: Function.constant(deleting),
     onSome: (id) => {
       return HashSet.remove(deleting, id);
     },

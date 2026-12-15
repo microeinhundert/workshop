@@ -95,8 +95,9 @@ export default defineConfig({
     // (`model-checks.config.ts`).
     exclude: [...configDefaults.exclude, 'tests/**/*.model.test.ts'],
     // Builds a bundle that is missing or stale, under the build lock, and hands the tests what is wrong with it
-    // (`tests/helpers/bundle-freshness.ts`).
-    globalSetup: ['tests/helpers/bundle-freshness.ts'],
+    // (`tests/helpers/bundle-freshness.ts`); every bin the run spawns keeps its compile cache in a folder of the run's
+    // own (`tests/helpers/compile-cache-isolation.ts`), not in the package's tree, where it would change the sources.
+    globalSetup: ['tests/helpers/bundle-freshness.ts', 'tests/helpers/compile-cache-isolation.ts'],
     include: ['tests/**/*.test.ts'],
     isolate: false,
     projects: [

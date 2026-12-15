@@ -9,11 +9,12 @@ import { pageFailureReportingLayer } from '#src/app/ui/page-failure-reporting.ts
 /**
  * An error whose stack is its heading alone, so a test reads the line the reporter logs without engine frames.
  */
-const plainError = (message: string) => {
-  const error = new Error(message);
-  error.stack = `Error: ${message}`;
+class PlainError extends Error {
+  override stack = `Error: ${this.message}`;
+}
 
-  return error;
+const plainError = (message: string) => {
+  return new PlainError(message);
 };
 
 // A test console per case, so each reads only what its own effect logged.

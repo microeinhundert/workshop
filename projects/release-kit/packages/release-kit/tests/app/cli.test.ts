@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
+import { assert, inject, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Config, Duration, Effect, FileSystem, Path, pipe, Predicate, String } from 'effect';
@@ -98,6 +98,8 @@ const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boo
         GITHUB_OUTPUT: undefined,
         GITHUB_REPOSITORY: 'acme/widgets',
         GITHUB_STEP_SUMMARY: undefined,
+        NODE_COMPILE_CACHE: inject('compileCache'),
+        NODE_DISABLE_COMPILE_CACHE: undefined,
         NODE_V8_COVERAGE: undefined,
         ...env,
       },
@@ -295,6 +297,8 @@ layer(NodeServices.layer, {
               GITHUB_ACTIONS: undefined,
               GITHUB_REPOSITORY: undefined,
               GITHUB_TOKEN: undefined,
+              NODE_COMPILE_CACHE: inject('compileCache'),
+              NODE_DISABLE_COMPILE_CACHE: undefined,
               NODE_V8_COVERAGE: undefined,
               PATH: `${path.join(root, 'bin')}:${inherited}`,
             },

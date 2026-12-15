@@ -63,13 +63,7 @@ describe('Snapshots page collection deletion story', () => {
     return Effect.gen(function* () {
       const story = yield* summerStory;
 
-      story
-        .send(REQUEST)
-        .send(REQUEST_AUTUMN)
-        .send(REQUEST)
-        .resolve(saving(DELETE_SUMMER), saved(DELETE_SUMMER))
-        .resolve(saving(DELETE_AUTUMN), saved(DELETE_AUTUMN))
-        .expectNone();
+      story.send(REQUEST).send(REQUEST_AUTUMN).send(REQUEST).resolve(saving(DELETE_SUMMER), saved(DELETE_SUMMER)).resolve(saving(DELETE_AUTUMN), saved(DELETE_AUTUMN)).expectNone();
     });
   });
 

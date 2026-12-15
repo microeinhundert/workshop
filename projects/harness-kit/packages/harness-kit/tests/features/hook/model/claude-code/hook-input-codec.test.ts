@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { encodeJson } from '@microeinhundert/test-kit';
-import { Array, Effect, Option } from 'effect';
+import { Array, Effect, Option, Schema } from 'effect';
 
+import { encodeIndentedJson } from '#src/shared/model/protocol-schema.ts';
 import { AgentIdSchema, decodeHookEnvelope, decodeHookInput, encodeHookInput, HookEventSchema, type HookInput, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 /**
@@ -250,6 +251,16 @@ describe('Hook input codec', () => {
       const envelope = yield* decodeHookEnvelope('{"hook_event_name":"Stop"}');
 
       assert.strictEqual(envelope.hook_event_name, 'Stop');
+    });
+  });
+
+  it.effect('describes the id of a tool call in the JSON Schema of its input', () => {
+    return Effect.gen(function* () {
+      const { schema } = Schema.toJsonSchemaDocument(HookInputSchema);
+      const text = yield* encodeIndentedJson(schema);
+
+      assert.include(text, '"tool_use_id": {\n');
+      assert.match(text, /"tool_use_id": \{\s+"description": "The id of the tool call/u);
     });
   });
 });

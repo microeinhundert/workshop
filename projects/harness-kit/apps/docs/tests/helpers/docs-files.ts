@@ -1,4 +1,4 @@
-import { CONTENT_FOLDER, contentPages, type WrittenPage } from '@microeinhundert/docs/contribution-files';
+import { CONTENT_FOLDER, contentPages, type WrittenPage } from '@microeinhundert/docs/testing';
 import { Array, Effect, FileSystem, Function, Path, pipe, Predicate, String } from 'effect';
 
 import { GENERATED_FOLDERS, harnessKitDist } from '#src/shared/lib/generated-pages.ts';

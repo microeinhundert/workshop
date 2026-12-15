@@ -270,8 +270,9 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
     // The use cases of the Site's `lib/` are the only code that takes the request's Worker bindings: these two modules
     // open the D1 database and the R2 bucket from them, and the entry hands the record on as the `ConfigProvider`
-    // every `Config` reads. Tests build the record they pass in.
-    files: ['src/app/worker.ts', 'src/app/request-database.ts', 'src/app/stored-user-data.ts', 'tests/**'],
+    // every `Config` reads. Tests build the record they pass in, and the dev server's table of settings
+    // (`tooling/vite/worker-settings.ts`) names the record's keys to bind them.
+    files: ['src/app/worker.ts', 'src/app/request-database.ts', 'src/app/stored-user-data.ts', 'tests/**', 'tooling/vite/worker-settings.ts'],
     rules: {
       'house/no-worker-environment-import': 'off',
     },
