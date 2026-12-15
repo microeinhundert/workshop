@@ -1,6 +1,6 @@
 ---- MODULE GroupClaim ----
 \* Models: src/features/generations/api/sql-generations.ts (`claim`),
-\*         src/features/generations/lib/generation-submission.ts (`claimedFirst`, `isGroupAtCap`)
+\*         src/features/generations/lib/generation-submission.ts (`claimedFirst` and `isGroupAtCap`)
 \*
 \* Concurrent submissions that each claim a place in one generation group, beside the deletion of its members: every
 \* request has its own request id, and `claim` inserts its member only while the group holds fewer than

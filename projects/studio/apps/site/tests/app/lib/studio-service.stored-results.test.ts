@@ -9,8 +9,8 @@ import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/ident
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared, submitted } from '#tests/helpers/application-scenarios.ts';
-import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
 import { endedWithin } from '#tests/helpers/bounded-waits.ts';
+import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
 import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
 import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
@@ -178,6 +178,7 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
       const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
       const wire = yield* wireRef(ref);
+
       const deletion = yield* detached((studio) => {
         return studio.deleteGeneration(ref);
       });
@@ -199,9 +200,11 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
       );
 
       const requesting = yield* forkUntilSleeping(app.image(ref, DETAIL_960), CONFIRMATION_TIME);
+
       const interrupting = yield* Effect.forkChild(Fiber.interrupt(requesting), {
         startImmediately: true,
       });
+
       yield* TestClock.adjust(CONFIRMATION_TIME);
       const ended = yield* endedWithin(interrupting);
 

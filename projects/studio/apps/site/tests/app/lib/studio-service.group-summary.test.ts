@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { answerNext } from '@microeinhundert/test-kit';
-import { Effect } from 'effect';
+import { Effect, Predicate } from 'effect';
 
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -56,9 +56,9 @@ layer(applicationLayer, {
     });
   });
 
-  it.effect('still reports the emptied group when deleting its last member is retried', () => {
+  it.effect('names the emptied group in the attempt that deletes the last member, not in the retry of a failed attempt', () => {
     return Effect.gen(function* () {
-      const { app, group, ref } = yield* startedGroup(2);
+      const { app, group } = yield* startedGroup(2);
       const { ports } = yield* ApplicationFixture;
       const first = yield* memberRef(group, 0);
       const last = yield* memberRef(group, 1);
@@ -70,7 +70,7 @@ layer(applicationLayer, {
 
       const retried = yield* app.deleteGeneration(last);
 
-      assert.deepStrictEqual(retried.emptiedGroup, generationRef(ref.draftId, ref.requestId));
+      assert.isFalse(Predicate.hasProperty(retried, 'emptiedGroup'));
     });
   });
 

@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { answerNext } from '@microeinhundert/test-kit';
-import { Array, Deferred, Effect, Fiber, Option, PubSub } from 'effect';
+import { Array, Context, Deferred, Effect, Fiber, Layer, Option, PubSub } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
@@ -12,8 +12,8 @@ import { DELETION_TIMEOUT } from '#src/shared/model/deletion-windows.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
-import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { endedWithin } from '#tests/helpers/bounded-waits.ts';
+import { checkGeneration } from '#tests/helpers/generation-checks.ts';
 import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
 
 /**
@@ -66,7 +66,10 @@ const holdingNextSave = Effect.fn('holdingNextSave')(function* () {
     return Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(released)), Effect.andThen(applicationFixture.ports.generations.repository.save(record)));
   });
 
-  return { entered, released };
+  return {
+    entered,
+    released,
+  };
 });
 
 layer(applicationLayer, {
@@ -181,9 +184,11 @@ layer(applicationLayer, {
 
       const deleting = yield* Effect.forkChild(app.deleteGeneration(ref));
       yield* Deferred.await(entered);
+
       const interrupting = yield* Effect.forkChild(Fiber.interrupt(deleting), {
         startImmediately: true,
       });
+
       yield* Deferred.succeed(released, undefined);
       yield* Fiber.join(interrupting);
 
@@ -200,7 +205,8 @@ layer(applicationLayer, {
       const applicationFixture = yield* ApplicationFixture;
       const generationEvents = yield* GenerationEvents;
       const subscription = yield* generationEvents.subscribe;
-      const draftAccess = yield* DraftAccess.pipe(Effect.provide(DraftAccess.layer));
+      const draftServices = yield* Layer.build(DraftAccess.layer);
+      const draftAccess = Context.get(draftServices, DraftAccess);
       const { entered, released } = yield* holdingNextSave();
 
       const deleting = yield* Effect.forkChild(
@@ -209,10 +215,13 @@ layer(applicationLayer, {
           events: generationEvents,
         })(ref),
       );
+
       yield* Deferred.await(entered);
+
       const interrupting = yield* Effect.forkChild(Fiber.interrupt(deleting), {
         startImmediately: true,
       });
+
       yield* Deferred.succeed(released, undefined);
       yield* Fiber.join(interrupting);
 
@@ -251,7 +260,9 @@ layer(applicationLayer, {
       const applicationFixture = yield* ApplicationFixture;
       const entered = yield* Deferred.make<void>();
 
-      answerNext(applicationFixture.ports.bucket.deletes, yield* hangingDelete(entered));
+      const hanging = yield* hangingDelete(entered);
+
+      answerNext(applicationFixture.ports.bucket.deletes, hanging);
 
       const deleting = yield* app.deleteGeneration(ref).pipe(Effect.flip, Effect.forkChild);
       yield* Deferred.await(entered);

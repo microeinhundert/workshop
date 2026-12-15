@@ -73,7 +73,8 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
 
         if (MutableRef.getAndIncrement(savesCount) === 0) {
           return Effect.gen(function* () {
-            // Forked in the test's scope: a child of the first check's fiber ends with it, which interrupts the other check.
+            // Forked in the test's scope: a child of the first check's fiber ends with it, which interrupts the other
+            // check.
             const forked = yield* Effect.forkIn(otherCheck, testScope);
             yield* Deferred.succeed(otherFiber, forked);
             yield* Deferred.await(otherAtSave);
