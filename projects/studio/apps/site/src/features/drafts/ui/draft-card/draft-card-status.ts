@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { VISUALLY_HIDDEN } from '@microeinhundert/studio-ui';
-import { Function } from 'effect';
+import { Array, Function } from 'effect';
 
 import { type UploadStatus, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 
@@ -43,14 +43,14 @@ const SAVING_CLASSES = LookupTable.make({
 const STILL_SAVING = 'Still saving. This is taking longer than usual, so keep this card open.';
 
 /**
- * The line that says a save is still going, once it is slow; none before.
+ * The lines that say a save is still going, once it is slow; none before.
  */
-const slowNote = <Msg>(h: Html.H<Msg>, isSlow: boolean) => {
+const slowNotes = (isSlow: boolean) => {
   if (!isSlow) {
     return [];
   }
 
-  return [h.p.attr('role', 'status').class(styles.uploadNote).children(STILL_SAVING)];
+  return [STILL_SAVING];
 };
 
 /**
@@ -64,7 +64,12 @@ export const DraftCardStatus = <Msg>(h: Html.H<Msg>, options: DraftCardStatusOpt
     },
     Idle: Function.constant([]),
     Saving: ({ isSlow, what }) => {
-      return [h.p.attr('role', 'status').class(SAVING_CLASSES.get(what._tag)).children(SAVING.get(what._tag)), ...slowNote(h, isSlow)];
+      return [
+        h.p.attr('role', 'status').class(SAVING_CLASSES.get(what._tag)).children(SAVING.get(what._tag)),
+        ...Array.map(slowNotes(isSlow), (note) => {
+          return h.p.attr('role', 'status').class(styles.uploadNote).children(note);
+        }),
+      ];
     },
   });
 };

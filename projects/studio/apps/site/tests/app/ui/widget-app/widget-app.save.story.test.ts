@@ -67,12 +67,18 @@ describe('Widget app story, the answer of a save', () => {
       const story = yield* storyShowingModes;
       const answer = yield* toolResultOf(ATTACHED_DRAFT_CARD);
 
-      story.send(WidgetAppMessage.ChoseMode({ mode: SURPRISE_ME_MODE })).resolve(
-        SAVING_MODE,
-        WidgetAppMessage.SucceededChooseMode({
-          result: answer,
-        }),
-      );
+      story
+        .send(
+          WidgetAppMessage.ChoseMode({
+            mode: SURPRISE_ME_MODE,
+          }),
+        )
+        .resolve(
+          SAVING_MODE,
+          WidgetAppMessage.SucceededChooseMode({
+            result: answer,
+          }),
+        );
 
       assert.deepStrictEqual(story.model.card, shown(ATTACHED_DRAFT_CARD));
 
@@ -87,7 +93,11 @@ describe('Widget app story, the answer of a save', () => {
       const answer = yield* toolResultOf(EMPTY_DRAFT_CARD);
 
       story
-        .send(WidgetAppMessage.ChoseMode({ mode: SURPRISE_ME_MODE }))
+        .send(
+          WidgetAppMessage.ChoseMode({
+            mode: SURPRISE_ME_MODE,
+          }),
+        )
         .keepPending(SAVING_MODE)
         .subscription(TOOL_RESULTS, receivedToolResult(newer))
         .resolve(
@@ -138,7 +148,11 @@ describe('Widget app story, the answer of a save', () => {
       const watching = WatchSave.make({});
 
       story
-        .send(WidgetAppMessage.ChoseMode({ mode: SURPRISE_ME_MODE }))
+        .send(
+          WidgetAppMessage.ChoseMode({
+            mode: SURPRISE_ME_MODE,
+          }),
+        )
         .keepPending(SAVING_MODE)
         .resolve(watching, WidgetAppMessage.SlowedSave());
 

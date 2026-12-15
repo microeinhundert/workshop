@@ -1,43 +1,20 @@
-import { Command, Component, Subscription } from '@effect/ui';
+import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Array, Function, Option, Schema, Stream } from 'effect';
+import { Array, Function, Option, Schema } from 'effect';
 
 import { WidgetAppCardSending } from '#src/app/ui/widget-app/widget-app-card.ts';
 import { chooseMode, openSiteLink, shareThumbnails, uploadingPhoto, watchingSave } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import { ThumbnailShareSchema, WidgetAppMessage, WidgetAppModel, WidgetAppProps, type WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { TOOL_RESULTS } from '#src/app/ui/widget-app/widget-app-queries.ts';
 import { cardAfterSave, cardOf, cardThumbnailShare, saveTarget, trackedGenerationOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { trackGeneration } from '#src/app/ui/widget-generation-tracking.ts';
 import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
-import { CardSaveSchema, slowedSave, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
+import { failedSave, savingMode, savingPhoto, slowedSave, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import { DraftIdSchema, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
 import styles from '#src/app/ui/widget-app/widget-app.module.css';
-
-/**
- * The name of the Subscription through which the widget hears the host's tool results.
- */
-export const TOOL_RESULTS_SUBSCRIPTION = 'ToolResults';
-
-/**
- * The tool results the MCP Apps host sends, as the widget's messages, for as long as the widget runs: the bridge opens
- * the conversation with the host when the stream starts, which a Subscription does in the browser only.
- */
-const TOOL_RESULTS = Subscription.make(
-  TOOL_RESULTS_SUBSCRIPTION,
-  Stream.unwrap(
-    McpAppsBridge.useSync((mcpAppsBridge) => {
-      return mcpAppsBridge.toolResults;
-    }),
-  ).pipe(
-    Stream.map((result) => {
-      return WidgetAppMessage.ReceivedToolResult({
-        result,
-      });
-    }),
-  ),
-);
 
 /**
  * Asks the MCP Apps host to open a URL in the user's browser, through `openSiteLink`, which refuses any URL off the
@@ -238,12 +215,7 @@ export const WidgetApp = Html.component({
 
         return $.evolve({
           resultDuringSave: false,
-          upload: UploadStatusSchema.cases.Saving.make({
-            isSlow: false,
-            what: CardSaveSchema.cases.Mode.make({
-              mode,
-            }),
-          }),
+          upload: savingMode(mode),
         }).run(
           Command.interrupt(ShareThumbnails),
           WatchSave.make({}),
@@ -268,21 +240,13 @@ export const WidgetApp = Html.component({
 
         return $.evolve({
           resultDuringSave: false,
-          upload: UploadStatusSchema.cases.Saving.make({
-            isSlow: false,
-            what: CardSaveSchema.cases.Photo.make({
-              preview: Option.none(),
-              slot,
-            }),
-          }),
+          upload: savingPhoto(slot),
         }).run(Command.interrupt(ShareThumbnails), WatchSave.make({}), UploadPhoto.make(upload.value));
       },
       FailedChooseMode: ($, { message }) => {
         return $.evolve({
           resultDuringSave: false,
-          upload: UploadStatusSchema.cases.Failed.make({
-            message,
-          }),
+          upload: failedSave(message),
         }).run(Command.interrupt(WatchSave), ...sharingShown($.model));
       },
       FailedTrackGeneration: ($) => {
@@ -291,9 +255,7 @@ export const WidgetApp = Html.component({
       FailedUploadPhoto: ($, { message }) => {
         return $.evolve({
           resultDuringSave: false,
-          upload: UploadStatusSchema.cases.Failed.make({
-            message,
-          }),
+          upload: failedSave(message),
         }).run(Command.interrupt(WatchSave), ...sharingShown($.model));
       },
       LoadedPhotoPreview: ($, { preview }) => {

@@ -3,8 +3,9 @@ import { HtmlScene } from '@effect/ui/html/testing';
 import { Effect, Function, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { TOOL_RESULTS_SUBSCRIPTION } from '#src/app/ui/widget-app/widget-app-queries.ts';
 import { thumbnailShareOf } from '#src/app/ui/widget-app/widget-app-state.ts';
-import { ShareThumbnails, TOOL_RESULTS_SUBSCRIPTION, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
+import { ShareThumbnails, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import type { DraftCardData } from '#src/features/drafts/model/draft-card.ts';
 import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';

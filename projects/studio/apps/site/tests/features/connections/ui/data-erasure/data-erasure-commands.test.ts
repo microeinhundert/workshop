@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { settleErasure } from '#src/features/connections/ui/data-erasure/data-erasure-commands.ts';
 import { DataErasureMessage } from '#src/features/connections/ui/data-erasure/data-erasure-messages.ts';
-import { settleErasure } from '#src/features/connections/ui/data-erasure/data-erasure-settling.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 
 describe('Data erasure settling', () => {

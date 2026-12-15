@@ -3,7 +3,7 @@ import { Html } from '@effect/ui/html';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { DataErasureCard } from '#src/features/connections/ui/data-erasure/data-erasure-card.ts';
-import { settleErasure } from '#src/features/connections/ui/data-erasure/data-erasure-settling.ts';
+import { settleErasure } from '#src/features/connections/ui/data-erasure/data-erasure-commands.ts';
 import { DataErasureEvents, DataErasureMessage, DataErasureModel, DataErasureProps } from '#src/features/connections/ui/data-erasure/data-erasure-messages.ts';
 import { ERASED_TAGS } from '#src/shared/client/rpc/query-tags.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';

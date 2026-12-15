@@ -1,28 +1,41 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Fiber } from 'effect';
+import { Duration, Effect, Option, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { SLOW_SAVE, watchingSave } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 
+/**
+ * What the watch has answered once the clock has moved by a duration.
+ */
+const answeredAfter = Effect.fnUntraced(function* (elapsed: Duration.Duration) {
+  const answer = yield* Ref.make(Option.none<typeof WidgetAppMessage.Type>());
+
+  yield* Effect.forkChild(
+    Effect.flatMap(watchingSave, (message) => {
+      return Ref.set(answer, Option.some(message));
+    }),
+  );
+  yield* Effect.yieldNow;
+  yield* TestClock.adjust(elapsed);
+
+  return yield* Ref.get(answer);
+});
+
 describe('Watching how long a save takes', () => {
   it.effect('says nothing before the time a save may run quietly has passed', () => {
     return Effect.gen(function* () {
-      const watch = yield* Effect.forkChild(watchingSave);
+      const answer = yield* answeredAfter(Duration.subtract(SLOW_SAVE, Duration.millis(1)));
 
-      yield* TestClock.adjust(Duration.subtract(SLOW_SAVE, Duration.millis(1)));
-
-      assert.isUndefined(watch.pollUnsafe());
+      assert.isTrue(Option.isNone(answer));
     });
   });
 
   it.effect('answers that the save is slow once the time has passed', () => {
     return Effect.gen(function* () {
-      const watch = yield* Effect.forkChild(watchingSave);
+      const answer = yield* answeredAfter(SLOW_SAVE);
 
-      yield* TestClock.adjust(SLOW_SAVE);
-
-      assert.deepStrictEqual(yield* Fiber.join(watch), WidgetAppMessage.SlowedSave());
+      assert.deepStrictEqual(answer, Option.some(WidgetAppMessage.SlowedSave()));
     });
   });
 });

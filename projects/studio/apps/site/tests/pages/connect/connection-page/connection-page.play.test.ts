@@ -8,9 +8,9 @@ import { inertHtmlHost } from '@microeinhundert/test-kit/views';
 import { Array, Effect, Function, Layer, pipe, Predicate, String } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
-import { ERASED_NOTICE } from '#src/features/connections/model/erasure-copy.ts';
 import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';
 import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, MISSING_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
+import { ERASED_NOTICE } from '#src/features/connections/model/erasure-copy.ts';
 import { ConnectionPage, ConnectionPageNoDeps, ConnectKey, Disconnect } from '#src/pages/connect/connection-page/connection-page.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { pageWithStatus } from '#tests/helpers/connection-fixtures.ts';

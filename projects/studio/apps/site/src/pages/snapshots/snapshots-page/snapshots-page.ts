@@ -5,6 +5,7 @@ import { Function, Option, Predicate, Struct } from 'effect';
 
 import { type SnapshotChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { choiceToast, copyToast, loadFailureToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';
+import { endedDeletion, isDeletionInFlight, startedDeletion } from '#src/features/snapshots/client/snapshot-collection-deletion.ts';
 import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { leavingTo, shownAfterReject } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
 import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
@@ -14,12 +15,10 @@ import { retryOf, SNAPSHOTS_PAGE_QUERIES, SNAPSHOTS_PAGE_QUERY_LAYERS, snapshots
 import { SnapshotsPageShell } from '#src/pages/snapshots/snapshots-page/snapshots-page-shell.ts';
 import {
   deletedShownCollection,
-  endedDeletion,
   failedAfterLoad,
   favoriteChoiceOf,
   filterWrite,
   initialModel,
-  isDeletionInFlight,
   madeCollectionId,
   movedAfterLoad,
   pageTitle,
@@ -27,7 +26,6 @@ import {
   placeOf,
   restoredSnapshotsPageModel,
   shownQuery,
-  startedDeletion,
 } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { leftCollection, namedSnapshot } from '#src/shared/model/routes/studio-route.ts';
 

@@ -111,3 +111,38 @@ export const slowedSave = (upload: UploadStatus): UploadStatus => {
     what: upload.what,
   });
 };
+
+/**
+ * The status of a save of the generation mode the user chose, which has not yet taken longer than the card waits
+ * quietly.
+ */
+export const savingMode = (mode: typeof GenerationModeAnswerSchema.Type): UploadStatus => {
+  return UploadStatusSchema.cases.Saving.make({
+    isSlow: false,
+    what: CardSaveSchema.cases.Mode.make({
+      mode,
+    }),
+  });
+};
+
+/**
+ * The status of a save of the photo the user chose for a slot, before its preview is read.
+ */
+export const savingPhoto = (slot: UploadSlot): UploadStatus => {
+  return UploadStatusSchema.cases.Saving.make({
+    isSlow: false,
+    what: CardSaveSchema.cases.Photo.make({
+      preview: Option.none(),
+      slot,
+    }),
+  });
+};
+
+/**
+ * The status of a save that could not be saved, with the reason the user is shown.
+ */
+export const failedSave = (message: string): UploadStatus => {
+  return UploadStatusSchema.cases.Failed.make({
+    message,
+  });
+};

@@ -120,6 +120,18 @@ export interface ConnectionCardOptions<Msg> {
 }
 
 /**
+ * What the key form shows of the card's props: the page's state and the server's rejection of the last key.
+ */
+const keyFormProps = ({ rejection, view }: ConnectionCardProps) => {
+  return {
+    busy: view.busy,
+    connected: view.connected,
+    rejection,
+    verifying: view.verifying,
+  };
+};
+
+/**
  * The card showing the BFL connection state, the key form, the latest notice in a polite status region and, once
  * connected, the option to remove the saved key: a presentational view of {@link ConnectionView}, whose forms send
  * `onConnect` with the submitted key, redacted, and `onDisconnect`.
@@ -142,12 +154,7 @@ export const ConnectionCard = <Msg>(h: Html.H<Msg>, options: ConnectionCardOptio
             return options.onConnect(key);
           },
         },
-        props: {
-          busy: view.busy,
-          connected: view.connected,
-          rejection: options.props.rejection,
-          verifying: view.verifying,
-        },
+        props: keyFormProps(options.props),
       }),
       h.output.attr('data-state', noticeTone(view)).id('status').class(styles.notice).children(view.message),
       ...disconnectRowOf(h, {
