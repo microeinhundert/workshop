@@ -5,8 +5,7 @@ import { Effect, Option } from 'effect';
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { UploadPhoto, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
-import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
-import { savingPhoto } from '#tests/helpers/card-saves.ts';
+import { savingPhoto, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
 import { ASKING_DRAFT_CARD, EMPTY_DRAFT_CARD, OUTFIT_SLOT, REFERENCE_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { cardSummary } from '#tests/helpers/widget-card-summary.ts';
 import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
@@ -227,7 +226,7 @@ describe('Widget app story, photo upload', () => {
           }),
         );
 
-      assert.deepStrictEqual(story.model.upload, savingPhoto(photoSlot('scene'), Option.some(PREVIEW)));
+      assert.deepStrictEqual(story.model.upload, withPhotoPreview(savingPhoto(photoSlot('scene')), PREVIEW));
 
       sent
         .next(

@@ -6,9 +6,8 @@ import { renderedSendingView } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import type { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
-import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
+import { savingPhoto, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { DraftCardUpload } from '#src/features/drafts/ui/draft-card/draft-card-upload.ts';
-import { savingPhoto } from '#tests/helpers/card-saves.ts';
 import { ASKING_DRAFT_CARD, EMPTY_DRAFT_CARD, OUTFIT_SLOT, REFERENCE_DRAFT_CARD } from '#tests/helpers/draft-cards.ts';
 
 /**

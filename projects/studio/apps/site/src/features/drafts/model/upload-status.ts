@@ -153,7 +153,7 @@ export const savingPhoto = (slot: UploadSlot): UploadStatus => {
     isSlow: false,
     resultDuringSave: false,
     what: CardSaveSchema.cases.Photo.make({
-      preview: Option.some('x'),
+      preview: Option.none(),
       slot,
     }),
   });

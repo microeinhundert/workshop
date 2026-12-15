@@ -193,7 +193,19 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
 
       const check = yield* checkGeneration(app, ref).pipe(Effect.flip);
 
+      const lines = yield* TestConsole.logLines;
       assert.strictEqual(check._tag, 'NotFoundError');
+      assert.deepStrictEqual(
+        Array.findFirst(lines, (line) => {
+          return Predicate.hasProperty(line, 'message') && line.message === 'derived_file_unpurged';
+        }),
+        Option.some({
+          annotations: {
+            failure: 'OperationError',
+          },
+          message: 'derived_file_unpurged',
+        }),
+      );
     });
   });
 });

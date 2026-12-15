@@ -5,8 +5,7 @@ import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { ChooseMode, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
-import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
-import { savingMode } from '#tests/helpers/card-saves.ts';
+import { savingMode, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { EMPTY_DRAFT_CARD, MODE_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
 import { cardSummary } from '#tests/helpers/widget-card-summary.ts';

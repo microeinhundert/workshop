@@ -6,9 +6,8 @@ import { renderedSendingView } from '@microeinhundert/test-kit/views';
 import { Array, Effect, Predicate } from 'effect';
 
 import type { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
-import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
+import { savingMode, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { DraftCardModes } from '#src/features/drafts/ui/draft-card/draft-card-modes.ts';
-import { savingMode } from '#tests/helpers/card-saves.ts';
 import { ATTACHED_DRAFT_CARD, MODE_DRAFT_CARD } from '#tests/helpers/draft-cards.ts';
 import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
 

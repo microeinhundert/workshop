@@ -7,9 +7,8 @@ import { Array, Effect, Option } from 'effect';
 
 import { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
 import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
-import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
+import { savingPhoto, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
 import { DraftCardMedia } from '#src/features/drafts/ui/draft-card/draft-card-media.ts';
-import { savingPhoto } from '#tests/helpers/card-saves.ts';
 import { ASKING_DRAFT_CARD, ATTACHED_DRAFT_CARD, EMPTY_DRAFT_CARD } from '#tests/helpers/draft-cards.ts';
 
 /**
@@ -123,7 +122,7 @@ layer(TestHost.layer())('Draft card media', (it) => {
 
   it.effect('shows the preview of the photo uploading for a picture beneath the word that it uploads', () => {
     return Effect.gen(function* () {
-      const container = yield* renderedMedia(ASKING_DRAFT_CARD, true, savingPhoto(photoSlot('person'), Option.some('data:image/png;base64,cGhvdG8=')));
+      const container = yield* renderedMedia(ASKING_DRAFT_CARD, true, withPhotoPreview(savingPhoto(photoSlot('person')), 'data:image/png;base64,cGhvdG8='));
 
       assert.strictEqual(container.querySelector('img')?.getAttribute('src'), 'data:image/png;base64,cGhvdG8=');
       assert.include(container.textContent, 'Uploading…');

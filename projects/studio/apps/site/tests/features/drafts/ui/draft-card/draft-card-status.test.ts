@@ -6,9 +6,8 @@ import { renderedSendingView } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
-import { slowedSave, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
+import { savingMode, savingPhoto, slowedSave, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { DraftCardStatus } from '#src/features/drafts/ui/draft-card/draft-card-status.ts';
-import { savingMode, savingPhoto } from '#tests/helpers/card-saves.ts';
 import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
 
 /**
