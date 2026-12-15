@@ -45,7 +45,7 @@ export class DownloadImages extends Command.Service<DownloadImages>()('@microein
  * Deletes the selected images one after the other (each bounded in time, see `deleteImages`), each through the RPC the
  * viewer deletes an image with (so it is deleted as there), and invalidates the `GENERATIONS_TAG` once its run ends
  * (see `invalidatesGenerations`). It answers with the selection's own message, which names the images it could not
- * delete: one that fails does not stop the others.
+ * delete: one that fails, stalls or dies does not stop the others.
  */
 export class DeleteImages extends Command.Service<DeleteImages>()('@microeinhundert/studio-site/features/results/ui/library-selection/library-selection/DeleteImages', {
   args: SelectedGenerationsSchema,
