@@ -209,11 +209,10 @@ export const applicationLayer = applicationLayerOf(png());
  */
 export const detached = <Value, Failure>(run: (app: Studio) => Effect.Effect<Value, Failure, UserPorts>) => {
   return StudioService.use((studio) => {
-    return Effect.gen(function* () {
-      const clock = yield* Clock.Clock;
-      const context = pickUserPorts(yield* Effect.context<UserPorts>());
-
-      return run(studio).pipe(Effect.provideContext(context), Effect.provideService(Clock.Clock, clock));
-    });
+    return Effect.context<UserPorts | Clock.Clock>().pipe(
+      Effect.map((captured) => {
+        return run(studio).pipe(Effect.provideContext(pickUserPorts(captured)), Effect.provideService(Clock.Clock, Context.get(captured, Clock.Clock)));
+      }),
+    );
   });
 };
