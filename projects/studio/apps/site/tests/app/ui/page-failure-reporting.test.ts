@@ -6,7 +6,7 @@ import { TestConsole } from 'effect/testing';
 import { pageFailureReportingLayer } from '#src/app/ui/page-failure-reporting.ts';
 
 /**
- * The lines the page's reporter logs: each carries one error's stack and its severity.
+ * The lines the page's reporter logs: each carries one error as Effect renders it and its severity.
  */
 const FailureLinesSchema = Schema.Array(
   Schema.Struct({
@@ -19,13 +19,19 @@ const FailureLinesSchema = Schema.Array(
 );
 
 /**
- * What the page's reporter logged so far, as each line's message, severity and the first line of its error's stack,
- * which names the error and its message and leaves out the frames.
+ * The lines the page's reporter logged so far.
  */
-const loggedFailures = Effect.gen(function* () {
+const loggedLines = Effect.gen(function* () {
   const logLines = yield* TestConsole.logLines;
-  const lines = yield* Schema.decodeUnknownEffect(FailureLinesSchema)(logLines);
 
+  return yield* Schema.decodeUnknownEffect(FailureLinesSchema)(logLines);
+});
+
+/**
+ * What the page's reporter logged so far, as each line's message, severity and the first line of its error, which names
+ * the error and its message and leaves out the frames.
+ */
+const loggedFailures = Effect.map(loggedLines, (lines) => {
   return Array.map(lines, (line) => {
     return {
       heading: Array.headNonEmpty(String.split(line.annotations.error, '\n')),
@@ -64,6 +70,31 @@ layer(Layer.merge(structuredLogs, pageFailureReportingLayer), {
           return failure.heading;
         }),
         ['Error: first broke', 'Error: second broke'],
+      );
+    });
+  });
+
+  it.effect('logs the cause chain of an error on the line of that error', () => {
+    return Effect.gen(function* () {
+      yield* ErrorReporter.report(Cause.die(new Error('outer', { cause: new Error('inner') })));
+
+      const lines = yield* loggedLines;
+      assert.strictEqual(lines.length, 1);
+      assert.include(lines[0]?.annotations.error, 'Error: outer');
+      assert.include(lines[0]?.annotations.error, 'Error: inner');
+    });
+  });
+
+  it.effect('logs one line each for the expected failure and the defect of one cause', () => {
+    return Effect.gen(function* () {
+      yield* ErrorReporter.report(Cause.combine(Cause.fail(new TypeError('expected')), Cause.die(new RangeError('defect'))));
+
+      const failures = yield* loggedFailures;
+      assert.deepStrictEqual(
+        Array.map(failures, (failure) => {
+          return failure.heading;
+        }),
+        ['TypeError: expected', 'RangeError: defect'],
       );
     });
   });
