@@ -2,7 +2,7 @@ import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
-import { CONNECTING, ConnectionOutcomeSchema, isChanging, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
+import { CONNECTING, ConnectionOutcomeSchema, ERASING, isChanging, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionPageMessage } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 import { ConnectionPageNoDeps, ConnectKey, Disconnect } from '#src/pages/connect/connection-page/connection-page.ts';
 import { submitted } from '#tests/helpers/connection-harness.ts';
@@ -102,6 +102,41 @@ describe('Connection page story', () => {
           },
         }),
       );
+    });
+  });
+
+  it.effect('ignores a key and a disconnect while the erasure runs, and is idle again once it ends', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ConnectionPageNoDeps, {});
+
+      story
+        .loaded('status', {
+          connected: true,
+        })
+        .send(ConnectionPageMessage.StartedErase())
+        .send(submitted(TEST_KEY))
+        .send(ConnectionPageMessage.SubmittedDisconnect());
+
+      assert.deepStrictEqual(story.model.change, ERASING);
+
+      story.send(ConnectionPageMessage.EndedErase());
+
+      assert.deepStrictEqual(story.model.change, NO_CHANGE);
+    });
+  });
+
+  it.effect('shows the confirmation of an erasure and is idle once it succeeded', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ConnectionPageNoDeps, {});
+
+      story
+        .loaded('status', {
+          connected: false,
+        })
+        .send(ConnectionPageMessage.StartedErase())
+        .send(ConnectionPageMessage.SucceededErase());
+
+      assert.deepStrictEqual([story.model.change, story.model.notice], [NO_CHANGE, Option.some(ConnectionOutcomeSchema.cases.Erased.make({}))]);
     });
   });
 

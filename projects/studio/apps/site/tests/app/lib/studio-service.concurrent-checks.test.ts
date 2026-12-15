@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { answerNext, recordedCalls } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, MutableHashMap, Option, PubSub } from 'effect';
+import { answerAlways, answerNext, recordedCalls } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, MutableHashMap, MutableRef, Option, PubSub } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
@@ -277,6 +277,59 @@ layer(applicationLayer, {
       assert.strictEqual(check._tag, 'NotFoundError');
       assertNone(stored);
       assert.deepStrictEqual(files, []);
+    });
+  });
+
+  it.effect('keeps the original another check made ready when its own save of the record fails', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+
+      const concurrentCheck = yield* detached((studio) => {
+        return checkGeneration(studio, ref);
+      });
+
+      const isFirst = MutableRef.make(true);
+
+      answerAlways(applicationFixture.ports.generations.saves, (record) => {
+        if (!isResult(record) || !MutableRef.getAndSet(isFirst, false)) {
+          return applicationFixture.ports.generations.repository.save(record);
+        }
+
+        return concurrentCheck.pipe(Effect.orDie, Effect.andThen(storageFailure()));
+      });
+
+      const failure = yield* Effect.flip(checkGeneration(app, ref));
+
+      const stored = yield* applicationFixture.ports.generations.get(ref);
+      const original = yield* applicationFixture.ports.results.head(ref);
+      assert.strictEqual(failure._tag, 'OperationError');
+      assertSome(
+        Option.map(stored, (record) => {
+          return record.status;
+        }),
+        'Ready',
+      );
+      assert.isTrue(Option.isSome(original));
+    });
+  });
+
+  it.effect('keeps the original when its record could not be saved and the record that stands cannot be read', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* submitted;
+      const before = yield* storedFiles;
+
+      answerNext(applicationFixture.ports.generations.saves, () => {
+        answerNext(applicationFixture.ports.generations.reads, storageFailure);
+
+        return storageFailure();
+      });
+
+      yield* Effect.flip(checkGeneration(app, ref));
+
+      const after = yield* storedFiles;
+      assert.strictEqual(after.length, before.length + 1);
     });
   });
 });

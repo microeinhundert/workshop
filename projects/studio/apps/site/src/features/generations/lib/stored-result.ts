@@ -2,10 +2,11 @@ import { Context, Effect, Layer, Number, Option, Struct } from 'effect';
 
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
 import { saveLiveGeneration } from '#src/features/generations/lib/live-records.ts';
-import { type DerivedFile, derivedFileRef, DerivedFileSchema } from '#src/features/generations/model/derived-file.ts';
+import { type DerivedFile, DerivedFileSchema } from '#src/features/generations/model/derived-file.ts';
 import type { UnlinkedStoredResult } from '#src/features/generations/model/generation-views.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import type { StandingRecord } from '#src/features/generations/model/save-outcome.ts';
+import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { requireStoredResult } from '#src/features/generations/model/stored-result-guard.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -150,11 +151,52 @@ const confirmOwner = (generationAccess: (typeof GenerationAccess)['Service']) =>
 };
 
 /**
+ * Removes what a derived file stored: an original with its previews, a preview or its dimensions with the previews
+ * alone, so the purge of a preview never takes the original of a finished generation.
+ */
+const purge = (results: ResultStore) => {
+  return DerivedFileSchema.match({
+    Original: ({ generation }) => {
+      return results.remove(generation.ref);
+    },
+    Preview: ({ ref }) => {
+      return results.removePreviews(ref);
+    },
+    PreviewInfo: ({ ref }) => {
+      return results.removePreviews(ref);
+    },
+  });
+};
+
+/**
+ * Purges a stored original after its record could not be saved for a reason other than a deletion, unless the record
+ * that stands is ready: another check saved the result that points at the original, so it stays. A record that cannot
+ * be read keeps the original too, since a purge could take the file a ready record points at.
+ */
+const purgeUnlessReady = Effect.fn('StoredResult.purgeUnlessReady')(function* (results: ResultStore, ref: GenerationRef) {
+  const generations = yield* Generations;
+  const standing = yield* Effect.option(generations.get(ref));
+
+  const isKept =
+    Option.isNone(standing) ||
+    Option.exists(standing.value, (record) => {
+      return record.status === 'Ready';
+    });
+
+  if (isKept) {
+    return;
+  }
+
+  yield* results.remove(ref);
+});
+
+/**
  * Builds the operation that stores a derived file only while its generation has a result: the file is written first,
  * then the generation is confirmed and answered as it stands, with whether the confirmation wrote its record. A
- * confirmation that fails, as not found for a deletion or because the record could not be saved, purges what was
- * stored and fails the same way, so no file stays without the record that points at it; a generation that stands
- * without a result has what was stored purged too, with a `derived_file_discarded` warning.
+ * deletion found by that check purges what was stored and fails as not found, so no file stays without the record that
+ * points at it; an original whose record could not be saved otherwise (a storage failure) is purged unless the record
+ * that stands is ready, and a preview stays for the next request. A generation that stands without a result has what
+ * was stored purged too, with a `derived_file_discarded` warning.
  */
 const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) => {
   const confirm = confirmOwner(generationAccess);
@@ -164,8 +206,16 @@ const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) 
     yield* writeFile(results)(file);
 
     const owner = yield* confirm(file).pipe(
-      Effect.tapError(() => {
-        return results.remove(derivedFileRef(file));
+      Effect.tapError((failure) => {
+        if (failure._tag === 'NotFoundError') {
+          return purge(results)(file);
+        }
+
+        if (file._tag !== 'Original') {
+          return Effect.void;
+        }
+
+        return purgeUnlessReady(results, file.generation.ref);
       }),
     );
 
@@ -177,7 +227,7 @@ const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) 
           status: owner.record.status,
         }),
       );
-      yield* results.remove(derivedFileRef(file));
+      yield* purge(results)(file);
     }
 
     return owner;

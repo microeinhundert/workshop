@@ -49,8 +49,8 @@ const encodeEntry = Schema.encodeEffect(DevServerEntrySchema);
 /**
  * Records the dev server a run started: its process group (the id of the process the spawner started, which leads the
  * group of its own) and the run, so a run killed without a chance to clean up still leaves the means to reap the
- * server. The entry is written atomically (`writeFileAtomic`), so a reader sees all of it or none; the folder is made when
- * it is missing.
+ * server. The entry is written atomically (`writeFileAtomic`), so a reader sees all of it or none; the folder is made
+ * when it is missing.
  */
 export const recordDevServer = Effect.fn('recordDevServer')(function* (location: OwnedEntryLocation, group: number) {
   const fileSystem = yield* FileSystem.FileSystem;

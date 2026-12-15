@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Option, Schema } from 'effect';
 
-import { deletedSelected, endedRun, startedRun, isSelectionBusy, type LibrarySelecting, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
+import { deletedSelected, endedRun, isSelectionBusy, type LibrarySelecting, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, startedRun, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { cardImage } from '#tests/helpers/card-image.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';

@@ -51,6 +51,8 @@ export const SITE_LINT: OxlintConfig = {
     // it. A `client/` module's helpers run inside commands, so a bare `Effect.ignore` there is as silent as one in a
     // command: `ignoreLogged` and `ignoreCauseLogged`.
     'studio/no-bare-ignore-in-client-module': 'error',
+    // A message or event names what happened: two values of a flag are two messages (`StartedRun`, `EndedRun`).
+    'studio/no-boolean-literal-in-message': 'error',
     // A use case reads what a save of a generation record did (`SaveOutcome`) before it announces or cleans up.
     'studio/no-discarded-save-outcome': 'error',
     // A statement spells no stored status: rows that were not deleted come from `liveGenerationRows`

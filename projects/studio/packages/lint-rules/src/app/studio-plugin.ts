@@ -1,6 +1,7 @@
 import { rulePlugin } from '@microeinhundert/oxlint-config/rule-kit';
 
 import { noBareIgnoreInClientModule } from './lint/no-bare-ignore-in-client-module.ts';
+import { noBooleanLiteralInMessage } from './lint/no-boolean-literal-in-message.ts';
 import { noDiscardedSaveOutcome } from './lint/no-discarded-save-outcome.ts';
 import { noStatusLiteralInSql } from './lint/no-status-literal-in-sql.ts';
 import { preferStudioSelect } from './lint/prefer-studio-select.ts';
@@ -17,6 +18,11 @@ export const STUDIO_PLUGIN = rulePlugin('studio', {
     level: 'off',
     note: 'The Site enables it, since only it has the `ignoreLogged` helpers.',
     rule: noBareIgnoreInClientModule,
+  },
+  'no-boolean-literal-in-message': {
+    level: 'off',
+    note: 'The Site enables it, since only it has Effect UI components whose messages and events the rule names.',
+    rule: noBooleanLiteralInMessage,
   },
   'no-discarded-save-outcome': {
     level: 'off',

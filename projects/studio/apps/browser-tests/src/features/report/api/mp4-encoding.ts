@@ -1,4 +1,4 @@
-import { WRITE_GRACE, checkSuccess, runTool, ToolFailed } from '@microeinhundert/effect-kit';
+import { checkSuccess, runTool, ToolFailed, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { ByteSize, Duration, Effect, FileSystem, Option } from 'effect';
 import { ChildProcess } from 'effect/process';
 import ffmpegPath from 'ffmpeg-static';

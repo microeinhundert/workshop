@@ -17,15 +17,22 @@ import { CLOSED, ConfirmationSchema } from '#src/shared/model/confirmation.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
+/**
+ * The props of an erasure whose page is busy with nothing else.
+ */
+const OPEN = {
+  isBlocked: false,
+};
+
 describe('Data erasure', () => {
   it.effect('asks first and erases only once confirmed, then closes and tells the page', () => {
     return Effect.gen(function* () {
-      const story = yield* Story.make(DataErasureNoDeps, {});
+      const story = yield* Story.make(DataErasureNoDeps, OPEN);
 
       story.send(DataErasureMessage.ClickedErase());
       assert.deepStrictEqual(story.model.erasure, ConfirmationSchema.cases.Asking.make({}));
 
-      story.send(DataErasureMessage.ClickedConfirmErase()).expectExact(EraseAll.make()).resolve(EraseAll, DataErasureMessage.SucceededEraseAll()).emitted(DataErasureEvents.Erased());
+      story.send(DataErasureMessage.ClickedConfirmErase()).emitted(DataErasureEvents.StartedErase()).expectExact(EraseAll.make()).resolve(EraseAll, DataErasureMessage.SucceededEraseAll()).emitted(DataErasureEvents.Erased());
 
       assert.deepStrictEqual(story.model.erasure, CLOSED);
     });
@@ -33,7 +40,7 @@ describe('Data erasure', () => {
 
   it.effect('keeps the data when the user keeps it, and runs nothing', () => {
     return Effect.gen(function* () {
-      const story = yield* Story.make(DataErasureNoDeps, {});
+      const story = yield* Story.make(DataErasureNoDeps, OPEN);
 
       story.send(DataErasureMessage.ClickedErase()).send(DataErasureMessage.KeptData());
 
@@ -43,9 +50,9 @@ describe('Data erasure', () => {
 
   it.effect('ignores a second confirm and a close while the erasure runs', () => {
     return Effect.gen(function* () {
-      const story = yield* Story.make(DataErasureNoDeps, {});
+      const story = yield* Story.make(DataErasureNoDeps, OPEN);
 
-      story.send(DataErasureMessage.ClickedErase()).send(DataErasureMessage.ClickedConfirmErase()).expectExact(EraseAll.make());
+      story.send(DataErasureMessage.ClickedErase()).send(DataErasureMessage.ClickedConfirmErase()).emitted(DataErasureEvents.StartedErase()).expectExact(EraseAll.make());
       story.send(DataErasureMessage.ClickedConfirmErase()).send(DataErasureMessage.KeptData());
 
       assert.deepStrictEqual(story.model.erasure, ConfirmationSchema.cases.Running.make({}));
@@ -58,17 +65,19 @@ describe('Data erasure', () => {
 
   it.effect('keeps the dialog open with the failure when the erasure fails, and can retry', () => {
     return Effect.gen(function* () {
-      const story = yield* Story.make(DataErasureNoDeps, {});
+      const story = yield* Story.make(DataErasureNoDeps, OPEN);
 
       story
         .send(DataErasureMessage.ClickedErase())
         .send(DataErasureMessage.ClickedConfirmErase())
+        .emitted(DataErasureEvents.StartedErase())
         .resolve(
           EraseAll,
           DataErasureMessage.FailedEraseAll({
             message: 'A generation may still be running.',
           }),
-        );
+        )
+        .emitted(DataErasureEvents.FailedErase());
 
       assert.deepStrictEqual(
         story.model.erasure,
@@ -77,7 +86,37 @@ describe('Data erasure', () => {
         }),
       );
 
-      story.send(DataErasureMessage.ClickedConfirmErase()).expectExact(EraseAll.make()).resolve(EraseAll, DataErasureMessage.SucceededEraseAll()).emitted(DataErasureEvents.Erased());
+      story.send(DataErasureMessage.ClickedConfirmErase()).emitted(DataErasureEvents.StartedErase()).expectExact(EraseAll.make()).resolve(EraseAll, DataErasureMessage.SucceededEraseAll()).emitted(DataErasureEvents.Erased());
+    });
+  });
+
+  it.effect('tells the page when the erasure failed, so the page ends its erasing', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(DataErasureNoDeps, OPEN);
+
+      story
+        .send(DataErasureMessage.ClickedErase())
+        .send(DataErasureMessage.ClickedConfirmErase())
+        .emitted(DataErasureEvents.StartedErase())
+        .resolve(
+          EraseAll,
+          DataErasureMessage.FailedEraseAll({
+            message: 'A generation may still be running.',
+          }),
+        )
+        .emitted(DataErasureEvents.FailedErase());
+    });
+  });
+
+  it.effect('neither opens its dialog nor erases while the page changes the key', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(DataErasureNoDeps, {
+        isBlocked: true,
+      });
+
+      story.send(DataErasureMessage.ClickedErase()).send(DataErasureMessage.ClickedConfirmErase());
+
+      assert.deepStrictEqual(story.model.erasure, CLOSED);
     });
   });
 

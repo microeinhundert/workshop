@@ -7,7 +7,7 @@ import { ListFavorites, ListImages } from '#src/features/generations/client/list
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
-import { deletedSelected, endedRun, startedRun, isSelectionBusy, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
+import { deletedSelected, endedRun, isSelectionBusy, LibrarySelectingSchema, NOT_SELECTING, pressedImage, selectedKeys, startedRun, toggledSelecting } from '#src/features/results/model/library-selecting.ts';
 import { closedViewer, closingViewer, FRESH_VIEWER_MEMORY, keyAt, openedViewer, openedViewerAt, openerOf, replacedViewerImage, shownViewerAt, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { imageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
 import { LibraryImages, type LibraryImagesProps, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';

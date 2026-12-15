@@ -1,7 +1,8 @@
 import { assert, layer } from '@effect/vitest';
-import { forgetCalls, recordedCalls } from '@microeinhundert/test-kit';
+import { answerNext, forgetCalls, recordedCalls } from '@microeinhundert/test-kit';
 import { Effect, pipe, Schema, String } from 'effect';
 
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -177,6 +178,35 @@ layer(applicationLayer, {
 
       assert.strictEqual(failure._tag, 'NotFoundError');
       assert.isFalse(isStored(applicationFixture.ports.bucket, resultKey(wire)));
+    });
+  });
+
+  it.effect('keeps the original of a ready generation when the access check after storing a preview fails', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* completed;
+      const wire = yield* wireRef(ref);
+
+      beforeFirstPut(
+        applicationFixture.ports.bucket,
+        (write) => {
+          return Effect.succeed(pipe(write.key, String.startsWith(previewPrefix(wire))));
+        },
+        Effect.sync(() => {
+          answerNext(applicationFixture.ports.generations.reads, () => {
+            return Effect.fail(
+              OperationError.make({
+                message: 'Studio could not complete this operation',
+              }),
+            );
+          });
+        }),
+      );
+
+      const failure = yield* Effect.flip(app.image(ref, DETAIL_960));
+
+      assert.strictEqual(failure._tag, 'OperationError');
+      assert.isTrue(isStored(applicationFixture.ports.bucket, resultKey(wire)));
     });
   });
 });

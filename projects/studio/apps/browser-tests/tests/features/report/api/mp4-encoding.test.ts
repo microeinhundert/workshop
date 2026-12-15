@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { WRITE_GRACE, checkSuccess, runTool } from '@microeinhundert/effect-kit';
+import { checkSuccess, runTool, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { ByteSize, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';

@@ -1,6 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { Function, type Redacted } from 'effect';
 
+import { isChangingKey } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionStatusCard, type ConnectionStatusCardProps } from '#src/features/connections/ui/connection-status-card/connection-status-card.ts';
 import { DataErasure } from '#src/features/connections/ui/data-erasure/data-erasure.ts';
 import { ConnectionPageMessage } from '#src/pages/connect/connection-page/connection-page-messages.ts';
@@ -27,7 +28,8 @@ export interface ConnectionPageColumnOptions {
 }
 
 /**
- * The column of the connection card and the erasure card, which tells the page once everything was erased.
+ * The column of the connection card and the erasure card, which tells the page when the erasure starts and when it
+ * ends, and which waits while a key change runs.
  */
 export const ConnectionPageColumn = (h: Html.H<typeof ConnectionPageMessage.Type>, options: ConnectionPageColumnOptions) => {
   return h.div.class(styles.column).children(
@@ -39,6 +41,11 @@ export const ConnectionPageColumn = (h: Html.H<typeof ConnectionPageMessage.Type
     DataErasure(h, {
       onEmit: {
         Erased: Function.constant(ConnectionPageMessage.SucceededErase()),
+        FailedErase: Function.constant(ConnectionPageMessage.EndedErase()),
+        StartedErase: Function.constant(ConnectionPageMessage.StartedErase()),
+      },
+      props: {
+        isBlocked: isChangingKey(options.props.change),
       },
     }),
   );

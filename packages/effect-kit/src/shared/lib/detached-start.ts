@@ -1,6 +1,6 @@
 // @node-only: starts a process that outlives its starter, which only Node can.
 
-import { unindent } from '@microeinhundert/effect-kit';
+import { unindent } from '#src/shared/lib/unindent.ts';
 
 /**
  * A shell script that starts the command of its arguments in the background, prints its PID and ends at once. The

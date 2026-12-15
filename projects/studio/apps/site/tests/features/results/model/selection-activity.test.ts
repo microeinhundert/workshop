@@ -2,7 +2,20 @@ import { assert, describe, it } from '@effect/vitest';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Schema } from 'effect';
 
-import { askedDelete, clickedDownload, isSelectionIdle, DELETING, DOWNLOADING, IDLE_SELECTION, isAskingDelete, isDeleteDialogOpen, isSelectionRunning, keptImages, type SelectionActivity, SelectionActivitySchema } from '#src/features/results/model/selection-activity.ts';
+import {
+  askedDelete,
+  clickedDownload,
+  DELETING,
+  DOWNLOADING,
+  IDLE_SELECTION,
+  isAskingDelete,
+  isDeleteDialogOpen,
+  isSelectionIdle,
+  isSelectionRunning,
+  keptImages,
+  type SelectionActivity,
+  SelectionActivitySchema,
+} from '#src/features/results/model/selection-activity.ts';
 
 /**
  * The selection asking before it deletes.
@@ -45,8 +58,10 @@ describe('Selection activity', () => {
   });
 
   it('starts a download only where the selection does nothing', () => {
-    assert.deepStrictEqual([IDLE_SELECTION, ASKING, DOWNLOADING, DELETING].map(clickedDownload), [DOWNLOADING, ASKING, DOWNLOADING, DELETING]);
-    assert.deepStrictEqual([IDLE_SELECTION, ASKING, DOWNLOADING, DELETING].map(isSelectionIdle), [true, false, false, false]);
+    const activities = [IDLE_SELECTION, ASKING, DOWNLOADING, DELETING];
+
+    assert.deepStrictEqual(Array.map(activities, clickedDownload), [DOWNLOADING, ASKING, DOWNLOADING, DELETING]);
+    assert.deepStrictEqual(Array.map(activities, isSelectionIdle), [true, false, false, false]);
   });
 
   it.prop(

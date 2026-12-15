@@ -14,6 +14,8 @@ export { distRequires } from '#src/shared/lib/dist-requires.ts';
 
 export { ensureBuilt } from '#src/shared/lib/ensure-built.ts';
 
+export { bundleGlobalSetup, type GlobalSetupBuild, type KitPretest, pretestProgram, runKitProgram, runPackBuild } from '#src/shared/lib/kit-shells.ts';
+
 export { pack } from '#src/shared/lib/pack.ts';
 
 export { type RecordedBuild, withRecordedSources } from '#src/shared/lib/recorded-sources.ts';

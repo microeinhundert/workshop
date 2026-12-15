@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { Effect, Option, Struct } from 'effect';
 
 import { cardOf, cardThumbnailShare, trackedGenerationOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { ATTACHED_DRAFT_CARD, EMPTY_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
@@ -109,10 +109,7 @@ describe('Widget app state', () => {
       const draft = yield* toolResultOf(ATTACHED_DRAFT_CARD);
 
       const both = {
-        _meta: {
-          ...draft._meta,
-          ...resultCardResult(GENERATING_IMAGE)._meta,
-        },
+        _meta: Struct.assign(draft._meta, resultCardResult(GENERATING_IMAGE)._meta),
       };
 
       const card = cardOf(ORIGIN, both);

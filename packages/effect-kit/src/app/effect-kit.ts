@@ -1,14 +1,12 @@
 export { absentWhenMissing, absentWhenUnreadable, existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
-export { type AtomicWrite, writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
-
-export { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';
-
-export { randomToken } from '#src/shared/lib/random-token.ts';
-
 export { NoVerdict } from '#src/shared/lib/answer-failures.ts';
 
 export { answering, AnswerRecord, failWithoutAnswer } from '#src/shared/lib/answer-record.ts';
+
+export { type AtomicWrite, writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
+
+export { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';
 
 export { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 
@@ -21,6 +19,8 @@ export { ownProcessId } from '#src/shared/lib/own-process-id.ts';
 export { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
 
 export { provideBuilt } from '#src/shared/lib/provide-built.ts';
+
+export { randomToken } from '#src/shared/lib/random-token.ts';
 
 export { PROCESS_GRACE, runBoundedProcess, WRITE_GRACE } from '#src/shared/lib/run-bounded-process.ts';
 

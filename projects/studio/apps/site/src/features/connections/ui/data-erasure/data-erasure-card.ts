@@ -9,10 +9,12 @@ import { type Confirmation, confirmationFailure, isOpen, isRunning } from '#src/
 import styles from '#src/features/connections/ui/data-erasure/data-erasure.module.css';
 
 /**
- * Props of {@link DataErasureCard}: where the dialog and the erasure it confirms stand.
+ * Props of {@link DataErasureCard}: where the dialog and the erasure it confirms stand, and whether the page is busy
+ * with a key change, which turns the button that opens the dialog off.
  */
 export interface DataErasureCardProps {
   readonly erasure: Confirmation;
+  readonly isBlocked: boolean;
 }
 
 /**
@@ -66,6 +68,7 @@ export const DataErasureCard = (h: Html.H<typeof DataErasureMessage.Type>, optio
       ButtonControl(h, {
         onPress: DataErasureMessage.ClickedErase(),
         props: {
+          disabled: options.props.isBlocked,
           type: 'button',
           variant: 'text',
         },

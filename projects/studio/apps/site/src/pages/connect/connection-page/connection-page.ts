@@ -4,7 +4,7 @@ import { Function, Option, Predicate, Schema } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import type { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
-import { CONNECTING, ConnectionChangeSchema, ConnectionOutcomeSchema, DISCONNECTING, isChanging, isConnected, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
+import { CONNECTING, ConnectionChangeSchema, ConnectionOutcomeSchema, DISCONNECTING, ERASING, isChanging, isConnected, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
 import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.ts';
 import { ConnectionPageColumn } from '#src/pages/connect/connection-page/connection-page-column.ts';
 import { ConnectionPageMessage, ConnectionPageModel, ConnectionPageProps } from '#src/pages/connect/connection-page/connection-page-messages.ts';
@@ -124,20 +124,33 @@ const HEADER = {
 };
 
 /**
- * The change in flight once a key connection answered: none, while a disconnect in flight stays.
+ * The change in flight once a key connection answered: none, while another activity in flight stays.
  */
 const afterConnect = ConnectionChangeSchema.match({
   Connecting: Function.constant(NO_CHANGE),
   Disconnecting: Function.constant(DISCONNECTING),
+  Erasing: Function.constant(ERASING),
   Idle: Function.constant(NO_CHANGE),
 });
 
 /**
- * The change in flight once a disconnect answered: none, while a key connection in flight stays.
+ * The change in flight once a disconnect answered: none, while another activity in flight stays.
  */
 const afterDisconnect = ConnectionChangeSchema.match({
   Connecting: Function.constant(CONNECTING),
   Disconnecting: Function.constant(NO_CHANGE),
+  Erasing: Function.constant(ERASING),
+  Idle: Function.constant(NO_CHANGE),
+});
+
+/**
+ * The change in flight once the erasure ended: none; a key change cannot be in flight, since the erasure starts only
+ * beside none.
+ */
+const afterErase = ConnectionChangeSchema.match({
+  Connecting: Function.constant(CONNECTING),
+  Disconnecting: Function.constant(DISCONNECTING),
+  Erasing: Function.constant(NO_CHANGE),
   Idle: Function.constant(NO_CHANGE),
 });
 
@@ -175,6 +188,11 @@ export const ConnectionPageNoDeps = Html.component({
     };
   },
   update: {
+    EndedErase: ($) => {
+      return $.evolve({
+        change: afterErase,
+      });
+    },
     FailedConnectKey: ($, { message }) => {
       return $.evolve({
         change: afterConnect,
@@ -189,6 +207,11 @@ export const ConnectionPageNoDeps = Html.component({
             message,
           }),
         ),
+      });
+    },
+    StartedErase: ($) => {
+      return $.evolve({
+        change: ERASING,
       });
     },
     SubmittedDisconnect: ($) => {
@@ -228,6 +251,7 @@ export const ConnectionPageNoDeps = Html.component({
     },
     SucceededErase: ($) => {
       return $.evolve({
+        change: afterErase,
         notice: Option.some<typeof ConnectionOutcomeSchema.Type>(ConnectionOutcomeSchema.cases.Erased.make({})),
       });
     },

@@ -95,9 +95,7 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
 
   // A checkout that is no Git repository ignores nothing: there git refuses (`GitRefused`), which is no failure here.
   const isSecret = yield* isIgnored(resolved.root, resolved.relative, QUICK_TOOL).pipe(
-    Effect.catchIf((failure) => {
-      return failure.reason._tag === 'GitRefused';
-    }, Function.constant(Effect.succeed(false))),
+    Effect.catchReason('GitFailed', 'GitRefused', Function.constant(Effect.succeed(false))),
   );
 
   if (isSecret) {

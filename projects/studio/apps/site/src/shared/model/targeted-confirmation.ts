@@ -6,15 +6,15 @@ import { Data, Option, Schema } from 'effect';
  * target the dialog was opened on, so no dialog asks about nothing and a run cannot lose what it runs on.
  */
 export type TargetedConfirmation<Target> = Data.TaggedEnum<{
-  Asking: {
+  readonly Asking: {
     readonly target: Target;
   };
-  Closed: {};
-  Failed: {
+  readonly Closed: { readonly [Key in never]: never };
+  readonly Failed: {
     readonly reason: string;
     readonly target: Target;
   };
-  Running: {
+  readonly Running: {
     readonly target: Target;
   };
 }>;

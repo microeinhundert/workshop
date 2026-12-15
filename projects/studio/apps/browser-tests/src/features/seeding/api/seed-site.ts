@@ -1,4 +1,4 @@
-import { WRITE_GRACE, checkSuccess, runTool } from '@microeinhundert/effect-kit';
+import { checkSuccess, runTool, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Schema } from 'effect';
 import { ChildProcess } from 'effect/process';
 

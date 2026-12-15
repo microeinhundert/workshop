@@ -36,17 +36,19 @@ export type ConnectionView = typeof ConnectionViewSchema.Type;
 export type ConnectionNotice = typeof ConnectionNoticeSchema.Type;
 
 /**
- * The change of the saved key the connection page has in flight: none, a key being connected or the saved key being
- * removed. The page starts a change only while it is idle, and only the answer of the change in flight ends it.
+ * What the connection page has in flight, one activity at a time: none, a key being connected, the saved key being
+ * removed or all the user's data being erased. The page starts one only while it is idle, so a key change and the
+ * erasure exclude each other, and only the answer of the activity in flight ends it.
  */
 export const ConnectionChangeSchema = Schema.TaggedUnion({
   Connecting: {},
   Disconnecting: {},
+  Erasing: {},
   Idle: {},
 });
 
 /**
- * The change of the saved key the connection page has in flight.
+ * What the connection page has in flight.
  */
 export type ConnectionChange = typeof ConnectionChangeSchema.Type;
 
@@ -66,10 +68,22 @@ export const CONNECTING: ConnectionChange = ConnectionChangeSchema.cases.Connect
 export const DISCONNECTING: ConnectionChange = ConnectionChangeSchema.cases.Disconnecting.make({});
 
 /**
- * Whether a change of the saved key is in flight.
+ * All the user's data is being erased.
+ */
+export const ERASING: ConnectionChange = ConnectionChangeSchema.cases.Erasing.make({});
+
+/**
+ * Whether anything is in flight on the page: a key change or the erasure.
  */
 export const isChanging = (change: ConnectionChange) => {
   return !ConnectionChangeSchema.guards.Idle(change);
+};
+
+/**
+ * Whether the saved key is being changed, which the erasure waits for.
+ */
+export const isChangingKey = (change: ConnectionChange) => {
+  return ConnectionChangeSchema.guards.Connecting(change) || ConnectionChangeSchema.guards.Disconnecting(change);
 };
 
 /**

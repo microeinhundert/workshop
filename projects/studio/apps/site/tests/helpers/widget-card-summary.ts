@@ -1,4 +1,4 @@
-import { Option } from 'effect';
+import { Array, Option } from 'effect';
 
 import { WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 
@@ -18,7 +18,7 @@ export const cardSummary = (card: Option.Option<typeof WidgetCard.Type>) => {
       },
       ResultCard: ({ card: result }) => {
         return {
-          statuses: result.images.map(({ status }) => {
+          statuses: Array.map(result.images, ({ status }) => {
             return status;
           }),
           tag: 'ResultCard',

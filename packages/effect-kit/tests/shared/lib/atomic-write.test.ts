@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, PlatformError, Ref, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, PlatformError, Record, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { TEMPORARY_PREFIX, writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
@@ -13,17 +13,18 @@ const NOW = 1_780_272_000_000;
 /**
  * A temporary folder that holds the given files (name to text), removed when the scope closes.
  */
-const temporaryDirectory = Effect.fnUntraced(function* (files: Readonly<Record<string, string>>) {
+const temporaryDirectory = Effect.fnUntraced(function* (files: { readonly [key: string]: string }) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* fileSystem.makeTempDirectoryScoped();
 
   yield* Effect.forEach(
-    Object.entries(files),
+    Record.toEntries(files),
     ([name, text]) => {
       return fileSystem.writeFileString(path.join(root, name), text);
     },
     {
+      concurrency: 1,
       discard: true,
     },
   );

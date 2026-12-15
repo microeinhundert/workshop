@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
+import { answerNext } from '@microeinhundert/test-kit';
 import { Array, Effect, Option, PubSub } from 'effect';
 
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
@@ -118,6 +119,23 @@ layer(applicationLayer, {
       const response = yield* app.generate(ref);
 
       assert.strictEqual(response.status, 'Deleted');
+    });
+  });
+
+  it.effect('announces a deleted generation although removing its image failed', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* submitted;
+      const applicationFixture = yield* ApplicationFixture;
+      const generationEvents = yield* GenerationEvents;
+      const subscription = yield* generationEvents.subscribe;
+      answerNext(applicationFixture.ports.bucket.deletes, () => {
+        return Promise.reject(new Error('The bucket could not delete the image'));
+      });
+
+      yield* Effect.exit(app.deleteGeneration(ref));
+
+      const events = yield* PubSub.takeAll(subscription);
+      assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
     });
   });
 });

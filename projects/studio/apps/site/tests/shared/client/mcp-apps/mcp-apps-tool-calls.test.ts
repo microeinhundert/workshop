@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Fiber, Function, MutableHashMap, Option } from 'effect';
+import { Duration, Effect, Fiber, Function, MutableHashMap } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import type { ResponseSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
@@ -39,15 +39,15 @@ describe('MCP Apps tool calls', () => {
       const { call, pending } = yield* waitingCall;
 
       yield* TestClock.adjust(Duration.hours(1));
-      const unsettled = call.pollUnsafe();
+      const waitingAfterAnHour = MutableHashMap.size(pending);
 
       yield* settleCall(pending, SAVED_ANSWER);
       const result = yield* Fiber.join(call);
 
       assert.deepStrictEqual(
-        [Option.isNone(Option.fromUndefinedOr(unsettled)), result.structuredContent, MutableHashMap.size(pending)],
+        [waitingAfterAnHour, result.structuredContent, MutableHashMap.size(pending)],
         [
-          true,
+          1,
           {
             status: 'saved',
           },

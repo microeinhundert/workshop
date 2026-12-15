@@ -5,18 +5,21 @@ import { ConnectionStateSchema } from '#src/features/connections/model/connectio
 import { ConnectionChangeSchema, ConnectionOutcomeSchema } from '#src/features/connections/model/connection-view.ts';
 
 /**
- * What the connection page is told: the key form submitted a key or the disconnect form was submitted, and the key
+ * What the connection page is told: the erasure started or ended without erasing, the key form submitted a key or the
+ * disconnect form was submitted, and the key
  * connection or the disconnection they started was saved, with the state the Worker answered, or failed with its
  * message: the Worker's rejection of the key, which the key form shows, or the failure of the disconnect, which the
  * page's notice shows.
  */
 export const ConnectionPageMessage = UiSchema.TaggedEnum({
+  EndedErase: {},
   FailedConnectKey: {
     message: Schema.String,
   },
   FailedDisconnect: {
     message: Schema.String,
   },
+  StartedErase: {},
   SubmittedDisconnect: {},
   SubmittedKey: {
     key: Schema.Redacted(Schema.String),

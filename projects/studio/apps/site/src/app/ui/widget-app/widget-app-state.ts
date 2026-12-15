@@ -1,4 +1,4 @@
-import { Array, Option, Schema } from 'effect';
+import { Array, Function, Option, Schema } from 'effect';
 
 import { type ThumbnailShareSchema, type WidgetAppModel, WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { DraftCardMetaSchema } from '#src/features/drafts/model/draft-card.ts';
@@ -98,9 +98,12 @@ const draftOf = (card: typeof WidgetCard.Type) => {
 export const cardAfterSave = (shown: Option.Option<typeof WidgetCard.Type>, answer: typeof ToolResultSchema.Type) => {
   const saved = draftCardOf(answer);
 
-  const isOfShownDraft = Option.exists(Option.zip(Option.flatMap(shown, draftOf), Option.flatMap(saved, draftOf)), ([shownDraft, savedDraft]) => {
-    return shownDraft.id === savedDraft.id;
-  });
+  const shownDraft = Option.flatMap(shown, draftOf);
+  const savedDraft = Option.flatMap(saved, draftOf);
+
+  const isOfShownDraft = Option.zipWith(shownDraft, savedDraft, (current, answered) => {
+    return current.id === answered.id;
+  }).pipe(Option.getOrElse(Function.constFalse));
 
   if (isOfShownDraft) {
     return saved;

@@ -4,7 +4,7 @@ import { Duration, Effect } from 'effect';
 import { CliError } from 'effect/cli';
 import { ChildProcess } from 'effect/process';
 
-import { PROCESS_GRACE } from '#src/shared/lib/run-bounded-process.ts';
+import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { ToolFailed } from '#src/shared/lib/tool-failures.ts';
 import { checkSuccess, runTool } from '#src/shared/lib/tool-run.ts';
 

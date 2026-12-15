@@ -12,8 +12,9 @@ import styles from '#src/features/snapshots/ui/snapshot-collection-tools/snapsho
 /**
  * The tools of the collection a collection page shows: a form that renames it, and a button that deletes it after a
  * dialog asks. The dialog (`#delete-collection-dialog`) keeps the collection with Keep, Escape or a press outside, and
- * confirms with "Delete collection", which closes it and asks once however often it is pressed; the save of the rename and the deletion is the page's, which the
- * tools ask for (`RequestedCollection`), so it outlives the dialog. A restored page shows the dialog closed.
+ * confirms with "Delete collection", which closes it and asks once however often it is pressed; the save of the rename
+ * and the deletion is the page's, which the tools ask for (`RequestedCollection`), so it outlives the dialog. A
+ * restored page shows the dialog closed.
  */
 export const SnapshotCollectionTools = Html.component({
   events: SnapshotCollectionToolsEvents,

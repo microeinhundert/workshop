@@ -40,7 +40,7 @@ const StepSchema = Schema.Literals(['askedForTheSecond', 'confirmed', 'declined'
 /**
  * The steps of a confirmation, by what happened.
  */
-const STEPS = LookupTable.make<Record<typeof StepSchema.Type, (confirmation: TargetedConfirmation<string>) => TargetedConfirmation<string>>>({
+const STEPS = LookupTable.make<{ readonly [Key in typeof StepSchema.Type]: (confirmation: TargetedConfirmation<string>) => TargetedConfirmation<string> }>({
   askedForTheSecond: askedFor('second'),
   confirmed: confirmedTarget,
   declined,

@@ -1,3 +1,4 @@
+import type { ProcessUnfinished } from '@microeinhundert/effect-kit';
 import { ghRun } from '@microeinhundert/git';
 import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, String, Struct } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
@@ -82,6 +83,28 @@ const hostArgs = (connection: GhEndpoint) => {
 };
 
 /**
+ * The protocol failure of a `gh` that did not run to its end: one that cannot be started or was lost is a failed setup,
+ * one a signal ends an unreadable answer, one still running after the connection's timeout a timeout.
+ */
+const ghUnfinished = (connection: GhEndpoint, operation: string) => {
+  return (error: Pick<ProcessUnfinished, 'reason'>) => {
+    return Match.value(error.reason).pipe(
+      Match.tags({
+        ProcessLost: processSetupFailed(GH, operation),
+        ProcessNotStarted: processSetupFailed(GH, operation),
+      }),
+      Match.tag('ProcessSignalled', (reason) => {
+        return unreadableAnswer(operation, `it was ended by ${reason.signal}`);
+      }),
+      Match.tag('ProcessTimedOut', () => {
+        return ExternalTimedOut.make(callFailureFields(GH, operation, `no answer within ${Duration.format(connection.timeout)}`));
+      }),
+      Match.exhaustive,
+    );
+  };
+};
+
+/**
  * Runs `gh` with a request made for the given operation, on the connection's host, and returns what it printed. A `gh`
  * that cannot be started fails with `ExternalSetupFailed`, one a signal ends with `ExternalProtocolViolated`, one still
  * running after the connection's timeout with `ExternalTimedOut`, and a failing one with the protocol failure of its
@@ -98,21 +121,7 @@ export const runGh = Effect.fn('runGh')(function* (connection: GhEndpoint, opera
       deadline: connection.timeout,
     },
   ).pipe(
-    Effect.mapError((error) => {
-      return Match.value(error.reason).pipe(
-        Match.tags({
-          ProcessLost: processSetupFailed(GH, operation),
-          ProcessNotStarted: processSetupFailed(GH, operation),
-        }),
-        Match.tag('ProcessSignalled', (reason) => {
-          return unreadableAnswer(operation, `it was ended by ${reason.signal}`);
-        }),
-        Match.tag('ProcessTimedOut', () => {
-          return ExternalTimedOut.make(callFailureFields(GH, operation, `no answer within ${Duration.format(connection.timeout)}`));
-        }),
-        Match.exhaustive,
-      );
-    }),
+    Effect.mapError(ghUnfinished(connection, operation)),
   );
 
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {

@@ -17,10 +17,19 @@ export const DataErasureMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * What the erasure tells its page: everything was erased.
+ * What the erasure tells its page: the erasure started, failed or erased everything.
  */
 export const DataErasureEvents = UiSchema.TaggedEnum({
   Erased: {},
+  FailedErase: {},
+  StartedErase: {},
+});
+
+/**
+ * Props of the erasure: whether the page is busy with another change, which the erasure waits for.
+ */
+export const DataErasureProps = Schema.Struct({
+  isBlocked: Schema.Boolean,
 });
 
 /**

@@ -3,7 +3,7 @@ import { Html } from '@effect/ui/html';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { DataErasureCard } from '#src/features/connections/ui/data-erasure/data-erasure-card.ts';
-import { DataErasureEvents, DataErasureMessage, DataErasureModel } from '#src/features/connections/ui/data-erasure/data-erasure-messages.ts';
+import { DataErasureEvents, DataErasureMessage, DataErasureModel, DataErasureProps } from '#src/features/connections/ui/data-erasure/data-erasure-messages.ts';
 import { ERASED_TAGS } from '#src/shared/client/rpc/query-tags.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
@@ -48,13 +48,15 @@ export class EraseAll extends Command.Service<EraseAll>()('@microeinhundert/stud
 /**
  * The card that offers "Delete my data" and its confirmation dialog, without the command layer. The confirm runs
  * {@link EraseAll}; while it runs, nothing opens or closes the dialog. Once everything was erased it closes the dialog
- * and tells the page (`Erased`). A history entry saves it closed.
+ * and tells the page (`Erased`); it tells the page too when the erasure starts (`StartedErase`) and fails
+ * (`FailedErase`), and while the page holds `isBlocked` it neither opens nor confirms. A history entry saves it closed.
  */
 export const DataErasureNoDeps = Html.component({
   events: DataErasureEvents,
   message: DataErasureMessage,
   model: DataErasureModel,
   name: 'DataErasure',
+  props: DataErasureProps,
   restore: () => {
     return DataErasureModel.make({
       erasure: CLOSED,
@@ -68,15 +70,21 @@ export const DataErasureNoDeps = Html.component({
   },
   update: {
     ClickedConfirmErase: ($) => {
-      if (!isConfirmable($.model.erasure)) {
+      if (!isConfirmable($.model.erasure) || $.props.isBlocked) {
         return $.model;
       }
 
       return $.evolve({
         erasure: confirmed,
-      }).run(EraseAll.make());
+      })
+        .emit(DataErasureEvents.StartedErase())
+        .run(EraseAll.make());
     },
     ClickedErase: ($) => {
+      if ($.props.isBlocked) {
+        return $.model;
+      }
+
       return $.evolve({
         erasure: asked,
       });
@@ -84,7 +92,7 @@ export const DataErasureNoDeps = Html.component({
     FailedEraseAll: ($, { message }) => {
       return $.evolve({
         erasure: failedWith(message),
-      });
+      }).emit(DataErasureEvents.FailedErase());
     },
     KeptData: ($) => {
       return $.evolve({
@@ -99,7 +107,10 @@ export const DataErasureNoDeps = Html.component({
   },
   view: (h, model) => {
     return DataErasureCard(h, {
-      props: model,
+      props: {
+        ...model,
+        isBlocked: h.props.isBlocked,
+      },
     });
   },
 });

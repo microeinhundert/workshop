@@ -12,7 +12,7 @@ import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
  */
 export interface SetupBuild<Failure = never, Services = never> {
   readonly build: BuildCommand;
-  readonly further?: (root: string) => Effect.Effect<Option.Option<string>, Failure, Services>;
+  readonly further?: ((root: string) => Effect.Effect<Option.Option<string>, Failure, Services>);
 }
 
 /**

@@ -28,17 +28,23 @@ const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: 
 
   const now = yield* DateTime.now;
   const generations = yield* Generations;
-  const outcome = yield* generations.save(generation.delete(now));
   const results = yield* Results;
-  yield* results.remove(ref);
 
-  if (!SAVE_OUTCOME.$is('Written')(outcome)) {
-    return;
-  }
+  // The tombstone, its announcement and the removal of the image finish together despite a disconnect, and a removal
+  // that fails leaves the announcement made: a repeated deletion finds the tombstone and only removes the image.
+  yield* Effect.uninterruptible(
+    Effect.gen(function* () {
+      const outcome = yield* generations.save(generation.delete(now));
 
-  yield* services.events.publish(
-    GenerationEventSchema.cases.GenerationDeleted.make({
-      ref,
+      if (SAVE_OUTCOME.$is('Written')(outcome)) {
+        yield* services.events.publish(
+          GenerationEventSchema.cases.GenerationDeleted.make({
+            ref,
+          }),
+        );
+      }
+
+      yield* results.remove(ref);
     }),
   );
 });

@@ -1,6 +1,6 @@
 import { ToolFailed } from '@microeinhundert/effect-kit';
 import { type GitFailed, gitText, headCommit } from '@microeinhundert/git';
-import { Array, Effect, Option, String } from 'effect';
+import { Array, Effect, Function, Match, Option, String } from 'effect';
 
 import type { PullRequest } from '#src/features/pull-request/api/pull-requests.ts';
 import { QUICK_TOOL } from '#src/shared/model/tool-deadlines.ts';
@@ -17,8 +17,8 @@ interface CheckoutCommits {
 /**
  * Whether the checkout is the pull request's code: its head commit, or a merge commit of it.
  */
-export const isCheckoutOf = ({ head, mergedHead }: CheckoutCommits, headCommit: string) => {
-  return head === headCommit || Option.contains(mergedHead, headCommit);
+export const isCheckoutOf = ({ head, mergedHead }: CheckoutCommits, expected: string) => {
+  return head === expected || Option.contains(mergedHead, expected);
 };
 
 /**
@@ -43,7 +43,12 @@ export const mergedCommit = (rawCommit: string) => {
 const gitToolFailed = (failure: GitFailed) => {
   return ToolFailed.make({
     message: failure.message,
-    output: failure.reason._tag === 'GitRefused' ? failure.reason.stderr : '',
+    output: Match.value(failure.reason).pipe(
+      Match.tag('GitRefused', (refused) => {
+        return refused.stderr;
+      }),
+      Match.orElse(Function.constant('')),
+    ),
   });
 };
 

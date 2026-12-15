@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Fiber, Function, MutableRef, Option } from 'effect';
+import { Duration, Effect, Fiber, Function, MutableRef } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
@@ -95,15 +95,24 @@ describe('Widget generation tracking', () => {
         callTool: Function.constant(Effect.never),
       });
 
-      const tracking = yield* Effect.forkChild(trackGeneration(bridge, GENERATION));
+      const ended = MutableRef.make(false);
+
+      const tracking = yield* Effect.forkChild(
+        Effect.ensuring(
+          trackGeneration(bridge, GENERATION),
+          Effect.sync(() => {
+            MutableRef.set(ended, true);
+          }),
+        ),
+      );
 
       yield* TestClock.adjust(Duration.seconds(189));
-      const early = Option.fromUndefinedOr(tracking.pollUnsafe());
+      const endedEarly = MutableRef.get(ended);
 
       yield* TestClock.adjust(Duration.seconds(1));
       const answer = yield* Fiber.join(tracking);
 
-      assert.deepStrictEqual([Option.isNone(early), answer], [true, WidgetAppMessage.FailedTrackGeneration()]);
+      assert.deepStrictEqual([endedEarly, answer], [false, WidgetAppMessage.FailedTrackGeneration()]);
       assert.deepStrictEqual(MutableRef.get(requests), [POLL, POLL, POLL, POLL, POLL]);
     });
   });
@@ -111,6 +120,7 @@ describe('Widget generation tracking', () => {
   it.effect('polls again after a poll the host left unanswered for 30 seconds, and answers what the next poll says', () => {
     return Effect.gen(function* () {
       const polls = MutableRef.make(0);
+
       const { bridge, requests } = recordingBridge({
         callTool: () => {
           if (MutableRef.incrementAndGet(polls) === 1) {

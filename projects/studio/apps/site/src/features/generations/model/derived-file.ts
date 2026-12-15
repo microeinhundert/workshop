@@ -30,18 +30,3 @@ export const DerivedFileSchema = Schema.TaggedUnion({
  * A file stored for a generation that is only valid while the generation exists.
  */
 export type DerivedFile = typeof DerivedFileSchema.Type;
-
-/**
- * The generation a derived file belongs to.
- */
-export const derivedFileRef = DerivedFileSchema.match({
-  Original: ({ generation }) => {
-    return generation.ref;
-  },
-  Preview: ({ ref }) => {
-    return ref;
-  },
-  PreviewInfo: ({ ref }) => {
-    return ref;
-  },
-});

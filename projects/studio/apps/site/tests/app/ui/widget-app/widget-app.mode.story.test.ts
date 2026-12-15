@@ -101,6 +101,12 @@ describe('Widget app story, generation mode', () => {
 
       story
         .send(CHOSE_SURPRISE_ME)
+        .keepPending(
+          ChooseMode.make({
+            draftId: MODE_DRAFT_CARD.id,
+            mode: SURPRISE_ME_MODE,
+          }),
+        )
         .subscription(
           TOOL_RESULTS,
           receivedToolResult({

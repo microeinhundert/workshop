@@ -17,8 +17,8 @@ export interface AtomicWrite {
 }
 
 /**
- * The start of the name of every temporary file of {@link writeFileAtomic}: hidden, and this function's own, so one a killed
- * write left behind is told from every other file of its folder.
+ * The start of the name of every temporary file of {@link writeFileAtomic}: hidden, and this function's own, so one a
+ * killed write left behind is told from every other file of its folder.
  */
 export const TEMPORARY_PREFIX = '.atomic-write-tmp-';
 
@@ -177,11 +177,11 @@ const temporaryFile = Effect.fnUntraced(function* (directory: string, name: stri
 
 /**
  * Writes a file atomically: the text goes into a temporary file that is then renamed over the file, so a reader sees
- * the old text or the new one, never a part of either, and a write that fails half way leaves the old file as it was.
- * A file that exists keeps its permission bits; a symbolic link at the file's place is replaced by the file, never
+ * the old text or the new one, never a part of either, and a write that fails half way leaves the old file as it was. A
+ * file that exists keeps its permission bits; a symbolic link at the file's place is replaced by the file, never
  * written through, so a caller that writes through links names the link's real path. The temporary file is one file in
- * the file's folder (or `directory`), named `.atomic-write-tmp-<name>.<random>` and removed with the write, whatever its
- * end; one a killed write left behind is removed by a later write into the folder, once it is an hour old.
+ * the file's folder (or `directory`), named `.atomic-write-tmp-<name>.<random>` and removed with the write, whatever
+ * its end; one a killed write left behind is removed by a later write into the folder, once it is an hour old.
  */
 export const writeFileAtomic = Effect.fn('writeFileAtomic')(function* (file: string, text: string, options: AtomicWrite = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
