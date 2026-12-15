@@ -1,4 +1,4 @@
-import { Effect, ErrorReporter } from 'effect';
+import { Cause, Effect, ErrorReporter } from 'effect';
 
 /**
  * The reporter of the hydrated Studio page: logs every error `ErrorReporter` hands it (one per failure of a reported
