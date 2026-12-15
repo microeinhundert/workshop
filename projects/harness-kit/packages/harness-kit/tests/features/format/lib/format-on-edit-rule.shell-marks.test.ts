@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
-import { Array, Duration, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit-constructor.ts';
@@ -123,6 +123,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites marks', (it) => {
       assert.strictEqual(later, 2);
     });
   });
+
   it.effect('a working copy whose mark would be above the size a state entry is read to takes none, so none stays unread for good', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -132,7 +133,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites marks', (it) => {
       yield* Effect.forEach(
         Array.range(1, UNTRACKED_FILES),
         (index) => {
-          return fileSystem.writeFileString(path.join(project.root, `${String(index).padStart(3, '0')}-${'long-name-'.repeat(LONG_NAME_REPEAT)}.txt`), 'x');
+          return fileSystem.writeFileString(path.join(project.root, `${index}-${pipe('long-name-', String.repeat(LONG_NAME_REPEAT))}.txt`), 'x');
         },
         {
           concurrency: 'unbounded',
