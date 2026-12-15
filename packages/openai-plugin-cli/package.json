@@ -1,9 +1,9 @@
 {
-  "name": "@microeinhundert/plugin-cli",
+  "name": "@microeinhundert/openai-plugin-cli",
   "private": true,
   "description": "Validates ChatGPT plugins against the host's package and submission rules (manifests, interface and assets, skills, MCP servers, the app binding, archive limits) and stages them, with an Effect command line.",
   "bin": {
-    "agent-plugin": "src/app/cli.ts"
+    "openai-plugin": "src/app/cli.ts"
   },
   "type": "module",
   "imports": {

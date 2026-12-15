@@ -9,7 +9,7 @@ Install it in the ChatGPT desktop app from a personal marketplace ([Package your
 1. Copy the plugin's files into `~/.codex/plugins/recast`, without the workspace tooling:
 
    ```sh
-   npm exec -- agent-plugin stage projects/recast/apps/plugin ~/.codex/plugins/recast
+   npm exec -- openai-plugin stage projects/recast/apps/plugin ~/.codex/plugins/recast
    ```
 
 2. Add an entry for it to `~/.agents/plugins/marketplace.json`:
@@ -41,4 +41,4 @@ After a change, stage the plugin again into an emptied folder and restart the ap
 
 ## Development
 
-`npm run lint --workspace=@microeinhundert/recast-plugin` validates the plugin with the shared [`agent-plugin`](../../../../packages/plugin-cli/README.md) command, with `--strict`: the manifest and its listing fields, the `https` MCP server and its sign-in, the skill's front matter and every link between the skill's files. What the skill makes ChatGPT do no lint checks: try a changed path in ChatGPT with two real photos, in both modes.
+`npm run lint --workspace=@microeinhundert/recast-plugin` validates the plugin with the shared [`openai-plugin`](../../../../packages/openai-plugin-cli/README.md) command, with `--strict`: the manifest and its listing fields, the `https` MCP server and its sign-in, the skill's front matter and every link between the skill's files. What the skill makes ChatGPT do no lint checks: try a changed path in ChatGPT with two real photos, in both modes.

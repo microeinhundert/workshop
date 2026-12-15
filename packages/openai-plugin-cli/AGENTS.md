@@ -1,4 +1,4 @@
-# plugin-cli: agent instructions
+# openai-plugin-cli: agent instructions
 
 Adds to the root `AGENTS.md`.
 

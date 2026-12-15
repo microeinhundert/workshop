@@ -14,4 +14,4 @@ Update the plugin in ChatGPT through Plugin Creator with the skills in this fold
 
 ## Development
 
-`npm run lint --workspace=@microeinhundert/studio-plugin` validates the plugin with the `agent-plugin` command of the shared [`@microeinhundert/plugin-cli`](../../../../packages/plugin-cli/README.md), with `--strict` and holding the skill to `compose_stage_catalog`. The release workflow stages the plugin with the same command, which copies only the manifests, `assets/` and `skills/`.
+`npm run lint --workspace=@microeinhundert/studio-plugin` validates the plugin with the `openai-plugin` command of the shared [`@microeinhundert/openai-plugin-cli`](../../../../packages/openai-plugin-cli/README.md), with `--strict` and holding the skill to `compose_stage_catalog`. The release workflow stages the plugin with the same command, which copies only the manifests, `assets/` and `skills/`.

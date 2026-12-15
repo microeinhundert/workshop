@@ -1,22 +1,22 @@
-# @microeinhundert/plugin-cli
+# @microeinhundert/openai-plugin-cli
 
-Validates and stages ChatGPT plugins, as a command line written with Effect. Private: npm links its `agent-plugin` executable into the workspace, and a plugin workspace runs it from its `lint` script.
+Validates and stages OpenAI plugins (for ChatGPT and Codex), as a command line written with Effect. Private: npm links its `openai-plugin` executable into the workspace, and a plugin workspace runs it from its `lint` script.
 
 ## Usage
 
 ```sh
-npm exec -- agent-plugin validate path/to/plugin
-npm exec -- agent-plugin validate --strict path/to/plugin path/to/other-plugin
-npm exec -- agent-plugin validate --target submission --format json path/to/plugin
-npm exec -- agent-plugin validate --catalog-skill my-skill --catalog-tool my_catalog_tool path/to/plugin
-npm exec -- agent-plugin stage path/to/plugin "$RUNNER_TEMP/plugin-stage"
+npm exec -- openai-plugin validate path/to/plugin
+npm exec -- openai-plugin validate --strict path/to/plugin path/to/other-plugin
+npm exec -- openai-plugin validate --target submission --format json path/to/plugin
+npm exec -- openai-plugin validate --catalog-skill my-skill --catalog-tool my_catalog_tool path/to/plugin
+npm exec -- openai-plugin stage path/to/plugin "$RUNNER_TEMP/plugin-stage"
 ```
 
 ## Reference
 
 A plugin is a folder with a manifest: the portable `plugin.json`, the Codex manifest `.codex-plugin/plugin.json`, or both. The manifest names the plugin, its skills and how it reaches a service: an app bound in `.app.json`, MCP servers declared in `mcp.json` (or `.mcp.json`), or both.
 
-### `agent-plugin validate <plugin>...`
+### `openai-plugin validate <plugin>...`
 
 Checks each plugin folder and prints, for each one, its name, version and what it offers (its skills, apps and MCP servers). It changes no file and calls no service. It fails when any plugin is invalid, after reporting all of them.
 
@@ -39,14 +39,14 @@ Options:
 
 It does not check what a skill makes ChatGPT do. It also cannot check two rules of a submission that depend on the upload itself: the size of the compressed archive, and whether the version is higher than the one already published.
 
-### `agent-plugin stage <plugin> <out>`
+### `openai-plugin stage <plugin> <out>`
 
 Copies the parts of the plugin that ChatGPT reads to `<out>`, and prints each file it copied. Those parts are `plugin.json`, `.codex-plugin/`, `.app.json`, `mcp.json`, `.mcp.json`, `assets/` and `skills/`, whichever the plugin has. It leaves out the workspace files beside them (`package.json`, a README, build output), `node_modules` and file metadata (`._*`, `.DS_Store`, `__MACOSX`). `<out>` must be empty or absent, outside the plugin and not a symbolic link. The plugin must hold no symbolic link, which `stage` refuses before writing anything. A failed run removes what it wrote. `stage` does not validate, so run `validate` first. A release archives the folder it writes.
 
 ## Development
 
 ```sh
-npm run test --workspace=@microeinhundert/plugin-cli
-npm run typecheck --workspace=@microeinhundert/plugin-cli
-npm run lint --workspace=@microeinhundert/plugin-cli
+npm run test --workspace=@microeinhundert/openai-plugin-cli
+npm run typecheck --workspace=@microeinhundert/openai-plugin-cli
+npm run lint --workspace=@microeinhundert/openai-plugin-cli
 ```

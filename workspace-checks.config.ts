@@ -328,6 +328,10 @@ export default defineConfig({
         allowedIn: ['projects/studio/'],
         name: 'flux-person-compose-studio',
       },
+      {
+        allowedIn: [],
+        name: '@microeinhundert/plugin-cli',
+      },
     ],
   },
   naming: {
