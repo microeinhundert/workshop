@@ -76,7 +76,13 @@ layer(Layer.merge(structuredLogs, pageFailureReportingLayer), {
 
   it.effect('logs the cause chain of an error on the line of that error', () => {
     return Effect.gen(function* () {
-      yield* ErrorReporter.report(Cause.die(new Error('outer', { cause: new Error('inner') })));
+      yield* ErrorReporter.report(
+        Cause.die(
+          new Error('outer', {
+            cause: new Error('inner'),
+          }),
+        ),
+      );
 
       const lines = yield* loggedLines;
       assert.strictEqual(lines.length, 1);

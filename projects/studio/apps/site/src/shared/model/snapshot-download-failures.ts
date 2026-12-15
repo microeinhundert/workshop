@@ -58,7 +58,8 @@ export class SnapshotDownloadRefusedError extends Schema.TaggedError<
   reason: SnapshotDownloadRefusedReasonSchema,
 }) {
   /**
-   * What the error reporters log of the failure besides its tag: the reason's tag, never the cause.
+   * What the Worker's defect reporter (`defectReporter`) logs of the failure besides its tag, as attributes of its
+   * `studio_request_failure` line: the reason's tag, never the cause. The page's reporter logs no attributes.
    */
   override get [ErrorReporter.attributes]() {
     return {
@@ -103,7 +104,8 @@ export class SnapshotDownloadFailedError extends Schema.TaggedError<
   reason: Schema.Union([DownloadHttpFailure, DownloadTransportFailed]),
 }) {
   /**
-   * What the error reporters log of the failure besides its tag: the reason's tag, never the cause.
+   * What the Worker's defect reporter (`defectReporter`) logs of the failure besides its tag, as attributes of its
+   * `studio_request_failure` line: the reason's tag, never the cause. The page's reporter logs no attributes.
    */
   override get [ErrorReporter.attributes]() {
     return {

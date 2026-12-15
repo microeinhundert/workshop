@@ -3,7 +3,7 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { renderedSendingView } from '@microeinhundert/test-kit/views';
-import { Array, Effect, Option } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
 import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';

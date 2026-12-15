@@ -19,7 +19,9 @@ export class SnapshotSearchError extends Schema.TaggedError<
   reason: SnapshotProviderFailureReasonSchema,
 }) {
   /**
-   * What the error reporters log of the failure besides its tag: the provider and the reason's tag, never the cause.
+   * What the Worker's defect reporter (`defectReporter`) logs of the failure besides its tag, as attributes of its
+   * `studio_request_failure` line: the provider and the reason's tag, never the cause. The page's reporter logs no
+   * attributes.
    */
   override get [ErrorReporter.attributes]() {
     return {
