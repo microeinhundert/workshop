@@ -1,97 +1,35 @@
-import { Array, Effect, FileSystem, Option, Path } from 'effect';
+import { Effect, type FileSystem, type Path } from 'effect';
 
-import { validateManifests } from '#src/features/plugin/lib/plugin-manifests.ts';
-import { validateSkill } from '#src/features/skill/lib/skill-validation.ts';
-import { failedWith, validationFailed } from '#src/shared/model/validation-failures.ts';
-
-/**
- * A skill whose questionnaire comes from a catalog tool, and that tool's name.
- */
-export interface Catalog {
-  readonly skill: string;
-  readonly tool: string;
-}
+import { readPlugin } from '#src/features/plugin/lib/plugin-reading.ts';
+import type { CheckOptions } from '#src/features/plugin/model/check-options.ts';
+import { checkPlugin } from '#src/features/plugin/model/plugin-check.ts';
+import type { CheckedPlugin } from '#src/features/plugin/model/plugin-report.ts';
+import type { ValidationFailed } from '#src/shared/model/validation-failures.ts';
 
 /**
- * The catalog named by the two flags that name it together, or none when neither is given.
+ * Reads and checks one plugin folder.
  */
-export const catalogOf = (skill: Option.Option<string>, tool: Option.Option<string>) => {
-  if (Option.isSome(skill) && Option.isSome(tool)) {
-    return Effect.succeedSome<Catalog>({
-      skill: skill.value,
-      tool: tool.value,
-    });
-  }
+const validateFolder = Effect.fnUntraced(function* (folder: string, options: CheckOptions): Effect.fn.Return<CheckedPlugin, ValidationFailed, FileSystem.FileSystem | Path.Path> {
+  const snapshot = yield* readPlugin(folder);
 
-  if (Option.isNone(skill) && Option.isNone(tool)) {
-    return Effect.succeedNone;
-  }
-
-  return Effect.fail(validationFailed('--catalog-skill and --catalog-tool name a catalog together: give both or neither'));
-};
-
-/**
- * The tool a skill must defer to: the catalog's tool for the catalog's skill, none for any other skill.
- */
-const catalogToolOf = (catalog: Option.Option<Catalog>, skill: string) => {
-  return catalog.pipe(
-    Option.filter((named) => {
-      return named.skill === skill;
-    }),
-    Option.map((named) => {
-      return named.tool;
-    }),
-  );
-};
-
-/**
- * Requires a nonempty collection of skill directories and validates every one, holding the catalog's skill to its
- * catalog tool.
- */
-const validateSkills = Effect.fnUntraced(function* (root: string, catalog: Option.Option<Catalog>) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const entries = yield* fileSystem.readDirectoryEntries(path.join(root, 'skills'));
-
-  const directories = Array.filter(entries, (entry) => {
-    return entry.type === 'Directory';
-  });
-
-  if (Array.isArrayEmpty(directories)) {
-    return yield* validationFailed('Plugin must contain at least one skill directory');
-  }
-
-  const names = Array.map(directories, (entry) => {
-    return entry.name;
-  });
-
-  if (Option.isSome(catalog) && !Array.contains(names, catalog.value.skill)) {
-    return yield* validationFailed(`--catalog-skill names no skill directory: ${catalog.value.skill}`);
-  }
-
-  return yield* Effect.forEach(
-    directories,
-    (entry) => {
-      return validateSkill(path.join(root, 'skills', entry.name), catalogToolOf(catalog, entry.name));
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
+  return {
+    folder,
+    report: checkPlugin(snapshot, options),
+  };
 });
 
 /**
- * Validates a deliverable plugin's manifests, its connection and every immediate skill directory.
+ * Checks plugin folders in the order given, without changing their files or reaching a connected service. A folder
+ * that cannot be read stops the run; a plugin that breaks a rule is reported, never thrown.
  */
-export const validatePlugin = Effect.fn('validatePlugin')(
-  function* (directory: string, catalog: Option.Option<Catalog>) {
-    const path = yield* Path.Path;
-    const root = path.resolve(directory);
-    const identity = yield* validateManifests(root);
-    yield* validateSkills(root, catalog);
-
-    return identity;
-  },
-  Effect.catchTag('PlatformError', failedWith('Could not validate plugin')),
-);
+export const validatePlugins = Effect.fn('validatePlugins')(function* (folders: readonly string[], options: CheckOptions) {
+  return yield* Effect.forEach(
+    folders,
+    (folder) => {
+      return validateFolder(folder, options);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});

@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, pipe, Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Inspectable, Path, pipe, Schema, String } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { pluginCommand } from '#src/app/cli/plugin-command.ts';
+import { JsonOutputSchema } from '#src/features/plugin/model/plugin-report.ts';
 import { filesFixture, mcpPluginFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
 import { unreadableDirectory } from '#tests/helpers/unreadable-directory.ts';
 
@@ -15,15 +16,101 @@ const runPlugin = Command.runWith(pluginCommand, {
   version: '0.0.0',
 });
 
+/**
+ * Decodes what `--format json` prints.
+ */
+const decodeJsonOutput = Schema.decodeUnknownEffect(Schema.fromJsonString(JsonOutputSchema));
+
+/**
+ * A skill guide that no link reaches: a warning, which `--strict` turns into a failure.
+ */
+const UNREACHABLE_GUIDE = {
+  'skills/example/references/orphan.md': '# Orphan',
+};
+
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Plugin CLI', (it) => {
-  it.effect('validates a plugin and prints its confirmed identity once', () => {
+  it.effect('validates a bound plugin and prints its identity and surfaces', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
       yield* runPlugin(['validate', root]);
       const lines = yield* TestConsole.logLines;
-      assert.deepStrictEqual(lines, ['plugin example 1.0.0 is valid (app app_example)']);
+      const errors = yield* TestConsole.errorLines;
+
+      assert.deepStrictEqual(lines, ['plugin example 1.0.0 is valid (skill example; app asdk_app_example)']);
+      assert.deepStrictEqual(errors, []);
+    });
+  });
+
+  it.effect('validates a portable plugin and names its MCP server', () => {
+    return Effect.gen(function* () {
+      const root = yield* mcpPluginFixture();
+      yield* runPlugin(['validate', root]);
+      const lines = yield* TestConsole.logLines;
+
+      assert.deepStrictEqual(lines, ['plugin example 1.0.0 is valid (skill example; MCP server images)']);
+    });
+  });
+
+  it.effect('validates several plugins and fails when one is invalid, after reporting all of them', () => {
+    return Effect.gen(function* () {
+      const valid = yield* pluginFixture();
+
+      const invalid = yield* mcpPluginFixture({
+        'mcp.json': '{invalid',
+      });
+
+      const failure = yield* Effect.flip(runPlugin(['validate', valid, invalid]));
+      const lines = yield* TestConsole.logLines;
+      const errors = yield* TestConsole.errorLines;
+
+      assert.strictEqual(failure._tag, 'ValidationFailed');
+      assert.strictEqual(failure.message, '1 of 2 plugins invalid');
+      assert.strictEqual(lines.length, 2);
+      assert.match(Inspectable.toStringUnknown(lines[1]), /^plugin example 1\.0\.0 is invalid \(\d+ errors?, 0 warnings\)$/u);
+      assert.isTrue(Array.isReadonlyArrayNonEmpty(errors));
+    });
+  });
+
+  it.effect('passes a plugin with a warning, and fails it under --strict', () => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture(UNREACHABLE_GUIDE);
+      yield* runPlugin(['validate', root]);
+      const lines = yield* TestConsole.logLines;
+      const errors = yield* TestConsole.errorLines;
+
+      assert.deepStrictEqual(lines, ['plugin example 1.0.0 is valid with 1 warning (skill example; app asdk_app_example)']);
+      assert.strictEqual(errors.length, 1);
+      assert.match(Inspectable.toStringUnknown(errors[0]), /^warning .*skills\/example\/references\/orphan\.md: .* \[[a-z_]+\]$/u);
+
+      const failure = yield* Effect.flip(runPlugin(['validate', '--strict', root]));
+
+      assert.strictEqual(failure.message, '1 of 1 plugin invalid');
+    });
+  });
+
+  it.effect('prints one JSON document with every report under --format json', () => {
+    return Effect.gen(function* () {
+      const root = yield* pluginFixture(UNREACHABLE_GUIDE);
+      yield* runPlugin(['validate', '--format', 'json', '--target', 'submission', root]).pipe(Effect.ignore);
+      const lines = yield* TestConsole.logLines;
+      const errors = yield* TestConsole.errorLines;
+
+      assert.strictEqual(lines.length, 1);
+      assert.isFalse(
+        Array.some(errors, (line) => {
+          return /^(error|warning) /u.test(Inspectable.toStringUnknown(line));
+        }),
+      );
+
+      const output = yield* decodeJsonOutput(lines[0]);
+
+      assert.strictEqual(output.target, 'submission');
+      assert.isFalse(output.strict);
+      assert.isFalse(output.valid);
+      assert.strictEqual(output.plugins[0]?.folder, root);
+      assert.deepStrictEqual(output.plugins[0]?.apps, ['asdk_app_example']);
     });
   });
 
@@ -38,49 +125,7 @@ layer(NodeServices.layer, {
       yield* runPlugin(['stage', root, path.join(parent, 'stage')]);
       const lines = yield* TestConsole.logLines;
 
-      assert.sameMembers([...lines], ['plugin.json', '.codex-plugin/plugin.json', '.app.json', 'skills/example/SKILL.md', 'skills/example/references/work.md']);
-    });
-  });
-
-  it.effect('validates a portable plugin and names its MCP server', () => {
-    return Effect.gen(function* () {
-      const root = yield* mcpPluginFixture();
-      yield* runPlugin(['validate', root]);
-      const lines = yield* TestConsole.logLines;
-      assert.deepStrictEqual(lines, ['plugin example 1.0.0 is valid (MCP server images)']);
-    });
-  });
-
-  it.effect('names every connection of a plugin that binds an app and declares MCP servers', () => {
-    return Effect.gen(function* () {
-      const root = yield* pluginFixture({
-        'mcp.json': {
-          mcpServers: {
-            images: {
-              url: 'https://mcp.example.com',
-            },
-            search: {
-              url: 'https://search.example.com',
-            },
-          },
-        },
-      });
-
-      yield* runPlugin(['validate', root]);
-      const lines = yield* TestConsole.logLines;
-      assert.deepStrictEqual(lines, ['plugin example 1.0.0 is valid (app app_example; MCP servers images, search)']);
-    });
-  });
-
-  it.effect('stages a portable plugin with its MCP servers and without the manifests it lacks', () => {
-    return Effect.gen(function* () {
-      const root = yield* mcpPluginFixture();
-      const parent = yield* filesFixture({});
-      const path = yield* Path.Path;
-      yield* runPlugin(['stage', root, path.join(parent, 'stage')]);
-      const lines = yield* TestConsole.logLines;
-
-      assert.sameMembers([...lines], ['plugin.json', 'mcp.json', 'skills/example/SKILL.md', 'skills/example/references/work.md']);
+      assert.deepStrictEqual(lines, ['.app.json', '.codex-plugin/plugin.json', 'plugin.json', 'skills/example/SKILL.md', 'skills/example/references/work.md']);
     });
   });
 
@@ -88,8 +133,14 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
       const failure = yield* Effect.flip(runPlugin(['validate', '--catalog-skill', 'example', '--catalog-tool', 'stage_catalog', root]));
+      const errors = yield* TestConsole.errorLines;
+
       assert.strictEqual(failure._tag, 'ValidationFailed');
-      assert.strictEqual(failure.message, 'example/SKILL.md must defer to stage_catalog');
+      assert.isTrue(
+        Array.some(errors, (line) => {
+          return pipe(Inspectable.toStringUnknown(line), String.includes('stage_catalog'));
+        }),
+      );
     });
   });
 
@@ -97,42 +148,20 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
       const failure = yield* Effect.flip(runPlugin(['validate', '--catalog-skill', 'example', root]));
+
       assert.strictEqual(failure._tag, 'ValidationFailed');
       assert.strictEqual(failure.message, '--catalog-skill and --catalog-tool name a catalog together: give both or neither');
     });
   });
 
-  it.effect('renders the tagged validation diagnostic without reporting success', () => {
+  it.effect('fails the CLI when a directory cannot be read', () => {
     return Effect.gen(function* () {
-      const root = yield* pluginFixture({
-        '.app.json': {
-          apps: {},
-        },
-      });
-
-      const failure = yield* Effect.flip(runPlugin(['validate', root]));
-      assert.strictEqual(failure._tag, 'ValidationFailed');
-      const lines = yield* TestConsole.logLines;
-      const errors = yield* TestConsole.errorLines;
-      assert.isTrue(Array.isReadonlyArrayEmpty(lines));
-      assert.isTrue(
-        Array.some(errors, (line) => {
-          return Predicate.isString(line) && pipe(line, String.includes('.app.json binds no app for example'));
-        }),
-      );
-    });
-  });
-
-  it.effect('fails the CLI when a directory cannot be inspected', () => {
-    return Effect.gen(function* () {
-      const root = yield* pluginFixture({
-        'blocked/broken.json': 'invalid',
-      });
-
+      const root = yield* pluginFixture();
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const denied = unreadableDirectory(fileSystem, path.join(root, 'blocked'));
+      const denied = unreadableDirectory(fileSystem, path.join(root, 'skills'));
       const failure = yield* runPlugin(['validate', root]).pipe(Effect.provideService(FileSystem.FileSystem, denied), Effect.flip);
+
       assert.strictEqual(failure._tag, 'ValidationFailed');
       assert.include(failure.message, 'PermissionDenied');
     });
@@ -141,6 +170,7 @@ layer(NodeServices.layer, {
   it.effect('rejects missing arguments through the CLI help contract', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(runPlugin(['validate']));
+
       assert.strictEqual(failure._tag, 'ShowHelp');
     });
   });

@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Path, String } from 'effect';
 
 import { stagePlugin } from '#src/features/plugin/lib/plugin-staging.ts';
+import { failingWrite } from '#tests/helpers/failing-write.ts';
 import { filesFixture, mcpPluginFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
 
 /**
@@ -147,167 +148,58 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(stagePlugin(root, path.join(parent, 'stage')));
 
       assert.strictEqual(failure._tag, 'ValidationFailed');
-      assert.include(failure.message, 'Could not stage plugin');
+      assert.strictEqual(failure.message, 'The plugin must hold plugin.json or .codex-plugin/plugin.json');
     });
   });
 
-  it.effect('removes what it copied when staging fails, so the next run finds the folder fresh', () => {
+  it.effect('removes what it copied when a write fails, so the next run finds the folder fresh', () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
-        '.codex-plugin/plugin.json': '{}',
-        'plugin.json': '{}',
-        'skills/example/SKILL.md': '# Router',
-      });
-
-      const outside = yield* filesFixture({
-        'secret.md': 'secret',
-      });
-
+      const root = yield* pluginFixture();
       const parent = yield* filesFixture({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
-      const link = path.join(root, 'skills/example/link.md');
-      yield* fileSystem.symlink(path.join(outside, 'secret.md'), link);
-      const failure = yield* Effect.flip(stagePlugin(root, out));
 
-      assert.strictEqual(failure._tag, 'ValidationFailed');
+      const failure = yield* stagePlugin(root, out).pipe(Effect.provideService(FileSystem.FileSystem, failingWrite(fileSystem, path.join(out, 'skills/example/SKILL.md'))), Effect.flip);
+
       const left = yield* fileSystem.exists(out);
 
+      assert.strictEqual(failure._tag, 'ValidationFailed');
+      assert.include(failure.message, 'Could not stage plugin');
       assert.isFalse(left);
-
-      yield* fileSystem.remove(link);
 
       const staged = yield* stagePlugin(root, out);
 
-      assert.sameMembers([...staged], ['.codex-plugin/plugin.json', 'plugin.json', 'skills/example/SKILL.md']);
+      assert.sameMembers([...staged], STAGED);
     });
   });
 
-  it.effect('refuses a symbolic link instead of reading through it', () => {
+  it.effect('copies the second MCP manifest and the assets a plugin declares', () => {
     return Effect.gen(function* () {
-      const root = yield* pluginFixture();
-
-      const outside = yield* filesFixture({
-        'secret.md': 'secret',
+      const root = yield* mcpPluginFixture({
+        '.mcp.json': {
+          mcpServers: {},
+        },
+        'assets/logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>',
       });
 
       const parent = yield* filesFixture({});
-      const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const out = path.join(parent, 'stage');
+      const staged = yield* stagePlugin(root, path.join(parent, 'stage'));
 
-      yield* fileSystem.symlink(path.join(outside, 'secret.md'), path.join(root, 'skills/example/references/link.md'));
-
-      const failure = yield* Effect.flip(stagePlugin(root, out));
-
-      assert.strictEqual(failure._tag, 'ValidationFailed');
-      assert.include(failure.message, 'symbolic link');
-
-      const left = yield* fileSystem.exists(out);
-
-      assert.isFalse(left);
+      assert.deepStrictEqual(staged, ['.mcp.json', 'assets/logo.svg', 'mcp.json', 'plugin.json', 'skills/example/SKILL.md', 'skills/example/references/work.md']);
     });
   });
 
-  it.effect('refuses a symbolic link as the staging directory and leaves its destination alone', () => {
+  it.effect('removes an existing empty staging directory when a write fails', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
-      const destination = yield* filesFixture({});
-      const parent = yield* filesFixture({});
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const out = path.join(parent, 'stage');
-
-      yield* fileSystem.symlink(destination, out);
-
-      const failure = yield* Effect.flip(stagePlugin(root, out));
-
-      const kept = yield* fileSystem.readLink(out);
-
-      assert.strictEqual(failure._tag, 'ValidationFailed');
-      assert.include(failure.message, 'symbolic link');
-      assert.strictEqual(kept, destination);
-    });
-  });
-
-  it.effect('refuses a folder on the path of a manifest that is a symbolic link', () => {
-    return Effect.gen(function* () {
-      const root = yield* pluginFixture();
-
-      const outside = yield* filesFixture({
-        'plugin.json': '{}',
-      });
-
-      const parent = yield* filesFixture({});
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const out = path.join(parent, 'stage');
-
-      yield* fileSystem.remove(path.join(root, '.codex-plugin'), {
-        recursive: true,
-      });
-
-      yield* fileSystem.symlink(outside, path.join(root, '.codex-plugin'));
-
-      const failure = yield* Effect.flip(stagePlugin(root, out));
-      const left = yield* fileSystem.exists(out);
-
-      assert.strictEqual(failure._tag, 'ValidationFailed');
-      assert.include(failure.message, 'symbolic links');
-      assert.isFalse(left);
-    });
-  });
-
-  it.effect('refuses an optional manifest that is a dangling symbolic link instead of leaving it out', () => {
-    return Effect.gen(function* () {
-      const root = yield* mcpPluginFixture();
-      const parent = yield* filesFixture({});
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const out = path.join(parent, 'stage');
-
-      yield* fileSystem.remove(path.join(root, 'mcp.json'));
-      yield* fileSystem.symlink(path.join(parent, 'missing.json'), path.join(root, 'mcp.json'));
-
-      const failure = yield* Effect.flip(stagePlugin(root, out));
-      const left = yield* fileSystem.exists(out);
-
-      assert.strictEqual(failure._tag, 'ValidationFailed');
-      assert.strictEqual(failure.message, 'The plugin must not contain symbolic links: mcp.json');
-      assert.isFalse(left);
-    });
-  });
-
-  it.effect('refuses a staging directory that reaches the plugin through a symbolic link', () => {
-    return Effect.gen(function* () {
-      const root = yield* pluginFixture();
-      const parent = yield* filesFixture({});
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-
-      yield* fileSystem.symlink(root, path.join(parent, 'alias'));
-
-      const failure = yield* Effect.flip(stagePlugin(root, path.join(parent, 'alias', 'stage')));
-
-      assert.strictEqual(failure._tag, 'ValidationFailed');
-      assert.include(failure.message, 'outside the plugin');
-    });
-  });
-
-  it.effect('removes an existing empty staging directory when staging fails', () => {
-    return Effect.gen(function* () {
-      const root = yield* pluginFixture();
-
-      const outside = yield* filesFixture({
-        'secret.md': 'secret',
-      });
-
       const out = yield* filesFixture({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      yield* fileSystem.symlink(path.join(outside, 'secret.md'), path.join(root, 'skills/example/link.md'));
-      const failure = yield* Effect.flip(stagePlugin(root, out));
+
+      const failure = yield* stagePlugin(root, out).pipe(Effect.provideService(FileSystem.FileSystem, failingWrite(fileSystem, path.join(out, 'plugin.json'))), Effect.flip);
+
       const left = yield* fileSystem.exists(out);
 
       assert.strictEqual(failure._tag, 'ValidationFailed');

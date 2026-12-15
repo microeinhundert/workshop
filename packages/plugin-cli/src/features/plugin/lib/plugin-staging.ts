@@ -1,39 +1,9 @@
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, type PlatformError, String } from 'effect';
 
-import { directoryFiles } from '#src/shared/api/directory-files.ts';
+import { readPlugin } from '#src/features/plugin/lib/plugin-reading.ts';
+import type { FileEntry } from '#src/features/plugin/model/plugin-snapshot.ts';
+import { requireStagedFiles } from '#src/features/plugin/model/staging-rules.ts';
 import { failedWith, validationFailed } from '#src/shared/model/validation-failures.ts';
-
-/**
- * The manifest every plugin deliverable has, relative to the plugin root.
- */
-const MANIFEST = 'plugin.json';
-
-/**
- * The manifests a plugin deliverable may have, relative to the plugin root: each is staged when the plugin has it.
- * Everything else in the plugin folder (`package.json`, `turbo.json`, caches) is workspace tooling and no part of a
- * release.
- */
-const OPTIONAL_MANIFESTS: readonly string[] = ['.codex-plugin/plugin.json', '.app.json', 'mcp.json'];
-
-/**
- * The folder of the plugin deliverable that holds its skills, relative to the plugin root.
- */
-const SKILLS = 'skills';
-
-/**
- * The names of file metadata that no deliverable carries: macOS AppleDouble files (`._*`, which hold extended
- * attributes), Finder's `.DS_Store` and the `__MACOSX` folder that zip archives of macOS add.
- */
-const METADATA: readonly string[] = ['.DS_Store', '__MACOSX'];
-
-/**
- * Whether a plugin-relative path names file metadata, or lies in a folder that does.
- */
-const isMetadata = (relative: string, separator: string): boolean => {
-  return Array.some(String.split(relative, separator), (part) => {
-    return pipe(part, String.startsWith('._')) || Array.contains(METADATA, part);
-  });
-};
 
 /**
  * Refuses a staging folder that is a symbolic link: a failed run would remove the link and leave its copies behind at
@@ -110,55 +80,18 @@ const checkFreshTarget = Effect.fnUntraced(function* (root: string, target: stri
 });
 
 /**
- * Whether a plugin-relative file is reached through a symbolic link: the file is one, dangling or not, or its real path
- * is not its path below the real plugin root because a folder on its way is one.
+ * Writes one package file to the same relative path below the staging folder. Its bytes were read, never cloned by the
+ * operating system, so no extended attributes follow the file (macOS `tar` stores them as `._*` entries).
  */
-const isReachedThroughLink = Effect.fnUntraced(function* (root: string, relative: string) {
+const stageFile = Effect.fnUntraced(function* (target: string, file: FileEntry) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const information = yield* fileSystem.lstat(path.join(root, relative));
 
-  if (information.type !== 'SymbolicLink') {
-    const real = yield* fileSystem.realPath(path.join(root, relative));
-    const realRoot = yield* fileSystem.realPath(root);
-
-    return real !== path.join(realRoot, relative);
-  }
-
-  return true;
-});
-
-/**
- * Refuses a file reached through a symbolic link, be it the file or a folder on its way: reading through it would ship
- * what lies outside the plugin.
- */
-const refuseSymbolicLink = Effect.fnUntraced(function* (root: string, relative: string) {
-  const isLink = yield* isReachedThroughLink(root, relative);
-
-  if (isLink) {
-    return yield* validationFailed(`The plugin must not contain symbolic links: ${relative}`);
-  }
-
-  return yield* Effect.void;
-});
-
-/**
- * Copies one deliverable file to the same relative path below the staging folder. The bytes are read and written, never
- * cloned by the operating system, so no extended attributes follow the file (macOS `tar` stores them as `._*` entries).
- * A symbolic link is refused: reading through it would ship a file from outside the plugin.
- */
-const stageFile = Effect.fnUntraced(function* (root: string, target: string, relative: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  yield* refuseSymbolicLink(root, relative);
-
-  const bytes = yield* fileSystem.readFile(path.join(root, relative));
-
-  yield* fileSystem.makeDirectory(path.dirname(path.join(target, relative)), {
+  yield* fileSystem.makeDirectory(path.dirname(path.join(target, file.path)), {
     recursive: true,
   });
 
-  yield* fileSystem.writeFile(path.join(target, relative), bytes);
+  yield* fileSystem.writeFile(path.join(target, file.path), file.bytes);
 });
 
 /**
@@ -188,11 +121,11 @@ const removeStaged = Effect.fnUntraced(function* (target: string) {
  * Copies the files in order. When one fails, everything written is removed, the folder included: it was empty or absent
  * when the staging began, so the next run finds it fresh.
  */
-const stageFiles = (root: string, target: string, relatives: readonly string[]) => {
+const stageFiles = (target: string, files: readonly FileEntry[]) => {
   return Effect.forEach(
-    relatives,
-    (relative) => {
-      return stageFile(root, target, relative);
+    files,
+    (file) => {
+      return stageFile(target, file);
     },
     {
       concurrency: 1,
@@ -206,30 +139,12 @@ const stageFiles = (root: string, target: string, relatives: readonly string[]) 
 };
 
 /**
- * The optional manifests the plugin has. A manifest reached through a symbolic link counts as present, so that staging
- * refuses it rather than leaving it out.
- */
-const presentManifests = Effect.fnUntraced(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  return yield* Effect.filter(
-    OPTIONAL_MANIFESTS,
-    (relative) => {
-      return fileSystem.lstat(path.join(root, relative)).pipe(Effect.as(true), Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeed(false))));
-    },
-    {
-      concurrency: 1,
-    },
-  );
-});
-
-/**
- * Stages the plugin deliverable: `plugin.json`, each of `.codex-plugin/plugin.json`, `.app.json` and `mcp.json` the
- * plugin has, and every file below `skills/`, minus file metadata (`._*`, `.DS_Store`, `__MACOSX`), into a new folder,
- * and returns the plugin-relative paths it copied, in order. A release is made from this folder, so what ships is this
- * list and nothing the plugin folder happens to hold. When staging fails after copying has started, the folder, which
- * this run found empty or created, is removed again so that the next run finds it fresh.
+ * Stages the plugin deliverable: what the host reads from the plugin (`plugin.json`, `.codex-plugin/`, `.app.json`,
+ * `mcp.json`, `.mcp.json`, `skills/` and `assets/`, each the plugin has), minus file metadata (`._*`, `.DS_Store`,
+ * `__MACOSX`) and installed dependencies, into a new folder, and returns the plugin-relative paths it copied, in order.
+ * A release is made from this folder, so what ships is this list and nothing else the plugin folder happens to hold. A
+ * symbolic link anywhere in it is refused rather than followed. When staging fails after copying has started, the
+ * folder, which this run found empty or created, is removed again so that the next run finds it fresh.
  */
 export const stagePlugin = Effect.fn('stagePlugin')(
   function* (directory: string, out: string) {
@@ -237,20 +152,13 @@ export const stagePlugin = Effect.fn('stagePlugin')(
     const root = path.resolve(directory);
     const target = path.resolve(out);
     yield* checkFreshTarget(root, target);
-    const manifests = yield* presentManifests(root);
-    const skillFiles = yield* directoryFiles(path.join(root, SKILLS));
+    const snapshot = yield* readPlugin(root);
+    const files = yield* Effect.fromResult(requireStagedFiles(snapshot));
+    yield* stageFiles(target, files);
 
-    const skills = Array.map(skillFiles, (file) => {
-      return path.relative(root, file);
+    return Array.map(files, (file) => {
+      return file.path;
     });
-
-    const relatives = Array.filter([MANIFEST, ...manifests, ...skills], (relative) => {
-      return !isMetadata(relative, path.sep);
-    });
-
-    yield* stageFiles(root, target, relatives);
-
-    return relatives;
   },
   Effect.catchTag('PlatformError', failedWith('Could not stage plugin')),
 );

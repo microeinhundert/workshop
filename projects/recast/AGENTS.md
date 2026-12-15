@@ -10,7 +10,7 @@ Recast places a person from one photo into another with FLUX, as a ChatGPT plugi
 
 ## Checking a change
 
-- `npm run lint --workspace=@microeinhundert/recast-plugin` validates the plugin's shape with the shared `agent-plugin` command ([`@microeinhundert/plugin-cli`](../../packages/plugin-cli/README.md)): the manifest, an `https` MCP server, the skill's front matter and every reference link.
+- `npm run lint --workspace=@microeinhundert/recast-plugin` validates the plugin's shape with the shared `agent-plugin` command ([`@microeinhundert/plugin-cli`](../../packages/plugin-cli/README.md)), with `--strict`, so a warning fails as well: the manifest and its listing fields, the MCP server and its sign-in, the skill's front matter and every reference link.
 - What the skill makes ChatGPT do no lint can check. Before changing it, try the changed path in ChatGPT with two real photos, in both modes, and say in the pull request what was tried and what was seen.
 
 ## Domain

@@ -41,4 +41,4 @@ After a change, stage the plugin again into an emptied folder and restart the ap
 
 ## Development
 
-`npm run lint --workspace=@microeinhundert/recast-plugin` validates the plugin with the shared [`agent-plugin`](../../../../packages/plugin-cli/README.md) command: the manifest and its interface limits, the `https` MCP server, the skill's front matter and every link between the skill's files. What the skill makes ChatGPT do no lint checks: try a changed path in ChatGPT with two real photos, in both modes.
+`npm run lint --workspace=@microeinhundert/recast-plugin` validates the plugin with the shared [`agent-plugin`](../../../../packages/plugin-cli/README.md) command, with `--strict`: the manifest and its listing fields, the `https` MCP server and its sign-in, the skill's front matter and every link between the skill's files. What the skill makes ChatGPT do no lint checks: try a changed path in ChatGPT with two real photos, in both modes.

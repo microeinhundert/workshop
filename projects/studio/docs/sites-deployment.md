@@ -303,8 +303,8 @@ From the release worktree with dependencies installed, validate the staged packa
 npm exec -- agent-plugin validate --catalog-skill flux-person-compose-studio --catalog-tool compose_stage_catalog /absolute/path/plugin-stage
 ```
 
-This uses the shared `@microeinhundert/plugin-cli` to check the manifests, App binding, skill
-frontmatter and reference graph. Keep the CLI and its dependencies in the release
+This uses the shared `@microeinhundert/plugin-cli` to check the manifests and their listing fields, the App binding,
+the skill's front matter and its reference graph. Keep the CLI and its dependencies in the release
 worktree; do not copy validation tooling into the plugin stage or archive.
 
 ### Package without macOS metadata
@@ -312,7 +312,7 @@ worktree; do not copy validation tooling into the plugin stage or archive.
 macOS `tar` can add AppleDouble (`._*`) entries for extended attributes even when
 a local archive listing appears clean. Copy the staged plugin with
 `agent-plugin stage`, which keeps only `plugin.json`, `.codex-plugin/plugin.json`,
-`.app.json` (and `mcp.json`, which the Studio plugin has none of) and the files below `skills/` (never `._*`, `.DS_Store` or `__MACOSX`)
+`.app.json` (and `mcp.json`, `.mcp.json` and `assets/`, which the Studio plugin has none of) and the files below `skills/` (never `._*`, `.DS_Store` or `__MACOSX`)
 and writes their bytes into a new empty directory, so no extended attributes follow
 them. Archive that directory, with the archive outside it:
 

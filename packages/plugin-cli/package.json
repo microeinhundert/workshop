@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/plugin-cli",
   "private": true,
-  "description": "Validates and stages ChatGPT plugins (manifests, the app binding or MCP servers, skills and their reference links) with an Effect command line.",
+  "description": "Validates ChatGPT plugins against the host's package and submission rules (manifests, interface and assets, skills, MCP servers, the app binding, archive limits) and stages them, with an Effect command line.",
   "bin": {
     "agent-plugin": "src/app/cli.ts"
   },

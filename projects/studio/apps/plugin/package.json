@@ -3,7 +3,7 @@
   "private": true,
   "description": "The ChatGPT plugin deliverable: manifests, the binding to the Site's app and the flux-person-compose-studio skill. package.json and turbo.json are workspace tooling and are not part of the released plugin.",
   "scripts": {
-    "lint": "agent-plugin validate --catalog-skill flux-person-compose-studio --catalog-tool compose_stage_catalog ."
+    "lint": "agent-plugin validate --strict --catalog-skill flux-person-compose-studio --catalog-tool compose_stage_catalog ."
   },
   "devDependencies": {
     "@microeinhundert/plugin-cli": "*"

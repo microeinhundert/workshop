@@ -1,49 +1,116 @@
-import { Array, Console, Effect, Option, Predicate } from 'effect';
+import { Console, Effect, Match, Schema } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
-import { catalogOf, validatePlugin } from '#src/features/plugin/lib/plugin-validation.ts';
+import { validatePlugins } from '#src/features/plugin/lib/plugin-validation.ts';
+import { requireCatalog, type Target } from '#src/features/plugin/model/check-options.ts';
+import { allValid, type CheckedPlugin, invalidMessage, jsonOutput, JsonOutputSchema, textOutput } from '#src/features/plugin/model/plugin-report.ts';
+import { validationFailed } from '#src/shared/model/validation-failures.ts';
 
 /**
- * The MCP servers a valid plugin declares, as the confirmation names them, or nothing when it declares none.
+ * How the command prints its findings.
  */
-const serversOf = (mcpServers: readonly string[]): readonly string[] => {
-  if (Array.isReadonlyArrayEmpty(mcpServers)) {
-    return [];
-  }
-
-  const noun = Predicate.isTupleOf(mcpServers, 1) ? 'server' : 'servers';
-
-  return [`MCP ${noun} ${Array.join(mcpServers, ', ')}`];
-};
+type Format = 'json' | 'text';
 
 /**
- * What a valid plugin connects, as the confirmation names it: its bound app, its MCP servers, or both.
+ * What the command prints its findings for: the checked plugins, how they were judged and in which format.
  */
-const connectionsOf = (appId: Option.Option<string>, mcpServers: readonly string[]) => {
-  const app = Option.toArray(
-    Option.map(appId, (id) => {
-      return `app ${id}`;
-    }),
+interface Printing {
+  readonly format: Format;
+  readonly plugins: readonly CheckedPlugin[];
+  readonly strict: boolean;
+  readonly target: Target;
+}
+
+/**
+ * Encodes the JSON output as JSON text.
+ */
+const encodeJsonOutput = Schema.encodeEffect(Schema.fromJsonString(JsonOutputSchema));
+
+/**
+ * Prints lines in order to one of the command's streams.
+ */
+const printLines = (lines: readonly string[], print: (line: string) => Effect.Effect<void>) => {
+  return Effect.forEach(
+    lines,
+    (line) => {
+      return print(line);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
   );
-
-  return Array.join([...app, ...serversOf(mcpServers)], '; ');
 };
 
 /**
- * Validates a plugin root without changing its files or invoking a connected service.
+ * Prints each diagnostic on standard error and each plugin's summary on standard output.
+ */
+const printText = Effect.fnUntraced(function* (printing: Printing) {
+  const output = textOutput(printing.plugins, printing.strict);
+
+  yield* printLines(output.stderr, Console.error);
+  yield* printLines(output.stdout, Console.log);
+});
+
+/**
+ * Prints one JSON document with every plugin's report on standard output.
+ */
+const printJson = Effect.fnUntraced(function* (printing: Printing) {
+  const text = yield* encodeJsonOutput(jsonOutput(printing.plugins, printing));
+
+  yield* Console.log(text);
+});
+
+/**
+ * Prints the findings in the format asked for.
+ */
+const printFindings = (printing: Printing) => {
+  return Match.value(printing.format).pipe(
+    Match.when('json', () => {
+      return printJson(printing);
+    }),
+    Match.when('text', () => {
+      return printText(printing);
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * Checks plugin folders without changing their files or reaching a connected service, prints what it found, and fails
+ * when a plugin does not pass.
  */
 export const validatePluginCommand = Command.make(
   'validate',
   {
     catalogSkill: Flag.String('catalog-skill').pipe(Flag.withDescription('Skill that must defer to the catalog tool instead of listing its stages'), Flag.optional),
     catalogTool: Flag.String('catalog-tool').pipe(Flag.withDescription('Tool the catalog skill defers to; given with --catalog-skill'), Flag.optional),
-    directory: Argument.Directory('plugin', {
+    folders: Argument.Directory('plugin', {
       mustExist: true,
-    }),
+    }).pipe(Argument.withDescription('Plugin folders to check'), Argument.atLeast(1)),
+    format: Flag.Literals('format', ['text', 'json']).pipe(Flag.withDescription('Print findings as lines of text or as one JSON document'), Flag.withDefault('text')),
+    strict: Flag.Boolean('strict').pipe(Flag.withDefault(false), Flag.withDescription('Fail a plugin on warnings as well as errors')),
+    target: Flag.Literals('target', ['package', 'submission']).pipe(Flag.withDescription('Check a local package, or a submission to the public directory with its listing and review rules'), Flag.withDefault('package')),
   },
-  Effect.fnUntraced(function* ({ catalogSkill, catalogTool, directory }) {
-    const catalog = yield* catalogOf(catalogSkill, catalogTool);
-    const identity = yield* validatePlugin(directory, catalog);
-    yield* Console.log(`plugin ${identity.name} ${identity.version} is valid (${connectionsOf(identity.appId, identity.mcpServers)})`);
+  Effect.fnUntraced(function* (input) {
+    const catalog = yield* Effect.fromResult(requireCatalog(input.catalogSkill, input.catalogTool));
+
+    const plugins = yield* validatePlugins(input.folders, {
+      catalog,
+      target: input.target,
+    });
+
+    yield* printFindings({
+      format: input.format,
+      plugins,
+      strict: input.strict,
+      target: input.target,
+    });
+
+    if (!allValid(plugins, input.strict)) {
+      return yield* validationFailed(invalidMessage(plugins, input.strict));
+    }
+
+    return yield* Effect.void;
   }),
-).pipe(Command.withDescription('Validate plugin manifests, the app binding or MCP servers, skills and local reference links'));
+).pipe(Command.withDescription('Check ChatGPT plugin folders: manifests, interface and assets, skills, MCP servers, the app binding and archive limits'));

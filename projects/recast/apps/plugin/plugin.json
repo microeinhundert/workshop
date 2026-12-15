@@ -10,7 +10,7 @@
     "com.openai": {
       "interface": {
         "capabilities": [],
-        "category": "Design",
+        "category": "Creativity",
         "defaultPrompt": ["Put me into this photo in place of the person in it", "Add my friend naturally to this group photo", "Surprise me: place the person from my second photo into the first"],
         "developerName": "microeinhundert",
         "displayName": "Recast",

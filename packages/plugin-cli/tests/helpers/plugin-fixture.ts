@@ -1,23 +1,56 @@
 import { Effect, FileSystem, Path, Predicate, Record, Schema, Struct } from 'effect';
 
 /**
+ * What a ChatGPT listing shows of the example plugin.
+ */
+const INTERFACE = {
+  capabilities: [],
+  category: 'Productivity',
+  defaultPrompt: ['Save my work'],
+  developerName: 'Example',
+  displayName: 'Example',
+  longDescription: 'Example keeps the work of a conversation so that it can be picked up later.',
+  shortDescription: 'Keep your work',
+};
+
+/**
+ * The manifest fields every example manifest shares.
+ */
+const IDENTITY = {
+  author: {
+    name: 'Example',
+  },
+  description: 'Keeps the work of a conversation.',
+  name: 'example',
+  version: '1.0.0',
+};
+
+/**
  * The smallest bound plugin with a skill linking to one guide.
  */
-const PLUGIN_FILES = {
+export const PLUGIN_FILES = {
   '.app.json': {
     apps: {
       example: {
-        id: 'app_example',
+        id: 'asdk_app_example',
       },
     },
   },
   '.codex-plugin/plugin.json': {
-    name: 'example',
-    version: '1.0.0',
+    ...IDENTITY,
+    apps: './.app.json',
+    interface: INTERFACE,
+    skills: './skills',
   },
   'plugin.json': {
-    name: 'example',
-    version: '1.0.0',
+    $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
+    ...IDENTITY,
+    extensions: {
+      'com.openai': {
+        apps: './.app.json',
+        interface: INTERFACE,
+      },
+    },
   },
   'skills/example/references/work.md': '# Saved work\n[Back](../SKILL.md#router)',
   'skills/example/SKILL.md': '---\nname: example\ndescription: An example skill\n---\n# Router\n[Work](references/work.md#saved-work)',
@@ -29,16 +62,32 @@ const PLUGIN_FILES = {
  * The smallest portable plugin: one manifest, one MCP server and the same skill, with no compatibility manifest and no
  * App binding.
  */
-const MCP_PLUGIN_FILES = {
+export const MCP_PLUGIN_FILES = {
   'mcp.json': {
+    $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
     mcpServers: {
       images: {
+        extensions: {
+          'com.openai': {
+            auth: {
+              type: 'none',
+            },
+          },
+        },
         type: 'streamable-http',
         url: 'https://mcp.example.com',
       },
     },
   },
-  'plugin.json': PLUGIN_FILES['plugin.json'],
+  'plugin.json': {
+    $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
+    ...IDENTITY,
+    extensions: {
+      'com.openai': {
+        interface: INTERFACE,
+      },
+    },
+  },
   'skills/example/references/work.md': PLUGIN_FILES['skills/example/references/work.md'],
   'skills/example/SKILL.md': PLUGIN_FILES['skills/example/SKILL.md'],
 } as const satisfies {
