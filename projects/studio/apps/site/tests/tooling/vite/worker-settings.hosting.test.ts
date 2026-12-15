@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, Record, Schema } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, Record, Schema, Tuple } from 'effect';
 
 import { WORKER_BINDINGS } from '#tooling/vite/worker-settings.ts';
 
@@ -19,12 +19,19 @@ const HostingBindingsSchema = Schema.Struct({
 const decodeHostingBindings = Schema.decodeEffect(Schema.fromJsonString(HostingBindingsSchema));
 
 /**
+ * A binding name by the type of its binding.
+ */
+type BindingNames = { readonly [Type in string]: string };
+
+/**
  * The bindings of `WORKER_BINDINGS`, each type with the name its binding has in the environment.
  */
-const workerBindingNames: Record.ReadonlyRecord<string, string> = Record.fromEntries(
-  Array.map(Record.toEntries(WORKER_BINDINGS), ([name, binding]) => {
-    return [binding.type, name] as const;
+const workerBindingNames: BindingNames = pipe(
+  Record.toEntries(WORKER_BINDINGS),
+  Array.map(([name, binding]) => {
+    return Tuple.make(binding.type, name);
   }),
+  Record.fromEntries,
 );
 
 /**

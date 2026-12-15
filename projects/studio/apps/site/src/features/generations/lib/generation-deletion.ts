@@ -3,7 +3,7 @@ import { Array, DateTime, Effect, Function, Option } from 'effect';
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import { groupOf, loadGroup, loadMembers, projectGroup, type RecordServices, salvage } from '#src/features/generations/lib/group-records.ts';
 import { GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
-import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
+import type { GenerationGroup, GroupMembers } from '#src/features/generations/model/generation-group.ts';
 import { requireStoredGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { GenerationDeletionSchema } from '#src/features/generations/model/generation-views.ts';
@@ -35,14 +35,37 @@ const deleteEmptiedGroup = Effect.fn('Generations.deleteEmptiedGroup')(function*
   const generations = yield* Generations;
   const now = yield* DateTime.now;
 
-  yield* generations.save(group.delete(now));
+  // Every outcome is the same here: the group is gone afterwards, whoever wrote its tombstone.
+  yield* generations.save(group.delete(now)).pipe(Effect.asVoid);
 });
 
 /**
- * Settles the group of a deleted generation, whose tombstone is saved (`liveGroupOf` relies on it), and names the group
- * when it is gone afterwards, so the caller can leave its page: a group left without a member that was not deleted is
- * deleted here, and a group deleted before, by an earlier attempt or another request, is named as well. Any other group
- * keeps its members, its summary is refreshed and none is named. An individual generation has no group to name.
+ * Settles a group that is not deleted: one left without a member that was not deleted is deleted and named, any other
+ * keeps its members, has its summary refreshed and is not named.
+ */
+const settleLiveGroup = Effect.fn('Generations.settleLiveGroup')(function* (services: RecordServices, group: GenerationGroup) {
+  const members = yield* loadMembers(group);
+
+  const hasImageLeft = Array.some(members, (member) => {
+    return !member.isDeleted;
+  });
+
+  if (hasImageLeft) {
+    yield* projectGroup(services.events, group);
+
+    return Option.none<GenerationRef>();
+  }
+
+  yield* deleteEmptiedGroup(group);
+
+  return Option.some(group.ref);
+});
+
+/**
+ * Settles the group of a deleted generation, whose tombstone is saved (`groupOf` relies on its draft being confirmed),
+ * and names the group when it is gone afterwards, so the caller can leave its page: a group deleted before, by an
+ * earlier attempt or another request, is named, and a live group is settled (`settleLiveGroup`). An individual
+ * generation has no group to name.
  */
 const settleGroupOf = Effect.fn('Generations.settleGroupOf')(function* (services: RecordServices, ref: GenerationRef) {
   const found = yield* groupOf(ref);
@@ -55,21 +78,7 @@ const settleGroupOf = Effect.fn('Generations.settleGroupOf')(function* (services
     return Option.some(found.value.ref);
   }
 
-  const members = yield* loadMembers(found.value);
-
-  const hasImageLeft = Array.some(members, (member) => {
-    return !member.isDeleted;
-  });
-
-  if (hasImageLeft) {
-    yield* projectGroup(services.events, found.value);
-
-    return Option.none<GenerationRef>();
-  }
-
-  yield* deleteEmptiedGroup(found.value);
-
-  return Option.some(found.value.ref);
+  return yield* settleLiveGroup(services, found.value);
 });
 
 /**
@@ -89,7 +98,7 @@ const removeImage = Effect.fn('Generations.removeImage')(function* (services: Re
     Effect.timeout(DELETION_TIMEOUT),
     Effect.mapError(failure),
     Effect.onError(() => {
-      if (group === 'Untouched') {
+      if (group !== 'Settled') {
         return Effect.void;
       }
 
@@ -99,15 +108,11 @@ const removeImage = Effect.fn('Generations.removeImage')(function* (services: Re
 });
 
 /**
- * Tombstones an individual generation and removes its stored image. The deletion that wrote the tombstone announces
- * it; one that found the generation already deleted or erased only removes what is stored. It does not cancel or
- * refund a running BFL job. Only the removal of the image is bounded by `DELETION_TIMEOUT`: the storage may still
- * finish a removal the timeout cut, and removal is idempotent, so a deletion that failed on it is repeated; the
- * tombstone and its announcement are never cut by the timer, and the save is bounded by the Worker's request limit
- * alone. A deletion that fails before the tombstone is saved (no accessible draft, no stored generation, a refused
- * save) does not touch the group.
+ * Saves the tombstone of a generation and announces it when this save wrote it; a generation found already deleted or
+ * erased is announced by the deletion that wrote its tombstone. Fails when the draft is not accessible or no
+ * generation is stored.
  */
-const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: RecordServices, ref: GenerationRef, group: GroupHandling) {
+const tombstoneRecord = Effect.fn('Generations.tombstoneRecord')(function* (services: RecordServices, ref: GenerationRef) {
   const found = yield* findAddressedRecord(services.draftAccess, ref);
 
   const generation = yield* domain(() => {
@@ -116,25 +121,31 @@ const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: 
 
   const now = yield* DateTime.now;
   const generations = yield* Generations;
+  const outcome = yield* generations.save(generation.delete(now));
 
-  // The order is the point: the tombstone is saved first, its announcement follows only a save that wrote it, and the
-  // image goes last, so a removal that fails leaves the announcement made and a repeated deletion finds the tombstone
-  // and only removes the image. The service's `committed` already masks interruption for its callers; the region keeps
-  // the order for any other caller, and `DELETION_TIMEOUT` interrupts a removal whose storage does not answer, which
-  // fails the deletion after its tombstone and announcement stand.
-  yield* Effect.gen(function* () {
-    const outcome = yield* generations.save(generation.delete(now));
+  if (SAVE_OUTCOME.$is('Written')(outcome)) {
+    yield* services.events.publish(
+      GenerationEventSchema.cases.GenerationDeleted.make({
+        ref,
+      }),
+    );
+  }
+});
 
-    if (SAVE_OUTCOME.$is('Written')(outcome)) {
-      yield* services.events.publish(
-        GenerationEventSchema.cases.GenerationDeleted.make({
-          ref,
-        }),
-      );
-    }
-
-    yield* removeImage(services, ref, group);
-  }).pipe(Effect.uninterruptible);
+/**
+ * Tombstones an individual generation and removes its stored image. It does not cancel or refund a running BFL job.
+ * The order is the point: the tombstone is saved first, its announcement follows only a save that wrote it, and the
+ * image goes last, so a removal that fails leaves the announcement made and a repeated deletion finds the tombstone and
+ * only removes the image. Both steps run in one uninterruptible region: the service's `committed` already masks
+ * interruption for its callers, the region keeps the order for any other caller, and `DELETION_TIMEOUT` interrupts a
+ * removal whose storage does not answer, which fails the deletion after its tombstone and announcement stand. Only the
+ * removal of the image is bounded by `DELETION_TIMEOUT`: the storage may still finish a removal the timeout cut, and
+ * removal is idempotent, so a deletion that failed on it is repeated; the tombstone and its announcement are never cut
+ * by the timer, and the save is bounded by the Worker's request limit alone. A deletion that fails before the
+ * tombstone is saved (no accessible draft, no stored generation, a refused save) does not touch the group.
+ */
+const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: RecordServices, ref: GenerationRef, group: GroupHandling) {
+  yield* tombstoneRecord(services, ref).pipe(Effect.andThen(removeImage(services, ref, group)), Effect.uninterruptible);
 });
 
 /**
@@ -190,10 +201,35 @@ const tombstoneGroup = Effect.fn('Generations.tombstoneGroup')(function* (group:
 });
 
 /**
+ * Deletes the members, `MEMBER_DELETION_CONCURRENCY` at a time, and answers the typed failures of those that failed,
+ * in member order.
+ */
+const deleteMembers = Effect.fn('Generations.deleteMembers')(function* (services: RecordServices, members: GroupMembers) {
+  const [, failures] = yield* Effect.partition(
+    members,
+    (member) => {
+      return deleteRecord(services, member.ref, 'Untouched').pipe(
+        Effect.mapError((error): MemberFailure => {
+          return {
+            error,
+            ref: member.ref,
+          };
+        }),
+      );
+    },
+    {
+      concurrency: MEMBER_DELETION_CONCURRENCY,
+    },
+  );
+
+  return failures;
+});
+
+/**
  * Logs `group_member_deletions_failed` once for the member failures the deletion does not fail with, annotated with
  * the members' request ids and their failures' messages; no failure left, no log.
  */
-const logDroppedFailures = Effect.fn('Generations.logDroppedFailures')(function* (dropped: ReadonlyArray<MemberFailure>) {
+const logDroppedFailures = Effect.fn('Generations.logDroppedFailures')(function* (dropped: readonly MemberFailure[]) {
   if (Array.isReadonlyArrayEmpty(dropped)) {
     return;
   }
@@ -225,22 +261,7 @@ export const deleteGroupOperation = (services: RecordServices) => {
     yield* tombstoneGroup(group);
     const members = yield* loadMembers(group);
 
-    const [, failures] = yield* Effect.partition(
-      members,
-      (member) => {
-        return deleteRecord(services, member.ref, 'Untouched').pipe(
-          Effect.mapError((error) => {
-            return {
-              error,
-              ref: member.ref,
-            };
-          }),
-        );
-      },
-      {
-        concurrency: MEMBER_DELETION_CONCURRENCY,
-      },
-    );
+    const failures = yield* deleteMembers(services, members);
 
     yield* logDroppedFailures(Array.drop(failures, 1));
 

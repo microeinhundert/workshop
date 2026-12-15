@@ -1,5 +1,8 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { preferLookupTable } from '#src/app/lint/prefer-lookup-table.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic each rejected case reports.
@@ -200,4 +203,14 @@ ruleTester.run('house/prefer-lookup-table', preferLookupTable, {
     'const TONES = { error: 1 }; const read = (key) => Record.get(other, key) ?? TONES.error;',
     'const TONES = { error: 1 }; const read = (key) => Object.hasOwn(other, key) && TONES.error;',
   ],
+});
+
+describe('house/prefer-lookup-table message', () => {
+  it('names the alternative below effect-kit', () => {
+    assert.include(messageOf(preferLookupTable, 'lookupTable'), 'Inside @microeinhundert/oxlint-config, which cannot import `LookupTable`');
+  });
+
+  it('names the exemption list', () => {
+    assert.include(messageOf(preferLookupTable, 'lookupTable'), '`LOOKUP_TABLE_EXEMPTIONS`');
+  });
 });

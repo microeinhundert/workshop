@@ -36,7 +36,7 @@ const BANNED_MEMBERS = {
       'Stream.ignoreCause',
     ],
     message:
-      'Catching or ignoring the whole cause also handles defects and interruption as failures. Map typed failures with `Effect.mapError`; to translate a foreign crash, report it to `ErrorReporter` and use `Effect.catchDefect`. `tapCause` observes a cause and leaves it as it was unless the observer itself fails.',
+      'Catching or ignoring the whole cause also handles defects and interruption as failures. Map typed failures with `Effect.mapError`; to translate a foreign crash, report it to `ErrorReporter` and use `Effect.catchDefect`. `tapCause` observes a cause and leaves it as it was unless the observer itself fails. To log a failure and carry on, run the effect with `Effect.exit` and log an annotated event (`log-event-name`) for a failed exit.',
   },
   /**
    * Bans `definePlugin` of `vite-plus/lint/plugins`: a plugin is assembled with `rulePlugin` of

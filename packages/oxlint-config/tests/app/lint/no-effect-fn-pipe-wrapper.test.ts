@@ -1,5 +1,8 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { noEffectFnPipeWrapper } from '#src/app/lint/no-effect-fn-pipe-wrapper.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic each rejected case reports.
@@ -63,4 +66,14 @@ ruleTester.run('house/no-effect-fn-pipe-wrapper', noEffectFnPipeWrapper, {
     `${CHAIN} export const loadConfig = (file: string, extra: string) => chainConfig(extra, file).pipe(Effect.timeout(limit));`,
     `${CHAIN} test('loads', () => chainConfig('a').pipe(Effect.timeout(limit)));`,
   ],
+});
+
+describe('house/no-effect-fn-pipe-wrapper message', () => {
+  it('says why an exported wrapper is not reported', () => {
+    assert.include(messageOf(noEffectFnPipeWrapper, 'pipedEffectFn'), 'An exported function is not reported');
+  });
+
+  it('says what to do about an exported wrapper', () => {
+    assert.include(messageOf(noEffectFnPipeWrapper, 'pipedEffectFn'), 'export the `Effect.fn` function itself');
+  });
 });

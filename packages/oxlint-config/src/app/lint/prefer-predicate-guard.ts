@@ -61,7 +61,7 @@ export const preferPredicateGuard = defineRule({
       description: 'Require the guards of effect/Predicate instead of hand-written null, undefined, typeof, in and instanceof checks.',
     },
     messages: {
-      useGuard: 'Use `{{guard}}` from `effect` instead of this check.',
+      useGuard: "Use `{{guard}}` from `effect` instead of this check. A check that an object has or lacks a key is `Predicate.hasProperty(value, 'key')`.",
     },
     type: 'suggestion',
   },

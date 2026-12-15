@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { answerAlways, answerNext, recordedCalls } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, Fiber, Option, Queue } from 'effect';
+import { Array, Duration, Effect, Fiber, Function, Option, Queue } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { MEMBER_DELETION_CONCURRENCY } from '#src/features/generations/lib/generation-deletion.ts';
@@ -75,8 +75,9 @@ const firstRemovalsHanging = Effect.fn('firstRemovalsHanging')(function* (count:
  * Lets the fibers that are ready run, so a start or an end that would follow the last step has happened before the
  * test looks: the removals of the stubs only sleep on the test clock or never end, so nothing waits on real time.
  */
-const settled = Effect.forEach(Array.range(1, 20), () => {
-  return Effect.yieldNow;
+const settled = Effect.forEach(Array.range(1, 20), Function.constant(Effect.yieldNow), {
+  concurrency: 1,
+  discard: true,
 });
 
 /**

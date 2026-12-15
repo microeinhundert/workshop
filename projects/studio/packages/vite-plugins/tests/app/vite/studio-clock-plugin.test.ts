@@ -17,7 +17,7 @@ const SERVER_STARTED_AT = 'import.meta.env.STUDIO_SERVER_STARTED_AT';
 /**
  * Decodes the JSON literal of a define to the instant it carries.
  */
-const decodeInstant = Schema.decodeEffect(Schema.fromJsonString(Schema.DateTimeUtcFromString));
+const decodeInstant = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.DateTimeUtcFromString));
 
 /**
  * An instant to start the clock at.
