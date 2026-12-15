@@ -5,6 +5,7 @@ import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { OpenLink, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
+import { EMPTY_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
 /**
@@ -55,8 +56,9 @@ describe('Widget app story', () => {
   it.effect('holds no card for a tool result that no card shows', () => {
     return Effect.gen(function* () {
       const story = yield* widgetStory;
+      const draft = yield* toolResultOf(EMPTY_DRAFT_CARD);
 
-      story.subscription(TOOL_RESULTS, receivedToolResult(STATUS_RESULT));
+      story.subscription(TOOL_RESULTS, receivedToolResult(draft)).subscription(TOOL_RESULTS, receivedToolResult(STATUS_RESULT));
 
       assert.deepStrictEqual(story.model.card, Option.none());
     });

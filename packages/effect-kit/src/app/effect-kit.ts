@@ -1,3 +1,11 @@
+export { absentWhenMissing, absentWhenUnreadable, existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
+
+export { type AtomicWrite, writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
+
+export { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';
+
+export { randomToken } from '#src/shared/lib/random-token.ts';
+
 export { NoVerdict } from '#src/shared/lib/answer-failures.ts';
 
 export { answering, AnswerRecord, failWithoutAnswer } from '#src/shared/lib/answer-record.ts';

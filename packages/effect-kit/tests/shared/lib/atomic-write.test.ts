@@ -1,6 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, PlatformError, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -10,6 +9,27 @@ import { TEMPORARY_PREFIX, writeFileAtomic } from '#src/shared/lib/atomic-write.
  * The moment the writes run at: 2026-06-01T00:00:00Z, in epoch milliseconds.
  */
 const NOW = 1_780_272_000_000;
+
+/**
+ * A temporary folder that holds the given files (name to text), removed when the scope closes.
+ */
+const temporaryDirectory = Effect.fnUntraced(function* (files: Readonly<Record<string, string>>) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fileSystem.makeTempDirectoryScoped();
+
+  yield* Effect.forEach(
+    Object.entries(files),
+    ([name, text]) => {
+      return fileSystem.writeFileString(path.join(root, name), text);
+    },
+    {
+      discard: true,
+    },
+  );
+
+  return root;
+});
 
 /**
  * A file system that notes the path every rename moves away, in the given list.
@@ -47,7 +67,7 @@ const unrenamable = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem =
 };
 
 layer(NodeServices.layer)('Atomic write', (it) => {
-  it.effect("writes through one temporary file in the file's folder that carries the kit's prefix and the file's name", () => {
+  it.effect("writes through one temporary file in the file's folder that carries the prefix and the file's name", () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;

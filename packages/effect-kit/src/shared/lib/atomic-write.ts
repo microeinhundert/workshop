@@ -1,5 +1,4 @@
-import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Array, Clock, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Array, Clock, Duration, Effect, FileSystem, Formatter, Option, Path, pipe, String } from 'effect';
 
 import { absentWhenMissing, absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { randomToken } from '#src/shared/lib/random-token.ts';
@@ -16,10 +15,10 @@ export interface AtomicWrite {
 }
 
 /**
- * The start of the name of every temporary file of {@link writeFileAtomic}: hidden, and the kit's own, so one a killed
+ * The start of the name of every temporary file of {@link writeFileAtomic}: hidden, and this function's own, so one a killed
  * write left behind is told from every other file of its folder.
  */
-export const TEMPORARY_PREFIX = '.harness-kit-tmp-';
+export const TEMPORARY_PREFIX = '.atomic-write-tmp-';
 
 /**
  * How long ago a temporary file must have been written before a later write into its folder removes it as left
@@ -99,10 +98,10 @@ const removeLeftover = Effect.fnUntraced(
   (effect, file) => {
     return effect.pipe(
       Effect.catch((error) => {
-        return leftoverKept(file, causeProblem(error));
+        return leftoverKept(file, Formatter.format(error));
       }),
       Effect.catchDefect((defect) => {
-        return leftoverKept(file, causeProblem(defect));
+        return leftoverKept(file, Formatter.format(defect));
       }),
     );
   },
@@ -145,7 +144,7 @@ const removeTemporary = Effect.fnUntraced(
   },
   (effect, temporary) => {
     return Effect.catch(effect, (error) => {
-      return leftoverKept(temporary, causeProblem(error));
+      return leftoverKept(temporary, Formatter.format(error));
     });
   },
 );
@@ -179,7 +178,7 @@ const temporaryFile = Effect.fnUntraced(function* (directory: string, name: stri
  * the old text or the new one, never a part of either, and a write that fails half way leaves the old file as it was.
  * A file that exists keeps its permission bits; a symbolic link at the file's place is replaced by the file, never
  * written through, so a caller that writes through links names the link's real path. The temporary file is one file in
- * the file's folder (or `directory`), named `.harness-kit-tmp-<name>.<random>` and removed with the write, whatever its
+ * the file's folder (or `directory`), named `.atomic-write-tmp-<name>.<random>` and removed with the write, whatever its
  * end; one a killed write left behind is removed by a later write into the folder, once it is an hour old.
  */
 export const writeFileAtomic = Effect.fn('writeFileAtomic')(function* (file: string, text: string, options: AtomicWrite = {}) {

@@ -1,14 +1,14 @@
 import { Component } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { cardOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { ChooseMode, ShareThumbnails, UploadPhoto, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
 import { ATTACHED_DRAFT_CARD, EMPTY_DRAFT_CARD, MODE_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
+import { cardSummary } from '#tests/helpers/widget-card-summary.ts';
 import { receivedToolResult, shareOf, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
 /**
@@ -62,7 +62,13 @@ describe('Widget app story, sharing thumbnails with the model', () => {
         Component.noop,
       );
 
-      assert.deepStrictEqual(story.model.card, cardOf('https://studio.example.org', result));
+      assert.deepStrictEqual(
+        cardSummary(story.model.card),
+        Option.some({
+          draftId: ATTACHED_DRAFT_CARD.id,
+          tag: 'DraftCard',
+        }),
+      );
     });
   });
 

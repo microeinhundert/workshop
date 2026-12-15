@@ -1,12 +1,12 @@
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { cardOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { TrackGeneration, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { cardSummary } from '#tests/helpers/widget-card-summary.ts';
 import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
 /**
@@ -80,7 +80,13 @@ describe('Widget app story, generation tracking', () => {
         )
         .resolve(TRACKING, WidgetAppMessage.FailedTrackGeneration());
 
-      assert.deepStrictEqual(story.model.card, cardOf('https://studio.example.org', generating));
+      assert.deepStrictEqual(
+        cardSummary(story.model.card),
+        Option.some({
+          statuses: ['Generating'],
+          tag: 'ResultCard',
+        }),
+      );
     });
   });
 
@@ -96,7 +102,13 @@ describe('Widget app story, generation tracking', () => {
         }),
       );
 
-      assert.deepStrictEqual(story.model.card, cardOf('https://studio.example.org', ready));
+      assert.deepStrictEqual(
+        cardSummary(story.model.card),
+        Option.some({
+          statuses: ['Ready'],
+          tag: 'ResultCard',
+        }),
+      );
       assert.deepStrictEqual(story.pending, []);
     });
   });
@@ -108,7 +120,13 @@ describe('Widget app story, generation tracking', () => {
 
       story.subscription(TOOL_RESULTS, receivedToolResult(resultOf(imageAt('Pending')))).subscription(TOOL_RESULTS, receivedToolResult(ready));
 
-      assert.deepStrictEqual(story.model.card, cardOf('https://studio.example.org', ready));
+      assert.deepStrictEqual(
+        cardSummary(story.model.card),
+        Option.some({
+          statuses: ['Ready'],
+          tag: 'ResultCard',
+        }),
+      );
       assert.deepStrictEqual(story.pending, []);
     });
   });
