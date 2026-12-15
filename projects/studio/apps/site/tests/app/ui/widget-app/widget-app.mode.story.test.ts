@@ -1,15 +1,15 @@
 import { Component } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { cardOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { ChooseMode, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { savingMode } from '#tests/helpers/card-saves.ts';
 import { EMPTY_DRAFT_CARD, MODE_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
+import { cardSummary } from '#tests/helpers/widget-card-summary.ts';
 import { receivedToolResult, shareOf, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
 /**
@@ -83,7 +83,13 @@ describe('Widget app story, generation mode', () => {
         }),
       );
 
-      assert.deepStrictEqual(story.model.card, cardOf('https://studio.example.org', saved));
+      assert.deepStrictEqual(
+        cardSummary(story.model.card),
+        Option.some({
+          draftId: EMPTY_DRAFT_CARD.id,
+          tag: 'DraftCard',
+        }),
+      );
       assert.deepStrictEqual(story.model.upload, UploadStatusSchema.cases.Idle.make({}));
     });
   });
