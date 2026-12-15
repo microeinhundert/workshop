@@ -7,9 +7,11 @@ import { type LayoutRow, LayoutRowSchema } from '#src/features/drafts/model/layo
 import { listedBody, recordRow } from '#src/features/generations/api/generation-rows.ts';
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
+import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { DraftIdSchema, GenerationRefSchema, ImageIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
+import { draft } from '#tests/helpers/complete-draft.ts';
 import { CREATED, emptyGroup, generation, promptedGeneration } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
@@ -92,6 +94,22 @@ const layoutGeneration = () => {
 };
 
 /**
+ * A new group `group` of draft `draft`, composed from the complete draft.
+ */
+const composedGroup = () => {
+  return Effect.fromResult(
+    GenerationGroup.requireNewGroup({
+      composition: draft(),
+      now: CREATED,
+      ref: GenerationRefSchema.make({
+        draftId: DraftIdSchema.make('draft'),
+        requestId: RequestIdSchema.make('group'),
+      }),
+    }),
+  );
+};
+
+/**
  * The body a listing selects of the one record stored for the owner, as a plain record.
  */
 const selectedBodyOf = Effect.fn('selectedBodyOf')(function* (record: GenerationRecord) {
@@ -133,6 +151,16 @@ describe('Generation rows', () => {
         const input = yield* Schema.decodeUnknownEffect(PlainRecordSchema)(body.input);
 
         assert.deepStrictEqual(sortedKeys(input), ['boxes', 'prompt']);
+      });
+    });
+
+    it.effect('holds the prompt of the input of a group', () => {
+      return Effect.gen(function* () {
+        const group = yield* composedGroup();
+        const body = yield* selectedBodyOf(group);
+        const input = yield* Schema.decodeUnknownEffect(PlainRecordSchema)(body.input);
+
+        assert.include(sortedKeys(input), 'prompt');
       });
     });
 

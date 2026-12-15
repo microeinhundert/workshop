@@ -168,10 +168,9 @@ layer(applicationLayer, {
 
       const deleting = yield* Effect.forkChild(app.deleteGeneration(ref));
       yield* Deferred.await(entered);
-      const interrupting = yield* Effect.forkChild(Fiber.interrupt(deleting));
-      yield* Effect.yieldNow;
+      deleting.interruptUnsafe();
       yield* Deferred.succeed(released, undefined);
-      yield* Fiber.join(interrupting);
+      yield* Fiber.await(deleting);
 
       const events = yield* PubSub.takeAll(subscription);
       const original = yield* applicationFixture.ports.results.head(ref);

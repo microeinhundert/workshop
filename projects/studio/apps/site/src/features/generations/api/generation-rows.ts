@@ -89,9 +89,10 @@ export const recordBody = (sql: SqlClient) => {
 const LISTED_FIELDS = Array.dedupe([...Record.keys(ListedGenerationSchema.fields), ...Record.keys(ListedGroupSchema.fields)]);
 
 /**
- * The fields of the input a listing selects: the keys of the input of `ListedGenerationSchema`.
+ * The fields of the input a listing selects: the keys of the input of `ListedGenerationSchema` and of
+ * `ListedGroupSchema`, so an input field either card gains is selected without a second list.
  */
-const LISTED_INPUT_FIELDS = Record.keys(ListedGenerationSchema.fields.input.schema.fields);
+const LISTED_INPUT_FIELDS = Array.dedupe([...Record.keys(ListedGenerationSchema.fields.input.schema.fields), ...Record.keys(ListedGroupSchema.fields.input.schema.fields)]);
 
 /**
  * The name and value of one field of a `json_object` call: the field is written as a JSON key, followed by what

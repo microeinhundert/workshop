@@ -1,12 +1,15 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
-import { Array, Duration, Effect, FileSystem, Logger, MutableRef, Option, Path, pipe, References, String } from 'effect';
+import { Array, ByteSize, Duration, Effect, FileSystem, Number, Option, Path, pipe, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit-constructor.ts';
+import { GitReads } from '#src/features/git/api/git-reads.ts';
+import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
-import { SessionState } from '#src/features/session/api/session-state.ts';
+import { MAX_ENTRY_SIZE, SessionState } from '#src/features/session/api/session-state.ts';
+import { capturedLogs } from '#tests/helpers/captured-logs.ts';
 import { bashBefore, type FormatProject, formatProject } from '#tests/helpers/format-project.ts';
 import { commitAll } from '#tests/helpers/git-repositories.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
@@ -63,6 +66,11 @@ const UNTRACKED_FILES = 400;
 const LONG_NAME_REPEAT = 20;
 
 /**
+ * The extension of the files {@link writeNamed} writes.
+ */
+const EXTENSION = '.txt';
+
+/**
  * A Verdict that lets the call run and says nothing.
  */
 const ALLOWED: Verdict = {
@@ -73,12 +81,12 @@ const ALLOWED: Verdict = {
 };
 
 /**
- * Runs what the Policy does before a `Bash` call of the given id once the call has the given Verdict; how many marks
- * the session then holds.
+ * Runs what the Policy does before a `Bash` call (of the given id, or none) once the call has the given Verdict; the
+ * marks the session then holds, as text.
  */
-const marksAfter = Effect.fnUntraced(function* (project: FormatProject, toolUse: string, verdict: Verdict) {
+const markTextsAfter = Effect.fnUntraced(function* (project: FormatProject, toolUse: Option.Option<string>, verdict: Verdict) {
   const sessionState = yield* SessionState;
-  const call = bashBefore(project.root, 'generate', Option.some(toolUse));
+  const call = bashBefore(project.root, 'generate', toolUse);
 
   const rule = yield* Effect.fromResult(
     FORMAT_ON_EDIT.requireRule(OPTIONS, {
@@ -90,9 +98,113 @@ const marksAfter = Effect.fnUntraced(function* (project: FormatProject, toolUse:
 
   yield* afterVerdict(call, verdict).pipe(placedAt(project.root));
 
-  const marks = yield* sessionState.list(call, 'shell-marks');
+  return yield* sessionState.list(call, 'shell-marks');
+});
 
-  return marks.length;
+/**
+ * How many marks the session holds after what the Policy does before a `Bash` call of the given id.
+ */
+const marksAfter = Effect.fnUntraced(function* (project: FormatProject, toolUse: string, verdict: Verdict) {
+  const texts = yield* markTextsAfter(project, Option.some(toolUse), verdict);
+
+  return texts.length;
+});
+
+/**
+ * Writes one untracked file of the given index whose name is this many characters long.
+ */
+const writeNamed = Effect.fnUntraced(function* (project: FormatProject, index: number, length: number) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const prefix = `${index}-`;
+  const name = `${prefix}${pipe('x', String.repeat(length - prefix.length - EXTENSION.length))}${EXTENSION}`;
+
+  yield* fileSystem.writeFileString(path.join(project.root, name), 'x');
+});
+
+/**
+ * Writes the untracked files whose long names make the mark of the working copy above the size a state entry is read
+ * to.
+ */
+const writeManyLongNames = Effect.fnUntraced(function* (project: FormatProject) {
+  yield* Effect.forEach(
+    Array.range(1, UNTRACKED_FILES),
+    (index) => {
+      return writeNamed(project, index, LONG_NAME_REPEAT * 'long-name-'.length);
+    },
+    {
+      concurrency: 'unbounded',
+      discard: true,
+    },
+  );
+});
+
+/**
+ * The tool call id the mark of {@link markedAt} is taken for.
+ */
+const EDGE_TOOL_USE = 'toolu_edge';
+
+/**
+ * The length of the file names that fill a working copy up to a mark size ({@link markedAt}).
+ */
+const FILLER_NAME_LENGTH = 100;
+
+/**
+ * The shortest file name {@link writeNamed} writes: index, hyphen and extension.
+ */
+const SHORTEST_NAME_LENGTH = 6;
+
+/**
+ * The size in bytes of the mark of the working copy as it is now.
+ */
+const markSize = Effect.fnUntraced(function* (project: FormatProject) {
+  const texts = yield* markTextsAfter(project, Option.some(EDGE_TOOL_USE), ALLOWED);
+
+  return pipe(
+    texts,
+    Array.map((text) => {
+      return new TextEncoder().encode(text).length;
+    }),
+    Number.sumAll,
+  );
+});
+
+/**
+ * Fills the working copy with untracked files so that the mark of the call {@link EDGE_TOOL_USE} is exactly the given
+ * number of bytes: a mark's size is its size without files plus, for each file, its name's length and a constant, so the
+ * constant is measured from one file, and filler files of one name length and a last file of the length that remains
+ * make up the rest.
+ */
+const fillToMarkSize = Effect.fnUntraced(function* (project: FormatProject, size: number) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const withoutFiles = yield* markSize(project);
+
+  yield* writeNamed(project, 0, SHORTEST_NAME_LENGTH);
+  const withOneFile = yield* markSize(project);
+  yield* fileSystem.remove(path.join(project.root, `0-${EXTENSION}`));
+
+  console.log('DBG', withoutFiles, withOneFile, size);
+  const perFile = withOneFile - withoutFiles - SHORTEST_NAME_LENGTH;
+  const remaining = size - withoutFiles;
+  const fillerSize = FILLER_NAME_LENGTH + perFile;
+  const fits = Math.floor(remaining / fillerSize);
+  const lastLength = remaining - fits * fillerSize - perFile;
+  const fillers = lastLength < SHORTEST_NAME_LENGTH ? fits - 1 : fits;
+  const last = lastLength < SHORTEST_NAME_LENGTH ? lastLength + fillerSize : lastLength;
+
+  yield* writeNamed(project, 0, last);
+
+  yield* Effect.forEach(
+    Array.range(1, fillers),
+    (index) => {
+      return writeNamed(project, index, FILLER_NAME_LENGTH);
+    },
+    {
+      concurrency: 'unbounded',
+      discard: true,
+    },
+  );
 });
 
 layer(SESSION_STATE_LAYER)('format-on-edit shellWrites marks', (it) => {
@@ -141,34 +253,97 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites marks', (it) => {
 
   it.effect('a working copy whose mark would be above the size a state entry is read to takes none and logs why', () => {
     return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
       const project = yield* markProject;
 
-      yield* Effect.forEach(
-        Array.range(1, UNTRACKED_FILES),
-        (index) => {
-          return fileSystem.writeFileString(path.join(project.root, `${index}-${pipe('long-name-', String.repeat(LONG_NAME_REPEAT))}.txt`), 'x');
-        },
-        {
-          concurrency: 'unbounded',
-          discard: true,
-        },
-      );
+      yield* writeManyLongNames(project);
 
-      const lines = MutableRef.make(Array.empty<string>());
-
-      const capture = Logger.make((options: Logger.Options<unknown>) => {
-        MutableRef.update(lines, Array.append(Logger.formatLogFmt.log(options)));
-      });
-
-      const marks = yield* marksAfter(project, 'toolu_big', ALLOWED).pipe(Effect.withLogger(capture), Effect.provideService(References.MinimumLogLevel, 'Debug'));
+      const { lines, value: marks } = yield* capturedLogs(marksAfter(project, 'toolu_big', ALLOWED));
 
       assert.strictEqual(marks, 0);
 
       assert.isTrue(
-        Array.some(MutableRef.get(lines), (line) => {
+        Array.some(lines, (line) => {
           return pipe(line, String.includes('shell_mark_too_large')) && pipe(line, String.includes('size='));
+        }),
+      );
+    });
+  });
+
+  it.effect('a mark of exactly the size a state entry is read to is kept', () => {
+    return Effect.gen(function* () {
+      const project = yield* markProject;
+      const limit = ByteSize.toNumberUnsafe(MAX_ENTRY_SIZE);
+
+      yield* fillToMarkSize(project, limit);
+
+      const { lines, value: texts } = yield* capturedLogs(markTextsAfter(project, Option.some(EDGE_TOOL_USE), ALLOWED));
+
+      console.log('DBG2', lines);
+      assert.deepStrictEqual(
+        Array.map(texts, (text) => {
+          return new TextEncoder().encode(text).length;
+        }),
+        [limit],
+      );
+
+      assert.isFalse(
+        Array.some(lines, (line) => {
+          return pipe(line, String.includes('shell_mark_too_large'));
+        }),
+      );
+    });
+  });
+
+  it.effect('a mark one byte above the size a state entry is read to is dropped and logged', () => {
+    return Effect.gen(function* () {
+      const project = yield* markProject;
+
+      yield* fillToMarkSize(project, ByteSize.toNumberUnsafe(MAX_ENTRY_SIZE) + 1);
+
+      const { lines, value: texts } = yield* capturedLogs(markTextsAfter(project, Option.some(EDGE_TOOL_USE), ALLOWED));
+
+      assert.deepStrictEqual(texts, []);
+
+      assert.isTrue(
+        Array.some(lines, (line) => {
+          return pipe(line, String.includes('shell_mark_too_large'));
+        }),
+      );
+    });
+  });
+
+  it.effect('a too large mark of a call with no id leaves no earlier mark of the Policy, which every such call shares', () => {
+    return Effect.gen(function* () {
+      const project = yield* markProject;
+
+      const first = yield* markTextsAfter(project, Option.none(), ALLOWED);
+
+      yield* writeManyLongNames(project);
+
+      const second = yield* markTextsAfter(project, Option.none(), ALLOWED);
+
+      assert.strictEqual(first.length, 1);
+      assert.strictEqual(second.length, 0);
+    });
+  });
+
+  it.effect('a working copy whose git status gives no answer takes a mark of no files and logs why', () => {
+    return Effect.gen(function* () {
+      const project = yield* markProject;
+
+      const silent = GitReads.of({
+        read: () => {
+          return Effect.fail(GitReadFailed.make({ message: 'git status gave no answer' }));
+        },
+      });
+
+      const { lines, value: texts } = yield* capturedLogs(markTextsAfter(project, Option.some('toolu_silent'), ALLOWED).pipe(Effect.provideService(GitReads, silent)));
+
+      assert.strictEqual(texts.length, 1);
+
+      assert.isTrue(
+        Array.some(lines, (line) => {
+          return pipe(line, String.includes('shell_git_status_failed')) && pipe(line, String.includes('git status gave no answer'));
         }),
       );
     });

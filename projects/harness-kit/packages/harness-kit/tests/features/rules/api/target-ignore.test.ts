@@ -2,10 +2,11 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
 import { dyingFileSystem, temporaryDirectory, unspawnableSpawner } from '@microeinhundert/test-kit';
-import { Array, Deferred, Effect, Exit, Fiber, FileSystem, Logger, MutableRef, Option, Path, pipe, String } from 'effect';
+import { Array, Deferred, Duration, Effect, Exit, Fiber, FileSystem, Option, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { targetIgnoreWarning } from '#src/features/rules/api/target-ignore.ts';
+import { capturedLogs } from '#tests/helpers/captured-logs.ts';
 
 /**
  * Runs the effect with a spawner that cannot start a git that asks `check-ignore`; every other command runs for real.
@@ -32,21 +33,6 @@ const writingAs = Effect.fnUntraced(function* (writing: FileSystem.FileSystem['w
   };
 
   return replaced;
-});
-
-/**
- * Collects every line the effect logs, as `logfmt` text.
- */
-const logging = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) {
-  const lines = MutableRef.make(Array.empty<string>());
-
-  const capture = Logger.make((options: Logger.Options<unknown>) => {
-    MutableRef.update(lines, Array.append(Logger.formatLogFmt.log(options)));
-  });
-
-  yield* effect.pipe(Effect.withLogger(capture));
-
-  return MutableRef.get(lines);
 });
 
 layer(NodeServices.layer)('targetIgnoreWarning', (it) => {
@@ -82,18 +68,7 @@ layer(NodeServices.layer)('targetIgnoreWarning', (it) => {
       yield* git(folder, ['init', '--quiet']);
 
       const dying = yield* writingAs(dyingFileSystem('writeFileString', 'the disk is gone').writeFileString);
-      const warning = MutableRef.make(Option.none<string>());
-
-      const lines = yield* logging(
-        targetIgnoreWarning(folder, '.claude/rules', 'info-exclude').pipe(
-          Effect.tap((found) => {
-            return Effect.sync(() => {
-              MutableRef.set(warning, found);
-            });
-          }),
-          Effect.provideServiceEffect(FileSystem.FileSystem, Effect.succeed(dying)),
-        ),
-      );
+      const { lines, value: warning } = yield* capturedLogs(targetIgnoreWarning(folder, '.claude/rules', 'info-exclude').pipe(Effect.provideService(FileSystem.FileSystem, dying)));
 
       assert.isTrue(
         Array.some(lines, (line) => {
@@ -101,10 +76,14 @@ layer(NodeServices.layer)('targetIgnoreWarning', (it) => {
         }),
       );
 
-      assert.deepStrictEqual(Option.map(MutableRef.get(warning), String.includes('add `/.claude/rules/` to the repository')), Option.some(true));
+      assert.deepStrictEqual(Option.map(warning, String.includes('add `/.claude/rules/` to the repository')), Option.some(true));
     });
   });
+});
 
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('targetIgnoreWarning on the live clock', (it) => {
   it.effect('ends interrupted, not with the warning, when the fiber is interrupted while the exclude file is written and the write dies on its way out', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory();
@@ -121,14 +100,32 @@ layer(NodeServices.layer)('targetIgnoreWarning', (it) => {
         );
       });
 
-      const fiber = yield* targetIgnoreWarning(folder, '.claude/rules', 'info-exclude').pipe(Effect.provideServiceEffect(FileSystem.FileSystem, Effect.succeed(crashing)), Effect.forkChild);
+      const { lines, value: exit } = yield* capturedLogs(
+        Effect.gen(function* () {
+          const fiber = yield* targetIgnoreWarning(folder, '.claude/rules', 'info-exclude').pipe(Effect.provideService(FileSystem.FileSystem, crashing), Effect.forkChild);
 
-      yield* Deferred.await(writing);
-      yield* Fiber.interrupt(fiber);
+          yield* Deferred.await(writing).pipe(
+            Effect.timeoutOrElse({
+              duration: Duration.seconds(10),
+              orElse: () => {
+                return Effect.die('the exclude file was never written: the gate of the test, the write that signals it, was not reached');
+              },
+            }),
+          );
 
-      const exit = yield* Fiber.await(fiber);
+          yield* Fiber.interrupt(fiber);
+
+          return yield* Fiber.await(fiber);
+        }),
+      );
 
       assert.isTrue(Exit.hasInterrupts(exit));
+
+      assert.isFalse(
+        Array.some(lines, (line) => {
+          return pipe(line, String.includes('exclude_file_append_died'));
+        }),
+      );
     });
   });
 });

@@ -24,10 +24,12 @@ const RESULT_HOST_SUFFIXES = ['.bfl.ai', '.bfl.ml', '.blob.core.windows.net'];
 
 /**
  * The hosts of Amazon S3 buckets BFL delivers results from, in every form S3 serves them: `bucket.s3.amazonaws.com`,
- * `bucket.s3.<region>.amazonaws.com` and `bucket.s3-<region>.amazonaws.com`, with any bucket. Other `.amazonaws.com`
- * hosts, such as EC2 instances, are not delivery hosts.
+ * `bucket.s3.<region>.amazonaws.com`, `bucket.s3.dualstack.<region>.amazonaws.com` and
+ * `bucket.s3-<region>.amazonaws.com`, with any bucket. The region is anchored to the shape of an AWS region
+ * (`eu-west-1`, `us-gov-west-1`), so other `.amazonaws.com` hosts, such as EC2 instances, load balancers, `s3-control`
+ * and the S3 object lambda endpoints, are not delivery hosts.
  */
-const S3_HOST_PATTERN = /^(?:[a-z0-9.-]+\.)?s3[.-](?:[a-z0-9-]+\.)*amazonaws\.com$/u;
+const S3_HOST_PATTERN = /^(?:[a-z0-9.-]+\.)?s3(?:[.-](?:dualstack\.)?[a-z]{2}(?:-gov)?-[a-z]+-\d)?\.amazonaws\.com$/u;
 
 /**
  * Whether a hostname is one BFL delivers results from.

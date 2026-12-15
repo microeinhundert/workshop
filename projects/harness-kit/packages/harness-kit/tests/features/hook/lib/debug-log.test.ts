@@ -1,11 +1,12 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, Function, Logger, MutableRef, pipe, String } from 'effect';
+import { Array, Duration, Effect, Function, pipe, String } from 'effect';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { capturedLogs } from '#tests/helpers/captured-logs.ts';
 import { runHarnessKitWith } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
@@ -116,23 +117,18 @@ layer(SESSION_STATE_LAYER)('Debug log', (it) => {
 
   it.effect('logs a warning naming the defect when writing the debug log dies', () => {
     return Effect.gen(function* () {
-      const warnings = MutableRef.make<readonly string[]>([]);
-
-      const capture = Logger.make((options: Logger.Options<unknown>) => {
-        MutableRef.update(warnings, Array.append(Logger.formatLogFmt.log(options)));
-      });
-
-      yield* runHarnessKitWith([DENY_ALL], ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('git status'))).pipe(
-        withEnvironment({
-          HARNESS_KIT_DEBUG: 'true',
-        }),
-        Effect.provideServiceEffect(SessionState, DYING_WRITES),
-        Effect.withLogger(capture),
-        Effect.flip,
+      const { lines } = yield* capturedLogs(
+        runHarnessKitWith([DENY_ALL], ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('git status'))).pipe(
+          withEnvironment({
+            HARNESS_KIT_DEBUG: 'true',
+          }),
+          Effect.provideServiceEffect(SessionState, DYING_WRITES),
+          Effect.flip,
+        ),
       );
 
       assert.isTrue(
-        Array.some(MutableRef.get(warnings), (line) => {
+        Array.some(lines, (line) => {
           return pipe(line, String.includes('debug_log_write_died')) && pipe(line, String.includes('the disk is gone'));
         }),
       );

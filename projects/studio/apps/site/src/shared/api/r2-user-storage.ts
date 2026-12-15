@@ -61,7 +61,9 @@ const listPage = (bucket: ObjectBucket, options: ObjectListOptions) => {
 };
 
 /**
- * Deletes the objects at one or more full bucket keys in a single R2 call.
+ * Deletes the objects at one or more full bucket keys in a single R2 call. A call a caller gives up on (a timeout
+ * interrupts it) may still complete in R2, and deleting a key that is not there succeeds, so a removal is idempotent
+ * and a caller repeats it after a timeout.
  */
 const deleteObjects = (bucket: ObjectBucket, keys: readonly string[] | string) => {
   return io(() => {

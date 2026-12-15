@@ -64,16 +64,22 @@ export class SqlGenerationGroups implements GroupMembershipRepository {
   );
 
   /**
+   * The statement that selects a group's member rows. The index `generations_group_members` (user, draft, group,
+   * creation time) answers its filter and its order, so a poll reads the group's rows only and sorts none.
+   */
+  readonly memberSelection = (group: typeof GenerationRefSchema.Encoded) => {
+    return this.sql`SELECT json_remove(${recordBody(this.sql)}, '$.input', '$.submittedPrompt') AS body FROM generations
+        WHERE user_id = ${this.userId} AND draft_id = ${group.draftId} AND group_id = ${group.requestId}
+        ORDER BY created, rowid`;
+  };
+
+  /**
    * Reads the rows of a group's members, in the order they were created and ties in the order their rows were
    * written, each without the input and prompt it was submitted with: a group shows neither of a member, and the two
    * are most of a body, which every poll of the group would otherwise read for every member.
    */
   readonly memberRows = findAll({
-    execute: (group: typeof GenerationRefSchema.Encoded) => {
-      return this.sql`SELECT json_remove(${recordBody(this.sql)}, '$.input', '$.submittedPrompt') AS body FROM generations
-        WHERE user_id = ${this.userId} AND draft_id = ${group.draftId} AND group_id = ${group.requestId}
-        ORDER BY created, rowid`;
-    },
+    execute: this.memberSelection,
     Request: GenerationRefSchema,
     Result: MemberRowSchema,
   });

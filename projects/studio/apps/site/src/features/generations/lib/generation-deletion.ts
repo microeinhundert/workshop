@@ -18,17 +18,20 @@ import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * How many members of a group are deleted at once. A group keeps at most 500 images, so deleting them one after the
- * other could take 500 times as long as one removal; at this many at once the slowest case is the 500 members in
- * 63 rounds, each as long as its slowest removal (at most `DELETION_TIMEOUT`).
+ * other could take 500 times as long as one removal; at this many at once, the 500 members take at most 63 rounds of
+ * removals, each as long as its slowest removal (at most `DELETION_TIMEOUT`). "Rounds" is an upper bound: a slot that
+ * finishes early takes the next member at once. The timer bounds the removals alone, not the save of each tombstone,
+ * so the time of a group deletion is the removals' bound plus the saves, which the Worker's request limit bounds.
  */
 export const MEMBER_DELETION_CONCURRENCY = 8;
 
 /**
  * Tombstones an individual generation and removes its stored image, leaving its group alone. The deletion that wrote
  * the tombstone announces it; one that found the generation already deleted or erased only removes what is stored. It
- * does not cancel or refund a running BFL job. Only the removal of the image is bounded by `DELETION_TIMEOUT` (it is
- * idempotent, so a deletion that failed on it is repeated); the tombstone and its announcement are never cut by the
- * timer, and the save is bounded by the Worker's request limit alone.
+ * does not cancel or refund a running BFL job. Only the removal of the image is bounded by `DELETION_TIMEOUT`: the
+ * storage may still finish a removal the timeout cut, and removal is idempotent, so a deletion that failed on it is
+ * repeated; the tombstone and its announcement are never cut by the timer, and the save is bounded by the Worker's
+ * request limit alone.
  */
 const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: RecordServices, ref: GenerationRef) {
   const found = yield* findAddressedRecord(services.draftAccess, ref);
