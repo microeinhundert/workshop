@@ -118,4 +118,4 @@ export const validatePluginCommand = Command.make(
 
     return yield* Effect.void;
   }),
-).pipe(Command.withDescription('Check ChatGPT plugin folders: manifests, interface and assets, skills, MCP servers, the app binding and archive limits'));
+).pipe(Command.withDescription('Check OpenAI plugin folders: manifests, interface and assets, skills, MCP servers, the app binding and archive limits'));
