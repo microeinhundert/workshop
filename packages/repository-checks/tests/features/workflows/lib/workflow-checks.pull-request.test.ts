@@ -5,6 +5,11 @@ import { pullRequestCheckNames } from '#src/features/workflows/lib/workflow-chec
 import { decodeWorkflow } from '#src/features/workflows/model/workflow.ts';
 
 /**
+ * The name of a job of a matrix, which holds an expression.
+ */
+const MATRIX_JOB_NAME = `Test (\${{ matrix.shard }}/4)`;
+
+/**
  * The names of the checks a workflow's text reports on a pull request.
  */
 const namesOf = (text: string) => {
@@ -72,7 +77,7 @@ describe('The checks a workflow reports on a pull request', () => {
 
   it.effect('leave out a job whose name holds an expression, which reports a different name on each run', () => {
     return Effect.gen(function* () {
-      const names = yield* namesOf('on: pull_request\njobs:\n  test:\n    name: Test (${{ matrix.shard }}/4)\n  tasks:\n    name: Tasks\n');
+      const names = yield* namesOf(`on: pull_request\njobs:\n  test:\n    name: ${MATRIX_JOB_NAME}\n  tasks:\n    name: Tasks\n`);
 
       assert.deepStrictEqual(names, ['Tasks']);
     });

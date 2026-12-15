@@ -1,7 +1,7 @@
-import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Array, Clock, Duration, Effect, FileSystem, Option, Path, pipe, Predicate, String } from 'effect';
-
 import { absentWhenMissing, absentWhenUnreadable, randomToken } from '@microeinhundert/effect-kit';
+import { causeProblem } from '@microeinhundert/kit-foundation';
+import { Array, Clock, Duration, Effect, FileSystem, Option, Path, pipe, type PlatformError, Predicate, String } from 'effect';
+
 import { placeOf, requireUsable, type SessionCall, trusted } from '#src/features/session/api/state-entry.ts';
 import { CHECKED_MARKS } from '#src/features/session/api/worktree-marks.ts';
 import { type ListedEntry, staleEntries, type StaleQuestion } from '#src/features/session/model/stale-entries.ts';
@@ -197,9 +197,57 @@ const folderKept = (folder: string, problem: string) => {
 };
 
 /**
+ * Whether an entry is a folder, read without following a symbolic link; a missing entry is not.
+ */
+const isFolder = Effect.fnUntraced(function* (entry: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const info = yield* absentWhenMissing(fileSystem.lstat(entry));
+
+  return Option.exists(info, ({ type }) => {
+    return type === 'Directory';
+  });
+});
+
+/**
+ * Puts what a folder set aside holds back under its session's name. Where the session has no entry of that name by
+ * then, the folder itself is renamed back. Where it has made one, what the old one held is moved into it entry by
+ * entry, a folder that both hold merged the same way, and an entry the new one already holds stays as the session wrote
+ * it; what remains of the old one is removed. An entry a session makes between the check and the move may be
+ * overwritten (a file) or make the move fail (a folder): the failure keeps the folder set aside, and a later sweep
+ * removes it.
+ */
+const putBack: (from: string, to: string) => Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(function* (from: string, to: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const held = yield* absentWhenMissing(fileSystem.lstat(to));
+
+  if (Option.isNone(held)) {
+    return yield* fileSystem.rename(from, to);
+  }
+
+  const merges = (yield* isFolder(from)) && (yield* isFolder(to));
+  const names = merges ? yield* fileSystem.readDirectory(from) : [];
+
+  yield* Effect.forEach(
+    names,
+    (name) => {
+      return putBack(path.join(from, name), path.join(to, name));
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+
+  yield* fileSystem.remove(from, {
+    recursive: true,
+  });
+});
+
+/**
  * Removes a folder set aside, with what it holds and never through a symbolic link, once it is dated again
  * ({@link isStillStale}); whether it removed it. One a session wrote meanwhile is put back under its session's name
- * with everything it held.
+ * with everything it held ({@link putBack}).
  */
 const removeAside = Effect.fnUntraced(function* (parent: string, aside: string, measure: Measure) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -208,7 +256,7 @@ const removeAside = Effect.fnUntraced(function* (parent: string, aside: string, 
   const isStale = yield* isStillStale(parent, aside, measure);
 
   if (!isStale) {
-    yield* fileSystem.rename(folder, path.join(parent, sessionOf(aside)));
+    yield* putBack(folder, path.join(parent, sessionOf(aside)));
 
     return false;
   }
@@ -224,8 +272,8 @@ const removeAside = Effect.fnUntraced(function* (parent: string, aside: string, 
  * Removes one stale folder of a folder; whether it removed it. The folder is first set aside ({@link setAside}) and
  * then removed or put back ({@link removeAside}): one a session wrote meanwhile keeps everything it held, and one
  * another sweep took first is left to that sweep. Where the session has made a new folder by the time its old one is
- * put back, the old one stays set aside and a later sweep removes it. A folder that cannot be set aside, put back or
- * removed is kept, with a line in the debug log, and never fails the sweep.
+ * put back, what the old one held is moved into the new one, which keeps what it holds. A folder that cannot be set
+ * aside, put back or removed is kept, with a line in the debug log, and never fails the sweep.
  */
 const removeStaleFolder = Effect.fnUntraced(
   function* (parent: string, name: string, measure: Measure) {

@@ -25,7 +25,7 @@ const unreportedChecks = (required: readonly string[], reported: readonly string
 
   return Array.map(Array.difference(required, reported), (name): Finding => {
     return {
-      fix: `Name a job of a workflow triggered by \`pull_request\` or \`pull_request_target\` so (its \`name:\`, or its key where it has none), or take the name out of ${REQUIRED_CHECKS_FILE}.`,
+      fix: `Name a job of a workflow that runs on every pull request (a \`pull_request\` or \`pull_request_target\` trigger with no \`paths\`, \`branches\` or filtering \`types\`, a job that calls no reusable workflow and has no \`\${{ }}\` expression in its name) after this check, with its \`name:\` or, without one, its key, or take the name out of ${REQUIRED_CHECKS_FILE}.`,
       message: `${name} is a required check of the merge gate, but no job of a workflow a pull request triggers reports it, so no pull request could ever be merged.`,
       subject: name,
     };

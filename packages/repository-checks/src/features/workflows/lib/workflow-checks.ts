@@ -317,21 +317,27 @@ const PULL_REQUEST_TYPES: readonly string[] = ['opened', 'synchronize'];
 const isEventList = Schema.is(Schema.Array(Schema.String));
 
 /**
- * Whether a value is the configuration of an event (a trigger with `branches:`, `types:` and the like), not a trigger
- * left empty.
+ * The configuration of an event (a trigger with `branches:`, `types:` and the like), key by key; a trigger left empty
+ * has none.
  */
-const isEventConfiguration = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
+const EventConfigurationSchema = Schema.Record(Schema.String, Schema.Unknown);
+
+/**
+ * The configuration of an event, decoded.
+ */
+type EventConfiguration = typeof EventConfigurationSchema.Type;
+
+/**
+ * Whether a value is the configuration of an event.
+ */
+const isEventConfiguration = Schema.is(EventConfigurationSchema);
 
 /**
  * Whether a pull request event's configuration starts a run on every pull request: it has none of the
- * {@link PULL_REQUEST_FILTERS}, and its `types:` (a list or one name) leave out neither of the {@link PULL_REQUEST_TYPES},
- * where it has any.
+ * {@link PULL_REQUEST_FILTERS}, and its `types:` (a list or one name) leave out neither of the
+ * {@link PULL_REQUEST_TYPES}, where it has any.
  */
-const startsRunOnEveryPullRequest = (configuration: unknown) => {
-  if (!isEventConfiguration(configuration)) {
-    return true;
-  }
-
+const startsRunOnEveryPullRequest = (configuration: EventConfiguration) => {
   const filtered = Array.some(PULL_REQUEST_FILTERS, (filter) => {
     return Record.has(configuration, filter);
   });
@@ -376,7 +382,9 @@ const triggersEveryPullRequest = ({ on }: Workflow) => {
   }
 
   return Array.some(PULL_REQUEST_EVENTS, (event) => {
-    return Option.exists(Record.get(on, event), startsRunOnEveryPullRequest);
+    return Option.exists(Record.get(on, event), (configuration) => {
+      return !isEventConfiguration(configuration) || startsRunOnEveryPullRequest(configuration);
+    });
   });
 };
 
