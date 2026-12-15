@@ -14,6 +14,7 @@ import type { RepeatRequestSchema } from '#src/features/generations/model/genera
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import type { GroupMembership } from '#src/features/generations/model/group-membership.ts';
+import { countKept } from '#src/features/generations/model/group-members.ts';
 import { requireRoomInGroup, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema, newId, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
@@ -104,7 +105,7 @@ const joinStanding = Effect.fn('Generations.joinStanding')(function* (draftAcces
   const members = yield* loadMembers(group);
 
   yield* domain(() => {
-    return requireRoomInGroup(Array.length(members), 1);
+    return requireRoomInGroup(countKept(members), 1);
   });
 
   return claimIn(repeatIn(original, group.requestId));

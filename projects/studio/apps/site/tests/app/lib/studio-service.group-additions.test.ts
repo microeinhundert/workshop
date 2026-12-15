@@ -5,10 +5,11 @@ import { Array, Effect } from 'effect';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { MAX_GROUP_MEMBERS } from '#src/features/generations/model/group-request.ts';
 import { replaceFields } from '#src/shared/lib/replace-fields.ts';
-import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { type GenerationRef, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
+import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
 
 /**
  * Request ID of the addition a test makes.
@@ -22,6 +23,30 @@ const submittedResolutions = ApplicationFixture.useSync((applicationFixture) => 
   return Array.map(recordedCalls(applicationFixture.generator.submit), ([submission]) => {
     return submission.resolution;
   });
+});
+
+/**
+ * Claims members of the group until it keeps the given number of images, the first one included.
+ */
+const seedMembers = Effect.fn('seedMembers')(function* (ref: GenerationRef, total: number) {
+  const { ports } = yield* ApplicationFixture;
+  const members = yield* ports.groupMemberships.members(ref);
+  const first = yield* Effect.fromOption(Array.head(members));
+
+  yield* Effect.forEach(
+    Array.range(2, total),
+    (index) => {
+      return ports.generations.claim(
+        replaceFields(Generation, first, {
+          requestId: RequestIdSchema.make(`seeded-${index}`),
+        }),
+      );
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
 });
 
 layer(applicationLayer, {
@@ -45,24 +70,7 @@ layer(applicationLayer, {
   it.effect('refuses an addition that would pass the most images a group keeps, and submits none of it', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* startedGroup(1);
-      const { ports } = yield* ApplicationFixture;
-      const members = yield* ports.groupMemberships.members(ref);
-      const first = yield* Effect.fromOption(Array.head(members));
-
-      yield* Effect.forEach(
-        Array.range(2, MAX_GROUP_MEMBERS - 1),
-        (index) => {
-          return ports.generations.claim(
-            replaceFields(Generation, first, {
-              requestId: RequestIdSchema.make(`seeded-${index}`),
-            }),
-          );
-        },
-        {
-          concurrency: 1,
-          discard: true,
-        },
-      );
+      yield* seedMembers(ref, MAX_GROUP_MEMBERS - 1);
 
       const failure = yield* app
         .addToGroup({
@@ -81,6 +89,63 @@ layer(applicationLayer, {
       assert.strictEqual(failure._tag, 'ValidationError');
       assert.strictEqual(fitting.count, MAX_GROUP_MEMBERS);
       yield* expectSubmissions(2);
+    });
+  });
+
+  it.effect('refuses the image that would pass the most a group keeps when another request claimed the last place meanwhile', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* startedGroup(1);
+      const { ports } = yield* ApplicationFixture;
+      yield* seedMembers(ref, MAX_GROUP_MEMBERS - 1);
+      const members = yield* ports.groupMemberships.members(ref);
+      const first = yield* Effect.fromOption(Array.head(members));
+
+      beforeFirstWrite(
+        {
+          operation: ports.generations.claims,
+          write: ports.generations.repository.claim,
+        },
+        (record) => {
+          return record.requestId.startsWith('grp_');
+        },
+        ports.generations.repository.claim(
+          replaceFields(Generation, first, {
+            requestId: RequestIdSchema.make('last-place'),
+          }),
+        ),
+      );
+
+      const failure = yield* app
+        .addToGroup({
+          ...ref,
+          additionRequestId: ADDITION,
+          count: 1,
+        })
+        .pipe(Effect.flip);
+
+      const kept = yield* ports.groupMemberships.members(ref);
+      assert.strictEqual(failure._tag, 'ValidationError');
+      assert.lengthOf(kept, MAX_GROUP_MEMBERS);
+      yield* expectSubmissions(1);
+    });
+  });
+
+  it.effect('claims a member into a group of the most it keeps once a member was deleted', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* startedGroup(1);
+      const { ports } = yield* ApplicationFixture;
+      yield* seedMembers(ref, MAX_GROUP_MEMBERS);
+      const members = yield* ports.groupMemberships.members(ref);
+      const last = yield* Effect.fromOption(Array.last(members));
+      yield* app.deleteGeneration(last.ref);
+
+      const group = yield* app.addToGroup({
+        ...ref,
+        additionRequestId: ADDITION,
+        count: 1,
+      });
+
+      assert.strictEqual(group.count, MAX_GROUP_MEMBERS + 1);
     });
   });
 

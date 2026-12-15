@@ -16,8 +16,8 @@ const GROUP_MEMBER_PREFIX = 'grp_';
 const POSITION_DIGITS = 2;
 
 /**
- * The most images a group keeps, tombstones of deleted ones included: a request that would pass it is refused whole,
- * before it submits anything.
+ * The most images a group keeps, those that were deleted not counted: a request that would pass it is refused whole,
+ * before it submits anything, and the claim of a member refuses to pass it when requests race.
  */
 export const MAX_GROUP_MEMBERS = 500;
 
@@ -51,16 +51,22 @@ export const requireGroupRequestCount = (count: number): Result.Result<number, V
 };
 
 /**
- * Fails when the images a request still adds would leave the group with more than {@link MAX_GROUP_MEMBERS}; a request
- * whose images have all joined adds none and passes, so repeating it still answers the group.
+ * Fails with the refusal of a group that keeps {@link MAX_GROUP_MEMBERS} images already.
+ */
+export const groupFull = () => {
+  return ValidationError.make({
+    message: `A group keeps at most ${MAX_GROUP_MEMBERS} images: start another group for more`,
+  });
+};
+
+/**
+ * Fails when the images a request still adds would leave the group, whose `memberCount` images were not deleted, with
+ * more than {@link MAX_GROUP_MEMBERS}; a request whose images have all joined adds none and passes, so repeating it
+ * still answers the group.
  */
 export const requireRoomInGroup = (memberCount: number, additions: number): Result.Result<void, ValidationError> => {
   if (additions > 0 && memberCount + additions > MAX_GROUP_MEMBERS) {
-    return Result.fail(
-      ValidationError.make({
-        message: `A group keeps at most ${MAX_GROUP_MEMBERS} images and this one has ${memberCount}: start another group for more`,
-      }),
-    );
+    return Result.fail(groupFull());
   }
 
   return Result.void;

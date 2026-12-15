@@ -18,6 +18,17 @@ export interface GroupMember {
 }
 
 /**
+ * How many members of a group were not deleted: the images it keeps, which its cap counts.
+ */
+export const countKept = (members: GroupMembers) => {
+  return Array.length(
+    Array.filter(members, (member) => {
+      return !member.isDeleted;
+    }),
+  );
+};
+
+/**
  * Pairs each member with its position.
  */
 const positioned = (members: GroupMembers): readonly GroupMember[] => {

@@ -15,7 +15,7 @@ import { isSingleGeneration, requireSingleGeneration } from '#src/features/gener
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import type { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
-import { requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import { groupFull, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { Generator, SubmissionInput } from '#src/features/generations/model/image-generator.ts';
 import { SAVE_OUTCOME, storedAfter } from '#src/features/generations/model/save-outcome.ts';
 import type { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
@@ -211,11 +211,16 @@ const loadStandingGroup = Effect.fn('Generations.loadStandingGroup')(function* (
 });
 
 /**
- * The generation another submission claimed first under the request ID.
+ * The generation another submission claimed first under the request ID; a claim that lost to none was refused by the
+ * cap of its group, which fails as a full group.
  */
 const claimedFirst = Effect.fn('Generations.claimedFirst')(function* (generation: Generation) {
   const generations = yield* Generations;
   const stored = yield* generations.get(generation.ref);
+
+  if (Option.isNone(stored) && Predicate.isNotUndefined(generation.groupId)) {
+    return yield* groupFull();
+  }
 
   return Option.getOrElse(Option.filter(stored, isSingleGeneration), Function.constant(generation));
 });

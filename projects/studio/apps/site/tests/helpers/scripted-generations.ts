@@ -4,7 +4,6 @@ import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
 import type { SaveOutcome } from '#src/features/generations/model/save-outcome.ts';
-import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 
@@ -14,7 +13,7 @@ import type { Operation } from '#src/shared/model/operation.ts';
  */
 export interface ScriptedGenerations extends GenerationRepository {
   readonly claims: ScriptedOperation<readonly [GenerationRecord], Operation<boolean>>;
-  readonly reads: ScriptedOperation<readonly [GenerationRef], ReturnType<GenerationRepository['get']>>;
+  readonly reads: ScriptedOperation<Parameters<GenerationRepository['get']>, ReturnType<GenerationRepository['get']>>;
   readonly repository: SqlGenerations;
   readonly saves: ScriptedOperation<readonly [GenerationRecord], Operation<SaveOutcome>>;
 }

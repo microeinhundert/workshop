@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Number, Option, Struct } from 'effect';
+import { Context, Effect, Function, Layer, Number, Option, Predicate, Struct } from 'effect';
 
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
 import { saveLiveGeneration } from '#src/features/generations/lib/live-records.ts';
@@ -169,26 +169,31 @@ const purge = (results: ResultStore) => {
 };
 
 /**
- * Purges a stored original after its record could not be saved for a reason other than a deletion, unless the record
- * that stands is ready: another check saved the result that points at the original, so it stays. A record that cannot
- * be read keeps the original too, since a purge could take the file a ready record points at.
+ * Purges what a derived file stored after its record could not be saved or confirmed for a reason other than a
+ * deletion: an original goes unless the record that stands is ready, since another check saved the result that points
+ * at it, and a record that cannot be read keeps it too, since a purge could take the file a ready record points at; a
+ * preview stays for the next request.
  */
-const purgeUnlessReady = Effect.fn('StoredResult.purgeUnlessReady')(function* (results: ResultStore, ref: GenerationRef) {
-  const generations = yield* Generations;
-  const standing = yield* Effect.option(generations.get(ref));
+const purgeAfterFailure = (results: ResultStore) => {
+  return DerivedFileSchema.match({
+    Original: Effect.fnUntraced(function* ({ generation }) {
+      const generations = yield* Generations;
+      const standing = yield* Effect.option(generations.get(generation.ref));
 
-  const isKept =
-    Option.isNone(standing) ||
-    Option.exists(standing.value, (record) => {
-      return record.status === 'Ready';
-    });
+      const isKept =
+        Option.isNone(standing) ||
+        Option.exists(standing.value, (record) => {
+          return record.status === 'Ready';
+        });
 
-  if (isKept) {
-    return;
-  }
-
-  yield* results.remove(ref);
-});
+      if (!isKept) {
+        yield* results.remove(generation.ref);
+      }
+    }),
+    Preview: Function.constant(Effect.void),
+    PreviewInfo: Function.constant(Effect.void),
+  });
+};
 
 /**
  * Builds the operation that stores a derived file only while its generation has a result: the file is written first,
@@ -207,15 +212,11 @@ const storeOperation = (generationAccess: (typeof GenerationAccess)['Service']) 
 
     const owner = yield* confirm(file).pipe(
       Effect.tapError((failure) => {
-        if (failure._tag === 'NotFoundError') {
+        if (Predicate.isTagged(failure, 'NotFoundError')) {
           return purge(results)(file);
         }
 
-        if (file._tag !== 'Original') {
-          return Effect.void;
-        }
-
-        return purgeUnlessReady(results, file.generation.ref);
+        return purgeAfterFailure(results)(file);
       }),
     );
 

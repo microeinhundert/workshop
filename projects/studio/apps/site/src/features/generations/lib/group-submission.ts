@@ -11,7 +11,7 @@ import { GenerationGroup } from '#src/features/generations/model/generation-grou
 import { requireGeneration, requireVisibleGeneration } from '#src/features/generations/model/generation-guards.ts';
 import { type GenerationRecord, requireGenerationGroup } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
-import { GROUP_WORK_PER_CALL } from '#src/features/generations/model/group-members.ts';
+import { countKept, GROUP_WORK_PER_CALL } from '#src/features/generations/model/group-members.ts';
 import { type GroupRequest, requireGroupRequestCount, requireGroupRequestMembers, requireRoomInGroup, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import type { GroupAdditionRequestSchema, GroupStartRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
@@ -132,7 +132,7 @@ const unsubmittedMembers = Effect.fn('Generations.unsubmittedMembers')(function*
   });
 
   yield* domain(() => {
-    return requireRoomInGroup(Array.length(members), Array.length(unsubmitted));
+    return requireRoomInGroup(countKept(members), Array.length(unsubmitted));
   });
 
   return unsubmitted;

@@ -1,4 +1,4 @@
-import { Array, DateTime, Effect, Option, Schema } from 'effect';
+import { Array, DateTime, Effect, Option, Predicate, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 import type { Fragment } from 'effect/sql/Statement';
@@ -8,6 +8,7 @@ import { recordBody, recordRow, RecordRowSchema } from '#src/features/generation
 import { libraryRowsRequest, LibraryRowsRequestSchema, listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter, rowsMatching, rowsOrder } from '#src/features/generations/api/listing-rows.ts';
 import { type GenerationRecord, standingRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
+import { MAX_GROUP_MEMBERS } from '#src/features/generations/model/group-request.ts';
 import { predecessorsOf } from '#src/features/generations/model/generation-transitions.ts';
 import { MISSING, SAVE_OUTCOME, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import { liveGenerationRows } from '#src/shared/api/database/live-generation-rows.ts';
@@ -51,7 +52,9 @@ export class SqlGenerations implements GenerationRepository {
   readonly userId: UserId;
 
   /**
-   * Inserts a new record only when none exists under its key, returning whether this caller won the claim.
+   * Inserts a new record only when none exists under its key, returning whether this caller won the claim. A member
+   * is also claimed only while its group keeps fewer than {@link MAX_GROUP_MEMBERS} members that were not deleted: the
+   * count and the insert are one statement, so concurrent claims never pass the cap.
    */
   readonly claim = Effect.fn('SqlGenerations.claim')(
     {
@@ -59,8 +62,18 @@ export class SqlGenerations implements GenerationRepository {
     },
     function* (generation: GenerationRecord) {
       const row = yield* recordRow(this.userId, generation);
-      // studio-allow-unscoped-sql: `recordRow` builds the row with the signed-in user id.
-      const inserted = yield* this.sql`INSERT INTO generations ${this.sql.insert(row)} ON CONFLICT DO NOTHING RETURNING request_id`;
+
+      if (Predicate.isUndefined(row.groupId)) {
+        // studio-allow-unscoped-sql: `recordRow` builds the row with the signed-in user id.
+        const inserted = yield* this.sql`INSERT INTO generations ${this.sql.insert(row)} ON CONFLICT DO NOTHING RETURNING request_id`;
+
+        return Array.isReadonlyArrayNonEmpty(inserted);
+      }
+
+      const inserted = yield* this.sql`INSERT INTO generations (user_id, draft_id, request_id, kind, status, is_listed, created, group_id, body)
+        SELECT ${row.userId}, ${row.draftId}, ${row.requestId}, ${row.kind}, ${row.status}, ${row.isListed}, ${row.created}, ${row.groupId}, ${row.body}
+        WHERE (SELECT COUNT(*) FROM generations WHERE user_id = ${row.userId} AND draft_id = ${row.draftId} AND group_id = ${row.groupId} AND ${liveGenerationRows(this.sql)}) < ${MAX_GROUP_MEMBERS}
+        ON CONFLICT DO NOTHING RETURNING request_id`;
 
       return Array.isReadonlyArrayNonEmpty(inserted);
     },
