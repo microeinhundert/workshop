@@ -9,7 +9,7 @@ const ERROR = {
   messageId: 'statusWrite',
 };
 
-ruleTester.run('release-kit-writes/only-lane-deployment-writes-statuses', onlyLaneDeploymentWritesStatuses, {
+ruleTester.run('release-kit/only-lane-deployment-writes-statuses', onlyLaneDeploymentWritesStatuses, {
   invalid: [
     {
       code: 'gitHub.createDeploymentStatus(deployment.id, status);',

@@ -9,7 +9,6 @@ import { configDefaults } from 'vite-plus/test/config';
 
 import manifest from './package.json' with { type: 'json' };
 import { RELEASE_KIT_RULES } from './tooling/lint/release-kit-rules.ts';
-import { RELEASE_KIT_WRITES_PLUGIN } from './tooling/lint/release-kit-writes-plugin.ts';
 
 /**
  * Where a house rule does not apply in this package, with its reason.
@@ -26,14 +25,14 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // A Deployment's statuses are written in one module, which checks the table of status transitions first.
     files: ['src/**'],
     rules: {
-      'release-kit-writes/only-lane-deployment-writes-statuses': 'error',
+      'release-kit/only-lane-deployment-writes-statuses': 'error',
     },
   },
   {
     // The one module that writes a Deployment's status (`advance`, `markRejected`).
     files: ['src/features/steps/lib/lane-deployment.ts'],
     rules: {
-      'release-kit-writes/only-lane-deployment-writes-statuses': 'off',
+      'release-kit/only-lane-deployment-writes-statuses': 'off',
     },
   },
 ];
@@ -46,10 +45,10 @@ const RUNTIME_DEPENDENCIES = Record.keys(manifest.dependencies);
 
 /**
  * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
- * release-kit's architecture rule (the `release-kit` plugin in `tooling/lint/`) and this package's exemptions.
+ * release-kit's own rules (the `release-kit` plugin in `tooling/lint/`) and this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
-  ...withRulePlugins(HOUSE_PRESET, [RELEASE_KIT_RULES, RELEASE_KIT_WRITES_PLUGIN.config('./tooling/lint/release-kit-writes-plugin.ts')]),
+  ...withRulePlugins(HOUSE_PRESET, [RELEASE_KIT_RULES]),
   overrides: [...(HOUSE_PRESET.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 

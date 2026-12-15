@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { ruleTester } from '@microeinhundert/oxlint-config/rule-tester';
 import { Option, Record } from 'effect';
+import { defineRule } from 'vite-plus/lint/plugins';
 
 import { architectureRulePlugin } from '#src/app/plugin.ts';
 import type { Architecture } from '#src/shared/model/architecture.ts';
@@ -26,6 +27,18 @@ const crashing = architectureRulePlugin('atlas', UNREADABLE_ARCHITECTURE).plugin
  */
 const crashingRule = Option.getOrThrow(Record.get(crashing.rules, 'hexagonal-architecture'));
 
+/**
+ * A rule a package adds to its architecture plugin.
+ */
+const quietRule = defineRule({
+  create: () => {
+    return {};
+  },
+  meta: {
+    type: 'problem',
+  },
+});
+
 describe('architectureRulePlugin', () => {
   it('names the plugin by the package and holds the one rule', () => {
     const { plugin } = architectureRulePlugin('atlas', LAYERED_ARCHITECTURE);
@@ -44,6 +57,22 @@ describe('architectureRulePlugin', () => {
       },
     });
     assert.strictEqual(parts.plugin.meta?.name, 'atlas');
+  });
+
+  it('holds the rules a package adds beside the architecture rule, under the same name', () => {
+    const parts = architectureRulePlugin('atlas', LAYERED_ARCHITECTURE, {
+      'keep-quiet': {
+        level: 'off',
+        note: 'The package enables it where it applies.',
+        rule: quietRule,
+      },
+    });
+
+    assert.deepStrictEqual(Record.keys(parts.plugin.rules), ['hexagonal-architecture', 'keep-quiet']);
+    assert.deepStrictEqual(parts.config('./tooling/lint/atlas-plugin.ts').rules, {
+      'atlas/hexagonal-architecture': 'error',
+      'atlas/keep-quiet': 'off',
+    });
   });
 });
 

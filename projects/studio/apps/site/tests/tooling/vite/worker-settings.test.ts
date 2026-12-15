@@ -6,7 +6,7 @@ import { WORKER_SECRETS, WORKER_SETTINGS } from '#tooling/vite/worker-settings.t
 /**
  * The names of a record, in name order.
  */
-const sortedKeys = (record: Readonly<Record<string, unknown>>) => {
+const sortedKeys = (record: { readonly [Key in string]: unknown }) => {
   return Array.sort(Record.keys(record), Order.String);
 };
 
