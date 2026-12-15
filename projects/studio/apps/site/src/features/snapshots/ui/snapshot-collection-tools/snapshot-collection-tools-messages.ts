@@ -15,8 +15,9 @@ export const SnapshotCollectionToolsProps = Schema.Struct({
 
 /**
  * What the tools hold of what the person did: where the dialog that asks before the collection is deleted stands
- * (`deletion`: closed or asking about the collection it was opened on, since the deletion it confirms is the page's to run), and the name they typed for the
- * collection, none until they type one (the form shows the collection's own name).
+ * (`deletion`: closed or asking about the collection it was opened on, since the deletion it confirms is the page's to
+ * run), and the name they typed for the collection, none until they type one (the form shows the collection's own
+ * name).
  */
 export const SnapshotCollectionToolsModel = Schema.Struct({
   deletion: targetedConfirmationSchema(SnapshotCollectionIdSchema),

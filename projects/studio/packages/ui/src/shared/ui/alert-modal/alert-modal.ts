@@ -71,8 +71,8 @@ interface AlertModalPartOptions<Msg> extends AlertModalOptions<Msg> {
 }
 
 /**
- * The keep and confirm choices, with the ids the caller gave, both disabled while the action is in flight and the confirm also while `confirmDisabled`; the keep
- * choice, the least destructive, has focus when the alert opens.
+ * The keep and confirm choices, with the ids the caller gave, both disabled while the action is in flight and the
+ * confirm also while `confirmDisabled`; the keep choice, the least destructive, has focus when the alert opens.
  */
 const AlertModalChoices = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<Msg>) => {
   const { parts: alertDialog } = options;

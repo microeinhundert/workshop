@@ -35,9 +35,9 @@ const AFTER_REMOVAL: SnapshotsPageResults = {
 const KEEPING_ADA = {
   assessments: {},
   card: Option.some(ADA),
+  deleting: Option.none(),
   isTouched: false,
   lastCreatedId: Option.none(),
-  deleting: Option.none(),
   loadingAfter: Option.none(),
   path: '/snapshots/collections/summer',
   shown: Option.some(ADA.id),

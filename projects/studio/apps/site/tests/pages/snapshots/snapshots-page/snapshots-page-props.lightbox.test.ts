@@ -30,9 +30,9 @@ const modelWith = (assessments: typeof SnapshotsPageModel.Type.assessments): typ
   return {
     assessments,
     card: Option.none(),
+    deleting: Option.none(),
     isTouched: false,
     lastCreatedId: Option.none(),
-    deleting: Option.none(),
     loadingAfter: Option.none(),
     path: '/snapshots',
     shown: Option.none(),

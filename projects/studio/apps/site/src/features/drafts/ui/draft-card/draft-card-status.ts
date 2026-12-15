@@ -54,8 +54,8 @@ const slowNote = <Msg>(h: Html.H<Msg>, isSlow: boolean) => {
 };
 
 /**
- * What the card says of its save: that the photo or the mode is being saved, and that it is still going once it is slow,
- * or why it was not saved; nothing before the user chose one.
+ * What the card says of its save: that the photo or the mode is being saved, and that it is still going once it is
+ * slow, or why it was not saved; nothing before the user chose one.
  */
 export const DraftCardStatus = <Msg>(h: Html.H<Msg>, options: DraftCardStatusOptions) => {
   return UploadStatusSchema.match(options.props.upload, {

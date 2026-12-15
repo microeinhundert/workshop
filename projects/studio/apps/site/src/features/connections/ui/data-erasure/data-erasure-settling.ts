@@ -1,7 +1,7 @@
 import { Cause, Effect, ErrorReporter } from 'effect';
 
 import { DataErasureMessage } from '#src/features/connections/ui/data-erasure/data-erasure-messages.ts';
-import { causeFailureMessage, type StreamFailure, settleCall } from '#src/shared/model/call-failure.ts';
+import { causeFailureMessage, settleCall, type StreamFailure } from '#src/shared/model/call-failure.ts';
 
 /**
  * Reports a defect of the erasure to the error reporters, then answers the failure message the page shows for it. A

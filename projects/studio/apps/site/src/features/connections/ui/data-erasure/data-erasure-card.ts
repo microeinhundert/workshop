@@ -29,7 +29,8 @@ export interface DataErasureCardOptions {
 }
 
 /**
- * What the dialog's alert says: why the erasure failed, else, while a key change blocks the page, why the confirm is off.
+ * What the dialog's alert says: why the erasure failed, else, while a key change blocks the page, why the confirm is
+ * off.
  */
 const dialogMessage = (props: DataErasureCardProps) => {
   return Option.orElse(confirmationFailure(props.erasure), () => {

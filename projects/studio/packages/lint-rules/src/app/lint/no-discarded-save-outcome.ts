@@ -1,5 +1,5 @@
 import { memberName } from '@microeinhundert/oxlint-config/rule-kit';
-import { Array, Function, Match, Option, String } from 'effect';
+import { Array, Function, Match, Option, type Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isTestFile } from './test-file.ts';
@@ -43,15 +43,15 @@ const keepsOutcome = (steps: readonly ESTree.Node[]): boolean => {
 };
 
 /**
- * Whether a callee names a `saveLive*` helper, which saves through the repository and answers the standing record
- * (`saveLiveRecord`, `saveLiveGeneration`).
+ * Whether a node is the identifier of a given name.
  */
 const isNamed = (node: ESTree.Node, name: string): boolean => {
   return node.type === 'Identifier' && node.name === name;
 };
 
 /**
- * Whether a callee names a `saveLive*` helper.
+ * Whether a callee names a `saveLive*` helper, which saves through the repository and answers the standing record
+ * (`saveLiveRecord`, `saveLiveGeneration`).
  */
 const isSaveHelper = (callee: ESTree.Node): boolean => {
   return callee.type === 'Identifier' && String.startsWith(callee.name, 'saveLive');
@@ -61,7 +61,7 @@ const isSaveHelper = (callee: ESTree.Node): boolean => {
  * Whether a call is a `pipe` that keeps the outcome of a discarded save it starts from: `pipe(save, …steps)` or
  * `save.pipe(…steps)`, with no `Effect.asVoid` among the steps.
  */
-const isPipedSave = (node: ESTree.CallExpression, isSave: (node: ESTree.Node) => boolean): boolean => {
+const isPipedSave = (node: ESTree.CallExpression, isSave: Predicate.Predicate<ESTree.Node | null | undefined>): boolean => {
   const { arguments: args, callee } = node;
 
   if (isNamed(callee, 'pipe')) {
@@ -102,7 +102,11 @@ const isDiscardedSave = (node: ESTree.Node | null | undefined): boolean => {
     return false;
   }
 
-  return isSaveHelper(node.callee) || isRepositorySave(node) || isPipedSave(node, isDiscardedSave);
+  if (isSaveHelper(node.callee)) {
+    return true;
+  }
+
+  return isRepositorySave(node) || isPipedSave(node, isDiscardedSave);
 };
 
 /**
