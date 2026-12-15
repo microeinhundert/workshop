@@ -12,9 +12,9 @@ import { requireSingleGeneration } from '#src/features/generations/model/generat
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import type { RepeatRequestSchema } from '#src/features/generations/model/generation-views.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
+import { countKept } from '#src/features/generations/model/group-members.ts';
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import type { GroupMembership } from '#src/features/generations/model/group-membership.ts';
-import { countKept } from '#src/features/generations/model/group-members.ts';
 import { requireRoomInGroup, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { type GenerationRef, GenerationRefSchema, newId, type RequestId, RequestIdSchema } from '#src/shared/model/identifiers.ts';

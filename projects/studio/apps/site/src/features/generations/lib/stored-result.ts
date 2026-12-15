@@ -3,10 +3,10 @@ import { Context, Effect, Function, Layer, Number, Option, Predicate, Struct } f
 import { GenerationAccess } from '#src/features/generations/lib/generation-access.ts';
 import { saveLiveGeneration } from '#src/features/generations/lib/live-records.ts';
 import { type DerivedFile, DerivedFileSchema } from '#src/features/generations/model/derived-file.ts';
+import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import type { UnlinkedStoredResult } from '#src/features/generations/model/generation-views.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
 import type { StandingRecord } from '#src/features/generations/model/save-outcome.ts';
-import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { requireStoredResult } from '#src/features/generations/model/stored-result-guard.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';

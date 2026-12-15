@@ -8,8 +8,8 @@ import { recordBody, recordRow, RecordRowSchema } from '#src/features/generation
 import { libraryRowsRequest, LibraryRowsRequestSchema, listingAfter, ListingAfterSchema, ListingRowSchema, pageOf, ROWS_PER_PAGE, rowsAfter, rowsMatching, rowsOrder } from '#src/features/generations/api/listing-rows.ts';
 import { type GenerationRecord, standingRecord } from '#src/features/generations/model/generation-record.ts';
 import type { GenerationRepository } from '#src/features/generations/model/generation-repository.ts';
-import { MAX_GROUP_MEMBERS } from '#src/features/generations/model/group-request.ts';
 import { predecessorsOf } from '#src/features/generations/model/generation-transitions.ts';
+import { MAX_GROUP_MEMBERS } from '#src/features/generations/model/group-request.ts';
 import { MISSING, SAVE_OUTCOME, WRITTEN } from '#src/features/generations/model/save-outcome.ts';
 import { liveGenerationRows } from '#src/shared/api/database/live-generation-rows.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';

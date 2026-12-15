@@ -40,7 +40,7 @@ layer(NodeServices.layer)('npm commands that do not run to their end', (it) => {
     return Effect.gen(function* () {
       const failure = yield* moveFailure(HANGING);
 
-      assert.include(failure.message, 'had not ended after');
+      assert.include(failure.message, 'had not finished after');
       assert.include(failure.fix, 'Rerun the job');
     });
   });

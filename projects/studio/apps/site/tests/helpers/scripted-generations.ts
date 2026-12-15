@@ -1,4 +1,5 @@
 import { scriptedEffect, type ScriptedOperation } from '@microeinhundert/test-kit';
+import type { Option } from 'effect';
 
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
@@ -13,7 +14,7 @@ import type { Operation } from '#src/shared/model/operation.ts';
  */
 export interface ScriptedGenerations extends GenerationRepository {
   readonly claims: ScriptedOperation<readonly [GenerationRecord], Operation<boolean>>;
-  readonly reads: ScriptedOperation<Parameters<GenerationRepository['get']>, ReturnType<GenerationRepository['get']>>;
+  readonly reads: ScriptedOperation<Parameters<GenerationRepository['get']>, Operation<Option.Option<GenerationRecord>>>;
   readonly repository: SqlGenerations;
   readonly saves: ScriptedOperation<readonly [GenerationRecord], Operation<SaveOutcome>>;
 }

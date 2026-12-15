@@ -2,10 +2,10 @@ import { assert, layer } from '@effect/vitest';
 import { answerNext, forgetCalls, recordedCalls } from '@microeinhundert/test-kit';
 import { Effect, pipe, Schema, String } from 'effect';
 
-import { OperationError } from '#src/shared/model/studio-failures.ts';
 import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
