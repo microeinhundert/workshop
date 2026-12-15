@@ -7,8 +7,8 @@ import { SUPPORTED_ENVIRONMENT } from '#src/app/supported-environment.ts';
 /**
  * The bin `release-kit`. It first checks that release-kit runs on this platform and Node version (macOS or Linux, Node
  * 26 or newer, as the manifest's `os` and `engines.node` say) and, where it does not, says what it needs and what it
- * found before it loads anything else: neither module it imports imports anything, so an old Node neither fails to link
- * the bin nor parses the bundle. It then turns on Node's compile cache (`enableCompileCache` of
+ * found before it loads anything else: every module it imports statically imports nothing, so an old Node neither
+ * fails to link the bin nor parses the bundle. It then turns on Node's compile cache (`enableCompileCache` of
  * `@microeinhundert/kit-foundation/compile-cache`, in `node_modules/.cache/release-kit/compile-cache` of the package
  * that holds the bundle), so a warm run reuses the compiled bundle and the type-stripped `release.config.ts`, and only
  * then loads the command line (`src/app/cli.ts`), dynamically and without a top-level `await`, which would turn off the

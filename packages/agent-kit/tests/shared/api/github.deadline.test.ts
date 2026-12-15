@@ -25,7 +25,7 @@ layer(GitHub.layerNoDeps.pipe(Layer.provide(Layer.succeed(ChildProcessSpawner.Ch
 
       assert.instanceOf(failure, GitHubFailed);
       assert.include(failure.message, 'did not finish');
-      assert.include(failure.message, 'had not ended after');
+      assert.include(failure.message, 'had not finished after');
     });
   });
 });

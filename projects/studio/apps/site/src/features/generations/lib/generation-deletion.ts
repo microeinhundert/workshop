@@ -21,7 +21,7 @@ import { NotFoundError } from '#src/shared/model/studio-failures.ts';
  * other could take 500 times as long as one removal; at this many at once the slowest case is the 500 members in
  * 63 rounds, each as long as its slowest removal (at most `DELETION_TIMEOUT`).
  */
-const MEMBER_DELETION_CONCURRENCY = 8;
+export const MEMBER_DELETION_CONCURRENCY = 8;
 
 /**
  * Tombstones an individual generation and removes its stored image, leaving its group alone. The deletion that wrote

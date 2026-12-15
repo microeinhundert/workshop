@@ -84,7 +84,7 @@ run.pipe(
 );
 ```
 
-- The unfinished outcome is in the error channel, so the success stays a `ProcessRun`. `ProcessUnfinished.message` words it (`had not ended after 10 seconds`).
+- The unfinished outcome is in the error channel, so the success stays a `ProcessRun`. `ProcessUnfinished.message` words it (`had not finished after 10 seconds`).
 - At the deadline the process is stopped and, if it ignores `SIGTERM`, killed after the command's `forceKillAfter`; the call ends only then. `PROCESS_GRACE` (one second) is the value to give it, and `WRITE_GRACE` (five seconds) the one for a command whose stop must not cut off a write it has begun (a push, a publish, a lockfile). `house/require-process-grace-constant` accepts no other value, and `house/require-child-process-force-kill` asks for one on every command.
 - Do not bound `runProcess(…)` with `Effect.timeout` yourself: `house/prefer-run-bounded-process` reports it.
 
