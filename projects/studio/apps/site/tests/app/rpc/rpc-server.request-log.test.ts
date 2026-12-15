@@ -16,7 +16,7 @@ const RoutedLog = Schema.Struct({
 /**
  * Decodes the log lines that carry a route label.
  */
-const decodeRoutedLog = Schema.decodeUnknownOption(Schema.fromJsonString(RoutedLog));
+const decodeRoutedLog = Schema.decodeOption(Schema.fromJsonString(RoutedLog));
 
 describe('Studio RPC request logs', () => {
   it.effect('label the logs of an RPC request with the one route the request is served under', () => {

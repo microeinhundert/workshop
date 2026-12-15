@@ -123,10 +123,10 @@ export const projectGroup = Effect.fn('Generations.projectGroup')(function* (eve
 });
 
 /**
- * The group a generation belongs to, unless it is an individual generation or its group was deleted. The caller has
- * already confirmed the generation's draft, so the group is read directly.
+ * The group a generation belongs to, deleted or not, unless it is an individual generation. The caller has already
+ * confirmed the generation's draft, so the group is read directly.
  */
-export const liveGroupOf = Effect.fn('Generations.liveGroupOf')(function* (ref: GenerationRef) {
+export const groupOf = Effect.fn('Generations.groupOf')(function* (ref: GenerationRef) {
   const groupMemberships = yield* GroupMemberships;
   const groupId = yield* groupMemberships.groupOf(ref);
 
@@ -147,7 +147,17 @@ export const liveGroupOf = Effect.fn('Generations.liveGroupOf')(function* (ref: 
     return requireGroup(found, true);
   });
 
-  return Option.liftPredicate(group, (candidate) => {
+  return Option.some(group);
+});
+
+/**
+ * The group a generation belongs to, unless it is an individual generation or its group was deleted. The caller has
+ * already confirmed the generation's draft (`groupOf`).
+ */
+export const liveGroupOf = Effect.fn('Generations.liveGroupOf')(function* (ref: GenerationRef) {
+  const group = yield* groupOf(ref);
+
+  return Option.filter(group, (candidate) => {
     return !candidate.isDeleted;
   });
 });

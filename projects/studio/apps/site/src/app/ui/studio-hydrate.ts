@@ -14,7 +14,7 @@ import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 /**
  * Decodes the JSON of the state script the server rendered.
  */
-const decodeRenderedState = Schema.decodeUnknownEffect(Schema.fromJsonString(RenderedStateSchema));
+const decodeRenderedState = Schema.decodeEffect(Schema.fromJsonString(RenderedStateSchema));
 
 /**
  * Whether the Effect UI DevTools run, under `vp dev` with the DevTools on only.

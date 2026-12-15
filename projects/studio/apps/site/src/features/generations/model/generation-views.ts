@@ -114,8 +114,8 @@ export type UnlinkedPollOutcome =
     });
 
 /**
- * The tombstone answer of a deleted individual generation, naming the group it emptied when it was its group's last
- * image and the group was deleted with it.
+ * The tombstone answer of a deleted individual generation, naming its group when the group is gone afterwards: deleted
+ * with its last image by this deletion, by an earlier attempt of it or by another request.
  */
 export const GenerationDeletionSchema = Schema.Struct({
   ...GenerationRefSchema.fields,

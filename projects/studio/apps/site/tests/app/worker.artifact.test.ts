@@ -48,7 +48,7 @@ const RELATIVE_MODULE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*)["'](?<specifier>\
 /**
  * Parses the hosting manifest, failing when it is not JSON.
  */
-const decodeManifest = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json));
+const decodeManifest = Schema.decodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
  * Shape of the deployed server module that hosting relies on: a default export with a fetch handler.

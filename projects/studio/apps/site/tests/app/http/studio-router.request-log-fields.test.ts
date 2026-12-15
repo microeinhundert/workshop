@@ -18,7 +18,7 @@ const RequestLog = Schema.Struct({
 /**
  * Decodes the log lines of requests.
  */
-const decodeRequestLog = Schema.decodeUnknownEffect(Schema.fromJsonString(RequestLog));
+const decodeRequestLog = Schema.decodeEffect(Schema.fromJsonString(RequestLog));
 
 /**
  * The request log entries of the requests a fixture served.

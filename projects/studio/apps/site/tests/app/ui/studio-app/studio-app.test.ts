@@ -17,7 +17,7 @@ import { studioAppAt } from '#tests/helpers/studio-app-at.ts';
 /**
  * Decodes the state a server render ships, as the client entry reads it from its state script.
  */
-const decodeShippedState = Schema.decodeUnknownEffect(Schema.fromJsonString(RenderedStateSchema));
+const decodeShippedState = Schema.decodeEffect(Schema.fromJsonString(RenderedStateSchema));
 
 describe('Studio app', () => {
   layer(studioAppAt('/groups'), {

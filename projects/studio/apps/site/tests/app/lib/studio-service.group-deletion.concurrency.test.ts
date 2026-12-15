@@ -72,9 +72,19 @@ const firstRemovalsHanging = Effect.fn('firstRemovalsHanging')(function* (count:
 });
 
 /**
- * How long, on the real clock, the test waits for a removal beyond the first round to start, which must not happen.
+ * Lets the fibers that are ready run, so a start or an end that would follow the last step has happened before the
+ * test looks: the removals of the stubs only sleep on the test clock or never end, so nothing waits on real time.
  */
-const NO_START_WINDOW = Duration.millis(200);
+const settled = Effect.forEach(Array.range(1, 20), () => {
+  return Effect.yieldNow;
+});
+
+/**
+ * Whether the fiber ends before the given steps are done.
+ */
+const hasEndedBy = (fiber: Fiber.Fiber<unknown, unknown>, steps: Effect.Effect<unknown>) => {
+  return Effect.raceFirst(Fiber.await(fiber).pipe(Effect.as(true)), steps.pipe(Effect.as(false)));
+};
 
 layer(applicationLayer, {
   buildPerTest: true,
@@ -86,14 +96,15 @@ layer(applicationLayer, {
 
       const deleting = yield* Effect.forkChild(app.deleteGroup(ref));
       const firstRound = yield* takenWithin(started, MEMBER_DELETION_CONCURRENCY);
-      const beyondFirstRound = yield* takenWithin(started, 1, NO_START_WINDOW);
+      yield* settled;
+      const beyondFirstRound = yield* Queue.size(started);
       yield* TestClock.adjust(REMOVAL_TIME);
       const secondRound = yield* takenWithin(started, 12 - MEMBER_DELETION_CONCURRENCY);
       yield* TestClock.adjust(REMOVAL_TIME);
       const ended = yield* endedWithin(deleting);
 
       assert.isTrue(Option.isSome(firstRound));
-      assert.isTrue(Option.isNone(beyondFirstRound));
+      assert.strictEqual(beyondFirstRound, 0);
       assert.isTrue(Option.isSome(secondRound));
       assert.isTrue(Option.isSome(ended));
       const deletion = yield* Fiber.join(deleting);
@@ -112,8 +123,8 @@ layer(applicationLayer, {
       const firstRound = yield* takenWithin(started, MEMBER_DELETION_CONCURRENCY);
       assert.isTrue(Option.isSome(firstRound));
       yield* TestClock.adjust(Duration.subtract(DELETION_TIMEOUT, Duration.millis(1)));
-      const endedEarly = yield* endedWithin(deleting, NO_START_WINDOW);
-      assert.isTrue(Option.isNone(endedEarly));
+      const endedEarly = yield* hasEndedBy(deleting, settled);
+      assert.isFalse(endedEarly);
       yield* TestClock.adjust(Duration.millis(1));
 
       const ended = yield* endedWithin(deleting);

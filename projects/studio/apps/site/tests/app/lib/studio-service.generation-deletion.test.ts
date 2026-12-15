@@ -127,7 +127,7 @@ layer(applicationLayer, {
 
       yield* app.deleteGeneration(ref);
 
-      const events = yield* PubSub.takeUpTo(subscription, 2);
+      const events = yield* PubSub.takeUpTo(subscription, 10);
       assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
     });
   });
@@ -168,7 +168,7 @@ layer(applicationLayer, {
 
       const failure = yield* Effect.flip(app.deleteGeneration(ref));
 
-      const events = yield* PubSub.takeUpTo(subscription, 2);
+      const events = yield* PubSub.takeUpTo(subscription, 10);
       assert.strictEqual(failure._tag, 'OperationError');
       assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
     });
@@ -192,7 +192,7 @@ layer(applicationLayer, {
       yield* Deferred.succeed(released, undefined);
       yield* Fiber.join(interrupting);
 
-      const events = yield* PubSub.takeUpTo(subscription, 2);
+      const events = yield* PubSub.takeUpTo(subscription, 10);
       const original = yield* applicationFixture.ports.results.head(ref);
       assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
       assert.isTrue(Option.isNone(original));
@@ -225,7 +225,7 @@ layer(applicationLayer, {
       yield* Deferred.succeed(released, undefined);
       yield* Fiber.join(interrupting);
 
-      const events = yield* PubSub.takeUpTo(subscription, 2);
+      const events = yield* PubSub.takeUpTo(subscription, 10);
       const original = yield* applicationFixture.ports.results.head(ref);
       assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
       assert.isTrue(Option.isNone(original));
@@ -248,7 +248,7 @@ layer(applicationLayer, {
       assert.isTrue(Option.isSome(ended));
       const deletion = yield* Fiber.join(deleting);
 
-      const events = yield* PubSub.takeUpTo(subscription, 2);
+      const events = yield* PubSub.takeUpTo(subscription, 10);
       assert.isTrue(deletion.deleted);
       assert.lengthOf(Array.filter(events, GenerationEventSchema.isAnyOf(['GenerationDeleted'])), 1);
     });

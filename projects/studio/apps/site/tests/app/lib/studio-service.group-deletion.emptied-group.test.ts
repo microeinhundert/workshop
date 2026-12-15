@@ -2,9 +2,10 @@ import { assert, layer } from '@effect/vitest';
 import { answerNext } from '@microeinhundert/test-kit';
 import { Effect, Predicate } from 'effect';
 
-import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
+import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { memberRef, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { isTombstone } from '#tests/helpers/generation-tombstone.ts';
+import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
 
 layer(applicationLayer, {
   buildPerTest: true,
@@ -42,6 +43,35 @@ layer(applicationLayer, {
       assert.strictEqual(failure._tag, 'OperationError');
       assert.deepStrictEqual(listed.generations, []);
       assert.isTrue(isGroupDeleted);
+    });
+  });
+
+  it.effect('names the group when a concurrent request deletes it just before this deletion does', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, group, ref } = yield* startedGroup(2);
+      const first = yield* memberRef(group, 0);
+      const last = yield* memberRef(group, 1);
+      yield* app.deleteGeneration(first);
+
+      const concurrentDeletion = yield* detached((studio) => {
+        return studio.deleteGroup(ref);
+      });
+
+      beforeFirstWrite(
+        {
+          operation: applicationFixture.ports.generations.saves,
+          write: applicationFixture.ports.generations.repository.save,
+        },
+        (record) => {
+          return record.requestId === ref.requestId && record.isDeleted;
+        },
+        concurrentDeletion,
+      );
+
+      const deletion = yield* app.deleteGeneration(last);
+
+      assert.deepStrictEqual(deletion.emptiedGroup, ref);
     });
   });
 
