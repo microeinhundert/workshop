@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Path, pipe, PlatformError, String } from 'effect';
+import { Duration, Effect, FileSystem, Path, pipe, PlatformError, String } from 'effect';
 
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
 
@@ -129,6 +129,63 @@ layer(NodeServices.layer)('Settings file', (it) => {
       assert.strictEqual(target, '../dotfiles/claude-settings.json');
       assert.strictEqual(written, '{}\n');
       assert.deepStrictEqual(beside, ['settings.json']);
+    });
+  });
+
+  it.effect('writes through a chain of two dangling symbolic links to the file the last one names', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory();
+      const linked = path.join(root, 'settings.json');
+      const middle = path.join(root, 'middle.json');
+      const final = path.join(root, 'dotfiles', 'final.json');
+      yield* fileSystem.symlink('middle.json', linked);
+      yield* fileSystem.symlink('dotfiles/final.json', middle);
+
+      const read = yield* readSettings(linked);
+
+      yield* writeSettings(linked, read.settings, read);
+
+      const written = yield* fileSystem.readFileString(final);
+      const first = yield* fileSystem.readLink(linked);
+      const second = yield* fileSystem.readLink(middle);
+
+      assert.strictEqual(written, '{}\n');
+      assert.strictEqual(first, 'middle.json');
+      assert.strictEqual(second, 'dotfiles/final.json');
+    });
+  });
+
+  it.effect('fails, naming the file and without hanging, on symbolic links that name each other', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory();
+      const linked = path.join(root, 'settings.json');
+      const other = path.join(root, 'other.json');
+      const none = yield* readSettings(path.join(root, 'absent.json'));
+      yield* fileSystem.symlink('other.json', linked);
+      yield* fileSystem.symlink('settings.json', other);
+
+      const looping: FileSystem.FileSystem = {
+        ...fileSystem,
+        readFileString: (file) => {
+          return Effect.fail(
+            PlatformError.systemError({
+              _tag: 'NotFound',
+              method: 'readFileString',
+              module: 'FileSystem',
+              pathOrDescriptor: file,
+            }),
+          );
+        },
+      };
+
+      const failure = yield* writeSettings(linked, none.settings, none).pipe(Effect.provideService(FileSystem.FileSystem, looping), Effect.timeout(Duration.seconds(5)), Effect.flip);
+
+      assert.strictEqual(failure._tag, 'SettingsUnreadable');
+      assert.include(failure.message, linked);
     });
   });
 

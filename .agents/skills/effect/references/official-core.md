@@ -16,8 +16,10 @@ Sources: `node_modules/effect/AGENTS.md`, `ai-docs/src/01_effect/01_basics/*`, h
 - Running (edges only): `Effect.runPromise(effect, { signal })`, `Effect.runPromiseExit`, `Effect.runSync`, `Effect.runFork`, `Effect.runCallback`.
 
 ```ts
+const decodePayload = Schema.decodeEffect(Schema.fromJsonString(Payload));
+
 export const parsePayload = Effect.fn('parsePayload')((input: string) => {
-  return Schema.decodeUnknownEffect(Schema.fromJsonString(Payload))(input).pipe(
+  return decodePayload(input).pipe(
     Effect.mapError((issue) => {
       return new InvalidPayload({ message: issue.message });
     }),

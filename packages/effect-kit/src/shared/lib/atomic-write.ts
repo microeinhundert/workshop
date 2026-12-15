@@ -155,9 +155,11 @@ const removeTemporary = Effect.fnUntraced(
  * Creates the temporary file of a write, empty, which fails where a file of its name exists, so no write ever writes
  * into the temporary file of another; it is removed when the scope closes, whatever the end of the write, and a rename
  * has moved it away by then where the write went well. The acquire only creates the file (the text is written after,
- * in the write's own step), so nothing can fail between the creation and the registered removal that would leave the
- * file behind. One that cannot be removed stays, with a line in the debug log, for a later write to remove
- * ({@link removeLeftovers}).
+ * in the write's own step). The removal is registered only once `open` has succeeded: registering it before would
+ * delete another writer's file where `open` fails with `AlreadyExists`. So a failure after the file exists and before
+ * the registration leaves it behind: the platform's `open` closes its descriptor with `Effect.orDie`, so a close that
+ * fails dies after the `wx` file was created. That file stays until {@link removeLeftovers} removes it, once it is an
+ * hour old. One that cannot be removed stays too, with a line in the debug log, for a later write to remove.
  */
 const temporaryFile = Effect.fnUntraced(function* (directory: string, name: string) {
   const fileSystem = yield* FileSystem.FileSystem;

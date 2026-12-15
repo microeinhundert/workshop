@@ -215,10 +215,10 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a bui
         readDirectoryEntries: (folder) => {
           return fileSystem.readDirectoryEntries(folder).pipe(
             Effect.map(
-              Array.map(({ name }) => {
+              Array.map(({ name }): FileSystem.DirectoryEntry => {
                 return {
                   name,
-                  type: 'Unknown' as const,
+                  type: 'Unknown',
                 };
               }),
             ),
