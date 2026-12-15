@@ -73,15 +73,20 @@ export const loadMembers = Effect.fn('Generations.loadMembers')((group: Generati
  * members first may save last. The save is settled when the members still project to what it saved, so the answer is
  * the members the stored summary was projected from; otherwise the summary is saved again from the members as they
  * are now, until the rounds are spent, which logs `group_summary_unsettled`, leaves the summary to the next
- * projection and answers the members of that last read (`tooling/models/GroupSummary.tla`). Whether the save wrote the
- * summary or kept a stored one is not asked: the read after it decides.
+ * projection and answers the members of that last read (`tooling/models/GroupSummary.tla`). The summary compared is
+ * the one that stands after the save, the saved one or the stored one the save kept.
  */
 const saveSummary = Effect.fnUntraced(function* (group: GenerationGroup, members: GroupMembers, roundsLeft: number): Effect.fn.Return<GroupMembers, StudioFailure, Generations | GroupMemberships> {
   const observed = group.observe(members);
-  yield* saveLiveRecord(observed).pipe(Effect.asVoid);
+  const standing = yield* saveLiveRecord(observed);
+
+  const stored = yield* domain(() => {
+    return requireGenerationGroup(standing.record);
+  });
+
   const current = yield* loadMembers(group);
 
-  if (isSameSavedProjection(observed.projection, group.observe(current).projection)) {
+  if (isSameSavedProjection(stored.projection, group.observe(current).projection)) {
     return current;
   }
 

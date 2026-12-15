@@ -20,8 +20,7 @@ export const STUDIO_PLUGIN = rulePlugin('studio', {
     rule: noBareIgnoreInClientModule,
   },
   'no-boolean-literal-in-message': {
-    level: 'off',
-    note: 'The Site enables it, since only it has Effect UI components whose messages and events the rule names.',
+    level: 'error',
     rule: noBooleanLiteralInMessage,
   },
   'no-discarded-save-outcome': {

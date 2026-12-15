@@ -3,7 +3,7 @@ import { Array, DateTime, Equal, Function, Option, Schema, Tuple } from 'effect'
 
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
-import { Generation } from '#src/features/generations/model/generation.ts';
+import { ListedMember } from '#src/features/generations/model/listed-member.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 /**
@@ -33,7 +33,7 @@ const memberId = (index: number) => {
  */
 const groupOf = (statuses: typeof MemberStatuses.Type) => {
   const members = Array.map(statuses, (status, index) => {
-    return Generation.make({
+    return ListedMember.make({
       ...generationRef('draft', memberId(index)),
       created: CREATED,
       groupId: GROUP.requestId,

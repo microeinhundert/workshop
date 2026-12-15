@@ -2,6 +2,7 @@ import { Context, type Option } from 'effect';
 
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import type { Generation } from '#src/features/generations/model/generation.ts';
+import type { ListedMember } from '#src/features/generations/model/listed-member.ts';
 import type { GenerationRef, RequestId } from '#src/shared/model/identifiers.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 
@@ -16,9 +17,9 @@ export interface GroupMembershipRepository {
   readonly groupOf: (ref: GenerationRef) => Operation<Option.Option<RequestId>>;
   /**
    * Lists a group's members, tombstones included, in the order they were created, each without the input and prompt it
-   * was submitted with: a listed member says how it stands and is never saved, since a save would drop both.
+   * was submitted with: a `ListedMember` says how it stands and has no way to be saved, since a save would drop both.
    */
-  readonly members: (group: GenerationRef) => Operation<readonly Generation[]>;
+  readonly members: (group: GenerationRef) => Operation<readonly ListedMember[]>;
   /**
    * Moves a live generation that is alone into a new group, storing the group and claiming the new group's other
    * first member in the same atomic write, unless a record under that member's key exists, and answers the group the

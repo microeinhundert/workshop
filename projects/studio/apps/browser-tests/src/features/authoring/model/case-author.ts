@@ -1,4 +1,4 @@
-import { type ToolFailed } from '@microeinhundert/effect-kit';
+import type { ToolFailed } from '@microeinhundert/effect-kit';
 import type { Effect } from 'effect';
 
 import type { SpecOutcome } from '#src/features/browser/model/spec-outcome.ts';

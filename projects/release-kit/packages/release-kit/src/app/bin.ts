@@ -2,6 +2,8 @@
 import { enableCompileCache } from '@microeinhundert/kit-foundation/compile-cache';
 import { unsupportedEnvironment } from '@microeinhundert/kit-foundation/supported-environment';
 
+import { SUPPORTED_ENVIRONMENT } from '#src/app/supported-environment.ts';
+
 /**
  * The bin `release-kit`. It first checks that release-kit runs on this platform and Node version (macOS or Linux, Node
  * 26 or newer, as the manifest's `os` and `engines.node` say) and, where it does not, says what it needs and what it
@@ -12,18 +14,7 @@ import { unsupportedEnvironment } from '@microeinhundert/kit-foundation/supporte
  * then loads the command line (`src/app/cli.ts`), dynamically and without a top-level `await`, which would turn off the
  * build's chunk optimizations.
  */
-const refusal = unsupportedEnvironment(
-  {
-    minimumNodeMajor: 26,
-    platforms: [
-      { name: 'macOS', platform: 'darwin' },
-      { name: 'Linux', platform: 'linux' },
-    ],
-    tool: 'release-kit',
-  },
-  globalThis.process.platform,
-  globalThis.process.versions.node,
-);
+const refusal = unsupportedEnvironment(SUPPORTED_ENVIRONMENT, globalThis.process.platform, globalThis.process.versions.node);
 
 /**
  * Says that the command line could not be loaded, why and the build to run, and ends the process with 1, as every

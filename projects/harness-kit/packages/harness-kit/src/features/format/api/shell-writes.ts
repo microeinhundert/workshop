@@ -1,9 +1,9 @@
-import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
-
 import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
+import { Array, ByteSize, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
+
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
-import { SessionState } from '#src/features/session/api/session-state.ts';
+import { MAX_ENTRY_SIZE, SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
 import { operationInProgress } from '#src/features/work-saved/api/branch-status.ts';
@@ -225,6 +225,13 @@ export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: M
     time: place.time,
     toolUse: place.toolUse,
   });
+
+  // A state entry is read only up to `MAX_ENTRY_SIZE`: a longer mark would be read cut off, never decode, and stay for
+  // good, since the sweep of unused marks (`dropUnusedMarks`) decodes each to read its age. A working copy with that
+  // many changed files takes no mark, and a call's own writes go unformatted, as they do where no mark can be read.
+  if (new TextEncoder().encode(text).length > ByteSize.toNumberUnsafe(MAX_ENTRY_SIZE)) {
+    return;
+  }
 
   yield* sessionState.write(call, markName(place.policy, place.toolUse), text);
 });

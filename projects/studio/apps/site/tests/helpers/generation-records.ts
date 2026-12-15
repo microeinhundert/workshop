@@ -3,6 +3,7 @@ import { DateTime, Duration } from 'effect';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import type { GenerationStatusSchema } from '#src/features/generations/model/generation-status.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
+import { ListedMember } from '#src/features/generations/model/listed-member.ts';
 import { DraftIdSchema, ImageIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -28,6 +29,13 @@ export const generation = (status: typeof GenerationStatusSchema.Type) => {
     resolution: '2k',
     status,
   });
+};
+
+/**
+ * A member of a group of request `request` in draft `draft` with the given status, as its group lists it.
+ */
+export const listedMember = (status: typeof GenerationStatusSchema.Type) => {
+  return ListedMember.of(generation(status));
 };
 
 /**

@@ -9,7 +9,7 @@ export const MINIMUM_NODE_MAJOR = 26;
  * Where the kit runs: macOS and Linux, on Node {@link MINIMUM_NODE_MAJOR} or newer; the package manifest's `os` and
  * `engines.node` name the same.
  */
-const ENVIRONMENT: SupportedEnvironment = {
+export const SUPPORTED_ENVIRONMENT: SupportedEnvironment = {
   minimumNodeMajor: MINIMUM_NODE_MAJOR,
   platforms: [
     { name: 'macOS', platform: 'darwin' },
@@ -21,7 +21,7 @@ const ENVIRONMENT: SupportedEnvironment = {
 /**
  * The platforms the kit runs on, as Node names them (`process.platform`); the package manifest's `os` lists the same.
  */
-export const SUPPORTED_PLATFORMS: readonly string[] = ENVIRONMENT.platforms.map((supported) => {
+export const SUPPORTED_PLATFORMS: readonly string[] = SUPPORTED_ENVIRONMENT.platforms.map((supported) => {
   return supported.platform;
 });
 
@@ -78,7 +78,7 @@ const refusalOf = (args: readonly string[], text: string): EnvironmentRefusal =>
  * pre-Effect module rules of `@microeinhundert/oxlint-config`, which turn off the rules that ask for Effect).
  */
 export const environmentRefusal = (args: readonly string[], platform: string, node: string): EnvironmentRefusal | undefined => {
-  const text = unsupportedEnvironment(ENVIRONMENT, platform, node);
+  const text = unsupportedEnvironment(SUPPORTED_ENVIRONMENT, platform, node);
 
   if (text === undefined) {
     return undefined;

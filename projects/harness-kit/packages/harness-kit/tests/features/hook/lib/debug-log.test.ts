@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, Function } from 'effect';
+import { Array, Duration, Effect, Function, Logger, MutableRef } from 'effect';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
@@ -111,6 +111,31 @@ layer(SESSION_STATE_LAYER)('Debug log', (it) => {
       );
 
       assert.deepStrictEqual([failure._tag, failure.message], ['HookRefused', 'Nothing runs here.\nFix: Ask first.']);
+    });
+  });
+
+  it.effect('logs a warning naming the defect when writing the debug log dies', () => {
+    return Effect.gen(function* () {
+      const warnings = MutableRef.make<readonly string[]>([]);
+
+      const capture = Logger.make((options: Logger.Options<unknown>) => {
+        MutableRef.update(warnings, Array.append(Logger.formatLogFmt.log(options)));
+      });
+
+      yield* runHarnessKitWith([DENY_ALL], ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('git status'))).pipe(
+        withEnvironment({
+          HARNESS_KIT_DEBUG: 'true',
+        }),
+        Effect.provideServiceEffect(SessionState, DYING_WRITES),
+        Effect.provide(Logger.layer([capture])),
+        Effect.flip,
+      );
+
+      assert.isTrue(
+        Array.some(MutableRef.get(warnings), (line) => {
+          return line.includes('debug_log_write_died') && line.includes('the disk is gone');
+        }),
+      );
     });
   });
 

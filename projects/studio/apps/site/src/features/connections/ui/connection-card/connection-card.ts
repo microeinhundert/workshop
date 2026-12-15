@@ -146,6 +146,7 @@ export const ConnectionCard = <Msg>(h: Html.H<Msg>, options: ConnectionCardOptio
           busy: view.busy,
           connected: view.connected,
           rejection: options.props.rejection,
+          verifying: view.verifying,
         },
       }),
       h.output.attr('data-state', noticeTone(view)).id('status').class(styles.notice).children(view.message),

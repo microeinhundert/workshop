@@ -29,12 +29,20 @@ const LibraryModel = Schema.Struct({
 });
 
 /**
+ * Whether something else blocks the library's deletion, which keeps the alert from confirming it.
+ */
+const LibraryProps = Schema.Struct({
+  isBlocked: Schema.Boolean,
+});
+
+/**
  * A library whose delete button asks first, in an alert, and whose deletion fails.
  */
 const Library = Html.component({
   message: LibraryMessage,
   model: LibraryModel,
   name: 'Library',
+  props: LibraryProps,
 }).make({
   init: () => {
     return LibraryModel.make({
@@ -71,6 +79,7 @@ const Library = Html.component({
             confirm: 'confirm',
             keep: 'cancel',
           },
+          confirmDisabled: h.props.isBlocked,
           confirmLabel: 'Delete image',
           description: 'The image goes for good.',
           failure: isDeleting ? Option.some('The image could not be deleted.') : Option.none(),
@@ -103,10 +112,10 @@ const isShown = () => {
  * Mounts the library in the document for as long as the scope lives, opens its alert from the delete button, and
  * gives the alert.
  */
-const openAlert = Effect.gen(function* () {
+const openAlertWith = Effect.fnUntraced(function* (props: typeof LibraryProps.Type) {
   const container = yield* documentContainer;
 
-  yield* BrowserHost.mountEffect(Library, {}, container);
+  yield* BrowserHost.mountEffect(Library, props, container);
   yield* settled('the delete button is drawn', () => {
     return Predicate.isNotNull(document.querySelector('#delete'));
   });
@@ -119,6 +128,13 @@ const openAlert = Effect.gen(function* () {
   });
 
   return Option.getOrThrow(Option.fromNullOr(document.querySelector('dialog')));
+});
+
+/**
+ * Opens the alert of a library that blocks nothing.
+ */
+const openAlert = openAlertWith({
+  isBlocked: false,
 });
 
 /**
@@ -232,6 +248,21 @@ describe('AlertModal in the browser', () => {
           disabled: [true, true],
           failure: 'The image could not be deleted.',
         },
+      );
+    });
+  });
+
+  it.live('disables only the confirm choice while the deletion is blocked', () => {
+    return Effect.gen(function* () {
+      const alert = yield* openAlertWith({
+        isBlocked: true,
+      });
+
+      assert.deepStrictEqual(
+        Array.from(alert.querySelectorAll('button'), (button) => {
+          return button.disabled;
+        }),
+        [false, true],
       );
     });
   });

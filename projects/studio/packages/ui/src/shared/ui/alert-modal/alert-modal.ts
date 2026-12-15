@@ -29,6 +29,11 @@ export type AlertTone = 'danger' | 'primary';
  */
 export interface AlertModalProps {
   readonly choiceIds?: AlertChoiceIds;
+  /**
+   * Whether the confirm choice is off beside the keep choice, as while something else blocks the action; `false` when
+   * left out.
+   */
+  readonly confirmDisabled?: boolean;
   readonly confirmLabel: string;
   readonly description: string;
   readonly failure: Option.Option<string>;
@@ -66,12 +71,12 @@ interface AlertModalPartOptions<Msg> extends AlertModalOptions<Msg> {
 }
 
 /**
- * The keep and confirm choices, with the ids the caller gave, both disabled while the action is in flight; the keep
+ * The keep and confirm choices, with the ids the caller gave, both disabled while the action is in flight and the confirm also while `confirmDisabled`; the keep
  * choice, the least destructive, has focus when the alert opens.
  */
 const AlertModalChoices = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<Msg>) => {
   const { parts: alertDialog } = options;
-  const { choiceIds, confirmLabel, isBusy, keepLabel, tone = 'danger' } = options.props;
+  const { choiceIds, confirmDisabled = false, confirmLabel, isBusy, keepLabel, tone = 'danger' } = options.props;
 
   return h.div.class(styles.actions).children(
     alertDialog
@@ -88,7 +93,7 @@ const AlertModalChoices = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<M
     ButtonControl(h, {
       onPress: options.onConfirm,
       props: {
-        disabled: isBusy,
+        disabled: isBusy || confirmDisabled,
         variant: tone,
       },
     })

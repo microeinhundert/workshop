@@ -2,7 +2,7 @@ import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
-import { CONNECTING, ConnectionOutcomeSchema, ERASING, isChanging, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
+import { CONNECTING, ConnectionOutcomeSchema, DISCONNECTING, ERASING, isChanging, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionPageMessage } from '#src/pages/connect/connection-page/connection-page-messages.ts';
 import { ConnectionPageNoDeps, ConnectKey, Disconnect } from '#src/pages/connect/connection-page/connection-page.ts';
 import { submitted } from '#tests/helpers/connection-harness.ts';
@@ -122,6 +122,59 @@ describe('Connection page story', () => {
       story.send(ConnectionPageMessage.EndedErase());
 
       assert.deepStrictEqual(story.model.change, NO_CHANGE);
+    });
+  });
+
+  it.effect('ignores an erasure that starts while a key connection runs, and shows both outcomes once each ended', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ConnectionPageNoDeps, {});
+
+      story
+        .loaded('status', {
+          connected: false,
+        })
+        .send(submitted(TEST_KEY))
+        .expectExact(ConnectKey)
+        .send(ConnectionPageMessage.StartedErase());
+
+      assert.deepStrictEqual(story.model.change, CONNECTING);
+
+      story
+        .resolve(
+          ConnectKey,
+          ConnectionPageMessage.SucceededConnectKey({
+            state: {
+              connected: true,
+            },
+          }),
+        )
+        .send(ConnectionPageMessage.SucceededErase());
+
+      assert.deepStrictEqual([story.model.change, story.model.notice], [NO_CHANGE, Option.some(ConnectionOutcomeSchema.cases.Erased.make({}))]);
+    });
+  });
+
+  it.effect('ignores an erasure that starts while the saved key is removed', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ConnectionPageNoDeps, {});
+
+      story
+        .loaded('status', {
+          connected: true,
+        })
+        .send(ConnectionPageMessage.SubmittedDisconnect())
+        .expectExact(Disconnect)
+        .send(ConnectionPageMessage.StartedErase());
+
+      assert.deepStrictEqual(story.model.change, DISCONNECTING);
+      story.resolve(
+        Disconnect,
+        ConnectionPageMessage.SucceededDisconnect({
+          state: {
+            connected: false,
+          },
+        }),
+      );
     });
   });
 

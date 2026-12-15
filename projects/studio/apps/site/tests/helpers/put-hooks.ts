@@ -1,5 +1,5 @@
 import { answerAlways } from '@microeinhundert/test-kit';
-import { Effect, MutableRef, Predicate, Schema } from 'effect';
+import { Effect, MutableRef, type Schema } from 'effect';
 
 import type { ObjectValue, ObjectVersion } from '#src/shared/api/object-bucket.ts';
 import type { MemoryBucket } from '#tests/helpers/memory-bucket.ts';
@@ -23,17 +23,6 @@ type PutMatcher = (call: PutCall) => Effect.Effect<boolean, Schema.SchemaError>;
  * What a `MemoryBucket.put` call resolves to.
  */
 type Written = null | ObjectVersion;
-
-/**
- * Text of a written value; bytes are decoded as UTF-8.
- */
-const writtenText = (value: ObjectValue) => {
-  if (Predicate.isString(value)) {
-    return value;
-  }
-
-  return new TextDecoder().decode(value);
-};
 
 /**
  * Wraps a matcher so it holds only for the first write it matches.
@@ -78,13 +67,6 @@ const interceptPuts = <Failure>(bucket: ScriptedBucket, intercept: (call: PutCal
 };
 
 /**
- * Decodes the JSON body of an intercepted write through the schema of the record it writes.
- */
-export const writtenJson = <Type, Encoded>(call: PutCall, schema: Schema.Codec<Type, Encoded>) => {
-  return Schema.decodeEffect(Schema.fromJsonString(schema))(writtenText(call.value));
-};
-
-/**
  * Runs an action just before the first matching write lands; later writes, including the action's own, pass through.
  */
 export const beforeFirstPut = <Result, Failure>(bucket: ScriptedBucket, matches: PutMatcher, action: Effect.Effect<Result, Failure>) => {
@@ -98,26 +80,6 @@ export const beforeFirstPut = <Result, Failure>(bucket: ScriptedBucket, matches:
       }
 
       return yield* write;
-    }),
-  );
-};
-
-/**
- * Runs an action right after the first matching write lands; later writes, including the action's own, pass through.
- */
-export const afterFirstPut = <Result, Failure>(bucket: ScriptedBucket, matches: PutMatcher, action: Effect.Effect<Result, Failure>) => {
-  const isFirst = firstMatch(matches);
-
-  interceptPuts(
-    bucket,
-    Effect.fnUntraced(function* (call: PutCall, write: Effect.Effect<Written>) {
-      const written = yield* write;
-
-      if (yield* isFirst(call)) {
-        yield* action;
-      }
-
-      return written;
     }),
   );
 };

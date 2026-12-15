@@ -21,8 +21,45 @@ ruleTester.run('studio/no-discarded-save-outcome', noDiscardedSaveOutcome, {
       errors: [ERROR],
       name: 'a save of a repository read from another object',
     },
+    {
+      code: 'const run = function* () { yield* generations.save(record).pipe(Effect.map(log)); };',
+      errors: [ERROR],
+      name: 'a save piped on with a method pipe',
+    },
+    {
+      code: 'const run = function* () { yield* pipe(generations.save(record), Effect.tap(log)); };',
+      errors: [ERROR],
+      name: 'a save piped on with the pipe function',
+    },
+    {
+      code: 'const run = function* () { yield* generationRepository.save(record); };',
+      errors: [ERROR],
+      name: 'a save of a repository named for the generations it stores',
+    },
+    {
+      code: 'const run = function* () { yield* saveLiveRecord(record); };',
+      errors: [ERROR],
+      name: 'a live save whose standing record is discarded',
+    },
+    {
+      code: 'const run = function* () { yield* saveLiveGeneration(generation); };',
+      errors: [ERROR],
+      name: 'a live save of a generation whose standing record is discarded',
+    },
   ],
   valid: [
+    {
+      code: 'const run = function* () { yield* generations.save(record).pipe(Effect.asVoid); };',
+      name: 'a piped save ended by asVoid',
+    },
+    {
+      code: 'const run = function* () { yield* pipe(generations.save(record), Effect.asVoid); };',
+      name: 'a save piped through the pipe function into asVoid',
+    },
+    {
+      code: 'const run = function* () { const standing = yield* saveLiveRecord(record); return standing; };',
+      name: 'a live save whose standing record is bound',
+    },
     {
       code: 'const run = function* () { const outcome = yield* generations.save(record); return outcome; };',
       name: 'a save whose outcome is bound',
@@ -49,8 +86,8 @@ ruleTester.run('studio/no-discarded-save-outcome', noDiscardedSaveOutcome, {
       name: 'another write of the generation repository',
     },
     {
-      code: 'const run = function* () { yield* saveLiveRecord(record); };',
-      name: 'a save that fails for a deleted or missing record',
+      code: 'const run = function* () { yield* credentials.save(key).pipe(Effect.map(log)); };',
+      name: 'a piped save of another repository',
     },
   ],
 });

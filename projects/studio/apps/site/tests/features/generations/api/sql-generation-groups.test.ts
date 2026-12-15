@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { Array, DateTime, Effect, Option, Schema, Struct } from 'effect';
+import { Array, DateTime, Effect, Option, Predicate, Schema, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
@@ -128,9 +128,9 @@ describe('SQL generation groups', () => {
 
       assert.deepStrictEqual(
         Array.map(members, (listed) => {
-          return [listed.ref, listed.status, listed.created, listed.origin, listed.repeatOf, listed.error, listed.message, listed.input, listed.submittedPrompt];
+          return [listed.ref, listed.status, listed.created, listed.origin, listed.repeatOf, listed.error, listed.message, Predicate.hasProperty(listed, 'input'), Predicate.hasProperty(listed, 'submittedPrompt')];
         }),
-        [[member.ref, 'Failed', member.created, 'repeat', member.repeatOf, Option.some('Provider failed'), 'Failed at the provider', undefined, undefined]],
+        [[member.ref, 'Failed', member.created, 'repeat', member.repeatOf, Option.some('Provider failed'), 'Failed at the provider', false, false]],
       );
     });
   });

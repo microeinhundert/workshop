@@ -1,8 +1,9 @@
 import type { Html } from '@effect/ui/html';
 import { TrashIcon } from '@microeinhundert/studio-icons';
 import { AlertModal, ButtonControl, ModalIdSchema } from '@microeinhundert/studio-ui';
+import { Option } from 'effect';
 
-import { ERASE_CHOICES, ERASE_DESCRIPTION, ERASE_HEADING, ERASE_SUMMARY, ERASE_TITLE } from '#src/features/connections/model/erasure-copy.ts';
+import { ERASE_BLOCKED_REASON, ERASE_CHOICES, ERASE_DESCRIPTION, ERASE_HEADING, ERASE_SUMMARY, ERASE_TITLE } from '#src/features/connections/model/erasure-copy.ts';
 import { DataErasureMessage } from '#src/features/connections/ui/data-erasure/data-erasure-messages.ts';
 import { type Confirmation, confirmationFailure, isOpen, isRunning } from '#src/shared/model/confirmation.ts';
 
@@ -28,11 +29,23 @@ export interface DataErasureCardOptions {
 }
 
 /**
+ * What the dialog's alert says: why the erasure failed, else, while a key change blocks the page, why the confirm is off.
+ */
+const dialogMessage = (props: DataErasureCardProps) => {
+  return Option.orElse(confirmationFailure(props.erasure), () => {
+    return Option.liftPredicate(ERASE_BLOCKED_REASON, () => {
+      return props.isBlocked;
+    });
+  });
+};
+
+/**
  * The alert dialog (`#erase-all-dialog`), which asks before everything is erased: Keep closes it, the confirm erases,
- * and why an erasure failed shows in it as an alert; both are off while the erasure runs.
+ * and why an erasure failed shows in it as an alert; both are off while the erasure runs, and the confirm is off, with
+ * its reason, while the page changes the key.
  */
 const DataErasureDialog = (h: Html.H<typeof DataErasureMessage.Type>, options: DataErasureCardOptions) => {
-  const { erasure } = options.props;
+  const { erasure, isBlocked } = options.props;
 
   return AlertModal(h, {
     icon: TrashIcon(h),
@@ -43,9 +56,10 @@ const DataErasureDialog = (h: Html.H<typeof DataErasureMessage.Type>, options: D
         confirm: 'confirm',
         keep: 'cancel',
       },
+      confirmDisabled: isBlocked,
       confirmLabel: ERASE_CHOICES.confirm,
       description: ERASE_DESCRIPTION,
-      failure: confirmationFailure(erasure),
+      failure: dialogMessage(options.props),
       id: ModalIdSchema.make('erase-all-dialog'),
       isBusy: isRunning(erasure),
       keepLabel: ERASE_CHOICES.keep,

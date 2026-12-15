@@ -2,7 +2,7 @@ import { Array, Function, Option, pipe } from 'effect';
 
 import type { GroupMembers } from '#src/features/generations/model/generation-group.ts';
 import { isGenerationPending } from '#src/features/generations/model/generation-status.ts';
-import type { Generation } from '#src/features/generations/model/generation.ts';
+import type { ListedMember } from '#src/features/generations/model/listed-member.ts';
 
 /**
  * Most members submitted or polled per call, keeping each request short while clients resume the rest.
@@ -13,7 +13,7 @@ export const GROUP_WORK_PER_CALL = 3;
  * A group member with its position in creation order, starting at zero.
  */
 export interface GroupMember {
-  readonly generation: Generation;
+  readonly generation: ListedMember;
   readonly index: number;
 }
 

@@ -5,7 +5,8 @@ import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/s
 import { SnapshotCollectionToolsDeletion } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools-deletion.ts';
 import { SnapshotCollectionToolsEvents, SnapshotCollectionToolsMessage, SnapshotCollectionToolsModel, SnapshotCollectionToolsProps } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools-messages.ts';
 import { SnapshotCollectionToolsRename } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools-rename.ts';
-import { asked, CLOSED, declined, isConfirmable, isOpen } from '#src/shared/model/confirmation.ts';
+import { CLOSED, declined, isConfirmable, isOpen } from '#src/shared/model/confirmation.ts';
+import { askedFor, confirmationTarget } from '#src/shared/model/targeted-confirmation.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools.module.css';
 
@@ -41,19 +42,24 @@ export const SnapshotCollectionTools = Html.component({
         return $.model;
       }
 
-      return $.evolve({
-        deletion: CLOSED,
-      }).emit(
-        SnapshotCollectionToolsEvents.RequestedCollection({
-          change: SnapshotCollectionChoiceSchema.cases.Delete.make({
-            id: $.props.collection.id,
-          }),
-        }),
-      );
+      return Option.match(confirmationTarget($.model.deletion), {
+        onNone: Function.constant($.model),
+        onSome: (id) => {
+          return $.evolve({
+            deletion: CLOSED,
+          }).emit(
+            SnapshotCollectionToolsEvents.RequestedCollection({
+              change: SnapshotCollectionChoiceSchema.cases.Delete.make({
+                id,
+              }),
+            }),
+          );
+        },
+      });
     },
     ClickedDelete: ($) => {
       return $.evolve({
-        deletion: asked,
+        deletion: askedFor($.props.collection.id),
       });
     },
     KeptCollection: ($) => {

@@ -6,7 +6,7 @@ import { renderedSendingView } from '@microeinhundert/test-kit/views';
 import { Effect } from 'effect';
 
 import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
-import { UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
+import { slowedSave, UploadStatusSchema } from '#src/features/drafts/model/upload-status.ts';
 import { DraftCardStatus } from '#src/features/drafts/ui/draft-card/draft-card-status.ts';
 import { savingMode, savingPhoto } from '#tests/helpers/card-saves.ts';
 import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
@@ -40,6 +40,19 @@ layer(TestHost.layer())('Draft card status', (it) => {
       const container = yield* renderedStatus(savingMode(SURPRISE_ME_MODE));
 
       assert.strictEqual(container.querySelector('[role="status"]')?.textContent, 'Saving your choice and starting the composition…');
+    });
+  });
+
+  it.effect('says the save is taking longer than usual, beside what it saves, once a save is slow', () => {
+    return Effect.gen(function* () {
+      const container = yield* renderedStatus(slowedSave(savingPhoto(photoSlot('scene'))));
+
+      assert.deepStrictEqual(
+        Array.from(container.querySelectorAll('[role="status"]'), ({ textContent }) => {
+          return textContent;
+        }),
+        ['Uploading and saving your photo…', 'Still saving. This is taking longer than usual, so keep this card open.'],
+      );
     });
   });
 

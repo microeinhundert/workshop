@@ -16,11 +16,25 @@ const BFL_API_HOST = 'api.bfl.ai';
 const BFL_HOST_SUFFIX = '.bfl.ai';
 
 /**
- * Host suffixes BFL delivers results from: BFL's own domains and the storage services (`.blob.core.windows.net`,
- * `.amazonaws.com`, any account or bucket) its delivery URLs point at. Results elsewhere stay at BFL. The list guards
- * which result URLs the Worker downloads; it sends no API key to these hosts, which only `isBflHost` admits.
+ * Host suffixes BFL delivers results from: BFL's own domains and Azure Blob Storage (`.blob.core.windows.net`, any
+ * account). Results elsewhere stay at BFL. The list guards which result URLs the Worker downloads; it sends no API key
+ * to these hosts, which only `isBflHost` admits.
  */
-const RESULT_HOST_SUFFIXES = ['.bfl.ai', '.bfl.ml', '.blob.core.windows.net', '.amazonaws.com'];
+const RESULT_HOST_SUFFIXES = ['.bfl.ai', '.bfl.ml', '.blob.core.windows.net'];
+
+/**
+ * The hosts of Amazon S3 buckets BFL delivers results from, in every form S3 serves them: `bucket.s3.amazonaws.com`,
+ * `bucket.s3.<region>.amazonaws.com` and `bucket.s3-<region>.amazonaws.com`, with any bucket. Other `.amazonaws.com`
+ * hosts, such as EC2 instances, are not delivery hosts.
+ */
+const S3_HOST_PATTERN = /^(?:[a-z0-9.-]+\.)?s3[.-](?:[a-z0-9-]+\.)*amazonaws\.com$/u;
+
+/**
+ * Whether a hostname is one BFL delivers results from.
+ */
+const isResultHost = (hostname: string) => {
+  return hasHostSuffix(hostname, RESULT_HOST_SUFFIXES) || S3_HOST_PATTERN.test(hostname);
+};
 
 /**
  * The rejection of a result URL on a host BFL does not deliver from.
@@ -76,7 +90,7 @@ const RESULT_POLICY: UrlPolicy = {
     [
       UNKNOWN_RESULT_HOST,
       (url) => {
-        return !hasHostSuffix(url.hostname, RESULT_HOST_SUFFIXES);
+        return !isResultHost(url.hostname);
       },
     ],
   ],

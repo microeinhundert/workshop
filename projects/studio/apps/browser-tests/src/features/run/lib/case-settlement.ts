@@ -1,4 +1,4 @@
-import { type ToolFailed } from '@microeinhundert/effect-kit';
+import type { ToolFailed } from '@microeinhundert/effect-kit';
 import { Effect, Match, Option, Result } from 'effect';
 
 import type { CaseAuthor, Judgement } from '#src/features/authoring/model/case-author.ts';

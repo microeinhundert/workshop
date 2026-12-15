@@ -1,4 +1,4 @@
-import { Array, Function, Option, Schema } from 'effect';
+import { Array, Option, Schema } from 'effect';
 
 import { type ThumbnailShareSchema, type WidgetAppModel, WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { DraftCardMetaSchema } from '#src/features/drafts/model/draft-card.ts';
@@ -91,25 +91,20 @@ const draftOf = (card: typeof WidgetCard.Type) => {
 };
 
 /**
- * The card after a save answered with the draft it saved: that draft's card where the widget still shows the draft the
- * answer is of, and otherwise the card the widget shows, since a tool result the host sent while the save ran is newer
- * than the save's answer.
+ * The card after a save answered with the draft it saved: that draft's card, unless the host sent a tool result while
+ * the save ran, which is newer than the save's answer whatever its kind or draft and stays; an answer that carries no
+ * draft card leaves the card the widget shows.
  */
-export const cardAfterSave = (shown: Option.Option<typeof WidgetCard.Type>, answer: typeof ToolResultSchema.Type) => {
-  const saved = draftCardOf(answer);
-
-  const shownDraft = Option.flatMap(shown, draftOf);
-  const savedDraft = Option.flatMap(saved, draftOf);
-
-  const isOfShownDraft = Option.zipWith(shownDraft, savedDraft, (current, answered) => {
-    return current.id === answered.id;
-  }).pipe(Option.getOrElse(Function.constFalse));
-
-  if (isOfShownDraft) {
-    return saved;
+export const cardAfterSave = (model: typeof WidgetAppModel.Type, answer: typeof ToolResultSchema.Type) => {
+  if (model.resultDuringSave) {
+    return model.card;
   }
 
-  return shown;
+  return draftCardOf(answer).pipe(
+    Option.orElse(() => {
+      return model.card;
+    }),
+  );
 };
 
 /**

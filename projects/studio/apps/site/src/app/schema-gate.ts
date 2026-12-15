@@ -15,6 +15,12 @@ type SchemaAdmission = (migrator: SchemaMigrator) => Effect.Effect<void, SchemaU
 export const READ_CHECK_INTERVAL = Duration.millis(50);
 
 /**
+ * How long a read of the schema may take before its request fails as updating: below the wait of the requests behind
+ * it, so a read that never answers frees the line for the next request before they give up.
+ */
+export const READ_TIMEOUT = Duration.seconds(5);
+
+/**
  * The line of requests that read the schema: one reads, the others wait for it at most ten seconds, and a reader that
  * stopped without leaving the line gives its place up after thirty.
  */
@@ -35,10 +41,11 @@ const updating = () => {
 };
 
 /**
- * Fails while the database schema does not match the code, or while its status cannot be read.
+ * Fails while the database schema does not match the code, or while its status cannot be read within `READ_TIMEOUT`.
  */
 const checkCurrentSchema = (migrator: SchemaMigrator) => {
   return migrator.status.pipe(
+    Effect.timeout(READ_TIMEOUT),
     Effect.mapError((cause) => {
       return SchemaUpdatingError.make({
         cause,

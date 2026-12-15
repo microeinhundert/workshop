@@ -3,13 +3,13 @@ import { Html } from '@effect/ui/html';
 import { Array, Function, Option, Schema, Stream } from 'effect';
 
 import { WidgetAppCardSending } from '#src/app/ui/widget-app/widget-app-card.ts';
-import { chooseMode, openSiteLink, shareThumbnails, uploadingPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
+import { chooseMode, openSiteLink, shareThumbnails, uploadingPhoto, watchingSave } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import { ThumbnailShareSchema, WidgetAppMessage, WidgetAppModel, WidgetAppProps, type WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { cardAfterSave, cardOf, cardThumbnailShare, saveTarget, trackedGenerationOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { trackGeneration } from '#src/app/ui/widget-generation-tracking.ts';
 import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
-import { CardSaveSchema, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
+import { CardSaveSchema, slowedSave, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import { DraftIdSchema, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
@@ -87,9 +87,9 @@ export class ChooseMode extends Command.Service<ChooseMode>()('@microeinhundert/
 /**
  * Shows the model the thumbnails of the draft the card shows, through `shareThumbnails`, which uploads nothing the
  * widget state records as shown already. The widget takes no action on the answer, so the command is silent. A save
- * of a photo or a mode ends it before its next call of the host, and no card shares while a save is under way: a save
- * that succeeds shares the saved draft's thumbnails itself and must set the widget state last, and one that fails
- * shares those of the card the widget shows.
+ * of a photo or a mode ends it before its next call of the host, and no card shares while a save is under way: the save
+ * shares the saved draft's thumbnails itself, before it tells the model, and once it ends the widget shares those of
+ * the card it keeps, so the widget state records the card the widget shows.
  */
 export class ShareThumbnails extends Command.Service<ShareThumbnails>()('@microeinhundert/studio-site/app/ui/widget-app/widget-app/ShareThumbnails', {
   args: ThumbnailShareSchema.fields,
@@ -156,6 +156,21 @@ export class UploadPhoto extends Command.Service<UploadPhoto>()('@microeinhunder
 }
 
 /**
+ * Tells the widget once a save of a photo or a mode has run longer than the card waits quietly (`watchingSave`), so the
+ * card says it is still saving. A save that ends interrupts it, and a new save replaces it.
+ */
+export class WatchSave extends Command.Service<WatchSave>()('@microeinhundert/studio-site/app/ui/widget-app/widget-app/WatchSave', {
+  args: {},
+  mode: 'switch',
+  success: WidgetAppMessage,
+}) {
+  /**
+   * The command, which waits and needs nothing.
+   */
+  static readonly layer = this.toLayer(Function.constant(watchingSave));
+}
+
+/**
  * The command that shows the model the thumbnails of a draft card, none for a card without any.
  */
 const sharing = (card: typeof WidgetCard.Type) => {
@@ -207,6 +222,7 @@ export const WidgetApp = Html.component({
   .make({
     init: Function.constant({
       card: Option.none(),
+      resultDuringSave: false,
       upload: UploadStatusSchema.cases.Idle.make({}),
     }),
     subscriptions: () => {
@@ -221,13 +237,16 @@ export const WidgetApp = Html.component({
         }
 
         return $.evolve({
+          resultDuringSave: false,
           upload: UploadStatusSchema.cases.Saving.make({
+            isSlow: false,
             what: CardSaveSchema.cases.Mode.make({
               mode,
             }),
           }),
         }).run(
           Command.interrupt(ShareThumbnails),
+          WatchSave.make({}),
           ChooseMode.make({
             draftId: target.value,
             mode,
@@ -248,30 +267,34 @@ export const WidgetApp = Html.component({
         }
 
         return $.evolve({
+          resultDuringSave: false,
           upload: UploadStatusSchema.cases.Saving.make({
+            isSlow: false,
             what: CardSaveSchema.cases.Photo.make({
               preview: Option.none(),
               slot,
             }),
           }),
-        }).run(Command.interrupt(ShareThumbnails), UploadPhoto.make(upload.value));
+        }).run(Command.interrupt(ShareThumbnails), WatchSave.make({}), UploadPhoto.make(upload.value));
       },
       FailedChooseMode: ($, { message }) => {
         return $.evolve({
+          resultDuringSave: false,
           upload: UploadStatusSchema.cases.Failed.make({
             message,
           }),
-        }).run(...sharingShown($.model));
+        }).run(Command.interrupt(WatchSave), ...sharingShown($.model));
       },
       FailedTrackGeneration: ($) => {
         return $.model;
       },
       FailedUploadPhoto: ($, { message }) => {
         return $.evolve({
+          resultDuringSave: false,
           upload: UploadStatusSchema.cases.Failed.make({
             message,
           }),
-        }).run(...sharingShown($.model));
+        }).run(Command.interrupt(WatchSave), ...sharingShown($.model));
       },
       LoadedPhotoPreview: ($, { preview }) => {
         return $.evolve({
@@ -281,15 +304,16 @@ export const WidgetApp = Html.component({
       ReceivedToolResult: ($, { result }) => {
         const card = cardOf($.props.origin, result);
 
-        const received = $.evolve({
-          card: Function.constant(card),
-        });
-
         if (UploadStatusSchema.guards.Saving($.model.upload)) {
-          return received.run(tracking(card));
+          return $.evolve({
+            card,
+            resultDuringSave: true,
+          }).run(tracking(card));
         }
 
-        return received.run(...Array.flatMap(Option.toArray(card), sharing), tracking(card));
+        return $.evolve({
+          card,
+        }).run(...Array.flatMap(Option.toArray(card), sharing), tracking(card));
       },
       RequestedOpenLink: ($, { url }) => {
         return $.run(
@@ -299,24 +323,35 @@ export const WidgetApp = Html.component({
           }),
         );
       },
-      SucceededChooseMode: ($, { result }) => {
+      SlowedSave: ($) => {
         return $.evolve({
-          card: cardAfterSave($.model.card, result),
-          upload: UploadStatusSchema.cases.Idle.make({}),
+          upload: slowedSave,
         });
+      },
+      SucceededChooseMode: ($, { result }) => {
+        const card = cardAfterSave($.model, result);
+
+        return $.evolve({
+          card,
+          resultDuringSave: false,
+          upload: UploadStatusSchema.cases.Idle.make({}),
+        }).run(Command.interrupt(WatchSave), ...Array.flatMap(Option.toArray(card), sharing));
       },
       SucceededTrackGeneration: ($, { result }) => {
         const card = cardOf($.props.origin, result);
 
         return $.evolve({
-          card: Function.constant(card),
+          card,
         }).run(tracking(card));
       },
       SucceededUploadPhoto: ($, { result }) => {
+        const card = cardAfterSave($.model, result);
+
         return $.evolve({
-          card: cardAfterSave($.model.card, result),
+          card,
+          resultDuringSave: false,
           upload: UploadStatusSchema.cases.Idle.make({}),
-        });
+        }).run(Command.interrupt(WatchSave), ...Array.flatMap(Option.toArray(card), sharing));
       },
     },
     view: (h, model) => {
@@ -331,4 +366,4 @@ export const WidgetApp = Html.component({
       );
     },
   })
-  .pipe(Component.provide([ChooseMode.layer, OpenLink.layer, ShareThumbnails.layer, TrackGeneration.layer, UploadPhoto.layer]));
+  .pipe(Component.provide([ChooseMode.layer, OpenLink.layer, ShareThumbnails.layer, TrackGeneration.layer, UploadPhoto.layer, WatchSave.layer]));

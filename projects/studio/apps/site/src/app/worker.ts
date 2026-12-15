@@ -1,5 +1,5 @@
 import type { ExecutionContext } from '@cloudflare/workers-types';
-import { Cause, ConfigProvider, Context, Deferred, Duration, Effect, Function, Layer, ManagedRuntime } from 'effect';
+import { Cause, ConfigProvider, Context, Deferred, Duration, Effect, Function, Layer, ManagedRuntime, Option } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
 import { assetVersion, browserFiles, browserHydrate, stylesheet, widgetScript, widgetStylesheet } from 'studio:assets';
@@ -144,20 +144,28 @@ const serveRequests = (application: SharedApplication) => {
  * seconds anyway; the bound keeps a request whose scope never closes from holding its waiting fiber for as long as
  * the isolate lives.
  */
-const REQUEST_END_WAIT = Duration.seconds(30);
+export const REQUEST_END_WAIT = Duration.seconds(30);
 
 /**
  * Makes the endings of requests on the application runtime: a request ends once its scope has closed, and waiting
- * for it gives up after {@link REQUEST_END_WAIT}.
+ * for it gives up after {@link REQUEST_END_WAIT}, which logs `request_end_wait_expired`.
  */
-const requestEndings = (runtime: ManagedRuntime.ManagedRuntime<never, never>) => {
+export const requestEndings = (runtime: ManagedRuntime.ManagedRuntime<never, never>) => {
   return (): RequestEnding => {
     const ended = runtime.runSync(Deferred.make<void>());
 
     return {
       end: Deferred.succeed(ended, undefined).pipe(Effect.asVoid),
       whenEnded: () => {
-        return runtime.runPromise(Deferred.await(ended).pipe(Effect.timeoutOption(REQUEST_END_WAIT), Effect.asVoid));
+        return runtime.runPromise(
+          Effect.gen(function* () {
+            const outcome = yield* Deferred.await(ended).pipe(Effect.timeoutOption(REQUEST_END_WAIT));
+
+            if (Option.isNone(outcome)) {
+              yield* Effect.logWarning('request_end_wait_expired');
+            }
+          }),
+        );
       },
     };
   };

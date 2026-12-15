@@ -17,16 +17,18 @@ export const ConnectionNoticeSchema = /* @__PURE__ */ PageNoticeSchema.mapFields
 );
 
 /**
- * What the connection page shows while it may be verifying a key.
+ * What the connection page shows while a change may be in flight: `busy` while any change runs, which locks the forms,
+ * and `verifying` while a key connection runs, which labels the key form's button.
  */
 const ConnectionViewSchema = /* @__PURE__ */ ConnectionNoticeSchema.mapFields(
   /* @__PURE__ */ Struct.assign({
     busy: Schema.Boolean,
+    verifying: Schema.Boolean,
   }),
 );
 
 /**
- * What the connection page shows while it may be verifying a key.
+ * What the connection page shows while a change may be in flight.
  */
 export type ConnectionView = typeof ConnectionViewSchema.Type;
 
@@ -174,7 +176,7 @@ export const outcomeNotice = ConnectionOutcomeSchema.match({
  * Label of the key form's submit button, which reflects a running verification and whether a key is already saved.
  */
 export const submitLabel = (view: ConnectionView) => {
-  if (view.busy) {
+  if (view.verifying) {
     return 'Verifying…';
   }
 
@@ -281,5 +283,6 @@ export const connectionCardView = (state: ConnectionCardState): ConnectionView =
     ...shownNotice(state),
     busy: isChanging(state.change),
     connected: isConnected(state.status),
+    verifying: ConnectionChangeSchema.guards.Connecting(state.change),
   };
 };

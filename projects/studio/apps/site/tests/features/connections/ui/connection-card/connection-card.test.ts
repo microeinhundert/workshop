@@ -17,6 +17,7 @@ const IDLE: ConnectionView = {
   connected: false,
   failed: false,
   message: '',
+  verifying: false,
 };
 
 /**

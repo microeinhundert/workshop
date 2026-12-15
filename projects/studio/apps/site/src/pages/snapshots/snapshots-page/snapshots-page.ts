@@ -14,10 +14,12 @@ import { retryOf, SNAPSHOTS_PAGE_QUERIES, SNAPSHOTS_PAGE_QUERY_LAYERS, snapshots
 import { SnapshotsPageShell } from '#src/pages/snapshots/snapshots-page/snapshots-page-shell.ts';
 import {
   deletedShownCollection,
+  endedDeletion,
   failedAfterLoad,
   favoriteChoiceOf,
   filterWrite,
   initialModel,
+  isDeletionInFlight,
   madeCollectionId,
   movedAfterLoad,
   pageTitle,
@@ -25,6 +27,7 @@ import {
   placeOf,
   restoredSnapshotsPageModel,
   shownQuery,
+  startedDeletion,
 } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { leftCollection, namedSnapshot } from '#src/shared/model/routes/studio-route.ts';
 
@@ -90,20 +93,26 @@ export const SnapshotsPageNoDeps = Html.component({
         });
       }
 
+      const released = $.evolve({
+        deleting: (deleting) => {
+          return endedDeletion(deleting, choice);
+        },
+      });
+
       if (deletedShownCollection($.props, choice, failure)) {
-        return $.run(leftCollection());
+        return released.run(leftCollection());
       }
 
       if (Option.isSome(madeCollectionId(choice, failure))) {
-        return $.evolve({
+        return released.evolve({
           lastCreatedId: madeCollectionId(choice, failure),
         });
       }
 
       return Option.match(choiceToast(choice, failure), {
-        onNone: Function.constant($.model),
+        onNone: Function.constant(released),
         onSome: (toast) => {
-          return $.send(ToastProvider, toast);
+          return released.send(ToastProvider, toast);
         },
       });
     },
@@ -135,8 +144,15 @@ export const SnapshotsPageNoDeps = Html.component({
       }).run(namedSnapshot($.props.route, undefined));
     },
     RequestedCollectionChoice: ($, { change }) => {
+      if (isDeletionInFlight($.model.deleting, change)) {
+        return $.model;
+      }
+
       return $.evolve({
         card: placeOf($.props, $.model, $.queries).shown,
+        deleting: (deleting) => {
+          return startedDeletion(deleting, change);
+        },
       }).run(
         saving(
           SnapshotChoiceSchema.cases.Collection.make({

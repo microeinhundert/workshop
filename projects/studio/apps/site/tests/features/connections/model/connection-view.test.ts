@@ -73,6 +73,7 @@ describe('Connection view', () => {
         ...outcomeNotice(outcome),
         busy: false,
         connected: false,
+        verifying: false,
       });
     },
   );
@@ -93,6 +94,7 @@ describe('Connection view', () => {
       connected: false,
       failed: true,
       message: 'Studio could not read the connection',
+      verifying: false,
     });
   });
 
@@ -114,19 +116,47 @@ describe('Connection view', () => {
     },
   );
 
+  it.prop(
+    'verifies a key exactly while a key connection is in flight',
+    {
+      change: ConnectionChangeSchema,
+    },
+    ({ change }) => {
+      const view = connectionCardView({
+        change,
+        notice: Option.none(),
+        status: AsyncResult.success({
+          connected: true,
+        }),
+      });
+
+      assert.strictEqual(view.verifying, ConnectionChangeSchema.guards.Connecting(change));
+    },
+  );
+
   it.each([
     {
       label: 'Verifying…',
       state: {
         busy: true,
         connected: true,
+        verifying: true,
       },
     },
     {
       label: 'Update connection',
       state: {
-        busy: false,
+        busy: true,
         connected: true,
+        verifying: false,
+      },
+    },
+    {
+      label: 'Connect BFL',
+      state: {
+        busy: true,
+        connected: false,
+        verifying: false,
       },
     },
     {
@@ -134,6 +164,7 @@ describe('Connection view', () => {
       state: {
         busy: false,
         connected: false,
+        verifying: false,
       },
     },
   ])('labels the key form $label for the state $state', ({ label, state }) => {

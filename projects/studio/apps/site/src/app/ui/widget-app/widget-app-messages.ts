@@ -14,7 +14,7 @@ import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 /**
  * What the widget is told: the host sent the result of the tool call it shows, the user asked to open a link, chose a
  * generation mode or chose a photo to upload, the chosen photo was read for its preview, the save of
- * the mode or the photo succeeded or failed, and a poll of the generation its result card tracks answered or could not
+ * the mode or the photo succeeded or failed or has taken longer than the card waits quietly, and a poll of the generation its result card tracks answered or could not
  * be made.
  */
 export const WidgetAppMessage = UiSchema.TaggedEnum({
@@ -41,6 +41,7 @@ export const WidgetAppMessage = UiSchema.TaggedEnum({
   RequestedOpenLink: {
     url: Schema.String,
   },
+  SlowedSave: {},
   SucceededChooseMode: {
     result: ToolResultSchema,
   },
@@ -86,6 +87,7 @@ export const WidgetCard = UiSchema.TaggedEnum({
  */
 export const WidgetAppModel = Schema.Struct({
   card: Schema.Option(WidgetCard),
+  resultDuringSave: Schema.Boolean,
   upload: UploadStatusSchema,
 });
 

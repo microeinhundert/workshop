@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
-import { Duration, Effect, Option } from 'effect';
+import { Array, Duration, Effect, FileSystem, Option, Path } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit-constructor.ts';
@@ -50,6 +50,17 @@ const markProject = Effect.gen(function* () {
 
   return project;
 });
+
+/**
+ * How many untracked files, with names this long, the working copy holds before the mark is taken: together their paths
+ * make a mark far above the 64 KiB a state entry is read to.
+ */
+const UNTRACKED_FILES = 400;
+
+/**
+ * How many times `long-name-` a file name repeats.
+ */
+const LONG_NAME_REPEAT = 20;
 
 /**
  * A Verdict that lets the call run and says nothing.
@@ -110,6 +121,28 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites marks', (it) => {
 
       assert.strictEqual(running, 2);
       assert.strictEqual(later, 2);
+    });
+  });
+  it.effect('a working copy whose mark would be above the size a state entry is read to takes none, so none stays unread for good', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const project = yield* markProject;
+
+      yield* Effect.forEach(
+        Array.range(1, UNTRACKED_FILES),
+        (index) => {
+          return fileSystem.writeFileString(path.join(project.root, `${String(index).padStart(3, '0')}-${'long-name-'.repeat(LONG_NAME_REPEAT)}.txt`), 'x');
+        },
+        {
+          concurrency: 'unbounded',
+          discard: true,
+        },
+      );
+
+      const marks = yield* marksAfter(project, 'toolu_big', ALLOWED);
+
+      assert.strictEqual(marks, 0);
     });
   });
 });

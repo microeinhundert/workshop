@@ -131,7 +131,8 @@ describe('Widget app story, sharing thumbnails with the model', () => {
 
       const saving = story.subscription(TOOL_RESULTS, receivedToolResult(result)).send(CHOSE_MODE).keepPending(SAVING_MODE).subscription(TOOL_RESULTS, receivedToolResult(result));
 
-      assert.lengthOf(saving.pending, 1);
+      // The save and the watch of its length: no share joins them.
+      assert.lengthOf(saving.pending, 2);
 
       saving.resolve(SAVING_MODE, SAVE_FAILED).resolve(shareOf(MODE_DRAFT_CARD), Component.noop);
     });

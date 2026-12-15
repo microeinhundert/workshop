@@ -159,7 +159,8 @@ describe('Widget app story, generation mode', () => {
 
       kept.send(CHOSE_SURPRISE_ME);
 
-      assert.lengthOf(kept.pending, 1);
+      // The save and the watch of its length: a second choice starts neither again.
+      assert.lengthOf(kept.pending, 2);
 
       kept
         .resolve(

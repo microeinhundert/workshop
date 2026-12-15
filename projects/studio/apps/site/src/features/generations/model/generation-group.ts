@@ -2,7 +2,7 @@ import { Array, type DateTime, Option, Result, Schema, Struct } from 'effect';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
-import type { Generation } from '#src/features/generations/model/generation.ts';
+import type { ListedMember } from '#src/features/generations/model/listed-member.ts';
 import { projectMembers, SavedProjectionSchema, saveProjection } from '#src/features/generations/model/group-projection.ts';
 import { GroupStatusSchema } from '#src/features/generations/model/group-status.ts';
 import { pollingGuidance } from '#src/features/generations/model/polling-policy.ts';
@@ -15,12 +15,12 @@ import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 /**
  * The members of a group in the order they were created.
  */
-export type GroupMembers = readonly Generation[];
+export type GroupMembers = readonly ListedMember[];
 
 /**
  * The error a member shows, if any: its provider error, else its status message.
  */
-const memberError = (member: Generation) => {
+const memberError = (member: ListedMember) => {
   return Option.orElse(Option.filter(member.error, isPresentText), () => {
     return presentText(member.message);
   });

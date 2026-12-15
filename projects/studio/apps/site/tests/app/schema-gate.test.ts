@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Deferred, Effect, Fiber, Number, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { READ_CHECK_INTERVAL, SchemaGate } from '#src/app/schema-gate.ts';
+import { READ_CHECK_INTERVAL, READ_TIMEOUT, SchemaGate } from '#src/app/schema-gate.ts';
 import type { MigrationStatus, SchemaMigrator } from '#src/shared/model/schema-migrations.ts';
 import { OperationError, SchemaUpdatingError } from '#src/shared/model/studio-failures.ts';
 
@@ -32,6 +32,32 @@ const countingMigrator = Effect.fnUntraced(function* (status: SchemaMigrator['st
 });
 
 describe('Schema gate', () => {
+  it.effect('fails a request as updating when the read of the schema never answers, and lets the request behind it read', () => {
+    return Effect.gen(function* () {
+      const gate = yield* SchemaGate.make;
+      const { migrator, reads } = yield* countingMigrator(Effect.never);
+
+      const leader = yield* Effect.forkChild(Effect.flip(gate(migrator)), {
+        startImmediately: true,
+      });
+
+      const waiter = yield* Effect.forkChild(Effect.flip(gate(migrator)), {
+        startImmediately: true,
+      });
+
+      yield* TestClock.adjust(READ_TIMEOUT);
+      const leaderFailure = yield* Fiber.join(leader);
+      yield* TestClock.adjust(READ_TIMEOUT);
+      const waiterFailure = yield* Fiber.join(waiter);
+      const count = yield* reads;
+
+      assert.instanceOf(leaderFailure, SchemaUpdatingError);
+      assert.instanceOf(waiterFailure, SchemaUpdatingError);
+      assert.strictEqual(count, 2);
+    });
+  });
+
+
   it.effect('reads the schema once for requests that arrive while it is being read', () => {
     return Effect.gen(function* () {
       const gate = yield* SchemaGate.make;

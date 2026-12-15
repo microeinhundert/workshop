@@ -11,7 +11,7 @@ const MODEL = 'GenerationSaves.tla';
 
 layer(NodeServices.layer)('The generation saves model', (it) => {
   it.effect(
-    'every interleaving of two checks, a deletion and an erasure keeps a result and a deletion final, lets a failure give way only to a downloaded result, keeps an erased record gone and the stored original in step with the record',
+    'every interleaving of two checks, a deletion and an erasure keeps a result and a deletion final, lets a failure give way only to a downloaded result, keeps an erased record gone and an original stored only for a finished generation and a purge after a failed save that reads the record first',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck(MODEL, 'GenerationSaves.cfg');
@@ -57,6 +57,19 @@ layer(NodeServices.layer)('The generation saves model', (it) => {
 
         assert.strictEqual(run.exitCode, 12, run.stdout);
         assert.include(run.stdout, 'Invariant ResultKept is violated');
+      });
+    },
+    CHECK_TIMEOUT,
+  );
+
+  it.effect(
+    'a check whose save failed that removes its original whatever record stands deletes the file of a result another check made ready (the record is read again first)',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck(MODEL, 'GenerationSavesBuggyPurge.cfg');
+
+        assert.strictEqual(run.exitCode, 13, run.stdout);
+        assert.include(run.stdout, 'Action property PurgeReadsFirst is violated');
       });
     },
     CHECK_TIMEOUT,

@@ -10,6 +10,7 @@ export const IDLE_FORM: typeof ConnectionKeyFormProps.Type = {
   busy: false,
   connected: false,
   rejection: Option.none(),
+  verifying: false,
 };
 
 /**

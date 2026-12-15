@@ -1,4 +1,4 @@
-import { type ToolFailed } from '@microeinhundert/effect-kit';
+import type { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, DateTime, Duration, Effect, Function, Option, Result } from 'effect';
 
 import type { CaseAuthor } from '#src/features/authoring/model/case-author.ts';

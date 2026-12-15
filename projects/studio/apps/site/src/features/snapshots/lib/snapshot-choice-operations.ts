@@ -64,8 +64,9 @@ const listFavoriteSnapshots = Effect.fn('Snapshots.listFavoriteSnapshots')(funct
 /**
  * Rejects a snapshot or takes its rejection back, as of the time of the press the choice carries, which the later press
  * wins whatever order the saves arrive in; a press stamped more than a few minutes ahead of the server's clock
- * counts as pressed now (`pressedBy`). It answers the state the save left, which is the later press's, and refuses a new rejection with a
- * validation failure while the person keeps the most there may be. The gallery leaves a rejected snapshot out.
+ * counts as pressed now (`pressedBy`). It answers the state the save left, which is the later press's, and refuses a
+ * new rejection with a validation failure while the person keeps the most there may be. The gallery leaves a rejected
+ * snapshot out.
  */
 const setSnapshotRejection = Effect.fn('Snapshots.setSnapshotRejection')(function* (choice: SnapshotRejectionChoice) {
   const snapshotChoices = yield* SnapshotChoices;

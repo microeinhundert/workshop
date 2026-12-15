@@ -38,8 +38,24 @@ const SAVING_CLASSES = LookupTable.make({
 });
 
 /**
- * What the card says of its save: that the photo or the mode is being saved, or why it was not; nothing before the
- * user chose one.
+ * What the card says once a save has taken longer than it waits quietly: it is still going, and the card must stay.
+ */
+const STILL_SAVING = 'Still saving. This is taking longer than usual, so keep this card open.';
+
+/**
+ * The line that says a save is still going, once it is slow; none before.
+ */
+const slowNote = <Msg>(h: Html.H<Msg>, isSlow: boolean) => {
+  if (!isSlow) {
+    return [];
+  }
+
+  return [h.p.attr('role', 'status').class(styles.uploadNote).children(STILL_SAVING)];
+};
+
+/**
+ * What the card says of its save: that the photo or the mode is being saved, and that it is still going once it is slow,
+ * or why it was not saved; nothing before the user chose one.
  */
 export const DraftCardStatus = <Msg>(h: Html.H<Msg>, options: DraftCardStatusOptions) => {
   return UploadStatusSchema.match(options.props.upload, {
@@ -47,8 +63,8 @@ export const DraftCardStatus = <Msg>(h: Html.H<Msg>, options: DraftCardStatusOpt
       return [h.p.attr('role', 'alert').class(styles.uploadFailure).children(message)];
     },
     Idle: Function.constant([]),
-    Saving: ({ what }) => {
-      return [h.p.attr('role', 'status').class(SAVING_CLASSES.get(what._tag)).children(SAVING.get(what._tag))];
+    Saving: ({ isSlow, what }) => {
+      return [h.p.attr('role', 'status').class(SAVING_CLASSES.get(what._tag)).children(SAVING.get(what._tag)), ...slowNote(h, isSlow)];
     },
   });
 };

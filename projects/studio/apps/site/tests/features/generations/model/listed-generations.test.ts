@@ -5,7 +5,7 @@ import { RecordBodySchema } from '#src/features/generations/api/generation-rows.
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { generationCard, groupCard, ListedGenerationSchema, ListedGroupSchema } from '#src/features/generations/model/listed-generations.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
-import { A_MINUTE_LATER, CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
+import { A_MINUTE_LATER, CREATED, emptyGroup, generation, listedMember } from '#tests/helpers/generation-records.ts';
 
 /**
  * Encodes a record as the JSON text its row stores.
@@ -74,7 +74,7 @@ describe('Listed generations', () => {
 
   it.effect('shows a group by the last projection of its members', () => {
     return Effect.gen(function* () {
-      const body = yield* encodeBody(emptyGroup().observe([generation('Ready'), generation('Generating')]));
+      const body = yield* encodeBody(emptyGroup().observe([listedMember('Ready'), listedMember('Generating')]));
 
       const listed = yield* decodeListedGroup(body);
       const card = groupCard(listed, CREATED);
@@ -87,7 +87,7 @@ describe('Listed generations', () => {
 
   it.effect('counts a member that was submitting a minute ago as of unknown outcome on its group card', () => {
     return Effect.gen(function* () {
-      const body = yield* encodeBody(emptyGroup().observe([generation('Ready'), generation('Submitting')]));
+      const body = yield* encodeBody(emptyGroup().observe([listedMember('Ready'), listedMember('Submitting')]));
 
       const listed = yield* decodeListedGroup(body);
       const card = groupCard(listed, A_MINUTE_LATER);

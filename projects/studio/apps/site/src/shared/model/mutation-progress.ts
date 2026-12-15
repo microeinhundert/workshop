@@ -53,12 +53,3 @@ export const progressFailure = MutationProgressSchema.match({
   },
   Idle: Function.constant(Option.none<string>()),
 });
-
-/**
- * Forgets the failure of the last attempt; a mutation in flight stays busy.
- */
-export const withoutFailure = MutationProgressSchema.match({
-  Busy: Function.constant(BUSY),
-  Failed: Function.constant(IDLE),
-  Idle: Function.constant(IDLE),
-});

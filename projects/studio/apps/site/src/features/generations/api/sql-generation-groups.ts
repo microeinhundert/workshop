@@ -7,6 +7,7 @@ import { recordBody, recordRow } from '#src/features/generations/api/generation-
 import type { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import type { GroupMembershipRepository } from '#src/features/generations/model/group-membership-repository.ts';
+import { ListedMember } from '#src/features/generations/model/listed-member.ts';
 import { liveGenerationRows } from '#src/shared/api/database/live-generation-rows.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
@@ -79,7 +80,8 @@ export class SqlGenerationGroups implements GroupMembershipRepository {
 
   /**
    * Lists a group's members, tombstones included, in the order they were created, each as it stands now
-   * (`Generation.abandoned`) and without its input and submitted prompt, so a listed member is read, never saved.
+   * (`Generation.abandoned`) and without its input and submitted prompt, as `ListedMember`s, which have no way to be
+   * saved.
    */
   readonly members = Effect.fn('SqlGenerationGroups.members')(
     {
@@ -90,7 +92,7 @@ export class SqlGenerationGroups implements GroupMembershipRepository {
       const now = yield* DateTime.now;
 
       return Array.map(rows, ({ body }) => {
-        return body.abandoned(now);
+        return ListedMember.of(body.abandoned(now));
       });
     },
     Effect.mapError(failure),

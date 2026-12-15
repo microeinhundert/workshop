@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing';
 
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
-import { CREATED, emptyGroup, generation } from '#tests/helpers/generation-records.ts';
+import { CREATED, emptyGroup, generation, listedMember } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
@@ -83,7 +83,7 @@ describe('SQL generation repository, abandoned submissions', () => {
   it.effect('lists a group whose member was submitting when it was projected as needing attention a minute later', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
-      yield* generations.claim(emptyGroup().observe([generation('Ready'), generation('Submitting')]));
+      yield* generations.claim(emptyGroup().observe([listedMember('Ready'), listedMember('Submitting')]));
       yield* secondsAfterCreation(60);
 
       const page = yield* generations.listGroups({});
@@ -96,7 +96,7 @@ describe('SQL generation repository, abandoned submissions', () => {
   it.effect('lists a group whose member is still submitting as generating', () => {
     return Effect.gen(function* () {
       const generations = yield* ownerGenerations;
-      yield* generations.claim(emptyGroup().observe([generation('Ready'), generation('Submitting')]));
+      yield* generations.claim(emptyGroup().observe([listedMember('Ready'), listedMember('Submitting')]));
       yield* secondsAfterCreation(59);
 
       const page = yield* generations.listGroups({});

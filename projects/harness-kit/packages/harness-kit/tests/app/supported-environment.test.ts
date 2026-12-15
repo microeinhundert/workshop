@@ -1,6 +1,10 @@
-import { assert, describe, it } from '@effect/vitest';
+import { NodeServices } from '@effect/platform-node';
+import { assert, describe, it, layer } from '@effect/vitest';
+import { manifestEnvironmentDrift } from '@microeinhundert/kit-foundation';
+import { readJson } from '@microeinhundert/test-kit';
+import { Effect, Path } from 'effect';
 
-import { environmentRefusal } from '#src/app/supported-environment.ts';
+import { environmentRefusal, SUPPORTED_ENVIRONMENT } from '#src/app/supported-environment.ts';
 
 /**
  * What the check says on Windows with a current Node.
@@ -106,6 +110,17 @@ describe('environmentRefusal', () => {
       code: 2,
       stream: 'stderr',
       text: ON_WINDOWS,
+    });
+  });
+});
+
+layer(NodeServices.layer)('The environment the bin of harness-kit checks', (it) => {
+  it.effect("names the platforms and the oldest Node.js the package manifest's os and engines.node name", () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const manifest = yield* readJson(path.join(import.meta.dirname, '..', '..'), 'package.json');
+
+      assert.deepStrictEqual(manifestEnvironmentDrift(SUPPORTED_ENVIRONMENT, manifest), []);
     });
   });
 });

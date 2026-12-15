@@ -6,7 +6,7 @@ import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts
 import { SCHEMA_MIGRATIONS } from '#src/shared/api/database/schema-migration-list.ts';
 import { SqlSchemaMigrator } from '#src/shared/api/database/sql-schema-migrator.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
-import { emptyGroup, generation } from '#tests/helpers/generation-records.ts';
+import { emptyGroup, listedMember } from '#tests/helpers/generation-records.ts';
 import { memoryDatabase } from '#tests/helpers/memory-database.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
@@ -31,7 +31,7 @@ const groupWithoutSubmissionTimes = Effect.gen(function* () {
   });
 
   yield* earlier.migrate;
-  yield* new SqlGenerations(userRecords(database, OWNER)).claim(emptyGroup().observe([generation('Ready')]));
+  yield* new SqlGenerations(userRecords(database, OWNER)).claim(emptyGroup().observe([listedMember('Ready')]));
   yield* database.sql`UPDATE generations SET body = json_remove(body, '$.projection.submittedAt') WHERE kind = 'group'`;
 
   return database;

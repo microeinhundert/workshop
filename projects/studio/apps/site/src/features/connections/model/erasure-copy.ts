@@ -32,3 +32,8 @@ export const ERASE_SUMMARY = 'Remove everything Studio stores for you: drafts, i
  * The confirmation shown once everything was erased.
  */
 export const ERASED_NOTICE = 'All your data was deleted.';
+
+/**
+ * Why the dialog cannot confirm while the saved key is being changed.
+ */
+export const ERASE_BLOCKED_REASON = 'Your key is being changed. Delete your data once that is done.';

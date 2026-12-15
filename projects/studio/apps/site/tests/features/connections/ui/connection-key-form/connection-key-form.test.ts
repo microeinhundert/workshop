@@ -52,6 +52,11 @@ layer(TestHost.layer())('Connection key form', (it) => {
         yield* submitLabelFor({
           ...IDLE_FORM,
           busy: true,
+          verifying: true,
+        }),
+        yield* submitLabelFor({
+          ...IDLE_FORM,
+          busy: true,
         }),
       ];
 
@@ -60,7 +65,7 @@ layer(TestHost.layer())('Connection key form', (it) => {
         busy: true,
       });
 
-      assert.deepStrictEqual(labels, ['Connect BFL', 'Update connection', 'Verifying…']);
+      assert.deepStrictEqual(labels, ['Connect BFL', 'Update connection', 'Verifying…', 'Connect BFL']);
       assert.isTrue(container.querySelector<HTMLButtonElement>('#connect')?.disabled);
       assert.isTrue(container.querySelector('input')?.disabled);
     });

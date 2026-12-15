@@ -4,7 +4,7 @@ import { Function, Option, Predicate, Schema } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import type { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
-import { CONNECTING, ConnectionChangeSchema, ConnectionOutcomeSchema, DISCONNECTING, ERASING, isChanging, isConnected, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
+import { CONNECTING, ConnectionChangeSchema, ConnectionOutcomeSchema, DISCONNECTING, ERASING, isChanging, isChangingKey, isConnected, NO_CHANGE } from '#src/features/connections/model/connection-view.ts';
 import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.ts';
 import { ConnectionPageColumn } from '#src/pages/connect/connection-page/connection-page-column.ts';
 import { ConnectionPageMessage, ConnectionPageModel, ConnectionPageProps } from '#src/pages/connect/connection-page/connection-page-messages.ts';
@@ -144,8 +144,8 @@ const afterDisconnect = ConnectionChangeSchema.match({
 });
 
 /**
- * The change in flight once the erasure ended: none; a key change cannot be in flight, since the erasure starts only
- * beside none.
+ * The change in flight once the erasure ended: none; a key change stays, since the page ignores an erasure that starts
+ * beside one but the erasure ends whichever way it started.
  */
 const afterErase = ConnectionChangeSchema.match({
   Connecting: Function.constant(CONNECTING),
@@ -210,6 +210,10 @@ export const ConnectionPageNoDeps = Html.component({
       });
     },
     StartedErase: ($) => {
+      if (isChangingKey($.model.change)) {
+        return $.model;
+      }
+
       return $.evolve({
         change: ERASING,
       });

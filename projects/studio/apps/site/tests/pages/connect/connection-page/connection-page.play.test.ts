@@ -8,6 +8,7 @@ import { inertHtmlHost } from '@microeinhundert/test-kit/views';
 import { Array, Effect, Function, Layer, pipe, Predicate, String } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
+import { ERASED_NOTICE } from '#src/features/connections/model/erasure-copy.ts';
 import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';
 import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, MISSING_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionPage, ConnectionPageNoDeps, ConnectKey, Disconnect } from '#src/pages/connect/connection-page/connection-page.ts';
@@ -22,6 +23,11 @@ import { TEST_KEY } from '#tests/helpers/studio-network.ts';
  * The connection page whose changes never end, so it stays busy once a form is submitted.
  */
 const pageNeverSaving = ConnectionPageNoDeps.pipe(Component.provide([ConnectionStatus.layer, ConnectKey.toLayer(Effect.never.pipe(Function.constant, Effect.succeed)), Disconnect.toLayer(Effect.never.pipe(Function.constant, Effect.succeed))]));
+
+/**
+ * The button that opens the erasure dialog.
+ */
+const ERASE = Locator.attr('id', 'erase-all');
 
 /**
  * The page's latest notice.
@@ -164,6 +170,33 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(inertHtmlHost), Layer.provideMe
       yield* play.expect(CONNECT).toHaveText('Verifying…');
       yield* play.expect(CONNECT).toBeDisabled();
       yield* play.expect(KEY).toBeDisabled();
+    });
+  });
+
+  it.effect('turns the erasure off while a key is verified', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(pageNeverSaving, {});
+      yield* settledRuns(play.root.pending);
+
+      yield* play.expect(ERASE).toBeDisabled(false);
+      play.root.send(submitted(TEST_KEY));
+
+      yield* play.expect(ERASE).toBeDisabled();
+    });
+  });
+
+  it.effect('erases everything through its card, shows the confirmation and leaves the key form live', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(ConnectionPage, {});
+      yield* settledRuns(play.root.pending);
+
+      yield* play.click(ERASE);
+      yield* play.click(Locator.attr('id', 'confirm'));
+
+      yield* settledRuns(play.root.pending);
+
+      yield* play.expect(NOTICE).toHaveText(ERASED_NOTICE);
+      yield* play.expect(CONNECT).toBeDisabled(false);
     });
   });
 

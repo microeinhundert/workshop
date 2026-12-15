@@ -262,10 +262,10 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   /**
    * Saves the choice to reject a snapshot or to take its rejection back, which the later press wins: the row keeps the
    * time of the press it holds, and a choice made before it changes nothing, so the saves of the two issuers of a
-   * choice leave the same row in whatever order they arrive, and a repeat changes nothing. A rejection of a snapshot that
-   * is not rejected yet is kept only while the user keeps fewer than {@link MAX_REJECTIONS} rejected snapshots, rows of
-   * taken-back rejections not counted. The count, the write and the answer are one statement: it returns whether the
-   * snapshot is rejected as the row now holds it, or no row when the cap refused it.
+   * choice leave the same row in whatever order they arrive, and a repeat changes nothing. A rejection of a snapshot
+   * that is not rejected yet is kept only while the user keeps fewer than {@link MAX_REJECTIONS} rejected snapshots,
+   * rows of taken-back rejections not counted. The count, the write and the answer are one statement: it returns
+   * whether the snapshot is rejected as the row now holds it, or no row when the cap refused it.
    */
   readonly saveRejection = findOneOption({
     execute: ({ chosenAt, id, rejected }: typeof RejectionWriteSchema.Encoded) => {

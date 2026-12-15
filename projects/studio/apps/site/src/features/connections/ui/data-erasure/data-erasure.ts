@@ -3,10 +3,10 @@ import { Html } from '@effect/ui/html';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { DataErasureCard } from '#src/features/connections/ui/data-erasure/data-erasure-card.ts';
+import { settleErasure } from '#src/features/connections/ui/data-erasure/data-erasure-settling.ts';
 import { DataErasureEvents, DataErasureMessage, DataErasureModel, DataErasureProps } from '#src/features/connections/ui/data-erasure/data-erasure-messages.ts';
 import { ERASED_TAGS } from '#src/shared/client/rpc/query-tags.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
-import { settleCall } from '#src/shared/model/call-failure.ts';
 import { asked, CLOSED, confirmed, declined, failedWith, isConfirmable, succeeded } from '#src/shared/model/confirmation.ts';
 
 /**
@@ -28,18 +28,7 @@ export class EraseAll extends Command.Service<EraseAll>()('@microeinhundert/stud
   static readonly layer = this.toLayer(
     StudioRpcClient.useSync((studioRpcClient) => {
       return () => {
-        return studioRpcClient.EraseAllData().pipe(
-          settleCall({
-            onFailure: (message) => {
-              return DataErasureMessage.FailedEraseAll({
-                message,
-              });
-            },
-            onSuccess: () => {
-              return DataErasureMessage.SucceededEraseAll();
-            },
-          }),
-        );
+        return settleErasure(studioRpcClient.EraseAllData());
       };
     }),
   );

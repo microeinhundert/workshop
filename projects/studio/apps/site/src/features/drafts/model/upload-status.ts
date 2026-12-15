@@ -1,4 +1,4 @@
-import { Function, Option, Schema } from 'effect';
+import { Option, Schema } from 'effect';
 
 import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { type UploadSlot, UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
@@ -19,7 +19,8 @@ export const CardSaveSchema = Schema.TaggedUnion({
 
 /**
  * Where the save of a draft card stands, the upload of a photo or the choice of a generation mode: nothing chosen yet,
- * a choice being saved, with what it is, or one that could not be saved, with the reason the user is shown.
+ * a choice being saved, with what it is and whether the save has taken longer than the card waits quietly (`isSlow`),
+ * or one that could not be saved, with the reason the user is shown.
  */
 export const UploadStatusSchema = Schema.TaggedUnion({
   Failed: {
@@ -27,6 +28,7 @@ export const UploadStatusSchema = Schema.TaggedUnion({
   },
   Idle: {},
   Saving: {
+    isSlow: Schema.Boolean,
     what: CardSaveSchema,
   },
 });
@@ -82,15 +84,30 @@ export const isSavingMode = (upload: UploadStatus, modeId: typeof GenerationMode
  * save the preview was read for has ended.
  */
 export const withPhotoPreview = (upload: UploadStatus, preview: string): UploadStatus => {
-  return Option.match(photoSaveOf(upload), {
-    onNone: Function.constant(upload),
-    onSome: ({ slot }) => {
-      return UploadStatusSchema.cases.Saving.make({
-        what: CardSaveSchema.cases.Photo.make({
-          preview: Option.some(preview),
-          slot,
-        }),
-      });
-    },
+  if (!UploadStatusSchema.guards.Saving(upload) || !CardSaveSchema.guards.Photo(upload.what)) {
+    return upload;
+  }
+
+  return UploadStatusSchema.cases.Saving.make({
+    isSlow: upload.isSlow,
+    what: CardSaveSchema.cases.Photo.make({
+      preview: Option.some(preview),
+      slot: upload.what.slot,
+    }),
+  });
+};
+
+/**
+ * The status once a save has taken longer than the card waits quietly: a save under way is slow, any other status
+ * stays as it is, since the save the notice was for has ended.
+ */
+export const slowedSave = (upload: UploadStatus): UploadStatus => {
+  if (!UploadStatusSchema.guards.Saving(upload)) {
+    return upload;
+  }
+
+  return UploadStatusSchema.cases.Saving.make({
+    isSlow: true,
+    what: upload.what,
   });
 };

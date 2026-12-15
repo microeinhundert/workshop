@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { recordedCalls } from '@microeinhundert/test-kit';
-import { Array, Effect } from 'effect';
+import { Array, Effect, pipe, String, Struct } from 'effect';
 
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { MAX_GROUP_MEMBERS } from '#src/features/generations/model/group-request.ts';
-import { replaceFields } from '#src/shared/lib/replace-fields.ts';
+import type { ListedMember } from '#src/features/generations/model/listed-member.ts';
 import { type GenerationRef, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { startedGroup } from '#tests/helpers/application-scenarios.ts';
@@ -26,6 +26,16 @@ const submittedResolutions = ApplicationFixture.useSync((applicationFixture) => 
 });
 
 /**
+ * A member that joins the group of the listed one, under the given request id.
+ */
+const joining = (listed: ListedMember, requestId: string) => {
+  return Generation.make({
+    ...Struct.pick(listed, ['created', 'draftId', 'groupId', 'origin', 'resolution', 'status']),
+    requestId: RequestIdSchema.make(requestId),
+  });
+};
+
+/**
  * Claims members of the group until it keeps the given number of images, the first one included.
  */
 const seedMembers = Effect.fn('seedMembers')(function* (ref: GenerationRef, total: number) {
@@ -36,11 +46,7 @@ const seedMembers = Effect.fn('seedMembers')(function* (ref: GenerationRef, tota
   yield* Effect.forEach(
     Array.range(2, total),
     (index) => {
-      return ports.generations.claim(
-        replaceFields(Generation, first, {
-          requestId: RequestIdSchema.make(`seeded-${index}`),
-        }),
-      );
+      return ports.generations.claim(joining(first, `seeded-${index}`));
     },
     {
       concurrency: 1,
@@ -106,13 +112,9 @@ layer(applicationLayer, {
           write: ports.generations.repository.claim,
         },
         (record) => {
-          return record.requestId.startsWith('grp_');
+          return pipe(record.requestId, String.startsWith('grp_'));
         },
-        ports.generations.repository.claim(
-          replaceFields(Generation, first, {
-            requestId: RequestIdSchema.make('last-place'),
-          }),
-        ),
+        ports.generations.repository.claim(joining(first, 'last-place')),
       );
 
       const failure = yield* app

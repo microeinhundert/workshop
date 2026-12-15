@@ -14,18 +14,18 @@ const loadsStudioPlugin = (jsPlugins: OxlintConfig['jsPlugins']): boolean => {
 };
 
 describe('STUDIO_RULES', () => {
-  it('adds the Studio plugin to the house preset and enables the select rule', () => {
+  it('adds the Studio plugin to the house preset and enables the select and message rules', () => {
     const { jsPlugins, rules } = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 
     assert.isTrue(loadsStudioPlugin(jsPlugins));
     assert.propertyVal(rules, 'studio/prefer-studio-select', 'error');
+    assert.propertyVal(rules, 'studio/no-boolean-literal-in-message', 'error');
   });
 
   it('leaves the rules only the Site enables off', () => {
     const { rules } = withRulePlugins(HOUSE_PRESET, [STUDIO_RULES]);
 
     assert.propertyVal(rules, 'studio/no-bare-ignore-in-client-module', 'off');
-    assert.propertyVal(rules, 'studio/no-boolean-literal-in-message', 'off');
     assert.propertyVal(rules, 'studio/no-discarded-save-outcome', 'off');
     assert.propertyVal(rules, 'studio/no-status-literal-in-sql', 'off');
     assert.propertyVal(rules, 'studio/require-settle-call', 'off');

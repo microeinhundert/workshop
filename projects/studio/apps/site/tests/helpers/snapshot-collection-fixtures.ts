@@ -123,16 +123,6 @@ export const ADA_OUT_OF_SUMMER = collectionChoice(
 );
 
 /**
- * The choice to put Ben's snapshot in Winter lights.
- */
-export const BEN_IN_WINTER = collectionChoice(
-  SnapshotCollectionChoiceSchema.cases.Add.make({
-    collectionId: WINTER_ID,
-    snapshot: BEN,
-  }),
-);
-
-/**
  * The choice to make a collection under a name.
  */
 export const MAKE_AUTUMN = collectionChoice(

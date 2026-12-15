@@ -25,7 +25,7 @@ interface ConnectionKeyFormSubmitOptions {
  * The form's submit button, whose label reflects a running verification and whether a key is already saved.
  */
 const ConnectionKeyFormSubmit = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFormSubmitOptions) => {
-  const { busy, connected } = options.props;
+  const { busy, connected, verifying } = options.props;
 
   return ButtonControl(h, {
     props: {
@@ -43,6 +43,7 @@ const ConnectionKeyFormSubmit = <Msg>(h: Html.H<Msg>, options: ConnectionKeyForm
         connected,
         failed: false,
         message: '',
+        verifying,
       }),
     );
 };

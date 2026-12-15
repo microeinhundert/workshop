@@ -23,13 +23,14 @@ export const ConnectionKeyFormEvents = UiSchema.TaggedEnum({
 });
 
 /**
- * Props of {@link ConnectionKeyForm}: whether the page verifies a key, whether a key is saved, and the server's
- * rejection of the last key it was sent.
+ * Props of {@link ConnectionKeyForm}: whether the page changes anything, which locks the form, whether it verifies a
+ * key, which labels the button, whether a key is saved, and the server's rejection of the last key it was sent.
  */
 export const ConnectionKeyFormProps = Schema.Struct({
   busy: Schema.Boolean,
   connected: Schema.Boolean,
   rejection: Schema.Option(Schema.String),
+  verifying: Schema.Boolean,
 });
 
 /**

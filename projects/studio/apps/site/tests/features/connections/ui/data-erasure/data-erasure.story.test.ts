@@ -90,24 +90,6 @@ describe('Data erasure', () => {
     });
   });
 
-  it.effect('tells the page when the erasure failed, so the page ends its erasing', () => {
-    return Effect.gen(function* () {
-      const story = yield* Story.make(DataErasureNoDeps, OPEN);
-
-      story
-        .send(DataErasureMessage.ClickedErase())
-        .send(DataErasureMessage.ClickedConfirmErase())
-        .emitted(DataErasureEvents.StartedErase())
-        .resolve(
-          EraseAll,
-          DataErasureMessage.FailedEraseAll({
-            message: 'A generation may still be running.',
-          }),
-        )
-        .emitted(DataErasureEvents.FailedErase());
-    });
-  });
-
   it.effect('neither opens its dialog nor erases while the page changes the key', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(DataErasureNoDeps, {

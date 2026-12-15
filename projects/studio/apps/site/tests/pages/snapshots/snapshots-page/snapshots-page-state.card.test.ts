@@ -37,6 +37,7 @@ const KEEPING_ADA = {
   card: Option.some(ADA),
   isTouched: false,
   lastCreatedId: Option.none(),
+  deleting: Option.none(),
   loadingAfter: Option.none(),
   path: '/snapshots/collections/summer',
   shown: Option.some(ADA.id),

@@ -42,6 +42,12 @@ const UPLOAD_TIMED_OUT = 'Uploading this photo took too long. Try again.';
 const SHARE_TIMEOUT = Duration.seconds(30);
 
 /**
+ * How long a save of a photo or a mode runs before the card says it is still saving. No save is cut off: once its
+ * request is sent the Studio saves whether the widget waits or not, so the card keeps waiting and only tells the user.
+ */
+export const SLOW_SAVE = Duration.seconds(30);
+
+/**
  * Logged when the share of the thumbnails took longer than it may.
  */
 const SHARE_TIMED_OUT = 'Showing the model the images of its draft took too long.';
@@ -375,3 +381,9 @@ export const uploadingPhoto = (bridge: McpAppsBridgePort, upload: PhotoUpload) =
     haltStrategy: 'right',
   });
 };
+
+/**
+ * Waits the time a save may run quietly (`SLOW_SAVE`) and answers that the save is slow. A save that ends first
+ * interrupts it.
+ */
+export const watchingSave = Effect.sleep(SLOW_SAVE).pipe(Effect.as(WidgetAppMessage.SlowedSave()));

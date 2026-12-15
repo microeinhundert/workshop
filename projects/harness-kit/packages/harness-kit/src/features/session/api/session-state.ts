@@ -1,7 +1,7 @@
+import { absentWhenMissing, writeFileAtomic } from '@microeinhundert/effect-kit';
 import { Array, ByteSize, Context, Effect, FileSystem, Layer, Option, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { absentWhenMissing, writeFileAtomic } from '@microeinhundert/effect-kit';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { type EntryPlace, foldersTrusted, makeFolders, placeOf, requireUsable, type SessionCall, sharedPlace, type StateServices, trusted } from '#src/features/session/api/state-entry.ts';
 import { sweepSessions } from '#src/features/session/api/state-sweep.ts';
@@ -20,7 +20,7 @@ const present = Effect.fnUntraced(function* (place: EntryPlace) {
  * The most a state entry is read of: its entries are a fingerprint or a Touch, far smaller; a larger file is no entry
  * the kit wrote, and its cut text matches nothing the kit compares it with.
  */
-const MAX_ENTRY_SIZE = ByteSize.kibibytes(64);
+export const MAX_ENTRY_SIZE = ByteSize.kibibytes(64);
 
 /**
  * How many bytes of an entry of the given size are read: all of it, up to {@link MAX_ENTRY_SIZE}. The bound keeps the

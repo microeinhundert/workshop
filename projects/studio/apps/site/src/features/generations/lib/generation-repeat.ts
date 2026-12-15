@@ -1,4 +1,4 @@
-import { Array, DateTime, Effect, Function, Option, Result } from 'effect';
+import { DateTime, Effect, Function, Option, Result } from 'effect';
 import type { SecureRandom } from 'effect/crypto';
 
 import { Composition } from '#src/features/drafts/model/composition.ts';

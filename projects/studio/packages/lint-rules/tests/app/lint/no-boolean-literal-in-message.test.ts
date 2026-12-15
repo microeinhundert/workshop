@@ -26,8 +26,22 @@ ruleTester.run('studio/no-boolean-literal-in-message', noBooleanLiteralInMessage
       errors: [ERROR],
       name: 'a message with a boolean literal beside other fields',
     },
+    {
+      code: 'const send = () => LibraryPageMessage.Chose({ choice: { isOpen: true } });',
+      errors: [ERROR],
+      name: 'a message with a boolean literal in a nested object',
+    },
+    {
+      code: 'const send = () => LibraryPageMessage.Chose({ choice: { inner: { isOpen: false } } });',
+      errors: [ERROR],
+      name: 'a message with a boolean literal two objects deep',
+    },
   ],
   valid: [
+    {
+      code: 'const send = (isOpen) => LibraryPageMessage.Chose({ choice: { isOpen } });',
+      name: 'a message with a nested flag read from a variable',
+    },
     {
       code: 'const send = (isBusy) => LibrarySelectionEvents.ChangedBusy({ isBusy });',
       name: 'an event with a flag read from a variable',
