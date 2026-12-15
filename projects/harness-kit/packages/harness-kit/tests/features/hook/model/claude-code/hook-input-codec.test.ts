@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { encodeJson } from '@microeinhundert/test-kit';
 import { Array, Effect, Option, Schema } from 'effect';
 
-import { encodeIndentedJson } from '#src/shared/model/protocol-schema.ts';
 import { AgentIdSchema, decodeHookEnvelope, decodeHookInput, encodeHookInput, HookEventSchema, type HookInput, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { encodeIndentedJson } from '#src/shared/model/protocol-schema.ts';
 
 /**
  * The id of the tool call an input names; the text `no tool call` for an input of another event.

@@ -5,6 +5,8 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { spawnedBinEnv } from '#tests/helpers/spawned-bin-env.ts';
+
 /**
  * How long a run of the bin may take: starting Node on the sources and failing to load takes a second or two.
  */
@@ -58,11 +60,7 @@ layer(NodeServices.layer, {
         const run = yield* runBoundedProcess(
           ChildProcess.make('node', ['--import', path.join(root, 'register.mjs'), '--no-warnings', bin, 'plan'], {
             cwd: root,
-            env: {
-              NODE_COMPILE_CACHE: inject('compileCache'),
-              NODE_DISABLE_COMPILE_CACHE: undefined,
-              NODE_V8_COVERAGE: undefined,
-            },
+            env: spawnedBinEnv(),
             extendEnv: true,
             forceKillAfter: PROCESS_GRACE,
             stdin: 'ignore',
@@ -89,11 +87,7 @@ layer(NodeServices.layer, {
         const run = yield* runBoundedProcess(
           ChildProcess.make('node', ['--import', path.join(root, 'register.mjs'), '--import', path.join(root, 'report-cache.mjs'), '--no-warnings', bin, 'plan'], {
             cwd: root,
-            env: {
-              NODE_COMPILE_CACHE: inject('compileCache'),
-              NODE_DISABLE_COMPILE_CACHE: undefined,
-              NODE_V8_COVERAGE: undefined,
-            },
+            env: spawnedBinEnv(),
             extendEnv: true,
             forceKillAfter: PROCESS_GRACE,
             stdin: 'ignore',

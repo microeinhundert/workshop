@@ -109,6 +109,21 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites marks', (it) => {
     });
   });
 
+  it.effect('a working copy with a few untracked files takes exactly one mark', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const project = yield* markProject;
+
+      yield* fileSystem.writeFileString(path.join(project.root, 'one.txt'), 'x');
+      yield* fileSystem.writeFileString(path.join(project.root, 'two.txt'), 'x');
+
+      const marks = yield* marksAfter(project, 'toolu_small', ALLOWED);
+
+      assert.strictEqual(marks, 1);
+    });
+  });
+
   it.effect('a mark whose call never ended is dropped by a Bash call over an hour later, and one of a call still running stays', () => {
     return Effect.gen(function* () {
       const project = yield* markProject;

@@ -1,7 +1,6 @@
 import { CaptureDateEvidence, ProviderStatusSchema, type Snapshot, type SnapshotDetail, SnapshotDetailSchema, type SnapshotScan, UNKNOWN_LOCATION } from '@microeinhundert/studio-image-search';
 import { snapshotWith } from '@microeinhundert/studio-image-search/testing';
-import { ByteSize, DateTime, Struct } from 'effect';
-import { TestClock } from 'effect/testing';
+import { ByteSize, Struct } from 'effect';
 
 /**
  * What every Commons snapshot of the examples shares beyond the neutral Commons snapshot of `snapshotWith`: one
@@ -91,12 +90,6 @@ export const commonsSnapshotDetail = (pageId: number): SnapshotDetail => {
     uploadDate: '2025-03-20',
   });
 };
-
-/**
- * Sets the test clock to the morning of 28 November 2026 in Berlin, the day the Snapshot Finder's examples count
- * their five-year window from.
- */
-export const onSnapshotTestDay = DateTime.makeUnsafe('2026-11-28T10:00:00Z').pipe(DateTime.toEpochMillis, TestClock.setTime);
 
 /**
  * The scan of a gallery page that judged its candidates in one request and dropped none.

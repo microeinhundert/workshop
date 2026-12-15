@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Option } from 'effect';
 
-import { creationDay, localDay, localMoment } from '#src/shared/model/creation-day.ts';
+import { creationDay, localDay, localMoment } from '#src/shared/lib/creation-day.ts';
 import { NEW_YORK, TOKYO } from '#tests/helpers/viewer-zone.ts';
 
 describe('Creation day', () => {

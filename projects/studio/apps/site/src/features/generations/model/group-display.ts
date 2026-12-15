@@ -4,7 +4,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { isGenerationReady } from '#src/features/generations/model/generation-status.ts';
 import type { GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
-import { localDay } from '#src/shared/model/creation-day.ts';
+import { localDay } from '#src/shared/lib/creation-day.ts';
 
 /**
  * A generation group's state.

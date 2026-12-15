@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { ruleTester } from '@microeinhundert/oxlint-config/rule-tester';
-import { Option, Record } from 'effect';
+import { Array, Option, Order, Record } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { architectureRulePlugin } from '#src/app/plugin.ts';
@@ -68,7 +68,7 @@ describe('architectureRulePlugin', () => {
       },
     });
 
-    assert.deepStrictEqual(Record.keys(parts.plugin.rules), ['hexagonal-architecture', 'keep-quiet']);
+    assert.deepStrictEqual(Array.sort(Record.keys(parts.plugin.rules), Order.String), ['hexagonal-architecture', 'keep-quiet']);
     assert.deepStrictEqual(parts.config('./tooling/lint/atlas-plugin.ts').rules, {
       'atlas/hexagonal-architecture': 'error',
       'atlas/keep-quiet': 'off',

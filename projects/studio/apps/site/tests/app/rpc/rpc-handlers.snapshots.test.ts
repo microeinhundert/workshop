@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { DEFAULT_SNAPSHOT_FILTERS, ProviderRateLimited, ProviderUnavailable, SnapshotCursorSchema, SnapshotIdSchema, SnapshotProviderError } from '@microeinhundert/studio-image-search';
+import { onTestDay } from '@microeinhundert/studio-image-search/testing';
 import { answerAlways, recordedCalls } from '@microeinhundert/test-kit';
 import { Array, Effect, Option } from 'effect';
 import { RpcTest } from 'effect/rpc';
@@ -7,7 +8,7 @@ import { RpcTest } from 'effect/rpc';
 import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
-import { commonsSnapshotDetail, commonsSnapshotTakenOn, onSnapshotTestDay } from '#tests/helpers/snapshot-fixtures.ts';
+import { commonsSnapshotDetail, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
  * A search under the default filters.
@@ -21,7 +22,7 @@ layer(handlersLayer, {
 })('Studio RPC handlers for the Snapshot Finder', (it) => {
   it.effect('answers with the snapshots captured inside the five-year window', () => {
     return Effect.gen(function* () {
-      yield* onSnapshotTestDay;
+      yield* onTestDay;
       const { ports } = yield* ApplicationFixture;
 
       answerAlways(ports.snapshotSearch, () => {
@@ -121,7 +122,7 @@ layer(handlersLayer, {
 
   it.effect('does not ask a provider again, in a later search, until the wait it asked for ends', () => {
     return Effect.gen(function* () {
-      yield* onSnapshotTestDay;
+      yield* onTestDay;
       const { ports } = yield* ApplicationFixture;
 
       answerAlways(ports.snapshotSearch, () => {

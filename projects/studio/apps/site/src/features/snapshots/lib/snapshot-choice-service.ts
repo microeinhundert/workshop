@@ -1,5 +1,5 @@
 import type { Snapshot, SnapshotId } from '@microeinhundert/studio-image-search';
-import { DateTime, Effect } from 'effect';
+import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { SnapshotChoices } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
 import type { SnapshotAssessment, SnapshotPreferences, SnapshotRejectionChoice } from '#src/features/snapshots/model/snapshot-choices.ts';
@@ -115,16 +115,36 @@ const saveSnapshotPreferences = Effect.fn('Snapshots.saveSnapshotPreferences')(f
 });
 
 /**
- * The use cases on what a person chose of the snapshots: favorites with their rating and notes, rejections and the
- * search defaults. Each resolves the signed-in user's repository per call.
+ * The licence mode the signed-in user saved with their search defaults. Every use case that checks a snapshot's rights
+ * for a model reads it here, so no caller names a mode and none can relax it.
  */
-export const snapshotChoiceOperations = {
+const licenceMode = Effect.gen(function* () {
+  const preferences = yield* readSnapshotPreferences();
+
+  return preferences.licenceMode;
+});
+
+/**
+ * Builds the use cases, which hold no collaborator: the signed-in user's repository is resolved per call.
+ */
+const make = Effect.succeed({
   assessSnapshot,
   favoriteSnapshot,
+  licenceMode,
   listFavoriteSnapshots,
   listSnapshotRejections,
   readSnapshotPreferences,
   saveSnapshotPreferences,
   setSnapshotRejection,
   unfavoriteSnapshot,
-};
+});
+
+/**
+ * The use cases on what a person chose of the snapshots: favorites with their rating and notes, rejections and the
+ * search defaults. Each resolves the signed-in user's repository per call.
+ */
+export class SnapshotChoiceService extends Context.Service<SnapshotChoiceService>()('@microeinhundert/studio-site/features/snapshots/lib/snapshot-choice-service/SnapshotChoiceService', {
+  make,
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make);
+}

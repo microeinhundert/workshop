@@ -19,7 +19,7 @@ export const RELEASE_KIT_PLUGIN = architectureRulePlugin('release-kit', RELEASE_
 });
 
 /**
- * The rules as the package adds them to the house preset (`withRulePlugins`): the plugin module (`release-kit-plugin.ts`)
- * and the architecture rule as an error.
+ * The rules as the package adds them to the house preset (`withRulePlugins`): the plugin module
+ * (`release-kit-plugin.ts`) and the architecture rule as an error.
  */
 export const RELEASE_KIT_RULES = RELEASE_KIT_PLUGIN.config('./tooling/lint/release-kit-plugin.ts');

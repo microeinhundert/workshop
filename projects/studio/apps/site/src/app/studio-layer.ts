@@ -12,8 +12,11 @@ import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultCardService } from '#src/features/results/lib/result-card-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
+import { SnapshotChoiceService } from '#src/features/snapshots/lib/snapshot-choice-service.ts';
+import { SnapshotCollectionService } from '#src/features/snapshots/lib/snapshot-collection-service.ts';
 import { SnapshotDownloadService } from '#src/features/snapshots/lib/snapshot-download-service.ts';
 import { SnapshotPreviewService } from '#src/features/snapshots/lib/snapshot-preview-service.ts';
+import { SnapshotSavedService } from '#src/features/snapshots/lib/snapshot-saved-service.ts';
 import { SnapshotSceneService } from '#src/features/snapshots/lib/snapshot-scene-service.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 
@@ -37,11 +40,15 @@ const generationLayer = () => {
 };
 
 /**
- * Stacks the Snapshot Finder's search, download, preview and scene services over the services below them: the scene
- * attaches through the draft service.
+ * Stacks the Snapshot Finder's choice, collection, search, download, preview, saved and scene services over the
+ * services below them: the search, the previews, the saved snapshots and the scene read the person's saved licence mode
+ * through the choice service, and the scene attaches through the draft service.
  */
 const snapshotLayer = () => {
-  return Layer.mergeAll(SnapshotDownloadService.layerNoDeps, SnapshotPreviewService.layerNoDeps, SnapshotSceneService.layerNoDeps).pipe(Layer.provideMerge(SnapshotService.layerNoDeps));
+  const choices = SnapshotChoiceService.layerNoDeps;
+  const finder = SnapshotService.layerNoDeps.pipe(Layer.provideMerge(choices));
+
+  return Layer.mergeAll(SnapshotDownloadService.layerNoDeps, SnapshotPreviewService.layerNoDeps, SnapshotSavedService.layerNoDeps, SnapshotSceneService.layerNoDeps).pipe(Layer.provideMerge(finder), Layer.provideMerge(SnapshotCollectionService.layerNoDeps));
 };
 
 /**

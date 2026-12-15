@@ -25,9 +25,10 @@
       "dependsOn": ["build"]
     },
     "test:models": {
-      "description": "Model-checks the creation and revision submission protocol, the generation saves and the group summary with everystate; reruns only when a model, its test or the code it models changed.",
+      "description": "Model-checks the creation and revision submission protocol, the user erasure, the generation saves and the group summary with everystate; reruns only when a model, its test or the code it models changed.",
       "inputs": [
         "tooling/models/CompositionFlow*",
+        "tooling/models/Erasure*",
         "tooling/models/GenerationSaves*",
         "tooling/models/GroupSummary*",
         "tests/**/*.model.test.ts",
@@ -38,6 +39,9 @@
         "src/features/generations/api/sql-generations.ts",
         "src/shared/lib/erase-user-data.ts",
         "src/shared/api/sql-user-erasure.ts",
+        "src/shared/api/database/unrecorded-claim.ts",
+        "src/shared/model/erasure-rule.ts",
+        "src/shared/model/submission-windows.ts",
         "tests/helpers/model-check.ts",
         "package.json"
       ],

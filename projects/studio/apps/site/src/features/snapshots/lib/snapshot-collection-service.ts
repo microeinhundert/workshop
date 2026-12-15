@@ -1,5 +1,5 @@
 import type { SnapshotId } from '@microeinhundert/studio-image-search';
-import { DateTime, Effect } from 'effect';
+import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
 import { requireAddedToCollection, requireRoomForCollection, requireSnapshotCollection } from '#src/features/snapshots/model/snapshot-collection-rule.ts';
@@ -113,9 +113,9 @@ const listSnapshotMemberships = Effect.fn('Snapshots.listSnapshotMemberships')(f
 });
 
 /**
- * The use cases on the person's snapshot collections. Each resolves the signed-in user's repository per call.
+ * Builds the use cases, which hold no collaborator: the signed-in user's repository is resolved per call.
  */
-export const snapshotCollectionOperations = {
+const make = Effect.succeed({
   addToSnapshotCollection,
   createSnapshotCollection,
   deleteSnapshotCollection,
@@ -124,4 +124,13 @@ export const snapshotCollectionOperations = {
   listSnapshotMemberships,
   removeFromSnapshotCollection,
   renameSnapshotCollection,
-};
+});
+
+/**
+ * The use cases on the person's snapshot collections. Each resolves the signed-in user's repository per call.
+ */
+export class SnapshotCollectionService extends Context.Service<SnapshotCollectionService>()('@microeinhundert/studio-site/features/snapshots/lib/snapshot-collection-service/SnapshotCollectionService', {
+  make,
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make);
+}

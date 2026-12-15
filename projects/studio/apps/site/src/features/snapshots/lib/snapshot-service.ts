@@ -2,7 +2,7 @@ import { ProviderBlocks, type SnapshotCursorError, type SnapshotId, type Snapsho
 import { searchSnapshots, snapshotDetail } from '@microeinhundert/studio-image-search/server';
 import { Context, Effect, Layer } from 'effect';
 
-import { snapshotChoiceOperations } from '#src/features/snapshots/lib/snapshot-choice-operations.ts';
+import { SnapshotChoiceService } from '#src/features/snapshots/lib/snapshot-choice-service.ts';
 import { searchStartOf, type SnapshotFindRequest } from '#src/features/snapshots/model/snapshot-find-request.ts';
 import { foundPage } from '#src/features/snapshots/model/snapshot-found-page.ts';
 import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
@@ -44,9 +44,9 @@ const notFound = (failure: SnapshotNotFoundError) => {
  * One page of a search as a model reads it, on the gallery's search: the person's saved search defaults, narrowed by
  * what the request names, under their saved licence mode, which no request relaxes.
  */
-const findWith = <Failure, Requirements>(search: (start: SnapshotSearchStart) => Effect.Effect<SnapshotPage, Failure, Requirements>) => {
+const findWith = <Failure, Requirements>(choice: SnapshotChoiceService['Service'], search: (start: SnapshotSearchStart) => Effect.Effect<SnapshotPage, Failure, Requirements>) => {
   return Effect.fn('Snapshots.find')(function* (request: SnapshotFindRequest) {
-    const preferences = yield* snapshotChoiceOperations.readSnapshotPreferences();
+    const preferences = yield* choice.readSnapshotPreferences();
     const page = yield* search(searchStartOf(preferences, request));
 
     return foundPage(page, preferences.licenceMode);
@@ -57,6 +57,7 @@ const findWith = <Failure, Requirements>(search: (start: SnapshotSearchStart) =>
  * Builds the Snapshot Finder's use cases on the providers the application provides.
  */
 const make = Effect.gen(function* () {
+  const snapshotChoice = yield* SnapshotChoiceService;
   const snapshotProviders = yield* SnapshotProviders;
   const providerBlocks = yield* ProviderBlocks;
 
@@ -91,7 +92,7 @@ const make = Effect.gen(function* () {
 
   return {
     detail,
-    find: findWith(search),
+    find: findWith(snapshotChoice, search),
     search,
   };
 });

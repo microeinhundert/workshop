@@ -4,7 +4,7 @@ import { Context, DateTime, Effect, Layer } from 'effect';
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { ImageNormalizer } from '#src/features/drafts/model/image-normalizer.ts';
 import { MAX_ATTACHMENT_BYTES } from '#src/features/drafts/model/image-size-limits.ts';
-import { savedLicenceMode } from '#src/features/snapshots/lib/saved-licence-mode.ts';
+import { SnapshotChoiceService } from '#src/features/snapshots/lib/snapshot-choice-service.ts';
 import { downloadTarget, requireRights } from '#src/features/snapshots/lib/snapshot-download-plan.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 import { SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
@@ -15,10 +15,11 @@ import { requireSceneVariant } from '#src/features/snapshots/model/snapshot-scen
 import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
- * The collaborators attaching a snapshot as a scene needs: the draft use cases, the image normalizer, the snapshot
- * detail and the file source.
+ * The collaborators attaching a snapshot as a scene needs: the saved licence mode, the draft use cases, the image
+ * normalizer, the snapshot detail and the file source.
  */
 interface SceneServices {
+  readonly choice: SnapshotChoiceService['Service'];
   readonly draft: DraftService['Service'];
   readonly normalizer: ImageNormalizer['Service'];
   readonly snapshot: SnapshotService['Service'];
@@ -55,7 +56,7 @@ const attachScene = Effect.fn('Snapshots.attachScene')(function* (services: Scen
   });
 
   yield* services.draft.state(request);
-  const licenceMode = yield* savedLicenceMode;
+  const licenceMode = yield* services.choice.licenceMode;
   const detail = yield* services.snapshot.detail(id);
   yield* requireRights(detail, licenceMode);
 
@@ -80,6 +81,7 @@ const attachScene = Effect.fn('Snapshots.attachScene')(function* (services: Scen
  */
 const make = Effect.gen(function* () {
   const services: SceneServices = {
+    choice: yield* SnapshotChoiceService,
     draft: yield* DraftService,
     normalizer: yield* ImageNormalizer,
     snapshot: yield* SnapshotService,

@@ -6,7 +6,7 @@ import { GenerationStatusSchema, isGenerationPending, isGenerationReady } from '
 import type { GroupItemSchema } from '#src/features/generations/model/group-views.ts';
 import type { SingleCardSchema } from '#src/features/generations/model/listing-views.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { localDay, localMoment } from '#src/shared/model/creation-day.ts';
+import { localDay, localMoment } from '#src/shared/lib/creation-day.ts';
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 

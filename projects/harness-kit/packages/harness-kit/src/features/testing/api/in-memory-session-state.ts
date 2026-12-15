@@ -2,7 +2,7 @@ import { Array, Effect, HashMap, Layer, Option, Order, pipe, Ref, String, Tuple 
 import { Digest } from 'effect/crypto';
 
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
-import { SessionState } from '#src/features/session/api/session-state.ts';
+import { readableText, SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 import { keyedName } from '#src/features/session/model/keyed-name.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
@@ -76,7 +76,8 @@ const claimed = (key: string) => {
 };
 
 /**
- * The entries of every session, held in memory: read, written, listed, removed and claimed by name.
+ * The entries of every session, held in memory: read, written, listed, removed and claimed by name. A read or a listing
+ * gives the text the file system's session state would read of it (`readableText`).
  */
 const memoryEntries = (entries: Ref.Ref<HashMap.HashMap<string, string>>) => {
   return {
@@ -88,14 +89,16 @@ const memoryEntries = (entries: Ref.Ref<HashMap.HashMap<string, string>>) => {
     },
     list: (call: SessionCall, folder: string) => {
       return Effect.map(Ref.get(entries), (held) => {
-        return entriesBelow(held, entryKey(call, folder));
+        return Array.map(entriesBelow(held, entryKey(call, folder)), readableText);
       });
     },
     once: (call: SessionCall, name: string) => {
       return Ref.modify(entries, claimed(entryKey(call, name)));
     },
     read: (call: SessionCall, name: string) => {
-      return Effect.map(Ref.get(entries), HashMap.get(entryKey(call, name)));
+      return Effect.map(Ref.get(entries), (held) => {
+        return Option.map(HashMap.get(held, entryKey(call, name)), readableText);
+      });
     },
     remove: (call: SessionCall, name: string) => {
       return Ref.update(entries, HashMap.remove(entryKey(call, name)));

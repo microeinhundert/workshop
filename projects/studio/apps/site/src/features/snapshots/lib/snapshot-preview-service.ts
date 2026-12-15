@@ -5,9 +5,9 @@ import { Base64 } from 'effect/encoding';
 import { MAX_ATTACHMENT_BYTES } from '#src/features/drafts/model/image-size-limits.ts';
 import { MAX_PREVIEW_SIDE, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
 import { cardPreviewPlan, MAX_CARD_PREVIEW_TOTAL_BYTES } from '#src/features/results/model/result-card-budget.ts';
+import { SnapshotChoiceService } from '#src/features/snapshots/lib/snapshot-choice-service.ts';
 import { downloadTarget } from '#src/features/snapshots/lib/snapshot-download-plan.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
-import { savedLicenceMode } from '#src/features/snapshots/lib/saved-licence-mode.ts';
 import type { SnapshotCardIds, SnapshotCardTile } from '#src/features/snapshots/model/snapshot-card.ts';
 import { type SnapshotBytes, SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
 import { MAX_SNAPSHOT_PREVIEW_BYTES } from '#src/features/snapshots/model/snapshot-preview-bytes.ts';
@@ -17,10 +17,11 @@ import type { ImageBytes } from '#src/shared/model/images.ts';
 import { PreviewUnavailableError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
- * The collaborators previewing snapshots needs: the snapshot detail, the file source and the reference preview
- * renderer, which scales images under the codec permit.
+ * The collaborators previewing snapshots needs: the saved licence mode, the snapshot detail, the file source and the
+ * reference preview renderer, which scales images under the codec permit.
  */
 interface PreviewServices {
+  readonly choice: SnapshotChoiceService['Service'];
   readonly previewLine: FairPermitLine;
   readonly previews: ReferencePreviews['Service'];
   readonly snapshot: SnapshotService['Service'];
@@ -188,7 +189,7 @@ const preview = Effect.fn('Snapshots.preview')(function* (services: PreviewServi
   const ids = Array.dedupe(request.ids);
 
   const plan: PreviewPlan = {
-    licenceMode: yield* savedLicenceMode,
+    licenceMode: yield* services.choice.licenceMode,
     maxBytes: Math.floor(MAX_SNAPSHOT_PREVIEW_BYTES / ids.length),
   };
 
@@ -323,7 +324,7 @@ const card = Effect.fn('Snapshots.card')(function* (services: PreviewServices, r
   const { maxBytes, widths } = cardPreviewPlan(ids.length);
 
   const plan: TilePlan = {
-    licenceMode: yield* savedLicenceMode,
+    licenceMode: yield* services.choice.licenceMode,
     maxBytes: Number.min(maxBytes, Math.floor(MAX_CARD_PREVIEW_TOTAL_BYTES / ids.length)),
     sides: widths,
   };
@@ -348,6 +349,7 @@ const card = Effect.fn('Snapshots.card')(function* (services: PreviewServices, r
  */
 const make = Effect.gen(function* () {
   const services: PreviewServices = {
+    choice: yield* SnapshotChoiceService,
     previewLine: yield* fairPermitLine(PREVIEW_LINE),
     previews: yield* ReferencePreviews,
     snapshot: yield* SnapshotService,

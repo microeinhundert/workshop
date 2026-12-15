@@ -4,7 +4,7 @@ import { generationPhase } from '#src/features/generations/model/generation-stat
 import { activeNote, failureNote } from '#src/features/results/model/failure-note.ts';
 import { formatSize } from '#src/features/results/model/file-labels.ts';
 import type { ResultCardImageSchema } from '#src/features/results/model/result-card.ts';
-import { creationDay } from '#src/shared/model/creation-day.ts';
+import { creationDay } from '#src/shared/lib/creation-day.ts';
 
 /**
  * The model that renders every image of the Studio.

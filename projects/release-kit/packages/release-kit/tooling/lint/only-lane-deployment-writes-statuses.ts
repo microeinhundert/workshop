@@ -1,11 +1,27 @@
 import { memberName, staticKeyName } from '@microeinhundert/oxlint-config/rule-kit';
-import { Option } from 'effect';
-import { defineRule } from 'vite-plus/lint/plugins';
+import { Function, Match, Option } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
  * The port method that writes a Deployment's status.
  */
 const STATUS_WRITE = 'createDeploymentStatus';
+
+/**
+ * Whether a callee is the port's `createDeploymentStatus`, as a member (`gitHub.createDeploymentStatus`) or as a bare
+ * identifier of that name.
+ */
+const callsStatusWrite = (callee: ESTree.Expression): boolean => {
+  return Match.value(callee).pipe(
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return Option.contains(memberName(member), STATUS_WRITE);
+    }),
+    Match.discriminator('type')('Identifier', ({ name }) => {
+      return name === STATUS_WRITE;
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
 
 /**
  * Forbids reaching the port's `createDeploymentStatus` anywhere but `src/features/steps/lib/lane-deployment.ts`: a call
@@ -19,17 +35,14 @@ export const onlyLaneDeploymentWritesStatuses = defineRule({
   create: (context) => {
     return {
       CallExpression: (node) => {
-        const written =
-          node.callee.type === 'MemberExpression'
-            ? Option.contains(memberName(node.callee), STATUS_WRITE)
-            : node.callee.type === 'Identifier' && node.callee.name === STATUS_WRITE;
-
-        if (written) {
-          context.report({
-            messageId: 'statusWrite',
-            node,
-          });
+        if (!callsStatusWrite(node.callee)) {
+          return;
         }
+
+        context.report({
+          messageId: 'statusWrite',
+          node,
+        });
       },
       Property: (node) => {
         if (node.parent.type === 'ObjectPattern' && Option.contains(staticKeyName(node), STATUS_WRITE)) {

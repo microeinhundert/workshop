@@ -1,7 +1,7 @@
 import { SnapshotProviders } from '@microeinhundert/studio-image-search';
 import { MemoryProviderBlocks } from '@microeinhundert/studio-image-search/server';
 import { png } from '@microeinhundert/test-kit/images';
-import { Context, Effect, Layer } from 'effect';
+import { Clock, Context, Effect, Layer } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';
 
 import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';
@@ -203,16 +203,17 @@ export const applicationLayerOf = (bytes: Uint8Array<ArrayBuffer>) => {
 export const applicationLayer = applicationLayerOf(png());
 
 /**
- * A use case bound to the calling test's facade and repositories, so a storage hook or provider stub can run it
- * outside the test's context.
+ * A use case bound to the calling test's facade, repositories and clock, so a storage hook or provider stub can run it
+ * outside the test's context. It runs on the clock the test has where `detached` is called, whatever clock the hook
+ * that runs it has (an advancing clock a wait provides, say), so a timeout inside it counts the test's time.
  */
 export const detached = <Value, Failure>(run: (app: Studio) => Effect.Effect<Value, Failure, UserPorts>) => {
   return StudioService.use((studio) => {
-    return Effect.context<UserPorts>().pipe(
-      Effect.map(pickUserPorts),
-      Effect.map((context) => {
-        return run(studio).pipe(Effect.provideContext(context));
-      }),
-    );
+    return Effect.gen(function* () {
+      const clock = yield* Clock.Clock;
+      const context = pickUserPorts(yield* Effect.context<UserPorts>());
+
+      return run(studio).pipe(Effect.provideContext(context), Effect.provideService(Clock.Clock, clock));
+    });
   });
 };

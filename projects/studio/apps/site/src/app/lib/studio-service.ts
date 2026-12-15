@@ -8,11 +8,11 @@ import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultCardService } from '#src/features/results/lib/result-card-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
-import { snapshotChoiceOperations } from '#src/features/snapshots/lib/snapshot-choice-operations.ts';
-import { snapshotCollectionOperations } from '#src/features/snapshots/lib/snapshot-collection-operations.ts';
+import { SnapshotChoiceService } from '#src/features/snapshots/lib/snapshot-choice-service.ts';
+import { SnapshotCollectionService } from '#src/features/snapshots/lib/snapshot-collection-service.ts';
 import { SnapshotDownloadService } from '#src/features/snapshots/lib/snapshot-download-service.ts';
 import { SnapshotPreviewService } from '#src/features/snapshots/lib/snapshot-preview-service.ts';
-import { snapshotSavedOperations } from '#src/features/snapshots/lib/snapshot-saved-operations.ts';
+import { SnapshotSavedService } from '#src/features/snapshots/lib/snapshot-saved-service.ts';
 import { SnapshotSceneService } from '#src/features/snapshots/lib/snapshot-scene-service.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 import { eraseUserData } from '#src/shared/lib/erase-user-data.ts';
@@ -105,16 +105,20 @@ const makeResultOperations = Effect.gen(function* () {
 /**
  * The use cases on the person's snapshot collections, whose writes run to their end.
  */
-const snapshotCollectionFacade = {
-  addToSnapshotCollection: committed(snapshotCollectionOperations.addToSnapshotCollection),
-  createSnapshotCollection: committed(snapshotCollectionOperations.createSnapshotCollection),
-  deleteSnapshotCollection: committed(snapshotCollectionOperations.deleteSnapshotCollection),
-  listSnapshotCollectionMembers: snapshotCollectionOperations.listSnapshotCollectionMembers,
-  listSnapshotCollections: snapshotCollectionOperations.listSnapshotCollections,
-  listSnapshotMemberships: snapshotCollectionOperations.listSnapshotMemberships,
-  removeFromSnapshotCollection: committed(snapshotCollectionOperations.removeFromSnapshotCollection),
-  renameSnapshotCollection: committed(snapshotCollectionOperations.renameSnapshotCollection),
-};
+const makeSnapshotCollectionOperations = Effect.gen(function* () {
+  const snapshotCollection = yield* SnapshotCollectionService;
+
+  return {
+    addToSnapshotCollection: committed(snapshotCollection.addToSnapshotCollection),
+    createSnapshotCollection: committed(snapshotCollection.createSnapshotCollection),
+    deleteSnapshotCollection: committed(snapshotCollection.deleteSnapshotCollection),
+    listSnapshotCollectionMembers: snapshotCollection.listSnapshotCollectionMembers,
+    listSnapshotCollections: snapshotCollection.listSnapshotCollections,
+    listSnapshotMemberships: snapshotCollection.listSnapshotMemberships,
+    removeFromSnapshotCollection: committed(snapshotCollection.removeFromSnapshotCollection),
+    renameSnapshotCollection: committed(snapshotCollection.renameSnapshotCollection),
+  };
+});
 
 /**
  * The Snapshot Finder's operations: the gallery's search, one snapshot's detail, its file and its attribution manifest,
@@ -124,30 +128,32 @@ const snapshotCollectionFacade = {
  * neither is the preview, which only reads.
  */
 const makeSnapshotOperations = Effect.gen(function* () {
+  const snapshotChoice = yield* SnapshotChoiceService;
+  const snapshotSaved = yield* SnapshotSavedService;
   const snapshot = yield* SnapshotService;
   const snapshotDownload = yield* SnapshotDownloadService;
   const snapshotPreview = yield* SnapshotPreviewService;
   const snapshotScene = yield* SnapshotSceneService;
 
   return {
-    ...snapshotCollectionFacade,
-    assessSnapshot: committed(snapshotChoiceOperations.assessSnapshot),
+    ...(yield* makeSnapshotCollectionOperations),
+    assessSnapshot: committed(snapshotChoice.assessSnapshot),
     attachSnapshotScene: snapshotScene.attach,
-    favoriteSnapshot: committed(snapshotChoiceOperations.favoriteSnapshot),
+    favoriteSnapshot: committed(snapshotChoice.favoriteSnapshot),
     findSnapshots: snapshot.find,
     inspectSnapshots: snapshotPreview.preview,
-    listFavoriteSnapshots: snapshotChoiceOperations.listFavoriteSnapshots,
-    listSnapshotRejections: snapshotChoiceOperations.listSnapshotRejections,
-    readSavedSnapshots: snapshotSavedOperations.readSavedSnapshots,
-    readSnapshotPreferences: snapshotChoiceOperations.readSnapshotPreferences,
-    saveSnapshotPreferences: committed(snapshotChoiceOperations.saveSnapshotPreferences),
+    listFavoriteSnapshots: snapshotChoice.listFavoriteSnapshots,
+    listSnapshotRejections: snapshotChoice.listSnapshotRejections,
+    readSavedSnapshots: snapshotSaved.readSavedSnapshots,
+    readSnapshotPreferences: snapshotChoice.readSnapshotPreferences,
+    saveSnapshotPreferences: committed(snapshotChoice.saveSnapshotPreferences),
     searchSnapshots: snapshot.search,
-    setSnapshotRejection: committed(snapshotChoiceOperations.setSnapshotRejection),
+    setSnapshotRejection: committed(snapshotChoice.setSnapshotRejection),
     showSnapshots: snapshotPreview.card,
     snapshotAttribution: snapshotDownload.attribution,
     snapshotDetail: snapshot.detail,
     snapshotFile: snapshotDownload.file,
-    unfavoriteSnapshot: committed(snapshotChoiceOperations.unfavoriteSnapshot),
+    unfavoriteSnapshot: committed(snapshotChoice.unfavoriteSnapshot),
   };
 });
 

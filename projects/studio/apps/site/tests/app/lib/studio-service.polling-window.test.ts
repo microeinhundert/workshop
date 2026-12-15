@@ -95,14 +95,13 @@ const reportStatuses = (statuses: readonly ('Generating' | 'Pending' | 'Reasonin
 
 /**
  * Makes the provider delete the generation during its next status check and report it as still pending. The deletion
- * keeps the clock of the test, so its timeout does not run on the advancing clock of the wait.
+ * runs on the clock of the test (`detached`), so its timeout does not run on the advancing clock of the wait.
  */
 const deleteDuringStatusCheck = Effect.fn('deleteDuringStatusCheck')(function* (ref: GenerationRef) {
   const applicationFixture = yield* ApplicationFixture;
-  const clock = yield* Clock.Clock;
 
   const deletion = yield* detached((app) => {
-    return app.deleteGeneration(ref).pipe(Effect.provideService(Clock.Clock, clock));
+    return app.deleteGeneration(ref);
   });
 
   answerNext(

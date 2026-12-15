@@ -17,8 +17,9 @@ const present = Effect.fnUntraced(function* (place: EntryPlace) {
 });
 
 /**
- * The most a state entry is read of: its entries are a fingerprint or a Touch, far smaller; a larger file is no entry
- * the kit wrote, and its cut text matches nothing the kit compares it with.
+ * The most a state entry is read of: its entries are a fingerprint, a Touch or a shell mark, far smaller (a shell mark
+ * lists the changed files of a working copy, and `takeMark` takes none that would pass this size); a larger file is no
+ * entry the kit wrote, and its cut text matches nothing the kit compares it with.
  */
 export const MAX_ENTRY_SIZE = ByteSize.kibibytes(64);
 
@@ -28,6 +29,17 @@ export const MAX_ENTRY_SIZE = ByteSize.kibibytes(64);
  */
 const readLength = (size: ByteSize.ByteSize) => {
   return ByteSize.toNumberUnsafe(ByteSize.min(size, MAX_ENTRY_SIZE));
+};
+
+/**
+ * The text of an entry as the session state reads it: the first {@link MAX_ENTRY_SIZE} bytes of the text, all of a
+ * shorter one. The file system's session state reads that much of a file; the in-memory one cuts what it holds the same
+ * way, so a test sees what a run does.
+ */
+export const readableText = (text: string) => {
+  const bytes = new TextEncoder().encode(text);
+
+  return new TextDecoder().decode(bytes.subarray(0, readLength(ByteSize.bytes(bytes.length))));
 };
 
 /**
