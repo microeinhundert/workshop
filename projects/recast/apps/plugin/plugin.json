@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "recast",
+  "version": "0.1.0",
+  "description": "Places the person from one photo into another with FLUX: replacing the scene's main subject or added naturally, with their identity and the photo's realism kept.",
+  "author": {
+    "name": "microeinhundert"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "capabilities": [],
+        "category": "Creativity",
+        "defaultPrompt": ["Put me into this photo in place of the person in it", "Add my friend naturally to this group photo", "Surprise me: place the person from my second photo into the first"],
+        "developerName": "microeinhundert",
+        "displayName": "Recast",
+        "longDescription": "Recast places the person from one photo into another. Upload the scene, then the person. Recast either replaces the scene's main subject or adds the person to the scene where they fit. Choose Surprise me and Recast picks the pose, outfit, hair and framing from your photos. Choose Walk through and you decide each detail with one question at a time. Every image keeps the person's face, build and features and matches the scene's light, perspective and grain. Images are made with FLUX 3.1 Image on your own Black Forest Labs account: you sign in to FLUX when you add the plugin, and each image is billed to the organization you choose there. Recast says how many images it will make before it makes them and makes none until you ask for one.",
+        "shortDescription": "Put a person into any photo"
+      }
+    }
+  }
+}

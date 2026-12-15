@@ -1,0 +1,11 @@
+{
+  "name": "@microeinhundert/recast-plugin",
+  "private": true,
+  "description": "The Recast ChatGPT plugin: its manifest, its connection to the FLUX MCP server and the recast skill. package.json and turbo.json are workspace tooling and are not part of the released plugin.",
+  "scripts": {
+    "lint": "openai-plugin validate --strict ."
+  },
+  "devDependencies": {
+    "@microeinhundert/openai-plugin-cli": "*"
+  }
+}

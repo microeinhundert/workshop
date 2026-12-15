@@ -93,7 +93,7 @@ jobs:
           version="${TAG#studio@}"
           mkdir release
           tar -czf "release/flux-person-compose-studio-site-v$version.tar.gz" -C projects/studio/apps/site/dist .
-          npm exec -- studio-plugin stage projects/studio/apps/plugin "$RUNNER_TEMP/plugin-stage"
+          npm exec -- openai-plugin stage projects/studio/apps/plugin "$RUNNER_TEMP/plugin-stage"
           (cd "$RUNNER_TEMP/plugin-stage" && zip -qr "$GITHUB_WORKSPACE/release/flux-person-compose-studio-plugin-v$version.zip" .)
           (cd release && sha256sum -- * > SHA256SUMS)
       - name: Upload the release assets

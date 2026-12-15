@@ -110,7 +110,7 @@ The Workers Cache API keeps provider responses only on a custom domain or route,
 | #398 | Collections                                           | done    | `tests/app/d1-database.test.ts`, `sql-snapshot-collections*.test.ts`, `snapshots-page.collection.scene.test.ts`; #398 comment                                                        |
 | #399 | Attach a snapshot as a draft's scene, with provenance | done    | `studio-service.snapshot-scene*.test.ts`, `result-credit.test.ts`, `studio-router.scene-credit.test.ts`; #399 comments (provenance needs no SQL migration)                           |
 | #400 | MCP tools to find and attach snapshots                | done    | `mcp-server.snapshot-*.test.ts`, `tool-definitions.snapshot-tools.test.ts`, the TLA+ model in `projects/studio/packages/image-search/tooling/models/`; #400 comment                  |
-| #401 | Plugin skill: use a snapshot as the scene             | done    | `projects/studio/apps/plugin/skills/flux-person-compose-studio/references/snapshot-scenes.md`, validated by `@microeinhundert/studio-plugin-cli`; no automated behaviour test (#608) |
+| #401 | Plugin skill: use a snapshot as the scene             | done    | `projects/studio/apps/plugin/skills/flux-person-compose-studio/references/snapshot-scenes.md`, validated by `@microeinhundert/openai-plugin-cli`; no automated behaviour test (#608) |
 
 ### Deferred stories
 
