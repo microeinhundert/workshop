@@ -8,7 +8,7 @@ import { listedBody, recordRow } from '#src/features/generations/api/generation-
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
-import { DraftIdSchema, GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { DraftIdSchema, GenerationRefSchema, ImageIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { CREATED, emptyGroup, generation, promptedGeneration } from '#tests/helpers/generation-records.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -62,12 +62,10 @@ const groupMember = () => {
  * A ready generation of request `request-1` composed with a layout row and a parent generation.
  */
 const layoutGeneration = () => {
-  const prompted = promptedGeneration('request-1', 'A prompt');
-
   return Generation.make({
-    ...prompted,
+    created: CREATED,
+    draftId: DraftIdSchema.make('draft'),
     input: {
-      ...prompted.input,
       answers: {},
       boxes: [LAYOUT_ROW],
       outfits: [],
@@ -77,8 +75,19 @@ const layoutGeneration = () => {
           requestId: RequestIdSchema.make('parent'),
         }),
       ),
+      person: {
+        id: ImageIdSchema.make('person'),
+      },
+      prompt: 'A prompt',
       references: [],
+      resolution: '2k',
+      scene: {
+        id: ImageIdSchema.make('scene'),
+      },
     },
+    requestId: RequestIdSchema.make('request-1'),
+    resolution: '2k',
+    status: 'Ready',
   });
 };
 
