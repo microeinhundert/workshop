@@ -83,8 +83,10 @@ const kitPackage = Effect.fnUntraced(function* (
     ...files,
   });
 
+  const executables = pipe(Record.keys(files), Array.filter(String.startsWith('bin/')));
+
   yield* Effect.forEach(
-    pipe(Record.keys(files), Array.filter(String.startsWith('bin/'))),
+    executables,
     (file) => {
       return fileSystem.chmod(path.join(root, file), 0o755);
     },

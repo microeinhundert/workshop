@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, FileSystem, Path, String } from 'effect';
+import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { temporaryDirectory } from '#src/shared/lib/temporary-files.ts';
@@ -20,22 +20,22 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(60));
  * The setup file of a kit as it writes it, handed the project the case describes: prints what the setup provides as a
  * `key=value` line, whether the folder exists while the run lasts and whether it exists after the teardown.
  */
-const SETUP_SCRIPT = `
-import { existsSync } from 'node:fs';
+const SETUP_SCRIPT = unindent`
+  import { existsSync } from 'node:fs';
 
-import { compileCacheSetup } from '${new URL('../../../src/shared/lib/compile-cache-setup.ts', import.meta.url).href}';
+  import { compileCacheSetup } from '${import.meta.resolve('#src/shared/lib/compile-cache-setup.ts')}';
 
-let folder = '';
-const teardown = await compileCacheSetup('demo-kit-test-compile-cache-')({
-  provide: (key, value) => {
-    folder = value;
-    process.stdout.write(key + '=' + value + '\\n');
-  },
-});
+  let folder = '';
+  const teardown = await compileCacheSetup('demo-kit-test-compile-cache-')({
+    provide: (key, value) => {
+      folder = value;
+      process.stdout.write(key + '=' + value + '\\n');
+    },
+  });
 
-process.stdout.write('during=' + existsSync(folder) + '\\n');
-await teardown();
-process.stdout.write('after=' + existsSync(folder) + '\\n');
+  process.stdout.write('during=' + existsSync(folder) + '\\n');
+  await teardown();
+  process.stdout.write('after=' + existsSync(folder) + '\\n');
 `;
 
 layer(NodeServices.layer, {
@@ -65,9 +65,23 @@ layer(NodeServices.layer, {
           RUN_DEADLINE,
         );
 
-        const [provided, during, after] = Array.map(String.split(String.trim(run.stdout), '\n'), (line) => {
-          return String.slice(line, line.indexOf('=') + 1);
-        });
+        const [provided, during, after] = pipe(
+          run.stdout,
+          String.trim,
+          String.split('\n'),
+          Array.map((line) => {
+            return pipe(
+              line,
+              String.indexOf('='),
+              Option.match({
+                onNone: Function.constant(''),
+                onSome: (at) => {
+                  return String.slice(line, at + 1);
+                },
+              }),
+            );
+          }),
+        );
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
         assert.isTrue(String.startsWith(run.stdout, 'compileCache='));

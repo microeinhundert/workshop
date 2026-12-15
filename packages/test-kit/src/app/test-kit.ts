@@ -12,8 +12,6 @@ export { recordedConsole } from '#src/features/logs/lib/recorded-console.ts';
 
 export { structuredLogs } from '#src/features/logs/lib/structured-logs.ts';
 
-export { compileCacheSetup } from '#src/shared/lib/compile-cache-setup.ts';
-
 export { withEnvironment } from '#src/shared/lib/environment.ts';
 
 export { dyingFileSystem, failingFileSystem, hangingFileSystem } from '#src/shared/lib/failing-file-system.ts';
