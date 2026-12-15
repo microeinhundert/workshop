@@ -4,10 +4,9 @@ import { answerNext } from '@microeinhundert/test-kit';
 import { Array, Deferred, Effect, Fiber, Option, PubSub } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { DELETION_TIMEOUT } from '#src/features/generations/lib/generation-deletion.ts';
-
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
+import { DELETION_TIMEOUT } from '#src/shared/model/deletion-windows.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';

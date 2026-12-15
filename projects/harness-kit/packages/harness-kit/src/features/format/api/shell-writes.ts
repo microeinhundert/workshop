@@ -226,10 +226,18 @@ export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: M
     toolUse: place.toolUse,
   });
 
-  // A state entry is read only up to `MAX_ENTRY_SIZE`: a longer mark would be read cut off, never decode, and stay for
-  // good, since the sweep of unused marks (`dropUnusedMarks`) decodes each to read its age. A working copy with that
-  // many changed files takes no mark, and a call's own writes go unformatted, as they do where no mark can be read.
-  if (new TextEncoder().encode(text).length > ByteSize.toNumberUnsafe(MAX_ENTRY_SIZE)) {
+  // A state entry is read only up to `MAX_ENTRY_SIZE`: a longer mark would be read cut off and never decode, and the
+  // sweep of unused marks (`dropUnusedMarks`) decodes each to read its age. A working copy with that many changed files
+  // takes no mark, and a call's own writes go unformatted, as they do where no mark can be read.
+  const size = ByteSize.bytes(new TextEncoder().encode(text).length);
+
+  if (ByteSize.isGreaterThan(size, MAX_ENTRY_SIZE)) {
+    yield* Effect.logDebug('shell_mark_too_large').pipe(
+      Effect.annotateLogs({
+        size: ByteSize.format(size),
+      }),
+    );
+
     return;
   }
 

@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
-import { Array, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Logger, MutableRef, Option, Path, pipe, References, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit-constructor.ts';
@@ -139,7 +139,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites marks', (it) => {
     });
   });
 
-  it.effect('a working copy whose mark would be above the size a state entry is read to takes none, so none stays unread for good', () => {
+  it.effect('a working copy whose mark would be above the size a state entry is read to takes none and logs why', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -156,9 +156,21 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites marks', (it) => {
         },
       );
 
-      const marks = yield* marksAfter(project, 'toolu_big', ALLOWED);
+      const lines = MutableRef.make(Array.empty<string>());
+
+      const capture = Logger.make((options: Logger.Options<unknown>) => {
+        MutableRef.update(lines, Array.append(Logger.formatLogFmt.log(options)));
+      });
+
+      const marks = yield* marksAfter(project, 'toolu_big', ALLOWED).pipe(Effect.withLogger(capture), Effect.provideService(References.MinimumLogLevel, 'Debug'));
 
       assert.strictEqual(marks, 0);
+
+      assert.isTrue(
+        Array.some(MutableRef.get(lines), (line) => {
+          return pipe(line, String.includes('shell_mark_too_large')) && pipe(line, String.includes('size='));
+        }),
+      );
     });
   });
 });

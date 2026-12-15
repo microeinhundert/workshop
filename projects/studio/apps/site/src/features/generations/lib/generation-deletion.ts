@@ -1,4 +1,4 @@
-import { Array, DateTime, Duration, Effect, Function, Option } from 'effect';
+import { Array, DateTime, Effect, Function, Option } from 'effect';
 
 import { findAddressedRecord } from '#src/features/generations/lib/addressed-record.ts';
 import { liveGroupOf, loadGroup, loadMembers, projectGroup, type RecordServices, salvagingGroupOf } from '#src/features/generations/lib/group-records.ts';
@@ -11,19 +11,24 @@ import type { GroupDeletionSchema } from '#src/features/generations/model/group-
 import { SAVE_OUTCOME } from '#src/features/generations/model/save-outcome.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
+import { DELETION_TIMEOUT } from '#src/shared/model/deletion-windows.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Results } from '#src/shared/model/result-store.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
- * How long the tombstone, its announcement and the removal of the image of one generation may take together.
+ * How many members of a group are deleted at once. A group keeps at most 500 images, so deleting them one after the
+ * other could take 500 times as long as one removal; at this many at once the slowest case is the 500 members in
+ * 63 rounds, each as long as its slowest removal (at most `DELETION_TIMEOUT`).
  */
-export const DELETION_TIMEOUT = Duration.seconds(30);
+const MEMBER_DELETION_CONCURRENCY = 8;
 
 /**
  * Tombstones an individual generation and removes its stored image, leaving its group alone. The deletion that wrote
  * the tombstone announces it; one that found the generation already deleted or erased only removes what is stored. It
- * does not cancel or refund a running BFL job.
+ * does not cancel or refund a running BFL job. Only the removal of the image is bounded by `DELETION_TIMEOUT` (it is
+ * idempotent, so a deletion that failed on it is repeated); the tombstone and its announcement are never cut by the
+ * timer, and the save is bounded by the Worker's request limit alone.
  */
 const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: RecordServices, ref: GenerationRef) {
   const found = yield* findAddressedRecord(services.draftAccess, ref);
@@ -39,8 +44,8 @@ const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: 
   // The order is the point: the tombstone is saved first, its announcement follows only a save that wrote it, and the
   // image goes last, so a removal that fails leaves the announcement made and a repeated deletion finds the tombstone
   // and only removes the image. The service's `committed` already masks interruption for its callers; the region keeps
-  // the order for any other caller and bounds the whole run by `DELETION_TIMEOUT`, which interrupts storage that does
-  // not answer.
+  // the order for any other caller, and `DELETION_TIMEOUT` interrupts a removal whose storage does not answer, which
+  // fails the deletion after its tombstone and announcement stand.
   yield* Effect.gen(function* () {
     const outcome = yield* generations.save(generation.delete(now));
 
@@ -52,8 +57,8 @@ const deleteRecord = Effect.fn('Generations.deleteRecord')(function* (services: 
       );
     }
 
-    yield* results.remove(ref);
-  }).pipe(Effect.timeout(DELETION_TIMEOUT), Effect.mapError(failure), Effect.uninterruptible);
+    yield* results.remove(ref).pipe(Effect.timeout(DELETION_TIMEOUT), Effect.mapError(failure));
+  }).pipe(Effect.uninterruptible);
 });
 
 /**
@@ -157,7 +162,7 @@ export const deleteGroupOperation = (services: RecordServices) => {
         return deleteRecord(services, member.ref);
       },
       {
-        concurrency: 1,
+        concurrency: MEMBER_DELETION_CONCURRENCY,
         discard: true,
       },
     );
