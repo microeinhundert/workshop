@@ -36,14 +36,20 @@ const failedCodes = (
 };
 
 describe('json shape', () => {
-  const fields = requireFields(
+  const checkFields = requireFields(
     Schema.Struct({
       first: Schema.optionalKey(Schema.Boolean),
       second: Schema.optionalKey(Schema.Boolean),
       third: Schema.optionalKey(Schema.Boolean),
     }),
-    reportPath,
   );
+
+  /**
+   * Checks a value against the three flags, reporting each issue by its path.
+   */
+  const fields = (value: Schema.Json) => {
+    return checkFields(value, reportPath);
+  };
 
   it('reports every issue of an object at its path', () => {
     const codes = failedCodes(
@@ -83,6 +89,16 @@ describe('json shape', () => {
     assert.isTrue(Result.isFailure(requireObject([], wrong)));
     assert.isTrue(Result.isFailure(requireObject(null, wrong)));
     assert.isTrue(Result.isFailure(requireObject('text', wrong)));
+  });
+
+  it('narrows an object without rebuilding it, so its keys keep the order of the input', () => {
+    const mapping = {
+      alpha: 2,
+      zeta: 1,
+    };
+
+    assert.strictEqual(Result.getOrThrow(requireObject(mapping, wrong)), mapping);
+    assert.strictEqual(Option.getOrThrow(valueAs(Schema.JsonObject)(mapping)), mapping);
   });
 
   it('treats an absent optional value as none and checks a given one', () => {

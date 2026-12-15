@@ -31,14 +31,15 @@ const stepName = (
 
 /**
  * Requires a JSON value to fit a Schema, checking all of it: the decoded value, or one diagnostic per issue found, each
- * taken from the report of the issue's path. This is the one place where schema issues become diagnostics.
+ * taken from the report of the issue's path. This is the one place where schema issues become diagnostics. The decoder
+ * is built once per schema, and the report is given with each value.
  */
-export const requireFields = <Fits extends Schema.ConstraintDecoder<unknown>>(schema: Fits, report: IssueReport) => {
+export const requireFields = <Fits extends Schema.ConstraintDecoder<unknown>>(schema: Fits) => {
   const decode = Schema.decodeUnknownResult(schema, {
     errors: 'all',
   });
 
-  return (value: Schema.Json): Result.Result<Fits['Type'], readonly Diagnostic[]> => {
+  return (value: Schema.Json, report: IssueReport): Result.Result<Fits['Type'], readonly Diagnostic[]> => {
     return Result.mapError(decode(value), (error) => {
       return Array.map(leafIssues(error.issue).issues, (issue) => {
         return report(Array.map(issue.path ?? [], stepName));
@@ -48,24 +49,25 @@ export const requireFields = <Fits extends Schema.ConstraintDecoder<unknown>>(sc
 };
 
 /**
- * Requires a JSON value to fit a Schema: the decoded value, or the one diagnostic that says it does not.
+ * Requires a JSON value to fit a Schema: the value itself, narrowed rather than rebuilt (a decoded object need not keep
+ * its keys in order), or the one diagnostic that says it does not fit.
  */
-export const requireValue = <Fits extends Schema.ConstraintDecoder<unknown>>(schema: Fits) => {
-  const decode = Schema.decodeUnknownResult(schema);
+export const requireValue = <Fits extends Schema.Constraint>(schema: Fits) => {
+  const fits = Schema.is(schema);
 
   return (value: Schema.Json, wrong: Diagnostic): Result.Result<Fits['Type'], Diagnostic> => {
-    return Result.mapError(decode(value), Function.constant(wrong));
+    return Result.liftPredicate(value, fits, Function.constant(wrong));
   };
 };
 
 /**
- * The value of a Schema where a JSON value fits it, else none.
+ * A JSON value narrowed to a Schema where it fits it, else none.
  */
-export const valueAs = <Fits extends Schema.ConstraintDecoder<unknown>>(schema: Fits) => {
-  const decode = Schema.decodeUnknownOption(schema);
+export const valueAs = <Fits extends Schema.Constraint>(schema: Fits) => {
+  const fits = Schema.is(schema);
 
   return (value: Schema.Json): Option.Option<Fits['Type']> => {
-    return decode(value);
+    return Option.liftPredicate(value, fits);
   };
 };
 
@@ -73,7 +75,7 @@ export const valueAs = <Fits extends Schema.ConstraintDecoder<unknown>>(schema: 
  * Requires an optional value to fit a Schema where it is given: its value, none when it is absent, or the one
  * diagnostic that says it does not fit.
  */
-export const requireOptional = <Fits extends Schema.ConstraintDecoder<unknown>>(schema: Fits) => {
+export const requireOptional = <Fits extends Schema.Constraint>(schema: Fits) => {
   const check = requireValue(schema);
 
   return (value: Option.Option<Schema.Json>, wrong: Diagnostic): Result.Result<Option.Option<Fits['Type']>, Diagnostic> => {

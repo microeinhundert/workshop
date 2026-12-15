@@ -134,7 +134,9 @@ describe('agents/openai.yaml', () => {
       yield* expectEqual(agentCodes(`${INTERFACE}policy:\n  products: CHAT\n`), ['skill_agent_allow_implicit_invocation_wrong_type']);
       yield* expectEqual(agentCodes(`${INTERFACE}policy:\n  allow_implicit_invocation: "yes"\n`), ['skill_agent_allow_implicit_invocation_wrong_type']);
       yield* expectEqual(agentCodes(`${INTERFACE}policy:\n  extra: true\n`), ['skill_agent_allow_implicit_invocation_wrong_type']);
+      yield* expectEqual(agentCodes(`${INTERFACE}policy:\n  extra: null\n`), ['skill_agent_allow_implicit_invocation_wrong_type']);
       yield* expectEqual(agentCodes(`${INTERFACE}policy: {}\n`), []);
+      yield* expectEqual(agentCodes(`${INTERFACE}policy:\n  products: [CHAT, CODEX]\n  allow_implicit_invocation: null\n`), []);
     });
   });
 

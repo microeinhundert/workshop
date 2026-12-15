@@ -42,17 +42,17 @@ const FlagsSchema = Schema.Struct({
 /**
  * Requires an entry's flags to be true or false where they are given, reporting every flag that is not.
  */
-const requireFlags = (file: string, alias: string) => {
-  return requireFields(FlagsSchema, ([flag]) => {
-    return failure(`app_entry_${flag}_wrong_type`, file, `apps.${alias}.${flag} must be true or false`);
-  });
-};
+const requireFlags = requireFields(FlagsSchema);
 
 /**
  * The problems of an entry's optional true-or-false flags.
  */
 const flagDiagnostics = (file: string, alias: string, entry: Schema.JsonObject): readonly Diagnostic[] => {
-  return Result.match(requireFlags(file, alias)(entry), {
+  const flags = requireFlags(entry, ([flag]) => {
+    return failure(`app_entry_${flag}_wrong_type`, file, `apps.${alias}.${flag} must be true or false`);
+  });
+
+  return Result.match(flags, {
     onFailure: Function.identity,
     onSuccess: Function.constant([]),
   });

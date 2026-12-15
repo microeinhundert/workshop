@@ -1,20 +1,15 @@
-import { Array, Function, Option, pipe, Predicate, Record, Result, Schema } from 'effect';
+import { Array, Function, Option, pipe, Record, Result, Schema } from 'effect';
 
 import { entryAt, textAt } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type AgentScope, interfaceDiagnostics } from '#src/features/skill/model/skill-agent-interface.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
 import { requireYaml } from '#src/shared/model/encoded-text.ts';
-import { requireObject, requireOptionalObject, valueAs } from '#src/shared/model/json-shape.ts';
+import { requireObject, requireOptionalObject } from '#src/shared/model/json-shape.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
 
 /**
- * The keys a skill's `policy` may hold.
- */
-const POLICY_KEYS: readonly string[] = ['allow_implicit_invocation', 'products'];
-
-/**
  * The values of a skill's policy, where `null` is absent: a list of the products it may name and whether the skill may
- * be invoked implicitly.
+ * be invoked implicitly. It may hold no other key.
  */
 const PolicySchema = Schema.Struct({
   allow_implicit_invocation: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
@@ -22,9 +17,11 @@ const PolicySchema = Schema.Struct({
 });
 
 /**
- * The policy's values where they fit their types, else none.
+ * The policy's values where it holds only its two keys and they fit their types, else none.
  */
-const policyValues = valueAs(PolicySchema);
+const policyValues = Schema.decodeUnknownOption(PolicySchema, {
+  onExcessProperty: 'error',
+});
 
 /**
  * The keys a skill's `dependencies` may hold.
@@ -84,23 +81,6 @@ const interfaceFieldDiagnostics = (scope: AgentScope, json: Schema.JsonObject): 
 };
 
 /**
- * Whether a policy holds no keys but its two.
- */
-const knownPolicyKeys = (policy: Schema.JsonObject) => {
-  return pipe(Record.keys<string, Schema.Json>(policy), Array.difference(POLICY_KEYS), Array.isReadonlyArrayEmpty);
-};
-
-/**
- * Whether a policy holds only its two keys, with a list of products and a boolean implicit invocation.
- */
-const validPolicy = pipe(
-  knownPolicyKeys,
-  Predicate.and((policy: Schema.JsonObject) => {
-    return Option.isSome(policyValues(policy));
-  }),
-);
-
-/**
  * The problems of the optional `policy` mapping.
  */
 const policyDiagnostics = (scope: AgentScope, json: Schema.JsonObject): readonly Diagnostic[] => {
@@ -109,7 +89,7 @@ const policyDiagnostics = (scope: AgentScope, json: Schema.JsonObject): readonly
   return Result.match(policy, {
     onFailure: Array.of,
     onSuccess: (mapping) => {
-      if (Option.isNone(mapping) || validPolicy(mapping.value)) {
+      if (Option.isNone(mapping) || Option.isSome(policyValues(mapping.value))) {
         return [];
       }
 
