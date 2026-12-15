@@ -1,8 +1,8 @@
-import { Array, Function, Option, pipe, Result, type Schema } from 'effect';
+import { Array, Function, Option, pipe, Result, Schema } from 'effect';
 
 import type { Target } from '#src/features/plugin/model/check-options.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
-import { isJsonArray } from '#src/shared/model/encoded-text.ts';
+import { requireOptional } from '#src/shared/model/json-shape.ts';
 import { fieldOf, readText, requireText, textDiagnostics, type TextRule, type Violation } from '#src/shared/model/text-field.ts';
 
 /**
@@ -187,27 +187,34 @@ const countDiagnostics = (file: string, entries: readonly Schema.Json[]): readon
 };
 
 /**
+ * The problems of the capabilities given: how many there are and each one's text.
+ */
+const entriesDiagnostics = (file: string, entries: readonly Schema.Json[]): readonly Diagnostic[] => {
+  return [
+    ...countDiagnostics(file, entries),
+    ...Array.flatMap(entries, (entry, index) => {
+      return capabilityDiagnostics(file, entry, index);
+    }),
+  ];
+};
+
+/**
+ * Requires an optional JSON list.
+ */
+const requireList = requireOptional(Schema.Array(Schema.Json));
+
+/**
  * The problems of the listing's capabilities: a list of at most twenty one-line texts.
  */
 const capabilitiesDiagnostics = (scope: ListingScope): readonly Diagnostic[] => {
-  const value = fieldOf(scope.iface, 'capabilities');
+  const capabilities = requireList(fieldOf(scope.iface, 'capabilities'), failure('plugin_capabilities_wrong_type', scope.file, 'interface.capabilities must be a list of strings'));
 
-  if (Option.isNone(value)) {
-    return [];
-  }
-
-  if (!isJsonArray(value.value)) {
-    return [failure('plugin_capabilities_wrong_type', scope.file, 'interface.capabilities must be a list of strings')];
-  }
-
-  const entries: readonly Schema.Json[] = value.value;
-
-  return [
-    ...countDiagnostics(scope.file, entries),
-    ...Array.flatMap(entries, (entry, index) => {
-      return capabilityDiagnostics(scope.file, entry, index);
-    }),
-  ];
+  return Result.match(capabilities, {
+    onFailure: Array.of,
+    onSuccess: (entries) => {
+      return entriesDiagnostics(scope.file, Option.getOrElse(entries, Function.constant([])));
+    },
+  });
 };
 
 /**

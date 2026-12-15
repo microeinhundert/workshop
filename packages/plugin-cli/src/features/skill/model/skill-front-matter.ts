@@ -1,7 +1,8 @@
 import { Array, Function, Option, pipe, Result, type Schema, String } from 'effect';
 
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
-import { isJsonObject, requireYaml } from '#src/shared/model/encoded-text.ts';
+import { requireYaml } from '#src/shared/model/encoded-text.ts';
+import { requireObject } from '#src/shared/model/json-shape.ts';
 import { fieldOf, matching, readText, type TextRule } from '#src/shared/model/text-field.ts';
 
 /**
@@ -85,8 +86,8 @@ const requireMapping = (file: string, yaml: string): Result.Result<Schema.JsonOb
     Result.mapError((message) => {
       return failure('skill_frontmatter_yaml_malformed', file, `SKILL.md front matter must be valid YAML: ${message}`);
     }),
-    Result.filterOrFail(isJsonObject, () => {
-      return failure('skill_frontmatter_wrong_type', file, 'SKILL.md front matter must be a YAML mapping');
+    Result.flatMap((yamlValue) => {
+      return requireObject(yamlValue, failure('skill_frontmatter_wrong_type', file, 'SKILL.md front matter must be a YAML mapping'));
     }),
   );
 };

@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Predicate, Result, Schema } from 'effect';
+import { Array, Option, pipe, Result, Schema } from 'effect';
 import { Yaml } from 'effect/encoding';
 
 /**
@@ -75,18 +75,4 @@ export const requireYaml = (text: string): Result.Result<Schema.Json, string> =>
       );
     }),
   );
-};
-
-/**
- * Whether a JSON value is an array.
- */
-export const isJsonArray = (value: Schema.Json): value is readonly Schema.Json[] => {
-  return Array.isArray(value);
-};
-
-/**
- * Whether a JSON value is an object, not an array or `null`.
- */
-export const isJsonObject = (value: Schema.Json): value is Schema.JsonObject => {
-  return Predicate.isObject(value);
 };

@@ -2,7 +2,8 @@ import { Option, Result, type Schema } from 'effect';
 
 import { entryAt, type FileEntry, type PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
-import { isJsonObject, requireJson, utf8Text } from '#src/shared/model/encoded-text.ts';
+import { requireJson, utf8Text } from '#src/shared/model/encoded-text.ts';
+import { requireObject } from '#src/shared/model/json-shape.ts';
 
 /**
  * The codes a JSON manifest reports when it is no regular file, no UTF-8, no JSON or no object.
@@ -30,11 +31,7 @@ const requireJsonObject = (file: FileEntry, codes: ManifestCodes): Result.Result
     return Result.fail(failure(codes.malformed, file.path, `${file.path} is not valid JSON: ${json.failure}`));
   }
 
-  if (!isJsonObject(json.success)) {
-    return Result.fail(failure(codes.notObject, file.path, `${file.path} must hold a JSON object`));
-  }
-
-  return Result.succeed(json.success);
+  return requireObject(json.success, failure(codes.notObject, file.path, `${file.path} must hold a JSON object`));
 };
 
 /**

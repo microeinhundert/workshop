@@ -5,10 +5,11 @@ import type { Target } from '#src/features/plugin/model/check-options.ts';
 import { requireDeclaredImage } from '#src/features/plugin/model/declared-asset.ts';
 import { defaultPromptDiagnostics } from '#src/features/plugin/model/default-prompts.ts';
 import { type ListingScope, listingTextsDiagnostics } from '#src/features/plugin/model/listing-text.ts';
+import { emptyObject } from '#src/features/plugin/model/manifest-identity.ts';
 import type { PluginManifest } from '#src/features/plugin/model/plugin-manifest.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
-import { isJsonObject } from '#src/shared/model/encoded-text.ts';
+import { requireOptionalObject } from '#src/shared/model/json-shape.ts';
 import { fieldOf, httpsUrl, readText, textDiagnostics, type TextReading, type TextRule } from '#src/shared/model/text-field.ts';
 
 /**
@@ -202,15 +203,12 @@ const listingDiagnostics = (scope: InterfaceScope, iface: Schema.JsonObject): re
  * and branding images. An absent listing is read as an empty one, so its required texts are reported.
  */
 export const checkInterface = (scope: InterfaceScope): readonly Diagnostic[] => {
-  const value = fieldOf(scope.manifest.openai, 'interface');
+  const iface = requireOptionalObject(fieldOf(scope.manifest.openai, 'interface'), failure('plugin_interface_wrong_type', scope.manifest.file, 'interface must be an object'));
 
-  if (Option.isNone(value)) {
-    return listingDiagnostics(scope, {});
-  }
-
-  if (!isJsonObject(value.value)) {
-    return [failure('plugin_interface_wrong_type', scope.manifest.file, 'interface must be an object')];
-  }
-
-  return listingDiagnostics(scope, value.value);
+  return Result.match(iface, {
+    onFailure: Array.of,
+    onSuccess: (listing) => {
+      return listingDiagnostics(scope, Option.getOrElse(listing, emptyObject));
+    },
+  });
 };

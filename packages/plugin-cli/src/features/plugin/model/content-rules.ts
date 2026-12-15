@@ -1,10 +1,10 @@
-import { Array, Function, Option, pipe, Predicate, Result, type Schema, String } from 'effect';
+import { Array, Function, Option, pipe, Result, type Schema, String } from 'effect';
 
 import type { PluginManifest } from '#src/features/plugin/model/plugin-manifest.ts';
 import { entryAt, hasEntry, type PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure, warning } from '#src/shared/model/diagnostic.ts';
 import { resolvePath } from '#src/shared/model/package-path.ts';
-import { fieldOf } from '#src/shared/model/text-field.ts';
+import { fieldOf, requireString } from '#src/shared/model/text-field.ts';
 
 /**
  * A manifest field that points at one of the plugin's content files or folders, and the codes its problems carry.
@@ -113,19 +113,20 @@ const NO_PATH: PathReading = {
  * Requires a declared content path to name its one supported target.
  */
 const requireTarget = (file: string, spec: ContentPath, value: Schema.Json): Result.Result<string, Diagnostic> => {
-  if (!Predicate.isString(value)) {
-    return Result.fail(failure(`${spec.code}_wrong_type`, file, `${spec.field} must be a path string`));
-  }
+  return pipe(
+    requireString(value, failure(`${spec.code}_wrong_type`, file, `${spec.field} must be a path string`)),
+    Result.flatMap((text) => {
+      if (String.isEmpty(String.trim(text))) {
+        return Result.fail(failure(`${spec.code}_empty`, file, `${spec.field} must not be empty; set it to ./${spec.target} or remove it`));
+      }
 
-  if (String.isEmpty(String.trim(value))) {
-    return Result.fail(failure(`${spec.code}_empty`, file, `${spec.field} must not be empty; set it to ./${spec.target} or remove it`));
-  }
+      if (!Option.contains(resolvePath('', text), spec.target)) {
+        return Result.fail(failure(`${spec.code}_unsupported`, file, `${spec.field} must be ./${spec.target}, not ${text}`));
+      }
 
-  if (!Option.contains(resolvePath('', value), spec.target)) {
-    return Result.fail(failure(`${spec.code}_unsupported`, file, `${spec.field} must be ./${spec.target}, not ${value}`));
-  }
-
-  return Result.succeed(spec.target);
+      return Result.succeed(spec.target);
+    }),
+  );
 };
 
 /**

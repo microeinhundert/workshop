@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option, Result } from 'effect';
 
-import { isJsonArray, isJsonObject, requireJson, requireYaml, utf8Text } from '#src/shared/model/encoded-text.ts';
+import { requireJson, requireYaml, utf8Text } from '#src/shared/model/encoded-text.ts';
 
 describe('encoded text', () => {
   it('decodes valid UTF-8, a byte order mark included', () => {
@@ -45,14 +45,5 @@ describe('encoded text', () => {
   it('refuses YAML with invalid syntax or a value JSON cannot hold', () => {
     assert.isTrue(Result.isFailure(requireYaml('first: [1\n')));
     assert.isTrue(Result.isFailure(requireYaml('first: !!timestamp 2020-01-01\n')));
-  });
-
-  it('tells arrays, objects and the rest apart', () => {
-    assert.isTrue(isJsonArray([]));
-    assert.isFalse(isJsonArray({}));
-    assert.isTrue(isJsonObject({}));
-    assert.isFalse(isJsonObject([]));
-    assert.isFalse(isJsonObject(null));
-    assert.isFalse(isJsonObject('text'));
   });
 });

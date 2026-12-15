@@ -1,6 +1,7 @@
-import { Array, Match, Option, pipe, Predicate, Result, type Schema, String } from 'effect';
+import { Array, Match, Option, pipe, Result, type Schema, String } from 'effect';
 
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
+import { requireString } from '#src/shared/model/text-field.ts';
 
 /**
  * Where a declared asset path is read and how it is named: the file declaring it, the field's name in messages, the
@@ -100,21 +101,22 @@ const assetPathFormFailure = (rule: AssetPathRule, value: string): Option.Option
  * problem found.
  */
 export const requireAssetPath = (rule: AssetPathRule, value: Schema.Json): Result.Result<string, Diagnostic> => {
-  if (!Predicate.isString(value)) {
-    return Result.fail(assetPathFailure(rule, 'declared_asset_path_wrong_type', 'must be a string'));
-  }
+  return pipe(
+    requireString(value, assetPathFailure(rule, 'declared_asset_path_wrong_type', 'must be a string')),
+    Result.flatMap((text) => {
+      if (String.isEmpty(text)) {
+        return Result.fail(assetPathFailure(rule, 'declared_asset_path_empty', 'must not be empty'));
+      }
 
-  if (String.isEmpty(value)) {
-    return Result.fail(assetPathFailure(rule, 'declared_asset_path_empty', 'must not be empty'));
-  }
+      const form = assetPathFormFailure(rule, text);
 
-  const form = assetPathFormFailure(rule, value);
+      if (Option.isSome(form)) {
+        return Result.fail(form.value);
+      }
 
-  if (Option.isSome(form)) {
-    return Result.fail(form.value);
-  }
-
-  return Result.fromOption(resolvePath(rule.base, value), () => {
-    return assetPathFailure(rule, 'declared_asset_path_outside_package', 'must stay inside the plugin');
-  });
+      return Result.fromOption(resolvePath(rule.base, text), () => {
+        return assetPathFailure(rule, 'declared_asset_path_outside_package', 'must stay inside the plugin');
+      });
+    }),
+  );
 };

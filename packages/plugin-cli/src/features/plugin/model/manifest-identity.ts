@@ -1,7 +1,7 @@
-import { Function, Option, pipe, type Schema } from 'effect';
+import { Function, Option, Result, type Schema } from 'effect';
 
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
-import { isJsonObject } from '#src/shared/model/encoded-text.ts';
+import { requireOptionalObject } from '#src/shared/model/json-shape.ts';
 import { fieldOf, httpsUrl, matching, readText, textDiagnostics } from '#src/shared/model/text-field.ts';
 
 /**
@@ -71,13 +71,6 @@ const nameFormat = (layout: PluginLayout) => {
 };
 
 /**
- * An object field of a JSON object, or an empty object when it is absent or no object.
- */
-export const objectField = (json: Schema.JsonObject, key: string) => {
-  return pipe(fieldOf(json, key), Option.filter(isJsonObject), Option.getOrElse(emptyObject));
-};
-
-/**
  * The problems of the author's name, which the host requires.
  */
 const authorNameDiagnostics = (file: string, author: Schema.JsonObject): readonly Diagnostic[] => {
@@ -139,13 +132,13 @@ const authorContactDiagnostics = (file: string, author: Schema.JsonObject): read
  * The problems of the manifest's author: its name is required, its email and URL are optional.
  */
 const authorDiagnostics = (file: string, json: Schema.JsonObject): readonly Diagnostic[] => {
-  const author = fieldOf(json, 'author');
+  const author = requireOptionalObject(fieldOf(json, 'author'), failure('plugin_author_wrong_type', file, 'author must be an object'));
 
-  if (Option.isSome(author) && !isJsonObject(author.value)) {
-    return [failure('plugin_author_wrong_type', file, 'author must be an object')];
+  if (Result.isFailure(author)) {
+    return [author.failure];
   }
 
-  const fields = objectField(json, 'author');
+  const fields = Option.getOrElse(author.success, emptyObject);
 
   return [...authorNameDiagnostics(file, fields), ...authorContactDiagnostics(file, fields)];
 };

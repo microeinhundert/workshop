@@ -41,7 +41,7 @@ describe('Text fields', () => {
     {
       codes: [],
       name: 'a short line',
-      value: Option.some('Recast'),
+      value: Option.some('Sample'),
     },
     {
       codes: ['plugin_title_missing'],
@@ -61,7 +61,7 @@ describe('Text fields', () => {
     {
       codes: ['plugin_title_too_long'],
       name: 'eleven characters',
-      value: Option.some('Recast more'),
+      value: Option.some('Sample more'),
     },
     {
       codes: [],
@@ -132,7 +132,7 @@ describe('Text fields', () => {
   });
 
   it('names the length it found', () => {
-    const diagnostics = textDiagnostics(TITLE, Option.some('Recast more'));
+    const diagnostics = textDiagnostics(TITLE, Option.some('Sample more'));
     assert.deepStrictEqual(
       Array.map(diagnostics, (diagnostic) => {
         return diagnostic.message;
@@ -209,9 +209,9 @@ describe('Text fields', () => {
   });
 
   it('reads the text of a field without problems', () => {
-    assert.deepStrictEqual(readText(TITLE, Option.some('Recast')), {
+    assert.deepStrictEqual(readText(TITLE, Option.some('Sample')), {
       diagnostics: [],
-      value: Option.some('Recast'),
+      value: Option.some('Sample'),
     });
     assert.deepStrictEqual(readText(NOTES, Option.none()), {
       diagnostics: [],
@@ -220,7 +220,7 @@ describe('Text fields', () => {
   });
 
   it('reads no text of a field with a problem', () => {
-    const reading = readText(TITLE, Option.some('Recast more'));
+    const reading = readText(TITLE, Option.some('Sample more'));
 
     assert.strictEqual(reading.diagnostics.length, 1);
     assert.isTrue(Option.isNone(reading.value));

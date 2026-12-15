@@ -1,11 +1,11 @@
-import { Array, Function, Match, Option, pipe, Predicate, Record, Result, type Schema, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record, Result, Schema, String } from 'effect';
 
 import type { Target } from '#src/features/plugin/model/check-options.ts';
 import { requireManifest } from '#src/features/plugin/model/manifest-file.ts';
-import { emptyObject, objectField } from '#src/features/plugin/model/manifest-identity.ts';
+import { emptyObject } from '#src/features/plugin/model/manifest-identity.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
-import { isJsonObject } from '#src/shared/model/encoded-text.ts';
+import { requireObject, valueAs } from '#src/shared/model/json-shape.ts';
 import { fieldOf, httpsUrl } from '#src/shared/model/text-field.ts';
 
 /**
@@ -41,12 +41,39 @@ const isHttps = httpsUrl({
 });
 
 /**
+ * The value of a JSON string, else none.
+ */
+const stringOf = valueAs(Schema.String);
+
+/**
+ * The value of a JSON object, else none.
+ */
+const objectOf = valueAs(Schema.JsonObject);
+
+/**
+ * The types of authentication a server may declare.
+ */
+const authTypeOf = valueAs(Schema.Literals(['none', 'oauth', 'mixed']));
+
+/**
+ * The modes an OAuth client may register by.
+ */
+const clientModeOf = valueAs(Schema.Literals(['dcr', 'provided', 'cimd']));
+
+/**
+ * An object field of a JSON object, or an empty object when it is absent or no object.
+ */
+const objectField = (json: Schema.JsonObject, key: string) => {
+  return pipe(fieldOf(json, key), Option.flatMap(objectOf), Option.getOrElse(emptyObject));
+};
+
+/**
  * Why an object's field is no HTTPS URL, if it is not.
  */
 const httpsProblem = (object: Schema.JsonObject, key: string): Option.Option<string> => {
-  const value = fieldOf(object, key);
+  const value = Option.flatMap(fieldOf(object, key), stringOf);
 
-  if (Option.isNone(value) || !Predicate.isString(value.value)) {
+  if (Option.isNone(value)) {
     return Option.some(`${key} is required`);
   }
 
@@ -70,7 +97,7 @@ interface ServerScope {
  * Why a client of mode `provided` is incomplete.
  */
 const clientIdProblems = (client: Schema.JsonObject): readonly string[] => {
-  if (Option.exists(fieldOf(client, 'clientId'), Predicate.isString)) {
+  if (Option.isSome(Option.flatMap(fieldOf(client, 'clientId'), stringOf))) {
     return [];
   }
 
@@ -88,7 +115,7 @@ const clientProblems = (auth: Schema.JsonObject): readonly string[] => {
     return ['client.clientSecret must not be in the plugin; enter the secret in the dashboard'];
   }
 
-  return Match.value(Option.getOrUndefined(fieldOf(client, 'mode'))).pipe(
+  return Match.value(Option.getOrUndefined(Option.flatMap(fieldOf(client, 'mode'), clientModeOf))).pipe(
     Match.when('dcr', () => {
       return Option.toArray(httpsProblem(auth, 'registrationUrl'));
     }),
@@ -106,12 +133,14 @@ const clientProblems = (auth: Schema.JsonObject): readonly string[] => {
  * Why a server's authentication settings are incomplete: no type, an unsupported type, or OAuth without its endpoints
  * and client.
  */
-const authProblems = (auth: Schema.Json): readonly string[] => {
-  if (!isJsonObject(auth)) {
+const authProblems = (value: Schema.Json): readonly string[] => {
+  const auth = Option.getOrUndefined(objectOf(value));
+
+  if (Predicate.isUndefined(auth)) {
     return ['auth must be an object'];
   }
 
-  return Match.value(Option.getOrUndefined(fieldOf(auth, 'type'))).pipe(
+  return Match.value(Option.getOrUndefined(Option.flatMap(fieldOf(auth, 'type'), authTypeOf))).pipe(
     Match.when('none', Function.constant([])),
     Match.whenOr('oauth', 'mixed', () => {
       return [...Option.toArray(httpsProblem(auth, 'authorizationUrl')), ...Option.toArray(httpsProblem(auth, 'tokenUrl')), ...clientProblems(auth)];
@@ -158,7 +187,7 @@ const authDiagnostics = (scope: ServerScope, name: string, server: Schema.JsonOb
 const transportDiagnostics = (scope: ServerScope, name: string, server: Schema.JsonObject): readonly Diagnostic[] => {
   const url = fieldOf(server, 'url');
 
-  if (Option.isNone(url) && Option.exists(fieldOf(server, 'command'), Predicate.isString)) {
+  if (Option.isNone(url) && Option.isSome(Option.flatMap(fieldOf(server, 'command'), stringOf))) {
     return [];
   }
 
@@ -166,7 +195,11 @@ const transportDiagnostics = (scope: ServerScope, name: string, server: Schema.J
     return [failure('mcp_server_transport_missing', scope.file, `MCP server ${name} needs a url or a command`)];
   }
 
-  if (!Predicate.isString(url.value) || Option.isSome(isHttps(url.value))) {
+  const httpsOnly = Option.exists(stringOf(url.value), (text) => {
+    return Option.isNone(isHttps(text));
+  });
+
+  if (!httpsOnly) {
     return [failure('mcp_server_url_format', scope.file, `MCP server ${name} must be reached at an HTTPS URL without credentials`)];
   }
 
@@ -181,11 +214,12 @@ const serverDiagnostics = (scope: ServerScope, name: string, server: Schema.Json
     return [failure('mcp_server_name_empty', scope.file, 'Every MCP server name must hold a character other than whitespace')];
   }
 
-  if (!isJsonObject(server)) {
-    return [failure('mcp_server_wrong_type', scope.file, `MCP server ${name} must be an object`)];
-  }
-
-  return transportDiagnostics(scope, name, server);
+  return Result.match(requireObject(server, failure('mcp_server_wrong_type', scope.file, `MCP server ${name} must be an object`)), {
+    onFailure: Array.of,
+    onSuccess: (fields) => {
+      return transportDiagnostics(scope, name, fields);
+    },
+  });
 };
 
 /**
@@ -217,7 +251,9 @@ const withoutServers = (diagnostic: Diagnostic): McpCheck => {
  */
 const hasRemoteServer = (servers: Schema.JsonObject): boolean => {
   return Array.some(Record.values<string, Schema.Json>(servers), (server) => {
-    return isJsonObject(server) && Record.has<string, Schema.Json>(server, 'url');
+    return Option.exists(objectOf(server), (fields) => {
+      return Record.has<string, Schema.Json>(fields, 'url');
+    });
   });
 };
 
@@ -231,11 +267,13 @@ const serversCheck = (file: string, json: Schema.JsonObject, target: Target): Mc
     return withoutServers(failure('mcp_servers_missing', file, `${file} must hold an mcpServers object`));
   }
 
-  if (!isJsonObject(servers.value)) {
-    return withoutServers(failure('mcp_servers_wrong_type', file, 'mcpServers must be an object'));
+  const objects = requireObject(servers.value, failure('mcp_servers_wrong_type', file, 'mcpServers must be an object'));
+
+  if (Result.isFailure(objects)) {
+    return withoutServers(objects.failure);
   }
 
-  const entries = Record.toEntries(servers.value);
+  const entries = Record.toEntries(objects.success);
 
   return {
     diagnostics: [
@@ -251,8 +289,8 @@ const serversCheck = (file: string, json: Schema.JsonObject, target: Target): Mc
         );
       }),
     ],
-    remote: hasRemoteServer(servers.value),
-    servers: Record.keys<string, Schema.Json>(servers.value),
+    remote: hasRemoteServer(objects.success),
+    servers: Record.keys<string, Schema.Json>(objects.success),
   };
 };
 

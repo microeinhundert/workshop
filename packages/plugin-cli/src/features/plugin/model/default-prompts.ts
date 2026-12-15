@@ -1,9 +1,9 @@
-import { Array, Function, Option, pipe, Predicate, Result, type Schema, String } from 'effect';
+import { Array, Function, Option, pipe, Result, Schema, String } from 'effect';
 
 import type { Target } from '#src/features/plugin/model/check-options.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
-import { isJsonArray } from '#src/shared/model/encoded-text.ts';
-import { fieldOf, requireText, type TextRule } from '#src/shared/model/text-field.ts';
+import { valueAs } from '#src/shared/model/json-shape.ts';
+import { fieldOf, requireString, requireText, type TextRule } from '#src/shared/model/text-field.ts';
 
 /**
  * Where starter prompts are checked: the manifest file and the target of the check.
@@ -40,22 +40,30 @@ const MENTION = /(?:^|\s)@\w/u;
 const WHITESPACE = /\s+/gu;
 
 /**
+ * The value of a listing's `defaultPrompt`: one string or a list.
+ */
+const promptsOf = valueAs(Schema.Union([Schema.String, Schema.Array(Schema.Json)]));
+
+/**
+ * The value of a prompt that is a string, else none.
+ */
+const promptText = valueAs(Schema.String);
+
+/**
  * The prompts as a list: one string becomes a list of one.
  */
 const promptList = (value: Schema.Json): Option.Option<readonly Schema.Json[]> => {
-  if (Predicate.isString(value)) {
-    return Option.some([value]);
-  }
-
-  return Option.liftPredicate(value, isJsonArray);
+  return Option.map(promptsOf(value), Array.ensure);
 };
 
 /**
  * The problems of one starter prompt: its type, then its text.
  */
 const promptDiagnostics = (scope: PromptScope, entry: Schema.Json, index: number): readonly Diagnostic[] => {
-  if (!Predicate.isString(entry)) {
-    return [failure('plugin_default_prompt_entry_wrong_type', scope.file, `interface.defaultPrompt[${index}] must be a string`)];
+  const text = requireString(entry, failure('plugin_default_prompt_entry_wrong_type', scope.file, `interface.defaultPrompt[${index}] must be a string`));
+
+  if (Result.isFailure(text)) {
+    return [text.failure];
   }
 
   const rule: TextRule = {
@@ -67,7 +75,7 @@ const promptDiagnostics = (scope: PromptScope, entry: Schema.Json, index: number
     maxLength: maxPromptLength(scope.target),
   };
 
-  return pipe(requireText(rule, Option.some(entry)), Result.getFailure, Option.toArray);
+  return pipe(requireText(rule, Option.some(text.success)), Result.getFailure, Option.toArray);
 };
 
 /**
@@ -132,7 +140,7 @@ const listDiagnostics = (file: string, target: Target, entries: readonly Schema.
     return [...count, ...each];
   }
 
-  return [...count, ...submissionDiagnostics(file, Array.filter(entries, Predicate.isString))];
+  return [...count, ...submissionDiagnostics(file, Array.getSomes(Array.map(entries, promptText)))];
 };
 
 /**

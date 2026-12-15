@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option } from 'effect';
 
-import { emptyObject, objectField, readIdentity } from '#src/features/plugin/model/manifest-identity.ts';
+import { emptyObject, readIdentity } from '#src/features/plugin/model/manifest-identity.ts';
 import { expectManifest, repeated } from '#tests/helpers/interface-check.ts';
 
 describe('Manifest identity', () => {
@@ -61,26 +61,7 @@ describe('Manifest identity', () => {
       assert.isTrue(Option.isNone(portableDoubled.name));
     });
 
-    it('reads an object field or an empty object', () => {
-      const nested = {
-        outer: {
-          inner: 1,
-        },
-      };
-
-      assert.deepStrictEqual(objectField(nested, 'outer'), {
-        inner: 1,
-      });
-      assert.deepStrictEqual(
-        objectField(
-          {
-            outer: 1,
-          },
-          'outer',
-        ),
-        {},
-      );
-      assert.deepStrictEqual(objectField({}, 'outer'), {});
+    it('gives an empty object', () => {
       assert.deepStrictEqual(emptyObject(), {});
     });
   });

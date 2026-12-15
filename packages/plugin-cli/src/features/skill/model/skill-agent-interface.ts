@@ -1,10 +1,10 @@
-import { Array, Option, pipe, Predicate, Result, type Schema, String } from 'effect';
+import { Array, Option, pipe, Result, type Schema, String } from 'effect';
 
 import { HEX_COLOR } from '#src/features/plugin/model/brand-colors.ts';
 import { requireDeclaredImage } from '#src/features/plugin/model/declared-asset.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
-import { fieldOf, matching, textDiagnostics, type TextRule, type Violation } from '#src/shared/model/text-field.ts';
+import { fieldOf, matching, requireString, textDiagnostics, type TextRule, type Violation } from '#src/shared/model/text-field.ts';
 
 /**
  * Where a skill's `agents/openai.yaml` is: the package, the file and the skill folder its paths are relative to.
@@ -87,16 +87,17 @@ const textFieldDiagnostics = (scope: AgentScope, iface: Schema.JsonObject, text:
 /**
  * Requires an icon field to hold a path string that is not blank.
  */
-const requireIconPath = (scope: AgentScope, field: string, value: Schema.Json): Result.Result<Schema.Json, Diagnostic> => {
-  if (!Predicate.isString(value)) {
-    return Result.fail(failure(`skill_agent_${field}_wrong_type`, scope.file, `interface.${field} must be a relative file path`));
-  }
+const requireIconPath = (scope: AgentScope, field: string, value: Schema.Json): Result.Result<string, Diagnostic> => {
+  return pipe(
+    requireString(value, failure(`skill_agent_${field}_wrong_type`, scope.file, `interface.${field} must be a relative file path`)),
+    Result.flatMap((text) => {
+      if (String.isEmpty(String.trim(text))) {
+        return Result.fail(failure(`skill_agent_${field}_empty`, scope.file, `interface.${field} must not be empty; name a file such as assets/icon.png`));
+      }
 
-  if (String.isEmpty(String.trim(value))) {
-    return Result.fail(failure(`skill_agent_${field}_empty`, scope.file, `interface.${field} must not be empty; name a file such as assets/icon.png`));
-  }
-
-  return Result.succeed(value);
+      return Result.succeed(text);
+    }),
+  );
 };
 
 /**

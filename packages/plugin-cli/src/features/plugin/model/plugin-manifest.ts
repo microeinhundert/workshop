@@ -1,10 +1,10 @@
 import { Array, Function, Option, pipe, Record, Result, type Schema } from 'effect';
 
 import { requireManifest } from '#src/features/plugin/model/manifest-file.ts';
-import { emptyObject, objectField, type PluginLayout, readIdentity } from '#src/features/plugin/model/manifest-identity.ts';
+import { emptyObject, type PluginLayout, readIdentity } from '#src/features/plugin/model/manifest-identity.ts';
 import { entryAt, type PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
-import { isJsonObject } from '#src/shared/model/encoded-text.ts';
+import { requireOptionalObject } from '#src/shared/model/json-shape.ts';
 import { fieldOf } from '#src/shared/model/text-field.ts';
 
 /**
@@ -94,19 +94,14 @@ const portableDiagnostics = (json: Schema.JsonObject): readonly Diagnostic[] => 
  * present, and gives that object.
  */
 const requireOpenaiExtension = (json: Schema.JsonObject): Result.Result<Schema.JsonObject, Diagnostic> => {
-  const extensions = fieldOf(json, 'extensions');
-
-  if (Option.isSome(extensions) && !isJsonObject(extensions.value)) {
-    return Result.fail(failure('plugin_extensions_wrong_type', PORTABLE_MANIFEST, 'extensions must be an object'));
-  }
-
-  const openai = fieldOf(objectField(json, 'extensions'), 'com.openai');
-
-  if (Option.isSome(openai) && !isJsonObject(openai.value)) {
-    return Result.fail(failure('plugin_openai_extension_wrong_type', PORTABLE_MANIFEST, 'extensions["com.openai"] must be an object'));
-  }
-
-  return Result.succeed(objectField(objectField(json, 'extensions'), 'com.openai'));
+  return pipe(
+    requireOptionalObject(fieldOf(json, 'extensions'), failure('plugin_extensions_wrong_type', PORTABLE_MANIFEST, 'extensions must be an object')),
+    Result.map(Option.getOrElse(emptyObject)),
+    Result.flatMap((extensions) => {
+      return requireOptionalObject(fieldOf(extensions, 'com.openai'), failure('plugin_openai_extension_wrong_type', PORTABLE_MANIFEST, 'extensions["com.openai"] must be an object'));
+    }),
+    Result.map(Option.getOrElse(emptyObject)),
+  );
 };
 
 /**

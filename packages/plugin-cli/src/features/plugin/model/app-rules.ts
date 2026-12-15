@@ -1,12 +1,12 @@
-import { Array, Option, pipe, Predicate, Record, Result, type Schema, Tuple } from 'effect';
+import { Array, Function, Option, pipe, Record, Result, Schema } from 'effect';
 
 import type { Target } from '#src/features/plugin/model/check-options.ts';
 import { requireManifest } from '#src/features/plugin/model/manifest-file.ts';
 import { emptyObject } from '#src/features/plugin/model/manifest-identity.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure, warning } from '#src/shared/model/diagnostic.ts';
-import { isJsonObject } from '#src/shared/model/encoded-text.ts';
-import { fieldOf } from '#src/shared/model/text-field.ts';
+import { requireFields, requireObject } from '#src/shared/model/json-shape.ts';
+import { fieldOf, requireString } from '#src/shared/model/text-field.ts';
 
 /**
  * The registered MCP servers a plugin binds, by id, and the problems found in its bindings.
@@ -32,23 +32,29 @@ const APP_CODES = {
 };
 
 /**
- * The true-or-false flags an entry may hold.
+ * The true-or-false flags an entry may hold, where `null` is absent.
  */
-const FLAGS = Tuple.make('optional', 'required');
+const FlagsSchema = Schema.Struct({
+  optional: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
+  required: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
+});
+
+/**
+ * Requires an entry's flags to be true or false where they are given, reporting every flag that is not.
+ */
+const requireFlags = (file: string, alias: string) => {
+  return requireFields(FlagsSchema, ([flag]) => {
+    return failure(`app_entry_${flag}_wrong_type`, file, `apps.${alias}.${flag} must be true or false`);
+  });
+};
 
 /**
  * The problems of an entry's optional true-or-false flags.
  */
 const flagDiagnostics = (file: string, alias: string, entry: Schema.JsonObject): readonly Diagnostic[] => {
-  return Array.flatMap(FLAGS, (flag) => {
-    return pipe(
-      fieldOf(entry, flag),
-      Option.filter(Predicate.not(Predicate.isBoolean)),
-      Option.map(() => {
-        return failure(`app_entry_${flag}_wrong_type`, file, `apps.${alias}.${flag} must be true or false`);
-      }),
-      Option.toArray,
-    );
+  return Result.match(requireFlags(file, alias)(entry), {
+    onFailure: Function.identity,
+    onSuccess: Function.constant([]),
   });
 };
 
@@ -62,34 +68,39 @@ const requireAppId = (file: string, alias: string, entry: Schema.JsonObject): Re
     return Result.fail(failure('app_id_missing', file, `apps.${alias}.id is required`));
   }
 
-  if (!Predicate.isString(id.value)) {
-    return Result.fail(failure('app_id_wrong_type', file, `apps.${alias}.id must be a string`));
-  }
-
-  if (!APP_ID.test(id.value)) {
-    return Result.fail(failure('app_id_format', file, `apps.${alias}.id must start with asdk_app_, connector_ or templated_apps_ and go on with letters, digits, _ and -, not ${id.value}`));
-  }
-
-  return Result.succeed(id.value);
+  return pipe(
+    requireString(id.value, failure('app_id_wrong_type', file, `apps.${alias}.id must be a string`)),
+    Result.filterOrFail(
+      (text) => {
+        return APP_ID.test(text);
+      },
+      (text) => {
+        return failure('app_id_format', file, `apps.${alias}.id must start with asdk_app_, connector_ or templated_apps_ and go on with letters, digits, _ and -, not ${text}`);
+      },
+    ),
+  );
 };
 
 /**
  * Checks one entry, giving its id when the id is valid.
  */
 const entryCheck = (file: string, alias: string, entry: Schema.Json): AppCheck => {
-  if (!isJsonObject(entry)) {
-    return {
-      apps: [],
-      diagnostics: [failure('app_entry_wrong_type', file, `apps.${alias} must be an object`)],
-    };
-  }
+  return Result.match(requireObject(entry, failure('app_entry_wrong_type', file, `apps.${alias} must be an object`)), {
+    onFailure: (diagnostic) => {
+      return {
+        apps: [],
+        diagnostics: [diagnostic],
+      };
+    },
+    onSuccess: (fields) => {
+      const id = requireAppId(file, alias, fields);
 
-  const id = requireAppId(file, alias, entry);
-
-  return {
-    apps: pipe(id, Result.getSuccess, Option.toArray),
-    diagnostics: [...pipe(id, Result.getFailure, Option.toArray), ...flagDiagnostics(file, alias, entry)],
-  };
+      return {
+        apps: pipe(id, Result.getSuccess, Option.toArray),
+        diagnostics: [...pipe(id, Result.getFailure, Option.toArray), ...flagDiagnostics(file, alias, fields)],
+      };
+    },
+  });
 };
 
 /**
@@ -109,21 +120,34 @@ const duplicateDiagnostics = (file: string, ids: readonly string[]): readonly Di
 };
 
 /**
+ * Requires a bindings file to hold its `apps` object.
+ */
+const requireEntries = (file: string, json: Schema.JsonObject) => {
+  return pipe(
+    fieldOf(json, 'apps'),
+    Result.fromOption(() => {
+      return failure('app_entries_missing', file, 'apps must be an object of server entries');
+    }),
+    Result.flatMap((value) => {
+      return requireObject(value, failure('app_entries_wrong_type', file, 'apps must be an object of server entries'));
+    }),
+  );
+};
+
+/**
  * Checks the entries of a bindings file that holds an object.
  */
 const entriesCheck = (file: string, json: Schema.JsonObject): AppCheck => {
-  const entries = fieldOf(json, 'apps');
+  const entries = requireEntries(file, json);
 
-  if (Option.isNone(entries) || !isJsonObject(entries.value)) {
-    const code = Option.isNone(entries) ? 'app_entries_missing' : 'app_entries_wrong_type';
-
+  if (Result.isFailure(entries)) {
     return {
       apps: [],
-      diagnostics: [failure(code, file, 'apps must be an object of server entries')],
+      diagnostics: [entries.failure],
     };
   }
 
-  const checks = Array.map(Record.toEntries(entries.value), ([alias, entry]) => {
+  const checks = Array.map(Record.toEntries(entries.success), ([alias, entry]) => {
     return entryCheck(file, alias, entry);
   });
 

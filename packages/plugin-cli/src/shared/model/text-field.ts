@@ -1,7 +1,8 @@
-import { Array, Match, Option, pipe, Predicate, Record, Result, type Schema, String } from 'effect';
+import { Array, Match, Option, pipe, Record, Result, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
+import { requireValue } from '#src/shared/model/json-shape.ts';
 
 /**
  * How a text field of a manifest is checked: the prefix of its codes (`plugin_display_name` gives
@@ -62,6 +63,11 @@ export const fieldOf = (object: Schema.JsonObject, key: string): Option.Option<S
 
   return Option.fromNullishOr(object[key]);
 };
+
+/**
+ * Requires a JSON value to be a string.
+ */
+export const requireString = requireValue(Schema.String);
 
 /**
  * The number of characters in a text, counting an emoji outside the Basic Multilingual Plane once.
@@ -138,15 +144,16 @@ const requireSupportedText = (rule: TextRule, text: string): Result.Result<Optio
  * Requires a present value to be a string, not blank, within the rule's length and of supported characters.
  */
 const requirePresentText = (rule: TextRule, value: Schema.Json): Result.Result<Option.Option<string>, Diagnostic> => {
-  if (!Predicate.isString(value)) {
-    return Result.fail(violated(rule, 'wrong_type', 'must be a string'));
-  }
+  return pipe(
+    requireString(value, violated(rule, 'wrong_type', 'must be a string')),
+    Result.flatMap((text) => {
+      if (String.isEmpty(String.trim(text))) {
+        return Result.fail(violated(rule, 'empty', 'must not be empty'));
+      }
 
-  if (String.isEmpty(String.trim(value))) {
-    return Result.fail(violated(rule, 'empty', 'must not be empty'));
-  }
-
-  return requireSupportedText(rule, value);
+      return requireSupportedText(rule, text);
+    }),
+  );
 };
 
 /**
