@@ -1,4 +1,4 @@
-import { PROCESS_GRACE, type ProcessSignalled, runProcess } from '@microeinhundert/effect-kit';
+import { absentWhenMissing, PROCESS_GRACE, runProcess, type ProcessSignalled } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Effect, FileSystem, Option, Path, type PlatformError, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
@@ -8,7 +8,6 @@ import { type LockLook, LockLookSchema } from '#src/features/codegraph/model/cod
 import { isAlive } from '#src/features/gate/api/gate-processes.ts';
 import type { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { pidOf } from '#src/features/gate/model/gate-run-id.ts';
-import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
 import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
 
 /**

@@ -214,7 +214,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | ------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `vp pack`                                                     | `vite.config.ts`                                                      |
 | —                                                             | `tooling/compile-hints/`                                              |
-| `dist/sources.sha256`                                         | `tooling/pack/bundle-config.ts` (the shared `write-source-hashes.ts`) |
+| `dist/sources.sha256`                                         | `tooling/pack/bundle-config.ts` (the shared `recorded-sources.ts`) |
 | `dist/files.txt`                                              | `tooling/pack/build-files.ts`                                         |
 | `npm run build`, `buildKitInStaging`                          | `tooling/pack/build.ts`, `tooling/pack/staged-build.ts`               |
 | —                                                             | `tooling/reference/`                                                  |

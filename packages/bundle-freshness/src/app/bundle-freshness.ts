@@ -24,8 +24,6 @@ export { bundledSources, SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/li
 
 export { buildInStaging } from '#src/shared/lib/staged-build.ts';
 
-export { writeSourceHashes } from '#src/shared/lib/write-source-hashes.ts';
-
 export type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 
 export { withBuildFailureReport } from '#src/shared/model/pack-failures.ts';

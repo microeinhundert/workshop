@@ -1,8 +1,7 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { absentWhenUnreadable, PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**

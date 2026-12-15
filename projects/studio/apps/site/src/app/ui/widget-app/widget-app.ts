@@ -5,7 +5,7 @@ import { Array, Function, Option, Schema, Stream } from 'effect';
 import { WidgetAppCardSending } from '#src/app/ui/widget-app/widget-app-card.ts';
 import { chooseMode, openSiteLink, shareThumbnails, uploadingPhoto } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import { ThumbnailShareSchema, WidgetAppMessage, WidgetAppModel, WidgetAppProps, type WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { cardOf, cardThumbnailShare, saveTarget, trackedGenerationOf } from '#src/app/ui/widget-app/widget-app-state.ts';
+import { cardAfterSave, cardOf, cardThumbnailShare, saveTarget, trackedGenerationOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { trackGeneration } from '#src/app/ui/widget-generation-tracking.ts';
 import { GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';
 import { UploadSlotSchema } from '#src/features/drafts/model/upload-slot.ts';
@@ -301,7 +301,7 @@ export const WidgetApp = Html.component({
       },
       SucceededChooseMode: ($, { result }) => {
         return $.evolve({
-          card: Function.constant(cardOf($.props.origin, result)),
+          card: cardAfterSave($.model.card, result),
           upload: UploadStatusSchema.cases.Idle.make({}),
         });
       },
@@ -314,7 +314,7 @@ export const WidgetApp = Html.component({
       },
       SucceededUploadPhoto: ($, { result }) => {
         return $.evolve({
-          card: Function.constant(cardOf($.props.origin, result)),
+          card: cardAfterSave($.model.card, result),
           upload: UploadStatusSchema.cases.Idle.make({}),
         });
       },

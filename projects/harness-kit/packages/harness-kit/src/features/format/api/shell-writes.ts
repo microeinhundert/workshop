@@ -1,5 +1,6 @@
 import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
 
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -7,7 +8,6 @@ import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
 import { operationInProgress } from '#src/features/work-saved/api/branch-status.ts';
 import { skipMarkers } from '#src/features/work-saved/model/work-saved.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * What a `Bash` call found: when the mark was taken, each file git listed as changed or untracked, by absolute path,

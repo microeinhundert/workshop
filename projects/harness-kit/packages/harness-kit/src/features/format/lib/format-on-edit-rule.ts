@@ -1,4 +1,4 @@
-import { matchesAnyGlob } from '@microeinhundert/effect-kit';
+import { absentWhenUnreadable, matchesAnyGlob } from '@microeinhundert/effect-kit';
 import { Array, Clock, type Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
@@ -11,7 +11,6 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * The absolute path of the file an editing call changed, read from the call's folder; none for another call or an

@@ -1,3 +1,5 @@
+// @node-only: reads and writes files of the machine, which only Node can.
+
 import { Array, Clock, Duration, Effect, FileSystem, Formatter, Option, Path, pipe, String } from 'effect';
 
 import { absentWhenMissing, absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';

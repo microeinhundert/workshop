@@ -1,7 +1,7 @@
 import { Effect, FileSystem, MutableHashMap, Option } from 'effect';
 
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { CallTranscripts } from '#src/features/hook/model/call-transcripts.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * The text of the transcript at the given path, none when it is missing or cannot be read. Within a dispatched hook

@@ -1,6 +1,7 @@
 import { type ConfigFailure, withFixLine } from '@microeinhundert/kit-foundation';
 import { Array, Console, Data, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
 
+import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { CONFIG_FILE_NAMES, harnessConfigPathIn } from '#src/features/config/lib/config-discovery.ts';
 import { activeConfig } from '#src/features/config/lib/policy-source.ts';
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
@@ -11,7 +12,6 @@ import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
 import { DEFAULT_RUNTIME, type HookBin, hookDrift, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
 import { SettingsConfigBroken, SettingsDrifted, SettingsScopeConflict } from '#src/features/settings/model/settings-failures.ts';
-import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * Which settings file to sync: the `.claude/settings.json` of a project, in the folder `--root` names or else at the

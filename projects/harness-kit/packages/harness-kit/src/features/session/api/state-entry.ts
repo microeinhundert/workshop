@@ -1,11 +1,11 @@
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import type { SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { StateEntryRefused } from '#src/features/session/model/session-failures.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
-import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**

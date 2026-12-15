@@ -1,6 +1,6 @@
 import { Array, Effect, FileSystem, Match, Option, Path, pipe, String } from 'effect';
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * A git working copy as the session state reads it.

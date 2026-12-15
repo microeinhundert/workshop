@@ -104,6 +104,23 @@ describe('Widget app state', () => {
     );
   });
 
+  it.effect('shows the draft card of a tool result that carries a result card too, which no Studio tool sends, and tracks nothing', () => {
+    return Effect.gen(function* () {
+      const draft = yield* toolResultOf(ATTACHED_DRAFT_CARD);
+
+      const both = {
+        _meta: {
+          ...draft._meta,
+          ...resultCardResult(GENERATING_IMAGE)._meta,
+        },
+      };
+
+      const card = cardOf(ORIGIN, both);
+
+      assert.deepStrictEqual([kindOf(both), Option.flatMap(card, trackedGenerationOf)], [Option.some('DraftCard'), Option.none()]);
+    });
+  });
+
   it('tracks no generation of a result card of a group', () => {
     const card = cardOf(ORIGIN, resultCardResult(GENERATING_IMAGE, GENERATING_IMAGE));
 

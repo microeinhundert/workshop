@@ -91,6 +91,25 @@ const draftOf = (card: typeof WidgetCard.Type) => {
 };
 
 /**
+ * The card after a save answered with the draft it saved: that draft's card where the widget still shows the draft the
+ * answer is of, and otherwise the card the widget shows, since a tool result the host sent while the save ran is newer
+ * than the save's answer.
+ */
+export const cardAfterSave = (shown: Option.Option<typeof WidgetCard.Type>, answer: typeof ToolResultSchema.Type) => {
+  const saved = draftCardOf(answer);
+
+  const isOfShownDraft = Option.exists(Option.zip(Option.flatMap(shown, draftOf), Option.flatMap(saved, draftOf)), ([shownDraft, savedDraft]) => {
+    return shownDraft.id === savedDraft.id;
+  });
+
+  if (isOfShownDraft) {
+    return saved;
+  }
+
+  return shown;
+};
+
+/**
  * The draft a photo or a mode the user chose is saved to: the one the widget's draft card shows, none while a save is
  * under way or the widget shows no draft card.
  */

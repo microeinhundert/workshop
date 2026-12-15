@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, String } from 'effect';
 
+import { absentWhenUnreadable, existsWhenReadable } from '@microeinhundert/effect-kit';
 import type { DetectRule, PolicyScope, Stacks } from '#src/features/project/model/stacks.ts';
-import { absentWhenUnreadable, existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**

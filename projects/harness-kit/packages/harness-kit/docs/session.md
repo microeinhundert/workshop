@@ -10,7 +10,7 @@ Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths 
 
 `SessionState` keeps text entries per session in `.git/harness-kit/<session>/` of the session's working copy (`CLAUDE_PROJECT_DIR`, else the payload's `cwd`), which is each worktree's own git dir (ADR 0012); outside a repository in `$TMPDIR/harness-kit-<uid>/<first 16 hex digits of the folder's SHA-256>/<session>/`, a folder per user, so a `harness-kit` folder another user made in a shared `/tmp` does not stand in the way. The session id is cut to `[A-Za-z0-9_-]` and 64 characters, `shared` when nothing is left (`stateName`), so no id names a path.
 
-Folders are kept at mode 700: they are created so, and a folder of the user's that lets its group or others in is narrowed back before it is used. Every write goes to a temporary file in the session's folder (`.harness-kit-tmp-<name>.<random>`, one file, created exclusively) and is renamed over the entry (`writeFileAtomic`); a temporary file a killed write left behind is removed by a later write into the folder once it is an hour old; every read opens the entry without following a symbolic link and checks the open file again, so a link swapped in after the check is not read through.
+Folders are kept at mode 700: they are created so, and a folder of the user's that lets its group or others in is narrowed back before it is used. Every write goes to a temporary file in the session's folder (`.atomic-write-tmp-<name>.<random>`, one file, created exclusively) and is renamed over the entry (`writeFileAtomic` of `@microeinhundert/effect-kit`); a temporary file a killed write left behind is removed by a later write into the folder once it is an hour old; every read opens the entry without following a symbolic link and checks the open file again, so a link swapped in after the check is not read through.
 
 An entry made at most once is claimed, not read and then written: `once` creates a session's entry exclusively and answers whether this call made it, and `claim` and `isClaimed` do the same for an entry every session of a checkout shares, in the kit's folder of its git dir, so the operating system settles two calls that arrive at once. `keyed` names the entry a text identifies (the folder and the first 16 hex digits of the text's SHA-256), and `list` checks the folders above the entries once for a whole listing.
 
@@ -57,7 +57,6 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `touchPolicy`         | `src/features/session/lib/touches.ts`             |
 | `sweepSessions`       | `src/features/session/api/state-sweep.ts`         |
 | `staleEntries`        | `src/features/session/model/stale-entries.ts`     |
-| `writeFileAtomic`     | `src/shared/lib/atomic-write.ts`                  |
 | `sweepWithinDeadline` | `src/shared/lib/bounded-sweep.ts`                 |
 | `commitFolders`       | `src/features/session/model/commit-places.ts`     |
 | `stopCheck`           | `src/features/session/lib/stop-check.ts`          |

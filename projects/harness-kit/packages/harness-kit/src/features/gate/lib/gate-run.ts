@@ -1,5 +1,6 @@
 import { Cause, Clock, Console, DateTime, Duration, Effect, Function, Number, Option, Path } from 'effect';
 
+import { writeFileAtomic } from '@microeinhundert/effect-kit';
 import { runCommand, runnerPid } from '#src/features/gate/api/gate-processes.ts';
 import { type GateStore, lockOf, openStore, pollInterval, type RunFiles, runFilesIn } from '#src/features/gate/api/gate-store.ts';
 import { withLock } from '#src/features/gate/lib/gate-lock.ts';
@@ -8,7 +9,6 @@ import { GateOutcome, outcomeExitCode, outcomeText } from '#src/features/gate/mo
 import { type GateCall, type GateRequest, requireGateRequest } from '#src/features/gate/model/gate-request.ts';
 import { type RunId, runIdOf } from '#src/features/gate/model/gate-run-id.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
-import { writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
 import { sweepWithinDeadline } from '#src/shared/lib/bounded-sweep.ts';
 import { exitWith, interruptWith } from '#src/shared/lib/command-exit.ts';
 

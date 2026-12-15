@@ -1,3 +1,5 @@
+// @node-only: starts a process that outlives its starter, which only Node can.
+
 import { unindent } from '@microeinhundert/effect-kit';
 
 /**

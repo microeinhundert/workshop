@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Option, Order, Path, String } from 'effect';
 
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { hasOtherManifest, manifestName, readManifest, removeIfEmpty, removeStale, removeUnlisted, writeManifest } from '#src/features/rules/api/rule-manifest.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';

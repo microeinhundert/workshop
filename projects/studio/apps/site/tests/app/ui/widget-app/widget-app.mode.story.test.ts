@@ -94,6 +94,52 @@ describe('Widget app story, generation mode', () => {
     });
   });
 
+  it.effect('keeps the card of a tool result the host sent while the mode saved, and ends the save', () => {
+    return Effect.gen(function* () {
+      const story = yield* storyShowing(MODE_DRAFT_CARD);
+      const saved = yield* toolResultOf(EMPTY_DRAFT_CARD);
+
+      story
+        .send(CHOSE_SURPRISE_ME)
+        .subscription(
+          TOOL_RESULTS,
+          receivedToolResult({
+            _meta: {
+              'studio/resultCard': {
+                images: [
+                  {
+                    draftId: 'draft-9',
+                    requestId: 'request-9',
+                    status: 'Ready',
+                  },
+                ],
+              },
+            },
+          }),
+        )
+        .resolve(
+          ChooseMode.make({
+            draftId: MODE_DRAFT_CARD.id,
+            mode: SURPRISE_ME_MODE,
+          }),
+          WidgetAppMessage.SucceededChooseMode({
+            result: saved,
+          }),
+        );
+
+      assert.deepStrictEqual(
+        [cardSummary(story.model.card), story.model.upload],
+        [
+          Option.some({
+            statuses: ['Ready'],
+            tag: 'ResultCard',
+          }),
+          UploadStatusSchema.cases.Idle.make({}),
+        ],
+      );
+    });
+  });
+
   it.effect('ignores a second choice while the first is saving', () => {
     return Effect.gen(function* () {
       const story = yield* storyShowing(MODE_DRAFT_CARD);

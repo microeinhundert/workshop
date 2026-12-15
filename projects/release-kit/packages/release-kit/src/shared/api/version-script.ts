@@ -39,7 +39,6 @@ const runNpm = Effect.fn('runNpm')(function* ({ args, fix, folder, what }: NpmCo
         unfinishedWords({
           line: Array.join(['npm', ...args], ' '),
           tool: 'npm',
-          within: `${Duration.toMinutes(SCRIPT_TIMEOUT)} minutes`,
         })(error),
       );
     }),

@@ -1,4 +1,4 @@
-import { streamProcessLines } from '@microeinhundert/effect-kit';
+import { streamProcessLines, writeFileAtomic } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Path, Schema } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
@@ -49,14 +49,12 @@ const encodeEntry = Schema.encodeEffect(DevServerEntrySchema);
 /**
  * Records the dev server a run started: its process group (the id of the process the spawner started, which leads the
  * group of its own) and the run, so a run killed without a chance to clean up still leaves the means to reap the
- * server. The entry is written to a temporary file and moved into place, so a reader sees all of it or none; the folder
- * is made when it is missing.
+ * server. The entry is written atomically (`writeFileAtomic`), so a reader sees all of it or none; the folder is made when
+ * it is missing.
  */
 export const recordDevServer = Effect.fn('recordDevServer')(function* (location: OwnedEntryLocation, group: number) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const file = yield* entryFile(location);
-  const temporary = path.join(location.folder, `.${location.port}.${location.owner}.tmp`);
 
   yield* fileSystem.makeDirectory(location.folder, {
     recursive: true,
@@ -67,9 +65,7 @@ export const recordDevServer = Effect.fn('recordDevServer')(function* (location:
     owner: location.owner,
   }).pipe(Effect.orDie);
 
-  yield* fileSystem.writeFileString(temporary, text);
-
-  yield* fileSystem.rename(temporary, file);
+  yield* writeFileAtomic(file, text);
 });
 
 /**

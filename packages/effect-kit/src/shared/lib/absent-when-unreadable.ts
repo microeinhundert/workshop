@@ -1,3 +1,5 @@
+// @node-only: reads the failures of the file system, which only Node has.
+
 import { Effect, Function, Option, type PlatformError } from 'effect';
 
 /**

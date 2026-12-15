@@ -1,3 +1,5 @@
+// @node-only: names files and folders of the machine, which only Node has.
+
 import { Effect, Random, String } from 'effect';
 
 /**

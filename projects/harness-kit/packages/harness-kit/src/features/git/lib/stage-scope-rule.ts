@@ -1,6 +1,7 @@
 import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 
+import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { readLines, toplevel } from '#src/features/git/lib/git-facts.ts';
@@ -10,7 +11,6 @@ import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { sessionWrites } from '#src/features/session/lib/written-files.ts';
-import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
 import { type GitCommand, gitCommands, type GitLocation } from '#src/shared/model/git-commands.ts';
 
 /**

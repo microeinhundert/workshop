@@ -84,7 +84,6 @@ const commitOf = (packing: Packing, folder: string) => {
             unfinishedWords({
               line: `git ${Array.join(failure.args, ' ')}`,
               tool: 'git',
-              within: `${Duration.toSeconds(COMMIT_DEADLINE)} seconds`,
             })({
               reason,
             }),

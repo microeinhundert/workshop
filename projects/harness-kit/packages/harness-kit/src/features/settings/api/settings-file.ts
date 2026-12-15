@@ -1,9 +1,9 @@
 import { Effect, Equivalence, FileSystem, Function, Option, Path, Schema } from 'effect';
 
+import { writeFileAtomic } from '@microeinhundert/effect-kit';
 import { type SettingsFile, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
 import { orderedLike } from '#src/features/settings/model/key-order.ts';
 import { SettingsUnreadable } from '#src/features/settings/model/settings-failures.ts';
-import { writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
 
 /**
  * A settings file's JSON text as the JSON it holds, its keys in the file's order, written two spaces deep as Claude

@@ -1,12 +1,10 @@
-import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
+import { absentWhenMissing, DETACHED_START_SCRIPT, PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Cause, DateTime, Duration, Effect, Exit, FileSystem, Function, Option, Path, pipe, PlatformError, Scope } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { BUILD_ARGUMENTS, BUILD_LOG, endLine, generationName, generationOf, INDEX_FILE, type IndexBuild, indexBuildOf, latestOf } from '#src/features/codegraph/model/codegraph-build.ts';
 import { makeFolder, STATE_FOLDER } from '#src/features/session/api/state-entry.ts';
-import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
-import { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';
 import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
 
 /**

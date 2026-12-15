@@ -1,10 +1,10 @@
 import { Array, Clock, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { type GateStore, readHolder, removeEntry, runFilesIn } from '#src/features/gate/api/gate-store.ts';
 import { RECORD_SUFFIX, type RunId, runIdOfRecord } from '#src/features/gate/model/gate-run-id.ts';
 import { SWEEP_AGE, SWEEP_CONCURRENCY, SWEEP_LIMIT } from '#src/features/session/api/state-sweep.ts';
 import { type ListedEntry, staleEntries, type StaleQuestion } from '#src/features/session/model/stale-entries.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * The runs the locks of the store name, which may still be looked at by a run that waits for one of them.

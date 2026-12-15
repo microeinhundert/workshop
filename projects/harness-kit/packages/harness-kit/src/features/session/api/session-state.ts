@@ -1,12 +1,11 @@
 import { Array, ByteSize, Context, Effect, FileSystem, Layer, Option, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { absentWhenMissing, writeFileAtomic } from '@microeinhundert/effect-kit';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { type EntryPlace, foldersTrusted, makeFolders, placeOf, requireUsable, type SessionCall, sharedPlace, type StateServices, trusted } from '#src/features/session/api/state-entry.ts';
 import { sweepSessions } from '#src/features/session/api/state-sweep.ts';
 import { keyedName } from '#src/features/session/model/keyed-name.ts';
-import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
-import { writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
 
 /**
  * Whether the entry and every folder above it exist and the kit may use them.

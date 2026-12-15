@@ -1,7 +1,6 @@
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, type PlatformError, Schema, String } from 'effect';
 
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
-import { writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
+import { absentWhenUnreadable, writeFileAtomic } from '@microeinhundert/effect-kit';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**

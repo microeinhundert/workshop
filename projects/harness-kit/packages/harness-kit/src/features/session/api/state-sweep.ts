@@ -1,11 +1,10 @@
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Clock, Duration, Effect, FileSystem, Option, Path, pipe, Predicate, String } from 'effect';
 
+import { absentWhenMissing, absentWhenUnreadable, randomToken } from '@microeinhundert/effect-kit';
 import { placeOf, requireUsable, type SessionCall, trusted } from '#src/features/session/api/state-entry.ts';
 import { CHECKED_MARKS } from '#src/features/session/api/worktree-marks.ts';
 import { type ListedEntry, staleEntries, type StaleQuestion } from '#src/features/session/model/stale-entries.ts';
-import { absentWhenMissing, absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
-import { randomToken } from '#src/shared/lib/random-token.ts';
 
 /**
  * How long nothing must have written a session's state before a sweep removes it.

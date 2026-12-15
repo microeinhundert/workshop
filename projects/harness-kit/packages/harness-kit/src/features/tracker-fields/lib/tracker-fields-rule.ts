@@ -1,5 +1,6 @@
 import { Array, Effect, FileSystem, Function, Option, Path, Predicate, Result } from 'effect';
 
+import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { allowFilePath } from '#src/features/config/lib/policy-override.ts';
 import { commandStart } from '#src/features/git/lib/command-start.ts';
@@ -13,7 +14,6 @@ import { type FinishedCall, mcpInputIssue, writtenKeys } from '#src/features/tra
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
 import type { IssueDetails, Sprint } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
-import { absentWhenMissing } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
