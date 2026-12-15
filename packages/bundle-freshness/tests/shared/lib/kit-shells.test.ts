@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Config, Duration, Effect, FileSystem, Layer, Path, pipe, Record, Schema, String } from 'effect';
+import { Array, Config, ConfigProvider, Duration, Effect, FileSystem, Layer, Path, pipe, Record, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
@@ -107,7 +107,8 @@ const runScript = Effect.fnUntraced(function* (root: string, script: string, arg
   const config = yield* encodeConfig(STAGED_CONFIG);
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const systemPath = yield* Config.String('PATH');
+  // The layer's provider holds the staged configuration, so the system's `PATH` is read from the environment itself.
+  const systemPath = yield* Config.String('PATH').parse(ConfigProvider.fromEnv());
   const file = path.join(root, 'script.mjs');
 
   yield* fileSystem.writeFileString(file, script);

@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { ruleTester } from '@microeinhundert/oxlint-config/rule-tester';
-import { Array, Option, Order, Record } from 'effect';
+import { Array, Function, Option, Order, Record } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { architectureRulePlugin } from '#src/app/plugin.ts';
@@ -31,9 +31,7 @@ const crashingRule = Option.getOrThrow(Record.get(crashing.rules, 'hexagonal-arc
  * A rule a package adds to its architecture plugin.
  */
 const quietRule = defineRule({
-  create: () => {
-    return {};
-  },
+  create: Function.constant({}),
   meta: {
     type: 'problem',
   },

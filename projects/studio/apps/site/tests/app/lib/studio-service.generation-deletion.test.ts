@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { answerNext } from '@microeinhundert/test-kit';
-import { Array, Deferred, Effect, Fiber, Function, Option, PubSub } from 'effect';
+import { Array, Deferred, Effect, Fiber, Option, PubSub } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { GenerationEvents, GenerationEventSchema } from '#src/features/generations/model/generation-events.ts';
@@ -44,10 +44,10 @@ const isLiveSaveOf = (ref: GenerationRef) => {
  * A bucket delete that reports its start and never answers.
  */
 const hangingDelete = (entered: Deferred.Deferred<void>) => {
-  return async () => {
-    await Effect.runPromise(Deferred.succeed(entered, undefined));
-
-    return new Promise<void>(Function.constVoid);
+  return () => {
+    return Effect.runPromise(Deferred.succeed(entered, undefined)).then(() => {
+      return Promise.withResolvers<void>().promise;
+    });
   };
 };
 
@@ -163,10 +163,7 @@ layer(applicationLayer, {
       const released = yield* Deferred.make<void>();
 
       answerNext(applicationFixture.ports.generations.saves, (record) => {
-        return Deferred.succeed(entered, undefined).pipe(
-          Effect.andThen(Deferred.await(released)),
-          Effect.andThen(applicationFixture.ports.generations.repository.save(record)),
-        );
+        return Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(released)), Effect.andThen(applicationFixture.ports.generations.repository.save(record)));
       });
 
       const deleting = yield* Effect.forkChild(app.deleteGeneration(ref));
@@ -193,10 +190,7 @@ layer(applicationLayer, {
       const released = yield* Deferred.make<void>();
 
       answerNext(applicationFixture.ports.generations.saves, (record) => {
-        return Deferred.succeed(entered, undefined).pipe(
-          Effect.andThen(Deferred.await(released)),
-          Effect.andThen(applicationFixture.ports.generations.repository.save(record)),
-        );
+        return Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(released)), Effect.andThen(applicationFixture.ports.generations.repository.save(record)));
       });
 
       const deleting = yield* Effect.forkChild(app.deleteGeneration(ref));

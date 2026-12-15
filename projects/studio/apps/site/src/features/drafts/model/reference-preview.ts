@@ -1,4 +1,4 @@
-import { Context, type Option } from 'effect';
+import { Context, type Option, Predicate } from 'effect';
 
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
@@ -28,9 +28,17 @@ export const MAX_THUMBNAIL_SIDE = 640;
  * one.
  */
 export const previewUnavailable = (cause?: unknown) => {
+  const message = 'A saved reference could not be prepared for viewing. Read the draft again; do not ask for the photo again.';
+
+  if (Predicate.isUndefined(cause)) {
+    return PreviewUnavailableError.make({
+      message,
+    });
+  }
+
   return PreviewUnavailableError.make({
     cause,
-    message: 'A saved reference could not be prepared for viewing. Read the draft again; do not ask for the photo again.',
+    message,
   });
 };
 

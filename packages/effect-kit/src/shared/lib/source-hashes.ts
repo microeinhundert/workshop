@@ -22,6 +22,22 @@ const HASH_SEPARATOR = '  ';
 const DEPENDENCY_FOLDER = 'node_modules';
 
 /**
+ * The entries of a source folder that no `node_modules` folder holds.
+ */
+const ownEntries = Effect.fnUntraced(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const entries = yield* fileSystem.readDirectory(folder, {
+    recursive: true,
+  });
+
+  return Array.filter(entries, (entry) => {
+    return !pipe(entry, String.split(path.sep), Array.contains(DEPENDENCY_FOLDER));
+  });
+});
+
+/**
  * The files below a source, relative to the package, or the source itself when it is a file. Those below a
  * `node_modules` folder are left out.
  */
@@ -39,13 +55,7 @@ const sourceFiles = Effect.fn('sourceFiles')(function* ({ root, source }: HashSo
     ];
   }
 
-  const entries = yield* fileSystem.readDirectory(path.join(root, source), {
-    recursive: true,
-  });
-
-  const own = Array.filter(entries, (entry) => {
-    return !pipe(entry, String.split(path.sep), Array.contains(DEPENDENCY_FOLDER));
-  });
+  const own = yield* ownEntries(path.join(root, source));
 
   const files = yield* Effect.filter(
     own,

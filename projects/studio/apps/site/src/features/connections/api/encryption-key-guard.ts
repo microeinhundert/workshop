@@ -1,4 +1,4 @@
-import { Option, Redacted, Result } from 'effect';
+import { Option, Predicate, Redacted, Result } from 'effect';
 
 import { isPresentText } from '#src/shared/lib/present-text.ts';
 import { CredentialConfigurationError } from '#src/shared/model/studio-failures.ts';
@@ -8,9 +8,17 @@ import { CredentialConfigurationError } from '#src/shared/model/studio-failures.
  * there is one.
  */
 export const credentialStorageUnconfigured = (cause?: unknown) => {
+  const message = 'Credential storage needs configuration';
+
+  if (Predicate.isUndefined(cause)) {
+    return CredentialConfigurationError.make({
+      message,
+    });
+  }
+
   return CredentialConfigurationError.make({
     cause,
-    message: 'Credential storage needs configuration',
+    message,
   });
 };
 

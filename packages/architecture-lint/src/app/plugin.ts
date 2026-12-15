@@ -1,4 +1,4 @@
-import { type RuleTable, rulePlugin } from '@microeinhundert/oxlint-config/rule-kit';
+import { rulePlugin, type RuleTable } from '@microeinhundert/oxlint-config/rule-kit';
 
 import type { Architecture } from '../shared/model/architecture.ts';
 import { hexagonalArchitectureRule } from './lint/hexagonal-architecture-rule.ts';

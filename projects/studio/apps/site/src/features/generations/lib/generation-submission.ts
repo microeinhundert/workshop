@@ -211,7 +211,8 @@ const loadStandingGroup = Effect.fn('Generations.loadStandingGroup')(function* (
 });
 
 /**
- * Whether the group of a member that lost its claim keeps {@link MAX_GROUP_MEMBERS} images that were not deleted.
+ * Whether the group of a member that lost its claim keeps {@link MAX_GROUP_MEMBERS} images that were not deleted,
+ * counted as the claim counts them (`liveGenerationRows`).
  */
 const isGroupAtCap = Effect.fn('Generations.isGroupAtCap')(function* (group: GenerationRef) {
   const groupMemberships = yield* GroupMemberships;

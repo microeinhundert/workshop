@@ -1,4 +1,4 @@
-import { Array, Predicate, Record, Schema } from 'effect';
+import { Array, Match, Predicate, Record, Schema } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import type { Fragment } from 'effect/sql/Statement';
 
@@ -126,15 +126,19 @@ const listedInput = (sql: SqlClient) => {
  */
 export const listedBody = (sql: SqlClient) => {
   const entries = Array.map(LISTED_FIELDS, (key) => {
-    if (key === 'favoritedAt') {
-      return objectEntry(sql, key, sql`favorited_at`);
-    }
+    const value = Match.value(key).pipe(
+      Match.when('favoritedAt', (): Fragment => {
+        return sql`favorited_at`;
+      }),
+      Match.when('input', (): Fragment => {
+        return listedInput(sql);
+      }),
+      Match.orElse((): Fragment => {
+        return bodyField(sql, '$', key);
+      }),
+    );
 
-    if (key === 'input') {
-      return objectEntry(sql, key, listedInput(sql));
-    }
-
-    return objectEntry(sql, key, bodyField(sql, '$', key));
+    return objectEntry(sql, key, value);
   });
 
   return sql`json_patch('{}', json_object(${sql.csv(entries)}))`;

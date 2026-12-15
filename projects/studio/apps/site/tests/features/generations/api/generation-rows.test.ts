@@ -117,52 +117,54 @@ const selectedBodyOf = Effect.fn('selectedBodyOf')(function* (record: Generation
  */
 const selectedBody = selectedBodyOf(promptedGeneration('request-1', 'A prompt'));
 
-describe('The body a listing selects', () => {
-  it.effect('holds the fields a card shows of the record and none of the rest', () => {
-    return Effect.gen(function* () {
-      const body = yield* selectedBody;
-
-      assert.deepStrictEqual(sortedKeys(body), ['created', 'draftId', 'input', 'requestId', 'resolution', 'status']);
-    });
-  });
-
-  it.effect('holds the input fields a history entry shows and none of the rest', () => {
-    return Effect.gen(function* () {
-      const body = yield* selectedBody;
-      const input = yield* Schema.decodeUnknownEffect(PlainRecordSchema)(body.input);
-
-      assert.deepStrictEqual(sortedKeys(input), ['boxes', 'prompt']);
-    });
-  });
-
-  it.effect('holds the layout rows of the input as an array and its parent beside them', () => {
-    return Effect.gen(function* () {
-      const body = yield* selectedBodyOf(layoutGeneration());
-      const input = yield* Schema.decodeUnknownEffect(PlainRecordSchema)(body.input);
-      const boxes = yield* Schema.decodeUnknownEffect(Schema.Array(LayoutRowSchema))(input.boxes);
-
-      assert.deepStrictEqual(sortedKeys(input), ['boxes', 'parent', 'prompt']);
-      assert.deepStrictEqual(boxes, [LAYOUT_ROW]);
-    });
-  });
-});
-
 describe('Generation rows', () => {
-  it.effect('encodes a listed record as is_listed 1, the integer every SQLite driver binds', () => {
-    return Effect.gen(function* () {
-      const alone = yield* recordRow(OWNER, generation('Ready'));
-      const group = yield* recordRow(OWNER, emptyGroup());
+  describe('The body a listing selects', () => {
+    it.effect('holds the fields a card shows of the record and none of the rest', () => {
+      return Effect.gen(function* () {
+        const body = yield* selectedBody;
 
-      assert.strictEqual(alone.isListed, 1);
-      assert.strictEqual(group.isListed, 1);
+        assert.deepStrictEqual(sortedKeys(body), ['created', 'draftId', 'input', 'requestId', 'resolution', 'status']);
+      });
+    });
+
+    it.effect('holds the input fields a history entry shows and none of the rest', () => {
+      return Effect.gen(function* () {
+        const body = yield* selectedBody;
+        const input = yield* Schema.decodeUnknownEffect(PlainRecordSchema)(body.input);
+
+        assert.deepStrictEqual(sortedKeys(input), ['boxes', 'prompt']);
+      });
+    });
+
+    it.effect('holds the layout rows of the input as an array and its parent beside them', () => {
+      return Effect.gen(function* () {
+        const body = yield* selectedBodyOf(layoutGeneration());
+        const input = yield* Schema.decodeUnknownEffect(PlainRecordSchema)(body.input);
+        const boxes = yield* Schema.decodeUnknownEffect(Schema.Array(LayoutRowSchema))(input.boxes);
+
+        assert.deepStrictEqual(sortedKeys(input), ['boxes', 'parent', 'prompt']);
+        assert.deepStrictEqual(boxes, [LAYOUT_ROW]);
+      });
     });
   });
 
-  it.effect('encodes a group member as is_listed 0', () => {
-    return Effect.gen(function* () {
-      const member = yield* recordRow(OWNER, groupMember());
+  describe('The columns of a row', () => {
+    it.effect('encodes a listed record as is_listed 1, the integer every SQLite driver binds', () => {
+      return Effect.gen(function* () {
+        const alone = yield* recordRow(OWNER, generation('Ready'));
+        const group = yield* recordRow(OWNER, emptyGroup());
 
-      assert.strictEqual(member.isListed, 0);
+        assert.strictEqual(alone.isListed, 1);
+        assert.strictEqual(group.isListed, 1);
+      });
+    });
+
+    it.effect('encodes a group member as is_listed 0', () => {
+      return Effect.gen(function* () {
+        const member = yield* recordRow(OWNER, groupMember());
+
+        assert.strictEqual(member.isListed, 0);
+      });
     });
   });
 });
