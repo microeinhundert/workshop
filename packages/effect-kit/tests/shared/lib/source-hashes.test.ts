@@ -194,6 +194,49 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a bui
     });
   });
 
+  it.effect('learns the own type of an entry the listing reports as Unknown: files hash, folders are walked, links count as neither', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const app = yield* fileSystem.makeTempDirectoryScoped();
+      const src = path.join(app, 'src');
+
+      yield* fileSystem.makeDirectory(path.join(src, 'nested'), {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(path.join(src, 'one.ts'), 'export {};');
+      yield* fileSystem.writeFileString(path.join(src, 'nested', 'two.ts'), 'export {};');
+      yield* fileSystem.symlink(path.join(src, 'one.ts'), path.join(src, 'linked-file.ts'));
+      yield* fileSystem.symlink(path.join(src, 'nested'), path.join(src, 'linked-folder'));
+      yield* fileSystem.symlink(path.join(src, 'missing.ts'), path.join(src, 'dangling.ts'));
+
+      const unknown: FileSystem.FileSystem = {
+        ...fileSystem,
+        readDirectoryEntries: (folder) => {
+          return fileSystem.readDirectoryEntries(folder).pipe(
+            Effect.map(
+              Array.map(({ name }) => {
+                return {
+                  name,
+                  type: 'Unknown' as const,
+                };
+              }),
+            ),
+          );
+        },
+      };
+
+      const hashes = yield* hashSources([
+        {
+          root: app,
+          source: 'src',
+        },
+      ]).pipe(Effect.provideService(FileSystem.FileSystem, unknown));
+
+      assert.match(hashes, /^[0-9a-f]{64} {2}src\/nested\/two\.ts\n[0-9a-f]{64} {2}src\/one\.ts\n$/u);
+    });
+  });
+
   it.effect('follows a source that is itself a symbolic link, and fails on one that names nothing', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
