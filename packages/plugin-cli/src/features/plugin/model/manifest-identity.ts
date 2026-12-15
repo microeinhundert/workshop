@@ -55,7 +55,8 @@ const portableName = matching(PORTABLE_NAME, 'format', 'must be lowercase letter
 const semver = matching(SEMVER, 'not_semver', 'must be a semantic version, such as 1.0.0');
 
 /**
- * The name's format checks: the host's, and the portable schema's for a portable manifest.
+ * The name's format check: the host's pattern always, and for a portable manifest also the portable schema's, so a
+ * portable name must match both and is reported for the first it breaks.
  */
 const nameFormat = (layout: PluginLayout) => {
   if (layout !== 'portable') {

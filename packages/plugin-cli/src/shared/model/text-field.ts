@@ -110,9 +110,10 @@ const requireAbsentAllowed = (rule: TextRule): Result.Result<Option.Option<strin
     Match.when('empty', () => {
       return Result.fail(violated(rule, 'empty', 'is required and must not be empty'));
     }),
-    Match.orElse((suffix) => {
+    Match.whenOr('missing', 'required', (suffix) => {
       return Result.fail(violated(rule, suffix, 'is required'));
     }),
+    Match.exhaustive,
   );
 };
 

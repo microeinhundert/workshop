@@ -75,12 +75,41 @@ const requireManifestText = (snapshot: PluginSnapshot, file: string): Result.Res
 };
 
 /**
+ * Checks a skill folder whose `SKILL.md` reads as text: its front matter, `agents/openai.yaml` and Markdown links.
+ */
+const checkReadableSkill = (snapshot: PluginSnapshot, folder: string, text: string): SkillCheck => {
+  const frontMatter = checkFrontMatter(
+    {
+      file: `${folder}/SKILL.md`,
+      folder: baseName(folder),
+    },
+    text,
+  );
+
+  const agent = agentDiagnostics({
+    file: `${folder}/${AGENT_FILE}`,
+    folder,
+    snapshot,
+  });
+
+  return {
+    diagnostics: [
+      ...frontMatter.diagnostics,
+      ...agent,
+      ...referenceDiagnostics({
+        folder,
+        snapshot,
+      }),
+    ],
+    name: frontMatter.name,
+  };
+};
+
+/**
  * Checks a skill folder's `SKILL.md`, `agents/openai.yaml` and Markdown links.
  */
 const checkSkillFolder = (snapshot: PluginSnapshot, folder: string): SkillCheck => {
-  const file = `${folder}/SKILL.md`;
-
-  return Result.match(requireManifestText(snapshot, file), {
+  return Result.match(requireManifestText(snapshot, `${folder}/SKILL.md`), {
     onFailure: (diagnostic) => {
       return {
         diagnostics: [diagnostic],
@@ -88,31 +117,7 @@ const checkSkillFolder = (snapshot: PluginSnapshot, folder: string): SkillCheck 
       };
     },
     onSuccess: (text) => {
-      const frontMatter = checkFrontMatter(
-        {
-          file,
-          folder: baseName(folder),
-        },
-        text,
-      );
-
-      const agent = agentDiagnostics({
-        file: `${folder}/${AGENT_FILE}`,
-        folder,
-        snapshot,
-      });
-
-      return {
-        diagnostics: [
-          ...frontMatter.diagnostics,
-          ...agent,
-          ...referenceDiagnostics({
-            folder,
-            snapshot,
-          }),
-        ],
-        name: frontMatter.name,
-      };
+      return checkReadableSkill(snapshot, folder, text);
     },
   });
 };
@@ -204,11 +209,10 @@ const validName = (check: SkillCheck): readonly string[] => {
 };
 
 /**
- * Checks every skill of the skills folder: discovery, `SKILL.md`, `agents/openai.yaml`, links, identities and, when
- * the flags name one, the catalog skill.
+ * The checks of the skills folder's direct entries, one each.
  */
-export const checkSkills = (scope: SkillsScope): SkillsCheck => {
-  const checks = pipe(
+const entryChecks = (scope: SkillsScope): readonly SkillCheck[] => {
+  return pipe(
     entriesBelow(scope.snapshot, scope.folder),
     Array.flatMap((entry) => {
       return pipe(
@@ -222,12 +226,13 @@ export const checkSkills = (scope: SkillsScope): SkillsCheck => {
       );
     }),
   );
+};
 
-  const names = Array.flatMap(checks, (check) => {
-    return Option.toArray(check.name);
-  });
-
-  const catalog = Option.match(scope.catalog, {
+/**
+ * The diagnostics of the catalog skill the flags name, none when they name no catalog.
+ */
+const scopeCatalogDiagnostics = (scope: SkillsScope): readonly Diagnostic[] => {
+  return Option.match(scope.catalog, {
     onNone: Array.empty<Diagnostic>,
     onSome: (value) => {
       return catalogDiagnostics({
@@ -237,6 +242,18 @@ export const checkSkills = (scope: SkillsScope): SkillsCheck => {
       });
     },
   });
+};
+
+/**
+ * Checks every skill of the skills folder: discovery, `SKILL.md`, `agents/openai.yaml`, links, identities and, when
+ * the flags name one, the catalog skill.
+ */
+export const checkSkills = (scope: SkillsScope): SkillsCheck => {
+  const checks = entryChecks(scope);
+
+  const names = Array.flatMap(checks, (check) => {
+    return Option.toArray(check.name);
+  });
 
   return {
     diagnostics: [
@@ -245,7 +262,7 @@ export const checkSkills = (scope: SkillsScope): SkillsCheck => {
       }),
       ...nestedDiagnostics(scope),
       ...identityDiagnostics(scope, names),
-      ...catalog,
+      ...scopeCatalogDiagnostics(scope),
     ],
     skills: Array.flatMap(checks, validName),
   };

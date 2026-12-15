@@ -1,6 +1,11 @@
-import { Array, Match, Option, Result } from 'effect';
+import { Array, Iterable, Match, Option, Result } from 'effect';
 
 import { type ImageFormat, type ImageInfo, imageProblem, type ImageProblem, requireSides, type Sides } from '#src/shared/model/image-sides.ts';
+
+/**
+ * The image formats read from their bytes' signature: every format but SVG, which is text.
+ */
+type RasterFormat = Exclude<ImageFormat, 'svg'>;
 
 /**
  * The eight bytes every PNG file starts with.
@@ -82,7 +87,7 @@ const bytesAre = (bytes: Uint8Array, offset: number, expected: readonly number[]
 /**
  * The raster format bytes hold, read from their signature.
  */
-const rasterFormatOf = (bytes: Uint8Array): Option.Option<ImageFormat> => {
+const rasterFormatOf = (bytes: Uint8Array): Option.Option<RasterFormat> => {
   if (bytesAre(bytes, 0, PNG_SIGNATURE)) {
     return Option.some('png');
   }
@@ -131,28 +136,46 @@ const jpegFrameSides = (bytes: Uint8Array, offset: number) => {
 };
 
 /**
- * The size of a JPEG image, from the first start-of-frame segment at or after an offset.
+ * How far the JPEG marker at an offset reaches: a fill byte one, a standalone marker two, a segment its length after
+ * the marker.
  */
-const jpegSides = (bytes: Uint8Array, offset: number): Option.Option<Sides> => {
-  if (offset + 4 > bytes.length || byteAt(bytes, offset) !== 0xff) {
-    return Option.none();
-  }
-
-  const marker = byteAt(bytes, offset + 1);
-
+const jpegStep = (bytes: Uint8Array, offset: number, marker: number) => {
   if (marker === 0xff) {
-    return jpegSides(bytes, offset + 1);
+    return 1;
   }
 
   if (Array.contains(STANDALONE_MARKERS, marker)) {
-    return jpegSides(bytes, offset + 2);
+    return 2;
   }
 
-  if (Array.contains(FRAME_MARKERS, marker)) {
+  return 2 + uint16Be(bytes, offset + 2);
+};
+
+/**
+ * The offsets of the markers of a JPEG image from an offset on, while each holds a marker. A lazy walk, so a file of
+ * any number of fill bytes and segments cannot exhaust the stack.
+ */
+const jpegMarkerOffsets = (bytes: Uint8Array, start: number) => {
+  return Iterable.unfold<number, number>(start, (offset) => {
+    if (offset + 4 > bytes.length || byteAt(bytes, offset) !== 0xff) {
+      return Option.none();
+    }
+
+    return Option.some([offset, offset + jpegStep(bytes, offset, byteAt(bytes, offset + 1))]);
+  });
+};
+
+/**
+ * The size of a JPEG image, from the first start-of-frame segment at or after an offset.
+ */
+const jpegSides = (bytes: Uint8Array, start: number): Option.Option<Sides> => {
+  const frame = Iterable.findFirst(jpegMarkerOffsets(bytes, start), (offset) => {
+    return Array.contains(FRAME_MARKERS, byteAt(bytes, offset + 1));
+  });
+
+  return Option.flatMap(frame, (offset) => {
     return jpegFrameSides(bytes, offset);
-  }
-
-  return jpegSides(bytes, offset + 2 + uint16Be(bytes, offset + 2));
+  });
 };
 
 /**
@@ -213,7 +236,7 @@ const webpSides = (bytes: Uint8Array) => {
 /**
  * The size of a raster image of a known format.
  */
-const rasterSides = (bytes: Uint8Array, format: ImageFormat) => {
+const rasterSides = (bytes: Uint8Array, format: RasterFormat) => {
   return Match.value(format).pipe(
     Match.when('png', () => {
       return pngSides(bytes);
@@ -221,9 +244,10 @@ const rasterSides = (bytes: Uint8Array, format: ImageFormat) => {
     Match.when('jpeg', () => {
       return jpegSides(bytes, 2);
     }),
-    Match.orElse(() => {
+    Match.when('webp', () => {
       return webpSides(bytes);
     }),
+    Match.exhaustive,
   );
 };
 

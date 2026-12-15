@@ -93,10 +93,11 @@ layer(NodeServices.layer, {
   it.effect('prints one JSON document with every report under --format json', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture(UNREACHABLE_GUIDE);
-      yield* runPlugin(['validate', '--format', 'json', '--target', 'submission', root]).pipe(Effect.ignore);
+      const failure = yield* Effect.flip(runPlugin(['validate', '--format', 'json', '--target', 'submission', root]));
       const lines = yield* TestConsole.logLines;
       const errors = yield* TestConsole.errorLines;
 
+      assert.strictEqual(failure.message, '1 of 1 plugin invalid');
       assert.strictEqual(lines.length, 1);
       assert.isFalse(
         Array.some(errors, (line) => {

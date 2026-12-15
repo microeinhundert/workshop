@@ -1,6 +1,6 @@
 import { Array, Function, Option, pipe, Predicate, Schema, String } from 'effect';
 
-import type { Target } from '#src/features/plugin/model/check-options.ts';
+import { type Target, TargetSchema } from '#src/features/plugin/model/check-options.ts';
 import type { PluginReport } from '#src/features/plugin/model/plugin-check.ts';
 import { type Diagnostic, DiagnosticSchema, diagnosticsOf, isFailure } from '#src/shared/model/diagnostic.ts';
 
@@ -172,7 +172,7 @@ const JsonPluginSchema = Schema.Struct({
 export const JsonOutputSchema = Schema.Struct({
   plugins: Schema.Array(JsonPluginSchema),
   strict: Schema.Boolean,
-  target: Schema.Literals(['package', 'submission']),
+  target: TargetSchema,
   valid: Schema.Boolean,
 });
 

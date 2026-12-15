@@ -5,6 +5,7 @@ import { Array, Effect, FileSystem, Option, Path } from 'effect';
 import { readPlugin } from '#src/features/plugin/lib/plugin-reading.ts';
 import { type PackageEntry, textAt } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { filesFixture, mcpPluginFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
+import { snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
 import { unreadableDirectory } from '#tests/helpers/unreadable-directory.ts';
 
 /**
@@ -64,6 +65,23 @@ layer(NodeServices.layer, {
 
       assert.include(entryLinesOf(snapshot.entries), 'symlink assets');
       assert.notInclude(entryLinesOf(snapshot.entries), 'file assets/secret.md');
+    });
+  });
+
+  it.effect('lists a folder before a sibling whose name only extends it, in the order the test snapshots use', () => {
+    return Effect.gen(function* () {
+      const files = {
+        'skills/a-c.md': 'sibling',
+        'skills/a/b.md': 'nested',
+      };
+
+      const root = yield* filesFixture(files);
+
+      const snapshot = yield* readPlugin(root);
+      const expected = yield* snapshotOf(files);
+
+      assert.deepStrictEqual(entryLinesOf(snapshot.entries), ['directory skills', 'directory skills/a', 'file skills/a/b.md', 'file skills/a-c.md']);
+      assert.deepStrictEqual(entryLinesOf(expected.entries), entryLinesOf(snapshot.entries));
     });
   });
 

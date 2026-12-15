@@ -41,10 +41,11 @@ const foldersOf = (path: string): readonly string[] => {
 };
 
 /**
- * Orders entries by path, as the reader returns them.
+ * Orders entries as the reader returns them: by path segment, so a folder's files come right after it (`a`, `a/b`,
+ * `a-c`), where plain string order would put `a-c` before `a/b`.
  */
-const byPath = Order.mapInput(Order.String, (entry: PackageEntry) => {
-  return entry.path;
+const byPath = Order.mapInput(Array.makeOrder(Order.String), (entry: PackageEntry) => {
+  return String.split(entry.path, '/');
 });
 
 /**

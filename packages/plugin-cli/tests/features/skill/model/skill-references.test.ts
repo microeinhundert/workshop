@@ -47,7 +47,7 @@ describe('skill references', () => {
 
       assert.deepStrictEqual(codesOf(diagnostics), ['skill_link_target_missing', 'skill_document_unreachable']);
       assert.strictEqual(diagnostics[0]?.file, 'skills/example/SKILL.md');
-      assert.match(messagesOf(diagnostics), /references\/missing\.md names a document the skill does not hold/u);
+      assert.match(messagesOf(diagnostics), /references\/missing\.md names a file the skill does not hold/u);
     });
   });
 
@@ -76,6 +76,28 @@ describe('skill references', () => {
 
       assert.deepStrictEqual(codesOf(sibling), ['skill_link_outside']);
       assert.deepStrictEqual(codesOf(above), ['skill_link_outside']);
+    });
+  });
+
+  it.effect('refuse a root-absolute link, which names no place inside the package', () => {
+    return Effect.gen(function* () {
+      const diagnostics = yield* diagnosticsOf('# Router\n[Work](references/work.md) [Root](/references/work.md)');
+
+      assert.deepStrictEqual(codesOf(diagnostics), ['skill_link_outside']);
+    });
+  });
+
+  it.effect('accept a link to a file of the skill that is not a document, and refuse one to a file it does not hold', () => {
+    return Effect.gen(function* () {
+      const held = yield* diagnosticsOf('# Router\n[Work](references/work.md) ![Logo](assets/logo.png)', {
+        'skills/example/assets/logo.png': new Uint8Array([1]),
+      });
+
+      const missing = yield* diagnosticsOf('# Router\n[Work](references/work.md) ![Logo](assets/logo.png)');
+
+      assert.deepStrictEqual(held, []);
+      assert.deepStrictEqual(codesOf(missing), ['skill_link_target_missing']);
+      assert.match(messagesOf(missing), /assets\/logo\.png names a file the skill does not hold/u);
     });
   });
 
@@ -110,14 +132,6 @@ describe('skill references', () => {
       const body = '# Router\n[Work](references/work.md)\n```\n[Gone](missing.md)\n```\nInline `[Gone](missing.md)` text';
 
       yield* expectEqual(diagnosticsOf(body), []);
-    });
-  });
-
-  it.effect('treat a linked image like any local link, so it names a document the skill does not hold', () => {
-    return Effect.gen(function* () {
-      const diagnostics = yield* diagnosticsOf('# Router\n[Work](references/work.md) ![Logo](assets/logo.png)');
-
-      assert.deepStrictEqual(codesOf(diagnostics), ['skill_link_target_missing']);
     });
   });
 

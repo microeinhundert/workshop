@@ -1,4 +1,4 @@
-import { Option, Result } from 'effect';
+import { Option, Result, Schema } from 'effect';
 
 import { type ValidationFailed, validationFailed } from '#src/shared/model/validation-failures.ts';
 
@@ -6,7 +6,12 @@ import { type ValidationFailed, validationFailed } from '#src/shared/model/valid
  * What a plugin is checked for: installing it as a local or workspace package, or submitting it to the public
  * directory, which adds the listing and review rules.
  */
-export type Target = 'package' | 'submission';
+export const TargetSchema = Schema.Literals(['package', 'submission']);
+
+/**
+ * What a plugin is checked for: a local or workspace package, or a submission to the public directory.
+ */
+export type Target = typeof TargetSchema.Type;
 
 /**
  * A skill that must defer to a catalog tool instead of restating its stages, named by the command's flags.

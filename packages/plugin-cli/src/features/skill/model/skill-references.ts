@@ -1,6 +1,6 @@
 import { Array, HashSet, Option, pipe, Record, Result, Schema, String } from 'effect';
 
-import { entriesBelow, type PluginSnapshot, textAt } from '#src/features/plugin/model/plugin-snapshot.ts';
+import { entriesBelow, fileAt, type PluginSnapshot, textAt } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure, warning } from '#src/shared/model/diagnostic.ts';
 import { markdownDocument, type MarkdownDocument } from '#src/shared/model/markdown-document.ts';
 import { folderOf, resolvePath } from '#src/shared/model/package-path.ts';
@@ -11,6 +11,15 @@ import { folderOf, resolvePath } from '#src/shared/model/package-path.ts';
 export interface ReferenceScope {
   readonly folder: string;
   readonly snapshot: PluginSnapshot;
+}
+
+/**
+ * A skill being checked together with its Markdown documents, keyed by package path.
+ */
+interface ReadScope extends ReferenceScope {
+  readonly documents: {
+    readonly [key: string]: MarkdownDocument;
+  };
 }
 
 /**
@@ -81,11 +90,16 @@ const linkFailure = (site: LinkSite, code: string, message: string) => {
 };
 
 /**
- * The package path a link's file part names: the document itself when empty, else resolved from its folder.
+ * The package path a link's file part names: the document itself when empty, none when root-absolute (a package has no
+ * root a link could start from), else resolved from the document's folder.
  */
 const targetOf = (document: MarkdownDocument, file: string) => {
   if (String.isEmpty(file)) {
     return Option.some(document.file);
+  }
+
+  if (String.startsWith(file, '/')) {
+    return Option.none();
   }
 
   return resolvePath(folderOf(document.file), file);
@@ -121,14 +135,15 @@ const requireLink = (scope: ReferenceScope, site: LinkSite): Result.Result<Resol
 };
 
 /**
- * Checks that a resolved link's document exists and holds the section it names.
+ * Checks that a resolved link's file exists and, when it is a Markdown document, holds the section it names; a file
+ * of another kind, such as an image, only has to exist.
  */
-const checkTarget = (documents: { readonly [key: string]: MarkdownDocument }, site: LinkSite, link: ResolvedLink): DocumentLinks => {
-  const target = Record.get(documents, link.target);
+const checkTarget = (scope: ReadScope, site: LinkSite, link: ResolvedLink): DocumentLinks => {
+  const target = Record.get(scope.documents, link.target);
 
   if (Option.isNone(target)) {
     return {
-      diagnostics: [linkFailure(site, 'skill_link_target_missing', 'names a document the skill does not hold')],
+      diagnostics: Option.isSome(fileAt(scope.snapshot, link.target)) ? [] : [linkFailure(site, 'skill_link_target_missing', 'names a file the skill does not hold')],
       targets: [],
     };
   }
@@ -156,7 +171,7 @@ const isLocalDestination = (destination: string) => {
 /**
  * Checks one local link: its form, then its document and section.
  */
-const checkLink = (scope: ReferenceScope, documents: { readonly [key: string]: MarkdownDocument }, site: LinkSite): DocumentLinks => {
+const checkLink = (scope: ReadScope, site: LinkSite): DocumentLinks => {
   return Result.match(requireLink(scope, site), {
     onFailure: (diagnostic) => {
       return {
@@ -165,7 +180,7 @@ const checkLink = (scope: ReferenceScope, documents: { readonly [key: string]: M
       };
     },
     onSuccess: (link) => {
-      return checkTarget(documents, site, link);
+      return checkTarget(scope, site, link);
     },
   });
 };
@@ -173,14 +188,14 @@ const checkLink = (scope: ReferenceScope, documents: { readonly [key: string]: M
 /**
  * Checks every local link of one document.
  */
-const documentLinks = (scope: ReferenceScope, documents: { readonly [key: string]: MarkdownDocument }, document: MarkdownDocument): DocumentLinks => {
+const documentLinks = (scope: ReadScope, document: MarkdownDocument): DocumentLinks => {
   const links = pipe(
     document.links,
     Array.flatMap((destination) => {
       return pipe(
         Option.liftPredicate(destination, isLocalDestination),
         Option.map((local) => {
-          return checkLink(scope, documents, {
+          return checkLink(scope, {
             destination: local,
             document,
           });
@@ -224,17 +239,17 @@ const reachableDocuments = (file: string, edges: { readonly [key: string]: Docum
 /**
  * The warnings of the documents no chain of links reaches from `SKILL.md`, none when the skill has no `SKILL.md`.
  */
-const orphanDiagnostics = (scope: ReferenceScope, documents: { readonly [key: string]: MarkdownDocument }, edges: { readonly [key: string]: DocumentLinks }) => {
+const orphanDiagnostics = (scope: ReadScope, edges: { readonly [key: string]: DocumentLinks }) => {
   const entrypoint = `${scope.folder}/SKILL.md`;
 
-  if (!Record.has(documents, entrypoint)) {
+  if (!Record.has(scope.documents, entrypoint)) {
     return [];
   }
 
   const reachable = reachableDocuments(entrypoint, edges, HashSet.empty());
 
   return pipe(
-    Record.keys(documents),
+    Record.keys(scope.documents),
     Array.flatMap((file) => {
       return pipe(
         Option.liftPredicate(file, (path) => {
@@ -254,15 +269,18 @@ const orphanDiagnostics = (scope: ReferenceScope, documents: { readonly [key: st
  * section, and every document is reachable from `SKILL.md`.
  */
 export const referenceDiagnostics = (scope: ReferenceScope): readonly Diagnostic[] => {
-  const documents = readDocuments(scope);
+  const read: ReadScope = {
+    ...scope,
+    documents: readDocuments(scope),
+  };
 
-  const edges = Record.map(documents, (document) => {
-    return documentLinks(scope, documents, document);
+  const edges = Record.map(read.documents, (document) => {
+    return documentLinks(read, document);
   });
 
   const linkDiagnostics = Array.flatMap(Record.values(edges), (links) => {
     return links.diagnostics;
   });
 
-  return Array.appendAll(linkDiagnostics, orphanDiagnostics(scope, documents, edges));
+  return Array.appendAll(linkDiagnostics, orphanDiagnostics(read, edges));
 };

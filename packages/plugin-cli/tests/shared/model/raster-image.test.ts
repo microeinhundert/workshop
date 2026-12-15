@@ -62,6 +62,28 @@ describe('requireRasterImage', () => {
     );
   });
 
+  it('reads the size of a JPEG past any number of fill bytes and segments without running out of stack', () => {
+    const fill = Array.replicate(0xff, 1_000_000);
+    const segments = Array.flatten(Array.replicate([0xff, 0xd0], 500_000));
+
+    assert.deepStrictEqual(
+      requireRasterImage(jpegBytesAfter(fill, 60, 60), 'jpeg'),
+      Result.succeed({
+        format: 'jpeg',
+        height: 60,
+        width: 60,
+      }),
+    );
+    assert.deepStrictEqual(
+      requireRasterImage(jpegBytesAfter(segments, 50, 50), 'jpeg'),
+      Result.succeed({
+        format: 'jpeg',
+        height: 50,
+        width: 50,
+      }),
+    );
+  });
+
   it('reads the size of lossy, lossless and extended WebP images', () => {
     assert.deepStrictEqual(
       requireRasterImage(webpLossyBytes(96, 96), 'webp'),

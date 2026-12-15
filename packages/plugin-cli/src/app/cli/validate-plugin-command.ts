@@ -2,14 +2,19 @@ import { Console, Effect, Match, Schema } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
 import { validatePlugins } from '#src/features/plugin/lib/plugin-validation.ts';
-import { requireCatalog, type Target } from '#src/features/plugin/model/check-options.ts';
+import { requireCatalog, type Target, TargetSchema } from '#src/features/plugin/model/check-options.ts';
 import { allValid, type CheckedPlugin, invalidMessage, jsonOutput, JsonOutputSchema, textOutput } from '#src/features/plugin/model/plugin-report.ts';
 import { validationFailed } from '#src/shared/model/validation-failures.ts';
 
 /**
+ * How the command prints its findings: lines of text, or one JSON document.
+ */
+const FormatSchema = Schema.Literals(['text', 'json']);
+
+/**
  * How the command prints its findings.
  */
-type Format = 'json' | 'text';
+type Format = typeof FormatSchema.Type;
 
 /**
  * What the command prints its findings for: the checked plugins, how they were judged and in which format.
@@ -88,9 +93,9 @@ export const validatePluginCommand = Command.make(
     folders: Argument.Directory('plugin', {
       mustExist: true,
     }).pipe(Argument.withDescription('Plugin folders to check'), Argument.atLeast(1)),
-    format: Flag.Literals('format', ['text', 'json']).pipe(Flag.withDescription('Print findings as lines of text or as one JSON document'), Flag.withDefault('text')),
+    format: Flag.Literals('format', FormatSchema.literals).pipe(Flag.withDescription('Print findings as lines of text or as one JSON document'), Flag.withDefault('text')),
     strict: Flag.Boolean('strict').pipe(Flag.withDefault(false), Flag.withDescription('Fail a plugin on warnings as well as errors')),
-    target: Flag.Literals('target', ['package', 'submission']).pipe(Flag.withDescription('Check a local package, or a submission to the public directory with its listing and review rules'), Flag.withDefault('package')),
+    target: Flag.Literals('target', TargetSchema.literals).pipe(Flag.withDescription('Check a local package, or a submission to the public directory with its listing and review rules'), Flag.withDefault('package')),
   },
   Effect.fnUntraced(function* (input) {
     const catalog = yield* Effect.fromResult(requireCatalog(input.catalogSkill, input.catalogTool));

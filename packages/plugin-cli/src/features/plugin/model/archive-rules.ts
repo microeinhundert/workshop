@@ -1,4 +1,4 @@
-import { Array, ByteSize, Option, pipe, String } from 'effect';
+import { Array, ByteSize, Option, pipe, Record, String } from 'effect';
 
 import type { PackageEntry, PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
@@ -92,20 +92,16 @@ const normalizedPath = (path: string) => {
  * The errors of paths that collide with an earlier path once case and Unicode are folded.
  */
 const collisionDiagnostics = (entries: readonly PackageEntry[]): readonly Diagnostic[] => {
-  const keys = Array.map(entries, (entry) => {
+  const groups = Array.groupBy(entries, (entry) => {
     return normalizedPath(entry.path);
   });
 
-  return Array.flatMap(entries, (entry, index) => {
-    return pipe(
-      Array.findFirst(Array.take(entries, index), (_earlier, position) => {
-        return Option.contains(Array.get(keys, position), normalizedPath(entry.path));
-      }),
-      Option.map((earlier) => {
-        return failure('archive_member_path_normalization_collision', entry.path, `path collides with ${earlier.path} once case and Unicode are normalized`);
-      }),
-      Option.toArray,
-    );
+  return Array.flatMap(Record.values(groups), (group) => {
+    const [earlier, ...later] = group;
+
+    return Array.map(later, (entry) => {
+      return failure('archive_member_path_normalization_collision', entry.path, `path collides with ${earlier.path} once case and Unicode are normalized`);
+    });
   });
 };
 
