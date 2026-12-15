@@ -91,4 +91,14 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
       assert.include(line, 'src/app/rule.ts differs');
     });
   });
+
+  it.effect('prints nothing where the bundle is current', () => {
+    return Effect.gen(function* () {
+      const root = yield* builtPackage;
+
+      const line = yield* pretestLine(root);
+
+      assert.strictEqual(line, '');
+    });
+  });
 });
