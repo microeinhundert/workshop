@@ -1,14 +1,16 @@
-import { Cause, Effect, ErrorReporter } from 'effect';
+import { Effect, ErrorReporter } from 'effect';
 
 /**
- * The reporter of the hydrated Studio page: logs every reported cause as one `studio_page_failure` error line on the
- * reporting fiber, with the cause as its `cause` annotation, so the line goes to that fiber's loggers (the browser
- * console by default).
+ * The reporter of the hydrated Studio page: logs every error `ErrorReporter` hands it (one per failure of a reported
+ * cause, none for an ignored one) as one `studio_page_failure` error line on the reporting fiber, with the error's
+ * stack (its message where it has none) and its severity as annotations, so the line goes to that fiber's loggers (the
+ * browser console by default).
  */
-const pageFailureReporter = ErrorReporter.make(({ cause, fiber }) => {
+const pageFailureReporter = ErrorReporter.make(({ error, fiber, severity }) => {
   const line = Effect.logError('studio_page_failure').pipe(
     Effect.annotateLogs({
-      cause: Cause.pretty(cause),
+      error: error.stack ?? error.message,
+      severity,
     }),
   );
 

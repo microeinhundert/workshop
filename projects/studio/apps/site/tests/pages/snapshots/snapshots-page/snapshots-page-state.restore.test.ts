@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Option, Stream } from 'effect';
+import { Array, Effect, HashSet, Option, Stream } from 'effect';
 
 import { startedRun, statusOfRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { snapshotsPathChange } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
@@ -48,7 +48,7 @@ describe('Snapshots page model history restores', () => {
     const saved = {
       assessments: {},
       card: Option.some(ADA),
-      deleting: Option.none(),
+      deleting: HashSet.empty(),
       isTouched: false,
       lastCreatedId: Option.none(),
       loadingAfter: Option.none(),
@@ -63,7 +63,7 @@ describe('Snapshots page model history restores', () => {
     const saved = {
       assessments: startedRun({}, ADA.id),
       card: Option.none(),
-      deleting: Option.none(),
+      deleting: HashSet.empty(),
       isTouched: true,
       lastCreatedId: Option.none(),
       loadingAfter: Option.none(),
@@ -74,7 +74,7 @@ describe('Snapshots page model history restores', () => {
     assert.deepStrictEqual(restoredSnapshotsPageModel(saved), {
       assessments: {},
       card: Option.none(),
-      deleting: Option.none(),
+      deleting: HashSet.empty(),
       isTouched: true,
       lastCreatedId: Option.none(),
       loadingAfter: Option.none(),
@@ -87,7 +87,7 @@ describe('Snapshots page model history restores', () => {
     const restored = {
       assessments: {},
       card: Option.none(),
-      deleting: Option.none(),
+      deleting: HashSet.empty(),
       isTouched: true,
       lastCreatedId: Option.none(),
       loadingAfter: Option.none(),
@@ -102,7 +102,7 @@ describe('Snapshots page model history restores', () => {
     const touched = {
       assessments: {},
       card: Option.none(),
-      deleting: Option.none(),
+      deleting: HashSet.empty(),
       isTouched: true,
       lastCreatedId: Option.none(),
       loadingAfter: Option.none(),

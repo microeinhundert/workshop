@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
+import { HashSet, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
@@ -30,7 +30,7 @@ const modelWith = (assessments: typeof SnapshotsPageModel.Type.assessments): typ
   return {
     assessments,
     card: Option.none(),
-    deleting: Option.none(),
+    deleting: HashSet.empty(),
     isTouched: false,
     lastCreatedId: Option.none(),
     loadingAfter: Option.none(),

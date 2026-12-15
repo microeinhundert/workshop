@@ -79,7 +79,6 @@ const UI_LINT: OxlintConfig = {
   ],
   rules: {
     ...PRESET_WITH_STUDIO_RULES.rules,
-    'ui/hexagonal-architecture': 'error',
   },
 };
 

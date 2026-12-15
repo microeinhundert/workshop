@@ -1,4 +1,4 @@
-import { Option, Predicate } from 'effect';
+import { HashSet, Option, Predicate } from 'effect';
 
 import type { SnapshotChoice } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import type { SnapshotCollectionChoice } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
@@ -16,37 +16,38 @@ export const deletedCollectionId = (choice: SnapshotChoice): Option.Option<Snaps
 };
 
 /**
- * Whether the change deletes the collection whose deletion is already in flight.
+ * Whether the change deletes a collection whose deletion is already in flight.
  */
-export const isDeletionInFlight = (deleting: Option.Option<SnapshotCollectionId>, change: SnapshotCollectionChoice) => {
+export const isDeletionInFlight = (deleting: HashSet.HashSet<SnapshotCollectionId>, change: SnapshotCollectionChoice) => {
   if (!Predicate.isTagged(change, 'Delete')) {
     return false;
   }
 
-  return Option.contains(deleting, change.id);
+  return HashSet.has(deleting, change.id);
 };
 
 /**
- * The collection whose deletion is in flight once the change is requested: the one it deletes, else the one before.
+ * The collections whose deletion is in flight once the change is requested: those before, and the one it deletes.
  */
-export const startedDeletion = (deleting: Option.Option<SnapshotCollectionId>, change: SnapshotCollectionChoice) => {
+export const startedDeletion = (deleting: HashSet.HashSet<SnapshotCollectionId>, change: SnapshotCollectionChoice) => {
   if (!Predicate.isTagged(change, 'Delete')) {
     return deleting;
   }
 
-  return Option.some(change.id);
+  return HashSet.add(deleting, change.id);
 };
 
 /**
- * The collection whose deletion is in flight once a save of the choice ended: none when the choice deleted that
- * collection, else the one before (the deletion of an earlier collection may end while a later one is in flight).
+ * The collections whose deletion is in flight once a save of the choice ended: those before, without the collection
+ * the choice deleted (the deletions of other collections may still be in flight).
  */
-export const endedDeletion = (deleting: Option.Option<SnapshotCollectionId>, choice: SnapshotChoice) => {
-  const endedId = deletedCollectionId(choice);
-
-  if (!Option.isSome(endedId) || !Option.contains(deleting, endedId.value)) {
-    return deleting;
-  }
-
-  return Option.none<SnapshotCollectionId>();
+export const endedDeletion = (deleting: HashSet.HashSet<SnapshotCollectionId>, choice: SnapshotChoice) => {
+  return Option.match(deletedCollectionId(choice), {
+    onNone: () => {
+      return deleting;
+    },
+    onSome: (id) => {
+      return HashSet.remove(deleting, id);
+    },
+  });
 };

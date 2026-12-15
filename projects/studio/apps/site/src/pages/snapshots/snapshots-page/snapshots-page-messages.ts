@@ -91,8 +91,8 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
  * screen until its close has played out, how the saves of the ratings and notes stand by snapshot (`assessments`),
  * which history never restores, the lightbox's snapshot as the page last listed it (`card`), which it keeps while a
  * save that takes the snapshot off the page's list (out of its collection, out of the favorites) leaves it open, so the
- * person can put it back, only while it is the snapshot shown, the collection whose deletion is in flight (`deleting`),
- * which a second request to delete it does not start again, the collection the page last saw made (`lastCreatedId`),
+ * person can put it back, only while it is the snapshot shown, the collections whose deletion is in flight (`deleting`),
+ * which a second request to delete one of them does not start again, the collection the page last saw made (`lastCreatedId`),
  * which keys the form that makes the next one, the snapshot the lightbox was moved on from while the next page loads
  * (`loadingAfter`), which opens the first snapshot of that page once it arrives, the path the page shows (`path`), and
  * whether the person changed a filter on this path (`isTouched`), after which the address's filters, not their saved
@@ -101,7 +101,7 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
 export const SnapshotsPageModel = Schema.Struct({
   assessments: AssessmentRunsSchema,
   card: Schema.Option(SnapshotSchema),
-  deleting: Schema.Option(SnapshotCollectionIdSchema),
+  deleting: Schema.HashSet(SnapshotCollectionIdSchema),
   isTouched: Schema.Boolean,
   lastCreatedId: Schema.Option(SnapshotCollectionIdSchema),
   loadingAfter: Schema.Option(SnapshotIdSchema),

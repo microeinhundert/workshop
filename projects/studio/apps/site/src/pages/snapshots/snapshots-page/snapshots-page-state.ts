@@ -1,6 +1,6 @@
 import type { Component } from '@effect/ui';
 import type { Snapshot, SnapshotId } from '@microeinhundert/studio-image-search';
-import { Array, Boolean, Function, Option, Predicate, Schema, Struct } from 'effect';
+import { Array, Boolean, Function, HashSet, Option, Predicate, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
@@ -223,7 +223,7 @@ export const initialModel = (): typeof SnapshotsPageModel.Type => {
   return {
     assessments: {},
     card: Option.none(),
-    deleting: Option.none(),
+    deleting: HashSet.empty(),
     isTouched: false,
     lastCreatedId: Option.none(),
     loadingAfter: Option.none(),
@@ -261,7 +261,7 @@ export const restoredSnapshotsPageModel = (model: typeof SnapshotsPageModel.Type
     ...model,
     assessments: {},
     card: Option.none(),
-    deleting: Option.none(),
+    deleting: HashSet.empty(),
     loadingAfter: Option.none(),
   };
 };

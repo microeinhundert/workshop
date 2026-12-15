@@ -59,6 +59,20 @@ describe('Snapshots page collection deletion story', () => {
     });
   });
 
+  it.effect('ignores a second deletion of a collection while the deletion of another was requested in between', () => {
+    return Effect.gen(function* () {
+      const story = yield* summerStory;
+
+      story
+        .send(REQUEST)
+        .send(REQUEST_AUTUMN)
+        .send(REQUEST)
+        .resolve(saving(DELETE_SUMMER), saved(DELETE_SUMMER))
+        .resolve(saving(DELETE_AUTUMN), saved(DELETE_AUTUMN))
+        .expectNone();
+    });
+  });
+
   it.effect('deletes the collection again once its deletion has ended', () => {
     return Effect.gen(function* () {
       const story = yield* summerStory;

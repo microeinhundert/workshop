@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
+import { HashSet, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { favoriteChoiceOf, placeOf, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
@@ -35,7 +35,7 @@ const AFTER_REMOVAL: SnapshotsPageResults = {
 const KEEPING_ADA = {
   assessments: {},
   card: Option.some(ADA),
-  deleting: Option.none(),
+  deleting: HashSet.empty(),
   isTouched: false,
   lastCreatedId: Option.none(),
   loadingAfter: Option.none(),

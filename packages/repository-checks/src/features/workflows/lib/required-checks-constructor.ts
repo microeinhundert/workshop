@@ -1,21 +1,9 @@
+import { REQUIRED_CHECKS_FILE, RequiredChecksSchema } from '@microeinhundert/agent-kit/required-checks';
 import { checkConstructor, type CheckContext, type Finding, NoOptionsSchema } from '@microeinhundert/workspace-checks';
 import { Array, Effect, FileSystem, Path, Schema, Tuple } from 'effect';
 
 import { repositoryWorkflows } from '#src/features/workflows/lib/repository-workflows.ts';
 import { pullRequestCheckNames } from '#src/features/workflows/lib/workflow-checks.ts';
-
-/**
- * The file of the merge gate's required checks, relative to the repository root.
- */
-const REQUIRED_CHECKS_FILE = 'packages/agent-kit/data/required-checks.json';
-
-/**
- * The required checks' file, as far as the Check reads it: the names of the checks a pull request needs before the
- * agent may merge it.
- */
-const RequiredChecksSchema = Schema.Struct({
-  names: Schema.Array(Schema.String),
-});
 
 /**
  * Decodes the text of the required checks' file.

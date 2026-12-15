@@ -18,11 +18,3 @@ export const architectureRulePlugin = <Role extends string>(name: string, archit
     },
   });
 };
-
-/**
- * The Oxlint plugin of {@link architectureRulePlugin} alone, for a package that lists the plugin module in `jsPlugins`
- * and enables the rule itself.
- */
-export const architecturePlugin = <Role extends string>(name: string, architecture: Architecture<Role>) => {
-  return architectureRulePlugin(name, architecture).plugin;
-};

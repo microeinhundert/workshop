@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { ruleTester } from '@microeinhundert/oxlint-config/rule-tester';
 import { Option, Record } from 'effect';
 
-import { architecturePlugin, architectureRulePlugin } from '#src/app/plugin.ts';
+import { architectureRulePlugin } from '#src/app/plugin.ts';
 import type { Architecture } from '#src/shared/model/architecture.ts';
 import { LAYERED_ARCHITECTURE, type LayeredRole } from '#tests/helpers/layered-architecture.ts';
 
@@ -19,16 +19,16 @@ const UNREADABLE_ARCHITECTURE: Architecture<LayeredRole> = {
 /**
  * The plugin of a package whose architecture cannot be read.
  */
-const crashing = architecturePlugin('atlas', UNREADABLE_ARCHITECTURE);
+const crashing = architectureRulePlugin('atlas', UNREADABLE_ARCHITECTURE).plugin;
 
 /**
  * The rule of a crashing plugin.
  */
 const crashingRule = Option.getOrThrow(Record.get(crashing.rules, 'hexagonal-architecture'));
 
-describe('architecturePlugin', () => {
+describe('architectureRulePlugin', () => {
   it('names the plugin by the package and holds the one rule', () => {
-    const plugin = architecturePlugin('atlas', LAYERED_ARCHITECTURE);
+    const { plugin } = architectureRulePlugin('atlas', LAYERED_ARCHITECTURE);
 
     assert.strictEqual(plugin.meta?.name, 'atlas');
     assert.deepStrictEqual(Record.keys(plugin.rules), ['hexagonal-architecture']);

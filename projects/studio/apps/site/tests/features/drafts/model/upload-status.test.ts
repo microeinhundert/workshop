@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
+import { Option, Predicate } from 'effect';
 
 import { photoSlot } from '#src/features/drafts/model/upload-slot.ts';
-import { isSavingMode, photoSaveIn, resultReceivedDuringSave, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
+import { isSavingMode, photoSaveIn, resultReceivedDuringSave, savingMode as savingModeStatus, savingPhoto as savingPhotoStatus, UploadStatusSchema, withPhotoPreview } from '#src/features/drafts/model/upload-status.ts';
 import { savingMode, savingPhoto } from '#tests/helpers/card-saves.ts';
 import { OUTFIT_SLOT } from '#tests/helpers/draft-cards.ts';
 import { SURPRISE_ME_MODE } from '#tests/helpers/generation-modes.ts';
@@ -41,8 +41,11 @@ describe('Upload status', () => {
   });
 
   it('starts every save without a tool result noted', () => {
-    assert.isFalse(savingPhoto(OUTFIT_SLOT).resultDuringSave);
-    assert.isFalse(savingMode(SURPRISE_ME_MODE).resultDuringSave);
+    const photoStatus = savingPhotoStatus(OUTFIT_SLOT);
+    const modeStatus = savingModeStatus(SURPRISE_ME_MODE);
+
+    assert.isTrue(Predicate.isTagged(photoStatus, 'Saving') && !photoStatus.resultDuringSave);
+    assert.isTrue(Predicate.isTagged(modeStatus, 'Saving') && !modeStatus.resultDuringSave);
   });
 
   it('keeps the note of a tool result while the preview of the photo arrives', () => {
