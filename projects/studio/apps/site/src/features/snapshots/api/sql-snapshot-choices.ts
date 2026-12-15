@@ -262,17 +262,18 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   /**
    * Saves the choice to reject a snapshot or to take its rejection back, which the later press wins: the row keeps the
    * time of the press it holds, and a choice made before it changes nothing, so the saves of the two issuers of a
-   * choice leave the same row in whatever order they arrive, and a repeat changes nothing. A snapshot the user has no
-   * row for gets one only while the user keeps fewer than {@link MAX_REJECTIONS} rows. The count, the write and the
-   * answer are one statement: it returns whether the snapshot is rejected as the row now holds it, or no row when the
-   * cap refused it.
+   * choice leave the same row in whatever order they arrive, and a repeat changes nothing. A rejection of a snapshot that
+   * is not rejected yet is kept only while the user keeps fewer than {@link MAX_REJECTIONS} rejected snapshots, rows of
+   * taken-back rejections not counted. The count, the write and the answer are one statement: it returns whether the
+   * snapshot is rejected as the row now holds it, or no row when the cap refused it.
    */
   readonly saveRejection = findOneOption({
     execute: ({ chosenAt, id, rejected }: typeof RejectionWriteSchema.Encoded) => {
       return this.sql`INSERT INTO snapshot_rejections (user_id, snapshot_id, rejected, chosen_at)
         SELECT ${this.userId}, ${id}, ${rejected}, ${chosenAt}
-        WHERE (SELECT COUNT(*) FROM snapshot_rejections WHERE user_id = ${this.userId}) < ${MAX_REJECTIONS}
-          OR EXISTS (SELECT 1 FROM snapshot_rejections WHERE user_id = ${this.userId} AND snapshot_id = ${id})
+        WHERE ${rejected} = 0
+          OR (SELECT COUNT(*) FROM snapshot_rejections WHERE user_id = ${this.userId} AND rejected = 1) < ${MAX_REJECTIONS}
+          OR EXISTS (SELECT 1 FROM snapshot_rejections WHERE user_id = ${this.userId} AND snapshot_id = ${id} AND rejected = 1)
         ON CONFLICT (user_id, snapshot_id) DO UPDATE SET
           rejected = CASE WHEN excluded.chosen_at > snapshot_rejections.chosen_at THEN excluded.rejected ELSE snapshot_rejections.rejected END,
           chosen_at = max(excluded.chosen_at, snapshot_rejections.chosen_at)

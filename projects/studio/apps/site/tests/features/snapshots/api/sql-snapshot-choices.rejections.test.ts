@@ -119,6 +119,32 @@ describe('SQL snapshot rejections', () => {
     });
   });
 
+  it.effect('count only the rejected snapshots toward the most: a new one is kept once another was taken back', () => {
+    return Effect.gen(function* () {
+      const { owner } = yield* choices;
+
+      yield* Effect.forEach(
+        Array.range(1, MAX_REJECTIONS),
+        (pageId) => {
+          return owner.setRejection(rejection(FIRST, true, commonsSnapshotTakenOn(pageId, '2026-05-01').id), FIRST);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      yield* owner.setRejection(rejection(SECOND, false, commonsSnapshotTakenOn(1, '2026-05-01').id), SECOND);
+
+      const fresh = yield* owner.setRejection(rejection(SECOND, true, commonsSnapshotTakenOn(MAX_REJECTIONS + 1, '2026-05-01').id), SECOND);
+      const rejectedAgain = yield* owner.setRejection(rejection(SECOND, true, commonsSnapshotTakenOn(1, '2026-05-01').id), SECOND);
+      const listed = yield* owner.listRejections;
+
+      assertSome(fresh, true);
+      assertNone(rejectedAgain);
+      assert.lengthOf(listed, MAX_REJECTIONS);
+    });
+  });
+
   it.effect('forget an undo a day after its press, and keep a rejection', () => {
     return Effect.gen(function* () {
       const { owner, rejectionRows } = yield* choices;

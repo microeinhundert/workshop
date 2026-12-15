@@ -1,16 +1,27 @@
-import { DateTime, Option, Result } from 'effect';
+import { DateTime, Duration, Option, Result } from 'effect';
 
 import { MAX_REJECTIONS, type SnapshotRejectionChoice } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
- * A press as the server takes it: one stamped ahead of the server's clock counts as pressed now, so a device whose
- * clock runs ahead cannot hold a choice against every later press of a correct one.
+ * How far ahead of the server's clock a press may be stamped and keep its stamp: the ordinary drift between a device's
+ * clock and the server's.
+ */
+const CLOCK_DRIFT_TOLERATED = Duration.minutes(5);
+
+/**
+ * A press as the server takes it: one stamped further ahead of the server's clock than the drift tolerated counts as
+ * pressed now, so a device whose clock runs far ahead cannot hold a choice against every later press of a correct
+ * one, while the presses of a device inside the tolerance keep their order.
  */
 export const pressedBy = (choice: SnapshotRejectionChoice, now: DateTime.Utc): SnapshotRejectionChoice => {
+  if (DateTime.isLessThanOrEqualTo(choice.chosenAt, DateTime.addDuration(now, CLOCK_DRIFT_TOLERATED))) {
+    return choice;
+  }
+
   return {
     ...choice,
-    chosenAt: DateTime.min(choice.chosenAt, now),
+    chosenAt: now,
   };
 };
 

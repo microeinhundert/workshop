@@ -1,9 +1,10 @@
 import { assert, layer } from '@effect/vitest';
+import { PRINT_TIMEOUT } from '@microeinhundert/docs/contribution-files';
 import { Array, Effect, pipe, String } from 'effect';
 
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
 import type { WorkspaceChecksReference } from '#src/shared/model/workspace-checks-reference.ts';
-import { PRINT_TIMEOUT, PrintedReference } from '#tests/helpers/printed-reference.ts';
+import { PrintedReference } from '#tests/helpers/printed-reference.ts';
 
 /**
  * The text of the page generated from a reference at the given path below `content/docs/`. The test reads the

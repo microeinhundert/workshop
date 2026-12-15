@@ -174,6 +174,33 @@ layer(handlersLayer, {
     });
   });
 
+  it.effect('keeps the order of two presses stamped a second apart, both ahead of the server', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      yield* TestClock.setTime(DateTime.toEpochMillis(FIRST));
+
+      yield* client.SetSnapshotRejection({
+        chosenAt: DateTime.add(FIRST, {
+          seconds: 1,
+        }),
+        id: ADA.id,
+        isRejected: true,
+      });
+
+      const undone = yield* client.SetSnapshotRejection({
+        chosenAt: DateTime.add(FIRST, {
+          seconds: 2,
+        }),
+        id: ADA.id,
+        isRejected: false,
+      });
+
+      const listed = yield* client.ListSnapshotRejections();
+
+      assert.deepStrictEqual([undone.isRejected, listed.ids], [false, []]);
+    });
+  });
+
   it.effect('answers the state an earlier press found, not the one it asked for', () => {
     return Effect.gen(function* () {
       const client = yield* RpcTest.makeClient(StudioRpcs);
