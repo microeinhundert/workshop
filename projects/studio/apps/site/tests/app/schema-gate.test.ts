@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Deferred, Effect, Fiber, Number, Ref } from 'effect';
+import { Deferred, Duration, Effect, Fiber, Number, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { READ_CHECK_INTERVAL, READ_TIMEOUT, SchemaGate } from '#src/app/schema-gate.ts';
@@ -54,6 +54,21 @@ describe('Schema gate', () => {
       assert.instanceOf(leaderFailure, SchemaUpdatingError);
       assert.instanceOf(waiterFailure, SchemaUpdatingError);
       assert.strictEqual(count, 2);
+    });
+  });
+
+  it.effect('admits a request whose read of the schema answers ten seconds after it began, as a cold isolate does', () => {
+    return Effect.gen(function* () {
+      const gate = yield* SchemaGate.make;
+      const { migrator } = yield* countingMigrator(Effect.delay(Effect.succeed(CURRENT), Duration.seconds(10)));
+
+      const request = yield* Effect.forkChild(gate(migrator), {
+        startImmediately: true,
+      });
+
+      yield* TestClock.adjust(Duration.seconds(10));
+
+      yield* Fiber.join(request);
     });
   });
 

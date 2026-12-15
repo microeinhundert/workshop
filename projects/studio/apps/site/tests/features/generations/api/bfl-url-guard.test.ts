@@ -39,12 +39,18 @@ describe('BFL URL guard', () => {
     assert.strictEqual(refusal(requirePollingUrl(url)), 'Invalid BFL polling host');
   });
 
-  it.each([{ url: 'https://delivery.bfl.ai/results/a.png' }, { url: 'https://delivery-eu.bfl.ml/results/a.png' }, { url: 'https://account.blob.core.windows.net/results/a.png?sig=1' }, { url: 'https://bucket.s3.eu-west-1.amazonaws.com/a.png' }, { url: 'https://bucket.s3.amazonaws.com/a.png' }, { url: 'https://bucket.s3-eu-west-1.amazonaws.com/a.png' }, { url: 'https://bucket.s3.dualstack.us-gov-west-1.amazonaws.com/a.png' }, { url: 'https://my.bucket.s3.ap-southeast-2.amazonaws.com/a.png' }])(
-    'accepts the result URL $url and answers it as written',
-    ({ url }) => {
-      assertSuccess(requireResultUrl(url), url);
-    },
-  );
+  it.each([
+    { url: 'https://delivery.bfl.ai/results/a.png' },
+    { url: 'https://delivery-eu.bfl.ml/results/a.png' },
+    { url: 'https://account.blob.core.windows.net/results/a.png?sig=1' },
+    { url: 'https://bucket.s3.eu-west-1.amazonaws.com/a.png' },
+    { url: 'https://bucket.s3.amazonaws.com/a.png' },
+    { url: 'https://bucket.s3-eu-west-1.amazonaws.com/a.png' },
+    { url: 'https://bucket.s3.dualstack.us-gov-west-1.amazonaws.com/a.png' },
+    { url: 'https://my.bucket.s3.ap-southeast-2.amazonaws.com/a.png' },
+  ])('accepts the result URL $url and answers it as written', ({ url }) => {
+    assertSuccess(requireResultUrl(url), url);
+  });
 
   it.each([
     { url: 'http://delivery.bfl.ai/results/a.png' },
@@ -59,7 +65,8 @@ describe('BFL URL guard', () => {
   });
 
   it.each([
-    { url: 'https://ec2-203-0-113-9.compute-1.amazonaws.com/a.png' }, { url: 'https://example.execute-api.eu-west-1.amazonaws.com/a.png' },
+    { url: 'https://ec2-203-0-113-9.compute-1.amazonaws.com/a.png' },
+    { url: 'https://example.execute-api.eu-west-1.amazonaws.com/a.png' },
     { url: 'https://s3.amazonaws.com.example.com/a.png' },
     { url: 'https://s3-x.us-east-1.elb.amazonaws.com/a.png' },
     { url: 'https://s3-control.us-east-1.amazonaws.com/a.png' },

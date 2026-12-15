@@ -201,6 +201,61 @@ layer(handlersLayer, {
     });
   });
 
+  it.effect('keeps the stamp of a press stamped exactly five minutes ahead of its own clock, so an undo stamped before it loses', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      yield* TestClock.setTime(DateTime.toEpochMillis(FIRST));
+
+      yield* client.SetSnapshotRejection({
+        chosenAt: DateTime.add(FIRST, {
+          minutes: 5,
+        }),
+        id: ADA.id,
+        isRejected: true,
+      });
+
+      yield* TestClock.adjust(Duration.seconds(1));
+
+      const undone = yield* client.SetSnapshotRejection({
+        chosenAt: DateTime.add(FIRST, {
+          minutes: 4,
+          seconds: 59,
+        }),
+        id: ADA.id,
+        isRejected: false,
+      });
+
+      assert.isTrue(undone.isRejected);
+    });
+  });
+
+  it.effect('takes a press stamped a millisecond past five minutes ahead of its own clock as pressed now, so an undo stamped before it wins', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      yield* TestClock.setTime(DateTime.toEpochMillis(FIRST));
+
+      yield* client.SetSnapshotRejection({
+        chosenAt: DateTime.add(FIRST, {
+          milliseconds: 1,
+          minutes: 5,
+        }),
+        id: ADA.id,
+        isRejected: true,
+      });
+
+      const undone = yield* client.SetSnapshotRejection({
+        chosenAt: DateTime.add(FIRST, {
+          minutes: 4,
+          seconds: 59,
+        }),
+        id: ADA.id,
+        isRejected: false,
+      });
+
+      assert.isFalse(undone.isRejected);
+    });
+  });
+
   it.effect('answers the state an earlier press found, not the one it asked for', () => {
     return Effect.gen(function* () {
       const client = yield* RpcTest.makeClient(StudioRpcs);

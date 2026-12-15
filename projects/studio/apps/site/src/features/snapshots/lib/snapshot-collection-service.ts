@@ -132,5 +132,5 @@ const make = Effect.succeed({
 export class SnapshotCollectionService extends Context.Service<SnapshotCollectionService>()('@microeinhundert/studio-site/features/snapshots/lib/snapshot-collection-service/SnapshotCollectionService', {
   make,
 }) {
-  static readonly layerNoDeps = Layer.effect(this, this.make);
+  static readonly layer = Layer.effect(this, this.make);
 }

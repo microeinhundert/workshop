@@ -42,6 +42,8 @@ layer(NodeServices.layer)('The bin whose program cannot load', (it) => {
 
       assert.strictEqual(run.exitCode, 2);
       assert.include(run.stderr, 'harness-kit could not load its command line');
+      assert.include(run.stderr, 'rebuild of the kit that runs at the same moment can cause this');
+      assert.include(run.stderr, 'run the command again in a moment');
       assert.include(run.stderr, 'npm run build -w @microeinhundert/harness-kit');
     });
   });

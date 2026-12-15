@@ -104,4 +104,16 @@ layer(Layer.merge(structuredLogs, pageFailureReportingLayer), {
       );
     });
   });
+
+  it.effect('logs a defect raised inside a span as one line that shows the frame of that span once', () => {
+    return Effect.gen(function* () {
+      yield* Effect.die(new Error('the client broke')).pipe(Effect.withSpan('load the page'), Effect.tapCause(ErrorReporter.report), Effect.exit);
+
+      const lines = yield* loggedLines;
+      assert.strictEqual(lines.length, 1);
+
+      const spanFrames = Array.filter(String.split(lines[0]?.annotations.error ?? '', '\n'), String.includes('at load the page'));
+      assert.strictEqual(spanFrames.length, 1);
+    });
+  });
 });

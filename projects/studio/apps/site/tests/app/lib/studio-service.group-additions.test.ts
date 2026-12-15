@@ -1,14 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import { answerNext, recordedCalls } from '@microeinhundert/test-kit';
-import { Array, Effect, pipe, String, Struct } from 'effect';
+import { Array, Effect, pipe, String } from 'effect';
 
-import { Generation } from '#src/features/generations/model/generation.ts';
 import { MAX_GROUP_MEMBERS } from '#src/features/generations/model/group-request.ts';
-import type { ListedMember } from '#src/features/generations/model/listed-member.ts';
-import { type GenerationRef, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
+import { joining, seedMembers } from '#tests/helpers/seeded-group-members.ts';
 import { beforeFirstWrite } from '#tests/helpers/write-hooks.ts';
 
 /**
@@ -23,36 +22,6 @@ const submittedResolutions = ApplicationFixture.useSync((applicationFixture) => 
   return Array.map(recordedCalls(applicationFixture.generator.submit), ([submission]) => {
     return submission.resolution;
   });
-});
-
-/**
- * A member that joins the group of the listed one, under the given request id.
- */
-const joining = (listed: ListedMember, requestId: string) => {
-  return Generation.make({
-    ...Struct.pick(listed, ['created', 'draftId', 'groupId', 'origin', 'resolution', 'status']),
-    requestId: RequestIdSchema.make(requestId),
-  });
-};
-
-/**
- * Claims members of the group until it keeps the given number of images, the first one included.
- */
-const seedMembers = Effect.fn('seedMembers')(function* (ref: GenerationRef, total: number) {
-  const { ports } = yield* ApplicationFixture;
-  const members = yield* ports.groupMemberships.members(ref);
-  const first = yield* Effect.fromOption(Array.head(members));
-
-  yield* Effect.forEach(
-    Array.range(2, total),
-    (index) => {
-      return ports.generations.claim(joining(first, `seeded-${index}`));
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
 });
 
 layer(applicationLayer, {

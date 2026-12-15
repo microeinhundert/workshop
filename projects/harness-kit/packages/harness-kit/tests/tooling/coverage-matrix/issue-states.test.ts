@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { exitStatusOf } from '@microeinhundert/test-kit';
+import { exitStatusOf, forkUntilSleeping } from '@microeinhundert/test-kit';
 import { Array, Effect, Fiber, Function, Predicate, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
@@ -123,9 +123,8 @@ describe('Issue states', () => {
     return Effect.gen(function* () {
       const commandLines = yield* Ref.make<readonly string[]>([]);
       const issueStates = yield* issueStatesFrom(HANGING_RUN, commandLines);
-      const fiber = yield* issueStates.stateOf(664).pipe(Effect.flip, Effect.forkChild);
+      const fiber = yield* forkUntilSleeping(Effect.flip(issueStates.stateOf(664)), GH_DEADLINE);
 
-      yield* Effect.yieldNow;
       yield* TestClock.adjust(GH_DEADLINE);
 
       const failure = yield* Fiber.join(fiber);

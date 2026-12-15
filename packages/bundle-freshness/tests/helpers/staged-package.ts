@@ -78,15 +78,21 @@ export const ensureStaged = <Failure, Services>(root: string, build: Effect.Effe
 
 /**
  * The services of the suites that run {@link stagedPackage} on a live clock, since the runners wait for one another on
- * it. The environment is empty, so that the no-build variable in the shell that runs the suite does not switch the
- * builds off.
+ * it. The configuration adds one value on top of the environment's provider: the no-build variable reads false, so that
+ * the one in the shell that runs the suite does not switch the builds off; every other variable reads as the
+ * environment holds it.
  */
 export const ENSURE_BUILT_SERVICES = Layer.mergeAll(
   NodeServices.layer,
   Digest.layerWebCrypto,
-  ConfigProvider.layer(
+  ConfigProvider.layerAdd(
     ConfigProvider.fromEnv({
-      env: {},
+      env: {
+        [STAGED_CONFIG.noBuildVariable]: 'false',
+      },
     }),
+    {
+      asPrimary: true,
+    },
   ),
 );

@@ -97,8 +97,9 @@ export default defineConfig({
     // (`tests/helpers/bundle-freshness.ts`); every bin the run spawns keeps its compile cache in a folder of the run's
     // own (`tests/helpers/compile-cache-isolation.ts`), not in the package's tree, where it would change the sources.
     globalSetup: ['tests/helpers/bundle-freshness.ts', 'tests/helpers/compile-cache-isolation.ts'],
-    include: ['tests/**/*.test.ts'],
     isolate: false,
+    // Each project names its own `include`: an array of the top level is concatenated into every project that extends
+    // it, so a top-level `include` would run every test file in the `lint-rules` project as well.
     projects: [
       {
         extends: true,

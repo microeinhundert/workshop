@@ -70,6 +70,8 @@ Two ways were weighed and left out. Loading every chunk at the start would undo 
 
 What remains is the entries: a configuration that imports `@microeinhundert/harness-kit` loads `dist/harness-kit.mjs` by its fixed name, the new build's once the swap has run, and that entry's chunks may be of the new build where their code changed. The configuration loads within the first milliseconds of a hook, so only a swap in that window reaches it.
 
+A hook that still fails to load a part of the bundle (a swap inside the window above, or a turbo cache that restores `dist/` in place) says so and names the rebuild as a cause: the bin's report of a program that cannot load (`reportUnloadable`) and `withFailureReport`'s plain report of a failure report that cannot load both tell the reader that a rebuild running at the same moment can cause it and to run the command again in a moment (`tests/app/cli.unloadable-program.test.ts`, `tests/app/cli.unloadable-report.test.ts`).
+
 `tests/app/cli.swapped-bundle.test.ts` holds a hook between its start and its first Policy, swaps in a build whose every chunk has a new name and checks that the hook still answers with its Policy's rule; `tests/tooling/pack/staged-build.test.ts` checks the retirement and its end.
 
 ## A warm hook answers within 200 ms of CPU time
@@ -214,7 +216,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | ------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `vp pack`                                                     | `vite.config.ts`                                                      |
 | —                                                             | `tooling/compile-hints/`                                              |
-| `dist/sources.sha256`                                         | `tooling/pack/bundle-config.ts` (the shared `recorded-sources.ts`) |
+| `dist/sources.sha256`                                         | `tooling/pack/bundle-config.ts` (the shared `recorded-sources.ts`)    |
 | `dist/files.txt`                                              | `tooling/pack/build-files.ts`                                         |
 | `npm run build`, `buildKitInStaging`                          | `tooling/pack/build.ts`, `tooling/pack/staged-build.ts`               |
 | —                                                             | `tooling/reference/`                                                  |

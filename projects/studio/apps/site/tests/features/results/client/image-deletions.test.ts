@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Fiber, Function, Match } from 'effect';
+import { Array, Duration, Effect, Fiber, Function, Match, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { deleteImages } from '#src/features/results/client/image-deletions.ts';
@@ -9,8 +9,8 @@ import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
 /**
- * A deletion that refuses the request `missing`, dies on the request `defective`, never answers the request `stalled` and
- * deletes every other one.
+ * A deletion that refuses the request `missing`, dies on the request `defective`, never answers the request `stalled`
+ * and deletes every other one.
  */
 const removing = (generation: GenerationRef) => {
   return Match.value(generation.requestId).pipe(
@@ -52,20 +52,21 @@ describe('Image deletions', () => {
 
   it.effect('counts an image whose deletion dies as one it could not delete, and goes on with the others', () => {
     return Effect.gen(function* () {
-      const deleted: string[] = [];
+      const deleted = yield* Ref.make<readonly string[]>([]);
+
+      /**
+       * The deletion of `removing`, which notes each request it deleted.
+       */
       const recording = (generation: GenerationRef) => {
-        return Effect.andThen(
-          removing(generation),
-          Effect.sync(() => {
-            deleted.push(generation.requestId);
-          }),
-        );
+        return Effect.andThen(removing(generation), Ref.update(deleted, Array.append(generation.requestId)));
       };
 
       const failed = yield* deleteImages([generationRef('draft', 'defective'), generationRef('draft', 'third')], recording);
 
+      const deletedRequests = yield* Ref.get(deleted);
+
       assert.deepStrictEqual(failed, [ImageKeySchema.make('draft-defective')]);
-      assert.deepStrictEqual(deleted, ['third']);
+      assert.deepStrictEqual(deletedRequests, ['third']);
     });
   });
 });

@@ -1,9 +1,52 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Layer, Option, Path } from 'effect';
+import { Array, Effect, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { changedSource, hashSources } from '#src/shared/lib/source-hashes.ts';
+
+/**
+ * Whether a path runs through a `node_modules` folder.
+ */
+const isDependencyPath = (path: string) => {
+  return pipe(path, String.split('/'), Array.contains('node_modules'));
+};
+
+/**
+ * The platform file system, except that anything below a `node_modules` folder dies when read: a listing that descends
+ * into one, and a listing or a stat of a path inside one.
+ */
+const withoutDependencyReads = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  const guarded: FileSystem.FileSystem = {
+    ...fileSystem,
+    readDirectory: (folder, options) => {
+      if (isDependencyPath(folder)) {
+        return Effect.die(`${folder} was listed, below a node_modules folder`);
+      }
+
+      return fileSystem.readDirectory(folder, options).pipe(
+        Effect.tap((entries) => {
+          if (Array.some(entries, String.includes('node_modules/'))) {
+            return Effect.die(`${folder} was listed down into a node_modules folder`);
+          }
+
+          return Effect.void;
+        }),
+      );
+    },
+    stat: (file) => {
+      if (isDependencyPath(file)) {
+        return Effect.die(`${file} was read, below a node_modules folder`);
+      }
+
+      return fileSystem.stat(file);
+    },
+  };
+
+  return guarded;
+});
 
 layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a build records', (it) => {
   it('names the first file, in path order, whose hash differs or that only one side lists, and none when they agree', () => {
@@ -78,6 +121,32 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a bui
           source: 'src',
         },
       ]);
+
+      assert.match(hashes, /^[0-9a-f]{64} {2}src\/one\.ts\n$/u);
+    });
+  });
+
+  it.effect('never reads below a node_modules folder, where a tool may write while the sources are hashed', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const app = yield* fileSystem.makeTempDirectoryScoped();
+      const cached = path.join(app, 'src', 'node_modules', '.cache', 'tool', 'compiled');
+
+      yield* fileSystem.makeDirectory(path.dirname(cached), {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(path.join(app, 'src', 'one.ts'), 'export {};');
+      yield* fileSystem.writeFileString(cached, 'compiled');
+
+      const guarded = yield* withoutDependencyReads;
+
+      const hashes = yield* hashSources([
+        {
+          root: app,
+          source: 'src',
+        },
+      ]).pipe(Effect.provideService(FileSystem.FileSystem, guarded));
 
       assert.match(hashes, /^[0-9a-f]{64} {2}src\/one\.ts\n$/u);
     });

@@ -40,7 +40,7 @@ const encodeMark = Schema.encodeEffect(Schema.fromJsonString(ShellMarkSchema));
 /**
  * The modification times of files in milliseconds, by absolute path.
  */
-type ModificationTimes = { readonly [File in string]: number };
+type ModificationTimes = typeof ShellMarkSchema.fields.files.Type;
 
 /**
  * A working copy with the files git lists as changed or untracked in it.
@@ -105,14 +105,13 @@ const stoppingOperations = () => {
 const statusPath = String.slice(3);
 
 /**
- * The files git lists as changed or untracked in a working copy, by absolute path: `git status` leaves out the files
- * git ignores, and lists each file of an untracked folder.
+ * The output of `git status` in a working copy, where git gives one; none where it answers otherwise or gives no
+ * answer, which is logged at the debug level (`shell_git_status_failed`, with the problem).
  */
-const changedFiles = Effect.fnUntraced(function* (checkout: Checkout) {
-  const path = yield* Path.Path;
+const statusOutput = Effect.fnUntraced(function* (checkout: Checkout) {
   const gitReads = yield* GitReads;
 
-  const output = yield* gitReads
+  return yield* gitReads
     .read(
       {
         folder: checkout.root,
@@ -121,7 +120,25 @@ const changedFiles = Effect.fnUntraced(function* (checkout: Checkout) {
       },
       ['-c', 'status.renames=false', 'status', '--porcelain', '-z', '--untracked-files=all'],
     )
-    .pipe(Effect.orElseSucceed(Option.none<string>));
+    .pipe(
+      Effect.tapError((error) => {
+        return Effect.logDebug('shell_git_status_failed').pipe(
+          Effect.annotateLogs({
+            problem: error.message,
+          }),
+        );
+      }),
+      Effect.orElseSucceed(Option.none<string>),
+    );
+});
+
+/**
+ * The files git lists as changed or untracked in a working copy, by absolute path: `git status` leaves out the files
+ * git ignores, and lists each file of an untracked folder.
+ */
+const changedFiles = Effect.fnUntraced(function* (checkout: Checkout) {
+  const path = yield* Path.Path;
+  const output = yield* statusOutput(checkout);
 
   return pipe(
     output,
@@ -248,8 +265,10 @@ export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: M
   });
 
   // A working copy with that many changed files takes no mark, and a call's own writes go unformatted, as they do where
-  // no mark can be read.
+  // no mark can be read; a mark of the same name that an earlier call left goes too, so none is read in its place.
   if (yield* tooLarge(text)) {
+    yield* sessionState.remove(call, markName(place.policy, place.toolUse));
+
     return;
   }
 

@@ -11,7 +11,7 @@ const MODEL = 'GenerationSaves.tla';
 
 layer(NodeServices.layer)('The generation saves model', (it) => {
   it.effect(
-    'every interleaving of two checks, a deletion and an erasure keeps a result and a deletion final, lets a failure give way only to a downloaded result, keeps an erased record gone, an original stored only for a finished generation and a ready generation's original in place, and removes the original of a failed save only after a read confirms its record is gone',
+    'every interleaving of two checks, a deletion and an erasure keeps a result and a deletion final, lets a failure give way only to a downloaded result, keeps an erased record gone, an original stored only for a finished generation and a ready generation’s original in place, and removes the original of a failed save only after a read confirms its record is gone',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck(MODEL, 'GenerationSaves.cfg');

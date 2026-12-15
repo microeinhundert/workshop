@@ -17,6 +17,11 @@ const FIRST = DateTime.makeUnsafe('2026-01-02T00:00:00.000Z');
 const SECOND = DateTime.makeUnsafe('2026-01-03T00:00:00.000Z');
 
 /**
+ * An hour after the second save, within the day an undo saved then is kept.
+ */
+const SECOND_HOUR = DateTime.makeUnsafe('2026-01-03T01:00:00.000Z');
+
+/**
  * More than a day after the second save, by when an undo saved then is forgotten.
  */
 const DAYS_LATER = DateTime.makeUnsafe('2026-01-05T00:00:00.000Z');
@@ -136,12 +141,57 @@ describe('SQL snapshot rejections', () => {
       yield* owner.setRejection(rejection(SECOND, false, commonsSnapshotTakenOn(1, '2026-05-01').id), SECOND);
 
       const fresh = yield* owner.setRejection(rejection(SECOND, true, commonsSnapshotTakenOn(MAX_REJECTIONS + 1, '2026-05-01').id), SECOND);
-      const rejectedAgain = yield* owner.setRejection(rejection(SECOND, true, commonsSnapshotTakenOn(1, '2026-05-01').id), SECOND);
+      const rejectedAgain = yield* owner.setRejection(rejection(SECOND_HOUR, true, commonsSnapshotTakenOn(1, '2026-05-01').id), SECOND_HOUR);
       const listed = yield* owner.listRejections;
 
       assertSome(fresh, true);
       assertNone(rejectedAgain);
       assert.lengthOf(listed, MAX_REJECTIONS);
+    });
+  });
+
+  it.effect('keep at most MAX_REJECTIONS taken-back rows: an undo of another snapshot is not kept past it, one of a kept row still is', () => {
+    return Effect.gen(function* () {
+      const { owner, rejectionRows } = yield* choices;
+
+      yield* Effect.forEach(
+        Array.range(1, MAX_REJECTIONS),
+        (pageId) => {
+          return owner.setRejection(rejection(FIRST, false, commonsSnapshotTakenOn(pageId, '2026-05-01').id), FIRST);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const refused = yield* owner.setRejection(rejection(SECOND, false, commonsSnapshotTakenOn(MAX_REJECTIONS + 1, '2026-05-01').id), SECOND);
+      const repeated = yield* owner.setRejection(rejection(SECOND, false, commonsSnapshotTakenOn(1, '2026-05-01').id), SECOND);
+      const { count } = yield* rejectionRows;
+
+      assertNone(refused);
+      assertSome(repeated, false);
+      assert.strictEqual(count, MAX_REJECTIONS);
+    });
+  });
+
+  it.effect('answer the row as it stands for a rejection older than the undo of a snapshot, also at the most rejections', () => {
+    return Effect.gen(function* () {
+      const { owner } = yield* choices;
+      yield* owner.setRejection(rejection(SECOND, false), SECOND);
+
+      yield* Effect.forEach(
+        Array.range(2, MAX_REJECTIONS + 1),
+        (pageId) => {
+          return owner.setRejection(rejection(SECOND, true, commonsSnapshotTakenOn(pageId, '2026-05-01').id), SECOND);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const earlier = yield* owner.setRejection(rejection(FIRST, true), SECOND);
+
+      assertSome(earlier, false);
     });
   });
 

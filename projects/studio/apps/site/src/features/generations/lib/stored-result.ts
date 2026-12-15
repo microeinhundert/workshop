@@ -178,6 +178,22 @@ const purgeQuietly = (purgeFile: Effect.Effect<void, StudioFailure>) => {
 };
 
 /**
+ * Whether a read of a generation found it gone: no record stands, or only the tombstone of a deletion.
+ */
+const isRecordGone = (
+  record: Option.Option<{
+    readonly isDeleted: boolean;
+  }>,
+) => {
+  return Option.match(record, {
+    onNone: Function.constant(true),
+    onSome: ({ isDeleted }) => {
+      return isDeleted;
+    },
+  });
+};
+
+/**
  * Purges what a derived file stored after its record could not be saved or confirmed for a reason other than a
  * deletion: an original goes only when a read confirms that no record or only a deletion tombstone stands. Any other
  * record keeps it, as does a record that cannot be read: a check that stored the same original side by side may save
@@ -203,16 +219,7 @@ const purgeAfterFailure = (results: ResultStore) => {
         Effect.option,
       );
 
-      const isGone =
-        Option.isSome(standing) &&
-        Option.match(standing.value, {
-          onNone: Function.constant(true),
-          onSome: (record) => {
-            return record.isDeleted;
-          },
-        });
-
-      if (isGone) {
+      if (Option.exists(standing, isRecordGone)) {
         yield* purgeQuietly(results.remove(generation.ref));
       }
     }),

@@ -1,5 +1,5 @@
 // @node-only: Build tools read source files from the local file system.
-import { Array, Effect, FileSystem, HashSet, Option, Order, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, HashSet, Match, Option, Order, Path, pipe, type PlatformError, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
 /**
@@ -22,19 +22,104 @@ const HASH_SEPARATOR = '  ';
 const DEPENDENCY_FOLDER = 'node_modules';
 
 /**
- * The entries of a source folder that no `node_modules` folder holds.
+ * The files and the folders found in a walk, by path relative to its root.
  */
-const ownEntries = Effect.fnUntraced(function* (folder: string) {
+interface Found {
+  readonly files: readonly string[];
+  readonly folders: readonly string[];
+}
+
+/**
+ * What an entry of a folder is: a file, a folder to walk, or neither (a link or another kind of file, which no source
+ * counts).
+ */
+const foundAt = Effect.fnUntraced(function* (root: string, relative: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const info = yield* fileSystem.stat(path.join(root, relative));
 
-  const entries = yield* fileSystem.readDirectory(folder, {
-    recursive: true,
+  return Match.value(info.type).pipe(
+    Match.when('Directory', (): Found => {
+      return {
+        files: [],
+        folders: [relative],
+      };
+    }),
+    Match.when('File', (): Found => {
+      return {
+        files: [relative],
+        folders: [],
+      };
+    }),
+    Match.orElse((): Found => {
+      return {
+        files: [],
+        folders: [],
+      };
+    }),
+  );
+});
+
+/**
+ * The files and the folders one folder holds, leaving out a `node_modules` folder, which is never listed.
+ */
+const listed = Effect.fnUntraced(function* (root: string, folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const entries = yield* fileSystem.readDirectory(path.join(root, folder));
+
+  const found = yield* Effect.forEach(
+    Array.filter(entries, (entry) => {
+      return entry !== DEPENDENCY_FOLDER;
+    }),
+    (entry) => {
+      return foundAt(root, path.join(folder, entry));
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return {
+    files: Array.flatMap(found, ({ files }) => {
+      return files;
+    }),
+    folders: Array.flatMap(found, ({ folders }) => {
+      return folders;
+    }),
+  };
+});
+
+/**
+ * The files below the folders, relative to the root, a level of folders at a time and each folder listed on its own: a
+ * tool that writes into a `node_modules` folder while the walk runs cannot fail it.
+ */
+const filesBelow = Effect.fnUntraced(function* (root: string, folders: readonly string[]): Effect.fn.Return<readonly string[], PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+  const levels = yield* Effect.forEach(
+    folders,
+    (folder) => {
+      return listed(root, folder);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  const files = Array.flatMap(levels, (level) => {
+    return level.files;
   });
 
-  return Array.filter(entries, (entry) => {
-    return !pipe(entry, String.split(path.sep), Array.contains(DEPENDENCY_FOLDER));
+  const deeper = Array.flatMap(levels, (level) => {
+    return level.folders;
   });
+
+  if (Array.isReadonlyArrayEmpty(deeper)) {
+    return files;
+  }
+
+  const below = yield* filesBelow(root, deeper);
+
+  return Array.appendAll(files, below);
 });
 
 /**
@@ -55,16 +140,7 @@ const sourceFiles = Effect.fn('sourceFiles')(function* ({ root, source }: HashSo
     ];
   }
 
-  const own = yield* ownEntries(path.join(root, source));
-
-  const files = yield* Effect.filter(
-    own,
-    Effect.fnUntraced(function* (entry) {
-      const found = yield* fileSystem.stat(path.join(root, source, entry));
-
-      return found.type === 'File';
-    }),
-  );
+  const files = yield* filesBelow(path.join(root, source), ['']);
 
   return Array.map(files, (file) => {
     return {

@@ -83,7 +83,7 @@ The boundaries are coarse country outlines for 20 European countries (`CountryCo
 
 - `.`: the records and rules (the `model/` modules) from the barrel `src/app/image-search.ts`. The browser bundle takes them.
 - `./server`: the provider adapters, the search and the provider blocks (`src/app/server.ts`). They fetch from the providers, so only the Worker loads them, and the browser bundle does not.
-- `./testing`: test helpers for packages that test against the search: the snapshot and detail builders (`snapshotWith`, `takenOn`, `detailWith`) with the addresses they use, the test day the capture window counts from (`onTestDay`), a scripted provider (`providerScripted`), and builders of Commons API answers typed by the adapter's response schemas (`commonsSearchAnswer`, `commonsDetailAnswer`), so a stand-in for Commons stops compiling when the adapter reads a field otherwise.
+- `./testing`: test helpers for packages that test against the search: the snapshot builder (`snapshotWith`) and the test day the capture window counts from (`onTestDay`).
 
 ## Limits
 

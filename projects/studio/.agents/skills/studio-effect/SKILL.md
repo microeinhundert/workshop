@@ -50,6 +50,8 @@ The root playbook's SQL rules, each with where the Site applies it:
   - Applied in: one index per listing order (migrations `0006-newest-first-listings.ts` and `0008-image-and-group-listings.ts`, partial where the listing selects a subset); `ORDER BY <time> DESC, draft_id DESC, request_id DESC LIMIT ROWS_PER_PAGE` (one row more than `PAGE_LIMIT` tells whether a next page exists), `rowsAfter` for the position after the cursor and `pageOf` for the page (`listing-rows.ts`); the cursor is the `ListingCursor` brand (`ListingCursorSchema` in `shared/model/listing-cursor.ts`), an opaque `StringFromBase64Url` of the JSON position (`CursorPositionSchema` in `features/generations/api/listing-cursor.ts`), decoded once with `Schema.decodeResult`
 - **Reading the schema status writes nothing**
   - Applied in: `SqlSchemaMigrator.hasLedger`; only `migrate` creates the ledger; `tests/app/d1-database.test.ts` reads the status of a fresh D1 database
+- **A `Match.when` callback that builds a `sql` fragment is annotated `: Fragment`**
+  - Applied in: `generation-rows.ts` (`listedBody`: `Match.when('favoritedAt', (): Fragment => …)`, with `import type { Fragment } from 'effect/sql/Statement'`); without the annotation a `sql` tagged template in the callback infers `Effect<Row[]>`, and the type error points at the caller of the match, not at the callback
 - **A client built under `Effect.scoped` stays usable afterwards**
   - Applied in: `openD1Database`; `tests/app/d1-database.test.ts` guards the reliance against workerd
 
@@ -82,7 +84,7 @@ The root playbook's SQL rules, each with where the Site applies it:
 - **Span name matches the function name**
   - every `Effect.fn('Owner.name')`
 - **`layerNoDeps` and `layer`; `Service.of` for literals**
-  - use-case services, `draft-access.ts`, `stored-user-data.ts`
+  - use-case services, `draft-access.ts`, `stored-user-data.ts`; `layer` (the use cases hold no collaborator) in `snapshot-choice-service.ts` and `snapshot-collection-service.ts`
 - **Tests release what they acquire and do not re-provide the test services or a scope**
   - `documentContainer` and `studioTokens` (`projects/studio/packages/ui/tests/helpers/document-container.ts`), `scoped-application.ts`, `page-lifecycle.test.ts`
 - **Stopping a child process has a time limit**

@@ -6,8 +6,8 @@ import { LayoutElementIdSchema } from '#src/features/drafts/model/layout-element
 import { type LayoutRow, LayoutRowSchema } from '#src/features/drafts/model/layout-rows.ts';
 import { listedBody, recordRow } from '#src/features/generations/api/generation-rows.ts';
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';
-import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { GenerationGroup } from '#src/features/generations/model/generation-group.ts';
+import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';
 import { Generation } from '#src/features/generations/model/generation.ts';
 import { DraftIdSchema, GenerationRefSchema, ImageIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';

@@ -9,6 +9,11 @@ import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Res
 const MODELS_HEADER = /^\\\* Models: (.*(?:\n\\\*\s{2,}.*)*)/mu;
 
 /**
+ * The note a header puts after a source, the symbol the model covers: ``src/features/x.ts (`claim`)``.
+ */
+const SOURCE_NOTE = /\s*\(.*\)$/u;
+
+/**
  * The part of `turbo.json` the check reads: the inputs of the `test:models` task.
  */
 const TurboSchema = Schema.Struct({
@@ -25,7 +30,7 @@ const TurboSchema = Schema.Struct({
 const decodeTurbo = Schema.decodeEffect(Schema.fromJsonString(TurboSchema));
 
 /**
- * The source paths a model file's `Models:` header names, none where it has no header.
+ * The source paths a model file's `Models:` header names, without the note after each, none where it has no header.
  */
 const modelledSources = (model: string): readonly string[] => {
   return pipe(
@@ -42,7 +47,7 @@ const modelledSources = (model: string): readonly string[] => {
           String.replaceAll('\\*', ' '),
           String.split(','),
           Array.filterMap((part) => {
-            return Result.liftPredicate(String.trim(part), String.isNonEmpty, Function.identity);
+            return pipe(part, String.replace(SOURCE_NOTE, ''), String.trim, Result.liftPredicate(String.isNonEmpty, Function.identity));
           }),
         );
       },

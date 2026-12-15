@@ -4,6 +4,7 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption, void as run } from 'effect/sql/SqlSchema';
 
 import { favoriteOf, FavoriteRowSchema } from '#src/features/snapshots/api/snapshot-favorite-rows.ts';
+import { RejectionStateRowSchema, RejectionWriteSchema } from '#src/features/snapshots/api/snapshot-rejection-rows.ts';
 import type { SnapshotChoiceRepository } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
 import {
   DEFAULT_SNAPSHOT_PREFERENCES,
@@ -15,7 +16,6 @@ import {
   SnapshotPreferencesSchema,
   SnapshotRatingSchema,
   type SnapshotRejectionChoice,
-  SnapshotRejectionChoiceSchema,
   UNDONE_REJECTION_KEPT,
 } from '#src/features/snapshots/model/snapshot-choices.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
@@ -39,20 +39,6 @@ const AssessmentWriteSchema = Schema.Struct({
   notes: SnapshotNotesSchema,
   rating: Schema.NullOr(SnapshotRatingSchema),
 });
-
-/**
- * What a rejection's save writes: the snapshot's id, whether it is rejected, as a bit, and the time of the press.
- */
-const RejectionWriteSchema = Schema.Struct({
-  chosenAt: SnapshotRejectionChoiceSchema.fields.chosenAt,
-  id: SnapshotIdSchema,
-  rejected: Schema.BooleanFromBit,
-});
-
-/**
- * The row a rejection's save answers: whether the snapshot is rejected, as a bit.
- */
-const RejectionStateRowSchema = RejectionWriteSchema.mapFields(Struct.pick(['rejected']));
 
 /**
  * What a save of the search defaults writes: the filters as JSON and the time of the save.
@@ -264,16 +250,24 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
    * time of the press it holds, and a choice made before it changes nothing, so the saves of the two issuers of a
    * choice leave the same row in whatever order they arrive, and a repeat changes nothing. A rejection of a snapshot
    * that is not rejected yet is kept only while the user keeps fewer than {@link MAX_REJECTIONS} rejected snapshots,
-   * rows of taken-back rejections not counted. The count, the write and the answer are one statement: it returns
-   * whether the snapshot is rejected as the row now holds it, or no row when the cap refused it.
+   * rows of taken-back rejections not counted, and the row of a taken-back rejection of a snapshot without a row only
+   * while the user keeps fewer than {@link MAX_REJECTIONS} such rows; a press the row already outlasts passes
+   * the limits, since it changes nothing. The count, the write and the answer are one statement: it returns whether
+   * the snapshot is rejected as the row now holds it, or no row when a limit refused it.
    */
   readonly saveRejection = findOneOption({
     execute: ({ chosenAt, id, rejected }: typeof RejectionWriteSchema.Encoded) => {
       return this.sql`INSERT INTO snapshot_rejections (user_id, snapshot_id, rejected, chosen_at)
         SELECT ${this.userId}, ${id}, ${rejected}, ${chosenAt}
-        WHERE ${rejected} = 0
-          OR (SELECT COUNT(*) FROM snapshot_rejections WHERE user_id = ${this.userId} AND rejected = 1) < ${MAX_REJECTIONS}
-          OR EXISTS (SELECT 1 FROM snapshot_rejections WHERE user_id = ${this.userId} AND snapshot_id = ${id} AND rejected = 1)
+        WHERE (${rejected} = 0 AND (
+            EXISTS (SELECT 1 FROM snapshot_rejections WHERE user_id = ${this.userId} AND snapshot_id = ${id})
+            OR (SELECT COUNT(*) FROM snapshot_rejections WHERE user_id = ${this.userId} AND rejected = 0) < ${MAX_REJECTIONS}
+          ))
+          OR (${rejected} = 1 AND (
+            (SELECT COUNT(*) FROM snapshot_rejections WHERE user_id = ${this.userId} AND rejected = 1) < ${MAX_REJECTIONS}
+            OR EXISTS (SELECT 1 FROM snapshot_rejections WHERE user_id = ${this.userId} AND snapshot_id = ${id} AND rejected = 1)
+          ))
+          OR EXISTS (SELECT 1 FROM snapshot_rejections WHERE user_id = ${this.userId} AND snapshot_id = ${id} AND chosen_at >= ${chosenAt})
         ON CONFLICT (user_id, snapshot_id) DO UPDATE SET
           rejected = CASE WHEN excluded.chosen_at > snapshot_rejections.chosen_at THEN excluded.rejected ELSE snapshot_rejections.rejected END,
           chosen_at = max(excluded.chosen_at, snapshot_rejections.chosen_at)

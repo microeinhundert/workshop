@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { CheckIdSchema } from '@microeinhundert/workspace-checks';
 import { type FileTree, runCheck, temporaryRepository } from '@microeinhundert/workspace-checks/testing';
-import { Effect } from 'effect';
+import { Effect, Predicate, Schema } from 'effect';
 
 import { REQUIRED_CHECKS_CONSTRUCTOR } from '#src/features/workflows/lib/required-checks-constructor.ts';
 import { builtCheck } from '#tests/helpers/built-check.ts';
@@ -104,7 +104,7 @@ layer(NodeServices.layer)('The required-checks Check', (it) => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(newViolations(WORKFLOWS));
 
-      assert.strictEqual(failure._tag, 'PlatformError');
+      assert.isTrue(Predicate.isTagged(failure, 'PlatformError'));
       assert.include(failure.message, 'required-checks.json');
     });
   });
@@ -120,7 +120,7 @@ layer(NodeServices.layer)('The required-checks Check', (it) => {
         }),
       );
 
-      assert.strictEqual(failure._tag, 'SchemaError');
+      assert.isTrue(Schema.isSchemaError(failure));
       assert.include(failure.message, 'names');
     });
   });
@@ -134,7 +134,7 @@ layer(NodeServices.layer)('The required-checks Check', (it) => {
         }),
       );
 
-      assert.strictEqual(failure._tag, 'SchemaError');
+      assert.isTrue(Schema.isSchemaError(failure));
     });
   });
 

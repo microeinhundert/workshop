@@ -41,9 +41,7 @@ describe('The statement that reads the members of a group', () => {
         return detail;
       });
 
-      assert.deepStrictEqual(details, [
-        'SEARCH generations USING INDEX generations_group_members (user_id=? AND draft_id=? AND group_id=?)',
-      ]);
+      assert.deepStrictEqual(details, ['SEARCH generations USING INDEX generations_group_members (user_id=? AND draft_id=? AND group_id=?)']);
     });
   });
 });

@@ -16,17 +16,19 @@ export const READ_CHECK_INTERVAL = Duration.millis(50);
 
 /**
  * How long a read of the schema may take before its request fails as updating: below the wait of the requests behind
- * it, so a read that never answers frees the line for the next request before they give up.
+ * it, so a read that never answers frees the line for the next request before they give up. It leaves room for the
+ * first read of a cold isolate, which also opens the database connection, so that a healthy start is not failed as
+ * updating.
  */
-export const READ_TIMEOUT = Duration.seconds(5);
+export const READ_TIMEOUT = Duration.seconds(15);
 
 /**
- * The line of requests that read the schema: one reads, the others wait for it at most ten seconds, and a reader that
- * stopped without leaving the line gives its place up after thirty.
+ * The line of requests that read the schema: one reads, the others wait for it at most twenty seconds, which is longer
+ * than `READ_TIMEOUT`, and a reader that stopped without leaving the line gives its place up after thirty.
  */
 const READ_LINE = {
   checkInterval: READ_CHECK_INTERVAL,
-  maxWait: Duration.seconds(10),
+  maxWait: Duration.seconds(20),
   permits: 1,
   staleAge: Duration.seconds(30),
 };

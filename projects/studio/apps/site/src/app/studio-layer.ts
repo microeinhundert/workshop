@@ -45,10 +45,10 @@ const generationLayer = () => {
  * through the choice service, and the scene attaches through the draft service.
  */
 const snapshotLayer = () => {
-  const choices = SnapshotChoiceService.layerNoDeps;
+  const choices = SnapshotChoiceService.layer;
   const finder = SnapshotService.layerNoDeps.pipe(Layer.provideMerge(choices));
 
-  return Layer.mergeAll(SnapshotDownloadService.layerNoDeps, SnapshotPreviewService.layerNoDeps, SnapshotSavedService.layerNoDeps, SnapshotSceneService.layerNoDeps).pipe(Layer.provideMerge(finder), Layer.provideMerge(SnapshotCollectionService.layerNoDeps));
+  return Layer.mergeAll(SnapshotDownloadService.layerNoDeps, SnapshotPreviewService.layerNoDeps, SnapshotSavedService.layerNoDeps, SnapshotSceneService.layerNoDeps).pipe(Layer.provideMerge(finder), Layer.provideMerge(SnapshotCollectionService.layer));
 };
 
 /**

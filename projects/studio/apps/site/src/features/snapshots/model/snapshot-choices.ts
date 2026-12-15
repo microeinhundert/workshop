@@ -55,8 +55,10 @@ export const SnapshotNotesSchema = Schema.String.check(
 export const MAX_FAVORITES = 500;
 
 /**
- * The most rejections a person keeps, taken-back ones of the last day included: rejecting another snapshot past it is
- * refused.
+ * The most rejected snapshots a person keeps: rejecting another snapshot past it is refused. Taken-back ones are not
+ * counted; the rows of taken-back rejections, those of the last day, are held to the same number: taking back the
+ * rejection of another snapshot past it keeps no row, which answers the snapshot as not rejected. The rows only let an
+ * earlier press that is saved late lose to the undo, and a day forgets them (`UNDONE_REJECTION_KEPT`).
  */
 export const MAX_REJECTIONS = 2000;
 

@@ -12,7 +12,10 @@ const CLOCK_DRIFT_TOLERATED = Duration.minutes(5);
 /**
  * A press as the server takes it: one stamped further ahead of the server's clock than the drift tolerated counts as
  * pressed now, so a device whose clock runs far ahead cannot hold a choice against every later press of a correct
- * one, while the presses of a device inside the tolerance keep their order.
+ * one, while the presses of a device inside the tolerance keep their order. A press stamped ahead by less than the
+ * tolerance keeps its stamp, so it outranks the presses of a correct clock for as long as it is ahead; the tolerance
+ * trades that for the order of the presses of one device, which clamping every press to the server's clock would lose
+ * whenever their saves arrive out of order.
  */
 export const pressedBy = (choice: SnapshotRejectionChoice, now: DateTime.Utc): SnapshotRejectionChoice => {
   if (DateTime.isLessThanOrEqualTo(choice.chosenAt, DateTime.addDuration(now, CLOCK_DRIFT_TOLERATED))) {
@@ -36,8 +39,8 @@ const noRoom = () => {
 
 /**
  * Whether the snapshot of a press is rejected, as its save left it: the state the save answers, or, when it kept no
- * choice because the person keeps the most there may be, not rejected for a rejection taken back and a validation
- * failure for a new one.
+ * choice because the person keeps the most rows there may be, not rejected for a rejection taken back (the snapshot
+ * has no row, so it is not rejected) and a validation failure for a new rejection.
  */
 export const requireKeptRejection = (stored: Option.Option<boolean>, { isRejected }: SnapshotRejectionChoice): Result.Result<boolean, ValidationError> => {
   if (Option.isNone(stored) && !isRejected) {

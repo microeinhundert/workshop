@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { answerNext } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, Exit, MutableHashMap, Option, Ref, Struct } from 'effect';
+import { Duration, Effect, Exit, Option, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
@@ -11,20 +11,12 @@ import { generationRef, OWNER } from '#tests/helpers/addresses.ts';
 import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
 import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
+import { storedFiles } from '#tests/helpers/stored-files.ts';
 
 /**
  * How long after its generation a user may erase their data.
  */
 const AFTER_FENCE = Duration.minutes(6);
-
-/**
- * The user's stored files, by key.
- */
-const storedFiles = Effect.gen(function* () {
-  const { ports } = yield* ApplicationFixture;
-
-  return ports.bucket.objects.pipe(MutableHashMap.keys, Array.fromIterable);
-});
 
 /**
  * The rows the user has in a table.

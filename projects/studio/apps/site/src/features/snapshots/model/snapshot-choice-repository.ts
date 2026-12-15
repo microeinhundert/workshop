@@ -21,7 +21,8 @@ export interface NewestFavorites {
  * - a rating and notes are saved on a favorite, answering the favorite, or none for a snapshot that is none;
  * - a rejection and its undo are one choice with the time of its press, by which the later press wins in whatever order
  *   the saves arrive; the save answers whether the snapshot is rejected as it left it, or none when it kept no choice
- *   because the user keeps `MAX_REJECTIONS`, and forgets the user's taken-back rejections older than
+ *   because the user keeps `MAX_REJECTIONS` rejected snapshots (for a rejection) or as many rows of taken-back
+ *   rejections (for an undo of a snapshot without a row), and forgets the user's taken-back rejections older than
  *   `UNDONE_REJECTION_KEPT` at the given time;
  * - the search defaults are saved whole.
  * Every write is one idempotent statement, so a repeated or interrupted save leaves one consistent state.

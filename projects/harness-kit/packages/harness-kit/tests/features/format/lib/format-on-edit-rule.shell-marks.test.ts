@@ -1,11 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
-import { Array, ByteSize, Duration, Effect, FileSystem, Number, Option, Path, pipe, String } from 'effect';
+import { Array, ByteSize, Duration, Effect, FileSystem, Number, Option, Path, pipe, PlatformError, String } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit-constructor.ts';
-import { GitReads } from '#src/features/git/api/git-reads.ts';
-import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { MAX_ENTRY_SIZE, SessionState } from '#src/features/session/api/session-state.ts';
@@ -66,6 +65,20 @@ const UNTRACKED_FILES = 400;
 const LONG_NAME_REPEAT = 20;
 
 /**
+ * A process spawner on which `git` cannot be started, as on a machine without it.
+ */
+const UNSTARTABLE_GIT = ChildProcessSpawner.make(() => {
+  return Effect.fail(
+    PlatformError.systemError({
+      _tag: 'NotFound',
+      cause: new Error('spawn git ENOENT'),
+      method: 'spawn',
+      module: 'ChildProcess',
+    }),
+  );
+});
+
+/**
  * The extension of the files {@link writeNamed} writes.
  */
 const EXTENSION = '.txt';
@@ -117,7 +130,7 @@ const writeNamed = Effect.fnUntraced(function* (project: FormatProject, index: n
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const prefix = `${index}-`;
-  const name = `${prefix}${pipe('x', String.repeat(length - prefix.length - EXTENSION.length))}${EXTENSION}`;
+  const name = pipe(prefix, String.concat(pipe('x', String.repeat(length - prefix.length - EXTENSION.length))), String.concat(EXTENSION));
 
   yield* fileSystem.writeFileString(path.join(project.root, name), 'x');
 });
@@ -171,9 +184,9 @@ const markSize = Effect.fnUntraced(function* (project: FormatProject) {
 
 /**
  * Fills the working copy with untracked files so that the mark of the call {@link EDGE_TOOL_USE} is exactly the given
- * number of bytes: a mark's size is its size without files plus, for each file, its name's length and a constant, so the
- * constant is measured from one file, and filler files of one name length and a last file of the length that remains
- * make up the rest.
+ * number of bytes: a mark's size is its size without files plus, for each file, its name's length and a constant (the
+ * file's entry and the comma that separates it from the next, which the last has none of), so the constant is measured
+ * from one file, and filler files of one name length and a last file of the length that remains make up the rest.
  */
 const fillToMarkSize = Effect.fnUntraced(function* (project: FormatProject, size: number) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -184,9 +197,8 @@ const fillToMarkSize = Effect.fnUntraced(function* (project: FormatProject, size
   const withOneFile = yield* markSize(project);
   yield* fileSystem.remove(path.join(project.root, `0-${EXTENSION}`));
 
-  console.log('DBG', withoutFiles, withOneFile, size);
-  const perFile = withOneFile - withoutFiles - SHORTEST_NAME_LENGTH;
-  const remaining = size - withoutFiles;
+  const perFile = withOneFile - withoutFiles - SHORTEST_NAME_LENGTH + 1;
+  const remaining = size - withoutFiles + 1;
   const fillerSize = FILLER_NAME_LENGTH + perFile;
   const fits = Math.floor(remaining / fillerSize);
   const lastLength = remaining - fits * fillerSize - perFile;
@@ -278,7 +290,6 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites marks', (it) => {
 
       const { lines, value: texts } = yield* capturedLogs(markTextsAfter(project, Option.some(EDGE_TOOL_USE), ALLOWED));
 
-      console.log('DBG2', lines);
       assert.deepStrictEqual(
         Array.map(texts, (text) => {
           return new TextEncoder().encode(text).length;
@@ -331,19 +342,13 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites marks', (it) => {
     return Effect.gen(function* () {
       const project = yield* markProject;
 
-      const silent = GitReads.of({
-        read: () => {
-          return Effect.fail(GitReadFailed.make({ message: 'git status gave no answer' }));
-        },
-      });
-
-      const { lines, value: texts } = yield* capturedLogs(markTextsAfter(project, Option.some('toolu_silent'), ALLOWED).pipe(Effect.provideService(GitReads, silent)));
+      const { lines, value: texts } = yield* capturedLogs(markTextsAfter(project, Option.some('toolu_silent'), ALLOWED).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, UNSTARTABLE_GIT)));
 
       assert.strictEqual(texts.length, 1);
 
       assert.isTrue(
         Array.some(lines, (line) => {
-          return pipe(line, String.includes('shell_git_status_failed')) && pipe(line, String.includes('git status gave no answer'));
+          return pipe(line, String.includes('shell_git_status_failed')) && pipe(line, String.includes('gave no answer'));
         }),
       );
     });

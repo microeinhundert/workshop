@@ -4,6 +4,10 @@ import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
 import { buildFilesProblem } from '#tooling/pack/build-files.ts';
 
+/**
+ * These tests read the real `dist/` of the package, not a fixture: the global setup of the suite
+ * (`tests/helpers/bundle-build.ts`) builds it first, so they check what the build wrote.
+ */
 layer(NodeServices.layer)('The build of the package', (it) => {
   it.effect('lists the record of its sources among the files it wrote, since the list comes after the record', () => {
     return Effect.gen(function* () {
