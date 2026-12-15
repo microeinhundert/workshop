@@ -216,7 +216,7 @@ const isFolder = Effect.fnUntraced(function* (entry: string) {
  * overwritten (a file) or make the move fail (a folder): the failure keeps the folder set aside, and a later sweep
  * removes it.
  */
-const putBack: (from: string, to: string) => Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(function* (from: string, to: string) {
+const putBack = Effect.fnUntraced(function* (from: string, to: string): Effect.fn.Return<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const held = yield* absentWhenMissing(fileSystem.lstat(to));

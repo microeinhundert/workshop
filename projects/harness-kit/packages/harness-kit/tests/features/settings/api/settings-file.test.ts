@@ -60,7 +60,7 @@ layer(NodeServices.layer)('Settings file', (it) => {
     });
   });
 
-  it.effect('refuses to write over a file that changed since it was read, naming the step', () => {
+  it.effect('refuses to write over a file that changed since it was read, advising to run the sync again', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const file = yield* settingsFile;
@@ -71,7 +71,10 @@ layer(NodeServices.layer)('Settings file', (it) => {
       const failure = yield* Effect.flip(writeSettings(file, read.settings, read));
       const text = yield* fileSystem.readFileString(file);
 
+      assert.strictEqual(failure._tag, 'SettingsChangedMeanwhile');
       assert.include(failure.message, 'changed while harness-kit synced it');
+      assert.include(failure.message, 'harness-kit settings sync');
+      assert.notInclude(failure.message, 'by hand');
       assert.strictEqual(text, changed);
     });
   });

@@ -3,7 +3,7 @@ import { Effect, Equivalence, FileSystem, Function, Option, Path, Schema } from 
 import { writeFileAtomic } from '@microeinhundert/effect-kit';
 import { type SettingsFile, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
 import { orderedLike } from '#src/features/settings/model/key-order.ts';
-import { SettingsUnreadable } from '#src/features/settings/model/settings-failures.ts';
+import { SettingsChangedMeanwhile, SettingsUnreadable } from '#src/features/settings/model/settings-failures.ts';
 
 /**
  * A settings file's JSON text as the JSON it holds, its keys in the file's order, written two spaces deep as Claude
@@ -123,7 +123,7 @@ const writtenFile = Effect.fnUntraced(function* (file: string) {
  * Code, which reads the file while sessions run and loads no hook from one it cannot parse, sees the old settings or
  * the new ones, never a part of either. A settings file that is a symbolic link is written through ({@link
  * writtenFile}). A file whose text is no longer what `previous` read, because Claude Code or a person wrote it
- * meanwhile, is not written over and the write fails, saying to run the sync again; the text is compared right before
+ * meanwhile, is not written over and the write fails with `SettingsChangedMeanwhile`, saying to run the sync again; the text is compared right before
  * the rename, not with it, so a write that lands between the two is still replaced.
  */
 export const writeSettings = Effect.fn('writeSettings')(function* (file: string, settings: SettingsFile, previous: SettingsRead) {
@@ -134,7 +134,10 @@ export const writeSettings = Effect.fn('writeSettings')(function* (file: string,
   const current = yield* settingsText(file);
 
   if (!sameText(current, previous.text)) {
-    return yield* unreadable(file, 'it changed while harness-kit synced it, so it was not written over');
+    return yield* SettingsChangedMeanwhile.make({
+      file,
+      message: `The settings file ${file} changed while harness-kit synced it, so it was not written over. Run \`harness-kit settings sync\` again.`,
+    });
   }
 
   /**

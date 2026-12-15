@@ -1,13 +1,12 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, FileSystem, Number, Option, Path, pipe, PlatformError, Ref, String } from 'effect';
+import { Array, Effect, FileSystem, Number, Option, pipe, PlatformError, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { sweepSessions } from '#src/features/session/api/state-sweep.ts';
-import { aged, agedSession, callOf, copyWithSessions } from '#tests/helpers/session-sweep.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+import { aged, agedSession, callOf, copyWithSessions, NOW } from '#tests/helpers/session-sweep.ts';
 
 /**
  * A file system that runs the given effect before every rename and removal, as a call of another process that lands
