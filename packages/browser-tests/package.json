@@ -23,6 +23,7 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@effect/ai-anthropic": "4.2.1",
     "@effect/platform-node": "4.2.1",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/test-kit": "*",

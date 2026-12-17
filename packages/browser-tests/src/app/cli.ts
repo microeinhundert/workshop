@@ -1,21 +1,28 @@
 #!/usr/bin/env node
-import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { AnswerRecord, failClosedTeardown, failWithoutAnswer } from '@microeinhundert/effect-kit';
+import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node';
+import { failClosedTeardown, failWithoutAnswer } from '@microeinhundert/effect-kit';
 import { Effect, Layer } from 'effect';
 import { Command } from 'effect/cli';
 
 import { browserTestsCommand } from '#src/app/cli/browser-tests-command.ts';
+import { commandServices } from '#src/app/cli/command-services.ts';
 
 /**
- * `browser-tests check <url>`: exit code 0 passes (a run of the checks and nothing else: `--help`, `--version` and
- * `--completions` end with 2), any other code is Playwright's for a run that failed, and 2 is also a misused command
- * line (`failClosedTeardown`). It runs on Node's own type stripping, with no build step.
+ * The platform the commands run on: Node's files, processes and paths, and its HTTP client for the Anthropic API.
+ */
+const platformLayer = Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici);
+
+/**
+ * `browser-tests <command>`. `check` exits with 0 where the checks pass and with Playwright's code where they do not;
+ * `plan`, `run` and `report` exit with 0 once their work is done, a failed case included. Every command exits with 2 on
+ * a misused command line (`failClosedTeardown`) and where only `--help`, `--version` or `--completions` ran, so a help
+ * text never reads as a pass. It runs on Node's own type stripping, with no build step.
  */
 Command.run(browserTestsCommand, {
   version: '0.0.0',
 }).pipe(
   failWithoutAnswer,
-  Effect.provide(AnswerRecord.layer.pipe(Layer.provideMerge(NodeServices.layer))),
+  Effect.provide(commandServices.pipe(Layer.provideMerge(platformLayer))),
   NodeRuntime.runMain({
     teardown: failClosedTeardown,
   }),
