@@ -1,4 +1,4 @@
 {
   "title": "Operate",
-  "pages": ["migrating", "testing", "debugging", "agent-commands"]
+  "pages": ["migrating", "testing", "debugging", "unresolved-commands", "agent-commands"]
 }

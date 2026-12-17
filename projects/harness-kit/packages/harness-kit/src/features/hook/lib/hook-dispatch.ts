@@ -1,9 +1,11 @@
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Duration, Effect, Match, MutableHashSet, PlatformError, Predicate } from 'effect';
 
+import { handledVerdict, recordEntry } from '#src/features/hook/lib/unresolved-recording.ts';
 import type { HookEvent, HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { appliesTo, type Policy, type PolicyId } from '#src/features/hook/model/policy.ts';
+import { UNLOGGED_ASK, type UnresolvedHandling } from '#src/features/hook/model/unresolved-commands.ts';
 import { mergeDecisions, type Verdict } from '#src/features/hook/model/verdict.ts';
 
 /**
@@ -282,21 +284,26 @@ export const decideEach = Effect.fn('decideEach')(function* <Requirements>(polic
 
 /**
  * Answers a hook call: runs every Policy that applies to it concurrently, each under its own timeout, and merges their
- * Decisions in the order the Policies are given, so the first deny is that of the first Policy listed. Then each of
- * them that acts after the Verdict (`afterVerdict`) gets it, concurrently, before the call is answered.
+ * Decisions in the order the Policies are given, so the first deny is that of the first Policy listed, after the
+ * handling's mode has dealt with the guards' questions about what they could not resolve. A Bash call a guard could
+ * not resolve or a Policy refused is recorded with the handling. Then each Policy that acts after the Verdict
+ * (`afterVerdict`) gets it, concurrently, before the call is answered.
  */
-export const dispatchHook = Effect.fn('dispatchHook')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) {
+export const dispatchHook = Effect.fn('dispatchHook')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput, handling: UnresolvedHandling = UNLOGGED_ASK) {
   const applying = Array.filter(policies, (policy) => {
     return appliesTo(policy, input);
   });
 
   const outcomes = yield* decideEach(applying, input);
 
-  const verdict = mergeDecisions(
-    Array.map(outcomes, (outcome) => {
-      return outcome.decision;
-    }),
-  );
+  const verdict = handledVerdict(handling.mode, outcomes);
+
+  yield* recordEntry({
+    handling,
+    input,
+    outcomes,
+    verdict,
+  });
 
   yield* Effect.forEach(
     applying,

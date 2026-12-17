@@ -2,7 +2,7 @@
 
 A map from the task a piece of code performs to the modules of the installed Effect packages that may already do it. Use it before writing a helper, a loop or a re-implementation, and when reviewing one (`effect-auditor`). It points; it is not evidence. The authority is the installed source and documentation, which the search procedure below reads.
 
-Installed: `effect@4.2.1`, `@effect/ui`, `@effect/ui-kit`, `@effect/vitest@4.2.1`, `@effect/platform-node@4.2.1` (with `@effect/platform-node-shared`), `@effect/sql-d1@4.2.1`, `@effect/sql-sqlite-node@4.2.1` and `@effect/ai-anthropic@4.2.1`.
+Installed: `effect@4.2.1`, `@effect/ui`, `@effect/ui-kit`, `@effect/vitest@4.2.1`, `@effect/platform-node@4.2.1` (with `@effect/platform-node-shared`) and `@effect/ai-anthropic@4.2.1`.
 
 ## Reading the map
 
@@ -84,9 +84,9 @@ Each task lists, after "Modules to check", its module specifiers, one backticked
 - **AI: language models, tools, chat, MCP servers and clients**
   - Modules to check: `effect/ai`, `effect/ai/LanguageModel`, `effect/ai/Tool`, `effect/ai/Toolkit`, `effect/ai/Chat`, `effect/ai/McpServer`, `effect/ai/McpClient`, `effect/ai/McpSchema`, `effect/ai/McpTest`, `effect/ai/Prompt`, `effect/ai/Response`, `@effect/ai-anthropic`
   - Where: `node_modules/effect/ai-docs/src/71_ai`
-- **SQL: clients, statements, schemas, resolvers, migrations, D1**
-  - Modules to check: `effect/sql`, `effect/sql/SqlClient`, `effect/sql/Statement`, `effect/sql/SqlSchema`, `effect/sql/SqlResolver`, `effect/sql/SqlModel`, `effect/sql/Migrator`, `effect/sql/SqlError`, `@effect/sql-d1`, `@effect/sql-sqlite-node`
-  - Where: `node_modules/effect/ai-docs/src/40_sql`, `node_modules/@effect/sql-d1/AGENTS.md`
+- **SQL: clients, statements, schemas, resolvers, migrations**
+  - Modules to check: `effect/sql`, `effect/sql/SqlClient`, `effect/sql/Statement`, `effect/sql/SqlSchema`, `effect/sql/SqlResolver`, `effect/sql/SqlModel`, `effect/sql/Migrator`, `effect/sql/SqlError`
+  - Where: `node_modules/effect/ai-docs/src/40_sql`
 - **Command line: commands, flags, arguments, prompts**
   - Modules to check: `effect/cli`, `effect/cli/Command`, `effect/cli/Flag`, `effect/cli/Argument`, `effect/cli/Prompt`, `effect/cli/CliError`, `effect/cli/GlobalFlag`, `effect/cli/HelpDoc`, `effect/cli/CommandSpec` (a command's flags and arguments as data)
   - Where: `node_modules/effect/ai-docs/src/70_cli`

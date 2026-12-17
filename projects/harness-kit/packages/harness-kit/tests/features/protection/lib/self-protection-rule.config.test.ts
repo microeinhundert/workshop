@@ -177,6 +177,30 @@ layer(SESSION_STATE_LAYER)('self-protection in a configuration', (it) => {
     });
   });
 
+  it.effect('protects the log of unresolved commands the configuration names', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject({
+        policies: [
+          {
+            id: 'self-protection',
+            use: 'self-protection',
+          },
+        ],
+        unresolvedCommands: {
+          log: {
+            file: '.harness/unresolved-commands.jsonl',
+          },
+        },
+      });
+
+      const list = yield* projectPolicies(project);
+
+      const refused = yield* refusals(list, project.root, ['echo {} >> .harness/unresolved-commands.jsonl', 'rm .harness/unresolved-commands.jsonl', 'echo {} > .harness/notes.txt']);
+
+      assert.deepStrictEqual(refused, [true, true, false]);
+    });
+  });
+
   it.effect('is no Policy of a configuration that cannot be loaded, whose own Policies let its files be edited', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({

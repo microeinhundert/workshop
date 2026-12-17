@@ -1,0 +1,3 @@
+# What a run of `browser-tests check` from this folder, or of the integration tests, writes: the report, the traces and
+# the screenshots of failures.
+browser-tests-results/

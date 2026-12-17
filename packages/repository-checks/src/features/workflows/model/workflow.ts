@@ -2,16 +2,6 @@ import { Effect, Schema } from 'effect';
 import { Yaml } from 'effect/encoding';
 
 /**
- * The scopes a GitHub Actions `permissions:` block names, each with the level it grants or asks for.
- */
-export const PermissionsSchema = Schema.Record(Schema.String, Schema.Literals(['none', 'read', 'write']));
-
-/**
- * A `permissions:` block, scope by scope.
- */
-export type Permissions = typeof PermissionsSchema.Type;
-
-/**
  * The inputs a step passes its action, as far as the checks read them: a cache step's `path:`, `key:` and
  * `restore-keys:`, as text.
  */
@@ -36,11 +26,9 @@ const StepSchema = Schema.Struct({
 export type WorkflowStep = typeof StepSchema.Type;
 
 /**
- * A job, as far as the checks read it: the permissions it asks for (or grants the workflow it calls), the workflow it
- * calls and its steps.
+ * A job, as far as the checks read it: its steps and the workflow it calls.
  */
 const JobSchema = Schema.Struct({
-  permissions: Schema.optionalKey(PermissionsSchema),
   steps: StepSchema.pipe(Schema.Array, Schema.optionalKey),
   uses: Schema.optionalKey(Schema.String),
 });
@@ -51,11 +39,10 @@ const JobSchema = Schema.Struct({
 export type WorkflowJob = typeof JobSchema.Type;
 
 /**
- * A workflow, as far as the checks read it: the permissions it grants its jobs and its jobs by name.
+ * A workflow, as far as the checks read it: its jobs by name.
  */
 const WorkflowSchema = Schema.Struct({
   jobs: Schema.Record(Schema.String, JobSchema),
-  permissions: Schema.optionalKey(PermissionsSchema),
 });
 
 /**

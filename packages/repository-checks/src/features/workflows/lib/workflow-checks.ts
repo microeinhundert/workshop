@@ -1,16 +1,15 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Boolean, Function, Option, pipe, Record, Result, String, Tuple } from 'effect';
+import { Array, Function, Option, pipe, Record, Result, String, Tuple } from 'effect';
 
-import type { NamedWorkflow, Permissions, Workflow, WorkflowJob, WorkflowStep } from '#src/features/workflows/model/workflow.ts';
+import type { NamedWorkflow, Workflow, WorkflowJob, WorkflowStep } from '#src/features/workflows/model/workflow.ts';
 
 /**
- * A job of a workflow, with the workflow's file name, the job's name and the workflow it belongs to.
+ * A job of a workflow, with the workflow's file name and the job's name.
  */
 interface NamedJob {
   readonly file: string;
   readonly job: WorkflowJob;
   readonly name: string;
-  readonly workflow: Workflow;
 }
 
 /**
@@ -23,7 +22,6 @@ const jobsOf = (workflows: readonly NamedWorkflow[]): readonly NamedJob[] => {
         file,
         job,
         name,
-        workflow,
       };
     });
   });
@@ -155,84 +153,6 @@ export const unsavedCacheKeys = (workflows: readonly NamedWorkflow[]): readonly 
 
     return [...exact, ...prefixes];
   });
-};
-
-/**
- * Whether a granted level covers the level a called job asks for: `write` covers `read`, and anything covers `none`.
- */
-const coversLevel = (granted: string, asked: string) => {
-  return Boolean.some([asked === 'none', granted === asked, granted === 'write']);
-};
-
-/**
- * The scopes the asked permissions name that the granted ones do not cover, each as `<scope>: <level>`; a scope the
- * granted permissions do not name is granted `none`.
- */
-const uncoveredPermissions = (granted: Permissions, asked: Permissions): readonly string[] => {
-  return Array.filterMap(Record.toEntries(asked), ([scope, level]) => {
-    const grantedLevel = Option.getOrElse(Record.get(granted, scope), Function.constant('none'));
-
-    if (coversLevel(grantedLevel, level)) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(`${scope}: ${level}`);
-  });
-};
-
-/**
- * The `uses:` reference a job writes to call a workflow of the repository's workflows folder.
- */
-const callOf = (file: string) => {
-  return `./.github/workflows/${file}`;
-};
-
-/**
- * The jobs of the workflows that call the given workflow of the folder (`ci.yml`), each as `<file> <job>`.
- */
-export const callingJobs = (workflows: readonly NamedWorkflow[], called: string): readonly string[] => {
-  return Array.filterMap(jobsOf(workflows), (named) => {
-    if (named.job.uses !== callOf(called)) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(jobLabel(named));
-  });
-};
-
-/**
- * Every permission a job of the given workflow (`ci.yml`) asks for that a job calling it does not grant, each as
- * `<file> <job>: <scope>: <level>`. A called workflow gets no more than its caller grants, so its job would run without
- * the scope it needs. A calling job without a `permissions:` block grants what its workflow grants.
- */
-export const ungrantedPermissions = (workflows: readonly NamedWorkflow[], called: string): readonly string[] => {
-  const asked = pipe(
-    Array.findFirst(workflows, ([file]) => {
-      return file === called;
-    }),
-    Option.map(([, workflow]) => {
-      return Array.map(Record.values(workflow.jobs), (job) => {
-        return job.permissions ?? {};
-      });
-    }),
-    Option.getOrElse(Array.empty<Permissions>),
-  );
-
-  const missing = Array.flatMap(jobsOf(workflows), (named) => {
-    if (named.job.uses !== callOf(called)) {
-      return [];
-    }
-
-    const granted = named.job.permissions ?? named.workflow.permissions ?? {};
-
-    return Array.flatMap(asked, (permissions) => {
-      return Array.map(uncoveredPermissions(granted, permissions), (scope) => {
-        return `${jobLabel(named)}: ${scope}`;
-      });
-    });
-  });
-
-  return Array.dedupe(missing);
 };
 
 /**

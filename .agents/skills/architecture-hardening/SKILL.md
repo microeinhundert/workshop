@@ -129,7 +129,7 @@ Formal specs prove the model; property and chaos tests prove the implementation.
 
 Keep the map in the working log, outside the repository. It covers:
 
-1. Which subsystems are live and user-facing, and which are dormant, ranked by user impact. Check `StudioRoute`, the RPC and MCP groups and the plugin's skills.
+1. Which subsystems are live and user-facing, and which are dormant, ranked by user impact. Check the route table, the RPC and MCP groups and the plugin's skills.
 2. Every persisted status column, from the D1 migrations, and every file that writes it.
 3. Duplicated flows, multi-step state machines and boolean ladders.
 4. Worker and D1 hotspots:

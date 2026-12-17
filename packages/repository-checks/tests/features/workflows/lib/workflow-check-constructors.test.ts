@@ -5,19 +5,17 @@ import { type CheckConstructor, CheckIdSchema } from '@microeinhundert/workspace
 import { type FileTree, runCheck, temporaryRepository } from '@microeinhundert/workspace-checks/testing';
 import { Effect } from 'effect';
 
-import { CI_CALLER_PERMISSIONS_CONSTRUCTOR, CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
+import { CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
 import { builtCheck } from '#tests/helpers/built-check.ts';
 
 /**
  * A CI workflow that runs the format check and the tests with coverage, uses one action by its tag, restores a cache
- * key nothing saves and asks for `contents: read`.
+ * key nothing saves.
  */
 const CI = unindent`
   on: [push]
   jobs:
     tasks:
-      permissions:
-        contents: read
       steps:
         - uses: actions/checkout@v4
         - uses: actions/cache/restore@0123456789abcdef0123456789abcdef01234567
@@ -27,11 +25,10 @@ const CI = unindent`
 `;
 
 /**
- * A release workflow that calls CI without granting it anything.
+ * A release workflow that calls CI.
  */
 const RELEASE = unindent`
   on: [push]
-  permissions: {}
   jobs:
     verify:
       uses: ./.github/workflows/ci.yml
@@ -149,39 +146,6 @@ layer(NodeServices.layer)('Workflow checks', (it) => {
           fix: 'Save the key in an `actions/cache/save` step of the workflows, or restore a key one of them saves.',
           message: 'ci.yml tasks key: turbo-cache is restored, but no `actions/cache/save` step of any workflow saves it, so the restore always misses.',
           subject: 'ci.yml tasks key: turbo-cache',
-        },
-      ]);
-    });
-  });
-
-  it.effect('reports every permission CI asks for that a job calling it does not grant', () => {
-    return Effect.gen(function* () {
-      const violations = yield* newViolations(CI_CALLER_PERMISSIONS_CONSTRUCTOR, REPOSITORY);
-
-      assert.deepStrictEqual(violations, [
-        {
-          entry: CheckIdSchema.make('ci-caller-permissions'),
-          fix: 'Grant the scope in the calling job’s `permissions:` block (or its workflow’s, when the job has none).',
-          message: 'release.yml verify: contents: read is asked for by a job of ci.yml, but the job that calls ci.yml does not grant it, and a called workflow gets no more than its caller grants.',
-          subject: 'release.yml verify: contents: read',
-        },
-      ]);
-    });
-  });
-
-  it.effect('reports a CI workflow that no job calls, so that the permissions check does not pass for want of callers', () => {
-    return Effect.gen(function* () {
-      const violations = yield* newViolations(CI_CALLER_PERMISSIONS_CONSTRUCTOR, {
-        '.github/workflows/ci.yml': CI,
-        'package.json': REPOSITORY['package.json'] ?? {},
-      });
-
-      assert.deepStrictEqual(violations, [
-        {
-          entry: CheckIdSchema.make('ci-caller-permissions'),
-          fix: 'Call ci.yml from the workflows that verify a commit before they release it, or remove the Check from the configuration.',
-          message: 'No job of the workflows calls ci.yml, so no caller’s permissions are checked.',
-          subject: 'ci.yml',
         },
       ]);
     });

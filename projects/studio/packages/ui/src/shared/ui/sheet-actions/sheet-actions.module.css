@@ -1,8 +1,0 @@
-/**
- * Two actions side by side, the primary first, with a notice or a link of either on a full-width row below.
- */
-.actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-2);
-}
