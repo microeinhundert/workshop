@@ -1,11 +1,12 @@
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Config, Duration, Effect, FileSystem, Layer, Path, pipe, Record, Schema, String } from 'effect';
+import { Array, Config, Duration, Effect, FileSystem, Function, Layer, MutableRef, Path, pipe, Record, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { pretestProgram } from '#src/shared/lib/kit-shells.ts';
+import { bundleGlobalSetup, type GlobalSetupBuild, pretestProgram, type SetupProject } from '#src/shared/lib/kit-shells.ts';
+import type { BuildCommand } from '#src/shared/lib/run-build.ts';
 import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';
 import { ENSURE_BUILT_SERVICES, STAGED_CONFIG } from '#tests/helpers/staged-package.ts';
 
@@ -32,25 +33,6 @@ const PACK_BUILD_SCRIPT = unindent`
   import { runPackBuild } from '${SHELLS}';
 
   runPackBuild(process.argv[3], JSON.parse(process.argv[2]));
-`;
-
-/**
- * The Vitest global setup of a kit as its setup file writes it, handed the project the case describes: it prints what
- * the setup provides to the tests, as `key=value` lines, in the order it provides them.
- */
-const GLOBAL_SETUP_SCRIPT = unindent`
-  import { bundleGlobalSetup } from '${SHELLS}';
-
-  const config = JSON.parse(process.argv[2]);
-  const build = process.argv[4] === undefined ? undefined : { build: { args: [process.argv[4]], command: 'node' } };
-  const setup = bundleGlobalSetup(config, build);
-
-  await setup({
-    config: { root: process.argv[3] },
-    provide: (key, value) => {
-      process.stdout.write(key + '=' + value + '\\n');
-    },
-  });
 `;
 
 /**
@@ -125,6 +107,66 @@ const runScript = Effect.fnUntraced(function* (root: string, script: string, arg
     }),
     RUN_DEADLINE,
   );
+});
+
+/**
+ * A build that writes the bundle into `dist/` of the package it runs in, as the global setup's build command.
+ */
+const BUILD_SCRIPT = `import { mkdirSync, writeFileSync } from 'node:fs';\nmkdirSync('dist', { recursive: true });\nwriteFileSync('dist/cli.mjs', '');\n`;
+
+/**
+ * The command that runs `BUILD_SCRIPT` in the package, its output kept out of the test run's.
+ */
+const BUILD_SCRIPT_COMMAND: BuildCommand = {
+  args: ['build.mjs'],
+  command: 'node',
+  output: 'capture',
+};
+
+/**
+ * A package whose bundle is missing while the hashes of its sources are current: what the build of `BUILD_SCRIPT`
+ * leaves a current bundle in.
+ */
+const builtSourcesPackage = Effect.fnUntraced(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const root = yield* kitPackage({
+    'build.mjs': BUILD_SCRIPT,
+  });
+
+  yield* fileSystem.makeDirectory(path.join(root, 'dist'), {
+    recursive: true,
+  });
+  const hashes = yield* sourceHashes(root, STAGED_CONFIG.ownSources);
+  yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), hashes);
+
+  return root;
+});
+
+/**
+ * Runs a kit's Vitest global setup for the package at `root`, as Vitest runs it before the test files load, and returns
+ * what it hands the tests, as `key=value` lines in the order it hands them.
+ */
+const runGlobalSetup = Effect.fnUntraced(function* (root: string, setup?: GlobalSetupBuild) {
+  const provided = MutableRef.make(Array.empty<string>());
+
+  const globalSetup = bundleGlobalSetup(STAGED_CONFIG, setup);
+
+  const project: SetupProject = {
+    config: {
+      root,
+    },
+    provide: (key, value) => {
+      MutableRef.update(provided, Array.append(`${key}=${value}`));
+    },
+  };
+
+  yield* Effect.promise((signal) => {
+    return globalSetup(project, signal);
+  });
+
+  return MutableRef.get(provided);
 });
 
 layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
@@ -205,42 +247,46 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
     CASE_TIMEOUT,
   );
 
+  it.effect('hands the tests what is wrong with a bundle that is not built, as `staleBundle`', () => {
+    return Effect.gen(function* () {
+      const root = yield* kitPackage();
+
+      const provided = yield* runGlobalSetup(root);
+
+      assert.lengthOf(provided, 1);
+      assert.isTrue(String.startsWith(provided[0] ?? '', 'staleBundle='));
+      assert.include(provided[0], 'dist/cli.mjs');
+    });
+  });
+
   it.effect(
-    'hands the tests what is wrong with a bundle that is not built, as `staleBundle`',
+    'builds a missing bundle where it is given the build, and hands the tests no problem',
     () => {
       return Effect.gen(function* () {
-        const root = yield* kitPackage();
+        const root = yield* builtSourcesPackage();
 
-        const run = yield* runScript(root, GLOBAL_SETUP_SCRIPT, [root]);
+        const provided = yield* runGlobalSetup(root, {
+          build: BUILD_SCRIPT_COMMAND,
+        });
 
-        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
-        assert.isTrue(String.startsWith(run.stdout, 'staleBundle='));
-        assert.include(run.stdout, 'dist/cli.mjs');
+        assert.deepStrictEqual(provided, ['staleBundle=']);
       });
     },
     CASE_TIMEOUT,
   );
 
   it.effect(
-    'builds a missing bundle where it is given the build, and hands the tests no problem',
+    'builds with the kit’s own check beside the hashes, and hands the tests no problem once both pass',
     () => {
       return Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
+        const root = yield* builtSourcesPackage();
 
-        const root = yield* kitPackage({
-          'build.mjs': `import { mkdirSync, writeFileSync } from 'node:fs';\nmkdirSync('dist', { recursive: true });\nwriteFileSync('dist/cli.mjs', '');\n`,
+        const provided = yield* runGlobalSetup(root, {
+          build: BUILD_SCRIPT_COMMAND,
+          further: Function.constant(Effect.succeedNone),
         });
 
-        yield* fileSystem.makeDirectory(path.join(root, 'dist'), {
-          recursive: true,
-        });
-        const hashes = yield* sourceHashes(root, STAGED_CONFIG.ownSources);
-        yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), hashes);
-
-        const run = yield* runScript(root, GLOBAL_SETUP_SCRIPT, [root, path.join(root, 'build.mjs')]);
-
-        assert.deepStrictEqual([run.exitCode, run.stdout], [ChildProcessSpawner.ExitCode(0), 'staleBundle=\n']);
+        assert.deepStrictEqual(provided, ['staleBundle=']);
       });
     },
     CASE_TIMEOUT,

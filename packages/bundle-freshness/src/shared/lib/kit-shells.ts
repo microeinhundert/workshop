@@ -100,6 +100,13 @@ export interface GlobalSetupBuild<Failure = never> {
 }
 
 /**
+ * What the global setup reads of Vitest's project: its root folder, and how it hands the tests a value.
+ */
+export interface SetupProject extends Pick<TestProject, 'provide'> {
+  readonly config: Pick<TestProject['config'], 'root'>;
+}
+
+/**
  * The Vitest global setup of a kit whose tests run its bundled bin (`globalSetup` in the package's test settings), run
  * once before the test files load: it builds a bundle that is missing or stale, under the build lock, where the setup
  * is given the build command (so `npx vp test` needs no prior `npm run build` and two runs that start together build
@@ -112,7 +119,7 @@ export const bundleGlobalSetup = <Failure = never>(config: BundleConfig, setup: 
   /**
    * Builds where the setup builds, then hands the tests what is wrong with the bundle.
    */
-  const handed = Effect.fnUntraced(function* (project: TestProject) {
+  const handed = Effect.fnUntraced(function* (project: SetupProject) {
     const root = project.config.root;
 
     if (Predicate.isNotUndefined(setup.build)) {
@@ -140,8 +147,12 @@ export const bundleGlobalSetup = <Failure = never>(config: BundleConfig, setup: 
     });
   });
 
-  return (project: TestProject) => {
-    return Effect.runPromiseWith(Context.empty())(handed(project).pipe(provideBuilt(KIT_SERVICES)));
+  // Vitest passes no signal; a caller that awaits the setup inside an effect passes its own, so that interrupting it
+  // stops the build too.
+  return (project: SetupProject, signal?: AbortSignal) => {
+    return Effect.runPromiseWith(Context.empty())(handed(project).pipe(provideBuilt(KIT_SERVICES)), {
+      signal,
+    });
   };
 };
 
