@@ -17,7 +17,7 @@ A set of generations of one draft that share the composition the group saved, sh
 _Avoid_: Batch, bulk, set, collection
 
 **Library**:
-The user's private page of every image they made, newest first and sectioned by day, optionally narrowed to their favorites and to the images whose prompt holds the words they search for; it is one listing of the Site, beside the groups page. Its **Select** mode marks several ready images of the page shown, which the bar of the selection downloads one after the other or deletes after a confirmation.
+The user's private page of every image they made, newest first and sectioned by day, optionally narrowed to their favorites and to the images whose prompt holds the words they search for; it is one listing of the Site, beside the groups page. Its **Select** mode marks several ready images of the page shown, which the bar of the selection downloads as one file (a single image as itself, several as one ZIP archive) or deletes after a confirmation.
 _Avoid_: Gallery, collection, generations page
 
 **Listing**:

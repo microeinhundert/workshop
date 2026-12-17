@@ -54,6 +54,7 @@
     "@microeinhundert/studio-image-search": "*",
     "@microeinhundert/studio-ui": "*",
     "effect": "4.2.1",
+    "fflate": "0.8.4",
     "purejsimage": "0.21.0"
   },
   "devDependencies": {

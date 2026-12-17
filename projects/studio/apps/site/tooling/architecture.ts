@@ -49,7 +49,7 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
     roles: ['domain', 'kernel', 'outbound'],
   },
   presentation: {
-    packages: ['@effect/ui', '@effect/ui-devtools', '@effect/ui-kit', '@microeinhundert/effect-kit', 'effect'],
+    packages: ['@effect/ui', '@effect/ui-devtools', '@effect/ui-kit', '@microeinhundert/effect-kit', 'effect', 'fflate'],
     roles: ['contract', 'domain', 'kernel', 'presentation'],
   },
 });

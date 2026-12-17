@@ -1,8 +1,10 @@
+import { HtmlFiles } from '@effect/ui/html';
 import { TestFiles } from '@effect/ui/html/testing';
 import { assert, describe, layer } from '@effect/vitest';
-import { Array, Duration, Effect, Fiber, Layer } from 'effect';
+import { Array, Duration, Effect, Fiber, Layer, Record } from 'effect';
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { TestClock } from 'effect/testing';
+import { strFromU8, unzipSync } from 'fflate';
 
 import { downloadImages } from '#src/features/results/client/image-downloads.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
@@ -48,48 +50,50 @@ const answering = Layer.succeed(
 );
 
 /**
- * The names, types and bytes of the files the browser was asked to save.
+ * The names and types of the files the browser was asked to save.
  */
-const saved = Effect.gen(function* () {
-  const files = yield* TestFiles.downloads;
+const saved = Effect.map(TestFiles.downloads, (files) => {
+  return Array.map(files, (file) => {
+    return [file.name, file.type];
+  });
+});
 
-  return yield* Effect.forEach(
-    files,
-    (file) => {
-      return Effect.map(
-        Effect.promise(() => {
-          return file.text();
-        }),
-        (text) => {
-          return [file.name, file.type, text];
-        },
-      );
-    },
-    {
-      concurrency: 1,
-    },
-  );
+/**
+ * The entries of the one archive the browser was asked to save, each name with the text of its bytes.
+ */
+const archived = Effect.gen(function* () {
+  const [archive] = yield* TestFiles.downloads;
+
+  assert.isDefined(archive);
+
+  const bytes = yield* HtmlFiles.readAsBytes(archive);
+
+  return Record.map(unzipSync(bytes), (entry) => {
+    return strFromU8(entry);
+  });
 });
 
 describe('Image downloads', () => {
   layer(Layer.mergeAll(TestFiles.layer, answering), {
     buildPerTest: true,
   })('saving', (it) => {
-    it.effect('saves every image one after the other, from its original download, under a name of its generation', () => {
+    it.effect('saves the selection as one archive that holds the original of each image under a name of its generation', () => {
       return Effect.gen(function* () {
         const failed = yield* downloadImages([generationRef('draft', 'first'), generationRef('draft', 'third')]);
 
         const files = yield* saved;
+        const entries = yield* archived;
 
         assert.deepStrictEqual(failed, []);
-        assert.deepStrictEqual(files, [
-          ['studio-draft-first.png', 'image/png', '/download/draft/first'],
-          ['studio-draft-third.png', 'image/png', '/download/draft/third'],
-        ]);
+        assert.deepStrictEqual(files, [['studio-images.zip', 'application/zip']]);
+        assert.deepStrictEqual(entries, {
+          'studio-draft-first.png': '/download/draft/first',
+          'studio-draft-third.png': '/download/draft/third',
+        });
       });
     });
 
-    it.effect('counts an image whose download stalls as one it could not save, and goes on with the others', () => {
+    it.effect('counts an image whose download stalls as one it could not save, and saves the others', () => {
       return Effect.gen(function* () {
         const fiber = yield* Effect.forkChild(downloadImages([generationRef('draft', 'stalled'), generationRef('draft', 'third')]));
 
@@ -99,23 +103,30 @@ describe('Image downloads', () => {
         const files = yield* saved;
 
         assert.deepStrictEqual(failed, [ImageKeySchema.make('draft-stalled')]);
-        assert.lengthOf(files, 1);
+        assert.deepStrictEqual(files, [['studio-draft-third.png', 'image/png']]);
       });
     });
 
-    it.effect('names the images it could not save and goes on with the others', () => {
+    it.effect('names the images it could not save and leaves them out of the archive of the others', () => {
       return Effect.gen(function* () {
         const failed = yield* downloadImages([generationRef('draft', 'first'), generationRef('draft', 'second'), generationRef('draft', 'third')]);
+        const entries = yield* archived;
 
+        assert.deepStrictEqual(failed, [ImageKeySchema.make('draft-second')]);
+        assert.deepStrictEqual(entries, {
+          'studio-draft-first.png': '/download/draft/first',
+          'studio-draft-third.png': '/download/draft/third',
+        });
+      });
+    });
+
+    it.effect('saves nothing when no image could be read', () => {
+      return Effect.gen(function* () {
+        const failed = yield* downloadImages([generationRef('draft', 'second')]);
         const files = yield* saved;
 
         assert.deepStrictEqual(failed, [ImageKeySchema.make('draft-second')]);
-        assert.deepStrictEqual(
-          Array.map(files, ([name]) => {
-            return name;
-          }),
-          ['studio-draft-first.png', 'studio-draft-third.png'],
-        );
+        assert.deepStrictEqual(files, []);
       });
     });
   });

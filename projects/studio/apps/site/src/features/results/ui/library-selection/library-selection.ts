@@ -13,8 +13,8 @@ import { LibrarySelectionEvents, LibrarySelectionMessage, LibrarySelectionModel,
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 
 /**
- * Saves the originals of the selected images, one after the other, and answers with the selection's own message, which
- * names the images it could not save.
+ * Saves the originals of the selected images as one file (see `downloadImages`), and answers with the selection's own
+ * message, which names the images it could not save.
  */
 export class DownloadImages extends Command.Service<DownloadImages>()('@microeinhundert/studio-site/features/results/ui/library-selection/library-selection/DownloadImages', {
   args: SelectedGenerationsSchema,
