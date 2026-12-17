@@ -2,9 +2,9 @@
 
 Write the caption of every new image and every change as one concise paragraph in this order, leaving out what does not apply:
 
-1. **Scene and identity**: the scene's medium and tag, Replace or Add, the exact target or placement, and the person's tag with the identity to keep (face, complexion, hairline, build, the hair's true color and texture).
+1. **Scene and identity**: the scene's medium and image number, Replace or Add, the exact target or placement, and the person's image number with the identity to keep (face, complexion, hairline, build, the hair's true color and texture).
 2. **Pose and expression**: orientation, what bears the weight, contact, gaze and expression.
-3. **Appearance**: the chosen clothes, accessories, hairstyle and hair route with its endpoints. Tie each reference's tag to the trait it gives. Quote requested visible text exactly and place it.
+3. **Appearance**: the chosen clothes, accessories, hairstyle and hair route with its endpoints. Tie each reference's image number to the trait it gives. Quote requested visible text exactly and place it.
 4. **Integration**: the scene's perspective, scale, light, focus, shadows and occlusion on the person. For a photo, natural skin and hair texture at the scale the person appears.
 5. **Preservation**: what stays unchanged, naming the scene's major elements, and the scene's framing.
 

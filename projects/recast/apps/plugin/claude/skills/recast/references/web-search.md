@@ -17,8 +17,8 @@ When a photo the composition needs is not in the chat, look for it with the `Web
 
 ## Handing a find to FLUX
 
-- **The image's direct URL** (the file, not the page) goes into the plan as `{url}`, in its place in `input_medias` ([photos](generate-and-deliver.md#photos)); keep its source page beside it in the plan.
-- **When FLUX cannot read it**, try one other verified image of the same item or place, then ask the user for a photo.
+- **The image file** (not the page) is downloaded from its direct URL and uploaded to the Library ([photos](generate-and-deliver.md#photos)). Its asset ID goes into the plan in its place, with its source page beside it.
+- **When it cannot be downloaded or uploaded**, try one other verified image of the same item or place, then ask the user for a photo.
 - **When search is off or finds nothing usable**, say so in one sentence and ask for a photo or a public link. Never generate a named product or a named place from the caption alone in its place.
 
 ## Crediting

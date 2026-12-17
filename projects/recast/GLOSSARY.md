@@ -7,15 +7,15 @@ The terms of Recast, the plugin for ChatGPT and for Claude Code that places a pe
 ### Images
 
 **Scene**:
-The first photo, into which the person is placed; the result keeps its frame, light and everything the composition does not change. FLUX knows it as `<ref_image_0>`.
+The first photo, into which the person is placed; the result keeps its frame, light and everything the composition does not change. The **Caption** calls it image 1.
 _Avoid_: Background, base image, target image
 
 **Person**:
-The second photo's subject, whose identity the result keeps: face, complexion, hairline, build and the hair's true color and texture. FLUX knows the photo as `<ref_image_1>`.
+The second photo's subject, whose identity the result keeps: face, complexion, hairline, build and the hair's true color and texture. The **Caption** calls the photo image 2.
 _Avoid_: Subject, model, reference person
 
 **Reference**:
-An optional further photo that contributes only the traits the user asked for, such as an outfit, a product or a pose; FLUX knows it as `<ref_image_2>` and on.
+An optional further photo that contributes only the traits the user asked for, such as an outfit, a product or a pose; the **Caption** calls it image 3 and on.
 _Avoid_: Extra image, style image
 
 ### Composing

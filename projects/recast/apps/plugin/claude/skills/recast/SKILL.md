@@ -5,17 +5,22 @@ description: Use to place the person from one photo into another photo with FLUX
 
 # Recast
 
-Recast composes the **person** of one photo into the **scene** of another and keeps the person's identity and the scene's realism in every image. The images come from the FLUX MCP server's tools (`generate_image`, `generate_variations`, `vto`, `get_history`, `get_credits`, `request_upload_url`, `list_skills`, `get_skill`). Look the tools up by name; if they are missing or ask for a sign-in, ask the user to authenticate the `flux` server with `/mcp` and stop. Keep signed URLs, raw payloads and image bytes out of the chat.
+Recast composes the **person** of one photo into the **scene** of another and keeps the person's identity and the scene's realism in every image. The images come from the FLUX MCP server's Studio tools, whose names start with `studio_` (`studio_runs_create` makes the images). Look the tools up by name before anything else:
 
-Keep the **plan** of each composition in the conversation: the photos' media IDs or URLs in their order, the mode, the confirmed choices, the caption, the layout, the resolution and the request ID of every image made from it. Later turns change the plan, never rebuild it from memory of the result.
+- **No tool of the `flux` server, or a sign-in is asked for** → Ask the user to sign in to it, with `/mcp` or with `claude mcp login plugin:recast:flux` in a terminal, granting Studio access, and stop.
+- **The server has tools, but not the ones named here** → Say that FLUX's tools have changed and Recast needs an update, and stop. Signing in again does not help.
+
+Keep upload URLs, raw payloads and image bytes out of the chat.
+
+Keep the **plan** of each composition in the conversation: the photos' asset IDs in their order, the mode, the confirmed choices, the caption, the layout, the resolution, and the run ID and asset ID of every image made from it. Later turns change the plan, never rebuild it from memory of the result.
 
 ## Which operation?
 
 Read the request against the plans already in the conversation. Ask which image is meant when more than one could be.
 
-- **Find earlier images** → `get_history`. List the images it returns by date and caption, with their request IDs, and ask which one is meant.
-- **More of the same, unchanged** → `generate_variations` with the image's `request_id` ([generate and deliver](references/generate-and-deliver.md#variations)).
-- **A different outfit on a finished image, nothing else changed** → `vto` ([generate and deliver](references/generate-and-deliver.md#outfit-only-changes)).
+- **Find earlier images** → `studio_runs_list` for the latest ones, `studio_assets_search` for one the user describes. List the images by date and a few words of their caption, each with its link, and ask which one is meant.
+- **More of the same, unchanged** → A new run from the finished one ([variations](references/generate-and-deliver.md#variations)).
+- **Different clothes on a finished image, nothing else changed** → The try-on tool ([outfit-only changes](references/generate-and-deliver.md#outfit-only-changes)).
 - **Any other change** → Change the plan: keep every choice the change does not touch, reopen only those it does, and build again from the original scene and person.
 - **A new composition** → Gather the photos, then choose the mode.
 

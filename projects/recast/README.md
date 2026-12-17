@@ -11,7 +11,7 @@ Recast places a person from one photo into another: it replaces the scene's main
 1. Add the plugin to ChatGPT or Claude Code from this folder's [`apps/plugin/`](apps/plugin/README.md) (its README says how), then connect FLUX when asked: the sign-in chooses the BFL organization that pays for the images.
 2. Give two photos, the scene first and the person second, and ask Recast to put the person into the scene.
 3. Pick a mode. **Surprise me** makes every creative choice from the photos and generates one image. **Walk through** asks one question at a time (operation, target or placement, pose, clothing, hair, expression, gaze, accessories, framing) and then generates one image.
-4. Ask for changes, a repeat or more variations of a result; your FLUX history keeps every image.
+4. Ask for changes, a repeat or more variations of a result; your FLUX Studio Library keeps every image.
 
 Recast spends credits only when you ask for an image, and says how many images a request makes before it makes them.
 
