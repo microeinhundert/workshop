@@ -306,6 +306,10 @@ export default defineConfig({
         allowedIn: [],
         name: '@microeinhundert/plugin-cli',
       },
+      {
+        allowedIn: [],
+        name: '@microeinhundert/openai-plugin-cli',
+      },
     ],
   },
   naming: {

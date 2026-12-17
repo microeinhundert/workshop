@@ -1,0 +1,9 @@
+{
+  "name": "recast",
+  "version": "0.1.0",
+  "description": "Places the person from one photo into another with FLUX: replacing the scene's main subject or added naturally, with their identity and the photo's realism kept.",
+  "author": {
+    "name": "microeinhundert"
+  },
+  "keywords": ["flux", "image", "photo", "compositing"]
+}

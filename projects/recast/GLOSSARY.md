@@ -1,6 +1,6 @@
 # Recast
 
-The terms of Recast, the ChatGPT plugin that places a person from one photo into another on the FLUX MCP server: the plugin (`projects/recast/apps/plugin`, `@microeinhundert/recast-plugin`) and its `recast` skill.
+The terms of Recast, the plugin for ChatGPT and for Claude Code that places a person from one photo into another on the FLUX MCP server: the plugins (`projects/recast/apps/plugin`, `@microeinhundert/recast-plugin`, one folder per platform) and their `recast` skill.
 
 ## Language
 
