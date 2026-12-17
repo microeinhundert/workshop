@@ -71,10 +71,12 @@ export const workspacesAt = (ref) => {
 };
 
 /**
- * The workspace folders of the working tree, each with its package name.
+ * The workspace folders of the working tree, each with its package name. The pathspecs carry `:(glob)` magic,
+ * since a plain pathspec's `*` crosses `/` and would count a test fixture's `package.json` as a workspace.
  */
 export const workspacesInTree = (top) => {
-  const manifests = lines(git(['ls-files', '--', 'apps/*/package.json', 'packages/*/package.json', 'projects/*/apps/*/package.json', 'projects/*/packages/*/package.json'], ''));
+  const globs = ['apps/*/package.json', 'packages/*/package.json', 'projects/*/apps/*/package.json', 'projects/*/packages/*/package.json'];
+  const manifests = lines(git(['ls-files', '--', ...globs.map((glob) => `:(glob)${glob}`)], ''));
   return manifests
     .filter((manifest) => existsSync(join(top, manifest)))
     .map((manifest) => {

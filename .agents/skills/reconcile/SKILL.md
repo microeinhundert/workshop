@@ -95,7 +95,7 @@ Done when the log ends with `Tasks: <n> successful, <n> total` and the boundarie
 
 ## 6. Coverage and review
 
-1. Run `coverage.mjs <target> <scratchpad>/coverage` in the background. It takes minutes. Done when it reports 0 failed.
+1. Run `coverage.mjs <target> <scratchpad>/coverage` in the background. It takes minutes. It spans every workspace the branch changed, not only those you edited: a source's unfinished checkpoints can land code below the thresholds that the merge alone carries in. Code a test reaches only through a spawned process (`NODE_V8_COVERAGE` unset) counts as uncovered, so cover it with in-process tests. Done when it reports 0 failed, and only then tick a coverage box.
 2. Run `effect-auditor` scoped to what you wrote: the composed conflicts, the adopted conventions and the check fixes. Name each file in the brief. Fix each finding that does not hold. File its papercuts as sub-issues of the step 2 issue and fix them on the branch.
 
 ## 7. Ship
