@@ -67,7 +67,7 @@ const checkEvent = (text: string, event: HookEvent) => {
 const answer = Effect.fn('answer')(function* (event: HookEvent) {
   const text = yield* payloadText;
   yield* checkEvent(text, event);
-  const { policies } = yield* HookPolicies;
+  const { policies, unresolvedCommands } = yield* HookPolicies;
 
   const verdict = yield* decodeHookInput(text).pipe(
     Effect.matchEffect({
@@ -75,7 +75,7 @@ const answer = Effect.fn('answer')(function* (event: HookEvent) {
         return dispatchUnreadHook(policies, event, failure.message);
       },
       onSuccess: (input) => {
-        return dispatchHook(policies, input).pipe(withDebugLog(input));
+        return dispatchHook(policies, input, unresolvedCommands).pipe(withDebugLog(input));
       },
     }),
   );

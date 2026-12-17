@@ -27,6 +27,16 @@ const decodeRuntime = (hookRuntime: string) => {
 };
 
 /**
+ * Decodes a configuration that sets the given `unresolvedCommands`.
+ */
+const decodeUnresolved = (unresolvedCommands: Schema.Json) => {
+  return Schema.decodeUnknownExit(HarnessConfigSchema)({
+    policies: [],
+    unresolvedCommands,
+  });
+};
+
+/**
  * A Policy written in code with the given timeout.
  */
 const codePolicy = (timeout: Duration.Duration) => {
@@ -54,6 +64,41 @@ describe('Harness configuration', () => {
   it('takes a hookRuntime that is an absolute path or starts with a variable and refuses one the shell would run or split', () => {
     const accepted = Array.map(['/opt/node/bin/node', '$HOME/node/bin/node', `\${CLAUDE_PLUGIN_ROOT}/node/bin/node`], decodeRuntime);
     const refused = Array.map(['node', './node', '$(rm -rf x)/node', '$HOME/$(id)/node', '/opt/my node', '/opt/"node', '/opt/`id`'], decodeRuntime);
+
+    assert.isTrue(Array.every(accepted, Exit.isSuccess));
+    assert.deepStrictEqual(Array.map(refused, failureTag), Array.map(refused, Function.constant(Option.some('SchemaError'))));
+  });
+
+  it('takes unresolvedCommands with a mode of ask or allow and a log file, and refuses another mode', () => {
+    const accepted = Array.map(
+      [
+        {},
+        {
+          mode: 'ask',
+        },
+        {
+          log: {
+            file: '.harness/unresolved-commands.jsonl',
+          },
+          mode: 'allow',
+        },
+      ],
+      decodeUnresolved,
+    );
+
+    const refused = Array.map(
+      [
+        {
+          mode: 'accept',
+        },
+        {
+          log: {
+            file: '',
+          },
+        },
+      ],
+      decodeUnresolved,
+    );
 
     assert.isTrue(Array.every(accepted, Exit.isSuccess));
     assert.deepStrictEqual(Array.map(refused, failureTag), Array.map(refused, Function.constant(Option.some('SchemaError'))));

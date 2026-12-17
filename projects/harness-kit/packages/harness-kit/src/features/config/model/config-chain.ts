@@ -12,6 +12,10 @@ export interface ConfigChainFiles {
    * Every configuration file of its `extend` chain, the same files a broken configuration lets the agent edit.
    */
   readonly files: readonly string[];
+  /**
+   * The log of the commands the guards cannot resolve, where the configuration names one.
+   */
+  readonly logFiles: readonly string[];
 }
 
 /**
@@ -23,6 +27,7 @@ export const ConfigChain = Context.Reference<ConfigChainFiles>('@microeinhundert
     return {
       allowFiles: [],
       files: [],
+      logFiles: [],
     };
   },
 });

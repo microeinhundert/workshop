@@ -14,7 +14,7 @@ description: Give your agent rules for its shell commands, so harness-kit can te
 
 ## Why a harmless command stops on a prompt
 
-[`self-protection`](/docs/policies/protection) runs in every configuration, and [`protected-paths`](/docs/policies/paths#protected-paths) in yours if you set it up. Both let a Bash call through only when they can tell every file it writes and nothing it runs is data turned into code. When they cannot tell, they ask: Claude Code shows you a permission prompt in every permission mode, auto mode included.
+[`self-protection`](/docs/policies/protection) runs in every configuration, and [`protected-paths`](/docs/policies/paths#protected-paths) in yours if you set it up. Both let a Bash call through only when they can tell every file it writes and nothing it runs is data turned into code. When they cannot tell, they ask: Claude Code shows you a permission prompt in every permission mode, auto mode included, unless you [leave such calls to Claude Code's permission rules](/docs/operate/unresolved-commands).
 
 The prompt starts with what the kit could not follow, such as `` `find -delete` (it removes the files it finds, which the line does not name) ``. The kit tells the agent the same reason, beside the tool's result, so after you decline it can rewrite the call. Each prompt still costs you a decision, so the agent is better off with the rules before it writes the command, in its instructions.
 
