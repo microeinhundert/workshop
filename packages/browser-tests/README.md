@@ -6,6 +6,8 @@ Browser tests of any page a browser can open: a deployed site, a dev server, a C
 - what axe finds against WCAG 2.2 AA;
 - a full-page screenshot that differs from its baseline, where baselines are set.
 
+It also tests a pull request: Claude plans the cases its change calls for, writes a spec for each, judges every failure and repairs its own specs, and the results become a comment on the pull request.
+
 The package is private: a workspace uses it through a dependency entry.
 
 ## Usage
@@ -50,6 +52,16 @@ browserTest('the menu opens', async ({ page, visit }) => {
 
 Then run `npx playwright test`. Pass `--update-snapshots=changed` to write the missing or differing baselines.
 
+Test a pull request from its checkout, with `ANTHROPIC_API_KEY` set and `gh` signed in (or `GH_TOKEN` set):
+
+```sh
+npx browser-tests plan http://localhost:8787 --pr 42 --context browser-tests.md     # the cases, as JSON; runs nothing
+npx browser-tests run http://localhost:8787 --pr 42 --start "npx wrangler dev" --context browser-tests.md
+npx browser-tests report --pr 42                                                     # the results as the pull request's comment
+```
+
+`--context` names a Markdown file that tells Claude what it cannot read in the diff: what the site is, where its code lives, how a visitor gets to a page.
+
 ## Reference
 
 ### `browser-tests check <url>`
@@ -58,6 +70,20 @@ Checks each `--page` of the URL (`/` where none is given) and exits with Playwri
 
 - `--skip-accessibility` turns the axe check off.
 - `--update-baselines` writes the screenshots that differ from their baselines instead of failing.
+
+### `browser-tests plan <url> --pr <n>`
+
+Prints the cases Claude would run for the pull request, as JSON, and runs nothing. Claude (`--model`, `claude-sonnet-5-5` where it is left out) reads the pull request's title, body and diff through GitHub's API and explores the working directory, which must be the pull request's checkout, with read-only tools. A case is a user story, the path it starts on and its steps. A pull request without a change a browser shows yields no cases. Every list item of the body's `## Test plan` section is covered by a case that quotes it. `--max-cases` (5) caps the cases: the test plan's first, Claude's own in the order it ranked them, the rest listed as not tested.
+
+### `browser-tests run <url> --pr <n>`
+
+Plans the cases, then has Claude write a spec for each and runs it in Chromium at 1280 pixels, with the checks of `browserTest`. A passing spec settles the case as `passed`. A failing one is judged by Claude from the spec, Playwright's failure and the screenshot: the site is at fault (`failed`, with the reason), or the spec is and Claude repairs it, at most twice, after which the case is `inconclusive`. `--start`, `--ready-url`, `--header` and `--ignore` work as in `check`; the start command runs once per spec. `--time-limit` (20 minutes) bounds the whole run, planning included, and the cases it cuts are listed as not tested.
+
+The results folder (`--results`, `browser-tests-cases` in the working directory) holds `manifest.json`, each case's Playwright trace as `<id>.zip` and the screenshot of a failed case as `<id>.png`: the only contract between `run` and `report`. A failed case is a result, not a failure of the command, which fails only when the run could not be carried out: Claude being unavailable (a refused key, a spent quota or rate limit, an API or network that keeps failing after every retry) stops it rather than leaving every remaining case inconclusive. `--results` empties only a folder that is empty or that a run wrote.
+
+### `browser-tests report`
+
+Turns a results folder into the report: a summary table, then one collapsible section per case with its user story, start path, steps, verdict and trace, a failed case expanded. With `--pr` it becomes the pull request's one browser-tests comment, replacing an earlier one; `--artifact-url` links the traces to the workflow artifact that holds them. With `--out <file>` it is written to a file and GitHub is not contacted. A trace opens in Playwright's [trace viewer](https://trace.playwright.dev).
 
 ### `defineBrowserTests(options)`
 
@@ -88,11 +114,78 @@ On CI (`CI` set) the run refuses `test.only` and never reuses a running server. 
 
 `checkPages(pages)` declares one test per page, named after its path (`/blog/My Post` → `blog-my-post`, `/` → `home`) or after the name given. Each test runs every check of the run, and a failed check does not stop the others.
 
+### Testing a pull request in CI
+
+A project runs `run` and `report` in a workflow of its own, started by hand for a pull request. The `test` job runs the pull request's code, so it gets read-only permissions and the Claude key and nothing that writes; the `report` job runs the default branch's code on the downloaded results and alone holds the token that writes the comment:
+
+```yaml
+# .github/workflows/<project>-browser-tests.yml
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/pull/${{ inputs.pr }}/head
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx browser-tests run http://localhost:8787 --pr ${{ inputs.pr }} --start "npx wrangler dev" --context browser-tests.md
+        working-directory: projects/<project>/apps/<site>
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        id: upload
+        with:
+          name: browser-tests-cases
+          path: projects/<project>/apps/<site>/browser-tests-cases
+    outputs:
+      artifact-url: ${{ steps.upload.outputs.artifact-url }}
+
+  report:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: browser-tests-cases
+          path: browser-tests-cases
+      - run: npx browser-tests report --pr ${{ inputs.pr }} --artifact-url ${{ needs.test.outputs.artifact-url }}
+        env:
+          GH_TOKEN: ${{ secrets.BROWSER_TESTS_TOKEN }}
+```
+
+- Refuse a fork's pull request and the default branch before the `test` job: the job runs the pull request's code with the Claude key.
+- The secrets: `ANTHROPIC_API_KEY`, and `BROWSER_TESTS_TOKEN`, a fine-grained token limited to the repository with Pull requests write access (the comment appears under its owner's name).
+- The result is advisory: a failed or inconclusive case shows in the comment, and both jobs succeed.
+
 ## Limits
 
 - Only Chromium runs, in the build the pinned Playwright wants or the newest one installed beside it.
 - Screenshots differ between platforms, so baselines are kept per platform: a baseline written on macOS does not check a run on Linux CI.
 - The package serves no pages itself: a page that needs a build or a server needs a `start` command or a running server.
+- A planned case starts signed out on a fresh page: a site behind a sign-in needs a `--header` that lets the requests through, or a context file that tells Claude how to sign in.
+- `plan` and `run` read the pull request through GitHub, in the repository of the working directory's git remote (or `GH_REPO`).
 
 ## Development
 

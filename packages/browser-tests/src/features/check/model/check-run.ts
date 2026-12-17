@@ -84,7 +84,7 @@ const withAccessibility = (request: CheckRequest) => {
 /**
  * The options with the headers of every request, where the request names any.
  */
-const withHeaders = (request: CheckRequest) => {
+export const withHeaders = (request: Pick<CheckRequest, 'headers'>) => {
   return (options: BrowserTestsOptions): BrowserTestsOptions => {
     return Option.match(request.headers, {
       onNone: Function.constant(options),
@@ -135,9 +135,9 @@ const startCommandOf = (command: string, readyUrl: Option.Option<string>, workin
 };
 
 /**
- * The options with the server the start command runs, where the request names one.
+ * The options with the server the start command runs, in `workingDirectory`, where the request names one.
  */
-const withStart = (request: CheckRequest, workingDirectory: string) => {
+export const withStart = (request: Pick<CheckRequest, 'readyUrl' | 'start'>, workingDirectory: string) => {
   return (options: BrowserTestsOptions): BrowserTestsOptions => {
     return Option.match(request.start, {
       onNone: Function.constant(options),

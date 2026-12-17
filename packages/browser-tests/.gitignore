@@ -1,3 +1,10 @@
 # What a run of `browser-tests check` from this folder, or of the integration tests, writes: the report, the traces and
 # the screenshots of failures.
 browser-tests-results/
+
+# What `browser-tests run` writes where `--results` names no other folder: the manifest, the traces and the
+# screenshots of failures.
+browser-tests-cases/
+
+# The throwaway specs of a run in progress, each run in a folder of its own that it removes when it ends.
+generated-specs/
