@@ -5,11 +5,9 @@ name: CI
 # release workflow does to verify a commit no run verified yet. It runs the gates of every workspace through Turborepo
 # and names no project: what one project needs beside them is a task of that project, or a workflow named after that
 # project.
-# The pull request runs are what the agent's merge gate reads (packages/agent-kit, docs/adr/0029): this repository's
-# plan cannot require a check, so the gate refuses a pull request whose checks are missing, running or failed. A newer
-# push to a pull request cancels the run of the older one; a run for main is never cancelled. A draft pull request runs
-# nothing, so work in progress can be pushed without spending a run (about 45 runner minutes with a cold cache); marking
-# it ready for review starts the run, and the merge gate refuses a draft.
+# A newer push to a pull request cancels the run of the older one; a run for main is never cancelled. A draft pull
+# request runs nothing, so work in progress can be pushed without spending a run (about 45 runner minutes with a cold
+# cache); marking it ready for review starts the run.
 on:
   push:
     branches: [main]
