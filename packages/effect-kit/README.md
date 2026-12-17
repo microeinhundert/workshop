@@ -149,7 +149,7 @@ The `Runtime.Teardown` of a command line whose exit code is read as an answer (0
 Two cases it cannot see from the outcome alone:
 
 - **A built-in flag.** `Command.run` ends as a success for `--help`, `--version` and `--completions` before any handler runs, and for `--wizard` when the user declines to run the command it built, so the teardown reads 0, "passed". Record each answer with `AnswerRecord` (below), which turns a run that answered nothing into `NoVerdict`, exit code 2.
-- **A verdict that printed its own report.** A command whose refusal is its verdict prints the report itself and fails with a failure class that sets `Runtime.errorExitCode` to its code and `Runtime.errorReported` to `false`, so the runtime does not print it a second time (`GateRefused` in `packages/agent-kit/src/shared/model/gate-failures.ts`).
+- **A verdict that printed its own report.** A command whose refusal is its verdict prints the report itself and fails with a failure class that sets `Runtime.errorExitCode` to its code and `Runtime.errorReported` to `false`, so the runtime does not print it a second time (`LintReported` in `packages/oxlint-config/src/shared/lib/package-lint-failures.ts`).
 
 ### AnswerRecord
 
