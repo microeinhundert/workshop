@@ -171,6 +171,10 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
             name: 'tracker',
             required: false,
           },
+          {
+            name: 'unresolvedCommands',
+            required: false,
+          },
         ],
       );
       assert.strictEqual(reference.configuration.schema.$schema, 'https://json-schema.org/draft/2020-12/schema');

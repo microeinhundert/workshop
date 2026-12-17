@@ -4,9 +4,8 @@ name: 'Check: release-kit'
 # repository, it fails on what makes the shared .changeset/ ambiguous (a changeset spanning two Projects or naming a
 # package none ships, a workspace in two Projects, two Projects of one name, a dependent bump across Projects) and on a
 # change to a target's feeding workspaces with no changeset covering it, so that a contributor learns of either before
-# merging rather than when the release runs. On this private repository a check cannot be required: the agent's
-# merge gate (packages/agent-kit) reads it beside CI's checks and refuses a pull request it fails. It runs the CLI from the pull request's own sources, built
-# here, and passes when the repository has no release.config.ts.
+# merging rather than when the release runs. It runs the CLI from the pull request's own sources, built here, and
+# passes when the repository has no release.config.ts.
 on:
   pull_request:
 

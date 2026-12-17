@@ -5,7 +5,7 @@ import { PRIMITIVE_MAP_CONSTRUCTOR } from '#src/features/agents/lib/primitive-ma
 import { COMPONENT_BLOCKS_CONSTRUCTOR } from '#src/features/docs/lib/component-blocks-constructor.ts';
 import { SECTION_CITATIONS_CONSTRUCTOR } from '#src/features/docs/lib/section-citations-constructor.ts';
 import { SPACED_YIELDS_CONSTRUCTOR } from '#src/features/docs/lib/spaced-yields-constructor.ts';
-import { CI_CALLER_PERMISSIONS_CONSTRUCTOR, CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
+import { CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
 import { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/coverage-scripts-constructor.ts';
 import { EXPORT_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/export-targets-constructor.ts';
 import { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
@@ -27,7 +27,7 @@ export { SECTION_CITATIONS_CONSTRUCTOR } from '#src/features/docs/lib/section-ci
 
 export { SPACED_YIELDS_CONSTRUCTOR } from '#src/features/docs/lib/spaced-yields-constructor.ts';
 
-export { CI_CALLER_PERMISSIONS_CONSTRUCTOR, CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
+export { CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
 
 export { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/coverage-scripts-constructor.ts';
 
@@ -52,7 +52,6 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   CI_COVERS_CHECK_CONSTRUCTOR,
   PINNED_ACTIONS_CONSTRUCTOR,
   SAVED_CACHE_KEYS_CONSTRUCTOR,
-  CI_CALLER_PERMISSIONS_CONSTRUCTOR,
   GLOB_COPIES_CONSTRUCTOR,
   RELEASE_TARGETS_CONSTRUCTOR,
   COMPONENT_BLOCKS_CONSTRUCTOR,

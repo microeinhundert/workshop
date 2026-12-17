@@ -1,5 +1,5 @@
-import { type ConfigFailure, type ConfigFile, loadChain } from '@microeinhundert/kit-foundation';
-import { Effect, type FileSystem, Function, Option, Path, Predicate, Record, Struct } from 'effect';
+import { type ConfigFailure, type ConfigFile, loadChain, loosenedConfig } from '@microeinhundert/kit-foundation';
+import { Array, Effect, type FileSystem, Function, Option, Path, Predicate, Record, Struct } from 'effect';
 
 import { harnessConfigModule } from '#src/features/config/api/config-module.ts';
 import { type EntryFolders, entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
@@ -9,6 +9,7 @@ import type { ConfigEntry, HarnessConfig } from '#src/features/config/model/harn
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { GatesConfig } from '#src/features/gate/model/gate.ts';
+import { unresolvedLoosenings, unresolvedSettings, type UnresolvedSettings, type WrittenUnresolved } from '#src/features/hook/model/unresolved-commands.ts';
 import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
 import { type ProjectLookup, projectLookup, type ProjectSettings, projectSettings } from '#src/features/project/model/project-settings.ts';
@@ -32,6 +33,10 @@ interface LoadedConfig {
   readonly packageManager: Option.Option<SupportedPackageManager>;
   readonly stacks: Option.Option<Stacks>;
   readonly tracker: Option.Option<TrackerSettings>;
+  /**
+   * Each setting of `unresolvedCommands`, from the nearest file of the chain that sets it.
+   */
+  readonly unresolvedCommands: WrittenUnresolved;
 }
 
 /**
@@ -47,6 +52,18 @@ const foldersOf = (entries: readonly ConfigEntry[], folder: string): EntryFolder
   return Record.fromIterableWith(entries, (entry) => {
     return [entry.id, folder];
   });
+};
+
+/**
+ * The `unresolvedCommands` a configuration file writes, its log made absolute against the file's folder.
+ */
+const writtenUnresolved = (written: HarnessConfig, resolvePath: (relative: string) => string): WrittenUnresolved => {
+  return {
+    log: Option.map(Option.fromUndefinedOr(written.unresolvedCommands?.log), ({ file }) => {
+      return resolvePath(file);
+    }),
+    mode: Option.fromUndefinedOr(written.unresolvedCommands?.mode),
+  };
 };
 
 /**
@@ -82,6 +99,7 @@ const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) =
         packageManager: Option.fromUndefinedOr(written.packageManager),
         stacks: Option.fromUndefinedOr(written.stacks),
         tracker: Option.fromUndefinedOr(written.tracker),
+        unresolvedCommands: writtenUnresolved(written, resolvePath),
       };
     },
   );
@@ -99,7 +117,24 @@ const inheritedSettings = ({ central, local }: { readonly central: LoadedConfig;
     packageManager: Option.orElse(local.packageManager, Function.constant(central.packageManager)),
     stacks: Option.orElse(local.stacks, Function.constant(central.stacks)),
     tracker: Option.orElse(local.tracker, Function.constant(central.tracker)),
+    unresolvedCommands: {
+      log: Option.orElse(local.unresolvedCommands.log, Function.constant(central.unresolvedCommands.log)),
+      mode: Option.orElse(local.unresolvedCommands.mode, Function.constant(central.unresolvedCommands.mode)),
+    },
   };
+};
+
+/**
+ * Refuses a file whose `unresolvedCommands` loosens those of the configuration it extends.
+ */
+const refuseUnresolvedLoosenings = (file: ConfigFile, configs: { readonly central: LoadedConfig; readonly local: FileConfig }) => {
+  const loosenings = unresolvedLoosenings(configs.central.unresolvedCommands, configs.local.unresolvedCommands);
+
+  if (!Array.isReadonlyArrayNonEmpty(loosenings)) {
+    return Effect.void;
+  }
+
+  return loosenedConfig(HARNESS_KIT_TOOL, file, loosenings);
 };
 
 /**
@@ -107,6 +142,8 @@ const inheritedSettings = ({ central, local }: { readonly central: LoadedConfig;
  */
 const applyExtension = Effect.fnUntraced(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, configs: { readonly central: LoadedConfig; readonly local: FileConfig }) {
   const { central, local } = configs;
+
+  yield* refuseUnresolvedLoosenings(file, configs);
 
   const entries = yield* extendEntries(
     constructors,
@@ -203,6 +240,10 @@ export interface UsableConfig {
   readonly policies: readonly ConfiguredPolicy<ConstructorServices>[];
   readonly projects: ProjectSettings;
   readonly tracker: TrackerSettings;
+  /**
+   * What the hook does with a Bash call a guard cannot resolve, and where it logs such calls and refused ones.
+   */
+  readonly unresolvedCommands: UnresolvedSettings;
 }
 
 /**
@@ -234,6 +275,7 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
     policies,
     projects,
     tracker: Option.getOrElse(loaded.tracker, Function.constant({})),
+    unresolvedCommands: unresolvedSettings(loaded.unresolvedCommands),
   };
 
   return config;

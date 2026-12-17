@@ -75,7 +75,8 @@ A team keeps one configuration every repository starts from. A repository names 
 
 - every Policy of the extended configuration stays;
 - an entry with the same `id` must use the same Policy, and may close its fail mode, lengthen its timeout, and change options only where that makes the Policy stricter (add protected paths, narrow allowed ones);
-- entries with new ids add Policies.
+- entries with new ids add Policies;
+- `unresolvedCommands.mode` may go from `'allow'` to `'ask'` only, and a log may be added but not moved ([commands the kit cannot read](/docs/operate/unresolved-commands#in-an-extending-configuration)).
 
 <include meta='title="central.config.ts"'>../../../../examples/concepts/central.config.ts</include>
 
@@ -108,18 +109,19 @@ An extending configuration may not add an override; only the configuration that 
 
 ## Every key of a configuration
 
-| Key              | What it holds                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------- |
-| `policies`       | The entries, each turning on one Policy. The only key most configurations need.             |
-| `extend`         | A configuration this one tightens ([extending](#extending-a-central-configuration)).        |
-| `adapters`       | The forge, the tracker and executables of the protocol ([Adapters](/docs/adapters/github)). |
-| `projects`       | Where the [project catalog](/docs/concepts/projects-and-stacks#projects) comes from.        |
-| `stacks`         | How a folder's [stack](/docs/concepts/projects-and-stacks#stacks) is detected.              |
-| `gates`          | Extra [gates](/docs/policies/gates) derived from the repository's files.                    |
-| `packageManager` | The project's package manager, when detecting it is not wanted.                             |
-| `tracker`        | Settings of `harness-kit tracker`: the title rule and the duplicate window.                 |
-| `hookBin`        | Where the hook entries find the kit, when it is not in the project's own `node_modules`.    |
-| `hookRuntime`    | The Node program the hook entries run, an absolute path or one that starts with a variable. |
+| Key                  | What it holds                                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `policies`           | The entries, each turning on one Policy. The only key most configurations need.                                |
+| `extend`             | A configuration this one tightens ([extending](#extending-a-central-configuration)).                           |
+| `adapters`           | The forge, the tracker and executables of the protocol ([Adapters](/docs/adapters/github)).                    |
+| `projects`           | Where the [project catalog](/docs/concepts/projects-and-stacks#projects) comes from.                           |
+| `stacks`             | How a folder's [stack](/docs/concepts/projects-and-stacks#stacks) is detected.                                 |
+| `gates`              | Extra [gates](/docs/policies/gates) derived from the repository's files.                                       |
+| `packageManager`     | The project's package manager, when detecting it is not wanted.                                                |
+| `tracker`            | Settings of `harness-kit tracker`: the title rule and the duplicate window.                                    |
+| `hookBin`            | Where the hook entries find the kit, when it is not in the project's own `node_modules`.                       |
+| `hookRuntime`        | The Node program the hook entries run, an absolute path or one that starts with a variable.                    |
+| `unresolvedCommands` | What a Bash call the path Policies cannot read gets, and the log ([guide](/docs/operate/unresolved-commands)). |
 
 The [configuration reference](/docs/reference/configuration) lists each with its schema.
 

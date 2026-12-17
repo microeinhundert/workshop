@@ -1,5 +1,5 @@
 import { withLoadDeadline } from '@microeinhundert/kit-foundation';
-import { Array, Context, Effect, FileSystem, Layer, Option, Path, pipe } from 'effect';
+import { Array, Context, Effect, FileSystem, Function, Layer, Option, Path, pipe } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { type AdapterAccess, adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
@@ -13,9 +13,11 @@ import { ConfigChain, type ConfigChainFiles } from '#src/features/config/model/c
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { Forge } from '#src/features/forge/model/forge.ts';
+import { appendUnresolved } from '#src/features/hook/api/unresolved-log.ts';
 import type { ExplainedPolicies } from '#src/features/hook/lib/hook-explain.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
+import { UNLOGGED_ASK, type UnresolvedHandling, type UnresolvedSettings } from '#src/features/hook/model/unresolved-commands.ts';
 import { PackageManagerChoice } from '#src/features/package-manager/model/package-manager-choice.ts';
 import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
@@ -33,10 +35,12 @@ const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: st
 };
 
 /**
- * A loaded configuration: its Policies, the files of its `extend` chain and the package manager it names.
+ * A loaded configuration: its Policies, the files of its `extend` chain, the log of unresolved commands and the package
+ * manager it names.
  */
 export interface LoadedPolicies {
   readonly files: readonly string[];
+  readonly logFiles: readonly string[];
   readonly packageManager: Option.Option<SupportedPackageManager>;
   readonly policies: readonly Policy<ConstructorServices>[];
 }
@@ -70,6 +74,7 @@ const loadedServices = Effect.fnUntraced(function* (loaded: LoadedPolicies, serv
   const chain: ConfigChainFiles = {
     allowFiles: Array.dedupe(allowFiles),
     files: loaded.files,
+    logFiles: loaded.logFiles,
   };
 
   return pipe(services, Context.add(ConfigChain, chain), Context.add(PackageManagerChoice, loaded.packageManager));
@@ -95,6 +100,24 @@ export const readyPolicies = Effect.fnUntraced(function* (loaded: LoadedPolicies
 });
 
 /**
+ * How the hook handles the Bash calls the guards cannot resolve under the given settings: their mode, and their log
+ * appended with the source's file system where they name one.
+ */
+const unresolvedHandling = (settings: UnresolvedSettings, services: Context.Context<SourceServices>): UnresolvedHandling => {
+  return {
+    mode: settings.mode,
+    record: (entry) => {
+      return Option.match(settings.log, {
+        onNone: Function.constant(Effect.void),
+        onSome: (file) => {
+          return appendUnresolved(file)(entry).pipe(Effect.provideContext(services));
+        },
+      });
+    },
+  };
+};
+
+/**
  * Which configuration a policy source reads and what its Policies may do through the adapters.
  */
 interface PolicyRequest {
@@ -117,15 +140,21 @@ const placedPolicies = Effect.fnUntraced(function* (constructors: readonly Polic
   const config = yield* loadedConfig(constructors, configFile);
   const resolver = yield* makeProjectResolver(config.projects);
 
-  return yield* readyPolicies(
+  const policies = yield* readyPolicies(
     {
       files: config.files,
+      logFiles: Option.toArray(config.unresolvedCommands.log),
       packageManager: config.packageManager,
       policies: Array.map(config.policies, placePolicy(resolver)),
     },
     services,
     adapterLayer(config.adapters, request.access),
   );
+
+  return HookPolicies.of({
+    policies,
+    unresolvedCommands: unresolvedHandling(config.unresolvedCommands, services),
+  });
 });
 
 /**
@@ -144,23 +173,22 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
     flag,
   };
 
-  const policies = yield* placedPolicies(constructors, request, services).pipe(
+  return yield* placedPolicies(constructors, request, services).pipe(
     Effect.catch((error) => {
       const broken = brokenConfigPolicies(error, (cwd, file) => {
         return path.resolve(cwd, file);
       });
 
       return Effect.succeed(
-        Array.map(broken, (policy) => {
-          return providePolicy(policy, services);
+        HookPolicies.of({
+          policies: Array.map(broken, (policy) => {
+            return providePolicy(policy, services);
+          }),
+          unresolvedCommands: UNLOGGED_ASK,
         }),
       );
     }),
   );
-
-  return HookPolicies.of({
-    policies,
-  });
 });
 
 /**
@@ -207,6 +235,7 @@ export const explainedPolicies = Effect.fn('explainedPolicies')(function* (flag:
   const explained: ExplainedPolicies = {
     configured: configured.policies,
     internal,
+    mode: configured.unresolvedCommands?.mode ?? 'ask',
   };
 
   return explained;
@@ -225,6 +254,7 @@ const make = Effect.gen(function* () {
       return configuredPolicies(BUILT_IN_CONSTRUCTORS, flag).pipe(
         Effect.map((configured) => {
           return HookPolicies.of({
+            ...configured,
             policies: [...configured.policies, ...builtIn],
           });
         }),

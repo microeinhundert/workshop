@@ -67,7 +67,7 @@ const protectedPlaces = Effect.fnUntraced(function* (input: HookInput) {
   });
 
   const places: ProtectedPlaces = {
-    config: [...configChain.files, ...configChain.allowFiles],
+    config: [...configChain.files, ...configChain.allowFiles, ...configChain.logFiles],
     pluginHooks: Option.toArray(pluginHooks),
     settings,
     state,

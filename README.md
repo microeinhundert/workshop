@@ -45,7 +45,7 @@ npm run lint:workflows # lint the GitHub workflows as CI does: actionlint with s
 
 ### CI
 
-The workflows in [`.github/workflows/`](.github/workflows/) explain themselves in their comments. CI runs the gates of every workspace on every push to `main` and on every pull request and names no project; a project's own checks, releases and deployments are workflows named after it. A pull request also runs the release tooling's check of its changesets and the owner-approval check, which fails a pull request that changes a protected path until the owner sets the `owner-approved` label. A check cannot be required on this private repository, so the agent's merge gate ([`@microeinhundert/agent-kit`](packages/agent-kit/README.md)) reads the checks and refuses a pull request with a missing, running or failed one.
+The workflows in [`.github/workflows/`](.github/workflows/) explain themselves in their comments. CI runs the gates of every workspace on every push to `main` and on every pull request and names no project; a project's own checks, releases and deployments are workflows named after it. A pull request also runs the release tooling's check of its changesets.
 
 ## Knowledge
 
