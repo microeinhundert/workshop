@@ -1,11 +1,11 @@
-import { NodeServices } from '@effect/platform-node';
+import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { AnswerRecord } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Layer, Path } from 'effect';
 import { Command } from 'effect/cli';
 
 import { browserTestsCommand } from '#src/app/cli/browser-tests-command.ts';
+import { commandServices } from '#src/app/cli/command-services.ts';
 import { ChecksFailed } from '#src/features/check/model/check-failures.ts';
 import { fixtureSite } from '#tests/fixtures/fixture-site.ts';
 
@@ -33,7 +33,7 @@ const check = Effect.fn('check')(function* (args: readonly string[]) {
 });
 
 // A live clock, since Playwright's run takes real time.
-layer(Layer.merge(AnswerRecord.layer, NodeServices.layer), {
+layer(commandServices.pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, NodeHttpClient.layerUndici))), {
   excludeTestServices: true,
 })('browser-tests check', (it) => {
   it.effect(
