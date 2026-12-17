@@ -8,7 +8,7 @@ import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 /**
  * The plugin skill's reference on snapshot IDs, relative to the repository root.
  */
-const SNAPSHOT_SCENES = ['projects', 'studio', 'apps', 'plugin', 'skills', 'flux-person-compose-studio', 'references', 'snapshot-scenes.md'];
+const SNAPSHOT_SCENES = ['projects', 'studio', 'apps', 'plugin', 'chatgpt', 'skills', 'flux-person-compose-studio', 'references', 'snapshot-scenes.md'];
 
 /**
  * The first line after the skill's table of snapshot IDs.

@@ -7,7 +7,7 @@ FLUX Person Compose Studio composes a person into a scene with BFL's FLUX 3.1 Im
 | [`projects/studio/apps/site/`](apps/site/)     | ChatGPT Site (Studio) | A Cloudflare Worker hosted by ChatGPT Sites: the private web pages (connection, library, groups, results), the BFL integration, D1 records and R2 image storage, and the MCP server at `POST /mcp`. |
 | [`projects/studio/apps/plugin/`](apps/plugin/) | ChatGPT plugin        | The app-backed plugin that ChatGPT uses in conversation: a manifest, the reference to the Site's app, and the `flux-person-compose-studio` skill that guides the workflow.                          |
 
-The Site declares the `mcp` capability in [`projects/studio/apps/site/.openai/hosting.json`](apps/site/.openai/hosting.json). When the Site is published, ChatGPT Sites creates a private **app** for its MCP server and a canonical private **plugin** for its owner, and refreshes the plugin's tools from `/mcp` on every publish. The plugin is app-backed: its tools, app identity and connection come from the Site. Its own authored content is its skill ([`projects/studio/apps/plugin/skills/flux-person-compose-studio/`](apps/plugin/skills/flux-person-compose-studio/)), which tells ChatGPT how to run a composition with the `compose_*` tools, and [`projects/studio/apps/plugin/.app.json`](apps/plugin/.app.json) binds the plugin to the Site's app. Behavior changes to tools, pages or storage belong in the Site; changes to conversational guidance belong in the plugin.
+The Site declares the `mcp` capability in [`projects/studio/apps/site/.openai/hosting.json`](apps/site/.openai/hosting.json). When the Site is published, ChatGPT Sites creates a private **app** for its MCP server and a canonical private **plugin** for its owner, and refreshes the plugin's tools from `/mcp` on every publish. The plugin is app-backed: its tools, app identity and connection come from the Site. Its own authored content is its skill ([`projects/studio/apps/plugin/chatgpt/skills/flux-person-compose-studio/`](apps/plugin/chatgpt/skills/flux-person-compose-studio/)), which tells ChatGPT how to run a composition with the `compose_*` tools, and [`projects/studio/apps/plugin/chatgpt/.app.json`](apps/plugin/chatgpt/.app.json) binds the plugin to the Site's app. Behavior changes to tools, pages or storage belong in the Site; changes to conversational guidance belong in the plugin.
 
 ## Workspaces
 
@@ -34,18 +34,18 @@ Requirements: a ChatGPT plan with Sites enabled (on Enterprise, an admin must en
 #### 2. Install the plugin
 
 1. Publishing the Site with the `mcp` capability creates the plugin automatically. In ChatGPT open **Plugins → Personal → Created by you**, select **FLUX Person Compose Studio** and choose **Install** or **Connect**. The tools may already be connected; start a new chat if they do not appear yet.
-2. Add the skill from `projects/studio/apps/plugin/`: ask Plugin Creator, _"Update my FLUX Person Compose Studio plugin with the skills in `projects/studio/apps/plugin/`."_ Plugin Creator updates the existing app-backed plugin in place: it keeps the plugin and app IDs, the connection and the presentation, replaces the skill files, and bumps the plugin's version in ChatGPT. Write the version it reports into `projects/studio/apps/plugin/plugin.json` and `projects/studio/apps/plugin/.codex-plugin/plugin.json` and commit both, so the repository records which skill is installed. Do not create a second plugin for the Site.
+2. Add the skill from `projects/studio/apps/plugin/chatgpt/`: ask Plugin Creator, _"Update my FLUX Person Compose Studio plugin with the skills in `projects/studio/apps/plugin/chatgpt/`."_ Plugin Creator updates the existing app-backed plugin in place: it keeps the plugin and app IDs, the connection and the presentation, replaces the skill files, and bumps the plugin's version in ChatGPT. Write the version it reports into `projects/studio/apps/plugin/chatgpt/plugin.json` and `projects/studio/apps/plugin/chatgpt/.codex-plugin/plugin.json` and commit both, so the repository records which skill is installed. Do not create a second plugin for the Site.
 3. Verify in a new chat, for example: _"Start a new person composition with FLUX Person Compose Studio."_ ChatGPT should call `compose_status` and guide you through uploading a scene and a person photo.
 
-To install the plugin for a separate copy of the Site, publish that Site first, then update the plugin Sites created for it in the same way; replace the app ID in `projects/studio/apps/plugin/.app.json` and the plugin `name` with the values Plugin Creator reports for the new plugin.
+To install the plugin for a separate copy of the Site, publish that Site first, then update the plugin Sites created for it in the same way; replace the app ID in `projects/studio/apps/plugin/chatgpt/.app.json` and the plugin `name` with the values Plugin Creator reports for the new plugin.
 
 ### Updating
 
-| Change                          | Where                                                            | Release                                                       |
-| ------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------- |
-| Pages, tools, storage, BFL flow | `projects/studio/apps/site/`                                     | Publish the Site; Sites refreshes the plugin's tool list.     |
-| Conversational workflow         | `projects/studio/apps/plugin/skills/flux-person-compose-studio/` | Update the plugin through Plugin Creator; commit its version. |
-| Plugin name, icon, description  | Owned by the Site's app                                          | Not editable in the app-backed plugin; change the Site's app. |
+| Change                          | Where                                                                    | Release                                                       |
+| ------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| Pages, tools, storage, BFL flow | `projects/studio/apps/site/`                                             | Publish the Site; Sites refreshes the plugin's tool list.     |
+| Conversational workflow         | `projects/studio/apps/plugin/chatgpt/skills/flux-person-compose-studio/` | Update the plugin through Plugin Creator; commit its version. |
+| Plugin name, icon, description  | Owned by the Site's app                                                  | Not editable in the app-backed plugin; change the Site's app. |
 
 ## Development
 

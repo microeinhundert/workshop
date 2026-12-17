@@ -4,14 +4,14 @@ The ChatGPT plugin of the Studio: the app-backed plugin that ChatGPT uses in a c
 
 ## Usage
 
-Update the plugin in ChatGPT through Plugin Creator with the skills in this folder, as the project's [README](../../README.md) lays out under "Install the plugin"; then write the version Plugin Creator reports into `plugin.json` and `.codex-plugin/plugin.json` and commit both. Behavior changes to tools, pages or storage belong in the Site; changes to the conversational guidance belong in the skill.
+Update the plugin in ChatGPT through Plugin Creator with the skills in its [`chatgpt/`](chatgpt/) folder, as the project's [README](../../README.md) lays out under "Install the plugin"; then write the version Plugin Creator reports into `chatgpt/plugin.json` and `chatgpt/.codex-plugin/plugin.json` and commit both. Behavior changes to tools, pages or storage belong in the Site; changes to the conversational guidance belong in the skill.
 
 ## Reference
 
-- `plugin.json` and `.codex-plugin/plugin.json`: the plugin's manifests, with its name, version and presentation.
-- `.app.json`: the binding to the app ChatGPT Sites creates for the Site.
-- `skills/flux-person-compose-studio/`: the skill, its `SKILL.md` and the references it loads.
+- `chatgpt/plugin.json` and `chatgpt/.codex-plugin/plugin.json`: the plugin's manifests, with its name, version and presentation.
+- `chatgpt/.app.json`: the binding to the app ChatGPT Sites creates for the Site.
+- `chatgpt/skills/flux-person-compose-studio/`: the skill, its `SKILL.md` and the references it loads.
 
 ## Development
 
-`npm run lint --workspace=@microeinhundert/studio-plugin` validates the plugin with the `openai-plugin` command of the shared [`@microeinhundert/openai-plugin-cli`](../../../../packages/openai-plugin-cli/README.md), with `--strict` and holding the skill to `compose_stage_catalog`. The release workflow stages the plugin with the same command, which copies only the manifests, `assets/` and `skills/`.
+`npm run lint --workspace=@microeinhundert/studio-plugin` validates the plugin in `chatgpt/` with the `agent-plugin` command of the shared [`@microeinhundert/agent-plugin-cli`](../../../../packages/agent-plugin-cli/README.md), with `--strict` and holding the skill to `compose_stage_catalog`. The release workflow stages `chatgpt/` with the same command, which copies only the manifests, `assets/` and `skills/`.
