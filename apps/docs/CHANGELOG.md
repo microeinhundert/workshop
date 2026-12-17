@@ -1,5 +1,11 @@
 # @microeinhundert/docs
 
+## 0.1.4
+
+### Patch Changes
+
+- 158b70c: The harness-kit docs gain the guide "Commands the kit cannot read", on the `unresolvedCommands` mode and log, linked from the configuration, protection, paths and agent-commands pages.
+
 ## 0.1.3
 
 ### Patch Changes
