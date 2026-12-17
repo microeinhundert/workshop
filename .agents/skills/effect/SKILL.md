@@ -1,11 +1,11 @@
 ---
 name: effect
-description: Playbook for writing, reviewing or refactoring code of any workspace that uses Effect 4.2.1 (effect, effect/http, effect/rpc, effect/reactivity, effect/ai, effect/crypto, effect/encoding, effect/sql, @effect/sql-d1, @effect/vitest) on Cloudflare Workers.
+description: Playbook for writing, reviewing or refactoring code of any workspace that uses Effect 4.2.1 (effect, effect/http, effect/rpc, effect/reactivity, effect/ai, effect/crypto, effect/encoding, effect/sql, @effect/vitest) on Cloudflare Workers.
 ---
 
 # Effect 4 playbook
 
-Installed version: `effect@4.2.1` (with `effect/sql`), `@effect/sql-d1@4.2.1`, `@effect/vitest@4.2.1`, `@effect/platform-node@4.2.1` and `@effect/sql-sqlite-node@4.2.1` (tooling and tests only). The playbook covers every workspace that uses Effect; `node_modules/` is the repository root's, and a project's own skill (in `projects/<project>/.agents/skills/`) adds the exemplars and the rules of that project. Every API name in this skill is an export of `node_modules/effect` 4.2.1; anything not checked is marked _(unverified)_. A note "verified in <version>" names the version its behaviour was probed on.
+Installed version: `effect@4.2.1` (with `effect/sql`), `@effect/vitest@4.2.1` and `@effect/platform-node@4.2.1` (tooling and tests only). The playbook covers every workspace that uses Effect; `node_modules/` is the repository root's, and a project's own skill (in `projects/<project>/.agents/skills/`) adds the exemplars and the rules of that project. Every API name in this skill is an export of `node_modules/effect` 4.2.1; anything not checked is marked _(unverified)_. A note "verified in <version>" names the version its behaviour was probed on.
 
 Authority order when sources disagree:
 

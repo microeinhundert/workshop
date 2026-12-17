@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { callingJobs, checksMissingFromCi, ungrantedPermissions, unpinnedActions, unsavedCacheKeys } from '#src/features/workflows/lib/workflow-checks.ts';
+import { checksMissingFromCi, unpinnedActions, unsavedCacheKeys } from '#src/features/workflows/lib/workflow-checks.ts';
 import type { NamedWorkflow, Workflow, WorkflowStep } from '#src/features/workflows/model/workflow.ts';
 
 /**
@@ -39,15 +39,11 @@ const restore = (key: string, restoreKeys: string): WorkflowStep => {
 const DIGEST = 'b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667';
 
 /**
- * A CI workflow whose one job asks for two scopes and runs two `turbo run` commands and `turbo boundaries`.
+ * A CI workflow whose one job runs two `turbo run` commands and `turbo boundaries`.
  */
 const CI: Workflow = {
   jobs: {
     tasks: {
-      permissions: {
-        contents: 'read',
-        issues: 'read',
-      },
       steps: [
         {
           run: 'npx turbo run fmt:check lint --concurrency=100%',
@@ -61,7 +57,6 @@ const CI: Workflow = {
       ],
     },
   },
-  permissions: {},
 };
 
 describe('Workflow checks', () => {
@@ -138,53 +133,6 @@ describe('Workflow checks', () => {
       ];
 
       assert.deepStrictEqual(unsavedCacheKeys(workflows), ['release.yml package restore-keys: turbo-build-', 'release.yml package key: turbo-site-1', 'release.yml package restore-keys: turbo-site-']);
-    });
-  });
-
-  describe('ungrantedPermissions', () => {
-    it('names each scope a called workflow’s jobs ask for that a calling job does not grant: `write` covers `read`, and a job without a block grants its workflow’s', () => {
-      const workflows: readonly NamedWorkflow[] = [
-        ['ci.yml', CI],
-        [
-          'release.yml',
-          {
-            jobs: {
-              covered: {
-                permissions: {
-                  contents: 'write',
-                  issues: 'read',
-                },
-                uses: './.github/workflows/ci.yml',
-              },
-              short: {
-                permissions: {
-                  contents: 'read',
-                },
-                uses: './.github/workflows/ci.yml',
-              },
-            },
-          },
-        ],
-        [
-          'site.yml',
-          {
-            jobs: {
-              inherits: {
-                uses: './.github/workflows/ci.yml',
-              },
-              other: {
-                uses: './.github/workflows/site-build.yml',
-              },
-            },
-            permissions: {
-              contents: 'read',
-            },
-          },
-        ],
-      ];
-
-      assert.deepStrictEqual(callingJobs(workflows, 'ci.yml'), ['release.yml covered', 'release.yml short', 'site.yml inherits']);
-      assert.deepStrictEqual(ungrantedPermissions(workflows, 'ci.yml'), ['release.yml short: issues: read', 'site.yml inherits: issues: read']);
     });
   });
 
