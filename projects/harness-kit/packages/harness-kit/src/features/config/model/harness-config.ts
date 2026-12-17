@@ -5,6 +5,7 @@ import { Duration, Predicate, Schema } from 'effect';
 import { GatesConfigSchema } from '#src/features/gate/model/gate.ts';
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { FailModeSchema, type Policy, PolicyIdSchema, PolicyOverrideSchema } from '#src/features/hook/model/policy.ts';
+import { UnresolvedCommandsSchema } from '#src/features/hook/model/unresolved-commands.ts';
 import { SupportedPackageManagerSchema } from '#src/features/package-manager/model/package-manager-layout.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { ProjectsConfigSchema } from '#src/features/project/model/project-settings.ts';
@@ -273,6 +274,9 @@ const HOOK_RUNTIME_PATTERN = /^(?:\/|\$\{?[A-Za-z_])[^\s"'`\\()]*$/u;
  *   configuration that sets them replaces those of the configuration it extends.
  * - `tracker`: what `harness-kit tracker` reads beside the tracker itself (`TrackerSettingsSchema`: `titleRule`,
  *   `dedupeWindowMinutes`); a configuration that sets it replaces the one of the configuration it extends.
+ * - `unresolvedCommands`: what the kit does with a Bash call a guard cannot resolve (`mode`: `ask` or `allow`) and the
+ *   log of such calls and refused ones (`log.file`, relative to this file's folder or absolute)
+ *   (`UnresolvedCommandsSchema`); a configuration that extends another may only tighten it (`unresolvedLoosenings`).
  *
  * Any other key is an error, so a misspelt key does not pass unnoticed.
  */
@@ -319,6 +323,18 @@ export const HarnessConfigSchema = Schema.Struct({
   }).pipe(Schema.optionalKey),
   tracker: TrackerSettingsSchema.annotate({
     description: 'What `harness-kit tracker` reads beside the tracker itself; replaces the one of the configuration it extends.',
+  }).pipe(Schema.optionalKey),
+  unresolvedCommands: UnresolvedCommandsSchema.annotate({
+    description:
+      "What the kit does with a Bash call a guard cannot resolve (`mode`: `ask`, the default, or `allow`) and where it logs every such call and every refused one (`log`). A configuration that extends another may set `ask` over `allow` and add a log, but not set `allow` over `ask` or move the extended configuration's log.",
+    examples: [
+      {
+        log: {
+          file: '.harness/unresolved-commands.jsonl',
+        },
+        mode: 'allow',
+      },
+    ],
   }).pipe(Schema.optionalKey),
 });
 

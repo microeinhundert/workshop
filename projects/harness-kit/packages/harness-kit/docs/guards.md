@@ -44,6 +44,10 @@ A guard with nothing to guard (every `self-protection` area off) asks nothing. B
 - **Asked**: a write target holding a command or process substitution, arithmetic, a parameter operator (`${d:0}`, `${d/a/b}`, `${!d}`, `${d@P}`, `${d[0]}`) or a variable with no known value (set by `read`, `mapfile`, a loop, an earlier call, `${d:=…}`, a `NAME=value` before a command, bound twice or conditionally, or holding a value that splits); a relative write after a `cd` the guards cannot follow; a pattern (`*`, `?`, `[…]`, `{a,b}`, `{1..3}`) that may name a guarded file (`patternWrite`); evaluated text reading a variable with no known value (`unknownEvaluations`); `eval`, `source` and `.`, a `trap` or `alias` that keeps code, bash 5.3's `${ …; }`, a shell whose `-c` script, heredoc, here-string or piped input an expansion builds or that reads its script from its input, a binding of `PS0`–`PS4`, `PROMPT_COMMAND`, `BASH_ENV`, `ENV` or `CDPATH`; `xargs` or `find -exec` running a command that writes the files they feed it, and `find -delete`; a program an expansion or a pattern names; and a command the parser reads only in part.
 - **Passed**: everything else, a call with no write and no evaluated data in particular, `echo "$(date)"`, `ls $HOME` and the commands of a working session: git, the package manager's scripts, the repository's gates and reads ("lets the commands of a working session through").
 
+The configuration's `unresolvedCommands.mode` sets what an unresolved `Ask` becomes. Under `'ask'`, the default, it stays. Under `'allow'`, `handledDecisions` turns each `Ask` that carries `unresolved` into `Allow` before `mergeDecisions`, so the call falls to Claude Code's own permission rules; a resolved refusal, and every other Policy's `Ask` or `Deny`, stays as it was. `dispatchHook` takes the mode and the log's writer together as `UnresolvedHandling` (`UNLOGGED_ASK` when nothing is configured), and `handledVerdict` is the one place both the hook and `explain` apply it.
+
+The log of `unresolvedCommands.log` gets one JSON line (`UnresolvedEntrySchema`) for each Bash call that a guard could not resolve or that a Policy denied, whatever the mode, with the answer the hook gave as its `outcome` (`unresolvedEntry`, which returns nothing for any other call). `recordEntry` writes it after the Verdict and before the answer is settled, through `appendUnresolved`, which only appends; a write that fails is reported on standard error and logs `unresolved_log_failed` with its `file` and `problem`, and one that does not finish within `RECORDING_DEADLINE` (2 seconds) is given up and logs the same key, so a stalled file system cannot outlast Claude Code's time limit for the hook; neither changes the answer. `self-protection` guards the log file as part of the configuration, so the agent can neither edit nor remove it.
+
 What a program writes by itself (`git checkout -- <file>`, an interpreter, a build tool) is outside what the file guards read: they see the shell line and the file utilities it runs (redirections, `tee`, `cp`, `mv`, `install`, `rsync`, `ln`, `dd`, `rm`, `truncate`, `shred`, `sed -i`, `perl -i`, `ruby -i`, `sort -o`, `touch`, the file a `find -fprint`, `-fprint0`, `-fprintf` or `-fls` writes its list into, and `chmod`, `chown` and `chgrp`, which change a file's mode or owner and reach below a folder as a removal does); programs are the job of the permission rules and of `command-policy`.
 
 An array assignment (`x=(…)`, `x+=(…)`, through `declare`, `local` or `typeset`) and a `select` loop are read like other words and loops: the substitutions of an element run, the variable it sets has no known value, and the index of an `[index]=` element of an indexed array is evaluated text (`arrayEvaluated`). So is the subscript of an element assignment (`a[0]=x`, `a[$i]+=y`), unless the line declares the array associative (`declare -A m; m[$key]=v`), whose subscripts bash expands as text (`associativeNames`); the substitutions of a subscript run like any other word's, the variable has no known value afterwards, and the value it held before still counts as one it may hold.
@@ -58,6 +62,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | The agent guards                       | `src/features/agents/`                          |
 | The forge guard                        | `src/features/forge/`                           |
 | The shell guards' reading of a command | `src/features/protection/`, `src/shared/model/` |
+| What an unresolved call gets, its log  | `src/features/hook/`                            |
 
 ### Files named on this page
 
@@ -78,6 +83,12 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `readonly-agents`              | `src/features/agents/lib/`                                       |
 | `forge-guard`                  | `src/features/forge/lib/forge-guard-rule.ts`                     |
 | `@microeinhundert/harness-kit` | `src/features/git/model/git-conventions.ts`                      |
+| `handledDecisions`             | `src/features/hook/model/unresolved-commands.ts`                 |
+| `unresolvedEntry`              | `src/features/hook/model/unresolved-commands.ts`                 |
+| `handledVerdict`               | `src/features/hook/lib/unresolved-recording.ts`                  |
+| `recordEntry`                  | `src/features/hook/lib/unresolved-recording.ts`                  |
+| `dispatchHook`                 | `src/features/hook/lib/hook-dispatch.ts`                         |
+| `appendUnresolved`             | `src/features/hook/api/unresolved-log.ts`                        |
 | its tests                      | `tests/helpers/git-config-isolation.ts`                          |
 | its tests                      | `tests/helpers/git-config-isolation.test.ts`                     |
 | `unresolvedQuestion`           | `src/features/protection/lib/tool-call-writes.ts`                |
