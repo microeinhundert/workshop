@@ -12,7 +12,7 @@ A reconciliation brings a **source** (a long-lived branch, usually an open pull 
 
 The result is a merge commit plus fix commits on the **session's own branch**, started at the target's tip. The source branch belongs to another session: read it, never push to it.
 
-Scripts live in `.agents/skills/reconcile/scripts/`. Run each with plain `node .agents/skills/reconcile/scripts/<name>.mjs <args> > <scratchpad>/<name>.txt` from the repository root, then read that file. Piping an interpreter's output into `cut` or `head` stops on the harness's approval prompt.
+Scripts live in `.agents/skills/reconcile/scripts/`. Run each with plain `node .agents/skills/reconcile/scripts/<name>.mjs <args> > <scratchpad>/<name>.txt` from the repository root, then read that file. Piping an interpreter's output into `cut` or `head` stops on the harness's approval prompt. The scripts import only Node's builtins, never Effect, since they run in the middle of a merge, when `node_modules` can be out of step with the lockfile; otherwise they follow [the code conventions](../../../docs/conventions.md) and the house style the lint rules hold packages to, though no lint run covers them.
 
 | Script               | Answers                                                                                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
