@@ -1,47 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 
 import { type AdfNode, adfToMarkdown } from '#src/features/jira/model/adf-markdown.ts';
-
-/**
- * A text node with the given marks.
- */
-const text = (value: string, marks: AdfNode['marks'] = []): AdfNode => {
-  return {
-    marks,
-    text: value,
-    type: 'text',
-  };
-};
-
-/**
- * A paragraph of the given inline nodes.
- */
-const paragraph = (...content: readonly AdfNode[]): AdfNode => {
-  return {
-    content,
-    type: 'paragraph',
-  };
-};
-
-/**
- * A document of the given blocks.
- */
-const doc = (...content: readonly AdfNode[]): AdfNode => {
-  return {
-    content,
-    type: 'doc',
-  };
-};
-
-/**
- * A list item holding one paragraph of the given text and the given nested blocks.
- */
-const item = (value: string, ...nested: readonly AdfNode[]): AdfNode => {
-  return {
-    content: [paragraph(text(value)), ...nested],
-    type: 'listItem',
-  };
-};
+import { doc, item, paragraph, text } from '#tests/helpers/adf-markdown.ts';
 
 /**
  * A table cell of the given kind holding one paragraph of the given text.

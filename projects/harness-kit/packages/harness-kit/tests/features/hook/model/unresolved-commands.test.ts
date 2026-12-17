@@ -7,29 +7,12 @@ import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { handledDecisions, type UnresolvedEntry, unresolvedEntry, unresolvedLoosenings, type UnresolvedMode } from '#src/features/hook/model/unresolved-commands.ts';
 import { mergeDecisions } from '#src/features/hook/model/verdict.ts';
 import { postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { PUSH_QUESTION, UNRESOLVED } from '#tests/helpers/unresolved-commands.ts';
 
 /**
  * A Policy's consent.
  */
 const ALLOW = DecisionSchema.cases.Allow.make({});
-
-/**
- * A guard's question about a construct it could not resolve.
- */
-const UNRESOLVED = DecisionSchema.cases.Ask.make({
-  reason: 'harness-kit cannot tell what this command writes.',
-  unresolved: {
-    guarded: 'the protected files',
-    items: ['$(cat target.txt)'],
-  },
-});
-
-/**
- * A question of a Policy that resolved the call.
- */
-const PUSH_QUESTION = DecisionSchema.cases.Ask.make({
-  reason: 'This command pushes to a protected branch.',
-});
 
 /**
  * A guard's refusal of a resolved write into what it guards.

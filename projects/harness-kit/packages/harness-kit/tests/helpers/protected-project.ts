@@ -111,10 +111,10 @@ export const bashIn = (cwd: string, command: string): ToolCall => {
 };
 
 /**
- * A `PreToolUse` call of an editing tool on the given file, from the given folder.
+ * The tool input of an edit tool on the given file: a notebook's path for `NotebookEdit`, a file's for the others.
  */
-export const editIn = (cwd: string, toolName: string, file: string): ToolCall => {
-  const toolInput = Match.value(toolName).pipe(
+export const toolInputOf = (toolName: string, file: string) => {
+  return Match.value(toolName).pipe(
     Match.when('NotebookEdit', () => {
       return {
         command: Option.none(),
@@ -132,10 +132,15 @@ export const editIn = (cwd: string, toolName: string, file: string): ToolCall =>
       };
     }),
   );
+};
 
+/**
+ * A `PreToolUse` call of an editing tool on the given file, from the given folder.
+ */
+export const editIn = (cwd: string, toolName: string, file: string): ToolCall => {
   return HookInputSchema.cases.PreToolUse.make({
     ...callFields(cwd),
-    toolInput,
+    toolInput: toolInputOf(toolName, file),
     toolName,
     toolResponse: Option.none(),
     toolUseId: Option.none(),

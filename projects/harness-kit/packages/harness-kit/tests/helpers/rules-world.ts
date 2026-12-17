@@ -97,3 +97,17 @@ export const filesBelow = Effect.fnUntraced(function* (folder: string) {
     },
   );
 });
+
+/**
+ * The options that copy the rules of the given harness folder into the default target.
+ */
+export const optionsFor = (harness: string): Schema.Json => {
+  return {
+    sources: [
+      {
+        from: `${harness}/rules`,
+        scope: 'always',
+      },
+    ],
+  };
+};
