@@ -38,7 +38,7 @@ export const answeredRepository = (answer: string): Option.Option<string> => {
 /**
  * The first line of a body that is not blank, with carriage returns removed; none for an empty body.
  */
-export const firstBodyLine = (body: string): Option.Option<string> => {
+const firstBodyLine = (body: string): Option.Option<string> => {
   const lines = pipe(body, String.replaceAll('\r', ''), String.split('\n'), Array.map(String.trim));
 
   return Array.findFirst(lines, String.isNonEmpty);

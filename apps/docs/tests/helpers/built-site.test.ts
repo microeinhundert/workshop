@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path } from 'effect';
 
-import { writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
+import { siteHashes, writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 import { builtSiteOf, checkBuiltSite } from '#tests/helpers/built-site.ts';
 
@@ -34,7 +34,9 @@ const builtFrom = Effect.fn('builtFrom')(function* (text: string) {
   });
   yield* writeText(path.join(built, 'index.html'), '<html/>');
   yield* writeText(path.join(content, 'page.mdx'), text);
-  yield* writeSourceHashes(path.join(folder, SOURCE_HASHES_FILE), [content, path.join(folder, 'examples')]);
+  const hashes = yield* siteHashes([content, path.join(folder, 'examples')]);
+
+  yield* writeSourceHashes(path.join(folder, SOURCE_HASHES_FILE), hashes);
 
   return {
     built,

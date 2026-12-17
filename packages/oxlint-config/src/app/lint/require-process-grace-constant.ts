@@ -103,7 +103,8 @@ export const requireProcessGraceConstant = defineRule({
       description: 'Require forceKillAfter to be effect-kit’s PROCESS_GRACE or WRITE_GRACE, so the grace of a stopped process is defined once.',
     },
     messages: {
-      unlistedGrace: 'Give `forceKillAfter` effect-kit’s `PROCESS_GRACE` (the default) or `WRITE_GRACE` (a command whose stop must not cut off a write), not a duration of this module.',
+      unlistedGrace:
+        'Give `forceKillAfter` effect-kit’s `PROCESS_GRACE` (the default) or `WRITE_GRACE` (a command whose stop must not cut off a write), not a duration of this module. Import them from `@microeinhundert/effect-kit`. A relative import of the constant is not recognised, and a package that cannot import effect-kit turns this rule off for the file in its configuration, with the reason.',
     },
     type: 'problem',
   },

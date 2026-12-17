@@ -52,7 +52,7 @@ const hasRemote = (location: GitLocation, remote: string) => {
  * Whether a location's repository holds a remote-tracking ref of the given remote (`refs/remotes/<remote>/…`), as a
  * clone does after its remote was removed or a checkout that fetched without configuring one.
  */
-export const hasRemoteRefs = (location: GitLocation, remote: string) => {
+const hasRemoteRefs = (location: GitLocation, remote: string) => {
   return Effect.map(gitRead(location, ['for-each-ref', '--count=1', '--format=%(refname)', `refs/remotes/${remote}/`]), Option.exists(String.isNonEmpty));
 };
 

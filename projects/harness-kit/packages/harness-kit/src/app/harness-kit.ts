@@ -196,8 +196,6 @@ export { Tracker, type TrackerCall, type TrackerPort } from '#src/features/track
 
 export { callExternal } from '#src/shared/api/external-call.ts';
 
-export { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
-
 export { callOrFallback, listedCall, listedOrFallback, type OperationCall } from '#src/shared/lib/operation-fallback.ts';
 
 export type { AdapterCall, OperationMessageTypes } from '#src/shared/model/adapter-call.ts';
@@ -220,5 +218,7 @@ export {
   RefusalKindSchema,
   RefusalResponseSchema,
 } from '#src/shared/model/protocol-message.ts';
+
+export { failClosedTeardown } from '@microeinhundert/effect-kit';
 
 export { type ConfigFailure, ConfigInvalid, ConfigLoosened, ConfigNotFound, ConfigUnloadable } from '@microeinhundert/kit-foundation';

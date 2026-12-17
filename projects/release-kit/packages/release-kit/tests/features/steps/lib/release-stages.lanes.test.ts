@@ -1,13 +1,13 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit, Option } from 'effect';
+import { Array, Effect, Exit, Option, Struct } from 'effect';
 
 import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { forkWorld } from '#tests/helpers/fake-world.ts';
 import { deployRunOf, distTagsOf, laneHistory, moveByHand, releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { approveOnNpm, checkoutVersion, cutOffAfter, factsOf, summaryOf, uncut, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
-layer(NodeServices.layer)('Release stages: drift and rollback', (it) => {
+layer(SCENARIO_SERVICES)('Release stages: drift and rollback', (it) => {
   it.effect('corrects a dist-tag moved back by hand on the next run, and reports the drift', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* releasedWorld(['1.2.0', '1.3.0']);
@@ -151,6 +151,43 @@ layer(NodeServices.layer)('Release stages: drift and rollback', (it) => {
             rerun: true,
           };
         }),
+      );
+    });
+  });
+
+  it.effect('goes on with the Deployment a rollback left `in_progress` when it was cut off before its dist-tag moved', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* releasedWorld(['1.2.0', '1.3.0']);
+      yield* cutOffAfter(world, 2);
+      const cutOff = yield* deployRunOf('prod', '1.2.0')(world, configFile, 'run-rollback');
+      const left = yield* laneHistory(world, 'prod');
+      const leftTags = yield* distTagsOf(world);
+      yield* uncut(world);
+
+      const rerun = yield* deployRunOf('prod', '1.2.0')(world, configFile, 'run-rollback');
+      const history = yield* laneHistory(world, 'prod');
+      const distTags = yield* distTagsOf(world);
+      const facts = yield* factsOf(world);
+
+      assert.isTrue(Exit.hasInterrupts(cutOff));
+      assert.deepStrictEqual(Array.last(left), Option.some(['1.2.0', 'in_progress']));
+      assert.deepStrictEqual(leftTags, {
+        latest: '1.3.0',
+      });
+      assert.isTrue(Exit.isSuccess(rerun));
+      assert.deepStrictEqual(history, [
+        ['1.2.0', 'inactive'],
+        ['1.3.0', 'inactive'],
+        ['1.2.0', 'success'],
+      ]);
+      assert.deepStrictEqual(distTags, {
+        latest: '1.2.0',
+      });
+      assert.deepStrictEqual(
+        Option.map(Array.last(facts.deployments), (deployment) => {
+          return Array.map(deployment.statuses, Struct.get('state'));
+        }),
+        Option.some(['success', 'in_progress']),
       );
     });
   });

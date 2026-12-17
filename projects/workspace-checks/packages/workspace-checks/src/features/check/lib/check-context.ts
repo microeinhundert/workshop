@@ -42,7 +42,7 @@ const projectNames = (description: RepositoryDescription, trackedPaths: readonly
  * What a run gives its Checks, read once: the run's configuration and its description of the repository, and the files
  * the configuration and the baseline live in, which the text files leave out.
  */
-export interface ContextSources {
+interface ContextSources {
   /**
    * The absolute path of the baseline.
    */

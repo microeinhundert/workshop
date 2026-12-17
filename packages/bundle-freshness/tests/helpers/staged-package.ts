@@ -9,7 +9,11 @@ import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.
 import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 
 /**
- * How long the stand-in build takes, so that a second runner arrives while the first one builds.
+ * How long the stand-in build takes, so that a second runner arrives while the first one builds. The build sleeps on
+ * the live clock, never a `TestClock`: the build lock is built for runners of separate processes, so it lives on the
+ * real file system (a folder whose age is read from its real modification time against the clock's time, and an owner
+ * whose liveness is a real process check) and its waiting runners poll it on the clock. A test clock would set invented
+ * time against those real times and never wake the pollers.
  */
 export const SLOW_BUILD = Duration.millis(300);
 
@@ -78,15 +82,21 @@ export const ensureStaged = <Failure, Services>(root: string, build: Effect.Effe
 
 /**
  * The services of the suites that run {@link stagedPackage} on a live clock, since the runners wait for one another on
- * it. The environment is empty, so that the no-build variable in the shell that runs the suite does not switch the
- * builds off.
+ * it. The configuration adds one value on top of the environment's provider: the no-build variable reads false, so that
+ * the one in the shell that runs the suite does not switch the builds off; every other variable reads as the
+ * environment holds it.
  */
 export const ENSURE_BUILT_SERVICES = Layer.mergeAll(
   NodeServices.layer,
   Digest.layerWebCrypto,
-  ConfigProvider.layer(
+  ConfigProvider.layerAdd(
     ConfigProvider.fromEnv({
-      env: {},
+      env: {
+        [STAGED_CONFIG.noBuildVariable]: 'false',
+      },
     }),
+    {
+      asPrimary: true,
+    },
   ),
 );

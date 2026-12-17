@@ -5,8 +5,8 @@ import type { PackageExport } from '#src/shared/model/package-exports.ts';
  */
 export interface WorkspaceDependency {
   /**
-   * The fields of the manifest that list it (`dependencies`, `devDependencies`, `peerDependencies`,
-   * `optionalDependencies`), in that order.
+   * The fields of the manifest that list it (`dependencies`, `devDependencies`, `optionalDependencies`,
+   * `peerDependencies`), in the order of `DEPENDENCY_FIELDS` of `@microeinhundert/workspaces`.
    */
   readonly fields: readonly [string, ...string[]];
   /**

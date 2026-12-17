@@ -16,8 +16,10 @@ Sources: `node_modules/effect/AGENTS.md`, `ai-docs/src/01_effect/01_basics/*`, h
 - Running (edges only): `Effect.runPromise(effect, { signal })`, `Effect.runPromiseExit`, `Effect.runSync`, `Effect.runFork`, `Effect.runCallback`.
 
 ```ts
+const decodePayload = Schema.decodeEffect(Schema.fromJsonString(Payload));
+
 export const parsePayload = Effect.fn('parsePayload')((input: string) => {
-  return Schema.decodeUnknownEffect(Schema.fromJsonString(Payload))(input).pipe(
+  return decodePayload(input).pipe(
     Effect.mapError((issue) => {
       return new InvalidPayload({ message: issue.message });
     }),
@@ -119,7 +121,7 @@ Sources: https://effect.website/docs/v4/concurrency/fibers (and `deferred`, `que
 - `Semaphore.make(n)`, `Semaphore.withPermits(sem, n)(effect)`, `Semaphore.withPermit`.
 - `Latch.make()`, `Latch.open`, `Latch.await`, `Latch.whenOpen`.
 - `Queue.bounded<A>(n)`, `Queue.unbounded`, `Queue.sliding`, `Queue.dropping`, `Queue.offer`, `Queue.take`, `Queue.takeAll`, `Queue.shutdown`, `Queue.offerUnsafe` (inside callbacks).
-- `PubSub.bounded<A>({ capacity, replay })`, `PubSub.unbounded<A>()`, `PubSub.publish`, `PubSub.publishAll`, `PubSub.subscribe` (scoped), `PubSub.takeAll(subscription)`, `PubSub.shutdown`; expose as `Stream.fromPubSub(pubsub)`. A `PubSub` without subscribers drops published values (no replay configured).
+- `PubSub.bounded<A>({ capacity, replay })`, `PubSub.unbounded<A>()`, `PubSub.publish`, `PubSub.publishAll`, `PubSub.subscribe` (scoped), `PubSub.takeAll(subscription)` (suspends until a message arrives), `PubSub.takeUpTo(subscription, n)` (answers at once, with an empty array when nothing was published: the read for a test), `PubSub.shutdown`; expose as `Stream.fromPubSub(pubsub)`. A `PubSub` without subscribers drops published values (no replay configured).
 - Subscribers: subscribe inside a scope (`yield* PubSub.subscribe(pubsub)`) so nothing published afterwards is missed, then read with `Stream.fromSubscription(subscription)`. An application starts no subscriber with its runtime: `HttpRouter.toWebHandler`'s Gotchas prefer request-local work over an indefinite background fiber, so a bus logs each event inside `publish`, in the publishing request. A subscriber that must outlive a request would need `Scheduler.MixedScheduler('sync')` and no timers or I/O objects of its own.
 - State: `Ref`, `SynchronizedRef`, `SubscriptionRef`; transactional `TxRef`, `TxQueue`, … (`Effect.tx`).
 - Batching: `class GetUser extends Request.Class<{ id: number }, User, UserNotFound, never> {}`, `RequestResolver.make(fn)` + `RequestResolver.setDelay`, `RequestResolver.withCache`, `RequestResolver.withSpan`, then `Effect.request(new GetUser({ id }), resolver)`.

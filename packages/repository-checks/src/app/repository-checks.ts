@@ -15,35 +15,6 @@ import { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildca
 import { WORKSPACE_READMES_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-readmes-constructor.ts';
 
 /**
- * `@microeinhundert/repository-checks`: this repository's own Checks, each built with `checkConstructor` of
- * `@microeinhundert/workspace-checks`, and the constructors that build them.
- */
-
-export { PRIMITIVE_MAP_CONSTRUCTOR } from '#src/features/agents/lib/primitive-map-constructor.ts';
-
-export { COMPONENT_BLOCKS_CONSTRUCTOR } from '#src/features/docs/lib/component-blocks-constructor.ts';
-
-export { SECTION_CITATIONS_CONSTRUCTOR } from '#src/features/docs/lib/section-citations-constructor.ts';
-
-export { SPACED_YIELDS_CONSTRUCTOR } from '#src/features/docs/lib/spaced-yields-constructor.ts';
-
-export { CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
-
-export { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/coverage-scripts-constructor.ts';
-
-export { EXPORT_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/export-targets-constructor.ts';
-
-export { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
-
-export { README_HEADINGS_CONSTRUCTOR } from '#src/features/workspace/lib/readme-headings-constructor.ts';
-
-export { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release-targets-constructor.ts';
-
-export { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildcard-exports-constructor.ts';
-
-export { WORKSPACE_READMES_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-readmes-constructor.ts';
-
-/**
  * The constructors of this repository's own Checks, in the order the root configuration places their Checks.
  */
 const CONSTRUCTORS: readonly CheckConstructor[] = [

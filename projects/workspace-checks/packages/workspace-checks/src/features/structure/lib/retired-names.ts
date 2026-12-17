@@ -9,7 +9,7 @@ import type { TextFile } from '#src/shared/model/text-file.ts';
 /**
  * The repository's name and the files it may appear in.
  */
-export type RepositoryName = NonNullable<Names['repository']>;
+type RepositoryName = NonNullable<Names['repository']>;
 
 /**
  * One retired name in one file, unless the file lies in a folder where the name still names something real.

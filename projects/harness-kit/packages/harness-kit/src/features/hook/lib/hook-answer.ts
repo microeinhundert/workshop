@@ -1,11 +1,13 @@
 import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Console, Duration, Effect, Function, Match, Option } from 'effect';
+import { Console, Duration, Effect, Function, Match, Option, Predicate } from 'effect';
 
 import { withDebugLog } from '#src/features/hook/lib/debug-log.ts';
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-codec.ts';
-import { decodeHookEnvelope, decodeHookInput, type HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { decodeHookEnvelope, decodeHookInput, type HookEvent, type HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
+import { sweepWithinDeadline } from '#src/shared/lib/bounded-sweep.ts';
 import { HOOK_INPUT_DEADLINE, hookInput } from '#src/shared/lib/hook-input.ts';
 import { HookInputInvalid } from '#src/shared/model/hook-failures.ts';
 
@@ -61,6 +63,39 @@ const checkEvent = (text: string, event: HookEvent) => {
 };
 
 /**
+ * Whether a hook call is a session start.
+ */
+const isSessionStart = Predicate.isTagged('SessionStart');
+
+/**
+ * Sweeps the session state the hook runs with (`SessionState.sweep`); how many sessions' state it removed, none where
+ * the hook runs without one.
+ */
+const sweepState = Effect.fnUntraced(function* (input: HookInput) {
+  const sessionState = yield* Effect.serviceOption(SessionState);
+
+  if (Option.isNone(sessionState)) {
+    return 0;
+  }
+
+  return yield* sessionState.value.sweep(input);
+});
+
+/**
+ * At a session start, once its Policies have decided: removes the state of the sessions beside the call's that nothing
+ * wrote for two weeks ({@link sweepState}). It is housekeeping, never part of the answer (`sweepWithinDeadline`): a
+ * sweep that fails, dies or runs out of time is logged at the debug level (`session_state_swept`) and dropped. Every
+ * other event sweeps nothing.
+ */
+const sweepAtStart = (input: HookInput) => {
+  if (!isSessionStart(input)) {
+    return Effect.void;
+  }
+
+  return sweepWithinDeadline(Effect.logDebug('session_state_swept'), sweepState(input));
+};
+
+/**
  * Reads the payload of the given event, runs the Policies on it and answers Claude Code. A payload of the event that
  * lacks fields the Policies read is answered by the closed Policies alone (`dispatchUnreadHook`).
  */
@@ -75,7 +110,12 @@ const answer = Effect.fn('answer')(function* (event: HookEvent) {
         return dispatchUnreadHook(policies, event, failure.message);
       },
       onSuccess: (input) => {
-        return dispatchHook(policies, input, unresolvedCommands).pipe(withDebugLog(input));
+        return dispatchHook(policies, input, unresolvedCommands).pipe(
+          Effect.tap(() => {
+            return sweepAtStart(input);
+          }),
+          withDebugLog(input),
+        );
       },
     }),
   );

@@ -22,7 +22,7 @@ export const LONGEST_WAIT = Duration.minutes(1);
  * The pauses between tries: two seconds before the first retry, doubled before each next one (2, 4, 8 and 16 seconds,
  * half a minute in all).
  */
-export const TRANSIENT_PAUSES = Schedule.exponential(Duration.seconds(2));
+const TRANSIENT_PAUSES = Schedule.exponential(Duration.seconds(2));
 
 /**
  * The pauses between tries of an HTTP request: {@link TRANSIENT_PAUSES}, each at least as long as the server's

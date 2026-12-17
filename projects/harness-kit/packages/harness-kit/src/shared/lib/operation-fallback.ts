@@ -46,7 +46,7 @@ export const listedOrFallback = Effect.fn('listedOrFallback')(function* <Output,
 /**
  * A call of an adapter's operation: the adapter that answers it, the operation's name and the call itself.
  */
-export interface AdapterOperationCall<Output, Requirements> {
+interface AdapterOperationCall<Output, Requirements> {
   readonly adapter: string;
   readonly call: Effect.Effect<Output, ExternalFailure, Requirements>;
   readonly operation: OperationName;

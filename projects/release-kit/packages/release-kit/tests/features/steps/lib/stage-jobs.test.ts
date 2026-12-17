@@ -1,20 +1,20 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, Exit, Layer, Option, Ref, Struct } from 'effect';
-import { Digest } from 'effect/crypto';
+import { Array, Effect, Exit, FileSystem, Option, Path, Record, Ref, Struct } from 'effect';
 
 import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
-import { buildStage } from '#src/features/steps/lib/release-stages.ts';
+import { buildJob } from '#src/features/steps/lib/job-runs.ts';
 import { publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import { jobMatrices } from '#src/features/steps/model/job-matrices.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
-import { approveOnNpm, checkoutVersion, factsOf, PUSH_TO_MAIN, rejectOnNpm, summaryOf, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { jobToken } from '#tests/helpers/job-token.ts';
+import { checkoutVersion, factsOf, PUSH_TO_MAIN, rejectOnNpm, WIDGETS_CONFIG, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { shippedJob, shippedJobs } from '#tests/helpers/shipped-jobs.ts';
 import { staleOnce } from '#tests/helpers/stale-reads.ts';
-import { draftBlind, EVERY_TARGET, inJob, jobsRunOn, writeArtifacts } from '#tests/helpers/workflow-jobs.ts';
+import { EVERY_TARGET, inJob, SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * The run every job of these cases starts from: a push to `main` of the given configuration.
@@ -34,52 +34,49 @@ const DRY_RUN = ReleaseEventSchema.cases.dispatch.make({
   dryRun: true,
 });
 
-layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable workflow as separate jobs', (it) => {
-  it.effect('ends where one job running every stage ends: staged, tagged, drafted and awaiting approval', () => {
-    return Effect.gen(function* () {
-      const configFile = yield* widgetsRepository('1.3.0');
-      const inOneJob = yield* makeWorld();
-      const inJobs = yield* makeWorld();
+/**
+ * A repository whose Project releases two npm targets in one run, `@acme/gadgets` 2.0.0 and `@acme/widgets` 1.3.0: the
+ * path of its configuration file.
+ */
+const twoTargetsRepository = Effect.fn('twoTargetsRepository')(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
 
-      yield* workflowRun(inOneJob, configFile, 'run-1');
-      const exit = yield* jobsRunOn(PUSH_TO_MAIN)(inJobs, configFile, 'run-1');
-
-      assert.isTrue(Exit.isSuccess(exit));
-      const expected = yield* factsOf(inOneJob);
-      const facts = yield* factsOf(inJobs);
-      assert.deepStrictEqual(facts, expected);
-      const summary = yield* summaryOf(inJobs, 'run-1');
-      assert.include(summary, '### Awaiting approval\n\n- @acme/widgets 1.3.0 (widgets@1.3.0)');
-    });
+  const configFile = yield* widgetsRepository('1.3.0', {
+    ...WIDGETS_CONFIG,
+    targets: [
+      {
+        kind: 'npm',
+        tag: 'gadgets@{version}',
+        workspace: '@acme/gadgets',
+      },
+      {
+        kind: 'npm',
+        tag: 'widgets@{version}',
+        workspace: '@acme/widgets',
+      },
+    ],
   });
 
-  it.effect('finishes an approved version in a later run of the jobs as one job would', () => {
-    return Effect.gen(function* () {
-      const configFile = yield* widgetsRepository('1.3.0');
-      const inOneJob = yield* makeWorld();
-      const inJobs = yield* makeWorld();
+  const gadgets = path.join(path.dirname(configFile), 'packages', 'gadgets');
 
-      yield* workflowRun(inOneJob, configFile, 'run-1');
-      yield* jobsRunOn(PUSH_TO_MAIN)(inJobs, configFile, 'run-1');
-      yield* approveOnNpm(inOneJob, '1.3.0');
-      yield* approveOnNpm(inJobs, '1.3.0');
-      yield* workflowRun(inOneJob, configFile, 'run-2');
-      const exit = yield* jobsRunOn(PUSH_TO_MAIN)(inJobs, configFile, 'run-2');
-
-      assert.isTrue(Exit.isSuccess(exit));
-      const expected = yield* factsOf(inOneJob);
-      const facts = yield* factsOf(inJobs);
-      assert.deepStrictEqual(facts, expected);
-    });
+  yield* fileSystem.makeDirectory(gadgets, {
+    recursive: true,
   });
+  yield* fileSystem.writeFileString(path.join(gadgets, 'package.json'), '{ "name": "@acme/gadgets", "repository": { "type": "git", "url": "git+https://github.com/acme/widgets.git" }, "version": "2.0.0" }');
+  yield* fileSystem.writeFileString(path.join(gadgets, 'CHANGELOG.md'), '# @acme/gadgets\n\n## 2.0.0\n\n### Major Changes\n\n- 1a2b3c4: Gadgets fold flat.\n');
 
+  return configFile;
+});
+
+layer(SCENARIO_SERVICES)('The reusable workflow as separate jobs', (it) => {
   it.effect('writes nothing in a dry run, rehearsing the publish with `npm publish --dry-run`', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');
       const world = yield* makeWorld();
       const before = yield* factsOf(world);
 
-      const exit = yield* jobsRunOn(DRY_RUN)(world, configFile, 'run-1');
+      const exit = yield* workflowRunOn(DRY_RUN)(world, configFile, 'run-1');
 
       assert.isTrue(Exit.isSuccess(exit));
       const facts = yield* factsOf(world);
@@ -98,9 +95,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
       const out = yield* temporaryDirectory({});
 
       const job = inJob(world, 'run-1');
-      const built = yield* job(buildStage(configFile, PUSH_TO_MAIN));
-
-      yield* writeArtifacts(out, built);
+      yield* job(buildJob(pushRun(configFile), out));
       yield* checkoutVersion(world, configFile, {
         commit: 'c0ffee0000000000000000000000000000000002',
         version: '1.3.0',
@@ -125,6 +120,60 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
     });
   });
 
+  it.effect('publishes none of its releases where the artifact of a later one is missing', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* twoTargetsRepository();
+      const world = yield* makeWorld();
+      const out = yield* temporaryDirectory({});
+
+      const job = inJob(world, 'run-1');
+      yield* job(buildJob(pushRun(configFile), out));
+      const downloaded = yield* readArtifacts(out);
+
+      const exit = yield* job(
+        publishJob(
+          pushRun(configFile),
+          Array.filter(downloaded, ({ workspace }) => {
+            return workspace === '@acme/gadgets';
+          }),
+          EVERY_TARGET,
+        ),
+      ).pipe(Effect.exit);
+
+      const facts = yield* factsOf(world);
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('ArtifactMissing'));
+      assert.deepStrictEqual(facts.registry, {});
+    });
+  });
+
+  it.effect('tags and drafts none of its releases where the artifact of a later one is missing', () => {
+    return Effect.gen(function* () {
+      const configFile = yield* twoTargetsRepository();
+      const world = yield* makeWorld();
+      const out = yield* temporaryDirectory({});
+
+      const job = inJob(world, 'run-1');
+      yield* job(buildJob(pushRun(configFile), out));
+      const downloaded = yield* readArtifacts(out);
+      yield* job(publishJob(pushRun(configFile), downloaded, EVERY_TARGET));
+      const staged = yield* factsOf(world);
+
+      const exit = yield* job(
+        releaseJob(
+          pushRun(configFile),
+          Array.filter(downloaded, ({ workspace }) => {
+            return workspace === '@acme/gadgets';
+          }),
+        ),
+      ).pipe(Effect.exit);
+
+      const facts = yield* factsOf(world);
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('ArtifactMissing'));
+      assert.deepStrictEqual(Record.keys(staged.registry), ['@acme/gadgets', '@acme/widgets']);
+      assert.deepStrictEqual(facts, staged);
+    });
+  });
+
   it.effect('publishes only the target and lane its matrix entry names', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');
@@ -132,9 +181,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
       const out = yield* temporaryDirectory({});
 
       const job = inJob(world, 'run-1');
-      const built = yield* job(buildStage(configFile, PUSH_TO_MAIN));
-
-      yield* writeArtifacts(out, built);
+      yield* job(buildJob(pushRun(configFile), out));
       const downloaded = yield* readArtifacts(out);
 
       yield* job(
@@ -162,9 +209,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
       const world = yield* makeWorld();
       const out = yield* temporaryDirectory({});
       const job = inJob(world, 'run-1');
-      const built = yield* job(buildStage(configFile, PUSH_TO_MAIN));
-
-      yield* writeArtifacts(out, built);
+      yield* job(buildJob(pushRun(configFile), out));
       const downloaded = yield* readArtifacts(out);
       const first = yield* job(publishJob(pushRun(configFile), downloaded, EVERY_TARGET));
       const staged = yield* factsOf(world);
@@ -184,7 +229,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
       const configFile = yield* widgetsRepository('1.3.0');
       const world = yield* makeWorld();
 
-      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+      yield* workflowRun(world, configFile, 'run-1');
       yield* rejectOnNpm(world, '1.3.0');
       // The plan reads the tag before the run in flight wrote it, the probe after: the plan still releases the version.
       const tag = yield* staleOnce(fakeGitHub(world).tag);
@@ -208,12 +253,17 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');
       const world = yield* makeWorld();
-      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+      yield* workflowRun(world, configFile, 'run-1');
 
       const seeing = yield* observedProjectPlan(configFile, PUSH_TO_MAIN).pipe(inJob(world, 'run-2'));
-      const blind = yield* observedProjectPlan(configFile, PUSH_TO_MAIN).pipe(inJob(world, 'run-2', draftBlind(world)));
 
-      assert.deepStrictEqual(jobMatrices(seeing.plan, {}), {
+      const publish = yield* Effect.flatMap(shippedJobs(), (jobs) => {
+        return shippedJob(jobs, 'publish');
+      });
+
+      const blind = yield* observedProjectPlan(configFile, PUSH_TO_MAIN).pipe(inJob(world, 'run-2', jobToken(world, publish)));
+
+      assert.deepStrictEqual(jobMatrices(seeing.plan, {}, Option.none()), {
         deploy: [
           {
             lane: 'prod',
@@ -225,27 +275,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The reusable work
         releases: false,
         releaseSecret: '',
       });
-      assert.isTrue(jobMatrices(blind.plan, {}).releases);
-    });
-  });
-
-  it.effect('ends as one job ends when the build and publish jobs see no drafts, their token reading only', () => {
-    return Effect.gen(function* () {
-      const configFile = yield* widgetsRepository('1.3.0');
-      const inOneJob = yield* makeWorld();
-      const inJobs = yield* makeWorld();
-
-      yield* workflowRun(inOneJob, configFile, 'run-1');
-      yield* jobsRunOn(PUSH_TO_MAIN, draftBlind(inJobs))(inJobs, configFile, 'run-1');
-      yield* approveOnNpm(inOneJob, '1.3.0');
-      yield* approveOnNpm(inJobs, '1.3.0');
-      yield* workflowRun(inOneJob, configFile, 'run-2');
-      const exit = yield* jobsRunOn(PUSH_TO_MAIN, draftBlind(inJobs))(inJobs, configFile, 'run-2');
-
-      assert.isTrue(Exit.isSuccess(exit));
-      const expected = yield* factsOf(inOneJob);
-      const facts = yield* factsOf(inJobs);
-      assert.deepStrictEqual(facts, expected);
+      assert.isTrue(jobMatrices(blind.plan, {}, Option.none()).releases);
     });
   });
 });

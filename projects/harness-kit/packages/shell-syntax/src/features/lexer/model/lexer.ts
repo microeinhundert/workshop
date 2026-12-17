@@ -57,7 +57,7 @@ export interface Lexer {
  * Where a lexer starts reading: its text, where each offset of it sits in the caller's text, and how it reads
  * backticks and parses nested scripts.
  */
-export interface LexerStart {
+interface LexerStart {
   readonly backticks: BacktickReading;
   readonly callerOffset: (offset: number) => number;
   readonly parseNested: NestedParser;

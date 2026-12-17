@@ -14,7 +14,7 @@ import { Npm } from '#src/shared/api/npm.ts';
  * A referenced version as it was made in its release lane: its tag and lane, refused where the Project has no npm
  * target for the package or the target no release lane for the version.
  */
-const laneReleaseOf = (config: ReleaseConfig, { version, workspace }: VersionReference) => {
+export const laneReleaseOf = (config: ReleaseConfig, { version, workspace }: VersionReference) => {
   const label = `${workspace} ${version}`;
 
   const target = Array.findFirst(config.targets, (candidate) => {

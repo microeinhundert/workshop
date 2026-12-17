@@ -45,6 +45,28 @@ export class SettingsUnreadable extends Schema.TaggedError<
 }
 
 /**
+ * A settings file's text changed between the moment `harness-kit settings sync` read it and the moment it would write
+ * it, because Claude Code or a person wrote it meanwhile, so the sync wrote nothing over it. Nothing in the file is
+ * wrong: running the sync again reads the new text. The command line prints its message to standard error.
+ */
+export class SettingsChangedMeanwhile extends Schema.TaggedError<
+  SettingsChangedMeanwhile,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SettingsChangedMeanwhile', {
+  file: Schema.String,
+  message: Schema.String,
+}) {
+  /**
+   * What the command line prints for the changed file: its message.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * The harness configuration the settings are synced with cannot be used, so the hook entries it needs are unknown.
  */
 export class SettingsConfigBroken extends Schema.TaggedError<

@@ -40,7 +40,7 @@ export type BaselineEntry = typeof BaselineEntrySchema.Type;
 /**
  * The baseline's entries, by id in its order, each id's subjects in theirs.
  */
-export const baselineEntries = (baseline: Baseline): readonly BaselineEntry[] => {
+const baselineEntries = (baseline: Baseline): readonly BaselineEntry[] => {
   return Array.flatMap(Record.toEntries(baseline), ([entry, subjects]) => {
     return Array.map(subjects, (subject) => {
       return {
@@ -68,7 +68,7 @@ const isRecorded = (entries: readonly BaselineEntry[], violation: Violation) => 
 /**
  * The baseline of a list of Violations: the subjects of each entry, sorted and each once, under the ids sorted.
  */
-export const baselineOf = (violations: readonly Violation[]): Baseline => {
+const baselineOf = (violations: readonly Violation[]): Baseline => {
   const byEntry = Array.groupBy(violations, (violation): string => {
     return violation.entry;
   });
@@ -155,7 +155,7 @@ export const compareWithBaseline = (violations: readonly Violation[], baseline: 
 /**
  * How many entries a new baseline adds to an old one and removes from it.
  */
-export interface BaselineChange {
+interface BaselineChange {
   /**
    * The entries the new baseline records and the old one does not.
    */

@@ -167,7 +167,7 @@ const askedOnlyForReaders = (walked: number, input: InterpreterInput): Interpret
 /**
  * What reaches the interpreters a command line runs that read their code from their input.
  */
-export interface LineInput {
+interface LineInput {
   /**
    * What reaches all of them together, whose `unresolved` the line is asked about.
    */

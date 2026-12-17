@@ -1,12 +1,11 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit, Layer, Option, Record, Ref, String, Struct, Tuple } from 'effect';
+import { Array, Effect, Exit, Option, Record, Ref, String, Struct, Tuple } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { type FakeWorld, makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
-import { cutOffAfter, PUSH_TO_MAIN, uncut } from '#tests/helpers/release-scenario.ts';
+import { cutOffAfter, uncut, workflowRun } from '#tests/helpers/release-scenario.ts';
 import { builtPage, siteRepository } from '#tests/helpers/site-scenario.ts';
-import { jobsRunOn } from '#tests/helpers/workflow-jobs.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * Records on every release asset the digest of its contents, as GitHub records it at the upload (the fake records
@@ -53,18 +52,18 @@ const servedPage = (state: World) => {
   return Option.flatMap(state.pages, Record.get('index.html'));
 };
 
-layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The site build a Pages deployment downloads', (it) => {
+layer(SCENARIO_SERVICES)('The site build a Pages deployment downloads', (it) => {
   it.effect('deploys a site build whose bytes match the digest GitHub recorded at its upload', () => {
     return Effect.gen(function* () {
       const configFile = yield* siteRepository('1.3.0');
       const world = yield* makeWorld();
 
       yield* cutOffAfter(world, 4);
-      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+      yield* workflowRun(world, configFile, 'run-1');
       yield* uncut(world);
       yield* recordDigests(world);
 
-      const exit = yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+      const exit = yield* workflowRun(world, configFile, 'run-1');
 
       assert.isTrue(Exit.isSuccess(exit));
       const state = yield* Ref.get(world.state);
@@ -78,7 +77,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The site build a 
       const world = yield* makeWorld();
 
       yield* cutOffAfter(world, 4);
-      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+      yield* workflowRun(world, configFile, 'run-1');
       yield* uncut(world);
       yield* recordDigests(world);
 
@@ -88,7 +87,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('The site build a 
         });
       });
 
-      const exit = yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+      const exit = yield* workflowRun(world, configFile, 'run-1');
 
       const failure = Exit.findErrorOption(exit);
       assert.deepStrictEqual(

@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect, Option } from 'effect';
 
 import { ThreadIdSchema } from '#src/features/forge/model/forge-records.ts';

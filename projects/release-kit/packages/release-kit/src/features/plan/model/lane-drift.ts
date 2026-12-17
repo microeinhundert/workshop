@@ -10,7 +10,7 @@ import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 /**
  * What a run finds about its lanes' dist-tags: the drift it corrects, and the notices of lanes it leaves alone.
  */
-export interface LaneDrift {
+interface LaneDrift {
   readonly drift: readonly Drift[];
   readonly notices: readonly string[];
 }

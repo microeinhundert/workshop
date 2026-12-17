@@ -1,3 +1,4 @@
+import { absentWhenUnreadable, matchesAnyGlob } from '@microeinhundert/effect-kit';
 import { Array, Clock, type Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
@@ -7,10 +8,9 @@ import { formatWith, rootHolds, skipNote } from '#src/features/format/lib/format
 import { formatDeadline, type FormatOnEditOptions, type Formatter, formatterOf, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/formatter.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
-import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 
 /**
  * The absolute path of the file an editing call changed, read from the call's folder; none for another call or an
@@ -187,6 +187,18 @@ const formatAll = (taken: readonly TakenFile[], root: string, deadline: Duration
 };
 
 /**
+ * The id Claude Code gives a tool call, if it sends one; none for any other call.
+ */
+const toolUseOf = (input: HookInput) => {
+  return pipe(
+    Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse', 'PreToolUse'])),
+    Option.flatMap((call) => {
+      return call.toolUseId;
+    }),
+  );
+};
+
+/**
  * Formats the files a `Bash` call wrote (`writtenSince`): none past `shellWritesLimit`, where a note names the count.
  */
 const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOptions, entry: ConstructedEntry) => {
@@ -196,7 +208,13 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
   return Effect.fnUntraced(
     function* (input: HookInput) {
       const { root } = yield* PolicyRoot;
-      const written = yield* writtenSince(input, entry.id, root);
+
+      const written = yield* writtenSince(input, {
+        folder: root,
+        policy: entry.id,
+        toolUse: toolUseOf(input),
+      });
+
       const taken = yield* takenFiles(formatters, root)(written);
 
       if (taken.length > limit) {
@@ -212,11 +230,17 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
 };
 
 /**
- * Marks the working copy before a `Bash` call, for the files it writes to be told after it.
+ * Marks the working copy before a `Bash` call, for the files it writes to be told after it; not for a call the
+ * Verdict refuses, which never runs. A call the Verdict asks the user about is marked, since it runs once they allow
+ * it; the mark of one they decline is dropped by a later call (`takeMark`).
  */
 const markWorkingCopy = (entry: ConstructedEntry) => {
   return Effect.fnUntraced(
-    function* (input: HookInput) {
+    function* (input: HookInput, verdict: Verdict) {
+      if (Option.isSome(verdict.denial)) {
+        return;
+      }
+
       const { root } = yield* PolicyRoot;
       const time = yield* Clock.currentTimeMillis;
 
@@ -224,6 +248,7 @@ const markWorkingCopy = (entry: ConstructedEntry) => {
         folder: root,
         policy: entry.id,
         time,
+        toolUse: toolUseOf(input),
       });
     },
     Effect.provideServiceEffect(GitReads, GitReads.make),
@@ -241,9 +266,9 @@ export const formatOnEditRule = (options: FormatOnEditOptions, entry: Constructe
   const mark = markWorkingCopy(entry);
   const formatShell = formatWritten(formatters, options, entry);
 
-  return (input) => {
+  return (input, verdict) => {
     if (options.shellWrites === true && HookInputSchema.isAnyOf(['PreToolUse'])(input) && input.toolName === 'Bash') {
-      return mark(input);
+      return mark(input, verdict);
     }
 
     if (options.shellWrites === true && HookInputSchema.isAnyOf(['PostToolUse'])(input) && input.toolName === 'Bash') {

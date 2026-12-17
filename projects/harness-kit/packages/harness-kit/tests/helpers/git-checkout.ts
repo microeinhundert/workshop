@@ -1,4 +1,5 @@
-import { git, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { ByteSize, Effect, Path, pipe, String } from 'effect';
 
 /**

@@ -44,7 +44,7 @@ describe('the Vite configuration of a docs app', () => {
     });
 
     assert.strictEqual(test.root, '/work/repo/apps/docs');
-    assert.lengthOf(Option.getOrThrow(Option.fromUndefinedOr(build.plugins)), 4);
+    assert.lengthOf(Option.getOrThrow(Option.fromUndefinedOr(build.plugins)), 5);
     assert.lengthOf(Option.getOrThrow(Option.fromUndefinedOr(test.plugins)), 3);
   });
 });

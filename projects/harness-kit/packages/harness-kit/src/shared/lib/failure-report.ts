@@ -30,7 +30,7 @@ const causeUserFailure = (cause: Cause.Cause<unknown>): Option.Option<UserFailur
  * missing from the install.
  */
 const plainReport = (userFailure: UserFailure, reason: string) => {
-  return Console.error(`${userFailure.message}\n\nharness-kit could not load its failure report, so the message above stands unformatted: ${reason}`);
+  return Console.error(`${userFailure.message}\n\nharness-kit could not load its failure report, so the message above stands unformatted: ${reason}\n\nA rebuild of the kit that runs at the same moment can cause this: run the command again in a moment.`);
 };
 
 /**

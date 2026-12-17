@@ -1,3 +1,5 @@
+// @node-only: words the failure of a child process, which only Node can run.
+
 import { Duration, Match, String } from 'effect';
 
 import type { ProcessUnfinished } from '#src/shared/lib/process-failures.ts';

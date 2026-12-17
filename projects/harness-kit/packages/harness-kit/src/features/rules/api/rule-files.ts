@@ -1,7 +1,8 @@
 import { Array, Effect, FileSystem, Option, Order, Path, String } from 'effect';
 
-import { hasOtherManifest, manifestName, readManifest, removeIfEmpty, removeStale, writeManifest } from '#src/features/rules/api/rule-manifest.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
+import { hasOtherManifest, manifestName, readManifest, removeIfEmpty, removeStale, removeUnlisted, writeManifest } from '#src/features/rules/api/rule-manifest.ts';
+import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
@@ -159,27 +160,30 @@ const changedRules = Effect.fnUntraced(function* (target: string, files: readonl
 });
 
 /**
- * Clears what the owner wrote before: the files its manifest lists and the run no longer writes, or, in a target with
- * no manifest at all (written by an older kit), everything, once.
+ * What {@link clearTarget} clears a target for: the owner's manifest as it was read (`readManifest`), whether another
+ * owner has a manifest there, and the files the run writes.
  */
-const clearTarget = Effect.fnUntraced(function* (target: string, manifestFile: string, files: readonly RuleFile[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const previous = yield* readManifest(path.join(target, manifestFile));
-  const shared = yield* hasOtherManifest(target, manifestFile);
+interface Cleared {
+  readonly files: readonly RuleFile[];
+  readonly isShared: boolean;
+  readonly previous: Option.Option<Option.Option<readonly string[]>>;
+}
 
-  if (Option.isNone(previous) && !shared) {
-    return yield* fileSystem.remove(target, {
-      force: true,
-      recursive: true,
-    });
+/**
+ * Clears what the owner wrote before: the files its manifest lists and the run no longer writes, or, in a target that
+ * had no manifest at all (written by an older kit), what no manifest lists, once ({@link removeUnlisted}). An own
+ * manifest that is there but cannot be read lists nothing, so nothing is removed for it.
+ */
+const clearTarget = Effect.fnUntraced(function* (target: string, { files, isShared, previous }: Cleared) {
+  if (Option.isNone(previous) && !isShared) {
+    return yield* removeUnlisted(target);
   }
 
   const kept = Array.map(files, (file) => {
     return file.destination;
   });
 
-  return yield* removeStale(target, Option.getOrElse(previous, Array.empty<string>), kept);
+  return yield* removeStale(target, Option.getOrElse(Option.flatten(previous), Array.empty<string>), kept);
 });
 
 /**
@@ -208,45 +212,70 @@ const copyRules = Effect.fnUntraced(function* (target: string, files: readonly R
 });
 
 /**
- * Records the written files in the owner's manifest; with none written, removes the manifest and a target that holds
- * nothing else.
+ * Records the given paths below the target in the owner's manifest; with none, removes the manifest.
  */
-const recordRules = Effect.fnUntraced(function* (target: string, manifestFile: string, files: readonly RuleFile[]) {
+const recordRules = Effect.fnUntraced(function* (target: string, manifestFile: string, destinations: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const manifest = path.join(target, manifestFile);
 
-  if (Array.isReadonlyArrayEmpty(files)) {
-    yield* fileSystem.remove(manifest, {
+  if (Array.isReadonlyArrayEmpty(destinations)) {
+    return yield* fileSystem.remove(manifest, {
       force: true,
     });
-    yield* removeIfEmpty(target);
-
-    return;
   }
 
-  yield* writeManifest(
-    manifest,
-    Array.map(files, (file) => {
-      return file.destination;
-    }),
-  );
+  yield* fileSystem.makeDirectory(target, {
+    recursive: true,
+  });
+
+  return yield* writeManifest(manifest, destinations);
+});
+
+/**
+ * Clears and fills the target for an owner, its manifest always listing every file of the owner the target may hold:
+ * first the files the run writes together with those the manifest listed before, so that from the first copied file on
+ * a sync of another owner finds it listed and a sync that ends before it removed what the run no longer writes leaves
+ * those files listed for the next one to remove; then, once they are removed, the files the run writes alone.
+ */
+const fillTarget = Effect.fnUntraced(function* (target: string, manifestFile: string, files: readonly RuleFile[]) {
+  const path = yield* Path.Path;
+  const previous = yield* readManifest(path.join(target, manifestFile));
+  const isShared = yield* hasOtherManifest(target, manifestFile);
+  const listedBefore = Option.getOrElse(Option.flatten(previous), Array.empty<string>);
+
+  const destinations = Array.map(files, (file) => {
+    return file.destination;
+  });
+
+  yield* recordRules(target, manifestFile, Array.union(destinations, listedBefore));
+  yield* clearTarget(target, {
+    files,
+    isShared,
+    previous,
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(Array.difference(listedBefore, destinations))) {
+    yield* recordRules(target, manifestFile, destinations);
+  }
+
+  yield* copyRules(target, files);
 });
 
 /**
  * Writes the given rule files into the target, byte for byte, and records them in the owner's manifest (a file beside
- * them), after removing the files this owner wrote before and no longer writes; the files of another owner stay. A
- * target with no manifest, neither this owner's nor another's (written by an older kit), is emptied first, once. A
+ * them, written atomically), after removing the files this owner wrote before and no longer writes; the files of
+ * another owner stay. A target with no manifest, neither this owner's nor another's (written by an older kit), is
+ * cleared first of what no manifest lists, once. The manifest is recorded before the target is cleared and filled
+ * ({@link fillTarget}), so two owners that fill one target at once, in one hook call or in two sessions, keep each
+ * other's files (`removeUnlisted`), and a sync that is interrupted leaves no file behind that no manifest lists. A
  * target that ends up holding nothing is removed. Nothing outside the target is touched. Returns the rules that are new
- * or whose text changed.
+ * or whose text changed; under a dry run (`DryRun`) it only returns them, and writes nothing.
  */
 export const refillTarget = Effect.fn('refillTarget')(function* (target: string, files: readonly RuleFile[], owner: string) {
-  const manifestFile = manifestName(owner);
   const changed = yield* changedRules(target, files);
 
-  yield* clearTarget(target, manifestFile, files);
-  yield* copyRules(target, files);
-  yield* recordRules(target, manifestFile, files);
+  yield* unlessDryRun(Effect.andThen(fillTarget(target, manifestName(owner), files), removeIfEmpty(target)), undefined);
 
   return changed;
 });

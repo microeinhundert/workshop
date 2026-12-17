@@ -5,7 +5,7 @@ import { Array, Boolean, Function, Option, pipe, Predicate, String } from 'effec
  * What joins a command of a line's top level to the one before it: `&&`, `||`, `;`, a newline, or `&` after a command
  * sent to the background.
  */
-export type Connector = '&&' | '&' | ';' | 'newline' | '||';
+type Connector = '&&' | '&' | ';' | 'newline' | '||';
 
 /**
  * A pipeline of a line's top level, in the order the line runs them: what joins it to the one before (none for the

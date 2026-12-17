@@ -3,7 +3,6 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path } from 'effect';
 
 import { docsRouterConfig } from '#src/app/vite/react-router-site.ts';
-import { DOCS_BASE_PATH } from '#src/app/vite/site-location.ts';
 import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
 
 /**
@@ -11,6 +10,7 @@ import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/m
  */
 const configAt = (directory: string) => {
   return docsRouterConfig({
+    basePath: '/fixture-base/',
     directory,
     profile: PROFILE,
   });
@@ -34,7 +34,7 @@ layer(NodeServices.layer)('The React Router configuration of a docs app', (it) =
   it('serves the project below the deployment base path and builds into its own folder, prerendered as a static site', () => {
     const config = configAt('/work/repo/projects/alpha/apps/docs');
 
-    assert.strictEqual(config.basename, `${DOCS_BASE_PATH}alpha/`);
+    assert.strictEqual(config.basename, '/fixture-base/alpha/');
     assert.strictEqual(config.buildDirectory, '/work/repo/projects/alpha/apps/docs/dist');
     assert.isFalse(config.ssr);
   });

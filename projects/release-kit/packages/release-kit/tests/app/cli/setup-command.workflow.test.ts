@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, FileSystem, Option, Path, type PlatformError, Struct } from 'effect';
 import { TestConsole } from 'effect/testing';
@@ -6,6 +5,7 @@ import { TestConsole } from 'effect/testing';
 import { shippedWorkflow } from '#src/shared/api/shipped-workflow.ts';
 import { releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { setup } from '#tests/helpers/setup-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * The line `setup` prints where it wrote the workflow's copy.
@@ -39,7 +39,7 @@ const COPY_CASES: readonly CopyCase[] = [
 ];
 
 // A test console per case, so each reads only what its own run printed.
-layer(NodeServices.layer, {
+layer(SCENARIO_SERVICES, {
   buildPerTest: true,
 })("release-kit setup of the workflow's copy", (it) => {
   it.effect.each(COPY_CASES)('writes the workflow it ships into a repository $copy, saying so, and a second run writes nothing', ({ change }) => {

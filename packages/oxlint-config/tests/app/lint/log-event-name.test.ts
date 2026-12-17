@@ -1,5 +1,8 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { logEventName } from '#src/app/lint/log-event-name.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic each log message that names no event reports.
@@ -96,4 +99,14 @@ ruleTester.run('house/log-event-name', logEventName, {
     "import { Console } from 'effect'; const printed = Console.log('Wrote the report to', file);",
     'const logged = logger.log("Saved draft", draftId);',
   ],
+});
+
+describe('house/log-event-name message', () => {
+  it('shows a cause carried as an annotateLogs field', () => {
+    assert.include(messageOf(logEventName, 'payload'), 'Effect.annotateLogs({ cause: Cause.pretty(cause) })');
+  });
+
+  it('names the Effect.exit route for a dropped failure', () => {
+    assert.include(messageOf(logEventName, 'ignoreLog'), 'Effect.exit');
+  });
 });

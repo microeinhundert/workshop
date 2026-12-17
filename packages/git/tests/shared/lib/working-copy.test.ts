@@ -1,12 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git, hermeticGit, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Clock, Duration, Effect, FileSystem, Option, Path } from 'effect';
+import { Clock, Duration, Effect, FileSystem, Option, Path, Struct } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
-import { gitFind, gitRead, gitRun, gitRunWithin, gitStdout, gitText, originUrl } from '#src/shared/lib/working-copy.ts';
+import { gitFind, gitRead, gitRun, gitRunWithin, gitStdout, gitText, originUrl, REDIRECTING_GIT } from '#src/shared/lib/working-copy.ts';
 import { DEADLINE, repository } from '#tests/helpers/working-copy-repository.ts';
+import { git, hermeticGit } from '#tests/helpers/hermetic-git.ts';
+import { temporaryDirectory } from '#tests/helpers/temporary-directory.ts';
 
 // A live clock, since the deadline of a bounded process only a real clock fires.
 layer(NodeServices.layer, {
@@ -38,6 +39,34 @@ layer(NodeServices.layer, {
       });
 
       assert.include(written.stdout, 'GIT_TERMINAL_PROMPT=0');
+    });
+  });
+
+  it.effect('gitRunWithin runs with the variables it is given, over the ones every command gets, and acts on its folder alone without the redirecting ones', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository();
+      const elsewhere = yield* temporaryDirectory();
+
+      const redirected = yield* gitRunWithin(root, ['rev-parse', '--show-toplevel'], {
+        deadline: DEADLINE,
+        environment: {
+          GIT_DIR: elsewhere,
+          GIT_TERMINAL_PROMPT: '1',
+        },
+      });
+
+      const alone = yield* gitRunWithin(root, ['-c', 'alias.environment=!env', 'environment'], {
+        deadline: DEADLINE,
+        environment: {
+          ...REDIRECTING_GIT,
+          GIT_AUTHOR_NAME: 'Someone',
+        },
+      });
+
+      assert.notStrictEqual(redirected.exitCode, ChildProcessSpawner.ExitCode(0));
+      assert.include(alone.stdout, 'GIT_AUTHOR_NAME=Someone');
+      assert.notInclude(alone.stdout, 'GIT_DIR=');
+      assert.deepStrictEqual(Struct.keys(REDIRECTING_GIT), ['GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_CONFIG', 'GIT_CONFIG_PARAMETERS', 'GIT_DIR', 'GIT_INDEX_FILE', 'GIT_NAMESPACE', 'GIT_OBJECT_DIRECTORY', 'GIT_PREFIX', 'GIT_WORK_TREE']);
     });
   });
 
@@ -76,7 +105,7 @@ layer(NodeServices.layer, {
 
       assert.instanceOf(failure, GitFailed);
       assert.strictEqual(failure.reason._tag, 'ProcessTimedOut');
-      assert.include(failure.message, 'took longer than 0');
+      assert.strictEqual(failure.message, `git rev-parse HEAD in ${root} had not finished after ${Duration.format(Duration.zero)} and was stopped`);
     });
   });
 

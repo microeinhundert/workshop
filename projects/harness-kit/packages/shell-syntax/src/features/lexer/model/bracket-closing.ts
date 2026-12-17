@@ -110,7 +110,7 @@ export const closingIndex = (text: string, brackets: string, depth: number) => {
 /**
  * How an expansion in brackets opens: its two brackets and how many of them it opens with, two for `$((`.
  */
-export interface Bracketing {
+interface Bracketing {
   readonly brackets: string;
   readonly depth: number;
 }

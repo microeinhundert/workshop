@@ -1,5 +1,8 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { preferPredicateGuard } from '#src/app/lint/prefer-predicate-guard.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * A rejected case and the guard its diagnostic names.
@@ -74,4 +77,10 @@ ruleTester.run('house/prefer-predicate-guard', preferPredicateGuard, {
     'for (const key in x) { use(key); }',
     'const a = key in x;',
   ],
+});
+
+describe('house/prefer-predicate-guard message', () => {
+  it('names Predicate.hasProperty for a key check', () => {
+    assert.include(messageOf(preferPredicateGuard, 'useGuard'), "`Predicate.hasProperty(value, 'key')`");
+  });
 });

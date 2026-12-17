@@ -1,6 +1,5 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Path, Predicate, Record, Schema } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { gitRunWithin, REDIRECTING_GIT } from '@microeinhundert/git';
+import { Array, Duration, Effect, FileSystem, Path, Predicate, Record, Schema } from 'effect';
 
 import { RepositoryUnprepared } from '#src/features/testing/lib/testing-failures.ts';
 
@@ -114,21 +113,9 @@ const writeLinks = Effect.fnUntraced(function* (root: string, links: LinkTree) {
 });
 
 /**
- * The variables that point git at another repository, index or work tree, or add configuration, which a git hook
- * running the tests sets: each is removed, so git acts on the temporary repository alone.
+ * How long one git call that prepares the repository may take.
  */
-const REDIRECTING_GIT = {
-  GIT_ALTERNATE_OBJECT_DIRECTORIES: undefined,
-  GIT_COMMON_DIR: undefined,
-  GIT_CONFIG: undefined,
-  GIT_CONFIG_PARAMETERS: undefined,
-  GIT_DIR: undefined,
-  GIT_INDEX_FILE: undefined,
-  GIT_NAMESPACE: undefined,
-  GIT_OBJECT_DIRECTORY: undefined,
-  GIT_PREFIX: undefined,
-  GIT_WORK_TREE: undefined,
-} as const satisfies { readonly [Name in string]: undefined };
+const PREPARE_DEADLINE = Duration.minutes(2);
 
 /**
  * Runs git in the root with no configuration of the machine's: no system configuration and an empty global one of its
@@ -139,19 +126,21 @@ const prepareWithGit = Effect.fnUntraced(function* (root: string, args: readonly
 
   const run = yield* Effect.scoped(
     Effect.flatMap(fileSystem.makeTempFileScoped(), (globalConfig) => {
-      return runProcess(
-        ChildProcess.make('git', args, {
-          cwd: root,
-          env: {
-            ...REDIRECTING_GIT,
-            GIT_CONFIG_GLOBAL: globalConfig,
-            GIT_CONFIG_NOSYSTEM: '1',
-          },
-          extendEnv: true,
-          forceKillAfter: PROCESS_GRACE,
-          stdin: 'ignore',
-        }),
-      );
+      return gitRunWithin(root, args, {
+        deadline: PREPARE_DEADLINE,
+        environment: {
+          ...REDIRECTING_GIT,
+          GIT_CONFIG_GLOBAL: globalConfig,
+          GIT_CONFIG_NOSYSTEM: '1',
+        },
+      });
+    }),
+  ).pipe(
+    Effect.catchTag('GitFailed', (failure) => {
+      return RepositoryUnprepared.make({
+        message: failure.message,
+        stderr: '',
+      });
     }),
   );
 

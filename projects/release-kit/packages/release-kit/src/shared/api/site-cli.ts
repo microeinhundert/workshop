@@ -57,7 +57,6 @@ const runSiteCommand = Effect.fnUntraced(function* (spawner: Spawner, command: S
         unfinishedWords({
           line: Array.join(command.line, ' '),
           tool: 'the command',
-          within: `${Duration.toMinutes(command.timeout)} minutes`,
         })(error),
       );
     }),

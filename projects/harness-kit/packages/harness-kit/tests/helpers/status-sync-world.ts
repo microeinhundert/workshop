@@ -1,4 +1,4 @@
-import { git } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
 import { Array, Effect, Predicate, type Schema } from 'effect';
 
 import type { ConstructorServices } from '#src/features/config/model/policy-constructor.ts';

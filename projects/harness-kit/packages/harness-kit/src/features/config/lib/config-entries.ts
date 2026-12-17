@@ -216,7 +216,7 @@ export type EntryFolders = { readonly [Id in string]: string };
 /**
  * The configuration file whose entries are built, with the folder of the file that names each of them.
  */
-export interface EntriesConfigFile extends ConfigFile {
+interface EntriesConfigFile extends ConfigFile {
   readonly entryFolders: EntryFolders;
 }
 

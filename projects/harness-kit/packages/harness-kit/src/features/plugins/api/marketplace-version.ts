@@ -28,12 +28,12 @@ const ManifestSchema = Schema.Struct({
 /**
  * Decodes the marketplace's file from its text.
  */
-const decodeMarketplace = Schema.decodeUnknownEffect(Schema.fromJsonString(MarketplaceSchema));
+const decodeMarketplace = Schema.decodeEffect(Schema.fromJsonString(MarketplaceSchema));
 
 /**
  * Decodes a plugin's manifest from its text.
  */
-const decodeManifest = Schema.decodeUnknownEffect(Schema.fromJsonString(ManifestSchema));
+const decodeManifest = Schema.decodeEffect(Schema.fromJsonString(ManifestSchema));
 
 /**
  * The plain version a text names, none for no text or text that is no plain version.

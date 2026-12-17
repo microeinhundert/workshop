@@ -1,5 +1,8 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { requireProcessGraceConstant } from '#src/app/lint/require-process-grace-constant.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 ruleTester.run('house/require-process-grace-constant', requireProcessGraceConstant, {
   invalid: [
@@ -134,4 +137,14 @@ ruleTester.run('house/require-process-grace-constant', requireProcessGraceConsta
       name: 'a make of another module',
     },
   ],
+});
+
+describe('house/require-process-grace-constant message', () => {
+  it('names the import the constants must come from', () => {
+    assert.include(messageOf(requireProcessGraceConstant, 'unlistedGrace'), 'Import them from `@microeinhundert/effect-kit`');
+  });
+
+  it('says a relative import is not recognised', () => {
+    assert.include(messageOf(requireProcessGraceConstant, 'unlistedGrace'), 'A relative import of the constant is not recognised');
+  });
 });

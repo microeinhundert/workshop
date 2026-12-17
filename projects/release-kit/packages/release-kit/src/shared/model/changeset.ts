@@ -3,13 +3,13 @@ import { Schema } from 'effect';
 /**
  * How far a changeset moves a package's version; `none` names the package without bumping it.
  */
-export const BumpTypeSchema = Schema.Literals(['major', 'minor', 'none', 'patch']);
+const BumpTypeSchema = Schema.Literals(['major', 'minor', 'none', 'patch']);
 
 /**
  * A changeset's id: its file's name without `.md`, `pre/<name>` in the folder a prerelease train moves consumed
  * changesets to.
  */
-export const ChangesetIdSchema = Schema.NonEmptyString.annotate({
+const ChangesetIdSchema = Schema.NonEmptyString.annotate({
   description: "A changeset's id, its file name without `.md`.",
   examples: ['brave-cats'],
 });
@@ -18,7 +18,7 @@ export const ChangesetIdSchema = Schema.NonEmptyString.annotate({
  * A pending changeset: a file of `.changeset/`, or one held in memory. An empty changeset (`changeset add --empty`)
  * names no package.
  */
-export const PendingChangesetSchema = Schema.Struct({
+const PendingChangesetSchema = Schema.Struct({
   id: ChangesetIdSchema,
   releases: Schema.Array(
     Schema.Struct({
@@ -38,7 +38,7 @@ export type PendingChangeset = typeof PendingChangesetSchema.Type;
  * One package Changesets versions when it applies changesets: from its old version to its new one, a dependent of a
  * bumped package included.
  */
-export const VersionBumpSchema = Schema.Struct({
+const VersionBumpSchema = Schema.Struct({
   name: Schema.NonEmptyString,
   newVersion: Schema.NonEmptyString,
   oldVersion: Schema.NonEmptyString,
@@ -54,7 +54,7 @@ export type VersionBump = typeof VersionBumpSchema.Type;
  * A version bump once applied: the workspace's folder relative to the repository root, and the changelog entry
  * Changesets wrote for the new version, without its heading.
  */
-export const VersionedReleaseSchema = Schema.Struct({
+const VersionedReleaseSchema = Schema.Struct({
   ...VersionBumpSchema.fields,
   changelog: Schema.String,
   folder: Schema.NonEmptyString,

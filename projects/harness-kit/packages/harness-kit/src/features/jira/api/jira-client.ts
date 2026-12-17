@@ -10,7 +10,7 @@ import { checkedRegExp, wrapped } from '#src/shared/model/regexp-text.ts';
 /**
  * The name the Jira adapter's failures give in place of an executable's path.
  */
-export const JIRA_ADAPTER = 'jira';
+const JIRA_ADAPTER = 'jira';
 
 /**
  * How long one request to Jira may take before the call fails with `ExternalTimedOut`.
@@ -20,7 +20,7 @@ export const JIRA_DEADLINE = Duration.seconds(30);
 /**
  * The account the adapter signs its requests with: an email address and its API token.
  */
-export interface JiraCredentials {
+interface JiraCredentials {
   readonly email: string;
   readonly token: Redacted.Redacted;
 }
@@ -160,7 +160,7 @@ const requireCredentials = (jira: JiraConnection, operation: string) => {
 /**
  * One request of an operation to Jira, its path relative to the site.
  */
-export interface JiraCall {
+interface JiraCall {
   readonly operation: string;
   readonly request: HttpClientRequest.HttpClientRequest;
 }
@@ -195,7 +195,7 @@ const exchange = Effect.fnUntraced(function* (jira: JiraConnection, { operation,
  * Bounds a call of the given operation, from its request to the end of the answer it reads, by `JIRA_DEADLINE`: a call
  * still running then fails with `ExternalTimedOut`.
  */
-export const withJiraDeadline = (operation: string) => {
+const withJiraDeadline = (operation: string) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
     return Effect.timeoutOrElse(effect, {
       duration: JIRA_DEADLINE,

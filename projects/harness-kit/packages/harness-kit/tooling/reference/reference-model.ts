@@ -16,7 +16,7 @@ import { protocolSchemas, type StandaloneJsonSchema, standaloneSchema } from '#s
 /**
  * A top-level key of the configuration: its name, whether a configuration must write it, and its JSON Schema.
  */
-export interface ConfigKeyReference {
+interface ConfigKeyReference {
   readonly name: string;
   readonly required: boolean;
   readonly schema: unknown;
@@ -183,7 +183,7 @@ const encodeCommandTable = Schema.encodeEffect(CommandTableSchema);
  * A command preset: its name and the command tables it gives (`package-manager` those of every package manager, of
  * which it refuses all but the project's own).
  */
-export interface CommandPresetReference {
+interface CommandPresetReference {
   readonly name: CommandPresetName;
   readonly tables: readonly (typeof CommandTableSchema.Encoded)[];
 }
@@ -231,7 +231,7 @@ const commandPresetReference = Effect.fn('commandPresetReference')(function* (na
  * A formatter preset of `format-on-edit`: the files it takes, its command (`{file}` for the edited file), the file
  * without which it is skipped, and what its note says when the program is missing.
  */
-export interface FormatterPresetReference {
+interface FormatterPresetReference {
   readonly globs: readonly string[];
   readonly missingHint: null | string;
   readonly name: FormatterPresetName;

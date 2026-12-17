@@ -6,7 +6,7 @@ import { ConfiguredEntrySchema } from '#src/features/config/model/configured-ent
 /**
  * One Check as `workspace-checks explain` shows it: its entry after `extend`, what it found and how long it took.
  */
-export const ExplainedCheckSchema = Schema.Struct({
+const ExplainedCheckSchema = Schema.Struct({
   ...ConfiguredEntrySchema.fields,
   millis: Schema.Finite.annotate({
     description: 'How long the Check took, in milliseconds, the reading of the repository it shares with the others left out.',

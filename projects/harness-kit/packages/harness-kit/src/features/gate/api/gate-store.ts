@@ -1,10 +1,10 @@
 import { Array, Config, DateTime, Duration, Effect, FileSystem, Function, Number, Option, Path, pipe, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { absentWhenMissing, absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { RECORD_SUFFIX, type RunId, RunIdSchema } from '#src/features/gate/model/gate-run-id.ts';
-import { FOLDER_MODE, temporaryStateRoot, trusted } from '#src/features/session/api/state-entry.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
+import { FOLDER_MODE, makeFolder, temporaryStateRoot } from '#src/features/session/api/state-entry.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
@@ -63,22 +63,8 @@ const baseFolders = Effect.gen(function* () {
 });
 
 /**
- * Creates a folder of the store if it is missing, owner-only, and checks it: a folder that is a symbolic link or owned
- * by another user fails with `StateEntryRefused`.
- */
-const makeFolder = Effect.fnUntraced(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-
-  yield* fileSystem.makeDirectory(folder, {
-    mode: FOLDER_MODE,
-    recursive: true,
-  });
-
-  yield* trusted(folder, 'Directory');
-});
-
-/**
- * The gate store, its folders created owner-only and checked, each before the next.
+ * The gate store, its folders created owner-only and checked, each before the next: a folder that is a symbolic link
+ * or owned by another user fails with `StateEntryRefused`.
  */
 export const openStore = Effect.fn('openStore')(function* () {
   const path = yield* Path.Path;
@@ -124,23 +110,12 @@ export const lockOf = Effect.fn('lockOf')(function* (store: GateStore, root: str
 });
 
 /**
- * Writes a run's file atomically: a temporary file beside it, renamed over it, so a reader sees the whole text or none.
- */
-export const writeAtomically = Effect.fn('writeAtomically')(function* (file: string, text: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const temporary = `${file}.tmp`;
-
-  yield* fileSystem.writeFileString(temporary, text);
-  yield* fileSystem.rename(temporary, file);
-});
-
-/**
  * The text of a run's file; none when it is not (yet) written.
  */
 export const readText = Effect.fn('readText')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  return yield* fileSystem.readFileString(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+  return yield* absentWhenMissing(fileSystem.readFileString(file));
 });
 
 /**

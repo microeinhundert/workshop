@@ -29,7 +29,7 @@ export interface LockWait {
 /**
  * The process group id of a run, from its group file; none before its command started.
  */
-export const runGroup = Effect.fn('runGroup')(function* (store: GateStore, runId: RunId) {
+const runGroup = Effect.fn('runGroup')(function* (store: GateStore, runId: RunId) {
   const path = yield* Path.Path;
   const text = yield* readText(runFilesIn(path, store.runs, runId).group);
 

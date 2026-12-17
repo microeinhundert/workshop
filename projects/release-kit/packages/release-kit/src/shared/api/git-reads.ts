@@ -24,7 +24,7 @@ const CHECKOUT_FIX = 'Run release-kit in a git checkout of the repository with i
 /**
  * A git read's failure as release-kit words it.
  */
-const failedAs = gitCommandFailed(GIT_TIMEOUT, refusedWords(CHECKOUT_FIX));
+const failedAs = gitCommandFailed(refusedWords(CHECKOUT_FIX));
 
 /**
  * Runs a shared git read in the checkout with the spawner the adapter was built with, its failure worded as
@@ -43,7 +43,7 @@ const mergeBaseRead = (spawner: Spawner) => {
     const forkPoint = yield* mergeBase(root, revision, GIT_TIMEOUT).pipe(
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
       Effect.mapError(
-        gitCommandFailed(GIT_TIMEOUT, (reason, failure) => {
+        gitCommandFailed((reason, failure) => {
           return {
             fix: 'Check out the full history (`actions/checkout` with `fetch-depth: 0`) and pass a commit or ref the repository has.',
             message: `release-kit cannot tell what changed since \`${revision}\`: \`git merge-base\` failed in ${failure.folder} with ${reason.exitCode}: ${String.trim(reason.stderr)}.`,

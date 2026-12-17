@@ -1,6 +1,9 @@
-import { Array, Effect, type FileSystem, Function, Option, type Path, Record, Schema, String } from 'effect';
+import { headCommit } from '@microeinhundert/git';
+import { Array, Duration, Effect, type FileSystem, Function, Match, Option, type Path, Record, Schema, String } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { failedRun, retryingNpm, runCommand, type Spawner, succeeded } from '#src/shared/api/npm-cli.ts';
+import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import type { Tarball } from '#src/shared/model/npm-records.ts';
 
@@ -38,7 +41,7 @@ const decodePackOutput = Schema.decodeEffect(PackOutputSchema);
 /**
  * What packing needs: the spawner, the file system and paths, and the npm floor's check, run once.
  */
-export interface Packing {
+interface Packing {
   readonly fileSystem: FileSystem.FileSystem;
   readonly floor: Effect.Effect<void, NpmCommandFailed>;
   readonly path: Path.Path;
@@ -58,20 +61,38 @@ const manifestFailed = (file: string) => {
 };
 
 /**
- * The commit the workspace's checkout is on (`git rev-parse HEAD` in its folder).
+ * How long reading the checkout's commit may take: git answers at once.
  */
-const commitOf = Effect.fnUntraced(function* (packing: Packing, folder: string) {
-  const run = yield* runCommand(packing.spawner, ['git', 'rev-parse', 'HEAD'], Option.some(folder));
+const COMMIT_DEADLINE = Duration.seconds(30);
 
-  if (!succeeded(run)) {
-    return yield* NpmCommandFailed.make({
-      fix: 'Run release-kit in a git checkout of the repository (`actions/checkout`), then rerun the job.',
-      message: `The commit of ${folder} could not be read: ${String.trim(run.stderr)}`,
-    });
-  }
-
-  return String.trim(run.stdout);
-});
+/**
+ * The commit the workspace's checkout is on (`git rev-parse --verify HEAD` in its folder).
+ */
+const commitOf = (packing: Packing, folder: string) => {
+  return headCommit(folder, COMMIT_DEADLINE).pipe(
+    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, packing.spawner),
+    Effect.mapError((failure) => {
+      return Match.value(failure.reason).pipe(
+        Match.tag('GitRefused', (reason) => {
+          return NpmCommandFailed.make({
+            fix: 'Run release-kit in a git checkout of the repository (`actions/checkout`), then rerun the job.',
+            message: `The commit of ${folder} could not be read: ${String.trim(reason.stderr)}`,
+          });
+        }),
+        Match.orElse((reason) => {
+          return NpmCommandFailed.make(
+            unfinishedWords({
+              line: `git ${Array.join(failure.args, ' ')}`,
+              tool: 'git',
+            })({
+              reason,
+            }),
+          );
+        }),
+      );
+    }),
+  );
+};
 
 /**
  * Runs `npm pack --json` in the folder and reads the tarball it wrote.

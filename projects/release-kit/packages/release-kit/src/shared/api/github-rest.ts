@@ -35,7 +35,7 @@ const RefusalBodySchema = Schema.Struct({
 /**
  * Reads the message of a refusal's body.
  */
-const decodeRefusal = Schema.decodeUnknownOption(Schema.fromJsonString(RefusalBodySchema));
+const decodeRefusal = Schema.decodeOption(Schema.fromJsonString(RefusalBodySchema));
 
 /**
  * GitHub's message in a refusal's body, none where it gave none.
@@ -84,7 +84,7 @@ const machineRefusalFix = (status: number, permission: string) => {
  * Where the request that GitHub refused was sent from, which decides its fix: a job's workflow token or a maintainer's
  * own. `exchange` sets it from the connection.
  */
-export const RefusalPlace = Context.Reference<RunPlace>('@microeinhundert/release-kit/shared/api/github-rest/RefusalPlace', {
+const RefusalPlace = Context.Reference<RunPlace>('@microeinhundert/release-kit/shared/api/github-rest/RefusalPlace', {
   defaultValue: Function.constant<RunPlace>('job'),
 });
 

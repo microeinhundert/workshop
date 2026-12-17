@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option, Record, Struct } from 'effect';
 
@@ -7,6 +6,7 @@ import { makeWorld } from '#tests/helpers/fake-world.ts';
 import { mergeReleasePullRequest, openTitles, trainRepository, trainWorld } from '#tests/helpers/prerelease-train.ts';
 import { releasePrRun } from '#tests/helpers/release-pr-scenario.ts';
 import { factsOf, summaryOf, WIDGETS_TRAIN_CONFIG, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * A minor changeset of widgets.
@@ -67,7 +67,7 @@ const registryOf = (registry: RegistryFacts) => {
   });
 };
 
-layer(NodeServices.layer)('Release stages in a prerelease train', (it) => {
+layer(SCENARIO_SERVICES)('Release stages in a prerelease train', (it) => {
   it.effect("releases the train's Project as prereleases into the train's lane while a Project sharing `.changeset/` releases stable versions", () => {
     return Effect.gen(function* () {
       const repository = yield* trainRepository();

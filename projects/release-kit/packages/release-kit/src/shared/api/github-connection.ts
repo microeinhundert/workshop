@@ -83,7 +83,7 @@ export type RunPlace = 'job' | 'machine';
  * What the connection is built from: the HTTP client, the API's address, the token (read once, at the first request),
  * the repository and where release-kit runs.
  */
-export interface ConnectionSettings {
+interface ConnectionSettings {
   readonly apiUrl: string;
   readonly httpClient: HttpClient.HttpClient;
   readonly place: RunPlace;

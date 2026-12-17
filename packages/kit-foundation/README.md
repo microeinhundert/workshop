@@ -45,15 +45,16 @@ program.pipe(
 The main entry holds:
 
 - `KitTool`, the tool's names and wording, and `configFileNames`.
-- `ConfigNotFound`, `ConfigUnloadable`, `ConfigInvalid` and `ConfigLoosened`, each `{ files, fix, message }`; `invalidConfig`, `unloadableConfig` and `loosenedConfig` build the failures of one `ConfigFile`, worded from the tool; `withFixLine` words `<message>\nFix: <fix>`; `causeProblem` words a failure or defect as a problem.
+- `ConfigNotFound`, `ConfigUnloadable`, `ConfigInvalid` and `ConfigLoosened`, each `{ files, fix, message }`; `invalidConfig` and `loosenedConfig` build the failures of one `ConfigFile`, worded from the tool; `withFixLine` words `<message>\nFix: <fix>`; `causeProblem` words a failure or defect as a problem.
 - `configPathIn`: the `--config` file, or the one of the two names in a folder; both or neither fail.
 - `configModule`: loads a TypeScript module's default export or a JSON file and decodes it, refusing unknown keys.
 - `loadChain`: follows `extend` relative to each file and refuses a loop. Reading, rooting, extending and owning a file stay with the caller.
 - `withLoadDeadline` and `CONFIG_LOAD_DEADLINE` (5 s): a loading that dies or outlasts the deadline fails as `ConfigUnloadable` with a fix, so a hanging or throwing configuration never holds or crashes the command.
 - `resolveDeclaredPath`: an option's path, `./` and `../` from the folder of the configuration file that declares it, any other from the tool's own folder; `isConfigRelative`; `relativeFileLoosenings`: an extending entry that repeats such a path from another folder.
 - Entries by id: `requireUniqueIds`, `mergeEntries`, `overriddenEntries` and `requireConstructor`; `entryConstructor` defines a constructor's `name`, `options`, `defaultId` and `loosenings`, its options decoded with unknown keys refused.
-- An entry's `hint` placeholders (`{name}`): `placeholdersIn`, `unknownPlaceholders`, `mentionsPlaceholder` and `bracedPlaceholders` for a message, and `filledPlaceholders`, which fills them in one pass, so a value is never expanded again.
+- An entry's `hint` placeholders (`{name}`): `unknownPlaceholders`, `mentionsPlaceholder` and `bracedPlaceholders` for a message, and `filledPlaceholders`, which fills them in one pass, so a value is never expanded again.
 - `configFlag` and `rootFlag`.
+- `manifestEnvironmentDrift(environment, manifest)` lists where a tool's `package.json` (`os`, `engines.node`) and the environment its bin checks (`./supported-environment`, below) disagree, one sentence each, none where they name the same platforms and the same oldest Node.js. A tool's test can assert none over its own manifest.
 - `withFailureReport` and `writeUnreportedCause` write a cause the command line did not print on standard error; `withLayerFailureReport` does so for the entry point's layer.
 - `exitingTeardown` and `exitProcess` end the process with the teardown's code once standard output has flushed, success included.
 

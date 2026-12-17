@@ -14,7 +14,7 @@ export interface OptionsBase {
  * A path an entry's options name: absolute, to read it, and relative to the repository root, to match it with the
  * tracked paths and to name it in a Violation.
  */
-export interface DeclaredFile {
+interface DeclaredFile {
   readonly absolute: string;
   readonly relative: string;
 }

@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, Path, pipe, Result, String } from 'effect';
+import { Array, Effect, Function, Option, Path, pipe, Result } from 'effect';
 
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { callWrites, type ToolUse, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
@@ -18,35 +18,19 @@ const WRITES = 'writes';
 const BEGUN = 'writes-begun';
 
 /**
- * How many hexadecimal digits of a path's fingerprint name its entry.
- */
-const ENTRY_NAME_LENGTH = 16;
-
-/**
- * Records that the session's record of written files began, once.
- */
-const markBegun = Effect.fnUntraced(function* (call: SessionCall) {
-  const sessionState = yield* SessionState;
-  const begun = yield* sessionState.read(call, BEGUN);
-
-  if (Option.isNone(begun)) {
-    yield* sessionState.write(call, BEGUN, 'begun');
-  }
-});
-
-/**
- * Records the files as written by the call's session, each as one state entry named by its path's fingerprint, so
- * recording a file again keeps one, and notes that the record began.
+ * Records the files as written by the call's session, each as one state entry named by its path
+ * (`SessionState.keyed`), so recording a file again keeps one, and then notes that the record began, once
+ * (`SessionState.once`): after the entries, so a call that reads the record as begun finds the files of the call that
+ * began it, and a first call whose entries could not be written leaves the record not begun.
  */
 export const recordWrites = Effect.fn('recordWrites')(function* (call: SessionCall, files: readonly string[]) {
   const sessionState = yield* SessionState;
-  yield* markBegun(call);
 
   yield* Effect.forEach(
     files,
     (file) => {
-      return Effect.flatMap(sessionState.fingerprint(file), (fingerprint) => {
-        return sessionState.write(call, `${WRITES}/${pipe(fingerprint, String.slice(0, ENTRY_NAME_LENGTH))}`, file);
+      return Effect.flatMap(sessionState.keyed(WRITES, file), (entry) => {
+        return sessionState.write(call, entry, file);
       });
     },
     {
@@ -54,6 +38,8 @@ export const recordWrites = Effect.fn('recordWrites')(function* (call: SessionCa
       discard: true,
     },
   );
+
+  yield* sessionState.once(call, BEGUN);
 });
 
 /**

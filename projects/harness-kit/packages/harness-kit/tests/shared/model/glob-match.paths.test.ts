@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { matchesAnyGlob } from '@microeinhundert/effect-kit';
 import { Array, Schema } from 'effect';
 
-import { GlobSchema, matchesAnyGlob, matchesGlob } from '#src/shared/model/glob-match.ts';
+import { GlobSchema, matchesGlob } from '#src/shared/model/glob-match.ts';
 
 /**
  * Which of the given paths a glob matches.

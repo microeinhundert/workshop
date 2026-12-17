@@ -50,7 +50,7 @@ export class ProcessLost extends Schema.TaggedError<
 }) {}
 
 /**
- * A process that had not ended when its deadline passed, and was stopped (and killed after its grace). It names the
+ * A process that had not finished when its deadline passed, and was stopped (and killed after its grace). It names the
  * deadline.
  */
 export class ProcessTimedOut extends Schema.TaggedError<

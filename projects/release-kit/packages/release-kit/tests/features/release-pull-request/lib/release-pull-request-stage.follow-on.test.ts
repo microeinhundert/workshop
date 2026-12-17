@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Function } from 'effect';
 
@@ -6,6 +5,7 @@ import { RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
 import { ASIDE_COMMIT, breakConfig, EARLIER_COMMIT, followingRepository, followingWorld, INVALID_CONFIG, noticesOf, openPullRequests, widgetsRelease } from '#tests/helpers/follow-on-scenario.ts';
 import { mergeChangeset, releasePrRun } from '#tests/helpers/release-pr-scenario.ts';
 import { approveOnNpm, cutOffAfter, factsOf, rejectOnNpm, summaryOf, uncut, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * The changelog line of the follow-on release a followed `@acme/widgets` version starts.
@@ -47,7 +47,7 @@ interface BrokenCase {
   readonly text: string;
 }
 
-layer(NodeServices.layer)('the release-pr stage: follow-on releases', (it) => {
+layer(SCENARIO_SERVICES)('the release-pr stage: follow-on releases', (it) => {
   it.effect("adds a follow-on to the fed Project's release pull request once a followed release is approved and published, writing nothing to `.changeset/`", () => {
     return Effect.gen(function* () {
       const files = yield* followingRepository('1.3.0');

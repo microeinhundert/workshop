@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option, Struct } from 'effect';
 import { TestConsole } from 'effect/testing';
@@ -8,6 +7,7 @@ import type { World, WorldSettings } from '#tests/helpers/fake-world.ts';
 import { releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { factsOf, WIDGETS_CONFIG, writesOf } from '#tests/helpers/release-scenario.ts';
 import { bareEnvironment, seed, settingsOf, setup } from '#tests/helpers/setup-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * A Deployment of a pull request's lane instance whose newest status is the given one.
@@ -63,7 +63,7 @@ const WITH_SITE = {
 };
 
 // A test console per case, so each reads only what its own run printed.
-layer(NodeServices.layer, {
+layer(SCENARIO_SERVICES, {
   buildPerTest: true,
 })('release-kit setup', (it) => {
   it.effect('makes each lane’s environment, turns on immutable releases, deletes stale lane instances and names missing secrets without writing them', () => {

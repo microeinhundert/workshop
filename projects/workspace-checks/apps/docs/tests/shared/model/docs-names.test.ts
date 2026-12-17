@@ -1,8 +1,9 @@
 import { assert, layer } from '@effect/vitest';
+import { PRINT_TIMEOUT } from '@microeinhundert/docs/testing';
 import { Array, Effect } from 'effect';
 
 import { unknownDocsNames } from '#src/shared/model/docs-names.ts';
-import { PRINT_TIMEOUT, PrintedReference } from '#tests/helpers/printed-reference.ts';
+import { PrintedReference } from '#tests/helpers/printed-reference.ts';
 
 layer(PrintedReference.layer, {
   timeout: PRINT_TIMEOUT,

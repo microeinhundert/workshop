@@ -4,7 +4,7 @@ This repository's own Checks: the ones that encode its own conventions and files
 
 ## Usage
 
-`REPOSITORY_CHECKS` is the list of the Checks, each under its constructor's name, to place in the `checks` of a `workspace-checks.config.ts` as Checks written in code. Each constructor is exported too (`PRIMITIVE_MAP_CONSTRUCTOR`, `COVERAGE_SCRIPTS_CONSTRUCTOR`, `CI_COVERS_CHECK_CONSTRUCTOR`, `PINNED_ACTIONS_CONSTRUCTOR`, `SAVED_CACHE_KEYS_CONSTRUCTOR`, `GLOB_COPIES_CONSTRUCTOR`, `RELEASE_TARGETS_CONSTRUCTOR`, `COMPONENT_BLOCKS_CONSTRUCTOR`).
+`REPOSITORY_CHECKS` is the list of the Checks, each under its constructor's name, to place in the `checks` of a `workspace-checks.config.ts` as Checks written in code.
 
 ```ts
 import { REPOSITORY_CHECKS } from '@microeinhundert/repository-checks';

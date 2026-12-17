@@ -32,7 +32,7 @@ export const branchKey = (branch: string, keyPattern: RegExpText) => {
  * Whether two branches are copies of one change made for different targets (`x-onto-main`, `x-onto-release`), rather
  * than a branch and its worktree copy, so neither pushes over the other's pull request.
  */
-export const differingTargetCopies = (first: string, second: string, copies: Copies) => {
+const differingTargetCopies = (first: string, second: string, copies: Copies) => {
   const firstTarget = copyTarget(first, copies);
   const secondTarget = copyTarget(second, copies);
 
@@ -46,7 +46,7 @@ export const differingTargetCopies = (first: string, second: string, copies: Cop
 /**
  * What the head gate judges a destination by: the open pull requests, the key pattern and the copy suffixes.
  */
-export interface HeadRules {
+interface HeadRules {
   readonly copies: Copies;
   readonly keyPattern: RegExpText;
   readonly pullRequests: readonly OpenPullRequest[];

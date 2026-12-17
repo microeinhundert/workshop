@@ -11,7 +11,7 @@ import { VersionOrder } from '#src/features/plan/model/version-order.ts';
  * What promoting along a target's `after` chains makes: deployments of lanes without approval, made in the run, and
  * Deployments awaiting a manual run's sign-off for lanes with it.
  */
-export interface Promotions {
+interface Promotions {
   readonly deploys: readonly LaneDeploy[];
   readonly signOffs: readonly LaneDeploy[];
 }

@@ -13,7 +13,7 @@ import { releaseTag } from '#src/features/plan/model/release-tag.ts';
 /**
  * A deployment a manual run or `release-kit deploy` asks for: a version of a target into a lane.
  */
-export interface DeployRequest {
+interface DeployRequest {
   readonly lane: string;
   readonly target: string;
   readonly version: string;

@@ -115,13 +115,13 @@ export const DEFAULT_RUNTIME = 'node';
 /**
  * The install command a hook names when nothing tells the project's own: npm's.
  */
-export const DEFAULT_INSTALL = 'npm ci';
+const DEFAULT_INSTALL = 'npm ci';
 
 /**
  * The option of npm's install that names the folder to install, which a hook names when nothing tells the project's
  * own.
  */
-export const DEFAULT_ROOT_OPTION = '--prefix';
+const DEFAULT_ROOT_OPTION = '--prefix';
 
 /**
  * Where the kit's package is installed below a folder when nothing tells otherwise: in its `node_modules`.

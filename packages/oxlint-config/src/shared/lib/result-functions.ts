@@ -21,11 +21,6 @@ export interface Scope {
 }
 
 /**
- * The `Effect` constructors of a function that returns an effect.
- */
-const EFFECT_FUNCTIONS: readonly string[] = ['Effect.fn', 'Effect.fnUntraced', 'Effect.fnUntracedEager'];
-
-/**
  * The paths a type reference takes when it names the `Result` type, qualified or imported on its own.
  */
 const RESULT_TYPES: readonly string[] = ['Result', 'Result.Result'];
@@ -143,32 +138,6 @@ export const isForeignType = (scope: Scope, type: ESTree.TSType): boolean => {
       Match.orElse(Function.constFalse),
     );
   });
-};
-
-/**
- * Whether a node is `Effect.fn` or `Effect.fnUntraced`.
- */
-const isEffectConstructor = (scope: Scope, node: ESTree.Node): boolean => {
-  return isReferenceTo(scope.references, node, EFFECT_FUNCTIONS);
-};
-
-/**
- * Whether a node is `Effect.fn('name')`, the call that takes the span name.
- */
-const isNamedEffectConstructor = (scope: Scope, node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && isEffectConstructor(scope, node.callee);
-};
-
-/**
- * Whether an expression is a function built with `Effect.fn` or `Effect.fnUntraced`, with or without a span name.
- */
-export const isEffectFunction = (scope: Scope, expression: ESTree.Node): boolean => {
-  return Match.value(expression).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return isEffectConstructor(scope, callee) || isNamedEffectConstructor(scope, callee);
-    }),
-    Match.orElse(Function.constFalse),
-  );
 };
 
 /**

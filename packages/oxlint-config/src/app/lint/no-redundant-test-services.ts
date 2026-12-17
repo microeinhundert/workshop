@@ -2,6 +2,7 @@ import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect'
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { childNodes } from '../../shared/lib/child-nodes.ts';
+import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
@@ -106,32 +107,12 @@ const wrappingScopes = (effect: References, node: ESTree.Node): readonly ESTree.
 };
 
 /**
- * The functions that build an Effect function from a generator and the steps its result is piped through.
- */
-const EFFECT_FUNCTIONS = ['Effect.fn', 'Effect.fnUntraced'];
-
-/**
- * Whether a node is a call of `Effect.fn`, `Effect.fnUntraced` or a function like them.
- */
-const returnsEffectFunction = (effect: References, node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && isReferenceTo(effect, node.callee, EFFECT_FUNCTIONS);
-};
-
-/**
- * Whether a callee builds an Effect function: `Effect.fn`, `Effect.fnUntraced`, or the function `Effect.fn('name')`
- * returns.
- */
-const isEffectFunction = (effect: References, callee: ESTree.Node): boolean => {
-  return isReferenceTo(effect, callee, EFFECT_FUNCTIONS) || returnsEffectFunction(effect, callee);
-};
-
-/**
  * The `Effect.scoped` that wraps a test body written without a block: the last step piped after the generator of
  * `Effect.fn(function* () { … }, Effect.scoped)`, or the expression an arrow returns, as
  * `() => body.pipe(Effect.scoped)`.
  */
 const bodyScopes = (effect: References, body: ESTree.Node): readonly ESTree.Node[] => {
-  if (body.type === 'CallExpression' && isEffectFunction(effect, body.callee) && Predicate.isTupleOfAtLeast(body.arguments, 2)) {
+  if (body.type === 'CallExpression' && isEffectFnCall(effect, body) && Predicate.isTupleOfAtLeast(body.arguments, 2)) {
     return pipe(
       Array.last(body.arguments),
       Option.filter((step) => {

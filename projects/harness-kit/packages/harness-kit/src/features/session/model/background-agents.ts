@@ -43,14 +43,19 @@ const UserNoticeSchema = Schema.Struct({
 export const NoticeSchema = Schema.Union([QueuedNoticeSchema, UserNoticeSchema]);
 
 /**
+ * The id of a background agent.
+ */
+export type AgentId = typeof AgentIdSchema.Type;
+
+/**
  * Reads a transcript line as a background agent's launch, if it is one.
  */
-const decodeLaunch = Schema.decodeUnknownOption(Schema.fromJsonString(LaunchSchema));
+const decodeLaunch = Schema.decodeOption(Schema.fromJsonString(LaunchSchema));
 
 /**
  * Reads a transcript line as a notice the agent was handed, if it is one.
  */
-const decodeNotice = Schema.decodeUnknownOption(Schema.fromJsonString(NoticeSchema));
+const decodeNotice = Schema.decodeOption(Schema.fromJsonString(NoticeSchema));
 
 /**
  * A completion notice: text that starts with `<task-notification>` and names its agent in the first `<task-id>` tag.
@@ -92,25 +97,36 @@ const finishedAgentOf = (line: string) => {
 };
 
 /**
- * The agents a transcript shows launched in the background.
+ * The text every launch line holds, by which a line is told from the many that are none before it is decoded.
  */
-const launchedAgents = (transcript: string) => {
-  return pipe(
-    linesOf(transcript),
-    Array.map((line) => {
-      return Option.map(decodeLaunch(line), (launch) => {
-        return launch.toolUseResult.agentId;
-      });
-    }),
-    Array.getSomes,
-  );
+const LAUNCH_MARK = 'async_launched';
+
+/**
+ * The text every completion notice holds, by which a line is told from the many that are none before it is decoded.
+ */
+const NOTICE_MARK = 'task-notification';
+
+/**
+ * The agent a transcript line shows launched in the background, if it is a launch.
+ */
+const launchedAgentOf = (line: string) => {
+  return Option.map(decodeLaunch(line), (launch) => {
+    return launch.toolUseResult.agentId;
+  });
 };
 
 /**
- * The agents a transcript holds a completion notice of.
+ * The agents the lines that hold the mark name, each line decoded with `agentOf`: a transcript is mostly lines that
+ * hold neither mark, which are never parsed.
  */
-const finishedAgents = (transcript: string) => {
-  return pipe(linesOf(transcript), Array.map(finishedAgentOf), Array.getSomes);
+const agentsOf = (lines: readonly string[], mark: string, agentOf: (line: string) => Option.Option<AgentId>) => {
+  return Array.flatMap(lines, (line) => {
+    if (!pipe(line, String.includes(mark))) {
+      return Array.empty<AgentId>();
+    }
+
+    return Option.toArray(agentOf(line));
+  });
 };
 
 /**
@@ -119,6 +135,8 @@ const finishedAgents = (transcript: string) => {
  * agent as a queued command or a user message. A `<task-id>` anywhere else, such as in a tool result that quotes one,
  * finishes nothing. A stop check waits while any runs and checks again at the next stop.
  */
-export const runningBackgroundAgents = (transcript: string): readonly (typeof AgentIdSchema.Type)[] => {
-  return Array.dedupe(Array.difference(launchedAgents(transcript), finishedAgents(transcript)));
+export const runningBackgroundAgents = (transcript: string): readonly AgentId[] => {
+  const lines = linesOf(transcript);
+
+  return Array.dedupe(Array.difference(agentsOf(lines, LAUNCH_MARK, launchedAgentOf), agentsOf(lines, NOTICE_MARK, finishedAgentOf)));
 };

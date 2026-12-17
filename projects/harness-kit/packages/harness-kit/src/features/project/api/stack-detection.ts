@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, String } from 'effect';
 
+import { absentWhenUnreadable, existsWhenReadable } from '@microeinhundert/effect-kit';
 import type { DetectRule, PolicyScope, Stacks } from '#src/features/project/model/stacks.ts';
-import { absentWhenUnreadable, existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
@@ -93,7 +93,7 @@ const holds = Effect.fnUntraced(function* (folder: string, rule: DetectRule): Ef
 /**
  * Whether a folder holds any of the given markers.
  */
-export const detectsAt = Effect.fn('detectsAt')(function* (folder: string, detect: readonly DetectRule[]) {
+const detectsAt = Effect.fn('detectsAt')(function* (folder: string, detect: readonly DetectRule[]) {
   const found = yield* Effect.findFirst(detect, (rule) => {
     return holds(folder, rule);
   });

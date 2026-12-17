@@ -1,24 +1,20 @@
 import type { Workspace } from '@microeinhundert/workspaces';
-import { Array, Effect, Option, Path, pipe, Result, Struct } from 'effect';
+import { Array, Effect, Option, Path, pipe, Struct } from 'effect';
 
-import { recordRejectionInput } from '#src/features/approval/lib/rejection-input.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { buildNpm, publishNpm } from '#src/features/kinds/lib/npm-kind.ts';
+import { buildNpm } from '#src/features/kinds/lib/npm-kind.ts';
 import type { RegisteredOutcome } from '#src/features/kinds/model/publish-outcome.ts';
-import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import { otherConfigs } from '#src/features/plan/lib/repository-projects.ts';
 import { followers } from '#src/features/plan/model/follow-on.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
-import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { awaitApproval, finishApproval } from '#src/features/steps/lib/deploy-step.ts';
 import { githubReleaseStep } from '#src/features/steps/lib/github-release-step.ts';
-import { moveLanes, supersede } from '#src/features/steps/lib/lane-step.ts';
-import { deleteDrafts, sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
+import { supersede } from '#src/features/steps/lib/lane-step.ts';
+import { sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
-import { type Artifact, type BuiltArtifact, builtOf } from '#src/features/steps/model/artifact.ts';
-import { type FollowerToCome, type ReleaseOutcome, runSummary } from '#src/features/steps/model/run-summary.ts';
-import { ArtifactMismatch, ArtifactMissing } from '#src/features/steps/model/step-failures.ts';
+import type { Artifact } from '#src/features/steps/model/artifact.ts';
+import type { FollowerToCome } from '#src/features/steps/model/run-summary.ts';
 import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
 import { Runner } from '#src/shared/api/runner.ts';
@@ -67,58 +63,6 @@ export const buildRelease = Effect.fn('buildRelease')(function* (root: string, t
 });
 
 /**
- * The `build` stage: observes and plans the Project, then builds each planned release's artifact once, with no lane in
- * scope.
- */
-export const buildStage = Effect.fn('buildStage')(function* (configFlag: string, event: ReleaseEvent) {
-  const { plan, root, targets } = yield* observedProjectPlan(configFlag, event);
-
-  return yield* Effect.forEach(
-    plan.releases,
-    (release) => {
-      return buildRelease(root, targets, release);
-    },
-    {
-      concurrency: 1,
-    },
-  );
-});
-
-/**
- * The artifact the build stage made for a planned release. One of the release's target and version built from another
- * commit than the one the run releases is refused, since a wrong artifact must never ship.
- */
-export const artifactFor = (artifacts: readonly BuiltArtifact[], release: PlannedRelease): Effect.Effect<Artifact, ArtifactMismatch | ArtifactMissing> => {
-  const found = Array.findFirst(artifacts, (artifact): artifact is Artifact => {
-    if (artifact.kind !== release.kind) {
-      return false;
-    }
-
-    return builtOf(artifact, release);
-  });
-
-  if (Option.isNone(found)) {
-    return Effect.fail(
-      ArtifactMissing.make({
-        fix: "Where this job's 'Download the artifacts' step failed, rerun the failed jobs; otherwise rerun the whole workflow, so that its build job builds the release this job plans.",
-        message: `The build job made no artifact of ${release.workspace} ${release.version} from commit ${release.commit}, or this job could not download it.`,
-      }),
-    );
-  }
-
-  if (found.value.commit !== release.commit) {
-    return Effect.fail(
-      ArtifactMismatch.make({
-        fix: 'Rerun the whole workflow, so that its build stage builds the release from the commit the run releases.',
-        message: `The artifact of ${release.workspace} ${release.version} was built from commit ${found.value.commit}, but the run releases commit ${release.commit}.`,
-      }),
-    );
-  }
-
-  return Effect.succeed(found.value);
-};
-
-/**
  * The `Deploy` step after a release's `Publish`: a version only staged awaits approval, one already published (approved
  * before this run got here) is finished.
  */
@@ -131,7 +75,7 @@ export const deployStep = (config: ReleaseConfig, release: PlannedRelease, publi
 };
 
 /**
- * The Project a stage releases: its configuration and the file it was loaded from, the repository root and workspaces,
+ * The Project a job releases: its configuration and the file it was loaded from, the repository root and workspaces,
  * and each target with its workspace.
  */
 export interface ReleasedProject {
@@ -160,29 +104,6 @@ export const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }
     },
     body,
   );
-});
-
-/**
- * One planned release's steps: `Publish`, then unless the version was rejected `Tag`, `GitHubRelease` and `Deploy`;
- * a rejected one loses any draft a run in flight left on its tag.
- */
-const releaseOne = Effect.fn('releaseOne')(function* (project: ReleasedProject, artifacts: readonly Artifact[], release: PlannedRelease) {
-  const artifact = yield* artifactFor(artifacts, release);
-  const publish = yield* publishNpm(project.config, release, artifact);
-
-  if (publish === 'refused') {
-    yield* deleteDrafts(release);
-  } else {
-    yield* tagAndDraft(project, release, artifact);
-    yield* deployStep(project.config, release, publish);
-  }
-
-  const outcome: ReleaseOutcome = {
-    publish,
-    release,
-  };
-
-  return outcome;
 });
 
 /**
@@ -238,20 +159,12 @@ export const settleMade = Effect.fn('settleMade')(function* (config: ReleaseConf
 });
 
 /**
- * The stable releases whose GitHub Release the run published: those npm had published by the time their `Publish`
- * step ran, and those the plan found approved; each version once, whichever lanes it reached.
+ * The stable releases among those a job found published on npm, which other Projects' targets may follow: each version
+ * once, whichever lanes it reached.
  */
-export const publishedReleases = (plan: ReleasePlan, outcomes: readonly ReleaseOutcome[]): readonly LaneRelease[] => {
-  const published = Array.filterMap(outcomes, ({ publish, release }) => {
-    if (publish !== 'published') {
-      return Result.failVoid;
-    }
-
-    return Result.succeed<LaneRelease>(release);
-  });
-
+export const publishedReleases = (published: readonly LaneRelease[]): readonly LaneRelease[] => {
   return pipe(
-    Array.appendAll(published, plan.approved),
+    published,
     Array.filter((release) => {
       return !release.prerelease && Option.isNone(preTagOf(release.version));
     }),
@@ -298,43 +211,3 @@ export const followersToCome = (others: readonly ReleaseConfig[], published: rea
     });
   });
 };
-
-/**
- * The release stage: records the rejection a manual run's `reject` input names ({@link recordRejectionInput}), observes
- * and plans the Project afresh, then runs each planned release's steps ({@link releaseOne}), each probing before it
- * writes, so a rerun does nothing until the first missing fact, then settles the versions made before
- * ({@link settleMade}); a newer version never waits for an older one. Then it moves the lanes ({@link moveLanes}:
- * promotions, a manual run's deployment, sign-offs awaited, drift corrected). It ends with the run's summary, the
- * versions awaiting approval in it with their commands. The reusable workflow runs it inside the target's concurrency
- * group.
- */
-export const releaseStage = Effect.fn('releaseStage')(function* (configFlag: string, event: ReleaseEvent, artifacts: readonly Artifact[]) {
-  const runner = yield* Runner;
-  yield* recordRejectionInput(configFlag, event);
-  const project = yield* observedProjectPlan(configFlag, event);
-  const siblings = yield* siblingConfigs(project);
-
-  const outcomes = yield* Effect.forEach(
-    project.plan.releases,
-    (release) => {
-      return releaseOne(project, artifacts, release);
-    },
-    {
-      concurrency: 1,
-    },
-  );
-
-  yield* settleMade(project.config, project.plan);
-  yield* moveLanes(project.config, project.plan);
-  const following = followersToCome(siblings, publishedReleases(project.plan, outcomes));
-
-  yield* runner.summary(
-    runSummary(configFlag, project.plan, {
-      followers: following,
-      outcomes,
-      sites: [],
-    }),
-  );
-
-  return outcomes;
-});

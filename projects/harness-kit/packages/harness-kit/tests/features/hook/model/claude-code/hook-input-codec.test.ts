@@ -1,7 +1,20 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { encodeJson } from '@microeinhundert/test-kit';
+import { Array, Effect, Option, Schema } from 'effect';
 
-import { AgentIdSchema, decodeHookEnvelope, decodeHookInput, encodeHookInput, HookEventSchema, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { AgentIdSchema, decodeHookEnvelope, decodeHookInput, encodeHookInput, HookEventSchema, type HookInput, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { encodeIndentedJson } from '#src/shared/model/protocol-schema.ts';
+
+/**
+ * The id of the tool call an input names; the text `no tool call` for an input of another event.
+ */
+const toolUseIdOf = (input: HookInput) => {
+  if (!HookInputSchema.isAnyOf(['PreToolUse'])(input)) {
+    return Option.some('no tool call');
+  }
+
+  return input.toolUseId;
+};
 
 describe('Hook input codec', () => {
   it.effect('reads a PreToolUse call of Bash with its command, ignoring the fields it does not name', () => {
@@ -26,15 +39,55 @@ describe('Hook input codec', () => {
           },
           toolName: 'Bash',
           toolResponse: Option.none(),
+          toolUseId: Option.none(),
           transcriptPath: '/tmp/t.jsonl',
         }),
       );
     });
   });
 
-  it.effect('reads the file of an Edit call after it ran, with what the tool answered', () => {
+  it.effect('reads a tool call whose id is not a text as a call without one', () => {
     return Effect.gen(function* () {
-      const input = yield* decodeHookInput('{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"/work/repo/a.ts"},"tool_response":{"success":true}}');
+      const inputs = yield* Effect.forEach(
+        [
+          null,
+          17,
+          {
+            id: 'toolu_01',
+          },
+        ],
+        (id) => {
+          return Effect.flatMap(
+            encodeJson({
+              cwd: '/work/repo',
+              hook_event_name: 'PreToolUse',
+              session_id: 'abc-123',
+              tool_input: {
+                command: 'ls',
+              },
+              tool_name: 'Bash',
+              tool_use_id: id,
+              transcript_path: '/tmp/t.jsonl',
+            }),
+            decodeHookInput,
+          );
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const ids = Array.map(inputs, toolUseIdOf);
+
+      assert.deepStrictEqual(ids, [Option.none(), Option.none(), Option.none()]);
+    });
+  });
+
+  it.effect('reads the file of an Edit call after it ran, with what the tool answered and the id of the call', () => {
+    return Effect.gen(function* () {
+      const input = yield* decodeHookInput(
+        '{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"/work/repo/a.ts"},"tool_response":{"success":true},"tool_use_id":"toolu_01"}',
+      );
 
       assert.deepStrictEqual(
         input,
@@ -55,6 +108,7 @@ describe('Hook input codec', () => {
           toolResponse: Option.some({
             success: true,
           }),
+          toolUseId: Option.some('toolu_01'),
           transcriptPath: '/tmp/t.jsonl',
         }),
       );
@@ -101,6 +155,7 @@ describe('Hook input codec', () => {
           },
           toolName: 'Bash',
           toolResponse: Option.none(),
+          toolUseId: Option.none(),
           transcriptPath: '/tmp/t.jsonl',
         }),
       );
@@ -130,6 +185,7 @@ describe('Hook input codec', () => {
           },
           toolName: 'Grep',
           toolResponse: Option.none(),
+          toolUseId: Option.none(),
           transcriptPath: '/tmp/t.jsonl',
         }),
       );
@@ -195,6 +251,16 @@ describe('Hook input codec', () => {
       const envelope = yield* decodeHookEnvelope('{"hook_event_name":"Stop"}');
 
       assert.strictEqual(envelope.hook_event_name, 'Stop');
+    });
+  });
+
+  it.effect('describes the id of a tool call in the JSON Schema of its input', () => {
+    return Effect.gen(function* () {
+      const { schema } = Schema.toJsonSchemaDocument(HookInputSchema);
+      const text = yield* encodeIndentedJson(schema);
+
+      assert.include(text, '"tool_use_id": {\n');
+      assert.match(text, /"tool_use_id": \{\s+"description": "The id of the tool call/u);
     });
   });
 });

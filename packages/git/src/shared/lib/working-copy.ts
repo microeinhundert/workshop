@@ -1,5 +1,5 @@
-import { PROCESS_GRACE, type ProcessRun, type ProcessUnfinished, runBoundedProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Match, Option, pipe, String } from 'effect';
+import { PROCESS_GRACE, type ProcessRun, type ProcessUnfinished, runBoundedProcess, unfinishedReport } from '@microeinhundert/effect-kit';
+import { Array, type Duration, Effect, Option, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
@@ -14,6 +14,30 @@ const GIT_ENVIRONMENT = {
   GIT_OPTIONAL_LOCKS: '0',
   GIT_TERMINAL_PROMPT: '0',
 };
+
+/**
+ * The variables that point git at another repository, work tree, index or object store, or add configuration, each set
+ * to `undefined`, which removes it from what a command inherits. A git hook sets them for what it starts (a pre-commit
+ * hook runs with `GIT_DIR` and `GIT_INDEX_FILE`), so a command that must act on its folder alone, whoever started the
+ * tool, passes them as its `environment`.
+ */
+export const REDIRECTING_GIT = {
+  GIT_ALTERNATE_OBJECT_DIRECTORIES: undefined,
+  GIT_COMMON_DIR: undefined,
+  GIT_CONFIG: undefined,
+  GIT_CONFIG_PARAMETERS: undefined,
+  GIT_DIR: undefined,
+  GIT_INDEX_FILE: undefined,
+  GIT_NAMESPACE: undefined,
+  GIT_OBJECT_DIRECTORY: undefined,
+  GIT_PREFIX: undefined,
+  GIT_WORK_TREE: undefined,
+} as const satisfies { readonly [Name in string]: undefined };
+
+/**
+ * Variables a command runs with: a value sets one, `undefined` removes an inherited one.
+ */
+export type ProcessEnvironment = { readonly [Name in string]: string | undefined };
 
 /**
  * The separator of `-z` output's paths.
@@ -61,25 +85,17 @@ const refused = (command: GitCommand, ran: ProcessRun) => {
 };
 
 /**
- * The failure of a git command that did not run to an exit code, worded for its reason.
+ * The failure of a git command that did not run to an exit code, in the words every tool's unfinished process gets
+ * (`unfinishedReport`), naming the command and its folder.
  */
 const unfinished = (command: GitCommand) => {
   return ({ reason }: ProcessUnfinished) => {
-    return Match.value(reason).pipe(
-      Match.tag('ProcessLost', ({ message }) => {
-        return failed(command, reason, `lost after it started: ${message}`);
-      }),
-      Match.tag('ProcessNotStarted', ({ message }) => {
-        return failed(command, reason, message);
-      }),
-      Match.tag('ProcessSignalled', ({ signal }) => {
-        return failed(command, reason, `stopped by ${signal}`);
-      }),
-      Match.tag('ProcessTimedOut', ({ after }) => {
-        return failed(command, reason, `took longer than ${Duration.format(after)}`);
-      }),
-      Match.exhaustive,
-    );
+    return GitFailed.make({
+      args: command.args,
+      folder: command.folder,
+      message: unfinishedReport(`${commandOf(command.args)} in ${command.folder}`, reason).message,
+      reason,
+    });
   };
 };
 
@@ -91,6 +107,11 @@ export interface GitLimits {
    * How long the command may take before it is stopped.
    */
   readonly deadline: Duration.Duration;
+  /**
+   * Variables the command runs with beside the inherited ones and those every command gets, over both: `REDIRECTING_GIT`
+   * for a git that acts on its folder alone, a test's identity and configuration.
+   */
+  readonly environment?: ProcessEnvironment;
   /**
    * How long the process has to end after `SIGTERM` before it is killed; `PROCESS_GRACE` when not given.
    */
@@ -106,7 +127,10 @@ export const gitRunWithin = Effect.fn('gitRunWithin')(function* (root: string, a
   return yield* runBoundedProcess(
     ChildProcess.make('git', args, {
       cwd: root,
-      env: GIT_ENVIRONMENT,
+      env: {
+        ...GIT_ENVIRONMENT,
+        ...limits.environment,
+      },
       extendEnv: true,
       forceKillAfter: limits.grace ?? PROCESS_GRACE,
       stdin: 'ignore',

@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option } from 'effect';
 
@@ -6,6 +5,7 @@ import type { ReleaseConfigInput } from '#src/features/config/model/release-conf
 import { makeWorld } from '#tests/helpers/fake-world.ts';
 import { deployRunOf, distTagsOf, laneHistory, overtakenWorld, releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { approveOnNpm, checkoutVersion, factsOf, summaryOf, WIDGETS_CONFIG, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * `widgets` with `@acme/widgets` staged into `staging` (approved on npm under the `staging` dist-tag) and promoted to
@@ -26,7 +26,7 @@ const CHAINED: ReleaseConfigInput = {
   },
 };
 
-layer(NodeServices.layer)('Release stages: promotions and late approvals', (it) => {
+layer(SCENARIO_SERVICES)('Release stages: promotions and late approvals', (it) => {
   it.effect('promotes a release along its `after` chain, the same version, behind the next lane’s sign-off', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* releasedWorld(['1.2.0'], CHAINED);

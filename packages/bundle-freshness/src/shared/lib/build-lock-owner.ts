@@ -1,4 +1,4 @@
-import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess, unindent, writeFileAtomic } from '@microeinhundert/effect-kit';
 import { Array, Context, Effect, FileSystem, Function, Option, Path, type PlatformError, Predicate, Random, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -158,13 +158,10 @@ export const writeOwner = Effect.fn('writeOwner')(function* (folder: string, own
  * it, so a reader sees one or the other, whole.
  */
 export const rewriteOwner = Effect.fn('rewriteOwner')(function* (lock: string, owner: typeof Owner.Type) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const text = yield* Effect.orDie(encodeOwner(owner));
-  const next = path.join(lock, String.concat(OWNER_FILE, '.next'));
 
-  yield* fileSystem.writeFileString(next, text);
-  yield* fileSystem.rename(next, path.join(lock, OWNER_FILE));
+  yield* writeFileAtomic(path.join(lock, OWNER_FILE), text);
 });
 
 /**

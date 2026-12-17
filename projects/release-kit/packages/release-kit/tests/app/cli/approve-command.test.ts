@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option } from 'effect';
 import { Command } from 'effect/cli';
@@ -6,7 +5,8 @@ import { Command } from 'effect/cli';
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { refusalTag, registryStatus, stagedWorld } from '#tests/helpers/approval-scenario.ts';
 import { deployedByHand, distTagsOf, laneHistory, overtakenWorld } from '#tests/helpers/lane-scenario.ts';
-import { approveOnNpm, factsOf, onMaintainersMachine, WIDGETS_WORKFLOW, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { approveOnNpm, factsOf, onMaintainersMachine, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES, WIDGETS_WORKFLOW } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * release-kit's command tree, run on the given arguments.
@@ -31,7 +31,7 @@ interface RefusedReference {
   readonly title: string;
 }
 
-layer(NodeServices.layer)('release-kit approve', (it) => {
+layer(SCENARIO_SERVICES)('release-kit approve', (it) => {
   it.effect('refuses to approve where the lane’s intended release is no semver version, rather than ordering it', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* overtakenWorld();

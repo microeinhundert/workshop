@@ -23,7 +23,7 @@ const GatesListSchema = Schema.NonEmptyArray(GateEntrySchema);
  * docs space (`docs.space`), the notification channel (`notify.channel`) and the error tracker's project
  * (`errors.project`). Every field is optional.
  */
-export const ProjectGroupSchema = Schema.Struct({
+const ProjectGroupSchema = Schema.Struct({
   docs: Schema.Struct({
     space: NonBlankSchema.annotate({
       description: "The docs space the group's documentation lives in.",
@@ -81,7 +81,7 @@ export type ProjectGroup = typeof ProjectGroupSchema.Type;
  * A kind of project and the defaults of its projects: `stack`, `gates` and `deploy_branches`; a `stackless` kind (a
  * tool, say) takes no stack, neither its own default nor a project's.
  */
-export const ProjectKindSchema = Schema.Struct({
+const ProjectKindSchema = Schema.Struct({
   deployBranches: NonEmptyListSchema.annotate({
     description: 'The branches the projects of this kind deploy from; the default of every project of the kind.',
   }).pipe(Schema.optionalKey),
@@ -113,7 +113,7 @@ export type ProjectKind = typeof ProjectKindSchema.Type;
  * A project the catalog lists: its `name`, which a repository's identity is matched against, its `group` and `kind`,
  * and what it sets itself instead of its kind's defaults.
  */
-export const ProjectEntrySchema = Schema.Struct({
+const ProjectEntrySchema = Schema.Struct({
   deployBranches: NonEmptyListSchema.annotate({
     description: "The branches the project deploys from; its kind's when absent.",
   }).pipe(Schema.optionalKey),

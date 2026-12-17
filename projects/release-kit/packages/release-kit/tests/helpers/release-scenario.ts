@@ -3,13 +3,13 @@ import { ConfigProvider, Effect, FileSystem, Function, Option, Path, pipe, Recor
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
-import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
-import { buildStage, releaseStage } from '#src/features/steps/lib/release-stages.ts';
+import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { shippedWorkflow } from '#src/shared/api/shipped-workflow.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 import { pointedDistTag } from '#tests/helpers/fake-npm.ts';
-import { type FakeWorld, type RegistryEntry, runExit, type World, worldFacts } from '#tests/helpers/fake-world.ts';
+import { type FakeWorld, type RegistryEntry, type World, worldFacts } from '#tests/helpers/fake-world.ts';
 import { configModuleText } from '#tests/helpers/release-config-files.ts';
+import { workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
 import { inWorld, type PortOverrides } from '#tests/helpers/world-services.ts';
 
 /**
@@ -140,35 +140,6 @@ export const widgetsRepository = Effect.fn('widgetsRepository')(function* (versi
 });
 
 /**
- * The thin workflow of `widgets`, whose runs call the reusable workflow.
- */
-export const WIDGETS_WORKFLOW = '.github/workflows/widgets-release.yml';
-
-/**
- * The environment of a GitHub Actions job of `acme/widgets` in the given run.
- */
-export const jobEnv = (run: string) => {
-  return ConfigProvider.fromEnv({
-    env: {
-      GITHUB_REPOSITORY: 'acme/widgets',
-      GITHUB_RUN_ID: run,
-    },
-  });
-};
-
-/**
- * Records in the world that a run ran the thin workflow of `widgets`, as GitHub does when it starts the run.
- */
-export const startRun = (world: FakeWorld, run: string) => {
-  return Ref.update(world.state, (state): World => {
-    return {
-      ...state,
-      runs: Record.set(state.runs, run, WIDGETS_WORKFLOW),
-    };
-  });
-};
-
-/**
  * The environment of a GitHub Actions job of `acme/widgets`.
  */
 export const JOB_ENV = ConfigProvider.fromEnv({
@@ -176,31 +147,6 @@ export const JOB_ENV = ConfigProvider.fromEnv({
     GITHUB_REPOSITORY: 'acme/widgets',
   },
 });
-
-/**
- * The stages of a workflow run: the build stage, the meeting point of concurrent runs, then the release stage inside
- * the target's concurrency group.
- */
-const stages = (world: FakeWorld, meeting: Effect.Effect<void>) => {
-  return Effect.fnUntraced(function* (configFile: string, event: ReleaseEvent) {
-    const artifacts = yield* buildStage(configFile, event);
-    yield* meeting;
-
-    return yield* world.group.withPermits(1)(releaseStage(configFile, event, artifacts));
-  });
-};
-
-/**
- * One run of the reusable workflow for an event against the world, as GitHub Actions runs it in a job of
- * `acme/widgets` (the run's id is its name, which a rerun of the run keeps): the build stage, then the release stage
- * inside the target's concurrency group, each observing and planning afresh; concurrent runs given one meeting point
- * (`meetingPoint`) start their release stages together. Its exit, interrupted where the world cut it off.
- */
-export const workflowRunOn = (event: ReleaseEvent, meeting: Effect.Effect<void> = Effect.void) => {
-  return (world: FakeWorld, configFile: string, run: string) => {
-    return Effect.andThen(startRun(world, run), stages(world, meeting)(configFile, event).pipe(inWorld(world, run), Effect.provideService(ConfigProvider.ConfigProvider, jobEnv(run)), runExit(world)));
-  };
-};
 
 /**
  * Runs an effect as a maintainer's command on their machine against the world: the platform services are the world's

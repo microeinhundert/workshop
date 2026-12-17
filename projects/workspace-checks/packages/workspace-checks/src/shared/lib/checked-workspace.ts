@@ -1,13 +1,8 @@
-import type { Workspace } from '@microeinhundert/workspaces';
+import { DEPENDENCY_FIELDS, type Workspace } from '@microeinhundert/workspaces';
 import { Array, pipe, Record, Tuple } from 'effect';
 
 import { packageExports } from '#src/shared/model/package-exports.ts';
 import type { CheckedWorkspace, WorkspaceDependency } from '#src/shared/model/workspace.ts';
-
-/**
- * The fields of a manifest that list the packages it depends on, in the order a dependency's fields are named.
- */
-const DEPENDENCY_FIELDS: readonly ('dependencies' | 'devDependencies' | 'optionalDependencies' | 'peerDependencies')[] = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 
 /**
  * The workspace as the structure checks read it, from the manifest the repository read once: every package it depends

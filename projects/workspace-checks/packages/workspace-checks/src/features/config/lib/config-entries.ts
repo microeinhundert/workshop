@@ -300,7 +300,7 @@ const entryCheck = Effect.fn('entryCheck')(function* (constructors: readonly Che
 /**
  * A Check a configuration's entry configures, with the entry as the configuration runs it.
  */
-export interface ConfiguredCheck {
+interface ConfiguredCheck {
   readonly check: Check;
   readonly entry: ConfiguredEntry;
 }

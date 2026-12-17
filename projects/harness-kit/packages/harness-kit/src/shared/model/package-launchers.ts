@@ -62,7 +62,7 @@ type Words = readonly [string, ...string[]];
  * are possible when an option the launcher table does not know came before the program (its value may be the next
  * word), which start at each later word.
  */
-export interface Launched {
+interface Launched {
   readonly command: Words;
   readonly folder: Option.Option<string>;
   readonly guesses: readonly Words[];

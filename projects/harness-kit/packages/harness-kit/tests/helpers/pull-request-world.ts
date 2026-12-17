@@ -1,4 +1,5 @@
-import { git, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Function, Option, pipe, type Schema, String } from 'effect';
 
 import { CommentIdSchema, type ForgeComment, type PullRequest, type ReviewThread, ThreadIdSchema } from '#src/features/forge/model/forge-records.ts';

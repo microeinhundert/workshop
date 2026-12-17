@@ -18,7 +18,7 @@ export const BUILD_LOG = 'codegraph-index.log';
 /**
  * A generation of the build log: its number and its file's name.
  */
-export interface LogGeneration {
+interface LogGeneration {
   readonly name: string;
   readonly number: number;
 }

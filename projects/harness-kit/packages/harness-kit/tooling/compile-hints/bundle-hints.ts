@@ -10,7 +10,7 @@ import { chunksInImportCycles, staticImports } from './import-cycles.ts';
  * The functions that ran in each chunk of a bundle, by the chunk's key: its `file:` URL relative to the bundle's
  * folder, as `executedFunctions` reads it from Node's coverage (forward slashes, percent-encoded).
  */
-export type ExecutedChunks = { readonly [Key in string]: readonly FunctionRange[] };
+type ExecutedChunks = { readonly [Key in string]: readonly FunctionRange[] };
 
 /**
  * A bundle's folder: its path and its `file:` URL, ending in a slash, against which the chunks' keys resolve.

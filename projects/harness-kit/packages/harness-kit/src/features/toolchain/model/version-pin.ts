@@ -14,7 +14,7 @@ export const VersionMatchSchema = Schema.Literals(['atLeast', 'exact', 'major', 
 /**
  * How a pinned version is compared with the installed one.
  */
-export type VersionMatch = typeof VersionMatchSchema.Type;
+type VersionMatch = typeof VersionMatchSchema.Type;
 
 /**
  * A version as a tool prints it: two or more dotted numbers and a semver prerelease tag after a `-`, which leaves out a
@@ -153,7 +153,7 @@ const versionOrder: Order.Order<string> = Order.combine(Order.mapInput(Order.Arr
  * How an installed version stands to its pin: the `same`, `newer` (which `atLeast` accepts with a note) or `different`
  * (which is a mismatch).
  */
-export type VersionVerdict = 'different' | 'newer' | 'same';
+type VersionVerdict = 'different' | 'newer' | 'same';
 
 /**
  * How an installed version stands to its pin under `atLeast`: another major or an older version differs, the pin itself
@@ -204,11 +204,4 @@ export const versionVerdict = (match: VersionMatch, installed: string, pin: stri
     }),
     Match.exhaustive,
   );
-};
-
-/**
- * Whether the installed version satisfies the pin under the given way of comparing them.
- */
-export const versionMatches = (match: VersionMatch, installed: string, pin: string): boolean => {
-  return versionVerdict(match, installed, pin) !== 'different';
 };

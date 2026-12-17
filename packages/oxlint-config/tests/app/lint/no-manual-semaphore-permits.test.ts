@@ -1,5 +1,8 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { noManualSemaphorePermits } from '#src/app/lint/no-manual-semaphore-permits.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic each permit taken or released by hand reports.
@@ -64,4 +67,14 @@ ruleTester.run('house/no-manual-semaphore-permits', noManualSemaphorePermits, {
     'const first = queue.take(1); const rest = stream.release(1);',
     "import { Semaphore } from 'other'; const held = Semaphore.take(permit, 1);",
   ],
+});
+
+describe('house/no-manual-semaphore-permits message', () => {
+  it('names the tooling alternative', () => {
+    assert.include(messageOf(noManualSemaphorePermits, 'semaphoreConstruction'), 'A module in `scripts/` or `tooling/` is not checked by this rule');
+  });
+
+  it('shows the withPermits form', () => {
+    assert.include(messageOf(noManualSemaphorePermits, 'semaphoreConstruction'), 'semaphore.withPermits(1)(effect)');
+  });
 });

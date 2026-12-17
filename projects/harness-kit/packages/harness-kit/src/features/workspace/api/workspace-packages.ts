@@ -9,7 +9,7 @@ export type WorkspacePackage = Pick<Workspace, 'directory' | 'name'>;
 /**
  * Which workspace packages the check reads.
  */
-export interface WorkspaceSelection {
+interface WorkspaceSelection {
   /**
    * The glob, relative to the checkout, of their manifests; when absent, the manifests of the folders the root
    * manifest's `workspaces` globs name. A folder that does not exist matches nothing.

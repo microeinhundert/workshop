@@ -180,15 +180,18 @@ export interface World {
 }
 
 /**
- * A world, the concurrency group the reusable workflow runs a target's release stage in, and the signal the world
- * gives the running run's harness when it cuts the run off.
+ * A world, the concurrency groups the reusable workflow runs its jobs in, and the signal the world gives the running
+ * run's harness when it cuts the run off.
  */
 export interface FakeWorld {
   /**
    * Completed by the write the world cuts the current run off after; {@link runExit} then interrupts the run's fiber.
    */
   readonly cut: Ref.Ref<Deferred.Deferred<void>>;
-  readonly group: Semaphore.Semaphore;
+  /**
+   * The concurrency groups jobs ran in so far, by name, each letting one job in at a time ({@link inGroup}).
+   */
+  readonly groups: Ref.Ref<{ readonly [Name in string]: Semaphore.Semaphore }>;
   readonly state: Ref.Ref<World>;
 }
 
@@ -248,18 +251,36 @@ const EMPTY_WORLD: World = {
  */
 export const makeWorld = Effect.fn('makeWorld')(function* (seed: (empty: World) => World = Function.identity) {
   const state = yield* Ref.make(seed(EMPTY_WORLD));
-  const group = yield* Semaphore.make(1);
+  const groups = yield* Ref.make<{ readonly [Name in string]: Semaphore.Semaphore }>({});
   const signal = yield* Deferred.make<void>();
   const cut = yield* Ref.make(signal);
 
   const world: FakeWorld = {
     cut,
-    group,
+    groups,
     state,
   };
 
   return world;
 });
+
+/**
+ * Runs a job inside one of the world's concurrency groups, by name: one job of a group at a time, as GitHub Actions
+ * runs the jobs sharing a `concurrency.group`. A group is made the first time a job names it.
+ */
+export const inGroup = (world: FakeWorld, name: string) => {
+  return Effect.fnUntraced(function* <Value, Failure, Requirements>(job: Effect.Effect<Value, Failure, Requirements>) {
+    const fresh = yield* Semaphore.make(1);
+
+    const group = yield* Ref.modify(world.groups, (groups) => {
+      const made = Option.getOrElse(Record.get(groups, name), Function.constant(fresh));
+
+      return Tuple.make(made, Record.set(groups, name, made));
+    });
+
+    return yield* group.withPermits(1)(job);
+  });
+};
 
 /**
  * A new world holding what another holds now, with a state of its own from here on: a case that runs a stage again

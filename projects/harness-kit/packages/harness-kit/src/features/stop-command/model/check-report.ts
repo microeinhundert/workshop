@@ -36,7 +36,7 @@ export interface CommandOutcome {
 /**
  * A file a stop command needs, relative to the folder it runs in.
  */
-export interface RequiredFile {
+interface RequiredFile {
   readonly file: string;
   /**
    * The command that installs it.

@@ -1,5 +1,7 @@
 import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Array, Boolean, Effect, FileSystem, Function, Option, Path, pipe, type PlatformError, Record, Result, Schema, String } from 'effect';
+import { Array, Boolean, Effect, FileSystem, Option, Path, pipe, type PlatformError, Record, Result, Schema, String } from 'effect';
+import { absentWhenMissing } from '@microeinhundert/effect-kit';
+
 
 /**
  * The lockfile of npm, which names every package an install puts below `node_modules/`.
@@ -65,7 +67,7 @@ const lockfileText = Effect.fnUntraced(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  return yield* fileSystem.readFileString(path.join(root, LOCKFILE)).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+  return yield* absentWhenMissing(fileSystem.readFileString(path.join(root, LOCKFILE)));
 });
 
 /**

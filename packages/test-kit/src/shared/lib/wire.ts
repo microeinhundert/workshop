@@ -20,4 +20,4 @@ export const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unkno
 /**
  * Parses a captured JSON request body, which must be text.
  */
-export const decodeJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json));
+export const decodeJson = Schema.decodeEffect(Schema.fromJsonString(Schema.Json));

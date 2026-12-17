@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { GitFailed } from '@microeinhundert/git';
-import { git, temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Schema } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';

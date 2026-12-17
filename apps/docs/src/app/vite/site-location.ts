@@ -31,10 +31,19 @@ export const withSlashes = (path: string) => {
 };
 
 /**
- * The base path of the deployment, with a slash at each end: the value of {@link BASE_PATH_VARIABLE}, `/` when unset.
- * Vite loads a configuration outside any application runtime, so the read runs its effect here.
+ * The base path of the deployment, with a slash at each end: the value of {@link BASE_PATH_VARIABLE}, `/` when unset. A
+ * program reads it from its own configuration; a build configuration reads it with {@link environmentBasePath}.
  */
-export const DOCS_BASE_PATH = Config.String(BASE_PATH_VARIABLE).pipe(Config.withDefault('/'), Effect.map(withSlashes), Effect.runSync);
+export const docsBasePath = Config.String(BASE_PATH_VARIABLE).pipe(Config.withDefault('/'), Config.map(withSlashes));
+
+/**
+ * The base path of the deployment as the environment gives it when a build configuration is made. Vite and React Router
+ * load a configuration outside any application runtime and want its values at once, so the read runs its effect here,
+ * each time a factory asks: nothing is read when this module loads.
+ */
+export const environmentBasePath = (): string => {
+  return docsBasePath.pipe(Effect.runSync);
+};
 
 /**
  * The folder name below `projects/` of the docs app at the given folder (`projects/<project>/apps/docs`), none for a

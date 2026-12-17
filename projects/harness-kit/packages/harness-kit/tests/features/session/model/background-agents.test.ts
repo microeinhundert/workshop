@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Schema } from 'effect';
+import { Array, Effect, Schema, String } from 'effect';
 
 import { AgentIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { LaunchSchema, NoticeSchema, runningBackgroundAgents } from '#src/features/session/model/background-agents.ts';
@@ -34,6 +34,11 @@ const encodeNotice = Schema.encodeEffect(Schema.fromJsonString(NoticeSchema));
  * Writes a tool result as a transcript line.
  */
 const encodeToolResult = Schema.encodeEffect(Schema.fromJsonString(ToolResultSchema));
+
+/**
+ * Writes any JSON as a transcript line: an object or array on one line, since JSON text holds no line break.
+ */
+const encodeNoise = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
  * The text of a background agent's completion notice.
@@ -111,6 +116,25 @@ const transcriptOf = (lines: readonly Effect.Effect<string, Schema.SchemaError>[
 };
 
 describe('runningBackgroundAgents', () => {
+  it.effect.prop('names the same agents whatever lines that are neither a launch nor a notice stand between the others', [Schema.Array(Schema.Json)], ([values]) => {
+    return Effect.gen(function* () {
+      const noise = yield* Effect.forEach(
+        values,
+        (value) => {
+          return encodeNoise(value);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const marked = yield* transcriptOf([launched('a1'), launched('a2'), finished('a1')]);
+      const mixed = Array.join([...noise, ...String.split(marked, '\n'), ...noise], '\n');
+
+      assert.deepStrictEqual(runningBackgroundAgents(mixed), [AgentIdSchema.make('a2')]);
+    });
+  });
+
   it.effect('names a background agent launched and not yet finished', () => {
     return Effect.gen(function* () {
       const transcript = yield* transcriptOf([launched('a1'), launched('a2'), finished('a1')]);

@@ -1,8 +1,10 @@
 import { assert, layer } from '@effect/vitest';
-import { ConfigProvider, Effect, FileSystem, Function, Number, Option, Path, Ref } from 'effect';
+import { assertSome } from '@effect/vitest/utils';
+import { ConfigProvider, Effect, FileSystem, Function, Number, Option, Path, Ref, String } from 'effect';
 
 import { buildBundle } from '#src/shared/lib/build-bundle.ts';
 import { HeldLockToken, LOCK_FOLDER, LOCK_TOKEN_VARIABLE } from '#src/shared/lib/build-lock-owner.ts';
+import { bundleProblem } from '#src/shared/lib/bundle-problem.ts';
 import { SOURCE_HASHES_FILE } from '#src/shared/lib/source-hashes.ts';
 import { ENSURE_BUILT_SERVICES, ensureStaged, SLOW_BUILD, STAGED_CONFIG, stagedPackage } from '#tests/helpers/staged-package.ts';
 
@@ -93,6 +95,30 @@ layer(ENSURE_BUILT_SERVICES, {
       assert.isFalse(again);
       assert.sameMembers(siblings, ['dist', 'package.json', 'src']);
       assert.notInclude(siblings, LOCK_FOLDER);
+    });
+  });
+
+  it.effect('records the sources as they were before the pack, so an edit made while it bundled leaves the bundle stale', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { root } = yield* stagedPackage;
+
+      /**
+       * A stand-in `vp pack` during which a source is saved: the bundle it writes holds the source's earlier text.
+       */
+      const editedWhilePacking = Effect.fn('editedWhilePacking')(function* (packageRoot: string, folder: string) {
+        yield* fileSystem.writeFileString(path.join(folder, 'cli.mjs'), '');
+        yield* fileSystem.writeFileString(path.join(packageRoot, 'src', 'app', 'cli.ts'), 'export const EDITED = true;\n');
+      });
+
+      yield* buildBundle(root, STAGED_CONFIG, editedWhilePacking);
+
+      const problem = yield* bundleProblem(root, STAGED_CONFIG, {
+        sources: STAGED_CONFIG.ownSources,
+      });
+
+      assertSome(Option.map(problem, String.includes('src/app/cli.ts')), true);
     });
   });
 

@@ -19,7 +19,7 @@ const OPERATION = 'repo_resolve';
 /**
  * Where a forge call works: the repository its configuration names, if any, and how `gh` is reached.
  */
-export interface RepositorySource {
+interface RepositorySource {
   readonly endpoint: GhEndpoint;
   readonly repository: Option.Option<string>;
 }

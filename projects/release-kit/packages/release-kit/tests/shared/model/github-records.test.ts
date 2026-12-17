@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { String } from 'effect';
 
-import { signOffDescription } from '#src/features/steps/lib/lane-step.ts';
+import { signOffDescription } from '#src/features/observe/model/deployments.ts';
 import { DESCRIPTION_LIMIT, statusDescription } from '#src/shared/model/github-records.ts';
 
 /**
@@ -34,10 +34,7 @@ describe('Deployment status descriptions', () => {
     },
     {
       description: signOffDescription({
-        distTag: 'latest',
         lane: 'prod',
-        prerelease: false,
-        tag: `${LONG_SCOPED_NAME}@1.3.0`,
         version: '1.3.0',
         workspace: LONG_SCOPED_NAME,
       }),

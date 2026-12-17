@@ -1,3 +1,4 @@
+import { matchesAnyGlob } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predicate, Schema } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
@@ -11,7 +12,7 @@ import { AllowedPathsListInvalid } from '#src/features/paths/model/path-failures
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, editedTarget, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
-import { GlobSchema, matchesAnyGlob } from '#src/shared/model/glob-match.ts';
+import { GlobSchema } from '#src/shared/model/glob-match.ts';
 import { listLines } from '#src/shared/model/list-lines.ts';
 
 /**

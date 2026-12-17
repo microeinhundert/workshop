@@ -21,7 +21,7 @@ export interface OutputBounds {
 /**
  * A check's output as the agent reads it.
  */
-export interface BoundedOutput {
+interface BoundedOutput {
   /**
    * The kept lines.
    */

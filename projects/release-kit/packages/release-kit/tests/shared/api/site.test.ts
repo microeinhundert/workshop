@@ -116,7 +116,7 @@ layer(NodeServices.layer)('Site over the command line', (it) => {
     return Effect.gen(function* () {
       const run = yield* buildOverScript(signalled('SIGKILL'), true);
 
-      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` was ended by SIGKILL.'));
+      assert.deepStrictEqual(failureMessage(run.exit), Option.some('`npx --no-install turbo run build --filter=@acme/site` was stopped by SIGKILL before it finished.'));
     });
   });
 

@@ -38,7 +38,7 @@ const spawnGit = (spawner: ChildProcessSpawner.ChildProcessSpawner['Service'], a
   return gitRunWithin('.', args, {
     deadline: GIT_TIMEOUT,
     grace: WRITE_GRACE,
-  }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(gitCommandFailed(GIT_TIMEOUT, refusedWords(CHECKOUT_FIX))));
+  }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), Effect.mapError(gitCommandFailed(refusedWords(CHECKOUT_FIX))));
 };
 
 /**

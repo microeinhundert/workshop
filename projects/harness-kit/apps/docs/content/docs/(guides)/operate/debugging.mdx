@@ -9,7 +9,7 @@ description: Find out why a call was refused or let through, with config check, 
 
 - harness-kit is installed and the hook entries are in `.claude/settings.json` ([quick start](/docs/getting-started/quick-start)).
 - For a real session you can restart Claude Code with an environment variable set.
-- `config check` and `explain` change nothing, so they are safe to run anywhere.
+- `config check` changes nothing, and `explain` runs the built-in Policies as a dry run, so they are safe to run anywhere; `explain` still runs your own Policies' code and the command of a `stop-command`.
 
 </Callout>
 
@@ -47,7 +47,7 @@ Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 
 A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and for a tool call `tool_name` and `tool_input`. The [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows a one-line way to write one.
 
-`explain` changes nothing: it records no session state, the tracker refuses every write, and the Policies that act after the answer, such as `format-on-edit`, do not run. The kit's internal `touches` Policy runs too but is not listed.
+`explain` is a dry run of the kit: it records no session state, the built-in Policies start nothing and write no file (`codegraph` runs no sync, `rules` copies nothing), the tracker refuses every write, and the Policies that act after the answer, such as `format-on-edit`, do not run. What it cannot hold back is code of your own: a Policy you wrote runs as written, and a `stop-command` runs its command, since the result is its answer. The kit's internal `touches` Policy runs too but is not listed.
 
 ## What happened in a real session?
 

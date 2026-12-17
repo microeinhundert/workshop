@@ -154,7 +154,7 @@ const trackerProblem = (adapter: BuiltInAdapter) => {
  * What is wrong with one of the kit's own adapters, if anything: it answers only the contract it is named after (the
  * `github` forge, the `github` or `jira` tracker) and its options must decode.
  */
-export const builtInAdapterProblem = (adapter: BuiltInAdapter): Option.Option<string> => {
+const builtInAdapterProblem = (adapter: BuiltInAdapter): Option.Option<string> => {
   return Match.value(adapter.name).pipe(
     Match.when(FORGE_ADAPTER, () => {
       return forgeProblem(adapter);
@@ -271,7 +271,7 @@ export const extendAdapters = (file: ConfigFile, adapters: { readonly central: r
 /**
  * The adapters of a loaded configuration, as a service.
  */
-export interface ConfigAdaptersPort {
+interface ConfigAdaptersPort {
   readonly adapters: readonly ConfiguredAdapter[];
 }
 

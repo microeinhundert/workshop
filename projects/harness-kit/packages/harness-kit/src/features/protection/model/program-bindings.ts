@@ -21,7 +21,7 @@ const isLiteral = (node: WordPart): node is Literal => {
  * - `unknown`: anything that sets a value the line does not hold: `read`, `mapfile`, `getopts`, `printf -v`, `unset`,
  *   `${d:=…}`, an appending `+=`, a `NAME=value` before a command, or an assigning builtin given options.
  */
-export type BindingKind = 'list' | 'number' | 'unknown' | 'value';
+type BindingKind = 'list' | 'number' | 'unknown' | 'value';
 
 /**
  * A variable a command binds: its name, how it binds it, the words that give its value and whether the binding only

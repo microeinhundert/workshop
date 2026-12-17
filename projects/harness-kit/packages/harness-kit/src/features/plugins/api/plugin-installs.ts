@@ -31,7 +31,7 @@ const RegistrySchema = Schema.Struct({
 /**
  * Decodes the registry from its text.
  */
-const decodeRegistry = Schema.decodeUnknownEffect(Schema.fromJsonString(RegistrySchema));
+const decodeRegistry = Schema.decodeEffect(Schema.fromJsonString(RegistrySchema));
 
 /**
  * An installed plugin and the version the session runs: the oldest plain version among the installs that apply to the

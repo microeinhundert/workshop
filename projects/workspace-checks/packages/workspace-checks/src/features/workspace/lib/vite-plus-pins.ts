@@ -1,4 +1,4 @@
-import { decodeManifest, type PackageManifest } from '@microeinhundert/workspaces';
+import { decodeManifest, DEPENDENCY_FIELDS, type PackageManifest } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Path, pipe, Predicate, Schema, String } from 'effect';
 
 import type { CheckContext, Finding } from '#src/features/check/model/check.ts';
@@ -6,9 +6,9 @@ import { checkConstructor } from '#src/features/config/model/check-constructor.t
 import { declaredFile } from '#src/shared/lib/declared-file.ts';
 
 /**
- * The fields of a manifest that can hold a companion of `vite-plus`.
+ * The fields of a manifest that can hold a companion of `vite-plus`: its dependency fields and its `overrides`.
  */
-const DependencyFieldSchema = Schema.Literals(['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies', 'overrides']);
+const DependencyFieldSchema = Schema.Literals([...DEPENDENCY_FIELDS, 'overrides']);
 
 /**
  * A field of a manifest that can hold a companion of `vite-plus`.
@@ -26,7 +26,7 @@ interface FolderManifest {
 /**
  * A companion of `vite-plus` that is not on the spec `vite-plus` pins: where it sits, what it is and what to set.
  */
-export interface PinMismatch {
+interface PinMismatch {
   readonly current: string | undefined;
   readonly expected: string;
   readonly field: DependencyField;

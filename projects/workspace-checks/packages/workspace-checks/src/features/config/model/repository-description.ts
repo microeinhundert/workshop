@@ -6,7 +6,7 @@ import { ConsumptionPointSchema, ListedPlaceSchema, RetiredNameSchema } from '#s
  * Where a repository's projects sit: the folder that holds one folder per project, and the globs of the workspaces
  * inside a project's folder.
  */
-export const ProjectsLayoutSchema = Schema.Struct({
+const ProjectsLayoutSchema = Schema.Struct({
   folder: Schema.NonEmptyString.annotate({
     description: 'The folder, relative to the repository root, that holds one folder per project.',
     examples: ['projects'],
@@ -58,7 +58,7 @@ export type Naming = typeof NamingSchema.Type;
 /**
  * The glossary of a project and the map at the repository root that links every project's glossary.
  */
-export const GlossarySchema = Schema.Struct({
+const GlossarySchema = Schema.Struct({
   file: Schema.NonEmptyString.annotate({
     description: "The name of a project's glossary file, in the project's folder.",
     examples: ['GLOSSARY.md'],

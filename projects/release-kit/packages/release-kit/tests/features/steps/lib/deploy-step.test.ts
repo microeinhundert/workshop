@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, ConfigProvider, Effect, Option, Record, Ref, Struct } from 'effect';
 
@@ -10,6 +9,7 @@ import type { FakeWorld, World } from '#tests/helpers/fake-world.ts';
 import { WAITING } from '#tests/helpers/observed-widgets.ts';
 import { decodedConfig } from '#tests/helpers/release-config-files.ts';
 import { factsOf, JOB_ENV, WIDGETS_CONFIG, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 import { inWorld } from '#tests/helpers/world-services.ts';
 
 /**
@@ -65,7 +65,7 @@ const runStatuses = Effect.fnUntraced(function* (world: FakeWorld) {
   });
 });
 
-layer(NodeServices.layer)('Deploy step', (it) => {
+layer(SCENARIO_SERVICES)('Deploy step', (it) => {
   it.effect('reads a rejection from an older Deployment of the version, and rejects the npm staging and deletes the draft', () => {
     return Effect.gen(function* () {
       const { world } = yield* racedWorld();

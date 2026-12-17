@@ -67,7 +67,13 @@ const appendPattern = Effect.fnUntraced(
         );
       }),
       Effect.ignore,
-      Effect.catchDefect(Function.constant(Effect.void)),
+      Effect.catchDefect((defect) => {
+        return Effect.logWarning('exclude_file_append_died').pipe(
+          Effect.annotateLogs({
+            problem: causeProblem(defect),
+          }),
+        );
+      }),
     );
   },
 );

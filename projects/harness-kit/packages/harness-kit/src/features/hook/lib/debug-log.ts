@@ -1,4 +1,5 @@
-import { Array, Clock, Effect, Function, Logger, LogLevel, MutableRef, Random, References } from 'effect';
+import { causeProblem } from '@microeinhundert/kit-foundation';
+import { Array, Clock, Effect, Logger, LogLevel, MutableRef, Random, References } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -27,10 +28,19 @@ const debugEntryName = Effect.fn('debugEntryName')(function* (input: HookInput) 
 
 /**
  * Runs the write of a debug log with any failure or defect dropped: the debug log is a diagnosis, never part of the
- * answer. An interruption still interrupts.
+ * answer. A defect is logged as a warning first, so it is not lost unseen. An interruption still interrupts.
  */
 const dropFailures = <Failure>(write: Effect.Effect<void, Failure>) => {
-  return write.pipe(Effect.ignore, Effect.catchDefect(Function.constant(Effect.void)));
+  return write.pipe(
+    Effect.ignore,
+    Effect.catchDefect((defect) => {
+      return Effect.logWarning('debug_log_write_died').pipe(
+        Effect.annotateLogs({
+          problem: causeProblem(defect),
+        }),
+      );
+    }),
+  );
 };
 
 /**

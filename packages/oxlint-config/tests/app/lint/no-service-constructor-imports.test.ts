@@ -5,9 +5,10 @@ import { scriptRuleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
  * The root of the fixture package under `tests/fixtures/`, whose modules export a service constructor
- * (`issue-service.ts`), a pure factory (`lexer.ts`) and a builder from a run-time value (`project-resolver.ts`),
- * all in `src/shared/lib/`, and whose `package.json` maps `#src/*` to `./src/*` and `#issues` to the service
- * constructor's module.
+ * (`issue-service.ts`, and behind a `pipe` or a constructor imported by name in `piped-services.ts`), a pure factory
+ * (`lexer.ts`) and builders from a run-time value (`project-resolver.ts`, `project-reader.ts`), all in
+ * `src/shared/lib/`, and whose `package.json` maps `#src/*` to `./src/*` and `#issues` to
+ * the service constructor's module.
  */
 const FIXTURE_ROOT = join(import.meta.dirname, '..', '..', 'fixtures', 'service-package');
 
@@ -37,8 +38,30 @@ const importsIssueService = (code: string, path: string) => {
   };
 };
 
+/**
+ * A module of the fixture package that imports the named service constructor of `piped-services.ts`, reported once.
+ */
+const importsPipedService = (name: string) => {
+  return {
+    code: `import { ${name} } from "./piped-services.ts";`,
+    errors: [
+      {
+        data: {
+          name,
+        },
+        messageId: 'serviceConstructorImport',
+      },
+    ],
+    filename: inFixture('src/shared/lib/runtime.ts'),
+    output: null,
+  };
+};
+
 scriptRuleTester.run('house/no-service-constructor-imports', noServiceConstructorImports, {
   invalid: [
+    importsPipedService('makeTracedService'),
+    importsPipedService('makeAnnotatedService'),
+    importsPipedService('makeNamedService'),
     importsIssueService('import { makeIssueService } from "./issue-service.ts";', 'src/shared/lib/runtime.ts'),
     importsIssueService('import { makeIssueService as createIssueService } from "../issue-service.ts";', 'src/shared/lib/app/runtime.ts'),
     importsIssueService('import { makeIssueService } from "#src/shared/lib/issue-service.ts";', 'src/shared/lib/app/runtime.ts'),
@@ -58,6 +81,10 @@ scriptRuleTester.run('house/no-service-constructor-imports', noServiceConstructo
   ],
   valid: [
     {
+      code: 'import { makeLabels } from "./piped-services.ts";',
+      filename: inFixture('src/shared/lib/runtime.ts'),
+    },
+    {
       code: 'import { makeLexer } from "./lexer.ts";\nmakeLexer("echo");',
       filename: inFixture('src/shared/lib/runtime.ts'),
     },
@@ -67,6 +94,10 @@ scriptRuleTester.run('house/no-service-constructor-imports', noServiceConstructo
     },
     {
       code: 'import { makeProjectResolver } from "./project-resolver.ts";',
+      filename: inFixture('src/shared/lib/runtime.ts'),
+    },
+    {
+      code: 'import { makeProjectReader } from "./project-reader.ts";',
       filename: inFixture('src/shared/lib/runtime.ts'),
     },
     {

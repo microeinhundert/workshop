@@ -1,8 +1,7 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { absentWhenUnreadable, PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
@@ -85,7 +84,7 @@ export const versionOutput = Effect.fn('versionOutput')(function* (command: read
 /**
  * A pin file as found: where it is and its text.
  */
-export interface FoundPinFile {
+interface FoundPinFile {
   readonly file: string;
   readonly text: string;
 }
@@ -118,7 +117,7 @@ const isRegularFile = Effect.fnUntraced(function* (file: string) {
 /**
  * The folders a pin file is looked for in: from the session's folder up to the repository root.
  */
-export interface PinFolders {
+interface PinFolders {
   readonly root: string;
   readonly session: string;
 }

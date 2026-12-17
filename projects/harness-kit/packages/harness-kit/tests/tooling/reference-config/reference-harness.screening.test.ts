@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
 import { Array, Effect, Path, Tuple } from 'effect';
 
 import { CLASSIFY_COMMAND_OPERATION } from '#src/features/forge/model/forge-operations.ts';

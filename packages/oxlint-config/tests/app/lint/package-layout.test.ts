@@ -289,4 +289,8 @@ describe('house/package-layout unmirrored message', () => {
   it('names tests/files/ as the place for a test of files, configuration or another subject that is no module', () => {
     assert.include(messageOf(packageLayout, 'unmirrored'), 'test of files, configuration or any other subject that is no module (a stylesheet, a manifest, a document) goes in `tests/files/`');
   });
+
+  it('names the model aspect as the name of a test of a TLA+ model', () => {
+    assert.include(messageOf(packageLayout, 'unmirrored'), '`<module>.model.test.ts`');
+  });
 });

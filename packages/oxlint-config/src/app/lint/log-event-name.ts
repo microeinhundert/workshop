@@ -166,8 +166,9 @@ export const logEventName = defineRule({
     messages: {
       eventName: 'A log message is an event-name literal in lowercase words joined by underscores (`library_request`), inline or as a module constant, so log lines are searchable by event. Put what varies, a tag included, into `Effect.annotateLogs` fields.',
       ignoreLog:
-        'A `log` option on `Effect.ignore` or `Effect.ignoreCause` logs the whole cause it drops, messages and stack included. Where the package has helpers that log the event with annotated fields and then drop the failure (such as `ignoreLogged` and `ignoreCauseLogged`), use them; elsewhere, log an annotated `Effect.log*` event with `Effect.tapError` (or `Effect.tapCause`), then `Effect.ignore`.',
-      payload: 'A log entry takes its event name only. Carry ids, states and sizes in `Effect.annotateLogs` fields, never a payload argument, which writes whatever it holds (messages, URLs, secrets) into the log.',
+        'A `log` option on `Effect.ignore` or `Effect.ignoreCause` logs the whole cause it drops, messages and stack included. Where the package has helpers that log the event with annotated fields and then drop the failure (such as `ignoreLogged` and `ignoreCauseLogged`), use them; elsewhere, log an annotated `Effect.log*` event with `Effect.tapError` (or `Effect.tapCause`), then `Effect.ignore`. To observe the whole cause without handling it, run the effect with `Effect.exit`, log the event with annotated fields when the exit is a failure, and carry on with the exit.',
+      payload:
+        "A log entry takes its event name only. Carry ids, states and sizes in `Effect.annotateLogs` fields, never a payload argument, which writes whatever it holds (messages, URLs, secrets) into the log. A cause is carried the same way, as a field: `Effect.logError('library_request_failed').pipe(Effect.annotateLogs({ cause: Cause.pretty(cause) }))`.",
     },
     type: 'suggestion',
   },

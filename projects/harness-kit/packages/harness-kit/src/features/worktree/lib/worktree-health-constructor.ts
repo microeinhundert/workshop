@@ -3,7 +3,7 @@
 import { Array, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { worktreeCheckPending } from '#src/features/session/api/worktree-marks.ts';
+import { worktreeCheckPending } from '#src/features/session/lib/worktree-check-pending.ts';
 import { SESSION_START_TIMEOUT, sessionStartTimeout, WORKTREE_CHECK_MATCHERS } from '#src/features/session/model/session-start-deadline.ts';
 import { WorktreeHealthOptionsSchema, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
 

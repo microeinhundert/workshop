@@ -1,5 +1,6 @@
 import { Array, Effect, FileSystem, Function, Option, Path, Predicate, Result } from 'effect';
 
+import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { allowFilePath } from '#src/features/config/lib/policy-override.ts';
 import { commandStart } from '#src/features/git/lib/command-start.ts';
@@ -54,7 +55,7 @@ const unreadableOverride = (file: string) => {
 const readOverride = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const text = yield* fileSystem.readFileString(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)), Effect.mapError(unreadableOverride(file)));
+  const text = yield* absentWhenMissing(fileSystem.readFileString(file)).pipe(Effect.mapError(unreadableOverride(file)));
 
   if (Option.isNone(text)) {
     return Option.none<RequiredFields>();

@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { dyingFileSystem, forkUntilSleeping, git, hangingSpawner, signalledSpawner, temporaryDirectory } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { dyingFileSystem, forkUntilSleeping, hangingSpawner, signalledSpawner, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, ByteSize, Duration, Effect, Fiber, FileSystem, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
