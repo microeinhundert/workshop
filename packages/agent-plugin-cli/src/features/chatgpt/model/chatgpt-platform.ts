@@ -180,7 +180,6 @@ const manifestCheck = (snapshot: PluginSnapshot, manifest: PluginManifest, optio
 /**
  * Checks a ChatGPT plugin: its manifest and interface, the skills, MCP servers and app binding it declares.
  */
-
 const checkChatGptPlugin = (snapshot: PluginSnapshot, options: CheckOptions): PlatformCheck => {
   return checkFromManifest(checkManifest(snapshot), (manifest) => {
     return manifestCheck(snapshot, manifest, options);

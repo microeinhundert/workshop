@@ -190,7 +190,6 @@ const manifestCheck = (snapshot: PluginSnapshot, manifest: ClaudeManifest, optio
 /**
  * Checks a Claude Code plugin: its manifest and every component it declares or keeps in the default folders.
  */
-
 const checkClaudePlugin = (snapshot: PluginSnapshot, options: CheckOptions): PlatformCheck => {
   return checkFromManifest(checkClaudeManifest(snapshot, options.target), (manifest) => {
     return manifestCheck(snapshot, manifest, options);
