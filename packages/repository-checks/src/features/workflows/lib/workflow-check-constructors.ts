@@ -3,12 +3,11 @@ import { repositoryAt } from '@microeinhundert/workspaces';
 import { Array, Effect, Option } from 'effect';
 
 import { repositoryWorkflows, rootCheckScript } from '#src/features/workflows/lib/repository-workflows.ts';
-import { callingJobs, checksMissingFromCi, ungrantedPermissions, unpinnedActions, unsavedCacheKeys } from '#src/features/workflows/lib/workflow-checks.ts';
+import { checksMissingFromCi, unpinnedActions, unsavedCacheKeys } from '#src/features/workflows/lib/workflow-checks.ts';
 import type { NamedWorkflow, Workflow } from '#src/features/workflows/model/workflow.ts';
 
 /**
- * The workflow that runs the repository's gates on main and on every pull request, and that release workflows call to
- * verify a commit.
+ * The workflow that runs the repository's gates on main and on every pull request.
  */
 const CI = 'ci.yml';
 
@@ -146,47 +145,5 @@ export const SAVED_CACHE_KEYS_CONSTRUCTOR = checkConstructor({
     };
   },
   name: 'saved-cache-keys',
-  options: NoOptionsSchema,
-});
-
-/**
- * What the permissions check reports: a CI workflow no job calls, else each permission a job of CI asks for that a job
- * calling it does not grant.
- */
-const callerPermissions = (workflows: readonly NamedWorkflow[]): readonly Finding[] => {
-  if (Array.isReadonlyArrayEmpty(callingJobs(workflows, CI))) {
-    return [
-      {
-        fix: `Call ${CI} from the workflows that verify a commit before they release it, or remove the Check from the configuration.`,
-        message: `No job of the workflows calls ${CI}, so no caller’s permissions are checked.`,
-        subject: CI,
-      },
-    ];
-  }
-
-  return Array.map(ungrantedPermissions(workflows, CI), (ungranted): Finding => {
-    return {
-      fix: 'Grant the scope in the calling job’s `permissions:` block (or its workflow’s, when the job has none).',
-      message: `${ungranted} is asked for by a job of ${CI}, but the job that calls ${CI} does not grant it, and a called workflow gets no more than its caller grants.`,
-      subject: ungranted,
-    };
-  });
-};
-
-/**
- * Builds the `ci-caller-permissions` Check: a job that calls the CI workflow grants every scope CI's jobs ask for,
- * since a called workflow gets no more than its caller grants (a job without a `permissions:` block grants its
- * workflow's).
- */
-export const CI_CALLER_PERMISSIONS_CONSTRUCTOR = checkConstructor({
-  make: (_options, entry) => {
-    return {
-      id: entry.id,
-      run: (context) => {
-        return Effect.map(repositoryWorkflows(context.root), callerPermissions);
-      },
-    };
-  },
-  name: 'ci-caller-permissions',
   options: NoOptionsSchema,
 });

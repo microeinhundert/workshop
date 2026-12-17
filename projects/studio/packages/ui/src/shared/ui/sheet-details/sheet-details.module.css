@@ -1,8 +1,0 @@
-/**
- * The details' blocks one under another, a step apart, in the ink of the sheet.
- */
-.details {
-  display: grid;
-  gap: var(--space-6);
-  color: var(--color-ink);
-}

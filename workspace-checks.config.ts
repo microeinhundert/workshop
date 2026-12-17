@@ -76,16 +76,6 @@ export default defineConfig({
   names: {
     consumptionPoints: [
       {
-        file: '.agents/skills/impeccable/',
-        projects: ['studio'],
-        reason: 'Not this project: a vendored third-party skill (.agents/VENDORED.md), installed by the skills CLI and not edited here, uses the word in its own text.',
-      },
-      {
-        file: '.agents/skills/pr/SKILL.md',
-        projects: ['studio'],
-        reason: 'Not this project: a vendored third-party skill (.agents/VENDORED.md), installed by the skills CLI and not edited here, uses the word in its own text.',
-      },
-      {
         file: '.changeset/',
         projects: ['harness-kit', 'release-kit', 'workspace-checks'],
         reason: 'The pending changesets name the published packages they bump, as the release tool reads them.',
@@ -121,21 +111,6 @@ export default defineConfig({
         reason: "release-kit's reusable release workflow, named after the project; it reads release-kit's version from the package's manifest at its own ref.",
       },
       {
-        file: '.github/workflows/studio-browser-tests.yml',
-        projects: ['studio'],
-        reason: "The Studio's browser-tests workflow, named after the project.",
-      },
-      {
-        file: '.github/workflows/studio-release.yml',
-        projects: ['studio'],
-        reason: "The Studio's release workflow, named after the project.",
-      },
-      {
-        file: '.github/workflows/studio.yml',
-        projects: ['studio'],
-        reason: "The Studio's own CI workflow, named after the project.",
-      },
-      {
         file: '.github/workflows/workspace-checks-release.yml',
         projects: ['release-kit', 'workspace-checks'],
         reason: "workspace-checks' release workflow, named after the project; it calls release-kit's reusable workflow with workspace-checks' release configuration and builds release-kit's command line before each job.",
@@ -167,7 +142,7 @@ export default defineConfig({
       },
       {
         file: 'GLOSSARY-MAP.md',
-        projects: ['harness-kit', 'recast', 'release-kit', 'studio', 'workspace-checks'],
+        projects: ['harness-kit', 'recast', 'release-kit', 'workspace-checks'],
         reason: 'The glossary map is the one index of the contexts, one per project.',
       },
       {
@@ -182,13 +157,13 @@ export default defineConfig({
       },
       {
         file: 'package-lock.json',
-        projects: ['harness-kit', 'recast', 'release-kit', 'studio', 'workspace-checks'],
+        projects: ['harness-kit', 'recast', 'release-kit', 'workspace-checks'],
         reason: 'The lockfile names every workspace.',
       },
       {
         file: 'package.json',
-        projects: ['harness-kit', 'studio', 'workspace-checks'],
-        reason: "The root's dependencies on the harness kit and workspace-checks, its scripts that run the Studio's dev server and browser-tests command, and its workspace:check script that runs the workspace-checks bin.",
+        projects: ['harness-kit', 'workspace-checks'],
+        reason: "The root's dependencies on the harness kit and workspace-checks, and its workspace:check script that runs the workspace-checks bin.",
       },
       {
         file: 'packages/repository-checks/',
@@ -204,11 +179,6 @@ export default defineConfig({
         file: 'projects/harness-kit/docs/adr/',
         projects: ['release-kit', 'workspace-checks'],
         reason: "harness-kit's decisions name release-kit, which releases it (ADR 0028, and the status lines of ADRs 0017 and 0018 that point to it), and workspace-checks, one of the kits the shared foundation was extracted for (ADR 0019).",
-      },
-      {
-        file: 'projects/harness-kit/docs/reference-harness/',
-        projects: ['studio'],
-        reason: 'Not this project: the reference harness quotes another organisation, refine-studio, as written (its README).',
       },
       {
         file: 'projects/harness-kit/packages/harness-kit/',
@@ -325,8 +295,12 @@ export default defineConfig({
         name: 'STUDIO_COVERAGE',
       },
       {
-        allowedIn: ['projects/studio/'],
+        allowedIn: [],
         name: 'flux-person-compose-studio',
+      },
+      {
+        allowedIn: [],
+        name: '@microeinhundert/studio-',
       },
       {
         allowedIn: [],
