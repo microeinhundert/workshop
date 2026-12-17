@@ -1,14 +1,13 @@
-import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@microeinhundert/oxlint-config/effect-replacements';
+import { type Exemptions, packageConfig } from '@microeinhundert/oxlint-config/package-config';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { Array, Option, pipe } from 'effect';
 import { defineConfig } from 'vite-plus';
-import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
  * One override of the lint configuration.
  */
-type Override = NonNullable<OxlintConfig['overrides']>[number];
+type Override = Exemptions[number];
 
 /**
  * Whether an override of the preset applies to tests.
@@ -37,7 +36,7 @@ const TEST_SUPPORT_EXEMPTIONS = Array.flatMap(HOUSE_PRESET.overrides ?? [], (ove
 /**
  * Test support where an Effect replacement or a house rule does not apply, each with its reason.
  */
-const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
+const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // The suite of `assertNoMount` starts its scenes: a mount it asserts absent must stay unacknowledged, which the end
     // check of `HtmlScene.make` would fail on. `renderedView` starts the scene of the view it renders for a test and
@@ -81,29 +80,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
 ];
 
-export default defineConfig({
-  lint: {
-    ...HOUSE_PRESET,
-    overrides: [...(HOUSE_PRESET.overrides ?? []), ...TEST_SUPPORT_EXEMPTIONS, ...PACKAGE_EXEMPTIONS],
-  },
-  test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
-    // it.
-    coverage: {
-      enabled: COVERAGE,
-      include: ['src/**/*.ts'],
-      provider: 'v8',
-      // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
-      reportOnFailure: true,
-      thresholds: {
-        branches: 90,
-        functions: 90,
-        lines: 90,
-      },
-    },
-    include: ['tests/**/*.test.ts'],
-    isolate: false,
-    restoreMocks: true,
-    unstubGlobals: true,
-  },
-});
+export default defineConfig(
+  packageConfig({
+    exemptions: [...TEST_SUPPORT_EXEMPTIONS, ...PACKAGE_EXEMPTIONS],
+  }),
+);

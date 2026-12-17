@@ -1,13 +1,11 @@
-import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
+import { type Exemptions, HOUSE_COVERAGE, packageConfig } from '@microeinhundert/oxlint-config/package-config';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
-import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
-import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
  * Where a house rule or an Effect replacement does not apply in this package, each with its reason.
  */
-const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
+const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // Playwright loads its configuration outside any application runtime, and a configuration file exports the
     // configuration itself, so `defineBrowserTests` hands it over as a promise; the configurations of `check` and of a
@@ -68,31 +66,16 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
 ];
 
-export default defineConfig({
-  lint: {
-    ...HOUSE_PRESET,
-    overrides: [...(HOUSE_PRESET.overrides ?? []), ...PACKAGE_EXEMPTIONS],
-  },
-  test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/. The
-    // Playwright specs (the `specs/` folders of src/) run in Playwright's runner, not in these suites, so they are left
-    // out of the measurement; the tests that run `check` show they work.
-    coverage: {
-      enabled: COVERAGE,
-      exclude: ['src/**/specs/**'],
-      include: ['src/**/*.ts'],
-      provider: 'v8',
-      // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
-      reportOnFailure: true,
-      thresholds: {
-        branches: 90,
-        functions: 90,
-        lines: 90,
+export default defineConfig(
+  packageConfig({
+    exemptions: PACKAGE_EXEMPTIONS,
+    test: {
+      // The Playwright specs (the `specs/` folders of src/) run in Playwright's runner, not in these suites, so they
+      // are left out of the measurement; the tests that run `check` show they work.
+      coverage: {
+        ...HOUSE_COVERAGE,
+        exclude: ['src/**/specs/**'],
       },
     },
-    include: ['tests/**/*.test.ts'],
-    isolate: false,
-    restoreMocks: true,
-    unstubGlobals: true,
-  },
-});
+  }),
+);

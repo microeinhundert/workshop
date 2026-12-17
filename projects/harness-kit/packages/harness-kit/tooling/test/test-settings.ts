@@ -1,4 +1,4 @@
-import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
+import { HOUSE_COVERAGE } from '@microeinhundert/oxlint-config/package-config';
 import type { UserConfig } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';
 
@@ -30,24 +30,13 @@ const LINT_RULE_SUITES = ['tests/tooling/lint/**/*.test.ts'];
  * of the bundle.
  */
 export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
-  // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
-  // it but the bin's entry modules below.
   coverage: {
-    enabled: COVERAGE,
+    ...HOUSE_COVERAGE,
     // The bin's entry modules run only in the built bundle, which the bundled-bin tests spawn (`tests/app/cli.test.ts`,
     // `cli.startup.test.ts` and the other `tests/app/cli.*.test.ts`, through `tests/helpers/bundled-bin.ts`), and V8
     // counts no line of the source for them: `bin.ts` checks the environment and loads `cli.ts`, which runs the
     // program and ends the process. Left in, they read as untested at 0 %.
     exclude: ['src/app/bin.ts', 'src/app/cli.ts'],
-    include: ['src/**/*.ts'],
-    provider: 'v8',
-    // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
-    reportOnFailure: true,
-    thresholds: {
-      branches: 90,
-      functions: 90,
-      lines: 90,
-    },
   },
   // Every git the run spawns, the code under test's too, reads an empty global configuration of the run's own and no
   // system one (`tests/helpers/git-config-isolation.ts`); every bundled bin the run spawns keeps its compile cache in a

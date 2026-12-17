@@ -1,9 +1,9 @@
+import { type Exemptions, houseLint } from '@microeinhundert/oxlint-config/package-config';
 import { PERFORMANCE_KERNEL_RULES } from '@microeinhundert/oxlint-config/performance-kernel';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { Record } from 'effect';
 import { defineConfig } from 'vite-plus';
-import type { OxlintConfig } from 'vite-plus/lint';
 
 import manifest from './package.json' with { type: 'json' };
 import { DECLARATIONS_TSCONFIG, PACKAGE_ENTRIES } from './tooling/pack/package-entries.ts';
@@ -13,7 +13,7 @@ import { TEST_SETTINGS } from './tooling/test/test-settings.ts';
 /**
  * Where a house rule does not apply in this package, with its reason.
  */
-const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
+const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // The coverage check and the instruction measurement run as local scripts, and an external call's or the keep-awake
     // command's failure goes back to the hook or command that made the call in the same process; none crosses a wire,
@@ -157,13 +157,12 @@ const RUNTIME_DEPENDENCIES = Record.keys(manifest.dependencies);
 
 /**
  * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
- * and this package's exemptions.
+ * the kit's own plugin and this package's exemptions.
  */
-const PACKAGE_LINT: OxlintConfig = {
+const PACKAGE_LINT = houseLint(PACKAGE_EXEMPTIONS, {
   ...HOUSE_PRESET,
   jsPlugins: [...(HOUSE_PRESET.jsPlugins ?? []), './tooling/lint/harness-kit-plugin.ts'],
-  overrides: [...(HOUSE_PRESET.overrides ?? []), ...PACKAGE_EXEMPTIONS],
-};
+});
 
 export default defineConfig({
   lint: PACKAGE_LINT,
