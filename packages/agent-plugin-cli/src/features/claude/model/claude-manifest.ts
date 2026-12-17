@@ -4,6 +4,7 @@ import { entriesOf, isStringOrStrings, objectOf, stringOf, typeName } from '#src
 import { ABSOLUTE_URL, EXPERIMENTAL_FIELDS, fieldFailure, LISTING_URL_FIELDS, MARKETPLACE_FIELDS, METADATA_FIELDS, readName, SEMVER, typeDiagnostics } from '#src/features/claude/model/manifest-fields.ts';
 import type { Target } from '#src/features/plugin/model/check-options.ts';
 import { requireManifest } from '#src/features/plugin/model/json-file.ts';
+import type { ManifestCheck } from '#src/features/plugin/model/platform.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure, warning } from '#src/shared/model/diagnostic.ts';
 import { requireFields } from '#src/shared/model/json-shape.ts';
@@ -27,14 +28,6 @@ export interface ClaudeManifest {
   readonly json: Schema.JsonObject;
   readonly name: Option.Option<string>;
   readonly version: Option.Option<string>;
-}
-
-/**
- * What reading the manifest found: its problems and the manifest, when it could be read.
- */
-export interface ManifestCheck {
-  readonly diagnostics: readonly Diagnostic[];
-  readonly manifest: Option.Option<ClaudeManifest>;
 }
 
 /**
@@ -225,7 +218,7 @@ const componentFormDiagnostics = (json: Schema.JsonObject): readonly Diagnostic[
 /**
  * Checks a manifest object against what Claude Code reads.
  */
-const checkJson = (json: Schema.JsonObject, target: Target): ManifestCheck => {
+const checkJson = (json: Schema.JsonObject, target: Target): ManifestCheck<ClaudeManifest> => {
   const name = readName(MANIFEST_FILE, json);
 
   return {
@@ -253,7 +246,7 @@ const checkJson = (json: Schema.JsonObject, target: Target): ManifestCheck => {
  * The check of a plugin without a manifest: Claude Code loads it from its folder's default layout, under the folder's
  * name, but the plugin directory refuses it.
  */
-const missingManifest = (target: Target): ManifestCheck => {
+const missingManifest = (target: Target): ManifestCheck<ClaudeManifest> => {
   return {
     diagnostics: Match.value(target).pipe(
       Match.when('package', () => {
@@ -276,7 +269,7 @@ const missingManifest = (target: Target): ManifestCheck => {
  * Reads and checks `.claude-plugin/plugin.json`: the manifest's problems, and the manifest unless it could not be
  * read.
  */
-export const checkClaudeManifest = (snapshot: PluginSnapshot, target: Target): ManifestCheck => {
+export const checkClaudeManifest = (snapshot: PluginSnapshot, target: Target): ManifestCheck<ClaudeManifest> => {
   return Result.match(requireManifest(snapshot, MANIFEST_FILE, MANIFEST_CODES), {
     onFailure: (diagnostic) => {
       return {

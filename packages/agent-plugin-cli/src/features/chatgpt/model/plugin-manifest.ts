@@ -2,6 +2,7 @@ import { Array, Function, Option, pipe, Record, Result, type Schema } from 'effe
 
 import { emptyObject, type PluginLayout, readIdentity } from '#src/features/chatgpt/model/manifest-identity.ts';
 import { requireManifest } from '#src/features/plugin/model/json-file.ts';
+import type { ManifestCheck } from '#src/features/plugin/model/platform.ts';
 import { entryAt, type PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
 import { requireOptionalObject } from '#src/shared/model/json-shape.ts';
@@ -38,14 +39,6 @@ export interface PluginManifest {
   readonly name: Option.Option<string>;
   readonly openai: Schema.JsonObject;
   readonly version: Option.Option<string>;
-}
-
-/**
- * What reading the manifests found: their problems and the manifest the plugin is read from, when one could be read.
- */
-export interface ManifestCheck {
-  readonly diagnostics: readonly Diagnostic[];
-  readonly manifest: Option.Option<PluginManifest>;
 }
 
 /**
@@ -179,7 +172,7 @@ const layoutFields = (layout: PluginLayout, json: Schema.JsonObject) => {
 /**
  * Reads a manifest of a layout: its problems and the manifest, when its file holds an object.
  */
-const readLayout = (snapshot: PluginSnapshot, file: string, layout: PluginLayout): ManifestCheck => {
+const readLayout = (snapshot: PluginSnapshot, file: string, layout: PluginLayout): ManifestCheck<PluginManifest> => {
   const read = requireManifest(snapshot, file, MANIFEST_CODES);
 
   if (Result.isFailure(read)) {
@@ -209,7 +202,7 @@ const readLayout = (snapshot: PluginSnapshot, file: string, layout: PluginLayout
 /**
  * Reads a portable manifest, checking the compatibility manifest beside it when that one sits where it should.
  */
-const readPortable = (snapshot: PluginSnapshot, placement: readonly Diagnostic[]): ManifestCheck => {
+const readPortable = (snapshot: PluginSnapshot, placement: readonly Diagnostic[]): ManifestCheck<PluginManifest> => {
   const portable = readLayout(snapshot, PORTABLE_MANIFEST, 'portable');
 
   if (Array.isReadonlyArrayNonEmpty(placement) || Option.isNone(portable.manifest)) {
@@ -229,7 +222,7 @@ const readPortable = (snapshot: PluginSnapshot, placement: readonly Diagnostic[]
  * Reads the manifest a plugin is read from: the portable `plugin.json` when the plugin has one, else the compatibility
  * manifest, and checks its identity.
  */
-export const checkManifest = (snapshot: PluginSnapshot): ManifestCheck => {
+export const checkManifest = (snapshot: PluginSnapshot): ManifestCheck<PluginManifest> => {
   const placement = codexPlacement(snapshot);
 
   if (Option.isSome(entryAt(snapshot, PORTABLE_MANIFEST))) {

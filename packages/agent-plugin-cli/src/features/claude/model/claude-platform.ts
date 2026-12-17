@@ -8,7 +8,7 @@ import { AGENTS, checkMarkdownComponents, COMMANDS, type MarkdownCheck, OUTPUT_S
 import { checkMcpServers, type McpServersCheck } from '#src/features/claude/model/mcp-rules.ts';
 import { submissionDiagnostics, type SubmissionScope } from '#src/features/claude/model/submission-rules.ts';
 import type { CheckOptions } from '#src/features/plugin/model/check-options.ts';
-import type { ComponentGroup, ComponentKind, Platform, PlatformCheck } from '#src/features/plugin/model/platform.ts';
+import { checkFromManifest, type ComponentGroup, type ComponentKind, type Platform, type PlatformCheck } from '#src/features/plugin/model/platform.ts';
 import { entryAt, type PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import type { SkillDialect } from '#src/features/skill/model/skill-dialect.ts';
 import { checkSkills, type SkillsCheck } from '#src/features/skill/model/skill-rules.ts';
@@ -190,26 +190,10 @@ const manifestCheck = (snapshot: PluginSnapshot, manifest: ClaudeManifest, optio
 /**
  * Checks a Claude Code plugin: its manifest and every component it declares or keeps in the default folders.
  */
+
 const checkClaudePlugin = (snapshot: PluginSnapshot, options: CheckOptions): PlatformCheck => {
-  const manifest = checkClaudeManifest(snapshot, options.target);
-
-  return Option.match(manifest.manifest, {
-    onNone: () => {
-      return {
-        components: [],
-        diagnostics: manifest.diagnostics,
-        name: Option.none(),
-        version: Option.none(),
-      };
-    },
-    onSome: (value) => {
-      const check = manifestCheck(snapshot, value, options);
-
-      return {
-        ...check,
-        diagnostics: [...manifest.diagnostics, ...check.diagnostics],
-      };
-    },
+  return checkFromManifest(checkClaudeManifest(snapshot, options.target), (manifest) => {
+    return manifestCheck(snapshot, manifest, options);
   });
 };
 
