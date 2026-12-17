@@ -1,6 +1,6 @@
+import { git } from '@microeinhundert/git/testing';
 import { Array, Effect, pipe, Predicate, Record, type Schema, String } from 'effect';
 
-import { git } from '@microeinhundert/git/testing';
 import { type FileTree, temporaryDirectory } from '#src/shared/lib/temporary-files.ts';
 
 /**

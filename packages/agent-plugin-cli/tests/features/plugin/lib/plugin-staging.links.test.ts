@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path } from 'effect';
 
 import { PLATFORMS } from '#src/app/platforms.ts';
 import { type StageOptions, stagePlugin } from '#src/features/plugin/lib/plugin-staging.ts';
-import { filesFixture, mcpPluginFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
+import { mcpPluginFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
 
 /**
  * Stages a plugin whose platform its manifest marks.
@@ -21,11 +22,11 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
 
-      const outside = yield* filesFixture({
+      const outside = yield* temporaryDirectory({
         'secret.md': 'secret',
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
@@ -46,8 +47,8 @@ layer(NodeServices.layer, {
   it.effect('refuses a symbolic link as the staging directory and leaves its destination alone', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
-      const destination = yield* filesFixture({});
-      const parent = yield* filesFixture({});
+      const destination = yield* temporaryDirectory({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
@@ -68,11 +69,11 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
 
-      const outside = yield* filesFixture({
+      const outside = yield* temporaryDirectory({
         'plugin.json': '{}',
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
@@ -95,7 +96,7 @@ layer(NodeServices.layer, {
   it.effect('refuses an optional manifest that is a dangling symbolic link instead of leaving it out', () => {
     return Effect.gen(function* () {
       const root = yield* mcpPluginFixture();
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
@@ -115,7 +116,7 @@ layer(NodeServices.layer, {
   it.effect('refuses a staging directory that reaches the plugin through a symbolic link', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
 
@@ -132,11 +133,11 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
 
-      const outside = yield* filesFixture({
+      const outside = yield* temporaryDirectory({
         'secret.md': 'secret',
       });
 
-      const out = yield* filesFixture({});
+      const out = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       yield* fileSystem.symlink(path.join(outside, 'secret.md'), path.join(root, 'skills/example/link.md'));

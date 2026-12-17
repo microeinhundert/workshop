@@ -1,7 +1,7 @@
+import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 
-import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { readLines, toplevel } from '#src/features/git/lib/git-facts.ts';

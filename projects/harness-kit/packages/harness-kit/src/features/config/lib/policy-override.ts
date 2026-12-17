@@ -1,6 +1,6 @@
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predicate, String } from 'effect';
 
-import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { Policy, PolicyOverride } from '#src/features/hook/model/policy.ts';

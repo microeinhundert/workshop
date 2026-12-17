@@ -1,8 +1,8 @@
+import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { gitRun } from '@microeinhundert/git';
 import { Array, Duration, Effect, FileSystem, Path, pipe, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { GitLookupFailed } from '#src/features/paths/model/path-failures.ts';
 
 /**

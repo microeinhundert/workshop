@@ -1,6 +1,5 @@
-import { Array, Effect, FileSystem, Match, Option, Path, pipe, String } from 'effect';
 import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
-
+import { Array, Effect, FileSystem, Match, Option, Path, pipe, String } from 'effect';
 
 /**
  * A git working copy as the session state reads it.

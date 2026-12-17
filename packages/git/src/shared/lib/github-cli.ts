@@ -20,11 +20,11 @@ export interface GhCall {
   /**
    * The folder it runs in; the process's own when not given.
    */
-  readonly cwd?: string | undefined;
+  readonly cwd?: string;
   /**
    * The text it reads on standard input (a body for `--input -`); it reads nothing when not given.
    */
-  readonly input?: string | undefined;
+  readonly input?: string;
 }
 
 /**

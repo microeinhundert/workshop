@@ -5,9 +5,9 @@ import { ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
 import { gitFind, gitRead, gitRun, gitRunWithin, gitStdout, gitText, originUrl, REDIRECTING_GIT } from '#src/shared/lib/working-copy.ts';
-import { DEADLINE, repository } from '#tests/helpers/working-copy-repository.ts';
 import { git, hermeticGit } from '#tests/helpers/hermetic-git.ts';
 import { temporaryDirectory } from '#tests/helpers/temporary-directory.ts';
+import { DEADLINE, repository } from '#tests/helpers/working-copy-repository.ts';
 
 // A live clock, since the deadline of a bounded process only a real clock fires.
 layer(NodeServices.layer, {

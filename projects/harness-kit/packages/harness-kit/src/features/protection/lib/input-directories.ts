@@ -1,6 +1,6 @@
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Option, pipe, Struct } from 'effect';
 
-import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
 import type { Unresolved } from '#src/features/protection/model/write-resolution.ts';
 

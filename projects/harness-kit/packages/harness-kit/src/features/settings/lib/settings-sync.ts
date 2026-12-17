@@ -1,7 +1,7 @@
+import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { type ConfigFailure, withFixLine } from '@microeinhundert/kit-foundation';
 import { Array, Console, Data, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
 
-import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { CONFIG_FILE_NAMES, harnessConfigPathIn } from '#src/features/config/lib/config-discovery.ts';
 import { activeConfig } from '#src/features/config/lib/policy-source.ts';
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';

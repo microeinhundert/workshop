@@ -1,7 +1,7 @@
+import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { gitFind, gitText } from '@microeinhundert/git';
 import { Array, Effect, FileSystem, Function, Number, Option, Path, pipe, Predicate, String } from 'effect';
 
-import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';

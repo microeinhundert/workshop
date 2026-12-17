@@ -121,11 +121,14 @@ export const bundleGlobalSetup = <Failure = never>(config: BundleConfig, setup: 
       yield* Option.match(Option.fromNullishOr(setup.further), {
         onNone: () => {
           return ensureBundle(root, config, {
-            build });
+            build,
+          });
         },
         onSome: (further) => {
           return ensureBundle(root, config, {
-            build, further });
+            build,
+            further,
+          });
         },
       });
     }

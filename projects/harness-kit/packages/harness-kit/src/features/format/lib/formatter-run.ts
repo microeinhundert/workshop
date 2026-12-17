@@ -1,6 +1,6 @@
+import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 
-import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { findProgram, runFormatter } from '#src/features/format/api/formatter-program.ts';
 import { formatCommand, type Formatter, INSTALL_PLACEHOLDER, isProgramPath } from '#src/features/format/model/formatter.ts';
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';

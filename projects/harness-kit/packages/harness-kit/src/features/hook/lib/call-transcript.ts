@@ -1,6 +1,6 @@
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, MutableHashMap, Option } from 'effect';
 
-import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { CallTranscripts } from '#src/features/hook/model/call-transcripts.ts';
 
 /**

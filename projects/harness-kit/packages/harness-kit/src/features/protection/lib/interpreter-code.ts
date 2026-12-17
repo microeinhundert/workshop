@@ -1,6 +1,6 @@
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, ByteSize, Effect, FileSystem, Function, Number, Option, pipe, Result, String } from 'effect';
 
-import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { projectFolder, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { InterpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
 import { codeMention, type ProtectedArea, type ProtectedPlaces } from '#src/features/protection/model/protected-areas.ts';

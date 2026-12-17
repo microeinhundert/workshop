@@ -1,6 +1,6 @@
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
-import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import { type GeneratedMirror, type GeneratedPathsOptions, mirrorFolder } from '#src/features/paths/lib/generated-paths-constructor.ts';

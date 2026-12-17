@@ -1,5 +1,5 @@
 import type { ProcessUnfinished } from '@microeinhundert/effect-kit';
-import { ghRun } from '@microeinhundert/git';
+import { type GhCall, ghRun } from '@microeinhundert/git';
 import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, String, Struct } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -105,24 +105,41 @@ const ghUnfinished = (connection: GhEndpoint, operation: string) => {
 };
 
 /**
+ * The call `gh` makes for a request on the connection's host: the request's arguments with the host's, and the folder
+ * and standard input only where the request names them.
+ */
+const ghCallOf = (connection: GhEndpoint, request: GhRequest): GhCall => {
+  return {
+    args: [...request.args, ...hostArgs(connection)],
+    ...Option.match(request.cwd, {
+      onNone: Function.constant({}),
+      onSome: (cwd) => {
+        return {
+          cwd,
+        };
+      },
+    }),
+    ...Option.match(request.input, {
+      onNone: Function.constant({}),
+      onSome: (input) => {
+        return {
+          input,
+        };
+      },
+    }),
+  };
+};
+
+/**
  * Runs `gh` with a request made for the given operation, on the connection's host, and returns what it printed. A `gh`
  * that cannot be started fails with `ExternalSetupFailed`, one a signal ends with `ExternalProtocolViolated`, one still
  * running after the connection's timeout with `ExternalTimedOut`, and a failing one with the protocol failure of its
  * kind (`ghFailureKind`): `ExternalNotFound`, `ExternalRefused` or `ExternalSetupFailed`.
  */
 export const runGh = Effect.fn('runGh')(function* (connection: GhEndpoint, operation: string, request: GhRequest) {
-  const run = yield* ghRun(
-    {
-      args: [...request.args, ...hostArgs(connection)],
-      cwd: Option.getOrUndefined(request.cwd),
-      input: Option.getOrUndefined(request.input),
-    },
-    {
-      deadline: connection.timeout,
-    },
-  ).pipe(
-    Effect.mapError(ghUnfinished(connection, operation)),
-  );
+  const run = yield* ghRun(ghCallOf(connection, request), {
+    deadline: connection.timeout,
+  }).pipe(Effect.mapError(ghUnfinished(connection, operation)));
 
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
     const stderr = String.trim(run.stderr);

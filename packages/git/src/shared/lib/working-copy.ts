@@ -1,5 +1,5 @@
 import { PROCESS_GRACE, type ProcessRun, type ProcessUnfinished, runBoundedProcess, unfinishedReport } from '@microeinhundert/effect-kit';
-import { Array, type Duration, Effect, Option, pipe, String } from 'effect';
+import { Array, type Duration, Effect, Option, pipe, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
@@ -108,8 +108,8 @@ export interface GitLimits {
    */
   readonly deadline: Duration.Duration;
   /**
-   * Variables the command runs with beside the inherited ones and those every command gets, over both: `REDIRECTING_GIT`
-   * for a git that acts on its folder alone, a test's identity and configuration.
+   * Variables the command runs with beside the inherited ones and those every command gets, over both:
+   * `REDIRECTING_GIT` for a git that acts on its folder alone, a test's identity and configuration.
    */
   readonly environment?: ProcessEnvironment;
   /**
@@ -127,10 +127,7 @@ export const gitRunWithin = Effect.fn('gitRunWithin')(function* (root: string, a
   return yield* runBoundedProcess(
     ChildProcess.make('git', args, {
       cwd: root,
-      env: {
-        ...GIT_ENVIRONMENT,
-        ...limits.environment,
-      },
+      env: Struct.assign(GIT_ENVIRONMENT, limits.environment ?? {}),
       extendEnv: true,
       forceKillAfter: limits.grace ?? PROCESS_GRACE,
       stdin: 'ignore',

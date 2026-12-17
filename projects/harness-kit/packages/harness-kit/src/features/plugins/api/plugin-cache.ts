@@ -1,6 +1,6 @@
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Option, Path } from 'effect';
 
-import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { pluginVersion } from '#src/features/plugins/model/plugin-version.ts';
 
 /**

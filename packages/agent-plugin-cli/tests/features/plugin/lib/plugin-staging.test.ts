@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
 import { PLATFORMS } from '#src/app/platforms.ts';
 import { type StageOptions, stagePlugin } from '#src/features/plugin/lib/plugin-staging.ts';
 import { failingWrite } from '#tests/helpers/failing-write.ts';
-import { claudePluginFixture, filesFixture, mcpPluginFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
+import { claudePluginFixture, mcpPluginFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
 
 /**
  * Files a plugin folder holds that no release carries: workspace tooling and file metadata.
@@ -72,7 +73,7 @@ layer(NodeServices.layer, {
   it.effect('copies the manifests and the skills and leaves out workspace tooling and file metadata', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture(NOISE);
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
       const staged = yield* stagePlugin(root, out, CHATGPT);
@@ -87,7 +88,7 @@ layer(NodeServices.layer, {
   it.effect('copies the MCP servers of a portable plugin and only the manifests it holds', () => {
     return Effect.gen(function* () {
       const root = yield* mcpPluginFixture(NOISE);
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
       const staged = yield* stagePlugin(root, out, CHATGPT);
@@ -102,7 +103,7 @@ layer(NodeServices.layer, {
   it.effect('copies the bytes of every file', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       yield* stagePlugin(root, path.join(parent, 'stage'), CHATGPT);
@@ -117,7 +118,7 @@ layer(NodeServices.layer, {
   it.effect('stages into an existing empty directory', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
-      const out = yield* filesFixture({});
+      const out = yield* temporaryDirectory({});
       const staged = yield* stagePlugin(root, out, CHATGPT);
 
       assert.sameMembers([...staged], STAGED);
@@ -128,7 +129,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
 
-      const out = yield* filesFixture({
+      const out = yield* temporaryDirectory({
         'old.json': '{}',
       });
 
@@ -159,11 +160,11 @@ layer(NodeServices.layer, {
 
   it.effect('fails with a diagnostic when a manifest is missing', () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
+      const root = yield* temporaryDirectory({
         'skills/example/SKILL.md': '# Router',
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const path = yield* Path.Path;
       const failure = yield* Effect.flip(stagePlugin(root, path.join(parent, 'stage'), CHATGPT));
 
@@ -177,7 +178,7 @@ layer(NodeServices.layer, {
   it.effect('removes what it copied when a write fails, so the next run finds the folder fresh', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
@@ -205,7 +206,7 @@ layer(NodeServices.layer, {
         'assets/logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>',
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const path = yield* Path.Path;
       const staged = yield* stagePlugin(root, path.join(parent, 'stage'), CHATGPT);
 
@@ -216,7 +217,7 @@ layer(NodeServices.layer, {
   it.effect('removes an existing empty staging directory when a write fails', () => {
     return Effect.gen(function* () {
       const root = yield* pluginFixture();
-      const out = yield* filesFixture({});
+      const out = yield* temporaryDirectory({});
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
 
@@ -237,7 +238,7 @@ layer(NodeServices.layer, {
         'README.md': 'Readme',
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
       const staged = yield* stagePlugin(root, out, CHATGPT);
@@ -256,7 +257,7 @@ layer(NodeServices.layer, {
         'README.md': 'Readme',
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const path = yield* Path.Path;
 
       const staged = yield* stagePlugin(root, path.join(parent, 'stage'), {
@@ -274,7 +275,7 @@ layer(NodeServices.layer, {
         'plugin.json': {},
       });
 
-      const parent = yield* filesFixture({});
+      const parent = yield* temporaryDirectory({});
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
       const failure = yield* Effect.flip(stagePlugin(root, out, CHATGPT));

@@ -1,6 +1,6 @@
+import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Option, Path, Predicate, Result } from 'effect';
 
-import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { allowFilePath } from '#src/features/config/lib/policy-override.ts';
 import { commandStart } from '#src/features/git/lib/command-start.ts';

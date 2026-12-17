@@ -1,6 +1,6 @@
+import { absentWhenUnreadable, existsWhenReadable } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 
-import { absentWhenUnreadable, existsWhenReadable } from '@microeinhundert/effect-kit';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 
 /**

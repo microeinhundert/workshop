@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Fiber, Function, pipe, PlatformError, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';

@@ -1,7 +1,6 @@
+import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Boolean, Effect, FileSystem, Option, Path, pipe, type PlatformError, Record, Result, Schema, String } from 'effect';
-import { absentWhenMissing } from '@microeinhundert/effect-kit';
-
 
 /**
  * The lockfile of npm, which names every package an install puts below `node_modules/`.
