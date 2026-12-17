@@ -1,7 +1,6 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Effect, Schema } from 'effect';
 import { CliError } from 'effect/cli';
-
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * What a person reads of the tool failure `effect` fails with; any other outcome is a defect of the test.

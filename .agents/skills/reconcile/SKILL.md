@@ -20,7 +20,7 @@ Scripts live in `.agents/skills/reconcile/scripts/`. Run each with plain `node .
 | `conflict-words.mjs` | What each side changed in one conflicted file, word by word against the base. Use it on lines too long to read as hunks.                                            |
 | `mentions.mjs`       | The lines that name a removed workspace or project and that the target does not hold.                                                                               |
 | `orphans.mjs`        | The **orphans**: exports the source added whose consumers the merge removed.                                                                                        |
-| `relapses.mjs`       | The **relapses**: helpers the source replaced with a shared import that the target's new code defines again.                                                        |
+| `relapses.mjs`       | The **relapses**: helpers the source replaced with a shared import, or moved into a shared package, that the target's new code defines again.                       |
 | `check-failures.mjs` | A root check's log, read as failed tasks per workspace folder plus the files to format.                                                                             |
 | `coverage.mjs`       | `test:coverage` in every workspace whose source or tests differ from the target, one at a time.                                                                     |
 
@@ -74,7 +74,7 @@ Commit the merge with a message that states the decision for each class: what st
 
 1. Install with `npm ci --prefix <repository root>`. Run it alone, with no subagent reading the checkout.
 2. Run `relapses.mjs <base> <source> <target>`. For each real **relapse**:
-   - Move the code onto the shared import.
+   - Move the code onto the shared import. A helper the source moved into a shared package and that package dropped as unused since (an orphan of an earlier round) comes back to it now that it has a user.
    - Add the shared package to the manifest, and run the lockfile install again.
    - Run that package's tests.
    - Dismiss a hit that only shares a name; name in the pull request any copy that stays on purpose.

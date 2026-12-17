@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Effect, Match, Option, Ref } from 'effect';
 import { AiError } from 'effect/ai';
 
@@ -7,7 +8,6 @@ import type { CaseAuthor, Judgement } from '#src/features/authoring/model/case-a
 import { ClaudeUnavailable } from '#src/features/claude/model/claude-failures.ts';
 import { settleCase } from '#src/features/run/lib/case-settlement.ts';
 import type { SpecOutcome } from '#src/features/run/model/spec-outcome.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * The outcome of a spec run that passed.

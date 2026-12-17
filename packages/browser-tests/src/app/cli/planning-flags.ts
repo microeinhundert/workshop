@@ -1,9 +1,9 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Option, Path } from 'effect';
 import { Argument, Flag } from 'effect/cli';
 
 import { PositiveIntSchema } from '#src/features/config/model/browser-tests-options.ts';
 import type { PlanningOptions } from '#src/features/plan/lib/planner.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * The Claude model that plans the cases and writes their specs where `--model` names none.

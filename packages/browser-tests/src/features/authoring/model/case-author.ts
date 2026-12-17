@@ -1,8 +1,8 @@
+import type { ToolFailed } from '@microeinhundert/effect-kit';
 import type { Effect } from 'effect';
 
 import type { ClaudeUnavailable } from '#src/features/claude/model/claude-failures.ts';
 import type { SpecOutcome } from '#src/features/run/model/spec-outcome.ts';
-import type { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * A judgement on a failed spec run: the app is at fault, or the spec is, in which case a repaired spec replaces it.

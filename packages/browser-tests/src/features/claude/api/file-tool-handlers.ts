@@ -1,11 +1,12 @@
-import { LookupTable, PROCESS_GRACE } from '@microeinhundert/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { gitRun, isIgnored } from '@microeinhundert/git';
 import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { type FileAccess, readableRoot } from '#src/features/claude/model/file-access.ts';
 import { FileToolRefused } from '#src/features/claude/model/file-tool-failures.ts';
 import { FileContentSchema, FileTools } from '#src/features/claude/model/file-tools.ts';
-import { QUICK_TOOL, runTool } from '#src/shared/api/tool-run.ts';
+import { QUICK_TOOL } from '#src/shared/model/tool-deadlines.ts';
 
 /**
  * Largest file Claude reads in one piece; a larger one is searched instead.
@@ -39,11 +40,6 @@ const refused = (message: string) => {
     message,
   });
 };
-
-/**
- * Git's exit code for a path that a `.gitignore` rule ignores.
- */
-const IGNORED = ChildProcessSpawner.ExitCode(0);
 
 /**
  * The folder of installed packages, which Git ignores and Claude may still read for the APIs of the dependencies.
@@ -97,17 +93,10 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
     return resolved;
   }
 
-  const check = yield* runTool(
-    'git check-ignore',
-    ChildProcess.make('git', ['check-ignore', '--quiet', '--', resolved.relative], {
-      cwd: resolved.root,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-    QUICK_TOOL,
-  );
+  // A checkout that is no Git repository ignores nothing: there git refuses (`GitRefused`), which is no failure here.
+  const isSecret = yield* isIgnored(resolved.root, resolved.relative, QUICK_TOOL).pipe(Effect.catchReason('GitFailed', 'GitRefused', Function.constant(Effect.succeed(false))));
 
-  if (check.exitCode === IGNORED) {
+  if (isSecret) {
     return yield* refused(`${requested} is ignored by Git, like local secrets and build output; read the files Git tracks.`);
   }
 
@@ -234,22 +223,14 @@ const searchFiles = Effect.fnUntraced(function* (access: FileAccess, requested: 
   const { relative, root } = yield* resolveReadable(access, requested);
   const args = searchArguments(pattern, relative || '.', root === access.checkout);
 
-  const run = yield* runTool(
-    'git grep',
-    ChildProcess.make('git', args, {
-      cwd: root,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-    QUICK_TOOL,
-  );
+  const run = yield* gitRun(root, args, QUICK_TOOL);
 
   if (run.exitCode === NO_MATCHES) {
     return 'No matches.';
   }
 
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return yield* refused(run.output);
+    return yield* refused(String.concat(run.stdout, run.stderr));
   }
 
   return matchList(run.stdout, matchPathPrefix(root, access.checkout));

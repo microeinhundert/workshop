@@ -1,8 +1,8 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Match, Number, Option, Predicate, Result } from 'effect';
 
 import type { CandidatePlan, Plan, PlannedCase } from '#src/features/plan/model/plan.ts';
 import type { NothingToTestSchema } from '#src/features/results/model/manifest.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Why a planned case is left out when the plan holds more cases than the cap.

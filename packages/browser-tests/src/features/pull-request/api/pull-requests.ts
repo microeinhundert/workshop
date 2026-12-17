@@ -1,8 +1,8 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Context, Effect, Layer, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { gh } from '#src/shared/api/github-cli.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * What GitHub's REST API reports about a pull request, as far as the planner reads it. A pull request without a

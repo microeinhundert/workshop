@@ -2,9 +2,11 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Duration, Effect } from 'effect';
+import { CliError } from 'effect/cli';
 import { ChildProcess } from 'effect/process';
 
-import { runTool } from '#src/shared/api/tool-run.ts';
+import { ToolFailed } from '#src/shared/lib/tool-failures.ts';
+import { runTool } from '#src/shared/lib/tool-run.ts';
 
 /**
  * A deadline no case reaches, for a tool that ends by itself.
@@ -92,5 +94,36 @@ layer(NodeServices.layer, {
       assert.strictEqual(failure.message, 'node had not finished after 300ms and was stopped');
       assert.strictEqual(failure.output, '');
     });
+  });
+
+  it.effect('gives a non-zero exit code to the caller, with everything the tool printed', () => {
+    return Effect.gen(function* () {
+      const failing = ChildProcess.make('node', ['-e', "process.stdout.write('out '); process.stderr.write('err'); process.exit(3);"], {
+        forceKillAfter: PROCESS_GRACE,
+        stdin: 'ignore',
+      });
+
+      const run = yield* runTool('node script', failing, LONG_ENOUGH);
+
+      assert.deepStrictEqual([run.exitCode, run.stdout, run.output, run.tool], [3, 'out ', 'out err', 'node script']);
+    });
+  });
+
+  it('a failure with output reads as its message, then what the tool printed', () => {
+    const failure = ToolFailed.make({
+      message: 'node script failed with exit code 3.',
+      output: 'out err',
+    });
+
+    assert.strictEqual(failure[CliError.userMessage], 'node script failed with exit code 3.\n\nout err');
+  });
+
+  it('a failure without output reads as its message alone', () => {
+    const failure = ToolFailed.make({
+      message: 'The tool is missing.',
+      output: ' \n',
+    });
+
+    assert.strictEqual(failure[CliError.userMessage], 'The tool is missing.');
   });
 });
