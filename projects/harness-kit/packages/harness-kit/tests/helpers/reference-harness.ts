@@ -1,5 +1,6 @@
 import { unindent } from '@microeinhundert/effect-kit';
-import { type FileTree, git, temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { type FileTree, temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Config, Effect, FileSystem, Path, Record, Schema, Tuple } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';

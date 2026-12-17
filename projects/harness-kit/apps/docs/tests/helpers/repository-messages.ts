@@ -1,5 +1,5 @@
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { git } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
 import { Array, Config, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -153,7 +153,7 @@ const encodePayload = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
  * The author and committer date of every commit of a repository the case makes, beside the fixed identity of
- * `hermetic-git`, so the commits, and the stop command that names one by its hash, read the same in every run.
+ * the hermetic `git`, so the commits, and the stop command that names one by its hash, read the same in every run.
  */
 const COMMIT_DATES = {
   GIT_AUTHOR_DATE: '2026-12-01T10:00:00Z',

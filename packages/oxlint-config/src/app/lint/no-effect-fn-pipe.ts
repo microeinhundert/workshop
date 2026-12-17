@@ -1,43 +1,13 @@
-import { Function, Match } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { defineRule } from 'vite-plus/lint/plugins';
 
+import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
 import { isPipeMethod } from '../../shared/lib/pipe-calls.ts';
-import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 
 /**
  * The package whose `Effect` module defines `Effect.fn`.
  */
 const EFFECT = 'effect';
-
-/**
- * The function constructors of `Effect`, by their qualified names.
- */
-const FN_CONSTRUCTORS = ['Effect.fn', 'Effect.fnUntraced'];
-
-/**
- * Whether a callee is `Effect.fn` or `Effect.fnUntraced`, read through an import of `effect` or written as
- * `Effect.fn`.
- */
-const isFnConstructor = (references: References, callee: ESTree.Node): boolean => {
-  return isReferenceTo(references, callee, FN_CONSTRUCTORS);
-};
-
-/**
- * Whether an expression is a function built by `Effect.fn`: `Effect.fn('Owner.name')(function* …)` or
- * `Effect.fn(function* …)`.
- */
-const isEffectFn = (references: References, node: ESTree.Expression): boolean => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      if (isFnConstructor(references, callee)) {
-        return true;
-      }
-
-      return callee.type === 'CallExpression' && isFnConstructor(references, callee.callee);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
 
 /**
  * Bans `.pipe` on a function built by `Effect.fn`: that function has no `.pipe`, so the call is a type error and throws
@@ -51,7 +21,7 @@ export const noEffectFnPipe = defineRule({
 
     return {
       MemberExpression: (node) => {
-        if (!isPipeMethod(node) || !isEffectFn(references, node.object)) {
+        if (!isPipeMethod(node) || !isEffectFnCall(references, node.object)) {
           return;
         }
 

@@ -53,7 +53,7 @@ const ReleaseBodySchema = Schema.Struct({
 /**
  * A release as the REST API answers it.
  */
-export type ReleaseBody = typeof ReleaseBodySchema.Type;
+type ReleaseBody = typeof ReleaseBodySchema.Type;
 
 /**
  * A Deployment as the REST API answers it, its payload anything a tool put there.

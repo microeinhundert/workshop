@@ -1,5 +1,6 @@
-import { Array, Effect, FileSystem, Function, Option, Predicate } from 'effect';
+import { Array, Effect, Function, Option, Predicate } from 'effect';
 
+import { transcriptText } from '#src/features/hook/lib/call-transcript.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { bareReferences, type ReferenceScan } from '#src/features/references/model/bare-references.ts';
@@ -8,7 +9,6 @@ import { ReferenceKindSchema, type ReferencesOptions } from '#src/features/refer
 import type { Objection, StopInput } from '#src/features/session/lib/stop-check.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -25,8 +25,7 @@ const finalReply = Effect.fnUntraced(function* (input: StopInput) {
     return input.lastAssistantMessage;
   }
 
-  const fileSystem = yield* FileSystem.FileSystem;
-  const transcript = yield* absentWhenUnreadable(fileSystem.readFileString(input.transcriptPath));
+  const transcript = yield* transcriptText(input.transcriptPath);
 
   return Option.flatMap(transcript, transcriptReply);
 });

@@ -33,7 +33,7 @@ const lowerOf = (character: string) => {
 /**
  * A text with its upper case letters in lower case, of the same length.
  */
-export const foldCase = (text: string) => {
+const foldCase = (text: string) => {
   return text.replaceAll(/\p{Lu}/gu, lowerOf);
 };
 

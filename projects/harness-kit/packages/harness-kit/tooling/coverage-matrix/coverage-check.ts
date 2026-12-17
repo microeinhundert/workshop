@@ -10,7 +10,7 @@ import { declaredTestTitles } from './test-titles.ts';
 /**
  * The coverage matrix, relative to the package.
  */
-export const MATRIX_FILE = 'tooling/coverage-matrix/coverage-matrix.json';
+const MATRIX_FILE = 'tooling/coverage-matrix/coverage-matrix.json';
 
 /**
  * The inventory of the reference harness, relative to the repository root.

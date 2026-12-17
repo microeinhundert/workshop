@@ -8,6 +8,13 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
+    // These suites hand the parser and the renderer command lines to read, `git` and `gh` among them; none is run.
+    files: ['tests/features/invocation/model/command-rendering.test.ts', 'tests/features/parser/model/parse.test.ts'],
+    rules: {
+      'house/no-raw-git-command': 'off',
+    },
+  },
+  {
     // The syntax tree is recursive: a script holds commands, which hold scripts, so some class names one declared after
     // it, inside the `Schema.suspend` thunk that defers reading it until the class exists. For the same reason it is
     // one module past the line limit: every node from a word to a script is on that cycle, and splitting it would make

@@ -14,15 +14,17 @@ export { distRequires } from '#src/shared/lib/dist-requires.ts';
 
 export { ensureBuilt } from '#src/shared/lib/ensure-built.ts';
 
+export { bundleGlobalSetup, type GlobalSetupBuild, type KitPretest, pretestProgram, runKitProgram, runPackBuild } from '#src/shared/lib/kit-shells.ts';
+
 export { pack } from '#src/shared/lib/pack.ts';
+
+export { type RecordedBuild, withRecordedSources } from '#src/shared/lib/recorded-sources.ts';
 
 export { type BuildOutput, runBuild } from '#src/shared/lib/run-build.ts';
 
 export { bundledSources, SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';
 
 export { buildInStaging } from '#src/shared/lib/staged-build.ts';
-
-export { writeSourceHashes } from '#src/shared/lib/write-source-hashes.ts';
 
 export type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 

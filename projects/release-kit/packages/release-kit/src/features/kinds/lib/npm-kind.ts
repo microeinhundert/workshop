@@ -52,7 +52,7 @@ const recordedOrigin = (found: RegistryVersion) => {
  * says why the job has no build of this release (missing, or from another commit); none for a job without it, such
  * as a deploy job.
  */
-export type RunBuild = Option.Option<Effect.Effect<Tarball, ArtifactMismatch | ArtifactMissing>>;
+type RunBuild = Option.Option<Effect.Effect<Tarball, ArtifactMismatch | ArtifactMissing>>;
 
 /**
  * Whether a version the registry holds is this release's: packed from the released commit (a published version, whose

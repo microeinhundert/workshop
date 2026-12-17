@@ -1,5 +1,8 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { noEffectPromise } from '#src/app/lint/no-effect-promise.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 ruleTester.run('house/no-effect-promise', noEffectPromise, {
   invalid: [
@@ -64,4 +67,14 @@ ruleTester.run('house/no-effect-promise', noEffectPromise, {
     'const loaded = pipe(Effect.tryPromise({ catch: Cause.die, try: load }), Effect.catch(Effect.failCause));',
     "import * as Fx from 'effect/Effect'; import { die } from 'effect/Cause'; const loaded = Fx.tryPromise({ catch: die, try: load }).pipe(Fx.catch(Fx.failCause));",
   ],
+});
+
+describe('house/no-effect-promise message', () => {
+  it('names the defect-only loader form', () => {
+    assert.include(messageOf(noEffectPromise, 'effectPromise'), 'a loader whose rejection is a defect (a dynamic import of a bundled chunk)');
+  });
+
+  it('names Cause.die in the loader form', () => {
+    assert.include(messageOf(noEffectPromise, 'effectPromise'), "Effect.tryPromise({ catch: Cause.die, try: () => import('./chunk.js') })");
+  });
 });

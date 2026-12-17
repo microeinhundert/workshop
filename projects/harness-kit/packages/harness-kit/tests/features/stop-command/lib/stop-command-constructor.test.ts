@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { recordTouch } from '#src/features/session/lib/touches.ts';

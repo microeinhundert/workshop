@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git, withEnvironment } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { withEnvironment } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { Forge } from '#src/features/forge/model/forge.ts';

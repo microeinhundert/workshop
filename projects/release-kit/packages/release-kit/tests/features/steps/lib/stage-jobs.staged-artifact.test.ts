@@ -1,16 +1,14 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, Exit, Layer, Option, Ref, Struct } from 'effect';
-import { Digest } from 'effect/crypto';
+import { Array, Effect, Exit, Option, Ref, Struct } from 'effect';
 
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
-import { buildStage } from '#src/features/steps/lib/release-stages.ts';
+import { buildJob } from '#src/features/steps/lib/job-runs.ts';
 import { publishJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { BuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { makeWorld, type World } from '#tests/helpers/fake-world.ts';
 import { factsOf, PUSH_TO_MAIN, widgetsRepository } from '#tests/helpers/release-scenario.ts';
-import { EVERY_TARGET, inJob, writeArtifacts } from '#tests/helpers/workflow-jobs.ts';
+import { EVERY_TARGET, inJob, SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * The run every job of these cases starts from: a push to `main` of the given configuration.
@@ -43,15 +41,14 @@ const tagged = (state: World) => {
   });
 };
 
-layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('A publish leg over a version already staged', (it) => {
+layer(SCENARIO_SERVICES)('A publish leg over a version already staged', (it) => {
   it.effect('fails a rerun that could not download the artifact as missing it, rather than as a conflict, writing nothing', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');
       const world = yield* makeWorld();
       const out = yield* temporaryDirectory({});
       const job = inJob(world, 'run-1');
-      const built = yield* job(buildStage(configFile, PUSH_TO_MAIN));
-      yield* writeArtifacts(out, built);
+      yield* job(buildJob(pushRun(configFile), out));
       const downloaded = yield* readArtifacts(out);
       yield* job(publishJob(pushRun(configFile), downloaded, EVERY_TARGET));
       const staged = yield* factsOf(world);
@@ -70,8 +67,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('A publish leg ove
       const world = yield* makeWorld();
       const out = yield* temporaryDirectory({});
       const job = inJob(world, 'run-1');
-      const built = yield* job(buildStage(configFile, PUSH_TO_MAIN));
-      yield* writeArtifacts(out, built);
+      yield* job(buildJob(pushRun(configFile), out));
       const downloaded = yield* readArtifacts(out);
       yield* job(publishJob(pushRun(configFile), downloaded, EVERY_TARGET));
       yield* Ref.update(world.state, tagged);

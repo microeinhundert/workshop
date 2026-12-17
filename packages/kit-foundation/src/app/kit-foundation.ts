@@ -24,14 +24,16 @@ export { type ConstructedEntry, type IdentifiedEntry, mergeEntries, type NamedCo
 
 export { type ConfigFailure, ConfigInvalid, ConfigLoosened, ConfigNotFound, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 
-export { type ConfigFile, invalidConfig, loosenedConfig, unloadableConfig } from '#src/features/config/model/config-file.ts';
+export { type ConfigFile, invalidConfig, loosenedConfig } from '#src/features/config/model/config-file.ts';
 
 export { type EntryConstructor, entryConstructor, type EntryConstructorDefinition, type LooseningResolvers, undecodableOptions } from '#src/features/config/model/entry-constructor.ts';
 
-export { bracedPlaceholders, filledPlaceholders, mentionsPlaceholder, placeholdersIn, type PlaceholderValues, unknownPlaceholders } from '#src/features/config/model/hint-placeholders.ts';
+export { bracedPlaceholders, filledPlaceholders, mentionsPlaceholder, type PlaceholderValues, unknownPlaceholders } from '#src/features/config/model/hint-placeholders.ts';
 
 export { type ConfigCandidates, configFileNames, type KitTool } from '#src/features/config/model/kit-tool.ts';
 
 export { causeProblem } from '#src/shared/model/cause-problem.ts';
+
+export { manifestEnvironmentDrift } from '#src/shared/model/environment-drift.ts';
 
 export { type FixableFailure, withFixLine } from '#src/shared/model/fix-line.ts';

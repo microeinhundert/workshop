@@ -92,7 +92,6 @@ export const runCommand = (spawner: Spawner, line: readonly [string, ...string[]
           unfinishedWords({
             line: Array.join(line, ' '),
             tool: command,
-            within: `${Duration.toMinutes(NPM_TIMEOUT)} minutes`,
           })(error),
         );
       },

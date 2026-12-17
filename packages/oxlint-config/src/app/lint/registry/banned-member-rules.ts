@@ -36,7 +36,7 @@ const BANNED_MEMBERS = {
       'Stream.ignoreCause',
     ],
     message:
-      'Catching or ignoring the whole cause also handles defects and interruption as failures. Map typed failures with `Effect.mapError`; to translate a foreign crash, report it to `ErrorReporter` and use `Effect.catchDefect`. `tapCause` observes a cause and leaves it as it was unless the observer itself fails.',
+      'Catching or ignoring the whole cause also handles defects and interruption as failures. Map typed failures with `Effect.mapError`; to translate a foreign crash, report it to `ErrorReporter` and use `Effect.catchDefect`. `tapCause` observes a cause and leaves it as it was unless the observer itself fails. To log a failure and carry on, run the effect with `Effect.exit` and log an annotated event (`log-event-name`) for a failed exit.',
   },
   /**
    * Bans `definePlugin` of `vite-plus/lint/plugins`: a plugin is assembled with `rulePlugin` of
@@ -55,9 +55,11 @@ const BANNED_MEMBERS = {
    * application loggers, error reporters or scheduler. A foreign Promise or stream callback is bridged on the calling
    * fiber's services instead. Every spelling counts: an aliased or namespace import of `effect/Effect` or `effect`, and
    * a function imported by name (`import { runPromise } from 'effect/Effect'`). Code with no application runtime around
-   * it is exempt in the lint configuration: the browser entry points, a package's `vite.config.ts` that runs one and
-   * `src/app/coverage-run.ts` of this package, whose `COVERAGE` every package's `vite.config.ts` imports instead of
-   * reading `HOUSE_COVERAGE` itself, so a detached run in any other `vite.config.ts` is reported.
+   * it is exempt in the lint configuration of the package that holds it, by file and with its reason there: tests
+   * (`house-rules.ts`), code a build tool or a framework calls outside any runtime (a Vite plugin's hooks, a
+   * prerender list, a lint rule) and a browser entry point. A `vite.config.ts` is not exempt: it imports `COVERAGE`
+   * of `src/app/coverage-run.ts` of this package instead of reading `HOUSE_COVERAGE` itself, so a detached run in one
+   * is reported.
    */
   'no-detached-effect-run': {
     description: 'Disallow Effect.run*, Stream.toAsyncIterable and Stream.toReadableStream, which run outside the application runtime.',

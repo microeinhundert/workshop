@@ -1,9 +1,9 @@
+import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { gitRun } from '@microeinhundert/git';
 import { Array, Duration, Effect, FileSystem, Path, pipe, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { GitLookupFailed } from '#src/features/paths/model/path-failures.ts';
-import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * How long one git lookup may take; git answers from its index and history, far sooner.

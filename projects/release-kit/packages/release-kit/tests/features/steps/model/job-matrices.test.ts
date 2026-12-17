@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { Option } from 'effect';
 
 import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import { type JobMatrices, jobMatrices } from '#src/features/steps/model/job-matrices.ts';
@@ -186,7 +187,7 @@ describe('Job matrices', () => {
       title: 'record a Pages site awaiting its sign-off in the deploy job, entering no github-pages environment',
     },
   ])('$title', ({ matrices, plan }) => {
-    assert.deepStrictEqual(jobMatrices(plan, {}), matrices);
+    assert.deepStrictEqual(jobMatrices(plan, {}, Option.none()), matrices);
   });
 
   it('hands each leg of the targets naming a token secret that name, and the release job the same', () => {
@@ -195,10 +196,14 @@ describe('Job matrices', () => {
       workspace: '@acme/gadgets',
     });
 
-    const matrices = jobMatrices(plan, {
-      '@acme/gadgets': 'SHARED_NPM',
-      '@acme/widgets': 'SHARED_NPM',
-    });
+    const matrices = jobMatrices(
+      plan,
+      {
+        '@acme/gadgets': 'SHARED_NPM',
+        '@acme/widgets': 'SHARED_NPM',
+      },
+      Option.none(),
+    );
 
     const secrets = [
       {
@@ -216,5 +221,29 @@ describe('Job matrices', () => {
     assert.deepStrictEqual(matrices.publish, secrets);
     assert.deepStrictEqual(matrices.deploy, secrets);
     assert.strictEqual(matrices.releaseSecret, 'SHARED_NPM');
+  });
+
+  it('runs a deploy leg for the version a reject input names, though the plan holds nothing of its target and lane', () => {
+    const matrices = jobMatrices(
+      planOf(),
+      {},
+      Option.some({
+        lane: 'prod',
+        workspace: '@acme/widgets',
+      }),
+    );
+
+    assert.deepStrictEqual(matrices, {
+      deploy: [
+        {
+          lane: 'prod',
+          target: '@acme/widgets',
+        },
+      ],
+      pages: [],
+      publish: [],
+      releases: false,
+      releaseSecret: '',
+    });
   });
 });

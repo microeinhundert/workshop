@@ -1,7 +1,8 @@
 import { Array, Function, HashSet, Match, Option, pipe, Predicate, Record, String, Tuple } from 'effect';
-import type { Expression } from 'oxc-parser';
+import type { CallExpression, Expression, MemberExpression } from 'oxc-parser';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { EFFECT_FN_CONSTRUCTORS } from '../../shared/lib/effect-fn-body.ts';
 import { definitionsOf, type Scope, scopeOf } from '../../shared/lib/effect-source-scope.ts';
 import { localModule } from '../../shared/lib/local-module.ts';
 import { importedName } from '../../shared/lib/module-imports.ts';
@@ -14,10 +15,10 @@ import { packageReferences, referencePath, type References } from '../../shared/
 const SERVICE_MODULES = HashSet.make('Effect', 'Layer');
 
 /**
- * The `Effect` functions that make a function returning an Effect rather than an Effect: what they build takes its
- * input as parameters, so the module that has the input calls it.
+ * The constructors of `Effect` that make a function returning an Effect rather than an Effect, by their qualified
+ * names: what they build takes its input as parameters, so the module that has the input calls it.
  */
-const FUNCTION_BUILDERS = HashSet.make('fn', 'fnUntraced');
+const FUNCTION_BUILDERS = HashSet.fromIterable(EFFECT_FN_CONSTRUCTORS);
 
 /**
  * The Effect module a local name of a module stands for: `Effect` for `import { Effect } from 'effect'` and for
@@ -43,25 +44,103 @@ const effectModuleOf = (scope: Scope, local: string): Option.Option<string> => {
 };
 
 /**
+ * A constructor of an Effect module as a callee names it.
+ */
+interface ModuleConstructor {
+  readonly builder: string;
+  readonly module: string;
+}
+
+/**
+ * The constructor a name imported from a module of `effect` stands for: `Effect.gen` for
+ * `import { gen } from 'effect/Effect'`, under whatever local name.
+ */
+const namedConstructorOf = (scope: Scope, local: string): Option.Option<ModuleConstructor> => {
+  return pipe(
+    Record.get(scope.imports, local),
+    Option.filter(({ imported, specifier }) => {
+      return imported !== '*' && pipe(specifier, String.startsWith('effect/'));
+    }),
+    Option.map(({ imported, specifier }) => {
+      return {
+        builder: imported,
+        module: pipe(specifier, String.replace(/^effect\//u, '')),
+      };
+    }),
+  );
+};
+
+/**
+ * The constructor a member of an Effect module stands for (`Effect.gen`, `Layer.effect`), none for a member of
+ * anything else.
+ */
+const memberConstructorOf = (scope: Scope, member: MemberExpression): Option.Option<ModuleConstructor> => {
+  if (member.computed || member.object.type !== 'Identifier') {
+    return Option.none();
+  }
+
+  const builder = member.property.name;
+
+  return Option.map(effectModuleOf(scope, member.object.name), (module) => {
+    return {
+      builder,
+      module,
+    };
+  });
+};
+
+/**
+ * The constructor of an Effect module a callee names: a member of the module (`Effect.gen`, `Layer.effect`) or a name
+ * imported from it (`gen`).
+ */
+const constructorOf = (scope: Scope, callee: Expression): Option.Option<ModuleConstructor> => {
+  return Match.value(callee).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return namedConstructorOf(scope, identifier.name);
+    }),
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return memberConstructorOf(scope, member);
+    }),
+    Match.orElse(Option.none<ModuleConstructor>),
+  );
+};
+
+/**
  * Whether a callee is a constructor of an Effect value of `Effect` or `Layer` (`Effect.gen`, `Layer.effect`), not a
  * builder of a function (`Effect.fn`).
  */
 const isServiceModuleConstructor = (scope: Scope, callee: Expression): boolean => {
-  if (callee.type !== 'MemberExpression' || callee.computed || callee.object.type !== 'Identifier') {
-    return false;
-  }
-
-  const builder = callee.property.name;
-
-  const isServiceModule = Option.exists(effectModuleOf(scope, callee.object.name), (module) => {
-    return HashSet.has(SERVICE_MODULES, module);
+  return Option.exists(constructorOf(scope, callee), ({ builder, module }) => {
+    return HashSet.has(SERVICE_MODULES, module) && !HashSet.has(FUNCTION_BUILDERS, `${module}.${builder}`);
   });
-
-  return isServiceModule && !HashSet.has(FUNCTION_BUILDERS, builder);
 };
 
 /**
- * Whether an expression builds an Effect value with `Effect` or `Layer`, also in parentheses and TypeScript wrappers.
+ * The subject of a pipe, the value its steps start from: the object of a `pipe` method (`effect.pipe(…)`) or the first
+ * argument of `pipe` of `effect` (`pipe(effect, …)`); none for any other call.
+ */
+const pipeSubject = (scope: Scope, call: CallExpression): Option.Option<Expression> => {
+  const { callee } = call;
+
+  if (callee.type === 'MemberExpression' && !callee.computed && callee.property.name === 'pipe') {
+    return Option.some(callee.object);
+  }
+
+  if (callee.type !== 'Identifier' || !Option.contains(effectModuleOf(scope, callee.name), 'pipe')) {
+    return Option.none();
+  }
+
+  return pipe(
+    Array.head(call.arguments),
+    Option.filter((argument) => {
+      return argument.type !== 'SpreadElement';
+    }),
+  );
+};
+
+/**
+ * Whether an expression builds an Effect value with `Effect` or `Layer`, also in parentheses and TypeScript wrappers
+ * and as the subject of a pipe, whose steps keep it an Effect built from the context.
  */
 const buildsService = (scope: Scope, expression: Expression): boolean => {
   return Match.value(expression).pipe(
@@ -69,7 +148,14 @@ const buildsService = (scope: Scope, expression: Expression): boolean => {
       return buildsService(scope, wrapper.expression);
     }),
     Match.discriminator('type')('CallExpression', (call) => {
-      return isServiceModuleConstructor(scope, call.callee);
+      return Option.match(pipeSubject(scope, call), {
+        onNone: () => {
+          return isServiceModuleConstructor(scope, call.callee);
+        },
+        onSome: (subject) => {
+          return buildsService(scope, subject);
+        },
+      });
     }),
     Match.orElse(Function.constFalse),
   );

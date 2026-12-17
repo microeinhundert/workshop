@@ -1,3 +1,4 @@
+import { matchesAnyGlob } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option, pipe, Struct } from 'effect';
 
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
@@ -7,7 +8,6 @@ import type { Touch } from '#src/features/session/model/touch.ts';
 import { branchStatus } from '#src/features/work-saved/api/branch-status.ts';
 import { owedWorkObjection } from '#src/features/work-saved/model/owed-work-message.ts';
 import { owedWork, skipMarkers, type WorkSavedOptions } from '#src/features/work-saved/model/work-saved.ts';
-import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 
 /**
  * The remote a branch is pushed to when the options name none.

@@ -10,7 +10,7 @@ import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocat
 /**
  * The git subcommands that run the repository's hooks, which `--no-verify` and a hooks path skip.
  */
-export const HOOK_SUBCOMMANDS = ['am', 'commit', 'merge', 'push', 'rebase'];
+const HOOK_SUBCOMMANDS = ['am', 'commit', 'merge', 'push', 'rebase'];
 
 /**
  * A short option cluster: `-` and letters (`-an`, `-mfinal`).
@@ -48,7 +48,7 @@ const commitClusterSkipsHooks = (word: string) => {
  * What the hook-bypass judgement knows besides the command: the routes it refuses, the hook-disable variables that
  * apply in this working copy, and the environment the session started with.
  */
-export interface BypassContext {
+interface BypassContext {
   readonly disableEnvs: readonly HookDisableEnv[];
   readonly environment: {
     readonly [name in string]: string;
@@ -60,7 +60,7 @@ export interface BypassContext {
 /**
  * A route around the hooks a command takes: what it does, and the step that runs the command with the hooks on.
  */
-export interface HookBypass {
+interface HookBypass {
   readonly fix: string;
   readonly route: string;
 }

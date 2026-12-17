@@ -6,11 +6,11 @@ import { observedProjectPlan } from '#src/features/plan/lib/project-plan.ts';
 import type { SiteDeploy } from '#src/features/plan/model/lane-moves.ts';
 import { isDryRun } from '#src/features/plan/model/release-event.ts';
 import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
+import { dryRunNotice } from '#src/features/steps/lib/dry-run.ts';
 import type { ReleasedProject } from '#src/features/steps/lib/release-stages.ts';
 import type { BuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { type JobScope, scopedPlan, type StageRun } from '#src/features/steps/model/job-scope.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
-import { Runner } from '#src/shared/api/runner.ts';
 
 /**
  * The Pages target of a workspace with its workspace, in the repository's root.
@@ -85,15 +85,6 @@ export const releaseSites = Effect.fn('releaseSites')(function* (
       discard: true,
     },
   );
-});
-
-/**
- * Writes that a job of a dry run did nothing.
- */
-const dryRunNotice = Effect.fn('dryRunNotice')(function* (job: string) {
-  const runner = yield* Runner;
-
-  yield* runner.notice(`A dry run writes nothing: the ${job} job did nothing.`);
 });
 
 /**

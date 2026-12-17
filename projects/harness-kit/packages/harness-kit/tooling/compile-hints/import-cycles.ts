@@ -7,7 +7,7 @@ import { nodesInField, stringField } from './chunk-syntax.ts';
 /**
  * The chunks of a bundle each chunk imports statically, by their paths in the bundle.
  */
-export type ChunkImports = { readonly [File in string]: readonly string[] };
+type ChunkImports = { readonly [File in string]: readonly string[] };
 
 /**
  * The kinds of statement that import or re-export another module statically.

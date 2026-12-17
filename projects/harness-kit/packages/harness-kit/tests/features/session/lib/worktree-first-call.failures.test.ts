@@ -5,7 +5,8 @@ import { TestConsole } from 'effect/testing';
 
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
-import { worktreeCheckPending } from '#src/features/session/api/worktree-marks.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
+import { worktreeCheckPending } from '#src/features/session/lib/worktree-check-pending.ts';
 import { worktreeFirstCallRule } from '#src/features/session/lib/worktree-first-call.ts';
 import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
@@ -70,12 +71,13 @@ const markWriteFault = (answer: Effect.Effect<never, PlatformError.PlatformError
 };
 
 /**
- * Runs the effect on the real file system with the given fault.
+ * Runs the effect on the real file system with the given fault, and on a session state built on that file system, which
+ * claims the marks.
  */
 const withFault = (fault: Fault) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
     return FileSystem.FileSystem.use((fileSystem) => {
-      return Effect.provideService(effect, FileSystem.FileSystem, fault(fileSystem));
+      return effect.pipe(Effect.provideServiceEffect(SessionState, SessionState.make), Effect.provideService(FileSystem.FileSystem, fault(fileSystem)));
     });
   };
 };

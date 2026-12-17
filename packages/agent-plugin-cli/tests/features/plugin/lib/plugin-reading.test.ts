@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
 import { readPlugin } from '#src/features/plugin/lib/plugin-reading.ts';
 import { type PackageEntry, textAt } from '#src/features/plugin/model/plugin-snapshot.ts';
-import { filesFixture, mcpPluginFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
+import { mcpPluginFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
 import { snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
 import { unreadableDirectory } from '#tests/helpers/unreadable-directory.ts';
 
@@ -57,7 +58,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* mcpPluginFixture();
 
-      const outside = yield* filesFixture({
+      const outside = yield* temporaryDirectory({
         'secret.md': 'secret',
       });
 
@@ -78,7 +79,7 @@ layer(NodeServices.layer, {
         'skills/a/b.md': 'nested',
       };
 
-      const root = yield* filesFixture(files);
+      const root = yield* temporaryDirectory(files);
 
       const snapshot = yield* readPlugin(root);
       const expected = yield* snapshotOf(files);
@@ -90,7 +91,7 @@ layer(NodeServices.layer, {
 
   it.effect("reads a folder that no platform would package, since which entries ship is the platform's to say", () => {
     return Effect.gen(function* () {
-      const root = yield* filesFixture({
+      const root = yield* temporaryDirectory({
         'README.md': '# Nothing to package',
       });
 

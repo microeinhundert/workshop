@@ -2,6 +2,8 @@ export { docsPageData } from '#src/pages/docs/docs-page/docs-page-queries.ts';
 
 export { builtSiteOf } from '#tests/helpers/built-site.ts';
 
+export { CONTENT_FOLDER, contentPages, guideText, pagesWithReadme, PRINT_TIMEOUT, printedReferenceLayer, type WrittenPage } from '#tests/helpers/content-pages.ts';
+
 export { internalMentionsIn } from '#tests/helpers/internal-names.ts';
 
 export { llmsFullLoader } from '#tests/helpers/loaders/llms-full.ts';

@@ -15,7 +15,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The bin checks the platform and Node version before it loads anything else, on whatever Node starts it, so it may
     // not import Effect or a module that does; the committed stand-in that npm links before the build is held to the
     // same rules.
-    files: ['src/app/bin.ts', 'bin/workspace-checks.mjs'],
+    files: ['src/app/bin.ts', 'src/app/supported-environment.ts', 'bin/workspace-checks.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {

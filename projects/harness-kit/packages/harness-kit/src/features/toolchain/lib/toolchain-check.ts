@@ -19,7 +19,7 @@ import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts
  * the entry and the tool (`toolchain/<entry id>.<tool>`, each made safe with `stateName`, which never keeps a `.`), so
  * two entries that pin the same tool keep records of their own.
  */
-export const skewRecordName = (entryId: PolicyId, pin: ToolPin): string => {
+const skewRecordName = (entryId: PolicyId, pin: ToolPin): string => {
   return `toolchain/${stateName(entryId)}.${stateName(pin.name)}`;
 };
 

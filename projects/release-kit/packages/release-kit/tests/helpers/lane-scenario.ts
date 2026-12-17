@@ -2,7 +2,8 @@ import { Array, Effect, Option, pipe, Record, Ref, Result, type Schema, String }
 
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { type FakeWorld, makeWorld, type World } from '#tests/helpers/fake-world.ts';
-import { approveOnNpm, checkoutVersion, factsOf, WIDGETS_CONFIG, widgetsRepository, workflowRun, workflowRunOn } from '#tests/helpers/release-scenario.ts';
+import { approveOnNpm, checkoutVersion, factsOf, WIDGETS_CONFIG, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * The commit each released version of `@acme/widgets` is made from in a lane scenario.

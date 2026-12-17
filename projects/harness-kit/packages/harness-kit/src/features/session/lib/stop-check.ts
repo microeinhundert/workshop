@@ -1,11 +1,12 @@
-import { Array, Effect, FileSystem, Match, Option, Struct } from 'effect';
+import { Array, Effect, Match, Option, Struct } from 'effect';
 
+import { transcriptText } from '#src/features/hook/lib/call-transcript.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema, type Facts } from '#src/features/hook/model/decision.ts';
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { sessionTouches } from '#src/features/session/lib/touches.ts';
-import { runningBackgroundAgents } from '#src/features/session/model/background-agents.ts';
+import { type AgentId, runningBackgroundAgents } from '#src/features/session/model/background-agents.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
 import type { StopWhen } from '#src/features/session/model/stop-when.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
@@ -67,18 +68,15 @@ const MARKERS = 'stop';
 
 /**
  * The background agents of the stop's transcript that still run; a transcript that cannot be read shows none, so the
- * check runs.
+ * check runs. The stop checks of one hook call share one read of the transcript (`transcriptText`).
  */
 const runningAgents = Effect.fnUntraced(function* (input: StopInput) {
-  const fileSystem = yield* FileSystem.FileSystem;
+  const transcript = yield* transcriptText(input.transcriptPath);
 
-  const transcript = yield* fileSystem.readFileString(input.transcriptPath).pipe(
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeed('');
-    }),
-  );
-
-  return runningBackgroundAgents(transcript);
+  return Option.match(transcript, {
+    onNone: Array.empty<AgentId>,
+    onSome: runningBackgroundAgents,
+  });
 });
 
 /**
@@ -129,7 +127,7 @@ const answerJudgement = Effect.fnUntraced(function* (id: PolicyId, input: StopIn
  * A stop check that may also run in a session with no Touch: like a {@link StopCheck}, but it judges the session's
  * Touches, which may be none.
  */
-export interface ScopedStopCheck<Failure, Requirements, ChangedFailure = Failure, ChangedRequirements = Requirements> {
+interface ScopedStopCheck<Failure, Requirements, ChangedFailure = Failure, ChangedRequirements = Requirements> {
   /**
    * Answers whether the working copy has a change the check cares about.
    */

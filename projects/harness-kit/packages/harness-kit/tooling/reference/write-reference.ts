@@ -7,7 +7,7 @@ import { referenceModel } from './reference-model.ts';
 /**
  * Where the reference goes, relative to the package: beside the bundle, which the docs site reads it from.
  */
-export const REFERENCE_FILE = 'dist/reference.json';
+const REFERENCE_FILE = 'dist/reference.json';
 
 /**
  * Writes the reference the docs site's reference pages are generated from beside the bundle in the given folder, which

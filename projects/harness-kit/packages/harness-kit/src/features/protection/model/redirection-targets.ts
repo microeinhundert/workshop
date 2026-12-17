@@ -86,7 +86,7 @@ export const candidateText = (target: string, { substituted, variables }: LineVa
 /**
  * What the variables of a command line may hold.
  */
-export interface LineValues {
+interface LineValues {
   /**
    * The source text of the values a substitution builds.
    */

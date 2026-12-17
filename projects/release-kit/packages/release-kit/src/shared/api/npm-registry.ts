@@ -55,11 +55,6 @@ const PackumentSchema = Schema.Struct({
 });
 
 /**
- * A package's document.
- */
-export type Packument = typeof PackumentSchema.Type;
-
-/**
  * A package's dist-tags: each tag with the version it points at.
  */
 const DistTagsSchema = Schema.Record(Schema.String, Schema.NonEmptyString);

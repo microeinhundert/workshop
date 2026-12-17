@@ -1,3 +1,4 @@
+import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
@@ -23,7 +24,7 @@ export type StateServices = Digest.Digest | FileSystem.FileSystem | Path.Path;
 /**
  * What a state entry must be.
  */
-export type EntryType = 'Directory' | 'File';
+type EntryType = 'Directory' | 'File';
 
 /**
  * A state entry and the folders above it, from the kit's folder down to the one that holds it, which the kit checks
@@ -169,7 +170,7 @@ const isOpenFolder = (info: FileSystem.File.Info, type: EntryType) => {
 export const trusted = Effect.fnUntraced(function* (entry: string, type: EntryType) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const found = yield* fileSystem.lstat(entry).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+  const found = yield* absentWhenMissing(fileSystem.lstat(entry));
 
   if (Option.isNone(found)) {
     return false;
@@ -183,6 +184,30 @@ export const trusted = Effect.fnUntraced(function* (entry: string, type: EntryTy
 
   return true;
 });
+
+/**
+ * Creates one folder of the kit's state if it is missing, owner-only, and checks it ({@link trusted}).
+ */
+export const makeFolder = Effect.fnUntraced(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* fileSystem.makeDirectory(folder, {
+    mode: FOLDER_MODE,
+    recursive: true,
+  });
+
+  return yield* trusted(folder, 'Directory');
+});
+
+/**
+ * Creates every folder of an entry that is missing, from the kit's folder down, each checked before the next.
+ */
+export const makeFolders = (place: EntryPlace) => {
+  return Effect.forEach(place.folders, makeFolder, {
+    concurrency: 1,
+    discard: true,
+  });
+};
 
 /**
  * Whether every folder of an entry exists and the kit may use it.
@@ -242,6 +267,22 @@ const sessionFolders = Effect.fnUntraced(function* (call: SessionCall) {
 
   return Array.make(base, path.join(base, session));
 });
+
+/**
+ * Where an entry that every session of a checkout shares lives, by the checkout's git dir and the entry's name relative
+ * to the kit's folder in it (`session-start-checked/<Policy>`): the kit's folder and the one that holds the entry are
+ * its folders.
+ */
+export const sharedPlace = (path: Path.Path, gitDir: string, name: string): EntryPlace => {
+  const base = path.join(gitDir, STATE_FOLDER);
+  const entry = path.join(base, name);
+
+  return {
+    entry,
+    folders: Array.dedupe([base, path.dirname(entry)]),
+    session: base,
+  };
+};
 
 /**
  * Where a state entry of the call's session lives, by its name relative to the session's folder (`touches/<file>`).

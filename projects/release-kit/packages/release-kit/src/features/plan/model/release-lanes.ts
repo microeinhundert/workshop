@@ -1,6 +1,6 @@
 import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
-import { carries, type Lane, laneDistTag, type LaneSource, type NpmTarget, type PagesTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
+import { carries, type Lane, laneDistTag, type LaneSource, type LaneSourceKind, type NpmTarget, type PagesTarget, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 import type { ObservedNpmTarget } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
@@ -30,7 +30,7 @@ const lanesWhere = (config: ReleaseConfig, test: Predicate.Predicate<LaneSource>
 /**
  * Whether a lane source is the given literal one.
  */
-const isSource = (literal: 'dispatch' | 'pull_request' | 'release') => {
+const isSource = (literal: LaneSourceKind) => {
   return (source: LaneSource) => {
     return source === literal;
   };

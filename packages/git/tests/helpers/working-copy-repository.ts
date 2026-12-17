@@ -1,5 +1,7 @@
-import { git, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Path } from 'effect';
+
+import { git } from '#tests/helpers/hermetic-git.ts';
+import { temporaryDirectory } from '#tests/helpers/temporary-directory.ts';
 
 /**
  * How long a read gets in a case that expects an answer.

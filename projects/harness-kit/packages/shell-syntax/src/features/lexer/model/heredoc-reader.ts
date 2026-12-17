@@ -10,7 +10,7 @@ import { Literal } from '#src/features/syntax/model/word-parts.ts';
  * How a heredoc opens: the delimiter that closes it, whether the delimiter is quoted, which keeps the body literal, and
  * whether `<<-` lets the closing line start with tabs and strips them from the body.
  */
-export interface HeredocOpener {
+interface HeredocOpener {
   readonly delimiter: string;
   readonly quoted: boolean;
   readonly stripTabs: boolean;

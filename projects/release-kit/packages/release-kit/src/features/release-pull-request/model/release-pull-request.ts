@@ -38,7 +38,7 @@ const releaseSection = (release: VersionedRelease) => {
  * What a release pull request holds beside its releases: the tag of the Project's prerelease train while one runs, and
  * whether it holds follow-on releases only, which ship nothing hand-written.
  */
-export interface ReleaseContents {
+interface ReleaseContents {
   readonly followOnOnly: boolean;
   readonly prerelease: Option.Option<string>;
 }

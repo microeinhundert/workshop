@@ -14,12 +14,12 @@ import type { CommandExited } from '#src/shared/model/command-failures.ts';
  * The exit code of `gate await` when its limit passed while the run goes on, as `sysexits.h` names a temporary failure:
  * ask again.
  */
-export const STILL_RUNNING = 75;
+const STILL_RUNNING = 75;
 
 /**
  * The exit code of `gate await` for a run that ended without a record, and of a record the kit did not write.
  */
-export const NO_RECORD = 125;
+const NO_RECORD = 125;
 
 /**
  * The exit code of `gate await` for a run that was never started.

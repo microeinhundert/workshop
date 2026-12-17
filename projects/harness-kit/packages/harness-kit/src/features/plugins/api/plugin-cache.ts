@@ -1,7 +1,7 @@
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Option, Path } from 'effect';
 
 import { pluginVersion } from '#src/features/plugins/model/plugin-version.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * The marker Claude Code leaves in the version folder of a plugin it no longer keeps.

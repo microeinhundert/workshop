@@ -5,16 +5,15 @@ import { Digest } from 'effect/crypto';
 import { configFlag } from '#src/app/cli/config-flag.ts';
 import { reportSettings } from '#src/app/cli/settings-report.ts';
 import { withWorkflowFile } from '#src/app/cli/workflow-file.ts';
-import { npmTokenSecrets, type ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { planSummary } from '#src/features/plan/model/plan-summary.ts';
 import { isDryRun, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
-import { type ReleasePlan, ReleasePlanSchema } from '#src/features/plan/model/release-plan.ts';
+import { ReleasePlanSchema } from '#src/features/plan/model/release-plan.ts';
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
 import { buildJob, jobRun, planJob } from '#src/features/steps/lib/job-runs.ts';
 import { siteDeployedJob, siteFailedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
 import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
-import { jobMatrices, MatrixEntrySchema } from '#src/features/steps/model/job-matrices.ts';
+import { encodeMatrix, type JobMatrices } from '#src/features/steps/model/job-matrices.ts';
 import type { JobScope } from '#src/features/steps/model/job-scope.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
@@ -22,11 +21,6 @@ import { Runner } from '#src/shared/api/runner.ts';
  * Encodes a release plan as the JSON of the `plan` job's output.
  */
 const encodePlan = Schema.encodeEffect(Schema.fromJsonString(ReleasePlanSchema));
-
-/**
- * Encodes a job matrix as the JSON its job's `strategy.matrix.include` reads.
- */
-const encodeMatrix = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(MatrixEntrySchema)));
 
 /**
  * `--artifacts <folder>`: where the job downloaded the build job's artifacts.
@@ -45,9 +39,8 @@ const scopeFlags = {
  * Sets the outputs that start or skip the later jobs: the `publish`, `deploy` and `pages` matrices, `release-secret`,
  * `releases` and `dry-run`.
  */
-const matrixOutputs = Effect.fn('matrixOutputs')(function* (planned: ReleasePlan, event: ReleaseEvent, config: ReleaseConfig) {
+const matrixOutputs = Effect.fn('matrixOutputs')(function* (matrices: JobMatrices, event: ReleaseEvent) {
   const runner = yield* Runner;
-  const matrices = jobMatrices(planned, npmTokenSecrets(config));
 
   const [publish, deploy, pages] = yield* Effect.all([encodeMatrix(matrices.publish), encodeMatrix(matrices.deploy), encodeMatrix(matrices.pages)], {
     concurrency: 1,
@@ -74,7 +67,7 @@ const plan = Effect.fn('plan')(function* (flags: { readonly config: string }) {
 
   yield* Console.log(json);
   yield* runner.output('plan', json);
-  yield* matrixOutputs(planned.plan, planned.run.event, planned.config);
+  yield* matrixOutputs(planned.matrices, planned.run.event);
   yield* runner.output('verify', planned.verify);
   yield* runner.summary(planSummary(flags.config, planned.plan));
   yield* reportSettings(planned.config);

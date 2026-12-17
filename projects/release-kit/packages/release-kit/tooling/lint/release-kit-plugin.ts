@@ -1,9 +1,7 @@
-import { architecturePlugin } from '@microeinhundert/architecture-lint/plugin';
-
-import { RELEASE_KIT_ARCHITECTURE } from '../architecture.ts';
+import { RELEASE_KIT_PLUGIN } from './release-kit-rules.ts';
 
 /**
- * release-kit's own lint rule, `release-kit/hexagonal-architecture`: the hexagonal layering of `src/` that
- * `tooling/architecture.ts` defines, enforced by the rule of `@microeinhundert/architecture-lint`.
+ * release-kit's own lint plugin, the module Oxlint loads (`release-kit/hexagonal-architecture` and
+ * `release-kit/only-lane-deployment-writes-statuses`, `release-kit-rules.ts`).
  */
-export default architecturePlugin('release-kit', RELEASE_KIT_ARCHITECTURE);
+export default RELEASE_KIT_PLUGIN.plugin;

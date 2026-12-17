@@ -1,10 +1,10 @@
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, ByteSize, Effect, FileSystem, Function, Number, Option, pipe, Result, String } from 'effect';
 
 import { projectFolder, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { InterpreterRun } from '#src/features/protection/model/interpreter-runs.ts';
 import { codeMention, type ProtectedArea, type ProtectedPlaces } from '#src/features/protection/model/protected-areas.ts';
 import type { CopiedFile, ShellWrites } from '#src/features/protection/model/shell-writes.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * Code an interpreter run holds, where it is, and what holds its text as a refusal says it: the code itself, or the
@@ -47,7 +47,7 @@ export interface InterpreterMention {
 /**
  * The guarded areas a call is checked against, with where they lie.
  */
-export interface GuardedPlaces {
+interface GuardedPlaces {
   readonly guarded: readonly ProtectedArea[];
   readonly places: ProtectedPlaces;
 }

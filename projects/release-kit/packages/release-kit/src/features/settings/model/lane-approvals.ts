@@ -8,7 +8,7 @@ import { carries, type Lane, type ReleaseConfig, type Target } from '#src/featur
  * lane off, by a manual run of the release workflow only (`workflow-run`, a Pages site's lane, which `release-kit
  * deploy` refuses), or by the environment's required reviewers.
  */
-export type ApprovalMechanism = 'manual-run' | 'none' | 'npm-staging' | 'reviewers' | 'workflow-run';
+type ApprovalMechanism = 'manual-run' | 'none' | 'npm-staging' | 'reviewers' | 'workflow-run';
 
 /**
  * A target's lane and how releases into it are approved.

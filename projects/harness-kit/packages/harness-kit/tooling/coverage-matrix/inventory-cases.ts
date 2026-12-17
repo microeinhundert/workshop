@@ -5,7 +5,7 @@ import { Digest } from 'effect/crypto';
  * An entry of the reference harness's inventory (a `###` section of one of its files): the file, the heading and the
  * edge cases its tests prove, each as the path of list items that leads to it.
  */
-export interface InventoryEntry {
+interface InventoryEntry {
   readonly cases: readonly string[];
   readonly heading: string;
   readonly inventory: string;
@@ -47,7 +47,7 @@ const INLINE_LEAD = /^[\s:]+/u;
 /**
  * Joins the list items on the path to an edge case.
  */
-export const CASE_PATH_SEPARATOR = ' > ';
+const CASE_PATH_SEPARATOR = ' > ';
 
 /**
  * The runs of whitespace a fingerprint ignores.
@@ -75,7 +75,7 @@ export const fingerprintOf = Effect.fn('fingerprintOf')(function* (text: string)
 /**
  * An edge case of an inventory entry with its fingerprint.
  */
-export interface FingerprintedCase {
+interface FingerprintedCase {
   readonly fingerprint: string;
   readonly text: string;
 }

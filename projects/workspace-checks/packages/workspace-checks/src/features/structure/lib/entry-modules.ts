@@ -93,7 +93,7 @@ const isBuildOutput = ({ target }: PackageExport): boolean => {
 /**
  * What the entry-module check reads besides the workspaces: the layout and naming rule a package's own name comes from.
  */
-export interface EntryModuleScope {
+interface EntryModuleScope {
   readonly layout: Layout;
   readonly naming: Naming;
 }

@@ -18,7 +18,7 @@ const Manifest = Schema.Struct({
 /**
  * Decodes the text of a `package.json`; none when it is no JSON or not a manifest.
  */
-const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest));
+const decodeManifest = Schema.decodeOption(Schema.fromJsonString(Manifest));
 
 /**
  * Whether a JSON value is an object.

@@ -26,6 +26,7 @@
     "@effect/ai-anthropic": "4.2.1",
     "@effect/platform-node": "4.2.1",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/git": "*",
     "@microeinhundert/test-kit": "*",
     "@playwright/test": "1.66.0",
     "effect": "4.2.1"

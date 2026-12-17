@@ -5,18 +5,28 @@ import { Array, Effect, FileSystem, Path, String } from 'effect';
 import { removeLeakedTypings } from '#src/app/vite/leaked-typings.ts';
 import { layOutForPages } from '#src/app/vite/pages-layout.ts';
 import { prerenderPaths } from '#src/app/vite/prerender-paths.ts';
-import { DOCS_BASE_PATH, siteLocation } from '#src/app/vite/site-location.ts';
-import { writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
+import { environmentBasePath, siteLocation } from '#src/app/vite/site-location.ts';
+import { takeRecordedSources } from '#src/app/vite/source-record-plugin.ts';
 import type { DocsProfile } from '#src/shared/model/contribution.ts';
 import { encodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/project-metadata.ts';
-import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
+import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
  * What a project's `react-router.config.ts` gives the shell: its docs app's folder, which holds `content/docs/` and
  * receives `dist/`, and its profile.
  */
 export interface DocsRouterOptions {
+  /**
+   * The base path of the deployment; the value of the environment when omitted.
+   */
+  readonly basePath?: string;
+  /**
+   * The folder of the project's docs app, which holds `content/docs/` and receives `dist/`.
+   */
   readonly directory: string;
+  /**
+   * What the landing page of the documented projects lists the project by.
+   */
   readonly profile: DocsProfile;
 }
 
@@ -61,15 +71,25 @@ const writeProjectMetadata = Effect.fn('writeProjectMetadata')(function* (buildD
 });
 
 /**
- * Records what the build was made from, beside the folder of the pages: the hashes of the app's page and example files.
+ * The step that ends a docs app's build, which React Router runs once every page is prerendered. It first writes the
+ * record of the sources beside the pages, from what the build's start read (`sourceRecordPlugin`), so a build that read
+ * none fails before anything is laid out; then it lays the browser build out in `dist/pages/` as Pages serves it,
+ * removes the typings React Router left in the project's sources and writes the project's metadata. Nothing runs when
+ * this is called, which React Router does on every load of the configuration, a dev server's included.
  */
-const recordSources = (directory: string, buildDirectory: string) => {
-  return writeSourceHashes(
-    `${buildDirectory}/${SOURCE_HASHES_FILE}`,
-    Array.map(SITE_SOURCES, (source) => {
-      return `${directory}/${source}`;
-    }),
-  );
+export const docsBuildEnd = ({ basePath, directory, profile }: Required<DocsRouterOptions>): (() => Promise<void>) => {
+  const location = siteLocation(directory, basePath);
+  const buildDirectory = `${directory}/dist`;
+
+  return () => {
+    return takeRecordedSources(directory, `${buildDirectory}/${SOURCE_HASHES_FILE}`).pipe(
+      Effect.andThen(layOutForPages(buildDirectory, location.base)),
+      Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
+      Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)),
+      Effect.provide(NodeServices.layer),
+      Effect.runPromise,
+    );
+  };
 };
 
 /**
@@ -77,23 +97,19 @@ const recordSources = (directory: string, buildDirectory: string) => {
  * page and the search index prerendered, then laid out in `dist/pages/` as Pages serves it, with the project's metadata
  * beside it. The app (root layout, routes, pages) is the shell's, whose folder `appDirectory` names.
  */
-export const docsRouterConfig = ({ directory, profile }: DocsRouterOptions): Config => {
-  const location = siteLocation(directory, DOCS_BASE_PATH);
+export const docsRouterConfig = ({ basePath = environmentBasePath(), directory, profile }: DocsRouterOptions): Config => {
+  const location = siteLocation(directory, basePath);
   const buildDirectory = `${directory}/dist`;
 
   return {
     appDirectory: APP_DIRECTORY,
     basename: location.base,
     buildDirectory,
-    buildEnd: () => {
-      return layOutForPages(buildDirectory, location.base).pipe(
-        Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
-        Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)),
-        Effect.andThen(recordSources(directory, buildDirectory)),
-        Effect.provide(NodeServices.layer),
-        Effect.runPromise,
-      );
-    },
+    buildEnd: docsBuildEnd({
+      basePath,
+      directory,
+      profile,
+    }),
     prerender: ({ getStaticPaths }) => {
       return contentFiles(directory).pipe(
         Effect.map((files) => {

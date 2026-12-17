@@ -1,4 +1,5 @@
-import { git, temporaryDirectory } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Option, Predicate, Record, Ref, type Schema, Struct } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
@@ -93,6 +94,7 @@ export const bashAfter = (command: string, cwd: string, response: Schema.Json = 
     ...Struct.omit(preToolUse(command), ['_tag']),
     cwd,
     toolResponse: Option.some(response),
+    toolUseId: Option.none(),
   });
 };
 
@@ -111,6 +113,7 @@ export const mcpCall = (call: McpCall, cwd: string): HookInput => {
     },
     toolName: call.tool,
     toolResponse: Option.some(call.response),
+    toolUseId: Option.none(),
   });
 };
 

@@ -8,6 +8,7 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import manifest from '#package.json' with { type: 'json' };
 import { shippedWorkflowFile } from '#src/shared/api/shipped-workflow.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
+import { spawnedBinEnv } from '#tests/helpers/spawned-bin-env.ts';
 
 /**
  * How long a run of the bin may take: starting Node on the sources and planning takes a second or two, far below it.
@@ -98,7 +99,7 @@ const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boo
         GITHUB_OUTPUT: undefined,
         GITHUB_REPOSITORY: 'acme/widgets',
         GITHUB_STEP_SUMMARY: undefined,
-        NODE_V8_COVERAGE: undefined,
+        ...spawnedBinEnv(),
         ...env,
       },
       extendEnv: true,
@@ -291,11 +292,11 @@ layer(NodeServices.layer, {
           ChildProcess.make('node', ['--no-warnings', bin, 'workflow'], {
             cwd: root,
             env: {
+              ...spawnedBinEnv(),
               GH_TOKEN: undefined,
               GITHUB_ACTIONS: undefined,
               GITHUB_REPOSITORY: undefined,
               GITHUB_TOKEN: undefined,
-              NODE_V8_COVERAGE: undefined,
               PATH: `${path.join(root, 'bin')}:${inherited}`,
             },
             extendEnv: true,

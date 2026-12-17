@@ -1,3 +1,4 @@
+import { DEPENDENCY_FIELDS } from '@microeinhundert/workspaces';
 import { Array, Equal, Function, Match, Option, pipe, Record, Schema, String } from 'effect';
 
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
@@ -32,11 +33,6 @@ export const changesetFile = (changeset: PendingChangeset) => {
 };
 
 /**
- * The manifest fields whose ranges of the repository's own workspaces versioning moves.
- */
-const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
-
-/**
  * The names of the files whose content decides whether versioning wrote them.
  */
 const JUDGED_FILES = ['CHANGELOG.md', 'package.json'];
@@ -49,7 +45,7 @@ const SECTION_HEADING = /^## /mu;
 /**
  * The text of a JSON object, none for any other text.
  */
-const decodeObject = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.JsonObject));
+const decodeObject = Schema.decodeOption(Schema.fromJsonString(Schema.JsonObject));
 
 /**
  * A JSON value that is an object, none for any other value.

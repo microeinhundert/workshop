@@ -4,7 +4,7 @@ import { Duration, Option, Schema } from 'effect';
  * The rule a new issue's title must keep: a title that starts with an emoji (a first word without a letter or a digit)
  * may have at most `emojiPrefixMaxWords` words after it. A title without one is not counted.
  */
-export const TitleRuleSchema = Schema.Struct({
+const TitleRuleSchema = Schema.Struct({
   emojiPrefixMaxWords: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).annotate({
     description: 'How many words may follow a first word that has no letter or digit (an emoji) in a new issue title.',
     examples: [8],

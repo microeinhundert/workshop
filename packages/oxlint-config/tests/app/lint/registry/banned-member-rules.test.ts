@@ -1,7 +1,9 @@
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, Record, String } from 'effect';
 
 import { bannedMemberRules } from '#src/app/lint/registry/banned-member-rules.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The members each banned-member rule bans, as the rows of its table name them.
@@ -96,4 +98,10 @@ ruleTester.run('house/no-define-plugin', bannedRule('no-define-plugin'), {
       name: 'defineRule, which a rule is still written with',
     },
   ],
+});
+
+describe('house/no-catch-cause message', () => {
+  it('names Effect.exit as the route for a failure that is logged and dropped', () => {
+    assert.include(messageOf(bannedRule('no-catch-cause'), 'banned'), 'Effect.exit');
+  });
 });

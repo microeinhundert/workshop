@@ -1,8 +1,8 @@
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Option, pipe, Struct } from 'effect';
 
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
 import type { Unresolved } from '#src/features/protection/model/write-resolution.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * Why a folder that feeds an interpreter reading its code from its input is asked about: a command that names it as an

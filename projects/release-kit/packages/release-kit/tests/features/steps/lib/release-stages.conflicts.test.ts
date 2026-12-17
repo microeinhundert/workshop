@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { Array, Effect, Exit, Option, Predicate, Struct } from 'effect';
@@ -6,6 +5,7 @@ import { Array, Effect, Exit, Option, Predicate, Struct } from 'effect';
 import { StageIdSchema } from '#src/shared/model/npm-records.ts';
 import { makeWorld, type RegistryEntry, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
 import { factsOf, widgetsRepository, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * Another commit than the one the runs release.
@@ -55,7 +55,7 @@ const failureMessage = (exit: Exit.Exit<unknown, unknown>) => {
   });
 };
 
-layer(NodeServices.layer)('Release stages over facts already there', (it) => {
+layer(SCENARIO_SERVICES)('Release stages over facts already there', (it) => {
   it.effect('counts a version staged as the tarball the run built as done', () => {
     return Effect.gen(function* () {
       const configFile = yield* widgetsRepository('1.3.0');

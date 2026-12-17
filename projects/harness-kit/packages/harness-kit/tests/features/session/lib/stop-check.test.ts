@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Context, Duration, Effect, FileSystem, Number, Option, Ref, Schema } from 'effect';
+import { Array, Context, Duration, Effect, FileSystem, Function, Number, Option, Ref, Schema } from 'effect';
 
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { AgentIdSchema, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -122,6 +122,32 @@ const stopAnswer = Effect.fnUntraced(function* (policies: readonly Policy<StopSe
 });
 
 layer(SESSION_STATE_LAYER)('stopCheck', (it) => {
+  it.effect('the stop checks of one hook call read the transcript once between them', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { judged, root, state } = yield* touchedRepository;
+      const reads = yield* Ref.make(0);
+      const input = stopIn(root, false);
+
+      const counting: FileSystem.FileSystem = {
+        ...fileSystem,
+        readFileString: (file, encoding) => {
+          return Effect.andThen(Ref.update(reads, file === input.transcriptPath ? Number.increment : Function.identity), fileSystem.readFileString(file, encoding));
+        },
+      };
+
+      const checks = Array.map(['lint', 'references', 'status', 'tests', 'work'], (name) => {
+        return checkOf(name, state, judged);
+      });
+
+      yield* stopAnswer(checks, input).pipe(Effect.provideService(FileSystem.FileSystem, counting));
+      const runs = yield* Ref.get(judged);
+      const read = yield* Ref.get(reads);
+
+      assert.deepStrictEqual([runs, read], [5, 1]);
+    }).pipe(withEnvironment({}));
+  });
+
   it.effect('a session with no Touch is never blocked at Stop, and its check never runs', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({

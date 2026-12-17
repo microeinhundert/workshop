@@ -1,14 +1,15 @@
 {
   "name": "@microeinhundert/git",
   "private": true,
-  "description": "git as the kits that read a repository share it: typed reads over a working copy (the head, the merge base, the changed paths, a ref, the origin, what git ignores) on a bounded process with one tagged failure, and `RepositorySlug`, the `owner/name` of a repository parsed from any form that names it (a remote URL, npm's shorthand, `GITHUB_REPOSITORY`).",
+  "description": "git as the kits that read a repository share it: typed reads over a working copy (the head, the merge base, the changed paths, a ref, the origin, what git ignores) on a bounded process with one tagged failure, GitHub's command line on the same bounded process, `RepositorySlug`, the `owner/name` of a repository parsed from any form that names it (a remote URL, npm's shorthand, `GITHUB_REPOSITORY`), and, for tests (`./testing`), git isolated from the machine's configuration.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
   },
   "exports": {
-    ".": "./src/app/git.ts"
+    ".": "./src/app/git.ts",
+    "./testing": "./tests/helpers/testing.ts"
   },
   "scripts": {
     "fmt": "vp fmt",
@@ -27,7 +28,6 @@
     "@effect/tsgo": "0.77.1",
     "@effect/vitest": "4.2.1",
     "@microeinhundert/oxlint-config": "*",
-    "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",

@@ -15,7 +15,7 @@ export type DeclaredTests = {
  * The tickets of spec #643 a row may be planned on: the v1 issues #645 to #666, and the ones filed for v1 since
  * (`added`): #706, the tracker command line, and #729, the comments of `tracker show`.
  */
-export const PLANNED_TICKETS = {
+const PLANNED_TICKETS = {
   added: [706, 729],
   first: 645,
   last: 666,

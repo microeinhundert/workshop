@@ -71,6 +71,7 @@ layer(NodeServices.layer)('A hook whose failure report cannot load', (it) => {
       assert.strictEqual(run.exitCode, 2);
       assert.include(run.stderr, 'harness.config.json, a file of the harness configuration, which harness-kit protects from the agent');
       assert.include(run.stderr, 'harness-kit could not load its failure report');
+      assert.include(run.stderr, 'rebuild of the kit that runs at the same moment can cause this');
     });
   });
 });

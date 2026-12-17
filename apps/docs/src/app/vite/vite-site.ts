@@ -4,7 +4,8 @@ import { fumadocsMdx } from 'fumadocs-mdx/vite';
 import type { UserConfig } from 'vite-plus';
 
 import { docsSitePlugin } from '#src/app/vite/docs-site-plugin.ts';
-import { DOCS_BASE_PATH, siteLocation } from '#src/app/vite/site-location.ts';
+import { environmentBasePath, siteLocation } from '#src/app/vite/site-location.ts';
+import { sourceRecordPlugin } from '#src/app/vite/source-record-plugin.ts';
 
 /**
  * The module of a project's docs app that exports its contribution, below the app's folder.
@@ -47,10 +48,11 @@ export interface DocsSiteOptions {
 
 /**
  * The parts of the Vite configuration every docs app shares: the base its sub-site is served under, the plugins that
- * compile its MDX, style it, route it and tell the shell's app which project it builds, and the stylesheet alias. A
+ * read its sources when a build starts (first, so no other plugin reads a page before), compile its MDX, style it,
+ * route it and tell the shell's app which project it builds, and the stylesheet alias. A
  * project's `vite.config.ts` adds its lint and test configuration.
  */
-export const docsSiteConfig = ({ basePath = DOCS_BASE_PATH, directory, framework = true, root = directory }: DocsSiteOptions): UserConfig => {
+export const docsSiteConfig = ({ basePath = environmentBasePath(), directory, framework = true, root = directory }: DocsSiteOptions): UserConfig => {
   const location = siteLocation(directory, basePath);
 
   const site = docsSitePlugin({
@@ -62,7 +64,7 @@ export const docsSiteConfig = ({ basePath = DOCS_BASE_PATH, directory, framework
     // The build's asset URLs start with the path the sub-site is served under, as React Router's `basename` does for
     // routes.
     base: location.base,
-    plugins: framework ? [fumadocsMdx(), tailwindcss(), site, reactRouter()] : [fumadocsMdx(), tailwindcss(), site],
+    plugins: framework ? [sourceRecordPlugin(directory), fumadocsMdx(), tailwindcss(), site, reactRouter()] : [fumadocsMdx(), tailwindcss(), site],
     resolve: {
       alias: {
         [CONTRIBUTION_STYLES]: `${directory}/${CONTRIBUTION_STYLESHEET}`,

@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/test-kit",
   "private": true,
-  "description": "Test support every package of the workspace can use: scripted operations, fetch and HTTP client stubs, a recording console, the lines one run printed to the test console, metric and log helpers, a fork that waits until the effect under test sleeps, git isolated from the machine's configuration, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts, scoped Playwright browsers, axe checks of pages and views, scripted child processes and fixture repositories.",
+  "description": "Test support every package of the workspace can use: scripted operations, fetch and HTTP client stubs, a recording console, the lines one run printed to the test console, metric and log helpers, a fork that waits until the effect under test sleeps, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts, scoped Playwright browsers, axe checks of pages and views, scripted child processes and fixture repositories.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/app/test-kit.ts",
     "./browsers": "./src/app/browsers.ts",
+    "./compile-cache-setup": "./src/app/compile-cache-setup.ts",
     "./images": "./src/app/images.ts",
     "./other-user": "./src/app/other-user.ts",
     "./other-user-probe": "./src/app/other-user-probe.ts",
@@ -30,6 +31,7 @@
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
     "@effect/vitest": "4.2.1",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/git": "*",
     "axe-core": "4.14.1",
     "effect": "4.2.1",
     "playwright": "1.66.0"

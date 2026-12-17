@@ -10,7 +10,7 @@ import { intendedVersion } from '#src/features/plan/model/lane-history.ts';
 import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
-import { laneDeployment } from '#src/features/steps/lib/deploy-step.ts';
+import { laneDeployment } from '#src/features/steps/lib/lane-deployment.ts';
 import { moveDistTag } from '#src/features/steps/lib/lane-step.ts';
 import { stagingOf } from '#src/features/steps/lib/rejection-sweep.ts';
 import { GitHub } from '#src/shared/api/github.ts';

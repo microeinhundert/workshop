@@ -1,3 +1,4 @@
+import { matchesAnyGlob } from '@microeinhundert/effect-kit';
 import { Array, Effect, Predicate } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
@@ -7,7 +8,6 @@ import { scopedStopCheck } from '#src/features/session/lib/stop-check.ts';
 import { statusFiles } from '#src/features/stop-command/api/change-scope.ts';
 import { judgeStopCommand } from '#src/features/stop-command/lib/stop-command.ts';
 import type { StopCommandOptions } from '#src/features/stop-command/model/stop-command-options.ts';
-import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 
 /**
  * Whether `git status` shows a changed file the options cover (any, without `whenChanged`) in the folder the Policy

@@ -8,7 +8,7 @@ import { Literal } from '#src/features/syntax/model/word-parts.ts';
  * Where an arithmetic expression ends, an offset of the lexer's own text, and where the lexer resumes after it (past
  * the closing parentheses).
  */
-export interface ArithmeticRange {
+interface ArithmeticRange {
   readonly end: number;
   readonly resume: number;
 }

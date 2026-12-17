@@ -1,4 +1,4 @@
-import { Clock, Duration, Effect, Number, Option, pipe, String } from 'effect';
+import { Clock, Duration, Effect, Number, Option } from 'effect';
 
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { StopInput } from '#src/features/session/lib/stop-check.ts';
@@ -10,19 +10,13 @@ import type { Touch } from '#src/features/session/model/touch.ts';
 const SEEN = 'pr-seen';
 
 /**
- * How many hexadecimal digits of a fingerprint name a seen-cache entry.
- */
-const ENTRY_NAME_LENGTH = 16;
-
-/**
  * The name of a branch's entry in the seen cache.
  */
-const seenEntry = Effect.fnUntraced(function* (touch: Touch) {
-  const sessionState = yield* SessionState;
-  const fingerprint = yield* sessionState.fingerprint(`${touch.root}\n${touch.branch}`);
-
-  return `${SEEN}/${pipe(fingerprint, String.slice(0, ENTRY_NAME_LENGTH))}`;
-});
+const seenEntry = (touch: Touch) => {
+  return SessionState.use((sessionState) => {
+    return sessionState.keyed(SEEN, `${touch.root}\n${touch.branch}`);
+  });
+};
 
 /**
  * Whether the branch was found with a pull request within the last minutes.

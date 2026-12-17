@@ -14,7 +14,7 @@ import { WORKSPACE_CHECKS_TOOL } from '#src/features/config/model/workspace-chec
  * The top-level fields of a configuration that describe the repository, each set by the nearest file of the chain that
  * sets it.
  */
-export type DescriptionFields = Pick<WorkspaceChecksConfig, 'layout' | 'names' | 'naming' | 'projectFiles'>;
+type DescriptionFields = Pick<WorkspaceChecksConfig, 'layout' | 'names' | 'naming' | 'projectFiles'>;
 
 /**
  * What one configuration file sets itself: its entries, each with the file's path, the path of its baseline, made

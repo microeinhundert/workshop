@@ -1,8 +1,6 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit, Function, Layer, Option } from 'effect';
+import { Array, Effect, Exit, Function, Option } from 'effect';
 import { Command } from 'effect/cli';
-import { Digest } from 'effect/crypto';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
@@ -12,9 +10,9 @@ import { failureTag, refusalTag } from '#tests/helpers/approval-scenario.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
 import { distTagsOf, laneHistory, releasedWorld } from '#tests/helpers/lane-scenario.ts';
-import { factsOf, onMaintainersMachine, PUSH_TO_MAIN, WIDGETS_CONFIG, workflowRun } from '#tests/helpers/release-scenario.ts';
+import { factsOf, onMaintainersMachine, WIDGETS_CONFIG, workflowRun } from '#tests/helpers/release-scenario.ts';
 import { checkoutSite, siteRepository } from '#tests/helpers/site-scenario.ts';
-import { jobsRunOn } from '#tests/helpers/workflow-jobs.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 
 /**
  * release-kit's command tree, run on the given arguments.
@@ -49,7 +47,7 @@ const CHAINED: ReleaseConfigInput = {
   },
 };
 
-layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('release-kit deploy', (it) => {
+layer(SCENARIO_SERVICES)('release-kit deploy', (it) => {
   it.effect('rolls a lane back with the maintainer’s own logins and records it as a Deployment of the local run', () => {
     return Effect.gen(function* () {
       const { configFile, world } = yield* releasedWorld(['1.2.0', '1.3.0']);
@@ -209,14 +207,14 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('release-kit deplo
       const configFile = yield* siteRepository('1.3.0');
       const world = yield* makeWorld();
 
-      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-1');
+      yield* workflowRun(world, configFile, 'run-1');
 
       yield* checkoutSite(world, configFile, {
         commit: 'c0ffee0000000000000000000000000000000002',
         version: '1.4.0',
       });
 
-      yield* jobsRunOn(PUSH_TO_MAIN)(world, configFile, 'run-2');
+      yield* workflowRun(world, configFile, 'run-2');
       const before = yield* factsOf(world);
       const exit = yield* deploy(['--config', configFile, '--lane', 'prod', '@acme/site@1.3.0']).pipe(onMaintainersMachine(world));
       const after = yield* factsOf(world);

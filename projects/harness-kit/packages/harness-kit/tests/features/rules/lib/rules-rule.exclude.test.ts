@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git, temporaryDirectory } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
 
 import { gitRepository, rulesStart } from '#tests/helpers/rules-world.ts';

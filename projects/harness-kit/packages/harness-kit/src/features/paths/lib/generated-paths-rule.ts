@@ -1,3 +1,4 @@
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
@@ -8,7 +9,6 @@ import { frontMatterField } from '#src/features/paths/model/front-matter.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * Where the fix names a file's source in a mirror's hint.

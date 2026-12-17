@@ -13,7 +13,7 @@ const EVERY_COMMAND = '*';
  * Whether a list item matches a command's words: its words are a prefix of them (`rollout status` matches `rollout
  * status web`), and `*` matches every command.
  */
-export const matchesItem = (words: readonly string[]) => {
+const matchesItem = (words: readonly string[]) => {
   return (item: string) => {
     if (item === EVERY_COMMAND) {
       return true;

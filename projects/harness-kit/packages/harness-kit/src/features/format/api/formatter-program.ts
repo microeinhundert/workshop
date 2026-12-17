@@ -1,10 +1,9 @@
-import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { absentWhenUnreadable, PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
 import { Array, type Duration, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { isProgramPath } from '#src/features/format/model/formatter.ts';
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**

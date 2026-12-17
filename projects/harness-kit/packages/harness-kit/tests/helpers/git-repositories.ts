@@ -1,4 +1,5 @@
-import { git, temporaryDirectory } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, Path } from 'effect';
 
 /**

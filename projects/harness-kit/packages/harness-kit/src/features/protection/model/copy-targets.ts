@@ -120,7 +120,7 @@ export const movedSources = (args: readonly string[], program: string) => {
 /**
  * A file a copy, move or link puts a source into, as written: the source and where it may land.
  */
-export interface NamedCopy {
+interface NamedCopy {
   readonly source: string;
   readonly target: string;
 }

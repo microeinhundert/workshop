@@ -63,7 +63,7 @@ const runOnce = Effect.fnUntraced(function* (root: string, script: string) {
 /**
  * A stop command to run.
  */
-export interface CheckCommand {
+interface CheckCommand {
   /**
    * The command to run.
    */

@@ -1,6 +1,5 @@
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Function, Option, type Schema } from 'effect';
-
-import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * The text of a file decoded, none when the file is missing, cannot be read or is of another shape, as a plugin file

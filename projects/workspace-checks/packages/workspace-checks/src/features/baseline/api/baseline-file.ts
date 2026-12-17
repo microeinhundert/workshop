@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Path, Schema } from 'effect';
+import { Effect, FileSystem, Function, Option, Path, Schema } from 'effect';
 
 import { BaselineInvalid } from '#src/features/baseline/api/baseline-failures.ts';
 import { type Baseline, BaselineSchema } from '#src/features/baseline/model/baseline.ts';
@@ -26,17 +26,15 @@ export const baselineText = Schema.encodeEffect(BaselineTextSchema);
  */
 export const readBaseline = Effect.fn('readBaseline')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const exists = yield* fileSystem.exists(file);
+  const text = yield* fileSystem.readFileString(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
-  if (!exists) {
+  if (Option.isNone(text)) {
     const empty: Baseline = {};
 
     return empty;
   }
 
-  const text = yield* fileSystem.readFileString(file);
-
-  return yield* decodeBaselineText(text).pipe(
+  return yield* decodeBaselineText(text.value).pipe(
     Effect.mapError((error) => {
       return BaselineInvalid.make({
         file,

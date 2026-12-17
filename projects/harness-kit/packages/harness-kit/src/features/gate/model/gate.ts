@@ -47,7 +47,7 @@ export const GateEntrySchema = Schema.Union([
 /**
  * A gate as it is written.
  */
-export type GateEntry = typeof GateEntrySchema.Type;
+type GateEntry = typeof GateEntrySchema.Type;
 
 /**
  * A gate: its name, the command line it runs, whether it runs alone in its repository, and its time limit in seconds,
@@ -97,7 +97,7 @@ export const gateOf = (entry: GateEntry): Gate => {
  * A gate the working copy itself calls for: `gate` is added when the JSON file `when.file` of the repository root holds
  * a value at `when.path` (keys, from the top) that is neither `null` nor `false`, as a `jq` query reads it.
  */
-export const DerivedGateSchema = Schema.Struct({
+const DerivedGateSchema = Schema.Struct({
   gate: GateEntrySchema.annotate({
     description: 'The gate to add: a command line, or an object with its name, command line, exclusivity and time limit.',
   }),

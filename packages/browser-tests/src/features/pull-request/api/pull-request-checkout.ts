@@ -1,10 +1,9 @@
-import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
-import { Array, Effect, Option, String } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { ToolFailed, unfinishedReport } from '@microeinhundert/effect-kit';
+import { type GitFailed, gitText, headCommit } from '@microeinhundert/git';
+import { Array, Effect, Function, Match, Option, String } from 'effect';
 
 import type { PullRequest } from '#src/features/pull-request/api/pull-requests.ts';
-import { checkSuccess, QUICK_TOOL, runTool } from '#src/shared/api/tool-run.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
+import { QUICK_TOOL } from '#src/shared/model/tool-deadlines.ts';
 
 /**
  * The commits the checkout stands on: its `HEAD` and, when `HEAD` is a merge commit such as the one GitHub tests a
@@ -18,8 +17,8 @@ interface CheckoutCommits {
 /**
  * Whether the checkout is the pull request's code: its head commit, or a merge commit of it.
  */
-export const isCheckoutOf = ({ head, mergedHead }: CheckoutCommits, headCommit: string) => {
-  return head === headCommit || Option.contains(mergedHead, headCommit);
+export const isCheckoutOf = ({ head, mergedHead }: CheckoutCommits, expected: string) => {
+  return head === expected || Option.contains(mergedHead, expected);
 };
 
 /**
@@ -38,23 +37,20 @@ export const mergedCommit = (rawCommit: string) => {
 };
 
 /**
- * What a git command printed, trimmed; a failing command fails.
+ * The failure of a git read of the checkout as the tool failure the command line prints: git's own words, which end in
+ * what it wrote to standard error where it refused, with what it printed where a signal stopped it.
  */
-const git = Effect.fnUntraced(function* (args: readonly string[]) {
-  const run = yield* Effect.flatMap(
-    runTool(
-      'git',
-      ChildProcess.make('git', args, {
-        forceKillAfter: PROCESS_GRACE,
-        stdin: 'ignore',
+export const gitToolFailed = (failure: GitFailed) => {
+  return ToolFailed.make({
+    message: failure.message,
+    output: Match.value(failure.reason).pipe(
+      Match.tag('GitRefused', Function.constant('')),
+      Match.orElse((reason) => {
+        return unfinishedReport('git', reason).output;
       }),
-      QUICK_TOOL,
     ),
-    checkSuccess,
-  );
-
-  return String.trim(run.stdout);
-});
+  });
+};
 
 /**
  * Fails unless the checkout is the pull request's code: a run plans from the pull request's diff, Claude reads the
@@ -62,8 +58,8 @@ const git = Effect.fnUntraced(function* (args: readonly string[]) {
  * hold.
  */
 export const checkPullRequestCheckout = Effect.fn('checkPullRequestCheckout')(function* (pullRequest: PullRequest) {
-  const head = yield* git(['rev-parse', 'HEAD']);
-  const rawHead = yield* git(['cat-file', '-p', head]);
+  const head = yield* Effect.mapError(headCommit('.', QUICK_TOOL), gitToolFailed);
+  const rawHead = yield* Effect.mapError(gitText('.', ['cat-file', '-p', head], QUICK_TOOL), gitToolFailed);
   const mergedHead = mergedCommit(rawHead);
 
   if (

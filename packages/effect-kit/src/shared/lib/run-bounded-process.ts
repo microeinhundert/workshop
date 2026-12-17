@@ -56,10 +56,10 @@ const unfinished = (reason: ProcessLost | ProcessNotStarted | ProcessSignalled) 
 const timedOut = (after: Duration.Duration) => {
   return Effect.fail(
     ProcessUnfinished.make({
-      message: `had not ended after ${Duration.format(after)}`,
+      message: `had not finished after ${Duration.format(after)}`,
       reason: ProcessTimedOut.make({
         after,
-        message: `Process had not ended after ${Duration.format(after)}`,
+        message: `Process had not finished after ${Duration.format(after)}`,
       }),
     }),
   );

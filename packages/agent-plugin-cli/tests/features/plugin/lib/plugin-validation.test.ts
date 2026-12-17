@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Option } from 'effect';
 
 import { PLATFORMS } from '#src/app/platforms.ts';
 import { type ValidateOptions, validatePlugins } from '#src/features/plugin/lib/plugin-validation.ts';
-import { claudePluginFixture, filesFixture, mcpPluginFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
+import { claudePluginFixture, mcpPluginFixture, pluginFixture } from '#tests/helpers/plugin-fixture.ts';
 
 /**
  * Checks plugins as local packages, with no catalog.
@@ -100,7 +101,7 @@ layer(NodeServices.layer, {
 
   it.effect('reports a folder that matches no platform instead of failing the run', () => {
     return Effect.gen(function* () {
-      const empty = yield* filesFixture({
+      const empty = yield* temporaryDirectory({
         'README.md': 'x',
       });
 

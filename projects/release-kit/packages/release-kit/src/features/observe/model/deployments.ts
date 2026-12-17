@@ -1,6 +1,8 @@
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, pipe, Record, Result, String } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import type { Deployment, DeploymentStatus } from '#src/shared/model/github-records.ts';
 
 /**
@@ -45,20 +47,92 @@ export const newestState = (deployment: Deployment): Option.Option<DeploymentSta
 };
 
 /**
- * The states of a Deployment's newest status while it awaits approval or is being made.
+ * Where a Deployment is: `new` before its first status, else the state of its newest one.
  */
-const OPEN_STATES: readonly DeploymentStatus['state'][] = ['in_progress', 'pending', 'queued'];
+export type DeploymentPoint = 'new' | DeploymentStatus['state'];
 
 /**
- * Whether a Deployment is still open: it has no status yet, or its newest says it awaits approval or is being made.
+ * The table of a Deployment's status transitions: for each point a Deployment can be at, the states whose status
+ * release-kit adds there. Only an open Deployment moves: `pending` opens one, so it is the first status alone;
+ * `in_progress` follows no status or a waiting one; `success`, `failure` and `inactive` close an open one. A closed
+ * Deployment (succeeded, failed, a recorded rejection among the failed, superseded or torn down) stays as it is, and a
+ * later deployment of its version makes a new one. release-kit writes neither `error` nor `queued`. The one status
+ * written beside the table is a rejection's marker, which also follows a plain failure ({@link rejects}).
+ */
+const TRANSITIONS = LookupTable.make<DeploymentPoint, readonly DeploymentStatus['state'][]>({
+  error: [],
+  failure: [],
+  in_progress: ['failure', 'inactive', 'success'],
+  inactive: [],
+  new: ['failure', 'in_progress', 'inactive', 'pending', 'success'],
+  pending: ['failure', 'in_progress', 'inactive', 'success'],
+  queued: ['failure', 'in_progress', 'inactive', 'success'],
+  success: [],
+});
+
+/**
+ * The states whose status moves a Deployment from the point it is at.
+ */
+const movesOf = (deployment: Deployment) => {
+  const point: DeploymentPoint = Option.getOrElse(newestState(deployment), Function.constant('new'));
+
+  return TRANSITIONS.get(point);
+};
+
+/**
+ * Whether adding a status of a state moves a Deployment ({@link TRANSITIONS}). A step that finds its Deployment where
+ * it wants it writes nothing, which is what lets a rerun go on from what a cut-off run left.
+ */
+export const advances = (deployment: Deployment, to: DeploymentStatus['state']) => {
+  return Array.contains(movesOf(deployment), to);
+};
+
+/**
+ * Whether a Deployment is still open: some status moves it ({@link TRANSITIONS}), so it has no status yet, or its
+ * newest says it awaits approval or is being made.
  */
 export const isOpen = (deployment: Deployment) => {
-  return Option.match(newestState(deployment), {
-    onNone: Function.constTrue,
-    onSome: (state) => {
-      return Array.contains(OPEN_STATES, state);
-    },
-  });
+  return Array.isReadonlyArrayNonEmpty(movesOf(deployment));
+};
+
+/**
+ * Whether a rejection is recorded on a Deployment by adding its marker, a `failure` status: on an open one, and on one
+ * that failed plainly, whose failure the marker tells from one a rerun retries. Never on a Deployment that already
+ * records one, so the marker is written once, and never on a released, superseded or errored one, whose version a
+ * rejection no longer concerns.
+ */
+export const rejects = (deployment: Deployment) => {
+  if (recordsRejection([deployment], deployment.payload.target, deployment.payload.version)) {
+    return false;
+  }
+
+  return isOpen(deployment) || Option.contains(newestState(deployment), 'failure');
+};
+
+/**
+ * A Deployment with a status added as its newest, as GitHub lists it after the write.
+ */
+export const withStatus = (deployment: Deployment, status: DeploymentStatus): Deployment => {
+  return {
+    ...deployment,
+    statuses: Array.prepend(deployment.statuses, status),
+  };
+};
+
+/**
+ * A version of a target awaiting a manual run's sign-off into a lane.
+ */
+interface AwaitedSignOff {
+  readonly lane: string;
+  readonly version: string;
+  readonly workspace: string;
+}
+
+/**
+ * The description of a Deployment awaiting a manual run's sign-off, which names the run's inputs.
+ */
+export const signOffDescription = ({ lane, version, workspace }: AwaitedSignOff) => {
+  return `Awaiting sign-off: a manual run with target ${workspace}, version ${version}, lane ${lane}.`;
 };
 
 /**

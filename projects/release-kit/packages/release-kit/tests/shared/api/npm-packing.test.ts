@@ -21,12 +21,12 @@ const UNREAD_REGISTRY = respondWith(() => {
 });
 
 /**
- * Answers `git rev-parse HEAD` with {@link COMMIT} and every other command with the given answer.
+ * Answers `git rev-parse --verify HEAD` with {@link COMMIT} and every other command with the given answer.
  */
 const withCommit = (answer: ProcessAnswer) => {
   return (line: string) => {
     return Match.value(line).pipe(
-      Match.when('git rev-parse HEAD', () => {
+      Match.when('git rev-parse --verify HEAD', () => {
         return printing(`${COMMIT}\n`);
       }),
       Match.orElse(Function.constant(answer)),
@@ -72,7 +72,7 @@ layer(NodeServices.layer)('npm pack', (it) => {
         shasum: 'sha1-widgets',
         version: '1.3.0',
       });
-      assert.deepStrictEqual(run.lines, ['git rev-parse HEAD', 'npm --version', 'npm pack --json']);
+      assert.deepStrictEqual(run.lines, ['git rev-parse --verify HEAD', 'npm --version', 'npm pack --json']);
       const after = yield* fileSystem.readFileString(manifestFile);
 
       assert.strictEqual(after, before);

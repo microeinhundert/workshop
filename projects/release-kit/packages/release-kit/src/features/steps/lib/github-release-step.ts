@@ -8,7 +8,7 @@ import type { AssetUpload, GitHubRelease } from '#src/shared/model/github-record
 /**
  * What the `GitHubRelease` step reads of a release: its target, version, commit, tag and prerelease flag.
  */
-export type ReleasedVersion = Pick<PlannedRelease, 'commit' | 'prerelease' | 'tag' | 'version' | 'workspace'>;
+type ReleasedVersion = Pick<PlannedRelease, 'commit' | 'prerelease' | 'tag' | 'version' | 'workspace'>;
 
 /**
  * Whether the GitHub Release found on the tag is this release's: it is when its prerelease flag is the release's; one

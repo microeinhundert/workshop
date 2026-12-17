@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Option, pipe, String } from 'effect';
 
 import { commitAll, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';

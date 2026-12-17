@@ -10,16 +10,20 @@ Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths 
 
 `SessionState` keeps text entries per session in `.git/harness-kit/<session>/` of the session's working copy (`CLAUDE_PROJECT_DIR`, else the payload's `cwd`), which is each worktree's own git dir (ADR 0012); outside a repository in `$TMPDIR/harness-kit-<uid>/<first 16 hex digits of the folder's SHA-256>/<session>/`, a folder per user, so a `harness-kit` folder another user made in a shared `/tmp` does not stand in the way. The session id is cut to `[A-Za-z0-9_-]` and 64 characters, `shared` when nothing is left (`stateName`), so no id names a path.
 
-Folders are kept at mode 700: they are created so, and a folder of the user's that lets its group or others in is narrowed back before it is used. Every write goes to a temporary file in the session's folder and is renamed over the entry; every read opens the entry without following a symbolic link and checks the open file again, so a link swapped in after the check is not read through.
+Folders are kept at mode 700: they are created so, and a folder of the user's that lets its group or others in is narrowed back before it is used. Every write goes to a temporary file in the session's folder (`.atomic-write-tmp-<name>.<random>`, one file, created exclusively) and is renamed over the entry (`writeFileAtomic` of `@microeinhundert/effect-kit`); a temporary file a killed write left behind is removed by a later write into the folder once it is an hour old; every read opens the entry without following a symbolic link and checks the open file again, so a link swapped in after the check is not read through.
+
+An entry made at most once is claimed, not read and then written: `once` creates a session's entry exclusively and answers whether this call made it, and `claim` and `isClaimed` do the same for an entry every session of a checkout shares, in the kit's folder of its git dir, so the operating system settles two calls that arrive at once. `keyed` names the entry a text identifies (the folder and the first 16 hex digits of the text's SHA-256), and `list` checks the folders above the entries once for a whole listing.
+
+Nothing ends a session, so its state is swept by age: at every session start the hook removes the state of the other sessions beside the call's own that nothing wrote for 14 days (`SessionState.sweep`, at most 32 folders per start, under a two-second limit, after the Policies have decided). A folder is dated by the latest modification time of itself and of everything directly in it (`staleEntries`), and one whose times cannot all be read stays. The sweep removes only folders of the user's own directly beside the session's, never the call's own session, the shared `session-start-checked/`, a file or a symbolic link, and never follows a link inside what it removes. It removes the folders one after the other, each first renamed beside itself to `<session>.swept-<random>` and dated again: a session that wrote its state between the sweep's listing and that rename gets its folder back with everything in it, of two sweeps at once only one takes a folder, and a sweep that runs out of time or is killed leaves at most one folder partly removed, under a name no session reads, which a later sweep removes. What the sweep cannot see is a session that only reads its state in that moment, and a session that makes a new folder before its old one is put back keeps what the new one holds, with what the old one held moved into it (a name both hold, folders merged by entry, stays as the new one has it). A folder that cannot be removed is logged at the debug level (`session_state_folder_kept`) and the sweep goes on; a sweep that fails, dies or runs out of time is logged likewise (`session_state_swept`, `sweepWithinDeadline`) and never changes the answer. `harness-kit explain` sweeps nothing.
 
 An entry or folder that is a symbolic link, owned by another user or of the wrong type fails with `StateEntryRefused`, whose message names the path and the `rm` that clears it; nothing is read or written through it. Owner checks need the process's user id, which Effect has no API for, so `state-entry.ts` alone may read Node's `process` global; importing `node:process` would read standard input when the bin loads.
 
 A `$TMPDIR/harness-kit-<uid>` that another user made on purpose still refuses every session of this user that runs outside a repository: the hook fails by its fail mode, never through the other user's folder.
 
-- **Touches**: `touchPolicy` (`PostToolUse` of `Edit`, `MultiEdit`, `NotebookEdit` and `Write`, fail mode `open`) records the working copy and branch the edited file lies in, found from its `.git` (a linked worktree's `.git` file included) without running git; a folder outside a repository or a detached `HEAD` records nothing. Each Touch is its own entry `touches/<fingerprint>`, so two hooks recording at once keep both. A `git commit` through Bash is a Touch too: `touchPolicy` also runs after `Bash` and records the working copy of each `git commit` the shell parser finds in the command (`commitPlaces`, in a list, a pipe or behind a wrapper, after `cd` or with `git -C`, git's global options read by `gitInvocation`, a commit quoted in another command's text is none). Another Policy records a Touch with `recordTouch(call, folder)`.
+- **Touches**: `touchPolicy` (`PostToolUse` of `Edit`, `MultiEdit`, `NotebookEdit` and `Write`, fail mode `open`) records the working copy and branch the edited file lies in, found from its `.git` (a linked worktree's `.git` file included) without running git; a folder outside a repository or a detached `HEAD` records nothing. Each Touch is its own entry `touches/<fingerprint>`, so two hooks recording at once keep both. A `git commit` through Bash is a Touch too: `touchPolicy` also runs after `Bash` and records the working copy of each `git commit` the shell parser finds in the command (`commitFolders`, which reads the line with `gitCommands`, the reader every git guard shares: in a list, a pipe or behind a wrapper, after `cd` or with `git -C`, pointed at a work tree with `--work-tree` or `GIT_WORK_TREE`; a commit quoted in another command's text is none). Another Policy records a Touch with `recordTouch(call, folder)`.
 - **Stop checks** (`stopCheck`) wrap a check's `judge` into the `run` of a `Stop`/`SubagentStop` Policy. A check is `{ id, judge }`: `judge(touches, input)` gets the session's Touches (never empty) and the stop (`StopInput`) and answers `Option<Objection>`, an `Objection` being `{ reason, fix, state }`, whose `state` is text that changes whenever what it objects to does; a constructor passes its entry's `id` (`make(options, id)`), so each configured check keeps its own marker. The rules: a session with no Touch is allowed without judging; while the transcript shows a background agent launched (`"status":"async_launched"`) and no completion notice for it (a `<task-notification>` Claude Code queued or sent as a user message, decoded line by line, so a `<task-id>` quoted in a tool result finishes nothing), the stop is allowed without judging or marking, and judged again at the next stop; otherwise an objection blocks unless the check's own marker `stop/<policy id>` holds the SHA-256 of the objected state, and a pass removes the marker. `stop_hook_active` is never read, since every Stop hook shares it.
 - **A stop check that may run without a Touch** (`scopedStopCheck`) is `{ id, judge, when, changed }`: its `judge` takes the Touches, which may be none, and `when` (`StopWhenSchema`: `touched` by default, `changed`, `always`) says when it runs. `touched` is `stopCheck`'s rule; `changed` also runs it when `changed(input)` finds a changed file (what `git status` shows, read as `git diff --name-only --relative`, with `--cached`, and `git ls-files --others --exclude-standard`, which also work before a first commit: `statusFiles`); `always` runs it at every stop. The other guards stay: running background agents defer it and it blocks once per state. `references` and `stop-command` take `when` as an option; `stop-command` counts only the changed files `whenChanged` covers, and under `always` still runs its command only when a covered file changed since its diff base.
-- **Written files**: `touchPolicy` also records each file a finished edit tool or Bash command wrote, as `writes/<fingerprint>` entries with the absolute path, and `writes-begun` once (`recordWrites`, `sessionWrites`, `src/features/session/lib/written-files.ts`); `stage-scope` reads them (`docs/guards.md`). `sessionWrites` gives none while `writes-begun` is missing.
+- **Written files**: `touchPolicy` also records each file a finished edit tool or Bash command wrote, as `writes/<fingerprint>` entries with the absolute path, and `writes-begun` once (`recordWrites`, `sessionWrites`, `src/features/session/lib/written-files.ts`); `stage-scope` reads them (`docs/guards.md`). `sessionWrites` gives none while `writes-begun` is missing; the entry is claimed after the files of the call that begins the record are written, so a call that reads the record as begun finds them.
 - **The model** `tooling/models/StopOncePerState.tla` checks these rules with `everystate` for two checks, three states and four stops: `StopOncePerState.cfg` (the kit's design) keeps both promises, no check's objection swallowed and an idle agent blocked at most once in a row; `StopOncePerStateFlag.cfg` (trusting `stop_hook_active`) loses an objection after another check blocked, and `StopOncePerStateNoGuard.cfg` blocks an idle agent forever. `tests/features/session/lib/stop-check.model.test.ts` runs all three; run one by hand with `npx everystate -config "$PWD/StopOncePerState.cfg" "$PWD/StopOncePerState.tla"` in that folder. Last confirmed against the code with the commit that adds it (#649).
 
 ![How a stop check judges a stop: a session without a Touch stops unjudged, a running background agent defers the judgement, and an objection blocks only once for each state](diagrams/stop-check.svg)
@@ -46,21 +50,24 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 
 ### Files named on this page
 
-| Symbol            | File                                              |
-| ----------------- | ------------------------------------------------- |
-| `SessionState`    | `src/features/session/api/session-state.ts`       |
-| `process`         | `vite.config.ts`                                  |
-| —                 | `src/features/session/lib/touches.ts`             |
-| `commitPlaces`    | `src/features/session/model/commit-places.ts`     |
-| `stopCheck`       | `src/features/session/lib/stop-check.ts`          |
-| `stop-command`    | `src/features/stop-command/`                      |
-| `whenChanged`     | `src/shared/model/glob-match.ts`                  |
-| `scopedStopCheck` | `src/features/session/lib/stop-check.ts`          |
-| `StopWhenSchema`  | `src/features/session/model/stop-when.ts`         |
-| `statusFiles`     | `src/features/stop-command/api/change-scope.ts`   |
-| `recordWrites`    | `src/features/session/lib/written-files.ts`       |
-| `boundOutput`     | `src/features/stop-command/model/output-bound.ts` |
-| `work-saved`      | `src/features/work-saved/`                        |
-| `sharedBranches`  | `src/features/git/lib/git-facts.ts`               |
-| `branchStatus`    | `src/features/work-saved/api/branch-status.ts`    |
-| `gitText`         | `packages/git/src/shared/lib/working-copy.ts`     |
+| Symbol                | File                                              |
+| --------------------- | ------------------------------------------------- |
+| `SessionState`        | `src/features/session/api/session-state.ts`       |
+| `process`             | `vite.config.ts`                                  |
+| `touchPolicy`         | `src/features/session/lib/touches.ts`             |
+| `sweepSessions`       | `src/features/session/api/state-sweep.ts`         |
+| `staleEntries`        | `src/features/session/model/stale-entries.ts`     |
+| `sweepWithinDeadline` | `src/shared/lib/bounded-sweep.ts`                 |
+| `commitFolders`       | `src/features/session/model/commit-places.ts`     |
+| `stopCheck`           | `src/features/session/lib/stop-check.ts`          |
+| `stop-command`        | `src/features/stop-command/`                      |
+| `whenChanged`         | `src/shared/model/glob-match.ts`                  |
+| `scopedStopCheck`     | `src/features/session/lib/stop-check.ts`          |
+| `StopWhenSchema`      | `src/features/session/model/stop-when.ts`         |
+| `statusFiles`         | `src/features/stop-command/api/change-scope.ts`   |
+| `recordWrites`        | `src/features/session/lib/written-files.ts`       |
+| `boundOutput`         | `src/features/stop-command/model/output-bound.ts` |
+| `work-saved`          | `src/features/work-saved/`                        |
+| `sharedBranches`      | `src/features/git/lib/git-facts.ts`               |
+| `branchStatus`        | `src/features/work-saved/api/branch-status.ts`    |
+| `gitText`             | `packages/git/src/shared/lib/working-copy.ts`     |

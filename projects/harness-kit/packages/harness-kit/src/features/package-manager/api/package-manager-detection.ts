@@ -1,9 +1,9 @@
+import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Effect, FileSystem, Function, Option, Path, type PlatformError, Schema } from 'effect';
 
 import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { LOCKFILES, type ManagerFacts, requirePackageManager, tellsManager } from '#src/features/package-manager/model/package-manager.ts';
-import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * The one field of a `package.json` the detection reads.

@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git, readJson } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { readJson } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, FileSystem, Option, Path } from 'effect';
 
 import { Changesets } from '#src/shared/api/changesets.ts';

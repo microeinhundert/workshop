@@ -116,6 +116,7 @@ export const editedIn = (cwd: string, file: string, toolName = 'Edit'): HookInpu
     },
     toolName,
     toolResponse: Option.none(),
+    toolUseId: Option.none(),
     transcriptPath: '/work/transcript.jsonl',
   });
 };
@@ -254,9 +255,10 @@ export const tidyProject = (deadlineMillis?: number) => {
 };
 
 /**
- * The fields of a Bash call with the given command, from the given folder.
+ * The fields of a Bash call with the given command, from the given folder, with the id Claude Code gives the call, if
+ * it gives one.
  */
-const bashFields = (cwd: string, command: string) => {
+const bashFields = (cwd: string, command: string, toolUseId: Option.Option<string>) => {
   return {
     agentId: Option.none(),
     agentType: Option.none(),
@@ -270,20 +272,22 @@ const bashFields = (cwd: string, command: string) => {
     },
     toolName: 'Bash',
     toolResponse: Option.none(),
+    toolUseId,
     transcriptPath: '/work/transcript.jsonl',
   };
 };
 
 /**
- * A `PreToolUse` call of Bash with the given command, from the given folder.
+ * A `PreToolUse` call of Bash with the given command, from the given folder, without an id of the call unless one is
+ * given.
  */
-export const bashBefore = (cwd: string, command: string): HookInput => {
-  return HookInputSchema.cases.PreToolUse.make(bashFields(cwd, command));
+export const bashBefore = (cwd: string, command: string, toolUseId: Option.Option<string> = Option.none()): HookInput => {
+  return HookInputSchema.cases.PreToolUse.make(bashFields(cwd, command, toolUseId));
 };
 
 /**
  * The `PostToolUse` call that answers {@link bashBefore}.
  */
-export const bashAfter = (cwd: string, command: string): HookInput => {
-  return HookInputSchema.cases.PostToolUse.make(bashFields(cwd, command));
+export const bashAfter = (cwd: string, command: string, toolUseId: Option.Option<string> = Option.none()): HookInput => {
+  return HookInputSchema.cases.PostToolUse.make(bashFields(cwd, command, toolUseId));
 };

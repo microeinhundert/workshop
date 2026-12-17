@@ -7,12 +7,14 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { paragraphs } from '#src/features/hook/model/verdict.ts';
 import type { PackageManagerFailure } from '#src/features/package-manager/model/package-manager-failures.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
+import type { StateEntryRefused } from '#src/features/session/model/session-failures.ts';
 
 /**
  * The ways a session-start check can fail that it reports as a reason: a file or command that could not be read or
- * run, a command a signal ended, and a project whose package manager the kit cannot name.
+ * run, a command a signal ended, a project whose package manager the kit cannot name, and a folder of the kit's state
+ * it may not use.
  */
-export type SessionCheckFailure = PackageManagerFailure | PlatformError.PlatformError | ProcessSignalled;
+type SessionCheckFailure = PackageManagerFailure | PlatformError.PlatformError | ProcessSignalled | StateEntryRefused;
 
 /**
  * The checkout the session works in: the root of the git working copy the payload's `cwd` lies in (the worktree
@@ -78,7 +80,8 @@ export const sessionStartDecision = (contexts: readonly string[]) => {
 
 /**
  * Runs a check under `deadline`: its value, or the reason it could not finish (a file or command that could not be read
- * or run, a command a signal ended, a project whose package manager the kit cannot name, a defect, the deadline), so
+ * or run, a command a signal ended, a project whose package manager the kit cannot name, a folder of the kit's state
+ * it may not use, a defect, the deadline), so
  * the caller can say why instead of failing. At the deadline the check is interrupted, which waits for any command it
  * started to be killed.
  */
@@ -98,6 +101,9 @@ export const checkWithin = <Value, Requirements>(check: Effect.Effect<Value, Ses
       },
       ProcessSignalled: (cause) => {
         return cause.pipe(signalledReason, Result.fail, Effect.succeed);
+      },
+      StateEntryRefused: (cause) => {
+        return Effect.succeed(Result.fail(cause.message));
       },
       TimeoutError: () => {
         return Effect.succeed(Result.fail(`the check took longer than ${Duration.format(deadline)}`));

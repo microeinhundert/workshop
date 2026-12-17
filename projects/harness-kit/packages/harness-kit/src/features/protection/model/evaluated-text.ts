@@ -127,7 +127,7 @@ export const identifiers = (text: string) => {
 /**
  * The names arithmetic text reads as variables.
  */
-export const arithmeticNames = (text: string) => {
+const arithmeticNames = (text: string) => {
   return pipe(
     text,
     String.matchAll(ARITHMETIC_NAME),

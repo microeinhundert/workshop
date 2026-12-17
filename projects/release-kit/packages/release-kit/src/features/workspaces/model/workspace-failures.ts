@@ -62,11 +62,6 @@ export class RepositoryMismatch extends Schema.TaggedError<
 }
 
 /**
- * Any reason a target's workspace cannot be used.
- */
-export type WorkspaceFailure = RepositoryMismatch | RepositoryUnnamed | WorkspaceNotFound;
-
-/**
  * A workspace's `CHANGELOG.md` exists but cannot be read, so its GitHub Release has no body.
  */
 export class ChangelogUnreadable extends Schema.TaggedError<

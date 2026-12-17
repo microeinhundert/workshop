@@ -8,7 +8,7 @@ import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
  * the `origin` remote's URL without `.git`, else the root folder's name), `dirname` (the root folder's name),
  * `remote-url` (the `origin` URL itself, else the root folder's name) or `{explicit: <name>}`.
  */
-export const ProjectIdentitySchema = Schema.Union([
+const ProjectIdentitySchema = Schema.Union([
   Schema.Literals(['dirname', 'origin-basename', 'remote-url']),
   Schema.Struct({
     explicit: Schema.NonEmptyString.annotate({
@@ -31,7 +31,7 @@ export type ProjectIdentity = typeof ProjectIdentitySchema.Type;
  * (`file`, relative to the configuration that names it), or a command (`command`, an executable relative to the
  * configuration, speaking the kit's executable protocol) that answers `resolve_project` with the resolved project.
  */
-export const ProjectSourceConfigSchema = Schema.Union([
+const ProjectSourceConfigSchema = Schema.Union([
   Schema.Struct({
     catalog: Schema.Json.annotate({
       description: 'A static map of the projects, written in the configuration.',
@@ -70,7 +70,7 @@ export const ProjectsConfigSchema = Schema.Struct({
 /**
  * A configuration's `projects` as it is decoded.
  */
-export type ProjectsConfig = typeof ProjectsConfigSchema.Type;
+type ProjectsConfig = typeof ProjectsConfigSchema.Type;
 
 /**
  * A project source with its paths made absolute: a static catalog, a JSON file, or a command.
@@ -120,7 +120,7 @@ const DEFAULT_COMMAND_TIMEOUT = Duration.seconds(5);
 /**
  * The configuration file a project source is named in, and a function that makes a path in it absolute.
  */
-export interface SettingsOrigin {
+interface SettingsOrigin {
   readonly configFile: string;
   readonly resolvePath: (path: string) => string;
 }

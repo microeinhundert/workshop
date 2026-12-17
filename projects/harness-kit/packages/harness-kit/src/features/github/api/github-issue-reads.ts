@@ -98,7 +98,7 @@ const readSearch = ghReader(
 /**
  * The link that makes the issue `child` a sub-issue of the issue `parent`; its id names both.
  */
-export const parentLink = (child: number, parent: number): IssueLink => {
+const parentLink = (child: number, parent: number): IssueLink => {
   return {
     from: `${child}`,
     id: LinkIdSchema.make(`parent:${child}:${parent}`),
@@ -110,7 +110,7 @@ export const parentLink = (child: number, parent: number): IssueLink => {
 /**
  * The link that says the issue `blocker` blocks the issue `blocked` (a GitHub issue dependency); its id names both.
  */
-export const blocksLink = (blocker: number, blocked: number): IssueLink => {
+const blocksLink = (blocker: number, blocked: number): IssueLink => {
   return {
     from: `${blocker}`,
     id: LinkIdSchema.make(`blocks:${blocker}:${blocked}`),

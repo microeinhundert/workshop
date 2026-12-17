@@ -159,7 +159,7 @@ describe('Git over its command line', () => {
     return Effect.gen(function* () {
       const failure = yield* headFailure(HANGING);
 
-      assert.include(failure.message, 'had not ended after');
+      assert.include(failure.message, 'had not finished after');
       assert.include(failure.fix, 'Rerun the job');
     });
   });
@@ -185,7 +185,7 @@ describe('Git over its command line', () => {
 
       const failure = yield* run.exit.pipe(Exit.findErrorOption, Effect.fromOption);
 
-      assert.include(failure.message, 'had not ended after 30 seconds');
+      assert.include(failure.message, 'had not finished after 30s');
       assert.include(failure.fix, 'Rerun the job');
     });
   });

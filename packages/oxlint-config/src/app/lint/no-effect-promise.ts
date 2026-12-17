@@ -13,7 +13,7 @@ const EFFECT_PROMISE: BannedMembers = {
   description: 'Disallow Effect.promise; wrap a foreign Promise with Effect.tryPromise and a typed catch.',
   members: ['Effect.promise'],
   message:
-    'A rejection of this Promise becomes a defect. Use `Effect.tryPromise({ try, catch })` with a tagged failure (or `io(() => …)`), or, where the boundary reports the rejection as a defect, `Effect.tryPromise({ catch: Cause.die, try }).pipe(Effect.catch(Effect.failCause))`.',
+    "A rejection of this Promise becomes a defect. Use `Effect.tryPromise({ try, catch })` with a tagged failure (or `io(() => …)`), or, where the boundary reports the rejection as a defect, `Effect.tryPromise({ catch: Cause.die, try }).pipe(Effect.catch(Effect.failCause))`: that is the form for a loader whose rejection is a defect (a dynamic import of a bundled chunk), `Effect.tryPromise({ catch: Cause.die, try: () => import('./chunk.js') })` followed by `Effect.catch(Effect.failCause)`.",
 };
 
 /**

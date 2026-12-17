@@ -76,7 +76,7 @@ const serverFindings = (name: string, claude: Declared, codex: Declared): readon
 /**
  * Every server the two configurations disagree on, by name.
  */
-export const mcpDifferences = (claude: Declared, codex: Declared): readonly Finding[] => {
+const mcpDifferences = (claude: Declared, codex: Declared): readonly Finding[] => {
   return pipe(
     Array.union(Record.keys(claude.servers), Record.keys(codex.servers)),
     Array.sort(String.Order),

@@ -14,7 +14,7 @@ export { type IdentifierNode, isNodeOfType } from '../shared/lib/node-types.ts';
 
 export { isRead, isReferenceTo, packageReferences } from '../shared/lib/references.ts';
 
-export { rulePlugin } from '../shared/lib/rule-plugin.ts';
+export { rulePlugin, type RuleTable } from '../shared/lib/rule-plugin.ts';
 
 export { resolveVariable } from '../shared/lib/scope.ts';
 

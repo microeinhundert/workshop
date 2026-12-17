@@ -24,6 +24,13 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The suite hands the classifier of `gh` command lines the words of a command to read; none is run.
+    files: ['tests/features/github/model/gh-named-repository.test.ts'],
+    rules: {
+      'house/no-raw-git-command': 'off',
+    },
+  },
+  {
     // A rule's test names the code it checks in strings that hold `${…}` as text.
     files: ['tests/tooling/lint/**'],
     rules: {

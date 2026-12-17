@@ -1,6 +1,6 @@
 import type { FileSystem } from 'effect';
 
-import { createDeployment, createDeploymentStatus, deleteRelease, dispatchWorkflow, publishRelease, runWorkflow } from '#src/shared/api/github-approval.ts';
+import { createDeployment, deleteRelease, deploymentStatusWriterOf, dispatchWorkflow, publishRelease, runWorkflow } from '#src/shared/api/github-approval.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { addRefPolicy, deleteEnvironment, environmentsOf, putEnvironment, refPoliciesOf, removeRefPolicy } from '#src/shared/api/github-environments.ts';
 import { downloadAsset, pagesSourceOf, pagesUrlOf } from '#src/shared/api/github-pages.ts';
@@ -41,7 +41,7 @@ export const gitHubOverRest = (connection: GitHubConnection, fileSystem: FileSys
     ...settingsOverRest(connection),
     closePullRequest: closePullRequest(connection),
     createDeployment: createDeployment(connection),
-    createDeploymentStatus: createDeploymentStatus(connection),
+    createDeploymentStatus: deploymentStatusWriterOf(connection),
     createPullRequest: createPullRequest(connection),
     createRelease: createRelease(connection),
     createTag: createTag(connection),

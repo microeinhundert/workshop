@@ -1,8 +1,8 @@
+import { ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Context, Effect, FileSystem, Layer, Option, Path, pipe, Schema, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { gh } from '#src/shared/api/github-cli.ts';
-import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * A comment of a pull request, as far as the CLI reads it.

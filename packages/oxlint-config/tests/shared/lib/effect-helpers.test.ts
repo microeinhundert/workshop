@@ -1,23 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Context, Duration, Effect, Filter, Function, HashMap, HashSet, Layer, Option, Order, pipe, Predicate, Record, Result, Tuple } from 'effect';
+import { Array, Duration, Effect, Filter, Function, HashMap, HashSet, Layer, Option, Order, pipe, Predicate, Record, Result, Tuple } from 'effect';
 
 import { CONFIGURED_DUALS, DUAL_THRESHOLDS, FIRST_ARGUMENTS, UNARY_STEPS } from '#src/shared/lib/effect-helpers.ts';
-import { installedHelpers } from '#src/shared/lib/effect-installed-helpers.ts';
 import type { Classification } from '#src/shared/lib/effect-signatures.ts';
 import { countedDuals, type Numbered, returnsConfiguredDual, returnsFunction, runtimeExport, runtimeModules } from '#tests/helpers/effect-runtime-probe.ts';
-
-/**
- * The classification of every helper, by `Module.helper`.
- */
-type ClassificationsByName = {
-  readonly [Key in string]: Classification;
-};
-
-/**
- * The helpers of the installed Effect, read from its syntax trees once for the suite.
- */
-class HelperClassifications extends Context.Service<HelperClassifications, ClassificationsByName>()('@microeinhundert/oxlint-config/tests/shared/lib/effect-helpers.test/HelperClassifications') {}
+import { type ClassificationsByName, HelperClassifications } from '#tests/helpers/helper-classifications.ts';
 
 /**
  * How long the suite waits for the syntax trees of every module of Effect, which takes seconds on a loaded machine.
@@ -92,7 +80,7 @@ const namesWhere = (helpers: ClassificationsByName, keep: Predicate.Predicate<Cl
   return pipe(Record.keys(Record.filter(helpers, keep)), Array.sort(Order.String));
 };
 
-layer(Layer.provideMerge(Layer.effect(HelperClassifications, installedHelpers), NodeServices.layer), {
+layer(Layer.provideMerge(HelperClassifications.layer, NodeServices.layer), {
   timeout: PARSE_TIMEOUT,
 })('effect-helpers', (it) => {
   it.effect('lists every dual helper of the installed Effect with the arguments that make its call data-first', () => {

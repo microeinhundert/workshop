@@ -11,7 +11,7 @@ import type { ExternalFailure } from '#src/shared/model/protocol-failures.ts';
 /**
  * An issue to create, as `create_issue` takes it.
  */
-export type NewIssue = typeof CREATE_ISSUE_OPERATION.request.Type.input;
+type NewIssue = typeof CREATE_ISSUE_OPERATION.request.Type.input;
 
 /**
  * What the agent must do after a create whose outcome the command could not settle.

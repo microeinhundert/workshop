@@ -1,4 +1,4 @@
-import { PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
+import { DETACHED_START_SCRIPT, PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
 import { Array, Context, Effect, Layer, Option, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -21,22 +21,10 @@ export interface StartedProcess {
 const SCRIPT_NAME = 'harness-kit-keep-awake';
 
 /**
- * Starts the command of its arguments in the background and prints its PID; exits 3 when the program is not installed.
- * The command is detached from the hook's standard streams and from hang-ups (`nohup`), and from the hook's process
- * group too, so it outlives the hook and whatever stops the hook's process group: where `setsid` is installed (Linux),
- * in a session of its own, elsewhere (macOS has no `setsid`) in a process group of its own, which the job control of
- * `set -m` gives every background job.
+ * Starts the command of its arguments in the background, detached from the hook ({@link DETACHED_START_SCRIPT}), and
+ * prints its PID; exits 3 when the program is not installed.
  */
-const START_SCRIPT = unindent`
-  command -v "$1" >/dev/null 2>&1 || exit 3
-  if command -v setsid >/dev/null 2>&1; then
-    setsid nohup "$@" </dev/null >/dev/null 2>&1 &
-  else
-    set -m 2>/dev/null
-    nohup "$@" </dev/null >/dev/null 2>&1 &
-  fi
-  echo "$!"
-`;
+const START_SCRIPT = `command -v "$1" >/dev/null 2>&1 || exit 3\n${DETACHED_START_SCRIPT}`;
 
 /**
  * The exit code of {@link START_SCRIPT} for a program that is not installed.

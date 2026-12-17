@@ -58,6 +58,7 @@
     "pretypecheck": "node tooling/pack/build-if-stale.ts",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "test:models": "vp test run --config model-checks.config.ts",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {

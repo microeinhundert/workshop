@@ -10,6 +10,10 @@ import { Cause, Effect } from 'effect';
  * failure report loads its writer (`withFailureReport`), the defect makes it write the message unformatted with the
  * load failure, and the hook blocks all the same. Anywhere else (the command line, an adapter) the defect ends the
  * hook, which blocks.
+ *
+ * Written as `tryPromise` with a `Cause.die` catch rather than `Effect.promise(load)`: the two end alike (a rejection
+ * and a synchronous throw of `load` both become the defect), but the house rule `no-effect-promise` allows only this
+ * form for a boundary that reports a rejection as a defect.
  */
 export const loadChunk = <Module>(load: () => Promise<Module>) => {
   return Effect.tryPromise({

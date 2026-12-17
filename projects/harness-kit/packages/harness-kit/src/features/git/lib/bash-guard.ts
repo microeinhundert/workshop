@@ -40,7 +40,7 @@ const notedDecision = (decision: Decision, command: string): Decision => {
  * What a command guard judges a Bash call by: the call, where its command line starts and the hook call itself, which a
  * guard that keeps session state keys it by.
  */
-export type BashJudge<Requirements, Failure extends Error = GitReadFailed> = (call: BashCall, start: Location, input: HookInput) => Effect.Effect<Option.Option<Decision>, Failure, Requirements>;
+type BashJudge<Requirements, Failure extends Error = GitReadFailed> = (call: BashCall, start: Location, input: HookInput) => Effect.Effect<Option.Option<Decision>, Failure, Requirements>;
 
 /**
  * The rule of a guard over Bash command lines. The events it runs for, with `Bash` as its only tool, are its

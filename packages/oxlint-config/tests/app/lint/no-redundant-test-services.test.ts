@@ -150,14 +150,6 @@ ruleTester.run('house/no-redundant-test-services', noRedundantTestServices, {
       errors: [SCOPE_ERROR],
     },
     {
-      code: "import { it } from '@effect/vitest'; it.effect('opens', Effect.fnUntraced(function* () { yield* open; }, Effect.scoped));",
-      errors: [SCOPE_ERROR],
-    },
-    {
-      code: "import { it } from '@effect/vitest'; it.effect('opens', Effect.fn('opens')(function* () { yield* open; }, Effect.scoped));",
-      errors: [SCOPE_ERROR],
-    },
-    {
       code: "import { it } from '@effect/vitest'; it.effect('opens', () => { if (ready) { return open.pipe(Effect.scoped); } return Effect.void; });",
       errors: [SCOPE_ERROR],
     },

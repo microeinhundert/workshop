@@ -164,7 +164,7 @@ export const noManualSemaphorePermits = defineRule({
     messages: {
       manualPermit: 'Permits taken or released by hand stay unbalanced when the effect fails or is interrupted in between. Run the effect with `semaphore.withPermits(n)(effect)`, or `withPermitsIfAvailable(n)` when it must not wait.',
       semaphoreConstruction:
-        'A limit shared across Workers requests is taken through the fair permit line of `src/shared/lib/fair-permit-line.ts` (`fairPermitLine({ permits, checkInterval, maxWait, staleAge })`, whose `withPermit(busy)` fails with `busy()` when the wait is too long), not a `Semaphore`, which has no wait bound and no fairness across requests.',
+        'A limit shared across Workers requests is taken through the fair permit line of `src/shared/lib/fair-permit-line.ts` (`fairPermitLine({ permits, checkInterval, maxWait, staleAge })`, whose `withPermit(busy)` fails with `busy()` when the wait is too long), not a `Semaphore`, which has no wait bound and no fairness across requests. A module in `scripts/` or `tooling/` is not checked by this rule and holds its own limit with a `Semaphore` (`const semaphore = yield* Semaphore.make(1);`), running each effect through `semaphore.withPermits(1)(effect)`; a source module outside Workers that needs one turns this rule off for the file in its package configuration, with the reason.',
     },
     type: 'problem',
   },

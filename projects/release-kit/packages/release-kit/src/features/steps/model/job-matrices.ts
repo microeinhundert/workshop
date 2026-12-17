@@ -22,10 +22,17 @@ export const MatrixEntrySchema = Schema.Struct({
 export type MatrixEntry = typeof MatrixEntrySchema.Type;
 
 /**
+ * Encodes a job matrix as the JSON the plan job sets as its output, which a job's `strategy.matrix.include` and `if`
+ * read.
+ */
+export const encodeMatrix = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(MatrixEntrySchema)));
+
+/**
  * What the plan job hands the later jobs of the reusable workflow: the target × lane entries the publish jobs run for
  * (the plan's releases), those the deploy jobs run for (the releases, the versions made before and the lane moves, a
- * Pages site awaiting its sign-off included), and whether the run releases anything, npm package or Pages site, which
- * starts the build and release jobs. An empty matrix skips its job.
+ * Pages site awaiting its sign-off included, and the version a manual run's `reject` input names, whose rejection the
+ * deploy job records), and whether the run releases anything, npm package or Pages site, which starts the build and
+ * release jobs. An empty matrix skips its job.
  */
 export interface JobMatrices {
   readonly deploy: readonly MatrixEntry[];
@@ -94,16 +101,18 @@ const entriesOf = (lists: readonly (readonly InLane[])[], secrets: NpmTokenSecre
 };
 
 /**
- * The matrices of a plan ({@link JobMatrices}), each entry of a target naming a token secret carrying it.
+ * The matrices of a plan ({@link JobMatrices}), each entry of a target naming a token secret carrying it. The version a
+ * manual run's `reject` input names (`rejection`) gets a deploy entry even where the plan holds nothing of its target
+ * and lane, since its rejection is yet to be recorded and so not in the plan.
  */
-export const jobMatrices = (plan: ReleasePlan, secrets: NpmTokenSecrets): JobMatrices => {
+export const jobMatrices = (plan: ReleasePlan, secrets: NpmTokenSecrets, rejection: Option.Option<InLane>): JobMatrices => {
   const siteSignOffs = Array.filter(plan.siteDeploys, Struct.get('signOff'));
   const siteDeploys = Array.filter(plan.siteDeploys, Predicate.not(Struct.get('signOff')));
 
   const publish = entriesOf([plan.releases], secrets);
 
   return {
-    deploy: entriesOf([plan.releases, plan.awaitingApproval, plan.approved, plan.superseded, plan.rejected, plan.deploys, plan.signOffs, plan.drift, siteSignOffs], secrets),
+    deploy: entriesOf([plan.releases, plan.awaitingApproval, plan.approved, plan.superseded, plan.rejected, plan.deploys, plan.signOffs, plan.drift, siteSignOffs, Option.toArray(rejection)], secrets),
     pages: entriesOf([siteDeploys], secrets),
     publish,
     releases: Array.isReadonlyArrayNonEmpty(plan.releases) || Array.isReadonlyArrayNonEmpty(plan.siteReleases),

@@ -43,7 +43,7 @@ export interface InterpreterRun {
  * What reaches the input of one interpreter run: the text of the heredocs, here-strings and echoed arguments joined,
  * and the files as absolute paths.
  */
-export interface RunInput {
+interface RunInput {
   readonly files: readonly string[];
   readonly text: string;
 }
@@ -51,7 +51,7 @@ export interface RunInput {
 /**
  * The input of a run that has none.
  */
-export const NO_INPUT: RunInput = {
+const NO_INPUT: RunInput = {
   files: [],
   text: '',
 };

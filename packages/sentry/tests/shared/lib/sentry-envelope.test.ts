@@ -96,7 +96,7 @@ const LOGS_ITEM = SentryEnvelopeItem.Logs({
 /**
  * Reads one envelope line as JSON.
  */
-const decodeLine = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+const decodeLine = Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /**
  * The lines of an encoded envelope, each parsed as JSON.

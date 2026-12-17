@@ -1,7 +1,7 @@
+import { absentWhenUnreadable, existsWhenReadable } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
-import { absentWhenUnreadable, existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * The common git dir a git dir belongs to: the folder its `commondir` file names (a linked worktree's), else itself.

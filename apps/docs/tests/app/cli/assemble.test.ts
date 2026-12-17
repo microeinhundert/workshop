@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Path } from 'effect';
+import { Array, ConfigProvider, Effect, FileSystem, Path } from 'effect';
 
 import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
-import { assemble, documentedProjects } from '#src/app/cli/assemble.ts';
+import { assemble, assembleDeployment, documentedProjects } from '#src/app/cli/assemble.ts';
 import { PAGES_ORIGIN } from '#src/app/vite/site-location.ts';
 import { builtApp, FIXTURE_BASE, fixtureWorkspace, writeApp } from '#tests/helpers/fixture-workspace.ts';
 
@@ -61,6 +61,28 @@ layer(NodeServices.layer)('The docs assembler', (it) => {
       assert.include(sitemap, `<sitemap><loc>${PAGES_ORIGIN}/fixture-base/alpha/sitemap.xml</loc></sitemap>`);
       assert.include(sitemap, `<sitemap><loc>${PAGES_ORIGIN}/fixture-base/beta/sitemap.xml</loc></sitemap>`);
       assert.include(notFound, 'href="/fixture-base/"');
+    });
+  });
+
+  it.effect('reads the base path the deployment is served under from the configuration, and gives it a slash at each end', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { out, root } = yield* fixtureWorkspace([builtApp('alpha', 'Alpha')]);
+
+      const assembled = yield* assembleDeployment(root, out).pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromUnknown({
+            DOCS_BASE_PATH: 'fixture-base',
+          }),
+        ),
+      );
+
+      const landing = yield* fileSystem.readFileString(path.join(out, 'index.html'));
+
+      assert.deepStrictEqual(assembled, ['alpha']);
+      assert.include(landing, '<a class="entry" href="/fixture-base/alpha/">');
     });
   });
 

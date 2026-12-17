@@ -35,7 +35,7 @@ const decodeLockedSkills = Schema.decodeEffect(Schema.fromJsonString(LockedSkill
  * The options of `broken-link`: the files and folders whose links it does not check, and the skills lock whose skills
  * it does not check.
  */
-export const BrokenLinkOptionsSchema = Schema.Struct({
+const BrokenLinkOptionsSchema = Schema.Struct({
   skillsLock: SkillsLockSchema.annotate({
     description: "A skills lock file whose skills are installed content and not the repository's to fix: the links of their folders are not checked; none when absent.",
   }).pipe(Schema.optionalKey),
@@ -50,7 +50,7 @@ export const BrokenLinkOptionsSchema = Schema.Struct({
 /**
  * The options of `broken-link`, decoded.
  */
-export type BrokenLinkOptions = typeof BrokenLinkOptionsSchema.Type;
+type BrokenLinkOptions = typeof BrokenLinkOptionsSchema.Type;
 
 /**
  * The folders of the skills a lock lists, relative to the root; none when the lock is not there.

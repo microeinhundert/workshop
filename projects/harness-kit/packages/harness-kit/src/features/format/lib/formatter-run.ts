@@ -1,3 +1,4 @@
+import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 
 import { findProgram, runFormatter } from '#src/features/format/api/formatter-program.ts';
@@ -5,7 +6,6 @@ import { formatCommand, type Formatter, INSTALL_PLACEHOLDER, isProgramPath } fro
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import type { PackageManagerFailure } from '#src/features/package-manager/model/package-manager-failures.ts';
 import type { ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
-import { existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * Writes a skip note on standard error, where Claude Code shows it to the user and never to the agent as a refusal.

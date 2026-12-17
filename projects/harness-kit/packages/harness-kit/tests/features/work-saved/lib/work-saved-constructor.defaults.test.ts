@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git, temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';

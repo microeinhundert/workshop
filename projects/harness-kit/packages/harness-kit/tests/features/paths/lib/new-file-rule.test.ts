@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git, writeFiles } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
+import { writeFiles } from '@microeinhundert/test-kit';
 import { Array, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 

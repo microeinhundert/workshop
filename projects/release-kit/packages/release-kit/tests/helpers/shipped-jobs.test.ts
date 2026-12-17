@@ -1,0 +1,165 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Effect, Option, Record, String } from 'effect';
+
+import { groupOf, type JobOutcomes, jobsBefore, type RunSoFar, shippedJob, shippedJobs, type ShippedJobs, startedBy } from '#tests/helpers/shipped-jobs.ts';
+
+/**
+ * The plan job's outputs of a run that releases nothing and has one deploy and one Pages leg.
+ */
+const NOTHING_RELEASED = {
+  deploy: '[{"lane":"prod","target":"@acme/widgets"}]',
+  pages: '[{"lane":"prod","target":"@acme/site"}]',
+  publish: '[]',
+  releases: 'false',
+};
+
+/**
+ * How the jobs before deploy end in a run that releases nothing: the plan succeeds and every job after it is skipped.
+ */
+const RELEASE_SKIPPED: JobOutcomes = {
+  build: 'skipped',
+  plan: 'success',
+  publish: 'skipped',
+  release: 'skipped',
+  verify: 'skipped',
+};
+
+/**
+ * The shipped jobs with the status check functions taken out of the deploy job's `if`.
+ */
+const withoutStatusFunction = (jobs: ShippedJobs): ShippedJobs => {
+  return Record.map(jobs, (job, key) => {
+    if (key !== 'deploy') {
+      return job;
+    }
+
+    return {
+      ...job,
+      if: String.replaceAll(job.if ?? '', '!failure() && !cancelled() && ', ''),
+    };
+  });
+};
+
+layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
+  it.effect('starts the deploy job behind skipped jobs, since its `if` holds a status check function', () => {
+    return Effect.gen(function* () {
+      const jobs = yield* shippedJobs();
+
+      const starts = yield* startedBy(jobs, 'deploy', {
+        outcomes: RELEASE_SKIPPED,
+        outputs: NOTHING_RELEASED,
+      });
+
+      assert.isTrue(starts);
+    });
+  });
+
+  it.effect('skips a job behind a skipped job once its `if` holds no status check function', () => {
+    return Effect.gen(function* () {
+      const jobs = yield* shippedJobs();
+
+      const starts = yield* startedBy(withoutStatusFunction(jobs), 'deploy', {
+        outcomes: RELEASE_SKIPPED,
+        outputs: NOTHING_RELEASED,
+      });
+
+      assert.isFalse(starts);
+    });
+  });
+
+  it.effect('skips a job whose plan output says there is nothing to do, whatever the jobs before it did', () => {
+    return Effect.gen(function* () {
+      const jobs = yield* shippedJobs();
+
+      const starts = yield* startedBy(jobs, 'deploy', {
+        outcomes: RELEASE_SKIPPED,
+        outputs: {
+          ...NOTHING_RELEASED,
+          deploy: '[]',
+        },
+      });
+
+      assert.isFalse(starts);
+    });
+  });
+
+  it.effect('skips the release, deploy and Pages jobs behind a failed publish job', () => {
+    return Effect.gen(function* () {
+      const jobs = yield* shippedJobs();
+
+      const outputs = {
+        ...NOTHING_RELEASED,
+        publish: '[{"lane":"prod","target":"@acme/widgets"}]',
+        releases: 'true',
+      };
+
+      const release = yield* startedBy(jobs, 'release', {
+        outcomes: {
+          build: 'success',
+          plan: 'success',
+          publish: 'failure',
+          verify: 'success',
+        },
+        outputs,
+      });
+
+      const behindRelease: RunSoFar = {
+        outcomes: {
+          build: 'success',
+          plan: 'success',
+          publish: 'failure',
+          release: 'skipped',
+          verify: 'success',
+        },
+        outputs,
+      };
+
+      const deploy = yield* startedBy(jobs, 'deploy', behindRelease);
+      const pages = yield* startedBy(jobs, 'pages', behindRelease);
+
+      assert.deepStrictEqual([release, deploy, pages], [false, false, false]);
+    });
+  });
+
+  it.effect('starts the Pages job though the deploy job failed, which it does not need', () => {
+    return Effect.gen(function* () {
+      const jobs = yield* shippedJobs();
+
+      const starts = yield* startedBy(jobs, 'pages', {
+        outcomes: {
+          ...RELEASE_SKIPPED,
+          deploy: 'failure',
+        },
+        outputs: NOTHING_RELEASED,
+      });
+
+      assert.notInclude(jobsBefore(jobs, 'pages'), 'deploy');
+      assert.isTrue(starts);
+    });
+  });
+
+  it.effect('names a matrix leg’s concurrency group after the repository, the configuration, the target and the lane', () => {
+    return Effect.gen(function* () {
+      const jobs = yield* shippedJobs();
+      const deploy = yield* shippedJob(jobs, 'deploy');
+      const build = yield* shippedJob(jobs, 'build');
+      const verify = yield* shippedJob(jobs, 'verify');
+
+      const values = {
+        'github.repository': 'acme/widgets',
+        'inputs.config': 'release.config.ts',
+        'matrix.lane': 'prod',
+        'matrix.target': '@acme/widgets',
+      };
+
+      const legGroup = yield* groupOf(deploy, values);
+      const releaseGroup = yield* groupOf(build, values);
+      const none = yield* groupOf(verify, values);
+
+      assert.deepStrictEqual(legGroup, Option.some('release-kit-acme/widgets-release.config.ts-@acme/widgets-prod'));
+      assert.deepStrictEqual(releaseGroup, Option.some('release-kit-acme/widgets-release.config.ts-release'));
+      assert.deepStrictEqual(none, Option.none());
+    });
+  });
+});

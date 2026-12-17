@@ -39,7 +39,7 @@ const appendTo = (fileSystem: FileSystem.FileSystem, variable: Option.Option<str
  * runner reads as it reads standard output, so that standard output stays the command's own (the plan's JSON); inside
  * a job and outside one alike.
  */
-const commandOf = (level: 'notice' | 'warning') => {
+const commandOf = (level: Exclude<Annotation['level'], 'error'>) => {
   return (message: string) => {
     return Console.error(
       workflowCommand({

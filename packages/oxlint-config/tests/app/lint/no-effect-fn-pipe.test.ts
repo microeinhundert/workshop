@@ -24,6 +24,11 @@ ruleTester.run('house/no-effect-fn-pipe', noEffectFnPipe, {
       errors: [ERROR],
     },
     {
+      code: "import { Effect } from 'effect'; const send = Effect.fnUntracedEager(function* (to: string) { yield* deliver(to); }).pipe(Effect.scoped);",
+      errors: [ERROR],
+      name: 'a pipe on an Effect.fnUntracedEager function',
+    },
+    {
       code: "import * as Fx from 'effect/Effect'; const send = Fx.fn('Mailer.send')(function* (to: string) { yield* deliver(to); }).pipe(Fx.orDie);",
       errors: [ERROR],
     },

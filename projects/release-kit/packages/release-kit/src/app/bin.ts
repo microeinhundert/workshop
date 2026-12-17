@@ -1,24 +1,21 @@
 #!/usr/bin/env node
+import { enableCompileCache } from '@microeinhundert/kit-foundation/compile-cache';
 import { unsupportedEnvironment } from '@microeinhundert/kit-foundation/supported-environment';
+
+import { SUPPORTED_ENVIRONMENT } from '#src/app/supported-environment.ts';
 
 /**
  * The bin `release-kit`. It first checks that release-kit runs on this platform and Node version (macOS or Linux, Node
  * 26 or newer, as the manifest's `os` and `engines.node` say) and, where it does not, says what it needs and what it
- * found before it loads anything else: the check imports nothing, so an old Node neither fails to link the bin nor
- * parses the bundle. Only then does it load the command line (`src/app/cli.ts`).
+ * found before it loads anything else: of the three modules it imports statically, `compile-cache` and
+ * `supported-environment` of kit-foundation import nothing and release-kit's own `supported-environment` imports only a
+ * type of the latter, which is erased, so an old Node neither fails to link the bin nor parses the bundle. It then
+ * turns on Node's compile cache (`enableCompileCache` of `@microeinhundert/kit-foundation/compile-cache`, in
+ * `node_modules/.cache/release-kit/compile-cache` of the package that holds the bundle), so a warm run reuses the
+ * compiled bundle and the type-stripped `release.config.ts`, and only then loads the command line (`src/app/cli.ts`),
+ * dynamically and without a top-level `await`, which would turn off the build's chunk optimizations.
  */
-const refusal = unsupportedEnvironment(
-  {
-    minimumNodeMajor: 26,
-    platforms: [
-      { name: 'macOS', platform: 'darwin' },
-      { name: 'Linux', platform: 'linux' },
-    ],
-    tool: 'release-kit',
-  },
-  globalThis.process.platform,
-  globalThis.process.versions.node,
-);
+const refusal = unsupportedEnvironment(SUPPORTED_ENVIRONMENT, globalThis.process.platform, globalThis.process.versions.node);
 
 /**
  * Says that the command line could not be loaded, why and the build to run, and ends the process with 1, as every
@@ -30,6 +27,7 @@ const reportUnloadable = (cause: unknown): void => {
 };
 
 if (refusal === undefined) {
+  enableCompileCache(import.meta.url, 'release-kit');
   // Not awaited: a chunk that cannot be loaded (a build stopped half-way) is reported by `reportUnloadable`.
   import('#src/app/cli.ts').catch(reportUnloadable);
 } else {

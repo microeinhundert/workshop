@@ -62,7 +62,7 @@ const projectPackageFrame = (naming: Naming, project: string): ProjectPackageFra
 /**
  * The name of a project's main package: the scope and the project alone.
  */
-export const mainPackageName = (naming: Naming, project: string): string => {
+const mainPackageName = (naming: Naming, project: string): string => {
   return String.concat(naming.scope, project);
 };
 

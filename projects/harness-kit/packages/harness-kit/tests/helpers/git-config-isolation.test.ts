@@ -1,9 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { gitRunWithin } from '@microeinhundert/git';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Config, Effect, FileSystem } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { Config, Duration, Effect, FileSystem } from 'effect';
 
 /**
  * A global git configuration as a developer's or a CI runner's home folder may hold it.
@@ -29,18 +28,13 @@ layer(NodeServices.layer)('Git isolation of the test run', (it) => {
         '.gitconfig': MACHINE_CONFIG,
       });
 
-      const run = yield* runProcess(
-        ChildProcess.make('git', ['config', '--get', 'alias.leaked'], {
-          cwd: home,
-          env: {
-            HOME: home,
-            XDG_CONFIG_HOME: home,
-          },
-          extendEnv: true,
-          forceKillAfter: PROCESS_GRACE,
-          stdin: 'ignore',
-        }),
-      );
+      const run = yield* gitRunWithin(home, ['config', '--get', 'alias.leaked'], {
+        deadline: Duration.seconds(20),
+        environment: {
+          HOME: home,
+          XDG_CONFIG_HOME: home,
+        },
+      });
 
       assert.deepStrictEqual([run.exitCode, run.stdout], [1, '']);
     });

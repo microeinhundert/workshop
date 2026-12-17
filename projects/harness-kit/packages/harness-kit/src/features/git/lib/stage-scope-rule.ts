@@ -1,3 +1,4 @@
+import { absentWhenMissing } from '@microeinhundert/effect-kit';
 import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 
@@ -16,11 +17,6 @@ import { type GitCommand, gitCommands, type GitLocation } from '#src/shared/mode
  * The folder of the session state that holds a marker for each set of foreign files the guard refused once.
  */
 const REFUSED = 'stage-scope';
-
-/**
- * How many hexadecimal digits of a set's fingerprint name its marker.
- */
-const MARKER_LENGTH = 16;
 
 /**
  * Git's global options that keep it from quoting the paths it prints.
@@ -51,7 +47,7 @@ const canonical = Effect.fnUntraced(function* (file: string) {
 const isFile = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const info = yield* fileSystem.stat(file).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
+  const info = yield* absentWhenMissing(fileSystem.stat(file));
 
   return Option.exists(info, (found) => {
     return found.type === 'File';
@@ -166,21 +162,19 @@ const firstForeign = (call: BashCall, start: Location, written: readonly string[
 };
 
 /**
- * Whether the guard refused this set of files before, which it records now if it did not: it refuses a set once.
+ * Whether the guard refused this set of files before, which it records now if it did not: it refuses a set once, also
+ * of two calls at once (`SessionState.once`). The claim is the last thing the rule does before it answers, and it
+ * stays ahead of the refusal because the claim is what tells the two calls apart; a claim that fails fails the rule,
+ * which fails open as for a stage it cannot read, with nothing recorded, so the next stage of the set is judged anew.
+ * What is left is a hook that dies between the claim and its answer: Claude Code blocks that call, and the retry is
+ * not refused again.
  */
 const refusedBefore = Effect.fnUntraced(function* (input: HookInput, foreign: readonly string[]) {
   const sessionState = yield* SessionState;
-  const fingerprint = yield* sessionState.fingerprint(Array.join(foreign, '\n'));
-  const marker = `${REFUSED}/${pipe(fingerprint, String.slice(0, MARKER_LENGTH))}`;
-  const seen = yield* sessionState.read(input, marker);
+  const marker = yield* sessionState.keyed(REFUSED, Array.join(foreign, '\n'));
+  const isFirst = yield* sessionState.once(input, marker);
 
-  if (Option.isSome(seen)) {
-    return true;
-  }
-
-  yield* sessionState.write(input, marker, 'refused');
-
-  return false;
+  return !isFirst;
 });
 
 /**

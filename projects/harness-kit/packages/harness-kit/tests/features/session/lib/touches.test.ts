@@ -44,6 +44,7 @@ const edited = (cwd: string, toolName: string, file: string) => {
     toolInput: toolInputOf(toolName, file),
     toolName,
     toolResponse: Option.none(),
+    toolUseId: Option.none(),
     transcriptPath: `${cwd}/transcript.jsonl`,
   });
 };
@@ -65,6 +66,7 @@ const ran = (cwd: string, command: string) => {
     },
     toolName: 'Bash',
     toolResponse: Option.none(),
+    toolUseId: Option.none(),
     transcriptPath: `${cwd}/transcript.jsonl`,
   });
 };
@@ -205,6 +207,58 @@ layer(SESSION_STATE_LAYER)('touches', (it) => {
           {
             branch: 'chore/deps',
             root: fourth,
+          },
+        ],
+      );
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('a commit pointed at another working copy with `--git-dir` and `--work-tree`, or `GIT_WORK_TREE`, records that one', () => {
+    return Effect.gen(function* () {
+      const session = yield* repositoryOn('ref: refs/heads/main\n');
+      const other = yield* repositoryOn('ref: refs/heads/fix/typo\n');
+      const third = yield* repositoryOn('ref: refs/heads/docs\n');
+
+      yield* touchPolicy.run(ran(session, `git --git-dir=${other}/.git --work-tree=${other} commit -m fix`));
+      yield* touchPolicy.run(ran(session, `GIT_DIR=${third}/.git GIT_WORK_TREE=${third} git commit -m docs`));
+
+      const touches = yield* sessionTouches(ran(session, ''));
+
+      assert.sameDeepMembers(
+        [...touches],
+        [
+          {
+            branch: 'fix/typo',
+            root: other,
+          },
+          {
+            branch: 'docs',
+            root: third,
+          },
+        ],
+      );
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('a commit in a pipe, behind a wrapper or in a command substitution records the branch, each working copy once', () => {
+    return Effect.gen(function* () {
+      const session = yield* repositoryOn('ref: refs/heads/main\n');
+      const other = yield* repositoryOn('ref: refs/heads/fix/typo\n');
+
+      yield* touchPolicy.run(ran(session, `env GIT_EDITOR=true git commit -m one | cat; echo "$(git -C ${other} commit -m two)"; git commit -m three`));
+
+      const touches = yield* sessionTouches(ran(session, ''));
+
+      assert.sameDeepMembers(
+        [...touches],
+        [
+          {
+            branch: 'main',
+            root: session,
+          },
+          {
+            branch: 'fix/typo',
+            root: other,
           },
         ],
       );

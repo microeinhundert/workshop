@@ -38,7 +38,7 @@ type KitManifest = typeof KitManifestSchema.Type;
 /**
  * Reads the kit's manifest from its JSON text.
  */
-const decodeKitManifest = Schema.decodeUnknownEffect(Schema.fromJsonString(KitManifestSchema));
+const decodeKitManifest = Schema.decodeEffect(Schema.fromJsonString(KitManifestSchema));
 
 /**
  * Environment variables by name.

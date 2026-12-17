@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, ConfigProvider, Effect, Exit } from 'effect';
 import { Command } from 'effect/cli';
@@ -12,6 +11,7 @@ import { moveByHand, releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { checkoutVersion, factsOf, onMaintainersMachine, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
 import { seed } from '#tests/helpers/setup-scenario.ts';
 import { SITE_CONFIG, siteRepository } from '#tests/helpers/site-scenario.ts';
+import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 
 /**
@@ -90,7 +90,7 @@ const refusedByProxy = (api: string) => {
 };
 
 // A test console per case, so each reads only what its own run printed.
-layer(NodeServices.layer, {
+layer(SCENARIO_SERVICES, {
   buildPerTest: true,
 })('release-kit status', (it) => {
   it.effect('lists each lane’s intended, current and awaiting releases, its approval and the settings that drifted from what setup makes, writing nothing', () => {

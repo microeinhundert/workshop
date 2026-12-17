@@ -27,6 +27,7 @@ const bashCall = (command: string) => {
     },
     toolName: 'Bash',
     toolResponse: Option.none(),
+    toolUseId: Option.none(),
   };
 };
 
@@ -64,6 +65,7 @@ export const postToolUseEdit = (file: string) => {
     },
     toolName: 'Edit',
     toolResponse: Option.none(),
+    toolUseId: Option.none(),
   });
 };
 

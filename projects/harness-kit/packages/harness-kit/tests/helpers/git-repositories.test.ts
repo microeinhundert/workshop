@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/test-kit';
+import { git } from '@microeinhundert/git/testing';
 import { Effect, Path } from 'effect';
 
 import { clonedRepository } from '#tests/helpers/git-repositories.ts';

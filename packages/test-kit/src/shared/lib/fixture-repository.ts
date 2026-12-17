@@ -1,6 +1,6 @@
+import { git } from '@microeinhundert/git/testing';
 import { Array, Effect, pipe, Predicate, Record, type Schema, String } from 'effect';
 
-import { git } from '#src/shared/lib/hermetic-git.ts';
 import { type FileTree, temporaryDirectory } from '#src/shared/lib/temporary-files.ts';
 
 /**
@@ -82,9 +82,9 @@ export const fixtureTree = ({
 
 /**
  * A temporary folder, removed with the scope, that holds the workspaces and files of the options (`fixtureTree`) and,
- * where `git` asks for it, is a repository of the test's isolated git (`git` of `hermetic-git`). Its path is the
- * resolved one, as `temporaryDirectory` gives it. It only writes files: what a project knows of its own workspaces
- * (installing them, linking them, a lockfile) stays in that project's helper, which builds on this.
+ * where `git` asks for it, is a repository of the test's isolated git (`git` of `@microeinhundert/git/testing`). Its
+ * path is the resolved one, as `temporaryDirectory` gives it. It only writes files: what a project knows of its own
+ * workspaces (installing them, linking them, a lockfile) stays in that project's helper, which builds on this.
  */
 export const fixtureRepository = Effect.fnUntraced(function* (options: FixtureRepositoryOptions) {
   const root = yield* temporaryDirectory(fixtureTree(options));

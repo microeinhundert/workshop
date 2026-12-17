@@ -88,14 +88,14 @@ const label = Job.match(job, {
 
 ## Decoding and encoding API
 
-| Context           | Decode                                                 | Encode                                          |
-| ----------------- | ------------------------------------------------------ | ----------------------------------------------- |
-| Effect code       | `Schema.decodeUnknownEffect(S)`, `Schema.decodeEffect` | `Schema.encodeEffect(S)`, `encodeUnknownEffect` |
-| Pure (`Result`)   | `Schema.decodeUnknownResult(S)`                        | `Schema.encodeResult(S)`                        |
-| `Exit` / `Option` | `decodeUnknownExit`, `decodeUnknownOption`             | `encodeExit`, `encodeOption`                    |
-| Sync (throws)     | `Schema.decodeUnknownSync(S)`                          | `Schema.encodeSync(S)`                          |
-| Promise           | `decodeUnknownPromise`                                 | `encodePromise`                                 |
-| Guard / assertion | `Schema.is(S)(u)`, `Schema.asserts(S, u)`              |                                                 |
+| Context           | Decode                                                                                               | Encode                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Effect code       | `Schema.decodeEffect(S)` for input typed as `Encoded`, `Schema.decodeUnknownEffect(S)` for `unknown` | `Schema.encodeEffect(S)`, `encodeUnknownEffect` |
+| Pure (`Result`)   | `Schema.decodeResult(S)` (typed input), `Schema.decodeUnknownResult(S)` (`unknown`)                  | `Schema.encodeResult(S)`                        |
+| `Exit` / `Option` | `decodeExit`, `decodeOption` (typed input); `decodeUnknownExit`, `decodeUnknownOption` (`unknown`)   | `encodeExit`, `encodeOption`                    |
+| Sync (throws)     | `Schema.decodeSync(S)` (typed input), `Schema.decodeUnknownSync(S)` (`unknown`)                      | `Schema.encodeSync(S)`                          |
+| Promise           | `decodePromise` (typed input), `decodeUnknownPromise` (`unknown`)                                    | `encodePromise`                                 |
+| Guard / assertion | `Schema.is(S)(u)`, `Schema.asserts(S, u)`                                                            |                                                 |
 
 - Failures are `Schema.SchemaError` with `.message` (formatted) and `.issue` (a `SchemaIssue.Issue` tree). Probed: `decodeUnknownResult` returns `Result.Failure` with a `SchemaError`.
 - Custom formatting: `SchemaIssue.makeFormatterStandardSchemaV1()`, `SchemaIssue.makeFormatterDefault()`.
@@ -107,7 +107,7 @@ const label = Job.match(job, {
 
 - `Schema.toJsonSchemaDocument(S, options?)` → `{ dialect: 'draft-2020-12', schema, definitions }` (probed). Descriptions come from `.annotate({ description, title, examples })`.
 - Where a `description`, `title` or `examples` annotation survives into the JSON Schema (4.1.6, probed; a test pins each case below). The document describes the encoded side of **`Schema.toCodecJson(S)`**, the canonical JSON codec (`toJsonSchemaDocument` in `Schema.ts` builds it from `toCodecJsonAST(schema.ast)`), not the Schema's own encoded side, so an annotation survives only where that side carries it:
-  - **Not where the canonical JSON codec adds a transformation**: the Gotcha of `toJsonSchemaDocument` (`node_modules/effect/src/Schema.ts`) says that when canonical JSON derivation adds an artificial transformation, the checks and annotations of its source node are not copied to the JSON target. A description is therefore lost on `Schema.Number` without `isFinite` or `isInt`, `Schema.Unknown`, `Schema.BigInt` and `Schema.Date`, and kept on `Schema.Int`. Annotate a finite or integer Schema (`Schema.Finite`, `Schema.Int`), or the Schema a codec encodes to, before its transformation (`Schema.String.annotate(d).pipe(Schema.decodeTo(…))`).
+  - **Not where the canonical JSON codec adds a transformation**: the Gotcha of `toJsonSchemaDocument` (`node_modules/effect/src/Schema.ts`) says that when canonical JSON derivation adds an artificial transformation, the checks and annotations of its source node are not copied to the JSON target. A description is therefore lost on `Schema.Number` without `isFinite` or `isInt`, `Schema.Unknown`, `Schema.BigInt` and `Schema.Date`, and kept on `Schema.Int`. Annotate a finite or integer Schema (`Schema.Finite`, `Schema.Int`), `Schema.Json` for a value that may be any JSON (`Schema.Json.annotate(d)` keeps it), or the Schema a codec encodes to, before its transformation (`Schema.String.annotate(d).pipe(Schema.decodeTo(…))`).
   - **On a plain Schema, before a transformation or a decoding default**: `Schema.String.annotate(d).pipe(Schema.withDecodingDefaultKey(…))` keeps it; `withDecodingDefaultKey` is `optionalKey(toEncoded(self)).pipe(decodeTo(self, …))` (`Schema.ts`, `withDecodingDefaultKey`), and `toEncoded` keeps the annotations of a Schema without an encoding.
   - **Not after a transformation or a decoding default** (`decodeTo`, `withDecodingDefaultKey`, `FiniteFromString`, `ByteSizeFromString`): `.annotate` lands on the decoded side, and the representation follows `encoding` to its last `to` (`getCandidate` in `internal/schema/toRepresentation.ts`). Annotate the Schema the transformation decodes from instead. This holds for `description`, `title` and `examples` only: an `identifier` on the decoded side still names the definition, as `<identifier>Encoded` (the fallback in `getCandidate`; implementation behaviour, not a documented guarantee, pinned by a test).
   - **`optionalKey` keeps it either way**: it changes only the key's context, not the encoding, so `Schema.optionalKey(S).annotate(d)` and `Schema.optionalKey(S.annotate(d))` both survive.

@@ -1,4 +1,4 @@
-import { answering } from '@microeinhundert/effect-kit';
+import { answering, ToolFailed } from '@microeinhundert/effect-kit';
 import { Array, Console, DateTime, Duration, Effect, Match, Path, pipe } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
@@ -15,7 +15,7 @@ import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
 import { prepareResultsFolder, writeManifest } from '#src/features/results/api/results-folder.ts';
 import type { CasesManifest, Manifest } from '#src/features/results/model/manifest.ts';
 import { runCases, timeLeft } from '#src/features/run/lib/plan-run.ts';
-import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
+import { commandFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * How long a whole run may take, planning included, where `--time-limit` names no other number of minutes.

@@ -1,17 +1,13 @@
 import { Array, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { returnedExpression } from '../../shared/lib/predicate-lambdas.ts';
-import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { isReferenceStartingWith, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 import { constInitializer } from '../../shared/lib/variable-bindings.ts';
-
-/**
- * The function constructors of `Effect`, by their qualified names.
- */
-const FN_CONSTRUCTORS = ['Effect.fn', 'Effect.fnUntraced'];
 
 /**
  * A function the rule inspects: a named arrow, function expression or function declaration.
@@ -25,24 +21,6 @@ interface Inspection {
   readonly context: Context;
   readonly references: References;
 }
-
-/**
- * Whether an expression is a function built by `Effect.fn`: `Effect.fnUntraced(function* …)`,
- * `Effect.fn(function* …)` or `Effect.fn('name')(function* …)`.
- */
-const isEffectFn = (references: References, node: ESTree.Expression): boolean => {
-  const built = unwrapSyntax(node);
-
-  if (built.type !== 'CallExpression') {
-    return false;
-  }
-
-  if (isReferenceTo(references, built.callee, FN_CONSTRUCTORS)) {
-    return true;
-  }
-
-  return built.callee.type === 'CallExpression' && isReferenceTo(references, built.callee.callee, FN_CONSTRUCTORS);
-};
 
 /**
  * Whether a binding is read exactly once in its module: the wrapper is its only caller, so the combinator can move into
@@ -105,7 +83,7 @@ const callsEffectFnBinding = ({ context, references }: Inspection, node: ESTree.
     }
 
     return Option.exists(constInitializer(variable), (initializer) => {
-      return isEffectFn(references, initializer);
+      return isEffectFnCall(references, unwrapSyntax(initializer));
     });
   });
 };
@@ -196,7 +174,7 @@ export const noEffectFnPipeWrapper = defineRule({
     },
     messages: {
       pipedEffectFn:
-        "This function only pipes a call of an `Effect.fn` function through combinators, which hides the operation under another name and, for a named `Effect.fn`, leaves them outside its span. Pass the combinators to `Effect.fn` after the generator: they receive the effect, then the function's arguments. In a named `Effect.fn` they then run inside the span: one span covers every retry or repetition, and a recovered failure no longer fails it.",
+        "This function only pipes a call of an `Effect.fn` function through combinators, which hides the operation under another name and, for a named `Effect.fn`, leaves them outside its span. Pass the combinators to `Effect.fn` after the generator: they receive the effect, then the function's arguments. In a named `Effect.fn` they then run inside the span: one span covers every retry or repetition, and a recovered failure no longer fails it. An exported function is not reported, since other modules may call it under that name; if it is exported only by habit, drop the `export` and move the combinators into its `Effect.fn`, and if other modules call it, export the `Effect.fn` function itself and pass the combinators there.",
     },
     type: 'suggestion',
   },

@@ -9,7 +9,9 @@ import { CLAUDE_PLUGIN_FILES, MCP_PLUGIN_FILES, PLUGIN_FILES } from '#tests/help
 export type SnapshotContent = Schema.Json | Uint8Array;
 
 /**
- * Encodes fixture manifests through the same JSON boundary the fixture files use.
+ * Encodes fixture manifests as compact JSON, for the in-memory snapshots of the model tests. A fixture folder holds the
+ * same manifests as test-kit writes them (indented by two spaces, ended by a line break), so a snapshot is not
+ * byte-equal to the folder `readPlugin` reads.
  */
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 

@@ -27,4 +27,18 @@ describe('loadChunk', () => {
       assert.deepStrictEqual(exit, Exit.failCause(Cause.die(missing)));
     });
   });
+
+  it.effect('dies with the error a loader throws before it returns a promise', () => {
+    return Effect.gen(function* () {
+      const thrown = new Error('Loader threw');
+
+      const exit = yield* Effect.exit(
+        loadChunk(() => {
+          throw thrown;
+        }),
+      );
+
+      assert.deepStrictEqual(exit, Exit.failCause(Cause.die(thrown)));
+    });
+  });
 });

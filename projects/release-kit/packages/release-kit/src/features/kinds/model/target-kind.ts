@@ -6,7 +6,7 @@ import type { Lane, LaneSource, Target } from '#src/features/config/model/releas
 /**
  * The kind of a target, `npm` or `pages`.
  */
-export type TargetKindName = Target['kind'];
+type TargetKindName = Target['kind'];
 
 /**
  * Whether a lane source feeds snapshots (`push` or `pull_request`) rather than versioned releases or manual runs.

@@ -26,13 +26,15 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // Vite calls a configuration, React Router calls a route's loader and the prerender list of its configuration, and
+    // Vite calls a configuration and a plugin's hooks (the virtual module, the read of the sources when a build
+    // starts), React Router calls a route's loader, the prerender list and the build end of its configuration, and
     // fumadocs calls the page renderer of the files for agents (`docs-llms.ts`), each outside any application runtime:
     // each starts its own effect and hands its caller the promise it awaits.
     files: [
       'src/app/vite/react-router-site.ts',
       'src/app/vite/site-location.ts',
       'src/app/vite/docs-site-plugin.ts',
+      'src/app/vite/source-record-plugin.ts',
       'src/app/vite/generated-pages-setup.ts',
       'src/app/generated-pages-main.ts',
       'src/pages/**/*-page.tsx',

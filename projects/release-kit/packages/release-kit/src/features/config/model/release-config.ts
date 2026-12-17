@@ -12,7 +12,7 @@ const KEBAB_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
  * The name of a Project, which names its release pull request's branch (`changeset-release/<name>`), its Deployment
  * environments (`<name>/<lane>`) and its summaries.
  */
-export const ProjectNameSchema = Schema.String.check(Schema.isPattern(KEBAB_NAME)).annotate({
+const ProjectNameSchema = Schema.String.check(Schema.isPattern(KEBAB_NAME)).annotate({
   description: "The Project's name, kebab-case; it names the release pull request's branch and the Deployment environments (`<name>/<lane>`).",
   examples: ['widgets'],
 });
@@ -26,11 +26,21 @@ export const LaneNameSchema = Schema.String.check(Schema.isPattern(KEBAB_NAME)).
 });
 
 /**
+ * The lane sources that are one word: versioned releases, a snapshot per pull request, or manual runs only.
+ */
+const LaneSourceKindSchema = Schema.Literals(['dispatch', 'pull_request', 'release']);
+
+/**
+ * A one-word lane source.
+ */
+export type LaneSourceKind = typeof LaneSourceKindSchema.Type;
+
+/**
  * What starts releases into a lane: versioned releases (`release`), snapshots of pushes to branches (`push`), a
  * snapshot per pull request (`pull_request`) or manual runs only (`dispatch`).
  */
-export const LaneSourceSchema = Schema.Union([
-  Schema.Literals(['dispatch', 'pull_request', 'release']),
+const LaneSourceSchema = Schema.Union([
+  LaneSourceKindSchema,
   Schema.Struct({
     push: Schema.Struct({
       branches: Schema.NonEmptyArray(Schema.NonEmptyString),
@@ -54,7 +64,7 @@ export type LaneSource = typeof LaneSourceSchema.Type;
  * - `verify`: for a `push` or `pull_request` lane, run the verify workflow before its snapshots too.
  * - `instance`: for a `pull_request` lane, the lane instance's name, `{number}` standing for the pull request's.
  */
-export const LaneSchema = Schema.Struct({
+const LaneSchema = Schema.Struct({
   after: LaneNameSchema.annotate({
     description: 'For a `release` lane: the `release` lane a release must have been current on before it is promoted here.',
   }).pipe(Schema.optionalKey),

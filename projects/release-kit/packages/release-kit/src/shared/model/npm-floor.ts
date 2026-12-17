@@ -6,7 +6,7 @@ import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
  * The oldest npm release-kit runs: the first whose `npm dist-tag` exchanges the job's OIDC token, so that a trusted
  * publisher's "Allow npm dist-tag" setting lets a lane move without a token.
  */
-export const NPM_FLOOR = '11.21.0';
+const NPM_FLOOR = '11.21.0';
 
 /**
  * How many minor versions one major version spans in a {@link releaseRank}, far more than npm ever releases.
