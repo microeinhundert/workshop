@@ -1,5 +1,59 @@
 # @microeinhundert/harness-kit
 
+## 2.0.0
+
+### Major Changes
+
+- bef82f9: harness-kit 2.0 leaves command screening to Claude Code's own permission rules, sandbox and auto mode, and keeps its hooks for what only a hook can do (ADR 0032).
+
+  **New**
+
+  - A configuration's `permissions` (`deny` and `ask` rules) and `sandbox` are Claude Code's own settings: `harness-kit settings sync` writes them into the project's `.claude/settings.json`, beside `Edit` deny rules for the configuration file, the settings files and the kit's state, which keep a session from switching its guardrails off. The sync owns the deny and ask lists and drops a rule the configuration does not write; `settings check` and `config check` report missing or extra rules and a changed sandbox. An extending configuration adds rules and never drops one. A plugin's `hooks/hooks.json` holds none of them: `settings sync --plugin` and `config check --plugin` name each of `permissions`, `sandbox` and a `rules` entry a plugin's configuration sets, as belonging to a project's configuration.
+  - Deny-rule presets to spread into `permissions.deny`: `GIT_SAFETY` (discarding uncommitted work, force pushes, `+` refspecs, `--mirror`, `--no-verify`, and merging a pull request or turning on its auto-merge, while a call that only reads a pull request goes through), `KUBECTL_READ_ONLY`, `HELM_READ_ONLY`, `ARGOCD_READ_ONLY`, `DATABASE_RESETS` and `PUBLISHING`.
+  - A stop check that has blocked an agent three times in a row (each agent counted on its own) lets it stop, with a note to the agent and the user that it still objects; it blocks again once it has passed.
+  - `rules` runs on `settings sync` instead of at a session start and writes the team's rules into `.claude/rules/`, which the repository commits; the first sync removes the `.git/info/exclude` line 1.x added for the target; `settings check` fails on rules that are new, changed or gone, or on that line, and prints any other problem of the entry, such as a missing source folder, as a warning that leaves it passing.
+
+  **Removed** (a configuration that names one fails `config check`; "From 1.x to 2.0" in the docs maps each to its replacement)
+
+  - The command Policy `command-policy`, its presets and the `unresolvedCommands` key: use `permissions.deny` and `ask` with the presets above.
+  - `self-protection`, `hook-bypass`, `protected-paths`, `allowed-paths` and `generated-paths`: the sync's own deny rules protect the kit's files (the configuration, every file it extends, every override's allow file and the settings), `GIT_SAFETY` denies `--no-verify`, and `Edit(/<path>)` deny rules and the sandbox protect a project's paths. An `Edit` rule refuses Claude Code's file tools and the shell writes it can read, such as a redirection; a write through an interpreter only the sandbox stops, with `allowUnsandboxedCommands: false`.
+  - The git, agent and forge guards (`branch-name`, `push-target`, `stash-safety`, `stage-scope`, `commit-subject`, `merge-method`, `readonly-agents`, `branch-switch`, `forge-guard`) and `GIT_CONVENTIONS`: use `GIT_SAFETY`, the forge's branch protection and CI.
+  - The forge protocol's `classify_command` operation.
+  - `rules`' `announceChanged`, `announceBudget` and `ignore` options.
+
+  **Changed**
+
+  - The kit fails open. A broken configuration decides no tool call and no stop, and shows its error at a session start and with every prompt; a missing bin or Node runtime prints a note and blocks nothing; an unsupported platform or Node version ends a hook call with exit 1, which Claude Code reports as a broken hook. The native rules and the sandbox the last sync wrote keep holding.
+
+  **Fixed**
+
+  - The files a Bash call writes, which format-on-edit and a Policy's `stack` read, now include those of `rmdir` and `sort -o`, and no longer count what a script on a remote host writes (`ssh host 'echo > x'`, `ssh host 'touch x'`, `parallel -S host …`) as a local file.
+
+### Minor Changes
+
+- 0f843b1: Harden the state and files the kit writes.
+
+  - `harness-kit explain` is a dry run of the built-in Policies: none writes a file, it marks no worktree as checked, `codegraph` starts no sync or build, and `rules` copies no file, asks git nothing about its target and adds nothing to `.git/info/exclude`. A built-in still starts what it reads its Decision from: git reads, `df`, an `external` Policy's executable and a `stop-command`'s command.
+  - `settings sync` writes `.claude/settings.json` atomically, through a settings file that is a symbolic link, and refuses to write over a file that changed while it synced.
+  - `rules` writes its manifest atomically and before its files, so two entries that fill one fresh target at once keep each other's files, a sync that is interrupted leaves no file behind that the next one does not remove, and a manifest that cannot be read no longer empties the target.
+  - Atomic writes go through one temporary file beside the written one, `.atomic-write-tmp-<name>.<random>`; one a killed write left behind is removed by a later write into the folder.
+  - `format-on-edit` keeps the mark of a Bash call by its `tool_use_id`, so Bash calls that overlap each format what they wrote; a call that is refused leaves no mark, and the mark of a call that never ended is dropped after an hour. A `tool_use_id` that is not a text reads as none.
+  - Session state older than 14 days is removed at a session start, and finished gate runs older than 14 days at a `gate run`, each under a two-second limit; a session that writes its state again while the sweep runs keeps it.
+  - A commit with `--git-dir` and `--work-tree` (or `GIT_WORK_TREE`) records its Touch for the work tree it names.
+
+  No configuration changes. Code that builds these two values by hand stops compiling until it follows them:
+
+  - `SessionState` has `once`, `claim`, `isClaimed`, `keyed` and `sweep`; a hand-written `SessionState` adds them (`inMemorySessionState` has them).
+  - The `HookInput` of a `PreToolUse` and a `PostToolUse` has `toolUseId`; a payload built by hand adds `toolUseId: Option.none()` (`preToolUse`, `postToolUseEdit` and `hookInputOf` set it).
+
+### Patch Changes
+
+- 41fe776: The install check a session start runs before the kit is an ES module (`node --input-type=module -e`, `import { readFileSync } from "node:fs"`) instead of CommonJS `require`. Run `npx harness-kit settings sync` after the update to write the new hook entries.
+- 0f843b1: `format-on-edit` with `shellWrites` takes no mark of a working copy whose changed files make a mark larger than the 64 KiB a state entry is read to, and logs `shell_mark_too_large` at the debug level, with the size, where it skips one. Before, such a mark was read cut off and never decoded, so the sweep of unused marks, which decodes each to read its age, could not drop it, and the call's writes went unformatted; a mark left that way by an older version of the kit is not cleaned up by this one. A defect while a debug log is written, or while a pattern is appended to `.git/info/exclude`, is now logged as a warning (`debug_log_write_died`, `exclude_file_append_died`) before it is dropped, instead of vanishing unseen; the answer of the call does not change, and an interruption is still not swallowed. A command of git that did not finish says so in the wording shared with the other kits: "had not finished after <time>", or "was stopped by <signal> before it finished". The supported platforms and Node version are read from one exported table that a test holds equal to the manifest's `os` and `engines.node`. The build writes `dist/files.txt` after the record of its sources, so the list names `sources.sha256` too and a `dist/` the build made is not reported as holding a file of another build. `inMemorySessionState` of `@microeinhundert/harness-kit/testing` reads an entry to the same 64 KiB as the real session state does.
+- 0f843b1: The session state sweep puts a set-aside entry back where it was even when a folder of the same name was created meanwhile: it moves the entries one by one instead of failing on a non-empty folder. A settings file that is a dangling symbolic link is written at the path the link names (the folder is made first), and a settings file that changed while `harness-kit settings sync` ran is reported as its own failure that says to run the sync again, instead of as an unreadable file. The marks of a shell command's written files read their modification times with a bounded number of reads at once (16) rather than all together, so a command that writes hundreds of files no longer opens them all in one burst. The atomic write no longer leaves its temporary file behind when the write fails after the file was created, and the source hashes that a build compares leave out symbolic links below a source, whatever they name.
+- 0f843b1: `format-on-edit` with `shellWrites` logs `shell_git_status_failed` at the debug level, with the problem, where `git status` of the working copy gives no answer, instead of taking the call's mark without a word; and a mark that is too large for a state entry also removes the mark of the same name that an earlier call left, so that the later call does not format against a stale one. A hook whose command line or failure report cannot load says that a rebuild of the kit running at the same moment can cause it and to run the command again in a moment, before it names the build to run.
+- 0f843b1: The JSON Schema of a hook call's input carries the description and example of `tool_use_id`, which the schema generator dropped.
+
 ## 1.3.0
 
 ### Minor Changes
