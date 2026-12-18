@@ -154,6 +154,12 @@ layer(SESSION_STATE_LAYER, {
             "permissions": {
               "allow": [
                 "Bash(git status)"
+              ],
+              "deny": [
+                "Edit(/harness.config.ts)",
+                "Edit(/.claude/settings.json)",
+                "Edit(/.claude/settings.local.json)",
+                "Edit(/.git/harness-kit/**)"
               ]
             },
             "hooks": {

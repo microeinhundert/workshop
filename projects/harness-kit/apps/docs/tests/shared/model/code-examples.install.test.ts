@@ -305,7 +305,7 @@ layer(InstallFixture.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.laye
         assert.strictEqual(install.exitCode, 0, install.stderr);
         assert.include(install.stdout, manifest.version);
         assert.deepStrictEqual([sync.exitCode, check.exitCode], [0, 0], String.concat(sync.stderr, check.stderr));
-        assert.include(check.stdout, 'holds the hook entries the configuration needs');
+        assert.include(check.stdout, 'holds the hook entries and permission rules the configuration needs');
         assert.include(settings, 'node_modules/@microeinhundert/harness-kit/dist/cli.mjs');
         assert.isNotEmpty(sent);
       });

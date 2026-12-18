@@ -83,7 +83,7 @@ layer(SESSION_STATE_LAYER, {
       const printed = String(lines);
       assert.include(printed, 'harness.config.json loads, with 1 Policy.');
       assert.include(printed, 'The adapter tracker supports count, search.');
-      assert.include(printed, 'holds the hook entries the configuration needs.');
+      assert.include(printed, 'holds the hook entries and permission rules the configuration needs.');
     });
   });
 

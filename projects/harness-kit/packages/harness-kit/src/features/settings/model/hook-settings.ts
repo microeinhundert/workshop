@@ -41,12 +41,27 @@ type HookGroup = typeof HookGroupSchema.Type;
 type HookGroups = typeof SettingsFileSchema.Type.hooks;
 
 /**
+ * The `permissions` of a settings file: the deny and ask rules `settings sync` owns, beside `allow`, `defaultMode` and
+ * any other field, which are kept as they are.
+ */
+const PermissionsFieldSchema = Schema.StructWithRest(
+  Schema.Struct({
+    ask: Schema.optionalKey(Schema.Array(Schema.String)),
+    deny: Schema.optionalKey(Schema.Array(Schema.String)),
+  }),
+  [Schema.JsonObject],
+);
+
+/**
  * A settings file that holds hook entries, `.claude/settings.json` or a plugin's `hooks/hooks.json`: the entries of
- * each event under `hooks`, beside any other field, which is kept as it is.
+ * each event under `hooks`, the permission rules under `permissions` and the sandbox under `sandbox`, beside any other
+ * field, which is kept as it is.
  */
 export const SettingsFileSchema = Schema.StructWithRest(
   Schema.Struct({
     hooks: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(HookGroupSchema))),
+    permissions: Schema.optionalKey(PermissionsFieldSchema),
+    sandbox: Schema.optionalKey(Schema.JsonObject),
   }),
   [Schema.JsonObject],
 );

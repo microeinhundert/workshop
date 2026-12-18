@@ -4,8 +4,7 @@ import { ConfigCheckFailed } from '#src/features/check/model/check-failures.ts';
 import { adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
 import { type BuiltInAdapter, type ConfiguredAdapter, type ExternalAdapter, FORGE_ADAPTER, TRACKER_ADAPTER } from '#src/features/config/model/config-adapters.ts';
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
-import { driftMessage, settingsOf, type SettingsScope } from '#src/features/settings/lib/settings-sync.ts';
-import { hookDrift } from '#src/features/settings/model/hook-settings.ts';
+import { driftMessage, settingsDrift, settingsOf, type SettingsScope } from '#src/features/settings/lib/settings-sync.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { callExternal } from '#src/shared/api/external-call.ts';
 import { CAPABILITIES_OPERATION } from '#src/shared/model/protocol-message.ts';
@@ -143,9 +142,9 @@ const adapterProblems = Effect.fn('adapterProblems')(function* (adapters: readon
 
 /**
  * Checks the configuration `--config` names, or the one of the scope: that it loads and decodes, that each of its
- * adapters answers `capabilities`, and that the scope's settings file holds the hook entries it needs, as
- * `harness-kit settings check` does. Prints what passed; fails with `ConfigCheckFailed`, naming every problem and its
- * fix, when anything did not.
+ * adapters answers `capabilities`, and that the scope's settings file holds the hook entries and permission rules it
+ * needs, as `harness-kit settings check` does. Prints what passed; fails with `ConfigCheckFailed`, naming every problem
+ * and its fix, when anything did not.
  */
 export const checkConfig = Effect.fn('checkConfig')(function* (scope: SettingsScope, flag: Option.Option<string>) {
   const { config, current, place, synced } = yield* settingsOf(scope, flag).pipe(
@@ -163,7 +162,7 @@ export const checkConfig = Effect.fn('checkConfig')(function* (scope: SettingsSc
 
   const unanswered = yield* adapterProblems(config.adapters);
 
-  const drift = hookDrift(current, synced);
+  const drift = settingsDrift(current, synced);
 
   const settingsProblem = Option.liftPredicate(drift, Array.isReadonlyArrayNonEmpty).pipe(
     Option.map((lines) => {
@@ -179,5 +178,5 @@ export const checkConfig = Effect.fn('checkConfig')(function* (scope: SettingsSc
     });
   }
 
-  return yield* Console.log(`${place.file} holds the hook entries the configuration needs.`);
+  return yield* Console.log(`${place.file} holds the hook entries and permission rules the configuration needs.`);
 });

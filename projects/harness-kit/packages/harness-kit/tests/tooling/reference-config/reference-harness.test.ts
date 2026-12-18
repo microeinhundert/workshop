@@ -9,6 +9,7 @@ import { bashIn } from '#tests/helpers/command-guards.ts';
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { referenceWorld } from '#tests/helpers/reference-harness.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+import { harnessKitIn, settingsIn } from '#tests/helpers/settings-project.ts';
 import REFERENCE_HARNESS from '#tooling/reference-config/reference-harness.ts';
 
 /**
@@ -132,6 +133,36 @@ layer(SESSION_STATE_LAYER)('The reference configuration', (it) => {
               stderr: '',
               stdout: '',
             },
+          ],
+        );
+      });
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
+    "writes its native deny rules into the project's settings: the read-only cluster CLIs, database resets, the git safety rules and the mirrored records",
+    () => {
+      return Effect.gen(function* () {
+        const world = yield* referenceWorld();
+
+        yield* harnessKitIn(world.root, ['settings', 'sync', '--root', world.root, '--config', world.config]).pipe(world.environment);
+
+        const settings = yield* settingsIn(world.root, '.claude/settings.json');
+
+        assert.includeMembers(
+          [...(settings.permissions?.deny ?? [])],
+          [
+            'Edit(/.claude/settings.json)',
+            'Bash(kubectl delete*)',
+            'Bash(argocd app sync*)',
+            'Bash(opsctl k8s secret*)',
+            'Bash(bin/rails db:drop*)',
+            'Bash(git push --force*)',
+            'Bash(git stash drop*)',
+            'Bash(git commit --no-verify*)',
+            'Bash(gh pr merge*)',
+            'Edit(/docs/decisions/**)',
           ],
         );
       });

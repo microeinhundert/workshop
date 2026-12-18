@@ -292,7 +292,7 @@ layer(NodeServices.layer, {
         assert.deepStrictEqual(Record.keys(exportCounts), SUBPATH_SPECIFIERS);
         assert.deepStrictEqual(emptyEntries, [], 'a published entry loads no export');
         assert.deepStrictEqual([sync.exitCode, check.exitCode], [0, 0], String.concat(sync.stderr, check.stderr));
-        assert.include(check.stdout, 'holds the hook entries the configuration needs');
+        assert.include(check.stdout, 'holds the hook entries and permission rules the configuration needs');
         assert.deepStrictEqual([refused.exitCode, allowed.exitCode], [2, 0]);
         assert.include(refused.stderr, 'An agent does not remove folders recursively.');
       });
