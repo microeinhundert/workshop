@@ -1,6 +1,6 @@
 # @microeinhundert/harness-kit
 
-A configurable kit of guardrails for coding agents, written as one TypeScript configuration and run as Claude Code hooks by one command line, `harness-kit`. Each Policy decides about a tool call before or after it runs: it lets it pass, asks, or refuses it and tells the agent what to do instead. The kit is published to the npm registry under the MIT license; the terms it uses are in the project's [`GLOSSARY.md`](../../GLOSSARY.md).
+A configurable kit of guardrails for coding agents, written as one TypeScript configuration and run as Claude Code hooks by one command line, `harness-kit`. It writes Claude Code's own permission rules and sandbox into the project's settings, and its Policies add what Claude Code cannot do alone: checks at a session start, formatting after an edit, and checks that keep a turn going until the work is tested, committed and handed off. The kit is published to the npm registry under the MIT license; the terms it uses are in the project's [`GLOSSARY.md`](../../GLOSSARY.md).
 
 ## Usage
 
@@ -10,21 +10,22 @@ Install it as a development dependency (Node.js 26 or newer, macOS or Linux, Cla
 npm install --save-dev @microeinhundert/harness-kit
 ```
 
-Write `harness.config.ts` at the root of the repository, check it, and write the hook entries into `.claude/settings.json`:
+Write `harness.config.ts` at the root of the repository, check it, and write the permission rules and the hook entries into `.claude/settings.json`:
 
 ```ts
-import { defineConfig, GIT_CONVENTIONS } from '@microeinhundert/harness-kit';
+import { defineConfig, GIT_SAFETY, KUBECTL_READ_ONLY } from '@microeinhundert/harness-kit';
 
 export default defineConfig({
+  permissions: {
+    deny: [...GIT_SAFETY, ...KUBECTL_READ_ONLY],
+  },
   policies: [
-    ...GIT_CONVENTIONS,
     {
-      id: 'kubectl',
+      id: 'format',
       options: {
-        preset: 'kubectl',
-        production: ['^prod-'],
+        formatters: [{ glob: '**/*.ts', preset: 'prettier' }],
       },
-      use: 'command-policy',
+      use: 'format-on-edit',
     },
   ],
 });

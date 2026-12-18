@@ -6,11 +6,11 @@ import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { namesTool } from '#src/shared/model/tool-matcher.ts';
 
 /**
- * The name of a Policy, unique in a configuration, such as `format-on-edit`; messages and logs name the Policy by it.
+ * The name of a Policy, unique in a configuration, such as `work-saved`; messages and logs name the Policy by it.
  */
 export const PolicyIdSchema = Schema.NonEmptyString.annotate({
   description: "The Policy's name, unique in the configuration; messages and logs name the Policy by it.",
-  examples: ['format-on-edit'],
+  examples: ['work-saved'],
 }).pipe(Schema.brand('PolicyId'));
 
 /**

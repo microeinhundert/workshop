@@ -96,7 +96,7 @@ const requireSupported = (name: string, source: string): Result.Result<ProjectPa
 
   return Result.fail(
     PackageManagerUnsupported.make({
-      fix: 'Use npm, pnpm or bun, or name one of them in the harness configuration\'s `packageManager` (yarn stays available to the command Policy\'s "package-manager" preset with `packageManager: "yarn"`).',
+      fix: "Use npm, pnpm or bun, or name one of them in the harness configuration's `packageManager`.",
       manager: name,
       message: `${source} names the package manager ${name}, which harness-kit does not run under.`,
     }),

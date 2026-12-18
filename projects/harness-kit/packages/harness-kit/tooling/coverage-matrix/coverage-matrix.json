@@ -1408,7 +1408,7 @@
           "id": "core-hooks/check-commit-hooks/13",
           "fingerprint": "6057d93d82c2",
           "coverage": {
-            "waived": "No sourced shell library: the parser is a bundled dependency of the bin, and a Policy that fails or dies is answered by its declared fail mode (tests/features/hook/lib/hook-dispatch.test.ts); hook-bypass fails closed by default, where the reference failed open."
+            "waived": "No sourced shell library: the parser is a bundled dependency of the bin, and a Policy that fails or dies is answered by its declared fail mode (tests/features/hook/lib/hook-dispatch.test.ts)."
           }
         }
       ]
