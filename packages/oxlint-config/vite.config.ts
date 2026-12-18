@@ -104,6 +104,23 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
 };
 
 /**
+ * The module that finds the unresolved names in a relayed report of Oxlint reads it without its colours through
+ * `node:util`'s `stripVTControlCharacters`, which Effect has no counterpart of, as browser-tests' spec outcomes do.
+ */
+const TERMINAL_TEXT_EXEMPTIONS: Exemptions[number] = {
+  files: ['src/shared/lib/unresolved-names.ts'],
+  rules: {
+    'effecttsgo/node-builtin-import': 'off',
+    'import/no-nodejs-modules': [
+      'error',
+      {
+        allow: ['node:util'],
+      },
+    ],
+  },
+};
+
+/**
  * The one module that reads Effect's modules by the names a rule quotes (`Effect.timeoutTo`) imports `effect` as a
  * namespace, since a named import cannot be looked up by a name read at run time.
  */
@@ -159,10 +176,12 @@ const WIDENED_LOOKUP_EXEMPTIONS: Exemptions[number] = {
  * (through `toolRun` of `tests/helpers/tool-run.ts`, or the root lint's own run) and `scripts/lint-run.ts` (which the
  * commands of `scripts/lint-rule-command.ts` and `scripts/lint-fix-command.ts` run Oxlint through) each need the exit
  * code and both outputs of an Oxlint run (the script to print each run's standard error under its package), so they
- * spawn the process themselves and read both outputs to their end at once, as `runProcess` would.
+ * spawn the process themselves and read both outputs to their end at once, as `runProcess` would. The `house-lint` bin
+ * (`src/shared/lib/package-lint.ts`) needs the exit code with the report it relays, so it spawns Oxlint the same way
+ * and reads its standard output to the end, its standard error passed through.
  */
 const EFFECT_KIT_CYCLE_EXEMPTIONS: Exemptions[number] = {
-  files: ['scripts/lint-run.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
+  files: ['scripts/lint-run.ts', 'src/shared/lib/package-lint.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
   rules: {
     'house/no-raw-child-process-spawn': 'off',
   },
@@ -222,6 +241,7 @@ export default defineConfig({
       MESSAGE_ID_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,
+      TERMINAL_TEXT_EXEMPTIONS,
       NAMESPACE_IMPORT_EXEMPTIONS,
       RULE_PLUGIN_EXEMPTION,
       LOOKUP_TABLE_EXEMPTIONS,

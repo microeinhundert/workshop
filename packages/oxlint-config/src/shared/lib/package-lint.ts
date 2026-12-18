@@ -1,10 +1,11 @@
-import { Array, Console, Duration, Effect, Function, Option, Predicate, String } from 'effect';
+import { Array, Console, Duration, Effect, Function, Option, Predicate, Stdio, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { Diagnostic } from './lint-diagnostic.ts';
 import { decodeReport, lintRunMessage, withoutRule } from './lint-report.ts';
 import { LintRunFailed } from './lint-run-failures.ts';
 import { LintReported } from './package-lint-failures.ts';
+import { unresolvedNames, unresolvedNamesNotice } from './unresolved-names.ts';
 
 /**
  * The line a package's lint prints when it passes. Oxlint prints nothing then when it detects a coding agent (its
@@ -47,16 +48,22 @@ const isFixFlag = (arg: string): boolean => {
 };
 
 /**
- * The command that lints with the given Oxlint arguments through the `effect-tsgo` wrapper. Its standard error is
- * always passed through, so the reason a run printed no report stays visible; its standard output is passed through or
- * piped, as given.
+ * The command that lints with the given Oxlint arguments through the `effect-tsgo` wrapper, its standard output piped.
+ * Its standard error is always passed through, so the reason a run printed no report stays visible. Oxlint draws its
+ * report in colour only for a terminal, so `colours` asks for them (`FORCE_COLOR`) when the report is relayed to one.
  */
-const lintCommand = (args: readonly string[], stdout: 'inherit' | 'pipe') => {
+const lintCommand = (args: readonly string[], colours = false) => {
   return ChildProcess.make('npx', ['effect-tsgo', '--tsrs-lint', 'vp', 'lint', ...args], {
+    env: colours
+      ? {
+          FORCE_COLOR: '1',
+        }
+      : {},
+    extendEnv: true,
     forceKillAfter: SHUTDOWN_GRACE,
     stderr: 'inherit',
     stdin: 'ignore',
-    stdout,
+    stdout: 'pipe',
   });
 };
 
@@ -106,11 +113,54 @@ const placesNotParsed = Effect.fn('placesNotParsed')(function* (output: string, 
  */
 const unparsablePlaces = Effect.fn('unparsablePlaces')(function* (args: readonly string[]) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const output = yield* childProcessSpawner.string(lintCommand(['-f', 'json', ...Array.filter(args, Predicate.not(isFixFlag))], 'pipe'));
+  const output = yield* childProcessSpawner.string(lintCommand(['-f', 'json', ...Array.filter(args, Predicate.not(isFixFlag))]));
 
   return yield* placesNotParsed(output, (detail) => {
     return `${String.capitalize(detail)} (its standard error is above).`;
   });
+});
+
+/**
+ * Runs the lint command and returns the code it ended with and the report it printed, read to its end.
+ */
+const lintReport = Effect.fn('lintReport')(function* (command: ChildProcess.Command) {
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const handle = yield* childProcessSpawner.spawn(command);
+  const report = yield* Stream.mkString(Stream.decodeText(handle.stdout));
+  const exitCode = yield* handle.exitCode;
+
+  return {
+    exitCode,
+    report,
+  };
+}, Effect.scoped);
+
+/**
+ * Lints with the given Oxlint arguments and writes the report to standard output unchanged, in colour when standard
+ * output is a terminal, and returns the exit code with the report.
+ */
+const relayedLint = Effect.fn('relayedLint')(function* (args: readonly string[]) {
+  const stdio = yield* Stdio.Stdio;
+  const colours = yield* stdio.stdoutIsTerminal;
+  const run = yield* lintReport(lintCommand(args, colours));
+
+  yield* Stream.run(Stream.make(run.report), stdio.stdout());
+
+  return run;
+});
+
+/**
+ * Fails a lint that ended with the given code, after its report: prints {@link unresolvedNamesNotice} when the report
+ * holds names or modules TypeScript cannot resolve, then {@link lintFailed}.
+ */
+const failLint = Effect.fn('failLint')(function* (exitCode: ChildProcessSpawner.ExitCode, report: string) {
+  const unresolved = unresolvedNames(report);
+
+  if (Array.isReadonlyArrayNonEmpty(unresolved)) {
+    yield* Console.error(unresolvedNamesNotice(unresolved));
+  }
+
+  return yield* failReported(exitCode, lintFailed(exitCode));
 });
 
 /**
@@ -141,14 +191,14 @@ export const refuseUnparsable = Effect.fn('refuseUnparsable')(function* (name: s
 
 /**
  * Lints the package in the working directory with the given Oxlint arguments, through the `effect-tsgo` wrapper its
- * configuration needs (spawned through `npx`, so it also runs outside an npm script), with Oxlint's own output passed
- * through. It prints {@link LINT_PASSED} when Oxlint ends with 0, and otherwise prints {@link lintFailed} and fails
- * with the code Oxlint ended with. A run that fixes (`--fix`, `--fix-suggestions`, `--fix-dangerously`) first lints
- * once without fixing and refuses to fix when a file does not parse ({@link fixRefused}).
+ * configuration needs (spawned through `npx`, so it also runs outside an npm script), with Oxlint's report relayed
+ * unchanged. It prints {@link LINT_PASSED} when Oxlint ends with 0, and otherwise prints {@link lintFailed} and fails
+ * with the code Oxlint ended with, after {@link unresolvedNamesNotice} when the report holds names or modules
+ * TypeScript cannot resolve, the cause of the type-aware reports at their places. A run that fixes (`--fix`,
+ * `--fix-suggestions`, `--fix-dangerously`) first lints once without fixing and refuses to fix when a file does not
+ * parse ({@link fixRefused}).
  */
 export const runPackageLint = Effect.fn('runPackageLint')(function* (args: readonly string[]) {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
   const unparsable = Array.some(args, isFixFlag)
     ? yield* unparsablePlaces(args).pipe(
         Effect.catchTag('LintRunFailed', ({ message }) => {
@@ -161,10 +211,10 @@ export const runPackageLint = Effect.fn('runPackageLint')(function* (args: reado
     return yield* failReported(ChildProcessSpawner.ExitCode(1), fixRefused(unparsable));
   }
 
-  const exitCode = yield* childProcessSpawner.exitCode(lintCommand(args, 'inherit'));
+  const { exitCode, report } = yield* relayedLint(args);
 
   if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return yield* failReported(exitCode, lintFailed(exitCode));
+    return yield* failLint(exitCode, report);
   }
 
   yield* Console.log(LINT_PASSED);
