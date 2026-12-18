@@ -4,6 +4,7 @@ import { Array, Option } from 'effect';
 
 import { type CheckedTarget, uncoveredNotice, uncoveredProblem, uncoveredTargets } from '#src/features/check/model/feeding-coverage.ts';
 import type { PendingChangeset } from '#src/shared/model/changeset.ts';
+import { patchOf } from '#tests/helpers/pending-changeset.ts';
 
 /**
  * A workspace of the given name in the given folder.
@@ -60,22 +61,6 @@ const DOCS_TARGET: CheckedTarget = {
   ignore: [],
   project: 'docs',
   workspace: '@acme/docs',
-};
-
-/**
- * A changeset of the given id that bumps each named package by a patch.
- */
-const patchOf = (id: string, names: readonly string[]): PendingChangeset => {
-  return {
-    id,
-    releases: Array.map(names, (name) => {
-      return {
-        name,
-        type: 'patch',
-      };
-    }),
-    summary: `Change ${id}.`,
-  };
 };
 
 /**

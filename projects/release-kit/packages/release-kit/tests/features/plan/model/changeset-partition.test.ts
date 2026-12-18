@@ -3,6 +3,7 @@ import { Array, Option } from 'effect';
 
 import { bumpProblems, outsideNotices, partitionProblems, planPartitionProblems, projectChangesets, type ProjectVersioning, type ProjectWorkspaces } from '#src/features/plan/model/changeset-partition.ts';
 import type { PendingChangeset, VersionBump } from '#src/shared/model/changeset.ts';
+import { patchOf } from '#tests/helpers/pending-changeset.ts';
 
 /**
  * The widgets Project: an npm package and its docs site.
@@ -28,22 +29,6 @@ const GADGETS: ProjectWorkspaces = {
   file: 'packages/gadgets/release.config.ts',
   name: 'gadgets',
   workspaces: ['@acme/gadgets'],
-};
-
-/**
- * A changeset of the given id that bumps each named package by a patch.
- */
-const patchOf = (id: string, names: readonly string[]): PendingChangeset => {
-  return {
-    id,
-    releases: Array.map(names, (name) => {
-      return {
-        name,
-        type: 'patch',
-      };
-    }),
-    summary: `Change ${id}.`,
-  };
 };
 
 /**

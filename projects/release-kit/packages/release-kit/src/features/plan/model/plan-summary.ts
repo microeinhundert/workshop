@@ -5,9 +5,9 @@ import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/pla
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
 
 /**
- * A titled section of the summary listing the given lines, none where there are none.
+ * A titled section of a summary listing the given lines, none where there are none.
  */
-const section = (title: string, lines: readonly string[]) => {
+export const section = (title: string, lines: readonly string[]) => {
   return Array.match(lines, {
     onEmpty: Function.constant(''),
     onNonEmpty: (items) => {
