@@ -31,11 +31,12 @@ const projectTarget = (bin: string, [install, rootOption]: readonly [string, str
 const JSON_GUARD_CONFIG = {
   policies: [
     {
-      id: 'npm-only',
+      id: 'stamped',
       options: {
-        preset: 'npm',
+        glob: 'db/*.rb',
+        nameRegex: '^([0-9]{14})_',
       },
-      use: 'command-policy',
+      use: 'new-file',
     },
   ],
 };

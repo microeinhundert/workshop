@@ -1,6 +1,6 @@
 import { Effect, Function, Layer } from 'effect';
 
-import { CLASSIFY_COMMAND_OPERATION, COMPARE_OPERATION, PR_COMMITS_OPERATION, PR_FILES_OPERATION, PR_GET_OPERATION, PR_LIST_OPERATION, PR_THREADS_OPERATION, REPO_GET_OPERATION, WHOAMI_OPERATION } from '#src/features/forge/model/forge-operations.ts';
+import { COMPARE_OPERATION, PR_COMMITS_OPERATION, PR_FILES_OPERATION, PR_GET_OPERATION, PR_LIST_OPERATION, PR_THREADS_OPERATION, REPO_GET_OPERATION, WHOAMI_OPERATION } from '#src/features/forge/model/forge-operations.ts';
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
 import { externalAdapterCalls } from '#src/shared/api/external-adapter.ts';
 import { CAPABILITIES_OPERATION, type ExternalExecutable } from '#src/shared/model/protocol-message.ts';
@@ -14,7 +14,6 @@ const makeExternalForge = Effect.fn('makeExternalForge')(function* (external: Ex
 
   const port: ForgePort = {
     capabilities: Function.constant(capabilities),
-    classifyCommand: listed(CLASSIFY_COMMAND_OPERATION),
     compare: listed(COMPARE_OPERATION),
     prCommits: listed(PR_COMMITS_OPERATION),
     prFiles: listed(PR_FILES_OPERATION),

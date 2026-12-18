@@ -5,7 +5,7 @@ import { Array, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import type { HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
-import { answerTo, bashIn, editIn, projectPolicies, protectedProject } from '#tests/helpers/protected-project.ts';
+import { answerTo, bashIn, editIn, projectPolicies, protectedProject, sessionNotice } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -243,9 +243,9 @@ layer(SESSION_STATE_LAYER)('new-file', (it) => {
 
       const list = yield* projectPolicies(project);
 
-      const answer = yield* answerTo(list, editIn(project.root, 'Write', 'db/migrate/20200101000000_a.rb'));
+      const notice = yield* sessionNotice(list);
 
-      assert.include(answer, String.raw`is not a regular expression: ^(\d{14}_`);
+      assert.include(notice, String.raw`is not a regular expression: ^(\d{14}_`);
     });
   });
 

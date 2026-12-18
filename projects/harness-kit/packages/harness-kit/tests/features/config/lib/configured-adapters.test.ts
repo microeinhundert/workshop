@@ -173,27 +173,27 @@ layer(SESSION_STATE_LAYER)('Configured adapters', (it) => {
         },
       });
 
-      const [classified, capabilities] = yield* onAdaptersOf(
+      const [forgeCapabilities, capabilities] = yield* onAdaptersOf(
         root,
         Effect.gen(function* () {
           const forge = yield* Forge;
           const tracker = yield* Tracker;
 
-          return yield* Effect.all(
-            [
-              forge.classifyCommand({
-                argv: ['gh', 'pr', 'merge', '12'],
-              }),
-              tracker.capabilities({}),
-            ],
-            {
-              concurrency: 1,
-            },
-          );
+          return yield* Effect.all([forge.capabilities({}), tracker.capabilities({})], {
+            concurrency: 1,
+          });
         }),
       );
 
-      assert.deepStrictEqual([classified.kind, capabilities.issueUrlTemplate], ['merge', 'https://github.com/acme/app/issues/{key}']);
+      assert.deepStrictEqual(
+        [
+          Array.some(forgeCapabilities.operations, (operation) => {
+            return operation === 'pr_get';
+          }),
+          capabilities.issueUrlTemplate,
+        ],
+        [true, 'https://github.com/acme/app/issues/{key}'],
+      );
     });
   });
 

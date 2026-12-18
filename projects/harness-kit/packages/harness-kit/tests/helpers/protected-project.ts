@@ -7,6 +7,7 @@ import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { type HookInput, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
 import { providePolicy } from '#src/features/hook/model/policy.ts';
+import { hookInputOf } from '#src/features/testing/lib/hook-payloads.ts';
 
 /**
  * A stand-in project for the built-in Policies: a git working copy holding a harness configuration and other files, and
@@ -161,7 +162,17 @@ export const answerTo = Effect.fn('answerTo')(function* (list: HookPolicyList, c
 });
 
 /**
- * A configuration with no entries of its own, which keeps the Policies that are on by default.
+ * What the given Policies say at a session start: the context they add, empty when they add none. A configuration that
+ * does not load answers here, naming its error and the fix, and lets every tool call through.
+ */
+export const sessionNotice = Effect.fn('sessionNotice')(function* (list: HookPolicyList) {
+  const verdict = yield* dispatchHook(list.policies, hookInputOf('SessionStart'));
+
+  return Option.getOrElse(verdict.context, Function.constant(''));
+});
+
+/**
+ * A configuration with no entries of its own.
  */
 export const EMPTY_CONFIG = {
   policies: [],

@@ -1,23 +1,20 @@
 import { withLoadDeadline } from '@microeinhundert/kit-foundation';
-import { Array, Context, Effect, FileSystem, Function, Layer, Option, Path, pipe } from 'effect';
+import { Array, Context, Effect, FileSystem, Layer, type Option, Path, pipe } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { type AdapterAccess, adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
 import { brokenConfigPolicies } from '#src/features/config/lib/broken-config-policy.ts';
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
 import { loadConfig } from '#src/features/config/lib/config-loading.ts';
-import { allowFilePath, withOverride } from '#src/features/config/lib/policy-override.ts';
+import { withOverride } from '#src/features/config/lib/policy-override.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { ConfigAdapters } from '#src/features/config/model/config-adapters.ts';
-import { ConfigChain, type ConfigChainFiles } from '#src/features/config/model/config-chain.ts';
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { Forge } from '#src/features/forge/model/forge.ts';
-import { appendUnresolved } from '#src/features/hook/api/unresolved-log.ts';
 import type { ExplainedPolicies } from '#src/features/hook/lib/hook-explain.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
-import { UNLOGGED_ASK, type UnresolvedHandling, type UnresolvedSettings } from '#src/features/hook/model/unresolved-commands.ts';
 import { PackageManagerChoice } from '#src/features/package-manager/model/package-manager-choice.ts';
 import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
@@ -35,12 +32,9 @@ const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: st
 };
 
 /**
- * A loaded configuration: its Policies, the files of its `extend` chain, the log of unresolved commands and the package
- * manager it names.
+ * A loaded configuration: its Policies and the package manager it names.
  */
 interface LoadedPolicies {
-  readonly files: readonly string[];
-  readonly logFiles: readonly string[];
   readonly packageManager: Option.Option<SupportedPackageManager>;
   readonly policies: readonly Policy<ConstructorServices>[];
 }
@@ -56,29 +50,12 @@ export type SourceServices = ChildProcessSpawner.ChildProcessSpawner | FileSyste
 const constructorServices = Effect.map(Effect.context<SourceServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path, SessionState));
 
 /**
- * The services the configured Policies get: the shared ones, the loaded configuration's files with the allow files of
- * its overrides, and the package manager it names. The environment is not captured: a
- * Policy reads the one its hook call runs in.
+ * The services the configured Policies get: the shared ones and the package manager the configuration names. The
+ * environment is not captured: a Policy reads the one its hook call runs in.
  */
-const loadedServices = Effect.fnUntraced(function* (loaded: LoadedPolicies, services: Context.Context<ConstructorServices>) {
-  const allowFiles = yield* Effect.forEach(
-    Array.flatMap(loaded.policies, (policy) => {
-      return Option.toArray(Option.fromUndefinedOr(policy.override?.allowFile));
-    }),
-    allowFilePath,
-    {
-      concurrency: 1,
-    },
-  );
-
-  const chain: ConfigChainFiles = {
-    allowFiles: Array.dedupe(allowFiles),
-    files: loaded.files,
-    logFiles: loaded.logFiles,
-  };
-
-  return pipe(services, Context.add(ConfigChain, chain), Context.add(PackageManagerChoice, loaded.packageManager));
-});
+const loadedServices = (loaded: LoadedPolicies, services: Context.Context<ConstructorServices>) => {
+  return pipe(services, Context.add(PackageManagerChoice, loaded.packageManager));
+};
 
 /**
  * The services the configured adapters give the Policies, as `adapterLayer` builds them.
@@ -92,30 +69,12 @@ type AdapterLayer = Layer.Layer<ConfigAdapters | Forge | Tracker, never, ChildPr
  */
 export const readyPolicies = Effect.fnUntraced(function* (loaded: LoadedPolicies, services: Context.Context<SourceServices>, adapterServices: AdapterLayer) {
   const adapters = yield* Layer.build(adapterServices).pipe(Effect.provideContext(services));
-  const context = yield* loadedServices(loaded, Context.merge(services, adapters));
+  const context = loadedServices(loaded, Context.merge(services, adapters));
 
   return Array.map(loaded.policies, (policy) => {
     return providePolicy<ConstructorServices>(withOverride(policy), context);
   });
 });
-
-/**
- * How the hook handles the Bash calls the guards cannot resolve under the given settings: their mode, and their log
- * appended with the source's file system where they name one.
- */
-const unresolvedHandling = (settings: UnresolvedSettings, services: Context.Context<SourceServices>): UnresolvedHandling => {
-  return {
-    mode: settings.mode,
-    record: (entry) => {
-      return Option.match(settings.log, {
-        onNone: Function.constant(Effect.void),
-        onSome: (file) => {
-          return appendUnresolved(file)(entry).pipe(Effect.provideContext(services));
-        },
-      });
-    },
-  };
-};
 
 /**
  * Which configuration a policy source reads and what its Policies may do through the adapters.
@@ -142,8 +101,6 @@ const placedPolicies = Effect.fnUntraced(function* (constructors: readonly Polic
 
   const policies = yield* readyPolicies(
     {
-      files: config.files,
-      logFiles: Option.toArray(config.unresolvedCommands.log),
       packageManager: config.packageManager,
       policies: Array.map(config.policies, placePolicy(resolver)),
     },
@@ -153,19 +110,17 @@ const placedPolicies = Effect.fnUntraced(function* (constructors: readonly Polic
 
   return HookPolicies.of({
     policies,
-    unresolvedCommands: unresolvedHandling(config.unresolvedCommands, services),
   });
 });
 
 /**
  * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
  * Policies, each placed where its `stack` or `whenFile` runs it with the configuration's project resolver, or, when it
- * cannot be used, the broken configuration's Policies, which deny tool calls with the problem and its fix, each with
+ * cannot be used, the broken configuration's Policies, which name the problem and its fix to the agent, each with
  * the {@link ConstructorServices} its rule may use, the adapters with the given access built into the caller's scope.
  * It never fails.
  */
 export const configuredPolicies = Effect.fn('configuredPolicies')(function* (constructors: readonly PolicyConstructor[], flag: Option.Option<string>, access: AdapterAccess = 'read-write') {
-  const path = yield* Path.Path;
   const services = yield* constructorServices;
 
   const request: PolicyRequest = {
@@ -175,16 +130,13 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
 
   return yield* placedPolicies(constructors, request, services).pipe(
     Effect.catch((error) => {
-      const broken = brokenConfigPolicies(error, (cwd, file) => {
-        return path.resolve(cwd, file);
-      });
+      const broken = brokenConfigPolicies(error);
 
       return Effect.succeed(
         HookPolicies.of({
           policies: Array.map(broken, (policy) => {
             return providePolicy(policy, services);
           }),
-          unresolvedCommands: UNLOGGED_ASK,
         }),
       );
     }),
@@ -205,8 +157,9 @@ const builtInPolicies = Effect.gen(function* () {
 
 /**
  * The configuration at the given path as `harness-kit settings`, `harness-kit config check` and `harness-kit tracker`
- * read it: its adapters, its tracker settings, and every Policy a hook of it runs, its own and the kit's, built with
- * the built-in constructors, for what they say about where they run (the kit's own still need their services to run).
+ * read it: its adapters, the files of its `extend` chain, its tracker settings, the native permission rules and sandbox
+ * it writes, and every Policy a hook of it runs, its own and the kit's, built with the built-in constructors, for what
+ * they say about where they run (the kit's own still need their services to run).
  * Fails with the configuration's failure where a hook would fall back to the broken configuration's Policies.
  */
 export const activeConfig = Effect.fn('activeConfig')(function* (configFile: string) {
@@ -214,10 +167,13 @@ export const activeConfig = Effect.fn('activeConfig')(function* (configFile: str
 
   return {
     adapters: loaded.adapters,
+    files: loaded.files,
     hookBin: loaded.hookBin,
     hookRuntime: loaded.hookRuntime,
     packageManager: loaded.packageManager,
+    permissions: loaded.permissions,
     policies: [...loaded.policies, touchPolicy],
+    sandbox: loaded.sandbox,
     tracker: loaded.tracker,
   };
 });
@@ -235,7 +191,6 @@ export const explainedPolicies = Effect.fn('explainedPolicies')(function* (flag:
   const explained: ExplainedPolicies = {
     configured: configured.policies,
     internal,
-    mode: configured.unresolvedCommands?.mode ?? 'ask',
   };
 
   return explained;

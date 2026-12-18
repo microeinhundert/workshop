@@ -7,6 +7,7 @@ import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
 import { VALID_CATALOG } from '#tests/helpers/project-catalogs.ts';
+import { sessionNotice } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
 
@@ -50,6 +51,16 @@ const answerIn = Effect.fnUntraced(function* (root: string, sessionFolder: strin
   const verdict = yield* dispatchHook(list.policies, preToolUse('pnpm lint')).pipe(inProject(sessionFolder));
 
   return Option.getOrElse(Option.orElse(verdict.denial, Function.constant(verdict.context)), Function.constant('nothing'));
+});
+
+/**
+ * What the Policies of the configuration in the repository at the given root say at a session start, where a
+ * configuration that does not load names its error.
+ */
+const noticeIn = Effect.fnUntraced(function* (root: string) {
+  const list = yield* configuredPolicies(STAND_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root));
+
+  return yield* sessionNotice(list).pipe(inProject(root));
 });
 
 layer(SESSION_STATE_LAYER)('Placed Policies by project kind', (it) => {
@@ -187,7 +198,7 @@ layer(SESSION_STATE_LAYER)('Placed Policies by project kind', (it) => {
         ]),
       });
 
-      const answer = yield* answerIn(root, root);
+      const answer = yield* noticeIn(root);
 
       assert.include(answer, 'the entry lint cannot run anywhere: its projectKind cobol is not a kind of the project catalog (app, tool)');
     });

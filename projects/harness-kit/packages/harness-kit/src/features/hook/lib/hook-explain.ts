@@ -1,23 +1,21 @@
-import { Array, Console, Duration, Effect, Function, Match, Option, pipe, Predicate, Result, Tuple } from 'effect';
+import { Array, Console, Duration, Effect, Function, Match, Option, pipe, Result, Tuple } from 'effect';
 
 import { invalidInput, payloadEnvelope, payloadText } from '#src/features/hook/lib/hook-answer.ts';
 import { decideEach, type PolicyOutcome } from '#src/features/hook/lib/hook-dispatch.ts';
-import { handledVerdict } from '#src/features/hook/lib/unresolved-recording.ts';
 import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-codec.ts';
 import { decodeHookInput, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import { appliesTo, type Policy } from '#src/features/hook/model/policy.ts';
-import type { UnresolvedMode } from '#src/features/hook/model/unresolved-commands.ts';
+import { mergeDecisions } from '#src/features/hook/model/verdict.ts';
 
 /**
  * The Policies `explain` runs for a call: the configured ones, which it lists, and the kit's own (`touches`), which run
  * after them as in a hook but which it leaves out of what it prints, since no configuration names them and they never
- * object; and the mode the configuration answers the commands the guards cannot resolve with (`ask` when unset).
+ * object.
  */
 export interface ExplainedPolicies<Requirements = never> {
   readonly configured: readonly Policy<Requirements>[];
   readonly internal: readonly Policy<Requirements>[];
-  readonly mode?: UnresolvedMode;
 }
 
 /**
@@ -171,31 +169,14 @@ const kindLines = <Requirements>(policies: readonly Policy<Requirements>[], inpu
 };
 
 /**
- * What the mode let through without asking: the parts of the command the guards could not resolve, when `allow` turned
- * their questions into consent; none under `ask`.
+ * What the hook answers for the merged Decisions: its exit code and what it writes.
  */
-const unresolvedLines = (mode: UnresolvedMode, outcomes: readonly PolicyOutcome[]) => {
-  const items = Array.flatMap(outcomes, ({ decision }) => {
-    if (mode !== 'allow' || !Predicate.isTagged(decision, 'Ask') || Predicate.isUndefined(decision.unresolved)) {
-      return [];
-    }
-
-    return decision.unresolved.items;
-  });
-
-  return Array.match(Array.dedupe(items), {
-    onEmpty: Function.constant([]),
-    onNonEmpty: (parts) => {
-      return [`Unresolved: allowed by \`unresolvedCommands.mode\`, so the hook does not ask about ${Array.join(parts, ', ')}`];
-    },
-  });
-};
-
-/**
- * What the hook answers for the merged Decisions, as the mode handles them: its exit code and what it writes.
- */
-const answerLine = (input: HookInput, mode: UnresolvedMode, outcomes: readonly PolicyOutcome[]) => {
-  const verdict = handledVerdict(mode, outcomes);
+const answerLine = (input: HookInput, outcomes: readonly PolicyOutcome[]) => {
+  const verdict = mergeDecisions(
+    Array.map(outcomes, ({ decision }) => {
+      return decision;
+    }),
+  );
 
   return encodeAnswer(input._tag, verdict).pipe(
     Effect.match({
@@ -216,13 +197,12 @@ const answerLine = (input: HookInput, mode: UnresolvedMode, outcomes: readonly P
  * Explains what the hook would answer the call whose payload is on standard input: prints each configured Policy that
  * runs with its Decision and timing, the configured Policies that do not run, and the merged answer with its exit code.
  * It runs every Policy as the hook does, the kit's internal ones after the configured ones, so give it Policies whose
- * state writes go nowhere; it answers nothing itself, lists no internal Policy, says what the mode of unresolved
- * commands let through, and writes no log of unresolved commands.
+ * state writes go nowhere; it answers nothing itself and lists no internal Policy.
  */
-export const explainHook = Effect.fn('explainHook')(function* <Requirements>({ configured, internal, mode = 'ask' }: ExplainedPolicies<Requirements>) {
+export const explainHook = Effect.fn('explainHook')(function* <Requirements>({ configured, internal }: ExplainedPolicies<Requirements>) {
   const input = yield* explainedInput;
   const outcomes = yield* decideEach([...configured, ...internal], input);
-  const answer = yield* answerLine(input, mode, outcomes);
+  const answer = yield* answerLine(input, outcomes);
 
   const shown = Array.filter(outcomes, (outcome) => {
     return Array.some(configured, (policy) => {
@@ -231,7 +211,7 @@ export const explainHook = Effect.fn('explainHook')(function* <Requirements>({ c
   });
 
   const kinds = yield* kindLines(configured, input);
-  const lines = [callLine(input), ...Array.map(shown, outcomeLine), ...kinds, ...notRunLines(configured, input), ...unresolvedLines(mode, outcomes), answer];
+  const lines = [callLine(input), ...Array.map(shown, outcomeLine), ...kinds, ...notRunLines(configured, input), answer];
 
   yield* Effect.forEach(
     lines,

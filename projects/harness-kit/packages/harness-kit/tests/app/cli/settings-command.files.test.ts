@@ -184,10 +184,10 @@ layer(SESSION_STATE_LAYER, {
                     {
                       "command": "<PreToolUse>",
                       "type": "command",
-                      "timeout": 12
+                      "timeout": 11
                     }
                   ],
-                  "matcher": "Bash|Edit|MultiEdit|NotebookEdit|Write"
+                  "matcher": "Bash"
                 }
               ],
               "PostToolUse": [

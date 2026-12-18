@@ -1,7 +1,5 @@
 import { Array, Boolean, Duration, Function, Option, Order, Predicate, Result, String } from 'effect';
 
-import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
-import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { FailMode, PolicyId, PolicyOverride } from '#src/features/hook/model/policy.ts';
 import { type KindFields, projectKindNames } from '#src/features/project/model/project-kinds.ts';
 import type { ScopeFields } from '#src/features/project/model/stacks.ts';
@@ -92,39 +90,6 @@ export const overrideLoosenings = (central: PolicyOverride | undefined, local: P
   return Array.filterMap(loosenings, ({ added, loosening }) => {
     return Result.fromOption(Option.map(added, loosening), Function.constVoid);
   });
-};
-
-/**
- * The entries of the root of an `extend` chain with the Policies that are on by default: for each constructor with a
- * `defaultId` that no entry uses, an entry with its default options. A configuration switches one off or changes it
- * with an entry of its own that uses the constructor.
- */
-export const withDefaultEntries = (constructors: readonly PolicyConstructor[], entries: readonly ConfigEntry[]): readonly ConfigEntry[] => {
-  const used = Array.filterMap(entries, (entry) => {
-    if (!isPolicyEntry(entry)) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(entry.use);
-  });
-
-  const defaults = Array.filterMap(constructors, (constructor) => {
-    if (Array.contains(used, constructor.name)) {
-      return Result.failVoid;
-    }
-
-    return Result.fromOption(
-      Option.map(constructor.defaultId, (id): PolicyEntry => {
-        return {
-          id,
-          use: constructor.name,
-        };
-      }),
-      Function.constVoid,
-    );
-  });
-
-  return Array.appendAll(entries, defaults);
 };
 
 /**

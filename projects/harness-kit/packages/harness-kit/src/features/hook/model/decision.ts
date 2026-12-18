@@ -1,7 +1,5 @@
 import { Schema } from 'effect';
 
-import { UnresolvedItemsSchema } from '#src/features/hook/model/unresolved-question.ts';
-
 /**
  * The facts of a refusal, by the placeholder's name without braces.
  */
@@ -32,8 +30,7 @@ const OwnFixSchema = Schema.Boolean.annotate({
  * - `Allow`: no objection.
  * - `Deny`: refuse the tool call or the prompt; `reason` says what is wrong and `fix` the exact command or step that
  *   clears it.
- * - `Ask`: let the user confirm the tool call; `reason` says what to weigh. A guard that asks because it cannot resolve
- *   a Bash call adds what it could not resolve (`unresolved`), so that the questions of several guards merge into one.
+ * - `Ask`: let the user confirm the tool call; `reason` says what to weigh.
  * - `Context`: text for the agent's context, such as a session-start notice.
  * - `BlockStop`: keep the agent working instead of stopping; `reason` and `fix` as for `Deny`.
  *
@@ -50,9 +47,6 @@ export const DecisionSchema = Schema.TaggedUnion({
       description: 'What the user is asked to weigh before confirming the tool call.',
       examples: ['This command pushes to a protected branch.'],
     }),
-    unresolved: UnresolvedItemsSchema.annotate({
-      description: 'What a guard could not resolve about a Bash call, so that the questions of several guards merge into one; none when the guard resolved the call.',
-    }).pipe(Schema.optionalKey),
   },
   BlockStop: {
     facts: FactsSchema,

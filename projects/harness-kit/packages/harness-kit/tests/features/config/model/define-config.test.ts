@@ -3,13 +3,13 @@ import { assert, describe, expectTypeOf, it } from '@effect/vitest';
 import { type ConfigInput, defineConfig, type PolicyEntryInput } from '#src/features/config/model/define-config.ts';
 
 /**
- * The options an entry that uses `hook-bypass` writes, as `defineConfig` types them.
+ * The options an entry that uses `new-file` writes, as `defineConfig` types them.
  */
-type HookBypassOptions = NonNullable<
+type NewFileOptions = NonNullable<
   Extract<
     PolicyEntryInput,
     {
-      readonly use: 'hook-bypass';
+      readonly use: 'new-file';
     }
   >['options']
 >;
@@ -21,13 +21,18 @@ export const mistakes = (): readonly ConfigInput[] => {
   return [
     defineConfig({
       policies: [
-        // @ts-expect-error `disableEnvs` holds `{ name, value }` objects, not `NAME=value` text.
+        // @ts-expect-error A formatter's `run` is a program and its arguments, not one line of text.
         {
-          id: 'hook-bypass',
+          id: 'format-on-edit',
           options: {
-            disableEnvs: ['HUSKY=0'],
+            formatters: [
+              {
+                glob: '**/*.md',
+                run: 'prettier --write {file}',
+              },
+            ],
           },
-          use: 'hook-bypass',
+          use: 'format-on-edit',
         },
       ],
     }),
@@ -60,35 +65,26 @@ export const mistakes = (): readonly ConfigInput[] => {
 describe('defineConfig', () => {
   it('types the options of an entry by the options Schema of the constructor its use names, as written', () => {
     const config = defineConfig({
+      permissions: {
+        deny: ['Bash(git push --force*)'],
+      },
       policies: [
         {
-          id: 'hook-bypass',
+          id: 'stamped-migration',
           options: {
-            disableEnvs: [
-              {
-                name: 'HUSKY',
-                onlyIfExists: '.husky',
-                value: '0',
-              },
-            ],
+            glob: 'db/migrate/*.rb',
+            nameRegex: '^(\\d{14})_',
           },
-          use: 'hook-bypass',
+          use: 'new-file',
         },
         {
-          id: 'branch-name',
-          use: 'branch-name',
+          id: 'keep-awake',
+          use: 'keep-awake',
         },
       ],
     });
 
-    expectTypeOf<HookBypassOptions['disableEnvs']>().toEqualTypeOf<
-      | readonly {
-          readonly name: string;
-          readonly onlyIfExists?: string;
-          readonly value: string;
-        }[]
-      | undefined
-    >();
+    expectTypeOf<NewFileOptions['timestampWithinMinutes']>().toEqualTypeOf<number | undefined>();
 
     assert.lengthOf(config.policies, 2);
   });

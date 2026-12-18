@@ -158,7 +158,8 @@ export const checkConfig = Effect.fn('checkConfig')(function* (scope: SettingsSc
     }),
   );
 
-  yield* Console.log(`${place.configFile} loads, with ${config.policies.length} Policies.`);
+  const count = config.policies.length;
+  yield* Console.log(`${place.configFile} loads, with ${count} ${count === 1 ? 'Policy' : 'Policies'}.`);
 
   const unanswered = yield* adapterProblems(config.adapters);
 

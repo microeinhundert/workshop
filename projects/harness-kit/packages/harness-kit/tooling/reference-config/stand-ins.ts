@@ -1,12 +1,12 @@
 /**
- * The branches the team shares: work is cut from and merged into them, and no agent commits or pushes to them. The
- * kit's default shares only the repository's default branch (the one `origin/HEAD` names, else `main`) and counts a
- * branch's commits from it, so the reference harness names its three branches and its base candidates itself.
+ * The branches the team shares: work is cut from and merged into them, never done on them, which the stop checks of
+ * saved work and pull requests read. The kit's default shares only the repository's default branch (the one
+ * `origin/HEAD` names, else `main`), so the reference harness names its three branches itself.
  */
 export const SHARED_BRANCHES = ['main', 'next', 'preview'];
 
 /**
- * The deploy branches, one per target, which the branch and push guards leave to the deploy tooling.
+ * The deploy branches, one per target, which are left to the deploy tooling.
  */
 export const DEPLOY_BRANCHES = ['preview/*'];
 
@@ -16,6 +16,6 @@ export const DEPLOY_BRANCHES = ['preview/*'];
 export const TRACKER_PROJECT = 'PROJ';
 
 /**
- * The patterns of a production cluster context, which allows the cluster CLIs nothing but local commands.
+ * The second cluster CLI, whose cluster commands sit under `k8s` (or a short alias).
  */
-export const PRODUCTION_CONTEXTS = ['^prod-', '-prod$'];
+export const SECOND_CLUSTER_CLI = 'opsctl';

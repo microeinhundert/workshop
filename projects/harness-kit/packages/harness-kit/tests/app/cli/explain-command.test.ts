@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, Option, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -142,7 +142,7 @@ layer(SESSION_STATE_LAYER, {
 
       const lines = yield* TestConsole.logLines;
 
-      // The Policies on by default look at the file system, so their timings vary.
+      // A Policy's timing varies from run to run.
       const printed = Array.map(lines, (line) => {
         return pipe(globalThis.String(line), String.replace(/\(\d+ ms\)/u, '(n ms)'));
       });
@@ -151,8 +151,6 @@ layer(SESSION_STATE_LAYER, {
         'PreToolUse of Bash in session session-1',
         '- no-push denies (n ms): Pushing is not allowed here.\nFix: Open a pull request instead.',
         '- release-notes adds context (n ms): Mind the release freeze.',
-        '- self-protection allows (n ms)',
-        '- hook-bypass allows (n ms)',
         'Not run: stop-check',
         'The hook exits with 2 and writes to standard error:\nPushing is not allowed here.\nFix: Open a pull request instead.',
       ]);
@@ -223,42 +221,6 @@ layer(SESSION_STATE_LAYER, {
 
       const errors = yield* TestConsole.errorLines;
       assert.include(globalThis.String(errors), 'not JSON with a known hook_event_name');
-    });
-  });
-
-  it.effect('answers an unresolved command under the configured mode, says the mode let it through, and logs nothing', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-
-      const root = yield* configProject({
-        '.git/HEAD': 'ref: refs/heads/main\n',
-        'harness.config.json': {
-          policies: [],
-          unresolvedCommands: {
-            log: {
-              file: 'unresolved.jsonl',
-            },
-            mode: 'allow',
-          },
-        },
-      });
-
-      const call = {
-        ...preToolUse('echo x > "$(cat target.txt)"'),
-        cwd: root,
-      };
-
-      yield* runHarnessKit(['explain'], hookPayloadOf(call)).pipe(inProject(root));
-
-      const lines = yield* TestConsole.logLines;
-      const printed = globalThis.String(lines);
-      const logged = yield* fileSystem.exists(path.join(root, 'unresolved.jsonl'));
-
-      assert.include(printed, '- self-protection asks');
-      assert.include(printed, 'Unresolved: allowed by `unresolvedCommands.mode`, so the hook does not ask about `> $(cat target.txt)`');
-      assert.include(printed, 'The hook exits with 0 and writes nothing.');
-      assert.isFalse(logged);
     });
   });
 

@@ -1,25 +1,24 @@
 import { type ConfigFailure, type ConfigFile, loadChain, loosenedConfig } from '@microeinhundert/kit-foundation';
-import { Array, Effect, type FileSystem, Function, Option, Path, Predicate, Record, Struct } from 'effect';
+import { Array, Effect, type FileSystem, Function, Option, Path, Record, Struct } from 'effect';
 
 import { harnessConfigModule } from '#src/features/config/api/config-module.ts';
 import { type EntryFolders, entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
 import { checkedAdapters, type ConfiguredAdapter, extendAdapters, fileAdapters } from '#src/features/config/model/config-adapters.ts';
-import { withDefaultEntries } from '#src/features/config/model/config-extension.ts';
 import type { ConfigEntry, HarnessConfig } from '#src/features/config/model/harness-config.ts';
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { GatesConfig } from '#src/features/gate/model/gate.ts';
-import { unresolvedLoosenings, unresolvedSettings, type UnresolvedSettings, type WrittenUnresolved } from '#src/features/hook/model/unresolved-commands.ts';
 import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
+import { extendedPermissions, type NativePermissions, type SandboxConfig, sandboxLoosenings, writtenPermissions } from '#src/features/permissions/model/native-permissions.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
 import { type ProjectLookup, projectLookup, type ProjectSettings, projectSettings } from '#src/features/project/model/project-settings.ts';
 import type { Stacks } from '#src/features/project/model/stacks.ts';
 import type { TrackerSettings } from '#src/features/tracker/model/tracker-settings.ts';
 
 /**
- * A loaded configuration: its adapters and entries once every `extend` is applied, the files of its `extend` chain, and
- * the gates, project lookup, package manager, stacks and tracker settings of the nearest file of the chain that sets
- * them.
+ * A loaded configuration: its adapters, entries and permission rules once every `extend` is applied, the files of its
+ * `extend` chain, and the gates, project lookup, package manager, sandbox, stacks and tracker settings of the nearest
+ * file of the chain that sets them.
  */
 interface LoadedConfig {
   readonly adapters: readonly ConfiguredAdapter[];
@@ -31,12 +30,10 @@ interface LoadedConfig {
   readonly hookRuntime: Option.Option<string>;
   readonly lookup: Option.Option<ProjectLookup>;
   readonly packageManager: Option.Option<SupportedPackageManager>;
+  readonly permissions: NativePermissions;
+  readonly sandbox: Option.Option<SandboxConfig>;
   readonly stacks: Option.Option<Stacks>;
   readonly tracker: Option.Option<TrackerSettings>;
-  /**
-   * Each setting of `unresolvedCommands`, from the nearest file of the chain that sets it.
-   */
-  readonly unresolvedCommands: WrittenUnresolved;
 }
 
 /**
@@ -55,14 +52,11 @@ const foldersOf = (entries: readonly ConfigEntry[], folder: string): EntryFolder
 };
 
 /**
- * The `unresolvedCommands` a configuration file writes, its log made absolute against the file's folder.
+ * What turns a path the given file names into an absolute one, against the file's folder.
  */
-const writtenUnresolved = (written: HarnessConfig, resolvePath: (relative: string) => string): WrittenUnresolved => {
-  return {
-    log: Option.map(Option.fromUndefinedOr(written.unresolvedCommands?.log), ({ file }) => {
-      return resolvePath(file);
-    }),
-    mode: Option.fromUndefinedOr(written.unresolvedCommands?.mode),
+const pathResolver = (path: Path.Path, file: ConfigFile) => {
+  return (relative: string) => {
+    return path.resolve(path.dirname(file.path), relative);
   };
 };
 
@@ -71,12 +65,7 @@ const writtenUnresolved = (written: HarnessConfig, resolvePath: (relative: strin
  * and its paths (adapter executables included) made absolute against its folder.
  */
 const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) => {
-  /**
-   * A path the file names, made absolute against its folder.
-   */
-  const resolvePath = (relative: string) => {
-    return path.resolve(path.dirname(file.path), relative);
-  };
+  const resolvePath = pathResolver(path, file);
 
   return Effect.map(
     Effect.all([uniqueEntries(file, written.policies), checkedAdapters(file, fileAdapters(written.adapters ?? {}, resolvePath))], {
@@ -97,16 +86,18 @@ const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) =
           });
         }),
         packageManager: Option.fromUndefinedOr(written.packageManager),
+        permissions: writtenPermissions(Option.fromUndefinedOr(written.permissions)),
+        sandbox: Option.fromUndefinedOr(written.sandbox),
         stacks: Option.fromUndefinedOr(written.stacks),
         tracker: Option.fromUndefinedOr(written.tracker),
-        unresolvedCommands: writtenUnresolved(written, resolvePath),
       };
     },
   );
 };
 
 /**
- * The settings of a file that extends another: its own where it sets them, else those of the configuration it extends.
+ * The settings of a file that extends another: its own where it sets them, else those of the configuration it extends;
+ * its permission rules added to those of the configuration it extends.
  */
 const inheritedSettings = ({ central, local }: { readonly central: LoadedConfig; readonly local: FileConfig }) => {
   return {
@@ -115,20 +106,18 @@ const inheritedSettings = ({ central, local }: { readonly central: LoadedConfig;
     hookRuntime: Option.orElse(local.hookRuntime, Function.constant(central.hookRuntime)),
     lookup: Option.orElse(local.lookup, Function.constant(central.lookup)),
     packageManager: Option.orElse(local.packageManager, Function.constant(central.packageManager)),
+    permissions: extendedPermissions(central.permissions, local.permissions),
+    sandbox: Option.orElse(central.sandbox, Function.constant(local.sandbox)),
     stacks: Option.orElse(local.stacks, Function.constant(central.stacks)),
     tracker: Option.orElse(local.tracker, Function.constant(central.tracker)),
-    unresolvedCommands: {
-      log: Option.orElse(local.unresolvedCommands.log, Function.constant(central.unresolvedCommands.log)),
-      mode: Option.orElse(local.unresolvedCommands.mode, Function.constant(central.unresolvedCommands.mode)),
-    },
   };
 };
 
 /**
- * Refuses a file whose `unresolvedCommands` loosens those of the configuration it extends.
+ * Refuses a file whose `sandbox` replaces that of the configuration it extends.
  */
-const refuseUnresolvedLoosenings = (file: ConfigFile, configs: { readonly central: LoadedConfig; readonly local: FileConfig }) => {
-  const loosenings = unresolvedLoosenings(configs.central.unresolvedCommands, configs.local.unresolvedCommands);
+const refuseSandboxLoosenings = (file: ConfigFile, configs: { readonly central: LoadedConfig; readonly local: FileConfig }) => {
+  const loosenings = sandboxLoosenings(configs.central.sandbox, configs.local.sandbox);
 
   if (!Array.isReadonlyArrayNonEmpty(loosenings)) {
     return Effect.void;
@@ -143,7 +132,7 @@ const refuseUnresolvedLoosenings = (file: ConfigFile, configs: { readonly centra
 const applyExtension = Effect.fnUntraced(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, configs: { readonly central: LoadedConfig; readonly local: FileConfig }) {
   const { central, local } = configs;
 
-  yield* refuseUnresolvedLoosenings(file, configs);
+  yield* refuseSandboxLoosenings(file, configs);
 
   const entries = yield* extendEntries(
     constructors,
@@ -176,24 +165,8 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
 });
 
 /**
- * A configuration with the Policies that are on by default when it is the root of its `extend` chain, which extends
- * none; a configuration that extends another one gets them from the root.
- */
-const withRootDefaults = (constructors: readonly PolicyConstructor[], config: HarnessConfig): HarnessConfig => {
-  if (Predicate.isNotUndefined(config.extend)) {
-    return config;
-  }
-
-  return {
-    ...config,
-    policies: withDefaultEntries(constructors, config.policies),
-  };
-};
-
-/**
  * Loads the configuration file at the given path and every configuration it extends (`loadChain`), checking that each
- * one only tightens the one it extends. The root of the chain, which extends none, holds the Policies that are on by
- * default unless it configures them itself.
+ * one only tightens the one it extends.
  */
 const loadConfigFile = (constructors: readonly PolicyConstructor[]) => {
   return loadChain<HarnessConfig, FileConfig, LoadedConfig, ConfigFailure, FileSystem.FileSystem | Path.Path>(HARNESS_KIT_TOOL, {
@@ -205,7 +178,7 @@ const loadConfigFile = (constructors: readonly PolicyConstructor[]) => {
     },
     own: (file, config) => {
       return Path.Path.use((path) => {
-        return fileConfig(path, file, withRootDefaults(constructors, config));
+        return fileConfig(path, file, config);
       });
     },
     read: harnessConfigModule,
@@ -225,7 +198,8 @@ const NO_GATES: GatesConfig = {};
 
 /**
  * A configuration as a hook uses it: its adapters, the files of its `extend` chain, its Policies, each with where it
- * runs, the settings its project resolver is built with, its gates and the package manager it names.
+ * runs, the settings its project resolver is built with, its gates and the package manager it names, and the native
+ * permission rules and sandbox `harness-kit settings sync` writes.
  */
 export interface UsableConfig {
   readonly adapters: readonly ConfiguredAdapter[];
@@ -237,13 +211,11 @@ export interface UsableConfig {
   readonly hookBin: Option.Option<string>;
   readonly hookRuntime: Option.Option<string>;
   readonly packageManager: Option.Option<SupportedPackageManager>;
+  readonly permissions: NativePermissions;
   readonly policies: readonly ConfiguredPolicy<ConstructorServices>[];
   readonly projects: ProjectSettings;
+  readonly sandbox: Option.Option<SandboxConfig>;
   readonly tracker: TrackerSettings;
-  /**
-   * What the hook does with a Bash call a guard cannot resolve, and where it logs such calls and refused ones.
-   */
-  readonly unresolvedCommands: UnresolvedSettings;
 }
 
 /**
@@ -272,10 +244,11 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
     hookBin: loaded.hookBin,
     hookRuntime: loaded.hookRuntime,
     packageManager: loaded.packageManager,
+    permissions: loaded.permissions,
     policies,
     projects,
+    sandbox: loaded.sandbox,
     tracker: Option.getOrElse(loaded.tracker, Function.constant({})),
-    unresolvedCommands: unresolvedSettings(loaded.unresolvedCommands),
   };
 
   return config;

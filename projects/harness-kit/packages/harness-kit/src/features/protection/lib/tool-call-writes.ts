@@ -1,13 +1,10 @@
 import { Array, Context, Effect, Function, MutableHashMap, Option, Path, pipe, Record } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { unresolvedQuestionText } from '#src/features/hook/model/unresolved-question.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import type { Variables } from '#src/features/protection/model/line-variables.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
-import type { Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
@@ -194,41 +191,5 @@ export const unreadSuffix = (unread: Option.Option<string>) => {
     onSome: (at) => {
       return ` (it could not read ${at})`;
     },
-  });
-};
-
-/**
- * The unresolved constructs of a Bash command and the given ones, as a question lists them: the parser's failure to
- * read the command completely, then each as its text and why, once.
- */
-const unresolvedItems = (found: ShellWrites, extra: readonly Unresolved[]) => {
-  const listed = Array.map([...extra, ...found.unresolved], ({ text, why }) => {
-    return `\`${text}\` (${why})`;
-  });
-
-  const unparsed = Option.isSome(found.unparsed) ? [`the command as a whole, which the shell parser could not read completely${unreadSuffix(found.unread)}`] : [];
-
-  return Array.dedupe([...unparsed, ...listed]);
-};
-
-/**
- * The question a guard asks the user about a Bash command whose writes or evaluated code it cannot resolve (`found`
- * and `extra`, such as a pattern that may name a guarded file): what it could not resolve, and what it guards
- * (`unresolvedQuestionText`), carried along so that the dispatcher merges it with another guard's question about the
- * same call; none when it resolved everything.
- */
-export const unresolvedQuestion = (found: ShellWrites, extra: readonly Unresolved[], guarded: string) => {
-  const listed: readonly string[] = unresolvedItems(found, extra);
-
-  return Option.map(Option.liftPredicate(listed, Array.isReadonlyArrayNonEmpty), (items) => {
-    const unresolved = {
-      guarded,
-      items,
-    };
-
-    return DecisionSchema.cases.Ask.make({
-      reason: unresolvedQuestionText(unresolved),
-      unresolved,
-    });
   });
 };

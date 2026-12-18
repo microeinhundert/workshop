@@ -63,11 +63,11 @@ layer(SESSION_STATE_LAYER, {
           hooks: [
             {
               command: hookCommand(PROJECT_TARGET, 'PreToolUse'),
-              timeout: 12,
+              timeout: 11,
               type: 'command',
             },
           ],
-          matcher: 'Bash|Edit|MultiEdit|NotebookEdit|Write',
+          matcher: 'Bash',
         },
       ]);
       assert.deepStrictEqual(settings.permissions, {

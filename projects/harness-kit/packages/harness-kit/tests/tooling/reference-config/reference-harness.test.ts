@@ -12,12 +12,10 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import REFERENCE_HARNESS from '#tooling/reference-config/reference-harness.ts';
 
 /**
- * The constructors of the kit the reference configuration needs none of: the external Policy, which runs a team's own;
- * `protected-paths`, since the one file the reference protects from shell writes, the settings, is self-protection's;
- * `stage-scope`, a guard the reference never had (it is request 6 of the plugin team);
+ * The constructors of the kit the reference configuration needs none of: the external Policy, which runs a team's own,
  * and the session-start checks of this repository's own harness.
  */
-const OUTSIDE_THE_REFERENCE = ['codegraph', 'external', 'protected-paths', 'stage-scope', 'workspace-links', 'worktree-health'];
+const OUTSIDE_THE_REFERENCE = ['codegraph', 'external', 'workspace-links', 'worktree-health'];
 
 layer(SESSION_STATE_LAYER)('The reference configuration', (it) => {
   it.effect(
@@ -27,7 +25,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration', (it) => {
         const world = yield* referenceWorld();
         const config = yield* loadConfig(BUILT_IN_CONSTRUCTORS, world.config).pipe(world.environment);
 
-        // The entries name their constructors; the Policies on by default are loaded under their constructors' names.
+        // The entries name their constructors.
         const used: readonly string[] = Array.appendAll(
           Array.filterMap(REFERENCE_HARNESS.policies, (entry) => {
             if (!Predicate.hasProperty(entry, 'use')) {

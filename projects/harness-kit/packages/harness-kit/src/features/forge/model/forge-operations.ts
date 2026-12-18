@@ -3,7 +3,7 @@
 import { Schema } from 'effect';
 
 import { ChangedFileSchema, ComparisonSchema, ForgeCommitSchema, ForgeRepositorySchema } from '#src/features/forge/model/forge-comparison-records.ts';
-import { CommandKindSchema, PullRequestSchema, PullRequestSummaryCodec, ReviewThreadSchema } from '#src/features/forge/model/forge-records.ts';
+import { PullRequestSchema, PullRequestSummaryCodec, ReviewThreadSchema } from '#src/features/forge/model/forge-records.ts';
 import { PersonSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { defineOperation } from '#src/shared/model/protocol-message.ts';
 
@@ -146,23 +146,3 @@ export const REPO_GET_OPERATION = defineOperation('repo_get', NothingSchema, For
  * `whoami`: the account the adapter acts as, `{}` → `{account_id, name}`.
  */
 export const WHOAMI_OPERATION = defineOperation('whoami', NothingSchema, PersonSchema);
-
-/**
- * `classify_command`: what a command line, as its words, does to the forge, `{argv}` → `{kind}`: `read`, `write`,
- * `merge`, `approve`, or `none` when it does not run the forge's CLI.
- */
-export const CLASSIFY_COMMAND_OPERATION = defineOperation(
-  'classify_command',
-  Schema.Struct({
-    argv: Schema.Array(
-      Schema.String.annotate({
-        examples: ['gh'],
-      }),
-    ).annotate({
-      description: 'The words of the command line, program first.',
-    }),
-  }),
-  Schema.Struct({
-    kind: CommandKindSchema,
-  }),
-);
