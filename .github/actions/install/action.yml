@@ -1,25 +1,18 @@
 name: Install the workspace
 description: >-
-  Installs the workspace's dependencies as `npm ci` would. On a GitHub-hosted runner it restores every workspace's
-  node_modules from the Actions cache when the lockfile, Node.js and the runner are unchanged. Runs after
-  actions/setup-node.
+  Installs the workspace's dependencies as `npm ci` would. It restores every workspace's node_modules from the Actions
+  cache when the lockfile, Node.js and the runner are unchanged. Runs after actions/setup-node.
 
 # `npm ci` relinks every package into node_modules on every job even where setup-node's npm cache saves the downloads
 # (about 45 s of a job, #1681). The cache keeps the installed trees instead, keyed exactly: no restore key, so a job
 # never starts from a tree another lockfile installed. A miss runs `npm ci` and saves the tree at once, before any task
 # writes a cache of its own into node_modules. A hit runs only the root `prepare`, which builds what `npm ci` builds
 # outside node_modules (the harness kit's bundled bin).
-#
-# A self-hosted runner leaves the Actions cache out: its connection uploads the tree's 550 MB in about 9 minutes, longer
-# than the install takes, and its image already holds the lockfile's packages in npm's cache. setup-node's own npm cache,
-# which it turns on by itself for a package.json that names npm in `devEngines`, is as large, so the workflows turn it off
-# there too.
 runs:
   using: composite
   steps:
     - name: Restore node_modules
       id: restore
-      if: runner.environment == 'github-hosted'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
@@ -34,7 +27,7 @@ runs:
       shell: bash
       run: npm ci
     - name: Save node_modules
-      if: runner.environment == 'github-hosted' && steps.restore.outputs.cache-hit != 'true'
+      if: steps.restore.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |

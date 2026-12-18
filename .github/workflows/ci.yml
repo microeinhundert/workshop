@@ -27,7 +27,7 @@ jobs:
   tasks:
     name: Tasks
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: read
@@ -42,7 +42,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
       # Turborepo's local cache travels between runs through the Actions cache: every run saves its own entry and
       # restores the newest one of its branch, falling back to the default branch's. `cacheMaxAge` in turbo.json
       # evicts task results that no run has written for two weeks, so the entry does not grow without bound. The
@@ -108,7 +107,7 @@ jobs:
   test:
     name: Test (${{ matrix.shard }}/4)
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: read
@@ -123,7 +122,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
       - name: Restore the Turborepo cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -168,7 +166,7 @@ jobs:
   coverage:
     name: Coverage
     needs: test
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
@@ -179,7 +177,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
       - name: Install dependencies
         uses: ./.github/actions/install
       - name: Download the blob reports
@@ -206,7 +203,7 @@ jobs:
   workflows:
     name: Workflows
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read

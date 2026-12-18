@@ -22,7 +22,7 @@ permissions: {}
 jobs:
   find:
     name: Find the push run of ${{ inputs.workflow }}
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     timeout-minutes: 70
     permissions:
       actions: read
