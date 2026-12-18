@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@microeinhundert/effect-kit';
 import { git } from '@microeinhundert/git/testing';
 import { readJson } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, FileSystem, Option, Path } from 'effect';
@@ -121,6 +122,39 @@ layer(NodeServices.layer, {
           ],
         );
         assert.deepStrictEqual(files, [false, true]);
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    "writes a summary's blank lines empty, not as the changelog module's two-space indentation",
+    () => {
+      return Effect.gen(function* () {
+        const root = yield* committedRepository({
+          ...CHANGESETS_REPOSITORY,
+          '.changeset/brave-cats.md': unindent`
+            ---
+            '@acme/widgets': minor
+            ---
+
+            Widgets spin.
+
+            **New**
+
+            - They spin both ways.
+          `,
+        });
+
+        const service = yield* Changesets.make;
+        const own = yield* pendingOf(root, ['brave-cats']);
+
+        const [released] = yield* service.version(root, stableRequest(own));
+        const changelog = yield* textIn(root, 'packages/widgets/CHANGELOG.md');
+        const commit = yield* git(root, ['rev-parse', '--short=7', 'HEAD']);
+
+        assert.notMatch(changelog, /^[ \t]+$/mu);
+        assert.strictEqual(released?.changelog, `### Minor Changes\n\n- ${commit}: Widgets spin.\n\n  **New**\n\n  - They spin both ways.`);
       });
     },
     CASE_TIMEOUT,
