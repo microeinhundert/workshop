@@ -1,10 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Data, Effect, Function, Match, Option, Predicate, Ref, Result, Runtime, Sink, Stream, String } from 'effect';
+import { Array, Data, Effect, Function, Match, Option, pipe, Predicate, Record, Ref, Result, Runtime, Sink, Stdio, Stream, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner, type CommandLine } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
 import type { LintRunFailed } from '#src/shared/lib/lint-run-failures.ts';
 import { fixRefused, LINT_PASSED, lintFailed, refuseUnparsable, runPackageLint } from '#src/shared/lib/package-lint.ts';
+import { unresolvedNamesNotice } from '#src/shared/lib/unresolved-names.ts';
 
 /**
  * The executable and arguments of a command, or nothing for a pipeline of commands.
@@ -32,6 +33,38 @@ const optionOf = (option: 'cwd' | 'stderr') => {
       Match.orElse(Function.constant(undefined)),
     );
   };
+};
+
+/**
+ * The value a command sets for the given environment variable, or nothing for a command that does not set it.
+ */
+const environmentOf = (name: string) => {
+  return (command: ChildProcess.Command): string | undefined => {
+    return Match.value(command).pipe(
+      Match.tag('StandardCommand', (standard) => {
+        return pipe(standard.options.env ?? {}, Record.get(name), Option.filter(Predicate.isString), Option.getOrUndefined);
+      }),
+      Match.orElse(Function.constant(undefined)),
+    );
+  };
+};
+
+/**
+ * The standard I/O of a lint whose standard output is a terminal or not, as given, and appends what is written to it
+ * to the given text.
+ */
+const capturingStdio = (printed: Ref.Ref<string>, terminal: boolean) => {
+  return Stdio.make({
+    args: Effect.succeed([]),
+    stderr: Function.constant(Sink.drain),
+    stdin: Stream.empty,
+    stdout: () => {
+      return Sink.forEach((chunk: string | Uint8Array) => {
+        return Ref.update(printed, String.concat(Predicate.isString(chunk) ? chunk : new TextDecoder().decode(chunk)));
+      });
+    },
+    stdoutIsTerminal: Effect.succeed(terminal),
+  });
 };
 
 /**
@@ -69,20 +102,40 @@ const exitingSpawner = (commands: Ref.Ref<readonly ChildProcess.Command[]>, exit
 };
 
 /**
- * Runs the package lint with the given arguments on a spawner that ends with the given exit code, and returns the
- * commands it started with the lines it printed.
+ * What a fake Oxlint prints to its standard output, and whether the lint's own standard output is a terminal.
  */
-const lintEndingWith = Effect.fn('lintEndingWith')(function* (exitCode: number, args: readonly string[], output: string) {
-  const commands = yield* Ref.make<readonly ChildProcess.Command[]>([]);
+interface Printing {
+  readonly output: string;
+  readonly terminal: boolean;
+}
 
-  const outcome = yield* runPackageLint(args).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, exitingSpawner(commands, exitCode, output)), Effect.result);
+/**
+ * Runs the package lint with the given arguments on a spawner that ends with the given exit code and prints as given,
+ * and returns the commands it started with the lines it printed and the text it wrote to standard output.
+ */
+const lintPrinting = Effect.fn('lintPrinting')(function* (exitCode: number, args: readonly string[], { output, terminal }: Printing) {
+  const commands = yield* Ref.make<readonly ChildProcess.Command[]>([]);
+  const printed = yield* Ref.make('');
+
+  const outcome = yield* runPackageLint(args).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, exitingSpawner(commands, exitCode, output)), Effect.provideService(Stdio.Stdio, capturingStdio(printed, terminal)), Effect.result);
 
   return {
     commands: yield* Ref.get(commands),
     lines: yield* TestConsole.logLines,
     outcome,
+    printed: yield* Ref.get(printed),
   };
 });
+
+/**
+ * Runs the package lint as {@link lintPrinting} does, its standard output being no terminal.
+ */
+const lintEndingWith = (exitCode: number, args: readonly string[], output: string) => {
+  return lintPrinting(exitCode, args, {
+    output,
+    terminal: false,
+  });
+};
 
 /**
  * The report of a file that parses.
@@ -93,6 +146,12 @@ const CLEAN_REPORT = '{ "diagnostics": [] }';
  * The report of a file with a syntax error: a diagnostic with no rule.
  */
 const UNPARSABLE_REPORT = '{ "diagnostics": [{ "message": "Expected `)`", "severity": "error", "filename": "src/a.ts", "labels": [{ "span": { "offset": 1, "length": 1, "line": 21, "column": 4 } }] }] }';
+
+/**
+ * A report in Oxlint's compact format that holds a name TypeScript cannot resolve and a type-aware report that follows
+ * from it.
+ */
+const UNRESOLVED_REPORT = "src/a.ts:5:12: error typescript(TS2304): Cannot find name 'Effect'.\nsrc/a.ts:5:12: error typescript(no-unsafe-call): Unsafe call of a(n) `error` type typed value.\n";
 
 /**
  * The outcome of the guard `lint:fix` shares over the given output of a package `pkg` in `packages/pkg`.
@@ -142,6 +201,36 @@ describe('runPackageLint', () => {
       assert.deepStrictEqual(errorLines, [lintFailed(2)]);
       assert.deepStrictEqual(Option.map(failure, Runtime.getErrorExitCode), Option.some(2));
       assert.deepStrictEqual(Option.map(failure, Runtime.getErrorReported), Option.some(false));
+    });
+  });
+
+  it.effect('writes the report of Oxlint to standard output unchanged', () => {
+    return Effect.gen(function* () {
+      const { printed } = yield* lintEndingWith(1, [], UNRESOLVED_REPORT);
+
+      assert.strictEqual(printed, UNRESOLVED_REPORT);
+    });
+  });
+
+  it.effect('names the names TypeScript cannot resolve after the report, before the failure line, as the cause to fix first', () => {
+    return Effect.gen(function* () {
+      yield* lintEndingWith(1, [], UNRESOLVED_REPORT);
+      const errorLines = yield* TestConsole.errorLines;
+
+      assert.deepStrictEqual(errorLines, [unresolvedNamesNotice(["src/a.ts:5:12: typescript(TS2304): Cannot find name 'Effect'."]), lintFailed(1)]);
+    });
+  });
+
+  it.effect('asks Oxlint for colours only when its own standard output is a terminal, since Oxlint now writes to a pipe', () => {
+    return Effect.gen(function* () {
+      const piped = yield* lintEndingWith(0, [], '');
+
+      const terminal = yield* lintPrinting(0, [], {
+        output: '',
+        terminal: true,
+      });
+
+      assert.deepStrictEqual(Array.map([...piped.commands, ...terminal.commands], environmentOf('FORCE_COLOR')), [undefined, '1']);
     });
   });
 
