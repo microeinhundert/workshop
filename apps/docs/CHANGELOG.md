@@ -1,5 +1,11 @@
 # @microeinhundert/docs
 
+## 0.1.5
+
+### Patch Changes
+
+- 41fe776: Every docs page links the repository on GitHub, read from the `repository` field of the root `package.json`.
+
 ## 0.1.4
 
 ### Patch Changes
