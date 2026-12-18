@@ -15,6 +15,7 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
           'Run `harness-kit settings sync --root <folder>` or `npx harness-kit config check`, and `harness-kit hook <event>` in a hook.',
           '`harness-kit is not built, so its hooks do not run.` is a message, not a command.',
           '`{ use: \'new-file\', options: {} }`, `{ "use": "jira" }` and the formatter `"preset": "prettier"`.',
+          '`permissions: { deny: [...GIT_SAFETY, ...PUBLISHING] }`, and 1.x had `GIT_CONVENTIONS`.',
           "`contracts.tracker.get_issue` and the configuration's `hookBin`, `gates.derived` and the configuration's `forge` adapter.",
           '```sh\nnpx harness-kit settings check --plugin plugin\n```',
         ],
@@ -33,6 +34,7 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
         [
           'Run `harness-kit settings write` and `harness-kit config check --strict`, and `harness-kit lint`.',
           '`{ use: \'branch-names\' }` with `{ "preset": "kubectl-prod" }`.',
+          '`permissions: { deny: [...KUBECTL_READONLY] }`.',
           "`contracts.tracker.get_issues` and the configuration's `hookBinary`.",
           '```sh\nharness-kit gates resolve --yaml\n```',
           '```console\n$ npx harness-kit gates list\nnpm test\n```',
@@ -50,6 +52,7 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
           'harness-kit has no command lint',
           'no built-in Policy or adapter branch-names',
           'no preset kubectl-prod',
+          'no permission preset KUBECTL_READONLY',
           'no operation tracker.get_issues',
           'no configuration key hookBinary',
         ],

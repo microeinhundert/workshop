@@ -14,6 +14,12 @@ const USE_NAME = /\buse"?:\s*['"](?<name>[a-z0-9-]+)['"]/gu;
 const PRESET_NAME = /\bpreset"?:\s*['"](?<name>[a-z0-9-]+)['"]/gu;
 
 /**
+ * A permission preset as a configuration spreads it into a rule list: `...GIT_SAFETY`. A name in prose, such as a
+ * removed one the migration guide lists, is no spread.
+ */
+const PERMISSION_PRESET_SPREAD = /\.\.\.(?<name>[A-Z][A-Z0-9_]*)\b/gu;
+
+/**
  * An operation by its contract, as `harness-kit protocol schema` prints it: `contracts.tracker.capabilities`.
  */
 const CONTRACT_OPERATION = /\bcontracts\.(?<contract>[a-z_]+)\.(?<operation>[a-z_]+)/gu;
@@ -82,11 +88,16 @@ const contractOperations = (text: string) => {
 
 /**
  * Every name a page of the docs gives that harness-kit's code does not have: a command or flag of a `harness-kit`
- * command line, the constructor or adapter of an entry's `use`, a preset, an operation of a contract, or a top-level
+ * command line, the constructor or adapter of an entry's `use`, a formatter preset, a permission preset a rule list
+ * spreads, an operation of a contract, or a top-level
  * key of the configuration. A page that names only what exists has none.
  */
 export const unknownDocsNames = (reference: HarnessKitReference, text: string): readonly string[] => {
   const presets = Array.map(reference.presets.formatter, (preset) => {
+    return preset.name;
+  });
+
+  const permissionPresets = Array.map(reference.presets.permissions, (preset) => {
     return preset.name;
   });
 
@@ -106,6 +117,7 @@ export const unknownDocsNames = (reference: HarnessKitReference, text: string): 
     }),
     ...unknownNames(groupValues(text, USE_NAME, 'name'), useNames(reference), 'built-in Policy or adapter'),
     ...unknownNames(groupValues(text, PRESET_NAME, 'name'), presets, 'preset'),
+    ...unknownNames(groupValues(text, PERMISSION_PRESET_SPREAD, 'name'), permissionPresets, 'permission preset'),
     ...unknownNames(contractOperations(text), operations, 'operation'),
     ...unknownNames(groupValues(text, CONFIG_KEY, 'key'), keys, 'configuration key'),
   ];
