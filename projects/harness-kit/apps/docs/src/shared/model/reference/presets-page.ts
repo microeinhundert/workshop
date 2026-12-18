@@ -1,8 +1,7 @@
-import { frontMatter, type GeneratedPage, inlineCode, pageText, table, tableCell } from '@microeinhundert/docs/generators';
-import { Array, Effect, Function, Option, Predicate } from 'effect';
+import { codeBlock, frontMatter, type GeneratedPage, inlineCode, pageText, table, tableCell } from '@microeinhundert/docs/generators';
+import { Array, Effect, Predicate } from 'effect';
 
-import type { HarnessKitReference, ReferenceFormatterPreset } from '#src/shared/model/harness-kit-reference.ts';
-import { policyEntriesBlock } from '#src/shared/model/reference/config-code.ts';
+import type { HarnessKitReference, ReferenceFormatterPreset, ReferencePermissionPreset } from '#src/shared/model/harness-kit-reference.ts';
 
 /**
  * A formatter preset as a row of the formatter table.
@@ -18,83 +17,43 @@ const formatterRow = (formatter: ReferenceFormatterPreset) => {
 };
 
 /**
- * The name of the constructor the command presets configure.
+ * A permission preset's section: its name as a heading, and the rules it holds as an array a configuration spreads
+ * into `permissions.deny`.
  */
-const COMMAND_POLICY = 'command-policy';
-
-/**
- * The options Schema of `command-policy`, which a command table is written in; `{}` when the kit has no such Policy.
- */
-const commandOptions = (reference: HarnessKitReference) => {
-  return Option.match(
-    Array.findFirst(reference.policies, (policy) => {
-      return policy.name === COMMAND_POLICY;
+const permissionSection = (preset: ReferencePermissionPreset) => {
+  const rules = Array.join(
+    Array.map(preset.rules, (rule) => {
+      return `  '${rule}',`;
     }),
-    {
-      onNone: Function.constant({}),
-      onSome: (policy) => {
-        return policy.options;
-      },
-    },
+    '\n',
   );
+
+  return `### ${inlineCode(preset.name)}\n\n${inlineCode(`permissions: { deny: [...${preset.name}] }`)} writes these rules:\n\n${codeBlock('ts', `[\n${rules}\n]`)}`;
 };
 
 /**
- * The command presets' section: for each preset of `command-policy`, the entries its tables stand for, as a
- * configuration would write them without the preset, each option with its description as a comment.
+ * The permission presets' section: for each preset, the rules it holds.
  */
-const commandSection = (reference: HarnessKitReference) => {
-  const options = commandOptions(reference);
+const permissionsSection = (reference: HarnessKitReference) => {
+  const intro = `${inlineCode('@microeinhundert/harness-kit')} exports each preset below as a list of permission rules. A configuration spreads it into ${inlineCode('permissions.deny')} (or ${inlineCode('ask')}), and ${inlineCode('harness-kit settings sync')} writes the rules into ${inlineCode('.claude/settings.json')}. A Bash rule matches the command's text only: ${inlineCode("sh -c 'git clean -fd'")} does not match ${inlineCode('Bash(git clean *)')}, so the sandbox, branch protection and CI cover what a rule cannot.`;
 
-  const presets = Array.map(reference.presets.command, (preset) => {
-    const entries = Array.map(preset.tables, (tableOptions, index) => {
-      return {
-        id: index === 0 ? preset.name : `${preset.name}-${index + 1}`,
-        options: tableOptions,
-        use: COMMAND_POLICY,
-      };
-    });
-
-    return `### ${inlineCode(preset.name)}\n\n${inlineCode(`{ use: '${COMMAND_POLICY}', id: '${preset.name}', options: { preset: '${preset.name}' } }`)} stands for:\n\n${policyEntriesBlock(
-      reference,
-      {
-        entries,
-        options,
-      },
-      'omitted',
-    )}`;
-  });
-
-  const intro = `${inlineCode("{ use: 'command-policy', id: '…', options: { preset: '…' } }")} guards a command line with a preset's tables; a field written beside ${inlineCode('preset')} replaces the preset's. Each preset below is shown as the entries it stands for, one a table, every option with a comment saying what it does. ${inlineCode('package-manager')} refuses the commands of every package manager but the project's own.`;
-
-  return Array.join(['## Command presets', intro, ...presets], '\n\n');
+  return Array.join(['## Permission presets', intro, ...Array.map(reference.presets.permissions, permissionSection)], '\n\n');
 };
 
 /**
- * The presets reference: the command tables of `command-policy`, the formatters of `format-on-edit` and the git
- * conventions a configuration spreads into its `policies`.
+ * The presets reference: the permission rules a configuration spreads into its `permissions`, and the formatters of
+ * `format-on-edit`.
  */
 export const presetsPage = Effect.fn('presetsPage')(function* (reference: HarnessKitReference) {
-  const header = yield* frontMatter('Presets', "The kit's ready-made configuration values, generated from its code: command tables, formatters and the git conventions.");
-  const commands = commandSection(reference);
-
-  const conventions = policyEntriesBlock(
-    reference,
-    {
-      entries: reference.presets.gitConventions,
-      options: {},
-    },
-    'omitted',
-  );
-
+  const header = yield* frontMatter('Presets', "The kit's ready-made configuration values, generated from its code: permission rules and formatters.");
+  const permissions = permissionsSection(reference);
   const formatters = table(['Formatter', 'Files', 'Command', 'Only with', 'When missing'], Array.map(reference.presets.formatter, formatterRow));
 
   const page: GeneratedPage = {
     file: 'reference/presets.mdx',
     text: pageText(header, [
-      commands,
+      permissions,
       `## Formatter presets\n\n${inlineCode("{ use: 'format-on-edit', id: '…', options: { formatters: [{ preset: '…' }] } }")} runs the first formatter whose files take the edited file; ${inlineCode('{file}')} stands for it.\n\n${formatters}`,
-      `## Git conventions\n\n${inlineCode('GIT_CONVENTIONS')}, exported by ${inlineCode('@microeinhundert/harness-kit')}, is a list of entries a configuration spreads into its ${inlineCode('policies')}. An id names one entry of a file, so a configuration changes an entry by mapping over the list, or filters it out and writes its own. Spreading it writes these entries:\n\n${conventions}`,
     ]),
   };
 

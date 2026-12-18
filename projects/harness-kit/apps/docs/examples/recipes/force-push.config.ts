@@ -1,17 +1,13 @@
-import { defineConfig } from '@microeinhundert/harness-kit';
+import { defineConfig, GIT_SAFETY } from '@microeinhundert/harness-kit';
 
 /**
- * No push from the agent writes `main` or a release branch, forced or not: it pushes the branch it works on, and a
- * person moves the shared ones.
+ * Git commands the agent cannot take back are denied: a forced push, `reset --hard`, `clean`, a commit or push around
+ * the git hooks, and the merge of a pull request. A push to `main` or a release branch asks first.
  */
 export default defineConfig({
-  policies: [
-    {
-      id: 'push-target',
-      options: {
-        protectedBranches: ['main', 'release/*'],
-      },
-      use: 'push-target',
-    },
-  ],
+  permissions: {
+    ask: ['Bash(git push origin main*)', 'Bash(git push origin release/*)'],
+    deny: [...GIT_SAFETY],
+  },
+  policies: [],
 });

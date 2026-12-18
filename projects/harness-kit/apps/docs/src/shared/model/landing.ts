@@ -15,8 +15,8 @@ export const HEADLINE = 'Guardrails you configure, not write.';
  */
 export const HIGHLIGHTS: readonly DocsHighlight[] = [
   {
-    description: 'If a Policy crashes or times out, its fail mode decides what happens. The hook never lets a call through by accident.',
-    title: 'A hook that fails closed',
+    description: "Permission rules and the sandbox are Claude Code's own. You write them once, and `settings sync` puts them where Claude Code enforces them.",
+    title: 'Native rules, written once',
   },
   {
     description: 'Every refusal says why and what to do instead, so the agent changes course instead of retrying.',
@@ -63,7 +63,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
         to: `${DOCS_ROUTE}/getting-started/quick-start`,
       },
       {
-        description: 'Copy a tested configuration for a real task, such as stopping force-pushes.',
+        description: 'Copy a tested configuration for a real task, such as stopping force-pushes with a permission rule.',
         title: 'Recipes',
         to: `${DOCS_ROUTE}/recipes`,
       },

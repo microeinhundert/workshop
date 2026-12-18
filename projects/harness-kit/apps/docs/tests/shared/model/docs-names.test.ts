@@ -14,7 +14,7 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
         [
           'Run `harness-kit settings sync --root <folder>` or `npx harness-kit config check`, and `harness-kit hook <event>` in a hook.',
           '`harness-kit is not built, so its hooks do not run.` is a message, not a command.',
-          '`{ use: \'command-policy\', options: { preset: \'kubectl\' } }`, `{ "use": "jira" }` and the formatter `"preset": "prettier"`.',
+          '`{ use: \'new-file\', options: {} }`, `{ "use": "jira" }` and the formatter `"preset": "prettier"`.',
           "`contracts.tracker.get_issue` and the configuration's `hookBin`, `gates.derived` and the configuration's `forge` adapter.",
           '```sh\nnpx harness-kit settings check --plugin plugin\n```',
         ],

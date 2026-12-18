@@ -39,7 +39,6 @@ describe('referencePages of a reference written by hand', () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;
 
-      assert.include(text, '| On by default | no: an entry turns it on |');
       assert.include(text, '| Events | set by its options |');
       assert.include(text, '| Tools | `Bash` |');
       assert.include(text, '| Agent types | `verifier` |');
@@ -53,6 +52,14 @@ describe('referencePages of a reference written by hand', () => {
       const rows = ['| Option | Type | Default | Description |', '| `globs` | `string[]` | — | Globs. |', '| `mode` | `"a" \\| "b"` | `"a"` | Which \\{mode\\} it \\| uses. |', '| `run` | `string` | required | — |'];
 
       assert.includeMembers(String.split(text, '\n'), rows);
+    });
+  });
+
+  it.effect('shows a permission preset under its name, with how a configuration spreads it and the rules it writes', () => {
+    return Effect.gen(function* () {
+      const text = yield* fixtureText;
+
+      assert.include(text, "### `SAFE_RULES`\n\n`permissions: { deny: [...SAFE_RULES] }` writes these rules:\n\n```ts\n[\n  'Bash(rm -rf*)',\n  'Edit(/secrets/**)',\n]\n```");
     });
   });
 

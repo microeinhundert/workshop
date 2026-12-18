@@ -5,9 +5,9 @@ description: stop-command, work-saved and the hand-off checks keep the agent wor
 
 Make "done" from an agent mean done: the checks pass, the work is committed and pushed, and the pull request and issue tell the truth. These Policies check that when the agent tries to end its turn, and keep it going with the reason and the fix: <Decision kind="deny">block-stop</Decision>
 
-<Callout title="Three rules every stop check follows">
-  A session that touched nothing is never judged; a stop waits for background agents the session launched; and each check blocks only once for each state of what it objects to, so the agent is never stuck in a loop. [Sessions and stop
-  checks](/docs/concepts/sessions-and-stop-checks) explains them.
+<Callout title="Four rules every stop check follows">
+  A session that touched nothing is never judged; a stop waits for background agents the session launched; each check blocks only once for each state of what it objects to; and after 3 blocks in a row it gives up and lets the session stop with a note, so the
+  agent is never stuck in a loop. [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks) explains them.
 </Callout>
 
 <Callout title="API reference">
@@ -23,7 +23,7 @@ The first two entries need only git; the hand-off checks need a [forge](/docs/ad
 
 <Cards>
   <Card title="Recipe: run lint before the agent stops" href="/docs/recipes/lint-before-stop" />
-  <Card title="Recipe: status synced with the pull request" href="/docs/recipes/issue-keys" />
+  <Card title="Recipe: Jira status synced with the pull request" href="/docs/recipes/status-sync" />
 </Cards>
 
 ## `stop-command`
@@ -45,7 +45,7 @@ By default it runs only for a session that holds a [Touch](/docs/concepts/sessio
 
 <Callout title="API reference">Every option of [`stop-command`](/docs/reference/policies/stop-command), with its type and default.</Callout>
 
-**Turn it off** by removing the entry. A command that cannot run blocks the stop, since the check fails closed.
+**Turn it off** by removing the entry. A command that cannot run blocks the stop, since the check fails closed. A check that has blocked 3 times in a row since it last passed lets the next state through, with the note [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks#a-stop-check-gives-up) quotes.
 
 ## `work-saved`
 

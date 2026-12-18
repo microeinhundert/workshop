@@ -15,15 +15,15 @@ description: Find out why a call was refused or let through, with config check, 
 
 ## Does the configuration load?
 
-Rule this out first: a configuration that does not load refuses almost every tool call.
+Rule this out first: a configuration that does not load turns every Policy off. The agent is not blocked; the session start and each prompt carry a notice that names the problem and its fix.
 
 ```sh
 npx harness-kit config check
 ```
 
-It loads the configuration exactly as a hook does, asks every adapter what it can do and who it is signed in as, and checks the hook entries in `.claude/settings.json`. Each problem comes with its fix.
+It loads the configuration exactly as a hook does, asks every adapter what it can do and who it is signed in as, and checks the hook entries and the permission rules in `.claude/settings.json` and the rules in `.claude/rules/`. Each problem comes with its fix.
 
-`settings check` checks only the hook entries; CI runs it so the configuration and the settings never drift apart.
+`settings check` checks the hook entries, the `permissions` rules, the sandbox and the written rules; CI runs it so the configuration and the settings never drift apart. A rule the settings lack, or one the configuration does not write, is named ([Permissions and the sandbox](/docs/policies/permissions#what-settings-sync-writes)).
 
 ## What does one call get?
 
@@ -35,15 +35,15 @@ npx harness-kit explain < payload.json
 
 ```text title="What explain prints"
 PreToolUse of Bash in session try
-- kubectl denies (20.9 ms): `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
-- package-managers allows (69.9 ms)
-- self-protection allows (45.6 ms)
-- hook-bypass allows (47.7 ms)
+- migrations denies (37.8 ms): The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
+Fix: Generate it with bin/rails generate migration <name>.
+Not run: format
 The hook exits with 2 and writes to standard error:
-`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
+Fix: Generate it with bin/rails generate migration <name>.
 ```
+
+`explain` shows the Policies only: the `permissions` rules are Claude Code's, so a call a rule denies shows no refusal here.
 
 A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and for a tool call `tool_name` and `tool_input`. The [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows a one-line way to write one.
 
@@ -54,8 +54,8 @@ A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path
 Start Claude Code with `HARNESS_KIT_DEBUG=1` (or `true`, `yes`, `on`) to turn the debug log on. Every hook call then writes its log lines, each Policy's Decision and timing among them, to a file of the session's state, `.git/harness-kit/<session id>/debug/<time>-<event>-<n>.log`:
 
 ```log
-timestamp=2026-12-01T10:17:05.617Z level=DEBUG fiber=#10 message=policy_decided decision=Deny duration_ms=11.44887 policy=kubectl
-timestamp=2026-12-01T10:17:05.624Z level=DEBUG fiber=#13 message=policy_decided decision=Allow duration_ms=17.506628 policy=self-protection
+timestamp=2026-12-01T10:17:05.617Z level=DEBUG fiber=#10 message=policy_decided decision=Deny duration_ms=11.44887 policy=migrations
+timestamp=2026-12-01T10:17:05.624Z level=DEBUG fiber=#13 message=policy_decided decision=Allow duration_ms=17.506628 policy=format
 ```
 
 The log never reaches the agent, and a log that cannot be written is dropped without changing the answer.
@@ -63,8 +63,9 @@ The log never reaches the agent, and a log that cannot be written is dropped wit
 ## Why did it behave this way?
 
 - **A call went through that should not have, and you see `policy_failed_open` on standard error.** The Policy failed or ran out of time, and its fail mode let the call through. The line names the Policy and the problem. Fix the cause, or raise the entry's `timeoutMillis`.
-- **A Policy you did not configure refused a call.** It is `self-protection` or `hook-bypass`, which every configuration runs. See [Protection](/docs/policies/protection).
-- **Claude Code asks you about a harmless command.** A path Policy could not resolve a write. The question names what it could not resolve; see [how the path Policies read a shell command](/docs/policies/protection#how-the-path-policies-read-a-shell-command).
+- **A call is refused and no Policy decided it.** A `permissions` rule did: Claude Code refuses a call a deny rule matches. Look in `.claude/settings.json` for the rule, and in your configuration for where it comes from ([Permissions and the sandbox](/docs/policies/permissions)).
+- **Claude Code asks you about a command.** An `ask` rule matched it, or Claude Code's own permission mode does.
+- **A rule did not catch a command.** A `Bash` rule matches the text of a command, so `sh -c '…'` does not match it.
 - **A stop check let the agent stop despite an objection.** It blocks once for each state, so a second stop with nothing changed goes through. See [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks).
 
 [Troubleshooting](/docs/troubleshooting) lists more.

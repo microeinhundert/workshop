@@ -1,13 +1,13 @@
 ---
 title: Toolchain and rules
-description: toolchain checks the tools and versions a session runs on; rules copies your team's rules into the session where Claude Code reads them.
+description: toolchain checks the tools and versions a session runs on; rules writes your team's rules into .claude/rules/, where Claude Code reads them.
 ---
 
-Start every session on the right tools and with your team's rules in the agent's context. Three checks run when a session starts:
+Start every session on the right tools and with your team's rules in the agent's context. Two checks run when a session starts, and one runs when you sync the settings:
 
 - **`toolchain`**: the tools the project needs, on the versions it pins. A session cannot be refused, so it refuses the prompts instead: <Decision kind="deny" />
 - **`plugin-freshness`**: an installed plugin older than the version beside it, named with the command that updates it: <Decision kind="context" />
-- **`rules`**: the rules your team wrote for the agent, copied into its context: <Decision kind="context" />
+- **`rules`**: the rules your team wrote for the agent, written by `harness-kit settings sync` into `.claude/rules/`, which you commit and Claude Code reads on its own
 
 <Callout title="API reference">The defaults and every option, with its type: [`toolchain`](/docs/reference/policies/toolchain), [`plugin-freshness`](/docs/reference/policies/plugin-freshness), [`rules`](/docs/reference/policies/rules).</Callout>
 
@@ -64,19 +64,33 @@ It reads local files only, never the network, and never blocks: a missing or unr
 
 ## `rules`
 
-Copies your team's rules, Markdown files Claude Code reads from `.claude/rules/`, into the session's folder at every start, so every repository gets the current version without committing a copy.
+Copies your team's rules, Markdown files Claude Code reads from `.claude/rules/`, into the repository when you run `npx harness-kit settings sync`. The hook does not run it at a session start: Claude Code reads `.claude/rules/` itself, so you commit what sync wrote, and the rules are there in every checkout and every session.
 
 - A `from` is relative to the configuration file that names it, so a central configuration can ship its rules beside it.
 - `{stack}` and `{group}` are the repository's [stack and project group](/docs/concepts/projects-and-stacks).
 - Sources are copied in order (always, then stack, then group), so a group's rule replaces the stack rule of the same name.
-- Each start removes only the files this entry wrote before and no longer writes, so a rule dropped from its source disappears while a file another plugin put in the same folder stays; nothing outside the target is touched. The entry keeps a list of its files in a hidden `.harness-rules.<id>.json` beside them. A folder written by an older kit is emptied once, then gets the list.
-- With `announceChanged: true`, the text of each rule that is new or changed since the last start is added to the agent's context, so a session that started before the change works from the new text. An unchanged rule is not repeated. Past `announceBudget` bytes (8192 by default), the remaining file names are listed instead.
+- The `target` is `.claude/rules/harness` unless you name another folder below `.claude/rules/`. Sync removes only the files it wrote before and no longer writes, so a rule dropped from its source disappears while a file you wrote in the same folder stays.
+- `deadlineMillis` bounds how long the sync may take (6000 when absent).
 
-Without `announceChanged`, no message of its own is quoted here: the rules appear in the agent's context.
+Sync names what it did:
+
+```console title="settings sync"
+$ npx harness-kit settings sync
+Wrote the new or changed rules a.md, b.md into .claude/rules/harness.
+Removed the rules c.md from .claude/rules/harness, which are no longer in their sources.
+```
+
+`harness-kit settings check` and `harness-kit config check` fail when the rules on disk differ from their sources, so CI notices a rule nobody synced:
+
+```text title="What settings check reads"
+.claude/rules/harness is out of date: the rules a.md are new or changed; the rules c.md are no longer in their sources.
+```
+
+Commit `.claude/rules/` with `.claude/settings.json`. Before 2.0 the `announceChanged`, `announceBudget` and `ignore` options existed; they are gone, since Claude Code loads the rules itself.
 
 <Callout title="API reference">Every option of [`rules`](/docs/reference/policies/rules), with its type and default.</Callout>
 
-**Turn it off** by removing the entry.
+**Turn it off** by removing the entry, then running `settings sync`, which removes the rules it wrote, and committing.
 
 ## If a central configuration sets them
 
@@ -84,5 +98,6 @@ A repository that extends a central configuration may not drop a required tool o
 
 ## Related
 
+- [Permissions and the sandbox](/docs/policies/permissions): the rules Claude Code enforces.
 - [Session start](/docs/policies/session-start): the checkout checks.
 - [Troubleshooting](/docs/troubleshooting): the common messages and how to clear them.

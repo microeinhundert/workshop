@@ -35,9 +35,9 @@ The hooks are not on yet. The [quick start](/docs/getting-started/quick-start) w
 harness-kit does not run under yarn. A `yarn.lock` or a `yarn@` package manager field makes commands that need the project's package manager fail with a message naming the files to change.
 
 </Accordion>
-<Accordion title="Ship the guards to many repositories in a plugin">
+<Accordion title="Ship the checks to many repositories in a plugin">
 
-To give every repository of a team the same guards without installing the kit in each, install it in a Claude Code plugin instead. See [Ship the guards in a plugin](/docs/recipes/ship-in-a-plugin).
+To give every repository of a team the same checks without installing the kit in each, install it in a Claude Code plugin instead. See [Ship the checks in a plugin](/docs/recipes/ship-in-a-plugin).
 
 </Accordion>
 <Accordion title="Run the install as one script">
@@ -53,13 +53,13 @@ This script does the steps above in a fresh project:
 
 ## Imports the package offers
 
-| Import                                 | What it gives you                                                             |
-| -------------------------------------- | ----------------------------------------------------------------------------- |
-| `@microeinhundert/harness-kit`         | `defineConfig`, `GIT_CONVENTIONS`, `DecisionSchema` and the types of a Policy |
-| `@microeinhundert/harness-kit/effect`  | the Effect the command line runs on, for a Policy written in code             |
-| `@microeinhundert/harness-kit/testing` | payload builders and `runHook`, to test a configuration                       |
-| `@microeinhundert/harness-kit/github`  | the GitHub forge and GitHub Issues tracker, as Effect layers                  |
-| `@microeinhundert/harness-kit/jira`    | the Jira Cloud tracker, as an Effect layer                                    |
+| Import                                 | What it gives you                                                                                         |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `@microeinhundert/harness-kit`         | `defineConfig`, `GIT_SAFETY` and the other permission presets, `DecisionSchema` and the types of a Policy |
+| `@microeinhundert/harness-kit/effect`  | the Effect the command line runs on, for a Policy written in code                                         |
+| `@microeinhundert/harness-kit/testing` | payload builders and `runHook`, to test a configuration                                                   |
+| `@microeinhundert/harness-kit/github`  | the GitHub forge and GitHub Issues tracker, as Effect layers                                              |
+| `@microeinhundert/harness-kit/jira`    | the Jira Cloud tracker, as an Effect layer                                                                |
 
 <Callout type="warn" title="Import Effect from the kit">
   Import Effect from `@microeinhundert/harness-kit/effect`, not from `effect`: the hook has that copy loaded already, so your configuration runs on it instead of loading a second one.

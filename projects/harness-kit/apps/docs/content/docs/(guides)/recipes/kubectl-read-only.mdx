@@ -1,66 +1,54 @@
 ---
 title: Keep kubectl read-only
-description: Let the agent read the cluster but refuse every change, and keep it out of production contexts entirely.
+description: Let the agent read the cluster but deny every kubectl, helm and argocd command that changes one, with Claude Code's own permission rules.
 ---
 
-**You'll:** let the agent run `kubectl get`, `describe` and `logs`, refuse anything that changes the cluster, and refuse production outright.
+**You'll:** let the agent run `kubectl get`, `describe` and `logs`, and deny the `kubectl`, `helm` and `argocd` commands that change a cluster.
 
-<Callout title="Before you start">You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Replace the `production` pattern with the regular expression that matches your production contexts.</Callout>
+<Callout title="Before you start">
+  You need the kit installed; see [Quick start](/docs/getting-started/quick-start). The rules are Claude Code's own permission rules, which `harness-kit settings sync` writes into `.claude/settings.json`. They match the text of a command, not the context it
+  runs against: keep production out of reach with credentials the agent's shell does not have.
+</Callout>
 
 ## Add the configuration
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/kubectl.config.ts</include>
 
-The `kubectl` preset is a ready-made command table; `production` names your production contexts by regular expression. Then run `npx harness-kit settings sync`.
-
-<Callout title="A command without a context counts as production">When the line names no `--context` and the kit cannot tell the current one, it assumes production and refuses. Tell the agent to always pass `--context`.</Callout>
+`KUBECTL_READ_ONLY`, `HELM_READ_ONLY` and `ARGOCD_READ_ONLY` are arrays of `Bash(...)` rules you spread into `permissions.deny`. Then run `npx harness-kit settings sync` and commit `.claude/settings.json`.
 
 ## Try it
 
-Ask the agent to change the cluster, for example "deploy the new manifest". When it runs a command such as `kubectl apply -f deploy.yaml`, the hook refuses, and the agent reads:
-
-```text title="What the agent reads"
-`kubectl apply -f deploy.yaml` is refused: the kubectl command table never allows `apply`.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
-```
-
-A read in a context the `production` pattern matches, such as `kubectl --context prod-eu get pods`, is refused too:
-
-```text title="What the agent reads"
-`kubectl --context prod-eu get pods` is refused: context `prod-eu` is a production context, where the kubectl command table allows only local commands.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
-```
+Ask the agent to change the cluster, for example "deploy the new manifest". Its `kubectl apply -f deploy.yaml` matches the rule `Bash(kubectl apply*)`, so Claude Code refuses it without running anything. `kubectl get pods` matches no rule and runs.
 
 ## What it catches
 
-| The agent runs                              | Answer                    |
-| ------------------------------------------- | ------------------------- |
-| `kubectl --context dev get pods`            | <Decision kind="allow" /> |
-| `kubectl --context dev delete pod web-1`    | <Decision kind="deny" />  |
-| `kubectl apply -f deploy.yaml`, any context | <Decision kind="deny" />  |
-| `kubectl --context prod-eu get pods`        | <Decision kind="deny" />  |
-| `sh -c "kubectl delete pod web-1"`          | <Decision kind="deny" />  |
+| The agent runs                     | Answer                    |
+| ---------------------------------- | ------------------------- |
+| `kubectl get pods`                 | <Decision kind="allow" /> |
+| `kubectl --context dev get pods`   | <Decision kind="allow" /> |
+| `kubectl delete pod web-1`         | <Decision kind="deny" />  |
+| `kubectl apply -f deploy.yaml`     | <Decision kind="deny" />  |
+| `helm upgrade web ./chart`         | <Decision kind="deny" />  |
+| `argocd app sync web`              | <Decision kind="deny" />  |
+| `sh -c "kubectl delete pod web-1"` | <Decision kind="allow" /> |
+
+The last row is the limit of a rule: it matches text, and the text of that command starts with `sh`. Limit what the agent's shell may reach with the [sandbox](/docs/policies/permissions#turn-on-the-sandbox) and with credentials that cannot change a cluster.
 
 ## If it does not work
 
-- **A read is refused in a context that is not production.** Your `production` pattern matches it, or the line names no `--context`. Fix the pattern, or pass `--context`.
-- **A change goes through.** Run `npx harness-kit config check` and `npx harness-kit settings sync`. See also [A call is refused that should pass](/docs/troubleshooting#the-agents-call-is-refused-but-should-pass) for the reverse case.
-- **A person needs one change.** [Override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) the Policy for one session, or run the command yourself.
+- **A change goes through.** Run `npx harness-kit settings check`: it names a rule the settings lack. Then run `npx harness-kit settings sync`.
+- **A flag before the verb hides it.** `kubectl --context dev delete pod web-1` does not start with `kubectl delete`, so add a rule such as `Bash(kubectl * delete*)` to `permissions.deny`.
+- **A person needs one change.** Run the command yourself, outside the agent.
 
 <Accordions>
-<Accordion title="Change the table">
+<Accordion title="Change the rules">
 
-Any field written beside `preset` replaces the preset's: `allow`, `deny` and `local` lists of word prefixes, a `default` of `allow`, `ask` or `deny`, and `context` to say how the context is read. The [presets reference](/docs/reference/presets) shows the preset's table in full, and [Commands](/docs/policies/commands) every option.
-
-</Accordion>
-<Accordion title="Helm and Argo CD">
-
-The `helm` and `argocd` presets refuse those tools wherever they run or are named. Add one entry each beside `kubectl`.
+A preset is an array, so add rules after it or filter it. The [presets reference](/docs/reference/presets) lists every rule of every preset.
 
 </Accordion>
 </Accordions>
 
 ## Related
 
-- [Commands](/docs/policies/commands): command tables in full.
-- [Overrides](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose): let a person allow `kubectl rollout restart` for a session.
+- [Permissions and the sandbox](/docs/policies/permissions): the rule forms and what `settings sync` writes.
+- [Migrating](/docs/operate/migrating): the command tables of 1.x became these rules.

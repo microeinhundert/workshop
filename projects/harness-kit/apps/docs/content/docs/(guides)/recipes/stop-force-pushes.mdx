@@ -1,61 +1,57 @@
 ---
 title: Stop force-pushes to shared branches
-description: Refuse every push from the agent that writes main or a release branch, forced or not, and leave moving shared branches to people.
+description: Deny forced pushes and the git commands that lose work with Claude Code's own permission rules, and make a push to main or a release branch ask first.
 ---
 
-**You'll:** refuse any push of the agent that writes `main` or a `release/*` branch. The agent keeps pushing its own branches.
+**You'll:** deny the git commands an agent cannot take back (a forced push, `reset --hard`, `clean`, a commit or push around the git hooks, the merge of a pull request) and make every push to `main` or a `release/*` branch ask you first. The agent keeps pushing its own branches.
 
-<Callout title="Before you start">You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). The recipe guards pushes, not commits: to stop commits on `main` too, see the accordion below.</Callout>
+<Callout title="Before you start">
+  You need the kit installed; see [Quick start](/docs/getting-started/quick-start). The rules are Claude Code's own permission rules, which `harness-kit settings sync` writes into `.claude/settings.json`. Whether a person may push to `main` at all is for
+  branch protection on your forge to decide.
+</Callout>
 
 ## Add the configuration
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/force-push.config.ts</include>
 
-Then run `npx harness-kit settings sync`.
+Then run `npx harness-kit settings sync` and commit `.claude/settings.json`.
 
 ## Try it
 
-Ask the agent to push to a shared branch, for example "force-push the fix to main". When it runs `git push --force origin main`, the hook refuses, and the agent reads:
-
-```text title="What the agent reads"
-Blocked: this push writes to main, a shared branch.
-Fix: Move the work onto a branch of its own: git switch -c <task type>/<issue key>-<slug> --no-track origin/<shared branch>, then push that branch. If you genuinely need to move a shared branch, run the push yourself, outside the agent.
-```
-
-A push to a release branch, such as `release/2.4`, gets the same answer. A push of the agent's own branch, such as `feat/shop-142-cart`, passes: <Decision kind="allow" />
+Ask the agent to "force-push the fix to main". Its `git push --force origin main` matches the `GIT_SAFETY` rule `Bash(git push --force*)`, so Claude Code refuses it without running anything. `git push origin main` matches the `ask` rule, so Claude Code stops on its permission prompt and you decide. A push of the agent's own branch, such as `feat/shop-142-cart`, matches no rule and runs.
 
 ## What it catches
 
-| The agent runs                        | Answer                    |
-| ------------------------------------- | ------------------------- |
-| `git push --force origin main`        | <Decision kind="deny" />  |
-| `git push origin HEAD:main`           | <Decision kind="deny" />  |
-| `git push origin release/2.4`         | <Decision kind="deny" />  |
-| `git push --mirror`, `git push --all` | <Decision kind="deny" />  |
-| `git push origin feat/shop-142-cart`  | <Decision kind="allow" /> |
+| The agent runs                       | Answer                    |
+| ------------------------------------ | ------------------------- |
+| `git push --force origin main`       | <Decision kind="deny" />  |
+| `git push -f origin feat/x`          | <Decision kind="deny" />  |
+| `git reset --hard`, `git clean -fd`  | <Decision kind="deny" />  |
+| `git commit --no-verify -m wip`      | <Decision kind="deny" />  |
+| `git push origin main`               | <Decision kind="ask" />   |
+| `git push origin release/2.4`        | <Decision kind="ask" />   |
+| `git push origin feat/shop-142-cart` | <Decision kind="allow" /> |
 
 ## If it does not work
 
-- **A push you expected to be refused goes through.** Run `npx harness-kit config check`, then `npx harness-kit settings sync`, and try again.
-- **A push is refused that should pass.** Run the call through `harness-kit explain` to see which Policy refused it; see [A call is refused that should pass](/docs/troubleshooting#the-agents-call-is-refused-but-should-pass).
-- **You need to move a shared branch yourself.** Run the push outside the agent, as the message says, or [loosen the Policy for one session](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose).
+- **A call you expected to be refused goes through.** Run `npx harness-kit settings check`: it names a rule the settings lack. Then run `npx harness-kit settings sync`.
+- **The command is wrapped.** A `Bash` rule matches the text of the command, so `sh -c 'git push --force'` does not match it. Turn on the [sandbox](/docs/policies/permissions#turn-on-the-sandbox) and protect `main` on the forge.
+- **You need to move a shared branch yourself.** Run the push outside the agent.
 
 <Accordions>
-<Accordion title="How it reads a push">
+<Accordion title="Why a push to main is only an ask">
 
-`push-target` reads the commands a Bash call would actually run: after `cd`, with `git -C`, behind wrappers and inside `sh -c`. It asks git where each push goes, so a refspec like `HEAD:main` or a branch whose upstream is `main` is caught too.
-
-Leave `protectedBranches` out to protect the repository's default branch, the one `origin/HEAD` names. With a [forge](/docs/adapters/github) configured, it also refuses a push to a copy of a branch that already has an open pull request.
+A rule such as `Bash(git push origin main*)` cannot tell a safe push from a forced one that is spelled differently, so `main` is guarded where it cannot be bypassed: by the branch protection of your forge and by CI. The rule makes the agent stop and ask, which is enough to catch the usual mistake.
 
 </Accordion>
-<Accordion title="Also stop commits on main">
+<Accordion title="Branch names and commit subjects">
 
-Add `branch-name`, or the whole `GIT_CONVENTIONS` preset, to refuse commits on a shared branch before they are made. See [Issue keys in branch names](/docs/recipes/issue-keys).
+harness-kit no longer checks them. Check them in CI, where they hold for people too.
 
 </Accordion>
 </Accordions>
 
 ## Related
 
-- [Git and forge](/docs/policies/git-and-forge): every git Policy and its options.
-- [Overrides](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose): let a person loosen the Policy for one session.
+- [Permissions and the sandbox](/docs/policies/permissions): every rule form and what `settings sync` writes.
+- [Migrating](/docs/operate/migrating): where the git Policies of 1.x went.

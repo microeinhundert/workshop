@@ -8,17 +8,17 @@ description: Short answers to what people ask before and after adopting harness-
 <Accordions>
 <Accordion title="Does harness-kit replace Claude Code's permission rules?">
 
-No, it works beside them. Permission rules decide which tools and commands the agent may use at all. harness-kit decides individual calls with more context: what a shell line actually writes, which branch a commit lands on, whether lint passed. A question a harness-kit Policy asks appears as Claude Code's own permission prompt.
+No, it writes them. Since 2.0 harness-kit does not reimplement what Claude Code does itself: the `permissions` key of your configuration holds the deny and ask rules, and `harness-kit settings sync` writes them into `.claude/settings.json`, where Claude Code enforces them. harness-kit adds what rules cannot say: whether lint passed, whether a new file's timestamp is real, whether a pull request matches its issue. A question a Policy asks appears as Claude Code's own permission prompt.
 
 </Accordion>
 <Accordion title="Can the agent switch harness-kit off?">
 
-Not by itself. [`self-protection`](/docs/policies/protection) refuses writes to the configuration, the hook settings and the session state, and [`hook-bypass`](/docs/policies/protection#hook-bypass) refuses running git around its hooks. Both run in every configuration. Loosening anything takes a person: an edit of the configuration, an environment variable set when Claude Code starts, or a line in a file in their home folder.
+Not by editing its files: `settings sync` puts deny rules for the configuration, `.claude/settings.json`, `.claude/settings.local.json` and the session state first in `permissions.deny`, so Claude Code refuses the agent's edits, shell redirections included ([Permissions and the sandbox](/docs/policies/permissions)). Loosening anything takes a person: an edit of the configuration, an environment variable set when Claude Code starts, or a line in a file in their home folder.
 
 </Accordion>
 <Accordion title="Is it secure against a determined agent?">
 
-The file guards are built for deliberate evasion, not only mistakes: they let a shell command through only when they can prove where it writes, and ask otherwise. What a program writes by itself (an interpreter, a build tool) is outside what they read, and harness-kit runs as the same user as the agent. Treat it as a strong guardrail, not as a sandbox.
+No. A `Bash` rule matches the text of a command, so `sh -c 'git clean -fd'` does not match `Bash(git clean *)`, and what a program writes by itself is outside any rule. Turn on the [sandbox](/docs/policies/permissions#turn-on-the-sandbox), and keep branch protection and CI as the last line. Treat the rules as a fence for the agent's usual commands, not as a lock.
 
 </Accordion>
 <Accordion title="Does it slow the agent down?">
@@ -48,7 +48,7 @@ In the git directory of the working copy, `.git/harness-kit/<session id>/`, neve
 </Accordion>
 <Accordion title="Can several repositories share one configuration?">
 
-Yes: keep a central configuration and let each repository [extend](/docs/concepts/configuration#extending-a-central-configuration) it. A repository may add and tighten Policies, never loosen them.
+Yes: keep a central configuration and let each repository [extend](/docs/concepts/configuration#extending-a-central-configuration) it. A repository may add Policies and rules and tighten them, never loosen or drop them.
 
 </Accordion>
 <Accordion title="Does it need network access?">
@@ -58,7 +58,7 @@ Only the Policies that ask a forge or tracker do, through `gh` or Jira's API, an
 </Accordion>
 <Accordion title="How do I upgrade?">
 
-Install the new version, run `npx harness-kit config check` and your configuration's tests, then run `npx harness-kit settings sync` in case the hook entries changed. The [reference](/docs/reference/cli) is generated from the repository's `main` branch, so it can name something your installed version lacks.
+Install the new version, run `npx harness-kit config check` and your configuration's tests, then run `npx harness-kit settings sync` in case the hook entries or rules changed. Moving from 1.x takes more: see [From 1.x to 2.0](/docs/operate/migrating#from-1x-to-20). The [reference](/docs/reference/cli) is generated from the repository's `main` branch, so it can name something your installed version lacks.
 
 A version number tells you what to expect. A `patch` version fixes something, a `minor` version adds something new, and a `major` version changes something your configuration must follow, so read its notes before you upgrade across one.
 

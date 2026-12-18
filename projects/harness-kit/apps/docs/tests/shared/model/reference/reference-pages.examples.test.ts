@@ -205,7 +205,8 @@ layer(NodeServices.layer)('The examples of the reference pages', (it) => {
           return Result.succeed(page.text);
         });
 
-        const blocks = tsBlocks(texts);
+        // The permission presets of the presets page are arrays of rules, not configurations.
+        const blocks = Array.filter(tsBlocks(texts), String.includes('defineConfig'));
 
         // One at a time: each check writes the configuration it loads to the same file.
         const refused = yield* Effect.filter(
@@ -220,7 +221,7 @@ layer(NodeServices.layer)('The examples of the reference pages', (it) => {
           },
         );
 
-        assert.isAbove(blocks.length, 30);
+        assert.isAbove(blocks.length, 20);
         assert.deepStrictEqual(refused, []);
       });
     },

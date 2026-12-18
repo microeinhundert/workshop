@@ -25,7 +25,7 @@ describe('The page Markdown route', () => {
         assert.strictEqual(page.status, 200);
         assert.include(page.type, 'text/markdown');
         assert.match(page.text, /^# .+\n\n> .+/u);
-        assert.include(page.text, 'GIT_CONVENTIONS');
+        assert.include(page.text, 'GIT_SAFETY');
         assert.notInclude(page.text, '<include');
       });
     },

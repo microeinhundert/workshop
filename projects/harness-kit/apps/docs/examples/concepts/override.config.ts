@@ -1,30 +1,32 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * Two ways a person, never the agent, loosens one Policy on purpose: `kubectl` lets through what it refuses while the
- * session was started with `ALLOW_KUBECTL=1`, and `lockfiles` while the user's own allow file names it.
+ * Two ways a person, never the agent, loosens one Policy on purpose: `migrations` lets through what it refuses while
+ * the session was started with `ALLOW_OLD_MIGRATIONS=1`, and `seeds` while the user's own allow file names it.
  */
 export default defineConfig({
   policies: [
     {
-      id: 'kubectl',
+      id: 'migrations',
       options: {
-        preset: 'kubectl',
+        glob: 'db/migrate/*.rb',
+        nameRegex: '^(\\d{14})_',
       },
       override: {
-        env: 'ALLOW_KUBECTL',
+        env: 'ALLOW_OLD_MIGRATIONS',
       },
-      use: 'command-policy',
+      use: 'new-file',
     },
     {
-      id: 'lockfiles',
+      id: 'seeds',
       options: {
-        paths: ['**/package-lock.json'],
+        glob: 'db/seeds/*.rb',
+        nameRegex: '^(\\d{14})_',
       },
       override: {
         allowFile: '~/.config/harness-kit/allow.txt',
       },
-      use: 'protected-paths',
+      use: 'new-file',
     },
   ],
 });

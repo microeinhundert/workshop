@@ -21,24 +21,11 @@ const listCell = (list: null | readonly string[], none: string) => {
 };
 
 /**
- * Whether a built-in Policy is on without an entry, and under which id.
- */
-const onByDefault = (policy: ReferencePolicy) => {
-  return pipe(
-    Option.fromNullishOr(policy.defaultId),
-    Option.map((id) => {
-      return `yes, as ${inlineCode(id)}`;
-    }),
-    Option.getOrElse(Function.constant('no: an entry turns it on')),
-  );
-};
-
-/**
- * An entry of a configuration that configures a built-in Policy: its name, its id (the one it is on by default under,
- * or its name) and an example of every option it takes, none for a Policy without options.
+ * An entry of a configuration that configures a built-in Policy: its name, its id (its name) and an example of every
+ * option it takes, none for a Policy without options.
  */
 const policyEntry = (policy: ReferencePolicy) => {
-  const id = policy.defaultId ?? policy.name;
+  const id = policy.name;
   const listed = Record.size(keywordsOf(policy.options).properties ?? {}) > 0;
 
   if (!listed) {
@@ -101,14 +88,13 @@ const guideLine = (area: Option.Option<PolicyArea>): readonly string[] => {
 };
 
 /**
- * A built-in Policy's defaults as a table: whether it runs without an entry, its fail mode, its timeout, and the hook
+ * A built-in Policy's defaults as a table: its fail mode, its timeout, and the hook
  * events, tools and agent types it runs for.
  */
 const defaultsTable = (policy: ReferencePolicy) => {
   return table(
     ['Default', 'Value'],
     [
-      ['On by default', onByDefault(policy)],
       ['Fail mode', inlineCode(policy.failMode)],
       ['Timeout', `${policy.timeoutMillis} ms`],
       ['Events', listCell(policy.events, 'set by its options')],
@@ -202,17 +188,16 @@ const listedAreas = (reference: HarnessKitReference, areas: readonly PolicyArea[
 };
 
 /**
- * One row of the index: a Policy linked to its page, its area and whether it runs without an entry.
+ * One row of the index: a Policy linked to its page and its area.
  */
 const indexRow = (area: ListedArea) => {
   return (policy: ReferencePolicy) => {
-    return [`[${inlineCode(policy.name)}](/docs/${policyReferenceUrl(policy.name)})`, area.title, onByDefault(policy)];
+    return [`[${inlineCode(policy.name)}](/docs/${policyReferenceUrl(policy.name)})`, area.title];
   };
 };
 
 /**
- * The index of the built-in Policies: what an entry is, then each area's Policies with whether they run without an
- * entry, each linked to its page.
+ * The index of the built-in Policies: what an entry is, then each area's Policies, each linked to its page.
  */
 const policiesIndex = Effect.fn('policiesIndex')(function* (listed: readonly ListedArea[]) {
   const header = yield* frontMatter('All built-in Policies', "Every constructor a configuration entry's use names, by area, each with a page of its defaults and options.");
@@ -225,7 +210,7 @@ const policiesIndex = Effect.fn('policiesIndex')(function* (listed: readonly Lis
 
   const page: GeneratedPage = {
     file: `${POLICIES_FOLDER}/index.mdx`,
-    text: pageText(header, [intro, table(['Policy', 'Area', 'On by default'], rows)]),
+    text: pageText(header, [intro, table(['Policy', 'Area'], rows)]),
   };
 
   return page;

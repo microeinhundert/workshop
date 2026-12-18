@@ -86,7 +86,7 @@ const contractOperations = (text: string) => {
  * key of the configuration. A page that names only what exists has none.
  */
 export const unknownDocsNames = (reference: HarnessKitReference, text: string): readonly string[] => {
-  const presets = Array.map([...reference.presets.command, ...reference.presets.formatter], (preset) => {
+  const presets = Array.map(reference.presets.formatter, (preset) => {
     return preset.name;
   });
 

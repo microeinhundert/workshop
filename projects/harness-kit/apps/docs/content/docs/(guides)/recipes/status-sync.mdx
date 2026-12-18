@@ -1,31 +1,20 @@
 ---
-title: Issue keys in branch names, status synced
-description: Require every branch to name its Jira issue, refuse commits on main, and keep each issue's status in step with its pull request.
+title: Jira status synced with the pull request
+description: Move each Jira issue as its pull request moves, and block the agent's stop while an issue lags behind.
 ---
 
-**You'll:** make every branch name its issue (`feat/shop-142-cart`), refuse commits on `main`, and have the agent move the Jira issue when its pull request moves.
+**You'll:** have the agent move the Jira issue of a branch when its pull request moves: In Progress while a draft, In Review once ready, Done once merged.
 
 <Callout title="Before you start">
   You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). The Jira adapter reads `JIRA_EMAIL` and `JIRA_API_TOKEN` from the environment, and the GitHub forge uses the `gh` command line. The
-  [Jira](/docs/adapters/jira) and [GitHub](/docs/adapters/github) pages set them up.
+  [Jira](/docs/adapters/jira) and [GitHub](/docs/adapters/github) pages set them up. A branch names its issue (`feat/shop-142-cart`): enforce that in CI, which checks it for people too.
 </Callout>
 
 ## Add the configuration
 
-<include meta='title="harness.config.ts"'>../../../../examples/recipes/issue-keys.config.ts</include>
+<include meta='title="harness.config.ts"'>../../../../examples/recipes/status-sync.config.ts</include>
 
 Then run `npx harness-kit settings sync`.
-
-## Try it
-
-Ask the agent to commit on a branch whose name does not follow the format, such as `feature/checkout`. When it runs `git commit`, the hook refuses, and the agent reads:
-
-```text title="What the agent reads"
-Blocked: the branch name feature/checkout does not follow <task type>/<issue key>-<slug>: its prefix feature is not a task type (feat, fix, chore).
-Fix: Rename the branch while it has no commits of its own: git branch -m <task type>/<issue key>-<slug>, then commit as a separate command.
-```
-
-Once the agent renames the branch to one that names its issue, such as `feat/shop-142-checkout`, the commit passes: <Decision kind="allow" />
 
 ## Status follows the pull request
 
@@ -39,16 +28,18 @@ At every stop, `status-sync` compares each issue its branches name with that bra
 
 An issue behind its pull request blocks the stop: <Decision kind="deny">block-stop</Decision>. The fix names the command that moves it, `harness-kit tracker transition SHOP-142 "In Review"`, so the agent catches the board up itself.
 
+A stop check blocks once per state and gives up after three blocks in a row; see [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks#a-stop-check-gives-up).
+
 ## If it does not work
 
 - **The status never moves.** Check that `JIRA_EMAIL` and `JIRA_API_TOKEN` are set in the environment Claude Code starts in, and that `gh` is signed in. The adapter pages list the setup.
-- **A branch is refused that should pass.** Run the call through `harness-kit explain`; see [A call is refused that should pass](/docs/troubleshooting#the-agents-call-is-refused-but-should-pass).
+- **The stop is blocked for a reason you do not see.** Run the call through `harness-kit explain`; see [A call is refused that should pass](/docs/troubleshooting#the-agents-call-is-refused-but-should-pass).
 - **The agent is blocked again and again at the stop.** See [A stop check blocks again and again](/docs/troubleshooting#the-agent-cannot-stop-a-stop-check-keeps-blocking).
 
 <Accordions>
 <Accordion title="A different branch format">
 
-`slugPattern` is the regular expression a branch's slug must match (by default an issue key like `shop-142`, then words), and `taskTypes` the prefixes. `status-sync` reads the key with `branchKey`, and `skipBranches` (default `^epic/`) leaves branches alone.
+`status-sync` reads the issue key from the branch name with `branchKey`, and `skipBranches` (default `^epic/`) leaves branches alone.
 
 </Accordion>
 <Accordion title="GitHub Issues instead of Jira">
@@ -60,5 +51,5 @@ Use the `github` tracker adapter, whose statuses are labels. The [GitHub](/docs/
 
 ## Related
 
-- [Git and forge](/docs/policies/git-and-forge): `branch-name` and every other git Policy.
 - [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): `status-sync` and the other hand-off checks.
+- [Jira](/docs/adapters/jira): the tracker adapter this recipe uses.
