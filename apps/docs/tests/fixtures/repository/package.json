@@ -1,0 +1,8 @@
+{
+  "name": "fixture-repository",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fixture-owner/fixture-repository.git"
+  }
+}

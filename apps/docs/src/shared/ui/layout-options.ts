@@ -1,6 +1,7 @@
+import { Option } from 'effect';
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 import { createElement, type ReactElement } from 'react';
-import { CONTRIBUTION, DOCS_TITLE } from 'virtual:docs-site';
+import { CONTRIBUTION, DOCS_TITLE, REPOSITORY_URL } from 'virtual:docs-site';
 
 /**
  * The project's logo mark beside its name, as the navigation bar shows them: the mark in the accent colour, the name as
@@ -18,11 +19,23 @@ export const NAV_TITLE: ReactElement = createElement(
 );
 
 /**
- * What every layout of the site shares: the logo mark and the name in the navigation bar. It links no repository, since
- * the code is private.
+ * What every layout of the site shares: the logo mark and the name in the navigation bar, and the GitHub link to the
+ * repository the root manifest names (none where it names none).
  */
-export const LAYOUT_OPTIONS: BaseLayoutProps = {
-  nav: {
-    title: NAV_TITLE,
+export const LAYOUT_OPTIONS: BaseLayoutProps = Option.match(Option.fromUndefinedOr(REPOSITORY_URL), {
+  onNone: (): BaseLayoutProps => {
+    return {
+      nav: {
+        title: NAV_TITLE,
+      },
+    };
   },
-};
+  onSome: (githubUrl): BaseLayoutProps => {
+    return {
+      githubUrl,
+      nav: {
+        title: NAV_TITLE,
+      },
+    };
+  },
+});

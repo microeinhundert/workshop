@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
-import { PAGES_ORIGIN, projectOf, siteLocation, withSlashes } from '#src/app/vite/site-location.ts';
+import { PAGES_ORIGIN, projectOf, repositoryRootOf, siteLocation, withSlashes } from '#src/app/vite/site-location.ts';
 
 describe('site location', () => {
   it('gives a base path a slash at each end, and the root for none', () => {
@@ -33,6 +33,10 @@ describe('site location', () => {
 
   it('serves a project at the top for a deployment with no base path', () => {
     assert.strictEqual(siteLocation('/work/repo/projects/alpha/apps/docs', '/').base, '/alpha/');
+  });
+
+  it('finds the repository four folders above the docs app of a project', () => {
+    assert.strictEqual(repositoryRootOf('/work/repo/projects/alpha/apps/docs'), '/work/repo');
   });
 
   it('fails for a folder that is not the docs app of a project, naming the convention', () => {

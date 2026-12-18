@@ -1,18 +1,60 @@
-import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Effect, FileSystem, Option, Path, Schema } from 'effect';
 
-import { loadSiteModule, resolveSiteModule } from '#src/app/vite/docs-site-plugin.ts';
+import { type DocsSite, loadSiteModule, resolveSiteModule } from '#src/app/vite/docs-site-plugin.ts';
 import { siteLocation } from '#src/app/vite/site-location.ts';
 
 /**
- * A project at a fixture path and base.
+ * The root manifest of a fixture repository: its name and the repository it names, in either form npm takes.
  */
-const SITE = {
-  contributionModule: '/work/repo/projects/alpha/apps/docs/src/contribution.ts',
-  location: siteLocation('/work/repo/projects/alpha/apps/docs', '/fixture-base/'),
-};
+interface FixtureManifest {
+  readonly name: string;
+  readonly repository?:
+    | string
+    | {
+        readonly type: string;
+        readonly url: string;
+      };
+}
 
-describe('the docs site module', () => {
+/**
+ * Encodes a manifest as the text of its file.
+ */
+const encodeManifest = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
+
+/**
+ * A project at a fixture path and base, in a repository whose root manifest is the given one.
+ */
+const siteWith = Effect.fn('siteWith')(function* (manifest: FixtureManifest) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const repositoryRoot = yield* fileSystem.makeTempDirectoryScoped();
+
+  const text = yield* encodeManifest(manifest);
+
+  yield* fileSystem.writeFileString(path.join(repositoryRoot, 'package.json'), text);
+
+  const site: DocsSite = {
+    contributionModule: '/work/repo/projects/alpha/apps/docs/src/contribution.ts',
+    location: siteLocation('/work/repo/projects/alpha/apps/docs', '/fixture-base/'),
+    repositoryRoot,
+  };
+
+  return site;
+});
+
+/**
+ * The source of the site module for a repository whose root manifest is the given one.
+ */
+const sourceWith = Effect.fn('sourceWith')(function* (manifest: FixtureManifest) {
+  const site = yield* siteWith(manifest);
+  const loaded = yield* loadSiteModule(site, '\0virtual:docs-site');
+
+  return Option.getOrThrow(loaded);
+});
+
+layer(NodeServices.layer)('the docs site module', (it) => {
   it('resolves the virtual module of the site, and no other', () => {
     assert.deepStrictEqual(resolveSiteModule('virtual:docs-site'), Option.some('\0virtual:docs-site'));
     assert.deepStrictEqual(resolveSiteModule('virtual:other'), Option.none());
@@ -20,8 +62,9 @@ describe('the docs site module', () => {
 
   it.effect("loads the project's contribution, its name and the place its sub-site is served", () => {
     return Effect.gen(function* () {
-      const loaded = yield* loadSiteModule(SITE, '\0virtual:docs-site');
-      const source = Option.getOrThrow(loaded);
+      const source = yield* sourceWith({
+        name: 'fixture',
+      });
 
       assert.include(source, 'import contribution from "/work/repo/projects/alpha/apps/docs/src/contribution.ts";');
       assert.include(source, 'export const PROJECT = "alpha";');
@@ -30,9 +73,59 @@ describe('the docs site module', () => {
     });
   });
 
+  it.effect('links the repository the root manifest names, as the web page of its git URL', () => {
+    return Effect.gen(function* () {
+      const source = yield* sourceWith({
+        name: 'fixture',
+        repository: {
+          type: 'git',
+          url: 'git+https://github.com/acme/widgets.git',
+        },
+      });
+
+      assert.include(source, 'export const REPOSITORY_URL = "https://github.com/acme/widgets";');
+    });
+  });
+
+  it.effect('links a repository the root manifest names by its URL alone', () => {
+    return Effect.gen(function* () {
+      const source = yield* sourceWith({
+        name: 'fixture',
+        repository: 'https://github.com/acme/widgets',
+      });
+
+      assert.include(source, 'export const REPOSITORY_URL = "https://github.com/acme/widgets";');
+    });
+  });
+
+  it.effect("links a repository the root manifest names by npm's shorthand, on GitHub", () => {
+    return Effect.gen(function* () {
+      const source = yield* sourceWith({
+        name: 'fixture',
+        repository: 'github:acme/widgets',
+      });
+
+      assert.include(source, 'export const REPOSITORY_URL = "https://github.com/acme/widgets";');
+    });
+  });
+
+  it.effect('links no repository when the root manifest names none', () => {
+    return Effect.gen(function* () {
+      const source = yield* sourceWith({
+        name: 'fixture',
+      });
+
+      assert.include(source, 'export const REPOSITORY_URL = undefined;');
+    });
+  });
+
   it.effect('loads no other module', () => {
     return Effect.gen(function* () {
-      const source = yield* loadSiteModule(SITE, '/work/repo/other.ts');
+      const site = yield* siteWith({
+        name: 'fixture',
+      });
+
+      const source = yield* loadSiteModule(site, '/work/repo/other.ts');
 
       assert.deepStrictEqual(source, Option.none());
     });

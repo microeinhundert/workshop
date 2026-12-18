@@ -107,10 +107,6 @@
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.vscode/**"],
       "outputs": ["coverage/**", ".vitest/blob/**"]
     },
-    "browsers:install": {
-      "description": "Installs the browsers, and on Linux their system libraries, that the package's test suites run in.",
-      "cache": false
-    },
     "tracker:check": {
       "description": "Fails when a document of the package disagrees with the states of the issues it cites, read through `gh api` (signed in, or GH_TOKEN); uncached, since issues change outside the repository.",
       "cache": false,

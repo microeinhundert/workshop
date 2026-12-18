@@ -5,7 +5,7 @@ import type { ComponentType } from 'react';
 /**
  * What a project says about its docs, as plain data a configuration file can read: the name its sub-site shows in the
  * navigation bar and page titles, and the sentence the landing page of the documented projects lists it by. It names no
- * repository: the code is private, so the docs link none.
+ * repository: the shell links the one the root manifest names.
  */
 export interface DocsProfile {
   readonly description: string;

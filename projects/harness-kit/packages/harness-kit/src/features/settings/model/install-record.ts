@@ -3,21 +3,21 @@ import { Array } from 'effect';
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 /**
- * The Node program a `SessionStart` hook of an npm project runs before the kit, given the project root and the install
- * that names it without the root (`npm ci --prefix`): it compares what the last install recorded
- * (`node_modules/.package-lock.json`) with the lockfile (`package-lock.json`), over the installed packages (the
- * entries below a `node_modules/`). An entry the lockfile lists that the record lacks (unless optional, which an
- * install skips on another platform), one whose version, source or link differs, or one the record holds that the
- * lockfile no longer lists, is stale: the program prints how many, the first three and the install that repairs them,
- * and exits 3. It exits 0 without a word when they match, and when the lockfile cannot be read. It lives in the
- * settings, not in the kit, so it judges also a checkout whose kit was built by the stale install. It holds no single
- * quote, as the hook entries put it in a single-quoted shell argument.
+ * The Node program, an ES module, that a `SessionStart` hook of an npm project runs before the kit, given the project
+ * root and the install that names it without the root (`npm ci --prefix`): it compares what the last install recorded
+ * (`node_modules/.package-lock.json`) with the lockfile (`package-lock.json`), over the installed packages (the entries
+ * below a `node_modules/`). An entry the lockfile lists that the record lacks (unless optional, which an install skips
+ * on another platform), one whose version, source or link differs, or one the record holds that the lockfile no longer
+ * lists, is stale: the program prints how many, the first three and the install that repairs them, and exits 3. It
+ * exits 0 without a word when they match, and when the lockfile cannot be read. It lives in the settings, not in the
+ * kit, so it judges also a checkout whose kit was built by the stale install. It holds no single quote, as the hook
+ * entries put it in a single-quoted shell argument.
  */
 const INSTALL_RECORD_PROGRAM = Array.join(
   [
-    'const fs=require("node:fs");',
+    'import { readFileSync } from "node:fs";',
     'const [root,install]=process.argv.slice(1);',
-    'const listed=(file)=>JSON.parse(fs.readFileSync(root+"/"+file,"utf8")).packages??{};',
+    'const listed=(file)=>JSON.parse(readFileSync(root+"/"+file,"utf8")).packages??{};',
     'let lock={};',
     'try{lock=listed("package-lock.json");}catch{process.exit(0);}',
     'let record={};',
@@ -57,5 +57,5 @@ export const installCheckStep = (event: HookEvent, runtime: string, { checksInst
     return '';
   }
 
-  return `${runtime} -e '${INSTALL_RECORD_PROGRAM}' "${root}" "${install} ${rootOption}" || [ $? -ne 3 ] || exit 0; `;
+  return `${runtime} --input-type=module -e '${INSTALL_RECORD_PROGRAM}' "${root}" "${install} ${rootOption}" || [ $? -ne 3 ] || exit 0; `;
 };

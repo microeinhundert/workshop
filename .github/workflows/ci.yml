@@ -27,7 +27,7 @@ jobs:
   tasks:
     name: Tasks
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: read
@@ -39,20 +39,19 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
-      # Turborepo's local cache travels between runs through the Actions cache: every run saves its own entry and
-      # restores the newest one of its branch, falling back to the default branch's. `cacheMaxAge` in turbo.json
-      # evicts task results that no run has written for two weeks, so the entry does not grow without bound. The
-      # test shards keep entries of their own, so each job restores the results it runs.
+      # Turborepo's local cache travels between runs through the Actions cache: a run that adds task results saves its
+      # own entry, and a run restores the newest one of its branch, falling back to the default branch's. `cacheMaxAge`
+      # in turbo.json evicts task results that no run has written for two weeks, so the entry does not grow without
+      # bound. The test shards keep entries of their own, so each job restores the results it runs. The restored files
+      # keep the times they were written at, so the mark below tells the results this run adds from the restored ones.
       - name: Restore the Turborepo cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-tasks-${{ github.sha }}-${{ github.run_attempt }}
           restore-keys: turbo-${{ runner.os }}-tasks-
+      - name: Mark the restore
+        run: touch "$RUNNER_TEMP/turbo-restored"
       - name: Install dependencies
         uses: ./.github/actions/install
       # Every task runs; the restored cache answers for unchanged inputs. `settings:check` is the root's: it fails when
@@ -81,8 +80,20 @@ jobs:
         run: npx turbo run tracker:check --output-logs=new-only --ui=stream
         env:
           GH_TOKEN: ${{ github.token }}
+      # The cache is saved only when a task added a result: a run the restored entry answered for in full uploads
+      # nothing. Also after a failed step, so that the results of the tasks that passed are not computed again; not
+      # after a cancelled run, which a newer one replaces.
+      - name: Look for new task results
+        id: turbo-results
+        if: ${{ !cancelled() }}
+        run: &new-turbo-results |
+          if [[ -d .turbo/cache && -n "$(find .turbo/cache -type f -newer "$RUNNER_TEMP/turbo-restored" -print -quit)" ]]; then
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No task added a result: the restored Turborepo cache entry stays the newest."
+          fi
       - name: Save the Turborepo cache
-        if: always()
+        if: ${{ !cancelled() && steps.turbo-results.outputs.new == 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
@@ -108,7 +119,7 @@ jobs:
   test:
     name: Test (${{ matrix.shard }}/4)
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: read
@@ -120,29 +131,51 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
       - name: Restore the Turborepo cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-test-${{ matrix.shard }}-${{ github.sha }}-${{ github.run_attempt }}
           restore-keys: turbo-${{ runner.os }}-test-${{ matrix.shard }}-
+      - name: Mark the restore
+        run: touch "$RUNNER_TEMP/turbo-restored"
       - name: Install dependencies
         uses: ./.github/actions/install
-      # `browsers:install` installs the browsers a package's suites run in, one package at a time.
+      # The browser suites launch the headless shell of the Chromium that the workspace's Playwright pins. It lives
+      # outside the checkout (~/.cache/ms-playwright), so the Actions cache keeps it under that Playwright's version and a
+      # hit skips the download; GitHub's Ubuntu image already holds the system libraries it needs.
+      - name: Read the Playwright version
+        id: playwright
+        run: |
+          version="$(node --input-type=module -e 'import manifest from "playwright-core/package.json" with { type: "json" }; console.log(manifest.version);')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Restore the browsers
+        id: browsers
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
       - name: Install the browsers
-        run: npx turbo run browsers:install --concurrency=1 --output-logs=new-only --ui=stream
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx --no-install playwright install --only-shell chromium
+      - name: Save the browsers
+        if: steps.browsers.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
       - name: Test with coverage
         run: >-
           npx turbo run test:coverage --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream --
           --shard=${{ matrix.shard }}/4 --passWithNoTests --reporter=default --reporter=blob
           --coverage.thresholds.lines=0 --coverage.thresholds.branches=0
           --coverage.thresholds.functions=0 --coverage.thresholds.statements=0
+      - name: Look for new task results
+        id: turbo-results
+        if: ${{ !cancelled() }}
+        run: *new-turbo-results
       - name: Save the Turborepo cache
-        if: always()
+        if: ${{ !cancelled() && steps.turbo-results.outputs.new == 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
@@ -168,7 +201,7 @@ jobs:
   coverage:
     name: Coverage
     needs: test
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
@@ -176,10 +209,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
       - name: Install dependencies
         uses: ./.github/actions/install
       - name: Download the blob reports
@@ -206,7 +235,7 @@ jobs:
   workflows:
     name: Workflows
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read

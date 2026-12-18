@@ -30,7 +30,7 @@ layer(NodeServices.layer, {
         'package.json': '{}',
         'README.md': '# Workspace',
         'skills/__MACOSX/example/SKILL.md': 'archived',
-        'skills/example/node_modules/dependency/index.js': 'module.exports = {};',
+        'skills/example/node_modules/dependency/index.js': 'export default {};',
         'skills/example/references/._work.md': 'apple double',
       });
 

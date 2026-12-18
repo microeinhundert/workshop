@@ -60,6 +60,14 @@ export const projectOf = (directory: string): Option.Option<string> => {
 };
 
 /**
+ * The root of the repository the docs app at the given folder belongs to: four folders above it, since the app is
+ * `projects/<project>/apps/docs`.
+ */
+export const repositoryRootOf = (directory: string) => {
+  return pipe(directory, String.split('/'), Array.dropRight(4), Array.join('/'));
+};
+
+/**
  * Where the sub-site of the docs app at the given folder is served below the given base path.
  */
 export const siteLocation = (directory: string, basePath: string): SiteLocation => {

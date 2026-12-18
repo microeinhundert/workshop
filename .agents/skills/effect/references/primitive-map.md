@@ -152,7 +152,7 @@ Search before concluding that no primitive exists, in this order: Effect core (`
    find node_modules/effect/src/http node_modules/@effect/ui-kit/src -maxdepth 1 -name '*.ts'
    ```
 
-   The grep also prints the `sideEffects` entries and the `null` keys such as `./internal/*`, which are not subpaths; skip them. Where `node` is allowed, `node -p "Object.keys(require('effect/package.json').exports)"` prints the keys alone. The auditor's shell is read-only `grep`, `find` and `sed -n`.
+   The grep also prints the `sideEffects` entries and the `null` keys such as `./internal/*`, which are not subpaths; skip them. Where `node` is allowed, `node --input-type=module -e 'import manifest from "effect/package.json" with { type: "json" }; console.log(Object.keys(manifest.exports));'` prints the keys alone. The auditor's shell is read-only `grep`, `find` and `sed -n`.
 
 3. Search the guides and the agent notes by keyword; the guides are annotated example files, one folder per topic:
 
