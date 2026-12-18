@@ -1,13 +1,8 @@
 import * as NodeFileSystem from '@effect/platform-node/NodeFileSystem';
 import * as NodePath from '@effect/platform-node/NodePath';
-import { defineConfig } from '@microeinhundert/harness-kit';
+import { DecisionSchema, defineConfig, GIT_SAFETY, type HookInput, HookInputSchema, PUBLISHING } from '@microeinhundert/harness-kit';
 import { markedFiles } from '@microeinhundert/workspaces';
-import { Array, Effect, Layer, Path } from 'effect';
-
-/**
- * What the verifier reads when a command is refused: the commands it may run.
- */
-const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries, with no option but --filter and --; git status|diff|log|show, without --output; node -v.';
+import { Array, Duration, Effect, Layer, Option, Path } from 'effect';
 
 /**
  * The folder of harness-kit's source, relative to the repository root.
@@ -74,26 +69,89 @@ const RELEASED_FILES = ['apps/**', 'packages/**', 'projects/*/apps/**', 'project
 const RELEASE_CHECK = 'node projects/release-kit/packages/release-kit/bin/release-kit.mjs check --base {diff_base}';
 
 /**
- * The repository's Claude Code hooks, which `harness-kit settings sync` writes into `.claude/settings.json`:
+ * What the verifier reads when a command is refused: the commands it may run.
+ */
+const VERIFIER_COMMANDS =
+  'The verifier only runs, each alone: npm run check|lint|typecheck|test|fmt:check|boundaries, with no option but -s and -- before the arguments and the --filter of turbo among them; git status|diff|log|show, without --output; node -v.';
+
+/**
+ * The command lines the verifier may run, each matched whole: the checks with no option that writes (`--fix`, `-u`,
+ * `--write`), read-only git without `--output`, and the version of node.
+ */
+const VERIFIER_COMMAND_LINES = [
+  /^npm run (?:-s )?(?:check|lint|typecheck|test|fmt:check|boundaries)(?: --(?: --filter(?:=\S+)?| [^\s-]\S*)*)?$/u,
+  /^git (?:status|diff|log|show)(?: (?!--output)\S+)*$/u,
+  /^node (?:-v|--version)$/u,
+];
+
+/**
+ * The shell syntax that would let a listed command run or write more than itself: an operator, a redirection, a
+ * substitution, a variable, quoting or an escape.
+ */
+const SHELL_SYNTAX = /[\n"$&'();<>\\`{|}]/u;
+
+/**
+ * Whether the verifier may run the command line: one listed command, with no shell syntax around it.
+ */
+const isVerifierCommand = (command: string) => {
+  const line = command.trim();
+
+  return !SHELL_SYNTAX.test(line) && VERIFIER_COMMAND_LINES.some((pattern) => {
+    return pattern.test(line);
+  });
+};
+
+/**
+ * The verifier's Bash calls: a listed command passes, any other is refused, so the agent stays read-only whatever its
+ * prompt says. Claude Code's own rules cannot tell one agent from another; the hook input's `agent_type` can.
+ */
+const verifierDecision = (input: HookInput) => {
+  if (HookInputSchema.guards.PreToolUse(input) && Option.exists(input.toolInput.command, isVerifierCommand)) {
+    return DecisionSchema.cases.Allow.make({});
+  }
+
+  return DecisionSchema.cases.Deny.make({
+    fix: 'Report the check to the main session instead of running it.',
+    reason: VERIFIER_COMMANDS,
+  });
+};
+
+/**
+ * The repository's Claude Code settings, which `harness-kit settings sync` writes into `.claude/settings.json`:
  *
+ * - Claude Code's own permission rules deny the git and GitHub commands that lose work, rewrite a pushed branch, run
+ *   around the git hooks or merge a pull request (`GIT_SAFETY`; the owner merges), and publishing a package from a
+ *   session (`PUBLISHING`; releases go through release-kit). The sync adds its own deny rules for this file, the
+ *   settings and the kit's state.
+ * - The `verifier` agent runs only its checks, read-only git and `node -v` (`verifier-commands`), since permission
+ *   rules apply to every agent alike.
  * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for workspace
  *   packages it would load from another checkout (`@microeinhundert/*` and the kit's own `@microeinhundert/harness-kit`) and,
  *   in a worktree, for a stale base and a full disk. A subagent started in a worktree, which gets no session start,
  *   gets the same two checks once, at its first Bash or editing call there.
  * - A worktree agent's call of the CodeGraph MCP tool, whose server serves the main checkout, must name the worktree
  *   as `projectPath`; the worktree gets its own index, built in the background or synced before the call.
- * - The `verifier` subagent runs only the repository's checks, read-only git commands and `node -v`, writes no file and
- *   sets no variable. The project's `PreToolUse` hook screens its calls, as it screens those of every agent, by the
- *   payload's `agent_type`.
  * - At a stop, a session that changed harness-kit's public surface but not its docs is reminded to update them, once
  *   for each state of the change.
  * - At a stop, a branch that changed a workspace a release-kit target ships, since it left `origin/main`, runs
  *   release-kit's changeset check, so a change that needs a changeset is not left to the pull request's advisory check.
- *
- * The kit's own `self-protection` and `hook-bypass` Policies run beside them.
  */
 export default defineConfig({
+  permissions: {
+    deny: [...GIT_SAFETY, ...PUBLISHING],
+  },
   policies: [
+    {
+      agentTypes: ['verifier'],
+      events: ['PreToolUse'],
+      failMode: 'closed',
+      id: 'verifier-commands',
+      run: (input) => {
+        return Effect.succeed(verifierDecision(input));
+      },
+      timeout: Duration.seconds(1),
+      tools: ['Bash'],
+    },
     {
       id: 'codegraph',
       use: 'codegraph',
@@ -105,44 +163,6 @@ export default defineConfig({
     {
       id: 'worktree-health',
       use: 'worktree-health',
-    },
-    {
-      id: 'verifier-commands',
-      options: {
-        agentTypes: ['verifier'],
-        allow: ['npm run check', 'npm run lint', 'npm run typecheck', 'npm run test', 'npm run fmt:check', 'npm run boundaries', 'git status', 'git diff', 'git log', 'git show', 'node'],
-        default: 'deny',
-        denyArgs: ['--output(?:=.*)?'],
-        denyAssignments: true,
-        denyWrites: true,
-        message: VERIFIER_COMMANDS,
-      },
-      use: 'command-policy',
-    },
-    {
-      // The allow-list above admits `npm run <check>` by its words, which leave options out: this table refuses every
-      // option but `--` and turbo's `--filter`, so no argument passed on to a check writes files (`--fix`, `-u`,
-      // `--graph=…`, `--write`).
-      id: 'verifier-npm',
-      options: {
-        agentTypes: ['verifier'],
-        denyArgs: ['-(?!-$|-filter(?:=.*)?$).*'],
-        message: VERIFIER_COMMANDS,
-        tool: 'npm',
-      },
-      use: 'command-policy',
-    },
-    {
-      // The allow-list above admits `node` by its program alone, since `-v` is an option: this table admits no argument
-      // but the version flag.
-      id: 'verifier-node',
-      options: {
-        agentTypes: ['verifier'],
-        denyArgs: ['(?!-v$|--version$).*'],
-        message: VERIFIER_COMMANDS,
-        tool: 'node',
-      },
-      use: 'command-policy',
     },
     {
       id: 'harness-kit-docs',
