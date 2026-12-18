@@ -93,6 +93,12 @@ export interface Policy<Requirements = never> {
   readonly failMode: FailMode;
   readonly id: PolicyId;
   /**
+   * Set on a Policy that runs at `harness-kit settings sync` rather than on a hook event (its `events` are none): the
+   * sync runs it as at a session start in the project's root and prints the context it gives, and `settings check`
+   * runs it as a dry run (`DryRun`) and reports the context it gives as drift.
+   */
+  readonly onSettingsSync?: boolean;
+  /**
    * How a person may loosen it (an environment variable, a user-level allow file); a refusal it lets through becomes a
    * note in the hook's output.
    */

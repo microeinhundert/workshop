@@ -32,7 +32,6 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR when the sync cannot finish', (it)
       );
 
       assert.include(context, `The rules of ${cwd} were not synced:`);
-      assert.include(context, 'They may be missing or stale for this session.');
     });
   });
 

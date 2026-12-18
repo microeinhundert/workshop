@@ -4,7 +4,8 @@ import { ConfigCheckFailed } from '#src/features/check/model/check-failures.ts';
 import { adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
 import { type BuiltInAdapter, type ConfiguredAdapter, type ExternalAdapter, FORGE_ADAPTER, TRACKER_ADAPTER } from '#src/features/config/model/config-adapters.ts';
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
-import { driftMessage, settingsDrift, settingsOf, type SettingsScope } from '#src/features/settings/lib/settings-sync.ts';
+import { checkedDrift } from '#src/features/settings/lib/settings-sync-policies.ts';
+import { driftMessage, settingsOf, type SettingsScope } from '#src/features/settings/lib/settings-sync.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { callExternal } from '#src/shared/api/external-call.ts';
 import { CAPABILITIES_OPERATION } from '#src/shared/model/protocol-message.ts';
@@ -162,7 +163,7 @@ export const checkConfig = Effect.fn('checkConfig')(function* (scope: SettingsSc
 
   const unanswered = yield* adapterProblems(config.adapters);
 
-  const drift = settingsDrift(current, synced);
+  const drift = yield* checkedDrift(place, current, synced);
 
   const settingsProblem = Option.liftPredicate(drift, Array.isReadonlyArrayNonEmpty).pipe(
     Option.map((lines) => {

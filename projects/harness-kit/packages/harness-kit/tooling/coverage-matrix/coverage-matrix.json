@@ -318,10 +318,9 @@
       "fingerprint": "f136b8111eb3",
       "coverage": {
         "tests": [
-          "tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently",
-          "tests/features/rules/lib/rules-rule.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked",
+          "tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them",
           "tests/features/rules/lib/rules-rule.places.test.ts > a session in the home folder, the config folder or below it writes no rules and says why",
-          "tests/tooling/reference-config/reference-harness.session.test.ts > P1: a session start copies the rules every repository gets and those of its stack into the working copy"
+          "tests/tooling/reference-config/reference-harness.session.test.ts > P1: a settings sync copies the rules every repository gets and those of its stack into the working copy, and names them"
         ]
       },
       "cases": [
@@ -329,14 +328,14 @@
           "id": "core-hooks/write-rules/1",
           "fingerprint": "4cd156fe8ff5",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
           }
         },
         {
           "id": "core-hooks/write-rules/2",
           "fingerprint": "b9cb5b38dfc4",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
           }
         },
         {
@@ -350,21 +349,21 @@
           "id": "core-hooks/write-rules/4",
           "fingerprint": "06e680078575",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/write-rules/5",
           "fingerprint": "0edf3376cdab",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > an exclude file that cannot be written still warns"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/write-rules/6",
           "fingerprint": "17551c0295cc",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > an exclude file with no final newline keeps its last pattern whole"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
@@ -385,7 +384,7 @@
           "id": "core-hooks/write-rules/9",
           "fingerprint": "3dc40e68bddc",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > writes the rules into the session folder and nothing at the repository root"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > writes the rules into the folder the sync runs in and nothing at the repository root"]
           }
         }
       ]
@@ -3886,38 +3885,35 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "644c3d715fa0",
       "coverage": {
-        "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+        "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
       },
       "cases": [
         {
           "id": "tracker-jira/write-rules/1",
           "fingerprint": "8e296b19286d",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
           }
         },
         {
           "id": "tracker-jira/write-rules/2",
           "fingerprint": "59e1c5aad7c2",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/write-rules/3",
           "fingerprint": "e1ac390004bf",
           "coverage": {
-            "tests": [
-              "tests/features/rules/lib/rules-rule.exclude.test.ts > a second start keeps an excluded target silent and adds no second line",
-              "tests/features/rules/lib/rules-rule.test.ts > a hand edit is overwritten, a dropped rule is gone, and files beside the target stay"
-            ]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a hand edit is overwritten, a dropped rule is gone, and files beside the target stay"]
           }
         },
         {
           "id": "tracker-jira/write-rules/4",
           "fingerprint": "d04b1eaed032",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a folder outside git gets the rules without a warning"]
           }
         },
         {
@@ -6102,7 +6098,7 @@
       "coverage": {
         "tests": [
           "tests/features/rules/lib/rules-rule.stacks.test.ts > a working copy of a stack receives its stack rules in their subfolder and nothing of another stack",
-          "tests/tooling/reference-config/reference-harness.session.test.ts > P1: a session start copies the rules every repository gets and those of its stack into the working copy"
+          "tests/tooling/reference-config/reference-harness.session.test.ts > P1: a settings sync copies the rules every repository gets and those of its stack into the working copy, and names them"
         ]
       },
       "cases": [
@@ -6124,7 +6120,7 @@
           "id": "stacks/write-rules/3",
           "fingerprint": "be97393d826a",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
           }
         },
         {
@@ -6175,35 +6171,35 @@
           "id": "stacks/write-rules/9",
           "fingerprint": "08dbd08d6072",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "stacks/write-rules/10",
           "fingerprint": "201845de8477",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > an ignore on the parent .claude folder counts, and nothing is added"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "stacks/write-rules/11",
           "fingerprint": "bae162c0136d",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "stacks/write-rules/12",
           "fingerprint": "271e920dfcc3",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "stacks/write-rules/13",
           "fingerprint": "eb720a1fac17",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a session folder that does not exist gets one line and nothing is written"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a project folder that does not exist gets one line and nothing is written"]
           }
         },
         {
@@ -6932,7 +6928,7 @@
           "id": "ops/write-rules/1",
           "fingerprint": "fd64170c3990",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
           }
         },
         {
@@ -6984,35 +6980,35 @@
           "id": "ops/write-rules/8",
           "fingerprint": "3fd5dbad3af9",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "ops/write-rules/9",
           "fingerprint": "b06c404d887b",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > an ignore on the parent .claude folder counts, and nothing is added"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "ops/write-rules/10",
           "fingerprint": "0791f1de94c2",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "ops/write-rules/11",
           "fingerprint": "ad7892ea0abf",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "ops/write-rules/12",
           "fingerprint": "64af75030848",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a session folder that does not exist gets one line and nothing is written"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a project folder that does not exist gets one line and nothing is written"]
           }
         },
         {

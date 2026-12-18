@@ -9,7 +9,7 @@ import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 /**
  * Which hook calls a built-in Policy runs for, known when the configuration loads: its events, tools and agent types.
  */
-export type RuleMatchers = Pick<PolicyRule, 'agentTypes' | 'events' | 'tools'>;
+export type RuleMatchers = Pick<PolicyRule, 'agentTypes' | 'events' | 'onSettingsSync' | 'tools'>;
 
 /**
  * How a Policy decides one call.

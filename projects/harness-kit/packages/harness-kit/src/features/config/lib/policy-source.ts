@@ -114,6 +114,30 @@ const placedPolicies = Effect.fnUntraced(function* (constructors: readonly Polic
 });
 
 /**
+ * The Policies of the configuration at the given path that run at `harness-kit settings sync` (`onSettingsSync`) rather
+ * than on a hook event, each placed with the configuration's project resolver and ready to run with read-only adapters
+ * built into the caller's scope. Fails with the configuration's failure.
+ */
+export const settingsSyncPolicies = Effect.fn('settingsSyncPolicies')(function* (configFile: string) {
+  const services = yield* constructorServices;
+  const config = yield* loadedConfig(BUILT_IN_CONSTRUCTORS, configFile);
+  const resolver = yield* makeProjectResolver(config.projects);
+
+  const syncing = Array.filter(config.policies, (policy) => {
+    return policy.onSettingsSync === true;
+  });
+
+  return yield* readyPolicies(
+    {
+      packageManager: config.packageManager,
+      policies: Array.map(syncing, placePolicy(resolver)),
+    },
+    services,
+    adapterLayer(config.adapters, 'read-only'),
+  );
+});
+
+/**
  * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
  * Policies, each placed where its `stack` or `whenFile` runs it with the configuration's project resolver, or, when it
  * cannot be used, the broken configuration's Policies, which name the problem and its fix to the agent, each with

@@ -48,11 +48,12 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR', (it) => {
         }),
         Option.some('open'),
       );
-      assert.deepStrictEqual(rule.events, ['SessionStart']);
+      assert.deepStrictEqual(rule.events, []);
+      assert.isTrue(rule.onSettingsSync);
     });
   });
 
-  it.effect('a working copy receives every always-on rule, byte-identical and silently', () => {
+  it.effect('a working copy receives every always-on rule, byte-identical, and the sync names them', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -64,16 +65,13 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR', (it) => {
 
       const context = yield* rulesStart(alwaysFrom(harness), {
         cwd,
-        env: {
-          CLAUDE_PROJECT_DIR: cwd,
-        },
       });
 
       const written = yield* filesBelow(path.join(cwd, '.claude', 'rules', 'harness'));
       const copy = yield* fileSystem.readFile(path.join(cwd, '.claude', 'rules', 'harness', 'writing.md'));
       const original = yield* fileSystem.readFile(path.join(harness, 'rules', 'writing.md'));
 
-      assert.strictEqual(context, '');
+      assert.strictEqual(context, 'Wrote the new or changed rules review.md, writing.md into .claude/rules/harness.');
       assert.deepStrictEqual(written, ['review.md: # Review\n\nRead the diff twice.', 'writing.md: # Writing\n\nShort sentences.']);
       assert.deepStrictEqual(copy, original);
     });
@@ -107,12 +105,12 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR', (it) => {
 
       const written = yield* filesBelow(path.join(cwd, '.claude', 'rules'));
 
-      assert.strictEqual(context, '');
+      assert.strictEqual(context, 'Wrote the new or changed rules writing.md into .claude/rules/harness.\n\nRemoved the rules review.md from .claude/rules/harness, which are no longer in their sources.');
       assert.deepStrictEqual(written, ['harness/writing.md: # Writing\n\nShort sentences.', 'other/jira.md: another target', 'stray.md: a flat rule of another writer']);
     });
   });
 
-  it.effect('writes the rules into the session folder and nothing at the repository root', () => {
+  it.effect('writes the rules into the folder the sync runs in and nothing at the repository root', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const harness = yield* temporaryDirectory(HARNESS_RULES);
@@ -126,9 +124,6 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR', (it) => {
 
       yield* rulesStart(alwaysFrom(harness), {
         cwd: web,
-        env: {
-          CLAUDE_PROJECT_DIR: web,
-        },
       });
       const inSession = yield* filesBelow(path.join(web, '.claude', 'rules', 'harness'));
       const atRoot = yield* filesBelow(path.join(root, '.claude'));
@@ -172,7 +167,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR', (it) => {
       const written = yield* filesBelow(path.join(cwd, '.claude', 'rules', 'harness'));
 
       assert.strictEqual(missing, `The rules folder ${path.join(cwd, 'rules')} does not exist, so its rules were not written.`);
-      assert.strictEqual(found, '');
+      assert.include(found, 'Wrote the new or changed rules ');
       assert.lengthOf(written, 2);
     });
   });

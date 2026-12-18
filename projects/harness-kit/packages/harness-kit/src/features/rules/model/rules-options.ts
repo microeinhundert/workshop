@@ -85,40 +85,14 @@ const TargetSchema = Schema.NonEmptyString.check(
 );
 
 /**
- * What the sync does when git does not ignore the target: add it to the repository's `info/exclude` (and warn when that
- * does not help), warn, or nothing.
- */
-export const IgnoreModeSchema = Schema.Literals(['info-exclude', 'warn', 'none']);
-
-/**
- * What the sync does when git does not ignore the target.
- */
-export type IgnoreMode = typeof IgnoreModeSchema.Type;
-
-/**
  * The options of the rules Policy, as a configuration writes them. Each option's meaning and default are on the option
  * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
  * site's option tables render.
  */
 export const RulesOptionsSchema = Schema.Struct({
-  announceBudget: Schema.optionalKey(
-    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
-      description: 'How many bytes of rule text `announceChanged` adds to the session at most; past it, the remaining file names are listed (8192 when absent).',
-    }),
-  ),
-  announceChanged: Schema.optionalKey(
-    Schema.Boolean.annotate({
-      description: 'Whether the text of each new or changed rule, not an unchanged one, is added to the session context, so a session that started before a rule changed works from the new text; `false` when absent.',
-    }),
-  ),
   deadlineMillis: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThan(0)).annotate({
       description: 'How long the sync may take, in milliseconds, before it says why it could not finish (6000 when absent).',
-    }),
-  ),
-  ignore: Schema.optionalKey(
-    IgnoreModeSchema.annotate({
-      description: "What it does when git does not ignore the target: `info-exclude` adds it to the repository's `info/exclude` and warns only if git still does not ignore it, `warn` only warns, `none` does neither; `info-exclude` when absent.",
     }),
   ),
   sources: Schema.Array(RuleSourceSchema).annotate({
@@ -126,7 +100,7 @@ export const RulesOptionsSchema = Schema.Struct({
   }),
   target: Schema.optionalKey(
     TargetSchema.annotate({
-      description: "The folder below `.claude/rules/`, relative to the session's folder, that the sync writes its rules into at each start, removing only the files it wrote before; `.claude/rules/harness` when absent.",
+      description: "The folder below `.claude/rules/`, relative to the project's root, that `harness-kit settings sync` writes its rules into, removing only the files it wrote before; `.claude/rules/harness` when absent.",
       examples: ['.claude/rules/harness'],
     }),
   ),
@@ -141,10 +115,7 @@ export type RulesOptions = typeof RulesOptionsSchema.Type;
  * The rules options with their defaults filled in, the sources in the order they are copied.
  */
 export interface RulesSettings {
-  readonly announceBudget: number;
-  readonly announceChanged: boolean;
   readonly deadline: Duration.Duration;
-  readonly ignore: IgnoreMode;
   readonly sources: readonly RuleSource[];
   readonly target: string;
 }
@@ -153,11 +124,6 @@ export interface RulesSettings {
  * The target when the options name none.
  */
 const DEFAULT_TARGET = '.claude/rules/harness';
-
-/**
- * The bytes of rule text announced at most when the options name no budget: 8 KiB.
- */
-const DEFAULT_ANNOUNCE_BUDGET = 8192;
 
 /**
  * The rank of a scope in the copy order.
@@ -178,10 +144,7 @@ const BY_SCOPE: Order.Order<RuleSource> = Order.mapInput(Order.Number, (source: 
  */
 export const rulesSettings = (options: RulesOptions): RulesSettings => {
   return {
-    announceBudget: options.announceBudget ?? DEFAULT_ANNOUNCE_BUDGET,
-    announceChanged: options.announceChanged ?? false,
     deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
-    ignore: options.ignore ?? 'info-exclude',
     sources: Array.sort(options.sources, BY_SCOPE),
     target: options.target ?? DEFAULT_TARGET,
   };

@@ -75,7 +75,7 @@ export const EXPLAINED_BUILT_INS: readonly ExplainedBuiltIn[] = [
         },
       ],
     },
-    starts: ['git'],
+    starts: [],
   },
   quietWith('status-sync', {
     roles: [

@@ -10,8 +10,9 @@ import type { PackageManagerFailure } from '#src/features/package-manager/model/
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
-import { DEFAULT_RUNTIME, type HookBin, hookDrift, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, type SettingsFile, syncHooks } from '#src/features/settings/model/hook-settings.ts';
-import { permissionDrift, placedPermissions, protectionRules } from '#src/features/settings/model/permission-settings.ts';
+import { checkedDrift, printedReports, settingsDrift } from '#src/features/settings/lib/settings-sync-policies.ts';
+import { DEFAULT_RUNTIME, type HookBin, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
+import { placedPermissions, protectionRules } from '#src/features/settings/model/permission-settings.ts';
 import { SettingsConfigBroken, SettingsDrifted, SettingsScopeConflict } from '#src/features/settings/model/settings-failures.ts';
 
 /**
@@ -225,14 +226,6 @@ const configuredTarget = (target: HookTarget, hookRuntime: Option.Option<string>
 };
 
 /**
- * Each way a settings file differs from the synced one: its hook entries by event, then its permission rules and its
- * sandbox; none when they match.
- */
-export const settingsDrift = (current: SettingsFile, synced: SettingsFile) => {
-  return Array.appendAll(hookDrift(current, synced), permissionDrift(current, synced));
-};
-
-/**
  * The settings file of the scope and its configuration.
  */
 const placeOf = (scope: SettingsScope, flag: Option.Option<string>) => {
@@ -321,16 +314,17 @@ export const syncSettings = Effect.fn('syncSettings')(function* (scope: Settings
   }
 
   if (Array.isReadonlyArrayEmpty(settingsDrift(current, synced))) {
-    return yield* Console.log(`${place.file} already has the settings ${place.configFile} needs.`);
+    yield* Console.log(`${place.file} already has the settings ${place.configFile} needs.`);
+  } else {
+    yield* writeSettings(place.file, synced, read);
+    yield* Console.log(`Wrote the settings ${place.configFile} needs into ${place.file}.`);
   }
-
-  yield* writeSettings(place.file, synced, read);
 
   if (Array.isReadonlyArrayNonEmpty(foreign)) {
     yield* Console.log(droppedMessage(place, foreign));
   }
 
-  return yield* Console.log(`Wrote the settings ${place.configFile} needs into ${place.file}.`);
+  return yield* printedReports(place);
 });
 
 /**
@@ -343,12 +337,13 @@ export const driftMessage = (place: Pick<SettingsPlace, 'configFile' | 'file'>, 
 };
 
 /**
- * Fails with `SettingsDrifted`, naming each event whose entry is missing, stale or changed and each permission rule or
- * sandbox that differs, when the scope's settings file does not hold what the configuration needs.
+ * Fails with `SettingsDrifted`, naming each event whose entry is missing, stale or changed, each permission rule or
+ * sandbox that differs and each rules target that is out of date, when the scope's settings file and rules do not
+ * hold what the configuration needs.
  */
 export const checkSettings = Effect.fn('checkSettings')(function* (scope: SettingsScope, flag: Option.Option<string>) {
   const { current, place, synced } = yield* settingsOf(scope, flag);
-  const drift = settingsDrift(current, synced);
+  const drift = yield* checkedDrift(place, current, synced);
 
   if (Array.isReadonlyArrayNonEmpty(drift)) {
     return yield* SettingsDrifted.make({
