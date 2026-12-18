@@ -1,12 +1,12 @@
 # FLUX prompting rules
 
-Black Forest Labs' prompting rules for FLUX 3 and FLUX 3.1 Image (sources below), applied to Recast's requests. They govern **every prompt text you write**: the caption of a new image, a change or a group, and the `desc` of every layout row. [One final frame](one-final-frame.md) owns what a caption contains and in which order; this file owns how each sentence of it, and of each `desc`, is written. Run the [optimization pass](#optimization-pass) on every caption and `desc` before each `generate_image` call. For a request beyond these rules, such as a named art style, read the matching BFL guide with `list_skills` and `get_skill`.
+Black Forest Labs' prompting rules for FLUX 3 and FLUX 3.1 Image (sources below), applied to Recast's requests. They govern **every prompt text you write**: the caption of a new image, a change or a group, and the `desc` of every layout row. [One final frame](one-final-frame.md) owns what a caption contains and in which order; this file owns how each sentence of it, and of each `desc`, is written. Run the [optimization pass](#optimization-pass) on every caption and `desc` before each `studio_runs_create` call. For a request beyond these rules, such as a named art style, read the matching BFL guide ([sources](#sources)).
 
 ## What the request holds
 
-- **Image 1 is the scene** (`<ref_image_0>`), image 2 the person (`<ref_image_1>`), later images the references (`<ref_image_2>` and on), in `input_medias` order. The scene comes first, so the result keeps its frame.
-- **The boxes travel beside the prompt** as `bounding_boxes`; the caption cites a row only as `<id>`.
-- **Settings are not prompt text.** Grounding, aspect ratio and resolution are request fields ([generate and deliver](generate-and-deliver.md#the-request)). FLUX 3.1 Image has no negative prompt, seed, guidance or prompt-upsampling field, and Recast sends no mask: none of them appears as words in a prompt.
+- **Image 1 is the scene**, image 2 the person, image 3 and on the references, in the order of `inputs`. The scene comes first, so the result keeps its frame.
+- **The boxes travel beside the prompt** as the `boundingBoxes` setting; the caption cites a row only as `<id>`.
+- **Settings are not prompt text.** Grounding, aspect ratio and resolution are settings of the run ([generate and deliver](generate-and-deliver.md#the-request)). FLUX 3.1 Image has no negative prompt, seed, guidance or prompt-upsampling setting, and Recast sends no mask: none of them appears as words in a prompt.
 - **Runs differ.** With no seed the same prompt gives a different image each time, so a detail that must hold is named.
 
 ## Core rules
@@ -24,8 +24,8 @@ Black Forest Labs' prompting rules for FLUX 3 and FLUX 3.1 Image (sources below)
 
 Every Recast caption edits image 1, so it is written as BFL's edit record:
 
-1. **Name the image and the operation.** "Modify the street photograph `<ref_image_0>` by replacing …", "Edit the kitchen photograph `<ref_image_0>` by placing …".
-2. **Give each change where, what and into what.** Name the target precisely enough that only one thing matches, by position, size, color or neighbour ("the seated woman at frame-right on the curb", not "the woman"), then what it becomes ("with `<person_1>`, the person from `<ref_image_1>`, …").
+1. **Name the image and the operation.** "Modify the street photograph in image 1 by replacing …", "Edit the kitchen photograph in image 1 by placing …".
+2. **Give each change where, what and into what.** Name the target precisely enough that only one thing matches, by position, size, color or neighbour ("the seated woman at frame-right on the curb", not "the woman"), then what it becomes ("with `<person_1>`, the person from image 2, …").
 3. **Name the details that must hold.** "Preserving her facial identity, complexion and hairline", "keeping the print on the front of the T-shirt".
 4. **List what stays, by name.** End with one preservation sentence naming every major element of the scene, not only "the rest of the image": "Keep the rest of the scene exactly unchanged, preserving the storefronts, the cobblestones, the parked bicycle and the other pedestrians." Name only elements that are really there.
 
@@ -33,16 +33,16 @@ Several changes stay in one record, each with its own place. "Remove X" is an in
 
 ## References
 
-- **One tag per image, the same way every time.** Use `<ref_image_N>` and cite every image the prompt relies on. Never switch between "image 2", "the second photo" and `<ref_image_1>` for the same image, and never use `@` mentions.
-- **State each image's role.** Setting: "the café in `<ref_image_0>`"; subject: "the person from `<ref_image_1>`"; product: "the handbag from `<ref_image_2>`, its gold clasp facing the camera". A reference contributes only the traits the user asked for; name each one, and only those.
-- **Say how the pieces relate.** "The person from `<ref_image_1>` sits on the bench in `<ref_image_0>`, holding the cup from `<ref_image_2>` in her right hand."
-- **Say how the person fits.** They take the light, perspective, scale and photographic treatment of image 1: "lit by the same low afternoon sun from the left as the rest of `<ref_image_0>`".
+- **One name per image, the same way every time.** Write "image N", counted from 1, and cite every image the prompt relies on. "The second photo", `<ref_image_N>` and `@` mentions are other names for the same image: BFL's API examples count `<ref_image_N>` from 0, so a tag could point at the wrong photo.
+- **State each image's role.** Setting: "the café in image 1"; subject: "the person from image 2"; product: "the handbag from image 3, its gold clasp facing the camera". A reference contributes only the traits the user asked for; name each one, and only those.
+- **Say how the pieces relate.** "The person from image 2 sits on the bench in image 1, holding the cup from image 3 in her right hand."
+- **Say how the person fits.** They take the light, perspective, scale and photographic treatment of image 1: "lit by the same low afternoon sun from the left as the rest of image 1".
 
 ## Box tokens and descriptions
 
 - **Cite every row's `<id>` once in the caption, beside the element it names**, and say its position in words too ("`<person_1>` stands at frame-right beside the doorway"). A token without a row, or a row without a token, is an error.
 - **IDs are short, lowercase and unique**: `person_1`, `hair_1`, `bag_1`.
-- **A `desc` describes appearance**: material, color, pose, expression and visible details, in one or two affirmative sentences about that element only. It names the element's source image ("The person from `<ref_image_1>` …"), carries the caption's choices and never contradicts it.
+- **A `desc` describes appearance**: material, color, pose, expression and visible details, in one or two affirmative sentences about that element only. It names the element's source image ("The person from image 2 …"), carries the caption's choices and never contradicts it.
 - **Exact text gets its own row** when there is more than one block of it, with the quoted wording in that row's `desc`.
 - **Boxes guide; they do not clip.** Every claim about the result stays a description, never a guarantee.
 
@@ -86,7 +86,7 @@ When an unwanted element keeps appearing, describe the wanted state more specifi
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | "make it look better"              | "warm the light to late-afternoon sun from the left and soften the shadows on her face; keep the background unchanged" | A visible change, and what stays         |
 | "change her top"                   | "change her grey T-shirt to a #c0392b linen shirt, keeping her necklace"                                               | The target, the new value, a held detail |
-| "put the person in the photo"      | "`<person_1>`, the person from `<ref_image_1>`, sits on the second café chair at frame-left, facing the camera"        | Role, position, pose                     |
+| "put the person in the photo"      | "`<person_1>`, the person from image 2, sits on the second café chair at frame-left, facing the camera"        | Role, position, pose                     |
 | "long hair"                        | "straight light-brown hair falls behind her shoulders to mid-back, its tapered ends resting on the chair back"         | Route and endpoint                       |
 | "remove the person" (two in frame) | "remove the man in the blue coat at frame-right; keep the woman at the counter unchanged"                              | Only one thing matches                   |
 
@@ -94,7 +94,7 @@ When an unwanted element keeps appearing, describe the wanted state more specifi
 
 Run it on the caption and each `desc`, rewrite until every line holds, then send:
 
-1. **Roles and tags**: each image is cited by its own tag, the same way throughout, with its role stated; every image the prompt relies on is cited, and no image the request does not carry.
+1. **Roles and numbers**: each image is cited as "image N", the same way throughout, with its role stated; every image the prompt relies on is cited, and no image the request does not carry.
 2. **Edit record**: the opening names image 1's medium and the operation; every change says where, what and into what; one thing matches each description; the closing preservation sentence names the scene's major elements.
 3. **Order**: medium, then subject and change, then setting, light and framing; the most important detail first.
 4. **Visible only**: no evaluative words, quality tags, intentions or history; at most one generic realism cue; one or two effects at most.

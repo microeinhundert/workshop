@@ -35,7 +35,7 @@ Install it in the ChatGPT desktop app from a personal marketplace ([Package your
    }
    ```
 
-3. Restart the ChatGPT desktop app, open the Plugins Directory, choose the personal marketplace and install Recast. ChatGPT asks you to sign in to FLUX: the organization you pick there pays for every image.
+3. Restart the ChatGPT desktop app, open the Plugins Directory, choose the personal marketplace and install Recast. ChatGPT asks you to sign in to FLUX: the organization you pick there pays for every image, and Studio is the only access Recast needs.
 4. In a new chat, attach the scene photo and then the person photo and ask Recast to put the person into the scene.
 
 After a change, stage the plugin again into an emptied folder and restart the app.
@@ -48,7 +48,7 @@ After a change, stage the plugin again into an emptied folder and restart the ap
    claude --plugin-dir projects/recast/apps/plugin/claude
    ```
 
-2. Run `/mcp`, choose `plugin:recast:flux` and sign in to FLUX: the organization you pick there pays for every image.
+2. Run `/mcp`, choose `plugin:recast:flux` and sign in to FLUX: the organization you pick there pays for every image, and Studio is the only access Recast needs.
 3. Give the paths of the scene photo and then the person photo, and ask Recast to put the person into the scene.
 
 Claude Code reads the folder on every start, so a change needs only a restart.
@@ -58,7 +58,7 @@ Claude Code reads the folder on every start, so a change needs only a restart.
 - **The workflow**: each platform's `SKILL.md` routes each request (a new composition, a change, variations, an outfit-only change, the history) and owns the two modes and the spending rules; each file in its `references/` owns one concern: the [choices](chatgpt/skills/recast/references/questions.md), the [pose](chatgpt/skills/recast/references/pose.md), the [hair fall](chatgpt/skills/recast/references/hair-fall.md), [products](chatgpt/skills/recast/references/products.md), [photos from the web](chatgpt/skills/recast/references/web-search.md), the [caption](chatgpt/skills/recast/references/one-final-frame.md), the [layout](chatgpt/skills/recast/references/box-layout.md), the [FLUX prompting rules](chatgpt/skills/recast/references/flux-prompting-rules.md) and [generating and delivering](chatgpt/skills/recast/references/generate-and-deliver.md).
 - **The two skills** say the same thing and differ only where the host does: ChatGPT's questionnaire tool, web search, image viewer and plugin sign-in in `chatgpt/`; `AskUserQuestion`, `WebSearch`, photos by file path, result links and `/mcp` in `claude/`.
 - **The tools** are the FLUX MCP server's, as BFL documents them: [FLUX MCP server](https://docs.bfl.ai/api_integration/mcp_integration.md), [FLUX 3.1 Image](https://docs.bfl.ai/flux_3_1/flux31_image_overview.md) and its [bounding boxes](https://docs.bfl.ai/flux_3_1/flux31_image_bounding_boxes.md).
-- **Billing**: every image is billed in BFL credits to the organization chosen at the FLUX sign-in; Recast makes none without the user's request and says the count before each call.
+- **Billing**: every image is billed in FLUX Studio credits to the organization chosen at the FLUX sign-in; Recast makes none without the user's request and says the count before each call.
 
 ## Development
 
