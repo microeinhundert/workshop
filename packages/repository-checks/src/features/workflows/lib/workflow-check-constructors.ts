@@ -2,7 +2,7 @@ import { checkConstructor, type CheckContext, type Finding, NoOptionsSchema } fr
 import { repositoryAt } from '@microeinhundert/workspaces';
 import { Array, Effect, Option } from 'effect';
 
-import { repositoryWorkflows, rootCheckScript } from '#src/features/workflows/lib/repository-workflows.ts';
+import { repositoryWorkflows, repositoryWorkflowsAndActions, rootCheckScript } from '#src/features/workflows/lib/repository-workflows.ts';
 import { checksMissingFromCi, unpinnedActions, unsavedCacheKeys } from '#src/features/workflows/lib/workflow-checks.ts';
 import type { NamedWorkflow, Workflow } from '#src/features/workflows/model/workflow.ts';
 
@@ -99,14 +99,14 @@ export const CI_COVERS_CHECK_CONSTRUCTOR = checkConstructor({
 /**
  * Builds the `pinned-actions` Check: every action and reusable workflow of another repository is used at a full
  * commit, and every Docker image by its digest; a reference into this repository (`./…`) is pinned by the commit
- * itself.
+ * itself. It reads the steps of the repository's composite actions too.
  */
 export const PINNED_ACTIONS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {
     return {
       id: entry.id,
       run: (context) => {
-        return Effect.map(repositoryWorkflows(context.root), (workflows) => {
+        return Effect.map(repositoryWorkflowsAndActions(context.root), (workflows) => {
           return Array.map(unpinnedActions(workflows), (unpinned): Finding => {
             return {
               fix: 'Pin it to a full commit (`owner/repo@<40 hex digits> # v1.2.3`), or an image to its digest (`docker://image@sha256:<digest>`).',
@@ -125,14 +125,15 @@ export const PINNED_ACTIONS_CONSTRUCTOR = checkConstructor({
 /**
  * Builds the `saved-cache-keys` Check: every `key:` an `actions/cache/restore` step asks for is one some
  * `actions/cache/save` step writes, and every `restore-keys:` line a prefix of one, since a restore nothing saves
- * always misses without a message.
+ * always misses without a message. It reads the cache steps of the repository's composite actions too, beside the
+ * workflows' jobs.
  */
 export const SAVED_CACHE_KEYS_CONSTRUCTOR = checkConstructor({
   make: (_options, entry) => {
     return {
       id: entry.id,
       run: (context) => {
-        return Effect.map(repositoryWorkflows(context.root), (workflows) => {
+        return Effect.map(repositoryWorkflowsAndActions(context.root), (workflows) => {
           return Array.map(unsavedCacheKeys(workflows), (unsaved): Finding => {
             return {
               fix: 'Save the key in an `actions/cache/save` step of the workflows, or restore a key one of them saves.',

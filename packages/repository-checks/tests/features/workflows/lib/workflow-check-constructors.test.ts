@@ -50,6 +50,48 @@ const REPOSITORY: FileTree = {
 };
 
 /**
+ * A repository whose composite action uses an action by its tag, restores a key the workflow saves and one nothing
+ * saves, and saves the key the workflow restores; a folder of its actions folder without an `action.yml` is no action.
+ */
+const ACTION_REPOSITORY: FileTree = {
+  '.github/actions/install/action.yml': unindent`
+    name: Install
+    runs:
+      using: composite
+      steps:
+        - uses: actions/setup-node@v6
+        - uses: actions/cache/restore@0123456789abcdef0123456789abcdef01234567
+          with:
+            key: node-modules
+        - uses: actions/cache/restore@0123456789abcdef0123456789abcdef01234567
+          with:
+            key: npm-cache
+        - uses: actions/cache/save@0123456789abcdef0123456789abcdef01234567
+          with:
+            key: browsers
+  `,
+  '.github/actions/notes/README.md': 'Notes on the actions.\n',
+  '.github/actions/README.md': 'The repository’s composite actions.\n',
+  '.github/workflows/ci.yml': unindent`
+    on: [push]
+    jobs:
+      tasks:
+        steps:
+          - uses: ./.github/actions/install
+          - uses: actions/cache/restore@0123456789abcdef0123456789abcdef01234567
+            with:
+              key: browsers
+          - uses: actions/cache/save@0123456789abcdef0123456789abcdef01234567
+            with:
+              key: node-modules
+  `,
+  'package.json': {
+    name: 'root',
+    workspaces: [],
+  },
+};
+
+/**
  * The new Violations of the Check a constructor builds with its defaults, over the repository of the given files.
  */
 const newViolations = Effect.fn('newViolations')(function* (constructor: CheckConstructor, files: FileTree) {
@@ -146,6 +188,36 @@ layer(NodeServices.layer)('Workflow checks', (it) => {
           fix: 'Save the key in an `actions/cache/save` step of the workflows, or restore a key one of them saves.',
           message: 'ci.yml tasks key: turbo-cache is restored, but no `actions/cache/save` step of any workflow saves it, so the restore always misses.',
           subject: 'ci.yml tasks key: turbo-cache',
+        },
+      ]);
+    });
+  });
+
+  it.effect('reports an action a composite action uses that is not pinned, naming the action', () => {
+    return Effect.gen(function* () {
+      const violations = yield* newViolations(PINNED_ACTIONS_CONSTRUCTOR, ACTION_REPOSITORY);
+
+      assert.deepStrictEqual(violations, [
+        {
+          entry: CheckIdSchema.make('pinned-actions'),
+          fix: 'Pin it to a full commit (`owner/repo@<40 hex digits> # v1.2.3`), or an image to its digest (`docker://image@sha256:<digest>`).',
+          message: 'actions/install/action.yml runs: actions/setup-node@v6 is not pinned to a full commit or digest: a tag or a branch can move to other code after review.',
+          subject: 'actions/install/action.yml runs: actions/setup-node@v6',
+        },
+      ]);
+    });
+  });
+
+  it.effect('reads the cache steps of composite actions beside the workflows’ jobs, reporting the key nothing saves', () => {
+    return Effect.gen(function* () {
+      const violations = yield* newViolations(SAVED_CACHE_KEYS_CONSTRUCTOR, ACTION_REPOSITORY);
+
+      assert.deepStrictEqual(violations, [
+        {
+          entry: CheckIdSchema.make('saved-cache-keys'),
+          fix: 'Save the key in an `actions/cache/save` step of the workflows, or restore a key one of them saves.',
+          message: 'actions/install/action.yml runs key: npm-cache is restored, but no `actions/cache/save` step of any workflow saves it, so the restore always misses.',
+          subject: 'actions/install/action.yml runs key: npm-cache',
         },
       ]);
     });
