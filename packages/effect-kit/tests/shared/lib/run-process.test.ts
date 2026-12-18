@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
-import { ByteSize, Duration, Effect, Fiber, Function, PlatformError, Ref, Sink, Stream } from 'effect';
+import { ByteSize, Duration, Effect, Fiber, PlatformError, Ref } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
 import { runProcess } from '#src/shared/lib/run-process.ts';
+import { failingExitSpawner } from '#tests/helpers/failing-exit-spawner.ts';
 
 /**
  * More than a pipe buffer holds (64 KiB on Linux, 16 KiB elsewhere).
@@ -41,31 +42,6 @@ const recordingSpawner = Effect.fnUntraced(function* (pids: Ref.Ref<readonly num
     });
   });
 });
-
-/**
- * A spawner whose process ends with no output and whose exit cannot be observed: its `exitCode` and `exitStatus` fail
- * with the given error.
- */
-const failingExitSpawner = (failure: PlatformError.PlatformError) => {
-  return ChildProcessSpawner.make(() => {
-    return Effect.succeed(
-      ChildProcessSpawner.makeHandle({
-        all: Stream.empty,
-        exitCode: Effect.fail(failure),
-        exitStatus: Effect.fail(failure),
-        getInputFd: Function.constant(Sink.drain),
-        getOutputFd: Function.constant(Stream.empty),
-        isRunning: Effect.succeed(false),
-        kill: Function.constant(Effect.void),
-        pid: ChildProcessSpawner.ProcessId(1),
-        stderr: Stream.empty,
-        stdin: Sink.drain,
-        stdout: Stream.empty,
-        unref: Effect.succeed(Effect.void),
-      }),
-    );
-  });
-};
 
 /**
  * A failure of the exit of a process, of the given kind and operation, with the given cause.

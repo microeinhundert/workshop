@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
-import { Clock, Duration, Effect, Function, PlatformError, Sink, Stream } from 'effect';
+import { Clock, Duration, Effect, PlatformError } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
 import { runBoundedProcess } from '#src/shared/lib/run-bounded-process.ts';
+import { failingExitSpawner } from '#tests/helpers/failing-exit-spawner.ts';
 
 /**
  * How long a case gets before it counts as a hang.
@@ -19,31 +20,6 @@ const node = (script: string) => {
   return ChildProcess.make('node', ['-e', script], {
     forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
-  });
-};
-
-/**
- * A spawner whose process starts, ends with no output and whose exit cannot be observed: its `exitStatus` fails with
- * the given error.
- */
-const lostSpawner = (failure: PlatformError.PlatformError) => {
-  return ChildProcessSpawner.make(() => {
-    return Effect.succeed(
-      ChildProcessSpawner.makeHandle({
-        all: Stream.empty,
-        exitCode: Effect.fail(failure),
-        exitStatus: Effect.fail(failure),
-        getInputFd: Function.constant(Sink.drain),
-        getOutputFd: Function.constant(Stream.empty),
-        isRunning: Effect.succeed(false),
-        kill: Function.constant(Effect.void),
-        pid: ChildProcessSpawner.ProcessId(1),
-        stderr: Stream.empty,
-        stdin: Sink.drain,
-        stdout: Stream.empty,
-        unref: Effect.succeed(Effect.void),
-      }),
-    );
   });
 };
 
@@ -128,7 +104,7 @@ layer(NodeServices.layer, {
         module: 'ChildProcess',
       });
 
-      const failure = yield* runBoundedProcess(node(''), Duration.seconds(20)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lostSpawner(lost)), Effect.flip);
+      const failure = yield* runBoundedProcess(node(''), Duration.seconds(20)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, failingExitSpawner(lost)), Effect.flip);
 
       assert.instanceOf(failure.reason, ProcessLost);
       assert.strictEqual(failure.reason.cause, lost);
