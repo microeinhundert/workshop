@@ -4,8 +4,9 @@ import type { PermissionRule } from '#src/features/permissions/model/native-perm
 
 /**
  * Deny rules for git and GitHub commands a session cannot take back: discarding uncommitted work (`reset --hard`,
- * `checkout -- <paths>`, `checkout .`, `restore`, `clean`), dropping stash entries, rewriting a pushed branch, running
- * a commit or push around the repository's git hooks, and merging a pull request. Spread it into `permissions.deny`.
+ * `checkout [<tree-ish>] -- <paths>`, `checkout .`, `checkout -f`, `switch -f` and `--discard-changes`, `restore`,
+ * `clean`), dropping stash entries, rewriting a pushed branch (`--force`, a `+` refspec, `--mirror`), running a commit
+ * or push around the repository's git hooks, and merging a pull request. Spread it into `permissions.deny`.
  *
  * A Bash rule matches the command's text only: `sh -c 'git clean -fd'` or `git -C . clean -fd` does not match and goes
  * to auto mode's classifier, which refuses those by default; the sandbox, branch protection and CI cover the rest.
@@ -13,7 +14,15 @@ import type { PermissionRule } from '#src/features/permissions/model/native-perm
 export const GIT_SAFETY: readonly PermissionRule[] = [
   'Bash(git reset --hard*)',
   'Bash(git checkout -- *)',
+  'Bash(git checkout * -- *)',
   'Bash(git checkout .)',
+  'Bash(git checkout -f*)',
+  'Bash(git checkout --force*)',
+  'Bash(git checkout * --force*)',
+  'Bash(git switch --discard-changes*)',
+  'Bash(git switch * --discard-changes*)',
+  'Bash(git switch -f*)',
+  'Bash(git switch --force*)',
   'Bash(git restore *)',
   'Bash(git clean *)',
   'Bash(git stash drop*)',
@@ -22,6 +31,9 @@ export const GIT_SAFETY: readonly PermissionRule[] = [
   'Bash(git push -f*)',
   'Bash(git push * --force*)',
   'Bash(git push * -f*)',
+  'Bash(git push * +*)',
+  'Bash(git push --mirror*)',
+  'Bash(git push * --mirror*)',
   'Bash(git push --no-verify*)',
   'Bash(git push * --no-verify*)',
   'Bash(git commit --no-verify*)',
