@@ -22,3 +22,7 @@ harness-kit 2.0 leaves command screening to Claude Code's own permission rules, 
 **Changed**
 
 - The kit fails open. A broken configuration decides no tool call and no stop, and shows its error at a session start and with every prompt; a missing bin or Node runtime prints a note and blocks nothing; an unsupported platform or Node version ends a hook call with exit 1, which Claude Code reports as a broken hook. The native rules and the sandbox the last sync wrote keep holding.
+
+**Fixed**
+
+- The files a Bash call writes, which format-on-edit and a Policy's `stack` read, now include those of `rmdir` and `sort -o`, and no longer count what a script on a remote host writes (`ssh host 'echo > x'`, `ssh host 'touch x'`, `parallel -S host …`) as a local file.

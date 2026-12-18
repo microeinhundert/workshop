@@ -47,27 +47,36 @@ const commandWrites = (command: ChildProcess.Command, location: Location): reado
 };
 
 /**
- * The files the commands of a line write.
+ * The files the commands of a line write; a command that runs on a remote host writes none here.
  */
 const lineCommandWrites = (invocations: readonly Invocation[], location: Location) => {
-  return Array.flatMap(invocations, ({ command }) => {
+  return Array.flatMap(invocations, ({ command, remote }) => {
+    if (remote) {
+      return [];
+    }
+
     return commandWrites(command, location);
   });
 };
 
 /**
  * The files the given writing redirections write, each resolved from the folder its command runs in; a target whose
- * value the parser cannot tell is resolved as written from the line's folder.
+ * value the parser cannot tell is resolved as written from the line's folder. A redirection of a script that runs on a
+ * remote host writes no file here.
  */
 const redirectionWrites = (redirections: readonly WritingRedirection[], location: Location): readonly FileWrite[] => {
-  return Array.map(redirections, ({ form, path, target }) => {
-    return {
+  return Array.filterMap(redirections, ({ form, path, remote, target }) => {
+    if (remote) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed({
       form,
       path: Option.getOrElse(path, () => {
         return resolvePath(location.cwd, expanded(location, target));
       }),
       removal: false,
-    };
+    });
   });
 };
 

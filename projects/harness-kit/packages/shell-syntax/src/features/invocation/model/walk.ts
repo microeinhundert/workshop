@@ -57,13 +57,16 @@ export interface Found {
 }
 
 /**
- * Records a command the line runs, with the wrappers of the walk around its own, and its segment.
+ * Records a command the line runs, with the wrappers of the walk around its own, its segment, and whether it runs on a
+ * remote host: every command of a script `ssh host` or `parallel -S host` runs does, since both always hand their words
+ * to a script the walk parses again.
  */
 export const emit = (walk: Walk, { command, words, wrappers }: Found, span: Span) => {
   MutableRef.update(
     walk.found,
     Array.append({
       command,
+      remote: walk.remote,
       segment: Option.getOrElse(walk.segment, Function.constant(span)),
       words,
       wrappers: [...walk.wrappers, ...wrappers],
@@ -150,6 +153,7 @@ export const recordRedirections = (walk: Walk, redirections: readonly AnyRedirec
       folder,
       path: redirectedFile(redirection, folder, value),
       redirection,
+      remote: walk.remote,
       target: Option.getOrElse(value, () => {
         return wordText(redirection.target);
       }),
