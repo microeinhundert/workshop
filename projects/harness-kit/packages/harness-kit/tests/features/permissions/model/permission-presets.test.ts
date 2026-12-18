@@ -65,6 +65,10 @@ describe('GIT_SAFETY', () => {
         'git commit -m wip --no-verify',
         'gh pr merge 12',
         'gh api -X PUT repos/o/r/pulls/12/merge',
+        "gh api --method PUT 'repos/o/r/pulls/12/merge' -f merge_method=squash",
+        'gh api -X PUT repos/o/r/pulls/12/ccr/auto_merge -f merge_method=squash',
+        'gh api graphql -f query=\'mutation { mergePullRequest(input: {pullRequestId: "PR_1"}) { clientMutationId } }\'',
+        'gh api graphql -f query=\'mutation { enablePullRequestAutoMerge(input: {pullRequestId: "PR_1"}) { clientMutationId } }\'',
       ],
       (command) => {
         return `${command}: ${Option.getOrElse(matchingRule(command), Function.constant('none'))}`;
@@ -100,14 +104,36 @@ describe('GIT_SAFETY', () => {
       'git commit --no-verify -m wip: Bash(git commit --no-verify*)',
       'git commit -m wip --no-verify: Bash(git commit * --no-verify*)',
       'gh pr merge 12: Bash(gh pr merge*)',
-      'gh api -X PUT repos/o/r/pulls/12/merge: Bash(gh api *pulls/*merge*)',
+      'gh api -X PUT repos/o/r/pulls/12/merge: Bash(gh api *pulls/*/merge*)',
+      "gh api --method PUT 'repos/o/r/pulls/12/merge' -f merge_method=squash: Bash(gh api *pulls/*/merge*)",
+      'gh api -X PUT repos/o/r/pulls/12/ccr/auto_merge -f merge_method=squash: Bash(gh api *pulls/*/auto_merge*)',
+      'gh api graphql -f query=\'mutation { mergePullRequest(input: {pullRequestId: "PR_1"}) { clientMutationId } }\': Bash(gh api graphql *mergePullRequest*)',
+      'gh api graphql -f query=\'mutation { enablePullRequestAutoMerge(input: {pullRequestId: "PR_1"}) { clientMutationId } }\': Bash(gh api graphql *enablePullRequestAutoMerge*)',
     ]);
   });
 
   it('lets the everyday forms of the same commands through', () => {
-    const allowed = Array.filter(['git push origin main', 'git push -u origin claude/a-b', 'git checkout main', 'git checkout -b fix-flaky', 'git switch -c feature', 'git switch main', 'git commit -m "a + b"', 'git stash', 'git status'], (command) => {
-      return Option.isSome(matchingRule(command));
-    });
+    const allowed = Array.filter(
+      [
+        'git push origin main',
+        'git push -u origin claude/a-b',
+        'git checkout main',
+        'git checkout -b fix-flaky',
+        'git switch -c feature',
+        'git switch main',
+        'git commit -m "a + b"',
+        'git stash',
+        'git status',
+        'gh api repos/o/r/pulls/12 --jq .merged',
+        "gh api repos/o/r/pulls/12 --jq '{merged: .merged, mergeable: .mergeable, merge_commit_sha, auto_merge}'",
+        "gh api 'repos/o/r/pulls?state=closed' --jq '.[] | select(.merged_at) | .number'",
+        'gh api repos/o/r/pulls/12/comments',
+        'gh api graphql -f query=\'{ repository(owner: "o", name: "r") { pullRequest(number: 12) { merged mergeable } } }\'',
+      ],
+      (command) => {
+        return Option.isSome(matchingRule(command));
+      },
+    );
 
     assert.deepStrictEqual(allowed, []);
   });

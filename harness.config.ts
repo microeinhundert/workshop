@@ -78,11 +78,7 @@ const VERIFIER_COMMANDS =
  * The command lines the verifier may run, each matched whole: the checks with no option that writes (`--fix`, `-u`,
  * `--write`), read-only git without `--output`, and the version of node.
  */
-const VERIFIER_COMMAND_LINES = [
-  /^npm run (?:-s )?(?:check|lint|typecheck|test|fmt:check|boundaries)(?: --(?: --filter(?:=\S+)?| [^\s-]\S*)*)?$/u,
-  /^git (?:status|diff|log|show)(?: (?!--output)\S+)*$/u,
-  /^node (?:-v|--version)$/u,
-];
+const VERIFIER_COMMAND_LINES = [/^npm run (?:-s )?(?:check|lint|typecheck|test|fmt:check|boundaries)(?: --(?: --filter(?:=\S+)?| [^\s-]\S*)*)?$/u, /^git (?:status|diff|log|show)(?: (?!--output)\S+)*$/u, /^node (?:-v|--version)$/u];
 
 /**
  * The shell syntax that would let a listed command run or write more than itself: an operator, a redirection, a
@@ -96,9 +92,12 @@ const SHELL_SYNTAX = /[\n"$&'();<>\\`{|}]/u;
 const isVerifierCommand = (command: string) => {
   const line = command.trim();
 
-  return !SHELL_SYNTAX.test(line) && VERIFIER_COMMAND_LINES.some((pattern) => {
-    return pattern.test(line);
-  });
+  return (
+    !SHELL_SYNTAX.test(line) &&
+    VERIFIER_COMMAND_LINES.some((pattern) => {
+      return pattern.test(line);
+    })
+  );
 };
 
 /**
