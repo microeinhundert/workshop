@@ -12,8 +12,7 @@ import { executedFunctions } from './compile-hints.ts';
 
 /**
  * The configuration the bin answers the profiled hooks with: a custom Policy in TypeScript that imports the kit and its
- * Effect, as a project's own Policies do, and a built-in command table for the verifier, beside the built-ins on by
- * default (`self-protection`, `hook-bypass`).
+ * Effect, as a project's own Policies do, and a built-in one that runs at every edit (`format-on-edit`).
  */
 const PROFILED_CONFIG = unindent`
   import { DecisionSchema, defineConfig, type HookInput } from '@microeinhundert/harness-kit';
@@ -40,15 +39,11 @@ const PROFILED_CONFIG = unindent`
         tools: ['Bash'],
       },
       {
-        id: 'verifier-commands',
+        id: 'format-on-edit',
         options: {
-          agentTypes: ['verifier'],
-          allow: ['npm run test', 'git status'],
-          default: 'deny',
-          denyWrites: true,
-          message: 'The verifier only runs the checks.',
+          formatters: [{ glob: '**/*.md', run: ['true', '{file}'] }],
         },
-        use: 'command-policy',
+        use: 'format-on-edit',
       },
     ],
   });

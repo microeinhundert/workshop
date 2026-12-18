@@ -48,11 +48,12 @@ const guardedProject = configProject({
   'harness.config.json': {
     policies: [
       {
-        id: 'npm-only',
+        id: 'stamped',
         options: {
-          preset: 'npm',
+          glob: 'db/*.rb',
+          nameRegex: '^([0-9]{14})_',
         },
-        use: 'command-policy',
+        use: 'new-file',
       },
     ],
   },
@@ -68,19 +69,19 @@ const hookOn = Effect.fn('hookOn')(function* (environment: SimulatedEnvironment,
 });
 
 layer(NodeServices.layer)('Bundled bin in an unsupported environment', (it) => {
-  it.effect('blocks a guard event on Windows, saying what it needs and what it found', () => {
+  it.effect('never blocks a tool call on Windows: it exits 1, a broken hook, saying what it needs and what it found', () => {
     return Effect.gen(function* () {
       const run = yield* hookOn(WINDOWS, 'PreToolUse');
 
-      assert.deepStrictEqual([run.exitCode, run.stdout, run.stderr], [2, '', ON_WINDOWS]);
+      assert.deepStrictEqual([run.exitCode, run.stdout, run.stderr], [1, '', ON_WINDOWS]);
     });
   });
 
-  it.effect('blocks a prompt on a Node older than the one it needs, saying what it needs and what it found', () => {
+  it.effect('never blocks a prompt on a Node older than the one it needs, saying what it needs and what it found', () => {
     return Effect.gen(function* () {
       const run = yield* hookOn(OLD_NODE, 'UserPromptSubmit');
 
-      assert.deepStrictEqual([run.exitCode, run.stdout, run.stderr], [2, '', ON_OLD_NODE]);
+      assert.deepStrictEqual([run.exitCode, run.stdout, run.stderr], [1, '', ON_OLD_NODE]);
     });
   });
 
@@ -103,8 +104,8 @@ layer(NodeServices.layer)('Bundled bin in an unsupported environment', (it) => {
           [subagentStop.exitCode, subagentStop.stdout, subagentStop.stderr],
         ],
         [
-          [0, '', ON_WINDOWS],
-          [0, '', ON_WINDOWS],
+          [1, '', ON_WINDOWS],
+          [1, '', ON_WINDOWS],
         ],
       );
     });

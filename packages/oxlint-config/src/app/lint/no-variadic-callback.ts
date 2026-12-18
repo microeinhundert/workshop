@@ -1,9 +1,7 @@
 import { Array, Function, HashSet, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { memberName } from '../../shared/lib/member-name.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
-import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The functions of `effect` that take any number of arguments and print or log all of them: `Console.log(line, 0)`
@@ -29,74 +27,9 @@ const VARIADIC_FUNCTIONS: HashSet.HashSet<string> = HashSet.make(
 );
 
 /**
- * The helpers of `effect` that call their callback with more than the element: its index (`Effect.forEach(lines, f)`
- * calls `f(line, index)`), and for `Array.map` and `Chunk.forEach`, which hand on to the native method, the array too.
- * A helper whose callback must return a boolean, an `Option` or a `Result` is left out, since `Console.log` fails its
- * type check.
- */
-const INDEXED_HELPERS: HashSet.HashSet<string> = HashSet.make(
-  'Array.filter',
-  'Array.filterMap',
-  'Array.findFirst',
-  'Array.findFirstIndex',
-  'Array.findLast',
-  'Array.findLastIndex',
-  'Array.flatMap',
-  'Array.forEach',
-  'Array.map',
-  'Array.partition',
-  'Channel.map',
-  'Channel.mapEffect',
-  'Chunk.forEach',
-  'Chunk.map',
-  'Effect.filter',
-  'Effect.forEach',
-  'Effect.partition',
-  'Effect.validate',
-  'Iterable.filter',
-  'Iterable.filterMap',
-  'Iterable.flatMap',
-  'Iterable.forEach',
-  'Iterable.map',
-  'Stream.map',
-  'Stream.mapEffect',
-);
-
-/**
- * The methods of a native array that call their callback with the element, its index and the array.
- */
-const INDEXED_METHODS: HashSet.HashSet<string> = HashSet.make('every', 'filter', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flatMap', 'forEach', 'map', 'some');
-
-/**
- * Whether a call hands each element and its index to its callback: a helper of `effect` that does, or a native array
- * method that does called on a value that is no reference to a module of `effect` (`Effect.map` and `Option.map` pass
- * the value alone).
- */
-const passesIndex = (references: References, node: ESTree.CallExpression): boolean => {
-  const path = referencePath(references, node.callee);
-
-  if (Option.isSome(path)) {
-    return HashSet.has(INDEXED_HELPERS, path.value);
-  }
-
-  const callee = unwrapParentheses(node.callee);
-
-  return (
-    callee.type === 'MemberExpression' &&
-    Option.exists(memberName(callee), (name) => {
-      return HashSet.has(INDEXED_METHODS, name);
-    })
-  );
-};
-
-/**
- * The first argument of a call that is a variadic function of `effect`, when the call also passes the index to it.
+ * The first argument of a call that is a variadic function of `effect` passed by name.
  */
 const variadicCallback = (references: References, node: ESTree.CallExpression): Option.Option<string> => {
-  if (!passesIndex(references, node)) {
-    return Option.none();
-  }
-
   return pipe(
     node.arguments,
     Array.flatMap((argument) => {
@@ -113,11 +46,11 @@ const variadicCallback = (references: References, node: ESTree.CallExpression): 
 };
 
 /**
- * Rejects a variadic function of `effect` (`Console.log`, `Console.error`, `Effect.logInfo`, …) passed by name as the
- * callback of a helper that also passes the index: `Effect.forEach(lines, Console.log)` calls
- * `Console.log(line, index)`, which prints the index after every line. Write the arrow `(line) => Console.log(line)`.
- * The same holds for the data-last form (`Array.map(Console.log)`) and the native methods
- * (`lines.forEach(Console.log)`).
+ * Rejects a variadic function of `effect` (`Console.log`, `Console.error`, `Effect.logInfo`, …) passed by name to any
+ * call: `Effect.forEach(lines, Console.log)` calls `Console.log(line, index)`, which prints the index after every line,
+ * and a call that passes one value today (`Effect.flatMap`, a `pipe` step, a wrapper whose parameter type hides that
+ * it hands the callback to `Effect.forEach`) reads the same, so no reader or type checker tells them apart. Write the
+ * arrow `(line) => Console.log(line)`.
  */
 export const noVariadicCallback = defineRule({
   create: (context) => {
@@ -142,11 +75,11 @@ export const noVariadicCallback = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow passing a variadic function such as Console.log by name to a helper that also passes the index.',
+      description: 'Disallow passing a variadic function such as Console.log by name, which prints every argument its caller passes it.',
     },
     messages: {
       variadicCallback:
-        '`{{callback}}` takes any number of arguments, so the helper passes it the index too (and, for `Array.map` and the native methods, the array) and it prints them after every element. Wrap it in an arrow that forwards the element alone: `(line) => {{callback}}(line)`.',
+        '`{{callback}}` takes any number of arguments and prints them all, so a caller that passes more than the value (`Effect.forEach` passes the index, `Array.map` the array too, directly or through a wrapper) prints them after every element. Wrap it in an arrow that forwards the value alone: `(line) => {{callback}}(line)`.',
     },
     type: 'problem',
   },

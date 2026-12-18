@@ -16,7 +16,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const html = yield* servedText('');
 
       assert.include(html, '<title>harness-kit</title>');
-      assert.include(htmlText(html), 'is refused: `delete` is on the deny list of the kubectl command table.');
+      assert.include(htmlText(html), 'carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.');
       assert.includeMembers(
         [...referencedUrls(html)],
         Array.map(
@@ -48,7 +48,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
 
   it.effect('serves the pages a sample of the docs reference, below the base path', () => {
     return Effect.gen(function* () {
-      const pages = yield* Effect.forEach(['docs/getting-started/quick-start/', 'docs/policies/protection/', 'docs/extend/external-adapter/', 'docs/reference/configuration/'], servedText, {
+      const pages = yield* Effect.forEach(['docs/getting-started/quick-start/', 'docs/policies/permissions/', 'docs/extend/external-adapter/', 'docs/reference/configuration/'], servedText, {
         concurrency: 1,
       });
 
@@ -67,15 +67,15 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       assert.include(cli, '<title>Command line | harness-kit</title>');
       assert.include(cli, 'id="harness-kit-settings-sync"');
       assert.include(cli, `href="${below('docs/reference/protocol')}"`);
-      const pushTarget = yield* servedText('docs/reference/policies/push-target/');
+      const newFile = yield* servedText('docs/reference/policies/new-file/');
 
-      assert.include(policies, `href="${below('docs/reference/policies/self-protection')}"`);
-      assert.include(pushTarget, '<title>push-target | harness-kit</title>');
-      assert.include(pushTarget, 'id="options"');
-      assert.include(pushTarget, `href="${below('docs/policies/git-and-forge')}"`);
+      assert.include(policies, `href="${below('docs/reference/policies/new-file')}"`);
+      assert.include(newFile, '<title>new-file | harness-kit</title>');
+      assert.include(newFile, 'id="options"');
+      assert.include(newFile, `href="${below('docs/policies/new-files')}"`);
       assert.include(protocol, 'id="tracker-get_issue"');
       assert.include(configuration, 'id="hookbin"');
-      assert.include(presets, 'id="kubectl"');
+      assert.include(presets, 'id="git_safety"');
     });
   });
 
@@ -87,26 +87,24 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const testing = yield* servedText('docs/operate/testing/');
       const migrating = yield* servedText('docs/operate/migrating/');
 
-      assert.include(quickStart, 'GIT_CONVENTIONS');
+      assert.include(quickStart, 'GIT_SAFETY');
       assert.include(custom, 'no-env-files');
       assert.include(external, 'A forced push rewrites history others build on.');
       assert.include(external, 'Rotate the staging certificates');
       assert.include(testing, 'refuses a write of a .env file');
-      assert.include(migrating, 'verifier-commands');
+      assert.include(migrating, 'docs-reminder');
     });
   });
 
   it.effect("shows the option tables generated from the kit's options Schemas in the API reference, never in a guide", () => {
     return Effect.gen(function* () {
-      const guide = yield* servedText('docs/policies/commands/');
-      const commandPolicy = yield* servedText('docs/reference/policies/command-policy/');
-      const hookBypass = yield* servedText('docs/reference/policies/hook-bypass/');
+      const guide = yield* servedText('docs/policies/new-files/');
+      const newFile = yield* servedText('docs/reference/policies/new-file/');
 
-      assert.include(commandPolicy, 'Refuses the tool run without words');
-      assert.include(hookBypass, 'core.hooksPath');
-      assert.include(hookBypass, 'HUSKY');
-      assert.notInclude(guide, 'Refuses the tool run without words');
-      assert.include(guide, `href="${below('docs/reference/policies/command-policy')}"`);
+      assert.include(newFile, 'The step that clears a refusal');
+      assert.include(newFile, 'timestampWithinMinutes');
+      assert.notInclude(guide, 'The step that clears a refusal');
+      assert.include(guide, `href="${below('docs/reference/policies/new-file')}"`);
     });
   });
 

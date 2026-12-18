@@ -5,7 +5,6 @@ import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude
 import type { Policy } from '#src/features/hook/model/policy.ts';
 import { installCheckStep } from '#src/features/settings/model/install-record.ts';
 import { missingBinStep, missingRuntimeStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
-import { unguardedTools } from '#src/features/settings/model/unguarded-tools.ts';
 import { toolMatcherPattern } from '#src/shared/model/tool-matcher.ts';
 
 /**
@@ -42,12 +41,27 @@ type HookGroup = typeof HookGroupSchema.Type;
 type HookGroups = typeof SettingsFileSchema.Type.hooks;
 
 /**
+ * The `permissions` of a settings file: the deny and ask rules `settings sync` owns, beside `allow`, `defaultMode` and
+ * any other field, which are kept as they are.
+ */
+const PermissionsFieldSchema = Schema.StructWithRest(
+  Schema.Struct({
+    ask: Schema.optionalKey(Schema.Array(Schema.String)),
+    deny: Schema.optionalKey(Schema.Array(Schema.String)),
+  }),
+  [Schema.JsonObject],
+);
+
+/**
  * A settings file that holds hook entries, `.claude/settings.json` or a plugin's `hooks/hooks.json`: the entries of
- * each event under `hooks`, beside any other field, which is kept as it is.
+ * each event under `hooks`, the permission rules under `permissions` and the sandbox under `sandbox`, beside any other
+ * field, which is kept as it is.
  */
 export const SettingsFileSchema = Schema.StructWithRest(
   Schema.Struct({
     hooks: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(HookGroupSchema))),
+    permissions: Schema.optionalKey(PermissionsFieldSchema),
+    sandbox: Schema.optionalKey(Schema.JsonObject),
   }),
   [Schema.JsonObject],
 );
@@ -89,11 +103,6 @@ export interface HookTarget {
    * The project's install command, which a hook names when the kit is not built.
    */
   readonly install: string;
-  /**
-   * The folder the install command installs when that is not the folder the session works in (a plugin's, where a
-   * plugin's kit is installed).
-   */
-  readonly installFolder: Option.Option<string>;
   /**
    * The variable that names the folder the settings belong to.
    */
@@ -149,7 +158,6 @@ export const PROJECT_TARGET: HookTarget = {
   checksInstall: true,
   config: Option.none(),
   install: DEFAULT_INSTALL,
-  installFolder: Option.none(),
   root: '$CLAUDE_PROJECT_DIR',
   rootOption: DEFAULT_ROOT_OPTION,
   runtime: DEFAULT_RUNTIME,
@@ -165,7 +173,6 @@ export const pluginTarget = (config: string): HookTarget => {
     checksInstall: false,
     config: Option.some(config),
     install: DEFAULT_INSTALL,
-    installFolder: Option.some(`\${CLAUDE_PLUGIN_ROOT}`),
     root: `\${CLAUDE_PLUGIN_ROOT}`,
     rootOption: DEFAULT_ROOT_OPTION,
     runtime: DEFAULT_RUNTIME,
@@ -187,29 +194,14 @@ const OWN_MARKERS = ['harness-kit/dist/cli.mjs', NOT_BUILT];
 export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
 
 /**
- * The kit's folder as the hook entries name its bin (`node_modules/@microeinhundert/harness-kit` for
- * `node_modules/@microeinhundert/harness-kit/dist/cli.mjs`), which a build of the kit may name with `--prefix`; empty
- * for a bin outside a `dist/` of the kit.
- */
-const kitFolder = (bin: HookBin) => {
-  const suffix = `/${KIT_BIN}`;
-
-  if (!pipe(bin.path, String.endsWith(suffix))) {
-    return '';
-  }
-
-  return pipe(bin.path, String.slice(0, -suffix.length));
-};
-
-/**
  * The command a hook entry runs for the given event: at a session start of an npm project, first the check of the
  * install against the lockfile ({@link installCheckStep}); then the bundled bin, at its path below the settings' folder
- * (or its absolute path), with {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start;
- * when the bin is missing, {@link missingBinStep}, which lets the calls of the `unguarded` tools through (see
- * {@link unguardedTools}). `settings check` reads an entry written in any other form, such as one without the options,
- * as one that differs.
+ * (or its absolute path), with {@link HOOK_NODE_OPTIONS}, whose exit code the entry passes on: 2 where a Policy
+ * blocks, any other failure a broken hook that Claude Code reports and lets the session go on past; when the bin or
+ * its runtime is missing, a note ({@link missingBinStep}, {@link missingRuntimeStep}) and no block. `settings check`
+ * reads an entry written in any other form, such as one without the options, as one that differs.
  */
-export const hookCommand = (target: HookTarget, event: HookEvent, unguarded: readonly string[] = []) => {
+export const hookCommand = (target: HookTarget, event: HookEvent) => {
   const config = Option.match(target.config, {
     onNone: Function.constant(''),
     onSome: (file) => {
@@ -221,14 +213,9 @@ export const hookCommand = (target: HookTarget, event: HookEvent, unguarded: rea
   const isDefaultRuntime = target.runtime === DEFAULT_RUNTIME;
   const runtime = isDefaultRuntime ? DEFAULT_RUNTIME : `"${target.runtime}"`;
 
-  const runtimeTest = isDefaultRuntime ? '' : `[ -x ${runtime} ] || ${missingRuntimeStep(event, target)}; `;
+  const runtimeTest = isDefaultRuntime ? '' : `[ -x ${runtime} ] || ${missingRuntimeStep(target)}; `;
 
-  return `${runtimeTest}${installCheckStep(event, runtime, target)}[ -f ${bin} ] || ${missingBinStep(event, {
-    ...target,
-    folder: kitFolder(target.bin),
-    runtime,
-    unguarded,
-  })}; ${runtime} ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
+  return `${runtimeTest}${installCheckStep(event, runtime, target)}[ -f ${bin} ] || ${missingBinStep(target)}; ${runtime} ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config}`;
 };
 
 /**
@@ -307,7 +294,7 @@ const wantedGroup = (target: HookTarget, policies: readonly HookedPolicy[]) => {
       return {
         hooks: [
           {
-            command: hookCommand(target, event, Array.contains(TOOL_EVENTS, event) ? unguardedTools(eventPolicies) : []),
+            command: hookCommand(target, event),
             timeout: eventTimeout(event, eventPolicies),
             type: 'command',
           },

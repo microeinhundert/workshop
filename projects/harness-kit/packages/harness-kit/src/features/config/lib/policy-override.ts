@@ -3,7 +3,7 @@ import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predica
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
-import type { Policy, PolicyOverride } from '#src/features/hook/model/policy.ts';
+import { ALLOW_FILE_CONFIG_DIR_PREFIX, ALLOW_FILE_HOME_PREFIX, type Policy, type PolicyOverride } from '#src/features/hook/model/policy.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { listLines } from '#src/shared/model/list-lines.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
@@ -20,11 +20,6 @@ interface UserAllowFile {
  * The values of an override variable that leave it off.
  */
 const OFF_VALUES = ['', '0'];
-
-/**
- * The prefix that names a file in the home folder.
- */
-const HOME_PREFIX = '~/';
 
 /**
  * The text of a Decision that refuses: its reason; none for a Decision that lets the call through.
@@ -61,11 +56,6 @@ export const variableSource = (name: string) => {
 };
 
 /**
- * The prefix that names a file in the Claude Code configuration folder.
- */
-const CONFIG_DIR_PREFIX = '$CLAUDE_CONFIG_DIR/';
-
-/**
  * The absolute path of an allow file: `~/` names the home folder, `$CLAUDE_CONFIG_DIR/` the Claude Code configuration
  * folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`), and a relative path starts from the home folder.
  */
@@ -73,15 +63,15 @@ export const allowFilePath = Effect.fnUntraced(function* (file: string) {
   const path = yield* Path.Path;
   const home = yield* Effect.map(sessionVariable('HOME'), Option.getOrElse(Function.constant('/')));
 
-  if (pipe(file, String.startsWith(CONFIG_DIR_PREFIX))) {
+  if (pipe(file, String.startsWith(ALLOW_FILE_CONFIG_DIR_PREFIX))) {
     const configured = yield* sessionVariable('CLAUDE_CONFIG_DIR');
     const folder = Option.getOrElse(configured, Function.constant(path.join(home, '.claude')));
 
-    return path.join(folder, pipe(file, String.slice(CONFIG_DIR_PREFIX.length)));
+    return path.join(folder, pipe(file, String.slice(ALLOW_FILE_CONFIG_DIR_PREFIX.length)));
   }
 
-  if (pipe(file, String.startsWith(HOME_PREFIX))) {
-    return path.join(home, pipe(file, String.slice(HOME_PREFIX.length)));
+  if (pipe(file, String.startsWith(ALLOW_FILE_HOME_PREFIX))) {
+    return path.join(home, pipe(file, String.slice(ALLOW_FILE_HOME_PREFIX.length)));
   }
 
   return path.resolve(home, file);

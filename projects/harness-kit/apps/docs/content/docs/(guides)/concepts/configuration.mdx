@@ -3,7 +3,7 @@ title: The configuration
 description: Where harness-kit finds its configuration, how entries are written, how a repository extends a central configuration, and how a person loosens one Policy on purpose.
 ---
 
-**How do I read and shape the file that decides which guardrails a repository has?** The configuration is a TypeScript module whose default export is typed by `defineConfig`, or the same object as JSON. Its `policies` list holds one entry per guardrail. This page goes from one entry to presets, scoping, a shared central configuration and personal overrides.
+**How do I read and shape the file that decides which guardrails a repository has?** The configuration is a TypeScript module whose default export is typed by `defineConfig`, or the same object as JSON. Its `permissions` key holds the rules Claude Code enforces, and its `policies` list one entry per check the kit runs. This page goes from one entry to presets, scoping, a shared central configuration and personal overrides.
 
 `defineConfig` also types each entry's `options` by the built-in Policy its `use` names, so options of the wrong shape fail the type check.
 
@@ -21,7 +21,7 @@ An entry is a plain object that names a built-in Policy:
 
 | Field           | Required | What it does                                                                                                                             |
 | --------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `use`           | yes      | The built-in Policy, such as `command-policy` or `stop-command`.                                                                         |
+| `use`           | yes      | The built-in Policy, such as `new-file` or `stop-command`.                                                                               |
 | `id`            | yes      | This entry's name, unique in the configuration.                                                                                          |
 | `options`       | depends  | The Policy's options. Unknown options fail the configuration.                                                                            |
 | `failMode`      | no       | `open` or `closed`, replacing the Policy's default.                                                                                      |
@@ -33,13 +33,13 @@ An entry is a plain object that names a built-in Policy:
 | `projectKind`   | no       | Run only in a repository whose project is of this kind (or one of a list), and work in its root.                                         |
 | `override`      | no       | Let a person loosen this one Policy ([overrides](#overrides-a-person-loosens-one-policy-on-purpose)).                                    |
 
-A configuration may use one built-in Policy in several entries, each with its own id and options, such as two `command-policy` tables for two tools.
+A configuration may use one built-in Policy in several entries, each with its own id and options, such as two `new-file` entries for two folders.
 
 ## Teach your own procedure in a refusal
 
 A refusal has two parts: the kit's reason (what is wrong) and a fix (what to do instead). An entry's `hint` replaces the fix of every refusal and question the entry gives, so the agent learns your team's procedure at the moment it needs it; the reason stays the kit's own. `ruleDoc` names a document after the fix.
 
-For example, a `branch-name` entry with `hint: 'Open a branch first with git switch -c <type>/<issue>-<slug>.'` and `ruleDoc: 'docs/branching.md'` gives every refusal of that Policy this fix and names `docs/branching.md` after it.
+For example, a `new-file` entry with `hint: 'Generate it with bin/rails generate migration <name>.'` and `ruleDoc: 'docs/migrations.md'` gives every refusal of that Policy this fix and names `docs/migrations.md` after it.
 
 A hint may hold placeholders, filled from the call:
 
@@ -51,15 +51,14 @@ A hint may hold placeholders, filled from the call:
 
 A Policy documents the placeholders of its own on top of these (`{key}` for `tracker-fields`: the keys of the incomplete issues). A name no Policy fills fails the configuration, and `harness-kit config check` reports it.
 
-A Policy's own option for its fix wins for its case: the `hint` of the path Policies and of a generated mirror, a command table's `message`, `createHint` of `pull-request` and `transitionHint` of `status-sync`, once set, are not replaced by the entry's `hint`; the entry's `hint` covers every other refusal of the entry. A question that merges what a guard could not resolve in a Bash call keeps the kit's own text.
+A Policy's own option for its fix wins for its case: `createHint` of `pull-request` and `transitionHint` of `status-sync`, once set, are not replaced by the entry's `hint`; the entry's `hint` covers every other refusal of the entry.
 
 ## Presets
 
 A preset is ready-made data for a common tool. A preset is never code of its own, so a field written beside it replaces the preset's:
 
-- **Command tables** for `command-policy`: `preset: 'kubectl'`, `preset: 'helm'`, `preset: 'package-manager'` and more ([Commands](/docs/policies/commands)).
+- **Permission rules**, arrays you spread into `permissions.deny` or `permissions.ask`: `GIT_SAFETY`, `KUBECTL_READ_ONLY`, `HELM_READ_ONLY`, `ARGOCD_READ_ONLY`, `DATABASE_RESETS` and `PUBLISHING` ([Permissions and the sandbox](/docs/policies/permissions)).
 - **Formatters** for `format-on-edit`: `preset: 'prettier'`, `preset: 'biome'`, `preset: 'gofmt'` and more ([Formatting](/docs/policies/formatting)).
-- **`GIT_CONVENTIONS`**, the git Policies with their defaults, which you spread into `policies`. An id names one entry of a file, so change one of its entries by mapping over the preset, or filter it out and write your own ([Git and forge](/docs/policies/git-and-forge)); a second entry with the same id is an error, not an override.
 
 The [presets reference](/docs/reference/presets) lists them all with their values.
 
@@ -76,52 +75,53 @@ A team keeps one configuration every repository starts from. A repository names 
 - every Policy of the extended configuration stays;
 - an entry with the same `id` must use the same Policy, and may close its fail mode, lengthen its timeout, and change options only where that makes the Policy stricter (add protected paths, narrow allowed ones);
 - entries with new ids add Policies;
-- `unresolvedCommands.mode` may go from `'allow'` to `'ask'` only, and a log may be added but not moved ([commands the kit cannot read](/docs/operate/unresolved-commands#in-an-extending-configuration)).
+- `permissions` rules are added and never dropped, and `sandbox` may be set only where the extended configuration sets none.
 
 <include meta='title="central.config.ts"'>../../../../examples/concepts/central.config.ts</include>
 
 <include meta='title="harness.config.ts"'>../../../../examples/concepts/repository.config.ts</include>
 
-An entry that loosens the central configuration, such as dropping a protected path or opening a closed Policy, fails the whole configuration and names each loosening. The extended configuration's own files are protected from the agent just like the repository's.
+An entry that loosens the central configuration, such as dropping a rule or opening a closed Policy, fails the whole configuration and names each loosening; until it is fixed, the Policies are off and the agent reads a notice. The extended configuration's own files are denied to the agent's edits just like the repository's.
 
 ## Paths in a configuration
 
 A path an option names that starts with `./` or `../` is relative to the folder of the configuration file that declares it. An entry of a central configuration that names `./lists/deny.txt` reads the file beside the central file, not one beside the repository's configuration, so a team's data files travel with its configuration (a plugin's, too). Every other path keeps its meaning: absolute, `~/…` in the home folder, or, for a Policy's list files, relative to the Policy's root. A repository configuration that overrides a central entry and repeats its `./` path word for word would read its own folder's file instead, so the kit refuses that as a loosening: write the path absolute, or leave the entry to the central configuration.
 
-This applies to the `{ file }` of a [`command-policy`](/docs/policies/commands) list, the `{ file }` of [`allowed-paths`](/docs/policies/paths) and the `expectFromFile` of a [`toolchain`](/docs/policies/toolchain-and-rules) pin. A `./` list file of `command-policy` used to start at the Policy's root; it now starts at the configuration's folder, which is the same place when the configuration sits at the repository root, so write `lists/deny.txt` (without `./`) to keep the old meaning.
+This applies to the `expectFromFile` of a [`toolchain`](/docs/policies/toolchain-and-rules) pin and the `sources` of [`rules`](/docs/policies/toolchain-and-rules#rules).
 
 ## Overrides: a person loosens one Policy on purpose
 
-Overrides are for one person, on one machine. Sometimes a person needs to do what a Policy refuses: run a production `kubectl` command, regenerate a lockfile by hand. An entry's `override` lets them, without editing the configuration and without letting the agent do it:
+Overrides are for one person, on one machine. Sometimes a person needs to do what a Policy refuses: write a migration with an old timestamp, seed a table with a hand-made name. An entry's `override` lets them, without editing the configuration and without letting the agent do it:
 
 <include meta='title="harness.config.ts"'>../../../../examples/concepts/override.config.ts</include>
 
-- **`env`** names an environment variable. When it is set to anything but empty or `0` in the environment Claude Code was started with (`ALLOW_KUBECTL=1 claude`), the Policy's refusals become notes. A `NAME=value` written in front of a command by the agent is never read.
+- **`env`** names an environment variable. When it is set to anything but empty or `0` in the environment Claude Code was started with (`ALLOW_OLD_MIGRATIONS=1 claude`), the Policy's refusals become notes. A `NAME=value` written in front of a command by the agent is never read.
 - **`allowFile`** names a file in the user's home folder (`~/…`) or in Claude Code's configuration folder (`$CLAUDE_CONFIG_DIR/…`, which is `~/.claude` when the variable is not set). A line holding the Policy's id lets its refusals through. A file inside the project is never read, wherever the path points, so the agent cannot write one.
 
-The refused call then goes through, and the agent reads what was let through:
+An override loosens a Policy of the kit, never a `permissions` rule: Claude Code enforces those. The refused call then goes through, and the agent reads what was let through:
 
 ```text title="What the agent reads"
-Override: the environment variable ALLOW_KUBECTL lets through what Policy kubectl refuses (`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.).
+Override: the environment variable ALLOW_OLD_MIGRATIONS lets through what Policy migrations refuses (The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.).
 ```
 
 An extending configuration may not add an override; only the configuration that defines a Policy may.
 
 ## Every key of a configuration
 
-| Key                  | What it holds                                                                                                  |
-| -------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `policies`           | The entries, each turning on one Policy. The only key most configurations need.                                |
-| `extend`             | A configuration this one tightens ([extending](#extending-a-central-configuration)).                           |
-| `adapters`           | The forge, the tracker and executables of the protocol ([Adapters](/docs/adapters/github)).                    |
-| `projects`           | Where the [project catalog](/docs/concepts/projects-and-stacks#projects) comes from.                           |
-| `stacks`             | How a folder's [stack](/docs/concepts/projects-and-stacks#stacks) is detected.                                 |
-| `gates`              | Extra [gates](/docs/policies/gates) derived from the repository's files.                                       |
-| `packageManager`     | The project's package manager, when detecting it is not wanted.                                                |
-| `tracker`            | Settings of `harness-kit tracker`: the title rule and the duplicate window.                                    |
-| `hookBin`            | Where the hook entries find the kit, when it is not in the project's own `node_modules`.                       |
-| `hookRuntime`        | The Node program the hook entries run, an absolute path or one that starts with a variable.                    |
-| `unresolvedCommands` | What a Bash call the path Policies cannot read gets, and the log ([guide](/docs/operate/unresolved-commands)). |
+| Key              | What it holds                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `permissions`    | Claude Code's `deny` and `ask` rules, written into `.claude/settings.json` ([guide](/docs/policies/permissions)). |
+| `sandbox`        | Claude Code's sandbox settings, as an object ([guide](/docs/policies/permissions#turn-on-the-sandbox)).           |
+| `policies`       | The entries, each turning on one Policy.                                                                          |
+| `extend`         | A configuration this one tightens ([extending](#extending-a-central-configuration)).                              |
+| `adapters`       | The forge, the tracker and executables of the protocol ([Adapters](/docs/adapters/github)).                       |
+| `projects`       | Where the [project catalog](/docs/concepts/projects-and-stacks#projects) comes from.                              |
+| `stacks`         | How a folder's [stack](/docs/concepts/projects-and-stacks#stacks) is detected.                                    |
+| `gates`          | Extra [gates](/docs/policies/gates) derived from the repository's files.                                          |
+| `packageManager` | The project's package manager, when detecting it is not wanted.                                                   |
+| `tracker`        | Settings of `harness-kit tracker`: the title rule and the duplicate window.                                       |
+| `hookBin`        | Where the hook entries find the kit, when it is not in the project's own `node_modules`.                          |
+| `hookRuntime`    | The Node program the hook entries run, an absolute path or one that starts with a variable.                       |
 
 The [configuration reference](/docs/reference/configuration) lists each with its schema.
 

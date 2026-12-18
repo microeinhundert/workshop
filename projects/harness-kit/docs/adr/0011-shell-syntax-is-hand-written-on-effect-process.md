@@ -22,3 +22,4 @@ Every guard over shell commands reads the same parse: where a command starts, wh
 
 - The parser's guarantees are POSIX-shell guarantees: harness-kit runs on macOS and Linux only.
 - Every parser edge case from the reference inventory is a named test in `shell-syntax`.
+- Narrowed by ADR 0032: with the command screening left to Claude Code's permission rules and sandbox, the parser no longer guards anything; it only tells which files a command writes and which working copies a `git commit` touches.

@@ -153,7 +153,7 @@ export default defineConfig({
       {
         file: 'harness.config.ts',
         projects: ['harness-kit', 'release-kit'],
-        reason: "The root's harness configuration imports the harness kit and names its paths, and runs release-kit's changeset check at a stop; a person edits it (the kit's self-protection).",
+        reason: "The root's harness configuration imports the harness kit and names its paths, and runs release-kit's changeset check at a stop; a person edits it (the deny rules the kit's settings sync writes).",
       },
       {
         file: 'package-lock.json',

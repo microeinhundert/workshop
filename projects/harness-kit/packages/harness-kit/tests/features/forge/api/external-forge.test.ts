@@ -19,18 +19,19 @@ const FORGE_SCRIPT = unindent`
 `;
 
 /**
- * The files of a forge that supports `classify_command` only.
+ * The files of a forge that supports `whoami` only.
  */
-const CLASSIFYING_FORGE = {
+const WHOAMI_FORGE = {
   'capabilities.json': {
     output: {
-      operations: ['capabilities', 'classify_command'],
+      operations: ['capabilities', 'whoami'],
     },
     protocol: 1,
   },
-  'classify_command.json': {
+  'whoami.json': {
     output: {
-      kind: 'merge',
+      account_id: 'u-1',
+      name: 'Ada',
     },
     protocol: 1,
   },
@@ -39,20 +40,18 @@ const CLASSIFYING_FORGE = {
 layer(NodeServices.layer)('External forge', (it) => {
   it.effect('answers an operation its capabilities list, and fails one they do not list without running it', () => {
     return Effect.gen(function* () {
-      const fixture = yield* fixtureExecutable(FORGE_SCRIPT, CLASSIFYING_FORGE);
+      const fixture = yield* fixtureExecutable(FORGE_SCRIPT, WHOAMI_FORGE);
 
       const context = yield* Layer.build(externalForge(fixture));
       const forge = Context.get(context, Forge);
 
-      const classified = yield* forge.classifyCommand({
-        argv: ['tool', 'merge', '12'],
-      });
+      const person = yield* forge.whoami({});
 
       const unlisted = yield* Effect.flip(forge.repoGet({}));
 
       const calls = yield* fixtureRecord(fixture, 'calls');
 
-      assert.deepStrictEqual([classified.kind, unlisted._tag, String.split(String.trim(calls), '\n')], ['merge', 'ExternalUnsupported', ['capabilities', 'classify_command']]);
+      assert.deepStrictEqual([person.name, unlisted._tag, String.split(String.trim(calls), '\n')], ['Ada', 'ExternalUnsupported', ['capabilities', 'whoami']]);
     });
   });
 });

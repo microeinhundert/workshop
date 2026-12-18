@@ -15,7 +15,6 @@ import { callFailureFields, ExternalSetupFailed, ExternalUnsupported } from '#sr
  */
 const FORGE_OPERATIONS = LookupTable.make<keyof ForgePort, string>({
   capabilities: 'capabilities',
-  classifyCommand: 'classify_command',
   compare: 'compare',
   prCommits: 'pr_commits',
   prFiles: 'pr_files',

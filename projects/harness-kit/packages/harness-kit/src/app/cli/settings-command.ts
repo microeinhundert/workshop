@@ -35,7 +35,7 @@ const checkScopeSettings = Effect.fn('checkScopeSettings')(function* ({ plugin, 
 });
 
 /**
- * `settings sync`: writes the hook entries the configuration needs.
+ * `settings sync`: writes the hook entries, permission rules, sandbox and rules the configuration needs.
  */
 const syncCommand = Command.make(
   'sync',
@@ -44,10 +44,14 @@ const syncCommand = Command.make(
     root: RootFlag,
   },
   syncScopeSettings,
-).pipe(Command.withDescription("Write a hook entry for each event with an active Policy into .claude/settings.json or a plugin's hooks/hooks.json, keeping every other entry"));
+).pipe(
+  Command.withDescription(
+    "Write a hook entry for each event with an active Policy, the configuration's permission rules and sandbox, and the rules it copies into .claude/settings.json and .claude/rules/ (a plugin's hooks/hooks.json gets its hook entries only), keeping every other entry",
+  ),
+);
 
 /**
- * `settings check`: fails when the settings file does not hold the hook entries the configuration needs.
+ * `settings check`: fails when the settings file or the rules do not hold what the configuration writes.
  */
 const checkCommand = Command.make(
   'check',
@@ -56,9 +60,9 @@ const checkCommand = Command.make(
     root: RootFlag,
   },
   checkScopeSettings,
-).pipe(Command.withDescription("Fail when .claude/settings.json or a plugin's hooks/hooks.json does not hold the hook entries the configuration needs"));
+).pipe(Command.withDescription("Fail when .claude/settings.json, the rules of .claude/rules/ or a plugin's hooks/hooks.json do not hold what settings sync would write"));
 
 /**
- * `settings`: the hook entries of Claude Code's settings that run the kit.
+ * `settings`: the parts of Claude Code's settings the kit writes from its configuration.
  */
-export const settingsCommand = Command.make('settings').pipe(Command.withDescription("The hook entries of Claude Code's settings that run harness-kit, written from the configuration"), Command.withSubcommands([syncCommand, checkCommand]));
+export const settingsCommand = Command.make('settings').pipe(Command.withDescription("The hook entries, permission rules, sandbox and rules of Claude Code's settings, written from the configuration"), Command.withSubcommands([syncCommand, checkCommand]));

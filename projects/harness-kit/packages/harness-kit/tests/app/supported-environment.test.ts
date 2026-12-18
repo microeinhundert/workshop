@@ -74,21 +74,24 @@ describe('environmentRefusal', () => {
     {
       args: ['hook', 'SubagentStop', '--config', 'harness.config.ts'],
     },
-  ])('never blocks $args, keeping the message on standard error', ({ args }) => {
-    assert.deepStrictEqual(environmentRefusal(args, 'win32', '26.13.1'), {
-      code: 0,
-      stream: 'stderr',
-      text: ON_WINDOWS,
-    });
-  });
-
-  it.each([
     {
       args: ['hook', 'PreToolUse'],
     },
     {
       args: ['hook', 'PostToolUse', '--config', 'harness.config.ts'],
     },
+    {
+      args: ['hook', 'UserPromptSubmit'],
+    },
+  ])('never blocks $args: it exits 1, a broken hook Claude Code goes on past, the message on standard error', ({ args }) => {
+    assert.deepStrictEqual(environmentRefusal(args, 'win32', '26.13.1'), {
+      code: 1,
+      stream: 'stderr',
+      text: ON_WINDOWS,
+    });
+  });
+
+  it.each([
     {
       args: ['hook'],
     },

@@ -1,7 +1,5 @@
 import { Array, Boolean, Duration, Function, Option, Order, Predicate, Result, String } from 'effect';
 
-import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
-import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { FailMode, PolicyId, PolicyOverride } from '#src/features/hook/model/policy.ts';
 import { type KindFields, projectKindNames } from '#src/features/project/model/project-kinds.ts';
 import type { ScopeFields } from '#src/features/project/model/stacks.ts';
@@ -17,12 +15,12 @@ export interface PolicySettings {
 
 /**
  * The problem of a Policy id listed twice, since a Policy's id names it in messages and in an `extend`. A second entry
- * never replaces the first, not even one a preset spread in (`GIT_CONVENTIONS`): replacing an entry by its id is what a
+ * never replaces the first, not even one a preset (a list of entries) spread in: replacing an entry by its id is what a
  * configuration that `extend`s another does, and there it may only tighten. A configuration changes a preset's entry by
  * mapping over the preset, or filters it out and writes its own.
  */
 export const repeatedPolicyId = (id: PolicyId) => {
-  return `the Policy id ${id} is listed twice; an id names one entry of a file, so to change an entry a preset such as GIT_CONVENTIONS spreads in, map over the preset or filter the entry out instead of adding a second one`;
+  return `the Policy id ${id} is listed twice; an id names one entry of a file, so to change an entry a spread preset brings in, map over the preset or filter the entry out instead of adding a second one`;
 };
 
 /**
@@ -92,39 +90,6 @@ export const overrideLoosenings = (central: PolicyOverride | undefined, local: P
   return Array.filterMap(loosenings, ({ added, loosening }) => {
     return Result.fromOption(Option.map(added, loosening), Function.constVoid);
   });
-};
-
-/**
- * The entries of the root of an `extend` chain with the Policies that are on by default: for each constructor with a
- * `defaultId` that no entry uses, an entry with its default options. A configuration switches one off or changes it
- * with an entry of its own that uses the constructor.
- */
-export const withDefaultEntries = (constructors: readonly PolicyConstructor[], entries: readonly ConfigEntry[]): readonly ConfigEntry[] => {
-  const used = Array.filterMap(entries, (entry) => {
-    if (!isPolicyEntry(entry)) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(entry.use);
-  });
-
-  const defaults = Array.filterMap(constructors, (constructor) => {
-    if (Array.contains(used, constructor.name)) {
-      return Result.failVoid;
-    }
-
-    return Result.fromOption(
-      Option.map(constructor.defaultId, (id): PolicyEntry => {
-        return {
-          id,
-          use: constructor.name,
-        };
-      }),
-      Function.constVoid,
-    );
-  });
-
-  return Array.appendAll(entries, defaults);
 };
 
 /**

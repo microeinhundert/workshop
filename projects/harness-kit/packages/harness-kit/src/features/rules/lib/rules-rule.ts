@@ -1,16 +1,15 @@
-import { Array, Effect, Option, Path, pipe } from 'effect';
+import { Array, Effect, Option, Path, pipe, Result } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { sessionFolder } from '#src/features/project/api/repository-root.ts';
 import type { ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
-import { type ChangedRule, refillTarget, type RuleFile, ruleFilesIn, skipReason } from '#src/features/rules/api/rule-files.ts';
-import { targetIgnoreWarning } from '#src/features/rules/api/target-ignore.ts';
+import { legacyExcludeLines } from '#src/features/rules/api/legacy-exclude.ts';
+import { type RefilledTarget, refillTarget, type RuleFile, ruleFilesIn, skipReason } from '#src/features/rules/api/rule-files.ts';
 import { type AppliedSource, appliedSources, type RepositoryTraits, type RulesOptions, type RulesSettings, rulesSettings } from '#src/features/rules/model/rules-options.ts';
-import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
-import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
+import { checkWithin, sessionCheckoutRoot, sessionStartDecision } from '#src/features/session/lib/session-start-check.ts';
+import { DryRun, reportedDrift } from '#src/shared/lib/dry-run.ts';
 
 /**
  * What the sync knows of the repository: its traits, and the problem that left them unknown, if any.
@@ -174,106 +173,111 @@ const applicableFiles = Effect.fnUntraced(function* (cwd: string, settings: Rule
 });
 
 /**
- * The size of a text in bytes, as UTF-8.
+ * The line a list of rule names gives, with the names joined; none for no names.
  */
-const byteSize = (text: string): number => {
-  return new TextEncoder().encode(text).length;
-};
-
-/**
- * The rules that fit the budget, in order, and the rest: the first rule that would pass the budget and every one after
- * it are left out.
- */
-const withinBudget = (changed: readonly ChangedRule[], budget: number) => {
-  const fitting = pipe(
-    changed,
-    Array.map((rule) => {
-      return byteSize(rule.text);
-    }),
-    Array.scan(0, (used, size) => {
-      return used + size;
-    }),
-    Array.drop(1),
-    Array.takeWhile((used) => {
-      return used <= budget;
-    }),
-  );
-
-  return Array.splitAt(changed, fitting.length);
-};
-
-/**
- * The context that announces the new or changed rules: the text of each up to the budget, then the names of the rest;
- * none when no rule is new or changed or announcing is off.
- */
-const announcement = (settings: RulesSettings, changed: readonly ChangedRule[]): Option.Option<string> => {
-  if (!settings.announceChanged || Array.isReadonlyArrayEmpty(changed)) {
-    return Option.none();
+const namedLine = (names: readonly string[], line: (joined: string) => string): readonly string[] => {
+  if (Array.isReadonlyArrayEmpty(names)) {
+    return [];
   }
 
-  const [shown, left] = withinBudget(changed, settings.announceBudget);
-
-  const texts = Array.map(shown, (rule) => {
-    return `${settings.target}/${rule.destination}:\n\n${rule.text}`;
-  });
-
-  const names = Array.join(
-    Array.map(left, (rule) => {
-      return rule.destination;
-    }),
-    ', ',
-  );
-
-  const omitted = Array.isReadonlyArrayNonEmpty(left) ? [`Not shown, past the budget of ${settings.announceBudget} bytes: ${names}. Read them in ${settings.target}.`] : [];
-
-  return Option.some(Array.join(['These rules are new or changed since the last sync; follow their new text.', ...texts, ...omitted], '\n\n'));
+  return [line(Array.join(names, ', '))];
 };
 
 /**
- * The contexts of a rules sync in the session's folder: why it wrote nothing, the problems it met, the new or changed
- * rules when announced, and the warning when git does not ignore its target; none when it wrote every rule quietly.
- * Under a dry run (`DryRun`) it writes no rule (`refillTarget`), and neither asks git whether the target is ignored nor
- * adds it to the exclude file, so it warns of nothing there.
+ * The line that a target is out of date, naming each way it is; none when it is in date.
+ */
+const outOfDateLine = (target: string, stale: readonly string[]): readonly string[] => {
+  return Array.match(stale, {
+    onEmpty: Array.empty<string>,
+    onNonEmpty: (parts) => {
+      return [`${target} is out of date: ${Array.join(parts, '; ')}.`];
+    },
+  });
+};
+
+/**
+ * The lines that name what a refill changed in a target: the rules a sync wrote and removed, or under a dry run
+ * (`DryRun`, which `settings check` runs) one line that the target is out of date, naming both, reported as drift
+ * (`reportedDrift`); none when nothing changed.
+ */
+const refillLines = Effect.fnUntraced(function* (target: string, refilled: RefilledTarget) {
+  const dryRun = yield* DryRun;
+
+  const changed = Array.map(refilled.changed, (rule) => {
+    return rule.destination;
+  });
+
+  if (!dryRun) {
+    return [
+      ...namedLine(changed, (names) => {
+        return `Wrote the new or changed rules ${names} into ${target}.`;
+      }),
+      ...namedLine(refilled.removed, (names) => {
+        return `Removed the rules ${names} from ${target}, which are no longer in their sources.`;
+      }),
+    ];
+  }
+
+  const stale = [
+    ...namedLine(changed, (names) => {
+      return `the rules ${names} are new or changed`;
+    }),
+    ...namedLine(refilled.removed, (names) => {
+      return `the rules ${names} are no longer in their sources`;
+    }),
+  ];
+
+  return yield* reportedDrift(outOfDateLine(target, stale));
+});
+
+/**
+ * What a rules sync in the call's folder reports: why it wrote nothing, the problems it met, and the rules it wrote,
+ * new or changed; nothing when every rule was already in place. Under a dry run (`DryRun`) it writes no rule
+ * (`refillTarget`) and names the rules it would write or remove.
  */
 const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookInput, settings: RulesSettings, entry: ConstructedEntry) {
   const path = yield* Path.Path;
-  const folder = yield* sessionFolder(Option.some(input.cwd));
-  const skip = yield* skipReason(folder);
+  const root = input.cwd;
+  const skip = yield* skipReason(root);
 
   if (Option.isSome(skip)) {
     return [`${skip.value}, so no rules were written.`];
   }
 
   const { files, problems } = yield* applicableFiles(input.cwd, settings, entry.configFolder);
-  const changed = yield* refillTarget(path.join(folder, settings.target), files, entry.id);
-  const warning = yield* unlessDryRun(targetIgnoreWarning(folder, settings.target, settings.ignore), Option.none());
+  const refilled = yield* refillTarget(path.join(root, settings.target), files, entry.id);
+  const lines = yield* refillLines(settings.target, refilled);
+  const unexcluded = yield* legacyExcludeLines(root, settings.target);
 
-  return [...problems, ...Option.toArray(announcement(settings, changed)), ...Option.toArray(warning)];
+  return [...problems, ...lines, ...unexcluded];
 });
 
 /**
  * The context when the sync could not finish, with the reason.
  */
 const unsyncedRules = (root: string, reason: string): string => {
-  return `The rules of ${root} were not synced: ${reason}. They may be missing or stale for this session.`;
+  return `The rules of ${root} were not synced: ${reason}.`;
 };
 
 /**
- * The rules Policy's rule for the given options: at a session start, refills the target with the rules that apply,
- * removing only the files it wrote before.
+ * The rules Policy's rule for the given options: run by `harness-kit settings sync` as at a session start in the
+ * project's root, refills the target with the rules that apply, removing only the files it wrote before. A sync that
+ * cannot finish (a file it cannot write, a crash, or its deadline) says why, which `settings check` reports as drift
+ * (`reportedDrift`), since the target went unchecked.
  */
 export const rulesRule = (options: RulesOptions, entry: ConstructedEntry): RuleRun => {
   const settings = rulesSettings(options);
 
-  return (input: HookInput) => {
-    return sessionStartRule(
-      {
-        check: () => {
-          return rulesContexts(input, settings, entry);
-        },
-        unchecked: unsyncedRules,
-      },
-      settings.deadline,
-    )(input);
-  };
+  return Effect.fn('rulesRule')(function* (input: HookInput) {
+    const root = yield* sessionCheckoutRoot(input);
+    const checked = yield* checkWithin(rulesContexts(input, settings, entry), settings.deadline);
+
+    if (Result.isSuccess(checked)) {
+      return sessionStartDecision(checked.success);
+    }
+
+    const unsynced = yield* reportedDrift([unsyncedRules(root, checked.failure)]);
+
+    return sessionStartDecision(unsynced);
+  });
 };

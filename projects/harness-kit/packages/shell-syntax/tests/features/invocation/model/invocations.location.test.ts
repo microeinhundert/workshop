@@ -184,4 +184,14 @@ describe('invocations: the folder and environment of each command (lib.sh comman
   it('runs a command on a remote host in no local folder', () => {
     assert.deepStrictEqual(foldersOf('ssh deploy@host "cd /srv && rm -rf cache"'), ['cd /srv @ ?', 'rm -rf cache @ ?']);
   });
+
+  it('marks every command of a script on a remote host remote, a pipe included, unlike a local one whose folder is lost', () => {
+    const source = "ssh host 'touch a'; parallel -S host 'rm x' ::: a; ssh host 'a | b'; cd \"$(pwd)\" && touch c; touch d | ssh host e";
+
+    const remote = Array.zipWith(summarize(source), invocations(parse(source).script, TEST_LOCATION), ({ command }, invocation) => {
+      return `${command}: remote ${invocation.remote}`;
+    });
+
+    assert.deepStrictEqual(remote, ['touch a: remote true', 'rm x: remote true', 'a | b: remote true', 'pwd: remote false', "cd '$(pwd)': remote false", 'touch c: remote false', 'e: remote true', 'touch d: remote false']);
+  });
 });

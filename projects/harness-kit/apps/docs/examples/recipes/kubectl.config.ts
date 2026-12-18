@@ -1,18 +1,11 @@
-import { defineConfig } from '@microeinhundert/harness-kit';
+import { ARGOCD_READ_ONLY, defineConfig, HELM_READ_ONLY, KUBECTL_READ_ONLY } from '@microeinhundert/harness-kit';
 
 /**
- * kubectl kept read-only: reading verbs pass, anything that changes the cluster is refused, and every context named
- * `prod-…` is refused outright, reads included.
+ * kubectl, helm and argocd kept read-only: reading verbs pass, anything that changes a cluster is denied.
  */
 export default defineConfig({
-  policies: [
-    {
-      id: 'kubectl',
-      options: {
-        preset: 'kubectl',
-        production: ['^prod-'],
-      },
-      use: 'command-policy',
-    },
-  ],
+  permissions: {
+    deny: [...KUBECTL_READ_ONLY, ...HELM_READ_ONLY, ...ARGOCD_READ_ONLY],
+  },
+  policies: [],
 });

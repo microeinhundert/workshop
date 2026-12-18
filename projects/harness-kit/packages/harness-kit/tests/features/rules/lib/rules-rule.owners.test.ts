@@ -1,26 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Path, type Schema, String } from 'effect';
+import { Effect, FileSystem, Path, type Schema } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { DryRun } from '#src/shared/lib/dry-run.ts';
 import { filesBelow, gitRepository, optionsFor, rulesStart } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-
-/**
- * The options that copy the rules of the given harness folder and announce the new or changed ones within a budget.
- */
-const announcing = (harness: string, budget: number): Schema.Json => {
-  return {
-    announceBudget: budget,
-    announceChanged: true,
-    sources: [
-      {
-        from: `${harness}/rules`,
-        scope: 'always',
-      },
-    ],
-  };
-};
 
 /**
  * The rule files below the default target.
@@ -45,7 +30,7 @@ const SECOND = {
   id: PolicyIdSchema.make('second'),
 };
 
-layer(SESSION_STATE_LAYER)('rules with several owners and announcements', (it) => {
+layer(SESSION_STATE_LAYER)('rules with several owners, and what a sync reports', (it) => {
   it.effect('two rules entries in one folder keep each other files, and a dropped rule goes only from its owner', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -162,7 +147,7 @@ layer(SESSION_STATE_LAYER)('rules with several owners and announcements', (it) =
     });
   });
 
-  it.effect('announces nothing by default, and a new rule with its text when announceChanged is on, not an unchanged one', () => {
+  it.effect('names the new or changed rules it wrote, and nothing for rules already in place', () => {
     return Effect.gen(function* () {
       const harness = yield* temporaryDirectory({
         'rules/a.md': '# A\n\nfirst text\n',
@@ -172,13 +157,11 @@ layer(SESSION_STATE_LAYER)('rules with several owners and announcements', (it) =
         '.gitignore': '.claude/rules/\n',
       });
 
-      const quiet = yield* rulesStart(optionsFor(harness), {
+      const first = yield* rulesStart(optionsFor(harness), {
         cwd,
       });
 
-      const loud = announcing(harness, 8192);
-
-      const unchanged = yield* rulesStart(loud, {
+      const unchanged = yield* rulesStart(optionsFor(harness), {
         cwd,
       });
 
@@ -186,24 +169,17 @@ layer(SESSION_STATE_LAYER)('rules with several owners and announcements', (it) =
         'rules/b.md': 'second text\n',
       });
 
-      const added = yield* rulesStart(loud, {
+      const added = yield* rulesStart(optionsFor(harness), {
         cwd,
       });
 
-      const again = yield* rulesStart(loud, {
-        cwd,
-      });
-
-      assert.strictEqual(quiet, '');
+      assert.strictEqual(first, 'Wrote the new or changed rules a.md into .claude/rules/harness.');
       assert.strictEqual(unchanged, '');
-      assert.include(added, 'b.md');
-      assert.include(added, 'second text');
-      assert.notInclude(added, 'first text');
-      assert.strictEqual(again, '');
+      assert.strictEqual(added, 'Wrote the new or changed rules b.md into .claude/rules/harness.');
     });
   });
 
-  it.effect('a changed rule is announced with its new text', () => {
+  it.effect('under a dry run it names the changed rules as out of date and writes nothing', () => {
     return Effect.gen(function* () {
       const harness = yield* temporaryDirectory({
         'rules/a.md': 'old text\n',
@@ -214,45 +190,53 @@ layer(SESSION_STATE_LAYER)('rules with several owners and announcements', (it) =
         '.gitignore': '.claude/rules/\n',
       });
 
-      const options = announcing(harness, 8192);
-
-      yield* rulesStart(options, {
+      yield* rulesStart(optionsFor(harness), {
         cwd,
       });
       yield* writeFiles(harness, {
         'rules/a.md': 'new text\n',
       });
 
-      const context = yield* rulesStart(options, {
+      const context = yield* rulesStart(optionsFor(harness), {
         cwd,
-      });
+      }).pipe(Effect.provideService(DryRun, true));
 
-      assert.include(context, 'new text');
-      assert.notInclude(context, 'old text');
-      assert.notInclude(context, 'steady');
+      const kept = yield* written(cwd);
+
+      assert.strictEqual(context, '.claude/rules/harness is out of date: the rules a.md are new or changed.');
+      assert.deepStrictEqual(kept, ['a.md: old text', 'b.md: steady']);
     });
   });
 
-  it.effect('past announceBudget bytes it lists the file names it left out', () => {
+  it.effect('names a rule gone from its source: as out of date under a dry run, as removed by a sync', () => {
     return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
       const harness = yield* temporaryDirectory({
-        'rules/a.md': 'short\n',
-        'rules/b.md': `${String.repeat('long ', 40)}\n`,
-        'rules/c.md': 'tail\n',
+        'rules/a.md': 'kept\n',
+        'rules/b.md': 'dropped\n',
       });
 
       const cwd = yield* gitRepository({
         '.gitignore': '.claude/rules/\n',
       });
 
-      const context = yield* rulesStart(announcing(harness, 50), {
+      yield* rulesStart(optionsFor(harness), {
+        cwd,
+      });
+      yield* fileSystem.remove(path.join(harness, 'rules', 'b.md'));
+
+      const dryRun = yield* rulesStart(optionsFor(harness), {
+        cwd,
+      }).pipe(Effect.provideService(DryRun, true));
+
+      const synced = yield* rulesStart(optionsFor(harness), {
         cwd,
       });
 
-      assert.include(context, 'short');
-      assert.notInclude(context, 'long long');
-      assert.notInclude(context, 'tail');
-      assert.include(context, 'b.md, c.md');
+      assert.strictEqual(dryRun, '.claude/rules/harness is out of date: the rules b.md are no longer in their sources.');
+      assert.strictEqual(synced, 'Removed the rules b.md from .claude/rules/harness, which are no longer in their sources.');
     });
   });
 });

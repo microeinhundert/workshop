@@ -5,15 +5,15 @@ description: What the most common messages mean and how to clear them.
 
 Find the message or symptom you see, then read its cause and fix. To look closer at any single call, see [Debugging a configuration](/docs/operate/debugging).
 
-## Every tool call is blocked: "harness-kit is not built, so its guards cannot judge this call, which is blocked"
+## The Policies are off: "has no node_modules/@microeinhundert/harness-kit/dist/cli.mjs yet"
 
-**Cause:** the project's dependencies are not installed, or the kit's bundle was removed: a fresh clone or worktree, `rm -rf node_modules`, `git clean -fdx`. Until you install, the hook blocks every tool call except the install command and the tools no Policy judges, so the guardrails are never silently off.
+**Cause:** the project's dependencies are not installed, or the kit's bundle was removed: a fresh clone or worktree, `rm -rf node_modules`, `git clean -fdx`. Until you install, the hook prints a note and no Policy runs. It blocks nothing; the `permissions` rules in `.claude/settings.json` still hold, since Claude Code enforces them.
 
 <Callout type="success" title="Fix">
 
-Run the install the message names, `npm ci --prefix` with the project's folder (such as `npm ci --prefix /work/app`), typed alone: it installs the whole project from any folder (for a plugin's hooks, the folder is the plugin's, since the kit is installed there and not in the project's `node_modules`). A bare `npm ci` passes only from the project root, since in a workspace folder npm installs that workspace alone and removes the kit; with `cd … &&`, a pipe or a redirection it is blocked too. The agent may run it as well, and its Read, Grep and Glob tools keep working meanwhile. Hooks for other events only print a note.
+Run the install the message names, `npm ci --prefix` with the project's folder (such as `npm ci --prefix /work/app`), typed alone: it installs the whole project from any folder (for a plugin's hooks, the folder is the plugin's, since the kit is installed there and not in the project's `node_modules`). A bare `npm ci` passes only from the project root, since in a workspace folder npm installs that workspace alone and removes the kit; with `cd … &&`, a pipe or a redirection it is blocked too. The agent may run it as well.
 
-If an install or a build is running in the checkout (another agent's `npm ci` empties `node_modules` for minutes), that is the cause: the message says so. Wait for it to finish and retry the call, which then passes; do not start a second install.
+If an install or a build is running in the checkout (another agent's `npm ci` empties `node_modules` for minutes), that is the cause: the note says so. Wait for it to finish; do not start a second install.
 
 </Callout>
 
@@ -29,7 +29,7 @@ Run the install the message names, `npm ci --prefix` with the project's folder, 
 
 ## "The harness configuration … is invalid" (or missing, or cannot be loaded)
 
-**Cause:** the configuration does not load. Until it does, the agent may only read, run `harness-kit config check`, edit the configuration's own files, and run the install and the build that repair the kit: `npm ci --prefix` with the project's folder, from any folder, and the bare `npm ci` only from the project root.
+**Cause:** the configuration does not load. Until it does, no Policy runs, and nothing is blocked: the session start and each prompt carry a notice that names the problem and the fix, and the `permissions` rules still hold.
 
 <Callout type="success" title="Fix">
 
@@ -44,11 +44,11 @@ Run `npx harness-kit config check`. It names each problem and its fix. The usual
 
 ## `settings check` says "… does not match the harness configuration"
 
-**Cause:** `.claude/settings.json` no longer holds the hook entries the configuration needs. A Policy for another hook event was added, a timeout grew, or the settings were edited by hand.
+**Cause:** `.claude/settings.json` no longer holds what the configuration needs: the hook entries, the `permissions` rules or the sandbox. A Policy for another hook event was added, a rule was changed, or the settings were edited by hand. The message names each difference, such as `permissions.deny lacks Read(/.env), which the configuration writes`.
 
 <Callout type="success" title="Fix">
 
-Run `npx harness-kit settings sync` and commit the file.
+Run `npx harness-kit settings sync` and commit the file. Sync drops a deny or ask rule the configuration does not write, and names it: to keep one, add it to `permissions` of the configuration, or to `.claude/settings.local.json` for yourself.
 
 </Callout>
 
@@ -64,21 +64,21 @@ Run `npx harness-kit settings check`. If it reports a difference, run `npx harne
 
 ## The agent's call is refused but should pass
 
-Run the call through `harness-kit explain` to see which Policy refused it (the [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows how). Then find that Policy here:
+First find out who refused it. Claude Code refuses a call a deny rule of `.claude/settings.json` matches, without running the hook, and `harness-kit explain` shows only the Policies (the [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows how). Then find the cause here:
 
-| Refused by                         | Cause                                                                        | Fix                                                                             |
-| ---------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `self-protection` or `hook-bypass` | it writes the harness's own files, or runs git around its hooks              | a person [turns an area off or declares an override](/docs/policies/protection) |
-| a command table                    | the command is on a deny list, in production, or on no list of an allow-list | add it to `allow`, or let a person run it                                       |
-| `allowed-paths`                    | the file is outside `allowOnly`                                              | widen the list in the configuration that defines it                             |
+| Refused by                | Cause                                                          | Fix                                                                                           |
+| ------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| a `permissions` deny rule | a rule of `.claude/settings.json` matches the text of the call | remove or narrow the rule in `permissions` of the configuration, then sync                    |
+| `new-file`                | the new file's timestamp is no real time or too far from now   | name the file with the current UTC time, or let a person [override](/docs/policies/new-files) |
+| a stop check              | lint, a command or the hand-off failed                         | fix what it names, then end the turn again                                                    |
 
-## Claude Code asks permission for a harmless command
+## Claude Code asks permission for a command
 
-**Cause:** a Policy that reads shell commands could not resolve what the command writes, such as a path built from a variable set by `read` or a loop. It asks instead of guessing: <Decision kind="ask" />. The question names each construct it could not resolve.
+**Cause:** an `ask` rule of `permissions` matches it, such as `Bash(git push *)`, or Claude Code's own permission mode asks about it. A Policy can also ask: <Decision kind="ask" />. The question names its reason.
 
 <Callout type="success" title="Fix">
 
-Approve it when nothing it names touches a guarded file. Writing the path literally, or assigning the variable a plain value once before the write, lets such a command through without asking.
+Approve it when it is harmless. To stop the question, remove the `ask` rule from `permissions` and sync, or add an allow rule to `.claude/settings.local.json`.
 
 </Callout>
 
@@ -98,7 +98,7 @@ Raise the entry's `timeoutMillis` and run `harness-kit settings sync` again.
 
 ## The agent cannot stop: a stop check keeps blocking
 
-**Cause:** a stop check blocks once for each state of what it objects to, and again only when that state changes. An agent that keeps changing things without fixing the cause (a flaky test that fails differently each time) keeps it blocking.
+**Cause:** a stop check blocks once for each state of what it objects to, and again only when that state changes. An agent that keeps changing things without fixing the cause (a flaky test that fails differently each time) keeps it blocking, until the check has blocked 3 times in a row since it last passed: the next stop then goes through, with a note that names the check, and it blocks again once it has passed.
 
 <Callout type="success" title="Fix">
 
@@ -108,7 +108,7 @@ Fix the cause, or ask the agent to say in its hand-off why it stops. To end one 
 
 ## "harness-kit cannot run here: it needs macOS or Linux and Node.js 26 or newer"
 
-**Cause:** the hook runs with the Node on Claude Code's `PATH`, which can differ from your shell's, for example when a version manager is set up only in your interactive shell.
+**Cause:** the hook runs with the Node on Claude Code's `PATH`, which can differ from your shell's, for example when a version manager is set up only in your interactive shell. The hook prints this note and runs no Policy; it blocks nothing.
 
 <Callout type="success" title="Fix">
 

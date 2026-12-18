@@ -47,7 +47,6 @@ describe('rules options', () => {
       ['always', 'stack-a', 'stack-b', 'group'],
     );
     assert.strictEqual(settings.target, '.claude/rules/harness');
-    assert.strictEqual(settings.ignore, 'info-exclude');
   });
 
   it('fills a stack and a group that are plain folder names, and skips a source whose placeholder has no plain value', () => {

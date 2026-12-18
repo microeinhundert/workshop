@@ -1,0 +1,83 @@
+---
+title: Permissions and the sandbox
+description: Deny or ask for commands and file edits with Claude Code's own permission rules, which harness-kit writes from your configuration, and turn on its sandbox.
+---
+
+Claude Code already refuses what its permission rules deny, and runs commands in a sandbox when you turn it on. harness-kit does not do that again: you write the rules once in `harness.config.ts`, `harness-kit settings sync` writes them into `.claude/settings.json`, and Claude Code enforces them. This page covers the rules and the sandbox; every other Policy on the [overview](/docs/policies) adds checks that rules cannot express.
+
+<Callout title="What a rule can and cannot do">
+  A `Bash(...)` rule matches the text of a command, after Claude Code splits it at `&&`, `;` and `|`. `Bash(git clean *)` refuses `git clean -fd`, but not `sh -c 'git clean -fd'`. Rules are a fence for the agent's usual commands, not a lock: the sandbox, auto
+  mode's classifier, branch protection and CI cover the rest.
+</Callout>
+
+## Write the rules
+
+Name the rules in the `permissions` key of the configuration. `deny` refuses a call, `ask` stops on Claude Code's permission prompt, and the order is deny, then ask, then allow:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/permissions.config.ts</include>
+
+The presets are arrays of rules you spread in. They are listed with their rules in the [presets reference](/docs/reference/presets):
+
+| Preset              | Refuses                                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| `GIT_SAFETY`        | `reset --hard`, `clean`, `restore`, a forced push, `--no-verify`, a dropped stash, a PR merge |
+| `KUBECTL_READ_ONLY` | the `kubectl` verbs that change a cluster                                                     |
+| `HELM_READ_ONLY`    | the `helm` commands that install, upgrade or delete a release                                 |
+| `ARGOCD_READ_ONLY`  | the `argocd app` commands that create, change or sync an application                          |
+| `DATABASE_RESETS`   | the commands that drop, reset or purge a database                                             |
+| `PUBLISHING`        | `npm`, `pnpm`, `yarn` and `bun publish`                                                       |
+
+## Protect files with `Edit` and `Read`
+
+An `Edit(...)` rule covers the file tools and the shell writes Claude Code can read, such as `echo x > secrets/api.key` or `tee`. A write it cannot read, such as `python3 -c` or `sh -c`, passes the rule; with the sandbox on, Claude Code adds every `Edit` deny rule to the sandbox's write restrictions, which stop any write of a sandboxed command (see [Turn on the sandbox](#turn-on-the-sandbox)). A `Read(...)` rule keeps the agent from reading a file. In a path, `/path` is relative to the project root and `//path` is absolute, so `Edit(/package-lock.json)` is the lockfile of the project and `Edit(//etc/hosts)` is `/etc/hosts`.
+
+## What `settings sync` writes
+
+`harness-kit settings sync` owns `permissions.deny` and `permissions.ask` in `.claude/settings.json`. It keeps `allow`, `defaultMode` and every other key, so your own allow rules stay. It also writes the hook entries, and puts four rules of its own first in `deny`, so the agent cannot edit the configuration or the settings that enforce it:
+
+```text title="Rules the kit adds to deny"
+Edit(/harness.config.ts)
+Edit(/.claude/settings.json)
+Edit(/.claude/settings.local.json)
+Edit(/.git/harness-kit/**)
+```
+
+A configuration outside the project root gets `Edit(//absolute/path)` instead of the first. Every configuration your configuration [extends](/docs/concepts/configuration#extending-a-central-configuration) gets a rule of its own, and so does every `override.allowFile` of an entry, such as `Edit(~/.config/harness-kit/allow)`, so the agent cannot loosen your configuration through either. Like any `Edit` rule, these refuse a write through `python3 -c` or `sh -c` only inside the sandbox: to make them a lock rather than a fence, turn the sandbox on with `allowUnsandboxedCommands: false`. A hook file a plugin ships gets no permissions: put the rules in the repository's own configuration.
+
+A deny or ask rule in the settings that the configuration does not write is dropped, and the command names it:
+
+```console title="settings sync, after someone added a rule by hand"
+$ npx harness-kit settings sync
+Wrote the settings harness.config.ts needs into .claude/settings.json.
+Dropped the permission rules harness.config.ts does not write from .claude/settings.json:
+- deny: Bash(curl *)
+To keep one, add it to `permissions` of harness.config.ts, or to .claude/settings.local.json for yourself, and sync again.
+```
+
+`harness-kit settings check` and `harness-kit config check` find the same drift and exit with code 2:
+
+```text title="What settings check reads"
+- permissions.deny lacks Read(/.env), which the configuration writes
+- permissions.deny has Bash(curl *), which the configuration does not write
+- sandbox differs from the one the configuration writes
+```
+
+Commit `.claude/settings.json`; CI can run `settings check` to keep it in step.
+
+## Turn on the sandbox
+
+The `sandbox` key takes Claude Code's own sandbox settings as an object, and `settings sync` writes it as it is. It writes nothing when your configuration sets no `sandbox`. The example above turns the sandbox on, fails when it cannot start, and refuses commands that would run outside it. For what the sandbox restricts, read Claude Code's documentation of its sandbox.
+
+## Extend a central configuration
+
+A repository that [extends](/docs/concepts/configuration#extending-a-central-configuration) a central configuration adds rules and never drops one. It may set `sandbox` only where the central configuration sets none.
+
+## Turn a rule off
+
+Remove it from `permissions` and run `npx harness-kit settings sync`. A rule that only you want goes into `.claude/settings.local.json`, which sync leaves alone.
+
+## Related
+
+- [Presets reference](/docs/reference/presets): every preset and its rules.
+- [Stop force-pushes](/docs/recipes/stop-force-pushes), [keep kubectl read-only](/docs/recipes/kubectl-read-only) and [protect secrets](/docs/recipes/protect-secrets): recipes built on these rules.
+- [Migrating](/docs/operate/migrating): what replaced the Policies of 1.x.

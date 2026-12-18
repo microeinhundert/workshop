@@ -21,13 +21,13 @@ export const gitRepository = Effect.fnUntraced(function* (files: FileTree = {}) 
 });
 
 /**
- * Where a rules sync runs: the environment (`CLAUDE_PROJECT_DIR`, `HOME`, `CLAUDE_CONFIG_DIR`; nothing else is set),
+ * Where a rules sync runs: the environment (`HOME`, `CLAUDE_CONFIG_DIR`; nothing else is set),
  * the project settings its resolver is built with (no catalog by default) and the entry the rule is built for, with the
  * folder of the configuration file that names it (none by default).
  */
 export interface RulesSession {
   /**
-   * The payload's `cwd`.
+   * The folder the sync runs in, the payload's `cwd`.
    */
   readonly cwd: string;
   readonly entry?: RuleEntry;
@@ -36,7 +36,7 @@ export interface RulesSession {
 }
 
 /**
- * The context the rules Policy with the given options adds at a session start, empty when it adds none.
+ * What the rules Policy with the given options reports when a sync runs it, empty when it reports nothing.
  */
 export const rulesStart = Effect.fnUntraced(function* (options: Schema.Json, session: RulesSession) {
   const rule = yield* Effect.fromResult(RULES_CONSTRUCTOR.requireRule(options, session.entry ?? {}));

@@ -49,8 +49,8 @@ const CONFIG = unindent`
     // @ts-expect-error A number is no Duration.
     const notADuration: Duration.Duration = 1;
 
-    // @ts-expect-error An entry's options are typed by its use: disableEnvs holds { name, value } objects.
-    defineConfig({ policies: [{ id: 'hook-bypass', options: { disableEnvs: ['HUSKY=0'] }, use: 'hook-bypass' }] });
+    // @ts-expect-error An entry's options are typed by its use: run is a command line.
+    defineConfig({ policies: [{ id: 'lint', options: { run: 1 }, use: 'stop-command' }] });
 
     return notADuration;
   };
@@ -292,7 +292,7 @@ layer(NodeServices.layer, {
         assert.deepStrictEqual(Record.keys(exportCounts), SUBPATH_SPECIFIERS);
         assert.deepStrictEqual(emptyEntries, [], 'a published entry loads no export');
         assert.deepStrictEqual([sync.exitCode, check.exitCode], [0, 0], String.concat(sync.stderr, check.stderr));
-        assert.include(check.stdout, 'holds the hook entries the configuration needs');
+        assert.include(check.stdout, 'holds the hook entries and permission rules the configuration needs');
         assert.deepStrictEqual([refused.exitCode, allowed.exitCode], [2, 0]);
         assert.include(refused.stderr, 'An agent does not remove folders recursively.');
       });

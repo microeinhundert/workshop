@@ -6,11 +6,11 @@ import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { namesTool } from '#src/shared/model/tool-matcher.ts';
 
 /**
- * The name of a Policy, unique in a configuration, such as `push-target`; messages and logs name the Policy by it.
+ * The name of a Policy, unique in a configuration, such as `work-saved`; messages and logs name the Policy by it.
  */
 export const PolicyIdSchema = Schema.NonEmptyString.annotate({
   description: "The Policy's name, unique in the configuration; messages and logs name the Policy by it.",
-  examples: ['push-target'],
+  examples: ['work-saved'],
 }).pipe(Schema.brand('PolicyId'));
 
 /**
@@ -59,6 +59,16 @@ export const PolicyOverrideSchema = Schema.Struct({
 export type PolicyOverride = typeof PolicyOverrideSchema.Type;
 
 /**
+ * The prefix of an allow file that names a file in the home folder.
+ */
+export const ALLOW_FILE_HOME_PREFIX = '~/';
+
+/**
+ * The prefix of an allow file that names a file in the Claude Code configuration folder.
+ */
+export const ALLOW_FILE_CONFIG_DIR_PREFIX = '$CLAUDE_CONFIG_DIR/';
+
+/**
  * Whether the repository's project is of a kind a Policy runs for, and why.
  */
 export interface ProjectKindCheck {
@@ -92,6 +102,13 @@ export interface Policy<Requirements = never> {
    */
   readonly failMode: FailMode;
   readonly id: PolicyId;
+  /**
+   * Set on a Policy that runs at `harness-kit settings sync` rather than on a hook event (its `events` are none): the
+   * sync runs it as at a session start in the project's root and prints the context it gives, and `settings check`
+   * runs it as a dry run (`DryRun`), failing on what it reports out of date (`reportedDrift`) and printing any other
+   * context it gives as a warning.
+   */
+  readonly onSettingsSync?: boolean;
   /**
    * How a person may loosen it (an environment variable, a user-level allow file); a refusal it lets through becomes a
    * note in the hook's output.

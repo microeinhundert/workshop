@@ -6,7 +6,7 @@ The pending changes of the packages this repository publishes to npm, one Markdo
 npx changeset
 ```
 
-It asks for the packages, the bump (patch, minor or major) and a note for the changelog. The release workflow of the package's project turns the pending changesets into a release pull request, and releases the version once that pull request is merged. One changeset names the packages of one project only. A change to a released package that ships nothing still needs a changeset under the repository's release check, an empty one (`npx changeset add --empty`), unless its project's release configuration ignores the files it touches (its target's `ignore`, such as tests and contributor docs); the next release pull request deletes an empty changeset.
+It asks for the packages, the bump (patch, minor or major) and a note for the changelog. The release workflow of the package's project turns the pending changesets into a release pull request, and releases the version once that pull request is merged. One changeset names the packages of one project only. A change to a released package that ships nothing still needs a changeset under the repository's release check, an empty one (`npm run changeset:empty`, which runs `changeset add --empty` and formats the file it writes, since the root format check fails on it as written), unless its project's release configuration ignores the files it touches (its target's `ignore`, such as tests and contributor docs); the next release pull request deletes an empty changeset.
 
 ## Dependents are never bumped
 

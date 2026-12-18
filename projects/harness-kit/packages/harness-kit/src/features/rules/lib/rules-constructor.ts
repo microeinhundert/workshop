@@ -9,13 +9,14 @@ import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/sessio
 /**
  * The constructor `rules` (P1): `{ "use": "rules", "id": "rules", "options": { "sources": [{ "from": "rules", "scope":
  * "always" }, { "from": "rules/stacks/{stack}", "into": "{stack}", "scope": "stack" }, { "from":
- * "rules/groups/{group}", "into": "{stack}", "scope": "group" }] } }` copies rule files into the session's folder
- * (`CLAUDE_PROJECT_DIR`, else the payload's `cwd`) at each session start: it removes the files it wrote before from its
- * target (`.claude/rules/harness` by default, always below `.claude/rules/`; files of another owner stay) and writes
- * the rules of every source that applies to the repository's stack and its project's group, a group variant replacing
- * the stack rule of the same name, so a rule of a stack the repository no longer has is gone. It writes nothing into
- * the home folder or the Claude Code configuration folder, and keeps the target out of git through the repository's
- * `info/exclude`, or warns. It fails open, and no change of its options loosens a guardrail, since it guards nothing.
+ * "rules/groups/{group}", "into": "{stack}", "scope": "group" }] } }` copies rule files into the project at
+ * `harness-kit settings sync`, where Claude Code reads them as project rules (`.claude/rules/`): it removes the files
+ * it wrote before from its target (`.claude/rules/harness` by default, always below `.claude/rules/`; files of another
+ * owner stay) and writes the rules of every source that applies to the repository's stack and its project's group, a
+ * group variant replacing the stack rule of the same name, so a rule of a stack the repository no longer has is gone.
+ * The target is committed with the settings, and `settings check` reports it when it is out of date. No hook runs it.
+ * It writes nothing into the home folder or the Claude Code configuration folder, and no change of its options loosens
+ * a guardrail, since it guards nothing.
  */
 export const RULES_CONSTRUCTOR = builtInConstructor({
   decide: ({ rulesRule }, options, entry) => {
@@ -26,7 +27,8 @@ export const RULES_CONSTRUCTOR = builtInConstructor({
     return Array.empty<string>();
   },
   matchers: Function.constant({
-    events: ['SessionStart'],
+    events: [],
+    onSettingsSync: true,
   }),
   name: 'rules',
   options: RulesOptionsSchema,

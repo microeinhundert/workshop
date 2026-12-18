@@ -1,6 +1,6 @@
 import { Context } from 'effect';
 
-import type { CLASSIFY_COMMAND_OPERATION, COMPARE_OPERATION, PR_COMMITS_OPERATION, PR_FILES_OPERATION, PR_GET_OPERATION, PR_LIST_OPERATION, PR_THREADS_OPERATION, REPO_GET_OPERATION, WHOAMI_OPERATION } from '#src/features/forge/model/forge-operations.ts';
+import type { COMPARE_OPERATION, PR_COMMITS_OPERATION, PR_FILES_OPERATION, PR_GET_OPERATION, PR_LIST_OPERATION, PR_THREADS_OPERATION, REPO_GET_OPERATION, WHOAMI_OPERATION } from '#src/features/forge/model/forge-operations.ts';
 import type { AdapterCall } from '#src/shared/model/adapter-call.ts';
 import type { CAPABILITIES_OPERATION } from '#src/shared/model/protocol-message.ts';
 
@@ -10,7 +10,6 @@ import type { CAPABILITIES_OPERATION } from '#src/shared/model/protocol-message.
  */
 export interface ForgePort {
   readonly capabilities: AdapterCall<typeof CAPABILITIES_OPERATION>;
-  readonly classifyCommand: AdapterCall<typeof CLASSIFY_COMMAND_OPERATION>;
   readonly compare: AdapterCall<typeof COMPARE_OPERATION>;
   readonly prCommits: AdapterCall<typeof PR_COMMITS_OPERATION>;
   readonly prFiles: AdapterCall<typeof PR_FILES_OPERATION>;

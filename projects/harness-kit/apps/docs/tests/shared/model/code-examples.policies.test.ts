@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { Effect } from 'effect';
 
-import { bash, CASE_TIMEOUT, edited, ranBash, type RepositoryMessage, STOP, subagentBash, unquotedMessages } from '#tests/helpers/repository-messages.ts';
+import { CASE_TIMEOUT, edited, type RepositoryMessage, STOP, unquotedMessages } from '#tests/helpers/repository-messages.ts';
 
 /**
  * The folder a page of Built-in Policies names as the project.
@@ -20,92 +20,10 @@ const FAILING_TURBO = unindent`
 `;
 
 /**
- * The messages the pages of Built-in Policies quote from the git guards and the stop checks, which ask a real
- * repository with git itself.
+ * The messages the pages of Built-in Policies quote from the stop checks, which ask a real repository with git
+ * itself.
  */
 const POLICY_MESSAGES: readonly RepositoryMessage[] = [
-  {
-    branch: 'main',
-    config: 'policies/git.config.ts',
-    files: {},
-    pages: ['policies/git-and-forge.mdx', 'concepts/how-a-hook-call-is-decided.mdx'],
-    project: POLICY_PROJECT,
-    steps: [bash('git commit -m "Add docs"')],
-    text: 'Blocked: this commit would land on main, a shared branch.\nFix: Move the work onto a branch of its own first: git switch -c <task type>/<issue key>-<slug>, then commit.',
-  },
-  {
-    branch: 'feat/x',
-    config: 'policies/git.config.ts',
-    files: {},
-    pages: ['policies/git-and-forge.mdx'],
-    project: POLICY_PROJECT,
-    steps: [bash('git commit -m "Add docs"')],
-    text: 'Blocked: the branch name feat/x does not follow <task type>/<issue key>-<slug>: its slug x does not open with a lowercased issue key, such as abc-123.\nFix: Rename the branch while it has no commits of its own: git branch -m <task type>/<issue key>-<slug>, then commit as a separate command.',
-  },
-  {
-    branch: 'main',
-    config: 'policies/git.config.ts',
-    files: {},
-    pages: ['policies/git-and-forge.mdx'],
-    project: POLICY_PROJECT,
-    steps: [bash('git push origin main')],
-    text: 'Blocked: this push writes to main, a shared branch.\nFix: Move the work onto a branch of its own: git switch -c <task type>/<issue key>-<slug> --no-track origin/main, then push that branch. If you genuinely need to move a shared branch, run the push yourself, outside the agent.',
-  },
-  {
-    branch: 'feat/abc-1-docs',
-    config: 'policies/git.config.ts',
-    files: {},
-    pages: ['policies/git-and-forge.mdx'],
-    project: POLICY_PROJECT,
-    steps: [bash('git stash pop')],
-    text: 'Blocked: git stash pop applies the newest entry and drops it. This main checkout shares its stack with every worktree of the repository, which holds no entries.\nFix: Look first: git stash list; use an entry without dropping it: git stash apply stash@{0}. If it must go, run git stash pop yourself, outside the agent.',
-  },
-  {
-    branch: 'feat/abc-1-docs',
-    config: 'policies/git.config.ts',
-    files: {},
-    pages: ['policies/git-and-forge.mdx'],
-    project: POLICY_PROJECT,
-    steps: [subagentBash('git switch main', 'worker')],
-    text: 'Blocked: git switch from the worker agent switches the branch of the checkout the session shares.\nFix: Work in a worktree of your own instead: use EnterWorktree, or have the agent spawned with isolation: "worktree".',
-  },
-  {
-    branch: 'release/1.0',
-    config: 'policies/git.config.ts',
-    files: {},
-    pages: ['policies/git-and-forge.mdx'],
-    project: POLICY_PROJECT,
-    steps: [bash('git merge --squash feat/abc-1-docs')],
-    text: 'Blocked: this would put a squashed commit on release/1.0.\nFix: Merge with a merge commit instead: git merge --no-ff feat/abc-1-docs.',
-  },
-  {
-    branch: 'feat/abc-1-docs',
-    config: 'policies/git.config.ts',
-    files: {},
-    pages: ['policies/git-and-forge.mdx'],
-    project: POLICY_PROJECT,
-    steps: [subagentBash('git commit -m "Add docs"', 'Explore')],
-    text: 'Blocked: git commit from the Explore agent, which only reads.\nFix: Do not route around this: report the block in your own output and hand the write back to whoever spawned you.',
-  },
-  {
-    branch: 'feat/abc-1-docs',
-    config: 'policies/git.config.ts',
-    files: {},
-    pages: ['policies/git-and-forge.mdx'],
-    project: POLICY_PROJECT,
-    steps: [bash('gh pr merge 12 --merge')],
-    text: 'Blocked by the forge guard: this command would merge a pull request, which only a person does here.\nFix: Leave the merge or approval to a person: say in your answer that the pull request is ready for them.',
-  },
-  {
-    branch: 'feat/abc-1-docs',
-    commits: ['Add docs', 'Add docs'],
-    config: 'policies/git.config.ts',
-    files: {},
-    pages: ['policies/git-and-forge.mdx'],
-    project: POLICY_PROJECT,
-    steps: [ranBash('git commit -m "Add docs"')],
-    text: 'The commit subject “Add docs” needs another wording: it repeats the subject of an earlier commit on this branch.\nFix: Say what this commit does: git commit --amend -m "<issue key> - <what this commit does>".',
-  },
   {
     branch: 'feat/abc-1-docs',
     config: 'policies/stop-checks.config.ts',
@@ -147,7 +65,7 @@ const POLICY_MESSAGES: readonly RepositoryMessage[] = [
 
 layer(NodeServices.layer, {
   excludeTestServices: true,
-})('What the pages of Built-in Policies say the git guards and stop checks write', (it) => {
+})('What the pages of Built-in Policies say the stop checks write', (it) => {
   it.effect(
     'is what the hook writes for the session, from the configuration the page shows',
     () => {

@@ -1,7 +1,6 @@
-import { Array, Filter, Option, pipe, Predicate, Result } from 'effect';
+import { Array, Filter, Option, pipe } from 'effect';
 
 import type { Decision } from '#src/features/hook/model/decision.ts';
-import { mergedUnresolved, type UnresolvedItems, unresolvedQuestionText } from '#src/features/hook/model/unresolved-question.ts';
 
 /**
  * The Decisions of every Policy that ran for one hook call, merged into what the hook answers: each part as the text
@@ -35,38 +34,20 @@ export const paragraphs = (texts: readonly string[]) => {
 };
 
 /**
- * The questions of the given Decisions: the questions of the guards that could not resolve a Bash call merged into one
- * that lists each construct once (`mergedUnresolved`), then every other question.
+ * The questions of the given Decisions, in order.
  */
 const questions = (decisions: readonly Decision[]) => {
-  const asks = Array.filterMap(decisions, Filter.tagged('Ask'));
-
-  const unresolved: readonly UnresolvedItems[] = Array.getSomes(
-    Array.map(asks, (ask) => {
-      return Option.fromNullishOr(ask.unresolved);
+  return paragraphs(
+    Array.map(Array.filterMap(decisions, Filter.tagged('Ask')), (ask) => {
+      return ask.reason;
     }),
   );
-
-  const merged = Option.map(Option.liftPredicate(unresolved, Array.isReadonlyArrayNonEmpty), (all) => {
-    return unresolvedQuestionText(mergedUnresolved(all));
-  });
-
-  const others = Array.filterMap(asks, (ask) => {
-    if (!Predicate.isUndefined(ask.unresolved)) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(ask.reason);
-  });
-
-  return paragraphs([...Option.toArray(merged), ...others]);
 };
 
 /**
  * Merges the Decisions of the Policies that ran for one hook call, given in the order the Policies are configured: the
- * first deny wins, every block-stop reason is joined, the questions are joined after the questions about what guards
- * could not resolve are merged into one (`questions`), and the context of every Policy is concatenated. Allows add
- * nothing.
+ * first deny wins, every block-stop reason and every question is joined, and the context of every Policy is
+ * concatenated. Allows add nothing.
  */
 export const mergeDecisions = (decisions: readonly Decision[]): Verdict => {
   return {

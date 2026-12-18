@@ -86,7 +86,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR in a configuration', (it) => {
         Array.map(contexts, (decision) => {
           return decision._tag;
         }),
-        ['Allow', 'Allow'],
+        ['Context', 'Context'],
       );
       assert.deepStrictEqual(written, ['harness/central.md: central rule', 'local/local.md: local rule']);
     });

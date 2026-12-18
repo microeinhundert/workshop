@@ -1,0 +1,55 @@
+---
+title: Jira status synced with the pull request
+description: Move each Jira issue as its pull request moves, and block the agent's stop while an issue lags behind.
+---
+
+**You'll:** have the agent move the Jira issue of a branch when its pull request moves: In Progress while a draft, In Review once ready, Done once merged.
+
+<Callout title="Before you start">
+  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). The Jira adapter reads `JIRA_EMAIL` and `JIRA_API_TOKEN` from the environment, and the GitHub forge uses the `gh` command line. The
+  [Jira](/docs/adapters/jira) and [GitHub](/docs/adapters/github) pages set them up. A branch names its issue (`feat/shop-142-cart`): enforce that in CI, which checks it for people too.
+</Callout>
+
+## Add the configuration
+
+<include meta='title="harness.config.ts"'>../../../../examples/recipes/status-sync.config.ts</include>
+
+Then run `npx harness-kit settings sync`.
+
+## Status follows the pull request
+
+At every stop, `status-sync` compares each issue its branches name with that branch's pull request:
+
+| Pull request    | Role asked     | Jira status |
+| --------------- | -------------- | ----------- |
+| draft           | `in_flight`    | In Progress |
+| ready to review | `first_review` | In Review   |
+| merged          | `deploy_queue` | Done        |
+
+An issue behind its pull request blocks the stop: <Decision kind="deny">block-stop</Decision>. The fix names the command that moves it, `harness-kit tracker transition SHOP-142 "In Review"`, so the agent catches the board up itself.
+
+A stop check blocks once per state and gives up after three blocks in a row; see [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks#a-stop-check-gives-up).
+
+## If it does not work
+
+- **The status never moves.** Check that `JIRA_EMAIL` and `JIRA_API_TOKEN` are set in the environment Claude Code starts in, and that `gh` is signed in. The adapter pages list the setup.
+- **The stop is blocked for a reason you do not see.** Run the call through `harness-kit explain`; see [A call is refused that should pass](/docs/troubleshooting#the-agents-call-is-refused-but-should-pass).
+- **The agent is blocked again and again at the stop.** See [A stop check blocks again and again](/docs/troubleshooting#the-agent-cannot-stop-a-stop-check-keeps-blocking).
+
+<Accordions>
+<Accordion title="A different branch format">
+
+`status-sync` reads the issue key from the branch name with `branchKey`, and `skipBranches` (default `^epic/`) leaves branches alone.
+
+</Accordion>
+<Accordion title="GitHub Issues instead of Jira">
+
+Use the `github` tracker adapter, whose statuses are labels. The [GitHub](/docs/adapters/github) page has a full example.
+
+</Accordion>
+</Accordions>
+
+## Related
+
+- [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): `status-sync` and the other hand-off checks.
+- [Jira](/docs/adapters/jira): the tracker adapter this recipe uses.

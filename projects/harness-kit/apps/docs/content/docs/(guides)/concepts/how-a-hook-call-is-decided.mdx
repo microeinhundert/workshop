@@ -1,9 +1,9 @@
 ---
 title: How a hook call is decided
-description: What happens between Claude Code calling a hook and the agent reading its answer, and why a hook never lets a call through by accident.
+description: What happens between Claude Code calling a hook and the agent reading its answer, and what happens when something fails.
 ---
 
-**What happens between Claude Code calling a hook and the agent reading its answer?** harness-kit picks the Policies that apply to the call, runs them together, and merges their Decisions into one answer. A failure never lets a call through by accident.
+**What happens between Claude Code calling a hook and the agent reading its answer?** harness-kit picks the Policies that apply to the call, runs them together, and merges their Decisions into one answer. A failure of the kit never blocks the agent's work.
 
 <HookFlow />
 
@@ -11,14 +11,14 @@ Claude Code calls a hook at fixed points of a session and reads its answer from 
 
 ## The hook events
 
-| Event              | When Claude Code calls it                     | What a Policy usually does there                                      |
-| ------------------ | --------------------------------------------- | --------------------------------------------------------------------- |
-| `SessionStart`     | a session starts, resumes or is cleared       | checks the checkout and toolchain, adds context for the agent         |
-| `UserPromptSubmit` | the person sends a prompt                     | refuses prompts while the toolchain is wrong, keeps the machine awake |
-| `PreToolUse`       | before every tool call the hook entry matches | refuses or asks about the call: commands, writes, git, paths          |
-| `PostToolUse`      | after a tool call                             | records what changed, formats an edited file, objects to a result     |
-| `Stop`             | the agent wants to end its turn               | keeps it going until lint passes or the work is committed             |
-| `SubagentStop`     | a subagent wants to finish                    | the same, for subagents                                               |
+| Event              | When Claude Code calls it                     | What a Policy usually does there                                                          |
+| ------------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `SessionStart`     | a session starts, resumes or is cleared       | checks the checkout and toolchain, adds context for the agent                             |
+| `UserPromptSubmit` | the person sends a prompt                     | refuses prompts while the toolchain is wrong, keeps the machine awake                     |
+| `PreToolUse`       | before every tool call the hook entry matches | checks a call against what Claude Code's rules cannot say, such as the name of a new file |
+| `PostToolUse`      | after a tool call                             | records what changed, formats an edited file, objects to a result                         |
+| `Stop`             | the agent wants to end its turn               | keeps it going until lint passes or the work is committed                                 |
+| `SubagentStop`     | a subagent wants to finish                    | the same, for subagents                                                                   |
 
 <Accordions>
 <Accordion title="The steps of one call in detail">
@@ -56,23 +56,29 @@ Claude Code reads each event differently, and the kit writes each Decision where
 A refusal reads as the reason, then a line starting with `Fix:`:
 
 ```text title="What the agent reads"
-Blocked: this commit would land on main, a shared branch.
-Fix: Move the work onto a branch of its own first: git switch -c <task type>/<issue key>-<slug>, then commit.
+The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
+Fix: Generate it with bin/rails generate migration <name>.
 ```
 
-## When a hook fails, the call is refused
+A `Stop` answer also shows a Policy's context to the person as Claude Code's `systemMessage`.
 
-Claude Code lets a tool call run when its hook exits with any code other than 0 (allow) or 2 (block), and when the hook outlasts its timeout. harness-kit makes sure neither happens by accident. Each case below ends in a refusal or a logged exception, never a silent pass.
+## Before the hook: Claude Code's own rules
+
+Claude Code decides a `PreToolUse` call by its permission rules before and beside the hook: deny first, then ask, then allow. The rules come from the `permissions` key of your configuration, which `harness-kit settings sync` writes into `.claude/settings.json` ([Permissions and the sandbox](/docs/policies/permissions)). The hook's Decisions do not replace them.
+
+## When something fails, the agent goes on
+
+The kit never blocks a tool call because it cannot work. Each case below ends in a logged exception or a notice, never a refusal of an innocent call.
 
 <Accordions>
 <Accordion title="A Policy that fails or runs out of time">
 
-It follows its **fail mode**. `closed` refuses the call and names the Policy and the problem; `open` lets it through and logs a `policy_failed_open` line on standard error. Every built-in Policy has a sensible default (guards close, helpers open), which an entry's `failMode` can change.
+It follows its **fail mode**. `closed` refuses the call and names the Policy and the problem; `open` lets it through and logs a `policy_failed_open` line on standard error. Every built-in Policy has a sensible default, which an entry's `failMode` can change.
 
 </Accordion>
-<Accordion title="The process never ends with another exit code">
+<Accordion title="The hook crashes">
 
-Every failure, crash and interruption becomes exit 2, and the hook entry ends in `|| exit 2` for a crash before the program starts.
+A hook that crashes exits with 1, which Claude Code shows as an error and does not treat as a refusal. Nothing the agent does is blocked by it.
 
 </Accordion>
 <Accordion title="A hook waits at most so long">
@@ -80,25 +86,25 @@ Every failure, crash and interruption becomes exit 2, and the hook entry ends in
 Each entry carries Claude Code's `timeout`, 10 seconds more than the longest timeout of its Policies, so the kit always answers before Claude Code gives up. A hook whose standard input is still open after 5 seconds fails too, instead of waiting to be killed.
 
 </Accordion>
-<Accordion title="A missing install does not switch the Policies off">
+<Accordion title="A missing install does not block anything">
 
-If the kit's bundle is not installed, the `PreToolUse` entry blocks every tool call except the project's install command, and says to run it. Other events print a note and go on.
+If the kit's bundle is not installed, or the environment is not supported, the hook entry prints a note and the call goes on. The Policies are off until you run the install command the note names; the `permissions` rules still hold.
 
 </Accordion>
 </Accordions>
 
 ## If the configuration is broken
 
-A configuration that is missing, cannot be loaded, is invalid or [loosens one it extends](/docs/concepts/configuration#extending-a-central-configuration) is not ignored. Until it is fixed:
+A configuration that is missing, cannot be loaded, is invalid or [loosens one it extends](/docs/concepts/configuration#extending-a-central-configuration) does not block the agent. The Policies are off until it is fixed, and:
 
-- tool calls are refused with the error and its fix, except reading tools, read-only shell commands (a plain pipeline of reading programs), `harness-kit config check`, edits of the configuration's own files, and the dependency install and the kit's build typed alone (`npm ci`, `npm run build -w @microeinhundert/harness-kit`, or your package manager's), so the agent can repair it, or replace a stale build of the kit that cannot load a configuration written for a newer one;
-- a session start and a prompt get the error as context;
-- a stop and a finished tool call are never blocked.
+- the session start and each prompt carry a notice (from the Policy `harness-config-notice`, a <Decision kind="context" />) that names the problem and the fix;
+- tool calls go on, and the `permissions` rules in `.claude/settings.json` still hold, since Claude Code enforces them;
+- `harness-kit config check` prints the same text as an error and exits with 2.
 
 ```text title="What the agent reads"
-The harness configuration harness.config.ts is invalid: the options of kubectl do not decode (Expected no excess property
+The harness configuration harness.config.ts is invalid: the options of migrations do not decode (Expected no excess property
   at ["bogus"]).
-Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes. Until it loads, harness-kit lets through only reading, `harness-kit config check`, edits of harness.config.ts, and the install and the build that repair the kit, each typed alone: `npm ci` or `npm run build -w @microeinhundert/harness-kit`.
+Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes.
 ```
 
 ## Related

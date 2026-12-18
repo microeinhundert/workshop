@@ -164,6 +164,32 @@ const startOf = (line: string) => {
   return 'git';
 };
 
+/**
+ * How `explain` starts the line of the Policies that did not run for the call.
+ */
+const NOT_RUN = 'Not run: ';
+
+/**
+ * The Policies a line of `explain` names as not run for the call; none for any other line.
+ */
+const notRunNames = (line: string): readonly string[] => {
+  if (!pipe(line, String.startsWith(NOT_RUN))) {
+    return [];
+  }
+
+  return pipe(line, String.slice(NOT_RUN.length), String.split(', '));
+};
+
+/**
+ * Whether a line of `explain` lists the built-in: as a Policy that ran, or among those that did not run for the call,
+ * as the rules Policy, which only `settings sync` runs.
+ */
+const listsBuiltIn = (name: string) => {
+  return (line: string): boolean => {
+    return pipe(line, String.startsWith(`- ${name} `)) || Array.contains(notRunNames(line), name);
+  };
+};
+
 // A test console per case, so each reads only what its own run printed.
 layer(SESSION_STATE_LAYER, {
   buildPerTest: true,
@@ -214,7 +240,11 @@ layer(SESSION_STATE_LAYER, {
         const lineStarts = yield* spawned;
         const started = pipe(lineStarts, Array.map(startOf), Array.dedupe, Array.sort(Order.String));
 
-        assert.include(globalThis.String(lines), `- ${builtIn.name} `);
+        const printed = Array.map(lines, (line) => {
+          return globalThis.String(line);
+        });
+
+        assert.isTrue(Array.some(printed, listsBuiltIn(builtIn.name)));
         assert.deepStrictEqual(after, before);
         assert.deepStrictEqual(started, builtIn.starts);
       });

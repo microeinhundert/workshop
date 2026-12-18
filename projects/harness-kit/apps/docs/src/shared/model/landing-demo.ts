@@ -4,8 +4,8 @@
  * against the hook's real answer).
  */
 export const LANDING_DEMO = {
-  command: 'kubectl delete pod web-1',
-  reply: ['`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.', 'Fix: Do not run it; if it is needed, ask the developer to run it by hand.'],
+  command: 'touch db/migrate/20250230120000_add_orders.rb',
+  reply: ['The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.', 'Fix: Generate it with bin/rails generate migration <name>.'],
 } as const satisfies {
   readonly command: string;
   readonly reply: readonly string[];

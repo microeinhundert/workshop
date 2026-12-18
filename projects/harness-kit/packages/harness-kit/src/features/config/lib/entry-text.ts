@@ -123,13 +123,9 @@ type AskDecision = Extract<
 >;
 
 /**
- * A question with the entry's text, except one that merges what a guard could not resolve, which keeps the kit's own.
+ * A question with the entry's text.
  */
 const textedAsk = (text: EntryText, input: HookInput, ask: AskDecision) => {
-  if (Predicate.isNotUndefined(ask.unresolved)) {
-    return Effect.succeed<Decision>(ask);
-  }
-
   return Effect.map(entryQuestion(text, input, ask.reason), (reason): Decision => {
     return DecisionSchema.cases.Ask.make({
       reason,

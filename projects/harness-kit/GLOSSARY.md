@@ -1,6 +1,6 @@
 # harness-kit
 
-The terms of harness-kit, the guardrails around coding agents: the kit (`projects/harness-kit/packages/harness-kit`, published to the npm registry as `@microeinhundert/harness-kit`), the reference harness it is measured against ([`docs/reference-harness/`](docs/reference-harness/)) and its decisions ([`docs/adr/`](docs/adr/), 0008 to 0014).
+The terms of harness-kit, the guardrails around coding agents: the kit (`projects/harness-kit/packages/harness-kit`, published to the npm registry as `@microeinhundert/harness-kit`), the reference harness it is measured against ([`docs/reference-harness/`](docs/reference-harness/)) and its decisions ([`docs/adr/`](docs/adr/), 0008 to 0014, 0016 to 0019, 0028 and 0032).
 
 ## Language
 
@@ -9,7 +9,7 @@ The layer through which harness-kit reaches one outside tool behind a contract (
 _Avoid_: Integration, plugin, connector, driver
 
 **Decision**:
-What a Policy answers for one hook call: allow, deny, ask, context or block-stop, with a reason that names the fix. The dispatcher merges the Decisions of every matching Policy into one reply: the first deny wins, block-stop reasons are joined.
+What a Policy answers for one hook call: allow, deny, ask, context or block-stop, with a reason that names the fix. The dispatcher merges the Decisions of every matching Policy into one reply: the first deny wins, block-stop reasons are joined. Claude Code's own permission rules decide before any Decision is asked for.
 _Avoid_: Verdict, result, outcome
 
 **Gate**:
@@ -17,11 +17,11 @@ A named check a repository must pass (test, lint, …), resolved from the reposi
 _Avoid_: Check, step, job
 
 **Package manager**:
-The tool that installs a project's Node packages, which harness-kit names for each project (npm, pnpm or bun) from its configuration's `packageManager`, else the nearest `packageManager` field or lockfile; it decides the install command, the program runner and where installed packages lie. Yarn is known only as a manager whose commands a preset refuses.
+The tool that installs a project's Node packages, which harness-kit names for each project (npm, pnpm or bun) from its configuration's `packageManager`, else the nearest `packageManager` field or lockfile; it decides the install command, the program runner and where installed packages lie. Yarn is known only to be refused by name.
 _Avoid_: Installer, package tool, npm (for every manager)
 
 **Policy**:
-One guardrail: the hook events and matchers it applies to, an effect that returns a Decision, a fail mode (open or closed) and a timeout. Config entries and custom code both produce Policies.
+One guardrail the kit runs as a hook: the hook events and matchers it applies to, an effect that returns a Decision, a fail mode (open or closed) and a timeout. Config entries and custom code both produce Policies. A permission rule the configuration writes into Claude Code's settings is not a Policy: Claude Code enforces it.
 _Avoid_: Hook, rule, guard, primitive
 
 **Project**:
@@ -29,7 +29,7 @@ What the project catalog (or a project source command) says about a repository, 
 _Avoid_: Repo entry, manifest entry, working copy
 
 **Preset**:
-A ready-made config value for a common tool (kubectl, a package manager, a formatter, git conventions) that a user spreads into their config and overrides; data over the built-in Policies, never a code path of its own.
+A ready-made config value for a common tool that a user spreads into their config and overrides: deny rules for `permissions.deny` (git safety, kubectl, helm or Argo CD read-only, database resets, publishing) or the options of a formatter; data, never a code path of its own.
 _Avoid_: Profile, template, recipe
 
 **Stack**:

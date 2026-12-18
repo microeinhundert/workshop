@@ -50,8 +50,13 @@ layer(NodeServices.layer)('A hook whose failure report cannot load', (it) => {
         'harness.config.json': {
           policies: [
             {
-              id: 'self-protection',
-              use: 'self-protection',
+              id: 'stamped',
+              options: {
+                exemptTrackedByGit: false,
+                glob: 'db/*.rb',
+                nameRegex: '^([0-9]{14})_',
+              },
+              use: 'new-file',
             },
           ],
         },
@@ -64,12 +69,12 @@ layer(NodeServices.layer)('A hook whose failure report cannot load', (it) => {
           project,
         },
         ['hook', 'PreToolUse'],
-        hookPayloadOf(preToolUse(`echo changed > ${path.join(project, 'harness.config.json')}`)),
+        hookPayloadOf(preToolUse(`echo changed > ${path.join(project, 'db', '19990101000000_old.rb')}`)),
       );
 
       assert.lengthOf(removed, 1);
       assert.strictEqual(run.exitCode, 2);
-      assert.include(run.stderr, 'harness.config.json, a file of the harness configuration, which harness-kit protects from the agent');
+      assert.include(run.stderr, 'carries the timestamp 19990101000000, which is not within 15 minutes of the current UTC time');
       assert.include(run.stderr, 'harness-kit could not load its failure report');
       assert.include(run.stderr, 'rebuild of the kit that runs at the same moment can cause this');
     });

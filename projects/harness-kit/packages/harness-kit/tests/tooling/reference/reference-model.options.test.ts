@@ -65,7 +65,7 @@ layer(REFERENCE_LAYER)('The reference of the options', (it) => {
       });
 
       const defaults = Array.filter(options, ({ option }) => {
-        return Array.contains(['branch-name.forgeRemote', 'hook-bypass.disableEnvs', 'keep-awake.command', 'self-protection.config'], option);
+        return Array.contains(['keep-awake.command', 'status-sync.branchKey'], option);
       });
 
       assert.deepStrictEqual(
@@ -80,18 +80,7 @@ layer(REFERENCE_LAYER)('The reference of the options', (it) => {
         }),
         [
           ['keep-awake.command', 'none'],
-          ['self-protection.config', true],
-          [
-            'hook-bypass.disableEnvs',
-            [
-              {
-                name: 'HUSKY',
-                onlyIfExists: '.husky',
-                value: '0',
-              },
-            ],
-          ],
-          ['branch-name.forgeRemote', 'origin'],
+          ['status-sync.branchKey', '^[^/]+/([a-z]+-[0-9]+)'],
         ],
       );
     });

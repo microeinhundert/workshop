@@ -1,9 +1,9 @@
 import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
- * Rules copied in at every session start (the team's always-on rules, then those of the repository's stack), and the
- * toolchain checked: `jq` installed, and Node on the major version `.nvmrc` pins. The `core` plugin is named when a
- * newer version of it is installed beside the one the session runs.
+ * Rules written into `.claude/rules/` by `settings sync` (the team's always-on rules, then those of the repository's
+ * stack), and the toolchain checked: `jq` installed, and Node on the major version `.nvmrc` pins. The `core` plugin is
+ * named when a newer version of it is installed beside the one the session runs.
  */
 export default defineConfig({
   policies: [

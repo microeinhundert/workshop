@@ -1,9 +1,9 @@
 ---
-title: Ship the guards in a plugin
-description: Install the kit in a Claude Code plugin with one configuration, so every repository the plugin is enabled in gets the same guards without installing anything.
+title: Ship the checks in a plugin
+description: Install the kit in a Claude Code plugin with one configuration, so every repository the plugin is enabled in gets the same checks without installing anything.
 ---
 
-**You'll:** put the kit, a configuration and its hooks into a Claude Code plugin. Every repository that enables the plugin runs the same guards, and none of them installs the kit or commits a `harness.config.ts`.
+**You'll:** put the kit, a configuration and its hooks into a Claude Code plugin. Every repository that enables the plugin runs the same checks, and none of them installs the kit or commits a `harness.config.ts`.
 
 <Callout title="Before you start">
   You need a Claude Code plugin folder with its `.claude-plugin/plugin.json`, and a Node.js 26 or newer that every machine running the plugin has at the same path. The plugin's hooks run outside any one repository, so the configuration cannot rely on a
@@ -17,9 +17,9 @@ Run `npm install @microeinhundert/harness-kit` in the plugin folder, so the plug
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/plugin.config.ts</include>
 
 - `hookRuntime` names the Node program the hooks run, here one the team installs in each home folder. Leave it out to run the `node` on the `PATH` Claude Code starts hooks with.
-- The GitHub forge names no `repository`, so each call asks `gh` for the repository of the working copy it runs in. One configuration serves every repository.
-- `hint` and `ruleDoc` replace the kit's fix with your team's procedure and name your rule page; see [Teach your own procedure in a refusal](/docs/concepts/configuration#teach-your-own-procedure-in-a-refusal).
-- `plugin-freshness` tells the agent at a session start when the plugin is older than the version in its marketplace, with the command that updates it.
+- `plugin-freshness` tells the agent at a session start when the plugin is older than the version in its marketplace, with the command that updates it; `work-saved` holds the stop until the work is committed and pushed.
+
+A plugin's hook file gets no permission rules: Claude Code's `permissions` live in a repository's own `.claude/settings.json`, so put deny rules in the repository's configuration, not in the plugin's. The same goes for `sandbox` and a `rules` entry, which runs at a repository's `settings sync`. If the plugin's configuration sets one of them anyway, `settings sync --plugin` and `config check --plugin` name it and say where it belongs.
 
 A relative path in the configuration, such as a `file` list or a `from`, is read from the plugin folder, so ship those files beside it.
 
@@ -36,24 +36,17 @@ The sync writes `hooks/hooks.json` in the plugin, one entry per event the config
 
 ## Try it
 
-Enable the plugin in a repository and ask the agent to push to a shared branch, for example "push the fix to main". When it runs `git push origin main`, the hook refuses with the fix the plugin's configuration sets, and the agent reads:
-
-```text title="What the agent reads"
-Blocked: this push writes to main, a shared branch.
-Fix: Push to your own branch, then open a pull request with gh pr create --fill.
-See https://wiki.acme.dev/engineering/git.
-```
+Enable the plugin in a repository and start a session. When the plugin is behind its marketplace, the session start tells the agent so, with the command that updates it. When the agent stops with uncommitted work, `work-saved` blocks the stop until the work is committed and pushed.
 
 ## If it does not work
 
-- **Calls are blocked, and the note says the Node runtime is missing.** The path in `hookRuntime` does not exist on this machine. Install Node there, or change `hookRuntime` and sync again. The hooks refuse rather than let a call through unguarded.
-- **Calls are blocked, and the note says harness-kit is not built.** The plugin's `node_modules` is missing. Run the command the note names, `npm ci --prefix` with the plugin folder: it is the one call the blocked hook lets through.
+- **No check runs, and a note says the Node runtime is missing.** The path in `hookRuntime` does not exist on this machine. Install Node there, or change `hookRuntime` and sync again. A missing runtime or build never blocks a call: the plugin's checks are off until you fix it.
+- **No check runs, and a note says harness-kit is not built.** The plugin's `node_modules` is missing. Run the command the note names, `npm ci --prefix` with the plugin folder.
 - **`config check` says the hook entries differ.** The configuration changed since the last sync. Run `settings sync --plugin` again and commit `hooks/hooks.json`.
 - **`config check` reports another configuration, or none.** Without `--plugin` it reads the configuration of the repository you run it in. Pass `--plugin` with the plugin folder.
-- **A forge Policy says the forge is not set up.** The working copy has no GitHub remote, or `gh` is not signed in on this machine; run `gh auth status`.
 
 ## Related
 
 - [Configuration](/docs/concepts/configuration): every key, and how paths in a configuration are read.
-- [GitHub](/docs/adapters/github): the forge and its options.
+- [Permissions and the sandbox](/docs/policies/permissions): rules belong to the repository.
 - [Toolchain and rules](/docs/policies/toolchain-and-rules#plugin-freshness): `plugin-freshness` and its options.

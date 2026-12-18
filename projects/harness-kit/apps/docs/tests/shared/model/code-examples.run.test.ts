@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { checkoutAt, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
+import { checkoutAt, hookInputOf, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
 import { Array, Effect, FileSystem, Layer, Order, Path, pipe, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -46,7 +46,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
   buildPerTest: true,
 })('The code examples of the guides, run', (it) => {
   it.effect(
-    'load as the hook loads them: a call a broken configuration would refuse goes through',
+    'load as the hook loads them: a prompt gets no notice of an invalid configuration, and a call goes through',
     () => {
       return Effect.gen(function* () {
         const configs = yield* exampleConfigs;
@@ -55,8 +55,12 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
           configs,
           Effect.fnUntraced(function* (config: string) {
             const run = yield* runHook(config, preToolUse('touch notes.txt'));
+            const prompt = yield* runHook(config, hookInputOf('UserPromptSubmit'));
+            // A broken configuration no longer refuses a call: the session start and each prompt carry a notice
+            // instead, and every notice (invalid, unloadable, loosened, not found) names the configuration's path.
+            const notice = pipe(prompt.stdout, String.includes(config)) ? prompt.stdout : '';
 
-            return `${config}: ${run.exitCode} ${run.stderr}`;
+            return `${config}: ${run.exitCode} ${run.stderr}${notice}`;
           }),
           {
             concurrency: 1,

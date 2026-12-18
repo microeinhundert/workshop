@@ -1,9 +1,9 @@
 ---
-title: Migrating hand-written hooks
-description: Replacing a project's hook scripts with harness-kit Policies, with a complete configuration as the worked example.
+title: Migrating
+description: Replacing a project's hook scripts with permission rules and harness-kit Policies, and moving a configuration from harness-kit 1.x to 2.0.
 ---
 
-**You'll:** replace the hook scripts registered in `.claude/settings.json` with one command line and a list of Policies. Hand-written hooks each read the payload themselves and must get Claude Code's exit codes right: a crash, or an exit code other than 0 and 2, lets the tool call through. The harness-kit hook fails closed.
+**You'll:** replace the hook scripts registered in `.claude/settings.json` with one command line, permission rules and a list of Policies. Hand-written hooks each read the payload themselves and must get Claude Code's exit codes right: a crash, or an exit code other than 0 and 2, lets the tool call through. The harness-kit hook gets them right, and a failure of the kit itself never blocks the agent.
 
 <Callout title="Before you start">
 
@@ -22,12 +22,10 @@ For each hook script, write down the event and tools it is registered for, what 
 
 | A hook script that…                                   | becomes                                                                                                                 |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| refuses commands a subagent may not run               | `command-policy`, with `agentTypes` and an allow-list                                                                   |
-| keeps edits out of generated or protected files       | `protected-paths`, `generated-paths` or `allowed-paths`                                                                 |
+| refuses commands, or edits of files                   | a [permission rule](/docs/policies/permissions) in `permissions.deny` or `ask`, Claude Code's own                       |
 | runs lint or tests before the agent stops             | `stop-command`, scoped to the files that changed                                                                        |
 | checks the checkout or the toolchain at session start | `workspace-links`, `worktree-health`, `toolchain`                                                                       |
 | formats an edited file                                | `format-on-edit`, with a formatter preset                                                                               |
-| guards git: branch names, pushes, stashes, commits    | the entries of `GIT_CONVENTIONS`                                                                                        |
 | anything else                                         | a [Policy in code](/docs/extend/custom-policy), or an [external Policy](/docs/extend/external-adapter) in your language |
 
 </Step>
@@ -35,11 +33,11 @@ For each hook script, write down the event and tools it is registered for, what 
 
 **Write the configuration**
 
-A project's hooks go through these steps like so. Its session-start scripts become `workspace-links` and `worktree-health`. The script that screened the commands of a `verifier` subagent becomes three `command-policy` entries for that agent type. A stop check reminds an agent that changed the public surface to update the docs. The result is [a complete setup](/docs/recipes/complete-setup):
+A project's hooks go through these steps like so. Its session-start scripts become `workspace-links` and `worktree-health`. The script that refused `git reset --hard` and publishing becomes `GIT_SAFETY` and `PUBLISHING` rules, and the lockfile and `secrets/` become `Edit` rules. A stop check reminds an agent that changed the public surface to update the docs. The result is [a complete setup](/docs/recipes/complete-setup):
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/complete-setup.config.ts</include>
 
-The verifier's agent file declares no hook of its own: the project's `PreToolUse` entry fires inside subagents too, and a Policy with `agentTypes` runs only for those agents.
+An agent file declares no hook of its own: the project's `PreToolUse` entry fires inside subagents too, and a Policy with `agentTypes` runs only for those agents.
 
 </Step>
 <Step>
@@ -52,7 +50,7 @@ Remove the old scripts' entries from `.claude/settings.json` and let the kit wri
 npx harness-kit settings sync
 ```
 
-It writes one entry per event a Policy runs for, matching only the tools the Policies name. Commit the configuration and the settings together, and have CI run `harness-kit settings check`, which fails when the two drift apart.
+It writes one entry per event a Policy runs for, matching only the tools the Policies name, and the `permissions` rules. Commit the configuration and the settings together, and have CI run `harness-kit settings check`, which fails when the two drift apart.
 
 </Step>
 <Step>
@@ -71,11 +69,58 @@ npx harness-kit explain < payload.json
 
 Then port the cases your old scripts were written for into tests of the new configuration ([Testing a configuration](/docs/operate/testing)), so the migration keeps every check it replaced.
 
+## From 1.x to 2.0
+
+harness-kit 2.0 stops reimplementing what Claude Code does itself. Claude Code's `permissions.deny` and `ask` rules refuse a command or a file edit (deny, then ask, then allow), its sandbox confines commands, and `.claude/rules/` holds the rules a project gives its agent. The kit writes all of these from your configuration and keeps its Policies for what Claude Code cannot do. Because Claude Code's rules match text, a `Bash` rule does not match `sh -c 'git clean -fd'`: the sandbox, auto mode's classifier, branch protection and CI cover the rest.
+
+### What replaced each removed Policy
+
+| In 1.x                                                                          | In 2.0                                                                                                                                        |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `self-protection`                                                               | `settings sync` puts `Edit` rules for the configuration, the settings and the session state first in `deny`                                   |
+| `hook-bypass`                                                                   | the `GIT_SAFETY` rules for `--no-verify`                                                                                                      |
+| `protected-paths`, `generated-paths`, `allowed-paths`                           | `Edit(...)` rules in `permissions.deny`                                                                                                       |
+| `command-policy`                                                                | `Bash(...)` rules, or the `GIT_SAFETY`, `KUBECTL_READ_ONLY`, `HELM_READ_ONLY`, `ARGOCD_READ_ONLY`, `DATABASE_RESETS` and `PUBLISHING` presets |
+| `readonly-agents`, `forge-guard`                                                | a `Bash(gh pr merge*)` rule (in `GIT_SAFETY`), and your forge's branch protection                                                             |
+| `push-target`, `branch-switch`, `stash-safety`, `stage-scope`, `merge-method`   | rules such as `Bash(git push --force*)` and `Bash(git stash drop*)`, and branch protection and CI                                             |
+| `branch-name`, `commit-subject`                                                 | a CI check, which holds for people too                                                                                                        |
+| `GIT_CONVENTIONS`, the command presets and `defaultId`                          | the permission presets; an entry names its `id`                                                                                               |
+| `unresolvedCommands`                                                            | nothing: a rule matches text, and the sandbox covers what text cannot say                                                                     |
+| the `classify_command` operation of a forge adapter                             | nothing: remove it from an adapter that answered it                                                                                           |
+| the exports `CommandKind`, `CommandKindSchema` and `CLASSIFY_COMMAND_OPERATION` | none                                                                                                                                          |
+
+### Other changes
+
+- **`rules` is written on sync.** It no longer runs at a session start: `harness-kit settings sync` writes the rules into `.claude/rules/harness`, which you commit. Its options are `sources`, `target` and `deadlineMillis`; `announceChanged`, `announceBudget` and `ignore` are gone ([Toolchain and rules](/docs/policies/toolchain-and-rules#rules)). 1.x added the target to `.git/info/exclude`; the first sync removes that line, and only that line, so `git add` sees the rules, and `settings check` fails while the line is still there.
+- **A stop check gives up.** It blocks once per state, and after 3 blocks in a row since it last passed it lets the session stop with a note ([Sessions and stop checks](/docs/concepts/sessions-and-stop-checks#a-stop-check-gives-up)).
+- **A broken configuration fails open.** The agent is no longer blocked: the session start and each prompt carry a notice that names the problem and its fix, and a missing install or an unsupported environment blocks nothing either. A hook that crashes exits with 1.
+- **`settings sync` owns `permissions.deny` and `permissions.ask`.** It keeps `allow`, `defaultMode` and every other key, and drops a deny or ask rule your configuration does not write, naming it. It writes `sandbox` only when your configuration sets one.
+
+### The steps
+
+<Steps>
+<Step>
+
+**Update the configuration.** Remove each entry of a removed Policy and write its replacement from the table: rules in `permissions`, a sandbox in `sandbox`. Remove an `unresolvedCommands` key and the `announceChanged`, `announceBudget` and `ignore` options of `rules`. `npx harness-kit config check` names what is left.
+
+</Step>
+<Step>
+
+**Sync.** Run `npx harness-kit settings sync`. It names every rule it dropped, so a rule you added to `.claude/settings.json` by hand does not vanish unseen: move it into `permissions`, or into `.claude/settings.local.json`.
+
+</Step>
+<Step>
+
+**Commit** `.claude/settings.json` and `.claude/rules/` with the configuration, and have CI run `npx harness-kit settings check`.
+
+</Step>
+</Steps>
+
 ## If something goes wrong
 
 - **The old hook still runs.** Its entry is still in `.claude/settings.json`; remove it and run `harness-kit settings sync` again.
-- **Nearly every call is refused.** The configuration does not load. Run `harness-kit config check`; [Debugging a configuration](/docs/operate/debugging) goes through it.
-- **A call your script refused now passes.** No Policy covers it yet. Write a test for the call, then add a Policy until the test passes.
+- **No Policy runs.** The configuration does not load: the agent reads a notice at the session start and on each prompt. Run `harness-kit config check`; [Debugging a configuration](/docs/operate/debugging) goes through it.
+- **A call your script refused now passes.** No rule or Policy covers it yet. Write a test for the call, then add a rule or a Policy until the test passes.
 
 ## Related
 

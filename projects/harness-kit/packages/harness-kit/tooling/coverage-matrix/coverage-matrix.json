@@ -176,28 +176,28 @@
           "id": "core-hooks/lib-sh/22",
           "fingerprint": "fe0e42e0f25b",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/lib-sh/23",
           "fingerprint": "98c5135b0b3d",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/lib-sh/24",
           "fingerprint": "e4e49f60b6b6",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/lib-sh/25",
           "fingerprint": "86aa2feafc0e",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
@@ -318,10 +318,9 @@
       "fingerprint": "f136b8111eb3",
       "coverage": {
         "tests": [
-          "tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently",
-          "tests/features/rules/lib/rules-rule.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked",
+          "tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them",
           "tests/features/rules/lib/rules-rule.places.test.ts > a session in the home folder, the config folder or below it writes no rules and says why",
-          "tests/tooling/reference-config/reference-harness.session.test.ts > P1: a session start copies the rules every repository gets and those of its stack into the working copy"
+          "tests/tooling/reference-config/reference-harness.session.test.ts > P1: a settings sync copies the rules every repository gets and those of its stack into the working copy, and names them"
         ]
       },
       "cases": [
@@ -329,14 +328,14 @@
           "id": "core-hooks/write-rules/1",
           "fingerprint": "4cd156fe8ff5",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
           }
         },
         {
           "id": "core-hooks/write-rules/2",
           "fingerprint": "b9cb5b38dfc4",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
           }
         },
         {
@@ -350,21 +349,21 @@
           "id": "core-hooks/write-rules/4",
           "fingerprint": "06e680078575",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/write-rules/5",
           "fingerprint": "0edf3376cdab",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > an exclude file that cannot be written still warns"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/write-rules/6",
           "fingerprint": "17551c0295cc",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > an exclude file with no final newline keeps its last pattern whole"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
@@ -385,7 +384,7 @@
           "id": "core-hooks/write-rules/9",
           "fingerprint": "3dc40e68bddc",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > writes the rules into the session folder and nothing at the repository root"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > writes the rules into the folder the sync runs in and nothing at the repository root"]
           }
         }
       ]
@@ -497,243 +496,238 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "4535d856b09e",
       "coverage": {
-        "tests": [
-          "tests/features/git/lib/branch-name-rule.test.ts > refuses a commit on each configured shared branch",
-          "tests/features/git/lib/branch-name-rule.test.ts > refuses an owner prefix, a missing task type, a missing issue key, an uppercase key and an underscore, naming each fault",
-          "tests/features/git/model/git-conventions.test.ts > runs its guards from a configuration that spreads it, on the repository’s own git",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P5: refuses a commit or a push on a shared branch, a stash that can lose work, a bypassed hook and a squash onto a preview branch"
-        ]
+        "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
       },
       "cases": [
         {
           "id": "core-hooks/check-branch-name/1",
           "fingerprint": "abd859ac7e76",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes conventional names, worktree copies and per-target copies on their first commit"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/2",
           "fingerprint": "64c130ac028f",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > refuses an owner prefix, a missing task type, a missing issue key, an uppercase key and an underscore, naming each fault"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/3",
           "fingerprint": "1c8482d09cf4",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > still refuses a rename chained before the commit, since the hook judges the branch as it is, and says to rename first"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/4",
           "fingerprint": "92571503bc20",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes a branch with commits of its own and a repository with no base to count from"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/5",
           "fingerprint": "339d475b0766",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes release names, configured deploy branches and exempt patterns"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/6",
           "fingerprint": "3f3b41bce40e",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > refuses a commit on each configured shared branch"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/7",
           "fingerprint": "fc0f62ea2e17",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > refuses a commit wrapped in zsh -ic"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/8",
           "fingerprint": "ba74c5883e86",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes git status on a shared branch and a commit in a folder that does not exist"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/9",
           "fingerprint": "0abe384d0a4a",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes git status on a shared branch and a commit in a folder that does not exist"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/10",
           "fingerprint": "9c846d8c5884",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > still refuses a commit on develop in a line it cannot read completely"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/11",
           "fingerprint": "c96d57cd4196",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes a commit on a shared branch after a branch is opened in the same && chain with switch -c, checkout -b or switch --create"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/12",
           "fingerprint": "ffaba0172a54",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > refuses when ; or || breaks the chain, the opener is only echoed, runs in the background, points elsewhere or comes after the commit"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/13",
           "fingerprint": "3c14bad3fc96",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > refuses when ; or || breaks the chain, the opener is only echoed, runs in the background, points elsewhere or comes after the commit"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/14",
           "fingerprint": "ea37813b38f3",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > refuses when ; or || breaks the chain, the opener is only echoed, runs in the background, points elsewhere or comes after the commit"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/15",
           "fingerprint": "bb3da04a0841",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > refuses when ; or || breaks the chain, the opener is only echoed, runs in the background, points elsewhere or comes after the commit"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/16",
           "fingerprint": "11282db6fcf3",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > refuses when ; or || breaks the chain, the opener is only echoed, runs in the background, points elsewhere or comes after the commit"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/17",
           "fingerprint": "a0b2d3fca2ff",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes during a merge, on a detached HEAD and outside a repository"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/18",
           "fingerprint": "5eb493a259c0",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes prose: a quoted echo, a backticked commit and a heredoc body"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/19",
           "fingerprint": "0b9610ec75fc",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/20",
           "fingerprint": "0f5c801ff11d",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/21",
           "fingerprint": "8e4e9c293f7d",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/22",
           "fingerprint": "5e7047199997",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/23",
           "fingerprint": "14f47736961a",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/24",
           "fingerprint": "d59b422dfb4c",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/25",
           "fingerprint": "40b804fcc640",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/26",
           "fingerprint": "6d498e8fae47",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/27",
           "fingerprint": "07ed526c7606",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > follows cd, -C, if, $HOME, a substitution, a loop, bash -c, pushd and an absolute cd after an unknown one onto the shared branch"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/28",
           "fingerprint": "74482ed81ae0",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes the same -C on opener and commit, a scratch repository, the documented no-track opener, -C x against -C ./x and an unknown folder from outside a repository"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/29",
           "fingerprint": "acc3393aec6d",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes the same -C on opener and commit, a scratch repository, the documented no-track opener, -C x against -C ./x and an unknown folder from outside a repository"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/30",
           "fingerprint": "5c84199f258b",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes the same -C on opener and commit, a scratch repository, the documented no-track opener, -C x against -C ./x and an unknown folder from outside a repository"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/31",
           "fingerprint": "53864ff57bda",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes the same -C on opener and commit, a scratch repository, the documented no-track opener, -C x against -C ./x and an unknown folder from outside a repository"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/32",
           "fingerprint": "3dd4d6c8cd8f",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > passes the same -C on opener and commit, a scratch repository, the documented no-track opener, -C x against -C ./x and an unknown folder from outside a repository"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         },
         {
           "id": "core-hooks/check-branch-name/33",
           "fingerprint": "7c2203b1bd5e",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > places the command from the payload’s cwd, not the hook’s own folder"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): branch names are the forge's and CI's to check."
           }
         }
       ]
@@ -743,428 +737,420 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "2e3171aeb9c8",
       "coverage": {
-        "tests": [
-          "tests/features/git/lib/push-target-rule.test.ts > refuses every refspec that writes a shared branch, behind -C and -c too",
-          "tests/features/git/lib/push-target-rule.heads.test.ts > refuses a bare push from a -2 and a -12 copy, naming the head to push to and the pull request, after asking for open pull requests",
-          "tests/features/git/lib/push-target-rule.locations.test.ts > refuses cd repo && git push and git -C repo from a folder of repositories, and cd ../sibling",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P5: refuses a commit or a push on a shared branch, a stash that can lose work, a bypassed hook and a squash onto a preview branch"
-        ]
+        "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
       },
       "cases": [
         {
           "id": "core-hooks/check-push-target/1",
           "fingerprint": "8b44486b9b07",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > refuses every refspec that writes a shared branch, behind -C and -c too"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/2",
           "fingerprint": "25791eff942b",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > refuses every refspec that writes a shared branch, behind -C and -c too"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/3",
           "fingerprint": "776b26681fcf",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > passes a git option with a feature target, feature refspecs and look-alike names"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/4",
           "fingerprint": "3d6ebbc48a33",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > refuses a bare push on a branch that tracks develop, naming --set-upstream-to, and does not blame the upstream for an explicit refspec"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/5",
           "fingerprint": "fbeacbc8ea1f",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > passes a git option with a feature target, feature refspecs and look-alike names"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/6",
           "fingerprint": "208304b0168f",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > passes git status, a commit message that mentions develop and an echoed push"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/7",
           "fingerprint": "f0d1f919ba09",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > passes a bare push on a branch that tracks itself and a dry run to develop"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/8",
           "fingerprint": "a3d8e902c231",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > spares a push quoted inside a commit message and refuses one chained after &&"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/9",
           "fingerprint": "d33f108d30d2",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > still refuses develop in a line it cannot read completely, saying so"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/10",
           "fingerprint": "c76a4c29e84b",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > spares a heredoc message that quotes a push and refuses a real develop push after it"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/11",
           "fingerprint": "f79da0024aa2",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > reads a backticked push as prose and catches one inside $( … )"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/12",
           "fingerprint": "d370ea5af746",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > does not read a later git fetch as the target"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/13",
           "fingerprint": "53ed2c274bf6",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > refuses staging, a bare push and HEAD:refs/heads/develop while standing on a shared branch, advising a new branch rather than the shared one"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/14",
           "fingerprint": "2b1d9f7d0b1f",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > refuses staging, a bare push and HEAD:refs/heads/develop while standing on a shared branch, advising a new branch rather than the shared one"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/15",
           "fingerprint": "2533bb4dc185",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > refuses pushes wrapped in zsh -ic, sh -c, bash -lc and zsh -i -c, a quoted protected refspec and a bare wrapped push that tracks develop"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/16",
           "fingerprint": "4ab58dcd6c1d",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > refuses pushes wrapped in zsh -ic, sh -c, bash -lc and zsh -i -c, a quoted protected refspec and a bare wrapped push that tracks develop"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/17",
           "fingerprint": "6bcd90333ccb",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > refuses pushes wrapped in zsh -ic, sh -c, bash -lc and zsh -i -c, a quoted protected refspec and a bare wrapped push that tracks develop"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/18",
           "fingerprint": "d06bd0ef2447",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > judges the push itself after an earlier \"push\" word, and passes \"push\" in echoed text"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/19",
           "fingerprint": "877a7a8de044",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > judges the push itself after an earlier \"push\" word, and passes \"push\" in echoed text"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/20",
           "fingerprint": "ae281ce88d8d",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > refuses a push after do and then, inside { …; }, and under nohup and exec"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/21",
           "fingerprint": "4b6f17fcbd5c",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > judges every push of a line, naming develop, and passes lines whose pushes all pass"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/22",
           "fingerprint": "1853e5f01b7e",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > judges every push of a line, naming develop, and passes lines whose pushes all pass"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/23",
           "fingerprint": "9643d7e0a070",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > reads { …; }, nohup and exec inside backticks as prose"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/24",
           "fingerprint": "2d59c230567a",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > reads an escaped pipe as no pipe and catches a real pipe; a here-string or a quoted << does not disarm it"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/25",
           "fingerprint": "6bbcb804d9dc",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > reads an escaped pipe as no pipe and catches a real pipe; a here-string or a quoted << does not disarm it"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/26",
           "fingerprint": "d0f87edb5725",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > refuses a bare push from a -2 and a -12 copy, naming the head to push to and the pull request, after asking for open pull requests"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/27",
           "fingerprint": "21c2754b4206",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > refuses an explicit refspec to a third branch and -u origin HEAD from a suffixed copy"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/28",
           "fingerprint": "7403ac930698",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > refuses an explicit refspec to a third branch and -u origin HEAD from a suffixed copy"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/29",
           "fingerprint": "51880c42d152",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes a bare push from the tracked branch, an explicit refspec at the head and -u origin HEAD from the tracked branch"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/30",
           "fingerprint": "02dfdcf48e07",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes a bare push from the tracked branch, an explicit refspec at the head and -u origin HEAD from the tracked branch"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/31",
           "fingerprint": "a635c0039296",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes a bare push from the tracked branch, an explicit refspec at the head and -u origin HEAD from the tracked branch"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/32",
           "fingerprint": "110db7a7e128",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes stray-branch deletes by refspec and by --delete"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/33",
           "fingerprint": "17eed8326683",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes an assets/ branch, while another work branch with the key is refused and develop still is beside the exemption"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/34",
           "fingerprint": "e957b10543e7",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/35",
           "fingerprint": "e2ceab7dee56",
           "coverage": {
-            "tests": [
-              "tests/features/git/lib/push-target-rule.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository",
-              "tests/features/git/lib/push-target-rule.heads.test.ts > asks the forge nothing for a push to a deploy branch"
-            ]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/36",
           "fingerprint": "2635b369e13b",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > takes deploy branches from the project: the kind’s list, a project’s own list in its place, none for a kind without one or an unlisted repository"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/37",
           "fingerprint": "11e5c6eb8ff9",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes a remote other than origin and --tags, and refuses a branch ref beside --tags or --delete and beside push options"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/38",
           "fingerprint": "f8205d404a10",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes a remote other than origin and --tags, and refuses a branch ref beside --tags or --delete and beside push options"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/39",
           "fingerprint": "2bac9a156cc3",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes a remote other than origin and --tags, and refuses a branch ref beside --tags or --delete and beside push options"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/40",
           "fingerprint": "5531bdd13662",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes a bare push on a branch that tracks another remote, and refuses an explicit origin push from it"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/41",
           "fingerprint": "97ec67945501",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes two open pull requests for one key, no open pull request and a branch without a key"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/42",
           "fingerprint": "d2eab72c8ef1",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes the first push of an -onto- copy and a refspec to its own branch, and refuses a -2 copy of it or an -onto- suffix on one side only"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/43",
           "fingerprint": "b2439baa51b7",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes the first push of an -onto- copy and a refspec to its own branch, and refuses a -2 copy of it or an -onto- suffix on one side only"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/44",
           "fingerprint": "ca2735d190ac",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes two open pull requests for one key, no open pull request and a branch without a key"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/45",
           "fingerprint": "eecf7bca069e",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > counts a listing that fills the asked limit as unknown and judges one a row short of it"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/46",
           "fingerprint": "cdf88e4261d9",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > passes silently when no forge is given, when it fails and when it hangs past the timeout"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/47",
           "fingerprint": "7da7f182605d",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.test.ts > still refuses develop in a line it cannot read completely, saying so"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/48",
           "fingerprint": "6e7f41534725",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.heads.test.ts > asks the forge nothing for a push to a deploy branch"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/49",
           "fingerprint": "b4367ee275a9",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > refuses cd repo && git push and git -C repo from a folder of repositories, and cd ../sibling"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/50",
           "fingerprint": "62afe83d00b7",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > refuses cd repo && git push and git -C repo from a folder of repositories, and cd ../sibling"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/51",
           "fingerprint": "44ae65f8c170",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > gives the cannot-place refusal to a bare push and a push of every branch in a loop, and passes the loop with -u origin HEAD or a deletion"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/52",
           "fingerprint": "f176f47bff64",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > places a push from the payload’s cwd"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/53",
           "fingerprint": "5f11196fe9ac",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > refuses a named branch that tracks develop under push.default=upstream, with and without -u, repointing it, and reads -c push.default on the push"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/54",
           "fingerprint": "d78194c79db2",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > passes HEAD under push.default=upstream and a named branch under the default push.default"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/55",
           "fingerprint": "198498128b34",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > refuses a named branch that tracks develop under push.default=upstream, with and without -u, repointing it, and reads -c push.default on the push"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/56",
           "fingerprint": "c8e80b3ae078",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > passes HEAD under push.default=upstream and a named branch under the default push.default"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/57",
           "fingerprint": "5154fcf6afe5",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > refuses a named branch that tracks develop under push.default=upstream, with and without -u, repointing it, and reads -c push.default on the push"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/58",
           "fingerprint": "3f59d92e29ac",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > follows -C, cd after then, inside { }, after ||, inside bash -lc, pushd, if cd, a GIT_DIR prefix, an absolute cd after an unknown one, git -C on the push and cd under $HOME"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-push-target/59",
           "fingerprint": "284603fbdd54",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > gives the cannot-place refusal to a bare push and a push of every branch in a loop, and passes the loop with -u origin HEAD or a deletion"]
+            "waived": "A push to a shared branch is refused by the forge's branch protection, not by a hook (ADR 0032)."
           }
         }
       ]
@@ -1174,154 +1160,147 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "e722d27ea17d",
       "coverage": {
-        "tests": [
-          "tests/features/git/lib/stash-safety-rule.test.ts > refuses pop, drop and clear, with an entry, after an option and quoted",
-          "tests/features/git/lib/stash-safety-rule.test.ts > names the written subcommand and prescribes apply, gives branch its own verb and names the first subcommand written",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P5: refuses a commit or a push on a shared branch, a stash that can lose work, a bypassed hook and a squash onto a preview branch"
-        ]
+        "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
       },
       "cases": [
         {
           "id": "core-hooks/check-stash-safety/1",
           "fingerprint": "5a4468159ce4",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > refuses pop, drop and clear, with an entry, after an option and quoted"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/2",
           "fingerprint": "5b580aa4e99e",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > refuses stash branch with and without an entry"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/3",
           "fingerprint": "41164adba381",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > refuses a stash of another repository named by -C or --git-dir"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/4",
           "fingerprint": "4fefb6f0f36e",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > refuses the pop after a push in cd x && git stash push …; git stash pop"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/5",
           "fingerprint": "d6d42334217a",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > passes the stash commands that keep entries, other git commands and a wrapper around an unrelated command"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/6",
           "fingerprint": "d211bee20761",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > passes the stash commands that keep entries, other git commands and a wrapper around an unrelated command"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/7",
           "fingerprint": "5842346a0d1a",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > reads a heredoc commit quoting the pop as inert and refuses a real drop after a heredoc"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/8",
           "fingerprint": "66c7f692c46e",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > is not disarmed by a here-string or a quoted <<, and the body of a quoted heredoc delimiter still fences"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/9",
           "fingerprint": "7cf34f41323e",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > reads a backticked pop in prose as inert and refuses a real pop after the documentation"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/10",
           "fingerprint": "aa65626b5e0a",
           "coverage": {
-            "tests": [
-              "tests/features/git/lib/stash-safety-rule.test.ts > refuses a stash of another repository named by -C or --git-dir",
-              "tests/features/git/lib/stash-safety-rule.test.ts > refuses a -C target outside any repository and a --git-dir target, saying it cannot read from here"
-            ]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/11",
           "fingerprint": "0c92e0bdcd10",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > refuses a -C target outside any repository and a --git-dir target, saying it cannot read from here"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/12",
           "fingerprint": "3ae13a6c7434",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > refuses a -C target outside any repository and a --git-dir target, saying it cannot read from here"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/13",
           "fingerprint": "65930c7ed470",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > names the written subcommand and prescribes apply, gives branch its own verb and names the first subcommand written"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/14",
           "fingerprint": "2d3e8d6f1650",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > uses the singular for one entry and tells a main checkout that the stack is shared"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/15",
           "fingerprint": "8b63ea039b70",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > uses the singular for one entry and tells a main checkout that the stack is shared"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/16",
           "fingerprint": "d906b45ae3b5",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > names the written subcommand and prescribes apply, gives branch its own verb and names the first subcommand written"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/17",
           "fingerprint": "a38cf6618e1c",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > names the written subcommand and prescribes apply, gives branch its own verb and names the first subcommand written"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/18",
           "fingerprint": "1a078e1f2f1b",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > names the linked worktree it runs in"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/19",
           "fingerprint": "cb91addc8e70",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > passes outside a repository"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/20",
           "fingerprint": "822377c3db87",
           "coverage": {
-            "tests": ["tests/features/git/lib/stash-safety-rule.test.ts > still refuses a pop in a line it cannot read completely, and passes a read-only stash there"]
+            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
@@ -1338,105 +1317,98 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "8a83a67c5261",
       "coverage": {
-        "tests": [
-          "tests/features/protection/lib/hook-bypass-rule.test.ts > refuses --no-verify, -n, -nm, -an, --amend --no-verify and -C ., also after git add &&",
-          "tests/features/protection/lib/hook-bypass-rule.test.ts > a configuration switches a route off, and an extending one may not",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P5: refuses a commit or a push on a shared branch, a stash that can lose work, a bypassed hook and a squash onto a preview branch"
-        ]
+        "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
       },
       "cases": [
         {
           "id": "core-hooks/check-commit-hooks/1",
           "fingerprint": "94f2c59e7571",
           "coverage": {
-            "tests": ["tests/features/protection/lib/hook-bypass-rule.test.ts > refuses --no-verify, -n, -nm, -an, --amend --no-verify and -C ., also after git add &&"]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/2",
           "fingerprint": "9b691f562e88",
           "coverage": {
-            "tests": ["tests/features/protection/lib/hook-bypass-rule.test.ts > refuses a hooks path with any value or case: -c core.hooksPath=.husky, -ccore…, a quoted value with spaces and --config-env"]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/3",
           "fingerprint": "20d8db938ce1",
           "coverage": {
-            "tests": ["tests/features/protection/lib/hook-bypass-rule.test.ts > refuses the config route in a line that commits, git config set --global core.hooksPath included"]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/4",
           "fingerprint": "0cb8f3fec0ee",
           "coverage": {
-            "tests": ["tests/features/protection/lib/hook-bypass-rule.test.ts > refuses a bypass inside zsh -ic, sh -c and bash -lc"]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/5",
           "fingerprint": "ed3d2d8d73df",
           "coverage": {
-            "tests": ["tests/features/protection/lib/hook-bypass-rule.test.ts > refuses -m 'wip' '--no-verify'"]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/6",
           "fingerprint": "a9fb08eaeaf4",
           "coverage": {
-            "tests": ["tests/features/protection/lib/hook-bypass-rule.test.ts > refuses a heredoc commit followed by --amend --no-verify, and a here-string followed by --no-verify"]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/7",
           "fingerprint": "64aa74068ac4",
           "coverage": {
-            "tests": ["tests/features/protection/lib/hook-bypass-rule.test.ts > matches --no-verify and the -c hooks path in the raw text of a command it cannot parse, saying so"]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/8",
           "fingerprint": "f89510baccaf",
           "coverage": {
-            "tests": ["tests/features/protection/lib/hook-bypass-rule.test.ts > lets -c user.name, -c core.pager on log, a hooks path on status or log, and one on a command before && git commit through"]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/9",
           "fingerprint": "3e6478cbbf89",
           "coverage": {
-            "tests": ["tests/features/protection/lib/hook-bypass-rule.test.ts > lets config --get, --unset, get, unset, config user.name and a hooks-path config without a commit through"]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/10",
           "fingerprint": "ee3234750eb7",
           "coverage": {
-            "tests": [
-              "tests/features/protection/lib/hook-bypass-rule.test.ts > refuses HUSKY=0 before a commit, an exported HUSKY=0 and one the session started with, in a husky repository",
-              "tests/features/protection/lib/hook-bypass-rule.test.ts > lets HUSKY=0 in a repository without husky, before another command than the commit, and HUSKY=1 in the environment through"
-            ]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/11",
           "fingerprint": "c577b35964de",
           "coverage": {
-            "tests": ["tests/features/protection/lib/hook-bypass-rule.test.ts > lets messages that quote a route through: single, double, -am, --amend -m, -m attached, --message=, escaped, multi-line, ANSI-C and spliced"]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/12",
           "fingerprint": "709e5886b5ca",
           "coverage": {
-            "tests": ["tests/features/protection/lib/hook-bypass-rule.test.ts > lets backticked prose, grep, rg and echo mentions and a heredoc message through"]
+            "waived": "A command that skips a git hook (`--no-verify`) is denied by the native rules of the `GIT_SAFETY` preset; CI runs the same checks on the pull request (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/13",
           "fingerprint": "6057d93d82c2",
           "coverage": {
-            "waived": "No sourced shell library: the parser is a bundled dependency of the bin, and a Policy that fails or dies is answered by its declared fail mode (tests/features/hook/lib/hook-dispatch.test.ts); hook-bypass fails closed by default, where the reference failed open."
+            "waived": "No sourced shell library: the parser is a bundled dependency of the bin, and a Policy that fails or dies is answered by its declared fail mode (tests/features/hook/lib/hook-dispatch.test.ts)."
           }
         }
       ]
@@ -1446,102 +1418,98 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "53dbfddada75",
       "coverage": {
-        "tests": [
-          "tests/features/protection/lib/self-protection-rule.test.ts > refuses a redirect onto the settings: >, >>, >|, &> and 1>",
-          "tests/features/protection/lib/self-protection-rule.areas.test.ts > refuses every write form onto each protected area: the edit tools, redirections, tee, sed -i, cp, mv, dd and rm",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P7: refuses a shell write to the settings, an edit of a mirrored record and, in a GitOps repository, an edit outside the manifest trees"
-        ]
+        "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
       },
       "cases": [
         {
           "id": "core-hooks/check-settings-write/1",
           "fingerprint": "11011cb4720c",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > refuses a redirect onto the settings: >, >>, >|, &> and 1>"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/2",
           "fingerprint": "c1815c651ef2",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > refuses tee and tee -a onto the settings"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/3",
           "fingerprint": "93935b1fe0e0",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > refuses in-place edits of the settings: sed -i, sed -i.bak, gsed -i, perl -pi -e and ruby -i -pe"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/4",
           "fingerprint": "9cc9f3541f6b",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > refuses cp, mv, install -m, rsync and dd of= onto the settings"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/5",
           "fingerprint": "6ffd18431a66",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > refuses the settings named as ./.claude/settings.json and through $CLAUDE_PROJECT_DIR, quoted or not"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/6",
           "fingerprint": "573e639126dd",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > lets reads of the settings through: cat, grep -i, grep -n and jq"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/7",
           "fingerprint": "c55a16713229",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > lets the settings be the source of a copy, also before && cat, and diff them"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/8",
           "fingerprint": "c75311da28ee",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > lets git checkout -- and git restore of the settings through"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/9",
           "fingerprint": "0ae760196974",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > lets an echo that mentions the settings without a redirect through"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/10",
           "fingerprint": "035334d8d11c",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > lets writes to a .bak or .orig copy and reads of settings.local.json through"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/11",
           "fingerprint": "6065e87f0d3e",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > lets the reference harness's documented over-matches through: a quoted sed -i or > mention and a grep for one"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/12",
           "fingerprint": "53cc360cc590",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > keeps a heredoc commit message quoting the settings inert, refuses a write after a heredoc, and names the file and the way out"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-settings-write/13",
           "fingerprint": "b0d7321e7c78",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > matches the raw text of a command it cannot parse, saying so, and asks about an unparseable read"]
+            "waived": "harness-kit 2.0 protects its configuration and the settings with native `Edit(...)` deny rules that `settings sync` writes, and leaves the rest to the sandbox (ADR 0032)."
           }
         }
       ]
@@ -1551,147 +1519,140 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "86f8f3c14b86",
       "coverage": {
-        "tests": [
-          "tests/features/agents/lib/readonly-agents-rule.test.ts > refuses git add, commit and push for both read-only agents",
-          "tests/features/agents/lib/readonly-agents-rule.test.ts > refuses gh pr verbs that write and gh api calls that write",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P6: a read-only agent may not commit, and no subagent switches the branch"
-        ]
+        "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
       },
       "cases": [
         {
           "id": "core-hooks/check-readonly-agent-writes/1",
           "fingerprint": "3a5d9f8995ef",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > refuses git add, commit and push for both read-only agents"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/2",
           "fingerprint": "16d60b804667",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > leaves an agent type that only shares a read-only agent’s bare name alone"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/3",
           "fingerprint": "28aff8ed920d",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > refuses a -C target, sudo, zsh -ic and a chained add"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/4",
           "fingerprint": "4efa4edcf110",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > reads a heredoc quoting a push as inert and refuses a real push after it"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/5",
           "fingerprint": "33cb687a5aa1",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > passes reading git commands, another tool and an echo mention"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/6",
           "fingerprint": "d2436514f3d8",
           "coverage": {
-            "tests": [
-              "tests/features/agents/lib/readonly-agents-rule.test.ts > leaves the main session, its commits and pushes included, and another subagent type alone",
-              "tests/features/agents/lib/readonly-agents-rule.test.ts > refuses an --agent main thread of a read-only type too, which carries agent_type alone"
-            ]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/7",
           "fingerprint": "3a1c6b13cf0a",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > refuses gh pr verbs that write and gh api calls that write"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/8",
           "fingerprint": "3980ddfb169a",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > refuses gh pr verbs that write and gh api calls that write"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/9",
           "fingerprint": "cb2407f69aee",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > refuses gh pr ready after an echo and inside zsh -ic"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/10",
           "fingerprint": "3d40496e6916",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > refuses -X PATCH with a field, --method DELETE and a field alone"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/11",
           "fingerprint": "8a7d95a15a9b",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > refuses a read followed by a PATCH, and gh pr view && gh pr ready"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/12",
           "fingerprint": "f5e3b416bb68",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > refuses verbs behind -R and --repo, and options without a verb"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/13",
           "fingerprint": "a098e796d185",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > refuses a field that mentions graphql and a header that does"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/14",
           "fingerprint": "87fd3a8c7038",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > refuses a graphql mutation"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/15",
           "fingerprint": "28d6c2bb3c25",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > passes gh pr reads, also behind -R"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/16",
           "fingerprint": "938b8d04845b",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > passes gh api reads: a path, a GET with a field and a graphql query"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/17",
           "fingerprint": "1a22dcceccc5",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > passes an echo mention and a pr view followed by an api GET"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/18",
           "fingerprint": "8857a775aa7f",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > leaves the main session, its commits and pushes included, and another subagent type alone"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-readonly-agent-writes/19",
           "fingerprint": "a04889d0b2ea",
           "coverage": {
-            "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > names the verb and the agent and asks to report the block rather than route around it"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
@@ -1708,81 +1669,77 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "0ef630be9a43",
       "coverage": {
-        "tests": [
-          "tests/features/agents/lib/branch-switch-rule.test.ts > refuses a checkout of a branch, a tag or a commit and every option that moves HEAD",
-          "tests/features/agents/lib/branch-switch-rule.test.ts > refuses git switch, also behind -C, after cd and in a zsh wrapper",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P6: a read-only agent may not commit, and no subagent switches the branch"
-        ]
+        "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
       },
       "cases": [
         {
           "id": "core-hooks/check-branch-switch/1",
           "fingerprint": "49dabca223f3",
           "coverage": {
-            "tests": ["tests/features/agents/lib/branch-switch-rule.test.ts > refuses a checkout of a branch, a tag or a commit and every option that moves HEAD"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-branch-switch/2",
           "fingerprint": "30ec7f3fb437",
           "coverage": {
-            "tests": ["tests/features/agents/lib/branch-switch-rule.test.ts > refuses a switch chained after file restores, with redirects, after a comment and across a line continuation"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-branch-switch/3",
           "fingerprint": "9c7f3311e116",
           "coverage": {
-            "tests": ["tests/features/agents/lib/branch-switch-rule.test.ts > refuses git switch, also behind -C, after cd and in a zsh wrapper"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-branch-switch/4",
           "fingerprint": "5b6003d66b66",
           "coverage": {
-            "tests": ["tests/features/agents/lib/branch-switch-rule.test.ts > refuses a branch only a sibling has, reached through -C, cd or ~"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-branch-switch/5",
           "fingerprint": "aaf3108b8bbb",
           "coverage": {
-            "tests": ["tests/features/agents/lib/branch-switch-rule.test.ts > judges a checkout where it runs after a subshell, a substitution, a pipe and two cds"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-branch-switch/6",
           "fingerprint": "afb672bdb013",
           "coverage": {
-            "tests": ["tests/features/agents/lib/branch-switch-rule.test.ts > refuses a remote-only branch and a branch an expansion names"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-branch-switch/7",
           "fingerprint": "b7a1d36452d7",
           "coverage": {
-            "tests": ["tests/features/agents/lib/branch-switch-rule.test.ts > passes file restores, also after a tree-ish or with options and redirects"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-branch-switch/8",
           "fingerprint": "d29a3c7e5de0",
           "coverage": {
-            "tests": ["tests/features/agents/lib/branch-switch-rule.test.ts > passes a word that is no ref where the checkout runs: -C sibling and a subshell that moves there"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-branch-switch/9",
           "fingerprint": "79652a400d40",
           "coverage": {
-            "tests": ["tests/features/agents/lib/branch-switch-rule.test.ts > passes git status, diff and worktree list, echo and grep mentions and a heredoc commit message"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-branch-switch/10",
           "fingerprint": "3d9b858f08c7",
           "coverage": {
-            "tests": ["tests/features/agents/lib/branch-switch-rule.test.ts > passes the main session and an --agent session, and names the agent when it refuses"]
+            "waived": "A subagent's tools are set by the `tools` of its definition in Claude Code; harness-kit 2.0 no longer screens a subagent's commands (ADR 0032)."
           }
         },
         {
@@ -2017,59 +1974,56 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "1da1cf6e8903",
       "coverage": {
-        "tests": [
-          "tests/features/git/lib/commit-subject-rule.test.ts > objects to a repeated subject, also written through -F - <<EOF, asking for --amend",
-          "tests/features/git/lib/commit-subject-rule.test.ts > objects to a subject that only restates the branch’s identifier, with git -C . commit"
-        ]
+        "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): commit subjects are CI's to check."
       },
       "cases": [
         {
           "id": "core-hooks/check-commit-subject/1",
           "fingerprint": "438e008c971a",
           "coverage": {
-            "tests": ["tests/features/git/lib/commit-subject-rule.test.ts > is silent for a command that does not commit, and judges only once the command ran"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): commit subjects are CI's to check."
           }
         },
         {
           "id": "core-hooks/check-commit-subject/2",
           "fingerprint": "ad5813ac7602",
           "coverage": {
-            "tests": ["tests/features/git/lib/commit-subject-rule.test.ts > passes the first commit of a branch"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): commit subjects are CI's to check."
           }
         },
         {
           "id": "core-hooks/check-commit-subject/3",
           "fingerprint": "4f6618c8b876",
           "coverage": {
-            "tests": ["tests/features/git/lib/commit-subject-rule.test.ts > does not count a subject only develop holds as a repeat"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): commit subjects are CI's to check."
           }
         },
         {
           "id": "core-hooks/check-commit-subject/4",
           "fingerprint": "c61cd5c663b2",
           "coverage": {
-            "tests": ["tests/features/git/lib/commit-subject-rule.test.ts > passes a fixup"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): commit subjects are CI's to check."
           }
         },
         {
           "id": "core-hooks/check-commit-subject/5",
           "fingerprint": "752c6625ccde",
           "coverage": {
-            "tests": ["tests/features/git/lib/commit-subject-rule.test.ts > objects to a repeated subject, also written through -F - <<EOF, asking for --amend"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): commit subjects are CI's to check."
           }
         },
         {
           "id": "core-hooks/check-commit-subject/6",
           "fingerprint": "b61e1c98a8f0",
           "coverage": {
-            "tests": ["tests/features/git/lib/commit-subject-rule.test.ts > objects to a subject that only restates the branch’s identifier, with git -C . commit"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): commit subjects are CI's to check."
           }
         },
         {
           "id": "core-hooks/check-commit-subject/7",
           "fingerprint": "7032b6dc60b5",
           "coverage": {
-            "tests": ["tests/features/git/lib/commit-subject-rule.test.ts > is silent for a merge commit and outside a repository"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): commit subjects are CI's to check."
           }
         }
       ]
@@ -3931,38 +3885,35 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "644c3d715fa0",
       "coverage": {
-        "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+        "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
       },
       "cases": [
         {
           "id": "tracker-jira/write-rules/1",
           "fingerprint": "8e296b19286d",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
           }
         },
         {
           "id": "tracker-jira/write-rules/2",
           "fingerprint": "59e1c5aad7c2",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/write-rules/3",
           "fingerprint": "e1ac390004bf",
           "coverage": {
-            "tests": [
-              "tests/features/rules/lib/rules-rule.exclude.test.ts > a second start keeps an excluded target silent and adds no second line",
-              "tests/features/rules/lib/rules-rule.test.ts > a hand edit is overwritten, a dropped rule is gone, and files beside the target stay"
-            ]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a hand edit is overwritten, a dropped rule is gone, and files beside the target stay"]
           }
         },
         {
           "id": "tracker-jira/write-rules/4",
           "fingerprint": "d04b1eaed032",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a folder outside git gets the rules without a warning"]
           }
         },
         {
@@ -3993,104 +3944,98 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "d3ebec8ff96e",
       "coverage": {
-        "tests": [
-          "tests/features/paths/lib/generated-paths-rule.test.ts > refuses an edit of a file inside a mirror by its absolute path, naming the mirror",
-          "tests/features/paths/lib/generated-paths-rule.test.ts > names the source page from the file front matter in the fix",
-          "tests/features/paths/lib/generated-paths-rule.test.ts > refuses a path inside a stamped mirror, naming the page, and a new file there",
-          "tests/features/paths/lib/generated-paths-rule.test.ts > an extending configuration may add a mirror but not drop one or add a stamp to one",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P7: refuses a shell write to the settings, an edit of a mirrored record and, in a GitOps repository, an edit outside the manifest trees"
-        ]
+        "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
       },
       "cases": [
         {
           "id": "tracker-jira/deny-mirror-edit/1",
           "fingerprint": "f9c75cb4eff6",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > refuses an edit of a file inside a mirror by its absolute path, naming the mirror"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/2",
           "fingerprint": "f4bb71a2426c",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > names the source page from the file front matter in the fix"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/3",
           "fingerprint": "da82298a5e25",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > refuses a new file inside a mirror, with a fix that points at the source line of the headers"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/4",
           "fingerprint": "24644ae58fba",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > resolves a relative path against the call folder, and normalises a doubled slash and a dot segment"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/5",
           "fingerprint": "063f781f9148",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > resolves a relative path against the call folder, and normalises a doubled slash and a dot segment"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/6",
           "fingerprint": "cf77faf3e3cf",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > refuses a notebook path inside a mirror and a shell write into one"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/7",
           "fingerprint": "1116baf8823a",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > lets a path outside the mirror, a folder that only shares its prefix and a look-alike segment through"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/8",
           "fingerprint": "789e123794ca",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > lets a path outside the mirror, a folder that only shares its prefix and a look-alike segment through"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/9",
           "fingerprint": "4afdc0f7e8be",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > lets a path outside the mirror, a folder that only shares its prefix and a look-alike segment through"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/10",
           "fingerprint": "6e2e050ef563",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > refuses a path inside a stamped mirror, naming the page, and a new file there"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/11",
           "fingerprint": "a735c1b0ea88",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > refuses a path inside a stamped mirror, naming the page, and a new file there"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/12",
           "fingerprint": "9661f3d25a13",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > lets a mirror folder without its stamp through, since it belongs to another repository"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/13",
           "fingerprint": "7e8a286305b4",
           "coverage": {
-            "tests": ["tests/features/paths/lib/generated-paths-rule.test.ts > lets a call without a path through"]
+            "waived": "harness-kit 2.0 protects files with native `Edit(...)` deny rules and the sandbox, which cover every tool and the shell, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
@@ -6153,7 +6098,7 @@
       "coverage": {
         "tests": [
           "tests/features/rules/lib/rules-rule.stacks.test.ts > a working copy of a stack receives its stack rules in their subfolder and nothing of another stack",
-          "tests/tooling/reference-config/reference-harness.session.test.ts > P1: a session start copies the rules every repository gets and those of its stack into the working copy"
+          "tests/tooling/reference-config/reference-harness.session.test.ts > P1: a settings sync copies the rules every repository gets and those of its stack into the working copy, and names them"
         ]
       },
       "cases": [
@@ -6175,7 +6120,7 @@
           "id": "stacks/write-rules/3",
           "fingerprint": "be97393d826a",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
           }
         },
         {
@@ -6226,35 +6171,35 @@
           "id": "stacks/write-rules/9",
           "fingerprint": "08dbd08d6072",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "stacks/write-rules/10",
           "fingerprint": "201845de8477",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > an ignore on the parent .claude folder counts, and nothing is added"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "stacks/write-rules/11",
           "fingerprint": "bae162c0136d",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "stacks/write-rules/12",
           "fingerprint": "271e920dfcc3",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "stacks/write-rules/13",
           "fingerprint": "eb720a1fac17",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a session folder that does not exist gets one line and nothing is written"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a project folder that does not exist gets one line and nothing is written"]
           }
         },
         {
@@ -6428,24 +6373,21 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "b0fd222edb73",
       "coverage": {
-        "tests": [
-          "tests/features/command/lib/command-policy-rule.database.test.ts > deny Rails and rake tasks that drop or reload a database, with flags before the task and at any position of a task list",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P4: refuses changing cluster commands, deploy-tool commands, database drops and another package manager, and passes their safe neighbours"
-        ]
+        "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
       },
       "cases": [
         {
           "id": "stacks/deny-db-drop/1",
           "fingerprint": "4de8358a367e",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.database.test.ts > deny Rails and rake tasks that drop or reload a database, with flags before the task and at any position of a task list"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "stacks/deny-db-drop/2",
           "fingerprint": "668faa091afd",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.database.test.ts > allow other tasks, mentions and a task whose name only starts like a denied one"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
@@ -6459,7 +6401,7 @@
           "id": "stacks/deny-db-drop/4",
           "fingerprint": "044ee457e370",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.database.test.ts > see through wrappers: sh -c, zsh -ic, a group, nohup … & and exec"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         }
       ]
@@ -6536,60 +6478,56 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "f519de8f9980",
       "coverage": {
-        "tests": [
-          "tests/features/command/lib/command-policy-rule.package-manager.test.ts > takes the repository’s own manager and refuses the install commands of every other one",
-          "tests/features/command/lib/command-policy-rule.package-manager.test.ts > passes a chain of plain cds joined by && or ;: cd sibling && npm install, cd sibling; npm install, cd repo && cd sibling && npm install",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P4: refuses changing cluster commands, deploy-tool commands, database drops and another package manager, and passes their safe neighbours"
-        ]
+        "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
       },
       "cases": [
         {
           "id": "stacks/guard-npm/1",
           "fingerprint": "8dd4e5e17a21",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.package-manager.test.ts > denies npm install, nvm use && npm install, and npx shadcn add button with an npx entry"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "stacks/guard-npm/2",
           "fingerprint": "6cf3e31dfb78",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.package-manager.test.ts > passes in a sibling checkout: npm ci with the cwd there, cd sibling && npm ci, npm --prefix sibling ci"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "stacks/guard-npm/3",
           "fingerprint": "83c48b59b6a9",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.package-manager.test.ts > denies npm ci in the repository, cd into it from the sibling, and a cd that comes after npm"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "stacks/guard-npm/4",
           "fingerprint": "0651ec1c93cd",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.package-manager.test.ts > passes a chain of plain cds joined by && or ;: cd sibling && npm install, cd sibling; npm install, cd repo && cd sibling && npm install"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "stacks/guard-npm/5",
           "fingerprint": "a11aefbfb49a",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.package-manager.test.ts > keeps spoofed cds blocked: multibyte prose, a subshell, a cd after false &&, after ||, in a pipe, in the background, a quoted --prefix"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "stacks/guard-npm/6",
           "fingerprint": "e7b468151e66",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.package-manager.test.ts > keeps multi forms blocked when one npm runs in the repository"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "stacks/guard-npm/7",
           "fingerprint": "3da0ab5aa89b",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.package-manager.test.ts > passes cd sibling && npm install && npm ci, git status and pnpm install"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
@@ -6610,10 +6548,7 @@
           "id": "stacks/guard-npm/10",
           "fingerprint": "3a4e1f109630",
           "coverage": {
-            "tests": [
-              "tests/features/command/lib/command-policy-rule.config.test.ts > is inert in a Rails copy and blocks in a pnpm copy, the session folder deciding",
-              "tests/features/command/lib/command-policy-rule.config.test.ts > lets the payload’s cwd decide without CLAUDE_PROJECT_DIR"
-            ]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         }
       ]
@@ -6623,117 +6558,112 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "be903ce07192",
       "coverage": {
-        "tests": [
-          "tests/features/git/lib/merge-method-rule.test.ts > refuses a squash of a pull request onto staging or a stage/* base, by number, URL, branch or the current branch, and allows it onto develop",
-          "tests/features/git/lib/merge-method-rule.test.ts > refuses a git squash on staging or a stage/* branch, naming git merge --no-ff, and after a switch, a checkout, a quoted name or git options before the switch",
-          "tests/features/git/model/git-conventions.test.ts > keeps the merge-method rule to Node folders: inert in a Rails copy, refusing in a pnpm copy",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P5: refuses a commit or a push on a shared branch, a stash that can lose work, a bypassed hook and a squash onto a preview branch"
-        ]
+        "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
       },
       "cases": [
         {
           "id": "stacks/check-squash-merge/1",
           "fingerprint": "140b51afde42",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > refuses a squash of a pull request onto staging or a stage/* base, by number, URL, branch or the current branch, and allows it onto develop"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/2",
           "fingerprint": "ce48151a125b",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > refuses a squash of a pull request onto staging or a stage/* base, by number, URL, branch or the current branch, and allows it onto develop"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/3",
           "fingerprint": "40886da0c1b3",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > reads the merge itself after an earlier merge word, on staging and on develop"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/4",
           "fingerprint": "1dd38a8f0bc6",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > allows an echoed squash, other methods, reads and a merge without a method onto staging"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/5",
           "fingerprint": "8e3fc4138317",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > names the pull request, not a body value, and refuses when the base is unknown or no forge answers"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/6",
           "fingerprint": "679cb09aa902",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > refuses a git squash on staging or a stage/* branch, naming git merge --no-ff, and after a switch, a checkout, a quoted name or git options before the switch"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/7",
           "fingerprint": "86854d81cfbb",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > allows a git squash on develop, other merges and other commands"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/8",
           "fingerprint": "45f0ea27c1e2",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > refuses a git squash on staging or a stage/* branch, naming git merge --no-ff, and after a switch, a checkout, a quoted name or git options before the switch"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/9",
           "fingerprint": "391e7fe85720",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > allows look-alike branches and refuses switches written without spaces, naming the branch rather than the operator"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/10",
           "fingerprint": "259e0a62ddbf",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > allows look-alike branches and refuses switches written without spaces, naming the branch rather than the operator"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/11",
           "fingerprint": "fc832e78645c",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > allows a git squash on develop, other merges and other commands"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/12",
           "fingerprint": "a1ff5666c2ba",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > refuses wrapped squashes, one chained after && and one inside $( … )"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/13",
           "fingerprint": "36a8f8f56a6e",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > reads echoes, commit messages, a grep pattern and backticked prose as inert, and judges a real --no-ff after a quoted squash"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/14",
           "fingerprint": "49371773528e",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > refuses a real squash after a heredoc, after a here-string and after a << inside a quoted string"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
           "id": "stacks/check-squash-merge/15",
           "fingerprint": "2056bb9b2073",
           "coverage": {
-            "tests": ["tests/features/git/lib/merge-method-rule.test.ts > still refuses gh and git squashes in lines it cannot read completely, after an earlier merge word too, and allows an unrelated command"]
+            "waived": "How a pull request merges is the forge's to enforce (its allowed merge methods and branch protection), not a hook's (ADR 0032)."
           }
         },
         {
@@ -6747,7 +6677,7 @@
           "id": "stacks/check-squash-merge/17",
           "fingerprint": "c0a1eff4aecd",
           "coverage": {
-            "tests": ["tests/features/git/model/git-conventions.test.ts > keeps the merge-method rule to Node folders: inert in a Rails copy, refusing in a pnpm copy"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): they are the forge's and CI's to check."
           }
         }
       ]
@@ -6998,7 +6928,7 @@
           "id": "ops/write-rules/1",
           "fingerprint": "fd64170c3990",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
+            "tests": ["tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical, and the sync names them"]
           }
         },
         {
@@ -7050,35 +6980,35 @@
           "id": "ops/write-rules/8",
           "fingerprint": "3fd5dbad3af9",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "ops/write-rules/9",
           "fingerprint": "b06c404d887b",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.exclude.test.ts > an ignore on the parent .claude folder counts, and nothing is added"]
+            "waived": "harness-kit 2.0 writes the rules on `harness-kit settings sync` into `.claude/rules/`, which the repository commits like its settings, so nothing hides the target from git any more (ADR 0032)."
           }
         },
         {
           "id": "ops/write-rules/10",
           "fingerprint": "0791f1de94c2",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "ops/write-rules/11",
           "fingerprint": "ad7892ea0abf",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "ops/write-rules/12",
           "fingerprint": "64af75030848",
           "coverage": {
-            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a session folder that does not exist gets one line and nothing is written"]
+            "tests": ["tests/features/rules/lib/rules-rule.places.test.ts > a project folder that does not exist gets one line and nothing is written"]
           }
         },
         {
@@ -7181,137 +7111,133 @@
       "inventory": "05-ops.md",
       "fingerprint": "32a20e59393d",
       "coverage": {
-        "tests": [
-          "tests/features/command/lib/command-policy-rule.kubectl.test.ts > allows every allow verb and denies every deny verb in a development context",
-          "tests/features/command/lib/command-policy-rule.test.ts > applies deny before local, local before the production context, and allow before the default",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P4: refuses changing cluster commands, deploy-tool commands, database drops and another package manager, and passes their safe neighbours"
-        ]
+        "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
       },
       "cases": [
         {
           "id": "ops/guard-kubectl/1",
           "fingerprint": "c258529bb228",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > allows every allow verb and denies every deny verb in a development context"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/2",
           "fingerprint": "9f609bacde03",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > denies an unknown verb and names the override file in the fix"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/3",
           "fingerprint": "a4a9f29addc3",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > reads k as kubectl: k get passes and k delete is denied"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/4",
           "fingerprint": "05649f2060b0",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > skips global flags and their values before the verb"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/5",
           "fingerprint": "7ecdf401b09d",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > allows rollout status and denies rollout restart"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/6",
           "fingerprint": "c2cfae3f02d1",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > finds the exec in get | grep && exec"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/7",
           "fingerprint": "4fea2bb885c8",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > denies CI=1 sudo kubectl delete"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/8",
           "fingerprint": "3a412b0bf31e",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > lets a quoted mention of kubectl pass"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/9",
           "fingerprint": "9b10f6e4132e",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > denies a production context given by --context, also with = and after the verb"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/10",
           "fingerprint": "959b3e3b11dd",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > matches the production pattern prod anywhere in a context name"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/11",
           "fingerprint": "edd954f60c6e",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > passes an explicit non-production context without running kubectl"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/12",
           "fingerprint": "4c778f6384bf",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > a production current context denies reads of kubectl and of a second CLI that reads it"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/13",
           "fingerprint": "a6547d61cb74",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > passes kustomize and config current-context in a production context"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/14",
           "fingerprint": "6787f1d33ccd",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > denies config use-context"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/15",
           "fingerprint": "22bb1a742603",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > runs kubectl config current-context exactly once per line, passing --kubeconfig through"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/16",
           "fingerprint": "7b0103572872",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > runs nothing for a line without kubectl"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/17",
           "fingerprint": "ac1291ad1aaa",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > denies when the current context cannot be told: kubectl fails or is missing"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/18",
           "fingerprint": "d1e4807ca78f",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > passes an explicit context even where detection would fail"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
@@ -7332,21 +7258,21 @@
           "id": "ops/guard-kubectl/21",
           "fingerprint": "b4211b7bcf9f",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > passes an explicit non-production context without running kubectl"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/22",
           "fingerprint": "11bd4e2442ee",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > runs nothing for a line without kubectl"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl/23",
           "fingerprint": "e7f8275da5ce",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.kubectl.test.ts > reads the deny verb on the second line of a command"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         }
       ]
@@ -7356,74 +7282,70 @@
       "inventory": "05-ops.md",
       "fingerprint": "811036650cea",
       "coverage": {
-        "tests": [
-          "tests/features/command/lib/command-policy-rule.second-cli.test.ts > allows every allow entry and denies every deny entry under k8s",
-          "tests/features/command/lib/command-policy-rule.second-cli.test.ts > expands an alias: opsctl kl passes",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P4: refuses changing cluster commands, deploy-tool commands, database drops and another package manager, and passes their safe neighbours"
-        ]
+        "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
       },
       "cases": [
         {
           "id": "ops/guard-kubectl-second-cli/1",
           "fingerprint": "b4d9c28ad954",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.second-cli.test.ts > allows every allow entry and denies every deny entry under k8s"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/2",
           "fingerprint": "93d9dbaacc19",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.second-cli.test.ts > expands an alias: opsctl kl passes"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/3",
           "fingerprint": "47f1e2201728",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.second-cli.test.ts > denies opsctl kr and opsctl ksh"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/4",
           "fingerprint": "49d73d8a9db7",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.second-cli.test.ts > skips a global flag before k8s: opsctl -v k8s pod logs passes"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/5",
           "fingerprint": "6b7dbc1464d6",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.second-cli.test.ts > denies a bare opsctl k8s pod as unknown"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/6",
           "fingerprint": "6053afa3d9c5",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.second-cli.test.ts > ignores an opsctl command outside k8s, without looking the context up"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/7",
           "fingerprint": "ee744f95e447",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.second-cli.test.ts > denies reads in a production context"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/8",
           "fingerprint": "e4da6b4eaee4",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.second-cli.test.ts > an override of opsctl namespace list allows opsctl kn list, while kn switch stays denied"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-second-cli/9",
           "fingerprint": "6d0dd83eeff4",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.second-cli.test.ts > an override that lists opsctl restart leaves it denied"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         }
       ]
@@ -7433,74 +7355,70 @@
       "inventory": "05-ops.md",
       "fingerprint": "754b7e248c82",
       "coverage": {
-        "tests": [
-          "tests/features/command/lib/command-policy-rule.tokens.test.ts > denies kubectl apply -f and k apply -k in a development context",
-          "tests/features/command/lib/command-policy-rule.tokens.test.ts > denies argocd wherever it runs or is named as a word: argocd app sync, echo \"argocd app list\", bash -c \"argocd login\"",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P4: refuses changing cluster commands, deploy-tool commands, database drops and another package manager, and passes their safe neighbours"
-        ]
+        "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
       },
       "cases": [
         {
           "id": "ops/guard-kubectl-deny-tokens/1",
           "fingerprint": "0e37f9acf568",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > denies kubectl apply -f and k apply -k in a development context"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/2",
           "fingerprint": "8fb4215ac434",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > denies apply inside sh -c"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/3",
           "fingerprint": "d3e5db01799e",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > denies apply behind xargs with flags and values before it"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/4",
           "fingerprint": "d7f9536b6dcf",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > denies apply after an explicit context"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/5",
           "fingerprint": "4d723889c69f",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > denies apply inside a command substitution"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/6",
           "fingerprint": "c68d5add5d9c",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > denies apply in a heredoc a shell reads: bash <<EOF, cat <<EOF | /bin/sh and /bin/bash <<EOF"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/7",
           "fingerprint": "c839e66703e9",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > denies a heredoc line that starts with k apply"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/8",
           "fingerprint": "def21d56b96b",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > denies apply inside bash -c $'…'"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/9",
           "fingerprint": "fcf304691330",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > denies apply behind ssh, watch, | sh, | sudo /bin/bash, bash <(…) and bash <<<"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
@@ -7514,21 +7432,21 @@
           "id": "ops/guard-kubectl-deny-tokens/11",
           "fingerprint": "aa95b1b54695",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > does not mistake an awk program, a quoted mention or a quoted heredoc for apply"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/12",
           "fingerprint": "628d38941b93",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > denies argocd wherever it runs or is named as a word: argocd app sync, echo \"argocd app list\", bash -c \"argocd login\""]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-deny-tokens/13",
           "fingerprint": "a77cb92e5976",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.tokens.test.ts > allows paths and names that hold argocd: argocd-apps, argocd/apps/x.yaml, argocd/, argocd/overlays"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         }
       ]
@@ -7549,24 +7467,21 @@
           "id": "ops/guard-kubectl-user-override/1",
           "fingerprint": "49b330922b29",
           "coverage": {
-            "tests": [
-              "tests/features/command/lib/command-policy-rule.override.test.ts > allows kubectl frobnicate through the override",
-              "tests/features/command/lib/command-policy-rule.config.test.ts > gives the entry’s override allow file to the table, whose tool lines add allow entries"
-            ]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/2",
           "fingerprint": "9f63724161fa",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.override.test.ts > keeps a production context blocked for an override verb"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/3",
           "fingerprint": "cb0c0fb6ec3f",
           "coverage": {
-            "tests": ["tests/features/command/lib/command-policy-rule.override.test.ts > keeps a deny verb denied, saying an override only adds allow entries"]
+            "waived": "harness-kit 2.0 writes command refusals as native Claude Code deny rules (`permissions` and its presets), which match the command's text only; what a rule cannot match is left to the auto mode classifier and the sandbox (ADR 0032)."
           }
         },
         {
@@ -7583,145 +7498,140 @@
       "inventory": "05-ops.md",
       "fingerprint": "450e9228f470",
       "coverage": {
-        "tests": [
-          "tests/features/forge/lib/forge-guard-rule.test.ts > refuses a merge behind a variable, sudo and zsh -ic",
-          "tests/features/forge/lib/forge-guard-rule.test.ts > refuses REST merges with a quoted method, a trailing slash and a clustered -X",
-          "tests/features/git/model/git-conventions.test.ts > keeps the forge guard to GitOps folders: refused in a subfolder of a kustomize repository, passed in Node, Ruby, unknown and non-repository folders",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P8: refuses a merge from a GitOps working copy, as the forge classifies it"
-        ]
+        "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
       },
       "cases": [
         {
           "id": "ops/guard-merge/1",
           "fingerprint": "ae4eb3a66003",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > refuses a merge behind a variable, sudo and zsh -ic"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/2",
           "fingerprint": "4a5ed2fb40c3",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > refuses a merge on line two and after a heredoc"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/3",
           "fingerprint": "23f4bba69e07",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > refuses an approval on a continuation line"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/4",
           "fingerprint": "a136a2be6342",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > refuses an approval after a body that holds a separator, and a cluster -ab"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/5",
           "fingerprint": "5361d7a66e6f",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > refuses an approval of a pull request a substitution names"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/6",
           "fingerprint": "195c99e2869e",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > refuses REST merges with a quoted method, a trailing slash and a clustered -X"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/7",
           "fingerprint": "17216ac460f6",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > refuses /graphql, a mutation from an expansion and a review event from an expansion"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/8",
           "fingerprint": "b4d721a10d6e",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > passes pr create, view, list, checks and diff"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/9",
           "fingerprint": "6f3663559087",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > passes reviews that comment or request changes, bodies that mention -a or --approve included"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/10",
           "fingerprint": "ae07494f615e",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > passes a GET on a merge path and a reviews read with --jq"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/11",
           "fingerprint": "2be889f00f77",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > passes a reply to a review comment"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/12",
           "fingerprint": "a027f56acd89",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > passes a POST of a pull request whose head names merge"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/13",
           "fingerprint": "acfc8e794920",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > passes an issue comment that mentions APPROVE and a COMMENT review"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/14",
           "fingerprint": "08d2975cc73e",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > passes merge-upstream"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/15",
           "fingerprint": "3cd3bb44480c",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > passes graphql reads, one with a $number variable included"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/16",
           "fingerprint": "2edcca33b6e5",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > passes -X GET with a field"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/17",
           "fingerprint": "249834bc36ed",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > passes git merge, a commit message, an echo and a heredoc commit body that mention a merge"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-merge/18",
           "fingerprint": "bf39edab83c0",
           "coverage": {
-            "tests": ["tests/features/git/model/git-conventions.test.ts > keeps the forge guard to GitOps folders: refused in a subfolder of a kustomize repository, passed in Node, Ruby, unknown and non-repository folders"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): they are the forge's and CI's to check."
           }
         },
         {
           "id": "ops/guard-merge/19",
           "fingerprint": "8059fd8d0f5a",
           "coverage": {
-            "tests": ["tests/features/git/model/git-conventions.test.ts > keeps the forge guard to GitOps folders: refused in a subfolder of a kustomize repository, passed in Node, Ruby, unknown and non-repository folders"]
+            "waived": "harness-kit 2.0 no longer checks git conventions in a hook (ADR 0032): they are the forge's and CI's to check."
           }
         },
         {
@@ -7735,7 +7645,7 @@
           "id": "ops/guard-merge/21",
           "fingerprint": "9494c459de42",
           "coverage": {
-            "tests": ["tests/features/forge/lib/forge-guard-rule.test.ts > still refuses a merge and an approval after a quoted body in lines it cannot read completely, and passes a read"]
+            "waived": "Merging and approving a pull request is the forge's to gate (branch protection, required reviews); the `GIT_SAFETY` preset denies `gh pr merge` as a native rule (ADR 0032)."
           }
         }
       ]
@@ -7745,146 +7655,140 @@
       "inventory": "05-ops.md",
       "fingerprint": "375bf545a448",
       "coverage": {
-        "tests": [
-          "tests/features/paths/lib/allowed-paths-rule.test.ts > lets an edit in each tree, of a root kustomization and of a nested one through",
-          "tests/features/paths/lib/allowed-paths-rule.test.ts > refuses an edit outside the trees: top files, sources, CI, a patch beside a kustomization, look-alikes and a new deep folder",
-          "tests/features/paths/lib/allowed-paths-rule.links.test.ts > follows .. physically: refuses one from a tree into src and through a missing folder, lets one into a tree and out of the repository through",
-          "tests/features/paths/lib/allowed-paths-rule.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through",
-          "tests/tooling/reference-config/reference-harness.screening.test.ts > P7: refuses a shell write to the settings, an edit of a mirrored record and, in a GitOps repository, an edit outside the manifest trees"
-        ]
+        "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
       },
       "cases": [
         {
           "id": "ops/guard-manifest-edits/1",
           "fingerprint": "ea29b6c0fe54",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > lets an edit in each tree, of a root kustomization and of a nested one through"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/2",
           "fingerprint": "42a9aced26a4",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > lets an edit in each tree, of a root kustomization and of a nested one through"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/3",
           "fingerprint": "860c00adbd8d",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > lets an edit in each tree, of a root kustomization and of a nested one through"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/4",
           "fingerprint": "9372ede778a7",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > lets an edit in each tree, of a root kustomization and of a nested one through"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/5",
           "fingerprint": "a853a1570eda",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > lets Write, MultiEdit and NotebookEdit in a tree through, and a relative path from a tree folder"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/6",
           "fingerprint": "b5422bc20274",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > lets Write, MultiEdit and NotebookEdit in a tree through, and a relative path from a tree folder"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/7",
           "fingerprint": "00f2b8866357",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > lets scratch paths and files outside the repository through"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/8",
           "fingerprint": "4e1fa9e46e43",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > refuses an edit outside the trees: top files, sources, CI, a patch beside a kustomization, look-alikes and a new deep folder"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/9",
           "fingerprint": "a0de4d6e5e55",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > refuses an edit outside the trees: top files, sources, CI, a patch beside a kustomization, look-alikes and a new deep folder"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/10",
           "fingerprint": "344506ee139d",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > refuses an edit outside the trees: top files, sources, CI, a patch beside a kustomization, look-alikes and a new deep folder"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/11",
           "fingerprint": "a044a7ac9f7c",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > refuses an edit outside the trees: top files, sources, CI, a patch beside a kustomization, look-alikes and a new deep folder"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/12",
           "fingerprint": "5c240231a79f",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > names the file, the allowed trees and a person as the way out"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/13",
           "fingerprint": "8cb19587a7d6",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.links.test.ts > follows .. physically: refuses one from a tree into src and through a missing folder, lets one into a tree and out of the repository through"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/14",
           "fingerprint": "e968f7e4ee8f",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.links.test.ts > follows .. physically: refuses one from a tree into src and through a missing folder, lets one into a tree and out of the repository through"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/15",
           "fingerprint": "86f93843c4d1",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/16",
           "fingerprint": "c5ff5b6b1eb8",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/17",
           "fingerprint": "2755ab3df215",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/18",
           "fingerprint": "914d0662f4f2",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/19",
           "fingerprint": "af0f51a1865a",
           "coverage": {
-            "tests": ["tests/features/paths/lib/allowed-paths-rule.test.ts > lets every edit through in a repository of another stack"]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         },
         {
@@ -7898,10 +7802,7 @@
           "id": "ops/guard-manifest-edits/21",
           "fingerprint": "05f4a44dc60f",
           "coverage": {
-            "tests": [
-              "tests/features/paths/lib/allowed-paths-rule.test.ts > refuses a configuration without allowed paths, so a missing list never lets everything through",
-              "tests/features/paths/lib/allowed-paths-rule.links.test.ts > fails closed in its stack when it cannot tell where a file lies"
-            ]
+            "waived": "harness-kit 2.0 confines writes with the sandbox's filesystem rules and native `Edit(...)` deny rules, in place of reading Bash commands itself (ADR 0032)."
           }
         }
       ]

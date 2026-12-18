@@ -10,7 +10,10 @@ import type { PackageManagerFailure } from '#src/features/package-manager/model/
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
-import { DEFAULT_RUNTIME, type HookBin, hookDrift, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
+import { chainedPlace } from '#src/features/settings/lib/chained-place.ts';
+import { checkedDrift, printedReports, printProjectOnly, settingsDrift } from '#src/features/settings/lib/settings-sync-policies.ts';
+import { DEFAULT_RUNTIME, type HookBin, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
+import { placedPermissions, projectOnlyNotes, protectionRules } from '#src/features/settings/model/permission-settings.ts';
 import { SettingsConfigBroken, SettingsDrifted, SettingsScopeConflict } from '#src/features/settings/model/settings-failures.ts';
 
 /**
@@ -67,6 +70,11 @@ export const settingsScope = (plugin: Option.Option<string>, root: Option.Option
 interface SettingsPlace {
   readonly configFile: string;
   readonly file: string;
+  /**
+   * The kit's protection rules, where the file holds permission rules and a sandbox: a project's
+   * `.claude/settings.json` does, a plugin's `hooks/hooks.json` cannot.
+   */
+  readonly protection: Option.Option<readonly string[]>;
   readonly root: string;
   readonly target: HookTarget;
 }
@@ -110,6 +118,12 @@ const projectPlace = Effect.fn('projectPlace')(function* (folder: Option.Option<
   const place: SettingsPlace = {
     configFile,
     file: path.join(root, '.claude', 'settings.json'),
+    protection: Option.some(
+      protectionRules({
+        absolute: configFile,
+        relative: config,
+      }),
+    ),
     root,
     target: Array.contains(CONFIG_FILE_NAMES, config)
       ? PROJECT_TARGET
@@ -134,6 +148,7 @@ const pluginPlace = Effect.fn('pluginPlace')(function* (plugin: string, flag: Op
   const place: SettingsPlace = {
     configFile,
     file: path.join(root, 'hooks', 'hooks.json'),
+    protection: Option.none(),
     root,
     target: pluginTarget(path.relative(root, configFile)),
   };
@@ -212,21 +227,41 @@ const configuredTarget = (target: HookTarget, hookRuntime: Option.Option<string>
 };
 
 /**
- * The settings file of the scope, as it is (and as it was read) and as it is once synced with its configuration, beside
- * the configuration itself and the project's package manager, which lays out where the hooks find the kit; fails with
- * `SettingsConfigBroken` when the configuration cannot be used or the package manager cannot be named.
+ * The settings file of the scope and its configuration.
  */
-export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScope, flag: Option.Option<string>) {
-  const place = yield* SettingsScope.$match(scope, {
+const placeOf = (scope: SettingsScope, flag: Option.Option<string>) => {
+  return SettingsScope.$match(scope, {
     Plugin: ({ folder }) => {
       return pluginPlace(folder, flag);
     },
     Project: ({ root }) => {
       return projectPlace(root, flag);
     },
-  }).pipe(Effect.mapError(configBroken));
+  });
+};
 
-  const config = yield* activeConfig(place.configFile).pipe(Effect.mapError(configBroken));
+/**
+ * The settings file of the scope and its configuration, loaded, with the protection rules every file of its `extend`
+ * chain and every override's allow file adds (`chainedPlace`).
+ */
+const configuredPlace = Effect.fnUntraced(function* (scope: SettingsScope, flag: Option.Option<string>) {
+  const found = yield* placeOf(scope, flag).pipe(Effect.mapError(configBroken));
+  const config = yield* activeConfig(found.configFile).pipe(Effect.mapError(configBroken));
+
+  return {
+    config,
+    place: yield* chainedPlace(found, config),
+  };
+});
+
+/**
+ * The settings file of the scope, as it is (and as it was read) and as it is once synced with its configuration, with
+ * the rules it holds that the configuration does not write, beside the configuration itself and the project's package
+ * manager, which lays out where the hooks find the kit; fails with `SettingsConfigBroken` when the configuration cannot
+ * be used or the package manager cannot be named.
+ */
+export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScope, flag: Option.Option<string>) {
+  const { config, place } = yield* configuredPlace(scope, flag);
   const manager = yield* projectPackageManager(place.root).pipe(Effect.provideService(PackageManagerChoice, config.packageManager), Effect.mapError(configBroken));
   const install = yield* kitInstall(place.root, manager, config.hookBin);
   const read = yield* readSettings(place.file);
@@ -236,62 +271,103 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
     manager,
   });
 
+  const { foreign, synced } = placedPermissions(place.protection, {
+    hooked: syncHooks(read.settings, target, config.policies),
+    permissions: config.permissions,
+    read: read.settings,
+    sandbox: config.sandbox,
+  });
+
   return {
     config,
     current: read.settings,
+    foreign,
     kit: {
       ...install,
       manager,
     },
     place,
+    projectOnly: projectOnlyNotes(place.protection, config),
     read,
-    synced: syncHooks(read.settings, target, config.policies),
+    synced,
   };
 });
 
 /**
- * Writes the hook entries the configuration needs into the scope's settings file: an entry for each event with an
- * active Policy and none for the others, keeping every other setting and entry. A file that already matches is left
- * as it is.
+ * The given lines as a list, one `- ` item each.
+ */
+const listed = (lines: readonly string[]) => {
+  return pipe(
+    lines,
+    Array.map((line) => {
+      return `- ${line}`;
+    }),
+    Array.join('\n'),
+  );
+};
+
+/**
+ * The rules a sync dropped from a settings file because its configuration does not write them, and how to keep one.
+ */
+const droppedMessage = (place: Pick<SettingsPlace, 'configFile' | 'file'>, dropped: readonly string[]) => {
+  return `Dropped the permission rules ${place.configFile} does not write from ${place.file}:\n${listed(dropped)}\nTo keep one, add it to \`permissions\` of ${place.configFile}, or to .claude/settings.local.json for yourself, and sync again.`;
+};
+
+/**
+ * Prints what a sync left out of the settings file: the rules it dropped, which the configuration does not write, and
+ * the keys of a plugin's configuration only a project's settings hold.
+ */
+const printLeftOut = Effect.fnUntraced(function* (place: SettingsPlace, foreign: readonly string[], projectOnly: readonly string[]) {
+  if (Array.isReadonlyArrayNonEmpty(foreign)) {
+    yield* Console.log(droppedMessage(place, foreign));
+  }
+
+  yield* printProjectOnly(projectOnly);
+});
+
+/**
+ * Writes what the configuration needs into the scope's settings file: a hook entry for each event with an active Policy
+ * and none for the others, and in a project's settings the deny and ask rules (the kit's protection rules first) and
+ * the sandbox, keeping every other setting and entry. The sync owns the deny and ask lists: it drops a rule the
+ * configuration does not write and names it, so a rule a person still wants moves into the configuration (or into
+ * `.claude/settings.local.json`, which the kit never writes). A file that already matches is left as it is.
  */
 export const syncSettings = Effect.fn('syncSettings')(function* (scope: SettingsScope, flag: Option.Option<string>) {
-  const { current, kit, place, read, synced } = yield* settingsOf(scope, flag);
+  const { current, foreign, kit, place, projectOnly, read, synced } = yield* settingsOf(scope, flag);
 
   if (!kit.installed) {
     yield* Console.log(`${place.root} has no ${kit.bin.path} yet, which the hook entries run: run \`${kit.manager.install}\` there before the hooks run.`);
   }
 
-  if (Array.isReadonlyArrayEmpty(hookDrift(current, synced))) {
-    return yield* Console.log(`${place.file} already has the hook entries ${place.configFile} needs.`);
+  if (Array.isReadonlyArrayEmpty(settingsDrift(current, synced))) {
+    yield* Console.log(`${place.file} already has the settings ${place.configFile} needs.`);
+  } else {
+    yield* writeSettings(place.file, synced, read);
+    yield* Console.log(`Wrote the settings ${place.configFile} needs into ${place.file}.`);
   }
 
-  yield* writeSettings(place.file, synced, read);
+  yield* printLeftOut(place, foreign, projectOnly);
 
-  return yield* Console.log(`Wrote the hook entries ${place.configFile} needs into ${place.file}.`);
+  return yield* printedReports(place);
 });
 
 /**
  * What drifted in a settings file, each way on its own line, and the step that clears it.
  */
 export const driftMessage = (place: Pick<SettingsPlace, 'configFile' | 'file'>, drift: readonly string[]) => {
-  const lines = pipe(
-    drift,
-    Array.map((line) => {
-      return `- ${line}`;
-    }),
-    Array.join('\n'),
-  );
+  const lines = listed(drift);
 
   return `${place.file} does not match the harness configuration ${place.configFile}:\n${lines}\nFix: run \`harness-kit settings sync\` with the same options, then commit the file.`;
 };
 
 /**
- * Fails with `SettingsDrifted`, naming each event whose entry is missing, stale or changed, when the scope's settings
- * file does not hold the hook entries the configuration needs.
+ * Fails with `SettingsDrifted`, naming each event whose entry is missing, stale or changed, each permission rule or
+ * sandbox that differs and each rules target that is out of date, when the scope's settings file and rules do not
+ * hold what the configuration needs.
  */
 export const checkSettings = Effect.fn('checkSettings')(function* (scope: SettingsScope, flag: Option.Option<string>) {
   const { current, place, synced } = yield* settingsOf(scope, flag);
-  const drift = hookDrift(current, synced);
+  const drift = yield* checkedDrift(place, current, synced);
 
   if (Array.isReadonlyArrayNonEmpty(drift)) {
     return yield* SettingsDrifted.make({

@@ -77,17 +77,18 @@ layer(NodeServices.layer)('Bundled bin with a configuration', (it) => {
     });
   });
 
-  it.effect('denies a tool call that writes while the configuration is broken, naming the error and the fix', () => {
+  it.effect('lets a tool call that writes through while the configuration is broken, and names the error and the fix at the session start', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({
         'harness.config.json': '{ "policies": [',
       });
 
       const run = yield* runBundledBinIn(root, ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('rm -rf build')));
+      const start = yield* runBundledBinIn(root, ['hook', 'SessionStart'], hookPayload('SessionStart'));
 
-      assert.strictEqual(run.exitCode, 2);
-      assert.include(run.stderr, 'harness.config.json could not be loaded');
-      assert.include(run.stderr, 'Fix: Make');
+      assert.deepStrictEqual([run.exitCode, start.exitCode], [0, 0]);
+      assert.include(start.stdout, 'harness.config.json could not be loaded');
+      assert.include(start.stdout, 'Fix: Make');
     });
   });
 

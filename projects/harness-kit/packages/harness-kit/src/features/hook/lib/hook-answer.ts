@@ -102,7 +102,7 @@ const sweepAtStart = (input: HookInput) => {
 const answer = Effect.fn('answer')(function* (event: HookEvent) {
   const text = yield* payloadText;
   yield* checkEvent(text, event);
-  const { policies, unresolvedCommands } = yield* HookPolicies;
+  const { policies } = yield* HookPolicies;
 
   const verdict = yield* decodeHookInput(text).pipe(
     Effect.matchEffect({
@@ -110,7 +110,7 @@ const answer = Effect.fn('answer')(function* (event: HookEvent) {
         return dispatchUnreadHook(policies, event, failure.message);
       },
       onSuccess: (input) => {
-        return dispatchHook(policies, input, unresolvedCommands).pipe(
+        return dispatchHook(policies, input).pipe(
           Effect.tap(() => {
             return sweepAtStart(input);
           }),

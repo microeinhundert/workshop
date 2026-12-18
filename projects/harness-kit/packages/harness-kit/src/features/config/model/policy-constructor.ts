@@ -14,7 +14,7 @@ import type { Tracker } from '#src/features/tracker/model/tracker.ts';
  * The services a constructor's Policy may use in its `run` and `afterVerdict`: processes, files, paths, the session
  * state, the `Forge` and the `Tracker` the configuration's `forge` and `tracker` adapters answer, and the configured
  * adapters themselves (`ConfigAdapters`). `PolicySource` provides them where the configured Policies are listed, so a
- * rule only names what it uses; it also provides the loaded configuration's files as the reference `ConfigChain`.
+ * rule only names what it uses.
  */
 export type ConstructorServices = ChildProcessSpawner.ChildProcessSpawner | ConfigAdapters | FileSystem.FileSystem | Forge | Path.Path | SessionState | Tracker;
 
@@ -62,12 +62,6 @@ export interface RuleEntry {
  */
 export interface PolicyConstructor {
   /**
-   * The id of the entry with its default options that every configuration holds, added to the root of its `extend`
-   * chain when no entry of that file uses the constructor; none for a constructor that runs only where an entry names
-   * it.
-   */
-  readonly defaultId: Option.Option<PolicyId>;
-  /**
    * The default an entry may override.
    */
   readonly failMode: FailMode;
@@ -105,10 +99,6 @@ export interface PolicyConstructor {
  * How a constructor is defined, typed by its options.
  */
 export interface PolicyConstructorDefinition<Options> {
-  /**
-   * Makes the Policy on by default under this id (see {@link PolicyConstructor}).
-   */
-  readonly defaultId?: PolicyId;
   readonly failMode: FailMode;
   /**
    * The names of the facts the Policy's refusals carry, which an entry's `hint` may use as placeholders.
@@ -158,7 +148,7 @@ const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>, 
 
 /**
  * Builds a constructor the configuration loader can use from its typed definition: the generic part (its name, options,
- * default id, option decoding and loosenings) from `entryConstructor` of `@microeinhundert/kit-foundation`, and what a
+ * option decoding and loosenings) from `entryConstructor` of `@microeinhundert/kit-foundation`, and what a
  * Policy adds (its fail mode, hint facts, timeout and rule).
  */
 export const policyConstructor = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor => {
@@ -167,7 +157,6 @@ export const policyConstructor = <Options>(definition: PolicyConstructorDefiniti
   const { timeoutOf } = definition;
 
   return {
-    defaultId: generic.defaultId,
     failMode: definition.failMode,
     hintFacts: definition.hintFacts ?? [],
     name: definition.name,

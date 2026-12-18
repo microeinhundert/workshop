@@ -89,7 +89,7 @@ const catalogFor = (name: string): ProjectSettings => {
 };
 
 /**
- * The rule files the sync wrote below the session folder's target, each as `<path>: <text>`.
+ * The rule files the sync wrote below the project folder's target, each as `<path>: <text>`.
  */
 const writtenRules = Effect.fnUntraced(function* (cwd: string) {
   const path = yield* Path.Path;
@@ -124,7 +124,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR stacks and groups', (it) => {
       const nodeRules = yield* writtenRules(node);
       const rubyRules = yield* writtenRules(ruby);
 
-      assert.strictEqual(context, '');
+      assert.include(context, 'Wrote the new or changed rules ');
       assert.deepStrictEqual(nodeRules, ['node/typescript.md: node: typescript', 'writing.md: always: writing']);
       assert.deepStrictEqual(rubyRules, ['ruby/rails.md: ruby: rails', 'writing.md: always: writing']);
     });
@@ -203,7 +203,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR stacks and groups', (it) => {
 
       const written = yield* writtenRules(cwd);
 
-      assert.strictEqual(context, '');
+      assert.include(context, 'Wrote the new or changed rules ');
       assert.deepStrictEqual(written, ['node/review.md: platform: review', 'node/typescript.md: platform: typescript', 'writing.md: always: writing']);
     });
   });
@@ -283,7 +283,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR stacks and groups', (it) => {
 
       const written = yield* writtenRules(cwd);
 
-      assert.strictEqual(context, '');
+      assert.include(context, 'Wrote the new or changed rules ');
       assert.deepStrictEqual(written, ['writing.md: always: writing']);
     });
   });

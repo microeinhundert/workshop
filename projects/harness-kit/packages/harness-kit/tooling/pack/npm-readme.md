@@ -1,10 +1,14 @@
 # @microeinhundert/harness-kit
 
-Guardrails for coding agents, written as one TypeScript configuration and run as [Claude Code hooks](https://docs.claude.com/en/docs/claude-code/hooks). Each Policy decides about a tool call before or after it runs: it lets it pass, asks you, or refuses it and tells the agent what to do instead.
+Guardrails for coding agents, written as one TypeScript configuration. It writes [Claude Code's own permission rules](https://docs.claude.com/en/docs/claude-code/settings#permission-settings) and sandbox into the project's settings, and runs [Claude Code hooks](https://docs.claude.com/en/docs/claude-code/hooks) for what Claude Code cannot do alone: checks at a session start, formatting after an edit, and checks that keep a turn going until the work is tested, committed and handed off.
 
 ```text
-`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+`npm run lint` failed (exit 1). Fix these issues:
+
+src/app.ts:12:7  error  'user' is assigned a value but never used  no-unused-vars
+
+The full output is in /work/app/.git/harness-kit/<session>/stop-output/lint.log.
+Fix: Fix these issues, then end the turn again; `npm run lint` in /work/app checks them.
 ```
 
 ## Usage
@@ -18,18 +22,19 @@ npm install --save-dev @microeinhundert/harness-kit
 1. Create `harness.config.ts` at the root of the repository:
 
    ```ts
-   import { defineConfig, GIT_CONVENTIONS } from '@microeinhundert/harness-kit';
+   import { defineConfig, GIT_SAFETY, KUBECTL_READ_ONLY } from '@microeinhundert/harness-kit';
 
    export default defineConfig({
+     permissions: {
+       deny: [...GIT_SAFETY, ...KUBECTL_READ_ONLY],
+     },
      policies: [
-       ...GIT_CONVENTIONS,
        {
-         id: 'kubectl',
+         id: 'format',
          options: {
-           preset: 'kubectl',
-           production: ['^prod-'],
+           formatters: [{ glob: '**/*.ts', preset: 'prettier' }],
          },
-         use: 'command-policy',
+         use: 'format-on-edit',
        },
      ],
    });
@@ -41,7 +46,7 @@ npm install --save-dev @microeinhundert/harness-kit
    npx harness-kit config check
    ```
 
-3. Turn the hooks on. This writes the hook entries into `.claude/settings.json` and leaves every other setting as it was:
+3. Turn it on. This writes the permission rules and the hook entries into `.claude/settings.json` and leaves every other setting as it was:
 
    ```sh
    npx harness-kit settings sync
