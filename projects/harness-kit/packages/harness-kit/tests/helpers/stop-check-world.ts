@@ -1,7 +1,7 @@
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, type FileSystem, Number, Option, Ref } from 'effect';
 
-import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { AgentIdSchema, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { SessionState } from '#src/features/session/api/session-state.ts';
 import { stopCheck } from '#src/features/session/lib/stop-check.ts';
@@ -23,6 +23,21 @@ export const stopIn = (root: string, stopHookActive: boolean) => {
     lastAssistantMessage: Option.none(),
     sessionId: SessionIdSchema.make('session-1'),
     stopHookActive,
+    transcriptPath: `${root}/transcript.jsonl`,
+  });
+};
+
+/**
+ * A `SubagentStop` of the agent with the given id in the given working copy, in the session of {@link stopIn}.
+ */
+export const subagentStopIn = (root: string, agentId: string) => {
+  return HookInputSchema.cases.SubagentStop.make({
+    agentId: Option.some(AgentIdSchema.make(agentId)),
+    agentType: Option.some('worker'),
+    cwd: root,
+    lastAssistantMessage: Option.none(),
+    sessionId: SessionIdSchema.make('session-1'),
+    stopHookActive: true,
     transcriptPath: `${root}/transcript.jsonl`,
   });
 };

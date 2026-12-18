@@ -93,18 +93,27 @@ const markerOf = (id: PolicyId) => {
 };
 
 /**
- * The name of the session state entry that counts a stop check's blocks since it last passed.
+ * The name of the session state entry that counts a stop check's blocks of the stopping agent since the check last
+ * passed: one count for the main agent and one per subagent (`agent_id`), since a subagent's stop carries its
+ * session's id and the blocks of different agents must not add up.
  */
-const blocksOf = (id: PolicyId) => {
-  return `${markerOf(id)}.blocks`;
+const blocksOf = (id: PolicyId, input: StopInput) => {
+  return Option.match(input.agentId, {
+    onNone: () => {
+      return `${markerOf(id)}.blocks`;
+    },
+    onSome: (agentId) => {
+      return `${markerOf(id)}.${stateName(agentId)}.blocks`;
+    },
+  });
 };
 
 /**
- * How many times the check blocked since it last passed.
+ * How many times the check blocked the stopping agent since it last passed.
  */
 const blocksSincePass = Effect.fnUntraced(function* (id: PolicyId, input: StopInput) {
   const sessionState = yield* SessionState;
-  const count = yield* sessionState.read(input, blocksOf(id));
+  const count = yield* sessionState.read(input, blocksOf(id, input));
 
   return pipe(count, Option.flatMap(Number.parse), Option.getOrElse(Function.constant(0)));
 });
@@ -154,7 +163,7 @@ const blockOnce = Effect.fnUntraced(function* (id: PolicyId, input: StopInput, o
 
   const blocks = yield* blocksSincePass(id, input);
   yield* sessionState.write(input, markerOf(id), fingerprint);
-  yield* sessionState.write(input, blocksOf(id), `${blocks + 1}`);
+  yield* sessionState.write(input, blocksOf(id, input), `${blocks + 1}`);
 
   return countedBlock(id, objection, blocks);
 });
@@ -170,7 +179,7 @@ const answerJudgement = Effect.fnUntraced(function* (id: PolicyId, input: StopIn
 
   const sessionState = yield* SessionState;
   yield* sessionState.remove(input, markerOf(id));
-  yield* sessionState.remove(input, blocksOf(id));
+  yield* sessionState.remove(input, blocksOf(id, input));
 
   return ALLOW;
 });
