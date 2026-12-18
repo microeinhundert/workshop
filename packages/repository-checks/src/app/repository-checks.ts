@@ -9,6 +9,7 @@ import { CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KE
 import { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/coverage-scripts-constructor.ts';
 import { EXPORT_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/export-targets-constructor.ts';
 import { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
+import { PUBLISHED_REPOSITORY_CONSTRUCTOR } from '#src/features/workspace/lib/published-repository-constructor.ts';
 import { README_HEADINGS_CONSTRUCTOR } from '#src/features/workspace/lib/readme-headings-constructor.ts';
 import { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release-targets-constructor.ts';
 import { WILDCARD_EXPORTS_CONSTRUCTOR } from '#src/features/workspace/lib/wildcard-exports-constructor.ts';
@@ -25,6 +26,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   SAVED_CACHE_KEYS_CONSTRUCTOR,
   GLOB_COPIES_CONSTRUCTOR,
   RELEASE_TARGETS_CONSTRUCTOR,
+  PUBLISHED_REPOSITORY_CONSTRUCTOR,
   COMPONENT_BLOCKS_CONSTRUCTOR,
   SPACED_YIELDS_CONSTRUCTOR,
   SECTION_CITATIONS_CONSTRUCTOR,

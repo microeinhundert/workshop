@@ -4,7 +4,7 @@ import { fumadocsMdx } from 'fumadocs-mdx/vite';
 import type { UserConfig } from 'vite-plus';
 
 import { docsSitePlugin } from '#src/app/vite/docs-site-plugin.ts';
-import { environmentBasePath, siteLocation } from '#src/app/vite/site-location.ts';
+import { environmentBasePath, repositoryRootOf, siteLocation } from '#src/app/vite/site-location.ts';
 import { sourceRecordPlugin } from '#src/app/vite/source-record-plugin.ts';
 
 /**
@@ -41,6 +41,11 @@ export interface DocsSiteOptions {
    */
   readonly framework?: boolean;
   /**
+   * The folder whose `package.json` names the repository the pages link; the repository's root, four folders above
+   * the app's, when omitted.
+   */
+  readonly repositoryRoot?: string;
+  /**
    * Vite's root, where `content/docs` and the `defineDocs` call's folder are read from; the app's folder when omitted.
    */
   readonly root?: string;
@@ -52,12 +57,13 @@ export interface DocsSiteOptions {
  * route it and tell the shell's app which project it builds, and the stylesheet alias. A
  * project's `vite.config.ts` adds its lint and test configuration.
  */
-export const docsSiteConfig = ({ basePath = environmentBasePath(), directory, framework = true, root = directory }: DocsSiteOptions): UserConfig => {
+export const docsSiteConfig = ({ basePath = environmentBasePath(), directory, framework = true, repositoryRoot = repositoryRootOf(directory), root = directory }: DocsSiteOptions): UserConfig => {
   const location = siteLocation(directory, basePath);
 
   const site = docsSitePlugin({
     contributionModule: `${directory}/${CONTRIBUTION_MODULE}`,
     location,
+    repositoryRoot,
   });
 
   return {

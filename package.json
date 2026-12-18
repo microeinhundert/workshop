@@ -1,6 +1,10 @@
 {
   "name": "workshop",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/microeinhundert/workshop.git"
+  },
   "workspaces": [
     "apps/*",
     "packages/*",

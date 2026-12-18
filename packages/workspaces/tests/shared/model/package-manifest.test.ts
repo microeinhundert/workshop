@@ -38,4 +38,21 @@ describe('package manifest', () => {
       assert.strictEqual(failure._tag, 'SchemaError');
     }),
   );
+
+  it.effect(
+    'decodes the type, url and directory of a repository object',
+    Effect.fnUntraced(function* () {
+      const repository = {
+        directory: 'packages/demo',
+        type: 'git',
+        url: 'git+https://github.com/demo/demo.git',
+      };
+
+      const manifest = yield* decodeManifestValue({
+        repository,
+      });
+
+      assert.deepStrictEqual(manifest.repository, repository);
+    }),
+  );
 });

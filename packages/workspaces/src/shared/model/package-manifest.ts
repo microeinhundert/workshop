@@ -6,11 +6,14 @@ import { Schema, Struct } from 'effect';
 const DependenciesSchema = Schema.Record(Schema.String, Schema.String).pipe(Schema.optionalKey);
 
 /**
- * A manifest's `repository`: a URL or shorthand, or an object whose `url` is one.
+ * A manifest's `repository`: a URL or shorthand, or an object whose `url` is one, with the version control system as
+ * its `type` and, for a package below the repository root, the package's folder as its `directory`.
  */
 const RepositoryFieldSchema = Schema.Union([
   Schema.String,
   Schema.Struct({
+    directory: Schema.String.pipe(Schema.optionalKey),
+    type: Schema.String.pipe(Schema.optionalKey),
     url: Schema.String.pipe(Schema.optionalKey),
   }),
 ]);

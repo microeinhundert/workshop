@@ -1,7 +1,9 @@
+import { NodeServices } from '@effect/platform-node';
 import { unindent } from '@microeinhundert/effect-kit';
 import { Effect, Option, Schema } from 'effect';
 import type { Plugin } from 'vite-plus';
 
+import { repositoryLink } from '#src/app/vite/repository-link.ts';
 import type { SiteLocation } from '#src/app/vite/site-location.ts';
 
 /**
@@ -20,11 +22,13 @@ const RESOLVED_ID = `\0${MODULE_ID}`;
 const literal = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 
 /**
- * Where a project's sub-site is built from: the module that exports its contribution, and where the sub-site is served.
+ * Where a project's sub-site is built from: the module that exports its contribution, where the sub-site is served,
+ * and the repository's root, whose manifest names the repository the pages link.
  */
 export interface DocsSite {
   readonly contributionModule: string;
   readonly location: SiteLocation;
+  readonly repositoryRoot: string;
 }
 
 /**
@@ -37,9 +41,9 @@ export const resolveSiteModule = (moduleName: string) => {
 };
 
 /**
- * The source of `virtual:docs-site`: the project's contribution, what the app reads of it by name, and the place its
- * sub-site is served, which the app imports instead of importing a project, so the shell's source names none. None for
- * any other module id.
+ * The source of `virtual:docs-site`: the project's contribution, what the app reads of it by name, the place its
+ * sub-site is served and the repository the pages link (`undefined` for none), which the app imports instead of
+ * importing a project, so the shell's source names none. None for any other module id.
  */
 export const loadSiteModule = Effect.fn('loadSiteModule')(function* (site: DocsSite, moduleName: string) {
   if (moduleName !== RESOLVED_ID) {
@@ -50,6 +54,14 @@ export const loadSiteModule = Effect.fn('loadSiteModule')(function* (site: DocsS
   const project = yield* literal(site.location.project);
   const base = yield* literal(site.location.base);
   const url = yield* literal(site.location.url);
+  const link = yield* repositoryLink(site.repositoryRoot);
+
+  const repository = yield* Option.match(link, {
+    onNone: () => {
+      return Effect.succeed('undefined');
+    },
+    onSome: literal,
+  });
 
   return Option.some(unindent`
     import contribution from ${contribution};
@@ -60,17 +72,18 @@ export const loadSiteModule = Effect.fn('loadSiteModule')(function* (site: DocsS
     export const PROJECT = ${project};
     export const SITE_BASE = ${base};
     export const SITE_URL = ${url};
+    export const REPOSITORY_URL = ${repository};
   `);
 });
 
 /**
  * The Vite plugin that serves `virtual:docs-site` for the project being built. Vite calls its hooks outside any
- * application runtime, so `load` starts its own effect and hands Vite the promise it awaits.
+ * application runtime, so `load` starts its own effect on Node's services and hands Vite the promise it awaits.
  */
 export const docsSitePlugin = (site: DocsSite): Plugin => {
   return {
     load: (moduleName) => {
-      return loadSiteModule(site, moduleName).pipe(Effect.map(Option.getOrNull), Effect.runPromise);
+      return loadSiteModule(site, moduleName).pipe(Effect.map(Option.getOrNull), Effect.provide(NodeServices.layer), Effect.runPromise);
     },
     name: 'docs-site',
     resolveId: (moduleName) => {

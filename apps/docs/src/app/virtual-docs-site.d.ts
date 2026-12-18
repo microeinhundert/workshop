@@ -39,4 +39,10 @@ declare module 'virtual:docs-site' {
    * files for agents start with.
    */
   export const SITE_URL: string;
+
+  /**
+   * The web page of the repository the root manifest names in its `repository` field, which every page links;
+   * `undefined` where it names none.
+   */
+  export const REPOSITORY_URL: string | undefined;
 }

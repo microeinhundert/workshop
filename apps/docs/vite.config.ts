@@ -93,6 +93,9 @@ export default defineConfig(
       basePath: FIXTURE_BASE,
       directory: `${import.meta.dirname}/tests/fixtures/projects/fixture/apps/docs`,
       framework: false,
+      // A repository of its own beside the fixture project: a manifest above the fixture's sources would become the
+      // `package.json` their `#src/*` imports resolve through.
+      repositoryRoot: `${import.meta.dirname}/tests/fixtures/repository`,
       root: import.meta.dirname,
     }),
     exemptions: PACKAGE_EXEMPTIONS,

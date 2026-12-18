@@ -11,4 +11,8 @@ describe('LAYOUT_OPTIONS', () => {
     assert.include(title, 'data-fixture-mark');
     assert.strictEqual(LAYOUT_OPTIONS.nav?.title, NAV_TITLE);
   });
+
+  it('links the repository the root manifest names on every page', () => {
+    assert.strictEqual(LAYOUT_OPTIONS.githubUrl, 'https://github.com/fixture-owner/fixture-repository');
+  });
 });
