@@ -8,6 +8,7 @@ import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Cause, Context, Effect, FileSystem, Function, Layer, Option, Path, Predicate, Schema } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
+import { emptyBlankLines, writtenChangelog } from '#src/shared/api/changelog-file.ts';
 import { preState } from '#src/shared/api/changesets-pre-state.ts';
 import { refreshLockfile, runVersionScript } from '#src/shared/api/version-script.ts';
 import { changelogEntry } from '#src/shared/model/changelog-entry.ts';
@@ -263,17 +264,8 @@ const pending = Effect.fn('Changesets.pending')(function* (root: string) {
  * The release a bump became once applied: its folder and the changelog entry read back from its `CHANGELOG.md`.
  */
 const versionedRelease = Effect.fn('versionedRelease')(function* (root: string, workspace: Package, bump: VersionBump) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-
-  const changelog = yield* fileSystem.readFileString(path.join(workspace.dir, 'CHANGELOG.md')).pipe(
-    Effect.mapError((error) => {
-      return ChangesetsFailed.make({
-        fix: `Make the changelog of ${bump.name} readable.`,
-        message: `The changelog Changesets wrote for ${bump.name} could not be read: ${error.message}.`,
-      });
-    }),
-  );
+  const changelog = yield* writtenChangelog(workspace.dir, bump.name);
 
   const release: VersionedRelease = {
     ...bump,
@@ -285,7 +277,8 @@ const versionedRelease = Effect.fn('versionedRelease')(function* (root: string, 
 });
 
 /**
- * Runs the `version` script of a changed release's workspace and reads back what it became.
+ * Empties the blank lines of a changed release's `CHANGELOG.md`, runs its workspace's `version` script, which sees the
+ * changelog as it is committed, and reads back what it became.
  */
 const finishRelease = (root: string, packages: Packages) => {
   return Effect.fn('finishRelease')(function* (release: ChangedRelease) {
@@ -300,6 +293,8 @@ const finishRelease = (root: string, packages: Packages) => {
       });
     });
 
+    yield* emptyBlankLines(found.dir, release.name);
+
     if (hasVersionScript(found.packageJson)) {
       yield* runVersionScript(release.name, found.dir);
     }
@@ -309,7 +304,8 @@ const finishRelease = (root: string, packages: Packages) => {
 };
 
 /**
- * Applies the requested changesets: each versioned workspace's manifest and `CHANGELOG.md`, the internal dependency
+ * Applies the requested changesets: each versioned workspace's manifest and `CHANGELOG.md` (with its blank lines
+ * emptied of the changelog module's indentation), the internal dependency
  * ranges, and the consumed changeset files, deleted (moved to `.changeset/pre/` in a train); then runs each versioned
  * workspace's `version` script, in its folder, and refreshes npm's `package-lock.json` (`refreshLockfile`). Returns
  * what was versioned, with each changelog entry.
