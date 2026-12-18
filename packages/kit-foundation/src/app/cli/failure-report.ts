@@ -22,7 +22,7 @@ export const isUnreportedFailure = Predicate.and(isNotInterruptionOnly, isUnrepo
  * Writes a cause to standard error as Effect prints one.
  */
 const writeCause = (cause: Cause.Cause<unknown>) => {
-  return cause.pipe(Cause.pretty, Console.error);
+  return Console.error(Cause.pretty(cause));
 };
 
 /**

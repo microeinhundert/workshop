@@ -142,12 +142,23 @@ export const printLines = (lines: readonly string[], print: (line: string) => Ef
 };
 
 /**
+ * Prints the notes of the keys a plugin's configuration sets that only a project's settings hold, one each.
+ */
+export const printProjectOnly = (notes: readonly string[]) => {
+  return printLines(notes, (note) => {
+    return Console.log(note);
+  });
+};
+
+/**
  * Prints what the Policies that run at `settings sync` report for a settings file's project, one line each.
  */
 export const printedReports = Effect.fnUntraced(function* (place: ReportedPlace) {
   const reports = yield* placeReports(place, false);
 
-  return yield* printLines(reports, Console.log);
+  return yield* printLines(reports, (report) => {
+    return Console.log(report);
+  });
 });
 
 /**
@@ -160,7 +171,9 @@ export const checkedDrift = Effect.fnUntraced(function* (place: ReportedPlace, c
   const outOfDate = yield* Ref.make<readonly string[]>([]);
   const warnings = yield* placeReports(place, true).pipe(Effect.provideService(DryRunDrift, outOfDate));
 
-  yield* printLines(warnings, Console.error);
+  yield* printLines(warnings, (warning) => {
+    return Console.error(warning);
+  });
 
   const reported = yield* Ref.get(outOfDate);
 

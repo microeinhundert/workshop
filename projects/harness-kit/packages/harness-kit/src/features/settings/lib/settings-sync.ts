@@ -11,7 +11,7 @@ import { modulePaths, type ProjectPackageManager } from '#src/features/package-m
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
 import { chainedPlace } from '#src/features/settings/lib/chained-place.ts';
-import { checkedDrift, printedReports, printLines, settingsDrift } from '#src/features/settings/lib/settings-sync-policies.ts';
+import { checkedDrift, printedReports, printProjectOnly, settingsDrift } from '#src/features/settings/lib/settings-sync-policies.ts';
 import { DEFAULT_RUNTIME, type HookBin, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
 import { placedPermissions, projectOnlyNotes, protectionRules } from '#src/features/settings/model/permission-settings.ts';
 import { SettingsConfigBroken, SettingsDrifted, SettingsScopeConflict } from '#src/features/settings/model/settings-failures.ts';
@@ -292,13 +292,6 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
     synced,
   };
 });
-
-/**
- * Prints the notes of the keys a plugin's configuration sets that only a project's settings hold, one each.
- */
-export const printProjectOnly = (notes: readonly string[]) => {
-  return printLines(notes, Console.log);
-};
 
 /**
  * The given lines as a list, one `- ` item each.

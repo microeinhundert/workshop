@@ -15,6 +15,8 @@ export const statusCommand = Command.make(
     config: configFlag,
   },
   (flags) => {
-    return Effect.flatMap(projectStatus(flags.config), Console.log);
+    return Effect.flatMap(projectStatus(flags.config), (status) => {
+      return Console.log(status);
+    });
   },
 ).pipe(Command.withDescription("Show each lane's intended and current release, what awaits approval, and GitHub settings that drifted"));
