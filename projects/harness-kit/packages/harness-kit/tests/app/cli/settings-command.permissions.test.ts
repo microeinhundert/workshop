@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { writeFiles } from '@microeinhundert/test-kit';
+import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -179,6 +179,117 @@ layer(SESSION_STATE_LAYER, {
       const hooks = yield* settingsIn(root, 'plugins/guard/hooks/hooks.json');
 
       assert.deepStrictEqual([hooks.permissions, hooks.sandbox], [undefined, undefined]);
+    });
+  });
+
+  it.effect("names each key of a plugin's configuration that only a project's settings hold, at a sync and a config check", () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const plugin = 'plugins/guard';
+
+      const root = yield* configProject({
+        [`${plugin}/harness.config.json`]: {
+          ...PERMISSIONS_CONFIG,
+          policies: [
+            {
+              id: 'team-rules',
+              options: {
+                sources: [
+                  {
+                    from: 'rules',
+                    scope: 'always',
+                  },
+                ],
+              },
+              use: 'rules',
+            },
+          ],
+        },
+        [`${plugin}/rules/style.md`]: 'Write short sentences.\n',
+      });
+
+      const flags = ['--plugin', path.join(root, plugin)];
+      yield* harnessKitIn(root, ['settings', 'sync', ...flags]);
+      const synced = yield* TestConsole.logLines;
+      yield* harnessKitIn(root, ['config', 'check', ...flags]);
+      const checked = yield* TestConsole.logLines;
+
+      const notes = [
+        "The configuration's permissions apply to a project's .claude/settings.json only, and a plugin's hooks/hooks.json holds none: put them into the configuration of each project that uses the plugin.",
+        "The configuration's sandbox applies to a project's .claude/settings.json only, and a plugin's hooks/hooks.json holds none: put it into the configuration of each project that uses the plugin.",
+        "The entry team-rules runs at a project's settings sync only, and a plugin has none: put it into the configuration of each project that uses the plugin.",
+      ];
+
+      assert.includeMembers([...synced], notes);
+      assert.includeMembers([...checked], notes);
+    });
+  });
+
+  it.effect('protects every file of the extend chain and every override allow file, each once', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const outside = yield* temporaryDirectory({
+        'harness.config.json': {
+          policies: [],
+        },
+      });
+
+      const central = path.join(outside, 'harness.config.json');
+
+      const root = yield* configProject({
+        'central/harness.config.json': {
+          extend: central,
+          policies: [
+            {
+              id: 'central-files',
+              override: {
+                allowFile: '~/.config/harness-kit/allow',
+              },
+              use: 'keep-awake',
+            },
+          ],
+        },
+        'harness.config.json': {
+          extend: './central/harness.config.json',
+          policies: [
+            {
+              id: 'local-files',
+              override: {
+                allowFile: '$CLAUDE_CONFIG_DIR/harness-kit/allow',
+              },
+              use: 'keep-awake',
+            },
+            {
+              id: 'pinned-files',
+              override: {
+                allowFile: '/etc/harness-kit/allow',
+              },
+              use: 'keep-awake',
+            },
+            {
+              id: 'home-files',
+              override: {
+                allowFile: 'allow',
+              },
+              use: 'keep-awake',
+            },
+            {
+              id: 'more-files',
+              override: {
+                allowFile: '~/.config/harness-kit/allow',
+              },
+              use: 'keep-awake',
+            },
+          ],
+        },
+      });
+
+      yield* harnessKitIn(root, ['settings', 'sync']);
+
+      const settings = yield* settingsIn(root, '.claude/settings.json');
+
+      assert.deepStrictEqual(settings.permissions?.deny, [...PROTECTION, 'Edit(/central/harness.config.json)', `Edit(/${central})`, 'Edit(~/.config/harness-kit/allow)', 'Edit(~/.claude/harness-kit/allow)', 'Edit(//etc/harness-kit/allow)', 'Edit(~/allow)']);
     });
   });
 });

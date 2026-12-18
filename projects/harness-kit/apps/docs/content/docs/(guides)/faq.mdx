@@ -13,7 +13,7 @@ No, it writes them. Since 2.0 harness-kit does not reimplement what Claude Code 
 </Accordion>
 <Accordion title="Can the agent switch harness-kit off?">
 
-Not by editing its files: `settings sync` puts deny rules for the configuration, `.claude/settings.json`, `.claude/settings.local.json` and the session state first in `permissions.deny`, so Claude Code refuses the agent's edits, shell redirections included ([Permissions and the sandbox](/docs/policies/permissions)). Loosening anything takes a person: an edit of the configuration, an environment variable set when Claude Code starts, or a line in a file in their home folder.
+Not by editing its files: `settings sync` puts deny rules for the configuration, `.claude/settings.json`, `.claude/settings.local.json` and the session state first in `permissions.deny`, so Claude Code refuses the agent's edits, shell redirections included. A write through an interpreter, such as `python3 -c`, passes those rules: only the sandbox, with `allowUnsandboxedCommands: false`, stops every write ([Permissions and the sandbox](/docs/policies/permissions#protect-files-with-edit-and-read)). Loosening anything takes a person: an edit of the configuration, an environment variable set when Claude Code starts, or a line in a file in their home folder.
 
 </Accordion>
 <Accordion title="Is it secure against a determined agent?">

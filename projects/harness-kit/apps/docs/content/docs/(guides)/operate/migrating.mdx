@@ -91,7 +91,7 @@ harness-kit 2.0 stops reimplementing what Claude Code does itself. Claude Code's
 
 ### Other changes
 
-- **`rules` is written on sync.** It no longer runs at a session start: `harness-kit settings sync` writes the rules into `.claude/rules/harness`, which you commit. Its options are `sources`, `target` and `deadlineMillis`; `announceChanged`, `announceBudget` and `ignore` are gone ([Toolchain and rules](/docs/policies/toolchain-and-rules#rules)).
+- **`rules` is written on sync.** It no longer runs at a session start: `harness-kit settings sync` writes the rules into `.claude/rules/harness`, which you commit. Its options are `sources`, `target` and `deadlineMillis`; `announceChanged`, `announceBudget` and `ignore` are gone ([Toolchain and rules](/docs/policies/toolchain-and-rules#rules)). 1.x added the target to `.git/info/exclude`; the first sync removes that line, and only that line, so `git add` sees the rules, and `settings check` fails while the line is still there.
 - **A stop check gives up.** It blocks once per state, and after 3 blocks in a row since it last passed it lets the session stop with a note ([Sessions and stop checks](/docs/concepts/sessions-and-stop-checks#a-stop-check-gives-up)).
 - **A broken configuration fails open.** The agent is no longer blocked: the session start and each prompt carry a notice that names the problem and its fix, and a missing install or an unsupported environment blocks nothing either. A hook that crashes exits with 1.
 - **`settings sync` owns `permissions.deny` and `permissions.ask`.** It keeps `allow`, `defaultMode` and every other key, and drops a deny or ask rule your configuration does not write, naming it. It writes `sandbox` only when your configuration sets one.

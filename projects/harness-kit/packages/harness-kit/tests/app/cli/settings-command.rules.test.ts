@@ -79,4 +79,36 @@ layer(SESSION_STATE_LAYER, {
       assert.deepStrictEqual(synced, ['style.md: Write shorter sentences.']);
     });
   });
+
+  it.effect('the check passes on a rules problem that is no drift, and prints it on standard error', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* configProject({
+        'harness.config.json': {
+          policies: [
+            {
+              id: 'rules',
+              options: {
+                sources: [
+                  {
+                    from: 'missing',
+                    scope: 'always',
+                  },
+                ],
+              },
+              use: 'rules',
+            },
+          ],
+        },
+      });
+
+      yield* harnessKitIn(root, ['settings', 'sync']);
+      yield* harnessKitIn(root, ['settings', 'check']);
+
+      const errors = yield* TestConsole.errorLines;
+
+      assert.deepStrictEqual(errors, [`The rules folder ${path.join(root, 'missing')} does not exist, so its rules were not written.`]);
+    });
+  });
 });

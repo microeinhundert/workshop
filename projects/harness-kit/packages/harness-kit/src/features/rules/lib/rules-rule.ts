@@ -1,14 +1,15 @@
-import { Array, Effect, Option, Path, pipe } from 'effect';
+import { Array, Effect, Option, Path, pipe, Result } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
+import { legacyExcludeLines } from '#src/features/rules/api/legacy-exclude.ts';
 import { type RefilledTarget, refillTarget, type RuleFile, ruleFilesIn, skipReason } from '#src/features/rules/api/rule-files.ts';
 import { type AppliedSource, appliedSources, type RepositoryTraits, type RulesOptions, type RulesSettings, rulesSettings } from '#src/features/rules/model/rules-options.ts';
-import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
-import { DryRun } from '#src/shared/lib/dry-run.ts';
+import { checkWithin, sessionCheckoutRoot, sessionStartDecision } from '#src/features/session/lib/session-start-check.ts';
+import { DryRun, reportedDrift } from '#src/shared/lib/dry-run.ts';
 
 /**
  * What the sync knows of the repository: its traits, and the problem that left them unknown, if any.
@@ -183,9 +184,21 @@ const namedLine = (names: readonly string[], line: (joined: string) => string): 
 };
 
 /**
+ * The line that a target is out of date, naming each way it is; none when it is in date.
+ */
+const outOfDateLine = (target: string, stale: readonly string[]): readonly string[] => {
+  return Array.match(stale, {
+    onEmpty: Array.empty<string>,
+    onNonEmpty: (parts) => {
+      return [`${target} is out of date: ${Array.join(parts, '; ')}.`];
+    },
+  });
+};
+
+/**
  * The lines that name what a refill changed in a target: the rules a sync wrote and removed, or under a dry run
- * (`DryRun`, which `settings check` runs) one line that the target is out of date, naming both; none when nothing
- * changed.
+ * (`DryRun`, which `settings check` runs) one line that the target is out of date, naming both, reported as drift
+ * (`reportedDrift`); none when nothing changed.
  */
 const refillLines = Effect.fnUntraced(function* (target: string, refilled: RefilledTarget) {
   const dryRun = yield* DryRun;
@@ -214,12 +227,7 @@ const refillLines = Effect.fnUntraced(function* (target: string, refilled: Refil
     }),
   ];
 
-  return Array.match(stale, {
-    onEmpty: Array.empty<string>,
-    onNonEmpty: (parts) => {
-      return [`${target} is out of date: ${Array.join(parts, '; ')}.`];
-    },
-  });
+  return yield* reportedDrift(outOfDateLine(target, stale));
 });
 
 /**
@@ -239,8 +247,9 @@ const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookInput, se
   const { files, problems } = yield* applicableFiles(input.cwd, settings, entry.configFolder);
   const refilled = yield* refillTarget(path.join(root, settings.target), files, entry.id);
   const lines = yield* refillLines(settings.target, refilled);
+  const unexcluded = yield* legacyExcludeLines(root, settings.target);
 
-  return [...problems, ...lines];
+  return [...problems, ...lines, ...unexcluded];
 });
 
 /**
@@ -252,20 +261,23 @@ const unsyncedRules = (root: string, reason: string): string => {
 
 /**
  * The rules Policy's rule for the given options: run by `harness-kit settings sync` as at a session start in the
- * project's root, refills the target with the rules that apply, removing only the files it wrote before.
+ * project's root, refills the target with the rules that apply, removing only the files it wrote before. A sync that
+ * cannot finish (a file it cannot write, a crash, or its deadline) says why, which `settings check` reports as drift
+ * (`reportedDrift`), since the target went unchecked.
  */
 export const rulesRule = (options: RulesOptions, entry: ConstructedEntry): RuleRun => {
   const settings = rulesSettings(options);
 
-  return (input: HookInput) => {
-    return sessionStartRule(
-      {
-        check: () => {
-          return rulesContexts(input, settings, entry);
-        },
-        unchecked: unsyncedRules,
-      },
-      settings.deadline,
-    )(input);
-  };
+  return Effect.fn('rulesRule')(function* (input: HookInput) {
+    const root = yield* sessionCheckoutRoot(input);
+    const checked = yield* checkWithin(rulesContexts(input, settings, entry), settings.deadline);
+
+    if (Result.isSuccess(checked)) {
+      return sessionStartDecision(checked.success);
+    }
+
+    const unsynced = yield* reportedDrift([unsyncedRules(root, checked.failure)]);
+
+    return sessionStartDecision(unsynced);
+  });
 };

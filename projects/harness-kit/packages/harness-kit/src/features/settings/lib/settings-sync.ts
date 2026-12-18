@@ -10,9 +10,10 @@ import type { PackageManagerFailure } from '#src/features/package-manager/model/
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
-import { checkedDrift, printedReports, settingsDrift } from '#src/features/settings/lib/settings-sync-policies.ts';
+import { chainedPlace } from '#src/features/settings/lib/chained-place.ts';
+import { checkedDrift, printedReports, printLines, settingsDrift } from '#src/features/settings/lib/settings-sync-policies.ts';
 import { DEFAULT_RUNTIME, type HookBin, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
-import { placedPermissions, protectionRules } from '#src/features/settings/model/permission-settings.ts';
+import { placedPermissions, projectOnlyNotes, protectionRules } from '#src/features/settings/model/permission-settings.ts';
 import { SettingsConfigBroken, SettingsDrifted, SettingsScopeConflict } from '#src/features/settings/model/settings-failures.ts';
 
 /**
@@ -240,15 +241,27 @@ const placeOf = (scope: SettingsScope, flag: Option.Option<string>) => {
 };
 
 /**
+ * The settings file of the scope and its configuration, loaded, with the protection rules every file of its `extend`
+ * chain and every override's allow file adds (`chainedPlace`).
+ */
+const configuredPlace = Effect.fnUntraced(function* (scope: SettingsScope, flag: Option.Option<string>) {
+  const found = yield* placeOf(scope, flag).pipe(Effect.mapError(configBroken));
+  const config = yield* activeConfig(found.configFile).pipe(Effect.mapError(configBroken));
+
+  return {
+    config,
+    place: yield* chainedPlace(found, config),
+  };
+});
+
+/**
  * The settings file of the scope, as it is (and as it was read) and as it is once synced with its configuration, with
  * the rules it holds that the configuration does not write, beside the configuration itself and the project's package
  * manager, which lays out where the hooks find the kit; fails with `SettingsConfigBroken` when the configuration cannot
  * be used or the package manager cannot be named.
  */
 export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScope, flag: Option.Option<string>) {
-  const place = yield* placeOf(scope, flag).pipe(Effect.mapError(configBroken));
-
-  const config = yield* activeConfig(place.configFile).pipe(Effect.mapError(configBroken));
+  const { config, place } = yield* configuredPlace(scope, flag);
   const manager = yield* projectPackageManager(place.root).pipe(Effect.provideService(PackageManagerChoice, config.packageManager), Effect.mapError(configBroken));
   const install = yield* kitInstall(place.root, manager, config.hookBin);
   const read = yield* readSettings(place.file);
@@ -274,10 +287,18 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
       manager,
     },
     place,
+    projectOnly: projectOnlyNotes(place.protection, config),
     read,
     synced,
   };
 });
+
+/**
+ * Prints the notes of the keys a plugin's configuration sets that only a project's settings hold, one each.
+ */
+export const printProjectOnly = (notes: readonly string[]) => {
+  return printLines(notes, Console.log);
+};
 
 /**
  * The given lines as a list, one `- ` item each.
@@ -300,6 +321,18 @@ const droppedMessage = (place: Pick<SettingsPlace, 'configFile' | 'file'>, dropp
 };
 
 /**
+ * Prints what a sync left out of the settings file: the rules it dropped, which the configuration does not write, and
+ * the keys of a plugin's configuration only a project's settings hold.
+ */
+const printLeftOut = Effect.fnUntraced(function* (place: SettingsPlace, foreign: readonly string[], projectOnly: readonly string[]) {
+  if (Array.isReadonlyArrayNonEmpty(foreign)) {
+    yield* Console.log(droppedMessage(place, foreign));
+  }
+
+  yield* printProjectOnly(projectOnly);
+});
+
+/**
  * Writes what the configuration needs into the scope's settings file: a hook entry for each event with an active Policy
  * and none for the others, and in a project's settings the deny and ask rules (the kit's protection rules first) and
  * the sandbox, keeping every other setting and entry. The sync owns the deny and ask lists: it drops a rule the
@@ -307,7 +340,7 @@ const droppedMessage = (place: Pick<SettingsPlace, 'configFile' | 'file'>, dropp
  * `.claude/settings.local.json`, which the kit never writes). A file that already matches is left as it is.
  */
 export const syncSettings = Effect.fn('syncSettings')(function* (scope: SettingsScope, flag: Option.Option<string>) {
-  const { current, foreign, kit, place, read, synced } = yield* settingsOf(scope, flag);
+  const { current, foreign, kit, place, projectOnly, read, synced } = yield* settingsOf(scope, flag);
 
   if (!kit.installed) {
     yield* Console.log(`${place.root} has no ${kit.bin.path} yet, which the hook entries run: run \`${kit.manager.install}\` there before the hooks run.`);
@@ -320,9 +353,7 @@ export const syncSettings = Effect.fn('syncSettings')(function* (scope: Settings
     yield* Console.log(`Wrote the settings ${place.configFile} needs into ${place.file}.`);
   }
 
-  if (Array.isReadonlyArrayNonEmpty(foreign)) {
-    yield* Console.log(droppedMessage(place, foreign));
-  }
+  yield* printLeftOut(place, foreign, projectOnly);
 
   return yield* printedReports(place);
 });

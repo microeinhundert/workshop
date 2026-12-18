@@ -19,7 +19,7 @@ Run `npm install @microeinhundert/harness-kit` in the plugin folder, so the plug
 - `hookRuntime` names the Node program the hooks run, here one the team installs in each home folder. Leave it out to run the `node` on the `PATH` Claude Code starts hooks with.
 - `plugin-freshness` tells the agent at a session start when the plugin is older than the version in its marketplace, with the command that updates it; `work-saved` holds the stop until the work is committed and pushed.
 
-A plugin's hook file gets no permission rules: Claude Code's `permissions` live in a repository's own `.claude/settings.json`, so put deny rules in the repository's configuration, not in the plugin's.
+A plugin's hook file gets no permission rules: Claude Code's `permissions` live in a repository's own `.claude/settings.json`, so put deny rules in the repository's configuration, not in the plugin's. The same goes for `sandbox` and a `rules` entry, which runs at a repository's `settings sync`. If the plugin's configuration sets one of them anyway, `settings sync --plugin` and `config check --plugin` name it and say where it belongs.
 
 A relative path in the configuration, such as a `file` list or a `from`, is read from the plugin folder, so ship those files beside it.
 

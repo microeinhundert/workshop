@@ -59,6 +59,16 @@ export const PolicyOverrideSchema = Schema.Struct({
 export type PolicyOverride = typeof PolicyOverrideSchema.Type;
 
 /**
+ * The prefix of an allow file that names a file in the home folder.
+ */
+export const ALLOW_FILE_HOME_PREFIX = '~/';
+
+/**
+ * The prefix of an allow file that names a file in the Claude Code configuration folder.
+ */
+export const ALLOW_FILE_CONFIG_DIR_PREFIX = '$CLAUDE_CONFIG_DIR/';
+
+/**
  * Whether the repository's project is of a kind a Policy runs for, and why.
  */
 export interface ProjectKindCheck {
@@ -95,7 +105,8 @@ export interface Policy<Requirements = never> {
   /**
    * Set on a Policy that runs at `harness-kit settings sync` rather than on a hook event (its `events` are none): the
    * sync runs it as at a session start in the project's root and prints the context it gives, and `settings check`
-   * runs it as a dry run (`DryRun`) and reports the context it gives as drift.
+   * runs it as a dry run (`DryRun`), failing on what it reports out of date (`reportedDrift`) and printing any other
+   * context it gives as a warning.
    */
   readonly onSettingsSync?: boolean;
   /**

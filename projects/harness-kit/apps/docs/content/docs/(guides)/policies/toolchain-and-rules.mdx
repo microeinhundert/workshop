@@ -86,6 +86,8 @@ Removed the rules c.md from .claude/rules/harness, which are no longer in their 
 .claude/rules/harness is out of date: the rules a.md are new or changed; the rules c.md are no longer in their sources.
 ```
 
+Only a target that is out of date fails the check. A problem that is not about the rules on disk, such as a source folder that does not exist, is printed on standard error as a warning, and the check still passes.
+
 Commit `.claude/rules/` with `.claude/settings.json`. Before 2.0 the `announceChanged`, `announceBudget` and `ignore` options existed; they are gone, since Claude Code loads the rules itself.
 
 <Callout title="API reference">Every option of [`rules`](/docs/reference/policies/rules), with its type and default.</Callout>

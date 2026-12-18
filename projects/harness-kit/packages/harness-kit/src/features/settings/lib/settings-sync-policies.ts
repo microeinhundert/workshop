@@ -1,5 +1,5 @@
 import { causeProblem, withFixLine } from '@microeinhundert/kit-foundation';
-import { Array, Console, Effect, Function, Match, Option } from 'effect';
+import { Array, Console, Effect, Function, Match, Option, Ref } from 'effect';
 
 import { settingsSyncPolicies } from '#src/features/config/lib/policy-source.ts';
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -8,7 +8,7 @@ import type { Policy } from '#src/features/hook/model/policy.ts';
 import { hookDrift, type SettingsFile } from '#src/features/settings/model/hook-settings.ts';
 import { permissionDrift } from '#src/features/settings/model/permission-settings.ts';
 import { SettingsConfigBroken } from '#src/features/settings/model/settings-failures.ts';
-import { DryRun } from '#src/shared/lib/dry-run.ts';
+import { DryRun, DryRunDrift, reportedDrift } from '#src/shared/lib/dry-run.ts';
 
 /**
  * The call a Policy that runs at `settings sync` answers: a session start in the project's root, of no session.
@@ -39,28 +39,31 @@ const decisionReport = (decision: Decision): readonly string[] => {
 /**
  * What one Policy reports for the project at the given root: the context it gives, or why it failed, crashed or did not
  * finish within its timeout. No fail mode answers at a sync, which decides nothing: the sync names the problem and goes
- * on with the next Policy. An interruption is no Policy's problem, and stops the sync.
+ * on with the next Policy. An interruption is no Policy's problem, and stops the sync. A Policy that did not finish
+ * leaves its target unchecked, so `settings check` fails on it as on drift (`reportedDrift`).
  */
 const policyReport = (root: string) => {
-  return (policy: Policy) => {
-    return policy.run(syncCall(root)).pipe(
-      Effect.timeoutOption(policy.timeout),
-      Effect.map(
-        Option.match({
-          onNone: () => {
-            return [`The entry ${policy.id} did not finish within its timeout.`];
-          },
-          onSome: decisionReport,
+  return Effect.fnUntraced(
+    function* (policy: Policy) {
+      const decision = yield* Effect.timeoutOption(policy.run(syncCall(root)), policy.timeout);
+
+      if (Option.isNone(decision)) {
+        return yield* reportedDrift([`The entry ${policy.id} did not finish within its timeout.`]);
+      }
+
+      return decisionReport(decision.value);
+    },
+    (report, policy) => {
+      return report.pipe(
+        Effect.catch((error) => {
+          return reportedDrift([`The entry ${policy.id} failed: ${causeProblem(error)}`]);
         }),
-      ),
-      Effect.catch((error) => {
-        return Effect.succeed([`The entry ${policy.id} failed: ${causeProblem(error)}`]);
-      }),
-      Effect.catchDefect((defect) => {
-        return Effect.succeed([`The entry ${policy.id} crashed: ${causeProblem(defect)}`]);
-      }),
-    );
-  };
+        Effect.catchDefect((defect) => {
+          return reportedDrift([`The entry ${policy.id} crashed: ${causeProblem(defect)}`]);
+        }),
+      );
+    },
+  );
 };
 
 /**
@@ -123,30 +126,43 @@ export const settingsDrift = (current: SettingsFile, synced: SettingsFile) => {
 };
 
 /**
- * Prints what the Policies that run at `settings sync` report for a settings file's project, one line each.
+ * Prints lines, one at a time, with the given console method.
  */
-export const printedReports = Effect.fnUntraced(function* (place: ReportedPlace) {
-  const reports = yield* placeReports(place, false);
-
-  return yield* Effect.forEach(
-    reports,
+export const printLines = (lines: readonly string[], print: (line: string) => Effect.Effect<void>) => {
+  return Effect.forEach(
+    lines,
     (line) => {
-      return Console.log(line);
+      return print(line);
     },
     {
       concurrency: 1,
       discard: true,
     },
   );
+};
+
+/**
+ * Prints what the Policies that run at `settings sync` report for a settings file's project, one line each.
+ */
+export const printedReports = Effect.fnUntraced(function* (place: ReportedPlace) {
+  const reports = yield* placeReports(place, false);
+
+  return yield* printLines(reports, Console.log);
 });
 
 /**
  * What drifted for a settings file's project, as `settings check` reports it: the settings the configuration needs
- * ({@link settingsDrift}), then what the Policies that run at `settings sync` would change, which they report under a
- * dry run.
+ * ({@link settingsDrift}), then what the Policies that run at `settings sync` report out of date under a dry run
+ * (`DryRunDrift`). Any other line they report, such as a rules folder that does not exist, is no drift: it is printed
+ * on standard error and leaves the check passing.
  */
 export const checkedDrift = Effect.fnUntraced(function* (place: ReportedPlace, current: SettingsFile, synced: SettingsFile) {
-  const reports = yield* placeReports(place, true);
+  const outOfDate = yield* Ref.make<readonly string[]>([]);
+  const warnings = yield* placeReports(place, true).pipe(Effect.provideService(DryRunDrift, outOfDate));
 
-  return Array.appendAll(settingsDrift(current, synced), reports);
+  yield* printLines(warnings, Console.error);
+
+  const reported = yield* Ref.get(outOfDate);
+
+  return Array.appendAll(settingsDrift(current, synced), reported);
 });

@@ -29,7 +29,7 @@ The presets are arrays of rules you spread in. They are listed with their rules 
 
 ## Protect files with `Edit` and `Read`
 
-An `Edit(...)` rule covers the file tools and shell redirections such as `echo x > secrets/api.key`. A `Read(...)` rule keeps the agent from reading a file. In a path, `/path` is relative to the project root and `//path` is absolute, so `Edit(/package-lock.json)` is the lockfile of the project and `Edit(//etc/hosts)` is `/etc/hosts`.
+An `Edit(...)` rule covers the file tools and the shell writes Claude Code can read, such as `echo x > secrets/api.key` or `tee`. A write it cannot read, such as `python3 -c` or `sh -c`, passes the rule; with the sandbox on, Claude Code adds every `Edit` deny rule to the sandbox's write restrictions, which stop any write of a sandboxed command (see [Turn on the sandbox](#turn-on-the-sandbox)). A `Read(...)` rule keeps the agent from reading a file. In a path, `/path` is relative to the project root and `//path` is absolute, so `Edit(/package-lock.json)` is the lockfile of the project and `Edit(//etc/hosts)` is `/etc/hosts`.
 
 ## What `settings sync` writes
 
@@ -42,7 +42,7 @@ Edit(/.claude/settings.local.json)
 Edit(/.git/harness-kit/**)
 ```
 
-A configuration outside the project root gets `Edit(//absolute/path)` instead of the first. A hook file a plugin ships gets no permissions: put the rules in the repository's own configuration.
+A configuration outside the project root gets `Edit(//absolute/path)` instead of the first. Every configuration your configuration [extends](/docs/concepts/configuration#extending-a-central-configuration) gets a rule of its own, and so does every `override.allowFile` of an entry, such as `Edit(~/.config/harness-kit/allow)`, so the agent cannot loosen your configuration through either. Like any `Edit` rule, these refuse a write through `python3 -c` or `sh -c` only inside the sandbox: to make them a lock rather than a fence, turn the sandbox on with `allowUnsandboxedCommands: false`. A hook file a plugin ships gets no permissions: put the rules in the repository's own configuration.
 
 A deny or ask rule in the settings that the configuration does not write is dropped, and the command names it:
 
