@@ -1,25 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Deferred, Effect, FileSystem, Order, Path, pipe, PlatformError, Ref, type Schema, String } from 'effect';
+import { Array, Deferred, Effect, FileSystem, Order, Path, pipe, PlatformError, Ref, String } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { DryRun } from '#src/shared/lib/dry-run.ts';
-import { filesBelow, gitRepository, rulesStart } from '#tests/helpers/rules-world.ts';
+import { filesBelow, gitRepository, optionsFor, rulesStart } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-
-/**
- * The options that copy the rules of the given harness folder into the default target.
- */
-const optionsFor = (harness: string): Schema.Json => {
-  return {
-    sources: [
-      {
-        from: `${harness}/rules`,
-        scope: 'always',
-      },
-    ],
-  };
-};
 
 /**
  * The default target of the rules in the given folder.

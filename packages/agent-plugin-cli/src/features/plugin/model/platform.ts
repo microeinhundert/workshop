@@ -1,4 +1,4 @@
-import { type ByteSize, type Option, type Predicate, Schema } from 'effect';
+import { type ByteSize, Option, type Predicate, Schema } from 'effect';
 
 import type { CheckOptions } from '#src/features/plugin/model/check-options.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
@@ -47,6 +47,40 @@ export interface PlatformCheck {
   readonly name: Option.Option<string>;
   readonly version: Option.Option<string>;
 }
+
+/**
+ * What reading a platform's manifest found: its problems and the manifest the plugin is read from, when one could be
+ * read.
+ */
+export interface ManifestCheck<Manifest> {
+  readonly diagnostics: readonly Diagnostic[];
+  readonly manifest: Option.Option<Manifest>;
+}
+
+/**
+ * A plugin's check from its manifest's: only the manifest's problems where no manifest could be read, else the check
+ * of the manifest read, after them.
+ */
+export const checkFromManifest = <Manifest>({ diagnostics, manifest }: ManifestCheck<Manifest>, checkRead: (manifest: Manifest) => PlatformCheck): PlatformCheck => {
+  return Option.match(manifest, {
+    onNone: () => {
+      return {
+        components: [],
+        diagnostics,
+        name: Option.none(),
+        version: Option.none(),
+      };
+    },
+    onSome: (value) => {
+      const check = checkRead(value);
+
+      return {
+        ...check,
+        diagnostics: [...diagnostics, ...check.diagnostics],
+      };
+    },
+  });
+};
 
 /**
  * The limits of the archive a platform uploads a plugin as.

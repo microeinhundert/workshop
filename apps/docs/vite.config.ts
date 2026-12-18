@@ -1,10 +1,8 @@
-import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@microeinhundert/oxlint-config/effect-replacements';
+import { type Exemptions, HOUSE_COVERAGE, packageConfig } from '@microeinhundert/oxlint-config/package-config';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
-import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { Array } from 'effect';
 import { defineConfig } from 'vite-plus';
-import type { OxlintConfig } from 'vite-plus/lint';
 
 import { docsSiteConfig } from '#src/app/vite/vite-site.ts';
 
@@ -16,7 +14,7 @@ const FIXTURE_BASE = '/fixture-base/';
 /**
  * Where a house rule does not apply in this package, with its reason.
  */
-const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
+const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // React Router takes a route's component and the route table as a module's default export, and the app takes a
     // project's contribution as the default export of its module.
@@ -89,45 +87,25 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
 ];
 
-/**
- * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
- * and this package's exemptions.
- */
-const PACKAGE_LINT: OxlintConfig = {
-  ...HOUSE_PRESET,
-  overrides: [...(HOUSE_PRESET.overrides ?? []), ...PACKAGE_EXEMPTIONS],
-};
-
-export default defineConfig({
-  ...docsSiteConfig({
-    basePath: FIXTURE_BASE,
-    directory: `${import.meta.dirname}/tests/fixtures/projects/fixture/apps/docs`,
-    framework: false,
-    root: import.meta.dirname,
-  }),
-  lint: PACKAGE_LINT,
-  test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's TypeScript
-    // modules; the pages (`*.tsx`) are checked in the prerendered build of each project's sub-site instead.
-    coverage: {
-      enabled: COVERAGE,
-      // `src/app/cli.ts` only runs the assembler on Node's file system; the suites run the assembler itself.
-      exclude: ['src/app/cli.ts'],
-      include: ['src/**/*.ts'],
-      provider: 'v8',
-      reportOnFailure: true,
-      thresholds: {
-        branches: 90,
-        functions: 90,
-        lines: 90,
+export default defineConfig(
+  packageConfig({
+    ...docsSiteConfig({
+      basePath: FIXTURE_BASE,
+      directory: `${import.meta.dirname}/tests/fixtures/projects/fixture/apps/docs`,
+      framework: false,
+      root: import.meta.dirname,
+    }),
+    exemptions: PACKAGE_EXEMPTIONS,
+    test: {
+      // The pages (`*.tsx`) are checked in the prerendered build of each project's sub-site instead; `src/app/cli.ts`
+      // only runs the assembler on Node's file system, and the suites run the assembler itself.
+      coverage: {
+        ...HOUSE_COVERAGE,
+        exclude: ['src/app/cli.ts'],
       },
+      // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the fixture's collection into
+      // the list of its content's files: an edited page would stay stale in a cached list (docs/conventions.md#tests).
+      fsModuleCache: false,
     },
-    // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the fixture's collection into the
-    // list of its content's files: an edited page would stay stale in a cached list (docs/conventions.md#tests).
-    fsModuleCache: false,
-    include: ['tests/**/*.test.ts'],
-    isolate: false,
-    restoreMocks: true,
-    unstubGlobals: true,
-  },
-});
+  }),
+);

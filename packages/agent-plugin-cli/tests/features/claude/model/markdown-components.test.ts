@@ -1,34 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, type Schema } from 'effect';
+import { Effect } from 'effect';
 
-import { AGENTS, checkMarkdownComponents, COMMANDS, type MarkdownKind, OUTPUT_STYLES } from '#src/features/claude/model/markdown-components.ts';
-import { briefOf, CLAUDE_MANIFEST, expectEqual } from '#tests/helpers/claude-check.ts';
-import { type SnapshotContent, snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
-
-/**
- * Checks one kind of Markdown component of a plugin of the given files whose manifest holds the given fields.
- */
-const check = (
-  kind: MarkdownKind,
-  files: {
-    readonly [path: string]: SnapshotContent;
-  },
-  manifest: Schema.JsonObject = {},
-) => {
-  return Effect.map(snapshotOf(files), (snapshot) => {
-    const result = checkMarkdownComponents(snapshot, manifest, kind);
-
-    return {
-      brief: briefOf(result.diagnostics),
-      names: result.names,
-    };
-  });
-};
-
-/**
- * A document with the front matter every component needs.
- */
-const DESCRIBED = '---\ndescription: Does a thing\n---\nBody';
+import { AGENTS, COMMANDS, OUTPUT_STYLES } from '#src/features/claude/model/markdown-components.ts';
+import { CLAUDE_MANIFEST, expectEqual } from '#tests/helpers/claude-check.ts';
+import { check, DESCRIBED } from '#tests/helpers/markdown-components.ts';
 
 describe('Markdown components', () => {
   it.effect('reads nothing of a plugin without the folders', () => {

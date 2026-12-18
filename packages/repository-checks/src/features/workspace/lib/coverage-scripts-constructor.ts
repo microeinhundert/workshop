@@ -18,7 +18,7 @@ export const COVERAGE_SCRIPTS_CONSTRUCTOR = checkConstructor({
           Record.toEntries,
           Array.map(([folder, script]) => {
             return {
-              fix: 'Set the script to `HOUSE_COVERAGE=true vp test`, with any other environment assignments before `vp test`, and turn the coverage on in its `vite.config.ts` with `COVERAGE` of `@microeinhundert/oxlint-config/coverage-run`.',
+              fix: 'Set the script to `HOUSE_COVERAGE=true vp test`, with any other environment assignments before `vp test`, and build its `vite.config.ts` with `packageConfig` (or `HOUSE_COVERAGE`) of `@microeinhundert/oxlint-config/package-config`.',
               message: `The \`test:coverage\` script of ${folder}/package.json is \`${script}\`, which takes the arguments after \`npm run test:coverage --\` as its own instead of passing them to \`vp test\`.`,
               subject: folder,
             };

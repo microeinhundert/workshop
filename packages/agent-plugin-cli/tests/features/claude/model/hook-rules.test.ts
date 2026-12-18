@@ -1,47 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, type Schema } from 'effect';
+import { Effect } from 'effect';
 
-import { checkHooks } from '#src/features/claude/model/hook-rules.ts';
-import { briefOf, expectEqual } from '#tests/helpers/claude-check.ts';
-import { type SnapshotContent, snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
-
-/**
- * The default hooks file of a plugin.
- */
-const HOOKS_FILE = 'hooks/hooks.json';
-
-/**
- * A hooks file with one matcher for one event.
- */
-const hooksFile = (event: string, matcher: Schema.Json) => {
-  return {
-    [HOOKS_FILE]: {
-      hooks: {
-        [event]: [matcher],
-      },
-    },
-  };
-};
-
-/**
- * Checks the hooks of a plugin of the given files whose manifest holds the given fields.
- */
-const check = (
-  files: {
-    readonly [path: string]: SnapshotContent;
-  },
-  manifest: Schema.JsonObject = {},
-) => {
-  return Effect.map(snapshotOf(files), (snapshot) => {
-    const result = checkHooks(snapshot, manifest);
-
-    return {
-      brief: briefOf(result.diagnostics),
-      events: result.events,
-      remote: result.remote,
-    };
-  });
-};
+import { expectEqual } from '#tests/helpers/claude-check.ts';
+import { check, HOOKS_FILE, hooksFile } from '#tests/helpers/hook-rules.ts';
 
 describe('Hook rules', () => {
   it.effect('reads nothing of a plugin without hooks', () => {

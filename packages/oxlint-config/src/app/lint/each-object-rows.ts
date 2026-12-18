@@ -104,7 +104,8 @@ export const eachObjectRows = defineRule({
       description: 'Require the rows of an `it.each` or `it.effect.each` table to be object literals.',
     },
     messages: {
-      nonObjectRow: "Write this row as an object literal (`{ status: 'failed', expected: … }`), so the case names its inputs, its title reads them as `$status` and its callback destructures them by name.",
+      nonObjectRow:
+        "Write this row as an object literal (`{ status: 'failed', expected: … }`), so the case names its inputs, its title reads them as `$status` and its callback destructures them by name; a row a helper builds is spread into one (`{ ...row(…), title: … }`).",
     },
     type: 'suggestion',
   },

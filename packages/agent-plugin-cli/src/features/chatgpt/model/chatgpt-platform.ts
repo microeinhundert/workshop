@@ -7,7 +7,7 @@ import { checkMcpServers, type McpCheck } from '#src/features/chatgpt/model/mcp-
 import { checkManifest, CODEX_MANIFEST, type PluginManifest, PORTABLE_MANIFEST } from '#src/features/chatgpt/model/plugin-manifest.ts';
 import { AGENT_FILE, agentDiagnostics } from '#src/features/chatgpt/model/skill-agent.ts';
 import type { CheckOptions } from '#src/features/plugin/model/check-options.ts';
-import type { Platform, PlatformCheck } from '#src/features/plugin/model/platform.ts';
+import { checkFromManifest, type Platform, type PlatformCheck } from '#src/features/plugin/model/platform.ts';
 import type { PluginSnapshot } from '#src/features/plugin/model/plugin-snapshot.ts';
 import type { SkillDialect } from '#src/features/skill/model/skill-dialect.ts';
 import { checkSkills, type SkillsCheck } from '#src/features/skill/model/skill-rules.ts';
@@ -181,25 +181,8 @@ const manifestCheck = (snapshot: PluginSnapshot, manifest: PluginManifest, optio
  * Checks a ChatGPT plugin: its manifest and interface, the skills, MCP servers and app binding it declares.
  */
 const checkChatGptPlugin = (snapshot: PluginSnapshot, options: CheckOptions): PlatformCheck => {
-  const manifest = checkManifest(snapshot);
-
-  return Option.match(manifest.manifest, {
-    onNone: () => {
-      return {
-        components: [],
-        diagnostics: manifest.diagnostics,
-        name: Option.none(),
-        version: Option.none(),
-      };
-    },
-    onSome: (value) => {
-      const check = manifestCheck(snapshot, value, options);
-
-      return {
-        ...check,
-        diagnostics: [...manifest.diagnostics, ...check.diagnostics],
-      };
-    },
+  return checkFromManifest(checkManifest(snapshot), (manifest) => {
+    return manifestCheck(snapshot, manifest, options);
   });
 };
 

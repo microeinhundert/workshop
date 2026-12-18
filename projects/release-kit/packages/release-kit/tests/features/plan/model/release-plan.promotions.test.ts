@@ -1,66 +1,53 @@
 import { describe, it } from '@effect/vitest';
 import { Option, Struct } from 'effect';
 
+import type { Deployment } from '#src/shared/model/github-records.ts';
 import { CHAINED, CHAINED_UNGATED, inProd, inStaging, LATE, type PlanRow, plansRow, released } from '#tests/helpers/lane-plan-rows.ts';
 import { DRAFT, EARLIER_WAITING, planOf, PUBLISHED, stateWith, TAGGED, UNRELEASED } from '#tests/helpers/observed-widgets.ts';
 import { PUSH_TO_MAIN, WIDGETS_CONFIG } from '#tests/helpers/release-scenario.ts';
 
+/**
+ * The row, but for its title, where staging's 1.3.0 awaits its sign-off for prod, which holds 1.2.0: the given
+ * deployments are all there are.
+ */
+const awaitingSignOff = (deployments: readonly Deployment[]): Omit<PlanRow, 'title'> => {
+  return {
+    config: CHAINED,
+    event: PUSH_TO_MAIN,
+    plan: {
+      ...planOf(),
+      signOffs: [
+        {
+          distTag: 'latest',
+          from: '1.2.0',
+          lane: 'prod',
+          prerelease: false,
+          tag: 'widgets@1.3.0',
+          version: '1.3.0',
+          workspace: '@acme/widgets',
+        },
+      ],
+    },
+    state: stateWith(
+      released(
+        {
+          latest: '1.2.0',
+          staging: '1.3.0',
+        },
+        deployments,
+      ),
+    ),
+  };
+};
+
 describe('Release plan: promotions and late approvals', () => {
   it.effect.each<PlanRow>([
     {
-      config: CHAINED,
-      event: PUSH_TO_MAIN,
-      plan: {
-        ...planOf(),
-        signOffs: [
-          {
-            distTag: 'latest',
-            from: '1.2.0',
-            lane: 'prod',
-            prerelease: false,
-            tag: 'widgets@1.3.0',
-            version: '1.3.0',
-            workspace: '@acme/widgets',
-          },
-        ],
-      },
-      state: stateWith(
-        released(
-          {
-            latest: '1.2.0',
-            staging: '1.3.0',
-          },
-          [inStaging(9, '1.3.0', ['success']), inProd(3, '1.2.0', ['success'])],
-        ),
-      ),
+      ...awaitingSignOff([inStaging(9, '1.3.0', ['success']), inProd(3, '1.2.0', ['success'])]),
       title: "promotes the previous lane's intended release to a lane with approval by awaiting a manual run's sign-off",
     },
     {
-      config: CHAINED,
-      event: PUSH_TO_MAIN,
-      plan: {
-        ...planOf(),
-        signOffs: [
-          {
-            distTag: 'latest',
-            from: '1.2.0',
-            lane: 'prod',
-            prerelease: false,
-            tag: 'widgets@1.3.0',
-            version: '1.3.0',
-            workspace: '@acme/widgets',
-          },
-        ],
-      },
-      state: stateWith(
-        released(
-          {
-            latest: '1.2.0',
-            staging: '1.3.0',
-          },
-          [inProd(11, '1.3.0', ['pending']), inStaging(9, '1.3.0', ['success']), inProd(3, '1.2.0', ['success'])],
-        ),
-      ),
+      ...awaitingSignOff([inProd(11, '1.3.0', ['pending']), inStaging(9, '1.3.0', ['success']), inProd(3, '1.2.0', ['success'])]),
       title: 'lists a promotion awaiting its sign-off again on every run',
     },
     {

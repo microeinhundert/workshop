@@ -1,36 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Effect, Match, Option } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { appliesTo } from '#src/features/hook/model/policy.ts';
 import { recordTouch, sessionTouches, touchPolicy } from '#src/features/session/lib/touches.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { toolInputOf } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-
-/**
- * The tool input of an edit tool on the given file: a notebook's path for `NotebookEdit`, a file's for the others.
- */
-const toolInputOf = (toolName: string, file: string) => {
-  return Match.value(toolName).pipe(
-    Match.when('NotebookEdit', () => {
-      return {
-        command: Option.none(),
-        filePath: Option.none(),
-        notebookPath: Option.some(file),
-        raw: {},
-      };
-    }),
-    Match.orElse(() => {
-      return {
-        command: Option.none(),
-        filePath: Option.some(file),
-        notebookPath: Option.none(),
-        raw: {},
-      };
-    }),
-  );
-};
 
 /**
  * A `PostToolUse` call of the given edit tool on the given file, from the given folder.

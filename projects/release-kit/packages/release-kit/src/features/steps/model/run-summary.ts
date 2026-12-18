@@ -4,7 +4,7 @@ import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.t
 import { siteAssetName } from '#src/features/kinds/model/target-kind.ts';
 import type { Follower } from '#src/features/plan/model/follow-on.ts';
 import type { Drift, LaneDeploy } from '#src/features/plan/model/lane-moves.ts';
-import { awaitingLine, signOffLine } from '#src/features/plan/model/plan-summary.ts';
+import { awaitingLine, section, signOffLine } from '#src/features/plan/model/plan-summary.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
 
@@ -48,18 +48,6 @@ const outcomeLine = ({ publish, release }: ReleaseOutcome) => {
  */
 const sweptLine = (release: LaneRelease) => {
   return `- ${release.workspace} ${release.version}: rejected; the draft GitHub Release left on ${release.tag} is deleted, the tag kept.`;
-};
-
-/**
- * A titled section of the summary holding the given lines, none where there are none.
- */
-const section = (title: string, lines: readonly string[]) => {
-  return Array.match(lines, {
-    onEmpty: Function.constant(''),
-    onNonEmpty: (items) => {
-      return `\n### ${title}\n\n${Array.join(items, '\n')}\n`;
-    },
-  });
 };
 
 /**

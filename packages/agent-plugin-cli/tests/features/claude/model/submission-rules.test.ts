@@ -1,56 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Function, type Schema } from 'effect';
+import { Array, Effect, Function } from 'effect';
 
 import { submissionDiagnostics } from '#src/features/claude/model/submission-rules.ts';
 import { messagesOf } from '#tests/helpers/check-snapshot.ts';
 import { briefOf, CLAUDE_MANIFEST, expectEqual } from '#tests/helpers/claude-check.ts';
 import { pngBytes } from '#tests/helpers/image-bytes.ts';
-import { type SnapshotContent, snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
-
-/**
- * A README of 40 words, the least a submission needs.
- */
-const README = Array.join(
-  Array.makeBy(40, (index) => {
-    return `word${index}`;
-  }),
-  ' ',
-);
-
-/**
- * The icon file the submission rules look for.
- */
-const ICON = '.claude-plugin/icon.png';
-
-/**
- * The brief diagnostics of the submission rules for a plugin of the given files whose manifest holds the given fields,
- * with a README and a license unless the files replace them.
- */
-const submit = (
-  files: {
-    readonly [path: string]: SnapshotContent;
-  },
-  manifest: Schema.JsonObject = {},
-  remote = false,
-) => {
-  return Effect.map(
-    snapshotOf({
-      [ICON]: pngBytes(512, 512),
-      LICENSE: 'MIT',
-      'README.md': README,
-      ...files,
-    }),
-    (snapshot) => {
-      return briefOf(
-        submissionDiagnostics({
-          json: manifest,
-          remote,
-          snapshot,
-        }),
-      );
-    },
-  );
-};
+import { snapshotOf } from '#tests/helpers/plugin-snapshot.ts';
+import { ICON, README, submit } from '#tests/helpers/submission-rules.ts';
 
 describe('Submission rules', () => {
   it.effect('accepts a plugin with a README, a license, an icon and no remote server', () => {
