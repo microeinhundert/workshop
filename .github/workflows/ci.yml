@@ -146,7 +146,9 @@ jobs:
       # hit skips the download; GitHub's Ubuntu image already holds the system libraries it needs.
       - name: Read the Playwright version
         id: playwright
-        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+        run: |
+          version="$(node --input-type=module -e 'import manifest from "playwright-core/package.json" with { type: "json" }; console.log(manifest.version);')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Restore the browsers
         id: browsers
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
