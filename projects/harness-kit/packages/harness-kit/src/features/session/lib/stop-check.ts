@@ -1,4 +1,4 @@
-import { Array, Effect, Match, Option, Struct } from 'effect';
+import { Array, Effect, Function, Match, Number, Option, pipe, Struct } from 'effect';
 
 import { transcriptText } from '#src/features/hook/lib/call-transcript.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -67,6 +67,12 @@ const ALLOW = DecisionSchema.cases.Allow.make({});
 const MARKERS = 'stop';
 
 /**
+ * How many times in a row a stop check blocks before it lets the session stop: a check that still objects after three
+ * tries (a flaky or never-passing test) is left to CI instead of keeping the session busy.
+ */
+const MAX_BLOCKS = 3;
+
+/**
  * The background agents of the stop's transcript that still run; a transcript that cannot be read shows none, so the
  * check runs. The stop checks of one hook call share one read of the transcript (`transcriptText`).
  */
@@ -87,8 +93,55 @@ const markerOf = (id: PolicyId) => {
 };
 
 /**
+ * The name of the session state entry that counts a stop check's blocks since it last passed.
+ */
+const blocksOf = (id: PolicyId) => {
+  return `${markerOf(id)}.blocks`;
+};
+
+/**
+ * How many times the check blocked since it last passed.
+ */
+const blocksSincePass = Effect.fnUntraced(function* (id: PolicyId, input: StopInput) {
+  const sessionState = yield* SessionState;
+  const count = yield* sessionState.read(input, blocksOf(id));
+
+  return pipe(count, Option.flatMap(Number.parse), Option.getOrElse(Function.constant(0)));
+});
+
+/**
+ * The note a check that gave up leaves the user, in place of a block.
+ */
+const givenUp = (id: PolicyId, objection: Objection) => {
+  return DecisionSchema.cases.Context.make({
+    text: `The stop check ${id} blocked the stop ${MAX_BLOCKS} times in a row and still objects, so it lets the session stop: ${objection.reason} It blocks again once it has passed; until then CI is where it runs.`,
+  });
+};
+
+/**
+ * What an objection to a new state answers after the given number of blocks since the check last passed: a block up to
+ * {@link MAX_BLOCKS}, then the note that the check gave up, then nothing.
+ */
+const countedBlock = (id: PolicyId, objection: Objection, blocks: number): Decision => {
+  if (blocks > MAX_BLOCKS) {
+    return ALLOW;
+  }
+
+  if (blocks === MAX_BLOCKS) {
+    return givenUp(id, objection);
+  }
+
+  return DecisionSchema.cases.BlockStop.make({
+    ...Struct.pick(objection, ['facts', 'ownFix']),
+    fix: objection.fix,
+    reason: objection.reason,
+  });
+};
+
+/**
  * Blocks the stop on an objection unless the check's marker already holds the objected state's fingerprint, and records
- * it, so the same state blocks once.
+ * it, so the same state blocks once. After {@link MAX_BLOCKS} blocks since the check last passed, a new state no longer
+ * blocks: the check says once that it gave up, and stays quiet until it passes.
  */
 const blockOnce = Effect.fnUntraced(function* (id: PolicyId, input: StopInput, objection: Objection) {
   const sessionState = yield* SessionState;
@@ -99,18 +152,16 @@ const blockOnce = Effect.fnUntraced(function* (id: PolicyId, input: StopInput, o
     return ALLOW;
   }
 
+  const blocks = yield* blocksSincePass(id, input);
   yield* sessionState.write(input, markerOf(id), fingerprint);
+  yield* sessionState.write(input, blocksOf(id), `${blocks + 1}`);
 
-  return DecisionSchema.cases.BlockStop.make({
-    ...Struct.pick(objection, ['facts', 'ownFix']),
-    fix: objection.fix,
-    reason: objection.reason,
-  });
+  return countedBlock(id, objection, blocks);
 });
 
 /**
- * Answers a stop check's judgement: an objection blocks once per state; no objection allows and forgets the marker, so
- * the state it blocked on blocks again should it come back.
+ * Answers a stop check's judgement: an objection blocks once per state, at most {@link MAX_BLOCKS} times in a row; no
+ * objection allows and forgets the marker and the count, so the state it blocked on blocks again should it come back.
  */
 const answerJudgement = Effect.fnUntraced(function* (id: PolicyId, input: StopInput, objection: Option.Option<Objection>) {
   if (Option.isSome(objection)) {
@@ -119,6 +170,7 @@ const answerJudgement = Effect.fnUntraced(function* (id: PolicyId, input: StopIn
 
   const sessionState = yield* SessionState;
   yield* sessionState.remove(input, markerOf(id));
+  yield* sessionState.remove(input, blocksOf(id));
 
   return ALLOW;
 });
@@ -250,6 +302,8 @@ const onStop = <Failure, Requirements>(judge: (stop: StopInput) => Effect.Effect
  * - **It blocks once per state**: it stores the fingerprint of the state it blocked on, as its own marker in the
  *   session state, and does not block again until the state changes. It never reads `stop_hook_active`, which every
  *   Stop hook shares: after another check's block this one still blocks, and after its own it does not.
+ * - **It gives up after three blocks in a row**: a fourth state it objects to lets the session stop with a note for the
+ *   user, and it does not block again until it passes.
  *
  * Every other event is allowed. A marker that is a symbolic link or owned by another user fails the check with
  * `StateEntryRefused`, which its fail mode answers.

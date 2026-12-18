@@ -1,17 +1,16 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Context, Duration, Effect, FileSystem, Function, Number, Option, Ref, Schema } from 'effect';
+import { Array, Context, Effect, FileSystem, Function, Number, Option, Ref, Schema } from 'effect';
 
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
-import { AgentIdSchema, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { AgentIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { type Policy, PolicyIdSchema, providePolicy } from '#src/features/hook/model/policy.ts';
+import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
-import { stopCheck } from '#src/features/session/lib/stop-check.ts';
-import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { LaunchSchema, NoticeSchema } from '#src/features/session/model/background-agents.ts';
 import { hookInputOf } from '#src/features/testing/lib/hook-payloads.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+import { checkOf, type StopCall, stopIn, type StopServices, touchedRepository } from '#tests/helpers/stop-check-world.ts';
 
 /**
  * Writes a background agent's launch as the transcript line Claude Code records.
@@ -22,91 +21,6 @@ const encodeLaunch = Schema.encodeEffect(Schema.fromJsonString(LaunchSchema));
  * Writes a background agent's completion notice as the transcript line Claude Code records.
  */
 const encodeNotice = Schema.encodeEffect(Schema.fromJsonString(NoticeSchema));
-
-/**
- * The services a stop check runs on.
- */
-type StopServices = FileSystem.FileSystem | SessionState;
-
-/**
- * A `Stop` in the given working copy, after a stop hook blocked the last stop or not.
- */
-const stopIn = (root: string, stopHookActive: boolean) => {
-  return HookInputSchema.cases.Stop.make({
-    agentId: Option.none(),
-    agentType: Option.none(),
-    cwd: root,
-    lastAssistantMessage: Option.none(),
-    sessionId: SessionIdSchema.make('session-1'),
-    stopHookActive,
-    transcriptPath: `${root}/transcript.jsonl`,
-  });
-};
-
-/**
- * A stop of the main agent.
- */
-type StopCall = typeof HookInputSchema.cases.Stop.Type;
-
-/**
- * What the stand-in check named `name` objects to while the state in the given reference is not `clean`, counting how
- * often it judged.
- */
-const judgeWith = Effect.fnUntraced(function* (name: string, state: Ref.Ref<string>, judged: Ref.Ref<number>) {
-  yield* Ref.update(judged, Number.increment);
-
-  const current = yield* Ref.get(state);
-
-  return Option.liftPredicate(
-    {
-      fix: `Clean up after ${name}.`,
-      reason: `${name} sees ${current}.`,
-      state: current,
-    },
-    () => {
-      return current !== 'clean';
-    },
-  );
-});
-
-/**
- * A stand-in stop check, named `name`, that objects while the state in the given reference is not `clean`, and
- * counts how often it judged.
- */
-const checkOf = (name: string, state: Ref.Ref<string>, judged: Ref.Ref<number>) => {
-  const run = stopCheck({
-    id: PolicyIdSchema.make(name),
-    judge: () => {
-      return judgeWith(name, state, judged);
-    },
-  });
-
-  return {
-    events: ['Stop'],
-    failMode: 'open',
-    id: PolicyIdSchema.make(name),
-    run,
-    timeout: Duration.seconds(5),
-  } as const satisfies Policy<StopServices>;
-};
-
-/**
- * A repository on `main`, touched by the session, and the stop checks' shared stand-in state.
- */
-const touchedRepository = Effect.gen(function* () {
-  const root = yield* temporaryDirectory({
-    '.git/HEAD': 'ref: refs/heads/main\n',
-    'transcript.jsonl': '',
-  });
-
-  yield* recordTouch(stopIn(root, false), root);
-
-  return {
-    judged: yield* Ref.make(0),
-    root,
-    state: yield* Ref.make('dirty'),
-  };
-});
 
 /**
  * The Verdict the given Policies merge to at a stop, each run with the services of the test.
