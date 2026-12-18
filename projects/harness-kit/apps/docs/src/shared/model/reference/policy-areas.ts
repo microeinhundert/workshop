@@ -19,28 +19,10 @@ export interface PolicyArea {
  */
 export const POLICY_AREAS: readonly PolicyArea[] = [
   {
-    guards: 'the agent switching its own guardrails off',
-    guide: 'policies/protection',
-    policies: ['self-protection', 'hook-bypass'],
-    title: 'Protection',
-  },
-  {
-    guards: 'dangerous command lines: production kubectl, the wrong package manager, a subagent that should only read',
-    guide: 'policies/commands',
-    policies: ['command-policy'],
-    title: 'Commands',
-  },
-  {
-    guards: 'commits and pushes to shared branches, lost stashes, sweeping stages of files other sessions left, merges only people should make',
-    guide: 'policies/git-and-forge',
-    policies: ['branch-name', 'push-target', 'stash-safety', 'stage-scope', 'commit-subject', 'merge-method', 'readonly-agents', 'branch-switch', 'forge-guard'],
-    title: 'Git and forge',
-  },
-  {
-    guards: 'writes to files that must not be edited, or outside where they belong',
-    guide: 'policies/paths',
-    policies: ['protected-paths', 'generated-paths', 'allowed-paths', 'new-file'],
-    title: 'Paths and new files',
+    guards: 'a new file created where it does not belong',
+    guide: 'policies/new-files',
+    policies: ['new-file'],
+    title: 'New files',
   },
   {
     guards: 'edited files left unformatted',

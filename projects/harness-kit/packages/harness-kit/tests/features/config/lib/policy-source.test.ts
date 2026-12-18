@@ -5,13 +5,12 @@ import { Array, Effect, Fiber, Function, Layer, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { configuredPolicies, PolicySource } from '#src/features/config/lib/policy-source.ts';
-import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
-import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
 import { managerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
+import { sessionNotice } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
 
@@ -36,7 +35,7 @@ const denialOf = Effect.fn('denialOf')(function* (list: HookPolicyList) {
 /**
  * The Policies of a broken configuration.
  */
-const BROKEN = ['harness-config', 'harness-config-notice'];
+const BROKEN = ['harness-config-notice'];
 
 layer(SESSION_STATE_LAYER)('Policy source', (it) => {
   it.effect('gives the configured Policies of a configuration that loads', () => {
@@ -71,38 +70,16 @@ layer(SESSION_STATE_LAYER)('Policy source', (it) => {
           policies: [
             {
               id: 'package-manager',
-              options: {
-                preset: 'package-manager',
-              },
-              use: 'command-policy',
+              use: 'package-manager-notice',
             },
           ],
         },
       });
 
-      const list = yield* configuredPolicies(BUILT_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root));
+      const list = yield* configuredPolicies(STAND_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root));
+      const notice = yield* sessionNotice(list).pipe(inProject(root));
 
-      const denials = yield* Effect.forEach(
-        ['pnpm add left-pad', 'bun add left-pad'],
-        (command) => {
-          const input = HookInputSchema.cases.PreToolUse.make({
-            ...preToolUse(command),
-            cwd: root,
-          });
-
-          return dispatchHook(list.policies, input).pipe(
-            inProject(root),
-            Effect.map((verdict) => {
-              return Option.isSome(verdict.denial);
-            }),
-          );
-        },
-        {
-          concurrency: 1,
-        },
-      );
-
-      assert.deepStrictEqual(denials, [true, false]);
+      assert.strictEqual(notice, 'installs with bun install --frozen-lockfile');
     });
   });
 
@@ -112,10 +89,10 @@ layer(SESSION_STATE_LAYER)('Policy source', (it) => {
 
       const list = yield* configuredPolicies(STAND_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root));
 
-      const denial = yield* denialOf(list);
+      const notice = yield* sessionNotice(list);
 
       assert.deepStrictEqual(idsOf(list), BROKEN);
-      assert.include(denial, 'No harness configuration was found');
+      assert.include(notice, 'No harness configuration was found');
     });
   });
 
@@ -134,10 +111,10 @@ layer(SESSION_STATE_LAYER)('Policy source', (it) => {
 
       const list = yield* configuredPolicies(STAND_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root));
 
-      const denial = yield* denialOf(list);
+      const notice = yield* sessionNotice(list);
 
       assert.deepStrictEqual(idsOf(list), BROKEN);
-      assert.include(denial, 'the constructor is broken');
+      assert.include(notice, 'the constructor is broken');
     });
   });
 
@@ -152,10 +129,10 @@ layer(SESSION_STATE_LAYER)('Policy source', (it) => {
       yield* TestClock.adjust(CONFIG_LOAD_DEADLINE);
       const list = yield* Fiber.join(fiber);
 
-      const denial = yield* denialOf(list);
+      const notice = yield* sessionNotice(list);
 
       assert.deepStrictEqual(idsOf(list), BROKEN);
-      assert.include(denial, 'it did not load within 5s');
+      assert.include(notice, 'it did not load within 5s');
     });
   });
 
@@ -172,7 +149,7 @@ layer(SESSION_STATE_LAYER)('Policy source', (it) => {
 
         const list = yield* policySource.policiesFor(Option.none()).pipe(inProject(root));
 
-        assert.deepStrictEqual(idsOf(list), ['self-protection', 'hook-bypass', 'touches']);
+        assert.deepStrictEqual(idsOf(list), ['touches']);
       });
     });
   });

@@ -6,7 +6,6 @@ import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts'
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
-import { recordCallWrites } from '#src/features/session/lib/written-files.ts';
 import { decodeTouch, encodeTouch, type Touch } from '#src/features/session/model/touch.ts';
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
@@ -120,7 +119,6 @@ const touchedFolders = Effect.fnUntraced(function* (input: HookInput) {
  */
 const recordCallTouches = Effect.fn('recordCallTouches')(function* (input: HookInput) {
   const folders = yield* touchedFolders(input);
-  yield* recordCallWrites(input);
 
   yield* Effect.forEach(
     folders,

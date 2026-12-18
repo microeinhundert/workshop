@@ -1,15 +1,12 @@
 import { Context } from 'effect';
 
 import type { Policy } from '#src/features/hook/model/policy.ts';
-import type { UnresolvedHandling } from '#src/features/hook/model/unresolved-commands.ts';
 
 /**
- * The Policies a hook call runs, in the order they are configured, which is the order their Decisions merge in, and how
- * the call handles the Bash calls the guards cannot resolve (ask and log nothing where it is not given).
+ * The Policies a hook call runs, in the order they are configured, which is the order their Decisions merge in.
  */
 export interface HookPolicyList {
   readonly policies: readonly Policy[];
-  readonly unresolvedCommands?: UnresolvedHandling;
 }
 
 /**

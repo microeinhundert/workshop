@@ -22,8 +22,8 @@ const RELEASE = 'release';
 /**
  * A configuration module that holds the hook between its start and its first Policy: it signals that it is loading and
  * waits until it is released. It imports nothing of the kit, so the hook runs on the bundle it started with alone. Its
- * one Policy, `self-protection`, loads its rule from a chunk of its own the first time a Bash call reaches it, which
- * here is after the bundle was swapped.
+ * one Policy, `new-file`, loads its rule from a chunk of its own the first time a Bash call reaches it, which here is
+ * after the bundle was swapped.
  */
 const HOLDING_CONFIG = unindent`
   import { existsSync, writeFileSync } from 'node:fs';
@@ -36,7 +36,7 @@ const HOLDING_CONFIG = unindent`
   }
 
   export default {
-    policies: [{ id: 'self-protection', use: 'self-protection' }],
+    policies: [{ id: 'stamped', options: { exemptTrackedByGit: false, glob: 'db/*.rb', nameRegex: '^([0-9]{14})_' }, use: 'new-file' }],
   };
 `;
 
@@ -123,7 +123,7 @@ layer(NodeServices.layer)('A bundle swapped while a hook runs', (it) => {
             project,
           },
           ['hook', 'PreToolUse'],
-          hookPayloadOf(preToolUse(`echo changed > ${path.join(project, 'harness.config.ts')}`)),
+          hookPayloadOf(preToolUse(`echo changed > ${path.join(project, 'db', '19990101000000_old.rb')}`)),
         ),
       );
 
@@ -134,7 +134,7 @@ layer(NodeServices.layer)('A bundle swapped while a hook runs', (it) => {
       });
 
       const swapped = yield* fileSystem.readDirectory(dist);
-      const swappedRules = Array.filter(swapped, String.startsWith('self-protection-rule-'));
+      const swappedRules = Array.filter(swapped, String.startsWith('new-file-rule-'));
 
       yield* fileSystem.writeFileString(path.join(project, RELEASE), '');
 
@@ -143,7 +143,7 @@ layer(NodeServices.layer)('A bundle swapped while a hook runs', (it) => {
       // The bundle in place holds the rule only under its new name, so the hook can have loaded it only from its own.
       assert.deepStrictEqual(Array.map(swappedRules, String.endsWith('next.mjs')), [true]);
       assert.notInclude(run.stderr, 'ENOENT');
-      assert.include(run.stderr, 'harness.config.ts, a file of the harness configuration, which harness-kit protects from the agent');
+      assert.include(run.stderr, 'carries the timestamp 19990101000000, which is not within 15 minutes of the current UTC time');
       assert.strictEqual(run.exitCode, 2);
     });
   });

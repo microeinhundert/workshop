@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { Effect } from 'effect';
 
-import { bash, CASE_TIMEOUT, edited, type RepositoryMessage, STOP, unquotedMessages } from '#tests/helpers/repository-messages.ts';
+import { CASE_TIMEOUT, edited, type RepositoryMessage, STOP, unquotedMessages } from '#tests/helpers/repository-messages.ts';
 
 /**
  * The folder a recipe page names as the project, which stands for the temporary repository the case works in.
@@ -19,8 +19,7 @@ const FAILING_LINT = unindent`
 `;
 
 /**
- * The recipes whose message the case checks in a real repository: the stop and edit checks, and the git guards, which
- * ask the repository with git itself.
+ * The recipes whose message the case checks in a real repository: the stop and edit checks.
  */
 const RECIPES: readonly RepositoryMessage[] = [
   {
@@ -57,24 +56,6 @@ const RECIPES: readonly RepositoryMessage[] = [
     project: RECIPE_PROJECT,
     steps: [edited('src/cart.ts')],
     text: 'format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.',
-  },
-  {
-    branch: 'main',
-    config: 'recipes/plugin.config.ts',
-    files: {},
-    pages: ['recipes/ship-in-a-plugin.mdx'],
-    project: RECIPE_PROJECT,
-    steps: [bash('git push origin main')],
-    text: 'Blocked: this push writes to main, a shared branch.\nFix: Push to your own branch, then open a pull request with gh pr create --fill.\nSee https://wiki.acme.dev/engineering/git.',
-  },
-  {
-    branch: 'feature/checkout',
-    config: 'recipes/issue-keys.config.ts',
-    files: {},
-    pages: ['recipes/issue-keys.mdx'],
-    project: RECIPE_PROJECT,
-    steps: [bash('git commit -m "Add the checkout"')],
-    text: 'Blocked: the branch name feature/checkout does not follow <task type>/<issue key>-<slug>: its prefix feature is not a task type (feat, fix, chore).\nFix: Rename the branch while it has no commits of its own: git branch -m <task type>/<issue key>-<slug>, then commit as a separate command.',
   },
 ];
 

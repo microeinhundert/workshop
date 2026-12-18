@@ -36,6 +36,10 @@ const HookOutputSchema = Schema.Struct({
   decision: Schema.OptionFromOptionalKey(BlockSchema),
   hookSpecificOutput: Schema.OptionFromOptionalKey(HookSpecificOutputSchema),
   reason: Schema.OptionFromOptionalKey(Schema.String),
+  /**
+   * A message Claude Code shows the user, not the agent.
+   */
+  systemMessage: Schema.OptionFromOptionalKey(Schema.String),
 });
 
 /**
@@ -62,6 +66,7 @@ const printed = (reason: Option.Option<string>, specific: Option.Option<HookSpec
     decision: Option.as(reason, BlockSchema.literal),
     hookSpecificOutput: specific,
     reason,
+    systemMessage: Option.none(),
   }).pipe(Effect.orDie, Effect.asSome);
 };
 
@@ -180,17 +185,23 @@ const answerPostToolUse: EventAnswer = (event, verdict) => {
 };
 
 /**
- * `Stop` and `SubagentStop` block on an objection, so the agent keeps working on its reason; Claude Code takes no
- * context there, so a context alone prints nothing.
+ * `Stop` and `SubagentStop` block on an objection, so the agent keeps working on its reason; Claude Code hands the
+ * agent no context there, so a context is shown to the user as a system message (a stop check that gave up says so
+ * there).
  */
 const answerStop: EventAnswer = (_event, verdict) => {
   const reason = objection(verdict);
 
-  if (Option.isNone(reason)) {
+  if (Option.isNone(reason) && Option.isNone(verdict.context)) {
     return Effect.succeedNone;
   }
 
-  return printed(reason, Option.none());
+  return encodeHookOutput({
+    decision: Option.as(reason, BlockSchema.literal),
+    hookSpecificOutput: Option.none(),
+    reason,
+    systemMessage: verdict.context,
+  }).pipe(Effect.orDie, Effect.asSome);
 };
 
 /**

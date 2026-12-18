@@ -5,29 +5,30 @@ description: What harness-kit is, what it refuses, and where to start.
 
 A coding agent such as Claude Code runs commands and edits files on its own. A **hook** is a check Claude Code runs around those actions: before and after each tool call, at a session's start, on each prompt and when the agent wants to stop.
 
-harness-kit is that check. You describe your rules once in `harness.config.ts`; it refuses the calls that break them and tells the agent what to do instead.
+harness-kit is that check. You describe your rules once in `harness.config.ts`; it has Claude Code refuse the calls that break them, checks what Claude Code cannot, and tells the agent what to do instead.
 
 ## See what a refusal looks like
 
-This configuration keeps `kubectl` read-only, guards git the way most teams work, and formats every edited TypeScript file:
+This configuration denies the git commands that lose work and every `kubectl` command that changes a cluster, formats every edited TypeScript file, and checks the timestamp of a new Rails migration:
 
 <include meta='title="harness.config.ts"'>../../../examples/getting-started/quick-start.config.ts</include>
 
-When the agent then runs `kubectl delete pod web-1`, the hook refuses the call, and the agent reads:
+When the agent runs `kubectl delete pod web-1` or `git reset --hard`, Claude Code refuses the call by the rules `harness-kit settings sync` wrote into `.claude/settings.json`. When it creates a migration with a timestamp that is no real time, the hook refuses, and the agent reads:
 
 ```text title="What the agent reads"
-`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
+Fix: Generate it with bin/rails generate migration <name>.
 ```
 
 ## Why use it
 
 <Cards>
-  <Card title="Guardrails you configure, not write">Around thirty built-in Policies: protect the harness's own files, keep `kubectl` read-only, guard shared branches, lint before the agent stops, format edits.</Card>
-  <Card title="A hook that fails closed">If a Policy crashes or times out, its fail mode decides what happens. The hook never lets a call through by accident.</Card>
-  <Card title="Answers the agent can act on">Every refusal says why and what to do instead, so the agent changes course instead of retrying.</Card>
-  <Card title="Your own rules, in any language">Write a Policy in TypeScript beside the built-in ones, or an executable in any language that speaks a small JSON protocol.</Card>
-  <Card title="Shared configurations that only tighten">Each repository extends a team's central configuration. It can make rules stricter, never looser.</Card>
+  <Card title="One configuration for what Claude Code already does">Permission rules and the sandbox are Claude Code's own. You write them once in `harness.config.ts`, and `settings sync` puts them into `.claude/settings.json` and `.claude/rules/`.</Card>
+  <Card title="Checks that need code">Sixteen built-in Policies: format edits, lint before the agent stops, check a new file's name, keep a Jira issue in step with its pull request, warn about a stale worktree.</Card>
+  <Card title="A broken configuration never blocks the agent">If the configuration does not load, the session start and each prompt say what is wrong and how to fix it, and the calls go on.</Card>
+  <Card title="Answers the agent can act on">Every refusal of a Policy says why and what to do instead, so the agent changes course instead of retrying.</Card>
+  <Card title="Your own checks, in any language">Write a Policy in TypeScript beside the built-in ones, or an executable in any language that speaks a small JSON protocol.</Card>
+  <Card title="Shared configurations that only tighten">Each repository extends a team's central configuration. It can add rules, never drop one.</Card>
 </Cards>
 
 ## Find your way through the docs

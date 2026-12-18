@@ -1,0 +1,34 @@
+---
+title: New files
+description: Refuse a new file whose name carries a timestamp that is no real time, such as a migration written with an invented version.
+---
+
+Some files carry their creation time in their name, such as a Rails migration `20261130140500_add_orders.rb`, and the order of those names is the order they run in. An agent that invents a timestamp breaks that order. `new-file` checks the timestamp of every new file below a glob against the clock and refuses one that is no real time or lies too far from now.
+
+## Check migrations
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/new-files.config.ts</include>
+
+`glob` picks the new files, `nameRegex` captures the timestamp (in its first group) from the file name, and `hint` replaces the kit's fix with your team's own step. A file whose name the regex does not match is not checked, and neither is one git already knows by that name, as it is moved or restored rather than new.
+
+## What the agent reads
+
+When the agent creates `db/migrate/20250230120000_add_orders.rb`, February 30th is no date, and the hook refuses the call:
+
+```text title="What the agent reads"
+The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
+Fix: Generate it with bin/rails generate migration <name>.
+```
+
+A real timestamp more than 15 minutes from the clock gets a message that names the difference. `timestampWithinMinutes` changes the 15 minutes.
+
+## Turn it off
+
+Remove the entry. To let one person through for a session, add an [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) to the entry.
+
+<Callout title="API reference">[`new-file`](/docs/reference/policies/new-file) lists its defaults and every option.</Callout>
+
+## Related
+
+- [Policies and Decisions](/docs/concepts/policies-and-decisions): what a Policy is.
+- [Permissions and the sandbox](/docs/policies/permissions): to refuse a path outright, deny `Edit(...)` instead.

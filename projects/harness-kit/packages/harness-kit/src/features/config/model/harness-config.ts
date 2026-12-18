@@ -5,8 +5,8 @@ import { Duration, Predicate, Schema } from 'effect';
 import { GatesConfigSchema } from '#src/features/gate/model/gate.ts';
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { FailModeSchema, type Policy, PolicyIdSchema, PolicyOverrideSchema } from '#src/features/hook/model/policy.ts';
-import { UnresolvedCommandsSchema } from '#src/features/hook/model/unresolved-commands.ts';
 import { SupportedPackageManagerSchema } from '#src/features/package-manager/model/package-manager-layout.ts';
+import { PermissionsConfigSchema, SandboxConfigSchema } from '#src/features/permissions/model/native-permissions.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { ProjectsConfigSchema } from '#src/features/project/model/project-settings.ts';
 import { StacksSchema } from '#src/features/project/model/stacks.ts';
@@ -17,7 +17,7 @@ import { TrackerSettingsSchema } from '#src/features/tracker/model/tracker-setti
  */
 export const PolicyConstructorNameSchema = Schema.NonEmptyString.annotate({
   description: "The name of the kit's Policy constructor that builds the Policy.",
-  examples: ['push-target'],
+  examples: ['stop-command'],
 }).pipe(Schema.brand('PolicyConstructorName'));
 
 /**
@@ -95,10 +95,10 @@ export const PolicyEntrySchema = Schema.Struct({
   examples: [
     {
       failMode: 'closed',
-      id: PolicyIdSchema.make('push-target'),
+      id: PolicyIdSchema.make('work-saved'),
       stack: 'node',
       timeoutMillis: 5000,
-      use: PolicyConstructorNameSchema.make('push-target'),
+      use: PolicyConstructorNameSchema.make('work-saved'),
     },
   ],
 });
@@ -264,19 +264,21 @@ const HOOK_RUNTIME_PATTERN = /^(?:\/|\$\{?[A-Za-z_])[^\s"'`\\()]*$/u;
  * - `hookRuntime`: the Node program the hook entries run (an absolute path, or one that starts with an environment
  *   variable the shell expands), `node` when absent; the entry tests that it exists and refuses when it does not; a
  *   configuration that sets it replaces the one of the configuration it extends.
+ * - `permissions`: Claude Code permission rules (`deny`, `ask`) that `harness-kit settings sync` writes into the
+ *   project's settings file beside the kit's own deny rules; a configuration that extends another adds rules and
+ *   never drops one.
  * - `packageManager`: the project's package manager (`npm`, `pnpm` or `bun`) in place of the one the kit detects from
  *   the `packageManager` field of `package.json` and the lockfiles; a configuration that sets it replaces the one of
  *   the configuration it extends.
  * - `policies`: the entries, in the order their Decisions merge in.
  * - `projects`: where the projects come from and how a repository is named in them (`ProjectResolver`); a
  *   configuration that sets it replaces the one of the configuration it extends.
+ * - `sandbox`: Claude Code's sandbox settings, written as they are into the project's settings file; a configuration
+ *   that extends another may set it only where that one sets none.
  * - `stacks`: the stacks by name and the markers that detect them, in detection order, in place of the defaults; a
  *   configuration that sets them replaces those of the configuration it extends.
  * - `tracker`: what `harness-kit tracker` reads beside the tracker itself (`TrackerSettingsSchema`: `titleRule`,
  *   `dedupeWindowMinutes`); a configuration that sets it replaces the one of the configuration it extends.
- * - `unresolvedCommands`: what the kit does with a Bash call a guard cannot resolve (`mode`: `ask` or `allow`) and the
- *   log of such calls and refused ones (`log.file`, relative to this file's folder or absolute)
- *   (`UnresolvedCommandsSchema`); a configuration that extends another may only tighten it (`unresolvedLoosenings`).
  *
  * Any other key is an error, so a misspelt key does not pass unnoticed.
  */
@@ -312,29 +314,24 @@ export const HarnessConfigSchema = Schema.Struct({
     })
     .pipe(Schema.optionalKey),
   packageManager: SupportedPackageManagerSchema.pipe(Schema.optionalKey),
+  permissions: PermissionsConfigSchema.annotate({
+    description:
+      "Claude Code permission rules that `harness-kit settings sync` writes into `permissions.deny` and `permissions.ask` of the project's settings file, beside the kit's own deny rules. A configuration that extends another adds rules and never drops one.",
+  }).pipe(Schema.optionalKey),
   policies: Schema.Array(ConfigEntrySchema).annotate({
     description: 'The Policy entries, in the order their Decisions merge in.',
   }),
   projects: ProjectsConfigSchema.annotate({
     description: 'Where the projects come from and how a repository is named in them; replaces the one of the configuration it extends.',
   }).pipe(Schema.optionalKey),
+  sandbox: SandboxConfigSchema.annotate({
+    description: "Claude Code's sandbox settings, written as they are into `sandbox` of the project's settings file. A configuration that extends another may set it only where that one sets none.",
+  }).pipe(Schema.optionalKey),
   stacks: StacksSchema.annotate({
     description: 'The stacks by name and the markers that detect them, in detection order, in place of the defaults; replaces those of the configuration it extends.',
   }).pipe(Schema.optionalKey),
   tracker: TrackerSettingsSchema.annotate({
     description: 'What `harness-kit tracker` reads beside the tracker itself; replaces the one of the configuration it extends.',
-  }).pipe(Schema.optionalKey),
-  unresolvedCommands: UnresolvedCommandsSchema.annotate({
-    description:
-      "What the kit does with a Bash call a guard cannot resolve (`mode`: `ask`, the default, or `allow`) and where it logs every such call and every refused one (`log`). A configuration that extends another may set `ask` over `allow` and add a log, but not set `allow` over `ask` or move the extended configuration's log.",
-    examples: [
-      {
-        log: {
-          file: '.harness/unresolved-commands.jsonl',
-        },
-        mode: 'allow',
-      },
-    ],
   }).pipe(Schema.optionalKey),
 });
 

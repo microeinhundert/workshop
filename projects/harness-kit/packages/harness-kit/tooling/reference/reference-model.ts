@@ -1,16 +1,13 @@
 import { commandReferences } from '@microeinhundert/kit-foundation/command-reference';
-import { Array, Duration, Effect, Function, Match, Option, pipe, Predicate, Record, Result, Schema, SchemaAST, Struct, Tuple } from 'effect';
+import { Array, Duration, Effect, Function, Option, pipe, Predicate, Record, Result, Schema, SchemaAST, Struct, Tuple } from 'effect';
 
 import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';
 import { PROTOCOL_CONTRACTS } from '#src/app/cli/protocol-command.ts';
-import { COMMAND_PRESETS, PACKAGE_MANAGER_TABLES } from '#src/features/command/model/command-presets.ts';
-import { type CommandPresetName, CommandPresetNameSchema, type CommandTable, CommandTableSchema } from '#src/features/command/model/command-table.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { BuiltInAdapterNameSchema, HarnessConfigSchema } from '#src/features/config/model/harness-config.ts';
 import type { PolicyConstructor, PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { formatterOf, type FormatterPresetName, FormatterPresetNameSchema } from '#src/features/format/model/formatter.ts';
-import { GIT_CONVENTIONS } from '#src/features/git/model/git-conventions.ts';
-import type { PolicyId } from '#src/features/hook/model/policy.ts';
+import { PERMISSION_PRESETS } from '#src/features/permissions/model/permission-presets.ts';
 import { protocolSchemas, type StandaloneJsonSchema, standaloneSchema } from '#src/shared/model/protocol-schema.ts';
 
 /**
@@ -54,13 +51,12 @@ const configurationReference = Effect.gen(function* () {
 });
 
 /**
- * A built-in Policy: the constructor's name, its default fail mode and timeout, the id it is on by default under (none
- * when only an entry that names it turns it on), the events, tools and agent types it runs for with no options (none
- * when it needs options, or matches every tool or agent type), and the JSON Schema of its options.
+ * A built-in Policy: the constructor's name, its default fail mode and timeout, the events, tools and agent types it
+ * runs for with no options (none when it needs options, or matches every tool or agent type), and the JSON Schema of
+ * its options.
  */
 export interface PolicyReference {
   readonly agentTypes: null | readonly string[];
-  readonly defaultId: null | PolicyId;
   readonly events: null | readonly string[];
   readonly failMode: string;
   readonly name: string;
@@ -164,7 +160,6 @@ const policyReference = (constructor: PolicyConstructor): PolicyReference => {
 
   return {
     agentTypes: ruleList(rule, Struct.get('agentTypes')),
-    defaultId: Option.getOrNull(constructor.defaultId),
     events: ruleList(rule, Struct.get('events')),
     failMode: constructor.failMode,
     name: constructor.name,
@@ -173,59 +168,6 @@ const policyReference = (constructor: PolicyConstructor): PolicyReference => {
     tools: ruleList(rule, Struct.get('tools')),
   };
 };
-
-/**
- * Writes a command table as a configuration writes it.
- */
-const encodeCommandTable = Schema.encodeEffect(CommandTableSchema);
-
-/**
- * A command preset: its name and the command tables it gives (`package-manager` those of every package manager, of
- * which it refuses all but the project's own).
- */
-interface CommandPresetReference {
-  readonly name: CommandPresetName;
-  readonly tables: readonly (typeof CommandTableSchema.Encoded)[];
-}
-
-/**
- * The tables of a command preset.
- */
-const presetTables = (name: CommandPresetName): readonly CommandTable[] => {
-  return Match.value(name).pipe(
-    Match.when('package-manager', () => {
-      return Array.map(PACKAGE_MANAGER_TABLES.toEntries(), ([, table]) => {
-        return table;
-      });
-    }),
-    Match.when(COMMAND_PRESETS.isKey, (preset) => {
-      return [COMMAND_PRESETS.get(preset)];
-    }),
-    Match.exhaustive,
-  );
-};
-
-/**
- * A command preset with its tables as a configuration writes them.
- */
-const commandPresetReference = Effect.fn('commandPresetReference')(function* (name: CommandPresetName) {
-  const tables = yield* Effect.forEach(
-    presetTables(name),
-    (table) => {
-      return encodeCommandTable(table);
-    },
-    {
-      concurrency: 1,
-    },
-  );
-
-  const reference: CommandPresetReference = {
-    name,
-    tables,
-  };
-
-  return reference;
-});
 
 /**
  * A formatter preset of `format-on-edit`: the files it takes, its command (`{file}` for the edited file), the file
@@ -257,20 +199,18 @@ const formatterReference = (name: FormatterPresetName): FormatterPresetReference
 };
 
 /**
- * Every preset: the command tables of `command-policy`, the formatters of `format-on-edit`, and the git conventions, a
- * list of entries a configuration spreads into its `policies`.
+ * Every preset: the formatters of `format-on-edit`, and the permission rules a configuration spreads into its
+ * `permissions`, each by the name the package exports it under.
  */
-const presetsReference = Effect.gen(function* () {
-  const command = yield* Effect.forEach(CommandPresetNameSchema.literals, commandPresetReference, {
-    concurrency: 1,
-  });
-
-  return {
-    command,
-    formatter: Array.map(FormatterPresetNameSchema.literals, formatterReference),
-    gitConventions: GIT_CONVENTIONS,
-  };
-});
+const presetsReference = {
+  formatter: Array.map(FormatterPresetNameSchema.literals, formatterReference),
+  permissions: Array.map(Record.toEntries(PERMISSION_PRESETS), ([name, rules]) => {
+    return {
+      name,
+      rules,
+    };
+  }),
+};
 
 /**
  * Everything the docs site's reference pages are generated from, read from the kit's code: the command line, the
@@ -281,7 +221,6 @@ export const referenceModel = Effect.gen(function* () {
   const commands = yield* commandReferences(harnessKitCommand);
   const root = yield* Effect.fromOption(Array.head(commands));
   const configuration = yield* configurationReference;
-  const presets = yield* presetsReference;
 
   return {
     adapters: BuiltInAdapterNameSchema.literals,
@@ -289,7 +228,7 @@ export const referenceModel = Effect.gen(function* () {
     configuration,
     globalFlags: root.globalFlags,
     policies: Array.map(BUILT_IN_CONSTRUCTORS, policyReference),
-    presets,
+    presets: presetsReference,
     protocol: protocolSchemas(PROTOCOL_CONTRACTS),
   };
 });

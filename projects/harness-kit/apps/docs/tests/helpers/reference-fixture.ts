@@ -50,7 +50,6 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
   policies: [
     {
       agentTypes: ['verifier'],
-      defaultId: null,
       events: null,
       failMode: 'closed',
       name: 'gate',
@@ -81,7 +80,6 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
     },
   ],
   presets: {
-    command: [],
     formatter: [
       {
         globs: ['**/*.x'],
@@ -91,7 +89,12 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         whenFile: 'x.json',
       },
     ],
-    gitConventions: [],
+    permissions: [
+      {
+        name: 'SAFE_RULES',
+        rules: ['Bash(rm -rf*)', 'Edit(/secrets/**)'],
+      },
+    ],
   },
   protocol: {
     contracts: {

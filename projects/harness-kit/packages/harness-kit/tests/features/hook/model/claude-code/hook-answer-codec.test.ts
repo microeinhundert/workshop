@@ -219,11 +219,22 @@ describe('Hook answer codec', () => {
     });
   });
 
-  it.effect('drops context at a stop, which Claude Code takes none of', () => {
+  it.effect('shows context at a stop to the user as a system message, since the agent takes none there', () => {
     return Effect.gen(function* () {
       const printed = yield* encodeAnswer('Stop', INFORMED);
 
-      assert.deepStrictEqual(printed, Option.none());
+      assert.deepStrictEqual(printed, Option.some('{"systemMessage":"The rules are current."}'));
+    });
+  });
+
+  it.effect('a stop block keeps its context beside it as a system message', () => {
+    return Effect.gen(function* () {
+      const printed = yield* encodeAnswer('SubagentStop', {
+        ...BLOCKED,
+        context: Option.some('The rules are current.'),
+      });
+
+      assert.deepStrictEqual(printed, Option.some(String.raw`{"decision":"block","reason":"The work is not saved.\nFix: Commit it.","systemMessage":"The rules are current."}`));
     });
   });
 });

@@ -104,22 +104,23 @@ layer(NodeServices.layer)('referencePages', (it) => {
         return policy.name;
       });
 
-      const commandPresets = Array.map(reference.presets.command, (preset) => {
+      const permissionPresets = Array.map(reference.presets.permissions, (preset) => {
         return preset.name;
       });
 
-      assert.includeMembers(names, ['self-protection', 'command-policy', 'keep-awake', 'stop-command']);
+      assert.includeMembers(names, ['external', 'keep-awake', 'stop-command', 'rules']);
 
       const unpaged = yield* Effect.filter(names, (name) => {
         return Effect.map(Effect.option(pageText(pages, `reference/policies/${name}.mdx`)), Option.isNone);
       });
 
       assert.deepStrictEqual(unpaged, []);
-      assert.include(index, '[`push-target`](/docs/reference/policies/push-target)');
-      assert.includeMembers(commandPresets, ['kubectl', 'package-manager']);
-      assert.deepStrictEqual(withoutHeading(presets, '###', commandPresets), []);
+      assert.include(index, '[`stop-command`](/docs/reference/policies/stop-command)');
+      assert.includeMembers(permissionPresets, ['GIT_SAFETY', 'KUBECTL_READ_ONLY', 'PUBLISHING']);
+      assert.deepStrictEqual(withoutHeading(presets, '###', permissionPresets), []);
+      assert.include(presets, "'Bash(git reset --hard*)'");
       assert.include(presets, '| `prettier` |');
-      assert.include(presets, "id: 'branch-name'");
+      assert.notInclude(presets, 'GIT_CONVENTIONS');
     });
   });
 
@@ -131,7 +132,7 @@ layer(NodeServices.layer)('referencePages', (it) => {
 
       assert.include(meta, '"root": true');
       assert.include(meta, '"pages": [\n    "cli",\n    "configuration",\n    "presets",\n    "protocol",\n    "---Built-in Policies---",\n    "...policies"\n  ]');
-      assert.include(policies, '"---Git and forge---",\n    "branch-name",\n    "push-target"');
+      assert.include(policies, '"---Stop checks and hand-off---",\n    "stop-command",\n    "work-saved"');
     });
   });
 });

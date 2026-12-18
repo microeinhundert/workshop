@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, Option } from 'effect';
+import { Array, Function, Option, Struct } from 'effect';
 
 import { fileRedirections } from '#src/features/invocation/model/invocations.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
@@ -57,8 +57,11 @@ describe('fileRedirections', () => {
     assert.deepStrictEqual(folders, ['/work/repo', '/work/repo/sub', '?']);
   });
 
-  it('tells no folder on a remote host', () => {
+  it('tells no folder on a remote host, and marks the redirection remote', () => {
+    const remote = Array.map(fileRedirections(parse("ssh host 'echo a > remote.txt'; echo b > local.txt").script, TEST_LOCATION), Struct.get('remote'));
+
     assert.deepStrictEqual(redirectionsOf("ssh host 'echo a > remote.txt'"), ['> ?']);
+    assert.deepStrictEqual(remote, [true, false]);
   });
 
   it('leaves heredocs and here-strings out', () => {

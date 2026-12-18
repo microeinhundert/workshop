@@ -55,8 +55,13 @@ const printLines = (lines: readonly string[], print: (line: string) => Effect.Ef
 const printText = Effect.fnUntraced(function* (printing: Printing) {
   const output = textOutput(printing.plugins, printing.strict);
 
-  yield* printLines(output.stderr, Console.error);
-  yield* printLines(output.stdout, Console.log);
+  yield* printLines(output.stderr, (line) => {
+    return Console.error(line);
+  });
+
+  yield* printLines(output.stdout, (line) => {
+    return Console.log(line);
+  });
 });
 
 /**

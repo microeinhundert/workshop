@@ -50,14 +50,6 @@ export const CopiesSchema = Schema.Struct({
 export type Copies = typeof CopiesSchema.Type;
 
 /**
- * The copy suffixes when a configuration names none.
- */
-export const DEFAULT_COPIES: Copies = {
-  multiTargetSuffix: '-onto-',
-  worktreeSuffix: RegExpTextSchema.make('-[0-9]+$'),
-};
-
-/**
  * Whether the rest of a name holds the parts of a glob after its first `*`, in order, the last one ending it.
  */
 const matchesParts = (parts: readonly [string, ...string[]], rest: string): boolean => {

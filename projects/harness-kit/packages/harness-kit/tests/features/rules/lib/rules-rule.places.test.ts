@@ -28,7 +28,7 @@ const alwaysFrom = (harness: string): Schema.Json => {
 };
 
 layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR where the session runs', (it) => {
-  it.effect('without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning', () => {
+  it.effect('a folder outside git gets the rules without a warning', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const harness = yield* harnessFolder;
@@ -40,7 +40,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR where the session runs', (it) => {
 
       const written = yield* filesBelow(path.join(plain, '.claude', 'rules', 'harness'));
 
-      assert.strictEqual(context, '');
+      assert.include(context, 'Wrote the new or changed rules ');
       assert.lengthOf(written, 2);
     });
   });
@@ -147,12 +147,12 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR where the session runs', (it) => {
 
       const written = yield* filesBelow(path.join(project, '.claude', 'rules', 'harness'));
 
-      assert.strictEqual(context, '');
+      assert.include(context, 'Wrote the new or changed rules ');
       assert.lengthOf(written, 2);
     });
   });
 
-  it.effect('a session folder that does not exist gets one line and nothing is written', () => {
+  it.effect('a project folder that does not exist gets one line and nothing is written', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const harness = yield* harnessFolder;

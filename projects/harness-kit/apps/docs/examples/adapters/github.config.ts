@@ -56,9 +56,5 @@ export default defineConfig({
       },
       use: 'status-sync',
     },
-    {
-      id: 'forge-guard',
-      use: 'forge-guard',
-    },
   ],
 });

@@ -8,7 +8,7 @@ import { BOUNDARY_ADVICE, OFF_CHUNK_EXPORTS } from '#tooling/pack/shell-syntax-c
 /**
  * A module of the kit outside the shell parser's chunk, by its path in the repository.
  */
-const OUTSIDE = 'projects/harness-kit/packages/harness-kit/src/features/protection/model/write-resolution.ts';
+const OUTSIDE = 'projects/harness-kit/packages/harness-kit/src/features/protection/model/file-write.ts';
 
 layer(NodeServices.layer)('loadTimeBoundaryUses', (it) => {
   it.each([
@@ -47,7 +47,7 @@ layer(NodeServices.layer)('loadTimeBoundaryUses', (it) => {
     const source = [
       "import { type Script, ArrayValue, programName } from '@microeinhundert/harness-kit-shell-syntax';",
       "import { Schema } from 'effect';",
-      "import { Unresolved } from './line-bindings.ts';",
+      "import { EDITING_TOOLS } from './editing-tools.ts';",
       '',
       'const isArray = (part: unknown): part is ArrayValue => {',
       '  return Schema.is(ArrayValue)(part);',
@@ -55,14 +55,14 @@ layer(NodeServices.layer)('loadTimeBoundaryUses', (it) => {
       'class Reader { read(script: Script) { return programName(script.text); } }',
       'const names = { ArrayValue: 1, programName: 2 };',
       'const other = names.ArrayValue;',
-      'const known = Unresolved;',
+      'const known = EDITING_TOOLS;',
     ];
 
     assert.deepStrictEqual(loadTimeBoundaryUses(OUTSIDE, Array.join(source, '\n')), []);
   });
 
   it('reads the boundary from the side of a module of the chunk too', () => {
-    const source = "import { resolvePath } from '#src/features/protection/model/write-resolution.ts';\n\nconst HOME = resolvePath('/', 'home');";
+    const source = "import { resolvePath } from '#src/features/protection/model/file-write.ts';\n\nconst HOME = resolvePath('/', 'home');";
 
     assert.deepStrictEqual(loadTimeBoundaryUses('projects/harness-kit/packages/harness-kit/src/features/protection/model/shell-writes.ts', source), ['resolvePath']);
   });

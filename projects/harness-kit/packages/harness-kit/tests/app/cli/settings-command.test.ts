@@ -63,15 +63,16 @@ layer(SESSION_STATE_LAYER, {
           hooks: [
             {
               command: hookCommand(PROJECT_TARGET, 'PreToolUse'),
-              timeout: 12,
+              timeout: 11,
               type: 'command',
             },
           ],
-          matcher: 'Bash|Edit|MultiEdit|NotebookEdit|Write',
+          matcher: 'Bash',
         },
       ]);
       assert.deepStrictEqual(settings.permissions, {
         allow: ['Bash(git status)'],
+        deny: ['Edit(/harness.config.ts)', 'Edit(/.claude/settings.json)', 'Edit(/.claude/settings.local.json)', 'Edit(/.git/harness-kit/**)'],
       });
     });
   });
@@ -88,7 +89,7 @@ layer(SESSION_STATE_LAYER, {
 
       const printed = yield* TestConsole.logLines;
       const hooks = yield* hooksIn(root, '.claude/settings.json');
-      assert.include(globalThis.String(printed), 'already has the hook entries');
+      assert.include(globalThis.String(printed), 'already has the settings');
       assert.notInclude(Record.keys(hooks), 'SessionStart');
     });
   });

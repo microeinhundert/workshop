@@ -27,12 +27,22 @@ const decodeRuntime = (hookRuntime: string) => {
 };
 
 /**
- * Decodes a configuration that sets the given `unresolvedCommands`.
+ * Decodes a configuration that sets the given `permissions`.
  */
-const decodeUnresolved = (unresolvedCommands: Schema.Json) => {
+const decodePermissions = (permissions: Schema.Json) => {
+  return Schema.decodeUnknownExit(HarnessConfigSchema)({
+    permissions,
+    policies: [],
+  });
+};
+
+/**
+ * Decodes a configuration that sets the given `sandbox`.
+ */
+const decodeSandbox = (sandbox: Schema.Json) => {
   return Schema.decodeUnknownExit(HarnessConfigSchema)({
     policies: [],
-    unresolvedCommands,
+    sandbox,
   });
 };
 
@@ -69,38 +79,49 @@ describe('Harness configuration', () => {
     assert.deepStrictEqual(Array.map(refused, failureTag), Array.map(refused, Function.constant(Option.some('SchemaError'))));
   });
 
-  it('takes unresolvedCommands with a mode of ask or allow and a log file, and refuses another mode', () => {
+  it('takes permission rules as Claude Code writes them, a tool alone or with a specifier, and refuses any other text', () => {
     const accepted = Array.map(
       [
         {},
         {
-          mode: 'ask',
+          deny: ['Bash(git push --force*)', 'Edit(/tests/acceptance/**)', 'WebFetch', 'mcp__tracker__create'],
         },
         {
-          log: {
-            file: '.harness/unresolved-commands.jsonl',
-          },
-          mode: 'allow',
+          ask: ['Bash(npm publish*)'],
         },
       ],
-      decodeUnresolved,
+      decodePermissions,
     );
 
     const refused = Array.map(
       [
         {
-          mode: 'accept',
+          deny: [''],
         },
         {
-          log: {
-            file: '',
-          },
+          deny: ['git push --force'],
+        },
+        {
+          ask: ['Bash()'],
         },
       ],
-      decodeUnresolved,
+      decodePermissions,
     );
 
     assert.isTrue(Array.every(accepted, Exit.isSuccess));
     assert.deepStrictEqual(Array.map(refused, failureTag), Array.map(refused, Function.constant(Option.some('SchemaError'))));
+  });
+
+  it('takes a sandbox as Claude Code reads it, any JSON object, and refuses anything else', () => {
+    const accepted = decodeSandbox({
+      allowUnsandboxedCommands: false,
+      enabled: true,
+      filesystem: {
+        denyRead: ['~/.aws'],
+      },
+    });
+
+    assert.isTrue(Exit.isSuccess(accepted));
+    assert.deepStrictEqual(failureTag(decodeSandbox(true)), Option.some('SchemaError'));
   });
 });

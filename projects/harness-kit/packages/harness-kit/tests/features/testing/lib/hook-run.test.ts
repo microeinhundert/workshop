@@ -143,12 +143,13 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
     });
   });
 
-  it.effect('denies through the broken configuration Policies when the configuration is missing', () => {
+  it.effect('lets a tool call through when the configuration is missing, and names the error at the session start', () => {
     return Effect.gen(function* () {
       const answer = yield* runHook('/nowhere/harness.config.ts', preToolUse('rm -rf build'));
+      const start = yield* runHook('/nowhere/harness.config.ts', hookInputOf('SessionStart'));
 
-      assert.strictEqual(answer.exitCode, 2);
-      assert.include(answer.stderr, 'does not exist');
+      assert.deepStrictEqual([answer.exitCode, answer.stderr], [0, '']);
+      assert.include(start.stdout, 'does not exist');
     });
   });
 

@@ -5,7 +5,7 @@ description: A Policy is one guardrail; a Decision is what it answers for one ho
 
 **What do the entries in my configuration turn on, and what do they answer?**
 
-Each entry turns on one **Policy**, a guardrail such as "no writes to Claude Code's settings" or "lint must pass before the agent stops". For each hook call it applies to, a Policy answers with a **Decision**: allow, deny, ask, add context, or keep the agent from stopping.
+Each entry turns on one **Policy**, a check such as "a new migration carries a real timestamp" or "lint must pass before the agent stops". For each hook call it applies to, a Policy answers with a **Decision**: allow, deny, ask, add context, or keep the agent from stopping.
 
 ## The parts of a Policy
 
@@ -24,7 +24,7 @@ A Policy comes from one of three places:
 - **A Policy written in code**, in TypeScript beside the entries. See [Writing a custom Policy](/docs/extend/custom-policy).
 - **An external Policy**, an executable in any language that answers over the kit's protocol. See [External Policies and adapters](/docs/extend/protocol).
 
-Two built-in Policies run in every configuration without an entry: [`self-protection` and `hook-bypass`](/docs/policies/protection). Every other one runs only when an entry names it.
+A built-in Policy runs only when an entry names it. What Claude Code can do itself, such as refusing a command or a file edit, is not a Policy: it is a [permission rule](/docs/policies/permissions) in the configuration's `permissions` key.
 
 ## Decisions
 
@@ -40,7 +40,7 @@ A Policy answers each call with one of these:
 
 A deny or block-stop cannot be made without its fix. The agent reads the reason, then `Fix:` and what to do, so it can correct course instead of trying the same thing again.
 
-**Ask** is for calls a Policy cannot judge. The path Policies, for instance, ask when a command writes to a path built from a variable they cannot resolve: the person sees what was unclear and decides. Several questions about one call become one prompt.
+**Ask** is for calls a Policy cannot judge: the person sees what was unclear and decides. Several questions about one call become one prompt.
 
 ## Choose a fail mode and a timeout
 

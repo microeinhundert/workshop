@@ -15,13 +15,13 @@ The messages come from an example project: a shop's repository at `/work/reposit
 
 <Cards>
   <Card title="The agent pushes to main or a release branch" href="/docs/recipes/stop-force-pushes">
-    Stop force-pushes to shared branches. The agent pushes its own branch; `main` and release branches stay with people.
+    Stop force-pushes to shared branches. Denied git commands, and a question before a push to `main`.
   </Card>
   <Card title="The agent changes or reads production" href="/docs/recipes/kubectl-read-only">
-    Keep kubectl read-only. Reads pass, changes are refused, and production is off limits.
+    Keep kubectl read-only. Reads pass, and the commands that change a cluster are denied.
   </Card>
   <Card title="The agent writes secrets or edits its own hooks" href="/docs/recipes/protect-secrets">
-    Protect secrets and the harness itself. No write to `secrets/`, `.env` files or the hook settings.
+    Protect secrets and the harness itself. No write to or read of `secrets/` and `.env` files.
   </Card>
   <Card title="The agent stops with failing lint" href="/docs/recipes/lint-before-stop">
     Run lint before the agent stops. The turn goes on until lint passes.
@@ -29,14 +29,14 @@ The messages come from an example project: a shop's repository at `/work/reposit
   <Card title="Diffs are full of formatting noise" href="/docs/recipes/format-edited-files">
     Format every edited file. Prettier runs on each file right after the edit.
   </Card>
-  <Card title="Branches do not name their issue, or Jira lags behind" href="/docs/recipes/issue-keys">
-    Issue keys in branch names, status synced: `feat/shop-142-cart`, and Jira follows the pull request.
+  <Card title="Jira lags behind the pull request" href="/docs/recipes/status-sync">
+    Jira status synced with the pull request: the stop waits until the issue follows it.
   </Card>
-  <Card title="Every repository of a team needs the same guards" href="/docs/recipes/ship-in-a-plugin">
-    Ship the guards in a plugin. One configuration and its hooks, enabled per repository, with nothing to install there.
+  <Card title="Every repository of a team needs the same checks" href="/docs/recipes/ship-in-a-plugin">
+    Ship the checks in a plugin. One configuration and its hooks, enabled per repository, with nothing to install there.
   </Card>
   <Card title="You want a full example to borrow from" href="/docs/recipes/complete-setup">
-    A complete setup for an ordinary repository, part by part: session-start checks, a read-only subagent, a docs reminder and the guardrails.
+    A complete setup for an ordinary repository, part by part: permission rules, the sandbox, session-start checks and a docs reminder.
   </Card>
 </Cards>
 
@@ -47,7 +47,7 @@ The messages come from an example project: a shop's repository at `/work/reposit
 
 ### Add the entries
 
-Copy the recipe's entries into the `policies` of your `harness.config.ts`. An entry turns one [built-in Policy](/docs/policies) on.
+Copy the recipe's entries into your `harness.config.ts`: `permissions` rules for what Claude Code should refuse, and `policies` entries, each of which turns one [built-in Policy](/docs/policies) on.
 
 </Step>
 <Step>

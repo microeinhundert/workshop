@@ -336,6 +336,16 @@ const WRITING_PROGRAMS: readonly {
 ];
 
 /**
+ * Every program `argvTargets` reads a write from, each once: the hook path's `WRITE_MARKER` names each of them, since
+ * it decides which commands are parsed at all.
+ */
+export const WRITING_PROGRAM_NAMES: readonly string[] = Array.dedupe(
+  Array.flatMap(WRITING_PROGRAMS, ({ programs }) => {
+    return programs;
+  }),
+);
+
+/**
  * The files a command, as its program and arguments, would write, each with the form that writes it and whether it is
  * removed or moved away; behind a package launcher (`npx`, `pnpm exec`, `bunx`, …), those of the command it runs.
  */

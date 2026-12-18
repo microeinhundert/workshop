@@ -5,14 +5,13 @@ import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
 import { type ForgeConnection, getPullRequest, type GitHubForgeConfig, listPullRequests, pullRequestThreads } from '#src/features/github/api/github-pull-requests.ts';
 import { repositoryResolver } from '#src/features/github/api/github-repository.ts';
 import { compareRefs, getRepository, pullRequestCommits, pullRequestFiles, signedInAccount } from '#src/features/github/api/github-rest-reads.ts';
-import { ghCommandKind } from '#src/features/github/model/gh-command-kind.ts';
 import type { ExternalFailure } from '#src/shared/model/protocol-failures.ts';
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
 
 /**
  * The operations the GitHub forge supports, as its `capabilities` lists them.
  */
-const FORGE_OPERATIONS = Array.map(['capabilities', 'classify_command', 'compare', 'pr_commits', 'pr_files', 'pr_get', 'pr_list', 'pr_threads', 'repo_get', 'whoami'], (name) => {
+const FORGE_OPERATIONS = Array.map(['capabilities', 'compare', 'pr_commits', 'pr_files', 'pr_get', 'pr_list', 'pr_threads', 'repo_get', 'whoami'], (name) => {
   return OperationNameSchema.make(name);
 });
 
@@ -65,11 +64,6 @@ const repositoryOperations = (spawning: Spawning, whoami: ForgePort['whoami']): 
         operations: FORGE_OPERATIONS,
       });
     },
-    classifyCommand: (input) => {
-      return Effect.succeed({
-        kind: ghCommandKind(input.argv),
-      });
-    },
     compare: (input) => {
       return spawning((connection) => {
         return compareRefs(connection, input);
@@ -110,8 +104,8 @@ const accountReader = Effect.fnUntraced(function* (config: GitHubForgeConfig) {
 });
 
 /**
- * The GitHub forge on the process spawner the layer is built with: every operation but `classify_command` and
- * `capabilities` is one `gh api` call (GraphQL for pull requests and their threads, REST for the rest).
+ * The GitHub forge on the process spawner the layer is built with: every operation but `capabilities` is one `gh api`
+ * call (GraphQL for pull requests and their threads, REST for the rest).
  */
 const makeGitHubForge = Effect.fn('makeGitHubForge')(function* (config: GitHubForgeConfig) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;

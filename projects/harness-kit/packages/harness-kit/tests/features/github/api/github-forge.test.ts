@@ -101,26 +101,13 @@ describe('GitHub forge', () => {
     });
   });
 
-  it.effect('classifies a command line without calling gh', () => {
-    return Effect.gen(function* () {
-      const { calls, result } = yield* withForge(Function.constant(ghJson(null)), (forge) => {
-        return forge.classifyCommand({
-          argv: ['gh', 'pr', 'merge', '3', '--squash'],
-        });
-      });
-
-      assert.strictEqual(result.kind, 'merge');
-      assert.isEmpty(calls);
-    });
-  });
-
   it.effect('lists the operations it supports', () => {
     return Effect.gen(function* () {
       const { result } = yield* withForge(Function.constant(ghJson(null)), (forge) => {
         return forge.capabilities({});
       });
 
-      assert.includeMembers([...result.operations], ['pr_get', 'pr_list', 'pr_threads', 'pr_files', 'compare', 'pr_commits', 'repo_get', 'whoami', 'classify_command']);
+      assert.includeMembers([...result.operations], ['pr_get', 'pr_list', 'pr_threads', 'pr_files', 'compare', 'pr_commits', 'repo_get', 'whoami']);
     });
   });
 

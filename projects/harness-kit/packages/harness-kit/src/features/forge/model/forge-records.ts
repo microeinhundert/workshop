@@ -207,18 +207,3 @@ export const PullRequestSchema = Schema.Struct({
  * A pull request as `pr_get` reads it.
  */
 export type PullRequest = typeof PullRequestSchema.Type;
-
-/**
- * What a command line does to the forge, as `classify_command` reads it: only reads it (`read`), writes to it
- * (`write`), merges a pull request (`merge`) or approves one (`approve`); `none` when it does not run the forge's CLI
- * at all, and `unreadable` when what it sends comes from a file, the input or a shell expansion, so it may do any of
- * them. Anything else the adapter cannot read for sure counts as a `write`.
- */
-export const CommandKindSchema = Schema.Literals(['approve', 'merge', 'none', 'read', 'unreadable', 'write']).annotate({
-  description: "What the command line does to the forge: `read`, `write`, `merge`, `approve`, `none` when it does not run the forge's CLI, or `unreadable` when what it sends comes from a file, the input or a shell expansion.",
-});
-
-/**
- * What a command line does to the forge.
- */
-export type CommandKind = typeof CommandKindSchema.Type;

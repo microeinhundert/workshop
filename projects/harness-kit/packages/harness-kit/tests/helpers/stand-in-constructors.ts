@@ -4,6 +4,7 @@ import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import type { Project } from '#src/features/project/model/project-catalog.ts';
 import type { NotListed, ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
@@ -234,6 +235,30 @@ export const TRACKER_WRITER = policyConstructor({
 });
 
 /**
+ * A stand-in that names the project's package manager, `package-manager-notice`: gives `installs with <install>` as
+ * context at a session start, for the package manager the kit names for the folder it works in.
+ */
+export const PACKAGE_MANAGER_NOTICE = policyConstructor({
+  failMode: 'open',
+  make: () => {
+    return {
+      events: ['SessionStart'],
+      run: Effect.fn('packageManagerNotice.run')(function* () {
+        const { root } = yield* PolicyRoot;
+        const manager = yield* projectPackageManager(root);
+
+        return DecisionSchema.cases.Context.make({
+          text: `installs with ${manager.install}`,
+        });
+      }),
+    };
+  },
+  name: PolicyConstructorNameSchema.make('package-manager-notice'),
+  options: Schema.Struct({}),
+  timeout: Duration.seconds(5),
+});
+
+/**
  * Every stand-in constructor.
  */
-export const STAND_IN_CONSTRUCTORS = [DENY_COMMANDS, NOTICE, THROWING, WORKING_FOLDER, PROJECT_NOTICE, TRACKER_ACCOUNT, TRACKER_WRITER];
+export const STAND_IN_CONSTRUCTORS = [DENY_COMMANDS, NOTICE, THROWING, WORKING_FOLDER, PROJECT_NOTICE, TRACKER_ACCOUNT, TRACKER_WRITER, PACKAGE_MANAGER_NOTICE];

@@ -1,9 +1,4 @@
-import { defineConfig } from '@microeinhundert/harness-kit';
-
-/**
- * What the verifier reads when a command is refused: the commands it may run.
- */
-const VERIFIER_COMMANDS = 'The verifier only runs: npm run lint|typecheck|test|fmt:check, with no option but --; git status|diff|log|show, without --output; node -v.';
+import { defineConfig, GIT_SAFETY, PUBLISHING } from '@microeinhundert/harness-kit';
 
 /**
  * The files that make up the project's public surface: its entry point and its command line.
@@ -26,18 +21,18 @@ const DOCS_CHECK = `
 /**
  * A complete setup for an ordinary repository, from the session start to the stop:
  *
+ * - Claude Code's permission rules deny the git commands that lose work, publishing a package, writes to the lockfile
+ *   and to `secrets/`, and the sandbox confines every command to the project.
  * - At a session start, the checkout is checked for packages it would load from another checkout and, in a worktree,
  *   for a stale base and a full disk. A subagent started in a worktree gets the same two checks once, at its first Bash
  *   or editing call there.
- * - The `verifier` subagent runs only the project's checks, read-only git commands and `node -v`, writes no file and
- *   sets no variable.
  * - At a stop, a session that changed the public surface but not `docs/` is reminded to update them, once for each
  *   state of the change.
- *
- * The kit's own `self-protection` and `hook-bypass` Policies run beside them, with no entry: they keep every agent from
- * rewriting the hook settings or the configuration.
  */
 export default defineConfig({
+  permissions: {
+    deny: [...GIT_SAFETY, ...PUBLISHING, 'Edit(/package-lock.json)', 'Edit(/secrets/**)'],
+  },
   policies: [
     {
       id: 'workspace-links',
@@ -46,43 +41,6 @@ export default defineConfig({
     {
       id: 'worktree-health',
       use: 'worktree-health',
-    },
-    {
-      id: 'verifier-commands',
-      options: {
-        agentTypes: ['verifier'],
-        allow: ['npm run lint', 'npm run typecheck', 'npm run test', 'npm run fmt:check', 'git status', 'git diff', 'git log', 'git show', 'node'],
-        default: 'deny',
-        denyArgs: ['--output(?:=.*)?'],
-        denyAssignments: true,
-        denyWrites: true,
-        message: VERIFIER_COMMANDS,
-      },
-      use: 'command-policy',
-    },
-    {
-      // The allow-list above admits `npm run <check>` by its words, which leave options out: this table refuses every
-      // option but `--`, so no argument passed on to a check writes files (`--fix`, `-u`, `--write`).
-      id: 'verifier-npm',
-      options: {
-        agentTypes: ['verifier'],
-        denyArgs: ['-(?!-$).*'],
-        message: VERIFIER_COMMANDS,
-        tool: 'npm',
-      },
-      use: 'command-policy',
-    },
-    {
-      // The allow-list above admits `node` by its program alone, since `-v` is an option: this table admits no argument
-      // but the version flag.
-      id: 'verifier-node',
-      options: {
-        agentTypes: ['verifier'],
-        denyArgs: ['(?!-v$|--version$).*'],
-        message: VERIFIER_COMMANDS,
-        tool: 'node',
-      },
-      use: 'command-policy',
     },
     {
       id: 'docs-reminder',
@@ -99,4 +57,8 @@ export default defineConfig({
       use: 'stop-command',
     },
   ],
+  sandbox: {
+    enabled: true,
+    failIfUnavailable: true,
+  },
 });

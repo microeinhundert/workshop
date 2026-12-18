@@ -35,28 +35,10 @@ const quietWith = (name: string, options: Schema.Json): ExplainedBuiltIn => {
 };
 
 /**
- * A built-in that takes no options and reads the repository through git.
- */
-const readsGit = (name: string): ExplainedBuiltIn => {
-  return {
-    name,
-    options: {},
-    starts: ['git'],
-  };
-};
-
-/**
  * Every built-in Policy with what `harness-kit explain` may start for it, sorted by name.
  */
 export const EXPLAINED_BUILT_INS: readonly ExplainedBuiltIn[] = [
-  quietWith('allowed-paths', {
-    allowOnly: ['src/**'],
-  }),
-  readsGit('branch-name'),
-  quiet('branch-switch'),
   quiet('codegraph'),
-  quiet('command-policy'),
-  quiet('commit-subject'),
   {
     name: 'external',
     options: {
@@ -65,7 +47,6 @@ export const EXPLAINED_BUILT_INS: readonly ExplainedBuiltIn[] = [
     },
     starts: ['external'],
   },
-  quiet('forge-guard'),
   quietWith('format-on-edit', {
     formatters: [
       {
@@ -75,28 +56,14 @@ export const EXPLAINED_BUILT_INS: readonly ExplainedBuiltIn[] = [
     ],
     shellWrites: true,
   }),
-  quietWith('generated-paths', {
-    mirrors: [
-      {
-        path: 'docs/decisions',
-      },
-    ],
-  }),
-  quiet('hook-bypass'),
   quiet('keep-awake'),
-  quiet('merge-method'),
   quietWith('new-file', {
     glob: 'db/migrate/*.rb',
     nameRegex: String.raw`^(\d{14})_`,
     timestampWithinMinutes: 15,
   }),
   quiet('plugin-freshness'),
-  quietWith('protected-paths', {
-    paths: ['secrets/**'],
-  }),
   quiet('pull-request'),
-  readsGit('push-target'),
-  quiet('readonly-agents'),
   quiet('references'),
   {
     name: 'rules',
@@ -108,11 +75,8 @@ export const EXPLAINED_BUILT_INS: readonly ExplainedBuiltIn[] = [
         },
       ],
     },
-    starts: ['git'],
+    starts: [],
   },
-  quiet('self-protection'),
-  quiet('stage-scope'),
-  quiet('stash-safety'),
   quietWith('status-sync', {
     roles: [
       {

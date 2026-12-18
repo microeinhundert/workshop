@@ -16,7 +16,7 @@ Each Claude Code session gets its own folder of small records, `.git/harness-kit
 
 Outside a git repository the kit uses a folder per user in the system's temporary folder.
 
-The folders are readable by their owner only. The kit refuses to read or write through a symbolic link or a file another user owns, and names the `rm` that clears it. [`self-protection`](/docs/policies/protection) keeps the agent from writing there.
+The folders are readable by their owner only. The kit refuses to read or write through a symbolic link or a file another user owns, and names the `rm` that clears it. The rules `settings sync` writes into `.claude/settings.json` deny the agent's edits there.
 
 </Accordion>
 </Accordions>
@@ -36,6 +36,7 @@ A file outside any repository, or a detached `HEAD`, records nothing.
 1. **A session with no Touch is never judged.** A session that only read, answered a question or ran commands is allowed to stop at once. A check judges only the branches the session touched. `stop-command` and `references` can be told otherwise with their `when` option (`changed`: also when `git status` shows a changed file; `always`: at every stop).
 2. **It waits for background agents.** While the transcript shows a background agent the session launched and no notice that it finished, the stop is allowed and judged again at the next stop, since the agent's work is not done yet.
 3. **It blocks once for each state.** When a check objects, it remembers what it objected to. If the agent stops again with nothing changed, the stop goes through, so an agent that cannot fix something (a flaky test, a push it may not make) is never stuck in a loop. Any change to what the check objects to blocks again.
+4. **It gives up after three blocks in a row.** See [A stop check gives up](#a-stop-check-gives-up).
 
 A blocked stop keeps the turn going, and the agent reads each objection with its fix:
 
@@ -47,6 +48,16 @@ src/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.
 The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
 Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]` in /work/repository checks them.
 ```
+
+## A stop check gives up
+
+A check that keeps finding something new to object to could keep the agent working for ever. After 3 blocks in a row since it last passed, the next state lets the session stop, with a note that names the check and its last reason. Each agent has its own count, so a subagent's blocks bring the main agent no nearer to that note:
+
+```text title="What the agent reads"
+The stop check lint blocked the stop 3 times in a row and still objects, so it lets the session stop: <the reason of its last objection> It blocks again once it has passed; until then CI is where it runs.
+```
+
+A pass resets the count. The person sees a Policy's context on a stop in Claude Code's own message line, so the note reaches them too.
 
 <Cards>
   <Card title="Recipe: run lint before the agent stops" href="/docs/recipes/lint-before-stop" />

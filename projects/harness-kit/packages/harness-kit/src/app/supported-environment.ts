@@ -29,15 +29,15 @@ export const SUPPORTED_PLATFORMS: readonly string[] = SUPPORTED_ENVIRONMENT.plat
  * How the bin answers in an environment the kit does not run in: the message, the stream it goes to and the exit code.
  */
 interface EnvironmentRefusal {
-  readonly code: 0 | 2;
+  readonly code: 0 | 1 | 2;
   readonly stream: 'stderr' | 'stdout';
   readonly text: string;
 }
 
 /**
- * How a call answers the message: a session start shows it as a notice on standard output, a stop keeps it on standard
- * error and lets the agent stop, and every other hook call and command fails with exit 2, the message on standard
- * error.
+ * How a call answers the message: a session start shows it as a notice on standard output; every other hook call exits
+ * 1 with it on standard error, which Claude Code reports as a broken hook and goes on past, so no call and no stop is
+ * blocked on it; and every command fails with exit 2, the message on standard error.
  */
 const refusalOf = (args: readonly string[], text: string): EnvironmentRefusal => {
   const at = args.indexOf('hook');
@@ -51,9 +51,9 @@ const refusalOf = (args: readonly string[], text: string): EnvironmentRefusal =>
     };
   }
 
-  if (event === 'Stop' || event === 'SubagentStop') {
+  if (event !== undefined) {
     return {
-      code: 0,
+      code: 1,
       stream: 'stderr',
       text,
     };
@@ -69,8 +69,7 @@ const refusalOf = (args: readonly string[], text: string): EnvironmentRefusal =>
 /**
  * How the bin answers the given arguments on the given platform and Node version (`process.platform`,
  * `process.versions.node`) when the kit does not run there, naming what it needs and what it found; nothing when it
- * does. A hook call blocks, but for a session start and a stop, which never do (`refusalOf`); every command fails
- * before it does any work.
+ * does. A hook call never blocks on it (`refusalOf`); every command fails before it does any work.
  *
  * The bin runs this before it loads anything else, on whatever Node starts it, so this module imports nothing but the
  * foundation's check (`@microeinhundert/kit-foundation/supported-environment`), which imports nothing itself, not even

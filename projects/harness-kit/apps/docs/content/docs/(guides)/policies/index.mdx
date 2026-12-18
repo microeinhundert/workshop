@@ -1,26 +1,26 @@
 ---
 title: Overview
-description: Every built-in Policy by area, what it guards against, and whether it is on without an entry.
+description: Every built-in Policy by area, and what it guards against.
 ---
 
 Find the built-in Policy that stops what you do not want the agent to do, then follow its area's guide to a working configuration. An entry's `use` names a Policy and its `options` configure it; [presets](/docs/concepts/configuration#presets) fill the options in for common tools.
 
-<Callout title="Two Policies are always on">`self-protection` and `hook-bypass` run without an entry. Every other Policy runs once your configuration names it.</Callout>
+<Callout title="No Policy is on without an entry">
+  Every built-in Policy runs once your configuration names it. What Claude Code can do itself, refusing a command or a file edit and confining commands in a sandbox, you write as [permission rules](/docs/policies/permissions), not as Policies.
+</Callout>
 
 ## Find the Policy for your problem
 
-| I want to stop the agent from …                                                                            | Area                                                                | Policies                                                                                                                                         |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| switching its own guardrails off                                                                           | [Protection](/docs/policies/protection)                             | `self-protection`, `hook-bypass` (both on by default)                                                                                            |
-| running dangerous command lines: production `kubectl`, the wrong package manager, a write-capable subagent | [Commands](/docs/policies/commands)                                 | `command-policy`                                                                                                                                 |
-| committing or pushing to shared branches, losing a stash, merging or approving a pull request              | [Git and forge](/docs/policies/git-and-forge)                       | `branch-name`, `push-target`, `stash-safety`, `stage-scope`, `commit-subject`, `merge-method`, `readonly-agents`, `branch-switch`, `forge-guard` |
-| writing files that must not be edited, or writing outside where files belong                               | [Paths and new files](/docs/policies/paths)                         | `protected-paths`, `generated-paths`, `allowed-paths`, `new-file`                                                                                |
-| leaving edited files unformatted                                                                           | [Formatting](/docs/policies/formatting)                             | `format-on-edit`                                                                                                                                 |
-| ending a turn with failing lint, unsaved work or an incomplete hand-off                                    | [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off) | `stop-command`, `work-saved`, `pull-request`, `references`, `status-sync`, `tracker-fields`                                                      |
-| running a check twice at once, or waiting on one forever                                                   | [Gates](/docs/policies/gates)                                       | none: the `gates` key and `harness-kit gate`                                                                                                     |
-| starting in a checkout that loads another checkout's packages, a stale worktree or a full disk             | [Session start](/docs/policies/session-start)                       | `codegraph`, `workspace-links`, `worktree-health`                                                                                                |
-| letting the machine sleep while it works                                                                   | [Keep awake](/docs/policies/keep-awake)                             | `keep-awake`                                                                                                                                     |
-| working on the wrong tool versions, an outdated plugin, or without your team's rules                       | [Toolchain and rules](/docs/policies/toolchain-and-rules)           | `toolchain`, `plugin-freshness`, `rules`                                                                                                         |
+| I want to stop the agent from …                                                                | Area                                                                | Policies                                                                                    |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| running a dangerous command, editing a protected file, or running outside a sandbox            | [Permissions and the sandbox](/docs/policies/permissions)           | none: the `permissions` and `sandbox` keys                                                  |
+| creating a file named with a timestamp that is no real time                                    | [New files](/docs/policies/new-files)                               | `new-file`                                                                                  |
+| leaving edited files unformatted                                                               | [Formatting](/docs/policies/formatting)                             | `format-on-edit`                                                                            |
+| ending a turn with failing lint, unsaved work or an incomplete hand-off                        | [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off) | `stop-command`, `work-saved`, `pull-request`, `references`, `status-sync`, `tracker-fields` |
+| running a check twice at once, or waiting on one forever                                       | [Gates](/docs/policies/gates)                                       | none: the `gates` key and `harness-kit gate`                                                |
+| starting in a checkout that loads another checkout's packages, a stale worktree or a full disk | [Session start](/docs/policies/session-start)                       | `codegraph`, `workspace-links`, `worktree-health`                                           |
+| letting the machine sleep while it works                                                       | [Keep awake](/docs/policies/keep-awake)                             | `keep-awake`                                                                                |
+| working on the wrong tool versions, an outdated plugin, or without your team's rules           | [Toolchain and rules](/docs/policies/toolchain-and-rules)           | `toolchain`, `plugin-freshness`, `rules`                                                    |
 
 Outside these areas, `external` runs an [external Policy](/docs/extend/protocol) over the protocol.
 
@@ -49,7 +49,7 @@ A guide opens with a working configuration for the whole area.
 
 ## Defaults that hold in every area
 
-- **Policies that refuse fail closed, helpers fail open.** A Policy whose job is to refuse refuses when it cannot decide; one that checks, formats or reminds lets the call through and logs why. An entry's `failMode` changes it.
+- **A Policy follows its fail mode.** One whose job is to refuse can refuse when it cannot decide; one that checks, formats or reminds lets the call through and logs why. An entry's `failMode` changes it. A broken configuration or a missing install never blocks the agent.
 - **Every refusal names its fix.** Many options include a `hint` or `message` that replaces the fix with your team's own words.
 - **To turn a Policy off, remove its entry**, or, for one option, set it as the guide says. A [central configuration](/docs/concepts/configuration#extending-a-central-configuration) can keep a repository from doing either, and an [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) lets a person loosen one Policy for a session.
 

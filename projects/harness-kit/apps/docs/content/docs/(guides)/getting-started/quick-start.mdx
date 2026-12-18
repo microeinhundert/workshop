@@ -3,9 +3,9 @@ title: Quick start
 description: Write a first harness.config.ts, turn the hooks on, and watch a call being refused.
 ---
 
-**You'll:** write a first configuration, turn the hooks on, and watch the agent being refused when it tries to delete a Kubernetes pod.
+**You'll:** write a first configuration, turn the hooks on, and watch Claude Code and the hook refuse the agent.
 
-<Callout title="Before you start">[Install harness-kit](/docs/getting-started/installation) in your project, and have Claude Code ready. The example configuration needs no cluster: the agent's command is refused before it runs.</Callout>
+<Callout title="Before you start">[Install harness-kit](/docs/getting-started/installation) in your project, and have Claude Code ready. The example configuration needs no Rails project: the agent's call is refused before it runs.</Callout>
 
 <Steps>
 <Step>
@@ -16,7 +16,7 @@ Create `harness.config.ts` at the root of the repository:
 
 <include meta='title="harness.config.ts"'>../../../../examples/getting-started/quick-start.config.ts</include>
 
-Each entry turns on one [built-in Policy](/docs/policies): `use` names it, `id` names this entry, `options` configure it. `defineConfig` types the options, so your editor completes them and the type check refuses a wrong shape. `GIT_CONVENTIONS` is a [preset](/docs/concepts/configuration#presets): ready-made git entries you spread in.
+`permissions` holds rules that Claude Code itself enforces: `GIT_SAFETY` and `KUBECTL_READ_ONLY` are [presets](/docs/concepts/configuration#presets), arrays of rules you spread in ([Permissions and the sandbox](/docs/policies/permissions)). Each entry of `policies` turns on one [built-in Policy](/docs/policies): `use` names it, `id` names this entry, `options` configure it. `defineConfig` types the options, so your editor completes them and the type check refuses a wrong shape.
 
 </Step>
 <Step>
@@ -30,7 +30,7 @@ npx harness-kit config check
 It loads the configuration the way a hook does and names every problem with its fix. A misspelt option is an error, so a typo never loosens a guardrail silently. For example:
 
 ```text title="What config check prints"
-The harness configuration harness.config.ts is invalid: the options of kubectl do not decode (Expected no excess property
+The harness configuration harness.config.ts is invalid: the options of migrations do not decode (Expected no excess property
   at ["bogus"]).
 Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes.
 ```
@@ -44,19 +44,21 @@ Fix: Correct harness.config.ts, then run `harness-kit config check` until it pas
 npx harness-kit settings sync
 ```
 
-This writes the hook entries into `.claude/settings.json` and leaves every other setting as it was. Commit `harness.config.ts` and `.claude/settings.json` together.
+This writes the hook entries and the `permissions` rules into `.claude/settings.json` and leaves every other setting as it was. Commit `harness.config.ts` and `.claude/settings.json` together.
 
 </Step>
 <Step>
 
 ## See it work
 
-Start Claude Code in the repository and ask the agent to delete the pod `web-1`. The hook refuses, and the agent reads why and what to do instead:
+Start Claude Code in the repository and ask the agent to create the migration `db/migrate/20250230120000_add_orders.rb`. February 30th is no date, so the hook refuses the call, and the agent reads why and what to do instead:
 
 ```text title="What the agent reads"
-`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
+Fix: Generate it with bin/rails generate migration <name>.
 ```
+
+The message names your own path in place of `/work/repository`. Ask for `git reset --hard` and Claude Code refuses that too, by the `GIT_SAFETY` rules, without running anything.
 
 </Step>
 <Step>
@@ -77,31 +79,28 @@ npx harness-kit settings check
 To test a call without starting Claude Code, save a hook payload (the JSON Claude Code would send) and let `harness-kit explain` show which Policies run and what each decides:
 
 ```sh
-echo '{"session_id":"try","transcript_path":"","cwd":"'"$PWD"'","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"kubectl delete pod web-1"}}' > payload.json
+echo '{"session_id":"try","transcript_path":"","cwd":"'"$PWD"'","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"touch db/migrate/20250230120000_add_orders.rb"}}' > payload.json
 npx harness-kit explain < payload.json
 ```
 
 ```text title="What explain prints"
 PreToolUse of Bash in session try
-- kubectl denies (20.9 ms): `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
-- branch-name allows (31.2 ms)
-- self-protection allows (45.6 ms)
-- hook-bypass allows (47.7 ms)
-…
+- migrations denies (37.8 ms): The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
+Fix: Generate it with bin/rails generate migration <name>.
+Not run: format
 The hook exits with 2 and writes to standard error:
-`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
-Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+The new file /work/repository/db/migrate/20250230120000_add_orders.rb carries 20250230120000, which is no UTC time in the form %Y%m%d%H%M%S.
+Fix: Generate it with bin/rails generate migration <name>.
 ```
 
-`self-protection` and `hook-bypass` appear although the configuration does not name them: they run in every configuration, so the agent cannot switch the guardrails off ([Protection](/docs/policies/protection)).
+`explain` shows the Policies only. The `permissions` rules are Claude Code's own and do not show here; `harness-kit settings check` shows whether the settings hold them.
 
 <Accordions>
 <Accordion title="What the hook entries do">
 
 There is one entry per hook event a Policy of the configuration runs for, matching only the tools those Policies look at. Each runs `harness-kit hook <event>` with a time limit derived from the Policies' own.
 
-If the project's dependencies are not installed, the entry says so instead of failing. Before a tool call it blocks everything but the install command, so a missing install never switches the guardrails off. See [Troubleshooting](/docs/troubleshooting).
+If the project's dependencies are not installed, the entry says so instead of failing, and the Policies are off until you install them; the `permissions` rules still hold, since Claude Code enforces them. See [Troubleshooting](/docs/troubleshooting).
 
 </Accordion>
 <Accordion title="Write the configuration in JSON">

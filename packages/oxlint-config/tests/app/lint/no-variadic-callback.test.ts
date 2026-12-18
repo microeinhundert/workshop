@@ -55,11 +55,25 @@ ruleTester.run('house/no-variadic-callback', noVariadicCallback, {
       errors: [error('Console.log')],
       name: 'a stream mapped data-last',
     },
+    {
+      code: "import { Console } from 'effect';\nconst program = printLines(lines, Console.log);",
+      errors: [error('Console.log')],
+      name: "a wrapper whose parameter hides the helper's index",
+    },
+    {
+      code: "import { Console, Effect } from 'effect';\nconst program = Effect.flatMap(Console.log);",
+      errors: [error('Console.log')],
+      name: 'a helper that passes one value today',
+    },
+    {
+      code: "import { Cause, Console } from 'effect';\nconst printed = cause.pipe(Cause.pretty, Console.error);",
+      errors: [error('Console.error')],
+      name: 'a pipe step',
+    },
   ],
   valid: [
     "import { Console, Effect } from 'effect';\nconst program = Effect.forEach(lines, (line) => Console.log(line));",
-    "import { Console, Effect } from 'effect';\nconst program = Effect.flatMap(Console.log);",
-    "import { Console, Option } from 'effect';\nconst printed = Option.map(maybe, Console.log);",
+    "import { Console } from 'effect';\nconst program = printLines(lines, (line) => Console.log(line));",
     "import { Console } from 'effect';\nconst program = Console.log(lines);",
     "import { Effect } from 'effect';\nconst program = Effect.forEach(lines, print);",
     'const steps = lines.map(Console.log);',

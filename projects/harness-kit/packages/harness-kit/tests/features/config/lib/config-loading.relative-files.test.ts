@@ -27,21 +27,6 @@ const toolchainEntry = (file: string): Schema.Json => {
 };
 
 /**
- * An allowed-paths entry whose globs are in the given file.
- */
-const allowedEntry = (file: string): Schema.Json => {
-  return {
-    id: 'deploy-paths',
-    options: {
-      allowOnly: {
-        file,
-      },
-    },
-    use: 'allowed-paths',
-  };
-};
-
-/**
  * The path of a repository configuration that extends a central one in another folder, both holding the given entry.
  */
 const repeatingConfig = Effect.fn('repeatingConfig')(function* (entry: Schema.Json) {
@@ -79,12 +64,12 @@ layer(NodeServices.layer)('Config loading of a local entry that repeats a centra
     });
   });
 
-  it.effect('refuses an allowed-paths file whose ../ path would resolve against the local folder', () => {
+  it.effect('refuses a toolchain pin whose ../ file would resolve against the local folder', () => {
     return Effect.gen(function* () {
-      const failure = yield* repeatedFailure(allowedEntry('../lists/deploy-paths.txt'));
+      const failure = yield* repeatedFailure(toolchainEntry('../versions/node-version'));
 
       assert.strictEqual(failure._tag, 'ConfigLoosened');
-      assert.include(failure.message, 'Policy deploy-paths reads ../lists/deploy-paths.txt from its own folder');
+      assert.include(failure.message, 'Policy toolchain reads ../versions/node-version from its own folder');
     });
   });
 

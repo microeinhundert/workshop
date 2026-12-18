@@ -2,11 +2,6 @@ import { ReferenceCommandSchema, ReferenceFlagSchema } from '@microeinhundert/do
 import { Schema } from 'effect';
 
 /**
- * The id of a Policy, as the kit brands it.
- */
-const PolicyIdSchema = Schema.NonEmptyString.pipe(Schema.brand('PolicyId'));
-
-/**
  * A top-level key of the configuration, with its JSON Schema.
  */
 const ConfigKeySchema = Schema.Struct({
@@ -25,7 +20,6 @@ const RuleListSchema = Schema.NullOr(Schema.String.pipe(Schema.Array));
  */
 const PolicySchema = Schema.Struct({
   agentTypes: RuleListSchema,
-  defaultId: Schema.NullOr(PolicyIdSchema),
   events: RuleListSchema,
   failMode: Schema.String,
   name: Schema.String,
@@ -56,12 +50,17 @@ const FormatterPresetSchema = Schema.Struct({
 export type ReferenceFormatterPreset = typeof FormatterPresetSchema.Type;
 
 /**
- * An entry of the git-conventions preset.
+ * A permission preset: the name the package exports it under and the rules it holds.
  */
-const ConventionEntrySchema = Schema.Struct({
-  id: PolicyIdSchema,
-  use: Schema.String,
+const PermissionPresetSchema = Schema.Struct({
+  name: Schema.String,
+  rules: Schema.String.pipe(Schema.Array),
 });
+
+/**
+ * A permission preset.
+ */
+export type ReferencePermissionPreset = typeof PermissionPresetSchema.Type;
 
 /**
  * The request and response of one operation, as JSON Schemas.
@@ -86,14 +85,8 @@ export const HarnessKitReferenceSchema = Schema.Struct({
   globalFlags: Schema.Array(ReferenceFlagSchema),
   policies: Schema.Array(PolicySchema),
   presets: Schema.Struct({
-    command: Schema.Array(
-      Schema.Struct({
-        name: Schema.String,
-        tables: Schema.Json.pipe(Schema.Array),
-      }),
-    ),
     formatter: Schema.Array(FormatterPresetSchema),
-    gitConventions: Schema.Array(ConventionEntrySchema),
+    permissions: Schema.Array(PermissionPresetSchema),
   }),
   protocol: Schema.Struct({
     contracts: Schema.Record(Schema.String, Schema.Record(Schema.String, OperationMessagesSchema)),

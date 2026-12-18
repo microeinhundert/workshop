@@ -35,9 +35,9 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages, for search e
 
   it.effect("links each guide of Built-in Policies to its Policies' pages in the API reference, embedding none of them", () => {
     return Effect.gen(function* () {
-      const git = yield* servedText('docs/policies/git-and-forge/');
+      const git = yield* servedText('docs/policies/new-files/');
 
-      assert.include(git, `href="${SITE_BASE}docs/reference/policies/push-target"`);
+      assert.include(git, `href="${SITE_BASE}docs/reference/policies/new-file"`);
       assert.notInclude(git, 'id="at-a-glance"');
     });
   });

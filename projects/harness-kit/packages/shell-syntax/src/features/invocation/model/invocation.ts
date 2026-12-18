@@ -28,6 +28,11 @@ export class Wrapper extends Schema.TaggedClass<
  */
 export interface Invocation {
   readonly command: ChildProcess.Command;
+  /**
+   * Whether it runs on a remote host, as a command of the script `ssh host …` or `parallel -S host …` runs, which tells
+   * it from a local command whose folder the walk lost (`cd "$(…)"`): both have no `cwd`.
+   */
+  readonly remote: boolean;
   readonly segment: Span;
   /**
    * The words the line wrote for the command, every command of a pipe in order, wrappers' included, each with whether
@@ -61,13 +66,18 @@ export interface Location {
  * A redirection of a file descriptor to or from a file, as a command line would open it: the redirection itself, its
  * target as text with the variables the walk knows expanded (else as written, `$UNKNOWN/out`), the folder its command
  * runs in when the walk knows it (none on a remote host), and the absolute path of the file when the walk knows the
- * folder and the target's value. A `>&` or `<&` onto a descriptor (`2>&1`, `>&-`) and a
- * redirection on a remote host name no file here.
+ * folder and the target's value. A `>&` or `<&` onto a descriptor (`2>&1`, `>&-`) and a redirection on a remote host
+ * name no file here.
  */
 export interface FileRedirection {
   readonly folder: Option.Option<string>;
   readonly path: Option.Option<string>;
   readonly redirection: Redirection;
+  /**
+   * Whether it runs on a remote host (`ssh host …`), which tells it from a local redirection whose folder the walk lost
+   * (`cd "$(…)"`): both have no folder.
+   */
+  readonly remote: boolean;
   readonly target: string;
 }
 

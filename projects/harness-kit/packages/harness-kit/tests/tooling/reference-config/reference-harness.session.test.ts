@@ -2,6 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
 
+import { syncPolicyReports } from '#src/features/settings/lib/settings-sync-policies.ts';
 import { hookInputOf, postToolUseEdit, sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { cached } from '#tests/helpers/plugin-world.ts';
@@ -22,7 +23,7 @@ const NODE_FILES = {
 
 layer(SESSION_STATE_LAYER)('The reference configuration keeps the session ready', (it) => {
   it.effect(
-    'P1: a session start copies the rules every repository gets and those of its stack into the working copy',
+    'P1: a settings sync copies the rules every repository gets and those of its stack into the working copy, and names them',
     () => {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -37,13 +38,13 @@ layer(SESSION_STATE_LAYER)('The reference configuration keeps the session ready'
           repository: NODE_FILES,
         });
 
-        const start = yield* world.run(sessionStartIn(world.root));
+        const reports = yield* syncPolicyReports(world.config, world.root, false).pipe(world.environment);
 
         const rules = yield* fileSystem.readDirectory(path.join(world.root, '.claude/rules/harness'), {
           recursive: true,
         });
 
-        assert.strictEqual(start.exitCode, 0);
+        assert.deepStrictEqual(reports, ['Wrote the new or changed rules commits.md, node/web.md into .claude/rules/harness.']);
         assert.sameMembers([...rules], ['.harness-rules.rules.json', 'commits.md', 'node', 'node/web.md']);
       });
     },

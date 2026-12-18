@@ -316,7 +316,7 @@ export const layerFromBucket = (bucket: R2Bucket) => {
 ### 4.6 Durable Objects (if an application adds them)
 
 - The DO owns one `ManagedRuntime` built in its constructor, which lives as long as the object (liminal `ActorRuntime.ts`, jpowersdev guide).
-- All entry methods call `this.runtime.runPromise(effect.pipe(Effect.onError(Effect.logError)))`.
+- All entry methods call `this.runtime.runPromise(effect.pipe(Effect.onError((cause) => Effect.logError(cause))))` (a printer passed by name fails `house/no-variadic-callback`).
 - `effect/rpc` over a WebSocket in a DO: `RpcServer.makeProtocolWithHttpEffectWebsocket` ✅ + `RpcServer.make(group)` + `Effect.forkScoped`.
 
 ---

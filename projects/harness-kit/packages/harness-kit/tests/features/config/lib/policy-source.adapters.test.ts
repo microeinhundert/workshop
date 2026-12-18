@@ -147,8 +147,6 @@ layer(SESSION_STATE_LAYER)('Policy source adapters', (it) => {
         Effect.gen(function* () {
           const policies = yield* readyPolicies(
             {
-              files: [],
-              logFiles: [],
               packageManager: Option.none(),
               policies: [ACCOUNT_POLICY],
             },

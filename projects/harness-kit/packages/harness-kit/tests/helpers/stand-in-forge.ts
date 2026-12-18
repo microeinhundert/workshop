@@ -2,8 +2,15 @@ import { Array, Deferred, Effect, Function, Match, Option, Ref } from 'effect';
 
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
-import type { OpenPullRequest } from '#src/features/git/model/pull-request-heads.ts';
 import { ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
+
+/**
+ * An open pull request a stand-in forge lists: its head branch and number.
+ */
+interface OpenPullRequest {
+  readonly head: string;
+  readonly number: number;
+}
 
 /**
  * What a forge's `pr_list` is asked.
@@ -30,7 +37,6 @@ const unscripted = (operation: string) => {
 export const standInForge = (methods: Partial<ForgePort>) => {
   return Forge.of({
     capabilities: unscripted('capabilities'),
-    classifyCommand: unscripted('classify_command'),
     compare: unscripted('compare'),
     prCommits: unscripted('pr_commits'),
     prFiles: unscripted('pr_files'),

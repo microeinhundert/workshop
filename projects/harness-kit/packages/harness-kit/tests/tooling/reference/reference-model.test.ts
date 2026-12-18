@@ -2,9 +2,9 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Layer, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { CommandPresetNameSchema } from '#src/features/command/model/command-table.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { FormatterPresetNameSchema } from '#src/features/format/model/formatter.ts';
+import { PERMISSION_PRESETS } from '#src/features/permissions/model/permission-presets.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { REFERENCE_LAYER } from '#tooling/reference/reference-layer.ts';
@@ -156,6 +156,10 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
             required: false,
           },
           {
+            name: 'permissions',
+            required: false,
+          },
+          {
             name: 'policies',
             required: true,
           },
@@ -164,15 +168,15 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
             required: false,
           },
           {
+            name: 'sandbox',
+            required: false,
+          },
+          {
             name: 'stacks',
             required: false,
           },
           {
             name: 'tracker',
-            required: false,
-          },
-          {
-            name: 'unresolvedCommands',
             required: false,
           },
         ],
@@ -209,9 +213,8 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
         }),
       );
       assert.deepInclude(
-        Array.map(reference.policies, ({ defaultId, events, failMode, name, timeoutMillis }) => {
+        Array.map(reference.policies, ({ events, failMode, name, timeoutMillis }) => {
           return {
-            defaultId,
             events,
             failMode,
             name,
@@ -219,7 +222,6 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
           };
         }),
         {
-          defaultId: null,
           events: ['Stop', 'UserPromptSubmit'],
           failMode: 'open',
           name: 'keep-awake',
@@ -228,24 +230,16 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
       );
 
       const keepAwake = yield* policyNamed(reference, 'keep-awake');
-      const selfProtection = yield* policyNamed(reference, 'self-protection');
       const { properties } = yield* decodeObjectSchema(keepAwake.options);
 
       assert.deepStrictEqual(Record.keys(properties), ['command', 'rearmOnStopBlock']);
-      assert.strictEqual(selfProtection.defaultId, 'self-protection');
     });
   });
 
-  it.effect('lists every preset: the command tables, the formatters and the git conventions', () => {
+  it.effect('lists every preset: the formatters and the permission rules', () => {
     return Effect.gen(function* () {
       const reference = yield* referenceModel;
 
-      assert.sameMembers(
-        Array.map(reference.presets.command, (preset) => {
-          return preset.name;
-        }),
-        [...CommandPresetNameSchema.literals],
-      );
       assert.sameMembers(
         Array.map(reference.presets.formatter, (preset) => {
           return preset.name;
@@ -260,11 +254,15 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
         whenFile: null,
       });
       assert.deepStrictEqual(
-        Array.map(reference.presets.gitConventions, (entry) => {
-          return entry.id;
+        Array.map(reference.presets.permissions, ({ name }) => {
+          return name;
         }),
-        ['branch-name', 'push-target', 'stash-safety', 'commit-subject', 'readonly-agents', 'branch-switch'],
+        Record.keys(PERMISSION_PRESETS),
       );
+      assert.deepInclude(reference.presets.permissions, {
+        name: 'PUBLISHING',
+        rules: PERMISSION_PRESETS.PUBLISHING,
+      });
     });
   });
 });
