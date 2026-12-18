@@ -15,12 +15,12 @@ export interface PolicySettings {
 
 /**
  * The problem of a Policy id listed twice, since a Policy's id names it in messages and in an `extend`. A second entry
- * never replaces the first, not even one a preset spread in (`GIT_CONVENTIONS`): replacing an entry by its id is what a
+ * never replaces the first, not even one a preset (a list of entries) spread in: replacing an entry by its id is what a
  * configuration that `extend`s another does, and there it may only tighten. A configuration changes a preset's entry by
  * mapping over the preset, or filters it out and writes its own.
  */
 export const repeatedPolicyId = (id: PolicyId) => {
-  return `the Policy id ${id} is listed twice; an id names one entry of a file, so to change an entry a preset such as GIT_CONVENTIONS spreads in, map over the preset or filter the entry out instead of adding a second one`;
+  return `the Policy id ${id} is listed twice; an id names one entry of a file, so to change an entry a spread preset brings in, map over the preset or filter the entry out instead of adding a second one`;
 };
 
 /**

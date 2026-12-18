@@ -8,7 +8,7 @@ import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-ru
 import { formatTimestamp, parseTimestamp, timestampText, withinWindow } from '#src/features/paths/model/file-timestamp.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
-import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
+import type { FileWrite } from '#src/features/protection/model/file-write.ts';
 import { matchesGlob } from '#src/shared/model/glob-match.ts';
 import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 

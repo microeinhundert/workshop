@@ -95,10 +95,10 @@ export const PolicyEntrySchema = Schema.Struct({
   examples: [
     {
       failMode: 'closed',
-      id: PolicyIdSchema.make('push-target'),
+      id: PolicyIdSchema.make('format-on-edit'),
       stack: 'node',
       timeoutMillis: 5000,
-      use: PolicyConstructorNameSchema.make('push-target'),
+      use: PolicyConstructorNameSchema.make('format-on-edit'),
     },
   ],
 });

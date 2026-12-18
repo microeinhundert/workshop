@@ -7,7 +7,7 @@
  * chunk, which a hook call that reads no command must not load, in a chunk of its own ({@link OPTION_GRAMMAR_CHUNK}).
  */
 export const SHELL_SYNTAX_CHUNK =
-  /packages[\\/]shell-syntax[\\/](?!src[\\/]features[\\/]invocation[\\/]model[\\/]argument-reading\.ts)|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers|redirection-writes)\.ts$|[\\/](?:argv-writes|copy-targets|evaluated-text|expanded-text|hidden-code|input-files|line-variables|operand-words|piped-input|shell-writes)\.ts$/u;
+  /packages[\\/]shell-syntax[\\/](?!src[\\/]features[\\/]invocation[\\/]model[\\/]argument-reading\.ts)|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers|redirection-writes)\.ts$|[\\/](?:argv-writes|copy-targets|expanded-text|operand-words|shell-writes)\.ts$/u;
 
 /**
  * The module `vp pack` puts into the `option-grammar` chunk: the parser's option grammar, which the chunk of the parser

@@ -66,11 +66,6 @@ export type PrExistsOptions = SharedOptions & typeof ExistsSectionSchema.Type;
 export const CurrencyCheckSchema = Schema.Literals(['ahead', 'open_threads', 'ready_when_finished', 'stale_body']);
 
 /**
- * A way a pull request falls behind its branch.
- */
-export type CurrencyCheck = typeof CurrencyCheckSchema.Type;
-
-/**
  * The token of `finishAuthors` that stands for the login of the pull request's author.
  */
 export const AUTHOR_TOKEN = 'author';
