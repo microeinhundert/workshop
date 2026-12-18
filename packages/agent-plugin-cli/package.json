@@ -24,7 +24,7 @@
     "effect": "4.2.1"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.77.1",
+    "@effect/tsgo": "0.78.0",
     "@effect/vitest": "4.2.1",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/test-kit": "*",

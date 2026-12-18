@@ -35,7 +35,7 @@
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/workspaces": "*",
     "effect": "4.2.1",
-    "everystate": "0.4.11",
+    "everystate": "0.4.12",
     "turbo": "2.11.14",
     "vite-plus": "1.10.0"
   },

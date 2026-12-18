@@ -27,7 +27,7 @@
     "vite-plus": "1.10.0"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.77.1",
+    "@effect/tsgo": "0.78.0",
     "@effect/vitest": "4.2.1",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.12",
