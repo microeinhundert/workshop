@@ -15,7 +15,7 @@ const NOISE = {
   '._plugin.json': 'apple double',
   '.DS_Store': 'finder',
   '.turbo/cache.json': '{}',
-  'node_modules/dependency/index.js': 'module.exports = {};',
+  'node_modules/dependency/index.js': 'export default {};',
   'package.json': '{}',
   'skills/__MACOSX/example/SKILL.md': 'archived',
   'skills/example/.DS_Store': 'finder',
@@ -29,7 +29,7 @@ const NOISE = {
 const CLAUDE_NOISE = {
   '._plugin.json': 'apple double',
   '.DS_Store': 'finder',
-  'node_modules/dependency/index.js': 'module.exports = {};',
+  'node_modules/dependency/index.js': 'export default {};',
   'skills/example/.DS_Store': 'finder',
   'skills/example/references/._work.md': 'apple double',
 };
