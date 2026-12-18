@@ -5,15 +5,17 @@ name: 'Check: release-kit'
 # package none ships, a workspace in two Projects, two Projects of one name, a dependent bump across Projects) and on a
 # change to a target's feeding workspaces with no changeset covering it, so that a contributor learns of either before
 # merging rather than when the release runs. It runs the CLI from the pull request's own sources, built here, and
-# passes when the repository has no release.config.ts.
+# passes when the repository has no release.config.ts. As CI, it runs nothing for a draft pull request and starts when
+# one is marked ready for review, and a newer push cancels the run of the older one.
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
 
 permissions: {}
 
 concurrency:
   group: release-kit-check-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   TURBO_TELEMETRY_DISABLED: '1'
@@ -21,6 +23,7 @@ env:
 jobs:
   check:
     name: Check
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -32,9 +35,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      # CI's Tasks job builds release-kit too, so its Turborepo cache answers for the build; this job saves nothing.
+      - name: Restore the Turborepo cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          node-version-file: .node-version
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-tasks-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: turbo-${{ runner.os }}-tasks-
       - name: Install dependencies
         uses: ./.github/actions/install
       - name: Build release-kit
