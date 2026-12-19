@@ -2,7 +2,7 @@ import { absentWhenUnreadable, matchesAnyGlob } from '@microeinhundert/effect-ki
 import { Array, Clock, type Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
-import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
+import type { ConstructedEntry, ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
 import { takeMark, writtenSince } from '#src/features/format/api/shell-writes.ts';
 import { formatWith, rootHolds, skipNote } from '#src/features/format/lib/formatter-run.ts';
 import { formatDeadline, type FormatOnEditOptions, type Formatter, formatterOf, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/formatter.ts';
@@ -10,7 +10,7 @@ import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
-import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
+import { PolicyRoot, type PolicyServices } from '#src/features/project/model/policy-root.ts';
 
 /**
  * The absolute path of the file an editing call changed, read from the call's folder; none for another call or an
@@ -205,28 +205,25 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
   const deadline = formatDeadline(options);
   const limit = shellWritesLimit(options);
 
-  return Effect.fnUntraced(
-    function* (input: HookInput) {
-      const { root } = yield* PolicyRoot;
+  return Effect.fnUntraced(function* (input: HookInput) {
+    const { root } = yield* PolicyRoot;
 
-      const written = yield* writtenSince(input, {
-        folder: root,
-        policy: entry.id,
-        toolUse: toolUseOf(input),
-      });
+    const written = yield* writtenSince(input, {
+      folder: root,
+      policy: entry.id,
+      toolUse: toolUseOf(input),
+    });
 
-      const taken = yield* takenFiles(formatters, root)(written);
+    const taken = yield* takenFiles(formatters, root)(written);
 
-      if (taken.length > limit) {
-        yield* skipNote(`the command wrote ${taken.length} files a formatter takes, more than shellWritesLimit (${limit}), so none was formatted.`);
+    if (taken.length > limit) {
+      yield* skipNote(`the command wrote ${taken.length} files a formatter takes, more than shellWritesLimit (${limit}), so none was formatted.`);
 
-        return;
-      }
+      return;
+    }
 
-      yield* formatAll(taken, root, deadline);
-    },
-    Effect.provideServiceEffect(GitReads, GitReads.make),
-  );
+    yield* formatAll(taken, root, deadline);
+  });
 };
 
 /**
@@ -235,32 +232,36 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
  * it; the mark of one they decline is dropped by a later call (`takeMark`).
  */
 const markWorkingCopy = (entry: ConstructedEntry) => {
-  return Effect.fnUntraced(
-    function* (input: HookInput, verdict: Verdict) {
-      if (Option.isSome(verdict.denial)) {
-        return;
-      }
+  return Effect.fnUntraced(function* (input: HookInput, verdict: Verdict) {
+    if (Option.isSome(verdict.denial)) {
+      return;
+    }
 
-      const { root } = yield* PolicyRoot;
-      const time = yield* Clock.currentTimeMillis;
+    const { root } = yield* PolicyRoot;
+    const time = yield* Clock.currentTimeMillis;
 
-      yield* takeMark(input, {
-        folder: root,
-        policy: entry.id,
-        time,
-        toolUse: toolUseOf(input),
-      });
-    },
-    Effect.provideServiceEffect(GitReads, GitReads.make),
-  );
+    yield* takeMark(input, {
+      folder: root,
+      policy: entry.id,
+      time,
+      toolUse: toolUseOf(input),
+    });
+  });
 };
 
 /**
- * The format-on-edit Policy's work after a Verdict for the given options (`format-on-edit-constructor.ts`): it formats
- * the edited file once the call is answered, so `harness-kit explain` formats nothing. With `shellWrites` it marks the
- * working copy before a `Bash` call and formats the files the call wrote after it.
+ * What {@link formatOnEditRuleWith} does after a Verdict: what a rule does after one, with the git reads it asks in its
+ * context.
  */
-export const formatOnEditRule = (options: FormatOnEditOptions, entry: ConstructedEntry): RuleAfterVerdict => {
+type RuleAfterVerdictReadingGit = (input: HookInput, verdict: Verdict) => Effect.Effect<void, Error, ConstructorServices | GitReads | PolicyServices>;
+
+/**
+ * The format-on-edit Policy's work after a Verdict for the given options (`format-on-edit-constructor.ts`), leaving the
+ * `GitReads` it asks which files a `Bash` call wrote to its context: it formats the edited file once the call is
+ * answered, so `harness-kit explain` formats nothing. With `shellWrites` it marks the working copy before a `Bash` call
+ * and formats the files the call wrote after it.
+ */
+export const formatOnEditRuleWith = (options: FormatOnEditOptions, entry: ConstructedEntry): RuleAfterVerdictReadingGit => {
   const formatters = Array.map(options.formatters, formatterOf);
   const format = formatEdited(formatters, formatDeadline(options));
   const mark = markWorkingCopy(entry);
@@ -276,5 +277,17 @@ export const formatOnEditRule = (options: FormatOnEditOptions, entry: Constructe
     }
 
     return format(input);
+  };
+};
+
+/**
+ * The format-on-edit Policy's work after a Verdict ({@link formatOnEditRuleWith}), on the git reads of the process
+ * spawner and file system the Policies are given.
+ */
+export const formatOnEditRule = (options: FormatOnEditOptions, entry: ConstructedEntry): RuleAfterVerdict => {
+  const rule = formatOnEditRuleWith(options, entry);
+
+  return (input, verdict) => {
+    return rule(input, verdict).pipe(Effect.provideServiceEffect(GitReads, GitReads.make));
   };
 };
