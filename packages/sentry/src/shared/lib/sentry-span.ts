@@ -11,7 +11,7 @@ const MAX_CHILD_SPANS = 1000;
  * What the spans of one transaction share: its name, how it was sampled, the sampling context a service before it
  * fixed, the children ended so far, and where the root goes once it ends.
  */
-export interface SentryTransactionState {
+interface SentryTransactionState {
   readonly children: MutableRef.MutableRef<readonly TransactionSpan[]>;
   readonly incoming: Option.Option<DynamicSamplingContext>;
   readonly name: string;

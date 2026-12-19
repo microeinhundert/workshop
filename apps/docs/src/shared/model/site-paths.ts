@@ -27,7 +27,7 @@ export const SOCIAL_CARD_HEIGHT = 630;
  * The route below a sub-site's base under which the Markdown of every docs page is served, for agents and the "Copy
  * Markdown" button: `/docs/guides/testing` at `/markdown/docs/guides/testing.md`.
  */
-export const MARKDOWN_ROUTE = '/markdown';
+const MARKDOWN_ROUTE = '/markdown';
 
 /**
  * The path, below a sub-site's base, of the Markdown of the docs page at the given URL.

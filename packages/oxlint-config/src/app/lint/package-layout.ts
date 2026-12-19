@@ -28,17 +28,17 @@ const CONFIG_SUFFIX = '.config.ts';
  * The layers directly below `src/`, lowest first: what no single slice owns, the domain slices, the pages placed by
  * their route and the composition root with its adapters.
  */
-export const LAYERS: readonly string[] = ['shared', 'features', 'pages', 'app'];
+const LAYERS: readonly string[] = ['shared', 'features', 'pages', 'app'];
 
 /**
  * The segments, the only folders directly below `shared/` and a slice.
  */
-export const SEGMENTS: readonly string[] = ['model', 'lib', 'api', 'ui', 'client'];
+const SEGMENTS: readonly string[] = ['model', 'lib', 'api', 'ui', 'client'];
 
 /**
  * The adapters, the only folders directly below `app/`.
  */
-export const ADAPTERS: readonly string[] = ['cli', 'http', 'lint', 'mcp', 'rpc', 'ui', 'views', 'vite', 'lib'];
+const ADAPTERS: readonly string[] = ['cli', 'http', 'lint', 'mcp', 'rpc', 'ui', 'views', 'vite', 'lib'];
 
 /**
  * A kebab-case name: lowercase words and digits joined by single hyphens. A file's dotted suffixes (`.test.ts`,

@@ -9,7 +9,7 @@ import { packageReferences, referencePath, type References } from '../../shared/
  * string. A module that is not listed (`Effect`, `Match`, `Context`, `Schema`) holds builders whose first call returns
  * a function by design (`Effect.fn('name')(…)`), so a call applied on the spot is how they are written.
  */
-export const DATA_MODULES: HashSet.HashSet<string> = HashSet.make(
+const DATA_MODULES: HashSet.HashSet<string> = HashSet.make(
   'Array',
   'BigInt',
   'Boolean',
@@ -34,17 +34,7 @@ export const DATA_MODULES: HashSet.HashSet<string> = HashSet.make(
 /**
  * The constructors that return a function by design, which a module builds once.
  */
-export const FUNCTION_CONSTRUCTORS: HashSet.HashSet<string> = HashSet.make(
-  'Array.makeEquivalence',
-  'Array.makeOrder',
-  'Equivalence.Array',
-  'Equivalence.Tuple',
-  'Order.Array',
-  'Order.Tuple',
-  'Record.makeEquivalence',
-  'Tuple.makeEquivalence',
-  'Tuple.makeOrder',
-);
+const FUNCTION_CONSTRUCTORS: HashSet.HashSet<string> = HashSet.make('Array.makeEquivalence', 'Array.makeOrder', 'Equivalence.Array', 'Equivalence.Tuple', 'Order.Array', 'Order.Tuple', 'Record.makeEquivalence', 'Tuple.makeEquivalence', 'Tuple.makeOrder');
 
 /**
  * Whether a call is itself the callee of another call, as `Option.containsWith(equivalence)(a)` is of

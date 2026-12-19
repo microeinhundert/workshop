@@ -10,13 +10,13 @@ import { sourceRecordPlugin } from '#src/app/vite/source-record-plugin.ts';
 /**
  * The module of a project's docs app that exports its contribution, below the app's folder.
  */
-export const CONTRIBUTION_MODULE = 'src/app/contribution.ts';
+const CONTRIBUTION_MODULE = 'src/app/contribution.ts';
 
 /**
  * The stylesheet of a project's docs app that carries its look (its colours and the styles of its components), below
  * the app's folder, which the shell's `app.css` imports under {@link CONTRIBUTION_STYLES}.
  */
-export const CONTRIBUTION_STYLESHEET = 'src/app/contribution.css';
+const CONTRIBUTION_STYLESHEET = 'src/app/contribution.css';
 
 /**
  * The import name the shell's `app.css` reaches the project's stylesheet by.
@@ -27,7 +27,7 @@ export const CONTRIBUTION_STYLES = 'docs-contribution-styles';
  * What a project's `vite.config.ts` gives the shell: its docs app's folder, and what differs when the shell builds its
  * own fixture instead.
  */
-export interface DocsSiteOptions {
+interface DocsSiteOptions {
   /**
    * The base path of the deployment; the value of the environment when omitted.
    */

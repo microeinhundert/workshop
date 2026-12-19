@@ -43,12 +43,12 @@ export const EXPERIMENTAL_FIELDS: readonly string[] = ['monitors', 'themes'];
 /**
  * The names Claude Code keeps for its own plugins.
  */
-export const RESERVED_NAMES: readonly string[] = ['anthropic', 'anthropics', 'claude', 'claude-code', 'claude-mods'];
+const RESERVED_NAMES: readonly string[] = ['anthropic', 'anthropics', 'claude', 'claude-code', 'claude-mods'];
 
 /**
  * The prefixes Claude Code keeps for its own plugins.
  */
-export const RESERVED_PREFIXES: readonly string[] = ['anthropic-', 'anthropics-', 'claude-', 'cc-plugin-'];
+const RESERVED_PREFIXES: readonly string[] = ['anthropic-', 'anthropics-', 'claude-', 'cc-plugin-'];
 
 /**
  * A kebab-case name: lowercase letters and digits in words joined by single hyphens.
@@ -150,7 +150,7 @@ const nameTextDiagnostics = (file: string, name: string): readonly Diagnostic[] 
 /**
  * What reading the manifest name found: its problems, and the name when Claude Code can install the plugin under it.
  */
-export interface ManifestName {
+interface ManifestName {
   readonly diagnostics: readonly Diagnostic[];
   readonly name: Option.Option<string>;
 }

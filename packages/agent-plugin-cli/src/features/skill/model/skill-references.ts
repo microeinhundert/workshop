@@ -8,7 +8,7 @@ import { folderOf, resolvePath } from '#src/shared/model/package-path.ts';
 /**
  * The skill whose Markdown documents are checked: its package folder and the package it sits in.
  */
-export interface ReferenceScope {
+interface ReferenceScope {
   readonly folder: string;
   readonly snapshot: PluginSnapshot;
 }

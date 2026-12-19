@@ -8,7 +8,7 @@ import { requireObject } from '#src/shared/model/json-shape.ts';
 /**
  * The codes a JSON manifest reports when it is no regular file, no UTF-8, no JSON or no object.
  */
-export interface ManifestCodes {
+interface ManifestCodes {
   readonly malformed: string;
   readonly notFile: string;
   readonly notObject: string;

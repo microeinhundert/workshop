@@ -10,7 +10,7 @@ import { operationOf, secondsOf, SENTRY_SPAN_ORIGIN, spanDataOf, statusOf, trace
 /**
  * What a transaction event takes from the client rather than its spans.
  */
-export interface TransactionEventBase {
+interface TransactionEventBase {
   readonly environment: Option.Option<string>;
   readonly eventId: SentryEventId;
   readonly release: Option.Option<string>;

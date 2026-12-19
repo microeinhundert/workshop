@@ -21,7 +21,7 @@ interface ContentPath {
 /**
  * Where the plugin's content is, as far as it is declared and present, and the problems found on the way.
  */
-export interface PluginContent {
+interface PluginContent {
   readonly appsFile: Option.Option<string>;
   readonly diagnostics: readonly Diagnostic[];
   readonly mcpFile: Option.Option<string>;
@@ -39,22 +39,22 @@ interface PathReading {
 /**
  * The skills folder.
  */
-export const SKILLS_FOLDER = 'skills';
+const SKILLS_FOLDER = 'skills';
 
 /**
  * The file that binds registered MCP servers.
  */
-export const APPS_FILE = '.app.json';
+const APPS_FILE = '.app.json';
 
 /**
  * The MCP manifest of the codex layout.
  */
-export const CODEX_MCP_FILE = '.mcp.json';
+const CODEX_MCP_FILE = '.mcp.json';
 
 /**
  * The MCP manifest of the portable layout.
  */
-export const PORTABLE_MCP_FILE = 'mcp.json';
+const PORTABLE_MCP_FILE = 'mcp.json';
 
 /**
  * The `skills` field.

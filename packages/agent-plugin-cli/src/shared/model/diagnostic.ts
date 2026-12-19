@@ -4,12 +4,12 @@ import { Array, Schema } from 'effect';
  * How much a diagnostic weighs: an error makes the plugin invalid, a warning names something the host ignores or
  * adjusts.
  */
-export const SeveritySchema = Schema.Literals(['error', 'warning']);
+const SeveritySchema = Schema.Literals(['error', 'warning']);
 
 /**
  * How much a diagnostic weighs.
  */
-export type Severity = typeof SeveritySchema.Type;
+type Severity = typeof SeveritySchema.Type;
 
 /**
  * One problem found in a plugin: a stable code (the host's own code where it has one), the plugin-relative file it is

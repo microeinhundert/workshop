@@ -25,7 +25,7 @@ export interface DocsLink {
 /**
  * A button of the landing page: its label and where it leads (a path below the sub-site's base).
  */
-export interface DocsAction {
+interface DocsAction {
   readonly label: string;
   readonly to: string;
 }
@@ -64,7 +64,7 @@ export interface DocsHighlight {
  * pitch (also its description), the install command, the label and target of its main button, the reasons to use it,
  * a demo, the ways through the docs and the other main paths.
  */
-export interface DocsLanding {
+interface DocsLanding {
   readonly backdrop: ComponentType;
   readonly demo: ComponentType;
   readonly headline: string;
@@ -87,7 +87,7 @@ export interface DocsMarkProps {
  * A project's logo: the mark the navigation bar shows beside its name, and the same mark as SVG for the favicon, in
  * one colour that reads on a light and a dark tab bar.
  */
-export interface DocsBrand {
+interface DocsBrand {
   readonly faviconSvg: string;
   readonly mark: ComponentType<DocsMarkProps>;
 }
@@ -96,7 +96,7 @@ export interface DocsBrand {
  * The picture a link preview of any page of a project shows, as SVG at the size of the card
  * (`SOCIAL_CARD_WIDTH` by `SOCIAL_CARD_HEIGHT`), and what it shows for a reader who cannot see it.
  */
-export interface DocsSocialCard {
+interface DocsSocialCard {
   readonly alt: string;
   readonly svg: string;
 }

@@ -9,7 +9,7 @@ import type { SpecOutcome } from '#src/features/run/model/spec-outcome.ts';
 /**
  * How often a spec that was at fault is repaired before its case counts as inconclusive.
  */
-export const MAX_REPAIRS = 2;
+const MAX_REPAIRS = 2;
 
 /**
  * How a case ended: its verdict, the explanation of a verdict other than `passed`, and what the last run of its spec

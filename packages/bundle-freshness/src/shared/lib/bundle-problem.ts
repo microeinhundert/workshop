@@ -73,7 +73,7 @@ export const bundleCheck = <Failure, Services>(sources: readonly string[], furth
  * What `bundleProblem` checks besides the entry: the sources the bundle was built from (`bundledSources`), and a check
  * of a kit's own on what the build wrote, which runs once the sources agree.
  */
-export interface BundleCheck<Failure = never, Services = never> {
+interface BundleCheck<Failure = never, Services = never> {
   readonly further?: (root: string) => Effect.Effect<Option.Option<string>, Failure, Services>;
   readonly sources: readonly string[];
 }

@@ -7,7 +7,7 @@ import { type Diagnostic, failure } from '#src/shared/model/diagnostic.ts';
 /**
  * Where the catalog skill is looked for: the package and its skills folder.
  */
-export interface CatalogScope {
+interface CatalogScope {
   readonly catalog: Catalog;
   readonly folder: string;
   readonly snapshot: PluginSnapshot;

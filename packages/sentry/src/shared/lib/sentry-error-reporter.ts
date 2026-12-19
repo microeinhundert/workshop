@@ -19,7 +19,7 @@ const REPORTED_MECHANISM: SentryMechanism = {
  * failure and defect of a cause on its own, so each event describes only the error it was reported for; the whole cause
  * stays in the hint.
  */
-export const makeSentryErrorReporter = Effect.map(Effect.service(SentryClient), (client) => {
+const makeSentryErrorReporter = Effect.map(Effect.service(SentryClient), (client) => {
   return ErrorReporter.make((report) => {
     const hint = {
       cause: Option.some(report.cause),

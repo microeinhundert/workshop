@@ -113,7 +113,7 @@ export const documentOf = (root: Schema.Json): SchemaDocument => {
  * A JSON Schema with its references followed: its keywords, and the definitions followed to reach them, so that a
  * recursive definition ends instead of looping. None for a reference already followed or to no definition.
  */
-export interface Resolved {
+interface Resolved {
   readonly followed: readonly string[];
   readonly keywords: Keywords;
 }

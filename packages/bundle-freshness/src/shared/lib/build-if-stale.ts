@@ -11,7 +11,7 @@ import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
  * What a kit's `pretest` step is told: its name, which leads the line it prints, the package's folder, the command that
  * builds it and, optionally, the check of its own on what the build wrote (`bundleProblem`).
  */
-export interface PretestBuild<Failure = never, Services = never> {
+interface PretestBuild<Failure = never, Services = never> {
   readonly build: BuildCommand;
   readonly further?: (root: string) => Effect.Effect<Option.Option<string>, Failure, Services>;
   readonly name: string;

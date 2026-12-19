@@ -7,7 +7,7 @@ import { PACKAGE_MANAGER_TABS } from '#src/shared/model/package-managers.ts';
  * far to the plugins to run. A plugin changes the page's syntax tree in place: one that copies a node garbles the
  * processed Markdown the files for agents and the "Copy Markdown" button serve.
  */
-export type RemarkPlugins = NonNullable<NonNullable<Parameters<typeof applyMdxPreset>[0]>['remarkPlugins']>;
+type RemarkPlugins = NonNullable<NonNullable<Parameters<typeof applyMdxPreset>[0]>['remarkPlugins']>;
 
 /**
  * The `postprocess` option of a project's `defineDocs` collection: the processed Markdown of each page, its embedded

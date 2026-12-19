@@ -38,7 +38,7 @@ export const unloadableConfig = (tool: KitTool, file: ConfigFile, problem: strin
  * An import of the configuration that Node refused because the module it names does not export the name: the module
  * as the import wrote it and the missing name.
  */
-export interface MissingExport {
+interface MissingExport {
   readonly module: string;
   readonly name: string;
 }

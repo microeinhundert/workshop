@@ -15,7 +15,7 @@ export interface FileEntry {
  * An entry of the package that holds no bytes of its own: a folder, a symbolic link (never followed) or a special
  * file.
  */
-export interface OtherEntry {
+interface OtherEntry {
   readonly path: string;
   readonly type: 'directory' | 'other' | 'symlink';
 }
