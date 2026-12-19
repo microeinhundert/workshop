@@ -73,6 +73,20 @@ describe('Changeset partition', () => {
       title: 'a changeset spanning two Projects',
     },
     {
+      changesets: [patchOf('brave-cats', ['@acme/widgets', '@acme/gadgets', '@acme/sprockets'])],
+      problem: 'The changeset `brave-cats` names packages of 3 Projects, `widgets` (`@acme/widgets`), `gadgets` (`@acme/gadgets`) and `sprockets` (`@acme/sprockets`): split it into one changeset per Project',
+      projects: [
+        WIDGETS,
+        GADGETS,
+        {
+          file: 'packages/sprockets/release.config.ts',
+          name: 'sprockets',
+          workspaces: ['@acme/sprockets'],
+        },
+      ],
+      title: 'a changeset spanning three Projects',
+    },
+    {
       changesets: [patchOf('brave-cats', ['@acme/widgets', '@acme/sprockets'])],
       problem: "The changeset `brave-cats` names `@acme/sprockets`, which no Project's targets ship: add a target for it to a Project or remove it from the changeset",
       projects: [WIDGETS, GADGETS],

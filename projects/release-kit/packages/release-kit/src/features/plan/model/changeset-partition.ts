@@ -143,11 +143,14 @@ const spanningProblems = (projects: readonly ProjectWorkspaces[], changeset: Pen
     });
   });
 
-  if (owners.length < 2) {
+  if (!Array.isReadonlyArrayNonEmpty(owners) || owners.length < 2) {
     return [];
   }
 
-  return [`The changeset \`${changeset.id}\` names packages of two Projects, ${Array.join(owners, ' and ')}: split it into one changeset per Project`];
+  const count = owners.length === 2 ? 'two' : String(owners.length);
+  const named = `${Array.join(Array.initNonEmpty(owners), ', ')} and ${Array.lastNonEmpty(owners)}`;
+
+  return [`The changeset \`${changeset.id}\` names packages of ${count} Projects, ${named}: split it into one changeset per Project`];
 };
 
 /**

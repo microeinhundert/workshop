@@ -1,6 +1,4 @@
 ---
-'@microeinhundert/release-kit': patch
-'@microeinhundert/harness-kit': patch
 '@microeinhundert/workspace-checks': patch
 ---
 
