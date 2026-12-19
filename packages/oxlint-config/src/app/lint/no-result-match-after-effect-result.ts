@@ -1,6 +1,7 @@
 import { Array, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { containsNode } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { isReassigned } from '../../shared/lib/variable-bindings.ts';
@@ -68,7 +69,7 @@ const matchesValue = (references: References, call: ESTree.Node, value: ESTree.N
   }
 
   if (isMatchCall(references, call, 2)) {
-    return Option.contains(Array.head(call.arguments), value);
+    return containsNode(Array.head(call.arguments), value);
   }
 
   return Option.exists(pipeCall(references, call), ({ steps, value: piped }) => {

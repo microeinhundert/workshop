@@ -5,6 +5,7 @@ import { effectFnSpanName } from '../effect-fn-span-name.ts';
 import { failureModuleName } from '../failure-module-name.ts';
 import { logEventName } from '../log-event-name.ts';
 import { noSemaphoreInWorkers } from '../no-semaphore-in-workers.ts';
+import { noStructuralNodeCompare } from '../no-structural-node-compare.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessExtendEnv } from '../require-child-process-extend-env.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
@@ -44,6 +45,10 @@ export const effectRules: RuleTable = {
     level: 'off',
     note: 'A package that bundles into a Worker enables it for src/**; a limit shared across requests is a fair permit line there.',
     rule: noSemaphoreInWorkers,
+  },
+  'no-structural-node-compare': {
+    level: 'error',
+    rule: noStructuralNodeCompare,
   },
   'redacted-secret-config': {
     level: 'error',

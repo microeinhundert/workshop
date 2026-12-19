@@ -2,7 +2,7 @@ import { Array, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isNodeOfType, isRuntimeFunction } from '../../shared/lib/node-types.ts';
+import { isNodeOfType, isRuntimeFunction, listContainsNode } from '../../shared/lib/node-types.ts';
 import { typeArgument, typeReferenceName } from '../../shared/lib/type-references.ts';
 
 /**
@@ -20,7 +20,7 @@ const holdsInSignature = (owner: ESTree.Node, node: ESTree.Node): boolean => {
     return false;
   }
 
-  return owner.returnType === node || Array.contains(owner.params, node);
+  return owner.returnType === node || listContainsNode(owner.params, node);
 };
 
 /**
