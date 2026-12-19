@@ -1,8 +1,10 @@
 import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Duration, Effect, Path, Predicate } from 'effect';
+import { Duration, Effect, Layer, Path, Predicate, Ref } from 'effect';
+import { HttpServer } from 'effect/http';
 import { ChildProcess } from 'effect/process';
 
+import { refusingGitHubApi } from '#tests/helpers/refusing-github-api.ts';
 import { spawnedBinEnv } from '#tests/helpers/spawned-bin-env.ts';
 
 /**
@@ -39,13 +41,26 @@ export interface BinSetting {
 }
 
 /**
+ * Starts a local stand-in for GitHub's REST API that refuses every read ({@link refusingGitHubApi}) for the scope, and
+ * returns its address.
+ */
+const standInGitHub = Effect.gen(function* () {
+  const authorizations = yield* Ref.make<readonly string[]>([]);
+  const api = yield* Layer.build(refusingGitHubApi(authorizations));
+
+  return yield* HttpServer.addressFormattedWith(Effect.succeed).pipe(Effect.provideContext(api));
+});
+
+/**
  * Runs the bin from the package's sources, `release-kit plan --config release.config.ts`, in a repository whose
  * `release.config.ts` is the given text, as a job of `acme/widgets` would (outside GitHub Actions unless the case says
  * so, with what the case adds); returns its exit code and what it wrote, or fails when it has not ended by
- * {@link RUN_DEADLINE}.
+ * {@link RUN_DEADLINE}. Its GitHub is a local stand-in that refuses every read ({@link refusingGitHubApi}), so no run
+ * reaches the real API or depends on the machine's token.
  */
 export const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boolean, { env = {}, files = {}, preload }: BinSetting = {}) {
   const path = yield* Path.Path;
+  const origin = yield* standInGitHub;
 
   const root = yield* temporaryDirectory({
     ...files,
@@ -61,9 +76,11 @@ export const planIn = Effect.fn('planIn')(function* (configText: string, inActio
       cwd: root,
       env: {
         GITHUB_ACTIONS: inActions ? 'true' : undefined,
+        GITHUB_API_URL: origin,
         GITHUB_OUTPUT: undefined,
         GITHUB_REPOSITORY: 'acme/widgets',
         GITHUB_STEP_SUMMARY: undefined,
+        GITHUB_TOKEN: 'stand-in-token',
         ...spawnedBinEnv(),
         ...env,
       },
