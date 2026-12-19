@@ -54,12 +54,13 @@ const ruleFiles = Effect.fn('ruleFiles')(function* (root: string, { area, name }
 });
 
 /**
- * Fails for a rule whose module or suite exists, or that its registry names; gives the registry's text otherwise.
+ * Fails for a rule whose module exists or that its registry names; gives the registry's text otherwise. A suite that
+ * exists is no obstacle: it was written first, and the scaffold keeps it.
  */
 const unregisteredIn = Effect.fn('unregisteredIn')(function* (files: RuleFiles, name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const taken = yield* Effect.filter([files.module, files.suite], (file) => {
+  const taken = yield* Effect.filter([files.module], (file) => {
     return fileSystem.exists(file);
   });
 
@@ -75,11 +76,29 @@ const unregisteredIn = Effect.fn('unregisteredIn')(function* (files: RuleFiles, 
 });
 
 /**
+ * Writes the suite of a rule and says so, or keeps the suite that exists.
+ */
+const writeSuite = Effect.fn('writeSuite')(function* (files: RuleFiles, name: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const suiteExists = yield* fileSystem.exists(files.suite);
+
+  if (suiteExists) {
+    yield* Console.log(`wrote ${files.module} and the entry in ${files.registry}; kept ${files.suite}`);
+
+    return;
+  }
+
+  yield* fileSystem.writeFileString(files.suite, ruleSuite(name));
+
+  yield* Console.log(`wrote ${files.module}, ${files.suite} and the entry in ${files.registry}`);
+});
+
+/**
  * Writes a new house rule from the template: its module `src/app/lint/<name>.ts`, its suite
  * `tests/app/lint/<name>.test.ts` with a rejected case the rule does not report yet, and its import and entry, at the
  * level asked for, in the area's module of `src/app/lint/registry/`. It writes nothing for a name that is no kebab-case
- * rule name, for a rule whose module or suite exists or that its registry names, or for a rule that is off without a
- * note.
+ * rule name, for a rule whose module exists or that its registry names, or for a rule that is off without a note. A
+ * suite that exists is kept: a rule written test-first has its suite before its module.
  */
 export const scaffoldRule = Effect.fn('scaffoldRule')(function* (root: string, request: ScaffoldRequest) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -94,10 +113,9 @@ export const scaffoldRule = Effect.fn('scaffoldRule')(function* (root: string, r
     recursive: true,
   });
   yield* fileSystem.writeFileString(files.module, ruleModule(request.name));
-  yield* fileSystem.writeFileString(files.suite, ruleSuite(request.name));
   yield* fileSystem.writeFileString(files.registry, registerRule(registry, request));
 
-  yield* Console.log(`wrote ${files.module}, ${files.suite} and the entry in ${files.registry}`);
+  yield* writeSuite(files, request.name);
 });
 
 /**

@@ -63,6 +63,56 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('keeps a suite written before the rule, and writes the module and the entry', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'src/app/lint/registry/ui-rules.ts': UI_REGISTRY,
+        'tests/app/lint/alpha-rule.test.ts': '// written first\n',
+      });
+
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      yield* scaffoldRule(root, {
+        area: 'ui',
+        level: 'error',
+        name: 'alpha-rule',
+        note: Option.none(),
+      });
+
+      const suite = yield* fileSystem.readFileString(path.join(root, 'tests/app/lint/alpha-rule.test.ts'));
+      const rule = yield* fileSystem.readFileString(path.join(root, 'src/app/lint/alpha-rule.ts'));
+      const registry = yield* fileSystem.readFileString(path.join(root, 'src/app/lint/registry/ui-rules.ts'));
+      const lines = yield* TestConsole.logLines;
+
+      assert.strictEqual(suite, '// written first\n');
+      assert.include(rule, 'export const alphaRule = defineRule({');
+      assert.include(registry, "  'alpha-rule': {");
+      assert.include(Array.join(Array.filter(lines, Predicate.isString), '\n'), 'kept ');
+    });
+  });
+
+  it.effect('refuses a rule whose module exists, leaving the suite alone', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'src/app/lint/alpha-rule.ts': '// taken\n',
+        'src/app/lint/registry/ui-rules.ts': UI_REGISTRY,
+      });
+
+      const failure = yield* Effect.flip(
+        scaffoldRule(root, {
+          area: 'ui',
+          level: 'error',
+          name: 'alpha-rule',
+          note: Option.none(),
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'RuleNotScaffolded');
+      assert.include(failure.message, 'alpha-rule.ts');
+    });
+  });
+
   it.effect('refuses a name that is no kebab-case rule name, writing nothing', () => {
     return Effect.gen(function* () {
       const root = yield* packageFolder;
