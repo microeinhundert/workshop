@@ -39,38 +39,47 @@
   "exports": {
     ".": {
       "types": "./dist/harness-kit.d.mts",
+      "microeinhundert-source": "./src/app/harness-kit.ts",
       "default": "./dist/harness-kit.mjs"
     },
     "./effect": {
       "types": "./dist/effect.d.mts",
+      "microeinhundert-source": "./src/app/effect.ts",
       "default": "./dist/effect.mjs"
     },
     "./effect/cli": {
       "types": "./dist/effect/cli.d.mts",
+      "microeinhundert-source": "./src/app/effect-cli.ts",
       "default": "./dist/effect/cli.mjs"
     },
     "./effect/platform-node": {
       "types": "./dist/effect/platform-node.d.mts",
+      "microeinhundert-source": "./src/app/effect-platform-node.ts",
       "default": "./dist/effect/platform-node.mjs"
     },
     "./effect/process": {
       "types": "./dist/effect/process.d.mts",
+      "microeinhundert-source": "./src/app/effect-process.ts",
       "default": "./dist/effect/process.mjs"
     },
     "./effect/testing": {
       "types": "./dist/effect/testing.d.mts",
+      "microeinhundert-source": "./src/app/effect-testing.ts",
       "default": "./dist/effect/testing.mjs"
     },
     "./github": {
       "types": "./dist/github.d.mts",
+      "microeinhundert-source": "./src/app/github.ts",
       "default": "./dist/github.mjs"
     },
     "./jira": {
       "types": "./dist/jira.d.mts",
+      "microeinhundert-source": "./src/app/jira.ts",
       "default": "./dist/jira.mjs"
     },
     "./testing": {
       "types": "./dist/testing.d.mts",
+      "microeinhundert-source": "./src/app/testing.ts",
       "default": "./dist/testing.mjs"
     }
   },

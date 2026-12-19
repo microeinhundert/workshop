@@ -16,7 +16,7 @@ A change to harness-kit's public surface (its commands and flags, configuration 
 
 ## The repository runs on the kit
 
-The repository's own hooks run the kit (`.claude/settings.json`, generated from the root `harness.config.ts`). The deny rules `settings sync` writes into the settings keep an agent from editing both files: a person changes the configuration, runs `npx harness-kit settings sync` and commits both, since CI runs the root's `settings:check` task. The root `prepare` script builds the kit on every `npm ci`; while its `dist/` is missing, the hooks print a note and do not run, and the permission rules still hold, until `npm ci --prefix <repository root>` reinstalls or `npm run build -w @microeinhundert/harness-kit` rebuilds it.
+The repository's own hooks run the kit (`.claude/settings.json`, generated from the root `harness.config.ts`). The deny rules `settings sync` writes into the settings keep an agent from editing both files: a person changes the configuration, runs `npx harness-kit settings sync` and commits both, since CI runs the root's `settings:check` task, which runs the kit from its source and needs no build (as `stop:check` does, through `scripts/kit-from-source.sh`). The root `prepare` script builds the kit on every `npm ci`; while its `dist/` is missing, the hooks print a note and do not run, and the permission rules still hold, until `npm ci --prefix <repository root>` reinstalls or `npm run build -w @microeinhundert/harness-kit` rebuilds it. `npx harness-kit` runs the bin from `src/` meanwhile, slower, with a note on standard error.
 
 ## Domain
 

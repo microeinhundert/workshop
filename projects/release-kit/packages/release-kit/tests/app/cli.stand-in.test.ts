@@ -43,9 +43,50 @@ const runStandIn = Effect.fnUntraced(function* (files: { readonly [key: string]:
   );
 });
 
+/**
+ * A package laid out as release-kit is in its repository, with a bin source that answers from a module it imports by
+ * the package's own name: the import reaches `src/` only under the export condition the stand-in adds when it runs the
+ * source, and `dist/entry.mjs` is never there.
+ */
+const SOURCE_PACKAGE = {
+  // JSON as text, since the order of an export's conditions is what Node matches them in: `default` comes last.
+  'package.json': '{"name":"probe-kit","type":"module","exports":{".":{"microeinhundert-source":"./src/app/entry.ts","default":"./dist/entry.mjs"}}}\n',
+  'src/app/bin.ts': "import { origin } from 'probe-kit';\n\nprocess.stdout.write(origin + '\\n');\n",
+  'src/app/entry.ts': "export const origin: string = 'source';\n",
+};
+
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('release-kit stand-in bin', (it) => {
+  it.effect(
+    'runs the bin from src/, resolving the package to its sources, where the bundle is not built',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* runStandIn(SOURCE_PACKAGE);
+
+        assert.deepStrictEqual([run.exitCode, run.stdout], [ChildProcessSpawner.ExitCode(0), 'source\n']);
+        assert.include(run.stderr, 'release-kit: dist/cli.mjs is not built, so it runs from src/');
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'runs the bin from src/ where the bundle is cut off',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* runStandIn({
+          ...SOURCE_PACKAGE,
+          'dist/cli.mjs': 'export const cut = ;',
+        });
+
+        assert.deepStrictEqual([run.exitCode, run.stdout], [ChildProcessSpawner.ExitCode(0), 'source\n']);
+        assert.include(run.stderr, 'release-kit: dist/cli.mjs could not be loaded');
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
   it.effect(
     'ends with 1, naming the build to run, where the bundle is cut off',
     () => {

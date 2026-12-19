@@ -40,6 +40,7 @@
   "exports": {
     ".": {
       "types": "./dist/release-kit.d.mts",
+      "microeinhundert-source": "./src/app/release-kit.ts",
       "default": "./dist/release-kit.mjs"
     }
   },

@@ -43,7 +43,68 @@ const runBin = (bin: string, args: readonly string[]) => {
   );
 };
 
+/**
+ * A package laid out as the kit is in its repository, with a bin source that answers from a module it imports by the
+ * package's own name: the import reaches `src/` only under the export condition the stand-in adds when it runs the
+ * source, and `dist/entry.mjs` is never there.
+ */
+const SOURCE_PACKAGE = {
+  // JSON as text, since the order of an export's conditions is what Node matches them in: `default` comes last.
+  'package.json': '{"name":"probe-kit","type":"module","exports":{".":{"microeinhundert-source":"./src/app/entry.ts","default":"./dist/entry.mjs"}}}\n',
+  'src/app/bin.ts': "import { origin } from 'probe-kit';\n\nprocess.stdout.write(origin + ': ' + process.argv.slice(2).join(' ') + '\\n');\n",
+  'src/app/entry.ts': "export const origin: string = 'source';\n",
+};
+
+/**
+ * Copies the committed stand-in into a temporary package holding the given files, and runs it with `settings check`.
+ */
+const runStandInWith = Effect.fnUntraced(function* (files: { readonly [file: string]: string }) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const checkout = yield* temporaryDirectory(files);
+  const copy = path.join(checkout, 'bin', 'harness-kit.mjs');
+
+  yield* fileSystem.makeDirectory(path.dirname(copy), {
+    recursive: true,
+  });
+  yield* fileSystem.copyFile(path.join(import.meta.dirname, ...LINKED_BIN), copy);
+
+  return yield* runBin(copy, ['settings', 'check']);
+});
+
 layer(NodeServices.layer)('The harness-kit command as npm links it', (it) => {
+  it.effect('runs the bin from src/, resolving the package to its sources, where dist/ is not built', () => {
+    return Effect.gen(function* () {
+      const run = yield* runStandInWith(SOURCE_PACKAGE);
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [0, 'source: settings check\n']);
+      assert.include(run.stderr, 'harness-kit: dist/cli.mjs is not built, so it runs from src/');
+    });
+  });
+
+  it.effect('runs the bin from src/ where the bundle itself cannot be loaded', () => {
+    return Effect.gen(function* () {
+      const run = yield* runStandInWith({
+        ...SOURCE_PACKAGE,
+        'dist/cli.mjs': 'export const truncated = (',
+      });
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [0, 'source: settings check\n']);
+      assert.include(run.stderr, 'harness-kit: dist/cli.mjs could not be loaded');
+    });
+  });
+
+  it.effect('says the bundle cannot load and exits with 2 where it is cut off and there is no source', () => {
+    return Effect.gen(function* () {
+      const run = yield* runStandInWith({
+        'dist/cli.mjs': 'export const truncated = (',
+      });
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [2, '']);
+      assert.include(run.stderr, 'harness-kit could not load its command line');
+    });
+  });
+
   it.effect('has a committed, executable bin/harness-kit.mjs, which exists before dist/ is built', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

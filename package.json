@@ -25,13 +25,13 @@
     "lint": "turbo run lint",
     "lint:workflows": "sh scripts/lint-workflows.sh",
     "prepare": "sh scripts/prepare.sh",
-    "settings:check": "harness-kit settings check",
+    "settings:check": "sh scripts/kit-from-source.sh harness-kit settings check",
     "stop:check": "sh scripts/stop-check.sh",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage --concurrency=1",
     "typecheck": "turbo run typecheck",
     "watch": "turbo watch fmt:check fmt:root:check lint typecheck test",
-    "workspace:check": "workspace-checks check"
+    "workspace:check": "sh scripts/kit-from-source.sh workspace-checks check"
   },
   "devDependencies": {
     "@changesets/cli": "3.2.0",

@@ -12,7 +12,7 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 ## How the repository consumes it
 
 - The root names this package and `@microeinhundert/repository-checks`, which its configuration imports, as **peer** dependencies, as every workspace whose bin the root runs is ([Tooling](../../../../docs/conventions.md#tooling) says why).
-- The root's `workspace:check` turbo task runs the bin from this package's build. No suite of the package checks the repository itself.
+- The root's `workspace:check` turbo task runs the bin from this package's source (`scripts/kit-from-source.sh`): under the export condition `microeinhundert-source` the manifest maps every entry to its `src/` module, so the root configuration and `repository-checks` load the same modules as the bin and no build is needed. The committed stand-in `bin/workspace-checks.mjs` falls back to `src/` the same way where `dist/` is missing or cannot be loaded and `src/` is there, as it is only in this repository. No suite of the package checks the repository itself.
 - The repository's own conventions are Checks of `repository-checks`, built with `checkConstructor` and placed in the root configuration as Checks written in code.
 
 ## Testing
