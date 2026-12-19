@@ -260,6 +260,8 @@ export const ruleSuite = (name: string): string => {
         messageId: 'finding',
       };
 
+      // Write each case and each error as an object with one key per line (house/require-multiline-objects), and a table
+      // of cases as the rows of an it.each, each row an object (house/each-object-rows).
       ruleTester.run('house/${name}', ${constantName(name)}, {
         invalid: [
           {
