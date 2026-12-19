@@ -1,6 +1,6 @@
 # Effect community sources (annotated)
 
-This bibliography was compiled on 2026-11-18, for `effect@4.1.4`. Context for dating the sources:
+This bibliography was compiled on 2026-11-18, for `effect@4.1.4` (the date stamp of the survey; the repository's installed Effect is 4.2.1, and the Effect versions listed below are those the surveyed repositories declare). Context for dating the sources:
 
 - Effect 4.0 shipped stable on 30 Sep 2026, and 4.1 on 20 Oct 2026.
 - The current repo is `Effect-TS/effect`. `Effect-TS/effect-smol`, the v4 beta repo, has been stale since Jul 2026.

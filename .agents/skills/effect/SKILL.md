@@ -368,10 +368,10 @@ Outbound wire shapes: return domain values from use cases and encode them at the
 - `effect/ai` `McpSchema` (`CallToolResult`, `TextContent`, `ImageContent`, `ResourceLink`) builds MCP tool
   results with `.make(...)`; `McpServer` uses a tool's `success` schema as `structuredContent`. Plain JSON
   tools go through `Toolkit` + `McpServer.toolkit`; a result with images or resource links needs
-  the `addTool` method of the `McpServer.McpServer` service (see `references/official-platform.md` for the 4.1.4 MCP wire details).
+  the `addTool` method of the `McpServer.McpServer` service (see `references/official-platform.md` for the MCP wire details, read in 4.1.4 and rechecked on 4.2.1 only where it says so).
 
 Inbound wire shapes decode straight into the domain shape the use case takes; no mapping function sits between them.
-Verified in 4.1.4:
+Read in 4.1.4 `_(unverified on 4.2.1: the APIs named below still exist there, their behaviour was not rerun)_`:
 
 - An input names its fields as the domain does and is a schema of its feature's `model/`, so a tool that addresses a
   generation and adds fields takes a model schema built with `addressedInput({ … })` (`EditRequestSchema = addressedInput({ instruction: Schema.String })`), and its use case takes the decoded value as its one parameter

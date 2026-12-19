@@ -268,7 +268,7 @@ export default {
 
 - **Bindings.** Keep `R2Bucket` handles and per-user storage out of the cached layer. Construct them from the request context inside handlers.
 - **User scoping.** Provide user-scoped services per request, either through the context or with `Effect.provide(UserLayer(userId), { local: true })`.
-- **Status.** This is ⚠️ unverified end-to-end on 4.1.4. Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
+- **Status.** This is ⚠️ unverified end-to-end (read on 4.1.4, not rerun on 4.2.1, where `Layer.CurrentMemoMap`, `Layer.buildWithMemoMap` and `Context.omit` still exist). Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
 - **Defensive variant.** If in doubt, copy alchemy: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))` ✅. Both exports exist.
 
 ### 4.2 One `Context.Service` per binding, built by a validated layer
