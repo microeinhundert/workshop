@@ -102,7 +102,7 @@ scriptRuleTester.run('house/prefer-effect-match', preferEffectMatch, {
 });
 
 describe('house/prefer-effect-match message', () => {
-  it.each(['preferMatch', 'preferMatchStatement', 'preferTwoWay'])('%s names both rewrites', (messageId) => {
+  it.each([{ messageId: 'preferMatch' }, { messageId: 'preferMatchStatement' }, { messageId: 'preferTwoWay' }])('$messageId names both rewrites', ({ messageId }) => {
     const message = messageOf(preferEffectMatch, messageId);
 
     assert.include(message, 'an early return');
