@@ -83,3 +83,17 @@ export const packageExports = (value: ExportsTree | undefined): readonly Package
     return targetsOf(nested, subpath, []);
   });
 };
+
+/**
+ * Every target of a manifest's `imports`, whose keys (`#src/*`) are the subpaths: the subpath is the key as written.
+ * None when it has no `imports`.
+ */
+export const packageImports = (value: ExportsTree | undefined): readonly PackageExport[] => {
+  if (Predicate.isUndefined(value) || Predicate.isString(value) || Predicate.isNull(value) || Array.isArray<ExportsTree>(value)) {
+    return [];
+  }
+
+  return Array.flatMap(Record.toEntries(value), ([subpath, nested]) => {
+    return targetsOf(nested, subpath, []);
+  });
+};

@@ -54,8 +54,10 @@ export const DEPENDENCY_FIELDS = Struct.keys(DependencyFieldsSchema.fields);
  */
 const MANIFEST_FIELDS = {
   ...DependencyFieldsSchema.fields,
+  bin: Schema.Union([Schema.String, Schema.Record(Schema.String, Schema.String)]).pipe(Schema.optionalKey),
   devEngines: Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.optionalKey),
   exports: Schema.String.pipe(Schema.NullOr, Schema.Tree, Schema.optionalKey),
+  imports: Schema.String.pipe(Schema.NullOr, Schema.Tree, Schema.optionalKey),
   name: Schema.String.pipe(Schema.optionalKey),
   overrides: Schema.Record(Schema.String, Schema.Unknown).pipe(Schema.optionalKey),
   private: Schema.Boolean.pipe(Schema.optionalKey),
@@ -68,7 +70,8 @@ const MANIFEST_FIELDS = {
 /**
  * A `package.json`, reduced to the fields the repository's tools read, each optional, so that a root manifest, a
  * package's and a fixture's decode alike: its name, version and privacy, its dependencies by kind and the root's
- * `overrides` (whose values may nest, so they stay unknown), its `exports` (a tree whose leaves are a target or `null`,
+ * `overrides` (whose values may nest, so they stay unknown), its `bin` (a path or a map of command names to paths), its
+ * `imports` and its `exports` (trees whose leaves are a target or `null`,
  * since a list of fallbacks and an object of subpaths or conditions may nest in any order), its `scripts`, its
  * `devEngines`, its `repository` and its `workspaces`. Every other key is ignored, so a manifest decodes whatever else
  * it holds.

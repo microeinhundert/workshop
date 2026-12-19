@@ -55,6 +55,17 @@ Reports your repository's name, `names.repository.name`, outside the files liste
 
 Reports a project lacking a file of `projectFiles.required`. Where `projectFiles.glossary` is set, it also reports a project's glossary missing from the map, and a map entry whose glossary does not exist. A required file or a linked glossary that exists but is not tracked yet says so and asks for `git add`. No options.
 
+## What the code exports
+
+### `unused-exports`
+
+Reports an export of a workspace's source that no module outside its own file imports (the subject says `unused export`), and one that only tests import (`test-only export`); the baseline keeps the two apart. It reads the imports of every JavaScript and TypeScript file: `import`, `export … from`, `export *`, `import()` and `import type`, resolved through relative paths, the `imports` map of each package (`#…` subpaths) and the `exports` of each workspace package name. A barrel's re-export counts only where something imports that name from the barrel, and `export *` forwards the names its importers ask for. A namespace import, a dynamic import and `export * as` reach every export of the module. Type-only exports count like any other.
+
+The roots, whose exports something outside the repository uses, are the targets of each workspace's `exports`, its `bin` entries and the `*.config.*` files; they are not reported. The reading is textual, written for formatted code with the statements at the start of a line. Options:
+
+- `roots`: further files and folders to treat as roots, such as modules a framework loads by path.
+- `testFolders`: the names of the folders whose modules are tests (`tests` by default); a file named `*.test.*` or `*.spec.*` is a test wherever it sits.
+
 ## Links and tooling
 
 ### `broken-link`
