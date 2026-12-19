@@ -41,9 +41,10 @@ export const repositoryWith = Effect.fn('repositoryWith')(function* (config: Sch
 
 /**
  * Where a case's plan runs: the world whose GitHub, npm and git it reads (an empty one unless given), with the case's
- * overrides.
+ * overrides, and the command it runs (`plan` unless given).
  */
 export interface PlanWorld {
+  readonly command?: readonly string[];
   readonly overrides?: PortOverrides;
   readonly world?: FakeWorld;
 }
@@ -60,7 +61,7 @@ export const runPlan = Effect.fn('runPlan')(function* (configFile: string, env: 
     env,
   });
 
-  const exit = yield* releaseKit(['plan', '--config', configFile]).pipe(
+  const exit = yield* releaseKit([...(where.command ?? ['plan']), '--config', configFile]).pipe(
     Effect.provideService(Runner, recordedRunner(report)),
     Effect.provideServiceEffect(Changesets, Changesets.make),
     withWorldPlatforms(world, where.overrides),
