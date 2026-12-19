@@ -8,7 +8,7 @@ import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
  * One worktree `git worktree list --porcelain` names: its folder, and whether it is the folder of a bare repository,
  * which has no files checked out.
  */
-export interface WorktreeEntry {
+interface WorktreeEntry {
   readonly bare: boolean;
   readonly folder: string;
 }
