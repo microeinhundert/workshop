@@ -3,7 +3,7 @@ import { Array, Config, Effect, FileSystem, Option, Path, pipe, Result, String }
 import { changedSinceBuild } from '#src/shared/lib/source-hashes.ts';
 import type { BuiltPage } from '#src/shared/model/site-links.ts';
 import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
-import { SiteNotBuilt } from '#tests/helpers/built-site-failures.ts';
+import { PageFilterMatchesNothing, SiteNotBuilt } from '#tests/helpers/built-site-failures.ts';
 
 /**
  * The folder the build lays the site out in, as GitHub Pages serves it below the base path. The shared suites read it,
@@ -149,6 +149,34 @@ const filterEntries = (filter: string) => {
 };
 
 /**
+ * How many page paths a failure of the filter lists.
+ */
+const LISTED_PAGES = 20;
+
+/**
+ * The page paths a filter could have matched, as a failure lists them: the first {@link LISTED_PAGES}, then how many
+ * more there are.
+ */
+const pageListing = (paths: readonly string[]) => {
+  const listed = pipe(
+    paths,
+    Array.take(LISTED_PAGES),
+    Array.map((page) => {
+      return `\`${page}\``;
+    }),
+    Array.join(', '),
+  );
+
+  const rest = paths.length - LISTED_PAGES;
+
+  if (rest <= 0) {
+    return listed;
+  }
+
+  return `${listed} and ${rest} more`;
+};
+
+/**
  * The pages whose path holds an entry of the filter, a comma-separated list; every page without one. A filter that
  * matches no page fails, since a run that visited none would pass.
  */
@@ -171,8 +199,8 @@ export const selectPagePaths = Effect.fn('selectPagePaths')(function* (paths: re
   });
 
   if (!Array.isReadonlyArrayNonEmpty(chosen)) {
-    return yield* SiteNotBuilt.make({
-      message: `${PAGES_VARIABLE}=${filter.value} matches no page of the built site: it lists text that a page's path holds, comma-separated (\`docs/guides/first-steps\` or \`first-steps\`).`,
+    return yield* PageFilterMatchesNothing.make({
+      message: `${PAGES_VARIABLE}=${filter.value} matches no page of the built site: it lists text that a page's path holds, comma-separated (\`docs/guides/first-steps\` or \`first-steps\`). The built pages: ${pageListing(paths)}.`,
     });
   }
 

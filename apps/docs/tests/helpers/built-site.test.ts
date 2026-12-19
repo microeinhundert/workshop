@@ -157,11 +157,11 @@ layer(NodeServices.layer)('checkBuiltSite', (it) => {
 
   it.effect('fails naming the filter when it matches no page, so a typo cannot pass a run that checked nothing', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(selectPagePaths(['docs/a'], Option.some('nope')));
+      const failure = yield* Effect.flip(selectPagePaths(['docs/a', 'docs/b'], Option.some('nope')));
 
-      assert.strictEqual(failure._tag, 'SiteNotBuilt');
-      assert.include(failure.message, 'DOCS_PAGES');
-      assert.include(failure.message, 'nope');
+      assert.strictEqual(failure._tag, 'PageFilterMatchesNothing');
+      assert.include(failure.message, 'DOCS_PAGES=nope');
+      assert.include(failure.message, '`docs/a`, `docs/b`');
     });
   });
 });
