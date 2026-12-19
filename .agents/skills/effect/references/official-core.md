@@ -1,6 +1,6 @@
-# Effect core (4.1.6), from official sources
+# Effect core (4.2.1), from official sources
 
-All names verified against `node_modules/effect` 4.1.6 runtime exports unless marked _(unverified)_. Imports are from `effect` unless stated.
+All names verified against `node_modules/effect` 4.2.1 runtime exports unless marked _(unverified)_. Imports are from `effect` unless stated.
 
 ## Effect basics
 

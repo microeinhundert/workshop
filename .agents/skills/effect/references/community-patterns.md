@@ -1,10 +1,10 @@
 # Effect community patterns (production-proven, adapted to Effect 4.2.1)
 
-This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Cloudflare Workers applications built on Effect UI and `effect@4.2.1` (checked on 4.1.6; 4.2.0 removes or renames no export of 4.1.6, and 4.2.1 none of 4.2.0 outside `effect/ui`). Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
+This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Cloudflare Workers applications built on Effect UI and `effect@4.2.1` (the exports named below were checked against `node_modules/effect` 4.2.1). Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
 
 **Verification legend.**
 
-- ✅ means the export was checked in `node_modules/effect/src` of this checkout (4.1.6).
+- ✅ means the export was checked in `node_modules/effect/src` of this checkout (4.2.1).
 - ⚠️ means it was not verified; check it before use.
 
 Snippets follow the repository's conventions (arrow functions, `Effect.fn`, JSDoc omitted for brevity). They are sketches, not drop-in code.
@@ -295,7 +295,7 @@ export const layerFromBucket = (bucket: R2Bucket) => {
 
 **Rationale.**
 
-- **ConfigProvider over `env`** (alchemy, liminal): `ConfigProvider.layer(ConfigProvider.fromUnknown(env))` ✅. effect-cf uses `ConfigProvider.fromEnvRecord` ✅ over the string, number and boolean entries only, skipping object bindings. Then `Config.redacted('CREDENTIAL_ENCRYPTION_KEY')` reads the secret.
+- **ConfigProvider over `env`** (alchemy, liminal): `ConfigProvider.layer(ConfigProvider.fromUnknown(env))` ✅. effect-cf uses `ConfigProvider.fromEnvRecord` ✅ over the string, number and boolean entries only, skipping object bindings. Then `Config.Redacted('CREDENTIAL_ENCRYPTION_KEY')` reads the secret.
 - **peterpme's skill** forbids `Config` for Worker settings and passes explicit, Schema-decoded values instead. Its argument is that config is static per deploy and explicit values are simpler.
 - **Mattrax** decodes `env` with Schema once, from `import { env } from 'cloudflare:workers'`.
 
