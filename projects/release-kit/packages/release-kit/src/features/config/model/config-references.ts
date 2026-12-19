@@ -1,6 +1,8 @@
-import { Array, Function, Match, Option, pipe, Predicate, Record, Result, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record, String } from 'effect';
 
-import { carries, DEFAULT_NPM_SECRET, type Lane, laneDistTag, type LaneSource, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
+import { npmSecretProblems } from '#src/features/config/model/npm-secret-problems.ts';
+import { npmStagingProblems } from '#src/features/config/model/npm-staging-problems.ts';
+import { carries, type Lane, laneDistTag, type LaneSource, type ReleaseConfig, type Target } from '#src/features/config/model/release-config.ts';
 import { declinedBy } from '#src/features/kinds/model/target-kind.ts';
 
 /**
@@ -335,54 +337,12 @@ const prereleaseProblems = (config: ReleaseConfig): readonly string[] => {
 };
 
 /**
- * The secret an npm target reads its token from, `secrets.npmToken` or the default.
- */
-const secretOf = (target: Target) => {
-  if (target.kind !== 'npm') {
-    return DEFAULT_NPM_SECRET;
-  }
-
-  return target.secrets?.npmToken ?? DEFAULT_NPM_SECRET;
-};
-
-/**
- * The problems of the npm targets whose token secret differs from the first npm target's: the release job is one job
- * for every target of a Project and lists their staged versions with one token.
- */
-const npmSecretProblems = (config: ReleaseConfig): readonly string[] => {
-  const npmTargets = Array.filterMap(config.targets, (target, index) => {
-    if (target.kind !== 'npm') {
-      return Result.failVoid;
-    }
-
-    return Result.succeed({
-      index,
-      target,
-    });
-  });
-
-  return Option.match(Array.head(npmTargets), {
-    onNone: Function.constant([]),
-    onSome: (first) => {
-      return Array.flatMap(npmTargets, ({ index, target }) => {
-        if (secretOf(target) === secretOf(first.target)) {
-          return [];
-        }
-
-        return [
-          `\`targets[${index}].secrets.npmToken\` is \`${secretOf(target)}\`, but \`targets[${first.index}]\` reads \`${secretOf(first.target)}\`: the release job holds one npm token for every target of a Project; name the same secret in every npm target, or split them into Projects`,
-        ];
-      });
-    },
-  });
-};
-
-/**
  * The problems of a decoded release configuration that its Schema cannot see, each naming the field and its fix: lanes
  * that `after`, a target's `lanes` or `distTags` or `prerelease` name but `lanes` does not declare or cannot serve, a
- * lane setting its source does not take, an `after` chain that loops, a workspace shipped twice in one kind and npm
- * targets naming different token secrets. None is found in a configuration whose references hold.
+ * lane setting its source does not take, an `after` chain that loops, a workspace shipped twice in one kind, npm
+ * targets naming different token secrets and an npm staging lane without approval. None is found in a configuration
+ * whose references hold.
  */
 export const configProblems = (config: ReleaseConfig): readonly string[] => {
-  return [...laneProblems(config.lanes), ...targetProblems(config), ...prereleaseProblems(config), ...npmSecretProblems(config)];
+  return [...laneProblems(config.lanes), ...targetProblems(config), ...prereleaseProblems(config), ...npmSecretProblems(config), ...npmStagingProblems(config)];
 };
