@@ -73,6 +73,26 @@ export const missingExport = (cause: unknown): Option.Option<MissingExport> => {
 };
 
 /**
+ * The texts of the failures a swapped bundle causes.
+ */
+const SWAPPED_BUNDLE_MARKS = ["'bind'", 'Fiber.runLoop: Not a valid effect'];
+
+/**
+ * Whether a load failure has the form of a bundle swapped under the running load: a module of one build calls into
+ * another build's chunk that lacks what it expects, which Node reports as a `TypeError` reading `bind` of nothing or
+ * as Effect's `Fiber.runLoop: Not a valid effect`.
+ */
+export const swappedBundle = (cause: unknown): boolean => {
+  if (!Predicate.isError(cause)) {
+    return false;
+  }
+
+  return Array.some(SWAPPED_BUNDLE_MARKS, (mark) => {
+    return String.includes(cause.message, mark);
+  });
+};
+
+/**
  * The failure for a configuration file whose import names an export its module lacks. A relative module is a chunk of
  * a bundle the configuration loads, which lacks the name only while a build rewrites the bundle, so a retry passes; a
  * package lacks it when its installed build is older than the configuration, which a rebuild or an update fixes.
@@ -101,5 +121,16 @@ export const loosenedConfig = (tool: KitTool, file: ConfigFile, loosenings: read
     files: file.files,
     fix: `Remove those changes from ${file.path}: a configuration that extends another one may only ${tool.tightenings}. Loosen a ${tool.entryNoun} in the extended configuration itself.`,
     message: `The ${tool.configNoun} ${file.path} loosens the configuration it extends: ${Array.join(loosenings, '; ')}.`,
+  });
+};
+
+/**
+ * The failure for a configuration file whose load failed in the form of a bundle swapped while it loaded.
+ */
+export const swappedBundleConfig = (tool: KitTool, file: ConfigFile, problem: string) => {
+  return ConfigUnloadable.make({
+    files: file.files,
+    fix: `Retry in a moment, once the build that rewrites the bundle has finished; if it fails again, rebuild the package whose bundle it is and run \`${tool.checkCommand}\` until it passes.`,
+    message: `The ${tool.configNoun} ${file.path} could not be loaded: ${problem}, as when a bundle it loads holds the chunks of two builds while a build rewrites it.`,
   });
 };

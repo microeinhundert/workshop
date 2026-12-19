@@ -15,6 +15,7 @@ import {
 import { Array, Duration, Effect, Function, Option, pipe, Record, Struct } from 'effect';
 
 import { hintPlaceholders, withEntryText } from '#src/features/config/lib/entry-text.ts';
+import { optionLoosenings } from '#src/features/config/lib/option-loosenings.ts';
 import { overrideLoosenings, type PolicySettings, repeatedPolicyId, scopeLoosenings, settingLoosenings } from '#src/features/config/model/config-extension.ts';
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
@@ -52,11 +53,12 @@ const entrySettings = (constructor: PolicyConstructor, entry: PolicyEntry): Poli
 };
 
 /**
- * A local entry that overrides the extended configuration's entry with its id, and the folders of the files that
- * declare each.
+ * A local entry that overrides the extended configuration's entry with its id, the folders of the files that declare
+ * each, and the file that declares the extended one.
  */
 interface OverridingPair {
   readonly central: ConfigEntry;
+  readonly centralFile: Option.Option<string>;
   readonly folders: DeclaringFolders;
   readonly local: ConfigEntry;
 }
@@ -73,11 +75,7 @@ const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: re
 
   const constructor = yield* entryConstructor(constructors, file, central);
 
-  const options = yield* Effect.fromResult(constructor.requireLoosenings(central.options ?? {}, local.options ?? {})).pipe(
-    Effect.mapError((error) => {
-      return invalidConfig(HARNESS_KIT_TOOL, file, undecodableOptions(central.id, error));
-    }),
-  );
+  const options = yield* optionLoosenings(constructor, file, pair);
 
   return Array.map(
     [
@@ -100,10 +98,12 @@ const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: re
 });
 
 /**
- * The entries of the extended configuration and of the local one, with the folder of the file that declares each.
+ * The entries of the extended configuration and of the local one, with the folder of the file that declares each and
+ * the file that declares each extended one.
  */
 interface ExtendedEntries {
   readonly central: readonly ConfigEntry[];
+  readonly files: EntryFiles;
   readonly folders: {
     readonly central: EntryFolders;
     readonly local: EntryFolders;
@@ -121,6 +121,7 @@ export const extendEntries = Effect.fn('extendEntries')(function* (constructors:
     (pair) => {
       return entryLoosenings(constructors, file, {
         ...pair,
+        centralFile: Record.get(entries.files, pair.central.id),
         folders: {
           central: Record.get(entries.folders.central, pair.central.id),
           local: Record.get(entries.folders.local, pair.local.id),
@@ -212,6 +213,11 @@ const entryPlace = Effect.fnUntraced(function* (file: ScopedConfigFile, entry: C
  * start from it, also for an entry of a configuration that another one extends.
  */
 export type EntryFolders = { readonly [Id in string]: string };
+
+/**
+ * The configuration file that names each entry, by the entry's id.
+ */
+export type EntryFiles = { readonly [Id in string]: string };
 
 /**
  * The configuration file whose entries are built, with the folder of the file that names each of them.

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Console, Duration, Effect, Function, Number, Option } from 'effect';
+import { Array, Console, Duration, Effect, Function, Option } from 'effect';
 
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
@@ -8,6 +8,7 @@ import { runBundledBinCpuIn, runReferenceCpuIn } from '#tests/helpers/bundled-bi
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
 import { repositoryConfigProject } from '#tests/helpers/repository-files.ts';
+import { fastest, heldBudget, loadFactor, REFERENCE_IDLE } from '#tests/helpers/startup-budget.ts';
 
 /**
  * The most CPU time a warm `PreToolUse` hook may use, from starting Node to its exit, user and system together, on an
@@ -37,12 +38,6 @@ const STAND_IN_BUDGET = Duration.millis(170);
  * leaves 33 ms above the worst of them.
  */
 const VERIFIER_BUDGET = Duration.millis(390);
-
-/**
- * The CPU time of the reference run (`tests/fixtures/spawned/reference-work.mjs`, fixed work that uses no code of the
- * kit) on an idle machine: its fastest of {@link MEASURED_RUNS} runs was 76 to 85 ms.
- */
-const REFERENCE_IDLE = Duration.millis(75);
 
 /**
  * The measured runs after the warm-up, each of the hook next to a run of the reference. Load from outside the suite
@@ -75,21 +70,6 @@ const median = (durations: readonly Duration.Duration[]) => {
   const sorted = Array.sort(durations, Duration.Order);
 
   return sorted[Math.floor(sorted.length / 2)] ?? Duration.infinity;
-};
-
-/**
- * The fastest of the given durations.
- */
-const fastest = (durations: readonly Duration.Duration[]) => {
-  return Array.reduce(durations, Duration.infinity, Duration.min);
-};
-
-/**
- * How much the machine inflates CPU time as the reference shows it: the fastest reference run over its idle time, and
- * never below one, so that an idle machine is held to the plain budget.
- */
-const loadFactor = (reference: readonly Duration.Duration[]) => {
-  return Number.max(1, Duration.toMillis(fastest(reference)) / Duration.toMillis(REFERENCE_IDLE));
 };
 
 /**
@@ -158,7 +138,7 @@ const assertWithinBudget = Effect.fn('assertWithinBudget')(function* (project: s
   });
 
   const factor = loadFactor(reference);
-  const budget = Duration.times(caseBudget, factor);
+  const budget = heldBudget(caseBudget, reference);
 
   const measured = `${name} over ${MEASURED_RUNS} runs: CPU median ${inMillis(median(cpu))} (fastest ${inMillis(fastest(cpu))}), wall median ${inMillis(median(wall))} (fastest ${inMillis(fastest(wall))}); reference CPU fastest ${inMillis(fastest(reference))} (idle ${inMillis(REFERENCE_IDLE)}, load factor ${factor.toFixed(2)}); CPU budget ${inMillis(caseBudget)} (limit ${inMillis(STARTUP_BUDGET)}), held to ${inMillis(budget)}`;
 
