@@ -1,7 +1,7 @@
 import { Array, Console, Effect, FileSystem, Option, Path, String } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
-import { isRuleName, type NewRule, registerRule, RuleArea, RuleLevel, ruleModule, ruleSuite } from '../src/shared/lib/rule-scaffold.ts';
+import { isRuleName, type NewRule, registerRule, registryHasRoom, registryParts, RuleArea, RuleLevel, ruleModule, ruleSuite } from '../src/shared/lib/rule-scaffold.ts';
 import { RuleNotScaffolded } from './lint-request-failures.ts';
 
 /**
@@ -17,7 +17,7 @@ interface ScaffoldRequest extends NewRule {
  */
 interface RuleFiles {
   readonly module: string;
-  readonly registry: string;
+  readonly registries: readonly string[];
   readonly suite: string;
 }
 
@@ -39,58 +39,127 @@ const checkRequest = Effect.fn('checkRequest')(function* ({ level, name, note }:
 });
 
 /**
- * The files of a rule: its module, its suite and the registry of its area.
+ * The files of a rule: its module and its suite, and the registry modules of its area.
  */
 const ruleFiles = Effect.fn('ruleFiles')(function* (root: string, { area, name }: ScaffoldRequest) {
   const path = yield* Path.Path;
 
-  const files: RuleFiles = {
+  return {
     module: path.join(root, 'src/app/lint', String.concat(name, '.ts')),
-    registry: path.join(root, 'src/app/lint/registry', String.concat(area, '-rules.ts')),
+    registries: Array.map(registryParts(area), (part) => {
+      return path.join(root, 'src/app/lint/registry', String.concat(part, '-rules.ts'));
+    }),
     suite: path.join(root, 'tests/app/lint', String.concat(name, '.test.ts')),
   };
-
-  return files;
 });
 
 /**
- * Fails for a rule whose module exists or that its registry names; gives the registry's text otherwise. A suite that
- * exists is no obstacle: it was written first, and the scaffold keeps it.
+ * A registry module of an area: its path and its text.
  */
-const unregisteredIn = Effect.fn('unregisteredIn')(function* (files: RuleFiles, name: string) {
+interface Registry {
+  readonly file: string;
+  readonly source: string;
+}
+
+/**
+ * The paths of registry modules.
+ */
+const paths = (registries: readonly Registry[]): readonly string[] => {
+  return Array.map(registries, ({ file }) => {
+    return file;
+  });
+};
+
+/**
+ * The paths of registry modules, as a list in a message.
+ */
+const filesOf = (registries: readonly Registry[]): string => {
+  return Array.join(paths(registries), ', ');
+};
+
+/**
+ * The text of each registry module of the area, with its path.
+ */
+const readRegistries = Effect.fn('readRegistries')(function* (files: RuleFiles) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const taken = yield* Effect.filter([files.module], (file) => {
-    return fileSystem.exists(file);
+  return yield* Effect.forEach(
+    files.registries,
+    (file) => {
+      return Effect.map(fileSystem.readFileString(file), (source) => {
+        return {
+          file,
+          source,
+        };
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});
+
+/**
+ * The first registry of the area with room for the rule within the line limit of the lint, or a failure that names
+ * the area's registries.
+ */
+const registryWithRoom = (registries: readonly Registry[], request: ScaffoldRequest) => {
+  return Option.match(
+    Array.findFirst(registries, ({ source }) => {
+      return registryHasRoom(source, request);
+    }),
+    {
+      onNone: () => {
+        return RuleNotScaffolded.make({
+          message: `No registry of the ${request.area} area has room for another rule within the line limit: ${filesOf(registries)}. Split the area by concern into parts (AREA_PARTS in src/shared/lib/rule-scaffold.ts).`,
+        });
+      },
+      onSome: (registry) => {
+        return Effect.succeed(registry);
+      },
+    },
+  );
+};
+
+/**
+ * Fails for a rule whose module exists or that a registry of its area names, and for an area none of whose registries
+ * has room for another entry within the line limit of the lint; gives the first registry with room and its text
+ * otherwise. A suite that exists is no obstacle: it was written first, and the scaffold keeps it.
+ */
+const registryFor = Effect.fn('registryFor')(function* (files: RuleFiles, request: ScaffoldRequest) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const moduleExists = yield* fileSystem.exists(files.module);
+  const registries = yield* readRegistries(files);
+
+  const named = Array.filter(registries, ({ source }) => {
+    return String.includes(source, `'${request.name}':`);
   });
 
-  const registry = yield* fileSystem.readFileString(files.registry);
-
-  if (Array.isReadonlyArrayNonEmpty(taken) || String.includes(registry, `'${name}':`)) {
+  if (moduleExists || Array.isReadonlyArrayNonEmpty(named)) {
     return yield* RuleNotScaffolded.make({
-      message: `The rule ${name} exists: ${Array.join(taken, ', ')} ${files.registry}.`,
+      message: `The rule ${request.name} exists: ${Array.join(Array.appendAll(moduleExists ? [files.module] : [], paths(named)), ', ')}.`,
     });
   }
 
-  return registry;
+  return yield* registryWithRoom(registries, request);
 });
 
 /**
  * Writes the suite of a rule and says so, or keeps the suite that exists.
  */
-const writeSuite = Effect.fn('writeSuite')(function* (files: RuleFiles, name: string) {
+const writeSuite = Effect.fn('writeSuite')(function* (files: RuleFiles, registry: string, name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const suiteExists = yield* fileSystem.exists(files.suite);
 
   if (suiteExists) {
-    yield* Console.log(`wrote ${files.module} and the entry in ${files.registry}; kept ${files.suite}`);
+    yield* Console.log(`wrote ${files.module} and the entry in ${registry}; kept ${files.suite}`);
 
     return;
   }
 
   yield* fileSystem.writeFileString(files.suite, ruleSuite(name));
 
-  yield* Console.log(`wrote ${files.module}, ${files.suite} and the entry in ${files.registry}`);
+  yield* Console.log(`wrote ${files.module}, ${files.suite} and the entry in ${registry}`);
 });
 
 /**
@@ -107,15 +176,15 @@ export const scaffoldRule = Effect.fn('scaffoldRule')(function* (root: string, r
   yield* checkRequest(request);
 
   const files = yield* ruleFiles(root, request);
-  const registry = yield* unregisteredIn(files, request.name);
+  const registry = yield* registryFor(files, request);
 
   yield* fileSystem.makeDirectory(path.dirname(files.suite), {
     recursive: true,
   });
   yield* fileSystem.writeFileString(files.module, ruleModule(request.name));
-  yield* fileSystem.writeFileString(files.registry, registerRule(registry, request));
+  yield* fileSystem.writeFileString(registry.file, registerRule(registry.source, request));
 
-  yield* writeSuite(files, request.name);
+  yield* writeSuite(files, registry.file, request.name);
 });
 
 /**

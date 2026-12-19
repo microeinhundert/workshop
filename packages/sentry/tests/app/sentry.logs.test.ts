@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Duration, Effect, Exit, Fiber, Layer, Option, Scope } from 'effect';
+import { Duration, Effect, Exit, Fiber, Layer, Option, Scope } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { captureMessage } from '#src/app/sentry.ts';
@@ -122,15 +122,7 @@ describe('the logger', () => {
 
   it.effect('sends a full batch of logs before the layer closes', () => {
     return Effect.gen(function* () {
-      const lines = Effect.forEach(
-        Array.range(1, 101),
-        () => {
-          return Effect.logInfo('stock_reserved');
-        },
-        {
-          concurrency: 1,
-        },
-      );
+      const lines = Effect.replicateEffect(Effect.logInfo('stock_reserved'), 101);
 
       const { sent } = yield* runWithSentry(lines, {
         enableLogs: true,

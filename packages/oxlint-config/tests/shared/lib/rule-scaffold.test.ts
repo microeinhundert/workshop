@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
+import { Array, Option, String } from 'effect';
 
-import { isRuleName, registerRule, RuleArea, ruleModule, ruleSuite, unindented } from '#src/shared/lib/rule-scaffold.ts';
+import { isRuleName, type NewRule, registerRule, registryHasRoom, registryParts, RuleArea, ruleModule, ruleSuite, unindented } from '#src/shared/lib/rule-scaffold.ts';
 
 /**
  * A registry of two rules, in the shape of the area modules of `src/app/lint/registry/`.
@@ -26,9 +26,32 @@ const REGISTRY = unindented(`
       };
   `);
 
+/**
+ * A comment, a blank line and the given number of lines of code, which the line limit counts only for the code.
+ */
+const padding = (lines: number): string => {
+  return String.concat('// a comment\n\n', Array.join(Array.replicate('const filler = 0;\n', lines), ''));
+};
+
 describe('the rule scaffold', () => {
   it('names the areas of the registry', () => {
     assert.deepStrictEqual(RuleArea.literals, ['effect', 'effect-ban', 'effect-prefer', 'project', 'style', 'tests', 'types', 'ui']);
+  });
+
+  it('files the effect-ban area in two registry parts and every other area in one', () => {
+    assert.deepStrictEqual(registryParts('effect-ban'), ['effect-ban-api', 'effect-ban-form']);
+    assert.deepStrictEqual(registryParts('ui'), ['ui']);
+  });
+
+  it('counts the lines the lint counts, so a registry has room until its code reaches 250 lines', () => {
+    const rule: NewRule = {
+      level: 'error',
+      name: 'beta-rule',
+      note: Option.none(),
+    };
+
+    assert.isTrue(registryHasRoom(String.concat(REGISTRY, padding(100)), rule));
+    assert.isFalse(registryHasRoom(String.concat(REGISTRY, padding(250)), rule));
   });
 
   it('accepts a kebab-case rule name and refuses any other', () => {

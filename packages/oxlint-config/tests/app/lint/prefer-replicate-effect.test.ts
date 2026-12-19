@@ -35,8 +35,33 @@ ruleTester.run('house/prefer-replicate-effect', preferReplicateEffect, {
       errors: [ERROR],
       name: 'an aliased import and a function expression',
     },
+    {
+      code: 'const runs = Effect.forEach(Array.range(1, rounds), () => measure(project), { concurrency: 1, discard: true });',
+      errors: [ERROR],
+      name: 'a range of numbers made only to be counted',
+    },
+    {
+      code: 'const runs = pipe(Array.range(1, rounds), Effect.forEach(() => measure(project)));',
+      errors: [ERROR],
+      name: 'a range of numbers in a pipe',
+    },
+    {
+      code: 'const runs = Effect.forEach(Array.makeBy(count, () => 0), () => measure(project));',
+      errors: [ERROR],
+      name: 'an array built by a callback that reads no argument',
+    },
+    {
+      code: 'const runs = pipe(Array.makeBy(count, () => 0), Effect.forEach(() => measure(project)));',
+      errors: [ERROR],
+      name: 'an array built by a callback that reads no argument, in a pipe',
+    },
   ],
   valid: [
+    'const runs = Effect.forEach(Array.range(1, rounds), (round) => measure(project, round));',
+    'const runs = Effect.forEach(Array.makeBy(count, (index) => index), () => measure(project));',
+    'const runs = Effect.forEach(Array.makeBy(count, () => 0), (value) => measure(project, value));',
+    'const runs = pipe(Array.range(1, rounds), Array.take(limit), Effect.forEach(() => measure(project)));',
+    "import { Array } from 'other'; const runs = Effect.forEach(Array.range(1, rounds), () => measure(project));",
     'const runs = Effect.replicateEffect(measure(project), count);',
     'const runs = Effect.forEach(Array.from({ length: count }), (index) => measure(project, index));',
     'const runs = Effect.forEach(Array.from({ length: count }, (_, index) => index), () => measure(project));',

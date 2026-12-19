@@ -13,6 +13,19 @@ import { fileTree } from '#tests/helpers/file-tree.ts';
 const UI_REGISTRY = "import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';\nimport { zetaRule } from '../zeta-rule.ts';\n\nexport const uiRules: RuleTable = {\n  'zeta-rule': {\n    level: 'error',\n    rule: zetaRule,\n  },\n};\n";
 
 /**
+ * A registry already at the line limit of the lint (250 lines that count), as the `effect-ban` part of the table was.
+ */
+const FULL_REGISTRY = String.concat(
+  UI_REGISTRY,
+  Array.join(
+    Array.makeBy(250, (index) => {
+      return `export const FILLER_${index} = ${index};\n`;
+    }),
+    '',
+  ),
+);
+
+/**
  * Runs the actual command with test arguments, with a formatter that never colors.
  */
 const runNewRule = (args: readonly string[]) => {
@@ -169,6 +182,78 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(failure._tag, 'RuleNotScaffolded');
       assert.include(failure.message, '--note');
+    });
+  });
+
+  it.effect('files an effect-ban rule in the first part of the area with room for it', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'src/app/lint/registry/effect-ban-api-rules.ts': FULL_REGISTRY,
+        'src/app/lint/registry/effect-ban-form-rules.ts': UI_REGISTRY,
+      });
+
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      yield* scaffoldRule(root, {
+        area: 'effect-ban',
+        level: 'error',
+        name: 'alpha-rule',
+        note: Option.none(),
+      });
+
+      const full = yield* fileSystem.readFileString(path.join(root, 'src/app/lint/registry/effect-ban-api-rules.ts'));
+      const roomy = yield* fileSystem.readFileString(path.join(root, 'src/app/lint/registry/effect-ban-form-rules.ts'));
+
+      assert.notInclude(full, 'alpha-rule');
+      assert.include(roomy, "  'alpha-rule': {");
+    });
+  });
+
+  it.effect('refuses an effect-ban rule that a later part of the area registers already', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'src/app/lint/registry/effect-ban-api-rules.ts': UI_REGISTRY,
+        'src/app/lint/registry/effect-ban-form-rules.ts': UI_REGISTRY,
+      });
+
+      const failure = yield* Effect.flip(
+        scaffoldRule(root, {
+          area: 'effect-ban',
+          level: 'error',
+          name: 'zeta-rule',
+          note: Option.none(),
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'RuleNotScaffolded');
+      assert.include(failure.message, 'zeta-rule');
+    });
+  });
+
+  it.effect('refuses a rule whose area has no registry with room, writing nothing', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'src/app/lint/registry/ui-rules.ts': FULL_REGISTRY,
+      });
+
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const failure = yield* Effect.flip(
+        scaffoldRule(root, {
+          area: 'ui',
+          level: 'error',
+          name: 'alpha-rule',
+          note: Option.none(),
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'RuleNotScaffolded');
+      assert.include(failure.message, 'room');
+      const written = yield* fileSystem.exists(path.join(root, 'src/app/lint/alpha-rule.ts'));
+
+      assert.isFalse(written);
     });
   });
 

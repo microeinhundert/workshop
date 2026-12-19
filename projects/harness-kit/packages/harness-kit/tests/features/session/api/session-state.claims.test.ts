@@ -42,15 +42,9 @@ layer(SESSION_STATE_LAYER)('SessionState claims, names and listings', (it) => {
       const sessionState = yield* SessionState;
       const call = callIn(root);
 
-      const answers = yield* Effect.forEach(
-        Array.range(1, CALLERS),
-        () => {
-          return sessionState.once(call, 'refused/set');
-        },
-        {
-          concurrency: 'unbounded',
-        },
-      );
+      const answers = yield* Effect.replicateEffect(sessionState.once(call, 'refused/set'), CALLERS, {
+        concurrency: 'unbounded',
+      });
 
       const later = yield* sessionState.once(call, 'refused/set');
       const other = yield* sessionState.once(call, 'refused/other');
@@ -69,15 +63,9 @@ layer(SESSION_STATE_LAYER)('SessionState claims, names and listings', (it) => {
 
       const before = yield* sessionState.isClaimed(gitDir, 'session-start-checked/lint');
 
-      const answers = yield* Effect.forEach(
-        Array.range(1, CALLERS),
-        () => {
-          return sessionState.claim(gitDir, 'session-start-checked/lint');
-        },
-        {
-          concurrency: 'unbounded',
-        },
-      );
+      const answers = yield* Effect.replicateEffect(sessionState.claim(gitDir, 'session-start-checked/lint'), CALLERS, {
+        concurrency: 'unbounded',
+      });
 
       const after = yield* sessionState.isClaimed(gitDir, 'session-start-checked/lint');
       const other = yield* sessionState.isClaimed(gitDir, 'session-start-checked/tests');

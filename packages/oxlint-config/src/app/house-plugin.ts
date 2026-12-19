@@ -1,6 +1,7 @@
 import { rulePlugin } from '../shared/lib/rule-plugin.ts';
 import { bannedMemberRules } from './lint/registry/banned-member-rules.ts';
-import { effectBanRules } from './lint/registry/effect-ban-rules.ts';
+import { effectBanApiRules } from './lint/registry/effect-ban-api-rules.ts';
+import { effectBanFormRules } from './lint/registry/effect-ban-form-rules.ts';
 import { effectPreferRules } from './lint/registry/effect-prefer-rules.ts';
 import { effectRules } from './lint/registry/effect-rules.ts';
 import { projectRules } from './lint/registry/project-rules.ts';
@@ -15,7 +16,8 @@ import { uiRules } from './lint/registry/ui-rules.ts';
  */
 export const HOUSE_PLUGIN = rulePlugin('house', {
   ...bannedMemberRules,
-  ...effectBanRules,
+  ...effectBanApiRules,
+  ...effectBanFormRules,
   ...effectPreferRules,
   ...effectRules,
   ...projectRules,

@@ -21,6 +21,46 @@ export interface NewRule {
 }
 
 /**
+ * The registries an area's rules are filed in, in the order a new rule takes the first with room for it. An area that
+ * outgrew the line limit of one module is split by concern, one part for each; every other area is one registry named
+ * after it.
+ */
+const AREA_PARTS: { readonly [Area in typeof RuleArea.Type]?: readonly string[] } = {
+  'effect-ban': ['effect-ban-api', 'effect-ban-form'],
+};
+
+/**
+ * The most lines a module has, as `eslint/max-lines` of the preset counts them: without blank lines and comments.
+ */
+const MAX_LINES = 250;
+
+/**
+ * A line of a comment: a block comment's opening, body or closing, or a line comment.
+ */
+const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/u;
+
+/**
+ * The names (without `-rules.ts`) of the registry modules of an area, in the order a new rule is tried in them.
+ */
+export const registryParts = (area: typeof RuleArea.Type): readonly string[] => {
+  return AREA_PARTS[area] ?? [area];
+};
+
+/**
+ * The number of lines of a module that count against the line limit of the lint.
+ */
+const countedLines = (source: string): number => {
+  return pipe(
+    source,
+    String.split('\n'),
+    Array.filter((line) => {
+      return String.isNonEmpty(String.trim(line)) && !COMMENT_LINE.test(line);
+    }),
+    Array.length,
+  );
+};
+
+/**
  * A rule's name: kebab-case words, as every rule of the table is named.
  */
 const RULE_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
@@ -163,6 +203,13 @@ export const registerRule = (source: string, rule: NewRule): string => {
 };
 
 /**
+ * Whether a registry stays within the line limit of the lint with the rule added.
+ */
+export const registryHasRoom = (source: string, rule: NewRule): boolean => {
+  return countedLines(registerRule(source, rule)) <= MAX_LINES;
+};
+
+/**
  * A source text written in a template literal indented by six spaces, without that indentation and the blank lines
  * around it, ending in one line break. The form `house/require-unindent` names for this package, which cannot import
  * `unindent` (`@microeinhundert/effect-kit` lints with it), where the indentation of the lines is part of the output.
@@ -213,6 +260,8 @@ export const ruleSuite = (name: string): string => {
         messageId: 'finding',
       };
 
+      // Write each case and each error as an object with one key per line (house/require-multiline-objects), and a table
+      // of cases as the rows of an it.each, each row an object (house/each-object-rows).
       ruleTester.run('house/${name}', ${constantName(name)}, {
         invalid: [
           {

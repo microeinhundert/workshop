@@ -85,16 +85,9 @@ const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: str
  * output is formatted.
  */
 export const fixAndFormat = <Failure, Context>(fix: Effect.Effect<unknown, Failure, Context>, format: Effect.Effect<unknown, Failure, Context>) => {
-  return Effect.forEach(
-    Array.range(1, FIX_FORMAT_ROUNDS),
-    () => {
-      return Effect.andThen(fix, format);
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
+  return Effect.replicateEffect(Effect.andThen(fix, format), FIX_FORMAT_ROUNDS, {
+    discard: true,
+  });
 };
 
 /**
