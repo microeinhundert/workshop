@@ -21,6 +21,46 @@ export interface NewRule {
 }
 
 /**
+ * The registries an area's rules are filed in, in the order a new rule takes the first with room for it. An area that
+ * outgrew the line limit of one module is split by concern, one part for each; every other area is one registry named
+ * after it.
+ */
+const AREA_PARTS: { readonly [Area in typeof RuleArea.Type]?: readonly string[] } = {
+  'effect-ban': ['effect-ban-api', 'effect-ban-form'],
+};
+
+/**
+ * The most lines a module has, as `eslint/max-lines` of the preset counts them: without blank lines and comments.
+ */
+const MAX_LINES = 250;
+
+/**
+ * A line of a comment: a block comment's opening, body or closing, or a line comment.
+ */
+const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/u;
+
+/**
+ * The names (without `-rules.ts`) of the registry modules of an area, in the order a new rule is tried in them.
+ */
+export const registryParts = (area: typeof RuleArea.Type): readonly string[] => {
+  return AREA_PARTS[area] ?? [area];
+};
+
+/**
+ * The number of lines of a module that count against the line limit of the lint.
+ */
+const countedLines = (source: string): number => {
+  return pipe(
+    source,
+    String.split('\n'),
+    Array.filter((line) => {
+      return String.isNonEmpty(String.trim(line)) && !COMMENT_LINE.test(line);
+    }),
+    Array.length,
+  );
+};
+
+/**
  * A rule's name: kebab-case words, as every rule of the table is named.
  */
 const RULE_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
@@ -160,6 +200,13 @@ export const registerRule = (source: string, rule: NewRule): string => {
   const withImport = insertLines(withEntry, importIndex(withEntry, rule.name), [importLine(rule.name)]);
 
   return Array.join(withImport, '\n');
+};
+
+/**
+ * Whether a registry stays within the line limit of the lint with the rule added.
+ */
+export const registryHasRoom = (source: string, rule: NewRule): boolean => {
+  return countedLines(registerRule(source, rule)) <= MAX_LINES;
 };
 
 /**
