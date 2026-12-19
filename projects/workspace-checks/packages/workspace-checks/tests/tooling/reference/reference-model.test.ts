@@ -89,7 +89,7 @@ layer(NodeServices.layer)('referenceModel', (it) => {
         return check.name === 'mcp-parity';
       });
 
-      assert.deepStrictEqual(names, ['location', 'nesting', 'name', 'entry-module', 'dependency', 'mention', 'retired-name', 'repository-name', 'project-files', 'broken-link', 'mcp-parity', 'vite-plus-pins']);
+      assert.deepStrictEqual(names, ['location', 'nesting', 'name', 'entry-module', 'dependency', 'mention', 'retired-name', 'repository-name', 'project-files', 'broken-link', 'mcp-parity', 'vite-plus-pins', 'unused-exports']);
       assert.deepStrictEqual(
         Option.map(parity, (check) => {
           return check.defaults;

@@ -77,4 +77,29 @@ export const OPTION_CASES: readonly BuiltInCase[] = [
     },
     id: 'pins',
   },
+  {
+    config: {},
+    constructor: 'unused-exports',
+    entry: {
+      options: {
+        roots: ['packages/app/src/cli.ts'],
+        testFolders: ['specs'],
+      },
+    },
+    expected: ['exports: packages/app/src/helper.ts: test-only export forSpecs', 'exports: packages/app/src/helper.ts: unused export forNobody'],
+    files: {
+      'package.json': rootManifest(['packages/*']),
+      'packages/app/package.json': {
+        exports: {
+          '.': './src/index.ts',
+        },
+        name: '@corp/app',
+      },
+      'packages/app/specs/helper.ts': "import { forSpecs } from '../src/helper.ts';\n\nexport const own = forSpecs;\n",
+      'packages/app/src/cli.ts': 'export const run = 1;\n',
+      'packages/app/src/helper.ts': 'export const forSpecs = 1;\nexport const forNobody = 2;\n',
+      'packages/app/src/index.ts': 'export const published = 1;\n',
+    },
+    id: 'exports',
+  },
 ];
