@@ -1,13 +1,16 @@
 import { assert, describe, it } from '@effect/vitest';
 import { CliError } from 'effect/cli';
 
-import { AssetAlreadyExists, GitHubAnswerBroken, GitHubRequestFailed, GitHubUnavailable, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
+import { AssetAlreadyExists, GitHubAnswerBroken, GitHubRequestFailed, GitHubUnavailable, GitHubUnreadable, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import { FIXABLE, FIXABLE_PRINTED, type PrintedFailure } from '#tests/helpers/printed-failures.ts';
 
 describe('GitHub failures', () => {
   it.each<PrintedFailure>([
     {
-      failure: GitHubRequestFailed.make(FIXABLE),
+      failure: GitHubRequestFailed.make({
+        ...FIXABLE,
+        reason: GitHubUnreadable.make({}),
+      }),
       printed: FIXABLE_PRINTED,
       title: 'GitHubRequestFailed',
     },

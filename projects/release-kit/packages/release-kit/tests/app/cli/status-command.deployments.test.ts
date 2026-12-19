@@ -4,7 +4,7 @@ import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubRefused, GitHubRequestFailed, GitHubUnanswered } from '#src/shared/model/github-failures.ts';
 import { releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { JOB_ENV, repositoryWith, runPlan } from '#tests/helpers/plan-command-run.ts';
 import { VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
@@ -27,6 +27,22 @@ const deploymentsRefused = () => {
     GitHubRequestFailed.make({
       fix: 'Use a GitHub token with `Deployments: read` access to the repository.',
       message: 'GitHub answered 403: Resource not accessible by integration, listing the Deployments of widgets/prod.',
+      reason: GitHubRefused.make({
+        status: 403,
+      }),
+    }),
+  );
+};
+
+/**
+ * A GitHub that did not answer after the retries: no refusal, so the Deployments are not left unread.
+ */
+const deploymentsUnanswered = () => {
+  return Effect.fail(
+    GitHubRequestFailed.make({
+      fix: 'Rerun the job once GitHub answers again.',
+      message: 'GitHub answered 503, listing the Deployments of widgets/prod; GitHub still did not answer after up to 4 tries.',
+      reason: GitHubUnanswered.make({}),
     }),
   );
 };
@@ -58,6 +74,23 @@ layer(SCENARIO_SERVICES, {
       );
       assert.include(printed, '- `prod` (dist-tag `latest`): intended unconfirmed, current 1.3.0, awaiting approval unconfirmed');
       assert.include(printed, '### Settings');
+    });
+  });
+
+  it.effect('fails where GitHub did not answer, since only a refusal leaves the Deployments unread', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* releasedWorld(['1.2.0', '1.3.0']);
+
+      const exit = yield* releaseKit(['status', '--config', configFile]).pipe(
+        withWorldPlatforms(world, {
+          github: {
+            deployments: deploymentsUnanswered,
+          },
+        }),
+        onMaintainersMachine(world),
+      );
+
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('GitHubRequestFailed'));
     });
   });
 

@@ -2,7 +2,7 @@ import { Array, Effect, Result, Struct } from 'effect';
 
 import { customRefs } from '#src/features/settings/model/intended-environments.ts';
 import type { GitHubPort } from '#src/shared/api/github.ts';
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubRefused, GitHubRejected, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { Environment, EnvironmentProtection, RefPolicy, Reviewer } from '#src/shared/model/github-settings.ts';
 import { type FakeWorld, leaves, nextId, readWorld, type World, type WorldSettings, writeWorld } from '#tests/helpers/fake-world.ts';
 
@@ -38,6 +38,9 @@ const requireEnvironment = (state: World, name: string) => {
     return GitHubRequestFailed.make({
       fix: `Create the environment ${name}, then run release-kit again.`,
       message: `GitHub has no environment ${name}.`,
+      reason: GitHubRefused.make({
+        status: 404,
+      }),
     });
   });
 };
@@ -127,6 +130,9 @@ const requirePolicySlot = (state: World, name: string, policy: RefPolicy) => {
         GitHubRequestFailed.make({
           fix: 'Correct what GitHub names in its answer, then rerun the job.',
           message: `GitHub answered 422, adding the ${policy.type} ${policy.name} to ${name}.`,
+          reason: GitHubRejected.make({
+            status: 422,
+          }),
         }),
       );
     }
@@ -173,6 +179,9 @@ const removeRefPolicy = (name: string, id: number) => {
           GitHubRequestFailed.make({
             fix: 'Run release-kit again.',
             message: `GitHub has no ref policy ${id} on ${name}.`,
+            reason: GitHubRefused.make({
+              status: 404,
+            }),
           }),
         );
       }
@@ -284,6 +293,9 @@ const requireSecretNames = (state: World) => {
     return GitHubRequestFailed.make({
       fix: "Grant the workflow token `secrets: read` in the job's `permissions`, and check that `GITHUB_REPOSITORY` names the repository.",
       message: "GitHub answered 403: Resource not accessible by integration, listing the repository's secrets.",
+      reason: GitHubRefused.make({
+        status: 403,
+      }),
     });
   });
 };

@@ -67,14 +67,17 @@ const named = (kind: string, names: readonly string[]) => {
 
 /**
  * A read of the settings that may be refused, with the settings it checks and what it reads for the message that
- * says so.
+ * says so; a failure that is no refusal (GitHub did not answer, an answer that cannot be read) fails the check.
  */
 const attempt = <Value, Requirements>(unchecked: string, what: string, read: Effect.Effect<Value, GitHubRequestFailed, Requirements>) => {
-  return Effect.map(Effect.result(read), (result) => {
-    return Result.mapError(result, (failure) => {
-      return `${unchecked}, since release-kit could not read ${what}: ${failure.message}`;
-    });
-  });
+  return read.pipe(
+    Effect.map((value) => {
+      return Result.succeed(value);
+    }),
+    Effect.catchReason('GitHubRequestFailed', 'GitHubRefused', (_refusal, failure) => {
+      return Effect.succeed(Result.fail(`${unchecked}, since release-kit could not read ${what}: ${failure.message}`));
+    }),
+  );
 };
 
 /**

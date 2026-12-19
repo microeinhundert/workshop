@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { Effect, Path } from 'effect';
+import { Effect, Exit, Option, Path, Struct } from 'effect';
 
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubRefused, GitHubRequestFailed, GitHubUnanswered } from '#src/shared/model/github-failures.ts';
 import { JOB_ENV, repositoryWith, runPlan } from '#tests/helpers/plan-command-run.ts';
 import { VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 
@@ -20,6 +20,9 @@ layer(NodeServices.layer, {
         GitHubRequestFailed.make({
           fix: 'Grant the workflow token the permission.',
           message: 'GitHub answered 403: Resource not accessible by integration.',
+          reason: GitHubRefused.make({
+            status: 403,
+          }),
         }),
       );
 
@@ -42,6 +45,29 @@ layer(NodeServices.layer, {
           - immutable releases, since release-kit could not read whether they are on: GitHub answered 403: Resource not accessible by integration.
           - the secret \`NPM_TOKEN\`, since release-kit could not read the repository's secrets: GitHub answered 403: Resource not accessible by integration.`,
       ]);
+    });
+  });
+
+  it.effect('fails where a settings read got no answer from GitHub, since only a refusal leaves a setting unchecked', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* repositoryWith(VALID_CONFIG);
+
+      const run = yield* runPlan(path.join(root, 'release.config.ts'), JOB_ENV, {
+        overrides: {
+          github: {
+            environments: Effect.fail(
+              GitHubRequestFailed.make({
+                fix: 'Rerun the job once GitHub answers again.',
+                message: 'GitHub answered 503, listing the environments; GitHub still did not answer after up to 4 tries.',
+                reason: GitHubUnanswered.make({}),
+              }),
+            ),
+          },
+        },
+      });
+
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(run.exit), Struct.get('_tag')), Option.some('GitHubRequestFailed'));
     });
   });
 });
