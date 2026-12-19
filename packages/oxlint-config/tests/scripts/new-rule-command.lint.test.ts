@@ -10,39 +10,18 @@ import { wrapperLintAll } from '#tests/helpers/wrapper-lint.ts';
  */
 const RULE = 'no-example-thing';
 
-/**
- * The scaffolded suite, importing the rule module from the fixture folder it is linted in, where `#src/app/lint/` has
- * no module of that name yet.
- */
-const SUITE = String.replace(ruleSuite(RULE), `'#src/app/lint/${RULE}.ts'`, "'./probe-0.ts'");
-
-/**
- * The rules that report on a probe because of where the fixture sits, not because of the scaffold: the fixture folder's
- * own name is no kebab-case name (`house/package-layout`), and the suite reaches the module beside it by a relative
- * import, where the real one imports it by `#src/` (`eslint/no-restricted-imports`).
- */
-const FIXTURE_ARTEFACTS = ['house(package-layout)', 'eslint(no-restricted-imports)'];
-
-/**
- * A line of the report that names a problem of the scaffold.
- */
-const isScaffoldProblem = (line: string): boolean => {
-  return (
-    String.isNonEmpty(line) &&
-    !Array.some(FIXTURE_ARTEFACTS, (artefact) => {
-      return String.includes(line, artefact);
-    })
-  );
-};
-
 layer(NodeServices.layer)('a freshly scaffolded rule', (it) => {
   it.effect(
     'passes the lint of the package, its module and its suite alike',
     () => {
       return Effect.gen(function* () {
-        const { outputs } = yield* wrapperLintAll([ruleModule(RULE), SUITE]);
+        const { outputs } = yield* wrapperLintAll([ruleModule(RULE), ruleSuite(RULE)], {
+          imports: {
+            [`#src/app/lint/${RULE}.ts`]: 0,
+          },
+        });
 
-        assert.deepStrictEqual(pipe(outputs, Array.flatMap(String.split('\n')), Array.filter(isScaffoldProblem)), []);
+        assert.deepStrictEqual(pipe(outputs, Array.flatMap(String.split('\n')), Array.filter(String.isNonEmpty)), []);
       });
     },
     120_000,
