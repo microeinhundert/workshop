@@ -268,7 +268,7 @@ export default {
 
 - **Bindings.** Keep `R2Bucket` handles and per-user storage out of the cached layer. Construct them from the request context inside handlers.
 - **User scoping.** Provide user-scoped services per request, either through the context or with `Effect.provide(UserLayer(userId), { local: true })`.
-- **Status.** This is ⚠️ unverified end-to-end on 4.1.4. Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
+- **Status.** This is ⚠️ unverified end-to-end (read on 4.1.4, not rerun on 4.2.1, where `Layer.CurrentMemoMap`, `Layer.buildWithMemoMap` and `Context.omit` still exist). Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
 - **Defensive variant.** If in doubt, copy alchemy: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))` ✅. Both exports exist.
 
 ### 4.2 One `Context.Service` per binding, built by a validated layer
@@ -310,7 +310,10 @@ export const layerFromBucket = (bucket: R2Bucket) => {
 
 **Rationale.**
 
-- **Abort.** alchemy and effect-cf map `request.signal` abort to fiber interruption, and keep the event alive with `waitUntil` until finalizers finish. On Workers, `request.signal` fires on a client disconnect only from `compatibility_date` 2026-11-17, or earlier with the `enable_request_signal` compatibility flag (Cloudflare docs, Workers "Request" API and the changelog "Request.signal will be enabled by default in Workers on November 17"). An application keeps the event alive the same way: it passes a promise to `ExecutionContext.waitUntil`, which a global middleware finalizer on the request scope settles once the scope has closed, after the interrupted handler fibers finish their uninterruptible writes. Setting `compatibility_flags: ['enable_request_signal']` enables only this behaviour without the date's other runtime defaults, so a disconnect interrupts the request's fiber. A write must not be cut half done: a route that is one write is registered `uninterruptible: true` of `HttpRouter.route`; an operation that calls a provider or downloads first wraps only its write step in `Effect.uninterruptible`.
+- **Abort.** alchemy and effect-cf map `request.signal` abort to fiber interruption, and keep the event alive with `waitUntil` until finalizers finish. On Workers, `request.signal` fires on a client disconnect only from `compatibility_date` 2026-11-17, or earlier with the `enable_request_signal` compatibility flag (Cloudflare docs, Workers "Request" API and the changelog "Request.signal will be enabled by default in Workers on November 17").
+  - An application keeps the event alive the same way: it passes a promise to `ExecutionContext.waitUntil`, which a global middleware finalizer on the request scope settles once the scope has closed, after the interrupted handler fibers finish their uninterruptible writes.
+  - Setting `compatibility_flags: ['enable_request_signal']` enables only this behaviour without the date's other runtime defaults, so a disconnect interrupts the request's fiber.
+  - A write must not be cut half done: a route that is one write is registered `uninterruptible: true` of `HttpRouter.route`; an operation that calls a provider or downloads first wraps only its write step in `Effect.uninterruptible`.
 - **Streaming.** For streamed bodies, `HttpEffect.scopeTransferToStream(response)` keeps the scope open while the body is sent, which `toWebHandlerWith` already does for every stream body it sends; calling it by hand is banned (`house/no-manual-scope-transfer`).
 
 ### 4.6 Durable Objects (if an application adds them)
