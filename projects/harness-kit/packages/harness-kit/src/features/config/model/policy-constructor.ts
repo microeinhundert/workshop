@@ -84,6 +84,10 @@ export interface PolicyConstructor {
    */
   readonly requireLoosenings: (central: Schema.Json, local: Schema.Json) => Result.Result<readonly string[], Schema.SchemaError>;
   /**
+   * Nothing when the written options decode, the Schema's failure otherwise; the failure names the field.
+   */
+  readonly requireOptions: (options: Schema.Json) => Result.Result<void, Schema.SchemaError>;
+  /**
    * Decodes the entry's options and builds the Policy's rule from them and the entry's `id` and `override`
    * ({@link RuleEntry}).
    */
@@ -162,6 +166,9 @@ export const policyConstructor = <Options>(definition: PolicyConstructorDefiniti
     name: definition.name,
     options: definition.options,
     requireLoosenings: generic.requireLoosenings,
+    requireOptions: (options) => {
+      return Result.map(decodeOptions(options), Function.constVoid);
+    },
     requireRule: ruleBuilder(definition, decodeOptions),
     timeoutFor: (options) => {
       if (Predicate.isUndefined(timeoutOf)) {
