@@ -29,7 +29,7 @@ const ReferenceExitCodeSchema = Schema.Struct({
  * the command line with the global flags and the exit codes, the JSON Schema of `workspace-checks.config.ts`, and every
  * built-in constructor with its options. The docs generate their reference pages from it and hold the guides to it.
  */
-export const WorkspaceChecksReferenceSchema = Schema.Struct({
+const WorkspaceChecksReferenceSchema = Schema.Struct({
   checks: Schema.Array(ReferenceCheckSchema),
   commands: Schema.Array(ReferenceCommandSchema),
   configuration: Schema.Json,

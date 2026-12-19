@@ -6,7 +6,7 @@ import type { Check, Finding } from '#src/features/check/model/check.ts';
 /**
  * The text an entry gives every Violation of its Check.
  */
-export interface EntryText {
+interface EntryText {
   /**
    * Replaces the fix of every Violation of the Check.
    */
