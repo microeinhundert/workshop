@@ -13,7 +13,7 @@ import { folderOf } from '#src/shared/model/package-path.ts';
  * The skills of a package to check: the package, its skills folder, the plugin's name for skill identities, the
  * catalog the flags name and the host's way of reading skills.
  */
-export interface SkillsScope {
+interface SkillsScope {
   readonly catalog: Option.Option<Catalog>;
   readonly dialect: SkillDialect;
   readonly folder: string;

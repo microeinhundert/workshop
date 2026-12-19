@@ -13,7 +13,7 @@ export type PluginLayout = 'codex' | 'portable';
 /**
  * A manifest's identity as read: its problems, and its name and version where they are valid.
  */
-export interface Identity {
+interface Identity {
   readonly diagnostics: readonly Diagnostic[];
   readonly name: Option.Option<string>;
   readonly version: Option.Option<string>;

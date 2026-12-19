@@ -18,7 +18,7 @@ export interface CheckedPlugin {
  * How the checked plugins are judged: for the target they were checked for, and with warnings failing the plugin under
  * `--strict`.
  */
-export interface Verdict {
+interface Verdict {
   readonly strict: boolean;
   readonly target: Target;
 }
@@ -26,7 +26,7 @@ export interface Verdict {
 /**
  * What the command prints: a line per plugin on standard output and a line per diagnostic on standard error.
  */
-export interface TextOutput {
+interface TextOutput {
   readonly stderr: readonly string[];
   readonly stdout: readonly string[];
 }
@@ -211,7 +211,7 @@ export const JsonOutputSchema = Schema.Struct({
 /**
  * The JSON output of the command.
  */
-export type JsonOutput = typeof JsonOutputSchema.Type;
+type JsonOutput = typeof JsonOutputSchema.Type;
 
 /**
  * The JSON output of the checked plugins.

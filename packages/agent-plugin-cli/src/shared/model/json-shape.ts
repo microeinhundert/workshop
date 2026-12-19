@@ -5,7 +5,7 @@ import type { Diagnostic } from '#src/shared/model/diagnostic.ts';
 /**
  * The diagnostic of the issue at a path of the decoded value: the path is empty for the value itself.
  */
-export type IssueReport = (path: readonly string[]) => Diagnostic;
+type IssueReport = (path: readonly string[]) => Diagnostic;
 
 /**
  * Flattens a schema issue tree into one entry per leaf issue, each with its path.

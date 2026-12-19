@@ -13,7 +13,7 @@ export type SkillConventions = 'advised' | 'enforced';
 /**
  * Where a host's own rules for a skill folder look: the folder and the package it is in.
  */
-export interface SkillFolderScope {
+interface SkillFolderScope {
   readonly folder: string;
   readonly snapshot: PluginSnapshot;
 }
