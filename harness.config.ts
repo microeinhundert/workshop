@@ -1,8 +1,10 @@
+import * as NodeChildProcessSpawner from '@effect/platform-node/NodeChildProcessSpawner';
 import * as NodeFileSystem from '@effect/platform-node/NodeFileSystem';
 import * as NodePath from '@effect/platform-node/NodePath';
 import { DecisionSchema, defineConfig, GIT_SAFETY, type HookInput, HookInputSchema, PUBLISHING } from '@microeinhundert/harness-kit';
 import { markedFiles } from '@microeinhundert/workspaces';
 import { Array, Duration, Effect, Layer, Option, Path } from 'effect';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
  * The folder of harness-kit's source, relative to the repository root.
@@ -116,12 +118,130 @@ const verifierDecision = (input: HookInput) => {
 };
 
 /**
+ * The deny rules of `GIT_SAFETY` that refuse every merge of a pull request, whatever branch it merges into; the
+ * `merge-target` Policy refuses only a merge into `main` instead. The auto-merge and GraphQL rules stay, since their
+ * target cannot be read from the command.
+ */
+const MERGE_RULES = new Set(['Bash(gh pr merge*)', 'Bash(gh api *pulls/*/merge*)']);
+
+/**
+ * The repository whose pull requests the `merge-target` Policy answers for.
+ */
+const REPOSITORY = 'microeinhundert/workshop';
+
+/**
+ * Whether a command line merges a pull request anywhere in it, also behind another command: `gh pr merge`, or a
+ * `gh api` call on a pull request's `merge` endpoint that names a method, a field or an input (a call with none of
+ * them only reads whether the pull request is merged).
+ */
+const MERGE_COMMANDS = [/\bgh\s+pr\s+merge\b/u, /\bgh\s+api\b(?=.*\bpulls\/[^\s/]+\/merge(?:\s|$))(?=.*\s(?:-X|--method|-f|-F|--field|--raw-field|--input)(?:\s|=|$))/u];
+
+/**
+ * The one flag a `gh api` merge may carry besides its method: how the pull request is merged.
+ */
+const MERGE_METHOD_FIELD = '(?:-f|-F|--field|--raw-field) merge_method=(?:squash|merge|rebase)';
+
+/**
+ * The whole command lines that merge a pull request whose target can be checked, each with the pull request's number
+ * as its one capture: `gh pr merge <n>` with only the flags that say how to merge, and
+ * `gh api -X PUT repos/<this repository>/pulls/<n>/merge` with at most the merge method. No `--repo`, no `--auto`, no
+ * `--admin`, no branch name or URL in place of the number.
+ */
+const MERGED_PULL_REQUEST = [
+  /^gh pr merge (\d+)(?: (?:--squash|--merge|--rebase|--delete-branch|-s|-m|-r|-d))*$/u,
+  new RegExp(`^gh api (?:-X|--method) PUT repos/${REPOSITORY}/pulls/(\\d+)/merge(?: ${MERGE_METHOD_FIELD})?$`, 'u'),
+  new RegExp(`^gh api repos/${REPOSITORY}/pulls/(\\d+)/merge (?:-X|--method) PUT(?: ${MERGE_METHOD_FIELD})?$`, 'u'),
+];
+
+/**
+ * What GitHub answers for a pull request's target, with the branch as its one capture: the marker keeps an error
+ * message, which `gh` prints in place of the answer, from reading as a branch name.
+ */
+const BASE_BRANCH = /^base=(\S+)$/u;
+
+/**
+ * The processes of the `merge-target` Policy: Node's spawner, with the files and paths it needs.
+ */
+const PROCESSES = NodeChildProcessSpawner.layer.pipe(Layer.provide(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer)));
+
+/**
+ * A refused merge, with the one way on.
+ */
+const refusedMerge = (reason: string) => {
+  return DecisionSchema.cases.Deny.make({
+    fix: 'Ask the user to merge it: a merge into main is theirs.',
+    reason,
+  });
+};
+
+/**
+ * Refuses a merge into `main`, and a merge whose target it cannot read: one with no pull request number, with shell
+ * syntax or another command around it, a flag beside how to merge, into another repository, or of a pull request
+ * GitHub does not answer for. Any other Bash call passes. A merge inside a script file is out of its reach, as it was
+ * out of the deny rules'.
+ */
+const mergeTargetDecision = (input: HookInput) => {
+  return Effect.gen(function* () {
+    if (!HookInputSchema.guards.PreToolUse(input)) {
+      return DecisionSchema.cases.Allow.make({});
+    }
+
+    const line = Option.getOrElse(input.toolInput.command, () => {
+      return '';
+    }).trim();
+
+    if (
+      !MERGE_COMMANDS.some((pattern) => {
+        return pattern.test(line);
+      })
+    ) {
+      return DecisionSchema.cases.Allow.make({});
+    }
+
+    const number = SHELL_SYNTAX.test(line)
+      ? undefined
+      : MERGED_PULL_REQUEST.map((pattern) => {
+          return pattern.exec(line)?.[1];
+        }).find((found) => {
+          return found !== undefined;
+        });
+
+    if (number === undefined) {
+      return refusedMerge(`A merge is allowed only as one plain \`gh pr merge <number>\` or \`gh api -X PUT repos/${REPOSITORY}/pulls/<number>/merge\`, with no flag but how to merge, so its target can be checked.`);
+    }
+
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+    const base = yield* spawner.string(ChildProcess.make('gh', ['api', `repos/${REPOSITORY}/pulls/${number}`, '--jq', '"base=" + .base.ref'])).pipe(
+      Effect.map((text) => {
+        return Option.fromNullishOr(BASE_BRANCH.exec(text.trim())?.[1]);
+      }),
+      Effect.orElseSucceed(() => {
+        return Option.none<string>();
+      }),
+    );
+
+    if (Option.isNone(base)) {
+      return refusedMerge(`GitHub did not say which branch pull request #${number} merges into.`);
+    }
+
+    if (base.value === 'main') {
+      return refusedMerge(`Pull request #${number} merges into main.`);
+    }
+
+    return DecisionSchema.cases.Allow.make({});
+  }).pipe(Effect.provide(PROCESSES));
+};
+
+/**
  * The repository's Claude Code settings, which `harness-kit settings sync` writes into `.claude/settings.json`:
  *
  * - Claude Code's own permission rules deny the git and GitHub commands that lose work, rewrite a pushed branch, run
- *   around the git hooks or merge a pull request (`GIT_SAFETY`; the owner merges), and publishing a package from a
- *   session (`PUBLISHING`; releases go through release-kit). The sync adds its own deny rules for this file, the
- *   settings and the kit's state.
+ *   around the git hooks or merge a pull request by auto-merge or GraphQL (`GIT_SAFETY`, without its two rules that
+ *   refuse every merge), and publishing a package from a session (`PUBLISHING`; releases go through release-kit). The
+ *   sync adds its own deny rules for this file, the settings and the kit's state.
+ * - A merge of a pull request passes only as one plain command that names its number, and only when GitHub says it
+ *   merges into a branch other than `main` (`merge-target`): a merge into `main` is the owner's.
  * - The `verifier` agent runs only its checks, read-only git and `node -v` (`verifier-commands`), since permission
  *   rules apply to every agent alike.
  * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for workspace
@@ -137,9 +257,22 @@ const verifierDecision = (input: HookInput) => {
  */
 export default defineConfig({
   permissions: {
-    deny: [...GIT_SAFETY, ...PUBLISHING],
+    deny: [
+      ...GIT_SAFETY.filter((rule) => {
+        return !MERGE_RULES.has(rule);
+      }),
+      ...PUBLISHING,
+    ],
   },
   policies: [
+    {
+      events: ['PreToolUse'],
+      failMode: 'closed',
+      id: 'merge-target',
+      run: mergeTargetDecision,
+      timeout: Duration.seconds(10),
+      tools: ['Bash'],
+    },
     {
       agentTypes: ['verifier'],
       events: ['PreToolUse'],
