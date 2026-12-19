@@ -1,4 +1,4 @@
-import { Array, Console, Duration, Effect, Function, Option, Predicate, Stdio, Stream, String } from 'effect';
+import { Array, Console, Duration, Effect, Function, Number, Option, Predicate, Stdio, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { Diagnostic } from './lint-diagnostic.ts';
@@ -92,7 +92,8 @@ const failReported = Effect.fn('failReported')(function* (exitCode: number, mess
 });
 
 /**
- * The places of the files in a lint report that could not be parsed (the diagnostics with no rule). Output that is no
+ * The places of the files in a lint report that could not be parsed (the diagnostics with no rule), and the number of
+ * problems the report holds. Output that is no
  * decodable report (Oxlint could not load its configuration, `npx` could not find the wrapper) fails with the message
  * the given function makes of what went wrong and the output, and the decoding error as the cause.
  */
@@ -104,20 +105,52 @@ const placesNotParsed = Effect.fn('placesNotParsed')(function* (output: string, 
     });
   });
 
-  return Array.map(withoutRule(report.diagnostics), placeOf);
+  return {
+    places: Array.map(withoutRule(report.diagnostics), placeOf),
+    problems: report.diagnostics.length,
+  };
 });
 
 /**
- * Lints without fixing, as a report, and lists the places of the files in it that could not be parsed, as
- * {@link placesNotParsed} does; its standard error is passed through.
+ * Lints without fixing, as a report; its standard error is passed through.
+ */
+const jsonReport = Effect.fn('jsonReport')((args: readonly string[]) => {
+  return ChildProcessSpawner.ChildProcessSpawner.use((childProcessSpawner) => {
+    return childProcessSpawner.string(lintCommand(['-f', 'json', ...Array.filter(args, Predicate.not(isFixFlag))]));
+  });
+});
+
+/**
+ * Lints without fixing and lists the places of the files in the report that could not be parsed, with the number of
+ * its problems, as {@link placesNotParsed} does.
  */
 const unparsablePlaces = Effect.fn('unparsablePlaces')(function* (args: readonly string[]) {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const output = yield* childProcessSpawner.string(lintCommand(['-f', 'json', ...Array.filter(args, Predicate.not(isFixFlag))]));
+  const output = yield* jsonReport(args);
 
   return yield* placesNotParsed(output, (detail) => {
     return `${String.capitalize(detail)} (its standard error is above).`;
   });
+});
+
+/**
+ * The line a fix run prints after it ran: how many problems the fix removed from the report of the run before it, and
+ * how many remain in the report of a lint after it.
+ */
+export const lintFixed = (before: number, after: number): string => {
+  return `Lint fixed ${Number.max(before - after, 0)} problem(s); ${after} remain.`;
+};
+
+/**
+ * Prints {@link lintFixed} for a fix run, from the number of problems before it and a lint without fixing after it. A
+ * report that cannot be read after the fix prints nothing.
+ */
+const printFixed = Effect.fn('printFixed')(function* (args: readonly string[], before: number) {
+  const output = yield* jsonReport(args);
+  const report = yield* Effect.option(decodeReport(output));
+
+  if (Option.isSome(report)) {
+    yield* Console.log(lintFixed(before, report.value.diagnostics.length));
+  }
 });
 
 /**
@@ -171,7 +204,7 @@ const failLint = Effect.fn('failLint')(function* (exitCode: ChildProcessSpawner.
  * is no report, and passes otherwise.
  */
 export const refuseUnparsable = Effect.fn('refuseUnparsable')(function* (name: string, folder: string, output: string) {
-  const places = yield* placesNotParsed(output, (detail) => {
+  const { places } = yield* placesNotParsed(output, (detail) => {
     return lintRunMessage(name, detail);
   });
 
@@ -190,6 +223,28 @@ export const refuseUnparsable = Effect.fn('refuseUnparsable')(function* (name: s
 });
 
 /**
+ * The number of problems a fix run starts from: 0 when the run does not fix, and a refusal ({@link fixRefused}) when a
+ * file does not parse.
+ */
+const precheck = Effect.fn('precheck')(function* (args: readonly string[], fixing: boolean) {
+  if (!fixing) {
+    return 0;
+  }
+
+  const { places, problems } = yield* unparsablePlaces(args).pipe(
+    Effect.catchTag('LintRunFailed', ({ message }) => {
+      return failReported(ChildProcessSpawner.ExitCode(1), message);
+    }),
+  );
+
+  if (Array.isReadonlyArrayNonEmpty(places)) {
+    return yield* failReported(ChildProcessSpawner.ExitCode(1), fixRefused(places));
+  }
+
+  return problems;
+});
+
+/**
  * Lints the package in the working directory with the given Oxlint arguments, through the `effect-tsgo` wrapper its
  * configuration needs (spawned through `npx`, so it also runs outside an npm script), with Oxlint's report relayed
  * unchanged. It prints {@link LINT_PASSED} when Oxlint ends with 0, and otherwise prints {@link lintFailed} and fails
@@ -199,19 +254,14 @@ export const refuseUnparsable = Effect.fn('refuseUnparsable')(function* (name: s
  * parse ({@link fixRefused}).
  */
 export const runPackageLint = Effect.fn('runPackageLint')(function* (args: readonly string[]) {
-  const unparsable = Array.some(args, isFixFlag)
-    ? yield* unparsablePlaces(args).pipe(
-        Effect.catchTag('LintRunFailed', ({ message }) => {
-          return failReported(ChildProcessSpawner.ExitCode(1), message);
-        }),
-      )
-    : [];
-
-  if (Array.isReadonlyArrayNonEmpty(unparsable)) {
-    return yield* failReported(ChildProcessSpawner.ExitCode(1), fixRefused(unparsable));
-  }
+  const fixing = Array.some(args, isFixFlag);
+  const problems = yield* precheck(args, fixing);
 
   const { exitCode, report } = yield* relayedLint(args);
+
+  if (fixing) {
+    yield* printFixed(args, problems);
+  }
 
   if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return yield* failLint(exitCode, report);
