@@ -23,6 +23,7 @@ Rule code keeps the limits every package keeps, with no override of its own: it 
 - `house/no-long-boolean-expression` (three or more `&&`, `||` and `!` operands, also through a local `const`): `Boolean.some([a, b, c])` or `Boolean.every` where each operand is a `boolean` (`isKeyedUse` in `src/shared/lib/keyed-reads.ts`), `Predicate.or`/`Predicate.and` for predicates, or an early-return `if` per check.
 - `house/prefer-effect-match` (an `if` that returns when a value equals a literal, a ternary chain over literals): `Match.value(node).pipe(Match.discriminator('type')(…), …)` for the node union (`kindOf` in `src/app/lint/prefer-predicate-combinators.ts`). A two-way choice is no `Match`: return the exceptional case early from an `if` and the other last.
 - `house/require-multiline-objects` (an object literal or object type written on one line, also an inline parameter type such as `(node: { a: A; b: B })`): name the type as an `interface` at module level and write object literals one key per line; with `max-lines-per-function` close by, the named `interface` also keeps the function short.
+- `house/no-inline-extract` (an `Extract<Event, { readonly _tag: 'Started' }>` in a parameter or result annotation: the formatter breaks the object type over several lines, which `max-lines-per-function` counts): name the member as a module-level alias, `type Started = Extract<Event, { readonly _tag: 'Started' }>`, and annotate with it.
 
 ## Testing
 
