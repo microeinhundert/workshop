@@ -4,6 +4,7 @@ import { consistentServiceDefinition } from '../consistent-service-definition.ts
 import { effectFnSpanName } from '../effect-fn-span-name.ts';
 import { failureModuleName } from '../failure-module-name.ts';
 import { logEventName } from '../log-event-name.ts';
+import { noSemaphoreInWorkers } from '../no-semaphore-in-workers.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessExtendEnv } from '../require-child-process-extend-env.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
@@ -38,6 +39,11 @@ export const effectRules: RuleTable = {
   'log-event-name': {
     level: 'error',
     rule: logEventName,
+  },
+  'no-semaphore-in-workers': {
+    level: 'off',
+    note: 'A package that bundles into a Worker enables it for src/**; a limit shared across requests is a fair permit line there.',
+    rule: noSemaphoreInWorkers,
   },
   'redacted-secret-config': {
     level: 'error',
