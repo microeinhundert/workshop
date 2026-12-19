@@ -5,7 +5,6 @@ The repository has one context per project, each with its glossary and decisions
 ## Contexts
 
 - [Repository](GLOSSARY.md): the repository itself: projects, shared packages, consumption points and docs contributions. Its decisions are in [`docs/adr/`](docs/adr/).
-- [Recast](projects/recast/GLOSSARY.md): placing a person from one photo into another with FLUX, as a ChatGPT plugin on the FLUX MCP server. It has no decisions of its own yet.
 - [harness-kit](projects/harness-kit/GLOSSARY.md): the guardrails around coding agents, run as Claude Code hooks. Its decisions are in [`projects/harness-kit/docs/adr/`](projects/harness-kit/docs/adr/).
 - [release-kit](projects/release-kit/GLOSSARY.md): releasing a Project's targets into its lanes from GitHub Actions. Its decisions are in [`projects/release-kit/docs/adr/`](projects/release-kit/docs/adr/).
 - [workspace-checks](projects/workspace-checks/GLOSSARY.md): keeping an npm-workspaces monorepo honest as a whole, with Checks a configuration places and a baseline of known Violations. Its decisions are the repository's, in [`docs/adr/`](docs/adr/) (0030 and 0031).
