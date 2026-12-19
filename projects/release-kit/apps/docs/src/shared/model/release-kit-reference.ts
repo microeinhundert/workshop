@@ -6,7 +6,7 @@ import { Schema } from 'effect';
  * command line with the global flags, and the JSON Schema of `release.config.ts`. The docs generate their reference
  * pages from it and hold the guides to it.
  */
-export const ReleaseKitReferenceSchema = Schema.Struct({
+const ReleaseKitReferenceSchema = Schema.Struct({
   commands: Schema.Array(ReferenceCommandSchema),
   configuration: Schema.Json,
   globalFlags: Schema.Array(ReferenceFlagSchema),

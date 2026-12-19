@@ -6,7 +6,7 @@ import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 /**
  * One entry of a job matrix: a target (its workspace's package name) and a lane.
  */
-export const MatrixEntrySchema = Schema.Struct({
+const MatrixEntrySchema = Schema.Struct({
   lane: Schema.NonEmptyString,
   /**
    * The name of the repository secret holding the npm token of an npm target that names one (`secrets.npmToken`); the

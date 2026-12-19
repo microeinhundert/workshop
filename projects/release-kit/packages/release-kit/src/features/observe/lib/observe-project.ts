@@ -37,7 +37,7 @@ const releaseDeployments = Effect.fn('releaseDeployments')(function* (config: Re
  * Whether observing may go on without the Deployments: `status` reports what it could read, while a plan, which
  * decides on the rejections the Deployments record, needs them.
  */
-export type DeploymentsRead = 'optional' | 'required';
+type DeploymentsRead = 'optional' | 'required';
 
 /**
  * What the caller decides of an observation: the workspaces its pending changesets bump, and whether the Deployments

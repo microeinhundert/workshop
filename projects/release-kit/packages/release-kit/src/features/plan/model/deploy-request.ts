@@ -121,7 +121,7 @@ const deployOf = (candidate: DeployCandidate, version: string): Option.Option<La
  * version, the lane did not reject it, and (in a chain) it was once current on the lane before. The deployment it
  * makes, none where the lane already intends the version; the problems where it is refused.
  */
-export const requireDeploy = (config: ReleaseConfig, state: ObservedState, request: DeployRequest): Result.Result<Option.Option<LaneDeploy>, readonly string[]> => {
+const requireDeploy = (config: ReleaseConfig, state: ObservedState, request: DeployRequest): Result.Result<Option.Option<LaneDeploy>, readonly string[]> => {
   return pipe(
     requireDeployLane(config, request),
     Result.flatMap(requireDeployTarget(config, state, request)),
