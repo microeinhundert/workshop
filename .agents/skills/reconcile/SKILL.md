@@ -87,7 +87,7 @@ Each round, run the check in the background with `npm run check > <scratchpad>/c
 
 1. **Lint.** Run `npm run -s lint --prefix <root>/<folder> -- --fix` for each failing package, then fix what remains by hand. The source's checkpoint commits often never ran lint.
 2. **Format.** Run `npx vp fmt <files>` once from the repository root. Pass the `--fmt-list` output together with every file you edited, and always after `lint --fix`.
-3. **Dependents.** A fix in a shared package can change an exported type. For example, `--fix` of `house/no-optional-undefined` strips `| undefined` from an interface field that a caller in another package fills with an `undefined` value. Type-check that package's dependents before the next round.
+3. **Dependents.** A fix in a shared package can change an exported type. For example, `lint:fix` (`--fix-suggestions`) applies the suggestion of `house/no-optional-undefined`, which strips `| undefined` from an interface field that a caller in another package fills with an `undefined` value. Type-check that package's dependents before the next round.
 4. **Load-only failures.** When a test fails only under the check's load, run its file alone with `npx vp test run <file>` from its package. If it passes there, search the issues for it and comment on the match, or file a papercut.
 5. **Mode-only changes.** Before each commit, read `git diff --summary`. A test run can flip a file's mode; put it back with `chmod`.
 

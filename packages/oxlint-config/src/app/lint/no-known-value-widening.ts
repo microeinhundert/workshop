@@ -299,7 +299,7 @@ export const noKnownValueWidening = defineRule({
     messages: {
       literalsWidening: 'A `Schema.Literals` argument that is a call or a name may be a widened array, which it does not support: write the literals inline as an array and check a table against them with `as const satisfies`.',
       recordWidening:
-        'The explicit type arguments of `{{callee}}` widen a table of known keys to a dictionary. Make the table a `LookupTable` (`LookupTable.make({ … })`) and read it with `table.lookup(key)` from `@microeinhundert/effect-kit` instead of widening it. Inside @microeinhundert/oxlint-config, which cannot import `LookupTable`, see `LOOKUP_TABLE_EXEMPTIONS` in its vite.config.ts: type the table by annotation (`const TABLE: { readonly [Key in Name]: Value } = { … }`) and list the file in `WIDENED_LOOKUP_EXEMPTIONS`.',
+        'The explicit type arguments of `{{callee}}` widen a table of known keys to a dictionary. Make the table a `LookupTable` (`LookupTable.make({ … })`) and read it with `table.lookup(key)` from `@microeinhundert/effect-kit` instead of widening it. A package that `@microeinhundert/effect-kit` itself depends on (this lint configuration, the workspaces package) cannot import `LookupTable`: it types the table by annotation (`const TABLE: { readonly [Key in Name]: Value } = { … }`) and turns the rule off for the file in its configuration, with the reason (see `WIDENED_LOOKUP_EXEMPTIONS` in the vite.config.ts of oxlint-config).',
       widening: 'The explicit {{target}} type on {{subject}} discards known type evidence. Keep inference, validate with `as const satisfies`, or use a named owner contract; a table read by a key is a `LookupTable`, read with `table.lookup`.',
     },
     type: 'problem',

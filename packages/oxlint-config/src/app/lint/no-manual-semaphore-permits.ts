@@ -52,7 +52,7 @@ const builtValue = (initializer: ESTree.Expression): ESTree.Node => {
 /**
  * Whether an expression constructs a semaphore, `Semaphore.makeUnsafe(1)` or `Semaphore.make(1)`.
  */
-const isSemaphoreConstruction = (references: References, node: ESTree.Node): boolean => {
+export const isSemaphoreConstruction = (references: References, node: ESTree.Node): boolean => {
   return node.type === 'CallExpression' && isReferenceTo(references, node.callee, SEMAPHORE_CONSTRUCTORS);
 };
 
@@ -106,20 +106,6 @@ const reportManualPermit = (context: Context, references: References, call: ESTr
 };
 
 /**
- * Reports a call that constructs a semaphore, `Semaphore.make(1)` or `Semaphore.makeUnsafe(1)`.
- */
-const reportConstruction = (context: Context, references: References, call: ESTree.CallExpression) => {
-  if (!isSemaphoreConstruction(references, call)) {
-    return;
-  }
-
-  context.report({
-    messageId: 'semaphoreConstruction',
-    node: call,
-  });
-};
-
-/**
  * Reports a read of the `releaseAll` effect of a semaphore binding, `yield* permit.releaseAll`.
  */
 const reportReleaseAll = (context: Context, references: References, member: ESTree.MemberExpression) => {
@@ -140,8 +126,8 @@ const reportReleaseAll = (context: Context, references: References, member: ESTr
  * function or as a method of a constant that holds a constructed semaphore, and the `releaseAll` property of one):
  * Effect's documentation of `Semaphore.release` asks a manual `take` and `release` to keep the permit counts balanced,
  * which an interruption or a failure between them breaks, and `withPermits` and `withPermitsIfAvailable` release the
- * permits however the effect ends. It also bans constructing a semaphore (`Semaphore.make`, `Semaphore.makeUnsafe`): a
- * limit shared across requests is a `fairPermitLine`.
+ * permits however the effect ends. Constructing a semaphore is `house/no-semaphore-in-workers`'s, for a package that
+ * bundles into a Worker.
  */
 export const noManualSemaphorePermits = defineRule({
   create: (context) => {
@@ -150,7 +136,6 @@ export const noManualSemaphorePermits = defineRule({
     return {
       CallExpression: (node) => {
         reportManualPermit(context, references, node);
-        reportConstruction(context, references, node);
       },
       MemberExpression: (node) => {
         reportReleaseAll(context, references, node);
@@ -159,12 +144,10 @@ export const noManualSemaphorePermits = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow taking and releasing Semaphore permits by hand, and constructing a Semaphore; use withPermits for a held one and fairPermitLine for a shared limit.',
+      description: 'Disallow taking and releasing Semaphore permits by hand; use withPermits or withPermitsIfAvailable, which release the permits however the effect ends.',
     },
     messages: {
       manualPermit: 'Permits taken or released by hand stay unbalanced when the effect fails or is interrupted in between. Run the effect with `semaphore.withPermits(n)(effect)`, or `withPermitsIfAvailable(n)` when it must not wait.',
-      semaphoreConstruction:
-        'A limit shared across Workers requests is taken through the fair permit line of `src/shared/lib/fair-permit-line.ts` (`fairPermitLine({ permits, checkInterval, maxWait, staleAge })`, whose `withPermit(busy)` fails with `busy()` when the wait is too long), not a `Semaphore`, which has no wait bound and no fairness across requests. A module in `scripts/` or `tooling/` is not checked by this rule and holds its own limit with a `Semaphore` (`const semaphore = yield* Semaphore.make(1);`), running each effect through `semaphore.withPermits(1)(effect)`; a source module outside Workers that needs one turns this rule off for the file in its package configuration, with the reason.',
     },
     type: 'problem',
   },

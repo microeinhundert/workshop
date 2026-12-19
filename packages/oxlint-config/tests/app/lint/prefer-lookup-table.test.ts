@@ -207,7 +207,7 @@ ruleTester.run('house/prefer-lookup-table', preferLookupTable, {
 
 describe('house/prefer-lookup-table message', () => {
   it('names the alternative below effect-kit', () => {
-    assert.include(messageOf(preferLookupTable, 'lookupTable'), 'Inside @microeinhundert/oxlint-config, which cannot import `LookupTable`');
+    assert.include(messageOf(preferLookupTable, 'lookupTable'), 'A package that `@microeinhundert/effect-kit` itself depends on (this lint configuration, the workspaces package) cannot import `LookupTable`');
   });
 
   it('names the exemption list', () => {

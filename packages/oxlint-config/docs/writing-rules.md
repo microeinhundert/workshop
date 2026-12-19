@@ -16,13 +16,14 @@ A rule with options declares them in `meta.schema` and `defaultOptions` and read
 
 ## The lint limits that rule code meets
 
-Rule code meets the package's own limits on nearly every function. Write these shapes at once:
+Rule code keeps the limits every package keeps, with no override of its own: it is the package's largest body of code, one configuration serves every package, and the shapes below are cheap once known (relaxing a limit for `src/app/lint/**` was weighed in #1989 and left). Rule code meets them on nearly every function. Write these shapes at once:
 
 - `eslint/max-params` (3): a parameter object destructured in the signature, `({ computed, key }: Keyed, name: string)` (`isKeyNamed` in `src/app/lint/no-discarded-failure-cause.ts`); pass `context` and the node as one object when a helper needs more than three values.
 - `eslint/max-nested-callbacks` (3): a named helper at module level that the callback calls (`guardCalls` and `joinKind` in `src/app/lint/prefer-predicate-combinators.ts`).
 - `house/no-long-boolean-expression` (three or more `&&`, `||` and `!` operands, also through a local `const`): `Boolean.some([a, b, c])` or `Boolean.every` where each operand is a `boolean` (`isKeyedUse` in `src/shared/lib/keyed-reads.ts`), `Predicate.or`/`Predicate.and` for predicates, or an early-return `if` per check.
 - `house/prefer-effect-match` (an `if` that returns when a value equals a literal, a ternary chain over literals): `Match.value(node).pipe(Match.discriminator('type')(…), …)` for the node union (`kindOf` in `src/app/lint/prefer-predicate-combinators.ts`). A two-way choice is no `Match`: return the exceptional case early from an `if` and the other last.
 - `house/require-multiline-objects` (an object literal or object type written on one line, also an inline parameter type such as `(node: { a: A; b: B })`): name the type as an `interface` at module level and write object literals one key per line; with `max-lines-per-function` close by, the named `interface` also keeps the function short.
+- `house/no-inline-extract` (an `Extract<Event, { readonly _tag: 'Started' }>` in a parameter or result annotation: the formatter breaks the object type over several lines, which `max-lines-per-function` counts): name the member as a module-level alias, `type Started = Extract<Event, { readonly _tag: 'Started' }>`, and annotate with it.
 
 ## Testing
 

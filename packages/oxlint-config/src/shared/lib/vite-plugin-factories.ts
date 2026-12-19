@@ -4,7 +4,7 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 import { childNodes, type VisitorKeys } from './child-nodes.ts';
 import { importedName } from './module-imports.ts';
 import { ancestorsBelowProgram } from './node-ancestors.ts';
-import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
+import { containsNode, isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { staticKeyName, staticString } from './static-name.ts';
 
 /**
@@ -188,7 +188,7 @@ const checkedPlugin = (scope: PluginScope, node: ESTree.Node): Option.Option<EST
  * Whether a `return` belongs to a function itself, not to a function nested in it (a hook of the plugin).
  */
 const isOwnReturn = (owner: ESTree.Node, statement: ESTree.Node): boolean => {
-  return Option.contains(Array.findFirst(ancestorsBelowProgram(statement), isRuntimeFunction), owner);
+  return containsNode(Array.findFirst(ancestorsBelowProgram(statement), isRuntimeFunction), owner);
 };
 
 /**

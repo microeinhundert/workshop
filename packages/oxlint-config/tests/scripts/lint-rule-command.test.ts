@@ -68,7 +68,7 @@ layer(NodeServices.layer, {
         const progress = Array.join(Array.filter(errorLines, Predicate.isString), '\n');
 
         assert.include(progress, 'linting @microeinhundert/git...');
-        assert.include(progress, 'linted @microeinhundert/git: ');
+        assert.match(progress, /linted @microeinhundert\/git: \d+ report\(s\) in \d/u);
       });
     },
     120_000,

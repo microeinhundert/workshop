@@ -1,6 +1,7 @@
 import { Array, Function, HashSet, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { containsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { isMatchPatternObject } from '../../shared/lib/tagged-values.ts';
@@ -38,7 +39,7 @@ const argumentOf = (functions: readonly string[], argument: (call: ESTree.CallEx
       return false;
     }
 
-    return isReferenceTo(references, parent.callee, functions) && Option.contains(argument(parent), node);
+    return isReferenceTo(references, parent.callee, functions) && containsNode(argument(parent), node);
   };
 
   return isArgument;
