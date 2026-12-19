@@ -16,6 +16,16 @@ const FOR_EACH = ['Effect.forEach'];
 const ARRAY_FROM = ['Array.from'];
 
 /**
+ * The function that builds an array of consecutive numbers.
+ */
+const ARRAY_RANGE = ['Array.range'];
+
+/**
+ * The function that builds an array of a given length from a callback.
+ */
+const ARRAY_MAKE_BY = ['Array.makeBy'];
+
+/**
  * Whether an object member is the key `length`, written statically.
  */
 const isLengthMember = (property: ESTree.ObjectExpression['properties'][number]): boolean => {
@@ -39,18 +49,6 @@ const isCountingCall = (references: References, call: ESTree.CallExpression): bo
   const [argument] = args;
 
   return argument.type === 'ObjectExpression' && Array.some(argument.properties, isLengthMember);
-};
-
-/**
- * Whether an expression is `Array.from({ length: … })`, an array made only to be counted.
- */
-const isCountingArray = (references: References, node: ESTree.Node | undefined): boolean => {
-  return Option.fromUndefinedOr(node).pipe(
-    Option.map(unwrapSyntax),
-    Option.exists((array) => {
-      return array.type === 'CallExpression' && isCountingCall(references, array);
-    }),
-  );
 };
 
 /**
@@ -79,6 +77,35 @@ const isIgnoringCallback = (context: Context, node: ESTree.Node | undefined): bo
 };
 
 /**
+ * Whether a call is `Array.range(…)`, or `Array.makeBy(count, callback)` of a callback that reads no argument: an array
+ * of numbers or of one repeated value, made only to be counted.
+ */
+const isCountingBuilder = (context: Context, references: References, call: ESTree.CallExpression): boolean => {
+  if (isReferenceTo(references, call.callee, ARRAY_RANGE)) {
+    return true;
+  }
+
+  return isReferenceTo(references, call.callee, ARRAY_MAKE_BY) && isIgnoringCallback(context, call.arguments[1]);
+};
+
+/**
+ * Whether an expression is `Array.from({ length: … })`, `Array.range(…)` or `Array.makeBy(count, () => …)`, an array
+ * made only to be counted.
+ */
+const isCountingArray = (context: Context, references: References, node: ESTree.Node | undefined): boolean => {
+  return Option.fromUndefinedOr(node).pipe(
+    Option.map(unwrapSyntax),
+    Option.exists((array) => {
+      if (array.type !== 'CallExpression') {
+        return false;
+      }
+
+      return isCountingCall(references, array) || isCountingBuilder(context, references, array);
+    }),
+  );
+};
+
+/**
  * Whether a call is `Effect.forEach(callback, …)` of a callback that ignores its element, the data-last form that a
  * pipe applies to its value.
  */
@@ -97,7 +124,7 @@ const isForEachStep = (context: Context, references: References, step: ESTree.No
  */
 const isPipedReplication = (context: Context, references: References, call: ESTree.CallExpression): boolean => {
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {
-    if (!isCountingArray(references, value)) {
+    if (!isCountingArray(context, references, value)) {
       return false;
     }
 
@@ -111,7 +138,7 @@ const isPipedReplication = (context: Context, references: References, call: ESTr
  * Whether a call is `Effect.forEach(Array.from({ length: … }), () => …)`.
  */
 const isDataFirstReplication = (context: Context, references: References, call: ESTree.CallExpression): boolean => {
-  if (!isReferenceTo(references, call.callee, FOR_EACH) || !isCountingArray(references, call.arguments[0])) {
+  if (!isReferenceTo(references, call.callee, FOR_EACH) || !isCountingArray(context, references, call.arguments[0])) {
     return false;
   }
 
@@ -139,11 +166,11 @@ export const preferReplicateEffect = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require `Effect.replicateEffect` to run an effect a number of times, not `Effect.forEach` over `Array.from({ length })` with a callback that ignores its element.',
+      description: 'Require `Effect.replicateEffect` to run an effect a number of times, not `Effect.forEach` over `Array.from({ length })`, `Array.range` or `Array.makeBy` with a callback that ignores its element.',
     },
     messages: {
       replicateEffect:
-        'Run one effect a number of times with `Effect.replicateEffect(effect, count)` (sequential by default; `{ concurrency }` and `{ discard: true }` as options), not `Effect.forEach` over `Array.from({ length: count })` with a callback that ignores its element. `replicateEffect` builds the effect once and runs that value each time: wrap a callback that computes a value before it returns its effect in `Effect.suspend(() => …)` first, or every run repeats the first value.',
+        'Run one effect a number of times with `Effect.replicateEffect(effect, count)` (sequential by default; `{ concurrency }` and `{ discard: true }` as options), not `Effect.forEach` over `Array.from({ length: count })`, `Array.range(1, count)` or `Array.makeBy(count, () => …)` with a callback that ignores its element. `replicateEffect` builds the effect once and runs that value each time: wrap a callback that computes a value before it returns its effect in `Effect.suspend(() => …)` first, or every run repeats the first value.',
     },
     type: 'suggestion',
   },
