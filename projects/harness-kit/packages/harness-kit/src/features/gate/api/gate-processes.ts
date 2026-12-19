@@ -22,7 +22,7 @@ const PARENT_SCRIPT = 'echo "$PPID"';
  * refused for want of permission: a process of another user, or of another user's namespace, lives. Only a process that
  * is not there (ESRCH) fails. The refusal is read in the C locale.
  */
-export const SIGNALABLE_FUNCTION = unindent`
+const SIGNALABLE_FUNCTION = unindent`
   signalable() {
     answer=$(export LC_ALL=C; kill -s 0 -- "$1" 2>&1) && return 0
     case "$answer" in *ermitted*) return 0 ;; esac

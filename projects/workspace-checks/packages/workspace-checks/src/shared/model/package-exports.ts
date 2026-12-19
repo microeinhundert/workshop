@@ -10,7 +10,7 @@ export const PACKAGE_SUBPATH = '.';
  * A manifest's `exports` and every value nested in it: a target, `null` that excludes a subpath, a list of fallbacks,
  * or an object of subpaths or conditions.
  */
-export type ExportsTree = Schema.Tree<null | string>;
+type ExportsTree = Schema.Tree<null | string>;
 
 /**
  * One target of a package's `exports`: the subpath it is published at (`.`, `./plugin`, `./*`), the conditions that
@@ -77,6 +77,20 @@ export const packageExports = (value: ExportsTree | undefined): readonly Package
 
   if (!isSubpathMap(value)) {
     return targetsOf(value, PACKAGE_SUBPATH, []);
+  }
+
+  return Array.flatMap(Record.toEntries(value), ([subpath, nested]) => {
+    return targetsOf(nested, subpath, []);
+  });
+};
+
+/**
+ * Every target of a manifest's `imports`, whose keys (`#src/*`) are the subpaths: the subpath is the key as written.
+ * None when it has no `imports`.
+ */
+export const packageImports = (value: ExportsTree | undefined): readonly PackageExport[] => {
+  if (Predicate.isUndefined(value) || Predicate.isString(value) || Predicate.isNull(value) || Array.isArray<ExportsTree>(value)) {
+    return [];
   }
 
   return Array.flatMap(Record.toEntries(value), ([subpath, nested]) => {

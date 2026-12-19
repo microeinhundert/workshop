@@ -21,6 +21,53 @@ export interface NewRule {
 }
 
 /**
+ * The registries an area's rules are filed in, in the order a new rule takes the first with room for it. An area that
+ * outgrew the line limit of one module is split by concern, one part for each; every other area is its registry named
+ * after it and an empty part (`<area>-more`) that takes the rules once the registry is full.
+ */
+const AREA_PARTS: { readonly [Area in typeof RuleArea.Type]: readonly string[] } = {
+  effect: ['effect', 'effect-more'],
+  'effect-ban': ['effect-ban-api', 'effect-ban-form'],
+  'effect-prefer': ['effect-prefer', 'effect-prefer-more'],
+  project: ['project', 'project-more'],
+  style: ['style', 'style-more'],
+  tests: ['tests', 'tests-more'],
+  types: ['types', 'types-more'],
+  ui: ['ui', 'ui-more'],
+};
+
+/**
+ * The most lines a module has, as `eslint/max-lines` of the preset counts them: without blank lines and comments.
+ */
+const MAX_LINES = 250;
+
+/**
+ * A line of a comment: a block comment's opening, body or closing, or a line comment.
+ */
+const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/u;
+
+/**
+ * The names (without `-rules.ts`) of the registry modules of an area, in the order a new rule is tried in them.
+ */
+export const registryParts = (area: typeof RuleArea.Type): readonly string[] => {
+  return AREA_PARTS[area];
+};
+
+/**
+ * The number of lines of a module that count against the line limit of the lint.
+ */
+const countedLines = (source: string): number => {
+  return pipe(
+    source,
+    String.split('\n'),
+    Array.filter((line) => {
+      return String.isNonEmpty(String.trim(line)) && !COMMENT_LINE.test(line);
+    }),
+    Array.length,
+  );
+};
+
+/**
  * A rule's name: kebab-case words, as every rule of the table is named.
  */
 const RULE_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
@@ -35,6 +82,11 @@ const RULE_IMPORT = /^import \{ \w+ \} from '(?<key>\.\.\/[^/']+\.ts)';$/u;
  * A line that opens an entry of a registry's table (`  'no-throw': {`), with the rule's name.
  */
 const TABLE_ENTRY = /^ {2}'(?<key>[^']+)': \{$/u;
+
+/**
+ * The table of a part that holds no rule yet, as the part is written (`= {};`).
+ */
+const EMPTY_TABLE = /[=] \{\};$/mu;
 
 /**
  * Whether a name is a rule's name.
@@ -155,11 +207,18 @@ const insertLines = (lines: readonly string[], index: number, inserted: readonly
  * imports and keys keep, so the file needs no further fix.
  */
 export const registerRule = (source: string, rule: NewRule): string => {
-  const lines = pipe(source, String.split('\n'));
+  const lines = pipe(source, String.replace(EMPTY_TABLE, '= {\n};'), String.split('\n'));
   const withEntry = insertLines(lines, entryIndex(lines, rule.name), entryLines(rule));
   const withImport = insertLines(withEntry, importIndex(withEntry, rule.name), [importLine(rule.name)]);
 
   return Array.join(withImport, '\n');
+};
+
+/**
+ * Whether a registry stays within the line limit of the lint with the rule added.
+ */
+export const registryHasRoom = (source: string, rule: NewRule): boolean => {
+  return countedLines(registerRule(source, rule)) <= MAX_LINES;
 };
 
 /**
@@ -213,6 +272,8 @@ export const ruleSuite = (name: string): string => {
         messageId: 'finding',
       };
 
+      // Write each case and each error as an object with one key per line (house/require-multiline-objects), and a table
+      // of cases as the rows of an it.each, each row an object (house/each-object-rows).
       ruleTester.run('house/${name}', ${constantName(name)}, {
         invalid: [
           {

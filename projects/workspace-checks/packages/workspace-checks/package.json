@@ -31,6 +31,7 @@
   ],
   "type": "module",
   "imports": {
+    "#bin/*": "./bin/*",
     "#package.json": "./package.json",
     "#src/*": "./src/*",
     "#tests/*": "./tests/*",
@@ -39,34 +40,42 @@
   "exports": {
     ".": {
       "types": "./dist/workspace-checks.d.mts",
+      "microeinhundert-source": "./src/app/workspace-checks.ts",
       "default": "./dist/workspace-checks.mjs"
     },
     "./effect": {
       "types": "./dist/effect.d.mts",
+      "microeinhundert-source": "./src/app/effect.ts",
       "default": "./dist/effect.mjs"
     },
     "./effect/cli": {
       "types": "./dist/effect/cli.d.mts",
+      "microeinhundert-source": "./src/app/effect-cli.ts",
       "default": "./dist/effect/cli.mjs"
     },
     "./effect/encoding": {
       "types": "./dist/effect/encoding.d.mts",
+      "microeinhundert-source": "./src/app/effect-encoding.ts",
       "default": "./dist/effect/encoding.mjs"
     },
     "./effect/platform-node": {
       "types": "./dist/effect/platform-node.d.mts",
+      "microeinhundert-source": "./src/app/effect-platform-node.ts",
       "default": "./dist/effect/platform-node.mjs"
     },
     "./effect/process": {
       "types": "./dist/effect/process.d.mts",
+      "microeinhundert-source": "./src/app/effect-process.ts",
       "default": "./dist/effect/process.mjs"
     },
     "./effect/testing": {
       "types": "./dist/effect/testing.d.mts",
+      "microeinhundert-source": "./src/app/effect-testing.ts",
       "default": "./dist/effect/testing.mjs"
     },
     "./testing": {
       "types": "./dist/testing.d.mts",
+      "microeinhundert-source": "./src/app/testing.ts",
       "default": "./dist/testing.mjs"
     }
   },
@@ -85,7 +94,7 @@
     "pretypecheck": "node ../../../release-kit/packages/release-kit/tooling/pack/build-if-stale.ts",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
-    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+    "typecheck": "effect-tsgo tsc -p tsconfig.json && effect-tsgo tsc -p tsconfig.declarations.json --declaration --noEmit"
   },
   "dependencies": {
     "@effect/platform-node": "4.2.1",

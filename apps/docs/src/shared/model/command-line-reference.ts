@@ -16,7 +16,7 @@ export const ReferenceFlagSchema = Schema.Struct({
 /**
  * A flag of a command.
  */
-export type ReferenceFlag = typeof ReferenceFlagSchema.Type;
+type ReferenceFlag = typeof ReferenceFlagSchema.Type;
 
 /**
  * A positional argument of a command, as its help shows it.
@@ -45,13 +45,13 @@ export const ReferenceCommandSchema = Schema.Struct({
 /**
  * A command of a kit's command line.
  */
-export type ReferenceCommand = typeof ReferenceCommandSchema.Type;
+type ReferenceCommand = typeof ReferenceCommandSchema.Type;
 
 /**
  * A kit's command line as its reference holds it (`commandReferences` of `@microeinhundert/kit-foundation`, written as
  * JSON by the kit): every command, the root's first, and the global flags every command takes.
  */
-export const CommandLineReferenceSchema = Schema.Struct({
+const CommandLineReferenceSchema = Schema.Struct({
   commands: Schema.Array(ReferenceCommandSchema),
   globalFlags: Schema.Array(ReferenceFlagSchema),
 });
@@ -112,7 +112,7 @@ const commandSection = (command: ReferenceCommand) => {
  * What a command-line reference page is: where it goes below `content/docs/`, its title and description, and the
  * kit's command line.
  */
-export interface CommandLinePageInput {
+interface CommandLinePageInput {
   readonly description: string;
   readonly file: string;
   readonly reference: CommandLineReference;

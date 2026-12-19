@@ -28,17 +28,17 @@ const CONFIG_SUFFIX = '.config.ts';
  * The layers directly below `src/`, lowest first: what no single slice owns, the domain slices, the pages placed by
  * their route and the composition root with its adapters.
  */
-export const LAYERS: readonly string[] = ['shared', 'features', 'pages', 'app'];
+const LAYERS: readonly string[] = ['shared', 'features', 'pages', 'app'];
 
 /**
  * The segments, the only folders directly below `shared/` and a slice.
  */
-export const SEGMENTS: readonly string[] = ['model', 'lib', 'api', 'ui', 'client'];
+const SEGMENTS: readonly string[] = ['model', 'lib', 'api', 'ui', 'client'];
 
 /**
  * The adapters, the only folders directly below `app/`.
  */
-export const ADAPTERS: readonly string[] = ['cli', 'http', 'lint', 'mcp', 'rpc', 'ui', 'views', 'vite', 'lib'];
+const ADAPTERS: readonly string[] = ['cli', 'http', 'lint', 'mcp', 'rpc', 'ui', 'views', 'vite', 'lib'];
 
 /**
  * A kebab-case name: lowercase words and digits joined by single hyphens. A file's dotted suffixes (`.test.ts`,
@@ -342,7 +342,7 @@ export const packageLayout = defineRule({
       misfiled: "`{{path}}` is in the wrong test folder: none of {{allowed}} exists, but the module it is named after does: {{module}}. A test mirrors its module's path, so this one belongs at {{found}}. Move the file there.",
       misplaced: '`{{path}}` is outside the package layout. Keep source in `src/`, tests in `tests/`, commands in `scripts/` and modules that configuration files import in `tooling/`; only `*.config.ts` files sit at the package root.',
       notKebabCase: '`{{name}}` is not kebab-case. Name every folder and module with lowercase words joined by hyphens (dotted suffixes such as `.test.ts` are allowed).',
-      tooDeep: '`{{path}}` nests too deep. Below a segment, an adapter, `scripts/` or `tooling/` a module sits directly or in exactly one folder.',
+      tooDeep: '`{{path}}` nests too deep. Below a segment, an adapter, `scripts/` or `tooling/` a module sits directly or in exactly one folder: move it up into that folder, or split the folder into a slice of its own.',
       unknownAdapter: '`{{name}}` is not an adapter of `app/`. Use one of: {{allowed}}, or put the module directly in `app/`.',
       unknownSegment: '`{{name}}` is not a segment. Use one of: {{allowed}}.',
       unmirrored:

@@ -34,10 +34,15 @@ const awaitingIn = (observed: ObservedNpmTarget, lane: NpmLane) => {
  * One lane of a target as a list item: the dist-tag carrying it, its intended release, its current release (where
  * the dist-tag points) and the versions awaiting approval there.
  */
-const laneLine = (observed: ObservedNpmTarget) => {
+const laneLine = (observed: ObservedNpmTarget, deploymentsRead: boolean) => {
   return (lane: NpmLane) => {
-    const intended = Option.getOrElse(intendedVersion(observed.deployments, lane.history), Function.constant('none'));
     const current = Option.getOrElse(Record.get(observed.distTags, lane.distTag), Function.constant('unset'));
+
+    if (!deploymentsRead) {
+      return `- \`${lane.name}\` (dist-tag \`${lane.distTag}\`): intended unconfirmed, current ${current}, awaiting approval unconfirmed`;
+    }
+
+    const intended = Option.getOrElse(intendedVersion(observed.deployments, lane.history), Function.constant('none'));
 
     const awaiting = Array.match(awaitingIn(observed, lane), {
       onEmpty: Function.constant(''),
@@ -53,7 +58,7 @@ const laneLine = (observed: ObservedNpmTarget) => {
 /**
  * An observed npm target's section: its heading and a line per lane it carries.
  */
-const targetSection = (config: ReleaseConfig) => {
+const targetSection = (config: ReleaseConfig, deploymentsRead: boolean) => {
   return (observed: ObservedNpmTarget) => {
     const lanes = Option.match(npmTargetOf(config, observed.workspace), {
       onNone: Array.empty<NpmLane>,
@@ -62,7 +67,7 @@ const targetSection = (config: ReleaseConfig) => {
       },
     });
 
-    return [`### \`${observed.workspace}\``, '', ...Array.map(lanes, laneLine(observed)), ''];
+    return [`### \`${observed.workspace}\``, '', ...Array.map(lanes, laneLine(observed, deploymentsRead)), ''];
   };
 };
 
@@ -116,5 +121,22 @@ const settingsLines = (findings: SettingsFindings) => {
  * `setup` makes, with the settings it could not check named apart.
  */
 export const statusReport = (config: ReleaseConfig, state: ObservedState, findings: SettingsFindings) => {
-  return Array.join(Array.flatten([[`## Status of ${config.name}`, ''], Array.flatMap(state.targets, targetSection(config)), ['### Approval', '', ...approvalLines(findings.approvals), '', '### Settings', '', ...settingsLines(findings), '']]), '\n');
+  const unread = Option.fromNullishOr(state.deploymentsUnread);
+
+  const unreadNote = Option.match(unread, {
+    onNone: Array.empty<string>,
+    onSome: (reason) => {
+      return [`release-kit could not read the Deployments, so it reports the intended releases and the versions awaiting approval as unconfirmed: ${reason}`, ''];
+    },
+  });
+
+  return Array.join(
+    Array.flatten([
+      [`## Status of ${config.name}`, ''],
+      unreadNote,
+      Array.flatMap(state.targets, targetSection(config, Option.isNone(unread))),
+      ['### Approval', '', ...approvalLines(findings.approvals), '', '### Settings', '', ...settingsLines(findings), ''],
+    ]),
+    '\n',
+  );
 };

@@ -4,7 +4,7 @@ import { Context, type Effect, type MutableHashMap, Option } from 'effect';
  * The transcripts one hook call has read, by path: each read once, by whichever Policy asks first, its text none when
  * it cannot be read.
  */
-export type ReadTranscripts = MutableHashMap.MutableHashMap<string, Effect.Effect<Option.Option<string>>>;
+type ReadTranscripts = MutableHashMap.MutableHashMap<string, Effect.Effect<Option.Option<string>>>;
 
 /**
  * The transcripts the hook call under way has read, which the dispatcher provides afresh for each call

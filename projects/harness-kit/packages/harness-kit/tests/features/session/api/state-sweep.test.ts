@@ -25,6 +25,42 @@ const withBeforeChanges = (fileSystem: FileSystem.FileSystem, before: Effect.Eff
 };
 
 /**
+ * What appears at a path, by path.
+ */
+type Plantings = {
+  readonly [Path in string]: Effect.Effect<void, PlatformError.PlatformError>;
+};
+
+/**
+ * A file system that runs the given effect for a path just before the first call that moves something to it (a rename,
+ * a link or a folder made there), as a session of another process that writes an entry between a sweep's check and its
+ * move.
+ */
+const withEntriesAppearing = (fileSystem: FileSystem.FileSystem, appearing: Plantings): FileSystem.FileSystem => {
+  /**
+   * Plants what the given path is to see before something is moved to it.
+   */
+  const before = (target: string) => {
+    return Effect.suspend(() => {
+      return appearing[target] ?? Effect.void;
+    });
+  };
+
+  return {
+    ...fileSystem,
+    link: (from, to) => {
+      return Effect.andThen(before(to), fileSystem.link(from, to));
+    },
+    makeDirectory: (entry, options) => {
+      return Effect.andThen(before(entry), fileSystem.makeDirectory(entry, options));
+    },
+    rename: (from, to) => {
+      return Effect.andThen(before(to), fileSystem.rename(from, to));
+    },
+  };
+};
+
+/**
  * A file system that cannot remove an entry whose path holds the given text, and counts in the given cell the most
  * removals that ran at once.
  */
@@ -161,6 +197,67 @@ layer(SESSION_STATE_LAYER)('The sweep of the session state', (it) => {
         assert.strictEqual(removed, 0);
         assert.deepStrictEqual(Array.sort(left, String.Order), ['own', 'resumed']);
         assert.deepStrictEqual(before, Option.some('text'));
+        assert.deepStrictEqual(since, Option.some('blocked'));
+      }).pipe(withEnvironment({}));
+    });
+
+    it.effect('keeps what a session writes into its folder between the check and the move back, and does not fail', () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const sessionState = yield* SessionState;
+        const { kit, root } = yield* copyWithSessions(['own', 'resumed']);
+        yield* agedSession(30, `${kit}/resumed`);
+
+        /**
+         * The entry of the session that resumed meanwhile.
+         */
+        const plant = Effect.gen(function* () {
+          yield* fileSystem.makeDirectory(`${kit}/resumed/touches`, {
+            recursive: true,
+          });
+
+          yield* fileSystem.writeFileString(`${kit}/resumed/touches/one`, 'newer');
+        });
+
+        const appearing = {
+          [`${kit}/resumed`]: plant,
+        };
+
+        const resumes = yield* sessionState.write(callOf(root, 'resumed'), 'stop/check', 'blocked').pipe(Effect.orDie, Effect.cached);
+
+        const removed = yield* sweepSessions(callOf(root, 'own')).pipe(Effect.provideService(FileSystem.FileSystem, withBeforeChanges(withEntriesAppearing(fileSystem, appearing), resumes)));
+
+        const one = yield* sessionState.read(callOf(root, 'resumed'), 'touches/one');
+        const since = yield* sessionState.read(callOf(root, 'resumed'), 'stop/check');
+
+        assert.strictEqual(removed, 0);
+        assert.deepStrictEqual(one, Option.some('newer'));
+        assert.deepStrictEqual(since, Option.some('blocked'));
+      }).pipe(withEnvironment({}));
+    });
+
+    it.effect('keeps a file a session writes between the check and the move of the old one, never overwriting it', () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const sessionState = yield* SessionState;
+        const { kit, root } = yield* copyWithSessions(['own', 'resumed']);
+        yield* agedSession(30, `${kit}/resumed`);
+
+        const resumes = yield* sessionState.write(callOf(root, 'resumed'), 'stop/check', 'blocked').pipe(Effect.orDie, Effect.cached);
+
+        const appearing = {
+          [`${kit}/resumed/touches/one`]: fileSystem.writeFileString(`${kit}/resumed/touches/one`, 'newer'),
+          [`${kit}/resumed/touches`]: fileSystem.makeDirectory(`${kit}/resumed/touches`),
+          [`${kit}/resumed`]: fileSystem.makeDirectory(`${kit}/resumed`),
+        };
+
+        const removed = yield* sweepSessions(callOf(root, 'own')).pipe(Effect.provideService(FileSystem.FileSystem, withBeforeChanges(withEntriesAppearing(fileSystem, appearing), resumes)));
+
+        const one = yield* sessionState.read(callOf(root, 'resumed'), 'touches/one');
+        const since = yield* sessionState.read(callOf(root, 'resumed'), 'stop/check');
+
+        assert.strictEqual(removed, 0);
+        assert.deepStrictEqual(one, Option.some('newer'));
         assert.deepStrictEqual(since, Option.some('blocked'));
       }).pipe(withEnvironment({}));
     });

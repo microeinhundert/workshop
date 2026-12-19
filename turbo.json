@@ -1,6 +1,5 @@
 {
   "$schema": "./node_modules/turbo/schema.json",
-  "agentGuidance": true,
   "ui": "tui",
   "noUpdateNotifier": true,
   "concurrency": "100%",
@@ -77,13 +76,11 @@
       "description": "Fails when a file the repository root owns is not formatted."
     },
     "//#settings:check": {
-      "description": "Fails when the hook entries of .claude/settings.json no longer match the harness configuration they are generated from, after the kit's build, so it checks against the checked-out generator.",
-      "dependsOn": ["@microeinhundert/harness-kit#build"],
+      "description": "Fails when the hook entries of .claude/settings.json no longer match the harness configuration they are generated from, running the kit from its source (MICROEINHUNDERT_SOURCE=true, read by the kit's launcher), so it checks against the checked-out generator without a build.",
       "cache": false
     },
     "//#workspace:check": {
-      "description": "Runs the checks of workspace-checks.config.ts over the repository with the workspace-checks bin (`workspace-checks check`, which also fails on a baseline `baseline sync` would rewrite), after the bin's build: they read every tracked file, so every file of the repository is an input.",
-      "dependsOn": ["@microeinhundert/workspace-checks#build"],
+      "description": "Runs the checks of workspace-checks.config.ts over the repository with the workspace-checks bin run from its source (MICROEINHUNDERT_SOURCE=true, read by the kit's launcher; `check` also fails on a baseline `baseline sync` would rewrite), so it needs no build: they read every tracked file, so every file of the repository is an input.",
       "inputs": ["$TURBO_ROOT$/**"]
     },
     "lint": {

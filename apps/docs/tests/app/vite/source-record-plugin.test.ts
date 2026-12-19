@@ -158,6 +158,7 @@ layer(NodeServices.layer)("The record of a docs app's sources", (it) => {
 
       assert.strictEqual(failure._tag, 'SourcesNotRecorded');
       assert.include(failure.message, directory);
+      assert.include(failure.message, 'Another test run or build of this app');
       assert.isFalse(written);
     });
   });

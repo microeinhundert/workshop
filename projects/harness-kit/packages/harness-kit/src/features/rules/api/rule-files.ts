@@ -117,7 +117,7 @@ export const ruleFilesIn = Effect.fn('ruleFilesIn')(function* (folder: string) {
 /**
  * A rule file that is new or whose text differs from the one in the target: its path below the target and its new text.
  */
-export interface ChangedRule {
+interface ChangedRule {
   readonly destination: string;
   readonly text: string;
 }

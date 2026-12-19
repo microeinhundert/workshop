@@ -2,6 +2,8 @@ import { git } from '@microeinhundert/git/testing';
 import { Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit-constructor.ts';
+import { formatOnEditRuleWith } from '#src/features/format/lib/format-on-edit-rule.ts';
+import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -80,6 +82,27 @@ export const markTextsAfter = Effect.fnUntraced(function* (project: FormatProjec
   const afterVerdict = yield* Effect.fromNullishOr(rule.afterVerdict);
 
   yield* afterVerdict(call, verdict).pipe(placedAt(project.root));
+
+  return yield* sessionState.list(call, 'shell-marks');
+});
+
+/**
+ * Runs what the Policy does before a `Bash` call of the given id once the call has the given Verdict, on the given git
+ * reads instead of those of the process spawner; the marks the session then holds, as text.
+ */
+export const markTextsAfterReading = Effect.fnUntraced(function* (project: FormatProject, toolUse: Option.Option<string>, gitReads: GitReads['Service']) {
+  const sessionState = yield* SessionState;
+  const call = bashBefore(project.root, 'generate', toolUse);
+
+  const options = yield* Effect.fromResult(FORMAT_ON_EDIT.decodeOptions(OPTIONS));
+
+  const afterVerdict = formatOnEditRuleWith(options, {
+    configFolder: Option.none(),
+    id: PolicyIdSchema.make('format'),
+    override: Option.none(),
+  });
+
+  yield* afterVerdict(call, ALLOWED).pipe(Effect.provideService(GitReads, gitReads), placedAt(project.root));
 
   return yield* sessionState.list(call, 'shell-marks');
 });

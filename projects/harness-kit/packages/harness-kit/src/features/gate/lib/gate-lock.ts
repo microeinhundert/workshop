@@ -215,7 +215,7 @@ const acquireWith = Effect.fnUntraced(function* (wait: LockWait, watch: LockWatc
  * that is no link to a run) and has stood for {@link MUTEX_STALE_AGE}; announces the first holder it waits behind with
  * `onQueued`. True once the run holds the lock, false when its deadline passed while it waited.
  */
-export const acquireLock = Effect.fn('acquireLock')(function* (wait: LockWait) {
+const acquireLock = Effect.fn('acquireLock')(function* (wait: LockWait) {
   const watch: LockWatch = {
     announced: yield* Ref.make(false),
     unreadable: yield* Ref.make(false),
@@ -228,7 +228,7 @@ export const acquireLock = Effect.fn('acquireLock')(function* (wait: LockWait) {
  * Releases the run's lock: removes it only while it names the run and the run's command group is gone, so a child the
  * command left running keeps it until the next run finds the group dead.
  */
-export const releaseLock = Effect.fn('releaseLock')(function* (store: GateStore, lock: string, runId: RunId) {
+const releaseLock = Effect.fn('releaseLock')(function* (store: GateStore, lock: string, runId: RunId) {
   const holder = yield* readHolder(lock);
 
   if (!Option.contains(holder, runId)) {

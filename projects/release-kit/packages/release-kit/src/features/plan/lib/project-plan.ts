@@ -93,7 +93,11 @@ export const observedPlanOf = Effect.fn('observedPlanOf')(function* (loaded: Loa
   const targets = yield* targetWorkspaces(file, config, repository);
   const { root, workspaces } = yield* repositoryWorkspaces(file);
   const bumped = yield* pendingBumps(loaded, root);
-  const state = yield* observeProject(config, targets, bumped);
+
+  const state = yield* observeProject(config, targets, {
+    bumped,
+    read: 'required',
+  });
 
   yield* refuseEvent(config.name, eventProblems(config, state, event));
   yield* refuseTrain(config.name, firstPrereleaseProblems(config, state));

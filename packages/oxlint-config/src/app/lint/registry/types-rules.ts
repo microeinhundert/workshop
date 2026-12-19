@@ -3,6 +3,7 @@ import { dictionaryTypeAlias } from '../dictionary-type-alias.ts';
 import { memberDocOnMember } from '../member-doc-on-member.ts';
 import { noAsConst } from '../no-as-const.ts';
 import { noChainedTypeAssertions } from '../no-chained-type-assertions.ts';
+import { noInlineExtract } from '../no-inline-extract.ts';
 import { noInlineParameterTypes } from '../no-inline-parameter-types.ts';
 import { noKnownValueWidening } from '../no-known-value-widening.ts';
 import { noObjectParameters } from '../no-object-parameters.ts';
@@ -40,6 +41,10 @@ export const typesRules: RuleTable = {
   'no-chained-type-assertions': {
     level: 'error',
     rule: noChainedTypeAssertions,
+  },
+  'no-inline-extract': {
+    level: 'error',
+    rule: noInlineExtract,
   },
   'no-inline-parameter-types': {
     level: 'error',

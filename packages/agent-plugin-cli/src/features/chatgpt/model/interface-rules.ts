@@ -16,7 +16,7 @@ import { fieldOf, httpsUrl, readText, textDiagnostics, type TextReading, type Te
  * What the listing is checked against: the package, its manifest, the target of the check and whether the plugin
  * declares a remote MCP server, whose submission needs the listing's links.
  */
-export interface InterfaceScope {
+interface InterfaceScope {
   readonly manifest: PluginManifest;
   readonly remoteServer: boolean;
   readonly snapshot: PluginSnapshot;

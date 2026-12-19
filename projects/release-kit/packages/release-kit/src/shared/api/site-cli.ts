@@ -20,7 +20,7 @@ const TAR_TIMEOUT = Duration.minutes(5);
  * The variable the build reads the base path GitHub Pages serves the site under from (`/<repository>`, or empty for a
  * custom domain), as `actions/configure-pages` gives it.
  */
-export const BASE_PATH_VARIABLE = 'PAGES_BASE_PATH';
+const BASE_PATH_VARIABLE = 'PAGES_BASE_PATH';
 
 /**
  * The process spawner the commands run on.

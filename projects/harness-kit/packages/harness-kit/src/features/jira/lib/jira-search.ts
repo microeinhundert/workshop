@@ -22,7 +22,7 @@ interface JiraQuery {
 /**
  * Which page of a search to ask for: how many issues, after the page of the given token (the first page without one).
  */
-export interface PageRequest {
+interface PageRequest {
   readonly limit: number;
   readonly token: Option.Option<string>;
 }

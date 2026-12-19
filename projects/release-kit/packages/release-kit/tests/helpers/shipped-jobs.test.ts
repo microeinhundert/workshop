@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Option, Record, String } from 'effect';
+import { Cause, Effect, Exit, Option, Record, String } from 'effect';
 
-import { groupOf, type JobOutcomes, jobsBefore, type RunSoFar, shippedJob, shippedJobs, type ShippedJobs, startedBy } from '#tests/helpers/shipped-jobs.ts';
+import { groupOf, type JobOutcomes, jobsBefore, jobsOfWorkflow, type RunSoFar, shippedJob, shippedJobs, type ShippedJobs, startedBy } from '#tests/helpers/shipped-jobs.ts';
 
 /**
  * The plan job's outputs of a run that releases nothing and has one deploy and one Pages leg.
@@ -160,6 +160,26 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
       assert.deepStrictEqual(legGroup, Option.some('release-kit-acme/widgets-release.config.ts-@acme/widgets-prod'));
       assert.deepStrictEqual(releaseGroup, Option.some('release-kit-acme/widgets-release.config.ts-release'));
       assert.deepStrictEqual(none, Option.none());
+    });
+  });
+
+  it.effect('names the file and the quoting fix where the workflow holds a plain scalar with a colon and a space', () => {
+    return Effect.gen(function* () {
+      const exit = yield* Effect.exit(jobsOfWorkflow('jobs:\n  plan:\n    if: github.event_name == x: y\n', 'workflow/release-kit.yml'));
+      const message = Exit.isFailure(exit) ? Cause.pretty(exit.cause) : '';
+
+      assert.include(message, 'workflow/release-kit.yml');
+      assert.include(message, 'Invalid colon in plain scalar');
+      assert.include(message, 'quote');
+    });
+  });
+
+  it.effect('names the file where the workflow is YAML but holds no jobs', () => {
+    return Effect.gen(function* () {
+      const exit = yield* Effect.exit(jobsOfWorkflow('name: release-kit\n', 'workflow/release-kit.yml'));
+      const message = Exit.isFailure(exit) ? Cause.pretty(exit.cause) : '';
+
+      assert.include(message, 'The shipped workflow workflow/release-kit.yml holds no jobs');
     });
   });
 });

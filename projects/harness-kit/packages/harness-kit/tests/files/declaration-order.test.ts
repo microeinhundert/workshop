@@ -62,22 +62,16 @@ layer(NodeServices.layer)('The declaration emit of the build', (it) => {
         const path = yield* Path.Path;
         const packageRoot = path.join(import.meta.dirname, '..', '..');
 
-        const runs = yield* Effect.forEach(
-          Array.range(1, EMITS),
-          () => {
-            return Effect.flatMap(
-              fileSystem.makeTempDirectoryScoped({
-                prefix: 'declaration-order-',
-              }),
-              (outDir) => {
-                return emitted(packageRoot, outDir);
-              },
-            );
-          },
-          {
-            concurrency: 1,
+        const emit = Effect.flatMap(
+          fileSystem.makeTempDirectoryScoped({
+            prefix: 'declaration-order-',
+          }),
+          (outDir) => {
+            return emitted(packageRoot, outDir);
           },
         );
+
+        const runs = yield* Effect.replicateEffect(emit, EMITS);
 
         const [first, ...others] = runs;
 

@@ -117,7 +117,7 @@ export const HeldLockCheck = Context.Reference<Effect.Effect<void, PackFailed | 
 /**
  * Reads an owner record from its text.
  */
-export const decodeOwner = Schema.decodeEffect(Schema.fromJsonString(Owner));
+const decodeOwner = Schema.decodeEffect(Schema.fromJsonString(Owner));
 
 /**
  * Writes an owner record as text.

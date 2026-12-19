@@ -17,7 +17,7 @@ export type SentryEventDraft = Partial<Pick<SentryEvent, 'exception' | 'message'
 /**
  * What an event takes from the client: its id, when it was captured, in seconds, and who sent it from where.
  */
-export interface SentryEventBase {
+interface SentryEventBase {
   readonly environment: Option.Option<string>;
   readonly eventId: SentryEventId;
   readonly release: Option.Option<string>;
@@ -30,7 +30,7 @@ export interface SentryEventBase {
  * What an event takes from the fiber that captured it: the breadcrumbs recorded before it, its scope, the span it ran
  * in and its string log annotations, as tags.
  */
-export interface SentryEventSurroundings {
+interface SentryEventSurroundings {
   readonly breadcrumbs: readonly SentryBreadcrumb[];
   readonly scope: SentryScope;
   readonly span: Option.Option<Tracer.AnySpan>;

@@ -90,7 +90,7 @@ export const requireFrontMatter = (site: FrontMatterSite, text: string): Result.
 /**
  * What reading optional front matter gives: the fields and text, and a warning when the file has none.
  */
-export interface OptionalFrontMatter {
+interface OptionalFrontMatter {
   readonly diagnostics: readonly Diagnostic[];
   readonly frontMatter: FrontMatter;
 }

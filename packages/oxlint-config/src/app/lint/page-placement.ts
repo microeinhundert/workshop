@@ -344,7 +344,7 @@ export const pagePlacement = defineRule({
       description: 'Keep pages in `src/pages/`, named `…Page`, imported only by the app shell and the tests.',
     },
     messages: {
-      missingPage: 'A page module defines its page: an `Html.component` named `…Page`, after the module.',
+      missingPage: 'A page module defines its page: an `Html.component` named `…Page`, after the module. Define it here, or move this module out of `src/pages/` into a feature or `shared/`.',
       otherPageImport: '`{{source}}` belongs to another page; a page imports only from its own directory. Move what both pages need into a feature or `shared/`.',
       pageImport: '`{{source}}` is a page; only the app shell (`src/app/`) and the tests import a page. Move what this module needs from it into a feature or `shared/`.',
       pageOutsidePages: '`{{name}}` is named like a page outside `src/pages/`. A page lives in `src/pages/`, in folders that mirror its URL; name a view component for what it draws.',

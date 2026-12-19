@@ -7,7 +7,7 @@ import { docsSiteConfig } from '#src/app/vite/vite-site.ts';
  * What a contribution's `vite.config.ts` gives the shell: its docs app's folder, the Vite mode it runs in, and the
  * exemptions from the house rules that are its own.
  */
-export interface DocsContributionOptions {
+interface DocsContributionOptions {
   readonly directory: string;
   /**
    * Where a house rule does not apply in the contribution beyond its layout, each with its reason.

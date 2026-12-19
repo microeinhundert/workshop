@@ -33,7 +33,7 @@ export const generatePages = Effect.fn('generatePages')(function* (directory: st
 
   if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return yield* PagesNotGenerated.make({
-      message: `node src/app/cli.ts, which writes the generated pages of content/docs/, ended with exit code ${exitCode}; its error is above.`,
+      message: `node src/app/cli.ts, which writes the generated pages of content/docs/, ended with exit code ${exitCode}; its error is above. If it names a missing or half-written file, another test run of this app may be regenerating \`content/docs/\`, \`dist/\` or \`.react-router/\`: wait for it to end and run this one again.`,
     });
   }
 

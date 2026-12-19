@@ -10,7 +10,7 @@ import { decodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } fr
  * Where the docs app of every project lives, below the repository's root: the folder convention that makes a project's
  * docs appear with no edit to the shell.
  */
-export const DOCS_APP_GLOB = 'projects/*/apps/docs/package.json';
+const DOCS_APP_GLOB = 'projects/*/apps/docs/package.json';
 
 /**
  * A project whose docs are built: what it says of itself and the folder of its built sub-site.

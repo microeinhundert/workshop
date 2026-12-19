@@ -2,7 +2,7 @@ import { type ConfigFailure, type ConfigFile, loadChain, loosenedConfig } from '
 import { Array, Effect, type FileSystem, Function, Option, Path, Record, Struct } from 'effect';
 
 import { harnessConfigModule } from '#src/features/config/api/config-module.ts';
-import { type EntryFolders, entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
+import { type EntryFiles, type EntryFolders, entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
 import { checkedAdapters, type ConfiguredAdapter, extendAdapters, fileAdapters } from '#src/features/config/model/config-adapters.ts';
 import type { ConfigEntry, HarnessConfig } from '#src/features/config/model/harness-config.ts';
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
@@ -23,6 +23,7 @@ import type { TrackerSettings } from '#src/features/tracker/model/tracker-settin
 interface LoadedConfig {
   readonly adapters: readonly ConfiguredAdapter[];
   readonly entries: readonly ConfigEntry[];
+  readonly entryFiles: EntryFiles;
   readonly entryFolders: EntryFolders;
   readonly files: readonly string[];
   readonly gates: Option.Option<GatesConfig>;
@@ -43,11 +44,11 @@ interface LoadedConfig {
 type FileConfig = Omit<LoadedConfig, 'files'>;
 
 /**
- * The given folder for each of the entries, by the entry's id.
+ * The given path for each of the entries, by the entry's id.
  */
-const foldersOf = (entries: readonly ConfigEntry[], folder: string): EntryFolders => {
+const pathsOf = (entries: readonly ConfigEntry[], place: string) => {
   return Record.fromIterableWith(entries, (entry) => {
-    return [entry.id, folder];
+    return [entry.id, place];
   });
 };
 
@@ -75,7 +76,8 @@ const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) =
       return {
         adapters,
         entries,
-        entryFolders: foldersOf(entries, path.dirname(file.path)),
+        entryFiles: pathsOf(entries, file.path),
+        entryFolders: pathsOf(entries, path.dirname(file.path)),
         gates: Option.fromUndefinedOr(written.gates),
         hookBin: Option.fromUndefinedOr(written.hookBin),
         hookRuntime: Option.fromUndefinedOr(written.hookRuntime),
@@ -127,14 +129,10 @@ const refuseSandboxLoosenings = (file: ConfigFile, configs: { readonly central: 
 };
 
 /**
- * Applies a file's own entries to the configuration it extends, once that one is loaded.
+ * The entries of a file once the configuration it extends is applied: fails where one of them loosens it.
  */
-const applyExtension = Effect.fnUntraced(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, configs: { readonly central: LoadedConfig; readonly local: FileConfig }) {
-  const { central, local } = configs;
-
-  yield* refuseSandboxLoosenings(file, configs);
-
-  const entries = yield* extendEntries(
+const extendedEntries = (constructors: readonly PolicyConstructor[], file: ConfigFile, { central, local }: { readonly central: LoadedConfig; readonly local: FileConfig }) => {
+  return extendEntries(
     constructors,
     {
       files: central.files,
@@ -142,6 +140,7 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
     },
     {
       central: central.entries,
+      files: central.entryFiles,
       folders: {
         central: central.entryFolders,
         local: local.entryFolders,
@@ -149,6 +148,17 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
       local: local.entries,
     },
   );
+};
+
+/**
+ * Applies a file's own entries to the configuration it extends, once that one is loaded.
+ */
+const applyExtension = Effect.fnUntraced(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, configs: { readonly central: LoadedConfig; readonly local: FileConfig }) {
+  const { central, local } = configs;
+
+  yield* refuseSandboxLoosenings(file, configs);
+
+  const entries = yield* extendedEntries(constructors, file, configs);
 
   const adapters = yield* extendAdapters(file, {
     central: central.adapters,
@@ -158,6 +168,7 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
   return {
     adapters,
     entries,
+    entryFiles: Struct.assign(central.entryFiles, local.entryFiles),
     entryFolders: Struct.assign(central.entryFolders, local.entryFolders),
     files: central.files,
     ...inheritedSettings(configs),

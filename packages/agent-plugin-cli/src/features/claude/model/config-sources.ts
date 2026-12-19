@@ -12,7 +12,7 @@ import { fieldOf } from '#src/shared/model/text-field.ts';
  * Where one kind of JSON configuration is found: the prefix of its codes, the manifest field that declares it and the
  * file Claude Code reads by default.
  */
-export interface ConfigKind {
+interface ConfigKind {
   readonly code: string;
   readonly field: string;
   readonly file: string;
@@ -30,7 +30,7 @@ export interface ConfigSource {
 /**
  * The configuration of one kind a plugin holds, and the problems of reading it.
  */
-export interface ConfigSources {
+interface ConfigSources {
   readonly diagnostics: readonly Diagnostic[];
   readonly sources: readonly ConfigSource[];
 }

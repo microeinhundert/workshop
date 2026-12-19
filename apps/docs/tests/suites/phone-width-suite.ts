@@ -5,7 +5,7 @@ import { HttpServer } from 'effect/http';
 import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
-import { builtPagePaths } from '#tests/helpers/built-site.ts';
+import { selectedPagePaths } from '#tests/helpers/built-site.ts';
 import { PHONE_WIDTHS, scopedWidthContext, widthProblems } from '#tests/helpers/phone-browser.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 
@@ -27,7 +27,7 @@ export const phoneWidthSuite = () => {
       'fits every page into a $width px viewport, with nothing wider than the screen',
       ({ width }) => {
         return Effect.gen(function* () {
-          const paths = yield* builtPagePaths;
+          const { complete, paths } = yield* selectedPagePaths;
           const browser = yield* scopedBrowser;
           const context = yield* scopedWidthContext(browser, width);
           const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
@@ -42,7 +42,7 @@ export const phoneWidthSuite = () => {
             },
           );
 
-          assert.isAtLeast(paths.length, docsSource.getPages().length);
+          assert.isAtLeast(paths.length, complete ? docsSource.getPages().length : 1);
           assert.deepStrictEqual(Array.flatten(problems), []);
         });
       },

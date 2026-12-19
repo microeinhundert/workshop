@@ -7,7 +7,7 @@ import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { markdownUrl } from '#src/shared/model/site-paths.ts';
-import { builtPagePaths } from '#tests/helpers/built-site.ts';
+import { selectedPagePaths } from '#tests/helpers/built-site.ts';
 import { hydrated } from '#tests/helpers/hydrated.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
 
@@ -127,7 +127,7 @@ export const copyMarkdownSuite = () => {
       'copies the Markdown the site serves of every docs page with its "Copy Markdown" button',
       () => {
         return Effect.gen(function* () {
-          const paths = yield* builtPagePaths;
+          const { complete, paths } = yield* selectedPagePaths;
           const docsPaths = Array.filter(paths, String.startsWith('docs'));
           const browser = yield* scopedBrowser;
           const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
@@ -149,7 +149,7 @@ export const copyMarkdownSuite = () => {
             },
           );
 
-          assert.isAtLeast(docsPaths.length, docsSource.getPages().length);
+          assert.isAtLeast(docsPaths.length, complete ? docsSource.getPages().length : 1);
           assert.deepStrictEqual(Array.flatten(problems), []);
         });
       },

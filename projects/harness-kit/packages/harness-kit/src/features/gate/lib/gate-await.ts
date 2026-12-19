@@ -164,7 +164,7 @@ const filesOf = Effect.fnUntraced(function* (target: string) {
  * line and exit code), 75 while the run goes on, and 125 when it ended without a record, naming its command's process
  * group when that still runs. A run that was never started fails with 2. Awaiting again never changes the run.
  */
-export const awaitRun = Effect.fn('awaitRun')(function* (target: string, limit: Duration.Duration) {
+const awaitRun = Effect.fn('awaitRun')(function* (target: string, limit: Duration.Duration) {
   const files = yield* filesOf(target);
   const pidText = yield* readText(files.pid);
 

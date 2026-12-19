@@ -47,7 +47,7 @@ const withClient = <Value>(capture: (client: SentryClientPort, fiber: Parameters
  * What an event of a cause is decided by: the cause, the first error Effect makes of it and the severity its failure
  * asks for.
  */
-export const hintOfCause = (cause: Cause.Cause<unknown>): SentryEventHint => {
+const hintOfCause = (cause: Cause.Cause<unknown>): SentryEventHint => {
   const squashed = Cause.squash(cause);
 
   return {

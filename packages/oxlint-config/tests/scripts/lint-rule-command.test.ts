@@ -68,7 +68,8 @@ layer(NodeServices.layer, {
         const progress = Array.join(Array.filter(errorLines, Predicate.isString), '\n');
 
         assert.include(progress, 'linting @microeinhundert/git...');
-        assert.include(progress, 'linted @microeinhundert/git: ');
+        // `it.effect` runs under the TestClock, which stands still, so `Effect.timed` measures exactly zero.
+        assert.match(progress, /linted @microeinhundert\/git: \d+ report\(s\) in 0$/mu);
       });
     },
     120_000,

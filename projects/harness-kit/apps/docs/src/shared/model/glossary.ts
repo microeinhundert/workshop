@@ -29,7 +29,7 @@ const AVOID_PREFIX = '_Avoid_: ';
 /**
  * One term of the glossary: its name, what it means, and the words the docs avoid for it (empty when there are none).
  */
-export interface GlossaryTerm {
+interface GlossaryTerm {
   readonly avoid: string;
   readonly definition: string;
   readonly term: string;

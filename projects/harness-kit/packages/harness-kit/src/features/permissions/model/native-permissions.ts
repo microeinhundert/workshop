@@ -74,7 +74,7 @@ export interface NativePermissions {
 /**
  * The rules of a configuration that writes none.
  */
-export const NO_PERMISSIONS: NativePermissions = {
+const NO_PERMISSIONS: NativePermissions = {
   ask: [],
   deny: [],
 };

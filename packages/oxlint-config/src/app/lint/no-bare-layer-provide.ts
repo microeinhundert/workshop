@@ -2,6 +2,7 @@ import { Array, Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
+import { listContainsNode } from '../../shared/lib/node-types.ts';
 import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
@@ -70,7 +71,7 @@ const isPipeStep = (references: References, call: ESTree.CallExpression): boolea
     return false;
   }
 
-  return Array.contains(parent.arguments, call) && isPipeCall(references, parent);
+  return listContainsNode(parent.arguments, call) && isPipeCall(references, parent);
 };
 
 /**

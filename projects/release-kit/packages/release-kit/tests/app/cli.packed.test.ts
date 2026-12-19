@@ -22,7 +22,7 @@ const PACKAGE_ROOT = ['..', '..'];
  * The files of the package that `npm pack` reads beside the build: the manifest, the committed stand-in bin and the
  * changelog.
  */
-const PACKED_SOURCES = ['package.json', 'bin/release-kit.mjs', 'CHANGELOG.md', 'workflow/release-kit.yml'];
+const PACKED_SOURCES = ['package.json', 'bin/release-kit.mjs', 'bin/kit-launcher.mjs', 'CHANGELOG.md', 'workflow/release-kit.yml'];
 
 /**
  * The tarball `npm pack` writes for the package.

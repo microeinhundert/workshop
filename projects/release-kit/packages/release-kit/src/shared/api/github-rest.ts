@@ -3,7 +3,7 @@ import { Headers, type HttpClient, type HttpClientRequest, HttpClientResponse } 
 
 import type { GitHubConnection, RunPlace } from '#src/shared/api/github-connection.ts';
 import { answerOfStatusFailure, REQUEST_TIMEOUT, TRANSIENT_TRIES } from '#src/shared/api/transient-retry.ts';
-import { GitHubAnswerBroken, GitHubRequestFailed, GitHubUnavailable } from '#src/shared/model/github-failures.ts';
+import { GitHubAnswerBroken, GitHubBrokenOff, GitHubRefused, GitHubRejected, GitHubRepositoryUnknown, GitHubRequestFailed, GitHubUnanswered, GitHubUnavailable, GitHubUnreadable } from '#src/shared/model/github-failures.ts';
 import { gitHubStatusClass } from '#src/shared/model/platform-failure-class.ts';
 
 /**
@@ -114,6 +114,22 @@ const answerText = (status: number, reason: Option.Option<string>, doing: string
 };
 
 /**
+ * The reason of a refusal: a missing permission for 403 and 404, which a read that may stay unread recovers from, a
+ * rejection for any other status.
+ */
+const refusalReason = (status: number) => {
+  if (status === 403 || status === 404) {
+    return GitHubRefused.make({
+      status,
+    });
+  }
+
+  return GitHubRejected.make({
+    status,
+  });
+};
+
+/**
  * The failure of a response that is not a success and that the call does not read itself: transient for a GitHub
  * that cannot answer now, actionable with the fix for the status otherwise.
  */
@@ -134,6 +150,7 @@ export const refusedBy = (call: GitHubCall) => {
         return GitHubRequestFailed.make({
           fix: refusalFix(response.status, call.permission, refusalPlace),
           message,
+          reason: refusalReason(response.status),
         });
       }),
     );
@@ -171,12 +188,14 @@ const unanswered = (failure: GitHubUnavailable, retried: boolean) => {
     return GitHubRequestFailed.make({
       fix: 'Rerun the job once GitHub answers again.',
       message: `${said}; GitHub still did not answer after up to ${TRANSIENT_TRIES} tries.`,
+      reason: GitHubUnanswered.make({}),
     });
   }
 
   return GitHubRequestFailed.make({
     fix: 'Rerun the job once GitHub answers again; the rerun finds what GitHub may have made of this request.',
     message: `${said}; release-kit sent it once, since GitHub may have acted on it.`,
+    reason: GitHubUnanswered.make({}),
   });
 };
 
@@ -190,6 +209,7 @@ const brokenOff = (failure: GitHubAnswerBroken) => {
   return GitHubRequestFailed.make({
     fix: 'Rerun the job once GitHub answers again.',
     message: `${said}; release-kit did not try it again, since GitHub had begun its answer.`,
+    reason: GitHubBrokenOff.make({}),
   });
 };
 
@@ -255,6 +275,7 @@ export const unreadable = (doing: string) => {
     return GitHubRequestFailed.make({
       fix: 'Rerun the job; should GitHub keep answering so, report it to release-kit with this message.',
       message: `GitHub's answer could not be read, ${doing}: ${error.message}`,
+      reason: GitHubUnreadable.make({}),
     });
   };
 };
@@ -268,6 +289,7 @@ export const repositorySlugOf = (connection: GitHubConnection) => {
     return GitHubRequestFailed.make({
       fix: failure.fix,
       message: failure.message,
+      reason: GitHubRepositoryUnknown.make({}),
     });
   });
 };

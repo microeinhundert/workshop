@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Option, pipe, Ref, String } from 'effect';
+import { Effect, Option, pipe, Ref, String } from 'effect';
 import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { captureMessage, continueTrace, SENTRY_OP_ATTRIBUTE, traceHeaders, withTracePropagation } from '#src/app/sentry.ts';
@@ -273,15 +273,7 @@ describe('sentry tracing', () => {
   describe('the transactions', () => {
     it.effect('keeps at most 1000 child spans of a transaction', () => {
       return Effect.gen(function* () {
-        const steps = Effect.forEach(
-          Array.range(1, 1001),
-          () => {
-            return Effect.withSpan(Effect.void, 'step');
-          },
-          {
-            concurrency: 1,
-          },
-        );
+        const steps = Effect.replicateEffect(Effect.withSpan(Effect.void, 'step'), 1001);
 
         const { sent } = yield* runWithSentry(Effect.withSpan(steps, 'import'), {
           tracesSampleRate: 1,

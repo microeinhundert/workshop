@@ -9,7 +9,7 @@ import { PackageManagerChoice } from '#src/features/package-manager/model/packag
 import type { PackageManagerFailure } from '#src/features/package-manager/model/package-manager-failures.ts';
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
-import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
+import { readSettings, type SettingsRead, writeSettings } from '#src/features/settings/api/settings-file.ts';
 import { chainedPlace } from '#src/features/settings/lib/chained-place.ts';
 import { checkedDrift, printedReports, printProjectOnly, settingsDrift } from '#src/features/settings/lib/settings-sync-policies.ts';
 import { DEFAULT_RUNTIME, type HookBin, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
@@ -264,7 +264,7 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
   const { config, place } = yield* configuredPlace(scope, flag);
   const manager = yield* projectPackageManager(place.root).pipe(Effect.provideService(PackageManagerChoice, config.packageManager), Effect.mapError(configBroken));
   const install = yield* kitInstall(place.root, manager, config.hookBin);
-  const read = yield* readSettings(place.file);
+  const read: SettingsRead = yield* readSettings(place.file);
 
   const target = configuredTarget(place.target, config.hookRuntime, {
     bin: install.bin,

@@ -17,7 +17,7 @@ export interface SkillScope {
 /**
  * What a `SKILL.md` declares: its problems, and the skill's name when the host can load it under one.
  */
-export interface FrontMatterCheck {
+interface FrontMatterCheck {
   readonly diagnostics: readonly Diagnostic[];
   readonly name: Option.Option<string>;
 }

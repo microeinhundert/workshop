@@ -13,6 +13,12 @@ import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, run
 const MAX_PASSES = 6;
 
 /**
+ * How many times the fix passes and the formatter run in turn: a comment the formatter rewraps, or a line it joins, can
+ * make a fix possible that the passes before it could not apply, and a fix leaves its output unformatted again.
+ */
+const FIX_FORMAT_ROUNDS = 2;
+
+/**
  * The rules whose fixes the passes leave out, each turned off (`-A`) in the passes and reported by the last run for the
  * person to repair by hand. `effecttsgo/yield-in-call-argument` names the binding of every `yield*` it lifts out of a
  * call after the yielded value, so two such calls in one block yield two declarations of one name, which do not compile
@@ -75,8 +81,19 @@ const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: str
 });
 
 /**
+ * Runs the fix passes and the formatter in turn, {@link FIX_FORMAT_ROUNDS} times, the formatter always last so the
+ * output is formatted.
+ */
+export const fixAndFormat = <Failure, Context>(fix: Effect.Effect<unknown, Failure, Context>, format: Effect.Effect<unknown, Failure, Context>) => {
+  return Effect.replicateEffect(Effect.andThen(fix, format), FIX_FORMAT_ROUNDS, {
+    discard: true,
+  });
+};
+
+/**
  * Fixes one package, unless Oxlint cannot parse one of its files ({@link refuseUnparsable}): every fix, repeated until
- * it settles, then the formatter over the result, so the output has no stray line breaks, then one lint run with every
+ * it settles, then the formatter over the result, then the fixes and the formatter once more (`fixAndFormat`), so the
+ * output has no stray line breaks and no fix is left that the formatting made possible, then one lint run with every
  * rule on. Returns what that run still reports, the rules whose fixes are left to hand included, when it reports
  * anything.
  */
@@ -87,11 +104,14 @@ const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name 
 
   yield* refuseUnparsable(name, folder, precheck.stdout);
 
-  yield* fixPasses(directory, name);
+  yield* fixAndFormat(
+    fixPasses(directory, name),
+    Effect.gen(function* () {
+      const formatted = yield* runTool(directory, name, ['vp', 'fmt']);
 
-  const formatted = yield* runTool(directory, name, ['vp', 'fmt']);
-
-  yield* checkExit(name, 'the formatter', formatted.exitCode);
+      yield* checkExit(name, 'the formatter', formatted.exitCode);
+    }),
+  );
 
   const { exitCode, stdout } = yield* runLint(directory, name, ['.']);
 

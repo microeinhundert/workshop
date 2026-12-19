@@ -8,7 +8,7 @@ A rule with options declares them in `meta.schema` and `defaultOptions` and read
 
 ## Node types
 
-- `vite-plus/lint/plugins` exports `ESTree` node types by name for most nodes but not for `ESTree.Property` or `ESTree.Literal` (a type check reports `Namespace 'types_d_exports' has no exported member 'Property'`). Use `PropertyNode` and `LiteralNode` of `src/shared/lib/node-types.ts`; do not restate the shape with `Extract`.
+- `vite-plus/lint/plugins` exports `ESTree` node types by name for most nodes but not for `ESTree.Property` or `ESTree.Literal` (a type check reports `Namespace 'types_d_exports' has no exported member 'Property'`). Use `LiteralNode` of `src/shared/lib/node-types.ts`, and for a property add an alias there the same way (`NodeOfType<'Property'>`) once a rule reads one; do not restate the shape with `Extract`.
 - Match over the node union with the discriminator: `Match.value(node).pipe(Match.discriminator('type')('Identifier', …), …, Match.orElse(…))`. State the result with `Match.withReturnType<Result>()` as the first step when the branches return differently typed `Option.none()` or an object shape the first branch would otherwise fix (`receiverName` in `src/app/lint/no-dom-outside-primitives.ts`), and give an `orElse` that returns `Option.none` its type argument (`Match.orElse(Option.none<T>)`, `house/no-untyped-option-none-fallback`). A branch of more than one statement is a named function the branch calls.
 - `Array.contains`, `Option.contains` and `Equal.equals` compare structurally, walking an AST node or a scope `Variable` through its parent links and caching on objects the scope manager owns. Ask whether two nodes or bindings are the same one with `containsNode`/`listContainsNode` (`src/shared/lib/node-types.ts`) and `isAmongVariables` (`src/shared/lib/variable-bindings.ts`).
 - A rule that checks a name against what an installed package really exports (`house/no-rename-alias` against `effect`) reads the namespace once at module load, `const EXPORTS = await import('<package>')`, and walks it with `Record.toEntries` and `Predicate.hasProperty`/`Predicate.isObject` (`isMissing` in `src/app/lint/no-rename-alias.ts`); the obvious forms are each refused by a rule (`import * as`, `Reflect.get`, `Object.entries`, an `unknown`-valued dictionary type). Where the answer can be generated, a generated table keeps the rule synchronous (`effect-helper-names.ts`, from `scripts/generate-effect-helpers.ts`; rewrite it with `npm run generate:effect-helpers` after an Effect update).
@@ -16,13 +16,14 @@ A rule with options declares them in `meta.schema` and `defaultOptions` and read
 
 ## The lint limits that rule code meets
 
-Rule code meets the package's own limits on nearly every function. Write these shapes at once:
+Rule code keeps the limits every package keeps, with no override of its own: it is the package's largest body of code, one configuration serves every package, and the shapes below are cheap once known (relaxing a limit for `src/app/lint/**` was weighed in #1989 and left). Rule code meets them on nearly every function. Write these shapes at once:
 
 - `eslint/max-params` (3): a parameter object destructured in the signature, `({ computed, key }: Keyed, name: string)` (`isKeyNamed` in `src/app/lint/no-discarded-failure-cause.ts`); pass `context` and the node as one object when a helper needs more than three values.
 - `eslint/max-nested-callbacks` (3): a named helper at module level that the callback calls (`guardCalls` and `joinKind` in `src/app/lint/prefer-predicate-combinators.ts`).
 - `house/no-long-boolean-expression` (three or more `&&`, `||` and `!` operands, also through a local `const`): `Boolean.some([a, b, c])` or `Boolean.every` where each operand is a `boolean` (`isKeyedUse` in `src/shared/lib/keyed-reads.ts`), `Predicate.or`/`Predicate.and` for predicates, or an early-return `if` per check.
 - `house/prefer-effect-match` (an `if` that returns when a value equals a literal, a ternary chain over literals): `Match.value(node).pipe(Match.discriminator('type')(…), …)` for the node union (`kindOf` in `src/app/lint/prefer-predicate-combinators.ts`). A two-way choice is no `Match`: return the exceptional case early from an `if` and the other last.
 - `house/require-multiline-objects` (an object literal or object type written on one line, also an inline parameter type such as `(node: { a: A; b: B })`): name the type as an `interface` at module level and write object literals one key per line; with `max-lines-per-function` close by, the named `interface` also keeps the function short.
+- `house/no-inline-extract` (an `Extract<Event, { readonly _tag: 'Started' }>` in a parameter or result annotation: the formatter breaks the object type over several lines, which `max-lines-per-function` counts): name the member as a module-level alias, `type Started = Extract<Event, { readonly _tag: 'Started' }>`, and annotate with it.
 
 ## Testing
 

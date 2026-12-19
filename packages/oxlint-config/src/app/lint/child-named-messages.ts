@@ -231,7 +231,7 @@ export const childNamedMessages = defineRule({
       description: "Require a parent's message for a child's event to be the event's tag followed by the parent's name for the child.",
     },
     messages: {
-      inconsistentChild: '`{{tag}}` names the child differently from the other messages of this map, whose child name is `{{child}}` or extends it.',
+      inconsistentChild: '`{{tag}}` names the child differently from the other messages of this map, whose child name is `{{child}}` or extends it. Rename it to end in `{{child}}`, or in a name that starts with it.',
       requestNotNamed: '`{{tag}}` answers a request. Name it `{{prefix}}` followed by the child: `{{prefix}}Settings`.',
       unnamedChild:
         "`{{tag}}` answers the event `{{event}}`. Name it the event followed by the child: `{{event}}<Child>`. When the child hands up one generic change, rename the child's event so that it is a prefix of the parent's message: the event `RequestedCollection` answered by `RequestedCollectionChoice` is the fix, not a different parent message.",

@@ -120,7 +120,7 @@ const bindTypeParameter = (substitutions: Substitutions, parameter: ESTree.TSTyp
  * Bindings of every type parameter of an alias at a reference, or none when a parameter has neither argument nor
  * default.
  */
-export const aliasSubstitutions = (alias: ESTree.TSTypeAliasDeclaration, reference: ESTree.TSTypeReference, base: Substitutions): Option.Option<Substitutions> => {
+const aliasSubstitutions = (alias: ESTree.TSTypeAliasDeclaration, reference: ESTree.TSTypeReference, base: Substitutions): Option.Option<Substitutions> => {
   return Array.reduce(alias.typeParameters?.params ?? [], Option.some(base), (substitutions, parameter, index) => {
     return Option.flatMap(substitutions, (bound) => {
       return bindTypeParameter(bound, parameter, typeArgument(reference, index));
@@ -132,7 +132,7 @@ export const aliasSubstitutions = (alias: ESTree.TSTypeAliasDeclaration, referen
  * Visible alias a reference names, expanded with its type parameters bound, unless that alias is already being
  * expanded.
  */
-export const expandAlias = (reference: ESTree.TSTypeReference, name: string, resolution: TypeResolution): Option.Option<ExpandedAlias> => {
+const expandAlias = (reference: ESTree.TSTypeReference, name: string, resolution: TypeResolution): Option.Option<ExpandedAlias> => {
   if (HashSet.has(resolution.resolvingAliases, name)) {
     return Option.none();
   }

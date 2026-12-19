@@ -5,7 +5,7 @@ import { Array, Config, Effect, Option, pipe, String } from 'effect';
  * deployment under (`/name` for a repository's site, nothing for a user's), which the workflow reads from the Pages
  * configuration. It is the only place the docs learn it; turbo lists it in the `env` of every task that reads it.
  */
-export const BASE_PATH_VARIABLE = 'DOCS_BASE_PATH';
+const BASE_PATH_VARIABLE = 'DOCS_BASE_PATH';
 
 /**
  * The origin GitHub Pages serves the docs at, the repository's custom domain, which the absolute URLs of canonical

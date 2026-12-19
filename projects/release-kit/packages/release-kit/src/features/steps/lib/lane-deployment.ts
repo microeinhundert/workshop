@@ -13,7 +13,7 @@ import type { Deployment, DeploymentStatus } from '#src/shared/model/github-reco
  * What a lane's Deployment is made of: the lane, the target (its workspace's package name) and version deployed, and
  * the release's tag, the ref it deploys.
  */
-export interface Deployed {
+interface Deployed {
   readonly lane: string;
   readonly tag: string;
   readonly version: string;

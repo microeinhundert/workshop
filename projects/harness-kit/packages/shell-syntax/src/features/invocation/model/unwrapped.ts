@@ -6,7 +6,7 @@ import { Wrapper } from '#src/features/invocation/model/invocation.ts';
  * How the command a wrapper chain ends in runs: as a command, as a script given as a string (`sh -c`, `eval`, a remote
  * `ssh` command), or as a shell that reads its script from its input (`sh` alone, `bash -s`).
  */
-export type Runs = 'command' | 'input' | 'script';
+type Runs = 'command' | 'input' | 'script';
 
 /**
  * A command with its wrappers taken off: the words that run (the program first, or a script's text), how many words

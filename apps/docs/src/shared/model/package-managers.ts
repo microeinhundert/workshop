@@ -4,7 +4,7 @@ import { Array, Option, pipe, String } from 'effect';
  * A package manager a page's install tabs show a command for, as fumadocs' `remarkNpm` takes one: its name on the tab,
  * and the command written for npm turned into its own, or `undefined` when a line has no counterpart.
  */
-export interface PackageManagerTab {
+interface PackageManagerTab {
   readonly command: (command: string) => string | undefined;
   readonly name: string;
 }

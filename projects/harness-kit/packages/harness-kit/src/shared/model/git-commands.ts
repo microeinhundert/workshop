@@ -18,7 +18,7 @@ export interface GitLocation {
  * A git command of a screened command line: the command, its invocation read past git's global options, and where it
  * works; none when the line moves it somewhere that cannot be followed.
  */
-export interface GitCommand {
+interface GitCommand {
   readonly command: ScreenedCommand;
   readonly invocation: GitInvocation;
   readonly location: Option.Option<GitLocation>;

@@ -12,7 +12,7 @@ export const StepSchema = Schema.Literals(['Build', 'Publish', 'Tag', 'GitHubRel
 /**
  * A step.
  */
-export type Step = typeof StepSchema.Type;
+type Step = typeof StepSchema.Type;
 
 /**
  * The steps of a versioned npm release, in the order they run: every step of {@link StepSchema}. A planned release

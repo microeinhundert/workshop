@@ -11,7 +11,7 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 /**
  * The text an entry gives every refusal of its Policy.
  */
-export interface EntryText {
+interface EntryText {
   /**
    * Replaces the fix of every refusal of the Policy.
    */

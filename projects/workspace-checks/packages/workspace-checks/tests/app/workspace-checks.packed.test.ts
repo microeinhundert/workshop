@@ -21,7 +21,7 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
  * The files the tarball holds beside the build: the manifest, the committed stand-in bin, the README, the license and
  * the changelog.
  */
-const PACKED_SOURCES = ['CHANGELOG.md', 'LICENSE', 'README.md', 'bin/workspace-checks.mjs', 'package.json'];
+const PACKED_SOURCES = ['CHANGELOG.md', 'LICENSE', 'README.md', 'bin/kit-launcher.mjs', 'bin/workspace-checks.mjs', 'package.json'];
 
 /**
  * The build's entries the published package names (its bin and its exports), each of which the tarball must hold.

@@ -22,7 +22,7 @@ export interface RuleEntry {
 /**
  * The level of each rule of a plugin by its qualified name.
  */
-export type RuleLevels = { readonly [Key in string]: RuleLevel };
+type RuleLevels = { readonly [Key in string]: RuleLevel };
 
 /**
  * The rules of a plugin by name: the one list the plugin, its configuration and its tests read.
@@ -43,7 +43,7 @@ export interface RulePlugin {
  * What a table of rules makes: the Oxlint plugin, the rules record of its configuration, and the configuration
  * fragment.
  */
-export interface RulePluginParts {
+interface RulePluginParts {
   /**
    * The fragment a package adds to its lint configuration: the plugin module that exports `plugin`, and `rules`.
    */

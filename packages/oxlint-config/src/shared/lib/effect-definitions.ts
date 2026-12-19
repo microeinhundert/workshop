@@ -15,7 +15,7 @@ interface FunctionTyped {
  * names it `Function`, which `typescript/ban-types` reads as the global type, so it is picked from the declarations by
  * its kind.
  */
-export type FunctionNode = Extract<Declaration, FunctionTyped>;
+type FunctionNode = Extract<Declaration, FunctionTyped>;
 
 /**
  * A declaration of a name: a function declaration (one signature of an overloaded function, or its implementation) or a

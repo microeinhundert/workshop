@@ -46,6 +46,18 @@ const withoutOwnFileNames = (line: string, names: readonly string[]): string => 
 };
 
 /**
+ * An absolute web URL: it points outside the repository, so it consumes no project and its path names none.
+ */
+const ABSOLUTE_URL = /https?:\/\/[^\s)<>\]"'`]+/gu;
+
+/**
+ * A line without its absolute web URLs, each replaced by a line break like a file name.
+ */
+const withoutUrls = (line: string): string => {
+  return pipe(line, String.replaceAll(ABSOLUTE_URL, '\n'));
+};
+
+/**
  * Whether a consumption point covers a file: the file itself, or, for a point whose path ends in a slash, every file
  * below that folder.
  */
@@ -68,7 +80,7 @@ const consumes = (points: readonly ConsumptionPoint[], file: string, project: st
 
 /**
  * The mention of one project in one file, unless the file lies in the project's folder, is a consumption point of it,
- * or does not name it but in the names of the files the run reads itself.
+ * or does not name it but in an absolute web URL or the names of the files the run reads itself.
  */
 const mentionIn = (scope: NamedScope, file: TextFile, project: string): Option.Option<Finding> => {
   if (isInProject(scope.layout, file.path, project) || consumes(scope.consumptionPoints, file.path, project)) {
@@ -78,7 +90,7 @@ const mentionIn = (scope: NamedScope, file: TextFile, project: string): Option.O
   const pattern = wordPattern(project);
 
   const lines = matchingLines(file.text, (line) => {
-    return pattern.test(withoutOwnFileNames(line, scope.ownFileNames));
+    return pattern.test(withoutOwnFileNames(withoutUrls(line), scope.ownFileNames));
   });
 
   const folder = projectFolder(scope.layout, project);

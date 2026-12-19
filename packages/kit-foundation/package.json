@@ -13,6 +13,7 @@
     "./compile-cache": "./src/app/compile-cache.ts",
     "./effect/platform-node": "./src/app/effect-platform-node.ts",
     "./json-printer": "./src/app/cli/json-printer.ts",
+    "./kit-launcher": "./src/app/kit-launcher.mjs",
     "./supported-environment": "./src/app/supported-environment.ts"
   },
   "scripts": {

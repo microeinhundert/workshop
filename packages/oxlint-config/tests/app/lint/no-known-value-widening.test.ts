@@ -1,5 +1,8 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { noKnownValueWidening } from '#src/app/lint/no-known-value-widening.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic of a known value flowing into a broad type.
@@ -128,4 +131,13 @@ ruleTester.run('house/no-known-value-widening', noKnownValueWidening, {
     "import { Schema } from 'effect'; const Id = Schema.Literals(Failure.discriminants);",
     'const Schema = { Literals: (names) => names }; const Id = Schema.Literals(Struct.keys(TABLE));',
   ],
+});
+
+describe('house/no-known-value-widening message', () => {
+  it('names the fallback for a package effect-kit depends on', () => {
+    const message = messageOf(noKnownValueWidening, 'recordWidening');
+
+    assert.include(message, 'A package that `@microeinhundert/effect-kit` itself depends on');
+    assert.include(message, '`WIDENED_LOOKUP_EXEMPTIONS`');
+  });
 });

@@ -9,7 +9,7 @@ import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 /**
  * A tool the session needs on `PATH`: its program `name` and the `hint` that installs it.
  */
-export const RequiredToolSchema = Schema.Struct({
+const RequiredToolSchema = Schema.Struct({
   hint: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: 'The step that installs the tool, named when it is missing.',
@@ -133,7 +133,7 @@ export type ValuePin = typeof ValuePinSchema.Type;
 /**
  * A pinned tool whose expected version a file in the repository holds: `expectFromFile` (`".nvmrc"`), and no `expect`.
  */
-export const FilePinSchema = Schema.Struct({
+const FilePinSchema = Schema.Struct({
   ...PIN_FIELDS,
   expect: absentOtherWay('The version the tool must have, written out; a pin names it with `expect` or `expectFromFile`, never both.'),
   expectFromFile: Schema.NonEmptyString.annotate({
@@ -159,7 +159,7 @@ export const FilePinSchema = Schema.Struct({
  * (`match`, `exact` by default), whether a mismatch refuses the session's prompts (`blocking`, true by default) and the
  * `hint` that fixes a mismatch.
  */
-export const ToolPinSchema = Schema.Union([ValuePinSchema, FilePinSchema]);
+const ToolPinSchema = Schema.Union([ValuePinSchema, FilePinSchema]);
 
 /**
  * A pinned tool.

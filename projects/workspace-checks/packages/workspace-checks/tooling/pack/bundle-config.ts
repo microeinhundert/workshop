@@ -6,7 +6,7 @@ import { BUNDLED_PACKAGES } from '#tooling/bundled-packages.ts';
  * What `npm run build` bundles of the package itself, relative to the package: its sources, the configuration of the
  * build, the program its declarations are emitted from and the manifest.
  */
-export const OWN_SOURCES: readonly string[] = ['src', 'vite.config.ts', 'tsconfig.declarations.json', 'package.json'];
+const OWN_SOURCES: readonly string[] = ['src', 'vite.config.ts', 'tsconfig.declarations.json', 'package.json'];
 
 /**
  * What the freshness guard (`@microeinhundert/bundle-freshness`) is told of the kit's bundle: the workspace packages

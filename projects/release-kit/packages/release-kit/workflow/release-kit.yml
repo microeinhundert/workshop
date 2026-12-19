@@ -43,6 +43,12 @@ name: 'Reusable: release-kit'
 # `npm ci` (and built by the `setup` input where it is a workspace of the repository). Each job passes the path of the
 # workflow file it runs as RELEASE_KIT_WORKFLOW, and the command line refuses to run under a file other than the one it
 # ships, so a dependency updated without its workflow fails at the first job, naming the fix.
+#
+# The `setup` input runs in every job that installs; the `build-setup` input runs after it in the build job alone, for
+# what only the build needs, such as a browser install or a code generator.
+#
+# Edit this file as YAML: quote any plain scalar that holds `: ` (a `description` with a colon in it), which is
+# invalid unquoted. The package's tests parse the file and fail at the line.
 on:
   workflow_call:
     inputs:
@@ -52,6 +58,11 @@ on:
         type: string
       setup:
         description: A command run after `npm ci`, before release-kit, such as the build of a release-kit workspace.
+        required: false
+        type: string
+        default: ''
+      build-setup:
+        description: A command run in the build job alone, after `setup`, such as the install of a browser the build's tests need.
         required: false
         type: string
         default: ''
@@ -276,6 +287,11 @@ jobs:
           persist-credentials: false
       - *setup-node
       - *install
+      - name: Run the build setup
+        if: inputs.build-setup != ''
+        env:
+          BUILD_SETUP: ${{ inputs.build-setup }}
+        run: bash -c "$BUILD_SETUP"
       - name: Build the artifacts
         env:
           CONFIG: ${{ inputs.config }}

@@ -6,7 +6,7 @@ import { SentrySpanIdSchema, SentryTraceIdSchema } from '#src/shared/lib/sentry-
 /**
  * The value of a log attribute, with the type Sentry reads it as.
  */
-export const SentryLogAttributeSchema = Schema.Union([
+const SentryLogAttributeSchema = Schema.Union([
   Schema.Struct({
     type: Schema.Literal('string'),
     value: Schema.String,
@@ -28,12 +28,12 @@ export const SentryLogAttributeSchema = Schema.Union([
 /**
  * The value of a log attribute.
  */
-export type SentryLogAttribute = typeof SentryLogAttributeSchema.Type;
+type SentryLogAttribute = typeof SentryLogAttributeSchema.Type;
 
 /**
  * How severe a log is, in Sentry's names.
  */
-export const SentryLogLevelSchema = Schema.Literals(['trace', 'debug', 'info', 'warn', 'error', 'fatal']);
+const SentryLogLevelSchema = Schema.Literals(['trace', 'debug', 'info', 'warn', 'error', 'fatal']);
 
 /**
  * How severe a log is.

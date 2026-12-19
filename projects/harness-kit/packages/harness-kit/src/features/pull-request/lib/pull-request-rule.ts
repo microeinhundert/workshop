@@ -1,6 +1,6 @@
 import { Array, Effect, Function, Option, Struct } from 'effect';
 
-import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
+import type { RuleRun, RuleRunWith } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -94,11 +94,11 @@ const judgePullRequests = (options: PullRequestOptions) => {
 };
 
 /**
- * The `run` of the pull request Policy (P13): after a Bash call, records the branch of a commit, push, merge, revert or
- * cherry-pick for the currency section, and checks a created or edited pull request's body; at a stop, judges the
- * touched branches' pull requests once per state.
+ * The `run` of the pull request Policy (P13), leaving the `GitReads` it asks to its context: after a Bash call, records
+ * the branch of a commit, push, merge, revert or cherry-pick for the currency section, and checks a created or edited
+ * pull request's body; at a stop, judges the touched branches' pull requests once per state.
  */
-export const pullRequestRule = (options: PullRequestOptions, { id }: ConstructedEntry): RuleRun => {
+export const pullRequestRuleWith = (options: PullRequestOptions, { id }: ConstructedEntry): RuleRunWith<GitReads> => {
   const atStop = stopCheck({
     id,
     judge: judgePullRequests(options),
@@ -122,6 +122,16 @@ export const pullRequestRule = (options: PullRequestOptions, { id }: Constructed
 
     return yield* pullRequestBodyRun(options.body)(input);
   });
+
+  return run;
+};
+
+/**
+ * The `run` of the pull request Policy ({@link pullRequestRuleWith}), on the git reads of the process spawner and file
+ * system the Policies are given.
+ */
+export const pullRequestRule = (options: PullRequestOptions, entry: ConstructedEntry): RuleRun => {
+  const run = pullRequestRuleWith(options, entry);
 
   return (input) => {
     return run(input).pipe(Effect.provideServiceEffect(GitReads, GitReads.make));

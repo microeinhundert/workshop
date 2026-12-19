@@ -34,6 +34,47 @@ const releaseDeployments = Effect.fn('releaseDeployments')(function* (config: Re
 });
 
 /**
+ * Whether observing may go on without the Deployments: `status` reports what it could read, while a plan, which
+ * decides on the rejections the Deployments record, needs them.
+ */
+type DeploymentsRead = 'optional' | 'required';
+
+/**
+ * What the caller decides of an observation: the workspaces its pending changesets bump, and whether the Deployments
+ * may stay unread.
+ */
+interface ObserveOptions {
+  readonly bumped: readonly string[];
+  readonly read: DeploymentsRead;
+}
+
+/**
+ * The Deployments of the Project's lanes where they may be unread: none, and the refusal's message and fix, where
+ * GitHub refused the read.
+ */
+const readableDeployments = Effect.fn('readableDeployments')(function* (config: ReleaseConfig, read: DeploymentsRead) {
+  if (read !== 'required') {
+    return yield* releaseDeployments(config).pipe(
+      Effect.map((deployments) => {
+        return {
+          deployments,
+        };
+      }),
+      Effect.catchReason('GitHubRequestFailed', 'GitHubRefused', (_refusal, failure) => {
+        return Effect.succeed({
+          deployments: Array.empty<Deployment>(),
+          deploymentsUnread: `${failure.message} ${failure.fix}`,
+        });
+      }),
+    );
+  }
+
+  return {
+    deployments: yield* releaseDeployments(config),
+  };
+});
+
+/**
  * Whether a Deployment of one of the Project's lanes records a target's version as rejected.
  */
 export const rejectionRecorded = Effect.fn('rejectionRecorded')(function* (config: ReleaseConfig, workspace: string, version: string) {
@@ -213,14 +254,15 @@ const observeNpmTarget = Effect.fn('observeNpmTarget')(function* (target: Target
 /**
  * One Project's durable state, read in one snapshot through the platform services: the commit checked out, the
  * repository's default branch and each npm and Pages target's release facts, read with bounded concurrency, with the
- * workspaces the caller read its pending changesets to bump.
+ * workspaces the caller read its pending changesets to bump. Where `read` is `optional`, a refused read of the
+ * Deployments leaves them out and says so in `deploymentsUnread`.
  */
-export const observeProject = Effect.fn('observeProject')(function* (config: ReleaseConfig, targets: readonly TargetWorkspace[], bumped: readonly string[]) {
+export const observeProject = Effect.fn('observeProject')(function* (config: ReleaseConfig, targets: readonly TargetWorkspace[], { bumped, read }: ObserveOptions) {
   const git = yield* Git;
   const gitHub = yield* GitHub;
   const commit = yield* git.head;
   const defaultBranch = yield* gitHub.defaultBranch;
-  const deployments = yield* releaseDeployments(config);
+  const { deployments, ...unread } = yield* readableDeployments(config, read);
 
   const npmTargets = Array.filter(targets, ({ target }) => {
     return target.kind === 'npm';
@@ -242,6 +284,7 @@ export const observeProject = Effect.fn('observeProject')(function* (config: Rel
     bumped,
     commit,
     defaultBranch,
+    ...unread,
     sites,
     targets: observed,
   };

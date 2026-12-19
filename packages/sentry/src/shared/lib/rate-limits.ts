@@ -42,7 +42,7 @@ const DIGITS = /^\d+$/u;
 /**
  * What a response says about the limits.
  */
-export interface RateLimitResponse {
+interface RateLimitResponse {
   readonly now: number;
   readonly rateLimits: Option.Option<string>;
   readonly retryAfter: Option.Option<string>;

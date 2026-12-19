@@ -21,7 +21,7 @@ const SENTRY_TRACE_PATTERN = /^[ \t]*([0-9a-f]{32})-([0-9a-f]{16})(?:-([01]))?[ 
  * What a `sentry-trace` header names: the trace and the span to continue, and the decision of the service before,
  * `none` when it left the decision to this one.
  */
-export interface SentryTraceHeader {
+interface SentryTraceHeader {
   readonly sampled: Option.Option<boolean>;
   readonly spanId: SentrySpanId;
   readonly traceId: SentryTraceId;

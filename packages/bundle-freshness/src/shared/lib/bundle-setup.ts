@@ -1,7 +1,8 @@
-import { Effect, Function, Option } from 'effect';
+import { Effect, Function, Option, Path } from 'effect';
 
 import { bundleCheck, bundleProblem } from '#src/shared/lib/bundle-problem.ts';
 import { ensureBuilt } from '#src/shared/lib/ensure-built.ts';
+import { announceRebuild } from '#src/shared/lib/rebuild-notice.ts';
 import { type BuildCommand, runBuild } from '#src/shared/lib/run-build.ts';
 import { bundledSources } from '#src/shared/lib/source-hashes.ts';
 import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
@@ -18,12 +19,17 @@ export interface SetupBuild<Failure = never, Services = never> {
 /**
  * Builds the package at `root` when its bundle is not current (`ensureBuilt`, which does nothing where the config's
  * `noBuildVariable` is true) and tells whether it built, for a Vitest global setup: `npx vp test run <file>` then needs
- * no prior `npm run build`, and a current bundle costs one comparison of hashes.
+ * no prior `npm run build`, and a current bundle costs one comparison of hashes. A line led by the package's folder
+ * name says before the build that it rebuilds, and why (`announceRebuild`), so the wait does not look like a hang.
  */
 export const ensureBundle = Effect.fn('ensureBundle')(function* <Failure = never, Services = never>(root: string, config: BundleConfig, setup: SetupBuild<Failure, Services>) {
   const sources = yield* bundledSources(root, config);
+  const path = yield* Path.Path;
 
   const built = yield* ensureBuilt(root, config, {
+    announce: (problem) => {
+      return announceRebuild(path.basename(root), problem);
+    },
     build: runBuild(root, config, setup.build),
     problem: bundleProblem(root, config, bundleCheck(sources, setup.further)),
   });

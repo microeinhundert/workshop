@@ -54,7 +54,7 @@ export const repositoryWorkflows = Effect.fn('repositoryWorkflows')(function* (r
  * where the repository has no such folder. The checks of what steps use read these beside the workflows, since an
  * action's steps run in the job that uses it.
  */
-export const repositoryActions = Effect.fn('repositoryActions')(function* (root: string) {
+const repositoryActions = Effect.fn('repositoryActions')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const folder = path.join(root, ACTIONS_FOLDER);

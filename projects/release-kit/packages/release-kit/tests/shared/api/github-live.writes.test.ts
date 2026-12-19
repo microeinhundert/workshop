@@ -4,7 +4,7 @@ import { deepStrictEqual } from '@effect/vitest/utils';
 import { respondWith, scriptedFetch, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Path, pipe, String } from 'effect';
 
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { overScriptedHttp, refusal, releaseBody, releaseOn, REPOSITORY_URL, sentRequest, sentRequests, withGitHub } from '#tests/helpers/scripted-github.ts';
 import { sentJson } from '#tests/helpers/scripted-settings.ts';
@@ -183,6 +183,9 @@ layer(NodeServices.layer)('GitHub over REST: writes', (it) => {
         GitHubRequestFailed.make({
           fix: "Grant the workflow token `contents: write` in the job's `permissions`, and check that `GITHUB_REPOSITORY` names the repository.",
           message: 'GitHub answered 403: Resource not accessible by integration, creating the tag widgets@1.3.0.',
+          reason: GitHubRefused.make({
+            status: 403,
+          }),
         }),
       );
       assert.strictEqual(sentRequests(fetch).length, 1);

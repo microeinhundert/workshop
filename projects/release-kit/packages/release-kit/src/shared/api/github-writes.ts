@@ -4,7 +4,7 @@ import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { decodeAsset, decodeRelease, encodeCreateRef, encodeCreateRelease, releaseOf } from '#src/shared/api/github-bodies.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { exchange, type GitHubCall, onSuccess, refusalMessage, refusedBy, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
-import { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
+import { AssetAlreadyExists, GitHubFileFailed, GitHubRejected, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import type { AssetUpload, ReleaseAsset, ReleaseDraft, TagRef } from '#src/shared/model/github-records.ts';
 
 /**
@@ -62,6 +62,9 @@ const refusedTag = Effect.fnUntraced(function* (tag: TagRef, response: HttpClien
   return yield* GitHubRequestFailed.make({
     fix: `Check that commit ${tag.commit} is in the repository, then rerun the job.`,
     message: `GitHub refused the tag ${tag.name} on ${tag.commit}: ${Option.getOrElse(reason, Function.constant('422'))}.`,
+    reason: GitHubRejected.make({
+      status: 422,
+    }),
   });
 });
 
@@ -129,6 +132,7 @@ const uploadBytes = (fileSystem: FileSystem.FileSystem, upload: AssetUpload) => 
     return GitHubRequestFailed.make({
       fix: 'Rerun the job from its build stage, so that the release asset is built again.',
       message: `The file to upload as ${upload.name} could not be read: ${error.message}.`,
+      reason: GitHubFileFailed.make({}),
     });
   });
 };

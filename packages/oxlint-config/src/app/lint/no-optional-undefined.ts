@@ -1,5 +1,5 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
-import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree, type Fix, type Fixer } from 'vite-plus/lint/plugins';
 
 import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatchesThrough, type TypeAliasEnvironment, UNDEFINED_KEEPING_WRAPPERS } from '../../shared/lib/type-alias-resolution.ts';
 
@@ -185,6 +185,34 @@ const undefinedRemoval = (text: string, members: readonly ESTree.TSType[], posit
 };
 
 /**
+ * Reports an optional slot, with the removal of its `undefined` as a suggestion where there is one: a plain `--fix`
+ * would change the type of an exported property under its callers.
+ */
+const reportSlot = (context: Context, slot: OptionalSlot, removal: Option.Option<(fixer: Fixer) => Fix>) => {
+  const diagnostic = {
+    messageId: 'optionalUndefined',
+    node: slot.node,
+  };
+
+  Option.match(removal, {
+    onNone: () => {
+      context.report(diagnostic);
+    },
+    onSome: (fix) => {
+      context.report({
+        ...diagnostic,
+        suggest: [
+          {
+            fix,
+            messageId: 'dropUndefined',
+          },
+        ],
+      });
+    },
+  });
+};
+
+/**
  * Reports an optional slot whose type admits `undefined`: in a union written in place, through a local alias, or as
  * the whole type. When a union written in place names it once, the fix drops it, leaving the optional marker alone to
  * say the property may be absent; any other form is left to be fixed by hand.
@@ -199,26 +227,11 @@ const checkSlot = ({ context, environment }: Lookups, slot: OptionalSlot) => {
     return;
   }
 
-  const diagnostic = {
-    messageId: 'optionalUndefined',
-    node: slot.node,
-  };
-
   const removal = Option.flatMap(unionMembers(slot.type), (members) => {
     return undefinedRemoval(context.sourceCode.text, members, undefinedPositions(members));
   });
 
-  Option.match(removal, {
-    onNone: () => {
-      context.report(diagnostic);
-    },
-    onSome: (fix) => {
-      context.report({
-        ...diagnostic,
-        fix,
-      });
-    },
-  });
+  reportSlot(context, slot, removal);
 };
 
 /**
@@ -261,8 +274,9 @@ export const noOptionalUndefined = defineRule({
     docs: {
       description: 'Disallow `| undefined` in the type of an optional property; the `?` alone marks it optional.',
     },
-    fixable: 'code',
+    hasSuggestions: true,
     messages: {
+      dropUndefined: 'Drop `| undefined`; callers that pass `undefined` explicitly then fail to compile, so check them.',
       optionalUndefined: 'Do not add `undefined` to the type of an optional property. Declare it optional only (`name?: T`), and omit the property instead of setting it to `undefined`.',
     },
     type: 'suggestion',

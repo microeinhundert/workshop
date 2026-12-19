@@ -1,6 +1,6 @@
-import { Effect, FileSystem, Match, Path, Schema } from 'effect';
+import { Effect, FileSystem, Match, Option, Path, Schema } from 'effect';
 
-import { type ConfigFile, invalidConfig, unloadableConfig } from '#src/features/config/model/config-file.ts';
+import { type ConfigFile, invalidConfig, missingExport, outdatedImportConfig, swappedBundle, swappedBundleConfig, unloadableConfig } from '#src/features/config/model/config-file.ts';
 import type { KitTool } from '#src/features/config/model/kit-tool.ts';
 import { causeProblem } from '#src/shared/model/cause-problem.ts';
 
@@ -38,6 +38,25 @@ const jsonValue = Effect.fn('jsonValue')(function* (tool: KitTool, file: ConfigF
 });
 
 /**
+ * The failure for a configuration module whose import failed with the cause: an import a module lacks or a bundle
+ * swapped under the load name a build as the cause, any other cause is the problem itself.
+ */
+const loadFailure = (tool: KitTool, file: ConfigFile, cause: unknown) => {
+  return Option.match(missingExport(cause), {
+    onNone: () => {
+      if (swappedBundle(cause)) {
+        return swappedBundleConfig(tool, file, causeProblem(cause));
+      }
+
+      return unloadableConfig(tool, file, causeProblem(cause));
+    },
+    onSome: (refused) => {
+      return outdatedImportConfig(tool, file, refused);
+    },
+  });
+};
+
+/**
  * The default export of a configuration module, which Node loads, stripping the types of a TypeScript one.
  */
 const moduleValue = Effect.fn('moduleValue')(function* (tool: KitTool, file: ConfigFile) {
@@ -51,7 +70,7 @@ const moduleValue = Effect.fn('moduleValue')(function* (tool: KitTool, file: Con
 
   const loaded = yield* Effect.tryPromise({
     catch: (cause) => {
-      return unloadableConfig(tool, file, causeProblem(cause));
+      return loadFailure(tool, file, cause);
     },
     try: () => {
       return import(url.href);

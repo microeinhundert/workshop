@@ -15,7 +15,7 @@ import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
  * What a project's `react-router.config.ts` gives the shell: its docs app's folder, which holds `content/docs/` and
  * receives `dist/`, and its profile.
  */
-export interface DocsRouterOptions {
+interface DocsRouterOptions {
   /**
    * The base path of the deployment; the value of the environment when omitted.
    */

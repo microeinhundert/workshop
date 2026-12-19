@@ -10,12 +10,12 @@ import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
  * any group (`group`). The sources are copied in that order, so a group variant replaces the stack rule of the same
  * name.
  */
-export const RuleScopeSchema = Schema.Literals(['always', 'stack', 'group']);
+const RuleScopeSchema = Schema.Literals(['always', 'stack', 'group']);
 
 /**
  * Where a rules source applies.
  */
-export type RuleScope = typeof RuleScopeSchema.Type;
+type RuleScope = typeof RuleScopeSchema.Type;
 
 /**
  * A folder of rules: every `*.md` file directly in `from` (absolute, or relative to the folder of the configuration the
@@ -23,7 +23,7 @@ export type RuleScope = typeof RuleScopeSchema.Type;
  * `{group}`, filled in with the repository's stack and its project's group; a source that names one the repository
  * does not have is skipped.
  */
-export const RuleSourceSchema = Schema.Struct({
+const RuleSourceSchema = Schema.Struct({
   from: Schema.NonEmptyString.annotate({
     description: 'The folder of `*.md` rules to copy, absolute or relative to the folder of the configuration the hook loaded; it may name `{stack}` and `{group}`.',
     examples: ['rules/{stack}'],
@@ -42,7 +42,7 @@ export const RuleSourceSchema = Schema.Struct({
 /**
  * A folder of rules.
  */
-export type RuleSource = typeof RuleSourceSchema.Type;
+type RuleSource = typeof RuleSourceSchema.Type;
 
 /**
  * The folder Claude Code reads rules from, below which every target must lie: the first sync of an older kit's target

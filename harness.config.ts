@@ -66,9 +66,10 @@ const RELEASED_FILES = ['apps/**', 'packages/**', 'projects/*/apps/**', 'project
 
 /**
  * release-kit's pull request check over the branch's change: fails, naming each target, when a change to a workspace a
- * target ships has no changeset covering it, or when `.changeset/` is ambiguous.
+ * target ships has no changeset covering it, or when `.changeset/` is ambiguous. `MICROEINHUNDERT_SOURCE=true` has the
+ * kit's launcher run release-kit from its source, so it needs no build.
  */
-const RELEASE_CHECK = 'node projects/release-kit/packages/release-kit/bin/release-kit.mjs check --base {diff_base}';
+const RELEASE_CHECK = 'MICROEINHUNDERT_SOURCE=true node projects/release-kit/packages/release-kit/bin/release-kit.mjs check --base {diff_base}';
 
 /**
  * What the verifier reads when a command is refused: the commands it may run.
@@ -114,6 +115,38 @@ const verifierDecision = (input: HookInput) => {
   return DecisionSchema.cases.Deny.make({
     fix: 'Report the check to the main session instead of running it.',
     reason: VERIFIER_COMMANDS,
+  });
+};
+
+/**
+ * The command lines that run CommonJS: `node -p` or `--print`, an inline `node -e` or `--eval` that calls `require`
+ * without `--input-type=module`, and `node` on a `.cjs` file.
+ */
+const COMMONJS_COMMANDS = [/\bnode\s+(?:\S+\s+)*?(?:-p|--print)\b/u, /\bnode\s+(?!(?:\S+\s+)*?--input-type=module)(?:\S+\s+)*?(?:-e|--eval)\s+\S*\brequire(?:\.resolve)?\s*\(/u, /\bnode\s+(?:\S+\s+)*?\S+\.cjs\b/u];
+
+/**
+ * Refuses a Bash command that runs CommonJS (AGENTS.md, "ES modules only"); every other call passes.
+ */
+const esModuleCommandDecision = (input: HookInput) => {
+  if (!HookInputSchema.guards.PreToolUse(input)) {
+    return DecisionSchema.cases.Allow.make({});
+  }
+
+  const line = Option.getOrElse(input.toolInput.command, () => {
+    return '';
+  });
+
+  if (
+    !COMMONJS_COMMANDS.some((pattern) => {
+      return pattern.test(line);
+    })
+  ) {
+    return DecisionSchema.cases.Allow.make({});
+  }
+
+  return DecisionSchema.cases.Deny.make({
+    fix: "Run inline Node as `node --input-type=module -e '…'` (print with `console.log`, import with `await import('…')`, resolve with `import.meta.resolve('…')`), and write a script as `<file>.mjs`.",
+    reason: 'This command runs CommonJS, and the repository writes ES modules only.',
   });
 };
 
@@ -244,6 +277,8 @@ const mergeTargetDecision = (input: HookInput) => {
  *   merges into a branch other than `main` (`merge-target`): a merge into `main` is the owner's.
  * - The `verifier` agent runs only its checks, read-only git and `node -v` (`verifier-commands`), since permission
  *   rules apply to every agent alike.
+ * - A Bash command that runs CommonJS (`node -p`, `require` in an inline `node -e`, a `.cjs` file) is refused
+ *   (`es-module-commands`): the repository writes ES modules only.
  * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for workspace
  *   packages it would load from another checkout (`@microeinhundert/*` and the kit's own `@microeinhundert/harness-kit`) and,
  *   in a worktree, for a stale base and a full disk. A subagent started in a worktree, which gets no session start,
@@ -285,6 +320,16 @@ export default defineConfig({
       tools: ['Bash'],
     },
     {
+      events: ['PreToolUse'],
+      failMode: 'open',
+      id: 'es-module-commands',
+      run: (input) => {
+        return Effect.succeed(esModuleCommandDecision(input));
+      },
+      timeout: Duration.seconds(1),
+      tools: ['Bash'],
+    },
+    {
       id: 'codegraph',
       use: 'codegraph',
     },
@@ -306,6 +351,7 @@ export default defineConfig({
           },
         ],
         run: HARNESS_KIT_DOCS_CHECK,
+        when: 'always',
         whenChanged: HARNESS_KIT_PUBLIC_SURFACE,
       },
       use: 'stop-command',
@@ -318,11 +364,8 @@ export default defineConfig({
             mergeBase: 'origin/main',
           },
         ],
-        require: {
-          file: 'projects/release-kit/packages/release-kit/dist/cli.mjs',
-          hint: 'npx turbo run build --filter=@microeinhundert/release-kit',
-        },
         run: RELEASE_CHECK,
+        when: 'always',
         whenChanged: RELEASED_FILES,
       },
       use: 'stop-command',

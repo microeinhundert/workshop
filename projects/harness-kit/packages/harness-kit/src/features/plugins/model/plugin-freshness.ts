@@ -70,7 +70,7 @@ export const isChecked = (settings: PluginFreshnessSettings, ref: PluginRef): bo
 /**
  * Where a newer version was found.
  */
-export type NewerSource = 'cache' | 'marketplace';
+type NewerSource = 'cache' | 'marketplace';
 
 /**
  * A plugin that runs an older version than one found beside it.

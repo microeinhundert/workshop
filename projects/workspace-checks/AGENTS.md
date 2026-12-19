@@ -11,7 +11,7 @@ workspace-checks is the configurable kit of whole-repository checks for an npm-w
 
 ## The repository runs on the kit
 
-The repository is the kit's first consumer: its root `workspace-checks.config.ts` places the Checks with the repository's layout and name lists, its root `workspace-checks.baseline.json` records the known Violations, and the root `workspace:check` turbo task runs `workspace-checks check` after the package's build, which `npm run check` and CI run. A change to a built-in Check runs against the real repository there; a Violation it now finds is fixed, or recorded with `workspace-checks baseline sync` when it is to be fixed later.
+The repository is the kit's first consumer: its root `workspace-checks.config.ts` places the Checks with the repository's layout and name lists, its root `workspace-checks.baseline.json` records the known Violations, and the root `workspace:check` turbo task runs `workspace-checks check` from the package's source (`MICROEINHUNDERT_SOURCE=true`, which the kit's launcher reads), so it needs no build, and `npm run check` and CI run it. A change to a built-in Check runs against the real repository there; a Violation it now finds is fixed, or recorded with `workspace-checks baseline sync` when it is to be fixed later.
 
 ## Domain
 

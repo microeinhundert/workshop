@@ -15,16 +15,6 @@ export class Span extends Schema.TaggedClass<
 }) {}
 
 /**
- * The span from the start of one span to the end of another.
- */
-export const spanning = (first: Span, last: Span) => {
-  return Span.make({
-    end: last.end,
-    start: first.start,
-  });
-};
-
-/**
  * The span that starts and ends at an offset, for a node that holds no text.
  */
 export const emptySpanAt = (offset: number) => {

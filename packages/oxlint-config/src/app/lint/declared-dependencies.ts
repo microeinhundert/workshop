@@ -38,19 +38,59 @@ const isSource = (root: string, filename: string): boolean => {
 };
 
 /**
- * The package a module specifier names when the manifest does not list it in `dependencies`: a package may import
- * itself by its name.
+ * The package a module specifier names when it is the package's own name, which loads the package's entry from a module
+ * of the package itself.
  */
-const undeclaredPackage = (manifest: Manifest, specifier: string): Option.Option<string> => {
+const ownPackage = (manifest: Manifest, specifier: string): Option.Option<string> => {
   return Option.filter(packageOf(specifier), (name) => {
-    return name !== manifest.name && !Array.contains(manifest.dependencies, name);
+    return name === manifest.name;
   });
 };
 
 /**
- * The manifest of the package whose `src/` holds a file, when the package ships that source; none for any other file.
- * A package whose `files` publish only its build (`"files": ["dist"]`) bundles what its source imports, so its source
- * runs only in the workspace, where the `devDependencies` are installed.
+ * Whether a package is the manifest's own or one of its `dependencies`.
+ */
+const isListed = (manifest: Manifest, name: string): boolean => {
+  return name === manifest.name || Array.contains(manifest.dependencies, name);
+};
+
+/**
+ * The package a module specifier names when the manifest does not list it in `dependencies`: a package that imports
+ * itself by its name is reported as such, not as undeclared. A package whose `files` publish only its build
+ * (`"files": ["dist"]`) bundles what its source imports, so its source runs only in the workspace, where the
+ * `devDependencies` are installed.
+ */
+const undeclaredPackage = (manifest: Manifest, specifier: string): Option.Option<string> => {
+  return Option.filter(packageOf(specifier), (name) => {
+    return manifest.shipsSource && !isListed(manifest, name);
+  });
+};
+
+/**
+ * What a module specifier gets reported for: its own package's name, or a package the manifest does not list.
+ */
+const findingOf = (manifest: Manifest, specifier: string) => {
+  return pipe(
+    ownPackage(manifest, specifier),
+    Option.map((name) => {
+      return {
+        messageId: 'ownPackage',
+        name,
+      };
+    }),
+    Option.orElse(() => {
+      return Option.map(undeclaredPackage(manifest, specifier), (name) => {
+        return {
+          messageId: 'undeclared',
+          name,
+        };
+      });
+    }),
+  );
+};
+
+/**
+ * The manifest of the package whose `src/` holds a file; none for any other file.
  */
 const sourceManifest = (filename: string): Option.Option<Manifest> => {
   return pipe(
@@ -58,9 +98,6 @@ const sourceManifest = (filename: string): Option.Option<Manifest> => {
       return isSource(root, filename);
     }),
     Option.flatMap(packageManifest),
-    Option.filter(({ shipsSource }) => {
-      return shipsSource;
-    }),
   );
 };
 
@@ -122,29 +159,29 @@ const importVisitors = (check: (source: ESTree.Node, specifier: string) => void)
  * The `devDependencies` are not installed where the source runs or where it is vendored (`sites-checkout` keeps only
  * the runtime dependencies of a package), so a source import of one fails there. Tests, scripts, tooling and
  * configuration files may import `devDependencies`, and so may the source of a package that publishes only its bundled
- * build.
+ * build. A module of `src/` never imports its own package by its name, whatever the package publishes.
  */
 export const declaredDependencies = defineRule({
   create: (context) => {
     const manifest = sourceManifest(context.filename);
 
     /**
-     * Reports a module specifier whose package the manifest does not list in `dependencies`.
+     * Reports a module specifier that names the package itself or a package the manifest does not list.
      */
     const check = (source: ESTree.Node, specifier: string): void => {
-      const name = Option.flatMap(manifest, (found) => {
-        return undeclaredPackage(found, specifier);
+      const finding = Option.flatMap(manifest, (found) => {
+        return findingOf(found, specifier);
       });
 
-      if (Option.isNone(name)) {
+      if (Option.isNone(finding)) {
         return;
       }
 
       context.report({
         data: {
-          name: name.value,
+          name: finding.value.name,
         },
-        messageId: 'undeclared',
+        messageId: finding.value.messageId,
         node: source,
       });
     };
@@ -156,6 +193,7 @@ export const declaredDependencies = defineRule({
       description: 'Require every package imported from a package src/ to be listed in its package.json dependencies, not only its devDependencies.',
     },
     messages: {
+      ownPackage: 'A module of `{{name}}` imports its own package by its name, which loads the package entry circularly. Import the module by its `#src/…` alias or a relative path.',
       undeclared: '`{{name}}` is imported from `src/` but is not in the `dependencies` of this package. Move it there from `devDependencies` (or add it): `src/` runs and is vendored with runtime dependencies only.',
     },
     type: 'problem',

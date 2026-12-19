@@ -20,7 +20,7 @@ const LOG_ITEMS_CONTENT_TYPE = 'application/vnd.sentry.items.log+json';
  * The header of an envelope: the event it carries, the client that sent it, when, and the sampling context of its
  * trace.
  */
-export const SentryEnvelopeHeaderSchema = Schema.Struct({
+const SentryEnvelopeHeaderSchema = Schema.Struct({
   eventId: Schema.optionalKey(SentryEventIdSchema),
   sdk: SentrySdkSchema,
   sentAt: Schema.String,
@@ -35,7 +35,7 @@ export const SentryEnvelopeHeaderSchema = Schema.Struct({
 /**
  * The header of an envelope.
  */
-export type SentryEnvelopeHeader = typeof SentryEnvelopeHeaderSchema.Type;
+type SentryEnvelopeHeader = typeof SentryEnvelopeHeaderSchema.Type;
 
 /**
  * One item of an envelope: an error or message event, a transaction, or a batch of logs.

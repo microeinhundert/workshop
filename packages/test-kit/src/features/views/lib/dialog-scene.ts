@@ -9,7 +9,7 @@ import { startedDialog } from '#src/features/views/lib/kit-dialogs.ts';
 /**
  * A view drawn on the parts of an open dialog of Effect UI kit, such as a modal's head: its title, its close button.
  */
-export type DialogView = (h: Html.H<never>, dialog: AlertDialogParts) => View.Content<never>;
+type DialogView = (h: Html.H<never>, dialog: AlertDialogParts) => View.Content<never>;
 
 /**
  * A component that holds nothing and draws one view on the parts of a dialog that is open from the start.

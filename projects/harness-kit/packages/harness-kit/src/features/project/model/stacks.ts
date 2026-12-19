@@ -34,7 +34,7 @@ const StackSchema = Schema.Struct({
 /**
  * A declared stack.
  */
-export type Stack = typeof StackSchema.Type;
+type Stack = typeof StackSchema.Type;
 
 /**
  * The stacks by name, in the order they are detected in.

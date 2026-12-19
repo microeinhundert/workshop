@@ -21,7 +21,7 @@ type TextFile = CheckContext['files'][number];
 /**
  * A project package that is not private and that no release target of its project ships.
  */
-export interface UnshippedPackage {
+interface UnshippedPackage {
   /**
    * The workspace's folder relative to the repository root (`projects/kit/packages/kit`).
    */

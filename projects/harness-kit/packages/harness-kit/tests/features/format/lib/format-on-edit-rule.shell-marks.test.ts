@@ -1,13 +1,13 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, ByteSize, Duration, Effect, FileSystem, Number, Option, Path, pipe, PlatformError, String } from 'effect';
-import { ChildProcessSpawner } from 'effect/process';
+import { Array, ByteSize, Duration, Effect, FileSystem, Number, Option, Path, pipe, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { MAX_ENTRY_SIZE } from '#src/features/session/api/session-state.ts';
 import { capturedLogs } from '#tests/helpers/captured-logs.ts';
 import type { FormatProject } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-import { ALLOWED, EXTENSION, markProject, marksAfter, markTextsAfter, writeNamed } from '#tests/helpers/shell-marks.ts';
+import { ALLOWED, EXTENSION, markProject, marksAfter, markTextsAfter, markTextsAfterReading, writeNamed } from '#tests/helpers/shell-marks.ts';
+import { SILENT_GIT } from '#tests/helpers/silent-git.ts';
 
 /**
  * How many untracked files, with names this long, the working copy holds before the mark is taken: together their paths
@@ -19,20 +19,6 @@ const UNTRACKED_FILES = 400;
  * How many times `long-name-` a file name repeats.
  */
 const LONG_NAME_REPEAT = 20;
-
-/**
- * A process spawner on which `git` cannot be started, as on a machine without it.
- */
-const UNSTARTABLE_GIT = ChildProcessSpawner.make(() => {
-  return Effect.fail(
-    PlatformError.systemError({
-      _tag: 'NotFound',
-      cause: new Error('spawn git ENOENT'),
-      method: 'spawn',
-      module: 'ChildProcess',
-    }),
-  );
-});
 
 /**
  * Writes the untracked files whose long names make the mark of the working copy above the size a state entry is read
@@ -241,7 +227,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit shellWrites marks', (it) => {
     return Effect.gen(function* () {
       const project = yield* markProject;
 
-      const { lines, value: texts } = yield* capturedLogs(markTextsAfter(project, Option.some('toolu_silent'), ALLOWED).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, UNSTARTABLE_GIT)));
+      const { lines, value: texts } = yield* capturedLogs(markTextsAfterReading(project, Option.some('toolu_silent'), SILENT_GIT));
 
       assert.strictEqual(texts.length, 1);
 

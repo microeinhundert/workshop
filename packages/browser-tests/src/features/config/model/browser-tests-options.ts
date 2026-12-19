@@ -11,7 +11,7 @@ export const PositiveIntSchema = Schema.Int.check(Schema.isGreaterThan(0));
  * answers, for at most `timeoutSeconds` (Playwright's 60 where it is left out). Outside CI a server already answering
  * there is used as it is.
  */
-export const StartCommandSchema = Schema.Struct({
+const StartCommandSchema = Schema.Struct({
   command: Schema.String,
   cwd: Schema.optionalKey(Schema.String),
   readyUrl: Schema.optionalKey(Schema.String),
@@ -27,7 +27,7 @@ export type StartCommand = typeof StartCommandSchema.Type;
  * What the axe check of a page runs: WCAG 2.2 AA, with axe's best practices where `bestPractices` is set, without the
  * `skippedRules`.
  */
-export const AccessibilityOptionsSchema = Schema.Struct({
+const AccessibilityOptionsSchema = Schema.Struct({
   bestPractices: Schema.optionalKey(Schema.Boolean),
   skippedRules: Schema.optionalKey(Schema.Array(Schema.String)),
 });
@@ -41,7 +41,7 @@ export type AccessibilityOptions = typeof AccessibilityOptionsSchema.Type;
  * Where the screenshots of the pages are compared: the `baselines` folder, relative to the configuration file, with a
  * share of `tolerance` (0 to 1, 0.005 where it is left out) of the pixels allowed to differ.
  */
-export const ScreenshotOptionsSchema = Schema.Struct({
+const ScreenshotOptionsSchema = Schema.Struct({
   baselines: Schema.String,
   tolerance: Schema.optionalKey(
     Schema.Finite.check(

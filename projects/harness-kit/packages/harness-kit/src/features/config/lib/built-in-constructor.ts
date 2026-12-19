@@ -1,9 +1,11 @@
 import { Brand, Effect, type FileSystem, Function, type Path, Predicate, type Schema, Struct } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { type ConstructedEntry, type PolicyConstructor, policyConstructor, type PolicyConstructorDefinition, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
+import { type ConstructedEntry, type ConstructorServices, type PolicyConstructor, policyConstructor, type PolicyConstructorDefinition, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import type { Policy } from '#src/features/hook/model/policy.ts';
+import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
 /**
@@ -15,6 +17,12 @@ export type RuleMatchers = Pick<PolicyRule, 'agentTypes' | 'events' | 'onSetting
  * How a Policy decides one call.
  */
 export type RuleRun = PolicyRule['run'];
+
+/**
+ * How a Policy decides one call, with the services `Extra` still left to its context (a rule whose tests provide their
+ * own `GitReads`, say).
+ */
+export type RuleRunWith<Extra> = Policy<ConstructorServices | Extra | PolicyServices>['run'];
 
 /**
  * A built-in Policy's gate: whether a call its matchers name needs the rule at all, answered before the rule's module
@@ -86,8 +94,8 @@ declare const BuiltInEntryType: unique symbol;
  * A Policy constructor built by {@link builtInConstructor}, the only kind `BUILT_IN_CONSTRUCTORS` lists. It carries, as
  * types only, the name an entry's `use` gives it and its options as an entry writes them.
  */
-export type BuiltInConstructor<Name extends string = string, Encoded = unknown> = Brand.Brand<'BuiltInConstructor'> &
-  PolicyConstructor & {
+export type BuiltInConstructor<Name extends string = string, Encoded = unknown, Options = unknown> = Brand.Brand<'BuiltInConstructor'> &
+  PolicyConstructor<Options> & {
     readonly [BuiltInEntryType]?: {
       readonly name: Name;
       readonly options: Encoded;
@@ -156,8 +164,8 @@ const onDemandRule = <Options, Rules>(definition: BuiltInConstructorDefinition<O
  * Builds a built-in constructor whose rule loads on demand: the descriptor is all a hook call loads with the
  * configuration, and the rule's module loads through `loadChunk` the first time a call it runs for reaches it.
  */
-export const builtInConstructor = <const Name extends string, Options, Encoded, Rules>(definition: BuiltInConstructorDefinition<Options, Rules, Name, Encoded>): BuiltInConstructor<Name, Encoded> => {
-  const markBuiltIn = Brand.nominal<BuiltInConstructor<Name, Encoded>>();
+export const builtInConstructor = <const Name extends string, Options, Encoded, Rules>(definition: BuiltInConstructorDefinition<Options, Rules, Name, Encoded>): BuiltInConstructor<Name, Encoded, Options> => {
+  const markBuiltIn = Brand.nominal<BuiltInConstructor<Name, Encoded, Options>>();
 
   return markBuiltIn(
     policyConstructor({

@@ -52,7 +52,7 @@ const encodeCase = Schema.encodeEffect(Schema.fromJsonString(PlannedCaseSchema))
  * What an author works with: the case, what the person running the tests says about the site (its context), the model
  * that writes, and the workspace its specs go to.
  */
-export interface AuthoringOptions {
+interface AuthoringOptions {
   readonly context: Option.Option<string>;
   readonly model: string;
   readonly planned: PlannedCase;

@@ -11,3 +11,16 @@ export class SiteNotBuilt extends Schema.TaggedError<
 >()('SiteNotBuilt', {
   message: Schema.String,
 }) {}
+
+/**
+ * The page filter a run was given (`DOCS_PAGES`) matches no page of the built site, which is built: a typo in the
+ * filter, most likely.
+ */
+export class PageFilterMatchesNothing extends Schema.TaggedError<
+  PageFilterMatchesNothing,
+  {
+    readonly brand: unique symbol;
+  }
+>()('PageFilterMatchesNothing', {
+  message: Schema.String,
+}) {}

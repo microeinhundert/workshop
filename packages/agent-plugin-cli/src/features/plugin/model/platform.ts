@@ -17,7 +17,7 @@ export type PlatformId = typeof PlatformIdSchema.Type;
 /**
  * The kinds of part a plugin gives its host, each named in the plural as the report lists them.
  */
-export const ComponentKindSchema = Schema.Literals(['agents', 'apps', 'commands', 'hooks', 'lspServers', 'mcpServers', 'outputStyles', 'skills']);
+const ComponentKindSchema = Schema.Literals(['agents', 'apps', 'commands', 'hooks', 'lspServers', 'mcpServers', 'outputStyles', 'skills']);
 
 /**
  * A kind of part a plugin gives its host.

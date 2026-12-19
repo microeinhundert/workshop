@@ -17,6 +17,7 @@
     "build": "turbo run build",
     "changeset:empty": "changeset add --empty && vp fmt .changeset",
     "check": "turbo run fmt:check fmt:root:check lint typecheck test test:models settings:check workspace:check --continue=dependencies-successful --output-logs=errors-only && turbo boundaries",
+    "check:agent": "sh scripts/check-agent.sh",
     "fmt": "turbo run fmt fmt:root",
     "fmt:check": "turbo run fmt:check fmt:root:check",
     "fmt:root": "vp fmt . '!apps/**' '!packages/**' '!projects/*/apps/**' '!projects/*/packages/**'",
@@ -24,13 +25,13 @@
     "lint": "turbo run lint",
     "lint:workflows": "sh scripts/lint-workflows.sh",
     "prepare": "sh scripts/prepare.sh",
-    "settings:check": "harness-kit settings check",
+    "settings:check": "MICROEINHUNDERT_SOURCE=true harness-kit settings check",
     "stop:check": "sh scripts/stop-check.sh",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage --concurrency=1",
     "typecheck": "turbo run typecheck",
     "watch": "turbo watch fmt:check fmt:root:check lint typecheck test",
-    "workspace:check": "workspace-checks check"
+    "workspace:check": "MICROEINHUNDERT_SOURCE=true workspace-checks check"
   },
   "devDependencies": {
     "@changesets/cli": "3.2.0",

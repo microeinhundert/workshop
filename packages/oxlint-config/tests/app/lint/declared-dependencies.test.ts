@@ -42,8 +42,30 @@ const undeclared = (code: string, name: string) => {
   };
 };
 
+/**
+ * A module of `src/` that imports its own package by its name, which the rule reports by name.
+ */
+const ownPackage = (code: string, root = ROOT) => {
+  return {
+    code,
+    errors: [
+      {
+        data: {
+          name: '@microeinhundert/oxlint-config',
+        },
+        messageId: 'ownPackage',
+      },
+    ],
+    filename: join(root, 'src', 'app', 'lint', 'rule.ts'),
+  };
+};
+
 ruleTester.run('house/declared-dependencies', declaredDependencies, {
   invalid: [
+    ownPackage("import { plugin } from '@microeinhundert/oxlint-config/plugin';"),
+    ownPackage("import { plugin } from '@microeinhundert/oxlint-config';"),
+    ownPackage("export { plugin } from '@microeinhundert/oxlint-config/plugin';"),
+    ownPackage("const load = () => import('@microeinhundert/oxlint-config/plugin');"),
     undeclared("import { assert } from '@effect/vitest';", '@effect/vitest'),
     undeclared("import { type Assertion, assert } from '@effect/vitest';", '@effect/vitest'),
     undeclared("export * from '@effect/vitest/utils';", '@effect/vitest'),
@@ -67,7 +89,9 @@ ruleTester.run('house/declared-dependencies', declaredDependencies, {
     module('src/app/lint/rule.ts', "import { value } from '../shared/value.ts';"),
     module('src/app/lint/rule.ts', "import { value } from '#src/shared/value.ts';"),
     module('src/app/lint/rule.ts', "import { assets } from 'atlas:assets';"),
-    module('src/app/lint/rule.ts', "import { plugin } from '@microeinhundert/oxlint-config/plugin';"),
+    module('src/app/lint/rule.ts', "import type { Plugin } from '@microeinhundert/oxlint-config/plugin';"),
+    // A test may import the package's own entry.
+    module('tests/app/lint/rule.test.ts', "import { plugin } from '@microeinhundert/oxlint-config/plugin';"),
     module('src/app/lint/rule.ts', "export { value } from './value.ts';"),
     module('src/app/lint/rule.ts', 'export const value = 1;'),
     module('src/app/lint/rule.ts', 'const load = () => import(specifier);'),

@@ -25,7 +25,7 @@ import { contributionSuite } from '@microeinhundert/docs/testing';
 contributionSuite({ expectedUrls, minimumPages }); // at least `minimumPages` pages
 ```
 
-The three suites that drive a browser over every built page take most of the run, so each gets a test file of its own, which lets a runner spread them: `accessibilitySuite()`, `copyMarkdownSuite()` and `phoneWidthSuite()`. They run against the project's `dist/pages`, so the project builds first, and they need Chromium (`npx playwright install --only-shell chromium`, once).
+The three suites that drive a browser over every built page take most of the run, so each gets a test file of its own, which lets a runner spread them: `accessibilitySuite()`, `copyMarkdownSuite()` and `phoneWidthSuite()`. They run against the project's `dist/pages`, so the project builds first, and they need Chromium (`npx playwright install --only-shell chromium`, once). `DOCS_PAGES` limits them to the pages whose path holds one of its comma-separated entries (`DOCS_PAGES=getting-started npx vp test run <file>`), so a change to one page checks that page alone, in seconds instead of minutes; a filter that matches no page fails, and the suites then no longer require every page of the docs source to be built.
 
 ### Block Markdown inside a component
 

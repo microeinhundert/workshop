@@ -18,8 +18,13 @@ export const projectStatus = Effect.fn('projectStatus')(function* (configFlag: s
   const gitHub = yield* GitHub;
   const repository = yield* gitHub.repository;
   const targets = yield* targetWorkspaces(file, config, repository);
+
   // `status` plans nothing, so it reads no changesets: no version of it is held back for them.
-  const state = yield* observeProject(config, targets, []);
+  const state = yield* observeProject(config, targets, {
+    bumped: [],
+    read: 'optional',
+  });
+
   const check = yield* settingsCheck(config);
 
   return statusReport(config, state, check);

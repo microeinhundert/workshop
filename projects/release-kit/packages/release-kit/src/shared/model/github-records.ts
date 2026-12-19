@@ -133,7 +133,7 @@ export type Deployment = typeof DeploymentSchema.Type;
 /**
  * An open pull request: its number, the branch it merges (`head`) into which (`base`), its title and its body.
  */
-export const PullRequestSchema = Schema.Struct({
+const PullRequestSchema = Schema.Struct({
   base: Schema.NonEmptyString,
   body: Schema.String,
   head: Schema.NonEmptyString,

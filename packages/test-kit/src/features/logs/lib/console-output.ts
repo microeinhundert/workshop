@@ -4,7 +4,7 @@ import { TestConsole } from 'effect/testing';
 /**
  * What an effect printed to the test console while it ran, oldest first, beside the value it gave.
  */
-export interface Printed<Value> {
+interface Printed<Value> {
   readonly errorLines: readonly unknown[];
   readonly logLines: readonly unknown[];
   readonly value: Value;

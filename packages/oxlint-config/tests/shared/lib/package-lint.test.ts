@@ -1,11 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Data, Effect, Function, Match, Option, pipe, Predicate, Record, Ref, Result, Runtime, Sink, Stdio, Stream, String } from 'effect';
+import { Array, Effect, Function, Match, Number, Option, pipe, Predicate, Record, Ref, Result, Runtime, Stdio, String, Tuple } from 'effect';
 import { type ChildProcess, ChildProcessSpawner, type CommandLine } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
 import type { LintRunFailed } from '#src/shared/lib/lint-run-failures.ts';
 import { fixRefused, LINT_PASSED, lintFailed, refuseUnparsable, runPackageLint } from '#src/shared/lib/package-lint.ts';
 import { unresolvedNamesNotice } from '#src/shared/lib/unresolved-names.ts';
+import { capturingStdio, finishedHandle, spawnerFailingFrom } from '#tests/helpers/lint-spawner.ts';
 
 /**
  * The executable and arguments of a command, or nothing for a pipeline of commands.
@@ -50,53 +51,19 @@ const environmentOf = (name: string) => {
 };
 
 /**
- * The standard I/O of a lint whose standard output is a terminal or not, as given, and appends what is written to it
- * to the given text.
+ * A spawner that records the command of every process it starts and ends each with the given exit code, printing the
+ * output of its turn: the first output to the first process, and the last output to every process after the last
+ * output's turn.
  */
-const capturingStdio = (printed: Ref.Ref<string>, terminal: boolean) => {
-  return Stdio.make({
-    args: Effect.succeed([]),
-    stderr: Function.constant(Sink.drain),
-    stdin: Stream.empty,
-    stdout: () => {
-      return Sink.forEach((chunk: string | Uint8Array) => {
-        return Ref.update(printed, String.concat(Predicate.isString(chunk) ? chunk : new TextDecoder().decode(chunk)));
-      });
-    },
-    stdoutIsTerminal: Effect.succeed(terminal),
-  });
-};
-
-/**
- * A spawner that records the command of every process it starts and ends each with the given exit code, printing
- * nothing.
- */
-const exitingSpawner = (commands: Ref.Ref<readonly ChildProcess.Command[]>, exitCode: number, output: string) => {
-  const printed = Stream.make(new TextEncoder().encode(output));
-
+const exitingSpawner = (commands: Ref.Ref<readonly ChildProcess.Command[]>, exitCode: number, outputs: readonly string[]) => {
   return ChildProcessSpawner.make((command) => {
-    return Effect.as(
-      Ref.update(commands, (started) => {
-        return [...started, command];
+    return Effect.map(
+      Ref.modify(commands, (started) => {
+        return Tuple.make(started.length, [...started, command]);
       }),
-      ChildProcessSpawner.makeHandle({
-        all: printed,
-        exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
-        exitStatus: Effect.succeed(
-          Data.taggedEnum<ChildProcessSpawner.ExitStatus>().Exited({
-            code: ChildProcessSpawner.ExitCode(exitCode),
-          }),
-        ),
-        getInputFd: Function.constant(Sink.drain),
-        getOutputFd: Function.constant(Stream.empty),
-        isRunning: Effect.succeed(false),
-        kill: Function.constant(Effect.void),
-        pid: ChildProcessSpawner.ProcessId(1),
-        stderr: Stream.empty,
-        stdin: Sink.drain,
-        stdout: printed,
-        unref: Effect.succeed(Effect.void),
-      }),
+      (turn) => {
+        return finishedHandle(exitCode, outputs[Number.min(turn, outputs.length - 1)] ?? '');
+      },
     );
   });
 };
@@ -105,7 +72,7 @@ const exitingSpawner = (commands: Ref.Ref<readonly ChildProcess.Command[]>, exit
  * What a fake Oxlint prints to its standard output, and whether the lint's own standard output is a terminal.
  */
 interface Printing {
-  readonly output: string;
+  readonly outputs: readonly string[];
   readonly terminal: boolean;
 }
 
@@ -113,11 +80,11 @@ interface Printing {
  * Runs the package lint with the given arguments on a spawner that ends with the given exit code and prints as given,
  * and returns the commands it started with the lines it printed and the text it wrote to standard output.
  */
-const lintPrinting = Effect.fn('lintPrinting')(function* (exitCode: number, args: readonly string[], { output, terminal }: Printing) {
+const lintPrinting = Effect.fn('lintPrinting')(function* (exitCode: number, args: readonly string[], { outputs, terminal }: Printing) {
   const commands = yield* Ref.make<readonly ChildProcess.Command[]>([]);
   const printed = yield* Ref.make('');
 
-  const outcome = yield* runPackageLint(args).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, exitingSpawner(commands, exitCode, output)), Effect.provideService(Stdio.Stdio, capturingStdio(printed, terminal)), Effect.result);
+  const outcome = yield* runPackageLint(args).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, exitingSpawner(commands, exitCode, outputs)), Effect.provideService(Stdio.Stdio, capturingStdio(printed, terminal)), Effect.result);
 
   return {
     commands: yield* Ref.get(commands),
@@ -132,7 +99,7 @@ const lintPrinting = Effect.fn('lintPrinting')(function* (exitCode: number, args
  */
 const lintEndingWith = (exitCode: number, args: readonly string[], output: string) => {
   return lintPrinting(exitCode, args, {
-    output,
+    outputs: [output],
     terminal: false,
   });
 };
@@ -141,6 +108,17 @@ const lintEndingWith = (exitCode: number, args: readonly string[], output: strin
  * The report of a file that parses.
  */
 const CLEAN_REPORT = '{ "diagnostics": [] }';
+
+/**
+ * The report of a package with three problems.
+ */
+const REPORT_OF_THREE =
+  '{ "diagnostics": [{ "code": "house(no-loops)", "message": "No loops.", "severity": "error", "filename": "src/a.ts", "labels": [{ "span": { "offset": 1, "length": 1, "line": 2, "column": 3 } }] }, { "code": "house(no-loops)", "message": "No loops.", "severity": "error", "filename": "src/a.ts", "labels": [{ "span": { "offset": 1, "length": 1, "line": 2, "column": 3 } }] }, { "code": "house(no-loops)", "message": "No loops.", "severity": "error", "filename": "src/a.ts", "labels": [{ "span": { "offset": 1, "length": 1, "line": 2, "column": 3 } }] }] }';
+
+/**
+ * The report of a package with one problem.
+ */
+const REPORT_OF_ONE = '{ "diagnostics": [{ "code": "house(no-loops)", "message": "No loops.", "severity": "error", "filename": "src/a.ts", "labels": [{ "span": { "offset": 1, "length": 1, "line": 2, "column": 3 } }] }] }';
 
 /**
  * The report of a file with a syntax error: a diagnostic with no rule.
@@ -226,7 +204,7 @@ describe('runPackageLint', () => {
       const piped = yield* lintEndingWith(0, [], '');
 
       const terminal = yield* lintPrinting(0, [], {
-        output: '',
+        outputs: [''],
         terminal: true,
       });
 
@@ -242,7 +220,33 @@ describe('runPackageLint', () => {
       assert.deepStrictEqual(Array.map(commands, commandLine), [
         ['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '-f', 'json', 'src/a.ts'],
         ['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '--fix', 'src/a.ts'],
+        ['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '-f', 'json', 'src/a.ts'],
       ]);
+    });
+  });
+
+  it.effect('says how many problems a fix run fixed and how many remain, from the reports before and after', () => {
+    return Effect.gen(function* () {
+      const { lines } = yield* lintPrinting(0, ['--fix', 'src/a.ts'], {
+        outputs: [REPORT_OF_THREE, '', REPORT_OF_ONE],
+        terminal: false,
+      });
+
+      assert.deepStrictEqual(lines, ['Lint fixed 2 problem(s); 1 remain.', LINT_PASSED]);
+    });
+  });
+
+  it.effect('prints no count, and does not fail the run whose fixes are written, when the lint after the fix cannot start', () => {
+    return Effect.gen(function* () {
+      const printed = yield* Ref.make('');
+      const turns = yield* Ref.make(0);
+
+      const outcome = yield* runPackageLint(['--fix', 'src/a.ts']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerFailingFrom(turns, 2)), Effect.provideService(Stdio.Stdio, capturingStdio(printed, false)), Effect.result);
+
+      const lines = yield* TestConsole.logLines;
+
+      assert.strictEqual(outcome._tag, 'Success');
+      assert.notInclude(Array.join(Array.filter(lines, Predicate.isString), '\n'), 'Lint fixed');
     });
   });
 
@@ -279,7 +283,7 @@ describe('runPackageLint', () => {
     return Effect.gen(function* () {
       const { commands } = yield* lintEndingWith(0, ['--fix', 'src/a.ts'], CLEAN_REPORT);
 
-      assert.deepStrictEqual(Array.map(commands, optionOf('stderr')), ['inherit', 'inherit']);
+      assert.deepStrictEqual(Array.map(commands, optionOf('stderr')), ['inherit', 'inherit', 'inherit']);
     });
   });
 

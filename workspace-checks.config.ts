@@ -64,6 +64,25 @@ export default defineConfig({
       id: 'vite-plus-pins',
       use: 'vite-plus-pins',
     },
+    {
+      id: 'unused-exports',
+      options: {
+        roots: [
+          'apps/docs/src/app/http',
+          'apps/docs/src/app/root.tsx',
+          'apps/docs/src/app/routes.ts',
+          'apps/docs/src/app/vite/generated-pages-setup.ts',
+          'apps/docs/src/pages',
+          'projects/harness-kit/apps/docs/src/app/contribution.ts',
+          // Lint plugins: Oxlint loads the default export by the path its package's `vite.config.ts` names.
+          'projects/harness-kit/packages/harness-kit/tooling/lint/harness-kit-plugin.ts',
+          'projects/release-kit/apps/docs/src/app/contribution.ts',
+          'projects/release-kit/packages/release-kit/tooling/lint/release-kit-plugin.ts',
+          'projects/workspace-checks/apps/docs/src/app/contribution.ts',
+        ],
+      },
+      use: 'unused-exports',
+    },
     ...REPOSITORY_CHECKS,
   ],
   layout: {
@@ -163,7 +182,7 @@ export default defineConfig({
       {
         file: 'package.json',
         projects: ['harness-kit', 'workspace-checks'],
-        reason: "The root's dependencies on the harness kit and workspace-checks, and its workspace:check script that runs the workspace-checks bin.",
+        reason: "The root's dependencies on the harness kit and workspace-checks, and its settings:check and workspace:check scripts, which run their bins from source.",
       },
       {
         file: 'packages/repository-checks/',
@@ -200,12 +219,12 @@ export default defineConfig({
       {
         file: 'scripts/',
         projects: ['harness-kit'],
-        reason: "The root's scripts run the harness kit: prepare builds it on every install, so its hooks run, and stop-check hands it a Stop payload, so CI runs the configuration's stop checks on a pull request.",
+        reason: "The root's scripts run the harness kit: prepare builds it on every install, so its hooks run, and stop-check hands it a Stop payload, run from source, so CI runs the configuration's stop checks on a pull request.",
       },
       {
         file: 'turbo.json',
-        projects: ['harness-kit', 'workspace-checks'],
-        reason: "The root's workspace:check task runs the workspace-checks bin after the package's build, and its settings:check task checks the settings after the harness-kit build.",
+        projects: ['workspace-checks'],
+        reason: "The root's workspace:check task runs the workspace-checks bin from source over the repository.",
       },
     ],
     repository: {

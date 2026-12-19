@@ -1,7 +1,7 @@
 import { Array, Effect, Option, Record, Result, Struct } from 'effect';
 
 import type { GitHubPort } from '#src/shared/api/github.ts';
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubNotAsExpected, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { Deployment, DeploymentRequest, DeploymentStatus, GitHubRelease, ReleasePublication, WorkflowDispatch } from '#src/shared/model/github-records.ts';
 import { withEnvironment } from '#tests/helpers/fake-settings.ts';
 import { type FakeWorld, leaves, nextId, readWorld, type World, writeWorld, type Written } from '#tests/helpers/fake-world.ts';
@@ -104,6 +104,7 @@ const createDeploymentStatus = (id: number, status: DeploymentStatus) => {
         GitHubRequestFailed.make({
           fix: 'Create the Deployment before adding a status to it.',
           message: `The world has no Deployment ${id}.`,
+          reason: GitHubNotAsExpected.make({}),
         }),
       );
     }
@@ -155,6 +156,7 @@ const runWorkflow = (world: FakeWorld, run: string) => {
       return GitHubRequestFailed.make({
         fix: 'Name a run of the repository.',
         message: `The repository has no workflow run ${run}.`,
+        reason: GitHubNotAsExpected.make({}),
       });
     });
   });
@@ -204,6 +206,7 @@ const publishRelease = (id: number, publication: ReleasePublication) => {
         GitHubRequestFailed.make({
           fix: 'Publish a release that exists.',
           message: `The world has no release ${id}.`,
+          reason: GitHubNotAsExpected.make({}),
         }),
       );
     }

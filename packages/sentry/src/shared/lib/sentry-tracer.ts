@@ -43,7 +43,7 @@ const incomingOf = (parent: Option.Option<Tracer.AnySpan>): Option.Option<Dynami
 /**
  * What a tracer samples new traces with and where it sends a transaction once its root ends.
  */
-export interface SentryTracerOptions {
+interface SentryTracerOptions {
   readonly onTransactionEnd: (root: TransactionSpan) => void;
   readonly random: Random.Random;
   readonly tracesSampler: (context: SentrySamplingContext) => number;

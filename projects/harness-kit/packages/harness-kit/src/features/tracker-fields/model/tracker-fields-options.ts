@@ -29,7 +29,7 @@ const RequirementsSchema = Schema.Struct({
  * The placeholders a per-field fix text may use: the issue's `{key}` and `{project}` (its key prefix), and for the
  * sprint the active sprint's `{sprint}` name and `{sprintId}` (both empty when the project has none open).
  */
-export const FIELD_HINT_PLACEHOLDERS: readonly string[] = ['key', 'project', 'sprint', 'sprintId'];
+const FIELD_HINT_PLACEHOLDERS: readonly string[] = ['key', 'project', 'sprint', 'sprintId'];
 
 /**
  * A fix text for one missing field, with the given description and example, refused when it names a placeholder the

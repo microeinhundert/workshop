@@ -37,6 +37,7 @@ layer(NodeServices.layer)('The page generator of a docs contribution’s test ru
 
       assert.instanceOf(failure, PagesNotGenerated);
       assert.include(failure.message, 'node src/app/cli.ts');
+      assert.include(failure.message, 'another test run of this app');
       assert.include(failure.message, 'exit code 3');
     });
   });
