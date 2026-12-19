@@ -48,6 +48,13 @@ const ownPackage = (manifest: Manifest, specifier: string): Option.Option<string
 };
 
 /**
+ * Whether a package is the manifest's own or one of its `dependencies`.
+ */
+const isListed = (manifest: Manifest, name: string): boolean => {
+  return name === manifest.name || Array.contains(manifest.dependencies, name);
+};
+
+/**
  * The package a module specifier names when the manifest does not list it in `dependencies`: a package that imports
  * itself by its name is reported as such, not as undeclared. A package whose `files` publish only its build
  * (`"files": ["dist"]`) bundles what its source imports, so its source runs only in the workspace, where the
@@ -55,8 +62,31 @@ const ownPackage = (manifest: Manifest, specifier: string): Option.Option<string
  */
 const undeclaredPackage = (manifest: Manifest, specifier: string): Option.Option<string> => {
   return Option.filter(packageOf(specifier), (name) => {
-    return manifest.shipsSource && name !== manifest.name && !Array.contains(manifest.dependencies, name);
+    return manifest.shipsSource && !isListed(manifest, name);
   });
+};
+
+/**
+ * What a module specifier gets reported for: its own package's name, or a package the manifest does not list.
+ */
+const findingOf = (manifest: Manifest, specifier: string) => {
+  return pipe(
+    ownPackage(manifest, specifier),
+    Option.map((name) => {
+      return {
+        messageId: 'ownPackage',
+        name,
+      };
+    }),
+    Option.orElse(() => {
+      return Option.map(undeclaredPackage(manifest, specifier), (name) => {
+        return {
+          messageId: 'undeclared',
+          name,
+        };
+      });
+    }),
+  );
 };
 
 /**
@@ -136,38 +166,22 @@ export const declaredDependencies = defineRule({
     const manifest = sourceManifest(context.filename);
 
     /**
-     * Reports a module specifier whose package the manifest does not list in `dependencies`.
+     * Reports a module specifier that names the package itself or a package the manifest does not list.
      */
     const check = (source: ESTree.Node, specifier: string): void => {
-      const own = Option.flatMap(manifest, (found) => {
-        return ownPackage(found, specifier);
+      const finding = Option.flatMap(manifest, (found) => {
+        return findingOf(found, specifier);
       });
 
-      if (Option.isSome(own)) {
-        context.report({
-          data: {
-            name: own.value,
-          },
-          messageId: 'ownPackage',
-          node: source,
-        });
-
-        return;
-      }
-
-      const name = Option.flatMap(manifest, (found) => {
-        return undeclaredPackage(found, specifier);
-      });
-
-      if (Option.isNone(name)) {
+      if (Option.isNone(finding)) {
         return;
       }
 
       context.report({
         data: {
-          name: name.value,
+          name: finding.value.name,
         },
-        messageId: 'undeclared',
+        messageId: finding.value.messageId,
         node: source,
       });
     };

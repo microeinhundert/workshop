@@ -1,5 +1,5 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
-import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree, type Fix, type Fixer } from 'vite-plus/lint/plugins';
 
 import { createTypeAliasEnvironment, keywordMatcher, resolvedTypeMatchesThrough, type TypeAliasEnvironment, UNDEFINED_KEEPING_WRAPPERS } from '../../shared/lib/type-alias-resolution.ts';
 
@@ -185,28 +185,14 @@ const undefinedRemoval = (text: string, members: readonly ESTree.TSType[], posit
 };
 
 /**
- * Reports an optional slot whose type admits `undefined`: in a union written in place, through a local alias, or as
- * the whole type. When a union written in place names it once, the fix drops it, leaving the optional marker alone to
- * say the property may be absent; any other form is left to be fixed by hand.
+ * Reports an optional slot, with the removal of its `undefined` as a suggestion where there is one: a plain `--fix`
+ * would change the type of an exported property under its callers.
  */
-const checkSlot = ({ context, environment }: Lookups, slot: OptionalSlot) => {
-  const match = {
-    environment,
-    wrappers: UNDEFINED_KEEPING_WRAPPERS,
-  };
-
-  if (!resolvedTypeMatchesThrough(slot.type, match, UNDEFINED_TYPE)) {
-    return;
-  }
-
+const reportSlot = (context: Context, slot: OptionalSlot, removal: Option.Option<(fixer: Fixer) => Fix>) => {
   const diagnostic = {
     messageId: 'optionalUndefined',
     node: slot.node,
   };
-
-  const removal = Option.flatMap(unionMembers(slot.type), (members) => {
-    return undefinedRemoval(context.sourceCode.text, members, undefinedPositions(members));
-  });
 
   Option.match(removal, {
     onNone: () => {
@@ -224,6 +210,28 @@ const checkSlot = ({ context, environment }: Lookups, slot: OptionalSlot) => {
       });
     },
   });
+};
+
+/**
+ * Reports an optional slot whose type admits `undefined`: in a union written in place, through a local alias, or as
+ * the whole type. When a union written in place names it once, the fix drops it, leaving the optional marker alone to
+ * say the property may be absent; any other form is left to be fixed by hand.
+ */
+const checkSlot = ({ context, environment }: Lookups, slot: OptionalSlot) => {
+  const match = {
+    environment,
+    wrappers: UNDEFINED_KEEPING_WRAPPERS,
+  };
+
+  if (!resolvedTypeMatchesThrough(slot.type, match, UNDEFINED_TYPE)) {
+    return;
+  }
+
+  const removal = Option.flatMap(unionMembers(slot.type), (members) => {
+    return undefinedRemoval(context.sourceCode.text, members, undefinedPositions(members));
+  });
+
+  reportSlot(context, slot, removal);
 };
 
 /**
