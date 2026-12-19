@@ -10,7 +10,15 @@ A release run can stop at any point (a cancelled job, a runner lost, a registry 
 
 ## Decision
 
-Each run observes one Project's durable state into one `ObservedState` snapshot (tags, GitHub Releases and Deployments, registry versions, each lane's current release, pending changesets, the open release pull request, the workspace graph) and computes its `ReleasePlan` with a pure `plan(config, state, event)`; both are Schemas, and every stage re-plans its own slice from fresh state rather than trusting an earlier job's plan. It acts through steps (a closed union: `OpenReleasePr`, `Verify`, `Build`, `Publish`, `Tag`, `GitHubRelease`, `Deploy`, `Teardown`), each a probe that re-reads the fact it would create and an action. Writes are conflict-tolerant: a fact that matches is done, one that differs fails naming both. release-kit stores no state of its own, and never waits on a person outside GitHub: a staged npm version ends the run as awaiting approval. Failures are typed in three classes: transient (retried inside the step), actionable (the job fails with an annotation naming the fix) and final (rejected, or an immutable version with different contents).
+Each run observes one Project's durable state into one `ObservedState` snapshot (tags, GitHub Releases and Deployments, registry versions, each lane's current release, pending changesets, the open release pull request, the workspace graph) and computes its `ReleasePlan` with a pure `plan(config, state, event)`; both are Schemas, and every stage re-plans its own slice from fresh state rather than trusting an earlier job's plan.
+
+It acts through steps (a closed union: `OpenReleasePr`, `Verify`, `Build`, `Publish`, `Tag`, `GitHubRelease`, `Deploy`, `Teardown`), each a probe that re-reads the fact it would create and an action.
+
+Writes are conflict-tolerant: a fact that matches is done, one that differs fails naming both.
+
+release-kit stores no state of its own, and never waits on a person outside GitHub: a staged npm version ends the run as awaiting approval.
+
+Failures are typed in three classes: transient (retried inside the step), actionable (the job fails with an annotation naming the fix) and final (rejected, or an immutable version with different contents).
 
 ## Considered options
 
