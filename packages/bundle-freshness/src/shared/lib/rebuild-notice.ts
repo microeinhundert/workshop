@@ -17,11 +17,9 @@ const trigger = Effect.gen(function* () {
     const task = String.startsWith(name, PRE_STEP) ? String.slice(name, PRE_STEP.length) : name;
 
     return Option.match(packageName, {
-      onNone: () => {
-        return ` for ${task}`;
-      },
+      onNone: Function.constant(task),
       onSome: (owner) => {
-        return ` for ${owner}'s ${task}`;
+        return `${owner}'s ${task}`;
       },
     });
   });
@@ -30,10 +28,20 @@ const trigger = Effect.gen(function* () {
 /**
  * Says, before the build starts, that the bundle of the kit `name` is rebuilt, for which package's step and why: a
  * rebuild takes long enough to look like a hang (#1980), and the line runs in another package's step where that
- * package's lint or type check needs the kit (#2091), so it names the step that needs it.
+ * package's lint or type check needs the kit (#2091), so it names the step that needs it and says that the step goes
+ * on once the bundle is built, since the line reads like a failure of that step otherwise (#2301).
  */
 export const announceRebuild = Effect.fn('announceRebuild')(function* (name: string, problem: string) {
-  const forStep = yield* trigger;
+  const step = yield* trigger;
 
-  yield* Console.log(`${name}: rebuilding the stale bundle${Option.getOrElse(forStep, Function.constant(''))} (\`npm run build\` shows the build output); the check found: ${problem}`);
+  const forStep = Option.match(step, {
+    onNone: Function.constant(''),
+    onSome: (waiting) => {
+      return ` for ${waiting}`;
+    },
+  });
+
+  const waiter = Option.getOrElse(step, Function.constant('the run'));
+
+  yield* Console.log(`${name}: rebuilding the stale bundle${forStep} (\`npm run build\` shows the build output); the check found: ${problem} This is no failure: ${waiter} reads ${name}'s build, and goes on once it is rebuilt.`);
 });

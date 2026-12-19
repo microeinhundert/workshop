@@ -87,7 +87,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
       );
 
       assert.deepStrictEqual(Array.map(printed.logLines, globalThis.String), [
-        `${path.basename(root)}: rebuilding the stale bundle (\`npm run build\` shows the build output); the check found: dist is not current, run build: src/app/cli.ts differs from what dist/cli.mjs was built from, so run the build.`,
+        `${path.basename(root)}: rebuilding the stale bundle (\`npm run build\` shows the build output); the check found: dist is not current, run build: src/app/cli.ts differs from what dist/cli.mjs was built from, so run the build. This is no failure: the run reads ${path.basename(root)}'s build, and goes on once it is rebuilt.`,
       ]);
     });
   });

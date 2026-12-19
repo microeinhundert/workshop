@@ -87,6 +87,19 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
     });
   });
 
+  it.effect("says the rebuild is no failure and why another package's step waits for it", () => {
+    return Effect.gen(function* () {
+      const root = yield* builtPackage;
+      yield* writeFiles(root, {
+        'src/app/rule.ts': 'export const changed = 1;\n',
+      });
+
+      const line = yield* pretestLine(root);
+
+      assert.include(line, "This is no failure: @acme/atlas-site's lint reads stand-in's build, and goes on once it is rebuilt.");
+    });
+  });
+
   it.effect('names only the step that triggered it where npm names no package', () => {
     return Effect.gen(function* () {
       const root = yield* builtPackage;
