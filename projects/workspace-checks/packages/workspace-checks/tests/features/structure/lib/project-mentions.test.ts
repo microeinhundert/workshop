@@ -73,6 +73,29 @@ describe('project mentions', () => {
     );
   });
 
+  it('lets an absolute web URL name a project, as it consumes nothing, while the name in words still counts', () => {
+    const violations = mentionViolations({
+      configFile: 'workspace-checks.config.ts',
+      consumptionPoints: [],
+      files: [
+        {
+          path: 'projects/other/README.md',
+          text: 'See [the site](https://example.com/atlas/) and https://example.com/atlas.\nAtlas renders the pages, see [the site](https://example.com/atlas/).\n',
+        },
+      ],
+      layout: PROJECTS_LAYOUT,
+      ownFiles: [],
+      projects: ['atlas'],
+    });
+
+    assert.deepStrictEqual(
+      Array.map(violations, ({ message }) => {
+        return message;
+      }),
+      ['projects/other/README.md:2 names the project "atlas" outside projects/atlas/.'],
+    );
+  });
+
   it('counts only whole words, so a longer word that contains the name is no mention', () => {
     const violations = mentionViolations({
       configFile: 'workspace-checks.config.ts',
