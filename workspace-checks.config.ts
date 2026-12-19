@@ -64,6 +64,22 @@ export default defineConfig({
       id: 'vite-plus-pins',
       use: 'vite-plus-pins',
     },
+    {
+      id: 'unused-exports',
+      options: {
+        roots: [
+          'apps/docs/src/app/http',
+          'apps/docs/src/app/root.tsx',
+          'apps/docs/src/app/routes.ts',
+          'apps/docs/src/app/vite/generated-pages-setup.ts',
+          'apps/docs/src/pages',
+          'projects/harness-kit/apps/docs/src/app/contribution.ts',
+          'projects/release-kit/apps/docs/src/app/contribution.ts',
+          'projects/workspace-checks/apps/docs/src/app/contribution.ts',
+        ],
+      },
+      use: 'unused-exports',
+    },
     ...REPOSITORY_CHECKS,
   ],
   layout: {
