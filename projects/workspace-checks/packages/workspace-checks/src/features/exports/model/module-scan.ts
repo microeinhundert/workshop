@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, String } from 'effect';
+import { Array, Function, Option, pipe, Result, String } from 'effect';
 
 /**
  * The name that stands for every export of a module: a namespace import, a dynamic import and `export * as` reach all
@@ -91,13 +91,14 @@ const MEMBER = /^(?:type\s+)?(?<name>[A-Za-z_$][\w$]*|'[^']+'|"[^"]+")(?:\s+as\s
 
 /**
  * A comment, a string literal (the group `string`), a template literal (the group `template` where it is one line
- * without substitutions, which keeps a specifier) or a regex literal, whichever starts first: the parts of the text in
+ * without substitutions, which keeps a specifier; its substitutions may hold strings, braces and a template of their
+ * own, two levels deep) or a regex literal, whichever starts first: the parts of the text in
  * which an `import` or an `export` is no statement. A `/` starts a regex literal where the previous significant
  * character is no identifier character, `)`, `]` or quote, or a keyword such as `return` comes before it; its body
  * holds escapes and character classes, where a `/` ends nothing.
  */
 const OPAQUE =
-  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?<string>'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|(?<template>`[^`\\$\n]*`)|`(?:\\.|[^`\\])*`|(?:(?<=(?:^|[^\w$)\]'"`\s])\s*)|(?<=\b(?:await|case|delete|do|else|in|instanceof|new|of|return|throw|typeof|void|yield)\s*))\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*/gu;
+  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?<string>'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|(?<template>`[^`\\$\n]*`)|`(?:\\.|\$\{(?:'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|\$\{[^{}`]*\}|[^`\\])*`|\{(?:[^{}`]|`(?:\\.|\$\{[^{}`]*\}|[^`\\])*`)*\}|[^{}`'"])*\}|[^`\\])*`|(?:(?<=(?:^|[^\w$)\]'"`\s])\s*)|(?<=\b(?:await|case|delete|do|else|in|instanceof|new|of|return|throw|typeof|void|yield)\s*))\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*/gu;
 
 /**
  * The text of a module without its comments, template literals and regex literals; string literals stay, since a
@@ -303,21 +304,28 @@ const boundName = (item: string): string => {
 };
 
 /**
- * The names the destructured exports of a module text declare.
+ * A name a binding can have.
+ */
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u;
+
+/**
+ * The names the destructured exports of a module text declare. A nested pattern or a default holding a comma splits
+ * into items that name no identifier, which are left out: the check then misses a name rather than reporting a wrong
+ * one.
  */
 const destructuredOf = (code: string): readonly string[] => {
   return Array.flatMap(groupsOf(code, DESTRUCTURED), (groups) => {
     return pipe(
       captured(groups, 'object') + captured(groups, 'array'),
       String.split(','),
-      Array.flatMap((item) => {
+      Array.filterMap((item) => {
         const name = boundName(item);
 
-        if (String.isEmpty(name)) {
-          return [];
+        if (!IDENTIFIER.test(name)) {
+          return Result.failVoid;
         }
 
-        return [name];
+        return Result.succeed(name);
       }),
     );
   });

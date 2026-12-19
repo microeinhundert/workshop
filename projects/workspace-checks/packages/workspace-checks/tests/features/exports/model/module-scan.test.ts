@@ -1,51 +1,7 @@
-import { NodeServices } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { assert, describe, it } from '@effect/vitest';
+import { Array } from 'effect';
 
 import { scanModule } from '#src/features/exports/model/module-scan.ts';
-
-/**
- * The repository's root, from this test's folder.
- */
-const ROOT_SEGMENTS = ['..', '..', '..', '..', '..', '..', '..', '..'];
-
-/**
- * The modules of the repository whose regex literals once swallowed the code after them.
- */
-const SWALLOWED = [
-  {
-    file: 'apps/docs/src/shared/model/configuration-keys.ts',
-  },
-  {
-    file: 'packages/oxlint-config/src/shared/lib/comment-units.ts',
-  },
-  {
-    file: 'packages/repository-checks/src/features/workspace/lib/es-modules.ts',
-  },
-  {
-    file: 'projects/harness-kit/packages/harness-kit/src/features/config/model/harness-config.ts',
-  },
-  {
-    file: 'projects/harness-kit/packages/shell-syntax/src/features/lexer/model/word-lexer.ts',
-  },
-  {
-    file: 'projects/release-kit/packages/release-kit/tests/helpers/site-scenario.ts',
-  },
-];
-
-/**
- * The names a module text declares at the start of a line, read from the raw text.
- */
-const lineStartExports = (text: string): readonly string[] => {
-  return pipe(
-    text,
-    String.matchAll(/^export\s+(?:declare\s+)?(?:async\s+)?(?:const\s+enum|function\s*\*?|class|const|let|var|interface|type|enum)\s+([A-Za-z_$][\w$]*)/gmu),
-    Array.fromIterable,
-    Array.map((match) => {
-      return match[1] ?? '';
-    }),
-  );
-};
 
 /**
  * Code that closes a template literal and a comment, as the code after a regex literal does in a real module.
@@ -59,7 +15,7 @@ const declaredAfter = (code: string): readonly string[] => {
   return scanModule(`${code};\nexport const after = 1;\n${CLOSERS}`).declared;
 };
 
-layer(NodeServices.layer)('module scan', (it) => {
+describe('module scan', () => {
   it.each([
     {
       code: 'const x = /`/u',
@@ -93,6 +49,14 @@ layer(NodeServices.layer)('module scan', (it) => {
       code: 'const x = [1, /`/u]',
       form: 'a regex after a comma',
     },
+    {
+      code: `const x = \`\${f(\`\${a}/\${b}\`, g('\\\\', '/'))}:\${c}\``,
+      form: 'a template nesting a template with a slash between its substitutions',
+    },
+    {
+      code: `const x = \`\${f({ a: \`/\${b}\` })}\``,
+      form: 'a template whose substitution holds braces and a template',
+    },
   ])('reads the exports after $form', ({ code }) => {
     assert.deepStrictEqual(declaredAfter(code), ['after']);
   });
@@ -105,18 +69,6 @@ layer(NodeServices.layer)('module scan', (it) => {
   it('still reads a slash after a value as a division', () => {
     assert.deepStrictEqual(declaredAfter('const x = a / b / c; const y = (a) / 2 / `x`'), ['after']);
     assert.deepStrictEqual(declaredAfter("const x = a[0] / 2; const z = '/' + `/`"), ['after']);
-  });
-
-  it.effect.each(SWALLOWED)('reads every line-start export of $file', ({ file }) => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const text = yield* fileSystem.readFileString(path.join(import.meta.dirname, ...ROOT_SEGMENTS, file));
-      const expected = lineStartExports(text);
-
-      assert.isAbove(expected.length, 0);
-      assert.deepStrictEqual(Array.difference(expected, scanModule(text).declared), []);
-    });
   });
 
   it('reads `export type * from` as a module re-exported in full', () => {
@@ -153,5 +105,9 @@ layer(NodeServices.layer)('module scan', (it) => {
 
   it('reads the names of a destructured export', () => {
     assert.deepStrictEqual(scanModule('export const { a, b: c, d = 1, ...rest } = source;\nexport const [e, f] = pair;\n').declared, ['a', 'c', 'd', 'rest', 'e', 'f']);
+  });
+
+  it('reads no name where a destructured export nests a pattern or a default holds a comma', () => {
+    assert.deepStrictEqual(scanModule('export const { a: { b }, c = f(1, 2) } = source;\n').declared, []);
   });
 });

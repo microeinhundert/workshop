@@ -68,7 +68,7 @@ const INLINE_CODE = /`([^`\n]+)`/gu;
 /**
  * One CommonJS construct on one line of a file, numbered from 1, with its ES module form.
  */
-export interface CommonJsLine {
+interface CommonJsLine {
   readonly construct: string;
   readonly fix: string;
   readonly line: number;

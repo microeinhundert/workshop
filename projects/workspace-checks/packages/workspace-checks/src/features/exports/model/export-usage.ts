@@ -1,4 +1,4 @@
-import { Array, HashMap, HashSet, Option, pipe } from 'effect';
+import { Array, Function, HashMap, HashSet, Option, pipe } from 'effect';
 
 import { ALL_NAMES, type ModuleScan } from '#src/features/exports/model/module-scan.ts';
 
@@ -75,28 +75,45 @@ const ownNames = (module: LinkedModule): readonly string[] => {
 };
 
 /**
- * The names a module exports: its own and those of the modules it re-exports in full, at any depth (`seen` holds the
- * modules on the way here, which a cycle of `export *` would visit again).
+ * The modules a module re-exports in full, at any depth, after the files of `visited`: each once, however many paths
+ * of `export *` lead to it, and a cycle ends at a module already visited.
  */
-const exportedNames = (modules: Modules, module: LinkedModule, seen: readonly string[] = []): readonly string[] => {
-  const path = [...seen, module.path];
+const starClosure = (modules: Modules, file: string, visited: HashSet.HashSet<string>): HashSet.HashSet<string> => {
+  if (HashSet.has(visited, file)) {
+    return visited;
+  }
 
-  return Array.dedupe([
-    ...ownNames(module),
-    ...Array.flatMap(starTargets(module), (target) => {
-      if (Array.contains(path, target)) {
-        return [];
-      }
-
-      return pipe(
-        HashMap.get(modules, target),
-        Option.toArray,
-        Array.flatMap((next) => {
-          return exportedNames(modules, next, path);
-        }),
-      );
+  return pipe(
+    HashMap.get(modules, file),
+    Option.match({
+      onNone: Function.constant(visited),
+      onSome: (module) => {
+        return Array.reduce(starTargets(module), HashSet.add(visited, file), (state, target) => {
+          return starClosure(modules, target, state);
+        });
+      },
     }),
-  ]);
+  );
+};
+
+/**
+ * The names a module exports: its own and those of the modules it re-exports in full, at any depth, but their
+ * defaults, which `export *` never re-exports.
+ */
+const exportedNames = (modules: Modules, module: LinkedModule): readonly string[] => {
+  const starred = pipe(
+    starClosure(modules, module.path, HashSet.empty()),
+    HashSet.remove(module.path),
+    Array.fromIterable,
+    Array.flatMap((file) => {
+      return pipe(HashMap.get(modules, file), Option.toArray, Array.flatMap(ownNames));
+    }),
+    Array.filter((name) => {
+      return name !== 'default';
+    }),
+  );
+
+  return Array.dedupe([...ownNames(module), ...starred]);
 };
 
 /**
@@ -117,7 +134,7 @@ const forwards = (module: LinkedModule, name: string): readonly Node[] => {
     });
   });
 
-  if (Array.isReadonlyArrayNonEmpty(reExported) || Array.contains(module.scan.declared, name)) {
+  if (Array.isReadonlyArrayNonEmpty(reExported) || Array.contains(module.scan.declared, name) || name === 'default') {
     return reExported;
   }
 

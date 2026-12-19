@@ -36,4 +36,22 @@ describe('export usages', () => {
       },
     ]);
   });
+
+  it('reaches no default export through `export *`, at any depth', () => {
+    const modules = [moduleOf('/index.ts', "export * from './mid';\n"), moduleOf('/mid.ts', "export * from './leaf';\n"), moduleOf('/leaf.ts', 'export default 1;\n')];
+
+    assert.deepStrictEqual(exportUsages(modules, ['/index.ts'], ['/leaf.ts']), [
+      {
+        file: '/leaf.ts',
+        kind: 'unused',
+        name: 'default',
+      },
+    ]);
+  });
+
+  it('ends on a cycle of `export *`, and reaches each export of a module two paths re-export', () => {
+    const modules = [moduleOf('/index.ts', "export * from './a';\nexport * from './b';\n"), moduleOf('/a.ts', "export * from './b';\nexport * from './index';\n"), moduleOf('/b.ts', "export * from './a';\nexport const x = 1;\n")];
+
+    assert.deepStrictEqual(exportUsages(modules, ['/index.ts'], ['/b.ts']), []);
+  });
 });
