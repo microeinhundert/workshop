@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, Option, pipe, Predicate, String } from 'effect';
 
 import { ConfigInvalid, ConfigLoosened, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 import type { KitTool } from '#src/features/config/model/kit-tool.ts';
@@ -31,6 +31,65 @@ export const unloadableConfig = (tool: KitTool, file: ConfigFile, problem: strin
     files: file.files,
     fix: `Make ${file.path} load (a JSON file holds one JSON object; a TypeScript file default-exports \`defineConfig({ … })\` and imports only what resolves from its folder), then run \`${tool.checkCommand}\` until it passes.`,
     message: `The ${tool.configNoun} ${file.path} could not be loaded: ${problem}.`,
+  });
+};
+
+/**
+ * An import of the configuration that Node refused because the module it names does not export the name: the module
+ * as the import wrote it and the missing name.
+ */
+export interface MissingExport {
+  readonly module: string;
+  readonly name: string;
+}
+
+/**
+ * The message of Node's refusal of an import whose module lacks the imported name.
+ */
+const MISSING_EXPORT = /^The requested module '(?<module>[^']+)' does not provide an export named '(?<name>[^']+)'$/u;
+
+/**
+ * The import a load failure refused for a missing export, where `cause` is Node's `SyntaxError` for one; none for any
+ * other failure.
+ */
+export const missingExport = (cause: unknown): Option.Option<MissingExport> => {
+  if (!Predicate.isError(cause) || cause.name !== 'SyntaxError') {
+    return Option.none();
+  }
+
+  return pipe(
+    cause.message,
+    String.match(MISSING_EXPORT),
+    Option.flatMapNullishOr((match) => {
+      return match.groups;
+    }),
+    Option.flatMap((groups) => {
+      return Option.all({
+        module: Option.fromNullishOr(groups.module),
+        name: Option.fromNullishOr(groups.name),
+      });
+    }),
+  );
+};
+
+/**
+ * The failure for a configuration file whose import names an export its module lacks. A relative module is a chunk of
+ * a bundle the configuration loads, which lacks the name only while a build rewrites the bundle, so a retry passes; a
+ * package lacks it when its installed build is older than the configuration, which a rebuild or an update fixes.
+ */
+export const outdatedImportConfig = (tool: KitTool, file: ConfigFile, refused: MissingExport) => {
+  if (String.startsWith(refused.module, '.')) {
+    return ConfigUnloadable.make({
+      files: file.files,
+      fix: `Retry in a moment, once the build that rewrites the bundle has finished; if it fails again, rebuild the package whose bundle it is and run \`${tool.checkCommand}\` until it passes.`,
+      message: `The ${tool.configNoun} ${file.path} could not be loaded: \`${refused.module}\` does not export \`${refused.name}\`, as when a bundle it loads holds the chunks of two builds while a build rewrites it.`,
+    });
+  }
+
+  return ConfigUnloadable.make({
+    files: file.files,
+    fix: `Rebuild ${refused.module} where it is built from source in this repository (\`npm run build -w ${refused.module}\`; retry in a moment if a build of it runs now), or update it to the version the configuration was written for, then run \`${tool.checkCommand}\` until it passes.`,
+    message: `The ${tool.configNoun} ${file.path} could not be loaded: it imports \`${refused.name}\` from \`${refused.module}\`, which the installed build of ${refused.module} does not export, so that build is older than the configuration.`,
   });
 };
 
