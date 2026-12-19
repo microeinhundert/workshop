@@ -1,7 +1,7 @@
 import { Array, Effect, Function, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 import { Yaml } from 'effect/encoding';
 
-import { shippedWorkflow } from '#src/shared/api/shipped-workflow.ts';
+import { shippedWorkflow, shippedWorkflowFile } from '#src/shared/api/shipped-workflow.ts';
 
 /**
  * A job of the reusable workflow, as far as a scenario reads it: the jobs it needs, the condition that starts it, the
@@ -97,16 +97,31 @@ const UNLESS_FAILED = '!failure() && !cancelled()';
 const EXPRESSION_START = '${{';
 
 /**
+ * The jobs of a workflow's text by their key; a text that is no YAML, or holds no jobs, dies naming the file and, for a
+ * plain scalar with a colon and a space in it, the quoting that fixes it.
+ */
+export const jobsOfWorkflow = Effect.fn('jobsOfWorkflow')(function* (text: string, file: string) {
+  const parsed = yield* Effect.fromResult(Yaml.parse(text)).pipe(
+    Effect.mapError((error) => {
+      return `The shipped workflow ${file} is not valid YAML: ${error.message}. If it names a plain scalar holding a colon and a space (an \`if\` or a \`name\`, say), quote the whole value.`;
+    }),
+  );
+
+  const { jobs } = yield* decodeShippedJobs(parsed);
+
+  return jobs;
+}, Effect.orDie);
+
+/**
  * The jobs of the reusable workflow release-kit ships, by their key, read from the workflow file itself: a scenario
  * starts each job as its `needs` and `if` say, inside the concurrency group it names, and gives it the token its
  * `permissions` ask for, so the file's own gates, groups and permissions are what the scenarios run under.
  */
 export const shippedJobs = Effect.fn('shippedJobs')(function* () {
+  const file = yield* shippedWorkflowFile();
   const text = yield* shippedWorkflow();
-  const parsed = yield* Effect.fromResult(Yaml.parse(text));
-  const { jobs } = yield* decodeShippedJobs(parsed);
 
-  return jobs;
+  return yield* jobsOfWorkflow(text, file);
 }, Effect.orDie);
 
 /**
