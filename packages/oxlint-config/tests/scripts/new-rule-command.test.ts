@@ -26,6 +26,11 @@ const FULL_REGISTRY = String.concat(
 );
 
 /**
+ * The part of the `ui` area that takes the rules once its registry is full, holding none yet.
+ */
+const UI_MORE_REGISTRY = "import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';\n\nexport const uiMoreRules: RuleTable = {};\n";
+
+/**
  * Runs the actual command with test arguments, with a formatter that never colors.
  */
 const runNewRule = (args: readonly string[]) => {
@@ -45,6 +50,7 @@ const runNewRule = (args: readonly string[]) => {
  * A package folder holding the registry of the `ui` area.
  */
 const packageFolder = fileTree({
+  'src/app/lint/registry/ui-more-rules.ts': UI_MORE_REGISTRY,
   'src/app/lint/registry/ui-rules.ts': UI_REGISTRY,
 });
 
@@ -79,6 +85,7 @@ layer(NodeServices.layer, {
   it.effect('keeps a suite written before the rule, and writes the module and the entry', () => {
     return Effect.gen(function* () {
       const root = yield* fileTree({
+        'src/app/lint/registry/ui-more-rules.ts': UI_MORE_REGISTRY,
         'src/app/lint/registry/ui-rules.ts': UI_REGISTRY,
         'tests/app/lint/alpha-rule.test.ts': '// written first\n',
       });
@@ -109,6 +116,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* fileTree({
         'src/app/lint/alpha-rule.ts': '// taken\n',
+        'src/app/lint/registry/ui-more-rules.ts': UI_MORE_REGISTRY,
         'src/app/lint/registry/ui-rules.ts': UI_REGISTRY,
       });
 
@@ -231,9 +239,35 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('files a rule of an area with one registry in its part for more once the registry is full', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'src/app/lint/registry/ui-more-rules.ts': UI_MORE_REGISTRY,
+        'src/app/lint/registry/ui-rules.ts': FULL_REGISTRY,
+      });
+
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      yield* scaffoldRule(root, {
+        area: 'ui',
+        level: 'error',
+        name: 'alpha-rule',
+        note: Option.none(),
+      });
+
+      const full = yield* fileSystem.readFileString(path.join(root, 'src/app/lint/registry/ui-rules.ts'));
+      const more = yield* fileSystem.readFileString(path.join(root, 'src/app/lint/registry/ui-more-rules.ts'));
+
+      assert.notInclude(full, 'alpha-rule');
+      assert.include(more, "  'alpha-rule': {\n    level: 'error',\n    rule: alphaRule,\n  },\n};\n");
+    });
+  });
+
   it.effect('refuses a rule whose area has no registry with room, writing nothing', () => {
     return Effect.gen(function* () {
       const root = yield* fileTree({
+        'src/app/lint/registry/ui-more-rules.ts': FULL_REGISTRY,
         'src/app/lint/registry/ui-rules.ts': FULL_REGISTRY,
       });
 
