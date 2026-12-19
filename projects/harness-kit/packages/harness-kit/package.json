@@ -102,7 +102,7 @@
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "test:models": "vp test run --config model-checks.config.ts",
     "tracker:check": "node tooling/coverage-matrix/check-coverage-matrix.ts",
-    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+    "typecheck": "effect-tsgo tsc -p tsconfig.json && effect-tsgo tsc -p tsconfig.declarations.json --declaration --noEmit"
   },
   "dependencies": {
     "@effect/platform-node": "4.2.1",

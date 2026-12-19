@@ -61,7 +61,7 @@
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "test:models": "vp test run --config model-checks.config.ts",
-    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+    "typecheck": "effect-tsgo tsc -p tsconfig.json && effect-tsgo tsc -p tsconfig.declarations.json --declaration --noEmit"
   },
   "dependencies": {
     "@changesets/apply-release-plan": "8.2.0",
