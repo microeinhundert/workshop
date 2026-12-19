@@ -22,11 +22,18 @@ export interface NewRule {
 
 /**
  * The registries an area's rules are filed in, in the order a new rule takes the first with room for it. An area that
- * outgrew the line limit of one module is split by concern, one part for each; every other area is one registry named
- * after it.
+ * outgrew the line limit of one module is split by concern, one part for each; every other area is its registry named
+ * after it and an empty part (`<area>-more`) that takes the rules once the registry is full.
  */
-const AREA_PARTS: { readonly [Area in typeof RuleArea.Type]?: readonly string[] } = {
+const AREA_PARTS: { readonly [Area in typeof RuleArea.Type]: readonly string[] } = {
+  effect: ['effect', 'effect-more'],
   'effect-ban': ['effect-ban-api', 'effect-ban-form'],
+  'effect-prefer': ['effect-prefer', 'effect-prefer-more'],
+  project: ['project', 'project-more'],
+  style: ['style', 'style-more'],
+  tests: ['tests', 'tests-more'],
+  types: ['types', 'types-more'],
+  ui: ['ui', 'ui-more'],
 };
 
 /**
@@ -43,7 +50,7 @@ const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/u;
  * The names (without `-rules.ts`) of the registry modules of an area, in the order a new rule is tried in them.
  */
 export const registryParts = (area: typeof RuleArea.Type): readonly string[] => {
-  return AREA_PARTS[area] ?? [area];
+  return AREA_PARTS[area];
 };
 
 /**
@@ -75,6 +82,11 @@ const RULE_IMPORT = /^import \{ \w+ \} from '(?<key>\.\.\/[^/']+\.ts)';$/u;
  * A line that opens an entry of a registry's table (`  'no-throw': {`), with the rule's name.
  */
 const TABLE_ENTRY = /^ {2}'(?<key>[^']+)': \{$/u;
+
+/**
+ * The table of a part that holds no rule yet, as the part is written (`= {};`).
+ */
+const EMPTY_TABLE = /[=] \{\};$/mu;
 
 /**
  * Whether a name is a rule's name.
@@ -195,7 +207,7 @@ const insertLines = (lines: readonly string[], index: number, inserted: readonly
  * imports and keys keep, so the file needs no further fix.
  */
 export const registerRule = (source: string, rule: NewRule): string => {
-  const lines = pipe(source, String.split('\n'));
+  const lines = pipe(source, String.replace(EMPTY_TABLE, '= {\n};'), String.split('\n'));
   const withEntry = insertLines(lines, entryIndex(lines, rule.name), entryLines(rule));
   const withImport = insertLines(withEntry, importIndex(withEntry, rule.name), [importLine(rule.name)]);
 

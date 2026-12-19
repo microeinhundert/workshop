@@ -47,6 +47,34 @@ layer(NodeServices.layer)('wrapperLint', (it) => {
   );
 
   it.effect(
+    'reports nothing about its fixture folder itself, so a clean module lints clean',
+    () => {
+      return Effect.gen(function* () {
+        const { output } = yield* wrapperLint('/**\n * A count.\n */\nexport const COUNT = 1;\n');
+
+        assert.notInclude(output, 'package-layout');
+      });
+    },
+    60_000,
+  );
+
+  it.effect(
+    'resolves a specifier mapped to one of its modules, as the module itself imports it',
+    () => {
+      return Effect.gen(function* () {
+        const { output } = yield* wrapperLintAll([WITHOUT_PROVIDE, "import { program } from '#src/app/lint/example.ts';\n\nexport const again = program;\n"], {
+          imports: {
+            '#src/app/lint/example.ts': 0,
+          },
+        });
+
+        assert.notInclude(output, 'TS2307');
+      });
+    },
+    60_000,
+  );
+
+  it.effect(
     'removes its own fixture folder when the call ends',
     () => {
       return Effect.gen(function* () {

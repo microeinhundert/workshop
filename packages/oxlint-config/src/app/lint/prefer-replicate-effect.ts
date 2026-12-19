@@ -77,12 +77,25 @@ const isIgnoringCallback = (context: Context, node: ESTree.Node | undefined): bo
 };
 
 /**
- * Whether a call is `Array.range(…)`, or `Array.makeBy(count, callback)` of a callback that reads no argument: an array
- * of numbers or of one repeated value, made only to be counted.
+ * Whether an argument is the literal `1`.
+ */
+const isLiteralOne = (node: ESTree.Node | undefined): boolean => {
+  return Option.fromUndefinedOr(node).pipe(
+    Option.map(unwrapSyntax),
+    Option.exists((argument) => {
+      return argument.type === 'Literal' && argument.value === 1;
+    }),
+  );
+};
+
+/**
+ * Whether a call is `Array.range(1, …)` (a range from 1 has as many elements as its end, where `range(0, n)` has one
+ * more and `range(2, n)` fewer), or `Array.makeBy(count, callback)` of a callback that reads no argument: an array of
+ * numbers or of one repeated value, made only to be counted.
  */
 const isCountingBuilder = (context: Context, references: References, call: ESTree.CallExpression): boolean => {
   if (isReferenceTo(references, call.callee, ARRAY_RANGE)) {
-    return true;
+    return isLiteralOne(call.arguments[0]);
   }
 
   return isReferenceTo(references, call.callee, ARRAY_MAKE_BY) && isIgnoringCallback(context, call.arguments[1]);
@@ -170,7 +183,7 @@ export const preferReplicateEffect = defineRule({
     },
     messages: {
       replicateEffect:
-        'Run one effect a number of times with `Effect.replicateEffect(effect, count)` (sequential by default; `{ concurrency }` and `{ discard: true }` as options), not `Effect.forEach` over `Array.from({ length: count })`, `Array.range(1, count)` or `Array.makeBy(count, () => …)` with a callback that ignores its element. `replicateEffect` builds the effect once and runs that value each time: wrap a callback that computes a value before it returns its effect in `Effect.suspend(() => …)` first, or every run repeats the first value.',
+        'Run one effect a number of times with `Effect.replicateEffect(effect, count)` (sequential by default; `{ concurrency }` and `{ discard: true }` as options), not `Effect.forEach` over `Array.from({ length: count })`, `Array.range(1, count)` or `Array.makeBy(count, () => …)` with a callback that ignores its element. `Array.range` and `Array.makeBy` run at least once, where `replicateEffect` runs zero times for a count below 1: guard a count that may be below 1. `replicateEffect` builds the effect once and runs that value each time: wrap a callback that computes a value before it returns its effect in `Effect.suspend(() => …)` first, or every run repeats the first value.',
     },
     type: 'suggestion',
   },

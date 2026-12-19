@@ -38,9 +38,30 @@ describe('the rule scaffold', () => {
     assert.deepStrictEqual(RuleArea.literals, ['effect', 'effect-ban', 'effect-prefer', 'project', 'style', 'tests', 'types', 'ui']);
   });
 
-  it('files the effect-ban area in two registry parts and every other area in one', () => {
+  it('files the effect-ban area in its api and form parts and every other area in its registry and a part for more', () => {
     assert.deepStrictEqual(registryParts('effect-ban'), ['effect-ban-api', 'effect-ban-form']);
-    assert.deepStrictEqual(registryParts('ui'), ['ui']);
+
+    Array.forEach(
+      Array.filter(RuleArea.literals, (literal) => {
+        return literal !== 'effect-ban';
+      }),
+      (area) => {
+        assert.deepStrictEqual(registryParts(area), [area, `${area}-more`]);
+      },
+    );
+  });
+
+  it('registers a rule in a part whose table is still empty', () => {
+    const registered = registerRule("import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';\n\nexport const testMoreRules: RuleTable = {};\n", {
+      level: 'error',
+      name: 'beta-rule',
+      note: Option.none(),
+    });
+
+    assert.strictEqual(
+      registered,
+      "import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';\nimport { betaRule } from '../beta-rule.ts';\n\nexport const testMoreRules: RuleTable = {\n  'beta-rule': {\n    level: 'error',\n    rule: betaRule,\n  },\n};\n",
+    );
   });
 
   it('counts the lines the lint counts, so a registry has room until its code reaches 250 lines', () => {
