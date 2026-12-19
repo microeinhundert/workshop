@@ -104,7 +104,7 @@ export const effectBanRules: RuleTable = {
   },
   'no-expected-promise-defect': {
     level: 'off',
-    note: 'Enabled for tests below; source code wraps only a Promise that cannot reject in `Effect.promise`.',
+    note: 'Enabled for tests below; source code, where `Effect.promise` is banned, wraps a Promise whose rejection is a defect with `Effect.tryPromise({ catch: Cause.die, try })` followed by `Effect.catch(Effect.failCause)`.',
     rule: noExpectedPromiseDefect,
   },
   'no-fork-in-layer': {
