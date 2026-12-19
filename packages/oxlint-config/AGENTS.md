@@ -19,6 +19,8 @@ Scaffold it first: `npm run new-rule -- <area> <rule-name>` (`--help` lists the 
 
 ### The template to copy
 
+A package that tests its own rules (not this one) needs a Vitest project of its own with `globals: true`: see the `./rule-tester` entry of the [`README.md`](README.md).
+
 Read `prefer-record-is-empty`, the smallest rule that passes this package's strict lint (`Option` and `Array` combinators over `if` chains, `unwrapSyntax` and `isReferenceTo`, `defineRule` with `meta.messages`): `src/app/lint/prefer-record-is-empty.ts`, its entry and import in `src/app/lint/registry/effect-prefer-rules.ts`, and `tests/app/lint/prefer-record-is-empty.test.ts`. A rule that reads `pipe` calls goes through `src/shared/lib/pipe-calls.ts`, one that reads Vitest testers through `src/shared/lib/vitest-testers.ts` and `vitest-scoped-tests.ts`.
 
 ## Scripts
