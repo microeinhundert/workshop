@@ -1,5 +1,8 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { preferEffectMatch } from '#src/app/lint/prefer-effect-match.ts';
 import { scriptRuleTester } from '#src/shared/lib/rule-tester.ts';
+import { messageOf } from '#tests/helpers/message-of.ts';
 
 /**
  * The diagnostic of a ternary chain, or a ternary over several literals of one value.
@@ -96,4 +99,13 @@ scriptRuleTester.run('house/prefer-effect-match', preferEffectMatch, {
     'function pick(view) { if (view !== "tile" || view !== "cover") { return small; } return large; }',
     'const width = view === "tile" && ready ? small : large;',
   ],
+});
+
+describe('house/prefer-effect-match message', () => {
+  it.each(['preferMatch', 'preferMatchStatement', 'preferTwoWay'])('%s names both rewrites', (messageId) => {
+    const message = messageOf(preferEffectMatch, messageId);
+
+    assert.include(message, 'an early return');
+    assert.include(message, 'Match.value(x)');
+  });
 });
