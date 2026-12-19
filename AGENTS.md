@@ -61,6 +61,25 @@ Claude Code screens every tool call with the permission rules of [`.claude/setti
 - **Edits through the Edit and Write tools.** Change a file's text with them rather than `sed -i`, `perl -pi` or interpreter code, so the edit is reviewable and the kit's `PostToolUse` Policies see it.
 - **A declined call.** A prompt's reason reaches you in a system reminder beside the call's result: when the user declined the call, rewrite the part the reason names and run it again, or ask the user what they want instead.
 
+## User interface
+
+Every interface a user sees is held to the **craft bar**: it looks like the work of a professional human designer, built by developers with an eye for detail who went the extra mile, and its UX belongs to the top 1% of the web, a fair rival to Apple's. Design and polish come first: the aim is a user who is delighted, beyond a screen that works.
+
+- **Iterate to the bar.** The first version that works is a draft: look at the rendered result (screenshots at a phone and a desktop width), hold it against the craft bar and rework it until it stands there. A UX compromise that remains is named in the report as an open point. The `impeccable` skill carries the critique and polish passes. Done when no screen and no state is left that a professional designer would send back.
+- **Self-explaining.** Two minutes of clicking, tapping and swiping around are enough for a user to understand what the product is for and how it works, with no explanation. Guide with visuals, visual hierarchy and purposeful animation where text would otherwise explain, and give every state (empty, loading, error, done) a visible next step, so no user is left stranded.
+
+The rules beneath the bar:
+
+- **Cards.** One number and one short label, with the details on hover (on focus and tap where there is no pointer); a sentence belongs outside a card.
+- **Type.** One typeface on a small scale: 20 px, 16 px and 14 px by default. A further size is added where the content needs one (a display size for a page's headline, a smaller one for a caption or a dense table), each a named step of the scale that is reused wherever it fits. Medium is the default weight and semibold the heaviest.
+- **Hierarchy.** Colour creates it; font weight stays as the type rule sets it.
+- **Spacing.** Every value comes from the spacing scale.
+- **Stability.** Content keeps its place while it loads and changes (reserve the space), and every change of state is eased.
+- **Icons.** One icon pack in one weight across the whole product.
+- **Motion.** Smooth, and each motion and interaction carries a message, a feeling or feedback.
+- **Real content.** Design with real content and real data, from the first draft on.
+- **Worst content.** Try to break the interface with the worst content (the longest name, an empty and a huge list, a missing image, a slow connection, the narrowest screen) before the client sees it.
+
 ## Agent resources
 
 The agent harness lives here, at the repository root, for agents started anywhere in the repository; a project keeps its own `AGENTS.md`, skills and rules in its folder, and a package may keep its own `AGENTS.md`, each with a `CLAUDE.md` symlink to it. The repository follows the open Agents conventions read by ChatGPT and Codex; Claude Code reads the same files through symlinks (`CLAUDE.md` → `AGENTS.md`, `.claude/skills` → `.agents/skills`, `.claude/agents` → `.agents/agents`). Edit only the canonical files.
