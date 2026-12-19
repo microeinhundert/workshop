@@ -20,7 +20,7 @@ const unreadNotice = (unread: readonly [string, ...string[]]) => {
 /**
  * Checks the repository's settings for a plan: an `### Approval` section in the job summary, saying how each lane is
  * approved, a warning on the run for each setting that drifted from what `setup` makes, and one notice naming the
- * settings the token could not read. Never fails the plan.
+ * settings GitHub refused to show the token. A refused read never fails the plan; a read GitHub did not answer does.
  */
 export const reportSettings = Effect.fn('reportSettings')(function* (config: ReleaseConfig) {
   const runner = yield* Runner;

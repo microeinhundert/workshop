@@ -20,8 +20,8 @@ interface SettingsCheck {
    */
   readonly drift: readonly string[];
   /**
-   * A message for each read that was refused (by the token, or by a network that does not let the request through),
-   * naming the settings the check left out and why.
+   * A message for each read GitHub refused (403 or 404: a permission the token lacks, or a proxy that answers so),
+   * naming the settings the check left out and why. Any other failed read fails the check.
    */
   readonly unread: readonly string[];
 }
@@ -193,9 +193,10 @@ const driftOf = (config: ReleaseConfig, reads: SettingsReads, reviewersAvailable
 
 /**
  * Reads the repository's settings with whatever token release-kit has (a maintainer's read-only one for `status`, the
- * workflow token for `plan`) and checks them against what `setup` makes, never failing: a setting the token may not
- * read is named in `unread` and left out of the check. Reviewers count as available on a public repository
- * only, which off GitHub Enterprise is where environments can have them.
+ * workflow token for `plan`) and checks them against what `setup` makes: a setting GitHub refuses to show the token is
+ * named in `unread` and left out of the check, and any other failed read (no answer, an unreadable one) fails it.
+ * Reviewers count as available on a public repository only, which off GitHub Enterprise is where environments can have
+ * them.
  */
 export const settingsCheck = Effect.fn('settingsCheck')(function* (config: ReleaseConfig) {
   const reads = yield* readSettings(config);

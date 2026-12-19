@@ -107,7 +107,11 @@ export const jobsOfWorkflow = Effect.fn('jobsOfWorkflow')(function* (text: strin
     }),
   );
 
-  const { jobs } = yield* decodeShippedJobs(parsed);
+  const { jobs } = yield* decodeShippedJobs(parsed).pipe(
+    Effect.mapError((error) => {
+      return `The shipped workflow ${file} holds no jobs the scenarios can read: ${error.message}`;
+    }),
+  );
 
   return jobs;
 }, Effect.orDie);

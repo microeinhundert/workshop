@@ -173,4 +173,13 @@ layer(NodeServices.layer)('The shipped workflow’s jobs', (it) => {
       assert.include(message, 'quote');
     });
   });
+
+  it.effect('names the file where the workflow is YAML but holds no jobs', () => {
+    return Effect.gen(function* () {
+      const exit = yield* Effect.exit(jobsOfWorkflow('name: release-kit\n', 'workflow/release-kit.yml'));
+      const message = Exit.isFailure(exit) ? Cause.pretty(exit.cause) : '';
+
+      assert.include(message, 'The shipped workflow workflow/release-kit.yml holds no jobs');
+    });
+  });
 });
