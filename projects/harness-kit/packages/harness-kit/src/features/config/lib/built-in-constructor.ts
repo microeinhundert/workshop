@@ -1,9 +1,11 @@
 import { Brand, Effect, type FileSystem, Function, type Path, Predicate, type Schema, Struct } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { type ConstructedEntry, type PolicyConstructor, policyConstructor, type PolicyConstructorDefinition, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
+import { type ConstructedEntry, type ConstructorServices, type PolicyConstructor, policyConstructor, type PolicyConstructorDefinition, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import type { Policy } from '#src/features/hook/model/policy.ts';
+import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
 /**
@@ -15,6 +17,12 @@ export type RuleMatchers = Pick<PolicyRule, 'agentTypes' | 'events' | 'onSetting
  * How a Policy decides one call.
  */
 export type RuleRun = PolicyRule['run'];
+
+/**
+ * How a Policy decides one call, with the services `Extra` still left to its context (a rule whose tests provide their
+ * own `GitReads`, say).
+ */
+export type RuleRunWith<Extra> = Policy<ConstructorServices | Extra | PolicyServices>['run'];
 
 /**
  * A built-in Policy's gate: whether a call its matchers name needs the rule at all, answered before the rule's module

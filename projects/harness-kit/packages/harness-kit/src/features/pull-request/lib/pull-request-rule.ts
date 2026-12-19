@@ -1,11 +1,10 @@
 import { Array, Effect, Function, Option, Struct } from 'effect';
 
-import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
-import type { ConstructedEntry, ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
+import type { RuleRun, RuleRunWith } from '#src/features/config/lib/built-in-constructor.ts';
+import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { type Decision, DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
-import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
+import { DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import { pullRequestBodyRun } from '#src/features/pull-request/lib/pull-request-body.ts';
 import { CURRENCY_CLAIMS, judgePullRequestCurrent } from '#src/features/pull-request/lib/pull-request-current.ts';
 import { judgePullRequestExists } from '#src/features/pull-request/lib/pull-request-exists.ts';
@@ -95,16 +94,11 @@ const judgePullRequests = (options: PullRequestOptions) => {
 };
 
 /**
- * What {@link pullRequestRuleWith} decides: what a rule decides, with the git reads it asks in its context.
- */
-type RuleRunReadingGit = (input: HookInput) => Effect.Effect<Decision, Error, ConstructorServices | GitReads | PolicyServices>;
-
-/**
  * The `run` of the pull request Policy (P13), leaving the `GitReads` it asks to its context: after a Bash call, records
  * the branch of a commit, push, merge, revert or cherry-pick for the currency section, and checks a created or edited
  * pull request's body; at a stop, judges the touched branches' pull requests once per state.
  */
-export const pullRequestRuleWith = (options: PullRequestOptions, { id }: ConstructedEntry): RuleRunReadingGit => {
+export const pullRequestRuleWith = (options: PullRequestOptions, { id }: ConstructedEntry): RuleRunWith<GitReads> => {
   const atStop = stopCheck({
     id,
     judge: judgePullRequests(options),
