@@ -2,36 +2,14 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Config, Duration, Effect, FileSystem, Path, pipe, Predicate, String } from 'effect';
+import { Config, Effect, FileSystem, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import manifest from '#package.json' with { type: 'json' };
 import { shippedWorkflowFile } from '#src/shared/api/shipped-workflow.ts';
+import { CASE_TIMEOUT, planIn, RUN_DEADLINE, WIDGETS_MANIFEST } from '#tests/helpers/bin-plan.ts';
 import { configModuleText, VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
 import { spawnedBinEnv } from '#tests/helpers/spawned-bin-env.ts';
-
-/**
- * How long a run of the bin may take: starting Node on the sources and planning takes a second or two, far below it.
- */
-const RUN_DEADLINE = Duration.seconds(15);
-
-/**
- * How long a case may run: the deadline, with room to spare.
- */
-const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(30));
-
-/**
- * The manifest of a repository of one npm workspace named `@acme/widgets` whose manifest names `acme/widgets`.
- */
-const WIDGETS_MANIFEST = {
-  name: '@acme/widgets',
-  repository: {
-    type: 'git',
-    url: 'git+https://github.com/acme/widgets.git',
-  },
-  type: 'module',
-  version: '1.0.0',
-};
 
 /**
  * A repository with a pending changeset whose `@changesets/read`, as the bin imports it, throws a `TypeError`, as a bug
@@ -63,53 +41,6 @@ const THROWING_CHANGESETS: FileTree = {
   `,
 };
 
-/**
- * What a case adds to a run of the bin: environment variables, files of the repository beside its manifest and
- * configuration, and a module of the repository Node imports before the bin (`--import`).
- */
-interface BinSetting {
-  readonly env?: { readonly [Name in string]: string };
-  readonly files?: FileTree;
-  readonly preload?: string;
-}
-
-/**
- * Runs the bin from the package's sources, `release-kit plan --config release.config.ts`, in a repository whose
- * `release.config.ts` is the given text, as a job of `acme/widgets` would (outside GitHub Actions unless the case says
- * so, with what the case adds); returns its exit code and what it wrote, or fails when it has not ended by
- * {@link RUN_DEADLINE}.
- */
-const planIn = Effect.fn('planIn')(function* (configText: string, inActions: boolean, { env = {}, files = {}, preload }: BinSetting = {}) {
-  const path = yield* Path.Path;
-
-  const root = yield* temporaryDirectory({
-    ...files,
-    'package.json': WIDGETS_MANIFEST,
-    'release.config.ts': configText,
-  });
-
-  const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
-  const preloads = Predicate.isUndefined(preload) ? [] : ['--import', path.join(root, preload)];
-
-  return yield* runBoundedProcess(
-    ChildProcess.make('node', [...preloads, '--no-warnings', bin, 'plan', '--config', 'release.config.ts'], {
-      cwd: root,
-      env: {
-        GITHUB_ACTIONS: inActions ? 'true' : undefined,
-        GITHUB_OUTPUT: undefined,
-        GITHUB_REPOSITORY: 'acme/widgets',
-        GITHUB_STEP_SUMMARY: undefined,
-        ...spawnedBinEnv(),
-        ...env,
-      },
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-    RUN_DEADLINE,
-  );
-});
-
 // A live clock, since a run is bounded by a real deadline.
 layer(NodeServices.layer, {
   excludeTestServices: true,
@@ -123,30 +54,6 @@ layer(NodeServices.layer, {
 
         assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
         assert.strictEqual(run.stdout, '{"approved":[],"awaitingApproval":[],"deploys":[],"drift":[],"notices":[],"project":"widgets","rejected":[],"releases":[],"signOffs":[],"siteDeploys":[],"siteReleases":[],"superseded":[]}\n');
-      });
-    },
-    CASE_TIMEOUT,
-  );
-
-  it.effect(
-    'reads a platform variable set but empty as unset, and plans',
-    () => {
-      return Effect.gen(function* () {
-        const module = yield* configModuleText(VALID_CONFIG);
-
-        const run = yield* planIn(module, false, {
-          env: {
-            GITHUB_ACTIONS: '',
-            GITHUB_API_URL: '',
-            GITHUB_OUTPUT: '',
-            GITHUB_STEP_SUMMARY: '',
-            GITHUB_TOKEN: '',
-            npm_config_registry: '',
-          },
-        });
-
-        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0));
-        assert.include(run.stdout, '"project":"widgets"');
       });
     },
     CASE_TIMEOUT,
