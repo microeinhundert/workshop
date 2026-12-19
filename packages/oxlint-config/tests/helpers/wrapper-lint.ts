@@ -66,7 +66,7 @@ const isProbeFolderFinding = (line: string): boolean => {
 
 /**
  * Writes the fixture modules to one folder of their own below {@link FIXTURE_PARENT}, which two runs at once never
- * share (`probe-0.ts`, `probe-1.ts`, in the order given), beside its {@link FIXTURE_TSCONFIG}, and removes the folder
+ * share (`probe-0.ts`, `probe-1.ts`, in the order given), beside the `tsconfig.json` that `fixtureTsconfig` writes for them, and removes the folder
  * when the scope closes. Returns each module's path from the package, in the order given.
  */
 export const writeFixtures = Effect.fn('writeFixtures')(function* (sources: readonly string[], imports: FixtureImports = {}) {

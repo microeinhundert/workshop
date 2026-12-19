@@ -40,12 +40,6 @@ export interface ModuleScan {
 type Groups = { readonly [Key in string]: string | undefined };
 
 /**
- * A comment, a string literal (the group `string`) or a template literal, whichever starts first: the parts of the text
- * in which an `import` or an `export` is no statement.
- */
-const OPAQUE = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?<string>'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|`(?:\\.|[^`\\])*`/gu;
-
-/**
  * A declaration at the start of a line: `export const name`, `export function name`, `export type name`, …
  */
 const DECLARATION = /^export\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:const\s+enum|function\s*\*?|class|const|let|var|interface|type|enum|namespace)\s+(?<name>[A-Za-z_$][\w$]*)/gmu;
@@ -61,19 +55,24 @@ const DEFAULT_EXPORT = /^export\s+default\b/mu;
 const NAMED_EXPORT = /^export\s+(?:type\s+)?\{(?<list>[^}]*)\}(?:\s*from\s*['"](?<specifier>[^'"]+)['"])?/gmu;
 
 /**
- * `export * from 'specifier'` and `export * as name from 'specifier'`.
+ * `export * from 'specifier'`, `export type * from 'specifier'` and `export * as name from 'specifier'`.
  */
-const STAR_EXPORT = /^export\s+\*\s*(?:as\s+(?<namespace>[A-Za-z_$][\w$]*)\s*)?from\s*['"](?<specifier>[^'"]+)['"]/gmu;
+const STAR_EXPORT = /^export\s+(?:type\s+)?\*\s*(?:as\s+(?<namespace>[A-Za-z_$][\w$]*)\s*)?from\s*['"](?<specifier>[^'"]+)['"]/gmu;
 
 /**
  * `import … from 'specifier'` with its clause, `import type` included; a bare `import 'specifier'` imports no name.
  */
-const IMPORT = /^import\s+(?:type\s+)?(?<clause>[^;'"]*?)\s*from\s*['"](?<specifier>[^'"]+)['"]/gmu;
+const IMPORT = /^import\s+(?:type\s+)?(?<clause>(?:[^;'"]|'[^'\n]*'|"[^"\n]*")*?)\s*from\s*['"](?<specifier>[^'"]+)['"]/gmu;
 
 /**
- * `import('specifier')`.
+ * `import('specifier')`, also of a template literal without substitutions.
  */
-const DYNAMIC_IMPORT = /\bimport\(\s*['"](?<specifier>[^'"]+)['"]\s*\)/gu;
+const DYNAMIC_IMPORT = /\bimport\(\s*['"`](?<specifier>[^'"`]+)['"`]\s*\)/gu;
+
+/**
+ * `export const { a, b: c } = …` and `export const [a, b] = …`: a destructured declaration at the start of a line.
+ */
+const DESTRUCTURED = /^export\s+(?:const|let|var)\s+(?:\{(?<object>[^}]*)\}|\[(?<array>[^\]]*)\])/gmu;
 
 /**
  * The braces of an import clause.
@@ -86,15 +85,26 @@ const BRACES = /\{(?<list>[^}]*)\}/u;
 const DEFAULT_BINDING = /^[A-Za-z_$][\w$]*\s*(?:,|$)/u;
 
 /**
- * One member of a braced list: `name`, `type name`, `name as alias`.
+ * One member of a braced list: `name`, `type name`, `name as alias`, a name or an alias possibly a string.
  */
-const MEMBER = /^(?:type\s+)?(?<name>[A-Za-z_$][\w$]*)(?:\s+as\s+(?<alias>[A-Za-z_$][\w$]*))?$/u;
+const MEMBER = /^(?:type\s+)?(?<name>[A-Za-z_$][\w$]*|'[^']+'|"[^"]+")(?:\s+as\s+(?<alias>[A-Za-z_$][\w$]*|'[^']+'|"[^"]+"))?$/u;
 
 /**
- * The text of a module without its comments and template literals; string literals stay, since a specifier is one.
+ * A comment, a string literal (the group `string`), a template literal (the group `template` where it is one line
+ * without substitutions, which keeps a specifier) or a regex literal, whichever starts first: the parts of the text in
+ * which an `import` or an `export` is no statement. A `/` starts a regex literal where the previous significant
+ * character is no identifier character, `)`, `]` or quote, or a keyword such as `return` comes before it; its body
+ * holds escapes and character classes, where a `/` ends nothing.
+ */
+const OPAQUE =
+  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?<string>'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|(?<template>`[^`\\$\n]*`)|`(?:\\.|[^`\\])*`|(?:(?<=(?:^|[^\w$)\]'"`\s])\s*)|(?<=\b(?:await|case|delete|do|else|in|instanceof|new|of|return|throw|typeof|void|yield)\s*))\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-z]*/gu;
+
+/**
+ * The text of a module without its comments, template literals and regex literals; string literals stay, since a
+ * specifier is one.
  */
 const withoutComments = (text: string): string => {
-  return pipe(text, String.replaceAll(OPAQUE, '$<string>'));
+  return pipe(text, String.replaceAll(OPAQUE, '$<string>$<template>'));
 };
 
 /**
@@ -124,11 +134,18 @@ interface Member {
 }
 
 /**
+ * A name without the quotes of a string-named member.
+ */
+const unquoted = (name: string): string => {
+  return pipe(name, String.replaceAll(/^['"]|['"]$/gu, ''));
+};
+
+/**
  * The member a matched item of a braced list is.
  */
 const memberOf = (groups: Groups): Member => {
-  const name = captured(groups, 'name');
-  const alias = captured(groups, 'alias');
+  const name = unquoted(captured(groups, 'name'));
+  const alias = unquoted(captured(groups, 'alias'));
 
   return {
     alias: String.isEmpty(alias) ? name : alias,
@@ -279,6 +296,34 @@ const starsOf = (code: string): readonly string[] => {
 };
 
 /**
+ * The name a pattern item binds: `a`, `b: c`, `d = 1` and `...rest` bind `a`, `c`, `d` and `rest`.
+ */
+const boundName = (item: string): string => {
+  return pipe(item, String.split('='), Array.headNonEmpty, String.split(':'), Array.lastNonEmpty, String.replace(/^\s*\.\.\./u, ''), String.trim);
+};
+
+/**
+ * The names the destructured exports of a module text declare.
+ */
+const destructuredOf = (code: string): readonly string[] => {
+  return Array.flatMap(groupsOf(code, DESTRUCTURED), (groups) => {
+    return pipe(
+      captured(groups, 'object') + captured(groups, 'array'),
+      String.split(','),
+      Array.flatMap((item) => {
+        const name = boundName(item);
+
+        if (String.isEmpty(name)) {
+          return [];
+        }
+
+        return [name];
+      }),
+    );
+  });
+};
+
+/**
  * The names a module text declares and exports: its declarations at the start of a line, its default export and its
  * braced exports without a `from`.
  */
@@ -289,7 +334,7 @@ const declaredOf = (code: string): readonly string[] => {
 
   const defaults = DEFAULT_EXPORT.test(code) ? ['default'] : [];
 
-  return [...declarations, ...defaults, ...namedLocalExportsOf(code)];
+  return [...declarations, ...destructuredOf(code), ...defaults, ...namedLocalExportsOf(code)];
 };
 
 /**
