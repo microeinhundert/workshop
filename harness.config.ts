@@ -118,6 +118,38 @@ const verifierDecision = (input: HookInput) => {
 };
 
 /**
+ * The command lines that run CommonJS: `node -p` or `--print`, an inline `node -e` or `--eval` that calls `require`
+ * without `--input-type=module`, and `node` on a `.cjs` file.
+ */
+const COMMONJS_COMMANDS = [/\bnode\s+(?:\S+\s+)*?(?:-p|--print)\b/u, /\bnode\s+(?!(?:\S+\s+)*?--input-type=module)(?:\S+\s+)*?(?:-e|--eval)\s+\S*\brequire(?:\.resolve)?\s*\(/u, /\bnode\s+(?:\S+\s+)*?\S+\.cjs\b/u];
+
+/**
+ * Refuses a Bash command that runs CommonJS (AGENTS.md, "ES modules only"); every other call passes.
+ */
+const esModuleCommandDecision = (input: HookInput) => {
+  if (!HookInputSchema.guards.PreToolUse(input)) {
+    return DecisionSchema.cases.Allow.make({});
+  }
+
+  const line = Option.getOrElse(input.toolInput.command, () => {
+    return '';
+  });
+
+  if (
+    !COMMONJS_COMMANDS.some((pattern) => {
+      return pattern.test(line);
+    })
+  ) {
+    return DecisionSchema.cases.Allow.make({});
+  }
+
+  return DecisionSchema.cases.Deny.make({
+    fix: "Run inline Node as `node --input-type=module -e '…'` (print with `console.log`, import with `await import('…')`, resolve with `import.meta.resolve('…')`), and write a script as `<file>.mjs`.",
+    reason: 'This command runs CommonJS, and the repository writes ES modules only.',
+  });
+};
+
+/**
  * The deny rules of `GIT_SAFETY` that refuse every merge of a pull request, whatever branch it merges into; the
  * `merge-target` Policy refuses only a merge into `main` instead. The auto-merge and GraphQL rules stay, since their
  * target cannot be read from the command.
@@ -244,6 +276,8 @@ const mergeTargetDecision = (input: HookInput) => {
  *   merges into a branch other than `main` (`merge-target`): a merge into `main` is the owner's.
  * - The `verifier` agent runs only its checks, read-only git and `node -v` (`verifier-commands`), since permission
  *   rules apply to every agent alike.
+ * - A Bash command that runs CommonJS (`node -p`, `require` in an inline `node -e`, a `.cjs` file) is refused
+ *   (`es-module-commands`): the repository writes ES modules only.
  * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for workspace
  *   packages it would load from another checkout (`@microeinhundert/*` and the kit's own `@microeinhundert/harness-kit`) and,
  *   in a worktree, for a stale base and a full disk. A subagent started in a worktree, which gets no session start,
@@ -280,6 +314,16 @@ export default defineConfig({
       id: 'verifier-commands',
       run: (input) => {
         return Effect.succeed(verifierDecision(input));
+      },
+      timeout: Duration.seconds(1),
+      tools: ['Bash'],
+    },
+    {
+      events: ['PreToolUse'],
+      failMode: 'open',
+      id: 'es-module-commands',
+      run: (input) => {
+        return Effect.succeed(esModuleCommandDecision(input));
       },
       timeout: Duration.seconds(1),
       tools: ['Bash'],
