@@ -1,9 +1,8 @@
 import { git } from '@microeinhundert/git/testing';
-import { Effect, FileSystem, Option, Path, pipe, Schema, String } from 'effect';
+import { Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit-constructor.ts';
 import { formatOnEditRuleWith } from '#src/features/format/lib/format-on-edit-rule.ts';
-import { FormatOnEditOptionsSchema } from '#src/features/format/model/formatter.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
@@ -24,11 +23,6 @@ export const OPTIONS = {
   ],
   shellWrites: true,
 };
-
-/**
- * The Policy's options as the Policy reads them.
- */
-const decodeOptions = Schema.decodeUnknownEffect(FormatOnEditOptionsSchema);
 
 /**
  * A committed git working copy whose `format` Policy has the {@link OPTIONS}.
@@ -100,7 +94,7 @@ export const markTextsAfterReading = Effect.fnUntraced(function* (project: Forma
   const sessionState = yield* SessionState;
   const call = bashBefore(project.root, 'generate', toolUse);
 
-  const options = yield* decodeOptions(OPTIONS);
+  const options = yield* Effect.fromResult(FORMAT_ON_EDIT.decodeOptions(OPTIONS));
 
   const afterVerdict = formatOnEditRuleWith(options, {
     configFolder: Option.none(),
