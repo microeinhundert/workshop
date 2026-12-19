@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Layer, Path, pipe, String } from 'effect';
+import { Array, ConfigProvider, Effect, FileSystem, Layer, Path, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { buildIfStale } from '#src/shared/lib/build-if-stale.ts';
@@ -29,9 +29,24 @@ const builtPackage = Effect.gen(function* () {
 });
 
 /**
- * The line the pretest step of the package at `root` prints, with a build that does nothing.
+ * The variables a run reads, by name.
  */
-const pretestLine = Effect.fn('pretestLine')(function* (root: string) {
+type Environment = { readonly [Key in string]: string };
+
+/**
+ * The environment npm gives a `prelint` step of `@microeinhundert/harness-kit`, the no-build variable read as false.
+ */
+const PRELINT_OF_HARNESS_KIT = {
+  BUNDLE_FRESHNESS_TEST_NO_BUILD: 'false',
+  npm_lifecycle_event: 'prelint',
+  npm_package_name: '@microeinhundert/harness-kit',
+};
+
+/**
+ * The line the pretest step of the package at `root` prints, with a build that does nothing, run in `env` (the
+ * environment of a `prelint` step of harness-kit unless given).
+ */
+const pretestLine = Effect.fn('pretestLine')(function* (root: string, env: Environment = PRELINT_OF_HARNESS_KIT) {
   // The console is shared by the block's tests, so only the lines this run adds are its own.
   const before = yield* TestConsole.logLines;
   yield* buildIfStale(STAGED_CONFIG, {
@@ -41,7 +56,14 @@ const pretestLine = Effect.fn('pretestLine')(function* (root: string) {
     },
     name: 'stand-in',
     packageRoot: root,
-  });
+  }).pipe(
+    Effect.provideService(
+      ConfigProvider.ConfigProvider,
+      ConfigProvider.fromEnv({
+        env,
+      }),
+    ),
+  );
 
   const lines = yield* TestConsole.logLines;
 
@@ -60,8 +82,39 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
 
       const line = yield* pretestLine(root);
 
-      assert.isTrue(String.startsWith(line, 'stand-in: the bundle was stale and is rebuilt'));
+      assert.isTrue(String.startsWith(line, "stand-in: rebuilding the stale bundle for @microeinhundert/harness-kit's lint"));
       assert.include(line, 'src/app/rule.ts differs from what dist/cli.mjs was built from');
+    });
+  });
+
+  it.effect('names only the step that triggered it where npm names no package', () => {
+    return Effect.gen(function* () {
+      const root = yield* builtPackage;
+      yield* writeFiles(root, {
+        'src/app/rule.ts': 'export const changed = 1;\n',
+      });
+
+      const line = yield* pretestLine(root, {
+        BUNDLE_FRESHNESS_TEST_NO_BUILD: 'false',
+        npm_lifecycle_event: 'test',
+      });
+
+      assert.isTrue(String.startsWith(line, 'stand-in: rebuilding the stale bundle for test'));
+    });
+  });
+
+  it.effect('names no trigger where it was not started by npm', () => {
+    return Effect.gen(function* () {
+      const root = yield* builtPackage;
+      yield* writeFiles(root, {
+        'src/app/rule.ts': 'export const changed = 1;\n',
+      });
+
+      const line = yield* pretestLine(root, {
+        BUNDLE_FRESHNESS_TEST_NO_BUILD: 'false',
+      });
+
+      assert.isTrue(String.startsWith(line, 'stand-in: rebuilding the stale bundle (`npm run build`'));
     });
   });
 
@@ -87,7 +140,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
 
       const line = yield* pretestLine(root);
 
-      assert.isTrue(String.startsWith(line, 'stand-in: the bundle was stale and is rebuilt'));
+      assert.isTrue(String.startsWith(line, "stand-in: rebuilding the stale bundle for @microeinhundert/harness-kit's lint"));
       assert.include(line, 'src/app/rule.ts differs');
     });
   });

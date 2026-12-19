@@ -1,13 +1,15 @@
-import { Config, Effect, Option, Path } from 'effect';
+import { Config, Effect, Option, Path, Predicate } from 'effect';
 
 import { HeldLockToken, LOCK_FOLDER } from '#src/shared/lib/build-lock-owner.ts';
 import { buildLock, holding } from '#src/shared/lib/build-lock.ts';
 import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
 
 /**
- * What `ensureBuilt` runs: the check of the bundle, which finds nothing wrong with a current one, and the build.
+ * What `ensureBuilt` runs: the check of the bundle, which finds nothing wrong with a current one, the build and,
+ * optionally, what says that the build starts and for what problem, run under the lock just before the build.
  */
 export interface BuildSteps<ProblemFailure, ProblemServices, BuildFailure, BuildServices> {
+  readonly announce?: (problem: string) => Effect.Effect<void, Config.ConfigError>;
   readonly build: Effect.Effect<unknown, BuildFailure, BuildServices>;
   readonly problem: Effect.Effect<Option.Option<string>, ProblemFailure, ProblemServices>;
 }
@@ -53,6 +55,10 @@ export const ensureBuilt = Effect.fn('ensureBuilt')(function* <ProblemFailure, P
 
       if (Option.isNone(rechecked)) {
         return rechecked;
+      }
+
+      if (Predicate.isNotUndefined(steps.announce)) {
+        yield* steps.announce(rechecked.value);
       }
 
       const path = yield* Path.Path;

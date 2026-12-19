@@ -31,6 +31,7 @@ export const BUNDLE: BundleConfig = {
 | `shared/lib/ensure-built.ts`     | Runs a build unless the bundle is current, under the lock, and does nothing where the kit switches it off                               |
 | `shared/lib/build-if-stale.ts`   | A kit's `pretest` step                                                                                                                  |
 | `shared/lib/bundle-setup.ts`     | The build and the stale-bundle text of a kit's Vitest global setup                                                                      |
+| `shared/lib/rebuild-notice.ts`   | The line printed before a rebuild: the kit, the package and npm step that need it, and what the check found (`announceRebuild`)         |
 | `shared/lib/run-build.ts`        | Runs the build command, passing the lock's token on                                                                                     |
 | `shared/lib/build-lock*.ts`      | The build lock                                                                                                                          |
 | `shared/model/pack-failures.ts`  | `PackFailed`, `BundledWorkspaceMissing` and `withBuildFailureReport`                                                                    |

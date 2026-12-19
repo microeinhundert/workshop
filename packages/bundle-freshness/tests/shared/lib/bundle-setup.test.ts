@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Path, String } from 'effect';
+import { printedBy, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { Array, ConfigProvider, Effect, FileSystem, Layer, Path, String } from 'effect';
+import { TestConsole } from 'effect/testing';
 
 import { bundleProblemText, ensureBundle, type SetupBuild } from '#src/shared/lib/bundle-setup.ts';
 import { SOURCE_HASHES_FILE, sourceHashes } from '#src/shared/lib/source-hashes.ts';
@@ -37,7 +38,7 @@ const FAILING_BUILD: SetupBuild = {
   },
 };
 
-layer(ENSURE_BUILT_SERVICES, {
+layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
   excludeTestServices: true,
 })('The setup of a suite that needs the bundle', (it) => {
   it.effect('builds nothing where the bundle is current', () => {
@@ -60,6 +61,34 @@ layer(ENSURE_BUILT_SERVICES, {
       const failure = yield* Effect.flip(ensureBundle(root, STAGED_CONFIG, FAILING_BUILD));
 
       assert.isTrue(String.startsWith(failure.message, 'the build exited 5'));
+    });
+  });
+
+  it.effect('says before the build that it rebuilds the bundle, and why', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* builtPackage;
+      yield* writeFiles(root, {
+        'src/app/cli.ts': 'export const changed = 1;\n',
+      });
+
+      // Not started by npm, so the line names no step.
+      const printed = yield* printedBy(
+        Effect.flip(ensureBundle(root, STAGED_CONFIG, FAILING_BUILD)).pipe(
+          Effect.provideService(
+            ConfigProvider.ConfigProvider,
+            ConfigProvider.fromEnv({
+              env: {
+                BUNDLE_FRESHNESS_TEST_NO_BUILD: 'false',
+              },
+            }),
+          ),
+        ),
+      );
+
+      assert.deepStrictEqual(Array.map(printed.logLines, globalThis.String), [
+        `${path.basename(root)}: rebuilding the stale bundle (\`npm run build\` shows the build output); the check found: dist is not current, run build: src/app/cli.ts differs from what dist/cli.mjs was built from, so run the build.`,
+      ]);
     });
   });
 
