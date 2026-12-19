@@ -55,7 +55,7 @@ export const takeRecordedSources = Effect.fn('takeRecordedSources')(function* (d
 
   if (!(yield* fileSystem.exists(started))) {
     return yield* SourcesNotRecorded.make({
-      message: `The build of ${directory} ended without the hashes of its sources, which the plugin of the docs shell reads when a build starts (${started}): build the app with the Vite configuration of docsSiteConfig.`,
+      message: `The build of ${directory} ended without the hashes of its sources, which the plugin of the docs shell reads when a build starts (${started}): build the app with the Vite configuration of docsSiteConfig. Another test run or build of this app may also have taken the record while it ran, since two runs share \`dist/\` and \`${WORK_FOLDER}/\`: wait for it to end and run this one again.`,
     });
   }
 
