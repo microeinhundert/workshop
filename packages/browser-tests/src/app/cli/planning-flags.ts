@@ -30,7 +30,7 @@ export const planningFlags = {
 /**
  * What the planning flags hold once parsed.
  */
-export interface PlanningRequest {
+interface PlanningRequest {
   readonly context: Option.Option<string>;
   readonly maxCases: number;
   readonly model: string;

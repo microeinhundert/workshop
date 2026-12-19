@@ -65,7 +65,7 @@ const specRunOptions = ({ options, output }: SpecRun, folder: string): BrowserTe
  * is not read, only its report. Every run starts the start command anew, so each spec, a repaired one included, starts
  * from the same server.
  */
-export const runSpec = Effect.fn('runSpec')(function* (run: SpecRun) {
+const runSpec = Effect.fn('runSpec')(function* (run: SpecRun) {
   const path = yield* Path.Path;
   const root = yield* packageRoot;
   const cli = yield* playwrightCli;

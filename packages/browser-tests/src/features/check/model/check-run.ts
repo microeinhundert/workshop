@@ -11,13 +11,13 @@ export const CHECK_RUN_VARIABLE = 'BROWSER_TESTS_CHECK';
 /**
  * The page `check` checks where the command line names none: the tested URL itself.
  */
-export const DEFAULT_PAGES = Tuple.make('/');
+const DEFAULT_PAGES = Tuple.make('/');
 
 /**
  * A run of `browser-tests check`: the options of its Playwright run and the pages it checks, as paths of the tested
  * URL.
  */
-export const CheckRunSchema = Schema.Struct({
+const CheckRunSchema = Schema.Struct({
   options: BrowserTestsOptionsSchema,
   pages: Schema.NonEmptyArray(Schema.String),
 });

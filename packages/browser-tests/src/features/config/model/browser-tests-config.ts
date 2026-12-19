@@ -8,7 +8,7 @@ import type { BrowserTestsOptions, ScreenshotOptions, StartCommand } from '#src/
 /**
  * The viewport widths a run tests where its options name none: a phone, a tablet and a laptop.
  */
-export const DEFAULT_VIEWPORTS = Tuple.make(390, 768, 1280);
+const DEFAULT_VIEWPORTS = Tuple.make(390, 768, 1280);
 
 /**
  * The height of every viewport; a full-page screenshot takes the whole page whatever it is.
@@ -35,7 +35,7 @@ export const DEFAULT_OUTPUT = 'browser-tests-results';
  * What a configuration depends on beyond its options: the Chromium executable `installedChromium` chose (none for
  * Playwright's own), and whether the run is on CI.
  */
-export interface ConfigEnvironment {
+interface ConfigEnvironment {
   readonly executable: Option.Option<string>;
   readonly isCI: boolean;
 }
