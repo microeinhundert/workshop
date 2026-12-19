@@ -5,7 +5,7 @@ import { Array } from 'effect';
  * What a project gives for the mark that is its site's favicon: the strokes of the mark in a 24 by 24 box and their
  * width, the accent they are drawn in, and the lighter accent for a browser whose chrome is dark.
  */
-export interface MarkFavicon {
+interface MarkFavicon {
   readonly accent: string;
   readonly accentOnDark: string;
   readonly paths: readonly string[];

@@ -8,12 +8,12 @@ import type { ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 /**
  * The title of the page that lists the documented projects, and the name of the whole docs.
  */
-export const ROOT_TITLE = 'Documentation';
+const ROOT_TITLE = 'Documentation';
 
 /**
  * What the page that lists the documented projects says it is.
  */
-export const ROOT_DESCRIPTION = 'The documentation of the projects in this repository, one site each.';
+const ROOT_DESCRIPTION = 'The documentation of the projects in this repository, one site each.';
 
 /**
  * The name of the page at the root of the deployment that lists the documented projects.
