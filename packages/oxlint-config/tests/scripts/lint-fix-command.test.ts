@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Predicate, String } from 'effect';
+import { Array, Effect, Predicate, Ref, String } from 'effect';
 import { CliError, CliOutput, Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
-import { lintFixCommand } from '#scripts/lint-fix-command.ts';
+import { fixAndFormat, lintFixCommand } from '#scripts/lint-fix-command.ts';
 
 /**
  * Runs the actual command with test arguments and platform services, with a formatter that never colors, so what it
@@ -56,4 +56,16 @@ layer(NodeServices.layer, {
     },
     60_000,
   );
+
+  it.effect('formats after the fix passes and fixes again, so a fix that formatting made possible is applied', () => {
+    return Effect.gen(function* () {
+      const calls = yield* Ref.make(Array.empty<string>());
+
+      yield* fixAndFormat(Ref.update(calls, Array.append('fix')), Ref.update(calls, Array.append('format')));
+
+      const recorded = yield* Ref.get(calls);
+
+      assert.deepStrictEqual(recorded, ['fix', 'format', 'fix', 'format']);
+    });
+  });
 });
