@@ -16,9 +16,10 @@ export const isDocument = (path: string): boolean => {
 };
 
 /**
- * The documents a Check reads: the Markdown and MDX files outside the folders of the skills `skills-lock.json` vendors.
+ * The files that are the repository's own to change: all but those in the folders of the skills `skills-lock.json`
+ * vendors.
  */
-export const ownDocuments = (files: readonly TextFile[]): readonly TextFile[] => {
+export const ownFiles = (files: readonly TextFile[]): readonly TextFile[] => {
   const vendored = pipe(
     Array.findFirst(files, ({ path }) => {
       return path === SKILLS_LOCK;
@@ -32,11 +33,17 @@ export const ownDocuments = (files: readonly TextFile[]): readonly TextFile[] =>
   );
 
   return Array.filter(files, ({ path }) => {
-    return (
-      isDocument(path) &&
-      !Array.some(vendored, (folder) => {
-        return pipe(path, String.startsWith(folder));
-      })
-    );
+    return !Array.some(vendored, (folder) => {
+      return pipe(path, String.startsWith(folder));
+    });
+  });
+};
+
+/**
+ * The documents a Check reads: the Markdown and MDX files among the repository's own.
+ */
+export const ownDocuments = (files: readonly TextFile[]): readonly TextFile[] => {
+  return Array.filter(ownFiles(files), ({ path }) => {
+    return isDocument(path);
   });
 };

@@ -7,6 +7,7 @@ import { SECTION_CITATIONS_CONSTRUCTOR } from '#src/features/docs/lib/section-ci
 import { SPACED_YIELDS_CONSTRUCTOR } from '#src/features/docs/lib/spaced-yields-constructor.ts';
 import { CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
 import { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/coverage-scripts-constructor.ts';
+import { ES_MODULES_CONSTRUCTOR } from '#src/features/workspace/lib/es-modules-constructor.ts';
 import { EXPORT_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/export-targets-constructor.ts';
 import { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
 import { PUBLISHED_REPOSITORY_CONSTRUCTOR } from '#src/features/workspace/lib/published-repository-constructor.ts';
@@ -34,6 +35,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   EXPORT_TARGETS_CONSTRUCTOR,
   WORKSPACE_READMES_CONSTRUCTOR,
   README_HEADINGS_CONSTRUCTOR,
+  ES_MODULES_CONSTRUCTOR,
 ];
 
 /**

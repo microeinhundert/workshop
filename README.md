@@ -31,6 +31,7 @@ Turborepo runs the workspaces' tasks ([`turbo.json`](turbo.json) and each packag
 ```sh
 npm ci                 # install every package; patches TypeScript for Effect and generates the CSS-module typings
 npm run check          # format check, lint, type check, tests, models, hook settings and structure checks, then package boundaries
+npm run check:agent    # the same check in the background, for an agent whose tool call ends first; `-- wait` prints its verdict
 npm run build          # build every workspace
 npm run watch          # rerun format check, lint, type check and tests for the files you change
 npm run test:coverage  # every package's tests with coverage, failing below 90% of the lines, branches or functions of its source

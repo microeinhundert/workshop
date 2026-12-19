@@ -17,6 +17,7 @@
     "build": "turbo run build",
     "changeset:empty": "changeset add --empty && vp fmt .changeset",
     "check": "turbo run fmt:check fmt:root:check lint typecheck test test:models settings:check workspace:check --continue=dependencies-successful --output-logs=errors-only && turbo boundaries",
+    "check:agent": "sh scripts/check-agent.sh",
     "fmt": "turbo run fmt fmt:root",
     "fmt:check": "turbo run fmt:check fmt:root:check",
     "fmt:root": "vp fmt . '!apps/**' '!packages/**' '!projects/*/apps/**' '!projects/*/packages/**'",

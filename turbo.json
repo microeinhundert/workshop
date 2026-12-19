@@ -1,6 +1,5 @@
 {
   "$schema": "./node_modules/turbo/schema.json",
-  "agentGuidance": true,
   "ui": "tui",
   "noUpdateNotifier": true,
   "concurrency": "100%",
