@@ -66,9 +66,10 @@ const RELEASED_FILES = ['apps/**', 'packages/**', 'projects/*/apps/**', 'project
 
 /**
  * release-kit's pull request check over the branch's change: fails, naming each target, when a change to a workspace a
- * target ships has no changeset covering it, or when `.changeset/` is ambiguous.
+ * target ships has no changeset covering it, or when `.changeset/` is ambiguous. `MICROEINHUNDERT_SOURCE=true` has the
+ * kit's launcher run release-kit from its source, so it needs no build.
  */
-const RELEASE_CHECK = 'node projects/release-kit/packages/release-kit/bin/release-kit.mjs check --base {diff_base}';
+const RELEASE_CHECK = 'MICROEINHUNDERT_SOURCE=true node projects/release-kit/packages/release-kit/bin/release-kit.mjs check --base {diff_base}';
 
 /**
  * What the verifier reads when a command is refused: the commands it may run.
@@ -350,6 +351,7 @@ export default defineConfig({
           },
         ],
         run: HARNESS_KIT_DOCS_CHECK,
+        when: 'always',
         whenChanged: HARNESS_KIT_PUBLIC_SURFACE,
       },
       use: 'stop-command',
@@ -362,11 +364,8 @@ export default defineConfig({
             mergeBase: 'origin/main',
           },
         ],
-        require: {
-          file: 'projects/release-kit/packages/release-kit/dist/cli.mjs',
-          hint: 'npx turbo run build --filter=@microeinhundert/release-kit',
-        },
         run: RELEASE_CHECK,
+        when: 'always',
         whenChanged: RELEASED_FILES,
       },
       use: 'stop-command',
