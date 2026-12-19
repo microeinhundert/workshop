@@ -20,7 +20,7 @@ A lane with `approval: true` holds every release deployed into it until a person
 
 npm holds each new version staged until a maintainer approves it with two-factor authentication. A staged version is invisible to installs and to the release workflow, so release-kit records the state on GitHub: the version's tag and a draft GitHub Release mark it as staged, and a GitHub Deployment to `<name>/<lane>` stays `pending` until npm publishes it.
 
-Give the lane new versions are staged into `approval: true`, so the configuration says what npm does. To approve or reject a staged version, see [Approve and reject a release](/docs/operate/approve-and-reject).
+Give the lane new versions are staged into `approval: true`, so the configuration says what npm does: release-kit refuses `approval: false` on a `release` lane without `after` that an npm target is released into. To approve or reject a staged version, see [Approve and reject a release](/docs/operate/approve-and-reject).
 
 A newer version never waits for an older one. If you approve an older version after a newer one became the lane's intended release, the older one is **superseded**: its GitHub Release is published without the latest badge, and `release-kit approve` moves the dist-tag back to the newer version.
 

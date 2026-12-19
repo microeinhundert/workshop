@@ -69,12 +69,14 @@ export type ObservedSite = typeof ObservedSiteSchema.Type;
 /**
  * One Project's durable state as `observe` reads it in one snapshot: the commit the run is on, the repository's
  * default branch, each npm target's release facts and each Pages target's (`sites`), and the Project's workspaces its
- * pending changesets bump (`bumped`), whose new versions wait for the release pull request that versions them.
+ * pending changesets bump (`bumped`), whose new versions wait for the release pull request that versions them. A
+ * `status` whose read of the Deployments GitHub refused has no Deployments, and `deploymentsUnread` says why.
  */
 const ObservedStateSchema = Schema.Struct({
   bumped: Schema.Array(Schema.NonEmptyString),
   commit: Schema.NonEmptyString,
   defaultBranch: Schema.NonEmptyString,
+  deploymentsUnread: Schema.optionalKey(Schema.NonEmptyString),
   sites: Schema.Array(ObservedSiteSchema),
   targets: Schema.Array(ObservedNpmTargetSchema),
 });

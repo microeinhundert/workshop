@@ -9,7 +9,7 @@ An npm target publishes one workspace as an npm package. Each version is built o
 
 - The workspace's manifest names your repository in `repository.url`. npm's trusted publishing and provenance compare it with the repository that publishes, and release-kit refuses a target whose manifest names none or another.
 - The release workflow can publish: a trusted publisher on npmjs.com naming your release workflow's file, or an npm token in a repository secret. See [Your first release](/docs/getting-started/first-release).
-- `npm pack` in the workspace makes the finished package: the build job packs the workspace and builds nothing. Build it in the workspace's `prepack` script, or give the reusable workflow's `setup` input a build command (`setup: npx turbo run build --filter=@acme/widgets`), which runs after `npm ci` in every job.
+- `npm pack` in the workspace makes the finished package: the build job packs the workspace and builds nothing. Build it in the workspace's `prepack` script, or give the reusable workflow's `setup` input a build command (`setup: npx turbo run build --filter=@acme/widgets`), which runs after `npm ci` in every job (the `build-setup` input runs a command in the build job alone).
 
 </Callout>
 
