@@ -1,4 +1,4 @@
 {
   "title": "Built-in Policies",
-  "pages": ["index", "permissions", "new-files", "formatting", "stop-checks-and-hand-off", "gates", "session-start", "keep-awake", "toolchain-and-rules"]
+  "pages": ["index", "permissions", "new-files", "formatting", "stop-checks-and-hand-off", "gates", "session-start", "worktrees", "keep-awake", "toolchain-and-rules"]
 }

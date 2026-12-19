@@ -62,7 +62,7 @@ const optionValues = (invocation: GitInvocation, name: string) => {
  * The folder a git command runs in: its shell folder moved by each `-C`; an absolute `-C` places a command whose shell
  * folder is unknown.
  */
-const gitFolder = (cwd: Option.Option<string>, invocation: GitInvocation) => {
+export const gitFolder = (cwd: Option.Option<string>, invocation: GitInvocation) => {
   return Array.reduce(optionValues(invocation, '-C'), cwd, (folder, target) => {
     if (String.isEmpty(target)) {
       return folder;

@@ -16,6 +16,7 @@ import { TOOLCHAIN_CONSTRUCTOR } from '#src/features/toolchain/lib/toolchain-con
 import { TRACKER_FIELDS_CONSTRUCTOR } from '#src/features/tracker-fields/lib/tracker-fields-constructor.ts';
 import { WORK_SAVED_CONSTRUCTOR } from '#src/features/work-saved/lib/work-saved-constructor.ts';
 import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links-constructor.ts';
+import { MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR } from '#src/features/worktree/lib/main-checkout-commands-constructor.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';
 
 /**
@@ -30,6 +31,7 @@ export const BUILT_IN_CONSTRUCTORS = [
   CODEGRAPH_CONSTRUCTOR,
   WORKSPACE_LINKS_CONSTRUCTOR,
   WORKTREE_HEALTH_CONSTRUCTOR,
+  MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR,
   NEW_FILE,
   TOOLCHAIN_CONSTRUCTOR,
   PLUGIN_FRESHNESS_CONSTRUCTOR,

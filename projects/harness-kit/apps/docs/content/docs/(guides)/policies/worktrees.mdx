@@ -1,0 +1,36 @@
+---
+title: Worktrees
+description: main-checkout-commands refuses a Bash command that an agent in a linked git worktree would run in the main checkout.
+---
+
+Keep an agent in its own worktree. `main-checkout-commands` refuses a Bash command that would run in the main checkout of the repository while the agent works in a linked git worktree, the way `cd <main checkout> && npm install` does.
+
+<Callout title="Where it applies">Only a call from a linked worktree is checked. A call from the main checkout, from outside a repository, or from a folder the parser cannot follow is always allowed.</Callout>
+
+<Callout title="API reference">The defaults and every option, with its type: [`main-checkout-commands`](/docs/reference/policies/main-checkout-commands).</Callout>
+
+## Refuse commands in the main checkout
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/main-checkout-commands.config.ts</include>
+
+## What the agent reads
+
+A refusal names the command, the main checkout's folder and the same command aimed at the worktree, as `cd <worktree> && …`, or `git -C <worktree> …` for a git command that named the main checkout with `-C`.
+
+## Ask instead of refusing
+
+Set `decision` to `ask` and the user confirms the command instead of the agent being refused. A local entry may not loosen a central one's `deny` this way.
+
+<Accordions>
+<Accordion title="What counts as the main checkout">
+
+- **The folder a command runs in.** The shell parser follows `cd`, `pushd` and `popd` through the line, and `git -C` moves a git command.
+- **Inside the main checkout, outside every worktree.** Worktrees usually live below the main checkout (`.claude/worktrees/`), so a folder inside any linked worktree of the repository, the agent's own or another, is not reported.
+- **Reads count too.** The Policy does not tell a read from a write: a command that starts in the main checkout can write whatever it reads.
+
+</Accordion>
+</Accordions>
+
+## Related
+
+- [Session start](/docs/policies/session-start): the worktree's own health checks.
