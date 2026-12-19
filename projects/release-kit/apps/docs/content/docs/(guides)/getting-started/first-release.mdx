@@ -77,14 +77,15 @@ Only the publish, release and deploy jobs read the npm secret.
 
 The call takes these inputs, and the secret `NPM_TOKEN` (or the secret a target's `secrets.npmToken` names, passed by `secrets: inherit`):
 
-| Input                       | Meaning                                                                                            |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| `config`                    | The Project's `release.config.ts`, relative to the repository root. Required.                      |
-| `setup`                     | A command run after `npm ci` and before release-kit, such as the build of a release-kit workspace. |
-| `runs-on`                   | The runner of every job but publish and deploy, as JSON; `"ubuntu-latest"` where left out.         |
-| `target`, `version`, `lane` | A manual run's [deployment](/docs/operate/deploy-and-roll-back); they go together.                 |
-| `reject`                    | A manual run's [rejection made on npmjs.com](/docs/operate/approve-and-reject); it stands alone.   |
-| `dry-run`                   | Plan, verify, build and rehearse the publish, writing nothing.                                     |
+| Input                       | Meaning                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `config`                    | The Project's `release.config.ts`, relative to the repository root. Required.                          |
+| `setup`                     | A command run after `npm ci` and before release-kit, such as the build of a release-kit workspace.     |
+| `build-setup`               | A command run in the build job alone, after `setup`, such as the install of a browser the build needs. |
+| `runs-on`                   | The runner of every job but publish and deploy, as JSON; `"ubuntu-latest"` where left out.             |
+| `target`, `version`, `lane` | A manual run's [deployment](/docs/operate/deploy-and-roll-back); they go together.                     |
+| `reject`                    | A manual run's [rejection made on npmjs.com](/docs/operate/approve-and-reject); it stands alone.       |
+| `dry-run`                   | Plan, verify, build and rehearse the publish, writing nothing.                                         |
 
 </Step>
 <Step>
