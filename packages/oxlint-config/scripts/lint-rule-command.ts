@@ -1,27 +1,13 @@
-import { Array, Console, Duration, Effect, Option, Record } from 'effect';
+import { Array, Console, Effect, Option, Record } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
 import housePlugin from '../src/app/plugin.ts';
 import { lintRunMessage, readHits } from '../src/shared/lib/lint-report.ts';
 import { enabledCodes, type LintRuleRequest, lintRuleRequest, unknownCodes } from '../src/shared/lib/lint-rule-request.ts';
 import { LintRunFailed } from '../src/shared/lib/lint-run-failures.ts';
+import { roughElapsed } from '../src/shared/lib/rough-elapsed.ts';
 import { RuleNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint } from './lint-run.ts';
-
-/**
- * The step a package's lint time is rounded to: a tenth of a second tells the slow package of a sweep apart, and the
- * milliseconds and nanoseconds below it are noise.
- */
-const TIME_STEP = Duration.millis(100);
-
-/**
- * The time a package's lint took, rounded to {@link TIME_STEP} (`36s 300ms`).
- */
-export const roughElapsed = (elapsed: Duration.Duration) => {
-  const step = Duration.toMillis(TIME_STEP);
-
-  return Duration.format(Duration.millis(Math.round(Duration.toMillis(elapsed) / step) * step));
-};
 
 /**
  * Lints one package with its own configuration and returns what each rule reported, by the rule's code. The package's
