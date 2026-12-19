@@ -11,6 +11,26 @@ const ERROR = {
 ruleTester.run('house/no-swallowed-config-error', noSwallowedConfigError, {
   invalid: [
     {
+      code: "export const setting = Effect.fn(function* () { return yield* Config.String('NAME'); }); const value = Effect.ignore(setting());",
+      errors: [ERROR],
+      name: 'a module-level Effect.fn given its body directly, its call given to ignore',
+    },
+    {
+      code: "const setting = Effect.fnUntraced(function* () { return yield* Config.String('NAME'); }); const value = setting().pipe(Effect.orElseSucceed(() => ''));",
+      errors: [ERROR],
+      name: 'a module-level Effect.fnUntraced, its call piped into orElseSucceed',
+    },
+    {
+      code: "const trigger = Effect.gen(function* () { return yield* Config.String('npm_lifecycle_event').pipe(Config.option); }); const line = trigger.pipe(Effect.orElseSucceed(() => Option.none()));",
+      errors: [ERROR],
+      name: 'a module-level Effect.gen that reads Config, piped into orElseSucceed',
+    },
+    {
+      code: "export const setting = Effect.fn('setting')(function* () { return yield* Config.String('NAME'); }); const value = Effect.ignore(setting());",
+      errors: [ERROR],
+      name: 'a module-level Effect.fn that reads Config, its call given to ignore data-first',
+    },
+    {
       code: "const agent = Config.option(Config.string('WIKIMEDIA_USER_AGENT')).pipe(Effect.orElseSucceed(() => Option.none()));",
       errors: [ERROR],
       name: 'a Config.option piped into orElseSucceed',
@@ -152,5 +172,8 @@ ruleTester.run('house/no-swallowed-config-error', noSwallowedConfigError, {
     "const agent = Config.string('NAME').pipe(Effect.catchTag('Other', () => Effect.succeed('')));",
     'const fallback = load().pipe(Effect.orElseSucceed(() => none));',
     'const quiet = save(note).pipe(Effect.ignore);',
+    "const load = Effect.gen(function* () { return yield* readNote('a'); }); const quiet = load.pipe(Effect.orElseSucceed(() => ''));",
+    "const trigger = Effect.gen(function* () { return yield* Config.String('NAME').pipe(Config.option); }); const line = trigger.pipe(Effect.mapError(toConfigurationError));",
+    "function build() { const local = Effect.gen(function* () { return yield* Config.String('NAME'); }); return local; } const quiet = load.pipe(Effect.ignore);",
   ],
 });
