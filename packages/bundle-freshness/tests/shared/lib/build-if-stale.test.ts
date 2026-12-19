@@ -34,19 +34,19 @@ const builtPackage = Effect.gen(function* () {
 type Environment = { readonly [Key in string]: string };
 
 /**
- * The environment npm gives a `prelint` step of `@microeinhundert/harness-kit`, the no-build variable read as false.
+ * The environment npm gives a `prelint` step of `@acme/atlas-site`, the no-build variable read as false.
  */
-const PRELINT_OF_HARNESS_KIT = {
+const PRELINT_OF_A_SITE = {
   BUNDLE_FRESHNESS_TEST_NO_BUILD: 'false',
   npm_lifecycle_event: 'prelint',
-  npm_package_name: '@microeinhundert/harness-kit',
+  npm_package_name: '@acme/atlas-site',
 };
 
 /**
  * The line the pretest step of the package at `root` prints, with a build that does nothing, run in `env` (the
- * environment of a `prelint` step of harness-kit unless given).
+ * environment of a `prelint` step of that site unless given).
  */
-const pretestLine = Effect.fn('pretestLine')(function* (root: string, env: Environment = PRELINT_OF_HARNESS_KIT) {
+const pretestLine = Effect.fn('pretestLine')(function* (root: string, env: Environment = PRELINT_OF_A_SITE) {
   // The console is shared by the block's tests, so only the lines this run adds are its own.
   const before = yield* TestConsole.logLines;
   yield* buildIfStale(STAGED_CONFIG, {
@@ -82,7 +82,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
 
       const line = yield* pretestLine(root);
 
-      assert.isTrue(String.startsWith(line, "stand-in: rebuilding the stale bundle for @microeinhundert/harness-kit's lint"));
+      assert.isTrue(String.startsWith(line, "stand-in: rebuilding the stale bundle for @acme/atlas-site's lint"));
       assert.include(line, 'src/app/rule.ts differs from what dist/cli.mjs was built from');
     });
   });
@@ -140,7 +140,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
 
       const line = yield* pretestLine(root);
 
-      assert.isTrue(String.startsWith(line, "stand-in: rebuilding the stale bundle for @microeinhundert/harness-kit's lint"));
+      assert.isTrue(String.startsWith(line, "stand-in: rebuilding the stale bundle for @acme/atlas-site's lint"));
       assert.include(line, 'src/app/rule.ts differs');
     });
   });

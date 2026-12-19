@@ -36,7 +36,11 @@ export const BUNDLE: BundleConfig = {
 | `shared/lib/build-lock*.ts`      | The build lock                                                                                                                          |
 | `shared/model/pack-failures.ts`  | `PackFailed`, `BundledWorkspaceMissing` and `withBuildFailureReport`                                                                    |
 
-## Running a kit's suites without writing into the checkout
+## Development
+
+`npm run test`, `npm run test:models` (the lock's model checks), `npm run typecheck` and `npm run lint` in this folder; see [`AGENTS.md`](AGENTS.md).
+
+### Running a kit's suites without writing into the checkout
 
 A kit's `npm run test` builds a missing or stale `dist/` first, and so does `npx vp test` in its global setup. To run the suites without that write (a read-only agent timing them, a checkout whose build fails), set the kit's no-build variable, the `noBuildVariable` of its `BundleConfig` (`tooling/pack/bundle-config.ts` of the kit), in the kit's folder:
 
@@ -45,7 +49,3 @@ A kit's `npm run test` builds a missing or stale `dist/` first, and so does `npx
 ```
 
 Nothing is then built. Where the bundle is stale, the tests that run the bundled bin fail with `dist is not current, run build` and the sources that changed. They are not skipped, so no run passes against an old build. Every other suite runs. A read-only run of the bundled-bin tests too needs a current `dist/`: run `npm run build` once, in a run that may write. The run still writes Vitest's own caches (`node_modules/.vitest-cache` at the root and `node_modules/.vite/` in the package), which git ignores, and the tests write only into temporary folders.
-
-## Development
-
-`npm run test`, `npm run test:models` (the lock's model checks), `npm run typecheck` and `npm run lint` in this folder; see [`AGENTS.md`](AGENTS.md).
