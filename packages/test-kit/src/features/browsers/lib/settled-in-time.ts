@@ -42,7 +42,7 @@ export const settledInTime = (wait: Function.LazyArg<Promise<unknown>>) => {
  * What a Playwright wait on a page waits for, with its own timeout: the page's URL, what it waits for and how long it
  * may take.
  */
-export interface PageWaitTarget {
+interface PageWaitTarget {
   readonly awaited: string;
   readonly page: string;
   readonly timeout: Duration.Duration;
@@ -52,7 +52,7 @@ export interface PageWaitTarget {
  * A Playwright wait on a page with its own timeout, and the wait itself, handed that time in milliseconds as
  * Playwright's `timeout` option.
  */
-export interface PageWait<Value> extends PageWaitTarget {
+interface PageWait<Value> extends PageWaitTarget {
   readonly wait: (timeout: number) => Promise<Value>;
 }
 
