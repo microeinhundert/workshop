@@ -9,6 +9,21 @@ import { RuleNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint } from './lint-run.ts';
 
 /**
+ * The step a package's lint time is rounded to: a tenth of a second tells the slow package of a sweep apart, and the
+ * milliseconds and nanoseconds below it are noise.
+ */
+const TIME_STEP = Duration.millis(100);
+
+/**
+ * The time a package's lint took, rounded to {@link TIME_STEP} (`36s 300ms`).
+ */
+export const roughElapsed = (elapsed: Duration.Duration) => {
+  const step = Duration.toMillis(TIME_STEP);
+
+  return Duration.format(Duration.millis(Math.round(Duration.toMillis(elapsed) / step) * step));
+};
+
+/**
  * Lints one package with its own configuration and returns what each rule reported, by the rule's code. The package's
  * exemptions (`HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and its own) apply as they do in `npm run lint`, so a hit is a
  * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is. The report
@@ -33,7 +48,7 @@ const reportsOf = Effect.fn('reportsOf')(function* (linted: LintedPackage, asked
   const hits = yield* readHits(linted, output, codes);
 
   if (progress) {
-    yield* Console.error(`linted ${name}: ${Array.flatten(Record.values(hits)).length} report(s) in ${Duration.format(elapsed)}`);
+    yield* Console.error(`linted ${name}: ${Array.flatten(Record.values(hits)).length} report(s) in ${roughElapsed(elapsed)}`);
   }
 
   return hits;
