@@ -9,7 +9,7 @@ import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
  * A state of a pull request a status follows: open as a draft, open and ready for review, or merged into the
  * repository's default branch.
  */
-export const PullRequestStageSchema = Schema.Literals(['draft', 'merged_into_default', 'ready']);
+const PullRequestStageSchema = Schema.Literals(['draft', 'merged_into_default', 'ready']);
 
 /**
  * A state of a pull request a status follows.

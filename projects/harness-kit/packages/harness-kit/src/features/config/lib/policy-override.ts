@@ -81,7 +81,7 @@ export const allowFilePath = Effect.fnUntraced(function* (file: string) {
  * A user-level allow file as a call reads it: its absolute path and its entries (`listLines`). A file in the project
  * the call works in, which the agent could write, and a file that cannot be read give none.
  */
-export const userAllowFile = Effect.fn('userAllowFile')(function* (file: string, input: HookInput) {
+const userAllowFile = Effect.fn('userAllowFile')(function* (file: string, input: HookInput) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const allowFile = yield* allowFilePath(file);

@@ -74,7 +74,12 @@ export default defineConfig({
           'apps/docs/src/app/vite/generated-pages-setup.ts',
           'apps/docs/src/pages',
           'projects/harness-kit/apps/docs/src/app/contribution.ts',
+          // Lint plugins: Oxlint loads the default export by the path its package's `vite.config.ts` names.
+          'projects/harness-kit/packages/harness-kit/tooling/lint/harness-kit-plugin.ts',
+          // `SettingsRead` is named by the declaration of the exported `settingsOf` (TS4023 without the export).
+          'projects/harness-kit/packages/harness-kit/src/features/settings/api/settings-file.ts',
           'projects/release-kit/apps/docs/src/app/contribution.ts',
+          'projects/release-kit/packages/release-kit/tooling/lint/release-kit-plugin.ts',
           'projects/workspace-checks/apps/docs/src/app/contribution.ts',
         ],
       },

@@ -10,7 +10,7 @@ import { PidSchema } from '#src/shared/model/pid.ts';
 /**
  * A keep-awake process the kit started: its PID and the time the operating system started it.
  */
-export interface StartedProcess {
+interface StartedProcess {
   readonly pid: number;
   readonly started: string;
 }

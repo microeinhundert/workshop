@@ -71,7 +71,7 @@ export const repositoryGlossary = Effect.gen(function* () {
  * The pages the build generates: the reference pages, from harness-kit's reference, and the Glossary page from
  * harness-kit's `GLOSSARY.md`. No hand-written page embeds a generated one: the guides link to the reference.
  */
-export const generatedPages = Effect.gen(function* () {
+const generatedPages = Effect.gen(function* () {
   const reference = yield* harnessKitReference;
   const references = yield* referencePages(reference);
   const glossary = yield* repositoryGlossary;

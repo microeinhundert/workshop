@@ -4,7 +4,7 @@ import { Context, Option } from 'effect';
  * What a forge call acts on, where the call knows better than the configuration: the working copy it runs in, and the
  * repository (`owner/name`) a command named with `--repo`, `-R` or `GH_REPO`.
  */
-export interface ForgeTargetValue {
+interface ForgeTargetValue {
   readonly folder: Option.Option<string>;
   readonly repository: Option.Option<string>;
 }

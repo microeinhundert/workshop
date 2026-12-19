@@ -2,7 +2,7 @@
  * One stop of the landing page's demo: who acts, what happens, and what they see: the pull request's title or the
  * command they run.
  */
-export interface DemoStop {
+interface DemoStop {
   readonly actor: string;
   readonly shown: string;
   readonly what: string;

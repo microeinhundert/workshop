@@ -75,7 +75,7 @@ export const children = (jira: JiraConnection): TrackerCall<typeof CHILDREN_OPER
 /**
  * The field ids of a project: the configured ones, with the project's own overrides.
  */
-export const projectFields = (jira: JiraConnection, project: string) => {
+const projectFields = (jira: JiraConnection, project: string) => {
   return projectFieldIds(jira.config, project);
 };
 

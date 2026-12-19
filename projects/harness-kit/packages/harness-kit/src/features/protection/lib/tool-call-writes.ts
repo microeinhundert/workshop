@@ -26,7 +26,7 @@ const shellWriteReader = loadChunk(() => {
  * answers one hook call per process, so the Policies of one call share one reading of its command and none outlives
  * the call.
  */
-export const ShellWritesRead = Context.Reference<MutableHashMap.MutableHashMap<string, ShellWrites>>('@microeinhundert/harness-kit/features/protection/lib/tool-call-writes/ShellWritesRead', {
+const ShellWritesRead = Context.Reference<MutableHashMap.MutableHashMap<string, ShellWrites>>('@microeinhundert/harness-kit/features/protection/lib/tool-call-writes/ShellWritesRead', {
   defaultValue: MutableHashMap.empty,
 });
 
@@ -53,7 +53,7 @@ export type ToolUse = Extract<
 /**
  * The folder the session works in: `CLAUDE_PROJECT_DIR`, else the call's folder.
  */
-export const projectFolder = Effect.fnUntraced(function* (input: HookInput) {
+const projectFolder = Effect.fnUntraced(function* (input: HookInput) {
   const path = yield* Path.Path;
   const project = yield* sessionVariable('CLAUDE_PROJECT_DIR');
 
@@ -85,7 +85,7 @@ const lineEnvironment = Effect.fnUntraced(function* (call: ToolUse) {
 /**
  * The file an editing tool call names, as written (`file_path`, or `notebook_path` for a notebook), if the call is one.
  */
-export const editedTarget = (call: ToolUse) => {
+const editedTarget = (call: ToolUse) => {
   return pipe(
     Option.orElse(call.toolInput.filePath, () => {
       return call.toolInput.notebookPath;

@@ -50,7 +50,7 @@ const FLAG_OPTIONS: readonly string[] = [
  * The launcher options that change the folder the command runs in or resolves its files from (`uv run --project` only
  * picks the project and leaves the folder).
  */
-export const FOLDER_OPTIONS: readonly string[] = ['--directory'];
+const FOLDER_OPTIONS: readonly string[] = ['--directory'];
 
 /**
  * A command as its words, the program first.

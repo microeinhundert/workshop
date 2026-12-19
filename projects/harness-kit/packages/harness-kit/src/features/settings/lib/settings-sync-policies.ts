@@ -109,7 +109,7 @@ interface ReportedPlace {
  * What the Policies that run at `settings sync` report for a settings file's project, as {@link syncPolicyReports}
  * does; none for a plugin's hook file, which belongs to no project.
  */
-export const placeReports = (place: ReportedPlace, dryRun: boolean) => {
+const placeReports = (place: ReportedPlace, dryRun: boolean) => {
   if (Option.isNone(place.protection)) {
     return Effect.succeed(Array.empty<string>());
   }
@@ -128,7 +128,7 @@ export const settingsDrift = (current: SettingsFile, synced: SettingsFile) => {
 /**
  * Prints lines, one at a time, with the given console method.
  */
-export const printLines = (lines: readonly string[], print: (line: string) => Effect.Effect<void>) => {
+const printLines = (lines: readonly string[], print: (line: string) => Effect.Effect<void>) => {
   return Effect.forEach(
     lines,
     (line) => {

@@ -75,7 +75,7 @@ const OperationMessagesSchema = Schema.Struct({
  * line, the configuration's keys, the protocol's JSON Schemas as `harness-kit protocol schema` prints them, the
  * built-in Policies and the presets, all read from the kit's code. The docs site generates its reference pages from it.
  */
-export const HarnessKitReferenceSchema = Schema.Struct({
+const HarnessKitReferenceSchema = Schema.Struct({
   adapters: Schema.String.pipe(Schema.Array),
   commands: Schema.Array(ReferenceCommandSchema),
   configuration: Schema.Struct({

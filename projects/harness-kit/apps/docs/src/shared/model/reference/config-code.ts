@@ -27,7 +27,7 @@ export const configBlock = (example: SchemaExample, absent: CodeStyle['absent'])
 /**
  * Entries of built-in Policies a configuration writes, and the Schema of their options.
  */
-export interface PolicyEntries {
+interface PolicyEntries {
   readonly entries: readonly Schema.Json[];
   readonly options: Schema.Json;
 }

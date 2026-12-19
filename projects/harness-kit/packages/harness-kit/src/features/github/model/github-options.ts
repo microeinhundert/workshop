@@ -10,7 +10,7 @@ import { StatusCategorySchema } from '#src/features/tracker/model/tracker-record
 /**
  * How long one `gh` call may take when the configuration gives no `timeoutMillis`.
  */
-export const GITHUB_DEFAULT_TIMEOUT = Duration.seconds(10);
+const GITHUB_DEFAULT_TIMEOUT = Duration.seconds(10);
 
 /**
  * A repository as `owner/name`.

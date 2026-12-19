@@ -50,7 +50,7 @@ interface Derivation {
 /**
  * A command the walk found, a pipe of commands included, with the wrappers it hides behind.
  */
-export interface Found {
+interface Found {
   readonly command: ChildProcess.Command;
   readonly words: readonly WalkedWord[];
   readonly wrappers: readonly Wrapper[];

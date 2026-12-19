@@ -7,7 +7,7 @@ import type { SettingsFile } from '#src/features/settings/model/hook-settings.ts
 /**
  * The permission rules and the sandbox a project's `.claude/settings.json` holds once synced with its configuration.
  */
-export interface WantedPermissions {
+interface WantedPermissions {
   readonly ask: readonly string[];
   readonly deny: readonly string[];
   readonly sandbox: Option.Option<SandboxConfig>;
@@ -104,7 +104,7 @@ export const chainProtection = (protection: readonly string[], chain: ConfigChai
  * What the settings of a project hold once synced: the kit's protection rules first, then the configuration's own deny
  * rules, its ask rules, and its sandbox when it writes one.
  */
-export const wantedPermissions = (protection: readonly string[], permissions: NativePermissions, sandbox: Option.Option<SandboxConfig>): WantedPermissions => {
+const wantedPermissions = (protection: readonly string[], permissions: NativePermissions, sandbox: Option.Option<SandboxConfig>): WantedPermissions => {
   return {
     ask: Array.dedupe(permissions.ask),
     deny: Array.dedupe(Array.appendAll(protection, permissions.deny)),
@@ -123,7 +123,7 @@ const rulesIn = (settings: SettingsFile, list: keyof NativePermissions): readonl
  * The rules the settings hold that the configuration does not write, each as `<list>: <rule>`: rules the configuration
  * no longer writes, or ones a person wrote into the file, which `settings sync` drops, since it owns both lists.
  */
-export const foreignRules = (settings: SettingsFile, wanted: WantedPermissions): readonly string[] => {
+const foreignRules = (settings: SettingsFile, wanted: WantedPermissions): readonly string[] => {
   return Array.flatMap(RULE_LISTS, (list) => {
     return Array.map(Array.difference(rulesIn(settings, list), wanted[list]), (rule) => {
       return `${list}: ${rule}`;
@@ -136,7 +136,7 @@ export const foreignRules = (settings: SettingsFile, wanted: WantedPermissions):
  * configuration's sandbox under `sandbox`; every other key of `permissions` (`allow`, `defaultMode`, …) and of the file
  * is kept, and a sandbox the configuration does not write is left as the file has it.
  */
-export const syncPermissions = (settings: SettingsFile, wanted: WantedPermissions): SettingsFile => {
+const syncPermissions = (settings: SettingsFile, wanted: WantedPermissions): SettingsFile => {
   const current = settings.permissions ?? {};
 
   const lists = Record.fromEntries(
@@ -174,7 +174,7 @@ export const syncPermissions = (settings: SettingsFile, wanted: WantedPermission
  * What the settings of a place are synced from: the file as read, the file with its hook entries synced, and the
  * configuration's permission rules and sandbox.
  */
-export interface PermissionSources {
+interface PermissionSources {
   readonly hooked: SettingsFile;
   readonly permissions: NativePermissions;
   readonly read: SettingsFile;
@@ -209,7 +209,7 @@ export const placedPermissions = (protection: Option.Option<readonly string[]>, 
  * What a configuration sets that only a project's settings hold: its permission rules, its sandbox, and its entries
  * that run at `settings sync` (`onSettingsSync`, the `rules` entries).
  */
-export interface ProjectOnlyKeys {
+interface ProjectOnlyKeys {
   readonly permissions: NativePermissions;
   readonly policies: readonly Pick<Policy, 'id' | 'onSettingsSync'>[];
   readonly sandbox: Option.Option<SandboxConfig>;

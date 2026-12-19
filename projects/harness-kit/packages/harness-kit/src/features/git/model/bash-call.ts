@@ -6,7 +6,7 @@ import { type AgentIdSchema, type HookInput, HookInputSchema } from '#src/featur
  * A Bash tool call as the command guards read it: the command line, the folder it starts in and the agent that makes
  * it.
  */
-export interface BashCall {
+interface BashCall {
   readonly agentId: Option.Option<typeof AgentIdSchema.Type>;
   readonly agentType: Option.Option<string>;
   readonly command: string;

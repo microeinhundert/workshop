@@ -10,7 +10,7 @@ export const PACKAGE_SUBPATH = '.';
  * A manifest's `exports` and every value nested in it: a target, `null` that excludes a subpath, a list of fallbacks,
  * or an object of subpaths or conditions.
  */
-export type ExportsTree = Schema.Tree<null | string>;
+type ExportsTree = Schema.Tree<null | string>;
 
 /**
  * One target of a package's `exports`: the subpath it is published at (`.`, `./plugin`, `./*`), the conditions that

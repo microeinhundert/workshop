@@ -145,7 +145,7 @@ export const KIT_BIN = 'dist/cli.mjs';
 /**
  * The kit's bundled bin below a folder when nothing tells otherwise: in the package of its `node_modules`.
  */
-export const DEFAULT_BIN: HookBin = {
+const DEFAULT_BIN: HookBin = {
   absolute: false,
   path: `${KIT_PACKAGE}/${KIT_BIN}`,
 };

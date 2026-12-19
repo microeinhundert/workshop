@@ -88,7 +88,7 @@ const logUnreadable = (root: string, error: GateFailed | PlatformError.PlatformE
  * may look gone, and the id of a process that died may be reused by a live one, whose lock then stays and the sync
  * fails as before.
  */
-export const lockLook = Effect.fnUntraced(
+const lockLook = Effect.fnUntraced(
   function* (root: string) {
     const holder = yield* lockHolderAt(root);
 
