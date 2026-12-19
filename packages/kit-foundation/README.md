@@ -65,6 +65,7 @@ Further entries, kept apart so that a module importing one loads only what it ne
 - `./supported-environment`: `unsupportedEnvironment`, the platform and Node check and its message. It imports nothing, so an old Node runs it.
 - `./compile-cache`: `enableCompileCache`, Node's compile cache in `node_modules/.cache/<tool>` of the bundle's package. It imports nothing.
 - `./effect/platform-node`: the `@effect/platform-node` modules a tool re-exports, without the network ones.
+- `./kit-launcher`: `launchKit({ build, failureExitCode, name })`, what a tool's committed stand-in `bin/<tool>.mjs` runs: `dist/cli.mjs`, else `src/app/bin.ts` under the export condition `microeinhundert-source` where the package holds `src/` (with a note naming the build), else a report with the build to run and the exit code. `MICROEINHUNDERT_SOURCE=true` runs the source without trying `dist/`. It imports only Node builtins, since it runs before the install builds anything, and a tool ships a copy of it as `bin/kit-launcher.mjs` (imported as `#bin/kit-launcher.mjs`), since a published tool installs without this package; the repository's `kit-launchers` Check keeps every copy equal to `src/app/kit-launcher.mjs`.
 
 ## Development
 

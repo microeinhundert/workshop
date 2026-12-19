@@ -30,10 +30,15 @@ const decodeManifest = Schema.decodeEffect(
  */
 const SOURCE_PACKAGE = {
   // JSON as text, since the order of an export's conditions is what Node matches them in: `default` comes last.
-  'package.json': '{"name":"probe-kit","type":"module","exports":{".":{"microeinhundert-source":"./src/app/entry.ts","default":"./dist/entry.mjs"}}}\n',
+  'package.json': '{"name":"probe-kit","type":"module","imports":{"#bin/*":"./bin/*"},"exports":{".":{"microeinhundert-source":"./src/app/entry.ts","default":"./dist/entry.mjs"}}}\n',
   'src/app/bin.ts': "import { origin } from 'probe-kit';\n\nprocess.stdout.write(origin + ': ' + process.argv.slice(2).join(' ') + '\\n');\n",
   'src/app/entry.ts': "export const origin: string = 'source';\n",
 };
+
+/**
+ * The manifest of a package that holds only the stand-in: the subpath import of the launcher beside it.
+ */
+const STAND_IN_MANIFEST = '{"type":"module","imports":{"#bin/*":"./bin/*"}}\n';
 
 /**
  * Copies the committed stand-in into a temporary package holding the given files, and runs it with `check`.
@@ -42,12 +47,17 @@ const runStandInWith = Effect.fnUntraced(function* (files: { readonly [file: str
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const source = yield* packageRoot;
-  const copy = yield* temporaryDirectory(files);
+
+  const copy = yield* temporaryDirectory({
+    'package.json': STAND_IN_MANIFEST,
+    ...files,
+  });
 
   yield* fileSystem.makeDirectory(path.join(copy, 'bin'), {
     recursive: true,
   });
   yield* fileSystem.copyFile(path.join(source, 'bin', 'workspace-checks.mjs'), path.join(copy, 'bin', 'workspace-checks.mjs'));
+  yield* fileSystem.copyFile(path.join(source, 'bin', 'kit-launcher.mjs'), path.join(copy, 'bin', 'kit-launcher.mjs'));
 
   return yield* runBinFile(plainBin(path.join(copy, 'bin', 'workspace-checks.mjs')), copy, ['check']);
 });
@@ -141,7 +151,9 @@ layer(NodeServices.layer)('The bin as a process', (it) => {
       yield* fileSystem.makeDirectory(path.join(copy, 'bin'));
       yield* fileSystem.makeDirectory(path.join(copy, 'dist'));
       yield* fileSystem.copyFile(path.join(source, 'bin', 'workspace-checks.mjs'), path.join(copy, 'bin', 'workspace-checks.mjs'));
+      yield* fileSystem.copyFile(path.join(source, 'bin', 'kit-launcher.mjs'), path.join(copy, 'bin', 'kit-launcher.mjs'));
       yield* fileSystem.copyFile(path.join(source, 'dist', 'cli.mjs'), path.join(copy, 'dist', 'cli.mjs'));
+      yield* fileSystem.writeFileString(path.join(copy, 'package.json'), STAND_IN_MANIFEST);
 
       const run = yield* runBinFile(plainBin(path.join(copy, 'bin', 'workspace-checks.mjs')), copy, ['check']);
 
@@ -159,7 +171,7 @@ layer(NodeServices.layer)('The bin as a process', (it) => {
       });
 
       assert.strictEqual(run.exitCode, 2);
-      assert.include(run.stderr, 'workspace-checks could not load its command line');
+      assert.include(run.stderr, 'workspace-checks cannot run: dist/cli.mjs could not be loaded');
       assert.include(run.stderr, 'npm run build -w @microeinhundert/workspace-checks');
     });
   });

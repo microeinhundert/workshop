@@ -31,6 +31,7 @@
   ],
   "type": "module",
   "imports": {
+    "#bin/*": "./bin/*",
     "#package.json": "./package.json",
     "#src/*": "./src/*",
     "#tests/*": "./tests/*",

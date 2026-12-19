@@ -50,10 +50,27 @@ const runBin = (bin: string, args: readonly string[]) => {
  */
 const SOURCE_PACKAGE = {
   // JSON as text, since the order of an export's conditions is what Node matches them in: `default` comes last.
-  'package.json': '{"name":"probe-kit","type":"module","exports":{".":{"microeinhundert-source":"./src/app/entry.ts","default":"./dist/entry.mjs"}}}\n',
+  'package.json': '{"name":"probe-kit","type":"module","imports":{"#bin/*":"./bin/*"},"exports":{".":{"microeinhundert-source":"./src/app/entry.ts","default":"./dist/entry.mjs"}}}\n',
   'src/app/bin.ts': "import { origin } from 'probe-kit';\n\nprocess.stdout.write(origin + ': ' + process.argv.slice(2).join(' ') + '\\n');\n",
   'src/app/entry.ts': "export const origin: string = 'source';\n",
 };
+
+/**
+ * The manifest of a package that holds only the stand-in: the subpath import of the launcher beside it.
+ */
+const STAND_IN_MANIFEST = '{"type":"module","imports":{"#bin/*":"./bin/*"}}\n';
+
+/**
+ * Copies the committed stand-in and the kit launcher beside it to `copy`, the stand-in's path in another package.
+ */
+const copyStandIn = Effect.fnUntraced(function* (copy: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const linked = path.join(import.meta.dirname, ...LINKED_BIN);
+
+  yield* fileSystem.copyFile(linked, copy);
+  yield* fileSystem.copyFile(path.join(path.dirname(linked), 'kit-launcher.mjs'), path.join(path.dirname(copy), 'kit-launcher.mjs'));
+});
 
 /**
  * Copies the committed stand-in into a temporary package holding the given files, and runs it with `settings check`.
@@ -61,13 +78,18 @@ const SOURCE_PACKAGE = {
 const runStandInWith = Effect.fnUntraced(function* (files: { readonly [file: string]: string }) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const checkout = yield* temporaryDirectory(files);
+
+  const checkout = yield* temporaryDirectory({
+    'package.json': STAND_IN_MANIFEST,
+    ...files,
+  });
+
   const copy = path.join(checkout, 'bin', 'harness-kit.mjs');
 
   yield* fileSystem.makeDirectory(path.dirname(copy), {
     recursive: true,
   });
-  yield* fileSystem.copyFile(path.join(import.meta.dirname, ...LINKED_BIN), copy);
+  yield* copyStandIn(copy);
 
   return yield* runBin(copy, ['settings', 'check']);
 });
@@ -101,7 +123,7 @@ layer(NodeServices.layer)('The harness-kit command as npm links it', (it) => {
       });
 
       assert.deepStrictEqual([run.exitCode, run.stdout], [2, '']);
-      assert.include(run.stderr, 'harness-kit could not load its command line');
+      assert.include(run.stderr, 'harness-kit cannot run: dist/cli.mjs could not be loaded');
     });
   });
 
@@ -132,16 +154,21 @@ layer(NodeServices.layer)('The harness-kit command as npm links it', (it) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const checkout = yield* temporaryDirectory();
+
+      const checkout = yield* temporaryDirectory({
+        'package.json': STAND_IN_MANIFEST,
+      });
+
       const copy = path.join(checkout, 'bin', 'harness-kit.mjs');
 
       yield* fileSystem.makeDirectory(path.dirname(copy));
-      yield* fileSystem.copyFile(path.join(import.meta.dirname, ...LINKED_BIN), copy);
+      yield* copyStandIn(copy);
 
       const run = yield* runBin(copy, ['settings', 'check']);
 
       assert.deepStrictEqual([run.exitCode, run.stdout], [2, '']);
-      assert.include(run.stderr, 'harness-kit is not built, so it cannot run: install the dependencies with npm ci');
+      assert.include(run.stderr, 'harness-kit cannot run: dist/cli.mjs is not built.');
+      assert.include(run.stderr, 'Fix: Run `npm ci` or `npm run build -w @microeinhundert/harness-kit`');
     });
   });
 });

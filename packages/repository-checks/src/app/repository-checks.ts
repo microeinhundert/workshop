@@ -10,6 +10,7 @@ import { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/covera
 import { ES_MODULES_CONSTRUCTOR } from '#src/features/workspace/lib/es-modules-constructor.ts';
 import { EXPORT_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/export-targets-constructor.ts';
 import { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
+import { KIT_LAUNCHERS_CONSTRUCTOR } from '#src/features/workspace/lib/kit-launchers-constructor.ts';
 import { PUBLISHED_REPOSITORY_CONSTRUCTOR } from '#src/features/workspace/lib/published-repository-constructor.ts';
 import { README_HEADINGS_CONSTRUCTOR } from '#src/features/workspace/lib/readme-headings-constructor.ts';
 import { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release-targets-constructor.ts';
@@ -36,6 +37,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   WORKSPACE_READMES_CONSTRUCTOR,
   README_HEADINGS_CONSTRUCTOR,
   ES_MODULES_CONSTRUCTOR,
+  KIT_LAUNCHERS_CONSTRUCTOR,
 ];
 
 /**

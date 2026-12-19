@@ -112,8 +112,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // The `harness-kit` command npm links is a committed stand-in for the bundled bin, since `npm ci` links executables
     // before the `prepare` script builds `dist/`: it may import nothing but a Node builtin, which exists before the
-    // install, and runs on whatever Node starts it, so it is held to the same rules as the bin's own check.
-    files: ['bin/harness-kit.mjs'],
+    // install, and runs on whatever Node starts it, so it and the kit launcher beside it are held to the same rules as
+    // the bin's own check.
+    files: ['bin/harness-kit.mjs', 'bin/kit-launcher.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {

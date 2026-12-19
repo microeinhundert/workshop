@@ -20,8 +20,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // A tool's bin runs these before it loads anything else, on whatever Node starts it, so they may not import Effect
     // or a module that does: they read Node's `process` global, reach `node:module` through `process.getBuiltinModule`
     // once the check has passed (an old Node fails to link a static import of an export it lacks before any code runs),
-    // and use the language's own arrays, strings, numbers and comparisons.
-    files: ['src/app/compile-cache.ts', 'src/app/supported-environment.ts'],
+    // and use the language's own arrays, strings, numbers and comparisons. The kit launcher runs before any build of
+    // the kit, from a copy in the kit's `bin/`, so it is held to the same rules.
+    files: ['src/app/compile-cache.ts', 'src/app/supported-environment.ts', 'src/app/kit-launcher.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {

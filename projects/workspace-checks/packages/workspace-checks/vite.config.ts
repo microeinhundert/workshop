@@ -11,9 +11,9 @@ import manifest from './package.json' with { type: 'json' };
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
     // The bin checks the platform and Node version before it loads anything else, on whatever Node starts it, so it may
-    // not import Effect or a module that does; the committed stand-in that npm links before the build is held to the
-    // same rules.
-    files: ['src/app/bin.ts', 'src/app/supported-environment.ts', 'bin/workspace-checks.mjs'],
+    // not import Effect or a module that does; the committed stand-in that npm links before the build, and the kit
+    // launcher it runs, are held to the same rules.
+    files: ['src/app/bin.ts', 'src/app/supported-environment.ts', 'bin/workspace-checks.mjs', 'bin/kit-launcher.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {
