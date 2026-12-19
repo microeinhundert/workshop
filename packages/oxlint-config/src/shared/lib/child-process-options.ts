@@ -264,7 +264,7 @@ const isCombinedCommand = (scope: MakeScope, call: ESTree.CallExpression, isOper
  * options, `make({ … })`…``), a command built from one by `pipeTo`, `prefix`, `setCwd` or `setEnv`, or a name bound by
  * a `const` to one.
  */
-export const isCommand = (scope: MakeScope, expression: ESTree.Node, depth = 0): boolean => {
+const isCommand = (scope: MakeScope, expression: ESTree.Node, depth = 0): boolean => {
   if (depth >= ALIAS_LIMIT) {
     return false;
   }

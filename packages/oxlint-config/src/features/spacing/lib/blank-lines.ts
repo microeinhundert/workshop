@@ -44,7 +44,7 @@ const isOnSameLine = (left: Located, right: Located): boolean => {
 /**
  * Whether a node starts and ends on the same line.
  */
-export const isSingleLine = (node: ESTree.Node): boolean => {
+const isSingleLine = (node: ESTree.Node): boolean => {
   return node.loc.start.line === node.loc.end.line;
 };
 

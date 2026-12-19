@@ -136,7 +136,7 @@ const unparsablePlaces = Effect.fn('unparsablePlaces')(function* (args: readonly
  * The line a fix run prints after it ran: how many problems the fix removed from the report of the run before it, and
  * how many remain in the report of a lint after it.
  */
-export const lintFixed = (before: number, after: number): string => {
+const lintFixed = (before: number, after: number): string => {
   return `Lint fixed ${Number.max(before - after, 0)} problem(s); ${after} remain.`;
 };
 

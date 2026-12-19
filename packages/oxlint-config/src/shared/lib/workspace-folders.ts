@@ -49,7 +49,7 @@ const NEGATION = '!';
  * those the `!` rules of `exclude` name: a negated workspace glob (`!packages/sandbox`) is such a rule of
  * `FileSystem.glob`, which reads nothing inside a folder it excludes.
  */
-export const workspaceFolders = Effect.fn('workspaceFolders')(function* (root: string, glob: string, exclude: readonly string[] = []) {
+const workspaceFolders = Effect.fn('workspaceFolders')(function* (root: string, glob: string, exclude: readonly string[] = []) {
   const fileSystem = yield* FileSystem.FileSystem;
 
   const manifests = yield* fileSystem.glob([`${glob}/package.json`, ...exclude], {

@@ -107,7 +107,7 @@ export const RESTRICTED_GLOBALS = [
  * Members of ECMAScript globals that an Effect module replaces. Globals that share their name with an Effect
  * module (`Array`, `Number`, `String`) are not listed, because the Effect import shadows them.
  */
-export const RESTRICTED_PROPERTIES = [
+const RESTRICTED_PROPERTIES = [
   {
     message: 'Use Number.max from effect, or Number.ReducerMax.combineAll for more than two values.',
     object: 'Math',
