@@ -44,6 +44,7 @@ layer(NodeServices.layer)('Compile cache', (it) => {
 
       const real = yield* temporaryDirectory({
         'dist/bin.mjs': binModule(compileCache),
+        'package.json': '{}',
       });
 
       const bundle = path.join(real, 'dist');
@@ -69,6 +70,35 @@ layer(NodeServices.layer)('Compile cache', (it) => {
 
       // Node keeps one folder per Node version and platform below the folder it is given.
       assert.deepStrictEqual([report.folder, path.dirname(report.cache)], [bundle, path.join(real, 'node_modules', '.cache', 'stand-in', 'compile-cache')]);
+    });
+  });
+
+  it.effect("keeps the cache in the package's node_modules/.cache when the bin runs from the source folder src/app", () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const compileCache = path.resolve(import.meta.dirname, '../../src/app/compile-cache.ts');
+
+      const real = yield* temporaryDirectory({
+        'package.json': '{}',
+        'src/app/bin.ts': binModule(compileCache),
+      });
+
+      const run = yield* runProcess(
+        ChildProcess.make('node', [path.join(real, 'src/app/bin.ts')], {
+          env: {
+            NODE_COMPILE_CACHE: undefined,
+            NODE_DISABLE_COMPILE_CACHE: undefined,
+            NODE_V8_COVERAGE: undefined,
+          },
+          extendEnv: true,
+          forceKillAfter: WRITE_GRACE,
+          stdin: 'ignore',
+        }),
+      );
+
+      const report = yield* decodeReport(run.stdout);
+
+      assert.deepStrictEqual(path.dirname(report.cache), path.join(real, 'node_modules', '.cache', 'stand-in', 'compile-cache'));
     });
   });
 });
