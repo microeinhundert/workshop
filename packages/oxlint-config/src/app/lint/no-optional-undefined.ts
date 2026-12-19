@@ -215,7 +215,12 @@ const checkSlot = ({ context, environment }: Lookups, slot: OptionalSlot) => {
     onSome: (fix) => {
       context.report({
         ...diagnostic,
-        fix,
+        suggest: [
+          {
+            fix,
+            messageId: 'dropUndefined',
+          },
+        ],
       });
     },
   });
@@ -261,8 +266,9 @@ export const noOptionalUndefined = defineRule({
     docs: {
       description: 'Disallow `| undefined` in the type of an optional property; the `?` alone marks it optional.',
     },
-    fixable: 'code',
+    hasSuggestions: true,
     messages: {
+      dropUndefined: 'Drop `| undefined`; callers that pass `undefined` explicitly then fail to compile, so check them.',
       optionalUndefined: 'Do not add `undefined` to the type of an optional property. Declare it optional only (`name?: T`), and omit the property instead of setting it to `undefined`.',
     },
     type: 'suggestion',

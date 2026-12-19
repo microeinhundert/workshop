@@ -12,33 +12,93 @@ ruleTester.run('house/no-optional-undefined', noOptionalUndefined, {
   invalid: [
     {
       code: 'interface User { readonly name?: string | undefined }',
-      errors: [ERROR],
-      output: 'interface User { readonly name?: string }',
+      errors: [
+        {
+          ...ERROR,
+          suggestions: [
+            {
+              messageId: 'dropUndefined',
+              output: 'interface User { readonly name?: string }',
+            },
+          ],
+        },
+      ],
+      output: null,
     },
     {
       code: 'type User = { name?: undefined | string };',
-      errors: [ERROR],
-      output: 'type User = { name?: string };',
+      errors: [
+        {
+          ...ERROR,
+          suggestions: [
+            {
+              messageId: 'dropUndefined',
+              output: 'type User = { name?: string };',
+            },
+          ],
+        },
+      ],
+      output: null,
     },
     {
       code: 'interface Props { readonly id?: string | undefined | number }',
-      errors: [ERROR],
-      output: 'interface Props { readonly id?: string | number }',
+      errors: [
+        {
+          ...ERROR,
+          suggestions: [
+            {
+              messageId: 'dropUndefined',
+              output: 'interface Props { readonly id?: string | number }',
+            },
+          ],
+        },
+      ],
+      output: null,
     },
     {
       code: 'interface Props { readonly done?: (() => void) | undefined }',
-      errors: [ERROR],
-      output: 'interface Props { readonly done?: (() => void) }',
+      errors: [
+        {
+          ...ERROR,
+          suggestions: [
+            {
+              messageId: 'dropUndefined',
+              output: 'interface Props { readonly done?: (() => void) }',
+            },
+          ],
+        },
+      ],
+      output: null,
     },
     {
       code: 'interface Props { readonly done?: undefined | (() => void) }',
-      errors: [ERROR],
-      output: 'interface Props { readonly done?: (() => void) }',
+      errors: [
+        {
+          ...ERROR,
+          suggestions: [
+            {
+              messageId: 'dropUndefined',
+              output: 'interface Props { readonly done?: (() => void) }',
+            },
+          ],
+        },
+      ],
+      output: null,
     },
     {
       code: 'class Box { value?: number | undefined; }',
-      errors: [ERROR],
-      output: 'class Box { value?: number; }',
+      errors: [
+        {
+          ...ERROR,
+          suggestions: [
+            {
+              messageId: 'dropUndefined',
+              output: 'class Box { value?: number; }',
+            },
+          ],
+        },
+      ],
+      output: null,
     },
     {
       code: 'interface Wide { readonly value?: undefined | string | undefined }',
@@ -71,9 +131,19 @@ ruleTester.run('house/no-optional-undefined', noOptionalUndefined, {
     },
     {
       code: 'type Flags = { [K in Keys]?: boolean | undefined };',
-      errors: [ERROR],
+      errors: [
+        {
+          ...ERROR,
+          suggestions: [
+            {
+              messageId: 'dropUndefined',
+              output: 'type Flags = { [K in Keys]?: boolean };',
+            },
+          ],
+        },
+      ],
       name: 'an optional mapped type',
-      output: 'type Flags = { [K in Keys]?: boolean };',
+      output: null,
     },
     {
       code: 'type Flags = { readonly [K in Keys]+?: undefined };',
