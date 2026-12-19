@@ -73,22 +73,34 @@ export const missingExport = (cause: unknown): Option.Option<MissingExport> => {
 };
 
 /**
- * The texts of the failures a swapped bundle causes.
+ * The texts of the failures a swapped bundle causes: V8's report of reading `bind` of an `undefined` export, which only
+ * a chunk that lacks what its importer expects leaves (a bug in a configuration reads other properties, or a `null`),
+ * and Effect's `Fiber.runLoop: Not a valid effect`.
  */
-const SWAPPED_BUNDLE_MARKS = ["'bind'", 'Fiber.runLoop: Not a valid effect'];
+const SWAPPED_BUNDLE_MARKS = ["Cannot read properties of undefined (reading 'bind')", 'Fiber.runLoop: Not a valid effect'];
+
+/**
+ * The text of a load failure: an `Error`'s message, or the string itself, which is how Effect's runtime rejects an
+ * import that ends in its `runLoop` defect; none for any other value.
+ */
+const failureText = (cause: unknown): Option.Option<string> => {
+  if (Predicate.isError(cause)) {
+    return Option.some(cause.message);
+  }
+
+  return Option.liftPredicate(cause, Predicate.isString);
+};
 
 /**
  * Whether a load failure has the form of a bundle swapped under the running load: a module of one build calls into
  * another build's chunk that lacks what it expects, which Node reports as a `TypeError` reading `bind` of nothing or
- * as Effect's `Fiber.runLoop: Not a valid effect`.
+ * as Effect's `Fiber.runLoop: Not a valid effect`, which reaches the import as an `Error` or as a bare string.
  */
 export const swappedBundle = (cause: unknown): boolean => {
-  if (!Predicate.isError(cause)) {
-    return false;
-  }
-
-  return Array.some(SWAPPED_BUNDLE_MARKS, (mark) => {
-    return String.includes(cause.message, mark);
+  return Option.exists(failureText(cause), (text) => {
+    return Array.some(SWAPPED_BUNDLE_MARKS, (mark) => {
+      return String.includes(text, mark);
+    });
   });
 };
 

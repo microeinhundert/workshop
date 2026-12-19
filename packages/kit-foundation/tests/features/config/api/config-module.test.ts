@@ -83,6 +83,46 @@ layer(NodeServices.layer)('Config module', (it) => {
     });
   });
 
+  it.effect('names a rebuild as the cause of a load that fails with the TypeError of a missing bind', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'demo.config.mjs': 'throw new TypeError("Cannot read properties of undefined (reading \'bind\')");\n',
+      });
+
+      const failure = yield* loadIn(root, 'demo.config.mjs').pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ConfigUnloadable');
+      assertTrue(pipe(failure.message, String.includes('while a build rewrites it')));
+      assertTrue(pipe(failure.fix, String.startsWith('Retry in a moment')));
+    });
+  });
+
+  it.effect('names a rebuild as the cause of a load that rejects with the bare string of Effect’s runLoop defect', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'demo.config.mjs': "throw 'Fiber.runLoop: Not a valid effect: undefined';\n",
+      });
+
+      const failure = yield* loadIn(root, 'demo.config.mjs').pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ConfigUnloadable');
+      assertTrue(pipe(failure.message, String.includes('while a build rewrites it')));
+    });
+  });
+
+  it.effect('words a load that fails with a bug of the configuration itself without a rebuild', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'demo.config.mjs': 'throw new TypeError("Cannot read properties of undefined (reading \'map\')");\n',
+      });
+
+      const failure = yield* loadIn(root, 'demo.config.mjs').pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ConfigUnloadable');
+      assertTrue(!pipe(failure.message, String.includes('build')));
+    });
+  });
+
   it.effect('reports a module without a default export as unloadable', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
