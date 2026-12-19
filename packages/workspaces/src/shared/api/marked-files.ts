@@ -8,7 +8,7 @@ import { MarkerNameInvalid } from '#src/shared/model/workspaces-failures.ts';
  * What a search for marked files takes: the folder it searches, and the marker's name (`node-only` for a line that
  * starts `// @node-only`).
  */
-export interface MarkedFilesOptions {
+interface MarkedFilesOptions {
   readonly folder: string;
   readonly marker: string;
 }
