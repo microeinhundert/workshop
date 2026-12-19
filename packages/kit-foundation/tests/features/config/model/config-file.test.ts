@@ -3,7 +3,7 @@ import { deepStrictEqual } from '@effect/vitest/utils';
 import { Option } from 'effect';
 
 import { ConfigInvalid, ConfigLoosened, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
-import { invalidConfig, loosenedConfig, missingExport, outdatedImportConfig, unloadableConfig } from '#src/features/config/model/config-file.ts';
+import { invalidConfig, loosenedConfig, missingExport, outdatedImportConfig, swappedBundle, unloadableConfig } from '#src/features/config/model/config-file.ts';
 import { DEMO_TOOL } from '#tests/helpers/demo-tool.ts';
 
 /**
@@ -79,6 +79,13 @@ describe('Config file', () => {
         message: 'The demo configuration /work/demo.config.json could not be loaded: `./Latch-f93e0d6b.mjs` does not export `Fy`, as when a bundle it loads holds the chunks of two builds while a build rewrites it.',
       }),
     );
+  });
+
+  it('reads a bundle swapped under a running load from the TypeError of a missing bind and the runLoop failure', () => {
+    deepStrictEqual(swappedBundle(new TypeError("Cannot read properties of undefined (reading 'bind')")), true);
+    deepStrictEqual(swappedBundle(new Error('Fiber.runLoop: Not a valid effect: undefined')), true);
+    deepStrictEqual(swappedBundle(new TypeError("Cannot read properties of undefined (reading 'map')")), false);
+    deepStrictEqual(swappedBundle('not an error'), false);
   });
 
   it('lists every loosening of a configuration that loosens the one it extends', () => {
