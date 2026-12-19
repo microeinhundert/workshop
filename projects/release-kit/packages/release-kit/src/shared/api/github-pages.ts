@@ -5,7 +5,7 @@ import { decodePages, decodeRelease } from '#src/shared/api/github-bodies.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { readCall } from '#src/shared/api/github-reads.ts';
 import { exchange, type GitHubCall, onSuccess, refusedBy, repositoryUrl, unreadable } from '#src/shared/api/github-rest.ts';
-import { GitHubAnswerBroken, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubAnswerBroken, GitHubFileFailed, GitHubNotAsExpected, GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { PagesSource } from '#src/shared/model/github-settings.ts';
 
 /**
@@ -26,6 +26,9 @@ export const pagesUrlOf = Effect.fnUntraced(function* (connection: GitHubConnect
           GitHubRequestFailed.make({
             fix: 'Turn GitHub Pages on for the repository with GitHub Actions as its source (Settings, Pages, Source), then rerun the job.',
             message: 'The repository has no GitHub Pages site to deploy to.',
+            reason: GitHubRefused.make({
+              status: 404,
+            }),
           }),
         ),
       ),
@@ -95,6 +98,7 @@ const assetId = Effect.fnUntraced(function* (connection: GitHubConnection, relea
     return yield* GitHubRequestFailed.make({
       fix: 'Rerun the job, so that its plan sees the release as it is now.',
       message: `GitHub Release ${release} has no asset ${name}.`,
+      reason: GitHubNotAsExpected.make({}),
     });
   }
 
@@ -140,6 +144,7 @@ const streamedTo = (fileSystem: FileSystem.FileSystem, call: GitHubCall, file: s
         return GitHubRequestFailed.make({
           fix: 'Check that the runner can write there, then rerun the job.',
           message: `${file} could not be written, ${call.doing}: ${error.message}.`,
+          reason: GitHubFileFailed.make({}),
         });
       }),
     );

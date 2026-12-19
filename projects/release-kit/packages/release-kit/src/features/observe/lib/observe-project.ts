@@ -60,7 +60,7 @@ const readableDeployments = Effect.fn('readableDeployments')(function* (config: 
           deployments,
         };
       }),
-      Effect.catchTag('GitHubRequestFailed', (failure) => {
+      Effect.catchReason('GitHubRequestFailed', 'GitHubRefused', (_refusal, failure) => {
         return Effect.succeed({
           deployments: Array.empty<Deployment>(),
           deploymentsUnread: `${failure.message} ${failure.fix}`,

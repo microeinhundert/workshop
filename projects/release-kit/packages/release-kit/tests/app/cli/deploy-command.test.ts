@@ -4,7 +4,7 @@ import { Command } from 'effect/cli';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import { failureTag, refusalTag } from '#tests/helpers/approval-scenario.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
@@ -175,6 +175,9 @@ layer(SCENARIO_SERVICES)('release-kit deploy', (it) => {
                 GitHubRequestFailed.make({
                   fix: 'Check the token.',
                   message: 'GitHub refused the status.',
+                  reason: GitHubRefused.make({
+                    status: 403,
+                  }),
                 }),
               );
             },

@@ -3,8 +3,95 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
+ * GitHub refused a request for a permission the token lacks: 403, or 404 (GitHub hides what a token may not see). A
+ * read that may stay unread (the settings check, the Deployments of `status`) recovers from this reason alone.
+ */
+export class GitHubRefused extends Schema.TaggedError<
+  GitHubRefused,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GitHubRefused', {
+  status: Schema.Finite,
+}) {}
+
+/**
+ * GitHub refused a request with a status that is no missing permission (401, 422, and so on): something a person
+ * corrects, and never left unread.
+ */
+export class GitHubRejected extends Schema.TaggedError<
+  GitHubRejected,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GitHubRejected', {
+  status: Schema.Finite,
+}) {}
+
+/**
+ * GitHub did not answer in the end, after the retries (or at once, for a request sent once).
+ */
+export class GitHubUnanswered extends Schema.TaggedError<
+  GitHubUnanswered,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GitHubUnanswered', {}) {}
+
+/**
+ * GitHub began its answer and broke it off or did not finish it in time.
+ */
+export class GitHubBrokenOff extends Schema.TaggedError<
+  GitHubBrokenOff,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GitHubBrokenOff', {}) {}
+
+/**
+ * GitHub answered with something release-kit cannot read: a bug of release-kit, or of GitHub.
+ */
+export class GitHubUnreadable extends Schema.TaggedError<
+  GitHubUnreadable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GitHubUnreadable', {}) {}
+
+/**
+ * The repository's `owner/name` could not be told.
+ */
+export class GitHubRepositoryUnknown extends Schema.TaggedError<
+  GitHubRepositoryUnknown,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GitHubRepositoryUnknown', {}) {}
+
+/**
+ * What GitHub holds is not what the run needs: a release without its asset, a tag it refused as present and does not
+ * list.
+ */
+export class GitHubNotAsExpected extends Schema.TaggedError<
+  GitHubNotAsExpected,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GitHubNotAsExpected', {}) {}
+
+/**
+ * A file the request reads or writes on the runner could not be used.
+ */
+export class GitHubFileFailed extends Schema.TaggedError<
+  GitHubFileFailed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GitHubFileFailed', {}) {}
+
+/**
  * A request to GitHub's REST API failed: the network, a permission the workflow token lacks, or an answer release-kit
- * cannot read.
+ * cannot read; its `reason` says which.
  */
 export class GitHubRequestFailed extends Schema.TaggedError<
   GitHubRequestFailed,
@@ -14,6 +101,7 @@ export class GitHubRequestFailed extends Schema.TaggedError<
 >()('GitHubRequestFailed', {
   fix: Schema.NonEmptyString,
   message: Schema.NonEmptyString,
+  reason: Schema.Union([GitHubBrokenOff, GitHubFileFailed, GitHubNotAsExpected, GitHubRefused, GitHubRejected, GitHubRepositoryUnknown, GitHubUnanswered, GitHubUnreadable]),
 }) {
   /**
    * What the command line prints: what failed, then the fix.

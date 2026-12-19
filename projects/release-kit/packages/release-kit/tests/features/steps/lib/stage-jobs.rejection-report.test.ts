@@ -4,7 +4,7 @@ import { Cause, Effect, Exit, Function, Option } from 'effect';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { deployJob } from '#src/features/steps/lib/stage-jobs.ts';
 import { Runner } from '#src/shared/api/runner.ts';
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { RunnerWriteFailed } from '#src/shared/model/runner-failures.ts';
 import { failureTag, stagedWorld } from '#tests/helpers/approval-scenario.ts';
 import { rejectOnNpm, summaryOf } from '#tests/helpers/release-scenario.ts';
@@ -22,6 +22,9 @@ const RECORDED_LINE = '## Deployments of widgets\n\n- @acme/widgets 1.3.0: its r
 const DELETE_REFUSED = GitHubRequestFailed.make({
   fix: 'Rerun the job.',
   message: 'GitHub refused to delete the release.',
+  reason: GitHubRefused.make({
+    status: 403,
+  }),
 });
 
 /**

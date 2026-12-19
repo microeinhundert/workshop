@@ -2,7 +2,7 @@ import { Array, Effect, FileSystem, Option, Path, Record, Ref, Schema, Struct, T
 
 import type { GitHubPort } from '#src/shared/api/github.ts';
 import type { SiteBuild, SitePort } from '#src/shared/api/site.ts';
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubNotAsExpected, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { AssetUpload } from '#src/shared/model/github-records.ts';
 import { type FakeWorld, readWorld, type World } from '#tests/helpers/fake-world.ts';
 
@@ -98,6 +98,7 @@ const assetContentsOf = Effect.fnUntraced(function* (world: FakeWorld, release: 
     return yield* GitHubRequestFailed.make({
       fix: 'Attach the asset to the release, then rerun the job.',
       message: `GitHub Release ${release} has no asset ${name}.`,
+      reason: GitHubNotAsExpected.make({}),
     });
   }
 

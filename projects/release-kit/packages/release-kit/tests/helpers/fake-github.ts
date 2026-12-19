@@ -1,7 +1,7 @@
 import { Array, Option, Record, Result, Struct } from 'effect';
 
 import type { GitHubPort } from '#src/shared/api/github.ts';
-import { AssetAlreadyExists, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
+import { AssetAlreadyExists, GitHubNotAsExpected, GitHubRequestFailed, TagAlreadyExists } from '#src/shared/model/github-failures.ts';
 import type { AssetUpload, GitHubRelease, PullRequest, PullRequestDraft, PullRequestText, ReleaseAsset, ReleaseDraft, TagRef } from '#src/shared/model/github-records.ts';
 import { fakeApproval } from '#tests/helpers/fake-approval.ts';
 import { fakeSettings } from '#tests/helpers/fake-settings.ts';
@@ -178,6 +178,7 @@ const requireOpenPullRequest = (state: World, number: number) => {
     return GitHubRequestFailed.make({
       fix: 'Open the pull request again, then run release-kit again.',
       message: `GitHub has no open pull request #${number}.`,
+      reason: GitHubNotAsExpected.make({}),
     });
   });
 };

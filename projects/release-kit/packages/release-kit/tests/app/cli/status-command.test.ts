@@ -5,7 +5,7 @@ import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
 import { moveByHand, releasedWorld } from '#tests/helpers/lane-scenario.ts';
 import { checkoutVersion, factsOf, onMaintainersMachine, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
@@ -85,6 +85,9 @@ const refusedByProxy = (api: string) => {
     GitHubRequestFailed.make({
       fix: 'Use a GitHub token with `Administration: read` access to the repository.',
       message: `GitHub answered 403: Access to this ${api} path is not permitted through this proxy.`,
+      reason: GitHubRefused.make({
+        status: 403,
+      }),
     }),
   );
 };
@@ -151,6 +154,9 @@ layer(SCENARIO_SERVICES, {
         GitHubRequestFailed.make({
           fix: 'Grant the token the permission.',
           message: 'GitHub answered 403: Resource not accessible by personal access token.',
+          reason: GitHubRefused.make({
+            status: 403,
+          }),
         }),
       );
 

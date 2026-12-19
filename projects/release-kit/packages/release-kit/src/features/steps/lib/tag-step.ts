@@ -3,7 +3,7 @@ import { Effect, Option } from 'effect';
 import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
 import { TagConflict } from '#src/features/steps/model/step-failures.ts';
 import { GitHub } from '#src/shared/api/github.ts';
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubNotAsExpected, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import type { TagRef } from '#src/shared/model/github-records.ts';
 
 /**
@@ -39,6 +39,7 @@ const reprobe = Effect.fn('tagStep.reprobe')(function* (release: TaggedRelease) 
     return yield* GitHubRequestFailed.make({
       fix: 'Rerun the job: GitHub refused the tag as present but does not list it yet.',
       message: `GitHub refused to create the tag ${release.tag} as already there, yet does not list it.`,
+      reason: GitHubNotAsExpected.make({}),
     });
   }
 

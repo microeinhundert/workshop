@@ -1,7 +1,7 @@
 import { Array, Effect, Predicate, Struct } from 'effect';
 
 import type { GitHubPort } from '#src/shared/api/github.ts';
-import { GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
+import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import type { FakeWorld } from '#tests/helpers/fake-world.ts';
 import { grants, type ShippedJob } from '#tests/helpers/shipped-jobs.ts';
@@ -16,6 +16,9 @@ const refused = (operation: string, permission: string) => {
     GitHubRequestFailed.make({
       fix: `Give the job \`${permission}\` in the reusable workflow.`,
       message: `Resource not accessible by integration: ${operation} needs \`${permission}\`, which the job's token lacks.`,
+      reason: GitHubRefused.make({
+        status: 403,
+      }),
     }),
   );
 };
