@@ -229,7 +229,7 @@ export default defineConfig({
         },
         {
           file: 'AGENTS.md',
-          reason: 'The agent instructions name the repository the issues live in, for `gh api`.',
+          reason: 'The agent instructions name the repository the issues and pull requests live in, for `gh api`.',
         },
         {
           file: 'apps/docs/CHANGELOG.md',
@@ -242,6 +242,10 @@ export default defineConfig({
         {
           file: 'docs/agents/issue-tracker.md',
           reason: "The issue tracker's commands name the repository their REST paths and searches address.",
+        },
+        {
+          file: 'harness.config.ts',
+          reason: 'The `merge-target` Policy names the repository whose pull requests it asks GitHub about, and accepts a `gh api` merge of no other.',
         },
         {
           file: 'package-lock.json',
