@@ -16,7 +16,7 @@ A rule with options declares them in `meta.schema` and `defaultOptions` and read
 
 ## The lint limits that rule code meets
 
-Rule code meets the package's own limits on nearly every function. Write these shapes at once:
+Rule code keeps the limits every package keeps, with no override of its own: it is the package's largest body of code, one configuration serves every package, and the shapes below are cheap once known (relaxing a limit for `src/app/lint/**` was weighed in #1989 and left). Rule code meets them on nearly every function. Write these shapes at once:
 
 - `eslint/max-params` (3): a parameter object destructured in the signature, `({ computed, key }: Keyed, name: string)` (`isKeyNamed` in `src/app/lint/no-discarded-failure-cause.ts`); pass `context` and the node as one object when a helper needs more than three values.
 - `eslint/max-nested-callbacks` (3): a named helper at module level that the callback calls (`guardCalls` and `joinKind` in `src/app/lint/prefer-predicate-combinators.ts`).
