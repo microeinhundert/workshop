@@ -40,7 +40,7 @@ export const freeSpace = Effect.fn('freeSpace')(function* (directory: string) {
  * The folders of the worktrees `git worktree list --porcelain` registers for the checkout at `mainRoot`, the main
  * checkout among them; none when git cannot list them.
  */
-export const registeredWorktrees = Effect.fnUntraced(function* (mainRoot: string) {
+const registeredWorktrees = Effect.fnUntraced(function* (mainRoot: string) {
   const path = yield* Path.Path;
 
   const listed = yield* gitRead(mainRoot, ['worktree', 'list', '--porcelain'], GIT_READ_DEADLINE);

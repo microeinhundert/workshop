@@ -35,23 +35,25 @@ export const mainCheckoutCommandsLoosenings = (central: MainCheckoutCommandsOpti
 };
 
 /**
- * The checkouts of one repository, as a worktree agent's call sees them: the main checkout and every linked worktree
- * git registers, the calling one among them.
+ * The checkouts of one repository, as a worktree agent's call sees them: the main checkout, the calling worktree and
+ * the linked worktrees git registers.
  */
 export interface Checkouts {
   readonly mainRoot: string;
+  readonly worktree: string;
   readonly worktrees: readonly string[];
 }
 
 /**
- * Whether a command's folder lies in the main checkout's own files: inside the main checkout, and inside none of the
- * linked worktrees (which usually live below it, under `.claude/worktrees/`).
+ * Whether a command's folder lies in the main checkout's own files: inside the main checkout, and inside neither the
+ * calling worktree, even where git's list misses it, nor any other linked worktree (which usually live below the main
+ * checkout, under `.claude/worktrees/`).
  */
-export const inMainCheckout = (path: Path.Path, folder: string, { mainRoot, worktrees }: Checkouts) => {
+export const inMainCheckout = (path: Path.Path, folder: string, { mainRoot, worktree, worktrees }: Checkouts) => {
   return (
     liesWithin(path, folder, mainRoot) &&
-    !Array.some(worktrees, (worktree) => {
-      return worktree !== mainRoot && liesWithin(path, folder, worktree);
+    !Array.some([worktree, ...worktrees], (linked) => {
+      return linked !== mainRoot && liesWithin(path, folder, linked);
     })
   );
 };
@@ -59,9 +61,9 @@ export const inMainCheckout = (path: Path.Path, folder: string, { mainRoot, work
 /**
  * What is wrong with a command, as the refusal tells it.
  */
-export interface MainCheckoutCommand {
+interface MainCheckoutCommand {
   /**
-   * The command as the shell would pass it, its words joined.
+   * The command, its words quoted as a shell reads them.
    */
   readonly command: string;
   /**

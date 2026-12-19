@@ -11,15 +11,16 @@ import { mainCheckoutCommandsLoosenings, MainCheckoutCommandsOptionsSchema } fro
  * refuses a Bash command that an agent working in a linked git worktree (the payload's `cwd`) would run in the main
  * checkout of its repository: after a `cd`, `pushd` or `popd` the parser follows, or with `git -C`. A folder inside
  * another linked worktree, which usually lies below the main checkout, and one the parser cannot follow are not
- * reported, and a call from the main checkout or from outside a repository is always allowed. The refusal names the
- * command, the main checkout and the same command aimed at the worktree; with `decision: "ask"` the user confirms
- * instead. It does not tell reads from writes, since a command that starts in the main checkout can write whatever it
- * reads. It fails open.
+ * reported, and a call from the main checkout, from outside a repository, from a worktree of a bare repository or
+ * where git cannot list the worktrees is always allowed. The refusal names the command, the main checkout and the same
+ * command aimed at the worktree's matching folder; with `decision: "ask"` the user confirms instead. It does not tell
+ * reads from writes, since a command that starts in the main checkout can write whatever it reads. Where the gate
+ * cannot read the worktree's git dir the rule decides, and the rule fails open.
  */
 export const MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR = builtInConstructor({
   admits: () => {
     return (input) => {
-      return linkedWorktreeOf(input.cwd).pipe(Effect.map(Option.isSome), Effect.orElseSucceed(Function.constFalse), Effect.catchDefect(Function.constant(Effect.succeed(false))));
+      return linkedWorktreeOf(input.cwd).pipe(Effect.map(Option.isSome), Effect.orElseSucceed(Function.constTrue));
     };
   },
   decide: ({ mainCheckoutCommandsRule }, options) => {

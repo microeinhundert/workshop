@@ -6,7 +6,7 @@ import { Array, Effect, Option, Path } from 'effect';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR } from '#src/features/worktree/lib/main-checkout-commands-constructor.ts';
-import { mainCheckoutCommandsLoosenings } from '#src/features/worktree/model/main-checkout-commands.ts';
+import { inMainCheckout, mainCheckoutCommandsLoosenings } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { bashIn } from '#tests/helpers/protected-project.ts';
@@ -116,6 +116,62 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
 
       assert.strictEqual(pushed._tag, 'Deny');
       assert.strictEqual(popped._tag, 'Allow');
+    });
+  });
+
+  it.effect('keeps the subfolder and the quoting of the command in the fix', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+
+      const below = yield* decide(worktree, `cd ${main}/projects/site && npm test`);
+      const quoted = yield* decide(worktree, `git -C ${main} commit -m "two words"`);
+
+      assert.include(Option.getOrThrow(denial(below)).fix, `cd ${worktree}/projects/site && npm test`);
+      assert.include(Option.getOrThrow(denial(quoted)).fix, `git -C ${worktree} commit -m 'two words'`);
+    });
+  });
+
+  it.effect('writes the fix as a command line that runs as written, a newline inside a word included', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+
+      const lines = yield* decide(worktree, `git -C ${main} commit -m "first\nsecond"`);
+
+      assert.include(Option.getOrThrow(denial(lines)).fix, `commit -m 'first\nsecond'`);
+    });
+  });
+
+  it.effect('allows every command of a worktree of a bare repository, which has no main checkout', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const { main } = yield* repositoryWithTwoWorktrees();
+      const parent = yield* temporaryDirectory();
+      const bare = path.join(parent, 'repo.git');
+      const worktree = path.join(parent, 'wt');
+
+      yield* git(parent, ['clone', '--quiet', '--bare', main, bare]);
+      yield* git(bare, ['worktree', 'add', '--quiet', '--detach', worktree]);
+
+      const plain = yield* decide(worktree, 'ls');
+      const sibling = yield* decide(worktree, `cd ${parent} && ls`);
+
+      assert.strictEqual(plain._tag, 'Allow');
+      assert.strictEqual(sibling._tag, 'Allow');
+    });
+  });
+
+  it.effect('never counts the calling worktree as the main checkout, even where git lists no worktree', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const checkouts = {
+        mainRoot: '/repo',
+        worktree: '/repo/.claude/worktrees/agent',
+        worktrees: [],
+      };
+
+      assert.isFalse(inMainCheckout(path, '/repo/.claude/worktrees/agent/src', checkouts));
+      assert.isTrue(inMainCheckout(path, '/repo/src', checkouts));
     });
   });
 

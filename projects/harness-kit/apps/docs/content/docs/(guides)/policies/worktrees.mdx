@@ -27,6 +27,7 @@ Set `decision` to `ask` and the user confirms the command instead of the agent b
 - **The folder a command runs in.** The shell parser follows `cd`, `pushd` and `popd` through the line, and `git -C` moves a git command.
 - **Inside the main checkout, outside every worktree.** Worktrees usually live below the main checkout (`.claude/worktrees/`), so a folder inside any linked worktree of the repository, the agent's own or another, is not reported.
 - **Reads count too.** The Policy does not tell a read from a write: a command that starts in the main checkout can write whatever it reads.
+- **Only the folder, not the paths a command names.** A command that runs in the worktree but names a file of the main checkout, as `rm /repo/notes.txt` or `cp a.txt /repo/`, is not reported, and neither is a git command that names a folder with `--git-dir` or `--work-tree`.
 
 </Accordion>
 </Accordions>
