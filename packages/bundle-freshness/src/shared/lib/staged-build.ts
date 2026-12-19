@@ -56,7 +56,7 @@ const swapIn = Effect.fn('swapIn')(function* (staging: string, target: string) {
  * What a kit adds to the swap of its build: a step that runs between the check of the lock and the swap, with the
  * finished build's folder and the target, while the previous build is still whole.
  */
-export interface StagedBuildOptions<Failure, Services> {
+interface StagedBuildOptions<Failure, Services> {
   readonly beforeSwap?: (staging: string, target: string) => Effect.Effect<void, Failure, Services>;
 }
 

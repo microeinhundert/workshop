@@ -8,7 +8,7 @@ import type { BundleConfig } from '#src/shared/model/bundle-config.ts';
  * What `ensureBuilt` runs: the check of the bundle, which finds nothing wrong with a current one, the build and,
  * optionally, what says that the build starts and for what problem, run under the lock just before the build.
  */
-export interface BuildSteps<ProblemFailure, ProblemServices, BuildFailure, BuildServices> {
+interface BuildSteps<ProblemFailure, ProblemServices, BuildFailure, BuildServices> {
   readonly announce?: (problem: string) => Effect.Effect<void, Config.ConfigError>;
   readonly build: Effect.Effect<unknown, BuildFailure, BuildServices>;
   readonly problem: Effect.Effect<Option.Option<string>, ProblemFailure, ProblemServices>;
