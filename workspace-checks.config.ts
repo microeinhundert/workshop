@@ -142,7 +142,7 @@ export default defineConfig({
       },
       {
         file: 'GLOSSARY-MAP.md',
-        projects: ['harness-kit', 'recast', 'release-kit', 'workspace-checks'],
+        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
         reason: 'The glossary map is the one index of the contexts, one per project.',
       },
       {
@@ -157,7 +157,7 @@ export default defineConfig({
       },
       {
         file: 'package-lock.json',
-        projects: ['harness-kit', 'recast', 'release-kit', 'workspace-checks'],
+        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
         reason: 'The lockfile names every workspace.',
       },
       {
@@ -309,6 +309,10 @@ export default defineConfig({
       {
         allowedIn: [],
         name: '@microeinhundert/openai-plugin-cli',
+      },
+      {
+        allowedIn: [],
+        name: '@microeinhundert/recast-',
       },
     ],
   },
