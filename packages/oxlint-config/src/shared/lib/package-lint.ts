@@ -142,11 +142,11 @@ export const lintFixed = (before: number, after: number): string => {
 
 /**
  * Prints {@link lintFixed} for a fix run, from the number of problems before it and a lint without fixing after it. A
- * report that cannot be read after the fix prints nothing.
+ * count that cannot be read after the fix, because the lint did not start or printed no report, prints nothing: the
+ * fixes are written by then.
  */
 const printFixed = Effect.fn('printFixed')(function* (args: readonly string[], before: number) {
-  const output = yield* jsonReport(args);
-  const report = yield* Effect.option(decodeReport(output));
+  const report = yield* Effect.option(Effect.flatMap(jsonReport(args), decodeReport));
 
   if (Option.isSome(report)) {
     yield* Console.log(lintFixed(before, report.value.diagnostics.length));

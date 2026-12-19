@@ -1,11 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Data, Effect, Function, Match, Number, Option, pipe, Predicate, Record, Ref, Result, Runtime, Sink, Stdio, Stream, String, Tuple } from 'effect';
+import { Array, Effect, Function, Match, Number, Option, pipe, Predicate, Record, Ref, Result, Runtime, Stdio, String, Tuple } from 'effect';
 import { type ChildProcess, ChildProcessSpawner, type CommandLine } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
 import type { LintRunFailed } from '#src/shared/lib/lint-run-failures.ts';
 import { fixRefused, LINT_PASSED, lintFailed, refuseUnparsable, runPackageLint } from '#src/shared/lib/package-lint.ts';
 import { unresolvedNamesNotice } from '#src/shared/lib/unresolved-names.ts';
+import { capturingStdio, finishedHandle, spawnerFailingFrom } from '#tests/helpers/lint-spawner.ts';
 
 /**
  * The executable and arguments of a command, or nothing for a pipeline of commands.
@@ -47,50 +48,6 @@ const environmentOf = (name: string) => {
       Match.orElse(Function.constant(undefined)),
     );
   };
-};
-
-/**
- * The standard I/O of a lint whose standard output is a terminal or not, as given, and appends what is written to it
- * to the given text.
- */
-const capturingStdio = (printed: Ref.Ref<string>, terminal: boolean) => {
-  return Stdio.make({
-    args: Effect.succeed([]),
-    stderr: Function.constant(Sink.drain),
-    stdin: Stream.empty,
-    stdout: () => {
-      return Sink.forEach((chunk: string | Uint8Array) => {
-        return Ref.update(printed, String.concat(Predicate.isString(chunk) ? chunk : new TextDecoder().decode(chunk)));
-      });
-    },
-    stdoutIsTerminal: Effect.succeed(terminal),
-  });
-};
-
-/**
- * The handle of a finished process that printed the given output and ended with the given exit code.
- */
-const finishedHandle = (exitCode: number, output: string) => {
-  const printed = Stream.make(new TextEncoder().encode(output));
-
-  return ChildProcessSpawner.makeHandle({
-    all: printed,
-    exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
-    exitStatus: Effect.succeed(
-      Data.taggedEnum<ChildProcessSpawner.ExitStatus>().Exited({
-        code: ChildProcessSpawner.ExitCode(exitCode),
-      }),
-    ),
-    getInputFd: Function.constant(Sink.drain),
-    getOutputFd: Function.constant(Stream.empty),
-    isRunning: Effect.succeed(false),
-    kill: Function.constant(Effect.void),
-    pid: ChildProcessSpawner.ProcessId(1),
-    stderr: Stream.empty,
-    stdin: Sink.drain,
-    stdout: printed,
-    unref: Effect.succeed(Effect.void),
-  });
 };
 
 /**
@@ -276,6 +233,20 @@ describe('runPackageLint', () => {
       });
 
       assert.deepStrictEqual(lines, ['Lint fixed 2 problem(s); 1 remain.', LINT_PASSED]);
+    });
+  });
+
+  it.effect('prints no count, and does not fail the run whose fixes are written, when the lint after the fix cannot start', () => {
+    return Effect.gen(function* () {
+      const printed = yield* Ref.make('');
+      const turns = yield* Ref.make(0);
+
+      const outcome = yield* runPackageLint(['--fix', 'src/a.ts']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerFailingFrom(turns, 2)), Effect.provideService(Stdio.Stdio, capturingStdio(printed, false)), Effect.result);
+
+      const lines = yield* TestConsole.logLines;
+
+      assert.strictEqual(outcome._tag, 'Success');
+      assert.notInclude(Array.join(Array.filter(lines, Predicate.isString), '\n'), 'Lint fixed');
     });
   });
 
