@@ -1,4 +1,4 @@
-import { Array, Console, Effect, Option, Record } from 'effect';
+import { Array, Console, Duration, Effect, Option, Record } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
 import housePlugin from '../src/app/plugin.ts';
@@ -26,14 +26,14 @@ const reportsOf = Effect.fn('reportsOf')(function* (linted: LintedPackage, asked
     yield* Console.error(`linting ${name}...`);
   }
 
-  const { exitCode, stdout: output } = yield* runLint(directory, name, ['--format', 'json']);
+  const [elapsed, { exitCode, stdout: output }] = yield* Effect.timed(runLint(directory, name, ['--format', 'json']));
 
   yield* checkExit(name, 'the lint run', exitCode);
 
   const hits = yield* readHits(linted, output, codes);
 
   if (progress) {
-    yield* Console.error(`linted ${name}: ${Array.flatten(Record.values(hits)).length} report(s)`);
+    yield* Console.error(`linted ${name}: ${Array.flatten(Record.values(hits)).length} report(s) in ${Duration.format(elapsed)}`);
   }
 
   return hits;
