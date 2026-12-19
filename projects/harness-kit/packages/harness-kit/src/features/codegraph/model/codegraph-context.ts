@@ -138,7 +138,7 @@ export const syncedContext = (root: string, exec: string) => {
 /**
  * How a context for an unsynced index reads.
  */
-export interface UnsyncedWording {
+interface UnsyncedWording {
   /**
    * Whether the context also says how to ask CodeGraph.
    */
@@ -221,7 +221,7 @@ export const lockedContext = (root: string, pid: number, { ask, exec }: Unsynced
 /**
  * How the context for an index being built reads.
  */
-export interface BuildingWording {
+interface BuildingWording {
   /**
    * Whether the context also says how to ask CodeGraph once the build ends.
    */

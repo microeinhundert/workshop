@@ -17,7 +17,7 @@ const SkipStateSchema = Schema.Literals(['cherry-pick', 'merge', 'rebase', 'reve
 /**
  * A git operation that, while in progress, spares its branch.
  */
-export type SkipState = typeof SkipStateSchema.Type;
+type SkipState = typeof SkipStateSchema.Type;
 
 /**
  * The options of the work-saved Policy, as a configuration writes them. Each option's meaning and default are on the

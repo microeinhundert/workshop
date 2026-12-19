@@ -45,7 +45,7 @@ const policyEntry = (policy: ReferencePolicy) => {
 /**
  * The reference folder's subfolder of the built-in Policies, one page each.
  */
-export const POLICIES_FOLDER = 'reference/policies';
+const POLICIES_FOLDER = 'reference/policies';
 
 /**
  * The URL of a built-in Policy's reference page, below `/docs/`.

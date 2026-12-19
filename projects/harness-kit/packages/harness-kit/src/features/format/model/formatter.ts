@@ -10,7 +10,7 @@ import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 /**
  * The placeholder of a formatter's command that stands for the edited file.
  */
-export const FILE_PLACEHOLDER = '{file}';
+const FILE_PLACEHOLDER = '{file}';
 
 /**
  * A formatter's command as a configuration writes it: the program, then its arguments, one of which holds `{file}`,

@@ -9,7 +9,7 @@ import { itemSchema, keywordsFor, propertySchema } from '#src/shared/model/refer
  * The language a value is written in: TypeScript, as a configuration writes it, or JSON with comments, as a protocol
  * message travels (without the comments).
  */
-export type CodeLanguage = 'jsonc' | 'ts';
+type CodeLanguage = 'jsonc' | 'ts';
 
 /**
  * A value to write as code, the JSON Schema it follows and the document that Schema's references resolve in.

@@ -9,7 +9,7 @@ import type { PolicyConstructor } from '#src/features/config/model/policy-constr
  * The extended configuration's entry and the local entry that overrides it, and the file that declares the extended
  * one, when known.
  */
-export interface OptionsPair {
+interface OptionsPair {
   readonly central: ConfigEntry;
   readonly centralFile: Option.Option<string>;
   readonly local: ConfigEntry;

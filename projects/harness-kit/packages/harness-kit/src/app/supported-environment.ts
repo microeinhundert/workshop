@@ -3,7 +3,7 @@ import { type SupportedEnvironment, unsupportedEnvironment } from '@microeinhund
 /**
  * The oldest major version of Node the kit runs on; the package manifest's `engines.node` names the same.
  */
-export const MINIMUM_NODE_MAJOR = 26;
+const MINIMUM_NODE_MAJOR = 26;
 
 /**
  * Where the kit runs: macOS and Linux, on Node {@link MINIMUM_NODE_MAJOR} or newer; the package manifest's `os` and
@@ -17,13 +17,6 @@ export const SUPPORTED_ENVIRONMENT: SupportedEnvironment = {
   ],
   tool: 'harness-kit',
 };
-
-/**
- * The platforms the kit runs on, as Node names them (`process.platform`); the package manifest's `os` lists the same.
- */
-export const SUPPORTED_PLATFORMS: readonly string[] = SUPPORTED_ENVIRONMENT.platforms.map((supported) => {
-  return supported.platform;
-});
 
 /**
  * How the bin answers in an environment the kit does not run in: the message, the stream it goes to and the exit code.

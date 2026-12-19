@@ -25,7 +25,7 @@ const jsonType = (value: Schema.Json) => {
 /**
  * The single value a property allows, when it allows one: the tag that tells the alternatives of a union apart.
  */
-export const tagOf = (property: Schema.Json): Option.Option<Schema.Json> => {
+const tagOf = (property: Schema.Json): Option.Option<Schema.Json> => {
   return pipe(
     Option.liftPredicate(property, isJsonObject),
     Option.flatMap(Record.get('enum')),

@@ -115,7 +115,7 @@ export const isRecordedProcess = (record: KeepAwakeRecord, info: ProcessInfo) =>
  * What the keep-awake Policy does once every Policy of a call has decided: `arm` (release the session's keep-awake
  * process and start a new one), `release` it, or `keep` things as they are.
  */
-export type KeepAwakeStep = 'arm' | 'keep' | 'release';
+type KeepAwakeStep = 'arm' | 'keep' | 'release';
 
 /**
  * Whether a Verdict refuses a prompt: Claude Code refuses it on a deny, a block-stop or a question.

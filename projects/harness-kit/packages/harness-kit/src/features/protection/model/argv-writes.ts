@@ -111,7 +111,7 @@ const givesScript = (arg: string) => {
 /**
  * A file a command names to write, as written, with the form that writes it.
  */
-export interface NamedWrite {
+interface NamedWrite {
   readonly file: string;
   readonly form: string;
   /**

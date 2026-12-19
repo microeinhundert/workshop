@@ -7,7 +7,7 @@ import { type OperationName, PROTOCOL_VERSION, RefusalResponseSchema } from '#sr
 /**
  * The messages of one operation, as its JSON Schemas are generated from them.
  */
-export interface OperationMessages {
+interface OperationMessages {
   readonly name: OperationName;
   readonly request: Schema.Top;
   readonly response: Schema.Top;

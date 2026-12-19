@@ -59,7 +59,7 @@ export const GlobSchema = Schema.NonEmptyString.check(
  * One segment of a path that may hold wildcards: a name as written (`Name`), a glob over one name (`Wildcard`), or a
  * `**` that spans any number of segments, none included (`AnyDepth`).
  */
-export type PathSegment = Data.TaggedEnum<{
+type PathSegment = Data.TaggedEnum<{
   readonly AnyDepth: {
     readonly [Key in never]: never;
   };
@@ -74,7 +74,7 @@ export type PathSegment = Data.TaggedEnum<{
 /**
  * Builds and matches path segments.
  */
-export const PathSegment = Data.taggedEnum<PathSegment>();
+const PathSegment = Data.taggedEnum<PathSegment>();
 
 /**
  * Whether a segment spans any number of segments.
@@ -84,7 +84,7 @@ const isAnyDepth = PathSegment.$is('AnyDepth');
 /**
  * A character that makes a segment match more than its own text: `*`, `?`, a `[…]` class or `{a,b}` alternatives.
  */
-export const WILDCARD = /[*?[{]/u;
+const WILDCARD = /[*?[{]/u;
 
 /**
  * A shell brace sequence, `{1..3}`, which names any of its steps: Effect's `Glob` has no such form, so it reads as `*`.

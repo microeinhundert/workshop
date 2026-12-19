@@ -63,7 +63,7 @@ export type PrExistsOptions = SharedOptions & typeof ExistsSectionSchema.Type;
  * commit (`stale_body`), an unresolved review thread without an `open` answer (`open_threads`), a draft whose finish
  * comment says it is ready at its head (`ready_when_finished`).
  */
-export const CurrencyCheckSchema = Schema.Literals(['ahead', 'open_threads', 'ready_when_finished', 'stale_body']);
+const CurrencyCheckSchema = Schema.Literals(['ahead', 'open_threads', 'ready_when_finished', 'stale_body']);
 
 /**
  * The token of `finishAuthors` that stands for the login of the pull request's author.

@@ -58,7 +58,7 @@ const stopRecorded = Effect.fnUntraced(function* (record: KeepAwakeRecord) {
  * process, so a PID handed since to another program or to another session's keep-awake process is left alive; then
  * removes the PID file.
  */
-export const releaseKeepAwake = Effect.fn('releaseKeepAwake')(function* (call: SessionCall) {
+const releaseKeepAwake = Effect.fn('releaseKeepAwake')(function* (call: SessionCall) {
   const sessionState = yield* SessionState;
   const record = yield* recorded(call);
 
@@ -141,7 +141,7 @@ const startAndRecord = (call: SessionCall, commands: readonly KeepAwakeCommand[]
  * rather than stacking a second one. A machine without any of the commands is not held awake, and nothing is written;
  * a process whose record cannot be written is stopped again.
  */
-export const armKeepAwake = Effect.fn('armKeepAwake')(function* (call: SessionCall, commands: readonly KeepAwakeCommand[]) {
+const armKeepAwake = Effect.fn('armKeepAwake')(function* (call: SessionCall, commands: readonly KeepAwakeCommand[]) {
   yield* releaseKeepAwake(call);
   yield* startAndRecord(call, commands);
 });
@@ -159,7 +159,7 @@ const commandsOf = (options: KeepAwakeOptions): readonly KeepAwakeCommand[] => {
 /**
  * What the keep-awake Policy answers: it decides nothing itself, so every call is allowed and nothing is printed.
  */
-export const allowEveryCall: Policy['run'] = Function.constant(Effect.succeed(DecisionSchema.cases.Allow.make({})));
+const allowEveryCall: Policy['run'] = Function.constant(Effect.succeed(DecisionSchema.cases.Allow.make({})));
 
 /**
  * What the keep-awake Policy with the given options does once a call's Verdict is known: arms, releases or keeps the

@@ -17,7 +17,7 @@ export const operationHeading = (contract: string, operation: string) => {
  * An example of a message as a code block of JSON with comments, each field's description above it, built from the
  * message's standalone JSON Schema.
  */
-export const messageBlock = (schema: Schema.Json) => {
+const messageBlock = (schema: Schema.Json) => {
   const document = documentOf(schema);
 
   return codeBlock(

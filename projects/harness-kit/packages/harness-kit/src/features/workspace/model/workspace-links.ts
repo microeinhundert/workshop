@@ -77,7 +77,7 @@ export interface MisresolvedPackage {
  * What the check found wrong with a checkout's links: where its `node_modules` leads when that is another folder's,
  * and the workspace packages that resolve elsewhere or not at all.
  */
-export interface LinkProblems {
+interface LinkProblems {
   readonly foreignModules: Option.Option<string>;
   readonly misresolved: readonly MisresolvedPackage[];
 }
