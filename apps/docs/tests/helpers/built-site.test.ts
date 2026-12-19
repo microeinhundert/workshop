@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Option, Path } from 'effect';
 
 import { siteHashes, writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
 import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
-import { builtSiteOf, checkBuiltSite } from '#tests/helpers/built-site.ts';
+import { builtSiteOf, checkBuiltSite, selectPagePaths } from '#tests/helpers/built-site.ts';
 
 /**
  * Writes a file with its text, below a folder that is there.
@@ -130,6 +130,38 @@ layer(NodeServices.layer)('checkBuiltSite', (it) => {
       const site = yield* builtSiteOf(app);
 
       assert.strictEqual(site, path.join(app, 'dist', 'pages'));
+    });
+  });
+
+  it.effect('keeps every page when no filter is set, and says so', () => {
+    return Effect.gen(function* () {
+      const selected = yield* selectPagePaths(['', 'docs/a', 'docs/b'], Option.none());
+
+      assert.deepStrictEqual(selected, {
+        complete: true,
+        paths: ['', 'docs/a', 'docs/b'],
+      });
+    });
+  });
+
+  it.effect('keeps the pages whose path holds an entry of the comma-separated filter, and says the run is partial', () => {
+    return Effect.gen(function* () {
+      const selected = yield* selectPagePaths(['', 'docs/guides/a', 'docs/guides/b', 'docs/reference/c'], Option.some('guides/a, reference'));
+
+      assert.deepStrictEqual(selected, {
+        complete: false,
+        paths: ['docs/guides/a', 'docs/reference/c'],
+      });
+    });
+  });
+
+  it.effect('fails naming the filter when it matches no page, so a typo cannot pass a run that checked nothing', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(selectPagePaths(['docs/a'], Option.some('nope')));
+
+      assert.strictEqual(failure._tag, 'SiteNotBuilt');
+      assert.include(failure.message, 'DOCS_PAGES');
+      assert.include(failure.message, 'nope');
     });
   });
 });

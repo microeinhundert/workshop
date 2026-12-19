@@ -2,13 +2,12 @@ import { assert, layer } from '@effect/vitest';
 import { Array, ByteSize, Duration, Effect, FileSystem, Number, Option, Path, pipe, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { GitReads } from '#src/features/git/api/git-reads.ts';
-import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import { MAX_ENTRY_SIZE } from '#src/features/session/api/session-state.ts';
 import { capturedLogs } from '#tests/helpers/captured-logs.ts';
 import type { FormatProject } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { ALLOWED, EXTENSION, markProject, marksAfter, markTextsAfter, markTextsAfterReading, writeNamed } from '#tests/helpers/shell-marks.ts';
+import { SILENT_GIT } from '#tests/helpers/silent-git.ts';
 
 /**
  * How many untracked files, with names this long, the working copy holds before the mark is taken: together their paths
@@ -20,19 +19,6 @@ const UNTRACKED_FILES = 400;
  * How many times `long-name-` a file name repeats.
  */
 const LONG_NAME_REPEAT = 20;
-
-/**
- * Git reads that give no answer, as on a machine where `git` cannot be started.
- */
-const SILENT_GIT = GitReads.of({
-  read: () => {
-    return Effect.fail(
-      GitReadFailed.make({
-        message: 'git status gave no answer: spawn git ENOENT',
-      }),
-    );
-  },
-});
 
 /**
  * Writes the untracked files whose long names make the mark of the working copy above the size a state entry is read

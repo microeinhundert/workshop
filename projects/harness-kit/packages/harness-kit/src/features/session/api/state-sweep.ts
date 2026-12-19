@@ -2,7 +2,7 @@ import { absentWhenMissing, absentWhenUnreadable, randomToken } from '@microeinh
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Clock, Duration, Effect, FileSystem, Function, Option, Path, pipe, type PlatformError, Predicate, String } from 'effect';
 
-import { placeOf, requireUsable, type SessionCall, trusted } from '#src/features/session/api/state-entry.ts';
+import { FOLDER_MODE, placeOf, requireUsable, type SessionCall, trusted } from '#src/features/session/api/state-entry.ts';
 import { CHECKED_MARKS } from '#src/features/session/api/worktree-marks.ts';
 import { type ListedEntry, staleEntries, type StaleQuestion } from '#src/features/session/model/stale-entries.ts';
 
@@ -209,18 +209,52 @@ const isFolder = Effect.fnUntraced(function* (entry: string) {
 });
 
 /**
+ * Moves a file to a place by renaming it where the file system refuses links, but not over an entry already there: the
+ * session's own entry is kept. Unlike a link, the check and the rename leave a window in which an entry may appear and
+ * be replaced, which only a file system that refuses links runs into.
+ */
+const renameUnlessPresent = Effect.fnUntraced(function* (from: string, to: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const present = yield* absentWhenMissing(fileSystem.lstat(to));
+
+  if (Option.isNone(present)) {
+    yield* fileSystem.rename(from, to);
+  }
+});
+
+/**
+ * Links a file to its new place, which fails where an entry of that name exists (the session's entry stays); where the
+ * file system refuses the link for another reason, the file is renamed there unless an entry is present.
+ */
+const putFileBack = Effect.fnUntraced(function* (from: string, to: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* fileSystem.link(from, to).pipe(
+    Effect.catchReason('PlatformError', 'AlreadyExists', Function.constant(Effect.void)),
+    Effect.catchTag('PlatformError', () => {
+      return renameUnlessPresent(from, to);
+    }),
+  );
+});
+
+/**
  * Puts what a folder set aside holds back under its session's name, without ever replacing an entry the session has
  * made: a folder is made at the new place (never renamed over it) and what the old one held is moved into it entry by
  * entry, a folder that both hold merged the same way; a file is linked there, which fails where an entry of that name
- * exists, so the session's entry stays as it wrote it even where it appeared between the sweep's look and the move.
- * What remains of the old one is removed.
+ * exists, so the session's entry stays as it wrote it even where it appeared between the sweep's look and the move; a
+ * file system that refuses links gets a rename that first looks for the entry ({@link renameUnlessPresent}). What
+ * remains of the old one is removed.
  */
 const putBack = Effect.fnUntraced(function* (from: string, to: string): Effect.fn.Return<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   if (yield* isFolder(from)) {
-    yield* fileSystem.makeDirectory(to).pipe(Effect.catchReason('PlatformError', 'AlreadyExists', Function.constant(Effect.void)));
+    yield* fileSystem
+      .makeDirectory(to, {
+        mode: FOLDER_MODE,
+      })
+      .pipe(Effect.catchReason('PlatformError', 'AlreadyExists', Function.constant(Effect.void)));
     const names = (yield* isFolder(to)) ? yield* fileSystem.readDirectory(from) : [];
 
     yield* Effect.forEach(
@@ -234,10 +268,11 @@ const putBack = Effect.fnUntraced(function* (from: string, to: string): Effect.f
       },
     );
   } else {
-    yield* fileSystem.link(from, to).pipe(Effect.catchReason('PlatformError', 'AlreadyExists', Function.constant(Effect.void)));
+    yield* putFileBack(from, to);
   }
 
   yield* fileSystem.remove(from, {
+    force: true,
     recursive: true,
   });
 });

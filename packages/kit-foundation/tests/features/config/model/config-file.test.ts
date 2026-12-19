@@ -84,8 +84,11 @@ describe('Config file', () => {
   it('reads a bundle swapped under a running load from the TypeError of a missing bind and the runLoop failure', () => {
     deepStrictEqual(swappedBundle(new TypeError("Cannot read properties of undefined (reading 'bind')")), true);
     deepStrictEqual(swappedBundle(new Error('Fiber.runLoop: Not a valid effect: undefined')), true);
+    deepStrictEqual(swappedBundle('Fiber.runLoop: Not a valid effect: undefined'), true);
     deepStrictEqual(swappedBundle(new TypeError("Cannot read properties of undefined (reading 'map')")), false);
+    deepStrictEqual(swappedBundle(new TypeError("Cannot read properties of null (reading 'bind')")), false);
     deepStrictEqual(swappedBundle('not an error'), false);
+    deepStrictEqual(swappedBundle(undefined), false);
   });
 
   it('lists every loosening of a configuration that loosens the one it extends', () => {

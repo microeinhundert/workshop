@@ -58,9 +58,15 @@ export interface RuleEntry {
 /**
  * A Policy constructor, as the configuration loader uses it.
  *
- * Build one with {@link policyConstructor}.
+ * Build one with {@link policyConstructor}. Its `Options` type is what the written options decode to; a list of
+ * constructors of any options takes the default.
  */
-export interface PolicyConstructor {
+export interface PolicyConstructor<Options = unknown> {
+  /**
+   * Decodes written options to the options the Policy's rule reads, with their type; the Schema's failure when they do
+   * not decode.
+   */
+  readonly decodeOptions: (options: Schema.Json) => Result.Result<Options, Schema.SchemaError>;
   /**
    * The default an entry may override.
    */
@@ -155,12 +161,13 @@ const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>, 
  * option decoding and loosenings) from `entryConstructor` of `@microeinhundert/kit-foundation`, and what a
  * Policy adds (its fail mode, hint facts, timeout and rule).
  */
-export const policyConstructor = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor => {
+export const policyConstructor = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor<Options> => {
   const generic = entryConstructor(definition);
   const { decodeOptions } = generic;
   const { timeoutOf } = definition;
 
   return {
+    decodeOptions,
     failMode: definition.failMode,
     hintFacts: definition.hintFacts ?? [],
     name: definition.name,

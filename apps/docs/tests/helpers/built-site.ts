@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
+import { Array, Config, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
 import { changedSinceBuild } from '#src/shared/lib/source-hashes.ts';
 import type { BuiltPage } from '#src/shared/model/site-links.ts';
@@ -119,6 +119,80 @@ export const builtPagePaths = Effect.gen(function* () {
     }),
     Array.sort(String.Order),
   );
+});
+
+/**
+ * The environment variable that limits the browser suites to some pages: a comma-separated list of text each chosen
+ * page's path holds, so a change to one page checks that page alone (`DOCS_PAGES=guides/first-steps npm test`).
+ */
+export const PAGES_VARIABLE = 'DOCS_PAGES';
+
+/**
+ * The pages a browser suite visits, and whether they are all the built site's pages.
+ */
+export interface SelectedPages {
+  readonly complete: boolean;
+  readonly paths: readonly string[];
+}
+
+/**
+ * The entries of a comma-separated filter, trimmed, without the empty ones.
+ */
+const filterEntries = (filter: string) => {
+  return pipe(
+    filter,
+    String.split(','),
+    Array.flatMap((entry) => {
+      return pipe(entry, String.trim, Option.liftPredicate(String.isNonEmpty), Option.toArray);
+    }),
+  );
+};
+
+/**
+ * The pages whose path holds an entry of the filter, a comma-separated list; every page without one. A filter that
+ * matches no page fails, since a run that visited none would pass.
+ */
+export const selectPagePaths = Effect.fn('selectPagePaths')(function* (paths: readonly string[], filter: Option.Option<string>) {
+  if (Option.isNone(filter)) {
+    const all: SelectedPages = {
+      complete: true,
+      paths,
+    };
+
+    return all;
+  }
+
+  const entries = filterEntries(filter.value);
+
+  const chosen = Array.filter(paths, (page) => {
+    return Array.some(entries, (entry) => {
+      return pipe(page, String.includes(entry));
+    });
+  });
+
+  if (!Array.isReadonlyArrayNonEmpty(chosen)) {
+    return yield* SiteNotBuilt.make({
+      message: `${PAGES_VARIABLE}=${filter.value} matches no page of the built site: it lists text that a page's path holds, comma-separated (\`docs/guides/first-steps\` or \`first-steps\`).`,
+    });
+  }
+
+  const partial: SelectedPages = {
+    complete: false,
+    paths: chosen,
+  };
+
+  return partial;
+});
+
+/**
+ * The pages the browser suites visit: every page of the built site, or those `DOCS_PAGES` names
+ * ({@link selectPagePaths}).
+ */
+export const selectedPagePaths = Effect.gen(function* () {
+  const paths = yield* builtPagePaths;
+  const filter = yield* Config.String(PAGES_VARIABLE).pipe(Config.option);
+
+  return yield* selectPagePaths(paths, filter);
 });
 
 /**

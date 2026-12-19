@@ -6,7 +6,7 @@ import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { accessibilityProblems, COLOR_SCHEMES } from '#tests/helpers/accessibility.ts';
-import { builtPagePaths } from '#tests/helpers/built-site.ts';
+import { selectedPagePaths } from '#tests/helpers/built-site.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 
 /**
@@ -27,7 +27,7 @@ export const accessibilitySuite = () => {
       'passes axe for WCAG 2.2 AA and its best practices, headings in order, on every page in the light and the dark theme',
       () => {
         return Effect.gen(function* () {
-          const paths = yield* builtPagePaths;
+          const { complete, paths } = yield* selectedPagePaths;
           const browser = yield* scopedBrowser;
 
           const urls = yield* HttpServer.addressFormattedWith((origin) => {
@@ -48,7 +48,7 @@ export const accessibilitySuite = () => {
             },
           );
 
-          assert.isAtLeast(urls.length, docsSource.getPages().length);
+          assert.isAtLeast(urls.length, complete ? docsSource.getPages().length : 1);
           assert.deepStrictEqual(Array.flatten(problems), []);
         });
       },

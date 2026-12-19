@@ -86,8 +86,8 @@ declare const BuiltInEntryType: unique symbol;
  * A Policy constructor built by {@link builtInConstructor}, the only kind `BUILT_IN_CONSTRUCTORS` lists. It carries, as
  * types only, the name an entry's `use` gives it and its options as an entry writes them.
  */
-export type BuiltInConstructor<Name extends string = string, Encoded = unknown> = Brand.Brand<'BuiltInConstructor'> &
-  PolicyConstructor & {
+export type BuiltInConstructor<Name extends string = string, Encoded = unknown, Options = unknown> = Brand.Brand<'BuiltInConstructor'> &
+  PolicyConstructor<Options> & {
     readonly [BuiltInEntryType]?: {
       readonly name: Name;
       readonly options: Encoded;
@@ -156,8 +156,8 @@ const onDemandRule = <Options, Rules>(definition: BuiltInConstructorDefinition<O
  * Builds a built-in constructor whose rule loads on demand: the descriptor is all a hook call loads with the
  * configuration, and the rule's module loads through `loadChunk` the first time a call it runs for reaches it.
  */
-export const builtInConstructor = <const Name extends string, Options, Encoded, Rules>(definition: BuiltInConstructorDefinition<Options, Rules, Name, Encoded>): BuiltInConstructor<Name, Encoded> => {
-  const markBuiltIn = Brand.nominal<BuiltInConstructor<Name, Encoded>>();
+export const builtInConstructor = <const Name extends string, Options, Encoded, Rules>(definition: BuiltInConstructorDefinition<Options, Rules, Name, Encoded>): BuiltInConstructor<Name, Encoded, Options> => {
+  const markBuiltIn = Brand.nominal<BuiltInConstructor<Name, Encoded, Options>>();
 
   return markBuiltIn(
     policyConstructor({
