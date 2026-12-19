@@ -75,13 +75,26 @@ const ownNames = (module: LinkedModule): readonly string[] => {
 };
 
 /**
- * The names a module exports: its own and, one level down, those of the modules it re-exports in full.
+ * The names a module exports: its own and those of the modules it re-exports in full, at any depth (`seen` holds the
+ * modules on the way here, which a cycle of `export *` would visit again).
  */
-const exportedNames = (modules: Modules, module: LinkedModule): readonly string[] => {
+const exportedNames = (modules: Modules, module: LinkedModule, seen: readonly string[] = []): readonly string[] => {
+  const path = [...seen, module.path];
+
   return Array.dedupe([
     ...ownNames(module),
     ...Array.flatMap(starTargets(module), (target) => {
-      return pipe(HashMap.get(modules, target), Option.toArray, Array.flatMap(ownNames));
+      if (Array.contains(path, target)) {
+        return [];
+      }
+
+      return pipe(
+        HashMap.get(modules, target),
+        Option.toArray,
+        Array.flatMap((next) => {
+          return exportedNames(modules, next, path);
+        }),
+      );
     }),
   ]);
 };

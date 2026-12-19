@@ -206,6 +206,11 @@ export default defineConfig({
           "harness-kit is released by release-kit (its ADR 0028): its release configuration imports release-kit's defineConfig, its manifest holds the devDependency, its lint runs after release-kit's build, and its agent instructions name the tool where they say how the kit is released.",
       },
       {
+        file: 'projects/workspace-checks/packages/workspace-checks/tests/features/exports/model/module-scan.test.ts',
+        projects: ['harness-kit'],
+        reason: "The scanner's test reads two modules of harness-kit by path, which once lost their exports to a regex literal.",
+      },
+      {
         file: 'projects/workspace-checks/packages/workspace-checks/',
         projects: ['release-kit'],
         reason:
