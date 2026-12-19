@@ -58,6 +58,8 @@ ruleTester.run('house/prefer-replicate-effect', preferReplicateEffect, {
   ],
   valid: [
     'const runs = Effect.forEach(Array.range(1, rounds), (round) => measure(project, round));',
+    'const runs = Effect.forEach(Array.range(0, rounds), () => measure(project));',
+    'const runs = Effect.forEach(Array.range(2, rounds), () => measure(project));',
     'const runs = Effect.forEach(Array.makeBy(count, (index) => index), () => measure(project));',
     'const runs = Effect.forEach(Array.makeBy(count, () => 0), (value) => measure(project, value));',
     'const runs = pipe(Array.range(1, rounds), Array.take(limit), Effect.forEach(() => measure(project)));',
