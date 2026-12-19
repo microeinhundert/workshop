@@ -6,7 +6,7 @@ import { SentrySdkSchema } from '#src/shared/lib/sentry-sdk.ts';
 /**
  * How severe an event is.
  */
-export const SentryLevelSchema = Schema.Literals(['fatal', 'error', 'warning', 'info', 'debug']);
+const SentryLevelSchema = Schema.Literals(['fatal', 'error', 'warning', 'info', 'debug']);
 
 /**
  * How severe an event is.
@@ -16,7 +16,7 @@ export type SentryLevel = typeof SentryLevelSchema.Type;
 /**
  * One frame of a stack trace.
  */
-export const SentryStackFrameSchema = Schema.Struct({
+const SentryStackFrameSchema = Schema.Struct({
   colno: Schema.optionalKey(Schema.Finite),
   filename: Schema.optionalKey(Schema.String),
   function: Schema.optionalKey(Schema.String),
@@ -36,7 +36,7 @@ export type SentryStackFrame = typeof SentryStackFrameSchema.Type;
 /**
  * How an exception reached Sentry, and whether the program handled it.
  */
-export const SentryMechanismSchema = Schema.Struct({
+const SentryMechanismSchema = Schema.Struct({
   handled: Schema.Boolean,
   type: Schema.String,
 });
@@ -49,7 +49,7 @@ export type SentryMechanism = typeof SentryMechanismSchema.Type;
 /**
  * One exception of an event: its type, its text and where it was thrown.
  */
-export const SentryExceptionSchema = Schema.Struct({
+const SentryExceptionSchema = Schema.Struct({
   mechanism: Schema.optionalKey(SentryMechanismSchema),
   stacktrace: Schema.optionalKey(
     Schema.Struct({
@@ -68,7 +68,7 @@ export type SentryException = typeof SentryExceptionSchema.Type;
 /**
  * Something that happened before an event, recorded to explain it.
  */
-export const SentryBreadcrumbSchema = Schema.Struct({
+const SentryBreadcrumbSchema = Schema.Struct({
   category: Schema.optionalKey(Schema.String),
   data: Schema.optionalKey(Schema.JsonObject),
   level: Schema.optionalKey(SentryLevelSchema),
@@ -85,7 +85,7 @@ export type SentryBreadcrumb = typeof SentryBreadcrumbSchema.Type;
 /**
  * The user an event happened for.
  */
-export const SentryUserSchema = Schema.Struct({
+const SentryUserSchema = Schema.Struct({
   email: Schema.optionalKey(Schema.String),
   id: Schema.optionalKey(SentryUserIdSchema),
   ipAddress: Schema.optionalKey(Schema.String),
@@ -104,7 +104,7 @@ export type SentryUser = typeof SentryUserSchema.Type;
 /**
  * How a span ended.
  */
-export const SentrySpanStatusSchema = Schema.Literals(['ok', 'cancelled', 'internal_error']);
+const SentrySpanStatusSchema = Schema.Literals(['ok', 'cancelled', 'internal_error']);
 
 /**
  * How a span ended.
@@ -114,7 +114,7 @@ export type SentrySpanStatus = typeof SentrySpanStatusSchema.Type;
 /**
  * The span an event happened in, or the root span of a transaction.
  */
-export const SentryTraceContextSchema = Schema.Struct({
+const SentryTraceContextSchema = Schema.Struct({
   data: Schema.optionalKey(Schema.JsonObject),
   op: Schema.optionalKey(Schema.String),
   origin: Schema.optionalKey(Schema.String),
@@ -138,7 +138,7 @@ export type SentryTraceContext = typeof SentryTraceContextSchema.Type;
 /**
  * A child span of a transaction.
  */
-export const SentrySpanSchema = Schema.Struct({
+const SentrySpanSchema = Schema.Struct({
   data: Schema.optionalKey(Schema.JsonObject),
   description: Schema.optionalKey(Schema.String),
   op: Schema.optionalKey(Schema.String),
@@ -166,17 +166,12 @@ export type SentrySpan = typeof SentrySpanSchema.Type;
 /**
  * The contexts of an event: the trace it happened in, and any others by name.
  */
-export const SentryContextsSchema = Schema.StructWithRest(
+const SentryContextsSchema = Schema.StructWithRest(
   Schema.Struct({
     trace: Schema.optionalKey(SentryTraceContextSchema),
   }),
   [Schema.JsonObject],
 );
-
-/**
- * The contexts of an event.
- */
-export type SentryContexts = typeof SentryContextsSchema.Type;
 
 /**
  * An error, message or transaction event, as Sentry's event payload holds it.

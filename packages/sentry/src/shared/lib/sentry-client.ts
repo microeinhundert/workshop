@@ -223,7 +223,7 @@ const clientOf = (state: ClientState) => {
  * Builds the client of a set of options, with its transport in the scope it is built in: closing the scope sends the
  * logs collected so far and waits up to the shutdown timeout for the envelopes in flight.
  */
-export const makeSentryClient = Effect.fnUntraced(function* (input: SentryOptions) {
+const makeSentryClient = Effect.fnUntraced(function* (input: SentryOptions) {
   const resolved = resolveSentryOptions(input);
   const dsn = yield* parseSentryDsn(input.dsn);
   const random = yield* Random.Random;

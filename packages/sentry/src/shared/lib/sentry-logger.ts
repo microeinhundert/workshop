@@ -25,7 +25,7 @@ export const logBodyOf = (parts: readonly unknown[]) => {
  * A logger that records every log as a breadcrumb and, with `enableLogs`, sends it as a Sentry log; a log the package
  * writes about itself, annotated `sentry.internal`, is left out so it cannot loop.
  */
-export const makeSentryLogger = Effect.map(Effect.service(SentryClient), (client) => {
+const makeSentryLogger = Effect.map(Effect.service(SentryClient), (client) => {
   return Logger.make((options) => {
     const annotations = options.fiber.getRef(References.CurrentLogAnnotations);
 
