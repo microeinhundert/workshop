@@ -73,6 +73,14 @@ describe('the transport', () => {
     });
   });
 
+  it.effect('logs a send that dies with the kind of its defect only, never its message', () => {
+    return Effect.gen(function* () {
+      const { logged } = yield* withInternalLogs('sentry_envelope_dropped', 'defect_kind', runWithSentry(captureMessage('checkout started'), {}, 'defect'));
+
+      assert.deepStrictEqual(logged, ['RangeError']);
+    });
+  });
+
   it.effect('keeps sending after a send fails to connect', () => {
     return Effect.gen(function* () {
       const { sent } = yield* runWithSentry(twoErrors, {}, 'network');

@@ -154,7 +154,7 @@ export const preferEffectFindFirstFilter = defineRule({
     },
     messages: {
       findFirstFilter:
-        'Searching the results of every effect for the first present one runs the effects after the first match too, and a failure there fails the whole search. Find the first match with `Effect.findFirstFilter(items, (item) => Effect.map(run(item), Result.fromOption(Function.constVoid)))`, which runs the effects only up to the first match and returns an `Option`.',
+        'Searching the results of every effect for the first present one runs the effects after the first match too, and a failure there fails the whole search. Find the first match with `Effect.findFirstFilter(items, (item) => Effect.map(run(item), Result.fromOption(Function.constVoid)))`, which runs the effects only up to the first match and returns an `Option`; for an effect that answers a `boolean`, `Effect.findFirst(items, (item) => run(item))`. Both run one element at a time, so a search that relied on the concurrency of its `Effect.forEach` becomes sequential.',
     },
     type: 'suggestion',
   },

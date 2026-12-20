@@ -93,7 +93,8 @@ export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string
 /**
  * Removes a build log by name; one that is gone already is no failure. It runs where nothing may change the answer (a
  * release, a best-effort cleanup), so one that fails is logged (`codegraph_build_log_removal_failed`, with the
- * failure's reason) and dropped, and one that dies is dropped too.
+ * failure's reason) and dropped, and one that dies is logged (`codegraph_build_log_removal_died`, with the defect) and
+ * dropped too.
  */
 const removeLog = (log: string) => {
   return FileSystem.FileSystem.use((fileSystem) => {

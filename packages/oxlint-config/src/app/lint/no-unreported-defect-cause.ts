@@ -260,7 +260,7 @@ export const noUnreportedDefectCause = defineRule({
     },
     messages: {
       ignoredDefect:
-        "This `Effect.catchDefect` handler ignores the defect, so a bug becomes its fallback with no trace. Drop the `catchDefect` and let the defect reach the caller (the harness-kit dispatcher logs it as `policy_failed_open`), or log it: use the handler's argument in an annotated log event, or report it first with `Effect.tapDefect`.",
+        "This `Effect.catchDefect` handler ignores the defect, so a bug becomes its fallback with no trace. Drop the `catchDefect` and let the defect reach a caller that reports it, or log it: use the handler's argument in an annotated log event, or report it first with `Effect.tapDefect`.",
       unreportedDefect:
         'This handler reads the cause only through `Cause.findError`/`Cause.findErrorOption`/`Cause.findFail`, so a defect, or an interruption the cause carries, becomes its fallback unreported. Report it first with `Effect.tapCause` (`Effect.tapDefect` sees defects alone) before this step, or read the whole cause.',
     },

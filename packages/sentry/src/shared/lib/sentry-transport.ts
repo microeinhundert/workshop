@@ -1,4 +1,4 @@
-import { Array, Clock, type Duration, Effect, type Fiber, FiberSet, Formatter, MutableRef, Option, Redacted } from 'effect';
+import { Array, Clock, type Duration, Effect, type Fiber, FiberSet, Function, MutableRef, Option, Predicate, Redacted } from 'effect';
 import { Headers, HttpClient, HttpClientRequest } from 'effect/http';
 
 import { isRateLimited, NO_RATE_LIMITS, type RateLimits, updateRateLimits } from '#src/shared/lib/rate-limits.ts';
@@ -117,7 +117,15 @@ const sendInBackground = Effect.fnUntraced(
         },
       }),
       Effect.catchDefect((defect) => {
-        return logDropped('send_defect').pipe(Effect.annotateLogs('defect', Formatter.format(defect)));
+        // The kind alone (an error's name): the defect's message and properties may hold the event or the DSN.
+        const kind = Option.match(Option.liftPredicate(defect, Predicate.isError), {
+          onNone: Function.constant('non-error'),
+          onSome: (error) => {
+            return error.name;
+          },
+        });
+
+        return logDropped('send_defect').pipe(Effect.annotateLogs('defect_kind', kind));
       }),
       Effect.ensuring(
         Effect.sync(() => {

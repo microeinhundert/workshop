@@ -25,9 +25,11 @@ export interface SentEnvelope {
 }
 
 /**
- * How the stand-in Sentry answers: a status with headers, or a failed connection.
+ * How the stand-in Sentry answers: a status with headers, a failed connection, or a client that dies (`defect`) with an
+ * error whose message holds the DSN.
  */
 export type SentryAnswer =
+  | 'defect'
   | 'network'
   | {
       readonly headers?: {
@@ -51,24 +53,30 @@ const bodyOf = (request: HttpClientRequest.HttpClientRequest) => {
 /**
  * The response of an answer to a request.
  */
-const respond = (request: HttpClientRequest.HttpClientRequest, answer: SentryAnswer) => {
-  if (answer !== 'network') {
-    return Effect.succeed(
-      HttpClientResponse.fromWeb(
-        request,
-        new Response(null, {
-          headers: answer.headers ?? {},
-          status: answer.status,
+const respond = (request: HttpClientRequest.HttpClientRequest, answer: SentryAnswer): Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError> => {
+  return Match.value(answer).pipe(
+    Match.when('defect', () => {
+      return Effect.die(new RangeError(`client broke sending to ${TEST_DSN}`));
+    }),
+    Match.when('network', () => {
+      return Effect.fail(
+        new HttpClientError.HttpClientError({
+          reason: new HttpClientError.TransportError({
+            request,
+          }),
         }),
-      ),
-    );
-  }
-
-  return Effect.fail(
-    new HttpClientError.HttpClientError({
-      reason: new HttpClientError.TransportError({
-        request,
-      }),
+      );
+    }),
+    Match.orElse((status) => {
+      return Effect.succeed(
+        HttpClientResponse.fromWeb(
+          request,
+          new Response(null, {
+            headers: status.headers ?? {},
+            status: status.status,
+          }),
+        ),
+      );
     }),
   );
 };
