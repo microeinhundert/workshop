@@ -19,6 +19,27 @@ const pathsOf = (digests: HashMap.HashMap<string, string>) => {
   return pipe(HashMap.keys(digests), Array.fromIterable, Array.sort(String.Order));
 };
 
+/**
+ * The file system whose listing cannot tell what an entry is, as some file systems answer: every entry is `Unknown`.
+ */
+const listingUnknown = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
+  return {
+    ...fileSystem,
+    readDirectoryEntries: (folder) => {
+      return fileSystem.readDirectoryEntries(folder).pipe(
+        Effect.map(
+          Array.map(({ name }): FileSystem.DirectoryEntry => {
+            return {
+              name,
+              type: 'Unknown',
+            };
+          }),
+        ),
+      );
+    },
+  };
+};
+
 layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto))('Content digests', (it) => {
   it.effect('contentDigests digests every file below the folder by its path, with / between its parts', () => {
     return Effect.gen(function* () {
@@ -68,6 +89,51 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto))('Content digest
       const digests = yield* contentDigests(path.join(root, 'Content'));
 
       assert.deepStrictEqual(pathsOf(digests), ['Generated/Maps/Stage.umap']);
+    });
+  });
+
+  it.effect('contentDigests learns the own type of an entry the listing types Unknown: a file is digested, a folder walked, a link passed over', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'Content/Generated/Maps/Stage.umap': 'map',
+        'Content/Generated/Meshes/SM_Truss.uasset': 'truss',
+        'Outside/Secret.uasset': 'outside',
+      });
+
+      yield* fileSystem.symlink(path.join(root, 'Outside/Secret.uasset'), path.join(root, 'Content/Generated/Linked.uasset'));
+      yield* fileSystem.symlink(path.join(root, 'Outside'), path.join(root, 'Content/LinkedFolder'));
+
+      const digests = yield* contentDigests(path.join(root, 'Content')).pipe(Effect.provideService(FileSystem.FileSystem, listingUnknown(fileSystem)));
+
+      assert.deepStrictEqual(pathsOf(digests), ['Generated/Maps/Stage.umap', 'Generated/Meshes/SM_Truss.uasset']);
+      assert.deepStrictEqual(HashMap.get(digests, 'Generated/Maps/Stage.umap'), Option.some(MAP_DIGEST));
+    });
+  });
+
+  it.effect('contentDigests fails with ContentUnreadable, naming the folder and the cause, where an entry the listing types Unknown cannot be looked at', () => {
+    return Effect.gen(function* () {
+      const unlookable = FileSystem.makeNoop({
+        exists: () => {
+          return Effect.succeed(true);
+        },
+        readDirectoryEntries: () => {
+          return Effect.succeed([
+            {
+              name: 'Stage.umap',
+              type: 'Unknown',
+            },
+          ]);
+        },
+      });
+
+      const failure = yield* contentDigests('Content').pipe(Effect.provideService(FileSystem.FileSystem, unlookable), Effect.flip);
+
+      assert.strictEqual(failure._tag, 'ContentUnreadable');
+      assert.isTrue(pipe(failure.message, String.startsWith('The content in Content could not be read: ')));
+      assert.include(failure.message, 'lstat');
     });
   });
 
