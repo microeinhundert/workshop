@@ -63,14 +63,27 @@ describe('Resolution', () => {
     assertNone(decode(text));
   });
 
-  it('reads scientific notation as the number it writes, 1e3 as 1000 pixels, since the template reads it as a decimal number', () => {
-    assert.deepStrictEqual(
-      decode('1e3x1440'),
-      Option.some({
-        height: 1440,
-        width: 1000,
-      }),
-    );
+  it.each([
+    {
+      text: '1920.0x1080',
+    },
+    {
+      text: '1920x1080.',
+    },
+    {
+      text: '.5x1080',
+    },
+    {
+      text: '+1920x1080',
+    },
+    {
+      text: '-0x1080',
+    },
+    {
+      text: '1e3x1440',
+    },
+  ])('refuses "$text", whose side is not written in digits alone, as a count of pixels is', ({ text }) => {
+    assertNone(decode(text));
   });
 
   it("writes a resolution as the engine's -ResX and -ResY switches", () => {

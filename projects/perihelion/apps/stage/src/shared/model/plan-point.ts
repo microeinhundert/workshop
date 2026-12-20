@@ -19,7 +19,9 @@ export type PlanPoint = typeof PlanPoint.Type;
 /**
  * A point in the form `<x>,<y>,<z>` (`-7.6,2.1,0.25`), decoded into a {@link PlanPoint}. Each coordinate is a decimal
  * number as the template reads one, so blank text, a space, `0x10` or `0b11` is no coordinate (which `Number()` would
- * read as 0, 16 or 3); scientific notation is a decimal number to the template, so `1e3` reads 1000. Decode-only:
+ * read as 0, 16 or 3), and neither is `1.`, a point with no digit after it; a sign and a leading point are, so `+1`
+ * reads 1, `.5` reads 0.5 and `-0` reads negative zero, which {@link planPointText} writes as `0`; scientific notation
+ * is a decimal number to the template, so `1e3` reads 1000. Decode-only:
  * {@link planPointText} writes a point.
  */
 const PlanPointTemplate = Schema.TemplateLiteralParser([Schema.Finite, ',', Schema.Finite, ',', Schema.Finite]).pipe(

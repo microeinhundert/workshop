@@ -52,6 +52,9 @@ describe('Plan point', () => {
     {
       text: '0b11,0o17,3',
     },
+    {
+      text: '1.,2,3',
+    },
   ])('decodes no point from "$text"', ({ text }) => {
     assertNone(decode(text));
   });
@@ -65,6 +68,31 @@ describe('Plan point', () => {
         up: 0,
       }),
     );
+  });
+
+  it('reads a leading plus as the number after it and a leading point as a fraction, +1 as 1 and .5 as 0.5 metres', () => {
+    assert.deepStrictEqual(
+      decode('+1,.5,-.5'),
+      Option.some({
+        across: 1,
+        toward: -0.5,
+        up: 0.5,
+      }),
+    );
+  });
+
+  it('reads -0 as negative zero, and writes it as 0, which the engine reads as the same place', () => {
+    const point = decode('-0,0,0');
+
+    assert.deepStrictEqual(
+      point,
+      Option.some({
+        across: -0,
+        toward: 0,
+        up: 0,
+      }),
+    );
+    assert.deepStrictEqual(Option.map(point, planPointText), Option.some('0,0,0'));
   });
 
   it('writes a point as the engine reads it, <x>,<y>,<z>, which decodes back into the same point', () => {

@@ -3,7 +3,8 @@ import { Schema, SchemaTransformation, Tuple } from 'effect';
 
 /**
  * The three channels of a colour as text, apart by commas: `<red>,<green>,<blue>`. Each channel is a decimal number as
- * the template reads one, so blank text, a space, `0x1` or `0b1` is no channel (which `Number()` would read as 0 or 1).
+ * the template reads one, so blank text, a space, `0x1`, `0b1` or `1.` is no channel (which `Number()` would read as 0
+ * or 1), while `+1` reads 1 and `.5` reads 0.5.
  */
 const ChannelsText = Schema.TemplateLiteralParser([Schema.Finite, ',', Schema.Finite, ',', Schema.Finite]);
 
