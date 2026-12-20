@@ -21,13 +21,14 @@ struct FPerihelionShow
 	float FlameLevel;
 	float FlameAge;
 	float Solo;
+	float WallLevel;
 	float3 Primary;
 	float3 Secondary;
 };
 
 // The show from the collection's fields, in `ShowParameters`' order: the scalars, then the vectors.
 FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float PhraseBeat, float Act, float CueLevel, float ScreenLook, float ScreenMotif, float MotifLevel, float BackdropLevel, float FlameLevel,
-	float FlameAge, float Solo, float4 Primary, float4 Secondary)
+	float FlameAge, float Solo, float WallLevel, float4 Primary, float4 Secondary)
 {
 	FPerihelionShow Show;
 	Show.Time = Time;
@@ -43,6 +44,7 @@ FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float Ph
 	Show.FlameLevel = FlameLevel;
 	Show.FlameAge = FlameAge;
 	Show.Solo = Solo;
+	Show.WallLevel = WallLevel;
 	Show.Primary = Primary.rgb;
 	Show.Secondary = Secondary.rgb;
 	return Show;

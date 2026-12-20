@@ -3,39 +3,46 @@
 #include "CoreMinimal.h"
 
 /**
- * The luminance of the stage's light sources at full content, in nits (candela per square metre), which their materials emit and Lumen spreads through the hall. The stage's camera exposes
- * manually at EV100 0 with a bias of -3 stops, so one nit reaches the tone curve as 0.125: a source at 8 nits sits at the curve's white, and the brightest parts of the content, up to twice
- * full, roll off in its shoulder instead of clipping.
+ * The luminance of the stage's light sources at full output, in nits (candela per square metre), the unit the engine's emission is in: each is a real product class's, read from its data sheet
+ * or derived from its flux and its emitting area where the sheet gives none. The camera's exposure is the lighting's to set for these numbers; an arena show's camera sits near EV100 5, where 38
+ * nits reaches the tone curve's white.
  */
 namespace Perihelion::ScreenLuminance
 {
-	/** The LED wall and its wings, seen from afar: each diode shines brighter by the share of its pitch it covers. Its content runs from a dark field to filaments many times full, so full sits just past the curve's white. */
-	inline constexpr float LedWall = 14.0f;
+	/**
+	 * The LED wall at full white with the master at 1, every LED wall surface alike: a coarse-pitch creative LED panel with diodes you can see (the class of outdoor-rated creative and mesh
+	 * panels at 20 to 30 mm pitch, 4,500 to 6,000 nits), 43 diodes a metre, so each diode's package puts out about 5,000 × (1/43 m)² ≈ 2.7 candela at full white. Indoors the desk runs it at
+	 * `ShowParameters::WallLevelIndoors` of this.
+	 */
+	inline constexpr float LedWall = 5000.0f;
 
-	/** The ribbons along the flown pods, at their full level: the wash a few nits, the rims' lamps past the curve's white. */
-	inline constexpr float Ribbon = 10.0f;
+	/**
+	 * The edge lights and the strips at full white: RGB pixel tape in a silicone diffuser (the class of neon-flex pixel tubes, 60 pixels a metre, about 600 lumens a metre through a 16 mm face):
+	 * 600 / (π × 0.016) ≈ 12,000 nits on the face, a third of it through the opal silicone.
+	 */
+	inline constexpr float EdgeLight = 4000.0f;
 
-	/** The edge lights along the platform's lips. */
-	inline constexpr float EdgeLight = 60.0f;
+	/** The strips: the same pixel tape as the edge lights. */
+	inline constexpr float Strip = EdgeLight;
 
-	/** The LED strips. */
-	inline constexpr float Strip = 60.0f;
+	/**
+	 * The spine's lensed pixels at full white, seen off their beam: a lensed RGBW pixel batten (the class of GLP's impression X4 Bar) whose lens shines about 10^6 nits inside its beam and a few
+	 * percent of that from the side, where the hall sees it.
+	 */
+	inline constexpr float SpineLed = 20000.0f;
 
-	/** The spine's lenses. */
-	inline constexpr float SpineLed = 60.0f;
+	/** The canopy's dots over the hall at full white: diffused 1 W pixel dots (about 40 lumens through a 30 mm dome): 40 / (π × 7.1e-4 m²) ≈ 18,000 nits. */
+	inline constexpr float Canopy = 18000.0f;
 
-	/** The canopy's dots over the hall. */
-	inline constexpr float Canopy = 12.0f;
+	/** A backlit control on a console or a player: an RGB-backlit rubber or acrylic key, about 300 nits. */
+	inline constexpr float LitControl = 300.0f;
 
-	/** The wash curtains' fans of light. */
-	inline constexpr float WashCurtain = 40.0f;
+	/** The small screens among the finishes, a player's waveform and the meter bars: a player's IPS display, about 450 nits. */
+	inline constexpr float SmallScreen = 450.0f;
 
-	/** A lit control on a console or a player. */
-	inline constexpr float LitControl = 40.0f;
+	/** The markers tinted with the act's colours: a low LED step light behind an opal lens, about 150 nits. */
+	inline constexpr float Marker = 150.0f;
 
-	/** The small screens among the finishes: a waveform, meter bars. */
-	inline constexpr float SmallScreen = 24.0f;
-
-	/** The markers tinted with the act's colours. */
-	inline constexpr float Marker = 16.0f;
+	/** The reflectance of a black-face LED panel when dark: black SMD packages on a black louvred mask, a diffuse albedo of about 0.03. */
+	inline constexpr float BlackFaceAlbedo = 0.03f;
 }

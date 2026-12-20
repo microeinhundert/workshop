@@ -1,7 +1,5 @@
 #pragma once
 
-#include "/Project/Perihelion/StageLed.ush"
-
 // The content of the small screens among the finishes, as linear colour relative to each screen's full brightness, which the finish material scales to nits. A point of a screen is its
 // mesh's first texture coordinate: u across, v down.
 
@@ -10,7 +8,7 @@
 float3 StageWaveform(float2 Coordinates, float Across, FPerihelionShow Show)
 {
 	const float Track = Coordinates.x + Show.Beat * 0.041 + floor(Across * 1.72) * 0.375;
-	const float Height = 0.07 + 0.14 * StageCellHash(float2(floor(Track * 97.0), 3.0)) + 0.16 * pow(0.5 + 0.5 * cos(Track * 47.0), 4.0);
+	const float Height = 0.07 + 0.14 * PerihelionHash(float2(floor(Track * 97.0), 3.0)) + 0.16 * pow(0.5 + 0.5 * cos(Track * 47.0), 4.0);
 	const float Up = 1.0 - Coordinates.y;
 
 	const float Bars = step(abs(Up - 0.51), Height) * (0.42 + 0.51 * step(0.23, frac(Coordinates.x * 66.0)));
