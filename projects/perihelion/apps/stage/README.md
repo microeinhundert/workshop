@@ -55,16 +55,16 @@ Every `unreal:*` command but `unreal:build`, `unreal:lint`, `unreal:mcp` and `un
 | `set-trusses`                   | Programs where a `--rail` or `--flown` batten hangs: `--height` in metres, `--tilt` in degrees, `--travel` from 0 to 1.                                 |
 | `set-lasers`                    | Programs a projector's look by `--index`: `--pattern`, `--level`, `--color`, `--phase` and the answer Cue's `--cue`, `--cue-level`, `--[no-]cued`.      |
 | `release`                       | Releases the programmer's values on the `--channel` named (repeatable), or on every channel.                                                            |
-| `get-property` / `set-property` | Reads or writes a property of any object by its object path (`--object`, `--property`, `--value <json>`).                                               |
+| `get-property` / `set-property` | Reads a property of any object by its object path (`--object`, `--property`); the stage's guard refuses every write (`--value <json>`) with 403.        |
 | `info`                          | Lists the routes Remote Control serves.                                                                                                                 |
 
 What the stage serves, on this machine only:
 
-| Port  | Server                                                                                              |
-| ----- | --------------------------------------------------------------------------------------------------- |
-| 30010 | Remote Control over HTTP: property reads and writes, and calls of the stage actor's functions only. |
-| 30020 | Remote Control over WebSocket, as above.                                                            |
-| 8111  | The editor's MCP server at `/mcp`, while `unreal:editor` runs.                                      |
+| Port  | Server                                                                                                                                        |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 30010 | Remote Control over HTTP: property reads and writes, and calls of the stage actor's functions only ([its API](../../docs/remote-control.md)). |
+| 30020 | Remote Control over WebSocket, as above, and the stage's state push.                                                                          |
+| 8111  | The editor's MCP server at `/mcp`, while `unreal:editor` runs.                                                                                |
 
 ## Limits
 

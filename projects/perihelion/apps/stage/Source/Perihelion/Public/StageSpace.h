@@ -12,6 +12,9 @@ namespace Perihelion::StageSpace
 	/** Unreal's unit is the centimetre, the stage plan's the metre. */
 	inline constexpr double CentimetresPerMetre = 100.0;
 
+	/** A turn of some degrees about an axis of the stage plan, still in the plan's frame (`Rotation` converts it): right-handed, so a positive turn about +y takes +z toward +x. */
+	PERIHELION_API FQuat PlanTurn(const FVector& PlanAxis, double Degrees);
+
 	/** A direction in the stage plan's frame, in Unreal's axes as `(-z, x, y)`, keeping its length; the swap flips the handedness. */
 	PERIHELION_API FVector Direction(const FVector& PlanDirection);
 
