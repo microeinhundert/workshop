@@ -11,7 +11,7 @@ The game serves Remote Control only on the loopback address (ADR 0037), started 
 
 What reaches the stage (ADR 0037):
 
-- **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own nine functions, and reads of a property (`PUT /remote/object/property` with `READ_ACCESS`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so does a property write.
+- **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own nine functions, and reads of the stage actor's state (`PUT /remote/object/property` with `READ_ACCESS` and one of `Seconds`, `View` and `ControlSource` as `propertyName`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so do a property write and a read of any other property or object.
 - **Functions.** `Config/DefaultRemoteControl.ini` names the nine one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
 - **Values.** A command with a field its struct does not have, an optional field as a bare value, a value of the wrong kind, an enumerator its enum does not name, a fraction for a whole number, a number that is not finite or one outside its field's range answers 403 with `{"errorMessage": "<why>"}`, which names the field by its path (`Command.Fixtures[3].Parameters.Pan is 400, outside -180 to 180.`). Nothing of a refused command is taken. No value is clamped: a value is in its range or refused; the moment (`SetTransport`'s `Seconds`), the watcher's turn (`SetView`'s `Yaw`) and the lasers' phases take any finite number and are wrapped into a loop or a circle.
 - **Browsers.** A request from a browser passes only from the Director's page, `http://127.0.0.1:5173` (`AllowedOrigin`); any other page's request and CORS preflight answer 401, so a website open in the browser cannot drive the stage. A request without an origin (curl, Node) passes.
@@ -103,13 +103,13 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 ### SetFixtures
 
-`Command`: `FPerihelionFixtures`, `{"Fixtures": [entry, …]}`. Entries apply in order; a later entry wins where two name the same Fixture, and an entry that names no Fixture is skipped. An entry names Fixtures by `Id`, or by `Group` and `Index`, or a whole `Group` without `Index`, and carries the `Parameters` to program:
+`Command`: `FPerihelionFixtures`, `{"Fixtures": [entry, …]}`. Entries apply in order; a later entry wins where two name the same Fixture. An `Index` past its group's last Fixture is refused with the group and its size (`Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.`). An entry names Fixtures by `Id`, or by `Group` and `Index`, or a whole `Group` without `Index`, and carries the `Parameters` to program:
 
 | Entry field  | Type   | Range                                                                         |
 | ------------ | ------ | ----------------------------------------------------------------------------- |
 | `Id`         | int    | 0 to 383, the place in `RigLayout::Fixtures()`; wins over `Group` and `Index` |
 | `Group`      | enum   | `EPerihelionFixtureGroup` (`EFixtureGroup`), below                            |
-| `Index`      | int    | from 0 within the group                                                       |
+| `Index`      | int    | from 0 to the group's size less one (the table below)                         |
 | `Parameters` | object | `FPerihelionFixtureParameters` (`FFixtureState`), below                       |
 
 | Parameter | Type   | Range and unit                                                                                                        |
@@ -135,7 +135,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 ### SetTrusses
 
-`Command`: `FPerihelionTrusses`, `{"Rails": [entry, …], "Flown": [entry, …]}`, each entry `{"Index": i, "Parameters": {…}}`: a Rail 0 to 6 from the audience's left, a Flown batten 0 to 19 in `RigLayout::FlownBattens()` order; an entry outside the range is skipped. The Fixtures a truss carries move with it.
+`Command`: `FPerihelionTrusses`, `{"Rails": [entry, …], "Flown": [entry, …]}`, each entry `{"Index": i, "Parameters": {…}}`: a Rail 0 to 6 from the audience's left, a Flown batten 0 to 19 in `RigLayout::FlownBattens()` order; an index outside the range is refused. The Fixtures a truss carries move with it.
 
 | Parameter | Type   | Range and unit                                                                                             |
 | --------- | ------ | ---------------------------------------------------------------------------------------------------------- |
@@ -145,7 +145,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 ### SetLasers
 
-`Command`: `FPerihelionLasers`, `{"Lasers": [{"Index": 0, "Parameters": {…}}, …]}`. `Index` is the projector, 0 to 5: the low pair, the wing pair, the upper pair, each left before right; an entry outside that range is skipped. The projector's beams follow its look.
+`Command`: `FPerihelionLasers`, `{"Lasers": [{"Index": 0, "Parameters": {…}}, …]}`. `Index` is the projector, 0 to 5: the low pair, the wing pair, the upper pair, each left before right; an index outside that range is refused. The projector's beams follow its look.
 
 | Parameter  | Type   | Range and unit                                                                  |
 | ---------- | ------ | ------------------------------------------------------------------------------- |
@@ -196,7 +196,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 | `TrussesSource`  | enum   | the same for the `Trusses` channel                                                   |
 | `LasersSource`   | enum   | the same for the `Lasers` channel                                                    |
 
-The stage actor's properties `Seconds`, `View` and `ControlSource` can also be read (`PUT /remote/object/property` with `READ_ACCESS`) and never written.
+The stage actor's properties `Seconds`, `View` and `ControlSource` can also be read (`PUT /remote/object/property` with `READ_ACCESS`), one named at a time, and never written; they are the only properties Remote Control answers.
 
 ## State push
 
@@ -293,3 +293,21 @@ The WebSocket, in the same run, in order: the client sent `stage.subscribe` and 
 The `object.call` message is unbound and went unanswered; twelve more pushes followed, about ten a second (`Seconds` from 46.47 to 47.69), until `stage.unsubscribe`.
 
 `/remote/info` lists the HTTP routes only, not the WebSocket messages `stage.subscribe` and `stage.unsubscribe`.
+
+A later run (`-PerihelionView=Floor -PerihelionTime=2.8`, 20 December 2026) read the stage actor's state and tried reads of anything else (each `PUT /remote/object/property` with `"access": "READ_ACCESS"`; `PerihelionStage` stands for `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`), then an `Index` at and past its group's last head:
+
+```json
+READ PerihelionStage "Seconds"        → 200 {"Seconds": 3.2000000059604643}
+READ PerihelionStage "View"           → 200 {"View": "Floor"}
+READ PerihelionStage "ControlSource"  → 200 {"ControlSource": "Playback"}
+READ PerihelionStage "bHidden"        → 403 {"errorMessage":"bHidden of /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
+READ PerihelionStage "RootComponent"  → 403 {"errorMessage":"RootComponent of /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
+READ PerihelionStage ""               → 403 {"errorMessage":"Every property of /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
+READ /Script/Engine.Default__KismetSystemLibrary "Seconds"
+→ 403 {"errorMessage":"Seconds of /Script/Engine.Default__KismetSystemLibrary is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
+READ /Game/Maps/Stage.Stage:PersistentLevel.WorldSettings "KillZ"
+→ 403 {"errorMessage":"KillZ of /Game/Maps/Stage.Stage:PersistentLevel.WorldSettings is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
+SetFixtures {"Command":{"Fixtures":[{"Group":{"Group":"Ladders"},"Index":{"Index":25},"Parameters":{"Dimmer":{"Dimmer":1}}}]}}  → 200, the last of the Ladders' 26
+SetFixtures {"Command":{"Fixtures":[{"Id":{"Id":3}},{"Group":{"Group":"Apron"},"Index":{"Index":55},"Parameters":{"Dimmer":{"Dimmer":1}}}]}}
+→ 403 {"errorMessage":"Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54."}
+```

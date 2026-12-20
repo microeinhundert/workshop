@@ -15,7 +15,9 @@
 #include "UObject/EnumProperty.h"
 #include "UObject/UnrealType.h"
 
+#include "PerihelionFixtureGroup.h"
 #include "PerihelionStage.h"
+#include "ShowFrame.h"
 #include "Stage/CommandRanges.h"
 #include "Stage/StageLog.h"
 
@@ -269,7 +271,31 @@ namespace Perihelion::RemoteControlGuard
 			return Object;
 		}
 
-		/** Why a property request may not go on: it writes. */
+		/** Whether a property is part of the stage actor's own state: declared on the stage actor itself and readable, never writable, from outside. */
+		bool IsStageState(const FProperty& Property)
+		{
+			return Property.GetOwnerClass() == APerihelionStage::StaticClass() && Property.HasAllPropertyFlags(CPF_BlueprintVisible | CPF_BlueprintReadOnly);
+		}
+
+		/** The names of the stage actor's state, as a refusal lists them: `Seconds, View and ControlSource`. */
+		FString StageStateNames()
+		{
+			TArray<FString> Names;
+
+			for (TFieldIterator<FProperty> Property(APerihelionStage::StaticClass(), EFieldIteratorFlags::ExcludeSuper); Property; ++Property)
+			{
+				if (IsStageState(**Property))
+				{
+					Names.Add(Property->GetName());
+				}
+			}
+
+			const FString Last = Names.Num() > 1 ? Names.Pop() : FString();
+
+			return Last.IsEmpty() ? FString::Join(Names, TEXT(", ")) : FString::Join(Names, TEXT(", ")) + TEXT(" and ") + Last;
+		}
+
+		/** Why a property request may not go on: it writes, or it reads anything but the stage actor's own state. */
 		TOptional<FString> RefusalOfProperty(const FJsonObject& Request)
 		{
 			FString Access;
@@ -278,6 +304,87 @@ namespace Perihelion::RemoteControlGuard
 			if (Request.HasField(TEXT("propertyValue")) || (Request.TryGetStringField(TEXT("access"), Access) && Access != TEXT("READ_ACCESS") && Access != TEXT("NO_ACCESS")) || (Request.TryGetBoolField(TEXT("resetToDefault"), bIsReset) && bIsReset))
 			{
 				return FString(TEXT("A property is only read through Remote Control: the stage is driven by its functions."));
+			}
+
+			FString ObjectPath;
+			FString PropertyName;
+			Request.TryGetStringField(TEXT("objectPath"), ObjectPath);
+			Request.TryGetStringField(TEXT("propertyName"), PropertyName);
+			const UObject* const Object = ObjectPath.IsEmpty() ? nullptr : StaticFindObject(UObject::StaticClass(), nullptr, *ObjectPath);
+			// Without a property name Remote Control answers every property of the object, so a read names one.
+			const FProperty* const Property = Object && Object->IsA<APerihelionStage>() && !PropertyName.IsEmpty() ? FindFProperty<FProperty>(APerihelionStage::StaticClass(), FName(PropertyName)) : nullptr;
+
+			if (!Property || !IsStageState(*Property))
+			{
+				return FString::Printf(TEXT("%s of %s is not the stage's state: only the stage actor's %s are read."), PropertyName.IsEmpty() ? TEXT("Every property") : *PropertyName, *ObjectPath, *StageStateNames());
+			}
+
+			return {};
+		}
+
+		/** An optional field's value in a command's JSON, none where the field is left out or `{}`; the command has passed the field checks, so the field is `{"<name>": <value>}` where it is set. */
+		TSharedPtr<FJsonValue> HeldValueOf(const FJsonObject& Object, const TCHAR* const Field)
+		{
+			const TSharedPtr<FJsonObject>* Wrapper = nullptr;
+
+			if (!Object.TryGetObjectField(Field, Wrapper))
+			{
+				return nullptr;
+			}
+
+			const TSharedPtr<FJsonValue>* const Held = (*Wrapper)->Values.Find(Field);
+
+			return Held ? *Held : nullptr;
+		}
+
+		/**
+		 * Why a `SetFixtures` command may not reach the desk: an entry's index lies past the last head of its group. Checked before the field checks, so the answer names the group even where the
+		 * index is also past the largest group; an entry whose group or index is malformed is left to the field checks.
+		 */
+		TOptional<FString> RefusalOfFixtureIndices(const FJsonObject& Parameters)
+		{
+			const TSharedPtr<FJsonObject>* Command = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (!Parameters.TryGetObjectField(TEXT("Command"), Command) || !(*Command)->TryGetArrayField(TEXT("Fixtures"), Entries))
+			{
+				return {};
+			}
+
+			const UEnum* const Groups = StaticEnum<EPerihelionFixtureGroup>();
+
+			for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
+			{
+				const TSharedPtr<FJsonObject>* Fields = nullptr;
+
+				if (!(*Entries)[Entry]->TryGetObject(Fields))
+				{
+					continue;
+				}
+
+				const TSharedPtr<FJsonValue> Group = HeldValueOf(**Fields, TEXT("Group"));
+				const TSharedPtr<FJsonValue> Index = HeldValueOf(**Fields, TEXT("Index"));
+				FString GroupName;
+				double Number = 0.0;
+
+				if (!Group || !Index || !Group->TryGetString(GroupName) || !Index->TryGetNumber(Number))
+				{
+					continue;
+				}
+
+				const int64 GroupValue = Groups->GetValueByNameString(GroupName);
+
+				if (GroupValue < 0 || GroupValue >= FixtureGroupCount)
+				{
+					continue;
+				}
+
+				const int32 Size = FixtureGroupSizes[GroupValue];
+
+				if (Number >= Size)
+				{
+					return FString::Printf(TEXT("Command.Fixtures[%d].Index is %g, past the last head of %s, whose %d heads are 0 to %d."), Entry, Number, *Groups->GetNameStringByValue(GroupValue), Size, Size - 1);
+				}
 			}
 
 			return {};
@@ -391,6 +498,14 @@ namespace Perihelion::RemoteControlGuard
 
 	TOptional<FString> RefusalOf(const UFunction& Function, const FJsonObject& Parameters)
 	{
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetFixtures))
+		{
+			if (TOptional<FString> Refusal = RefusalOfFixtureIndices(Parameters))
+			{
+				return Refusal;
+			}
+		}
+
 		for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : Parameters.Values)
 		{
 			const FProperty* const Parameter = FieldOf(Function, Entry.Key);
