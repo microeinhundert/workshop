@@ -1,10 +1,7 @@
-import * as NodeChildProcessSpawner from '@effect/platform-node/NodeChildProcessSpawner';
-import * as NodeFileSystem from '@effect/platform-node/NodeFileSystem';
-import * as NodePath from '@effect/platform-node/NodePath';
 import { DecisionSchema, defineConfig, GIT_SAFETY, type HookInput, HookInputSchema, PUBLISHING } from '@microeinhundert/harness-kit';
-import { markedFiles } from '@microeinhundert/workspaces';
-import { Array, Duration, Effect, Layer, Option, Path } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Duration, Effect, Layer, Option } from '@microeinhundert/harness-kit/effect';
+import { NodeChildProcessSpawner, NodeFileSystem, NodePath } from '@microeinhundert/harness-kit/effect/platform-node';
+import { ChildProcess, ChildProcessSpawner } from '@microeinhundert/harness-kit/effect/process';
 
 /**
  * The folder of harness-kit's source, relative to the repository root.
@@ -12,48 +9,42 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 const HARNESS_KIT_SOURCE = 'projects/harness-kit/packages/harness-kit/src';
 
 /**
- * The files of harness-kit that make up its public surface, relative to the repository root: its published entries,
- * its command line and flags, its configuration's Schema, the constructors of its built-in Policies and the Schemas of
- * their options, its presets and its protocol, the modules the docs site's reference is generated from
- * (`projects/harness-kit/packages/harness-kit/tooling/reference/`). A change to one updates the kit's docs in the same
- * change (AGENTS.md).
+ * The files `whenChanged` wakes the docs check for: all of harness-kit's source, which the check narrows to its public
+ * surface.
+ */
+const HARNESS_KIT_SOURCE_FILES = [`${HARNESS_KIT_SOURCE}/**`];
+
+/**
+ * The files of the source that changed since the diff base (committed, uncommitted or untracked) and make up the kit's
+ * public surface, one per line: its published entries, its command line and flags, its configuration's Schema, the
+ * constructors of its built-in Policies and the Schemas of their options, its presets and its protocol, the modules the
+ * docs site's reference is generated from (`projects/harness-kit/packages/harness-kit/tooling/reference/`). A change
+ * to one updates the kit's docs in the same change (AGENTS.md).
  *
- * Each of them starts with the marker `// @public-surface`, and the list is read from the markers, so no path is
- * written here: a new module of the surface joins by its marker, and a deleted one leaves the list.
- * The search is an Effect, run here once as the configuration loads: a failure of it (the folder missing or
- * unreadable) fails the load, which the kit reports.
+ * Each of them has a line that starts with the marker `// @public-surface` (as `carriesMarker` of
+ * `@microeinhundert/workspaces` reads it), so no path is written here: a new module of the surface joins by its
+ * marker, and a deleted one leaves the list. The markers are read by the check's command when it runs, never as the
+ * configuration loads, which every hook call does: searching there loaded a second, unbundled Effect and walked the
+ * folder on every tool call.
  */
-const HARNESS_KIT_PUBLIC_SURFACE = await Effect.runPromise(
-  Effect.gen(function* () {
-    const path = yield* Path.Path;
-
-    const marked = yield* markedFiles({
-      folder: path.join(import.meta.dirname, HARNESS_KIT_SOURCE),
-      marker: 'public-surface',
-    });
-
-    return Array.map(marked, (file) => {
-      return `${HARNESS_KIT_SOURCE}/${file}`;
-    });
-  }).pipe(Effect.provide(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))),
-);
+const CHANGED_SURFACE = [
+  `{ git diff --name-only {diff_base} -- ${HARNESS_KIT_SOURCE}; git ls-files --others --exclude-standard -- ${HARNESS_KIT_SOURCE}; } | sort -u |`,
+  'while IFS= read -r file; do',
+  `if [ -f "$file" ] && grep -Eq '^// @public-surface([^A-Za-z0-9_-]|$)' "$file"; then echo "$file"; fi;`,
+  'done',
+].join(' ');
 
 /**
- * The public surface as git pathspecs, each a glob as `whenChanged` reads it.
- */
-const SURFACE_PATHSPECS = HARNESS_KIT_PUBLIC_SURFACE.map((glob) => {
-  return `':(glob)${glob}'`;
-}).join(' ');
-
-/**
- * Fails when the kit's docs did not change since the diff base (neither a tracked file of `projects/harness-kit/packages/harness-kit/docs/`
- * differs from it nor a new one is there), naming each surface file that changed: the stop check blocks once for each
- * state of its output, so a later change to another surface file blocks again.
+ * Fails when a surface file changed since the diff base and the kit's docs did not (neither a tracked file of
+ * `projects/harness-kit/packages/harness-kit/docs/` differs from it nor a new one is there), naming each surface file
+ * that changed: the stop check blocks once for each state of its output, so a later change to another surface file
+ * blocks again.
  */
 const HARNESS_KIT_DOCS_CHECK = [
-  'if git diff --quiet {diff_base} -- projects/harness-kit/packages/harness-kit/docs && [ -z "$(git ls-files --others --exclude-standard -- projects/harness-kit/packages/harness-kit/docs)" ]; then',
+  `changed="$(${CHANGED_SURFACE})";`,
+  'if [ -n "$changed" ] && git diff --quiet {diff_base} -- projects/harness-kit/packages/harness-kit/docs && [ -z "$(git ls-files --others --exclude-standard -- projects/harness-kit/packages/harness-kit/docs)" ]; then',
   'echo "harness-kit\'s public surface changed, but projects/harness-kit/packages/harness-kit/docs did not: update the slice\'s file in projects/harness-kit/packages/harness-kit/docs (and the pages of projects/harness-kit/apps/docs/content/docs that cover it) in the same change, or say in the hand-off why no doc changes. Changed:";',
-  `{ git diff --name-only {diff_base} -- ${SURFACE_PATHSPECS}; git ls-files --others --exclude-standard -- ${SURFACE_PATHSPECS}; } | sort -u;`,
+  'echo "$changed";',
   'exit 1;',
   'fi',
 ].join(' ');
@@ -352,7 +343,7 @@ export default defineConfig({
         ],
         run: HARNESS_KIT_DOCS_CHECK,
         when: 'always',
-        whenChanged: HARNESS_KIT_PUBLIC_SURFACE,
+        whenChanged: HARNESS_KIT_SOURCE_FILES,
       },
       use: 'stop-command',
     },
