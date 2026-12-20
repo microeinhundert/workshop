@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { readJson } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, readJson } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
-import { Array, Deferred, Effect, Exit, Fiber, Number, Option, Ref, String } from 'effect';
+import { Array, Duration, Effect, Exit, Fiber, Number, Option, Ref, String } from 'effect';
 
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import { LINT_CONCURRENCY } from '#src/shared/lib/source-lint.ts';
@@ -39,6 +39,12 @@ const NAMING_FINDING: StandInFinding = {
 const MANY_SOURCES = Array.makeBy(LINT_CONCURRENCY + 2, (index) => {
   return `Source/Perihelion/Private/Score/Unit${index}.cpp`;
 });
+
+/**
+ * How long on the test clock a stand-in run waits, which the test never moves the clock past: a run under way that the
+ * lint has to interrupt, and the timer `forkUntilSleeping` waits for before the test counts the runs started.
+ */
+const UNENDING_RUN = Duration.hours(1);
 
 /**
  * A clang-tidy whose runs take turns with the other fibers before they answer, finding nothing, and the most runs it
@@ -221,25 +227,14 @@ layer(NodeServices.layer, {
 
   it.effect('interrupts the runs of clang-tidy under way when the lint is interrupted', () => {
     return Effect.gen(function* () {
-      const started = yield* Deferred.make<void>();
       const starts = yield* Ref.make(0);
       const stopped = yield* Ref.make(0);
-
-      /**
-       * Counts a run as started, and completes `started` once both units' runs are under way.
-       */
-      const countStart = Effect.flatMap(Ref.updateAndGet(starts, Number.increment), (count) => {
-        if (count < 2) {
-          return Effect.void;
-        }
-
-        return Deferred.succeed(started, undefined);
-      });
 
       const clangTidy = ClangTidy.of({
         find: Effect.succeed({
           run: () => {
-            return countStart.pipe(
+            return Ref.update(starts, Number.increment).pipe(
+              Effect.andThen(Effect.sleep(UNENDING_RUN)),
               Effect.andThen(Effect.never),
               Effect.onInterrupt(() => {
                 return Ref.update(stopped, Number.increment);
@@ -250,9 +245,10 @@ layer(NodeServices.layer, {
         }),
       });
 
-      const fiber = yield* Effect.forkChild(runLint([], clangTidy));
+      const fiber = yield* forkUntilSleeping(runLint([], clangTidy));
+      const started = yield* Ref.get(starts);
 
-      yield* Deferred.await(started);
+      assert.strictEqual(started, 2, 'runs started before the lint was interrupted');
       yield* Fiber.interrupt(fiber);
 
       const exit = yield* Fiber.await(fiber);
