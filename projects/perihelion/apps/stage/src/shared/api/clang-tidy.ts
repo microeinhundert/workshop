@@ -1,6 +1,6 @@
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
-import { Array, Context, Effect, FileSystem, Function, Layer, Option, Path, pipe, String } from 'effect';
+import { Array, Context, Effect, FileSystem, Function, Layer, Option, Path, Schema, SchemaTransformation, String, Tuple } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { ClangTidyPort, FoundClangTidy, TidyRequest, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
@@ -25,9 +25,25 @@ const KNOWN_HOMEBREW_ROOTS = ['/opt/homebrew', '/usr/local'];
 const LLVM_FORMULAS = [`llvm@${PINNED_MAJOR}`, 'llvm'];
 
 /**
- * The version of LLVM a clang-tidy prints for `--version` (`Homebrew LLVM version 23.1.7`).
+ * The line in which a clang-tidy prints its version of LLVM for `--version` (`Homebrew LLVM version 23.1.7`).
  */
-const VERSION_LINE = /LLVM version (?<version>\d+\.\d+\.\d+)/u;
+const VersionLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralParser([Schema.String, 'LLVM version ', Schema.Int, '.', Schema.Int, '.', Schema.Int]), SchemaTransformation.passthroughSupertype()));
+
+/**
+ * Reads a line as the version line, none where it is not one.
+ */
+const decodeVersionLine = Schema.decodeOption(VersionLine);
+
+/**
+ * The version of LLVM a clang-tidy prints for `--version`, none where no line names one.
+ */
+const printedVersion = (printed: string) => {
+  return Array.findFirst(String.split(printed, '\n'), (line) => {
+    return Option.map(decodeVersionLine(line), (parts) => {
+      return `${Tuple.get(parts, 2)}.${Tuple.get(parts, 4)}.${Tuple.get(parts, 6)}`;
+    });
+  });
+};
 
 /**
  * What to run where clang-tidy is missing or of another LLVM.
@@ -94,12 +110,7 @@ const versionOf = Effect.fnUntraced(function* (binary: string) {
     }),
   ).pipe(Effect.map(printedBy), Effect.orElseSucceed(Function.constant('')));
 
-  return pipe(
-    String.match(printed, VERSION_LINE),
-    Option.flatMap(({ groups }) => {
-      return Option.fromUndefinedOr(groups?.version);
-    }),
-  );
+  return printedVersion(printed);
 });
 
 /**

@@ -13,6 +13,11 @@ import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 const LLVM_23 = 'Homebrew LLVM version 23.1.7\n  Optimized build.\n';
 
 /**
+ * What a clang-tidy of LLVM 23.1.7 built by LLVM itself prints for `--version`: the version below a heading.
+ */
+const LLVM_23_UPSTREAM = 'LLVM (http://llvm.org/):\n  LLVM version 23.1.7\n  Optimized build.\n';
+
+/**
  * What a clang-tidy of an older LLVM prints for `--version`.
  */
 const LLVM_22 = 'Homebrew LLVM version 22.1.0\n  Optimized build.\n';
@@ -120,6 +125,16 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
 
       assert.strictEqual(clangTidy.version, '23.1.7');
       assert.deepStrictEqual(linesOf(processes), ['brew --prefix', `${root}/opt/llvm/bin/clang-tidy --version`]);
+    });
+  });
+
+  it.effect("reads the version from the line that names it, below the heading of LLVM's own build", () => {
+    return Effect.gen(function* () {
+      const root = yield* homebrewWithLlvm;
+      const { result } = yield* withScriptedProcesses(located([]), homebrewAnswers(brewNaming(root), LLVM_23_UPSTREAM));
+      const clangTidy = yield* Effect.fromResult(result);
+
+      assert.strictEqual(clangTidy.version, '23.1.7');
     });
   });
 

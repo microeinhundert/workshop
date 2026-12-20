@@ -1,4 +1,4 @@
-import { Array, Number, Option, Order, pipe, String } from 'effect';
+import { Array, Number, Option, Order, pipe, Schema, SchemaTransformation, String, Tuple } from 'effect';
 
 /**
  * What clang-tidy found at one place of the project's C++: the file (relative to the project where it lies in it), the
@@ -14,15 +14,27 @@ export interface LintFinding {
 
 /**
  * A line in which clang-tidy reports a finding, `<file>:<line>:<column>: <warning|error>: <message> [<check>]`; a
- * `note:` line, which explains the finding above it, and the excerpt of the source below it do not match.
+ * `note:` line, which explains the finding above it, and the excerpt of the source below it do not decode.
  */
-const FINDING_LINE = /^(?<file>.+?):(?<line>\d+):(?<column>\d+): (?:warning|error): (?<message>.*) \[(?<check>[^\]]+)\]$/u;
+const FindingLine = Schema.String.pipe(
+  Schema.decodeTo(Schema.TemplateLiteralParser([Schema.String, ':', Schema.Int, ':', Schema.Int, ': ', Schema.Literals(['warning', 'error']), ': ', Schema.String, ' [', Schema.String, ']']), SchemaTransformation.passthroughSupertype()),
+);
+
+/**
+ * Reads a line as a finding line, none where it is not one.
+ */
+const decodeFindingLine = Schema.decodeOption(FindingLine);
 
 /**
  * A note that places the finding above it inside a macro's expansion, naming the file that defines the macro (relative
  * to the engine's `Engine/Source` for the engine's macros).
  */
-const MACRO_NOTE_LINE = /^(?<file>.+?):\d+:\d+: note: expanded from macro '/u;
+const MacroNoteLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralParser([Schema.String, ':', Schema.Int, ':', Schema.Int, ": note: expanded from macro '", Schema.String]), SchemaTransformation.passthroughSupertype()));
+
+/**
+ * Reads a line as a note of a macro's expansion, none where it is not one.
+ */
+const decodeMacroNoteLine = Schema.decodeOption(MacroNoteLine);
 
 /**
  * The checks that read the arguments of the engine's assertion macros by design (`check(Count++)`), whose findings
@@ -59,24 +71,16 @@ const projectFile = (file: string, root: string) => {
 /**
  * The finding a line of clang-tidy's output reports, none for a line that reports none.
  */
-const findingOf = (line: string, root: string): Option.Option<LintFinding> => {
-  return pipe(
-    String.match(line, FINDING_LINE),
-    Option.flatMap(({ groups }) => {
-      return Option.fromUndefinedOr(groups);
-    }),
-    Option.flatMap(({ check = '', column = '', file = '', line: row = '', message = '' }) => {
-      return Option.map(Option.all([Number.parse(row), Number.parse(column)]), ([parsedLine, parsedColumn]): LintFinding => {
-        return {
-          check,
-          column: parsedColumn,
-          file: projectFile(file, root),
-          line: parsedLine,
-          message,
-        };
-      });
-    }),
-  );
+const findingOf = (line: string, root: string) => {
+  return Option.map(decodeFindingLine(line), (parts): LintFinding => {
+    return {
+      check: Tuple.get(parts, 10),
+      column: Tuple.get(parts, 4),
+      file: projectFile(Tuple.get(parts, 0), root),
+      line: Tuple.get(parts, 2),
+      message: Tuple.get(parts, 8),
+    };
+  });
 };
 
 /**
@@ -84,15 +88,9 @@ const findingOf = (line: string, root: string): Option.Option<LintFinding> => {
  * `Source/`, by the engine or in a header the reflection tool generated.
  */
 const isForeignMacroNote = (line: string, root: string) => {
-  return pipe(
-    String.match(line, MACRO_NOTE_LINE),
-    Option.flatMap(({ groups }) => {
-      return Option.fromUndefinedOr(groups?.file);
-    }),
-    Option.exists((file) => {
-      return !String.startsWith(file, `${root}/Source/`);
-    }),
-  );
+  return Option.exists(decodeMacroNoteLine(line), ([file]) => {
+    return !String.startsWith(file, `${root}/Source/`);
+  });
 };
 
 /**

@@ -72,6 +72,16 @@ describe('Lint finding', () => {
     ]);
   });
 
+  it('findingsIn reads a message that holds colons and brackets to the check in the last brackets, and skips a line that names no check', () => {
+    const output = unindent`
+      /work/stage/Source/Perihelion/Private/Score/Cues.cpp:7:3: warning: 'Beats[Index]' reads past the end: index 8, size 8 [clang-analyzer-security.ArrayBound]
+      /work/stage/Source/Perihelion/Private/Score/Cues.cpp:9:3: warning: a warning without a check
+      /work/stage/Source/Perihelion/Private/Score/Cues.cpp:11:3: warning: a check followed by text [misc-unused-parameters] at the end
+    `;
+
+    assert.deepStrictEqual(Array.map(findingsIn(output, ROOT), printedFinding), ["Source/Perihelion/Private/Score/Cues.cpp:7:3 clang-analyzer-security.ArrayBound 'Beats[Index]' reads past the end: index 8, size 8"]);
+  });
+
   it('findingsIn reads nothing from output without a finding', () => {
     assert.deepStrictEqual(findingsIn('', ROOT), []);
     assert.deepStrictEqual(findingsIn('Suppressed 12 warnings (12 in non-user code).\n', ROOT), []);
