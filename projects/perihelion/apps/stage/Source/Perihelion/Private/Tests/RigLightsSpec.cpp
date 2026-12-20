@@ -6,10 +6,12 @@
 #include "Engine/World.h"
 
 #include "FixtureAim.h"
+#include "LaserBeams.h"
 #include "PerihelionStage.h"
 #include "RigLayout.h"
 #include "RigLights.h"
 #include "Score.h"
+#include "StageHaze.h"
 #include "StagePart.h"
 #include "StageSpace.h"
 
@@ -93,12 +95,14 @@ void TestLightsShow(const double Seconds)
 		const FTrussState* const Carrier = RigLights::CarrierState(Frame, Fixture);
 		const FVector Aim = StageSpace::Direction(FixtureAim::Direction(Fixture.Mounting, Carrier ? Carrier->Tilt : 0.0, {State.Pan, State.Tilt}));
 		const double Off = DegreesBetween(Light->GetForwardVector(), Aim);
-		const FVector Lens = StageSpace::Position(RigLights::PoseFor(Fixture, State, Carrier).Lens);
+		const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, Carrier);
+		const FVector Lens = StageSpace::Position(Pose.Lens);
+		const double Pool = RigLights::PoolCandelas(Design, RigLights::BeamFor(Pose, Design));
 
 		Wrong += !TestTrue(At + TEXT(" shines"), Light->IsVisible());
 		Wrong += !TestTrue(FString::Printf(TEXT("%s aims %.3f degrees off its channels"), *At, Off), Off <= 0.1);
 		Wrong += !TestTrue(At + TEXT(" leaves its lens"), Light->GetComponentLocation().Equals(Lens, Millimetre));
-		Wrong += !TestEqual(At + TEXT("'s intensity, candela"), static_cast<double>(Light->Intensity), Design.Candelas, FMath::Max(Design.Candelas * 1e-4, 1e-3));
+		Wrong += !TestEqual(At + TEXT("'s intensity at its pool, candela"), static_cast<double>(Light->Intensity), Pool, FMath::Max(Pool * 1e-4, 1e-3));
 		Wrong += !TestEqual(At + TEXT("'s outer cone"), static_cast<double>(Light->OuterConeAngle), Design.OuterConeDegrees, 1e-3);
 		// A light keeps its colour as 8-bit sRGB: within one step of it.
 		const FColor Color = Design.Color.ToFColor(true);
@@ -122,23 +126,44 @@ void FRigLightsSpec::Define()
 	using namespace Perihelion;
 
 	Describe(TEXT("LightFor"), [this]() {
-		It(TEXT("spreads the head's flux over its beam's solid angle, in candela"), [this]() {
-			// A 4 degree beam spans 2π(1 - cos 2°) = 0.0038275 sr: half of 2,000 lm over it is 261,264 cd.
-			const RigLights::FHeadLight Half = RigLights::LightFor(Head(0.5, 1.0, 4.0));
-			TestTrue(TEXT("A head at half shines"), Half.bIsLit);
-			TestEqual(TEXT("Candela at half, 4 degrees"), Half.Candelas, 261264.0, 30.0);
+		It(TEXT("throws the flagship profile's published intensity at both ends of its zoom"), [this]() {
+			// Robe's photometric report of the FORTE: 115,000 lx at 5 m at 5 degrees, 2,520 lx at 5 m at 55 degrees.
+			TestEqual(TEXT("Candela at full, 5 degrees"), RigLights::FullCandelas(5.0), 2875000.0, 28750.0);
+			TestEqual(TEXT("Candela at full, 55 degrees"), RigLights::FullCandelas(55.0), 63000.0, 630.0);
 
-			// A 20 degree wash spans 0.095456 sr: 2,000 lm at full is 20,952 cd.
-			TestEqual(TEXT("Candela at full, 20 degrees"), RigLights::LightFor(Head(1.0, 1.0, 20.0)).Candelas, 20952.0, 3.0);
+			const RigLights::FHeadLight Half = RigLights::LightFor(Head(0.5, 1.0, 5.0));
+			TestTrue(TEXT("A head at half shines"), Half.bIsLit);
+			TestEqual(TEXT("Candela at half, 5 degrees"), Half.Candelas, 1437500.0, 14375.0);
 
 			// The shutter cuts the output as the dimmer does.
-			TestEqual(TEXT("Candela with the shutter half open"), RigLights::LightFor(Head(1.0, 0.5, 4.0)).Candelas, 261264.0, 30.0);
+			TestEqual(TEXT("Candela with the shutter half open"), RigLights::LightFor(Head(1.0, 0.5, 5.0)).Candelas, 1437500.0, 14375.0);
 		});
 
-		It(TEXT("draws a cone of half the zoom with a hot core over its inner half"), [this]() {
+		It(TEXT("concentrates more light the narrower its zoom, passing four fifths of its widest flux a third of the way up its range"), [this]() {
+			const auto SolidAngle = [](const double Zoom) {
+				return 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(FMath::DegreesToRadians(Zoom / 2.0)));
+			};
+			const double WidestFlux = RigLights::FullCandelas(55.0) * SolidAngle(55.0);
+			const double ThirdZoom = 5.0 + 50.0 / 3.0;
+			const double ThirdShare = RigLights::FullCandelas(ThirdZoom) * SolidAngle(ThirdZoom) / WidestFlux;
+			TestTrue(FString::Printf(TEXT("Flux a third up the range, %.3f of the widest's"), ThirdShare), ThirdShare > 0.75 && ThirdShare < 0.85);
+
+			for (double Zoom = 6.0; Zoom <= 55.0; Zoom += 1.0)
+			{
+				TestTrue(FString::Printf(TEXT("%.0f degrees is dimmer on its axis than %.0f"), Zoom, Zoom - 1.0), RigLights::FullCandelas(Zoom) < RigLights::FullCandelas(Zoom - 1.0));
+			}
+		});
+
+		It(TEXT("draws zooms beyond its optics' range at the range's ends"), [this]() {
+			TestEqual(TEXT("2 degrees draws as 5"), RigLights::LightFor(Head(1.0, 1.0, 2.0)).OuterConeDegrees, 2.5, 1e-9);
+			TestEqual(TEXT("2 degrees shines as 5"), RigLights::FullCandelas(2.0), RigLights::FullCandelas(5.0), 1.0);
+			TestEqual(TEXT("70 degrees draws as 55"), RigLights::LightFor(Head(1.0, 1.0, 70.0)).OuterConeDegrees, 27.5, 1e-9);
+		});
+
+		It(TEXT("draws a cone of half the zoom with a flat field over nine tenths of it"), [this]() {
 			const RigLights::FHeadLight Light = RigLights::LightFor(Head(1.0, 1.0, 6.0));
 			TestEqual(TEXT("Outer half angle"), Light.OuterConeDegrees, 3.0, 1e-9);
-			TestEqual(TEXT("Inner half angle"), Light.InnerConeDegrees, 1.5, 1e-9);
+			TestEqual(TEXT("Inner half angle"), Light.InnerConeDegrees, 2.7, 1e-9);
 		});
 
 		It(TEXT("keeps the head's colour and lights the lens with it"), [this]() {
@@ -170,6 +195,36 @@ void FRigLightsSpec::Define()
 		});
 	});
 
+	Describe(TEXT("BeamFor"), [this]() {
+		It(TEXT("runs from the lens to where its axis meets the hall"), [this]() {
+			const FRigFixture& RearTruss = RigLayout::Fixtures()[FixtureGroupSizes[0] + 20];
+			FFixtureState State = Head(1.0, 1.0, 8.0);
+			State.Pan = -20.0;
+			State.Tilt = 35.0;
+
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(RearTruss, State, nullptr);
+			const RigLights::FHeadBeam Beam = RigLights::BeamFor(Pose, RigLights::LightFor(State));
+
+			TestEqual(TEXT("Axis"), Beam.Axis, Pose.Beam, 1e-9);
+			TestEqual(TEXT("Lens on the axis"), Beam.Apex + Beam.Start * Beam.Axis, Pose.Lens, 1e-6);
+			TestEqual(TEXT("Throw, metres"), Beam.End - Beam.Start, LaserBeams::ReachInHall(Pose.Lens, Pose.Beam), 1e-6);
+			TestEqual(TEXT("Tangent of the half angle"), Beam.TanHalfAngle, FMath::Tan(FMath::DegreesToRadians(4.0)), 1e-9);
+		});
+
+		It(TEXT("lands with the light its shaft has not scattered out"), [this]() {
+			const RigLights::FHeadLight Light = RigLights::LightFor(Head(1.0, 1.0, 5.0));
+			RigLights::FHeadBeam Beam = RigLights::BeamFor(RigLights::FHeadPose(), Light);
+			Beam.End = Beam.Start + 20.0;
+
+			TestEqual(TEXT("Candela at the pool, 20 m on"), RigLights::PoolCandelas(Light, Beam), Light.Candelas * FMath::Exp(-20.0 * StageHaze::BeamExtinction), Light.Candelas * 1e-6);
+		});
+
+		It(TEXT("puts its apex where the front lens's rim meets the beam's edge"), [this]() {
+			const RigLights::FHeadBeam Beam = RigLights::BeamFor(RigLights::FHeadPose(), RigLights::LightFor(Head(1.0, 1.0, 5.0)));
+			TestEqual(TEXT("The beam's radius at the lens, metres"), Beam.Start * Beam.TanHalfAngle, 0.09, 1e-9);
+		});
+	});
+
 	Describe(TEXT("The rig's lights"), [this]() {
 		BeforeEach([this]() {
 			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("RigLightsSpec"));
@@ -184,7 +239,7 @@ void FRigLightsSpec::Define()
 			Stage = nullptr;
 		});
 
-		It(TEXT("hang one spot light under MegaLights for each of the 384 heads"), [this]() {
+		It(TEXT("hang one spot light under MegaLights for each of the rig's heads"), [this]() {
 			int32 Lights = 0;
 
 			for (int32 Index = 0; Index < FixtureCount; ++Index)
@@ -193,7 +248,61 @@ void FRigLightsSpec::Define()
 				Lights += Light != nullptr && Light->bAllowMegaLights && Light->Mobility == EComponentMobility::Movable;
 			}
 
-			TestEqual(TEXT("Movable MegaLights spot lights"), Lights, 384);
+			TestEqual(TEXT("Movable MegaLights spot lights"), Lights, FixtureCount);
+		});
+
+		It(TEXT("leave the shaft in the haze to the beams: no light scatters into the volumetric fog as well"), [this]() {
+			int32 Scattering = 0;
+
+			for (int32 Index = 0; Index < FixtureCount; ++Index)
+			{
+				const USpotLightComponent* const Light = Find<USpotLightComponent>(FString::Printf(TEXT("FixtureLight%03d"), Index));
+				Scattering += Light == nullptr || Light->VolumetricScatteringIntensity != 0.0f;
+			}
+
+			TestEqual(TEXT("Lights scattering into the fog"), Scattering, 0);
+		});
+
+		It(TEXT("draw each lit head's beam with its light's colour and intensity, and hide a dark head's"), [this]() {
+			const FShowFrame Frame = Score::FrameAt(41.75, false);
+			Show(Frame);
+
+			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
+
+			if (!TestNotNull(TEXT("The beams (the Generator wrote their mesh)"), Beams) || !TestEqual(TEXT("Beams"), Beams->GetInstanceCount(), FixtureCount))
+			{
+				return;
+			}
+
+			int32 Lit = 0;
+			int32 Dark = 0;
+
+			for (int32 Index = 0; Index < FixtureCount; ++Index)
+			{
+				const RigLights::FHeadLight Light = RigLights::LightFor(Frame.Fixtures[Index]);
+				FTransform Instance;
+				Beams->GetInstanceTransform(Index, Instance, true);
+
+				if (!Light.bIsLit)
+				{
+					Dark += TestTrue(FString::Printf(TEXT("Head %d's dark beam is hidden"), Index), Instance.GetScale3D().IsNearlyZero());
+					continue;
+				}
+
+				const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
+				const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Index], RigLights::CarrierState(Frame, Fixture));
+				const RigLights::FHeadBeam Beam = RigLights::BeamFor(Pose, Light);
+				const float* const Data = &Beams->PerInstanceSMCustomData[Index * RigLights::BeamDataFloats];
+				const FLinearColor Intensity = (Light.Color * static_cast<float>(Light.Candelas)).CopyWithNewOpacity(1.0f);
+				const FVector Apex = Beams->GetComponentTransform().TransformPosition(StageSpace::Position(Beam.Apex));
+
+				Lit += TestTrue(FString::Printf(TEXT("Head %d's beam's intensity"), Index), FLinearColor(Data[9], Data[10], Data[11]).Equals(Intensity, static_cast<float>(Light.Candelas) * 1e-5f)) &&
+					   TestTrue(FString::Printf(TEXT("Head %d's beam's apex"), Index), FVector(Data[0], Data[1], Data[2]).Equals(Apex, Millimetre)) &&
+					   TestEqual(FString::Printf(TEXT("Head %d's beam's end, centimetres"), Index), static_cast<double>(Data[8]), Beam.End * StageSpace::CentimetresPerMetre, 0.5);
+			}
+
+			AddInfo(FString::Printf(TEXT("%d beams drawn, %d hidden"), Lit, Dark));
+			TestTrue(TEXT("Some beams drawn"), Lit > 0);
 		});
 
 		It(TEXT("aim, place, colour and dim every light as its head's channels say, at the busiest and a quiet moment of the show"), [this]() {

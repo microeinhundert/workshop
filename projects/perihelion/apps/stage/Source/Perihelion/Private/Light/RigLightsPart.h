@@ -11,9 +11,10 @@ class UInstancedStaticMeshComponent;
 class USpotLightComponent;
 
 /**
- * The rig's moving heads and their light: the 384 heads posed on their mounts (base, yoke turned by pan, head turned by tilt, each an instanced Nanite mesh), one movable spot light under MegaLights
- * leaving each head's lens along its beam, and each lens lit with its beam's colour and output through the head's per-instance custom data. A dark head's light is hidden. Which lights cast
- * ray-traced shadows is `Perihelion.RigLights.ShadowedHeads`: the lit heads nearest the view.
+ * The rig's moving heads and their light: the rig's heads (`FixtureCount`) posed on their mounts (base, yoke turned by pan, head turned by tilt, each an instanced Nanite mesh), one movable spot light under MegaLights
+ * leaving each head's lens along its beam, its shaft in the haze drawn by an instanced cone with the beams' material (`RigLights::BeamMaterial`), and each lens lit with its beam's colour and
+ * output through the head's per-instance custom data. A dark head's light is hidden and its beam shrunk to nothing. Which lights cast ray-traced shadows is
+ * `Perihelion.RigLights.ShadowedHeads`: the lit heads nearest the view.
  *
  * A frame sets only what changed: a head whose channels and carrier are as before sets nothing, a moved head its three instances and its light's transform, and each mesh takes one batch with its
  * render state marked dirty once; the caches are sized once, so no frame allocates. Game thread per frame, measured with the show playing at 2560 x 1440 (`PerihelionParts/RigLights` of a CSV
@@ -46,6 +47,9 @@ private:
 	/** The lights' shadows: the lit heads nearest the view cast them, as many as `Perihelion.RigLights.ShadowedHeads` says (all where it is negative). */
 	void CastShadowsNearView();
 
+	/** Draws the shafts in the haze as `Perihelion.RigLights.FogShafts` says, where it changed: the beams, or the lights' own scattering in the volumetric fog. */
+	void DrawShafts();
+
 	/** The bases, yokes and heads, one instance per head in `RigLayout::Fixtures()` order. */
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Bases;
@@ -55,6 +59,10 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Heads;
+
+	/** The heads' beams in the haze, one instance per head in `RigLayout::Fixtures()` order, a dark head's shrunk to nothing. */
+	UPROPERTY()
+	TObjectPtr<UInstancedStaticMeshComponent> Beams;
 
 	/** The heads' lights, in `RigLayout::Fixtures()` order. */
 	UPROPERTY()
@@ -75,11 +83,18 @@ private:
 	/** Whether the caches hold a frame shown since the last assembly, load or change of view. */
 	bool bHasShown = false;
 
+	/** Whether the shafts are the volumetric fog's rather than the beams' (`Perihelion.RigLights.FogShafts`). */
+	bool bDrawsFogShafts = false;
+
 	/** The instances' transforms and the lenses' custom data of the last frame, kept so a frame allocates nothing. */
 	TArray<FTransform> BaseTransforms;
 	TArray<FTransform> YokeTransforms;
 	TArray<FTransform> HeadTransforms;
 	TArray<float> LensData;
+
+	/** The beams' transforms and custom data of the last frame (`RigLights::BeamDataFloats` a head). */
+	TArray<FTransform> BeamTransforms;
+	TArray<float> BeamData;
 
 	/** The lit heads by their squared distance from the view, refilled each frame in its reserved space. */
 	TArray<TPair<double, int32>> NearestLit;

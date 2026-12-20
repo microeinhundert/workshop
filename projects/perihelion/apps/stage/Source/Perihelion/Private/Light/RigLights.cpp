@@ -1,12 +1,55 @@
 #include "RigLights.h"
 
 #include "FixtureAim.h"
+#include "LaserBeams.h"
+#include "StageHaze.h"
 
 namespace Perihelion::RigLights
 {
+	namespace
+	{
+		/** The solid angle of a cone of a full angle, steradians: 2π(1 - cos θ) for its half angle θ. */
+		double SolidAngle(const double Zoom)
+		{
+			return 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(FMath::DegreesToRadians(Zoom / 2.0)));
+		}
+	}
+
 	double Output(const FFixtureState& State)
 	{
 		return FMath::Clamp(State.Dimmer, 0.0, 1.0) * FMath::Clamp(State.Shutter, 0.0, 1.0);
+	}
+
+	double FullCandelas(const double Zoom)
+	{
+		using namespace Photometrics;
+
+		// The flux each end of the zoom puts into its beam, as its published peak over its solid angle, and the share of the range left to the widest.
+		const double Narrowest = NarrowestCandelas * SolidAngle(NarrowestZoom);
+		const double Widest = WidestCandelas * SolidAngle(WidestZoom);
+		const double Drawn = FMath::Clamp(Zoom, NarrowestZoom, WidestZoom);
+		const double Remaining = (WidestZoom - Drawn) / (WidestZoom - NarrowestZoom);
+
+		return (Widest - (Widest - Narrowest) * FMath::Pow(Remaining, ZoomEfficiencyExponent)) / SolidAngle(Drawn);
+	}
+
+	FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light)
+	{
+		checkf(Light.bIsLit, TEXT("A dark head throws no beam."));
+
+		FHeadBeam Beam;
+		Beam.Axis = Pose.Beam;
+		Beam.TanHalfAngle = FMath::Tan(FMath::DegreesToRadians(Light.OuterConeDegrees));
+		Beam.Start = Photometrics::LensRadius / Beam.TanHalfAngle;
+		Beam.End = Beam.Start + LaserBeams::ReachInHall(Pose.Lens, Pose.Beam);
+		Beam.Apex = Pose.Lens - Beam.Start * Pose.Beam;
+
+		return Beam;
+	}
+
+	double PoolCandelas(const FHeadLight& Light, const FHeadBeam& Beam)
+	{
+		return Light.Candelas * FMath::Exp(-StageHaze::BeamExtinction * (Beam.End - Beam.Start));
 	}
 
 	FHeadLight LightFor(const FFixtureState& State)
@@ -19,15 +62,13 @@ namespace Perihelion::RigLights
 			return Light;
 		}
 
-		// The flux fills the cone out to its outer edge: a cone of half angle θ spans 2π(1 - cos θ) steradians.
-		const double HalfAngle = FMath::Max(State.Zoom, NarrowestZoom) / 2.0;
-		const double SolidAngle = 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(FMath::DegreesToRadians(HalfAngle)));
+		const double HalfAngle = FMath::Clamp(State.Zoom, Photometrics::NarrowestZoom, Photometrics::WidestZoom) / 2.0;
 
 		Light.bIsLit = true;
-		Light.Candelas = FullFlux * Level / SolidAngle;
+		Light.Candelas = FullCandelas(State.Zoom) * Level;
 		Light.Color = State.Color;
 		Light.OuterConeDegrees = HalfAngle;
-		Light.InnerConeDegrees = HalfAngle * CoreShare;
+		Light.InnerConeDegrees = HalfAngle * FlatShare;
 		Light.LensLight = State.Color.CopyWithNewOpacity(1.0f) * FLinearColor(FVector3f(static_cast<float>(FullLensLuminance * Level)));
 
 		return Light;

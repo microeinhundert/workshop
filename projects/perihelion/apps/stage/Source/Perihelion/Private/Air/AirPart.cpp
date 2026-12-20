@@ -25,17 +25,17 @@ namespace
 
 	TAutoConsoleVariable<float> HazeAmount(TEXT("Perihelion.Air.Haze"), 1.0f, TEXT("How much haze hangs in the hall, as a share of the design's: 0 clears the air, 2 doubles every density."));
 
-	/** The thin haze that fills the whole hall, extinction per metre: the back wall keeps two thirds of its light across the hall's 90 m. */
-	constexpr double HallExtinction = 0.005;
-
-	/** How fast the hall's haze thins with height, per thousand centimetres (the component's unit): it thins by a third up to the roof. */
-	constexpr float HazeFalloff = 0.025f;
+	/**
+	 * The height fog's own density, in its unit (thousandths per centimetre): a trace a millionth of the haze's. The haze is the volume material's alone, but the engine leaves a fog of no
+	 * density out of the scene, and the volumetric fog that draws the haze with it.
+	 */
+	constexpr float TraceFogDensity = 1e-6f;
 
 	/** The haze's anisotropy (`StageHaze::ForwardScattering`), as the components take it. */
 	constexpr float HazeForwardScattering = static_cast<float>(StageHaze::ForwardScattering);
 
-	/** How far the volumetric fog reaches from the camera, metres: the hall's length, so the far beams show too. */
-	constexpr double HazeReach = 100.0;
+	/** How far the volumetric fog reaches from the camera, metres: past the hall's far corner from any View, so the haze never ends in mid-air. */
+	constexpr double HazeReach = 120.0;
 
 	/** The engine's cube, a metre on each side about its centre: the box the haze's volume material fills. */
 	constexpr const TCHAR* UnitCube = TEXT("/Engine/BasicShapes/Cube.Cube");
@@ -83,10 +83,11 @@ void UPerihelionAirPart::Assemble()
 	Band = nullptr;
 	bWasIsolated.Reset();
 
-	// The height fog's own (non-volumetric) light stays black: every bit of light in the haze comes from the rig, the screens and the effects through the volumetric fog.
+	// The height fog carries next to no haze of its own (the volume material holds it) and its own (non-volumetric) light stays black: it is there for the volumetric fog, in which the screens and
+	// the effects light the haze. The heads' shafts are their beams' (`RigLights`).
 	Haze = &NewPiece<UExponentialHeightFogComponent>(TEXT("Haze"));
 	Haze->SetRelativeLocation(StageSpace::Position(FVector::ZeroVector));
-	Haze->SetFogHeightFalloff(HazeFalloff);
+	Haze->SetFogDensity(TraceFogDensity);
 	Haze->SetFogInscatteringColor(FLinearColor::Black);
 	Haze->SetDirectionalInscatteringColor(FLinearColor::Black);
 	Haze->SetVolumetricFog(true);
@@ -135,15 +136,9 @@ void UPerihelionAirPart::ThickenTo(const float Amount)
 
 	AppliedAmount = Amount;
 
-	// The component takes the height fog's density in thousandths per centimetre: tenfold its extinction per metre.
-	if (Haze)
-	{
-		Haze->SetFogDensity(static_cast<float>(HallExtinction * 10.0 * Amount));
-	}
-
 	if (Band)
 	{
-		Band->SetScalarParameterValueOnMaterials(StageHaze::PeakParameter, static_cast<float>(StageHaze::PeakExtinction * Amount));
+		Band->SetScalarParameterValueOnMaterials(StageHaze::AmountParameter, Amount);
 	}
 
 	if (SoloHaze)

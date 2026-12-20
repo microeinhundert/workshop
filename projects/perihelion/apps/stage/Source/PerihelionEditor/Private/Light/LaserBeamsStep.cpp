@@ -16,8 +16,8 @@ namespace Perihelion::LaserBeamAssets
 		/** The sides of the beam's rod: on screen a beam is a pixel or two wide, so six sides round it. */
 		constexpr int32 BeamSides = 6;
 
-		/** The narrowest a beam is drawn, its radius in pixels: thinner, it would break into dots as it crosses the pixel grid. */
-		constexpr float NarrowestRadiusInPixels = 0.6f;
+		/** The narrowest a beam is drawn, its radius in pixels: a hair under one pixel across, which the temporal upscaler's jitter still draws as an unbroken line. */
+		constexpr float NarrowestRadiusInPixels = 0.35f;
 
 		/** How much of a landing spot's light the hall's dark paint throws back. */
 		constexpr float SurfaceReflectance = 0.08f;
@@ -29,8 +29,10 @@ namespace Perihelion::LaserBeamAssets
 		)");
 
 		/**
-		 * The luminance an instance shows, nits. A beam: the light the haze scatters out of it toward the camera, its flux times the scattering coefficient times the Henyey-Greenstein phase at the
-		 * angle between the beam and the view, over the width it is drawn with, sparkling as droplets drift through it with the show's time. A landing spot: the flux the paint throws back, spread over the spot as drawn.
+		 * The luminance an instance shows, nits. A beam: the light the haze scatters out of it toward the camera, its flux times the haze's scattering coefficient where it passes
+		 * (`StageHazeExtinction`, the same haze the moving heads' shafts cross) times the Henyey-Greenstein phase at the angle between the beam and the view, over the width it is drawn with. A
+		 * pencil of laser light crosses so few droplets that it glints where one drifts through it: fine, fast flecks along it, stronger in the denser sheets of haze. A landing spot: the flux the
+		 * paint throws back, spread over the spot as drawn.
 		 */
 		const TCHAR* Luminance = TEXT(R"(
 			const float3 ToCamera = normalize(ResolvedView.TranslatedWorldCameraOrigin - GetTranslatedWorldPosition(Parameters));
@@ -39,9 +41,10 @@ namespace Perihelion::LaserBeamAssets
 			const float Phase = (1.0 - G2) / (4.0 * PI * pow(1.0 + G2 - 2.0 * Anisotropy * CosAngle, 1.5));
 			const float DrawnMetres = Drawn * 0.01;
 			const float Position = dot(Point, Along) * 0.01;
-			const float Drift = sin(Position * 2.3 + Time * 1.7) * sin(Position * 7.1 - Time * 2.9) * sin(Position * 17.3 + Time * 4.1);
-			const float Sparkle = 0.55 + 1.6 * max(Drift, 0.0);
-			const float3 Beam = Flux * Scattering * Phase * Sparkle / (2.0 * DrawnMetres);
+			const float Scattering = StageHazeExtinction(PerihelionStageFromWorld(Point), Time, Densities);
+			const float Fleck = PerihelionNoise(float2(Position * 9.0, Time * 11.0)) * PerihelionNoise(float2(Position * 23.0 + 5.0, -Time * 17.0));
+			const float Glint = 0.4 + 6.0 * Fleck * Fleck;
+			const float3 Beam = Flux * Scattering * Phase * Glint / (2.0 * DrawnMetres);
 			const float3 Spot = Flux * Reflectance / (PI * PI * DrawnMetres * DrawnMetres);
 			return lerp(Beam, Spot, Kind);
 		)");
@@ -68,11 +71,11 @@ namespace Perihelion::LaserBeamAssets
 				{TEXT("Drawn"), Drawn},
 				{TEXT("Point"), Graph.WorldPosition()},
 				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},
-				{TEXT("Scattering"), Graph.Constant(static_cast<float>(StageHaze::PeakExtinction))},
+				{TEXT("Densities"), Graph.Constant(StageHaze::Densities)},
 				{TEXT("Anisotropy"), Graph.Constant(static_cast<float>(StageHaze::ForwardScattering))},
 				{TEXT("Reflectance"), Graph.Constant(SurfaceReflectance)},
 			};
-			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Luminance"), CMOT_Float3, Luminance, Inputs, {}));
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Luminance"), CMOT_Float3, Luminance, Inputs, {TEXT("StageHaze.ush")}));
 
 			return MakeValue();
 		}

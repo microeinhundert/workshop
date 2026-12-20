@@ -1,19 +1,21 @@
 #pragma once
 
-// The haze the hazers keep in the hall: a band between the floor and the rig, densest from about 5 to 10 m up and over the stage, thinning toward the back of the hall, broken into drifting
-// sheets and wisps as the air moves it. Positions are on the stage plan, metres.
+// The haze the hazers keep in the hall (`Perihelion::StageHaze`): a thin fill from wall to wall that thickens with height, since the warm haze rises and hangs under the roof among the rig, and
+// a denser bank over the stage where the hazers stand, all broken into drifting sheets and wisps as the air moves it. Positions are on the stage plan, metres.
 
-// The haze's extinction at a point of the stage plan at a time, per metre: its peak, shaped by the band's height and depth and by two drifting layers of value noise.
-float StageHazeExtinction(float3 Point, float Seconds, float Peak)
+// The haze's extinction at a point of the stage plan at a time, per metre. `Densities` are `StageHaze`'s: the hall's fill at the floor, what the rig's layer adds under the roof, and what the
+// stage's bank adds over the deck.
+float StageHazeExtinction(float3 Point, float Seconds, float3 Densities)
 {
-	const float Band = smoothstep(0.7, 4.7, Point.y) * (1.0 - smoothstep(10.0, 19.5, Point.y));
-	const float Depth = lerp(1.0, 0.45, saturate((Point.z - 5.0) / 65.0));
+	const float Rising = smoothstep(2.0, 16.0, Point.y);
+	const float Bank = (1.0 - smoothstep(4.0, 16.0, Point.z)) * (1.0 - smoothstep(12.0, 22.0, Point.y));
+	const float Mean = Densities.x + Densities.y * Rising + Densities.z * Bank;
 
-	// Two sheets of noise at different scales, each drifting with the air, one leaning with height so the haze layers rather than columns.
+	// Two sheets of noise at different scales, each drifting with the air, leaning with height so the haze layers rather than columns; their mean is about 1, so the mean density holds.
 	const float2 Wind = float2(0.35, -0.6) * Seconds;
 	const float Broad = PerihelionNoise(Point.xz / 9.0 + float2(Point.y / 5.0, 0.0) + Wind / 9.0);
 	const float Fine = PerihelionNoise(Point.zx / 3.2 + float2(0.0, Point.y / 2.1) - Wind / 3.2 + 17.0);
 	const float Wisps = Broad * 0.7 + Fine * 0.3;
 
-	return Peak * Band * Depth * (0.3 + 1.4 * Wisps * Wisps);
+	return Mean * (0.35 + 2.6 * Wisps * Wisps);
 }

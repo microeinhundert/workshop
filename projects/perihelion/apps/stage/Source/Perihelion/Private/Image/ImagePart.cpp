@@ -11,9 +11,10 @@ namespace
 
 	/**
 	 * The exposure, as a camera operator holds it for an arena show: EV100 5 (f/2.8, 1/125 s, ISO 3,200), set as stops from the engine's manual exposure at EV100 0 with no physical camera, so
-	 * the Views' lenses change their depth of field and not the image's brightness. A source of about 40 nits sits at the tone curve's mid white, so the beams' shafts in the haze read; an LED
-	 * wall run at 400 nits on a full white rolls off into the shoulder with its colour in the bloom, and a lens at full burns to white. Fixed, so a blackout stays black and a strobe does not pump
-	 * the frame. At EV100 6.5 the wall held its colour but every shaft seen across its length sank to black (captures `r10_*`).
+	 * the Views' lenses change their depth of field and not the image's brightness. A source of about 40 nits sits at the tone curve's mid white. A flagship profile's narrow shaft seen side-on
+	 * in the haze is about 5 to 15 nits and seen toward its source hundreds, so the shafts read from mid grey to burnt white; a lens at full burns to white. The LED wall emits 14 nits at full
+	 * content (`ScreenLuminance::LedWall`, its content's mean about 1 nit), which this exposure shows at about a third of white: a touring wall runs at hundreds of nits, so a wall at real
+	 * levels clips here, as it does in a photograph of the show. Fixed, so a blackout stays black and a strobe does not pump the frame.
 	 */
 	constexpr float ExposureBias = -5.0f;
 

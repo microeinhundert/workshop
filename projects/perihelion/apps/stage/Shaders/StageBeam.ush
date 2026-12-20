@@ -1,0 +1,125 @@
+#pragma once
+
+#include "/Project/Perihelion/StageHaze.ush"
+
+// A moving head's shaft in the haze: the light its beam scatters toward the camera, integrated along the view ray where it crosses the beam. The beam is a cone from a virtual apex behind the
+// lens (where the lens's rim and the beam's edge meet), lit from its lens to the first surface of the hall its axis meets. At each point of the ray inside it the beam's irradiance is its
+// intensity over the squared distance from the apex, cut by the beam's profile and dimmed by the haze it has already crossed; the haze scatters a share of it toward the camera, its scattering
+// coefficient times its Henyey-Greenstein phase. Samples are spread equiangularly about the apex (Kulla and Fajardo, 2012), so the inverse square they integrate is sampled exactly and only the
+// profile, the haze and the phase are estimated: a handful of samples gives a quiet shaft, which the temporal upscaler settles. Lengths in centimetres, as the world's, unless named in metres.
+
+// The Henyey-Greenstein phase function, per steradian, for anisotropy G at the cosine of the angle between the light's direction and the direction it leaves in.
+float StageBeamPhase(float G, float CosAngle)
+{
+	const float G2 = G * G;
+	return (1.0 - G2) / (4.0 * PI * pow(max(1.0 + G2 - 2.0 * G * CosAngle, 1e-4), 1.5));
+}
+
+// The span of a ray (origin, unit direction) inside a cone (apex, unit axis, tangent of its half angle) between two distances from the apex along its axis: the ray's distances where it enters
+// and leaves, or an empty span (x >= y).
+float2 StageBeamSpan(float3 Origin, float3 Direction, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End)
+{
+	const float3 FromApex = Origin - Apex;
+	const float CosSquared = 1.0 / (1.0 + TanHalfAngle * TanHalfAngle);
+	const float AlongDirection = dot(Direction, Axis);
+	const float AlongOrigin = dot(FromApex, Axis);
+
+	// Inside the cone's front nappe: (p . axis)^2 >= cos^2 |p|^2 with p . axis > 0, a quadratic in the ray's distance.
+	const float A = AlongDirection * AlongDirection - CosSquared;
+	const float B = 2.0 * (AlongDirection * AlongOrigin - CosSquared * dot(Direction, FromApex));
+	const float C = AlongOrigin * AlongOrigin - CosSquared * dot(FromApex, FromApex);
+	const float Discriminant = B * B - 4.0 * A * C;
+
+	float2 Span = float2(0.0, -1.0);
+
+	if (Discriminant >= 0.0)
+	{
+		const float Root = sqrt(Discriminant);
+		const float2 Roots = float2(-B - Root, -B + Root) / (2.0 * A);
+		const float First = min(Roots.x, Roots.y);
+		const float Last = max(Roots.x, Roots.y);
+
+		if (A < 0.0)
+		{
+			// The ray crosses the cone's side twice: inside between the roots (on either nappe).
+			Span = float2(First, Last);
+		}
+		else
+		{
+			// The ray runs within the cone's angle: inside before the first root or after the last, one of them on the front nappe.
+			Span = AlongDirection > 0.0 ? float2(Last, 1e9) : float2(-1e9, First);
+		}
+	}
+	else if (A > 0.0)
+	{
+		Span = float2(-1e9, 1e9);
+	}
+
+	// Between the lens and the beam's end along the axis.
+	if (abs(AlongDirection) > 1e-6)
+	{
+		const float2 Slab = (float2(Start, End) - AlongOrigin) / AlongDirection;
+		Span = float2(max(Span.x, min(Slab.x, Slab.y)), min(Span.y, max(Slab.x, Slab.y)));
+	}
+	else if (AlongOrigin < Start || AlongOrigin > End)
+	{
+		Span = float2(0.0, -1.0);
+	}
+
+	// The front nappe only: its midpoint lies ahead of the apex.
+	if (dot(FromApex + Direction * 0.5 * (Span.x + Span.y), Axis) <= 0.0)
+	{
+		Span = float2(0.0, -1.0);
+	}
+
+	return Span;
+}
+
+// The beam's share of its axial intensity at a point, by where the point falls in the beam's gate: 1 inside, falling off softly at the edge as a focused lens's image does.
+float StageBeamProfile(float RadiusInGate)
+{
+	return 1.0 - smoothstep(0.9, 1.0, RadiusInGate);
+}
+
+// The luminance the beam sends toward the camera along a view ray, nits per candela of its intensity (the caller multiplies by its colour times its candela). The ray starts at the camera and
+// runs `SceneDistance` to the first opaque surface. `Jitter` in [0, 1) offsets the samples per pixel and frame. The beam's light thins as the haze scatters it out on its way from the lens, at
+// `BeamExtinction` per metre, as its spot light's does (`RigLights::PoolCandelas`); `HazeDensities` and `Anisotropy` are `StageHaze`'s.
+float StageBeamInScattering(float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End, float Seconds, float Jitter, float3 HazeDensities, float Anisotropy, float BeamExtinction)
+{
+	const int Samples = 12;
+	float2 Span = StageBeamSpan(Camera, Direction, Apex, Axis, TanHalfAngle, Start, End);
+	Span = float2(max(Span.x, 0.0), min(Span.y, SceneDistance));
+
+	if (Span.x >= Span.y)
+	{
+		return 0.0;
+	}
+
+	// Equiangular sampling about the apex: the ray's closest approach to it, and the angles the span subtends there.
+	const float Closest = dot(Apex - Camera, Direction);
+	const float Height = max(length(Camera + Direction * Closest - Apex), 0.5);
+	const float FirstAngle = atan2(Span.x - Closest, Height);
+	const float LastAngle = atan2(Span.y - Closest, Height);
+	const float AngleSpan = LastAngle - FirstAngle;
+
+	float Sum = 0.0;
+
+	for (int Index = 0; Index < Samples; Index++)
+	{
+		const float Angle = FirstAngle + AngleSpan * (Index + Jitter) / Samples;
+		const float3 Point = Camera + Direction * (Closest + Height * tan(Angle));
+		const float3 FromApex = Point - Apex;
+		const float Along = dot(FromApex, Axis);
+		const float RadiusInGate = length(FromApex - Along * Axis) / (Along * TanHalfAngle);
+		const float3 Travel = normalize(FromApex);
+
+		const float Scattering = StageHazeExtinction(PerihelionStageFromWorld(Point), Seconds, HazeDensities);
+		const float Phase = StageBeamPhase(Anisotropy, dot(Travel, -Direction));
+		const float Crossed = exp(-BeamExtinction * (length(FromApex) - Start) * 0.01);
+
+		Sum += Scattering * Phase * StageBeamProfile(RadiusInGate) * Crossed;
+	}
+
+	// Each sample stands for (angle span / samples) of the inverse-square integral, whose density is 1 / Height: in metres, with the intensity's candela the caller applies, nits.
+	return Sum * AngleSpan / (Samples * Height * 0.01);
+}

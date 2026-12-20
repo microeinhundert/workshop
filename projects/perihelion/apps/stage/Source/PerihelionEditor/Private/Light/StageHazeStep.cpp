@@ -10,9 +10,9 @@ namespace Perihelion::StageHazeAssets
 {
 	namespace
 	{
-		/** The haze's extinction at the voxel's point of the stage plan and the show's time, per metre (`StageHazeExtinction`). */
+		/** The haze's extinction at the voxel's point of the stage plan and the show's time, per metre (`StageHazeExtinction`), scaled by the share of the design's haze in the air. */
 		const TCHAR* Extinction = TEXT(R"(
-			return StageHazeExtinction(PerihelionStageFromWorld(Point), Time, Peak);
+			return StageHazeExtinction(PerihelionStageFromWorld(Point), Time, Densities) * Amount;
 		)");
 
 		/** The haze's material, as `StageHaze::HazeMaterial` describes it: white droplets whose extinction feeds the volume's extinction input (its subsurface colour). */
@@ -21,7 +21,8 @@ namespace Perihelion::StageHazeAssets
 			const TArray<TPair<FName, FMaterialValue>> Inputs = {
 				{TEXT("Point"), Graph.WorldPosition()},
 				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},
-				{TEXT("Peak"), Graph.Scalar(StageHaze::PeakParameter, static_cast<float>(StageHaze::PeakExtinction))},
+				{TEXT("Densities"), Graph.Constant(StageHaze::Densities)},
+				{TEXT("Amount"), Graph.Scalar(StageHaze::AmountParameter, 1.0f)},
 			};
 			const FMaterialValue Density = Graph.Custom(TEXT("Haze"), CMOT_Float1, Extinction, Inputs, {TEXT("StageHaze.ush")});
 
