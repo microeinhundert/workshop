@@ -1,4 +1,4 @@
-import { Array, Effect, type Option, Schema } from 'effect';
+import { Effect, type Option, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
@@ -6,10 +6,10 @@ import { contentDigests } from '#src/shared/api/content-digests.ts';
 import { runEngine } from '#src/shared/api/engine-process.ts';
 import { readEngineResult } from '#src/shared/api/engine-result.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
-import { changedFiles } from '#src/shared/model/content-digests.ts';
+import { requireSameContent, requireSavedContent } from '#src/shared/model/content-digests.ts';
 import { requireCleanRun } from '#src/shared/model/engine-result.ts';
+import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { generateRun } from '#src/shared/model/engine-runs.ts';
-import { ContentNotReproducible } from '#src/shared/model/stage-failures.ts';
 
 /**
  * Steps of the Generator by name, joined by commas (`Materials,Map`): the names are registered in C++, so the command
@@ -26,43 +26,49 @@ interface GenerateFlags {
 }
 
 /**
- * Runs the Generator of the built project headless once, every step or only those named, and passes on the result file
- * the run wrote, since a run that exits with 0 may still have failed: fails with `EngineRunUnclean` where the engine
- * does not call the run ok or it logged an error.
+ * Runs a run of the Generator headless and passes on the result file it wrote into the log folder, since a run that
+ * exits with 0 may still have failed: fails with `EngineRunUnclean` where the engine does not call the run ok or it
+ * logged an error.
  */
-const generateOnce = Effect.fn('generateOnce')(function* (only: Option.Option<string>) {
-  const { engine, stage } = yield* builtStage;
-  const run = generateRun(engine, stage, only);
+const generateOnce = Effect.fn('generateOnce')(function* (run: EngineRun, logs: string) {
   const pid = yield* runEngine(run);
-  const result = yield* readEngineResult(stage.editorLogs, pid);
+  const result = yield* readEngineResult(logs, pid);
 
   yield* Effect.fromResult(requireCleanRun(run.title, result));
 });
 
 /**
- * Runs the Generator, and with `--twice` runs it again and compares what the two runs saved: fails with
- * `ContentNotReproducible`, naming every file of `Content/` whose bytes differ or that only one run saved.
+ * The digests of what the Generator saved into `Content/`: fails with `ContentUnreadable` where it cannot be read, and
+ * with `ContentNotSaved` where it holds no file.
+ */
+const savedContent = Effect.fn('savedContent')(function* (content: string) {
+  const digests = yield* contentDigests(content);
+
+  return yield* Effect.fromResult(requireSavedContent(content, digests));
+});
+
+/**
+ * Runs the Generator of the built project, every step or only those named, and with `--twice` runs it again with the
+ * same steps and compares what the two runs saved: fails with `ContentNotReproducible`, naming every file of `Content/`
+ * whose bytes differ or that only one run saved.
  */
 const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags) {
-  yield* generateOnce(only);
+  const { engine, stage } = yield* builtStage;
+  const run = generateRun(engine, stage, only);
+
+  yield* generateOnce(run, stage.editorLogs);
 
   if (!twice) {
     return;
   }
 
-  const { stage } = yield* builtStage;
-  const first = yield* contentDigests(stage.content);
+  const first = yield* savedContent(stage.content);
 
-  yield* generateOnce(only);
+  yield* generateOnce(run, stage.editorLogs);
 
-  const second = yield* contentDigests(stage.content);
-  const changed = changedFiles(first, second);
+  const second = yield* savedContent(stage.content);
 
-  if (Array.isReadonlyArrayNonEmpty(changed)) {
-    return yield* ContentNotReproducible.make({
-      message: `A second run of the Generator saved ${changed.length} files of Content/ otherwise than the first (ADR 0034): ${Array.join(changed, ', ')}`,
-    });
-  }
+  yield* Effect.fromResult(requireSameContent(first, second));
 });
 
 /**

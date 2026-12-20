@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
-import { Array, Effect, String } from 'effect';
+import { Array, Effect, Predicate, String } from 'effect';
 
-import { type GeneratedContent, withGeneratedContent } from '#tests/helpers/generated-content.ts';
+import { type GeneratedContent, REMOVED, withGeneratedContent } from '#tests/helpers/generated-content.ts';
 import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/stage-fixtures.ts';
 import { type EngineWrites, lastLine, refusalsOf, runStage } from '#tests/helpers/stage-runs.ts';
 
@@ -77,13 +77,65 @@ layer(NodeServices.layer)('Generate command', (it) => {
     });
   });
 
+  it.effect('generate --twice fails with ContentNotReproducible, naming the one file the second run removed', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* runStage(
+        ['generate', '--twice'],
+        generatingCleanly([
+          {
+            'Generated/Maps/Stage.umap': 'map',
+            'Generated/Textures/T_Old.uasset': 'old',
+          },
+          {
+            'Generated/Maps/Stage.umap': 'map',
+            'Generated/Textures/T_Old.uasset': REMOVED,
+          },
+        ]),
+      );
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'ContentNotReproducible');
+      assert.strictEqual(failure.message, 'A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Textures/T_Old.uasset');
+    });
+  });
+
+  it.effect('generate --twice fails with ContentNotSaved where the run saved nothing into Content/, which two empty listings would pass as the same', () => {
+    return Effect.gen(function* () {
+      const { lines, result } = yield* runStage(['generate', '--twice'], generatingCleanly([{}]));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'ContentNotSaved');
+      assert.match(failure.message, /^The Generator saved no file into .*\/Content to set beside a second run's: /u);
+      assert.lengthOf(Array.filter(lines, String.includes('-run=PerihelionGenerate')), 1);
+    });
+  });
+
+  it.effect('generate --twice runs the second run with the same --only, and checks Xcode and the build once', () => {
+    return Effect.gen(function* () {
+      const content = {
+        'Generated/Maps/Stage.umap': 'map',
+      };
+
+      const once = yield* runStage(['generate', '--only', 'Materials,Map'], generatingCleanly([content]));
+      const twice = yield* runStage(['generate', '--twice', '--only', 'Materials,Map'], generatingCleanly([content, content]));
+      const isGenerator = String.includes('-run=PerihelionGenerate');
+      const generatorRuns = Array.filter(twice.lines, isGenerator);
+
+      assertSuccess(twice.result, undefined);
+      assert.lengthOf(generatorRuns, 2);
+      assert.isTrue(Array.every(generatorRuns, String.includes('-run=PerihelionGenerate -Only=Materials,Map -AgentMode')));
+      assert.lengthOf(Array.filter(twice.lines, Predicate.not(isGenerator)), Array.length(Array.filter(once.lines, Predicate.not(isGenerator))));
+    });
+  });
+
   it.effect('generate fails with EngineRunUnclean, quoting the error, where the run logged one though the engine ended with 0', () => {
     return Effect.gen(function* () {
       const { result } = yield* runStage(['generate'], withEngineResult(UNCLEAN_RESULT_TEXT));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'EngineRunUnclean');
-      assert.strictEqual(failure.message, 'The Generator logged 1 errors (LogPerihelionGenerate 1), though it ended with 0: LogPerihelionGenerate: The Generator failed: The engine could not save /Game/Generated/Materials/Surface.');
+      assert.strictEqual(failure.message, 'The Generator logged 1 error (LogPerihelionGenerate 1), though it ended with 0: LogPerihelionGenerate: The Generator failed: The engine could not save /Game/Generated/Materials/Surface.');
     });
   });
 

@@ -32,11 +32,17 @@ export const verifyCaptureFiles = Effect.fn('verifyCaptureFiles')(function* (fol
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const missing = yield* Effect.filter(files, (file) => {
-    return Effect.map(fileSystem.exists(path.join(folder, file)), (exists) => {
-      return !exists;
-    });
-  });
+  const missing = yield* Effect.filter(
+    files,
+    (file) => {
+      return Effect.map(fileSystem.exists(path.join(folder, file)), (exists) => {
+        return !exists;
+      });
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
 
   if (Array.isReadonlyArrayNonEmpty(missing)) {
     return yield* CaptureIncomplete.make({

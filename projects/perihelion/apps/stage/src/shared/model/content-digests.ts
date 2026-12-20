@@ -1,9 +1,29 @@
-import { Array, Equal, HashMap, HashSet, pipe, String } from 'effect';
+import { Array, Equal, HashMap, HashSet, pipe, Result, String } from 'effect';
+
+import { ContentNotReproducible, ContentNotSaved } from '#src/shared/model/content-failures.ts';
+import { counted } from '#src/shared/model/counted.ts';
 
 /**
  * The content digest of every file in a folder, by its path below the folder.
  */
 export type ContentDigests = HashMap.HashMap<string, string>;
+
+/**
+ * The digests of what a run of the Generator saved into a folder, to set beside a second run's. Fails with
+ * `ContentNotSaved`, naming the folder, where it holds no file: two runs that save nothing would compare as the same,
+ * though a Generator that saves nothing is broken.
+ */
+export const requireSavedContent = (folder: string, digests: ContentDigests): Result.Result<ContentDigests, ContentNotSaved> => {
+  if (HashMap.isEmpty(digests)) {
+    return Result.fail(
+      ContentNotSaved.make({
+        message: `The Generator saved no file into ${folder} to set beside a second run's: a run that saves nothing would pass as one that saves the same twice, so read the run's log for why it saved nothing.`,
+      }),
+    );
+  }
+
+  return Result.succeed(digests);
+};
 
 /**
  * The paths of the files a run's content holds.
@@ -25,4 +45,22 @@ export const changedFiles = (first: ContentDigests, second: ContentDigests): rea
     }),
     Array.sort(String.Order),
   );
+};
+
+/**
+ * The verdict on what two runs of the Generator saved into `Content/`: fails with `ContentNotReproducible`, naming
+ * every file whose bytes differ or that only one run saved.
+ */
+export const requireSameContent = (first: ContentDigests, second: ContentDigests): Result.Result<void, ContentNotReproducible> => {
+  const changed = changedFiles(first, second);
+
+  if (Array.isReadonlyArrayNonEmpty(changed)) {
+    return Result.fail(
+      ContentNotReproducible.make({
+        message: `A second run of the Generator saved ${counted(changed.length, 'file')} of Content/ otherwise than the first (ADR 0034): ${Array.join(changed, ', ')}`,
+      }),
+    );
+  }
+
+  return Result.void;
 };

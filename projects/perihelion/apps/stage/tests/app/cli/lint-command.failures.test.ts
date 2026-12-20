@@ -96,7 +96,7 @@ layer(NodeServices.layer, {
       assert.strictEqual(failure._tag, 'LintUnitsFailed');
       assert.include(failure.message, `clang-tidy refused to fix modernize-use-nullptr in ${CUES}`);
       assert.include(failure.message, 'Fixes have NOT been applied.');
-      assert.include(failure.message, 'found 1 problems, listed above');
+      assert.include(failure.message, 'found 1 problem, listed above');
       assert.deepStrictEqual(printed, [`${CUES}:20:3 modernize-use-nullptr use nullptr`]);
     });
   });
@@ -164,7 +164,7 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(failure._tag, 'LintUnitsFailed');
       assert.include(failure.message, `clang-tidy refused to fix modernize-use-nullptr in ${CUES}`);
-      assert.include(failure.message, 'found 1 problems, listed above');
+      assert.include(failure.message, 'found 1 problem, listed above');
       assert.deepStrictEqual(printed, [`fixed modernize-use-nullptr through ${LASERS}`, `${CUES}:4:10 clang-diagnostic-error 'Missing.h' file not found`]);
     });
   });
