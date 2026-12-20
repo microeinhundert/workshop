@@ -95,9 +95,9 @@ export class ClangTidyNotRunnable extends Schema.TaggedError<
 }
 
 /**
- * clang-tidy ended without a verdict on a source file: it could not be started, a signal ended it, it exited with
- * another code than 0 and reported nothing it found, or it refused to apply fixes. It keeps the last lines clang-tidy
- * printed, none where it printed nothing.
+ * clang-tidy ended without a verdict on a source file: it could not be started, it was lost, a signal ended it, it
+ * exited with another code than 0 and reported nothing it found, or it refused to apply fixes. It keeps the last lines
+ * clang-tidy printed, none where it printed nothing.
  */
 export class ClangTidyFailed extends Schema.TaggedError<
   ClangTidyFailed,

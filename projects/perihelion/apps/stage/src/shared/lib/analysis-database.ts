@@ -180,7 +180,7 @@ const writeAnalysisDatabase = Effect.fnUntraced(function* (database: string, ana
  * folder made first, then writes the analysis's own beside it from the project's translation units: what clang-tidy
  * reads.
  */
-export const analysisUnits = Effect.fnUntraced(function* (engine: UnrealEngine, stage: StageLayout) {
+export const analysisUnits = Effect.fn('analysisUnits')(function* (engine: UnrealEngine, stage: StageLayout) {
   const path = yield* Path.Path;
   const database = path.join(stage.lintDatabase, ANALYSIS_FOLDER);
 
