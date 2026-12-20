@@ -80,6 +80,16 @@ void FViewsSpec::Define()
 			TestEqual(TEXT("Close"), Close.Pitch, -17.85, TenthOfDegree);
 		});
 
+		It(TEXT("stands the Solo view 16 m in front of the solo set and raises it to the moving head as it zooms in"), [this]() {
+			const FViewPose Wide = Views::At(EPerihelionView::Solo, 0, 0.0, 1.0, 0.0, 0.0);
+			const FViewPose Close = Views::At(EPerihelionView::Solo, 0, 0.0, 2.0, 0.0, 0.0);
+
+			TestTrue(TEXT("Position on the set"), (Wide.Position - Views::SoloSetOrigin).Equals(FVector(0.0, 3.55, 16.0), 0.001));
+			TestTrue(TEXT("Focus on the moving head"), (Wide.FocusPoint - Views::SoloSetOrigin).Equals(FVector(0.0, 10.13, 4.0), 0.001));
+			TestEqual(TEXT("Wide"), Wide.Pitch, 10.77, TenthOfDegree);
+			TestEqual(TEXT("Close"), Close.Pitch, 25.43, TenthOfDegree);
+		});
+
 		It(TEXT("adds the watcher's turn and tilt to the view's own"), [this]() {
 			const FViewPose Pose = Views::At(EPerihelionView::Hall, 0, 0.0, 1.0, -20.0, 5.0);
 

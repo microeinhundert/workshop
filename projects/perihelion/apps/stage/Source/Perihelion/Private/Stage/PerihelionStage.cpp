@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Logging/StructuredLog.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 
@@ -135,7 +136,8 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	Desk->Advance(DeltaSeconds);
 	Show();
 	PlaceCamera();
-	Subscriptions->Publish(Desk->State(), DeltaSeconds);
+	// The world's time stands still while a capture holds its frame, and a command's change is still pushed then.
+	Subscriptions->Publish(Desk->State(), FApp::GetDeltaTime());
 }
 
 TConstArrayView<TObjectPtr<UPerihelionStagePart>> APerihelionStage::GetParts() const

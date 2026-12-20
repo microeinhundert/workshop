@@ -35,7 +35,7 @@ namespace Perihelion
 		/** Unregisters the routes and forgets every subscriber. */
 		void Stop();
 
-		/** Pushes a state to every subscriber where it changed since the last push and the last push is long enough ago, after a span of real time, seconds. */
+		/** Pushes a state to every subscriber where it changed since the last push and the last push is long enough ago, after a span of real time, seconds, which a slowed or frozen world does not stretch. */
 		void Publish(const FPerihelionStageState& State, double RealSeconds);
 
 	private:
