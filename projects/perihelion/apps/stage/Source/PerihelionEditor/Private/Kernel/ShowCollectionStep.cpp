@@ -5,7 +5,7 @@
 #include "ShowParameters.h"
 #include "StageAssets.h"
 
-// The show's parameter collection, `MPC_Show`: one field per uniform the original shares between its materials, which the stage actor writes every frame.
+// The show's parameter collection, `MPC_Show`: one field per `ShowParameters` field, which the stage actor writes every frame.
 PERIHELION_GENERATOR_STEP(ShowCollection, Perihelion::StepOrder::ShowCollection)
 {
 	const FString PackageName = Perihelion::StageAssets::MaterialPath(Perihelion::StageAssets::ShowCollection);
@@ -15,7 +15,7 @@ PERIHELION_GENERATOR_STEP(ShowCollection, Perihelion::StepOrder::ShowCollection)
 	{
 		FCollectionScalarParameter Parameter;
 		Parameter.ParameterName = Field;
-		Parameter.DefaultValue = FCString::Strcmp(Field, Perihelion::ShowParameters::CueDim) == 0 ? 1.0f : 0.0f;
+		Parameter.DefaultValue = Perihelion::ShowParameters::DefaultScalar(Field);
 		Collection.ScalarParameters.Add(Parameter);
 	}
 

@@ -28,9 +28,11 @@ void FFixturesSpec::Define()
 		// aims them from where they hang, and they meet it.
 		DesignSample::FDeviation IrisAim(TEXT("aim of the rails' heads under the Iris (°)"), 1.0);
 		DesignSample::FDeviation IrisTilt(TEXT("tilt of the rails' heads under the Iris (°)"), 1.0);
-		DesignSample::FDeviation Dimmer(TEXT("dimmer"), 0.01);
+		// A tenth of a percent: the finale's picked-out heads sit at a few percent, so a looser bound would let their levels drift unseen.
+		DesignSample::FDeviation Dimmer(TEXT("dimmer"), 0.001);
 		DesignSample::FDeviation Color(TEXT("colour"), 1.0 / 255.0);
-		DesignSample::FDeviation Zoom(TEXT("zoom (°)"), 0.1);
+		// A hundredth of a degree: the narrowest beams open only 1.2°, so a tenth would hide a change of the lens.
+		DesignSample::FDeviation Zoom(TEXT("zoom (°)"), 0.01);
 		DesignSample::FDeviation Shutter(TEXT("shutter"), 0.01);
 
 		for (const DesignSample::FMoment& Moment : Sample.GetValue().Moments)
