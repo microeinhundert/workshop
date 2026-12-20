@@ -1,0 +1,181 @@
+import { Array, Number, Option, Order, pipe, String } from 'effect';
+
+/**
+ * What clang-tidy found at one place of the project's C++: the file (relative to the project where it lies in it), the
+ * line and column, the check that found it and its message.
+ */
+export interface LintFinding {
+  readonly check: string;
+  readonly column: number;
+  readonly file: string;
+  readonly line: number;
+  readonly message: string;
+}
+
+/**
+ * A line in which clang-tidy reports a finding, `<file>:<line>:<column>: <warning|error>: <message> [<check>]`; a
+ * `note:` line, which explains the finding above it, and the excerpt of the source below it do not match.
+ */
+const FINDING_LINE = /^(?<file>.+?):(?<line>\d+):(?<column>\d+): (?:warning|error): (?<message>.*) \[(?<check>[^\]]+)\]$/u;
+
+/**
+ * A note that places the finding above it inside a macro's expansion, naming the file that defines the macro (relative
+ * to the engine's `Engine/Source` for the engine's macros).
+ */
+const MACRO_NOTE_LINE = /^(?<file>.+?):\d+:\d+: note: expanded from macro '/u;
+
+/**
+ * The checks that read the arguments of the engine's assertion macros by design (`check(Count++)`), whose findings
+ * stay though they lie inside an engine macro's expansion.
+ */
+const MACRO_ARGUMENT_CHECKS = ['bugprone-assert-side-effect'];
+
+/**
+ * A finding read so far, and whether a note placed it inside a macro the project did not write.
+ */
+interface FindingRead {
+  readonly finding: LintFinding;
+  readonly isInForeignMacro: boolean;
+}
+
+/**
+ * A file as a finding names it: relative to the project where it lies below the project's folder, absolute otherwise.
+ */
+const projectFile = (file: string, root: string) => {
+  const prefix = `${root}/`;
+
+  if (!String.startsWith(file, prefix)) {
+    return file;
+  }
+
+  return String.slice(file, prefix.length);
+};
+
+/**
+ * The finding a line of clang-tidy's output reports, none for a line that reports none.
+ */
+const findingOf = (line: string, root: string): Option.Option<LintFinding> => {
+  return pipe(
+    String.match(line, FINDING_LINE),
+    Option.flatMap(({ groups }) => {
+      return Option.fromUndefinedOr(groups);
+    }),
+    Option.flatMap(({ check = '', column = '', file = '', line: row = '', message = '' }) => {
+      return Option.map(Option.all([Number.parse(row), Number.parse(column)]), ([parsedLine, parsedColumn]): LintFinding => {
+        return {
+          check,
+          column: parsedColumn,
+          file: projectFile(file, root),
+          line: parsedLine,
+          message,
+        };
+      });
+    }),
+  );
+};
+
+/**
+ * Whether a line notes that the finding above it lies inside a macro the project did not write: one defined outside its
+ * `Source/`, by the engine or in a header the reflection tool generated.
+ */
+const isForeignMacroNote = (line: string, root: string) => {
+  return pipe(
+    String.match(line, MACRO_NOTE_LINE),
+    Option.flatMap(({ groups }) => {
+      return Option.fromUndefinedOr(groups?.file);
+    }),
+    Option.exists((file) => {
+      return !String.startsWith(file, `${root}/Source/`);
+    }),
+  );
+};
+
+/**
+ * The findings read once one more line of clang-tidy's output is read: a finding line adds a finding, a note that
+ * places the last one inside a foreign macro marks it, any other line changes nothing.
+ */
+const readLine = (root: string) => {
+  return (read: readonly FindingRead[], line: string): readonly FindingRead[] => {
+    const found = findingOf(line, root);
+
+    if (Option.isSome(found)) {
+      return Array.append(read, {
+        finding: found.value,
+        isInForeignMacro: false,
+      });
+    }
+
+    if (!isForeignMacroNote(line, root) || !Array.isReadonlyArrayNonEmpty(read)) {
+      return read;
+    }
+
+    return Array.append(Array.initNonEmpty(read), {
+      ...Array.lastNonEmpty(read),
+      isInForeignMacro: true,
+    });
+  };
+};
+
+/**
+ * The finding the lint reports of a finding read: none where it lies inside a macro of the engine's or the reflection
+ * tool's (the constructor `GENERATED_BODY` declares, the class `BEGIN_DEFINE_SPEC` defines), which is code the project
+ * did not write, unless its check reads such a macro's arguments by design.
+ */
+const reportedFinding = ({ finding, isInForeignMacro }: FindingRead) => {
+  return Option.liftPredicate(finding, () => {
+    return !isInForeignMacro || Array.contains(MACRO_ARGUMENT_CHECKS, finding.check);
+  });
+};
+
+/**
+ * Every finding clang-tidy printed for the project at the given folder, in the order printed, but those inside a
+ * macro the project did not write.
+ */
+export const findingsIn = (output: string, root: string) => {
+  return pipe(
+    String.split(output, '\n'),
+    Array.reduce<readonly FindingRead[], string>([], readLine(root)),
+    Array.flatMap((read) => {
+      return Option.toArray(reportedFinding(read));
+    }),
+  );
+};
+
+/**
+ * A finding as the lint prints it, one line: `<file>:<line>:<column> <check> <message>`.
+ */
+export const printedFinding = ({ check, column, file, line, message }: LintFinding) => {
+  return `${file}:${line}:${column} ${check} ${message}`;
+};
+
+/**
+ * Findings in the order of their place: by file, then line, then column, then check.
+ */
+const FINDING_ORDER = Order.combineAll<LintFinding>([
+  Order.mapInput(String.Order, ({ file }: LintFinding) => {
+    return file;
+  }),
+  Order.mapInput(Number.Order, ({ line }: LintFinding) => {
+    return line;
+  }),
+  Order.mapInput(Number.Order, ({ column }: LintFinding) => {
+    return column;
+  }),
+  Order.mapInput(String.Order, ({ check }: LintFinding) => {
+    return check;
+  }),
+]);
+
+/**
+ * The findings in the order of their place, each once: a header's finding is reported by every translation unit that
+ * includes it.
+ */
+export const sortedFindings = (findings: readonly LintFinding[]) => {
+  return pipe(
+    findings,
+    Array.dedupeWith((first, second) => {
+      return printedFinding(first) === printedFinding(second);
+    }),
+    Array.sort(FINDING_ORDER),
+  );
+};

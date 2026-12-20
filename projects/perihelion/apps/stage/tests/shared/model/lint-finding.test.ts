@@ -1,0 +1,89 @@
+import { assert, describe, it } from '@effect/vitest';
+import { unindent } from '@microeinhundert/effect-kit';
+import { Array } from 'effect';
+
+import { findingsIn, printedFinding, sortedFindings } from '#src/shared/model/lint-finding.ts';
+
+/**
+ * The stage project's folder in the examples.
+ */
+const ROOT = '/work/stage';
+
+/**
+ * What clang-tidy prints on standard output for a source file with two warnings, one of them with a note and the fix-it
+ * excerpt below it, and one compile error in a header.
+ */
+const CLANG_TIDY_OUTPUT = unindent`
+  /work/stage/Source/Perihelion/Private/Score/Cues.cpp:42:7: warning: variable 'Beat' of type 'double' can be declared 'const' [misc-const-correctness]
+     42 |       double Beat = Score.Beat();
+        |       ^
+        |             const
+  /work/stage/Source/Perihelion/Public/Score.h:12:2: warning: invalid case style for function 'beatAt' [readability-identifier-naming]
+  /work/stage/Source/Perihelion/Public/Score.h:9:1: note: previous declaration is here
+  /work/stage/Source/Perihelion/Public/Views.h:3:10: error: 'Missing.h' file not found [clang-diagnostic-error]
+`;
+
+describe('Lint finding', () => {
+  it('findingsIn reads each warning and error with its place relative to the project, its check and its message, and skips notes and excerpts', () => {
+    assert.deepStrictEqual(Array.map(findingsIn(CLANG_TIDY_OUTPUT, ROOT), printedFinding), [
+      "Source/Perihelion/Private/Score/Cues.cpp:42:7 misc-const-correctness variable 'Beat' of type 'double' can be declared 'const'",
+      "Source/Perihelion/Public/Score.h:12:2 readability-identifier-naming invalid case style for function 'beatAt'",
+      "Source/Perihelion/Public/Views.h:3:10 clang-diagnostic-error 'Missing.h' file not found",
+    ]);
+  });
+
+  it('findingsIn keeps a file outside the project by its absolute path', () => {
+    const findings = findingsIn('/engine/Source/Runtime/Core/Public/Misc/Optional.h:5:1: warning: macro is not used [clang-diagnostic-unused-macros]\n', ROOT);
+
+    assert.deepStrictEqual(Array.map(findings, printedFinding), ['/engine/Source/Runtime/Core/Public/Misc/Optional.h:5:1 clang-diagnostic-unused-macros macro is not used']);
+  });
+
+  it("findingsIn drops a finding inside the expansion of an engine's or the reflection tool's macro, which the project did not write", () => {
+    const output = unindent`
+      /work/stage/Source/Perihelion/Private/Props/PropsPart.h:20:2: warning: single-argument constructors must be marked explicit to avoid unintentional implicit conversions [misc-explicit-constructor]
+         20 |         GENERATED_BODY()
+            |         ^
+      Runtime/CoreUObject/Public/UObject/ObjectMacros.h:801:29: note: expanded from macro 'GENERATED_BODY'
+      /work/stage/Intermediate/Build/Mac/UnrealEditor/Inc/Perihelion/UHT/PropsPart.generated.h:14:1: note: expanded from macro 'FID_PropsPart_h_20_GENERATED_BODY'
+      /work/stage/Source/Perihelion/Private/Tests/RigLayoutSpec.cpp:8:19: warning: class 'FRigLayoutSpec' can be moved into an anonymous namespace to enforce internal linkage [misc-use-internal-linkage]
+      Runtime/Core/Public/Misc/AutomationTest.h:4748:3: note: expanded from macro 'BEGIN_DEFINE_SPEC'
+      /work/stage/Source/Perihelion/Private/Score/Score.cpp:94:45: warning: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise]
+    `;
+
+    assert.deepStrictEqual(Array.map(findingsIn(output, ROOT), printedFinding), ['Source/Perihelion/Private/Score/Score.cpp:94:45 bugprone-signed-bitwise use of a signed integer operand with a binary bitwise operator']);
+  });
+
+  it("findingsIn keeps a finding inside the project's own macro, and one in the argument of an assertion, which the check reads there by design", () => {
+    const output = unindent`
+      /work/stage/Source/Perihelion/Private/Score/Cues.cpp:30:3: warning: macro argument should be enclosed in parentheses [bugprone-macro-parentheses]
+      /work/stage/Source/Perihelion/Private/Score/Cues.h:5:30: note: expanded from macro 'PERIHELION_BEATS'
+      /work/stage/Source/Perihelion/Private/Score/Cues.cpp:41:9: warning: side effect in check() condition discarded in release builds [bugprone-assert-side-effect]
+      Runtime/Core/Public/Misc/AssertionMacros.h:244:38: note: expanded from macro 'check'
+    `;
+
+    assert.deepStrictEqual(Array.map(findingsIn(output, ROOT), printedFinding), [
+      'Source/Perihelion/Private/Score/Cues.cpp:30:3 bugprone-macro-parentheses macro argument should be enclosed in parentheses',
+      'Source/Perihelion/Private/Score/Cues.cpp:41:9 bugprone-assert-side-effect side effect in check() condition discarded in release builds',
+    ]);
+  });
+
+  it('findingsIn reads nothing from output without a finding', () => {
+    assert.deepStrictEqual(findingsIn('', ROOT), []);
+    assert.deepStrictEqual(findingsIn('Suppressed 12 warnings (12 in non-user code).\n', ROOT), []);
+  });
+
+  it('sortedFindings orders by file, line and column, and keeps a finding that several translation units report once', () => {
+    const header = findingsIn(CLANG_TIDY_OUTPUT, ROOT);
+    const again = findingsIn(
+      "/work/stage/Source/Perihelion/Public/Score.h:12:2: warning: invalid case style for function 'beatAt' [readability-identifier-naming]\n/work/stage/Source/Perihelion/Public/Score.h:2:10: warning: duplicate include [readability-duplicate-include]\n",
+      ROOT,
+    );
+
+    assert.deepStrictEqual(Array.map(sortedFindings([...header, ...again]), printedFinding), [
+      "Source/Perihelion/Private/Score/Cues.cpp:42:7 misc-const-correctness variable 'Beat' of type 'double' can be declared 'const'",
+      'Source/Perihelion/Public/Score.h:2:10 readability-duplicate-include duplicate include',
+      "Source/Perihelion/Public/Score.h:12:2 readability-identifier-naming invalid case style for function 'beatAt'",
+      "Source/Perihelion/Public/Views.h:3:10 clang-diagnostic-error 'Missing.h' file not found",
+    ]);
+  });
+});
