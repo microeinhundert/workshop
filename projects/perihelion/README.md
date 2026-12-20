@@ -1,0 +1,31 @@
+# Perihelion
+
+Perihelion is a concert stage rendered in Unreal Engine 5.9 with Nanite and hardware ray tracing on an Apple silicon Mac: a rebuild of a three.js stage study that looks the same, only better and faster. Its show will be programmed and played from the browser, where the track is chosen and Spotify is signed in, over Unreal's Remote Control API.
+
+## Workspaces
+
+- [`apps/stage/`](apps/stage/README.md): `@microeinhundert/perihelion-stage`, the Unreal project (`Perihelion.uproject`) and the command line that builds, generates, tests and runs it. It is private.
+
+## Usage
+
+On a Mac with Unreal Engine 5.9 and Xcode, from the repository root:
+
+```sh
+npm run unreal:build --workspace=@microeinhundert/perihelion-stage
+npm run unreal:generate --workspace=@microeinhundert/perihelion-stage
+npm run unreal:game --workspace=@microeinhundert/perihelion-stage
+```
+
+The first builds the C++, the second writes the stage's assets and the third opens the stage in a window, with Remote Control on `127.0.0.1:30010`. The workspace's [README](apps/stage/README.md) lists what has to be installed and every command.
+
+## Development
+
+[`AGENTS.md`](AGENTS.md) says where things are, how to run the engine unattended and how to drive the editor through its MCP server; [`CONVENTIONS.md`](CONVENTIONS.md) holds the rules of the C++, C# and HLSL. The gates of the workspace run without the engine, in CI as anywhere; the C++ is built and its tests run on the Mac.
+
+## Knowledge
+
+- [`AGENTS.md`](AGENTS.md): the agent instructions for Perihelion.
+- [`CONVENTIONS.md`](CONVENTIONS.md): the conventions of its Unreal code.
+- [`GLOSSARY.md`](GLOSSARY.md): its terms.
+- [`docs/adr/`](docs/adr/): its decisions, from 0033.
+- [`docs/research/unreal-5.9-on-apple-silicon.md`](docs/research/unreal-5.9-on-apple-silicon.md): what holds for Unreal Engine 5.9 on Apple silicon, with its sources.

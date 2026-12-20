@@ -1,0 +1,22 @@
+import { format } from '@wasm-fmt/clang-format';
+import { Effect } from 'effect';
+
+import { SourceUnformattable } from '#src/shared/model/stage-failures.ts';
+
+/**
+ * A source file's text as clang-format lays it out in the given style (the text of a `.clang-format` file); the file's
+ * name picks the language. Fails with `SourceUnformattable` where clang-format refuses the file or the style.
+ */
+export const formatSource = (text: string, file: string, style: string) => {
+  return Effect.try({
+    catch: (cause) => {
+      return SourceUnformattable.make({
+        file,
+        message: `clang-format cannot format ${file}: ${globalThis.String(cause)}`,
+      });
+    },
+    try: () => {
+      return format(text, file, style);
+    },
+  });
+};

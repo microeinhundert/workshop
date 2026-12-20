@@ -1,0 +1,14 @@
+import { HOUSE_COVERAGE, packageConfig } from '@microeinhundert/oxlint-config/package-config';
+import { defineConfig } from 'vite-plus';
+
+export default defineConfig(
+  packageConfig({
+    test: {
+      // `src/app/cli.ts` only runs the command tree on Node's platform; the suites run the commands themselves.
+      coverage: {
+        ...HOUSE_COVERAGE,
+        exclude: ['src/app/cli.ts'],
+      },
+    },
+  }),
+);

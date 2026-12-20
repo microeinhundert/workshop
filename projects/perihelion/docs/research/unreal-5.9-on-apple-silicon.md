@@ -1,0 +1,642 @@
+# Unreal Engine 5.9 on Apple silicon
+
+Research for porting the three.js stage of `Perihelion.html` to a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB running macOS 15.7.2.
+
+## Sources and method
+
+- **The engine is the source.** Every fact comes from the launcher install at `/Users/Shared/Epic Games/UE_5.9/Engine`: version 5.9.0, changelist 61469031, branch `++UE5+Release-5.9`, an installed build (`Build/InstalledBuild.txt`).
+- **Paths and lines.** Paths are relative to `Engine/`. Line numbers belong to that install.
+- **Web claims.** A claim from the web is marked **(web)**. Memory of older engine versions is not used as evidence.
+- **Nothing was run.** No editor was started, nothing was built and nothing was installed. Questions that need a running editor are listed at the end.
+
+The scene sizes the decisions below. They come from `Perihelion.html` lines 11 to 2551.
+
+- **Crowd.** 81 rows of 89 dancers (`rows=81`, `i=-44..44`), so about 7,200 instances split over 120 instanced meshes of dancer variants.
+- **Moving-head fixtures.** About 220, with an instanced rig of several parts each and 12 high-detail "hero" rigs near the camera.
+  - The fixture rows are the apron (65 slots minus the pyro gaps), a rear row of 65, the rails at 7 each, two side ladders of 13, a back row of 29, and the flown banks at 8 each.
+- **Lasers.** 88 scanning rays from three mirrored laser banks.
+- **LED panels.** A centre wall of 26 by 17 m and five wings per side.
+- **Other effects.**
+  - CO2 jets: a raymarched tiled 3D noise field.
+  - Pyro positions.
+  - Dust lit by every beam.
+  - Truss lattices built from thin tubes.
+
+## 1. Hardware ray tracing on the Mac
+
+### Facts
+
+**Shader platforms.**
+- `Config/Mac/DataDrivenPlatformInfo.ini` declares `[ShaderPlatform METAL_SM5]` with `bSupportsRayTracing=false` and `bSupportsNanite=false`.
+- `[ShaderPlatform METAL_SM6]` declares:
+  - ray tracing: `bSupportsRayTracing=true`, `bSupportsRayTracingShaders=true`, `bSupportsInlineRayTracing=true`, `bSupportsRayTracingProceduralPrimitive=true`, `bSupportsRayTracingIndirectInstanceData=true`, `bSupportsRayTracingCallableShaders=true` and `bSupportsPathTracing=true`;
+  - Nanite: `bSupportsNanite=true` and `bSupportsUInt64ImageAtomics=true`;
+  - no mesh shaders: `bSupportsMeshShadersTier0=false` and `bSupportsMeshShadersTier1=false`;
+  - other: `bSupportsWaveOperations=RuntimeGuaranteed` and `StaticShaderBindingLayoutSupport=RayTracingOnly`.
+- So both ray tracing and Nanite require SM6.
+
+**The M2 qualifies for SM6.**
+- `Source/Runtime/Apple/MetalRHI/Private/MetalRHI.cpp:256-269` grants SM6 only with `@available(macOS 15.0)` and `supportsFamily(MTL::GPUFamilyApple8)`. The comment there says an M2 or newer Apple GPU is required.
+- The M2 Max on macOS 15.7 passes both checks.
+- Lines 415-441 use SM6 when it is requested and supported. Otherwise they fall back to SM5 with a warning.
+- Line 506 sets `GRHISupportsAtomicUInt64=true` on SM6. That is the Nanite atomics gate.
+- Lines 515-522 force `r.Lumen.LightingDataFormat=1` when SM6 is missing.
+
+**Choosing the RHI.**
+- `Source/Runtime/RHI/Private/Apple/AppleDynamicRHI.cpp:86-113` picks the highest shader format in `TargetedRHIs`.
+- `-sm5`, `-sm6` and `-mtl` override the choice (lines 73-76), and `-sm6` needs macOS 15 (lines 53-66).
+
+**Ray tracing is compiled in through Metal Shader Converter.**
+- `Source/Runtime/Apple/MetalRHI/Private/MetalRHIPrivate.h:44-49` defines `METAL_RHI_RAYTRACING` as `METAL_USE_METAL_SHADER_CONVERTER`.
+- `Source/ThirdParty/Apple/MetalShaderConverter/MetalShaderConverter.build.cs:90-97` sets that macro to 1 on Mac and links `Binaries/ThirdParty/Apple/MetalShaderConverter/Mac/libmetalirconverter.dylib`.
+- The launcher install ships that dylib (58 MB, IR converter 3.1.1 according to `include/metal_irconverter/ir_version.h`).
+- `MetalRHI.Build.cs:34-36` depends on the converter.
+
+**Runtime ray tracing features.**
+- `MetalDevice.cpp:377-385` sets `EMetalFeaturesRayTracing` when `MTLDevice::supportsRaytracing()` is true. Only iOS also asks for Apple9.
+- `MetalRHI.cpp:1113-1144`:
+  - `-noraytracing` turns ray tracing off;
+  - `GRHISupportsRayTracingShaders` follows `UE::RHICore::AreRayTracingShadersEnabled()`, and `GRHISupportsInlineRayTracing` is set;
+  - `GRHISupportsRayTracingDispatchIndirect=true`, `RequiresInlineRayTracingSBT=true` and `RequiresSeparateHitGroupContributionsBuffer=true`.
+- Metal never sets `SupportsClusterOps`, so cluster acceleration structures (CLAS) are unavailable.
+- Read-only Metal cvars:
+  - `r.Metal.RayTracing.AllowCompaction` (default 1), `r.Metal.RayTracing.DebugForceBuildMode` and `r.Metal.RayTracing.MaxBatchedCompaction` (64), all in `MetalRayTracing.cpp:25-50`;
+  - `r.Metal.RayTracing.CompileRayGenAsBinary` (default 1) in `Shaders/Types/MetalRayShader.cpp:17`.
+
+**Gates at project and runtime level.**
+- `Source/Runtime/RenderCore/Private/RenderUtils.cpp:1029-1235` builds the per-platform ray tracing masks.
+  - In the editor they come from `TargetPlatformSettings->UsesRayTracing()` and `GetRayTracingMode()`; Full or SimplifiedMaterial enables ray tracing shaders.
+  - In a cooked build they read `RayTracingMode` (Inline, SimplifiedMaterial, Full or Disabled), otherwise `bEnableRayTracing`, from `/Script/MacTargetPlatform.MacTargetSettings`.
+- `RenderUtils.cpp:1230` logs a Fatal "Ray tracing requires skin cache to be enabled" when `r.RayTracing` is on and `r.SkinCache.CompileShaders` is not.
+- `RenderUtils.cpp:2043-2105` defines `IsRayTracingEnabledForProject`, `ShouldCompileRayTracingShadersForProject` (needs SM6), `IsRayTracingAllowed`, `IsRayTracingEnabled` and `CanUseInlineRayTracing`.
+- The cvars:
+  - `r.RayTracing` (read-only, default 0) is in `Source/Runtime/Renderer/Private/DeferredShadingRenderer.cpp:286-292`, and `r.RayTracing.AllowInline` (default 1) at line 312.
+  - `r.RayTracing.Enable` (default 1, toggles at runtime) is in `Source/Runtime/Engine/Private/Rendering/RayTracingGeometryManager.cpp:38`.
+
+**Mac target settings.**
+- `Source/Runtime/Core/Public/Mac/MacPlatformProperties.h:138` returns true for `SupportsRayTracing()`, and line 33 names the settings class `/Script/MacTargetPlatform.MacTargetSettings`.
+- `Source/Developer/Mac/MacTargetPlatformSettings/Public/GenericMacTargetPlatformSettings.h:149-165`: `UsesRayTracing()` reads `bEnableRayTracing`, and `GetRayTracingMode()` parses `RayTracingMode` (`TargetPlatformSettingsBase.cpp:58-83`).
+- `Source/Developer/Mac/MacTargetPlatformSettings/Classes/MacTargetSettings.h` holds `TargetedRHIs` and `MetalLanguageVersion`.
+  - `MetalLanguageVersion` is an `EMacMetalShaderStandard` (5 = 2.2, 6 = 2.3, 7 = 2.4, 8 = 3.0).
+  - The class also holds `UseFastIntrinsics`, `EnableMathOptimisations` and `bLiveResizeGameWindow`.
+- `Config/BaseEngine.ini:3441-3459` already sets, for every project:
+  - `MetalLanguageVersion=7`;
+  - `+TargetedRHIs=SF_METAL_SM5` and `+TargetedRHIs=SF_METAL_SM6`;
+  - `bEnableRayTracing=true` and `RayTracingMode=Full`.
+- The `TP_Blank` template removes SM5 (`-TargetedRHIs=SF_METAL_SM5`).
+- `GameProjectUtils.cpp:172-212` writes these lines into a new project that has ray tracing on:
+  - `r.SkinCache.CompileShaders=True`, `r.RayTracing=True` and `r.RayTracing.RayTracingProxies.ProjectEnabled=True`;
+  - `r.Substrate=True` and `r.Substrate.ProjectGBufferFormat=0`;
+  - Lumen GI and reflections, and virtual shadow maps.
+
+**Lumen with hardware ray tracing.** All in `Source/Runtime/Renderer/Private/Lumen/LumenHardwareRayTracingCommon.cpp`.
+- `r.Lumen.HardwareRayTracing` defaults to 1 (line 21). Its help text warns of large scene update costs above about 100k instances.
+- `r.Lumen.HardwareRayTracing.LightingMode` defaults to 0 (line 37): 0 is the surface cache, 1 is hit lighting for GI and reflections, 2 is hit lighting for reflections only.
+- `r.Lumen.HardwareRayTracing.HitLighting.Allowed` is at line 47.
+- `Lumen::UseHardwareRayTracing` (lines 171-181) needs `IsRayTracingEnabled` and inline support.
+- Hit lighting needs RayGen, which needs `CanUseRayTracingShaders` and `GRHISupportsRayTracingDispatchIndirect` (lines 250-260 and 314-317). Both hold on Metal SM6 with `RayTracingMode=Full`.
+
+**Ray-traced shadows.**
+- `r.RayTracing.Shadows` (default 0) is marked deprecated (`LightRendering.cpp:86-100`).
+- The path tracer, `r.PathTracing`, is read-only and defaults to 1 (`PathTracing.cpp:9`).
+
+**Mac device profile.**
+- `Config/BaseDeviceProfiles.ini:1537-1556`, `[Mac DeviceProfile]`, sets `r.Shaders.ZeroInitialise=1` and `r.Shaders.BoundsChecking=1`. Both can cost GPU time.
+- `Config/Mac/BaseMacEngine.ini` sets `BindlessConfiguration=All` for METAL_SM6, `PoolSizeVRAMPercentage=70`, and the Substrate defaults for the Mac renderer (`ClosuresPerPixel=4`, among others).
+
+**Xcode is required.**
+- **C++.** `Source/Programs/UnrealBuildTool/Platform/Apple/AppleToolChainSettings.cs:167-171` throws a `BuildException` when `xcode-select` points at the Command Line Tools. A C++ project cannot build without full Xcode.
+- **Version.** `Config/Apple/Apple_SDK.json` asks for Xcode 15.2.0 at least, 26.1.1 as the main version and 27.9.0 at most.
+- **Shaders.** `Source/Developer/Apple/MetalShaderFormat/Private/MetalShaderFormat.cpp`:
+  - lines 528-534: `CanCompileBinaryShaders()` depends on `FPlatformMisc::IsSupportedXcodeVersionInstalled()`;
+  - lines 959-1029: `DoMacNativeSetup` finds the compiler with `xcrun --sdk macosx --find metal` and accepts `-MetalToolchainOverride=`;
+  - line 809: without a toolchain it logs "Metal compiler not found. Shaders will be stored as text."
+- **(web)** In Xcode 26 the Metal toolchain is a separate component. Install it with `xcodebuild -downloadComponent metalToolchain` and check for it with `xcodebuild -showComponent metalToolchain` ([Apple documentation](https://developer.apple.com/tutorials/data/documentation/xcode/downloading-and-installing-additional-xcode-components.md), [Apple developer forums](https://developer.apple.com/forums/thread/787221)).
+
+### Recommendations
+
+- **Target SM6 only.** Remove SM5 from `TargetedRHIs`. That halves shader compiles and removes a silent fallback to a renderer without ray tracing or Nanite.
+- **Enable ray tracing explicitly.** Set `r.RayTracing=True` and `r.SkinCache.CompileShaders=True`, and repeat `bEnableRayTracing=True` and `RayTracingMode=Full` in the project so the choice does not depend on the base ini.
+- **Lumen.** Use hardware ray tracing with `r.Lumen.HardwareRayTracing.LightingMode=0` as the baseline. Measure mode 2, hit lighting for reflections, for the mirror floor (section 10).
+- **Profile overrides.** Test `r.Shaders.BoundsChecking=0` and `r.Shaders.ZeroInitialise=0` in the project's `DefaultDeviceProfiles.ini` for `Mac`, and keep them only where nothing renders wrong.
+- **Tooling.** Install full Xcode 26.1.x (the main version in `Apple_SDK.json`) and its Metal toolchain component before the first build.
+
+## 2. Nanite on Metal
+
+### Facts
+
+**Gates** (`Source/Runtime/RenderCore/Private/RenderUtils.cpp`).
+- `r.Nanite.ProjectEnabled` is at line 36.
+- `DoesPlatformSupportNanite` (lines 1466-1485) reads the `bSupportsNanite` flag of the shader platform.
+- `NaniteAtomicsSupported` (line 1487) needs `GRHISupportsAtomicUInt64`.
+- `DoesRuntimeSupportNanite` (line 1614) returns false with forward shading.
+- `UseNanite` (lines 1667-1672) checks `r.Nanite` and `r.Nanite.MinMaterialQuality`.
+- Metal has no mesh shaders, so Nanite rasterizes in compute and the hardware rasterizer.
+- Tessellation (`UseNaniteTessellation`, lines 1600-1612) needs `r.Nanite.Tessellation` (default 1, `NaniteCullRaster.cpp:98`), programmable raster and compute rasterization.
+
+**Feature defaults** (`Source/Runtime/Engine/Private/Rendering/NaniteResources.cpp:95-170`).
+- On: `r.Nanite.AllowMaskedMaterials=1`, `r.Nanite.AllowSplineMeshes=1` and `r.Nanite.AllowSkinnedMeshes=1`.
+- Off: `r.Nanite.AllowTranslucency=0` (read-only), `r.Nanite.AllowTranslucentMaterials=0`, `r.Nanite.Foliage=0`, `r.Nanite.AllowAssemblies=0`, `r.Nanite.AllowVoxels=0` and `r.Nanite.AllowCurves=0`.
+
+**How Nanite meshes enter ray tracing.**
+- `r.RayTracing.Nanite.Mode` (`NaniteResources.cpp:196-208`): 0 uses the fallback mesh (the default), 1 streams geometry out of Nanite, and 2 uses CLAS.
+- `Nanite::GetRayTracingMode` (lines 252-270) drops CLAS back to the fallback because Metal lacks cluster operations.
+- Line 2004: a mesh with world position offset or a spline mesh always goes into ray tracing as dynamic geometry built from its fallback mesh.
+- `r.RayTracing.Geometry.NaniteProxies` defaults to 1 (line 171).
+- `NaniteRayTracing.cpp` holds the stream-out cvars: `r.RayTracing.Nanite.LODBias`, `r.RayTracing.Nanite.MinCutError` (renamed from `CutError`), `r.RayTracing.Nanite.Offscreen.LODBias` (1.0), `r.RayTracing.Nanite.Offscreen.MinCutError`, `r.RayTracing.Nanite.ReferenceInstances` and `r.RayTracing.Nanite.BLAS.Cache`.
+
+**Fallback and ray tracing proxy settings.**
+- `FMeshNaniteSettings` is in `Source/Runtime/Engine/Classes/Engine/EngineTypes.h:3287` onwards.
+  - Flags: `bEnabled`, `bExplicitTangents`, `bLerpUVs`, `bSeparable`, `bVoxelNDF` and `bVoxelOpacity`.
+  - Shape and precision: `ShapePreservation` (`ENaniteShapePreservation` None, PreserveArea or Voxelize), `PositionPrecision`, `NormalPrecision`, `TangentPrecision` and `BoneWeightPrecision`.
+  - Residency and trimming: `TargetMinimumResidencyInKB`, `KeepPercentTriangles` and `TrimRelativeError`.
+  - Fallback mesh:
+    - `GenerateFallback` (PlatformDefault or Enabled);
+    - `FallbackTarget` (`ENaniteFallbackTarget` Auto, PercentTriangles or RelativeError);
+    - `FallbackPercentTriangles` (1.0) and `FallbackRelativeError` (1.0).
+  - Other fields:
+    - `MaxEdgeLengthFactor`, for meshes that world position offset deforms;
+    - the voxel fields `NumRays`, `VoxelLevel` and `RayBackUp`;
+    - `DisplacementUVChannel`, `DisplacementMaps` and `NaniteAssemblyData`.
+- `FMeshRayTracingProxySettings` (`EngineTypes.h:3564`) holds `bEnabled` (default false), `FallbackTarget`, `FallbackPercentTriangles` (1.0), `FallbackRelativeError` (2.0) and `FoliageOverOcclusionBias`.
+- `UStaticMesh::GetNaniteSettings()` and `SetNaniteSettings()` are at `StaticMesh.h:875-886`; direct access to the member is deprecated since 5.7. `Get/SetRayTracingProxySettings()` sit near line 1373, and `bSupportRayTracing` at line 1406.
+
+**How Auto picks the fallback.**
+- `Source/Developer/MeshBuilderCommon/Private/NaniteHelper.cpp:11-31` (`CorrectFallbackSettings`) applies to Auto.
+- A mesh at or below `r.Nanite.Builder.FallbackTriangleThreshold` (default 0) keeps every triangle.
+- Any other mesh uses relative error `r.Nanite.Builder.FallbackTargetAutoRelativeError` (1.0), or `r.Nanite.Builder.RayTracingProxy.FallbackTargetAutoRelativeError` (2.0) for the ray tracing proxy.
+- The defaults are in `NaniteBuilder.cpp:25-51`.
+
+**When ray tracing proxies are built.**
+- Proxies are built when `r.StaticMesh.RayTracingProxies` is on (default true, `StaticMesh.cpp:191`) and either the mesh's proxy `bEnabled` or `r.RayTracing.RayTracingProxies.ProjectEnabled` (`RenderUtils.cpp:50-55`, default false) is set.
+- The builder is `Source/Developer/MeshBuilder/Private/StaticMeshBuilder.cpp:796-830`.
+- The proxy's LOD1 is capped by `r.StaticMesh.RayTracingProxies.LOD1MaxNumOfTriangles` (64).
+
+### Recommendations
+
+- **Nanite everywhere opaque.** Enable Nanite on every opaque static mesh: stage, truss, fixtures, crowd, speakers and LED cabinet frames.
+- **Thin tubes keep every triangle.** Set `FallbackTarget=PercentTriangles` with `FallbackPercentTriangles=1.0` on the truss tubes and rods, so neither the ray-traced shadows nor the reflections lose members. Do the same on the ray tracing proxy when `r.RayTracing.RayTracingProxies.ProjectEnabled` is on.
+- **Merged meshes stay small.** Build truss lattices as a few merged meshes per section. That keeps the full-resolution fallback affordable, because a merged section stays within tens of thousands of triangles.
+- **No translucent Nanite.** Nanite has no translucency. Beams, lasers, haze and the LED glass stay ordinary meshes (section 4).
+- **No CLAS.** Leave `r.RayTracing.Nanite.Mode=0`; CLAS cannot run on Metal.
+
+## 3. Static meshes from C++
+
+### Facts
+
+**`BuildFromMeshDescriptions`.**
+- `UStaticMesh::BuildFromMeshDescriptions` is declared at `Source/Runtime/Engine/Classes/Engine/StaticMesh.h:1921`. Its parameters, `FBuildMeshDescriptionsParams` (lines 1868-1916), are:
+  - `bMarkPackageDirty`, `bUseHashAsGuid`, `bBuildSimpleCollision`, `bAllowCpuAccess` and `PerLODOverrides`;
+  - `bCommitMeshDescription` (default true) and `bFastBuild` (default false).
+- The implementation is `StaticMesh.cpp:9552-9740`.
+  - It sets `NeverStream=true`, and requires `bFastBuild` outside the editor.
+  - In the editor with commit on, it sets up the source models, commits the mesh descriptions and calls `Build(true)` (line 9727) when the build is not a fast build.
+  - That build runs Nanite according to `GetNaniteSettings()`, so the settings must be set before the call.
+- Without the editor only the fast path exists, so Nanite data must be built at editor time.
+
+**GeometryScript.**
+- The plugin is `Plugins/Runtime/GeometryScripting`, neither beta nor experimental. Its modules are `GeometryScriptingCore` (Runtime) and `GeometryScriptingEditor`.
+- `MeshPrimitiveFunctions.h` provides:
+  - basic solids: `AppendBox`, `AppendSphereLatLong`, `AppendCapsule`, `AppendCylinder`, `AppendCone` and `AppendTorus`;
+  - revolves: `AppendRevolvePolygon`, `AppendSpiralRevolvePolygon` and `AppendRevolvePath`;
+  - sweeps and extrusions: `AppendSweepPolyline`, `AppendSimpleExtrudePolygon`, `AppendSimpleSweptPolygon` and `AppendSweepPolygon`;
+  - flat shapes and others: `AppendRoundRectangleXY`, `AppendDisc`, `AppendTriangulatedPolygon` and `AppendLinearStairs`.
+- `CreateNewAssetUtilityFunctions.h:178` declares `CreateNewStaticMeshAssetFromMesh(UDynamicMesh*, FString AssetPathAndName, FGeometryScriptCreateNewStaticMeshAssetOptions, Outcome)`.
+  - The options are `bEnableRecomputeNormals`, `bEnableRecomputeTangents`, `bEnableNanite`, `NaniteSettings`, `bEnableCollision` and `bUseOriginalVertexOrder`.
+  - It calls `UE::AssetUtils::CreateStaticMeshAsset` and `FAssetRegistryModule::AssetCreated`, and does not save.
+- `MeshAssetFunctions.h:302` declares `CopyMeshToStaticMesh`.
+- The lower-level generators are in `Source/Runtime/GeometryCore/Public/Generators/` (`RevolveGenerator`, `SweepGenerator`, `GridBoxMeshGenerator`, `CapsuleGenerator` and others).
+
+**Saving and registering.**
+- Saving: `UPackage::Save(UPackage*, UObject*, const TCHAR* Filename, const FSavePackageArgs&)` returns `FSavePackageResultStruct`, and `UPackage::SavePackage` returns bool (`Source/Runtime/CoreUObject/Public/UObject/Package.h:1202, 1223`).
+- `FSavePackageArgs` (`SavePackage.h`) holds `TopLevelFlags` (use `RF_Public | RF_Standalone`), `SaveFlags`, `bSlowTask` and `Error`.
+- Registering: call `FAssetRegistryModule::AssetCreated(Object)` after creating each asset.
+
+### Recommendations
+
+- **One mesh builder.** Write a deterministic mesh builder in an editor module on `FMeshDescription` with `FStaticMeshAttributes`, porting the three.js generators one to one: `LatheGeometry`, `ExtrudeGeometry` with bevel, `CylinderGeometry` and the truss lattice. That keeps vertex order, UVs and normals identical to the HTML.
+- **GeometryScript only where it fits.** Use it for plain primitives, but do not mix the two for one mesh.
+- **Build and save.** Set the Nanite and fallback settings, then call `BuildFromMeshDescriptions` with `bCommitMeshDescription=true`, `bFastBuild=false` and `bUseHashAsGuid=true`, so the derived data cache key stays stable from run to run. Then `AssetCreated` and `UPackage::Save`.
+- **Generated assets are build products.** Keep `Content/Generated/` out of git.
+
+## 4. Materials from C++
+
+### Facts
+
+**Editing materials.**
+- `Source/Editor/MaterialEditor/Public/MaterialEditingLibrary.h` offers:
+  - `CreateMaterialExpression` (line 245) and `CreateMaterialExpressionEx`;
+  - `ConnectMaterialProperty` and `ConnectMaterialExpressions`;
+  - `SetMaterialUsage`, `RecompileMaterial` and `LayoutMaterialExpressions`;
+  - `CreateMaterialExpressionInFunction`.
+- `UMaterialExpressionCustom` (`Source/Runtime/Engine/Public/Materials/MaterialExpressionCustom.h`) holds:
+  - the code: `Code`, `OutputType`, `Description` and `ShowCode`;
+  - the interface: `Inputs`, `AdditionalOutputs` and `AdditionalDefines`;
+  - shared code and clipping: `IncludeFilePaths`, `Preamble` and `ContainsClipInstruction`.
+- A project shader folder is mapped with `AddShaderSourceDirectoryMapping` (`Source/Runtime/RenderCore/Public/ShaderCore.h:1744`), called from a module's `StartupModule` in the `PostConfigInit` loading phase. `IncludeFilePaths` then points at `/Project/...` files.
+
+**Per-object and per-instance data.**
+- Material parameter collections: at most 2 per material (`MaxNumParameterCollectionsPerMaterial`, `Source/Runtime/Engine/Public/ParameterCollection.h:21`). `r.MPC.MaxVectorStorage` (1280, `ParameterCollection.cpp:30-35`) is only a warning threshold.
+- Custom primitive data: `NumCustomPrimitiveDataFloat4s = 9`, so 36 floats per primitive (`Source/Runtime/Engine/Public/SceneTypes.h:39-40`).
+- Per-instance data on instanced static meshes: `NumCustomDataFloats` and `PerInstanceSMCustomData`, with `SetCustomDataValue`, `SetCustomData`, `SetNumCustomDataFloats` and `SetCustomDataValueById` (`InstancedStaticMeshComponent.h:182-332`).
+- `UMaterial::MaxWorldPositionOffsetDisplacement` is at `Material.h:1242`.
+
+**Emissive surfaces as light sources.**
+- `UPrimitiveComponent::bEmissiveLightSource` (`PrimitiveComponent.h:555-557`, setter `SetEmissiveLightSource` at line 1974) lowers the Lumen card minimum area to 0.2 times (`LumenMeshCards.cpp:129-132`, `LumenScene.cpp:895`).
+- It also keeps the surface cache from persisting (`RendererScene.cpp:1825-1832`).
+- Lumen picks up emissive surfaces in its GI and reflections whatever this flag says; the flag only makes small emitters reliable.
+
+**Visibility flags** on `UPrimitiveComponent` (`PrimitiveComponent.h`):
+- `bVisibleInReflectionCaptures` (466), `bVisibleInRealTimeSkyCaptures` (470) and `bVisibleInRayTracing` (474);
+- `bAffectDynamicIndirectLighting` (561), `bAffectIndirectLightingWhileHidden` (565), `bAffectDistanceFieldLighting` (569) and `bCastDynamicShadow` (573);
+- `bRayTracingFarField` (727).
+
+**Substrate.**
+- `r.Substrate` is read-only with default 0 (`RenderUtils.cpp:2238`), and `r.Substrate.ProjectGBufferFormat` defaults to 1, the adaptive G-buffer.
+- New projects get `r.Substrate=True` with format 0 from `GameProjectUtils`.
+- On Metal, MegaLights defines `FORCE_DISABLE_GLINTS_AA` because Metal compute shaders lack derivatives (`MegaLightsSampling.cpp:190`).
+
+### Recommendations
+
+- **Few master materials.** Build a handful of master materials in the generator commandlet: painted steel, black stage, LED panel, fixture body, lens, crowd, beam and laser.
+  - Each takes its HLSL from `.ush` files in `Source/<Module>/Shaders/` through a Custom expression with `IncludeFilePaths`. The three.js GLSL ports function by function into those files, and they stay readable and diffable.
+- **One parameter collection.** Use one MPC for global show state (time, master dimmer, haze density, palette), well under the limit of 2.
+- **Per-instance state.** Drive per-fixture state (pan, tilt, colour, intensity, zoom, gobo) through per-instance custom data on the fixture's instanced component. On a single actor, drive it through custom primitive data.
+- **Translucency.**
+  - Beams and lasers are unlit additive translucent materials on ordinary meshes, like the HTML's beam and laser shaders, with `bVisibleInRayTracing=false`.
+  - Haze uses volumetric fog (section 6), not translucent cards.
+- **LED panels.** Make them opaque emissive materials with `bEmissiveLightSource=true` on the wall, so their light reaches Lumen's GI and reflections.
+- **Substrate stays off.** Start with `r.Substrate=False`: the scene needs no layered materials, the legacy path compiles faster and Substrate is read-only, so turning it on later is a recompile, not a rewrite.
+
+## 5. The map: commandlet or one C++ actor
+
+### Facts
+
+**Writing a commandlet.**
+- `UCommandlet` is in `Source/Runtime/Engine/Classes/Commandlets/Commandlet.h:41-104`.
+  - Flags: `IsServer`, `IsClient`, `IsEditor`, `LogToConsole`, `ShowErrorCount`, `ShowProgress`, `FastExit` and `UseCommandletResultAsExitCode`.
+  - Entry point: `virtual int32 Main(const FString& Params)`. `ParseCommandLine` parses the arguments.
+- `-run=<Name>` appends the `Commandlet` suffix by itself (`Source/Runtime/Launch/Private/LaunchEngineLoop.cpp`, near lines 2333-2349 and 3001).
+- `-AllowCommandletRendering` is at line 2259.
+- Lines 4364-4371: without `UseCommandletResultAsExitCode`, any logged error makes the exit code 1.
+
+**Creating and saving maps.**
+- `UWorldFactory` (`Source/Editor/UnrealEd/Classes/Factories/WorldFactory.h:23-27`) holds `WorldType`, `bInformEngineOfWorld`, `bCreateWorldPartition`, `bEnableWorldPartitionStreaming` and `FeatureLevel`.
+- `UEditorLoadingAndSavingUtils::NewBlankMap(bool)` and `SaveMap(UWorld*, const FString& AssetPath)` are in `Source/Editor/UnrealEd/Public/FileHelpers.h:46, 76`. The implementation calls `GEditor->NewMap()` (`FileHelpers.cpp:5938-5963`, and `EditorEngine.h:2095` for `NewMap(bool bIsPartitionedWorld=false)`).
+- `FEditorFileUtils::SaveMap` is at `FileHelpers.h:310`.
+- `UWorld::CreateWorld(EWorldType, bInformEngineOfWorld, FName, UPackage*, bAddToRoot, FeatureLevel, IVS, bSkipInitWorld)` is at `World.h:3377`.
+
+### Recommendations
+
+- **Split the work.**
+  - An editor module holds a `UPerihelionGenerateCommandlet` that writes every mesh, material and the map.
+  - The runtime module holds one `APerihelionStage` actor that owns the instanced components and is the only object the browser talks to (section 8).
+- **The map stays thin.** The map holds the stage actor, a post-process volume, the sky and fog actors and the camera. It is a non-partitioned world, since the stage fits in one cell.
+- **Spawn at editor time.** The actor's `OnConstruction` places instances from the generated meshes, so the layout code lives in C++ and the saved map only references it. Nothing spawns at runtime.
+- **Exit codes.** Set `UseCommandletResultAsExitCode=true` and return 0 or 1 from `Main`, so a script can trust the exit code.
+
+## 6. Many dynamic lights, beams and volumes
+
+### Facts
+
+**MegaLights** (`Source/Runtime/Renderer/Private/MegaLights/MegaLights.cpp`).
+- Project cvars:
+  - `r.MegaLights.Supported` defaults to true (line 23).
+  - `r.MegaLights.EnableForProject` defaults to 0 (line 30). Its help text says MegaLights needs hardware ray tracing, does not support directional lights and is experimental.
+- Per-view cvars (lines 37-64): `r.MegaLights.Allowed` 1, `r.MegaLights.DownsampleMode` 2 and `r.MegaLights.NumSamplesPerPixel` 4.
+- `r.MegaLights.DirectionalLights` defaults to 0 (line 211).
+- Volume cvars (lines 218-270): `r.MegaLights.Volume` 1, `.Volume.Unified` 1, `.Volume.GridPixelSize` 8, `.Volume.GridSizeZ` 128, `.Volume.DownsampleMode` 2 and `.Volume.NumSamplesPerVoxel` 2.
+- `IsEnabled` needs `IsHardwareRayTracingSupported` (lines 503-518).
+  - That in turn needs `IsRayTracingEnabled` and `CanUseInlineRayTracing` (`MegaLightsRayTracing.cpp:348-362`), so inline ray tracing, which Metal has, is enough.
+  - `r.MegaLights.HardwareRayTracing` defaults to 1 (`MegaLightsRayTracing.cpp:150`).
+- `ShouldCompileMegaLightsShaders` (`RenderUtils.cpp:2826-2843`) needs SM6, wave operations and ray tracing support. Metal SM6 has all three.
+- Per light: `ULightComponent::bAllowMegaLights` and `MegaLightsShadowMethod` (`LightComponent.h:172, 180`), with the methods `Default`, `RayTracing` and `VirtualShadowMap` (`EngineTypes.h:520-531`).
+- The post-process switch is `FPostProcessSettings::bMegaLights` (`Scene.h:1892`).
+
+**Volumetric fog** (`VolumetricFog.cpp:95-216`).
+- Cvars: `r.VolumetricFog` 1, `r.VolumetricFog.InjectShadowedLightsSeparately` 1, `r.VolumetricFog.GridPixelSize` 16, `r.VolumetricFog.GridSizeZ` 64, plus `HistoryWeight`, `TemporalReprojection` and `LightScatteringSampleJitterMultiplier`.
+- Per light: `bCastVolumetricShadow` and `VolumetricScatteringIntensity` (`LightComponentBase.h:83, 121`).
+
+**Heterogeneous volumes and local fog.**
+- `r.HeterogeneousVolumes` defaults to 1 (`HeterogeneousVolumes/HeterogeneousVolumes.cpp:20`). The file holds `r.HeterogeneousVolumes.Shadows`, `.DownsampleFactor`, `.Composition`, `.HardwareRayTracing` and `.IndirectLighting` (lines 27-132).
+- `UHeterogeneousVolumeComponent` (`Components/HeterogeneousVolumeComponent.h`) renders a material that has `bUsedWithHeterogeneousVolumes` (`Material.h:905`).
+- Local fog volumes: `r.LocalFogVolume.GlobalStartDistance` 1000 (`LocalFogVolumeRendering.cpp:68`).
+
+**Niagara fluids and MetalFX.**
+- `Plugins/FX/NiagaraFluids` is marked `IsBetaVersion`.
+- No MetalFX code exists anywhere in `Source` or `Plugins`.
+
+### Recommendations
+
+- **Three layers, as the HTML has them.**
+  1. **Visible beam shafts and lasers stay analytic.** Unlit additive meshes with the ported beam and laser shaders, driven per instance. They are crisp at any distance, cost almost nothing and match the HTML's look exactly.
+  2. **Fixtures light the stage through MegaLights.** One spot light per fixture (about 220), with `MegaLightsShadowMethod=RayTracing`, `r.MegaLights.EnableForProject=True` and `bMegaLights` on the post-process volume. Floor pools, crowd tops and truss hits then come from real shadowed light instead of the HTML's `pools` decals.
+  3. **Haze is volumetric fog,** lit through the MegaLights volume path (`r.MegaLights.Volume=1`). That replaces the HTML's dust shader, which loops over every light.
+- **Without MegaLights** (if it is unstable on Metal), keep shadowed spots to the 12 hero fixtures and use unshadowed, fog-only spots for the rest.
+- **CO2 jets.** A heterogeneous volume with a procedural noise density material, the port of the HTML's tiled noise field. A Niagara GPU sprite system is the cheaper fallback.
+- **Pyro.** Niagara GPU sprites with emissive material, and one short-lived point light per burst through MegaLights.
+
+## 7. A crowd of about 7,200
+
+### Facts
+
+**World position offset and ray tracing.**
+- `UStaticMeshComponent` (`StaticMeshComponent.h:162-195`) holds `WorldPositionOffsetDisableDistance`, `bEvaluateWorldPositionOffset`, `bWorldPositionOffsetWritesVelocity` and `bEvaluateWorldPositionOffsetInRayTracing`.
+- `RayTracingWPO.cpp:15-30`:
+  - `r.RayTracing.Geometry.StaticMeshes.WPO` defaults to 1;
+  - `r.RayTracing.Geometry.InstancedStaticMeshes.EvaluateWPO` defaults to 0, so instances enter ray tracing undeformed.
+- `r.RayTracing.Geometry.StaticMeshes.WPO.Culling` is at `StaticMeshSceneProxy.cpp:175`, and `r.RayTracing.Geometry.InstancedStaticMeshes` at `InstancedStaticMesh.cpp:116`.
+
+**Instanced skinned meshes.**
+- `UInstancedSkinnedMeshComponent` exists (`Components/InstancedSkinnedMeshComponent.h`) and needs `UAnimBank` assets.
+- `r.RayTracing.Geometry.InstancedSkeletalMeshes` defaults to 1 (`SkeletalMeshSceneProxy.cpp:56`).
+
+**Ray tracing culling.** `r.RayTracing.Culling` defaults to 3 and `r.RayTracing.Culling.Radius` to 30000 (`RayTracingInstanceCulling.cpp:24, 40`).
+
+**Lumen scale.** Lumen's hardware ray tracing warns from about 100k instances. 7,200 is well inside that.
+
+### Recommendations
+
+- **Port the HTML's dancer, not a skeleton.** The HTML's dancer is a procedural mesh with per-vertex joint pivots animated in the vertex shader. Port it as is:
+  - Nanite instanced static meshes, one per dancer variant (up to 120);
+  - motion in world position offset from the ported vertex code;
+  - seed, phase and phone screen in per-instance custom data;
+  - `MaxEdgeLengthFactor` set on the mesh so Nanite keeps WPO-deformed clusters correct.
+- **Ray tracing sees the rest pose.** Leave `EvaluateWPO=0`. The crowd's shadows and reflections then use the rest pose, which is invisible at this scale and saves a dynamic BLAS rebuild of every dancer each frame.
+- **Rule out the alternatives.** Instanced skinned meshes need skeletons and animation banks the HTML does not have. Mass is a simulation framework this static crowd does not need. Vertex animation textures add a texture bake for no gain over the vertex-shader port.
+
+## 8. Remote Control in 5.9
+
+### Facts
+
+**The plugin.**
+- `Plugins/VirtualProduction/RemoteControl/RemoteControl.uplugin` holds:
+  - Runtime modules: `RemoteControl`, `RemoteControlLogic`, `WebRemoteControl`, `RemoteControlCommon` and `RemoteControlProtocol`;
+  - Editor modules: `RemoteControlUI` and `RemoteControlProtocolWidgets`;
+  - `RemoteControlMultiUser`, which is UncookedOnly.
+- It depends on `WebSocketNetworking`, `RemoteControlInterception` and `ConcertSyncClient`.
+- The web app is a separate plugin, `Plugins/VirtualProduction/RemoteControlWebInterface`, which the browser app does not need.
+
+**Settings.**
+- `URemoteControlSettings` is in `Source/RemoteControlCommon/Public/RemoteControlSettings.h`. It is `UCLASS(config = RemoteControl)` (line 181), so its file is `Config/DefaultRemoteControl.ini`. The fields are near lines 286-421.
+- Servers:
+  - `bAutoStartWebServer` (true) and `RemoteControlHttpServerPort` (30010);
+  - `bAutoStartWebSocketServer` (true), `RemoteControlWebSocketServerPort` (30020) and `RemoteControlWebsocketServerBindAddress` ("0.0.0.0");
+  - the web interface's `RemoteControlWebInterfaceBindAddress` ("0.0.0.0") and `RemoteControlWebInterfacePort` (30000).
+- Security:
+  - `bAllowAnyRemoteFunctionCall` (false), `AllowedRemoteFunctionCalls` and `CustomAllowedRemoteFunctionCalls`;
+    - an entry is `FRCAllowedRemoteFunctionCall { FSoftClassPath ClassPath; TOptional<FString> FunctionName; bool bAllowChildClasses }`;
+  - `bRestrictServerAccess` (false), `bEnforcePassphraseForRemoteClients` (true), `Passphrases` (MD5-hashed), `AllowlistedClients` and `AllowedOrigin` ("*");
+  - `bEnableRemotePythonExecution` (false) and `bAllowConsoleCommandRemoteExecution` (false);
+  - `bIgnoreProtectedCheck` and `bIgnoreGetterSetterCheck`.
+
+**Startup.** `Source/WebRemoteControl/Private/WebRemoteControl.cpp`:
+- The cvars are `WebControl.EnableServerOnStartup` (line 70) and `WebControl.EnableExperimentalRoutes` (line 73).
+- `IsWebControlEnabledInEditor` (near line 225) returns `GIsEditor || -RCWebControlEnable`.
+- `StartupModule` (near lines 333-372):
+  - returns at once with `-RCWebControlDisable` or when `FApp::CanEverRender()` is false;
+  - outside the editor without `-RCWebControlEnable`, or on a build machine, it logs that web remote control is off by default outside the editor;
+  - otherwise it starts the HTTP and WebSocket servers as the auto-start settings say.
+- The console commands are `WebControl.StartServer`, `WebControl.StopServer`, `WebControl.StartWebSocketServer` and `WebControl.StopWebSocketServer`.
+- The HTTP router binds through `[HTTPServer.Listeners] DefaultBindAddress`, which defaults to `localhost` (`Source/Runtime/Online/HTTPServer/Private/HttpServerConfig.h:14`, `HttpServerConfig.cpp:74`). Per-port `ListenerOverrides` are supported.
+
+**HTTP routes** (`WebRemoteControl.cpp:584-830`).
+- `GET /remote/info`, `OPTIONS /remote` and `PUT /remote/batch`.
+- Objects:
+  - `PUT /remote/object/call` and `PUT /remote/object/describe`;
+  - `PUT /remote/object/property`, `/property/append`, `/property/insert` and `/property/remove`.
+- Presets:
+  - `GET /remote/presets` and `GET /remote/preset/:preset`;
+  - `PUT /remote/preset/:preset/function/:functionname`, and `GET` and `PUT /remote/preset/:preset/property/:propertyname`;
+  - `PUT .../expose/property` and `PUT .../unexpose/property/:property`;
+  - the actor, metadata, label and controller routes.
+- Transient presets: `PUT /remote/preset/transient` and `DELETE /remote/preset/transient/:preset`.
+- Search: `PUT /remote/search/assets`.
+- `GET /remote/passphrase/`.
+- The editor-only routes in `WebRemoteControlEditorRoutes.cpp` (`/remote/object/event` and `/remote/object/thumbnail`) need the experimental-routes cvar.
+
+**Request bodies** (`RemoteControlRequest.h`).
+- `FRCCallRequest { ObjectPath, FunctionName, Parameters, GenerateTransaction }`.
+- `FRCObjectRequest { ObjectPath, PropertyName, PropertyValue, ResetToDefault, GenerateTransaction, Operation, Access }`, where `Access` is `READ_ACCESS`, `WRITE_ACCESS` or `WRITE_TRANSACTION_ACCESS`.
+- `FRCBatchRequest { Requests: [{ URL, Verb, Body }] }`.
+- Over WebSocket: `FRCWebSocketRequest { MessageName, Id, Parameters }`.
+
+**WebSocket messages** (`WebSocketMessageHandler.cpp:325-380`).
+- Inbound:
+  - `preset.register` (with `PresetName` and `IgnoreRemoteChanges`), `preset.unregister` and `preset.transient.autodestroy`;
+  - `actors.register` and `actors.unregister`;
+  - `preset.property.modify` and `object.call`;
+  - `transaction.begin`, `transaction.end` and `compression.change`;
+  - `http` and `batch`, which carry any HTTP route over the socket.
+- Outbound events (`RemoteControlResponse.h:228-624`):
+  - preset fields: `PresetFieldsChanged`, `PresetFieldsRenamed`, `PresetFieldsRemoved` and `PresetFieldsAdded`;
+  - preset structure: `PresetActorModified`, `PresetMetadataModified`, `PresetLayoutModified` and `PresetEntitiesModified`;
+  - controllers: `PresetControllersAdded`, `PresetControllersModified`, `PresetControllersRenamed` and `PresetControllersRemoved`;
+  - other: `ActorsChanged`, `TransactionEnded` and `CompressionChanged`.
+- Change events go out every `WebControl.FramesBetweenPropertyNotifications` (5) frames from `OnEndFrame` (lines 1389-1419).
+- The object property change hooks are `WITH_EDITOR` only (lines 306-307). In `-game`, property-change events therefore arrive only for preset-exposed fields changed through Remote Control itself.
+- `IWebRemoteControlModule` (`Public/IWebRemoteControlModule.h:84-97`) lets a C++ module add its own WebSocket routes (`RegisterWebsocketRoute` with `FRemoteControlWebsocketRoute`) and push any payload to a client (`SendWebsocketMessage`).
+
+**Access rules** (`Source/RemoteControl/Private/RemoteControlModule.cpp`).
+- Properties (lines 395-430): on objects outside the editor, a property must be `BlueprintVisible`, and for writes not `BlueprintReadOnly`. In the editor, `CPF_Edit` without `EditConst` suffices.
+- Private or protected properties (lines 310-380) need `AllowPrivateAccess` metadata or a getter and setter.
+- Setters (lines 160-230) are found by `BlueprintSetter` metadata (editor only) or by name: `Set<Prop>`, `K2_Set<Prop>` or `BP_Set<Prop>`, with the `b` dropped from a bool. The name lookup works in packaged builds.
+- Functions (line 1282) must be `BlueprintCallable` and public, or a `BlueprintEvent`, and not on the disallow list.
+- `WebRemoteControlInternalUtils.cpp:537-600` (`ValidateFunctionCall`): unless `bAllowAnyRemoteFunctionCall` is set, a call must match `AllowedRemoteFunctionCalls` or `CustomAllowedRemoteFunctionCalls`. The matching is in `RCAllowedRemoteFunctionCallUtilities.cpp:21-42`, and the function name match ignores case.
+- Console commands need `bAllowConsoleCommandRemoteExecution`; Python additionally needs `bEnableRemotePythonExecution`.
+- The passphrase check (`RemoteControlDefaultPreprocessors.cpp:236-290`) runs only with `bRestrictServerAccess`. Localhost and allowlisted clients always pass.
+- Origin matching is at line 406 and in `RemoteControlWebSocketServer.cpp:396`.
+- CORS (`WebRemoteControlInternalUtils.cpp:641-654`) answers with `Access-Control-Allow-Origin`, the methods `PUT, POST, GET, OPTIONS` and the headers `Origin, X-Requested-With, Content-Type, Accept`.
+
+**Presets in C++.**
+- `URemoteControlPreset` exposes `ExposeProperty` (line 428), `ExposeFunction` (line 437) and `ExposeActor` (line 411); none is editor-only.
+- `IRemoteControlModule` (`IRemoteControlModule.h:288-294, 495, 502, 553`) has `RegisterEmbeddedPreset`, `UnregisterEmbeddedPreset`, `ResolvePreset`, `GetEmbeddedPresets` and `CreateTransientPreset`.
+
+### Recommendations
+
+- **No presets: one stage object.** The simplest contract for a TypeScript client is one stable object path plus a short list of functions.
+  - The object is the map's stage actor, for example `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`.
+  - The functions are `UFUNCTION(BlueprintCallable)`, each taking one `USTRUCT` per command (`SetFixtures`, `SetLasers`, `SetPalette`, `SetHaze`, `Cue`, `GetState`).
+  - The client sends them with `PUT /remote/object/call`, or `object.call` over the WebSocket at frame rate.
+  - Per-frame fixture data goes as arrays in one call, not as one property write per fixture.
+- **Allow-list exactly that class.** Use `CustomAllowedRemoteFunctionCalls` with the stage class path, and leave `bAllowAnyRemoteFunctionCall`, console and Python execution off.
+- **Bind to loopback.** Set `[HTTPServer.Listeners] DefaultBindAddress=127.0.0.1` and `RemoteControlWebsocketServerBindAddress=127.0.0.1`, and set `AllowedOrigin` to the effect app's dev origin.
+- **Start the servers outside the editor.** Pass `-RCWebControlEnable` for `-game` and packaged runs, and set `WebControl.EnableServerOnStartup=1` in `DefaultEngine.ini` under `[ConsoleVariables]`.
+- **State goes out through our own route.** The stage module calls `IWebRemoteControlModule::SendWebsocketMessage`, or registers a route such as `stage.subscribe`, because property-change events do not fire in `-game`.
+
+## 9. Mac command lines
+
+### Facts
+
+**Building.**
+- `Build/BatchFiles/Mac/Build.sh`:
+  - changes to the engine root and sources `SetupEnvironment.sh -dotnet`;
+  - skips building UnrealBuildTool on an installed build;
+  - runs `dotnet Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll "$@"`.
+- It maps exit codes 2, 254 and 255 to 0, and 2 means up to date (`Source/Programs/Shared/EpicGames.Core/UnrealEngineTypes.cs:28-53`).
+- `GenerateProjectFiles.sh`, `XcodeBuild.sh`, `RunUAT.sh` and `RunUBT.sh` sit beside it.
+
+**Fixed time and benchmarks** (`LaunchEngineLoop.cpp`).
+- Lines 2462-2476 handle:
+  - `-BENCHMARK`, which is not available in Shipping;
+  - `-Deterministic`, which equals `-UseFixedTimeStep -FixedSeed`;
+  - `-UseFixedTimeStep` and `-FixedSeed` on their own.
+- Lines 4862-4876 handle `-BENCHMARKSECONDS=` and `-FPS=` (the fixed step).
+
+**Agent mode, new in 5.9** (`Source/Runtime/Core/Private/Misc/AgentMode.cpp`, `Public/Misc/AgentMode.h:8-45`).
+- `-AgentMode`, or `UE_AGENT_MODE=1` in the environment, appends `-unattended -nosplash -nopause`, plus `-RenderOffScreen` unless `-nullrhi` is given, `-JsonStdOut` (unless `-AgentModeTextStdOut`) and `-FullStdOutLogOutput`.
+- It answers every dialog with its default, and seeds `FMath` from `-AgentSeed=` or the clock, printing `UE_RUN SEED`.
+- It refuses mangled arguments with exit 1. `-NoAgentMode` turns it off.
+
+**Run results** (`Public/Misc/RunResult.h`).
+- At exit, the run writes `<Project>/Saved/Logs/<exe>-<pid>.result.json`, or the path in `-ResultFile=`.
+- The exit codes are 0 ok, 1 error, 3 fatal or crash, 124 timeout, 125 no progress, 126 hang and 130 killed.
+- The watchdogs are `-ExitTimeout=`, `-NoProgressTimeout=` and `-HangTimeout=`.
+- `-UERunMarkerLog=` copies the `UE_RUN` markers to a small file.
+
+**Capture, new in 5.9** (`Source/Runtime/Engine/Private/AgentCapture.cpp:1-15, 306-326`).
+- `-AgentCapture=<name>` freezes world time, waits for async work and `-AgentCaptureFrames=<n>` (default 30) stable frames, then writes `<Project>/Saved/Agent/<name>.png` and `.json`.
+  - The JSON records the RHI, feature level, scalability, VSync, frame limiter, anti-aliasing, camera and map.
+- `-AgentPerf=<seconds>` writes frame, game, render and GPU times with average, p50, p95, p99 and maximum to `Saved/Agent/<name>.perf.json`. The GPU time comes from `RHIGetGPUFrameCycles()`.
+- `-AgentCaptureExit` quits afterwards. The console commands are `Agent.Capture` and `Agent.PerfCapture`.
+
+**Other tools.**
+- `HighResShot` is handled in `GameViewportClient.cpp:3574`.
+- The CSV profiler writes to `Saved/Profiling/CSV/` (`CsvProfiler.cpp:4747`), with `-csvCaptureFrames=` (line 5055) and `-csvGpuStats` (line 5104).
+
+**Off-screen rendering.**
+- `-RenderOffScreen` swaps in the null application on Windows (`WindowsPlatformApplicationMisc.cpp:174`) and Linux.
+- On the Mac, no code in `ApplicationCore/Private/Mac` reads it. Only the shared paths do: `SlateApplication.cpp:994`, `GenericWindow.cpp:30, 114`, and `GameEngine.cpp:416-421`, which lifts the desktop-size clamp on `-ResX` and `-ResY`.
+
+**The engine's agent tools.**
+- `Engine/Extras/AgentTools/` ships agent skills: `unreal-headless-run`, `unreal-build-diagnosis`, `unreal-log-triage` and `unreal-trim`.
+- It also ships a project `AGENTS.md` template, `ue_log_digest.py`, and an image comparison tool (`look/compare.py`).
+- The skills are written for Windows; the switches are the same on the Mac.
+
+### Recommendations
+
+- **Paths.** Let `E` be `/Users/Shared/Epic Games/UE_5.9/Engine` and `P` the absolute path of the `.uproject`.
+- **Build the editor target.** `"$E/Build/BatchFiles/Mac/Build.sh" PerihelionEditor Mac Development -Project="$P" -WaitMutex`. Treat exit code 0 as success; exit 2, up to date, is already mapped to 0.
+- **Generate the content.** `"$E/Binaries/Mac/UnrealEditor-Cmd" "$P" -run=PerihelionGenerate -AgentMode -NoProgressTimeout=600 -ExitTimeout=3600`.
+  - The install ships `Binaries/Mac/UnrealEditor-Cmd` beside `UnrealEditor.app` and a bare `Binaries/Mac/UnrealEditor`.
+  - The first run compiles shaders for a long time.
+- **Run the stage.** `"$E/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$P" /Game/Maps/Stage -game -ResX=2560 -ResY=1440 -RCWebControlEnable -AgentMode -HangTimeout=0`.
+- **Measure.** `-AgentCapture=front -AgentPerf=20 -AgentCaptureExit`. Compare the `.perf.json` GPU p95 with the three.js frame time at 2560 by 1440.
+- **Deterministic shots.** Add `-Deterministic -FPS=60` and a fixed show time sent through the stage API, so frames repeat exactly.
+- **Do not rely on `-RenderOffScreen` on the Mac.** It is unverified there, so captures run in a real window. Agent mode appends the flag anyway; check that it does no harm.
+
+## 10. Other risks
+
+### Facts and judgement
+
+**Software ray tracing on the M2.**
+- **(web)** Apple's dedicated ray tracing hardware starts with the M3 family; the M2 Max runs Metal ray tracing on its shader cores ([Apple tech talk 111375](https://developer.apple.com/videos/play/tech-talks/111375/), [TechCrunch](https://techcrunch.com/2023/10/30/apples-m3-m3-pro-and-m3-max-3-nanometer-chips-arrive-with-a-big-graphics-boost)).
+- Every ray (Lumen, MegaLights, reflections) is compute on this host, so samples per pixel, downsampling and the number of ray-traced instances drive the frame time more than on an M3.
+
+**Shader compilation.**
+- The first editor start compiles thousands of Metal shaders. With SM6 only, ray tracing shaders and Nanite this means tens of minutes on 12 cores.
+- Without the Metal toolchain, shaders are stored as text and compiled at runtime (section 1).
+
+**Derived data cache.**
+- `Config/BaseEngine.ini:2728-2743` sets `[Zen] AutoLaunch=true` and `DataPath=%ENGINEVERSIONAGNOSTICINSTALLEDUSERDIR%Zen/Data`.
+  - **(web)** On the Mac that path is `~/Library/Application Support/Epic/Zen/Data`.
+  - The default cache graph (near line 2780) is `ProjectPak, EnginePak, ZenLocal, ZenShared, Cloud`.
+- `UE-LocalDataCachePath` or `-LocalDataCachePath` overrides it.
+- Two concurrent runs on one project need their own `-ZenDataPath=` (`Extras/AgentTools/Skills/unreal-headless-run/SKILL.md`).
+
+**Memory.**
+- `PoolSizeVRAMPercentage=70` (`BaseMacEngine.ini`) reserves about 22 GB of the 32 GB unified memory for textures.
+- The editor plus shader compile workers can exhaust the rest. Lower `r.Streaming.PoolSize` if the system swaps.
+
+**Mirror floor reflections.**
+- Lumen reflections trace at full resolution by default: `r.Lumen.Reflections.DownsampleFactor` 1, `LumenReflections.cpp:35`.
+- `r.Lumen.Reflections.MaxRoughnessToTrace` (line 114) and `r.Lumen.Reflections.SmoothBias` (line 193) tune the cut-off.
+- Screen traces are on (`r.Lumen.Reflections.ScreenTraces`, `LumenReflectionTracing.cpp:23`).
+- For a polished stage floor, hit lighting for reflections (`LightingMode=2`) gives correct beam and LED reflections at extra cost; the surface cache is the cheap fallback.
+- Translucent beams do not appear in ray-traced reflections. The HTML fakes their reflection in the floor shader, and that trick ports as is.
+
+**Anti-aliasing and upscaling.**
+- TSR's history defaults to 100 percent of the output resolution (`TemporalSuperResolution.cpp:67`), and the scalability presets raise it to 200 percent at the highest anti-aliasing quality (`BaseScalability.ini:85-100`).
+- At 2560 by 1440 on an M2 Max, plan TSR from a screen percentage of 60 to 75. `r.ScreenPercentage.Default.Desktop.Mode` selects how the default is derived (`LegacyScreenPercentageDriver.cpp:19`).
+- No MetalFX upscaler is in the engine.
+
+**Stability of new features.** MegaLights is experimental, and Niagara Fluids is beta. Heterogeneous volumes and MegaLights on Metal have the least real-world mileage of anything in this plan.
+
+**Instance counts.**
+- About 7,200 dancers plus about 1,500 fixture parts and the truss stay well under Lumen's 100k-instance warning.
+- `r.RayTracing.Culling` (3, radius 300 m) already culls far instances.
+
+### Recommendations
+
+- **Budget frame time from the start.** Run `-AgentPerf` after every feature lands, against a fixed camera, from the first map on.
+- **Keep the cache out of the repository.** Point the Zen cache at a per-user folder outside the repository and never commit `DerivedDataCache/`, `Saved/` or `Intermediate/`.
+- **Upscale with TSR.** Use TSR at a 67 percent screen percentage as the starting point for 2560 by 1440, and raise it while the GPU p95 stays under budget.
+
+## The project configuration
+
+These blocks put the recommendations above into the project's config files.
+
+`Config/DefaultEngine.ini`:
+
+```ini
+[/Script/Engine.RendererSettings]
+r.RayTracing=True
+r.SkinCache.CompileShaders=True
+r.DynamicGlobalIlluminationMethod=1
+r.ReflectionMethod=1
+r.Lumen.HardwareRayTracing=True
+r.Lumen.HardwareRayTracing.LightingMode=0
+r.Shadow.Virtual.Enable=1
+r.Nanite.ProjectEnabled=True
+r.RayTracing.RayTracingProxies.ProjectEnabled=True
+r.MegaLights.EnableForProject=True
+r.AllowStaticLighting=False
+r.Substrate=False
+r.AntiAliasingMethod=4
+r.DefaultFeature.AutoExposure=False
+
+[/Script/MacTargetPlatform.MacTargetSettings]
+-TargetedRHIs=SF_METAL_SM5
++TargetedRHIs=SF_METAL_SM6
+bEnableRayTracing=True
+RayTracingMode=Full
+
+[ConsoleVariables]
+WebControl.EnableServerOnStartup=1
+
+[HTTPServer.Listeners]
+DefaultBindAddress=127.0.0.1
+```
+
+`Config/DefaultRemoteControl.ini`:
+
+```ini
+[/Script/RemoteControlCommon.RemoteControlSettings]
+bAutoStartWebServer=True
+bAutoStartWebSocketServer=True
+RemoteControlHttpServerPort=30010
+RemoteControlWebSocketServerPort=30020
+RemoteControlWebsocketServerBindAddress=127.0.0.1
+bAllowAnyRemoteFunctionCall=False
+bAllowConsoleCommandRemoteExecution=False
+bEnableRemotePythonExecution=False
++CustomAllowedRemoteFunctionCalls=(ClassPath="/Script/PerihelionStage.PerihelionStage",bAllowChildClasses=True)
+```
+
+The section name follows from `UCLASS(config = RemoteControl)` in the `RemoteControlCommon` module. Confirm it in a running editor by saving the settings once (see the open questions). The class path assumes a runtime module named `PerihelionStage` with a class `APerihelionStage`.
+
+`<Project>.uproject` enables the plugins `RemoteControl` and `GeometryScripting`, if GeometryScript is used. `MetalLanguageVersion` stays at the base value of 7 (Metal 2.4) unless a ported shader needs Metal 3.0 features (`8`).
+
+## Open questions that need a running editor
+
+1. **SM6 and ray tracing are live.** Does `-game` on the M2 Max start with SM6 and ray tracing active? Look for `LogMetal` reporting SM6 and `r.RayTracing.Enable` reading 1 in the log, with Lumen reporting hardware ray tracing.
+2. **Hit lighting works on Metal.** Does `r.Lumen.HardwareRayTracing.LightingMode=2` run, or does it fall back silently? `CompileRayGenAsBinary` and the Metal Shader Converter RayGen path are the risky parts.
+3. **MegaLights cost.** Is MegaLights stable on Metal with about 220 spot lights and the volume path, and what does it cost at 2560 by 1440 at downsample mode 2?
+4. **The settings section name.** Is it exactly `[/Script/RemoteControlCommon.RemoteControlSettings]` in `DefaultRemoteControl.ini`? Save the settings once from the editor and read the file.
+5. **Remote Control in Shipping.** Does `-RCWebControlEnable` reach the module in a Shipping build, or does the command line allow-list drop it? If it does, start the servers from the stage module with `WebControl.StartServer`.
+6. **The command-line executable.** Does `Binaries/Mac/UnrealEditor-Cmd` run a commandlet cleanly with `-AgentMode`, writing JSON to stdout and returning the commandlet's exit code?
+7. **Off-screen rendering.** Does `-RenderOffScreen`, which agent mode appends, work on the Mac, or does it break window creation? If it breaks it, pass `-NoAgentMode` and the bounding flags by hand, or keep agent mode and check how the flag behaves.
+8. **Fallback cost of the truss.** How much does `FallbackPercentTriangles=1.0` on the merged truss cost in BLAS memory and build time? Read `stat RayTracing` and `r.RayTracing.DebugVisualizationMode`.
+9. **Heterogeneous volume cost.** What does a heterogeneous volume with a procedural noise material cost for the CO2 jets on the M2 Max, against a Niagara sprite fallback?
+10. **Mac profile overrides.** Do `r.Shaders.BoundsChecking=0` and `r.Shaders.ZeroInitialise=0` change GPU time measurably, and does anything render wrong without them?
+11. **Shader compile time.** How long does the first compile take with SM6 only, and how big does the Zen cache grow?

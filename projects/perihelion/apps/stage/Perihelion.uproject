@@ -1,0 +1,31 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.9",
+	"Category": "",
+	"Description": "Perihelion, a live stage study: the concert hall, its rig and its show, rendered with Nanite and hardware ray tracing and driven over the Remote Control API.",
+	"Modules": [
+		{
+			"Name": "Perihelion",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "PerihelionEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "ModelContextProtocol",
+			"Enabled": true
+		},
+		{
+			"Name": "RemoteControl",
+			"Enabled": true
+		}
+	],
+	"TargetPlatforms": [
+		"Mac"
+	]
+}
