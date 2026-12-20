@@ -1,5 +1,6 @@
 #include "Surfaces/TextureBaker.h"
 
+#include "Async/ParallelFor.h"
 #include "Engine/Texture2D.h"
 
 #include "Kernel/GeneratorContext.h"
@@ -9,24 +10,38 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** The points per side of the grid each texel averages. */
-		constexpr int32 Supersampling = 4;
-
 		/** The pattern's value averaged over one texel. */
 		FLinearColor TexelValue(const FTexturePattern& Pattern, const int32 X, const int32 Y)
 		{
+			const int32 Grid = Pattern.Supersampling;
 			FLinearColor Sum = FLinearColor::Transparent;
 
-			for (int32 SubY = 0; SubY < Supersampling; ++SubY)
+			for (int32 SubY = 0; SubY < Grid; ++SubY)
 			{
-				for (int32 SubX = 0; SubX < Supersampling; ++SubX)
+				for (int32 SubX = 0; SubX < Grid; ++SubX)
 				{
-					const FVector2D Point((X + (SubX + 0.5) / Supersampling) / Pattern.Width, (Y + (SubY + 0.5) / Supersampling) / Pattern.Height);
+					const FVector2D Point((X + (SubX + 0.5) / Grid) / Pattern.Width, (Y + (SubY + 0.5) / Grid) / Pattern.Height);
 					Sum += Pattern.Value(Point);
 				}
 			}
 
-			return Sum / static_cast<float>(Supersampling * Supersampling);
+			return Sum / static_cast<float>(Grid * Grid);
+		}
+
+		/** Every texel's value, row by row, the rows computed in parallel: each writes only its own texels, so the result does not depend on the order they run in. */
+		TArray<FLinearColor> TexelValues(const FTexturePattern& Pattern)
+		{
+			TArray<FLinearColor> Values;
+			Values.SetNumUninitialized(Pattern.Width * Pattern.Height);
+
+			ParallelFor(Pattern.Height, [&Pattern, &Values](const int32 Y) {
+				for (int32 X = 0; X < Pattern.Width; ++X)
+				{
+					Values[Y * Pattern.Width + X] = TexelValue(Pattern, X, Y);
+				}
+			});
+
+			return Values;
 		}
 
 		/** A channel's value in eight bits. */
@@ -35,19 +50,29 @@ namespace Perihelion
 			return static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(Value, 0.0f, 1.0f) * 255.0f));
 		}
 
-		/** The texels of a pattern of masks, in the engine's BGRA order. */
-		TArray<uint8> MaskTexels(const FTexturePattern& Pattern)
+		/** The texels of one mask, its red channel, one byte each. */
+		TArray<uint8> MaskTexels(const TConstArrayView<FLinearColor> Values)
 		{
 			TArray<uint8> Texels;
-			Texels.Reserve(Pattern.Width * Pattern.Height * 4);
+			Texels.Reserve(Values.Num());
 
-			for (int32 Y = 0; Y < Pattern.Height; ++Y)
+			for (const FLinearColor& Value : Values)
 			{
-				for (int32 X = 0; X < Pattern.Width; ++X)
-				{
-					const FLinearColor Value = TexelValue(Pattern, X, Y);
-					Texels.Append({Quantise(Value.B), Quantise(Value.G), Quantise(Value.R), Quantise(Value.A)});
-				}
+				Texels.Add(Quantise(Value.R));
+			}
+
+			return Texels;
+		}
+
+		/** The texels of four channels, in the engine's BGRA order. */
+		TArray<uint8> ColourTexels(const TConstArrayView<FLinearColor> Values)
+		{
+			TArray<uint8> Texels;
+			Texels.Reserve(Values.Num() * 4);
+
+			for (const FLinearColor& Value : Values)
+			{
+				Texels.Append({Quantise(Value.B), Quantise(Value.G), Quantise(Value.R), Quantise(Value.A)});
 			}
 
 			return Texels;
@@ -57,28 +82,17 @@ namespace Perihelion
 		 * The texels of a relief as a tangent-space normal map in the engine's convention: x along the texture's width, y down its height, each from the slope between a texel's neighbours, which
 		 * wrap as the texture does.
 		 */
-		TArray<uint8> ReliefTexels(const FTexturePattern& Pattern)
+		TArray<uint8> ReliefTexels(const FTexturePattern& Pattern, const TConstArrayView<FLinearColor> Heights)
 		{
-			TArray<float> Heights;
-			Heights.Reserve(Pattern.Width * Pattern.Height);
-
-			for (int32 Y = 0; Y < Pattern.Height; ++Y)
-			{
-				for (int32 X = 0; X < Pattern.Width; ++X)
-				{
-					Heights.Add(TexelValue(Pattern, X, Y).R);
-				}
-			}
-
-			const auto Height = [&Pattern, &Heights](const int32 X, const int32 Y) {
-				return Heights[(Y + Pattern.Height) % Pattern.Height * Pattern.Width + (X + Pattern.Width) % Pattern.Width];
+			const auto Height = [&Pattern, Heights](const int32 X, const int32 Y) {
+				return Heights[(Y + Pattern.Height) % Pattern.Height * Pattern.Width + (X + Pattern.Width) % Pattern.Width].R;
 			};
 
 			const double TexelWidth = Pattern.TileMillimetres.X / Pattern.Width;
 			const double TexelHeight = Pattern.TileMillimetres.Y / Pattern.Height;
 
 			TArray<uint8> Texels;
-			Texels.Reserve(Pattern.Width * Pattern.Height * 4);
+			Texels.Reserve(Heights.Num() * 4);
 
 			for (int32 Y = 0; Y < Pattern.Height; ++Y)
 			{
@@ -95,6 +109,32 @@ namespace Perihelion
 
 			return Texels;
 		}
+
+		/** How the engine stores a content. */
+		struct FStorage
+		{
+			ETextureSourceFormat SourceFormat;
+			TextureCompressionSettings Compression;
+			TextureGroup Group;
+		};
+
+		FStorage StorageOf(const ETextureContent Content)
+		{
+			switch (Content)
+			{
+				case ETextureContent::Mask:
+					return {TSF_G8, TC_Grayscale, TEXTUREGROUP_World};
+				case ETextureContent::Masks:
+					return {TSF_BGRA8, TC_BC7, TEXTUREGROUP_World};
+				case ETextureContent::Fields:
+					return {TSF_BGRA8, TC_VectorDisplacementmap, TEXTUREGROUP_World};
+				case ETextureContent::Relief:
+					return {TSF_BGRA8, TC_Normalmap, TEXTUREGROUP_WorldNormalMap};
+			}
+
+			checkNoEntry();
+			return {};
+		}
 	}
 
 	namespace TextureBaker
@@ -106,15 +146,15 @@ namespace Perihelion
 				return MakeError(FString::Printf(TEXT("The texture %s is %d by %d texels; the engine makes mips only of powers of two."), Pattern.Name, Pattern.Width, Pattern.Height));
 			}
 
-			const FString PackageName = StageAssets::TexturePath(Pattern.Name);
-			UTexture2D& Texture = Context.NewAsset<UTexture2D>(PackageName);
-			const bool bIsRelief = Pattern.Content == ETextureContent::Relief;
-			const TArray<uint8> Texels = bIsRelief ? ReliefTexels(Pattern) : MaskTexels(Pattern);
+			const FStorage Storage = StorageOf(Pattern.Content);
+			const TArray<FLinearColor> Values = TexelValues(Pattern);
+			const TArray<uint8> Texels = Pattern.Content == ETextureContent::Relief ? ReliefTexels(Pattern, Values) : Pattern.Content == ETextureContent::Mask ? MaskTexels(Values) : ColourTexels(Values);
 
-			Texture.Source.Init(Pattern.Width, Pattern.Height, 1, 1, TSF_BGRA8, Texels.GetData());
+			UTexture2D& Texture = Context.NewAsset<UTexture2D>(StageAssets::TexturePath(Pattern.Name));
+			Texture.Source.Init(Pattern.Width, Pattern.Height, 1, 1, Storage.SourceFormat, Texels.GetData());
 			Texture.SRGB = false;
-			Texture.CompressionSettings = bIsRelief ? TC_Normalmap : TC_Masks;
-			Texture.LODGroup = bIsRelief ? TEXTUREGROUP_WorldNormalMap : TEXTUREGROUP_World;
+			Texture.CompressionSettings = Storage.Compression;
+			Texture.LODGroup = Storage.Group;
 			Texture.MipGenSettings = TMGS_FromTextureGroup;
 			Texture.AddressX = TA_Wrap;
 			Texture.AddressY = TA_Wrap;
