@@ -183,6 +183,29 @@ void FPlanModelSpec::Define()
 		});
 	});
 
+	Describe(TEXT("Rods"), [this]() {
+		It(TEXT("are cut along their length into facets no longer than the detail's segment, so ray tracing bounds a long diagonal piece in short boxes"), [this]() {
+			// A roof brace's diagonal: 6.6 m from corner to corner of its bay.
+			FPlanModel Model = FPlanModel::ForStructure();
+			Model.Rod(FVector(-3.0, -1.4, 0.0), FVector(3.0, 1.4, 0.0), 0.05, 0);
+
+			const UE::Geometry::FDynamicMesh3& Mesh = Model.Mesh();
+			double Longest = 0.0;
+
+			for (const int32 Triangle : Mesh.TriangleIndicesItr())
+			{
+				const UE::Geometry::FIndex3i Corners = Mesh.GetTriangle(Triangle);
+
+				for (int32 Corner = 0; Corner < 3; ++Corner)
+				{
+					Longest = FMath::Max(Longest, FVector3d::Distance(Mesh.GetVertex(Corners[Corner]), Mesh.GetVertex(Corners[(Corner + 1) % 3])) / StageSpace::CentimetresPerMetre);
+				}
+			}
+
+			TestTrue(FString::Printf(TEXT("The longest edge, %.3f m, is no longer than a segment's diagonal"), Longest), Longest <= FMath::Sqrt(FMath::Square(0.5) + FMath::Square(0.05)) + 0.001);
+		});
+	});
+
 	Describe(TEXT("Texture coordinates"), [this, Finishes]() {
 		It(TEXT("run from 0 to 1 over each face of a block drawn with a finish"), [this, Finishes]() {
 			FPlanModel Model = FPlanModel::ForProp();
@@ -220,7 +243,41 @@ void FPlanModelSpec::Define()
 			TestEqual(TEXT("Edges whose length in texture space is not their length in metres"), Disagreeing, 0);
 		});
 
-		It(TEXT("run along a plane's width in u and across its height in v"), [this, Finishes]() {
+		It(TEXT("run across a block's face toward the audience in u and down it in v, as a screen's content reads"), [this, Finishes]() {
+			FPlanModel Model = FPlanModel::ForProp();
+			Model.Block(FVector::ZeroVector, FVector(2.0, 1.0, 3.0), 0.0, FinishMaterialId(EFinish::MeterBars));
+
+			const UE::Geometry::FDynamicMesh3& Mesh = Model.Mesh();
+			const UE::Geometry::FDynamicMeshUVOverlay* const Uvs = Mesh.Attributes()->PrimaryUV();
+			int32 Corners = 0;
+			int32 Disagreeing = 0;
+
+			for (const int32 Triangle : Mesh.TriangleIndicesItr())
+			{
+				if (Mesh.GetTriNormal(Triangle).Z < 0.99)
+				{
+					continue;
+				}
+
+				const UE::Geometry::FIndex3i Vertices = Mesh.GetTriangle(Triangle);
+				const UE::Geometry::FIndex3i Elements = Uvs->GetTriangle(Triangle);
+
+				for (int32 Corner = 0; Corner < 3; ++Corner)
+				{
+					// The face is 2 m across and 1 m up: its left edge at u 0, its top edge at v 0.
+					const FVector3d Position = Mesh.GetVertex(Vertices[Corner]) / StageSpace::CentimetresPerMetre;
+					const FVector2f Uv = Uvs->GetElement(Elements[Corner]);
+
+					++Corners;
+					Disagreeing += FMath::IsNearlyEqual(Uv.X, Position.X / 2.0 + 0.5, 0.001) && FMath::IsNearlyEqual(Uv.Y, 0.5 - Position.Y, 0.001) ? 0 : 1;
+				}
+			}
+
+			TestEqual(TEXT("Corners of the face toward the audience"), Corners, 6);
+			TestEqual(TEXT("Corners whose u is not across and v not down"), Disagreeing, 0);
+		});
+
+		It(TEXT("run across a plane's width in u and down its height in v"), [this, Finishes]() {
 			FPlanModel Model = FPlanModel::ForStructure();
 			Model.Plane(FVector2D(4.0, 1.0), FTransform::Identity, 0);
 
@@ -238,11 +295,11 @@ void FPlanModelSpec::Define()
 					const FVector3d Position = Mesh.GetVertex(Corners[Corner]) / StageSpace::CentimetresPerMetre;
 					const FVector2f Uv = Uvs->GetElement(Elements[Corner]);
 
-					Disagreeing += FMath::IsNearlyEqual(Uv.X, Position.X / 4.0 + 0.5, 0.001) && FMath::IsNearlyEqual(Uv.Y, Position.Y + 0.5, 0.001) ? 0 : 1;
+					Disagreeing += FMath::IsNearlyEqual(Uv.X, Position.X / 4.0 + 0.5, 0.001) && FMath::IsNearlyEqual(Uv.Y, 0.5 - Position.Y, 0.001) ? 0 : 1;
 				}
 			}
 
-			TestEqual(TEXT("Corners whose u is not along x and v not along y"), Disagreeing, 0);
+			TestEqual(TEXT("Corners whose u is not along x and v not down y"), Disagreeing, 0);
 		});
 	});
 }
