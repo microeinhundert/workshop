@@ -65,12 +65,12 @@ void FGeneratorStepSpec::Define()
 	});
 
 	Describe(TEXT("Registered"), [this]() {
-		It(TEXT("runs the show's parameter collection before the probe scene that reads it"), [this]() {
+		It(TEXT("runs the show's parameter collection before the stage map that reads it"), [this]() {
 			const FString Planned = Names(Plan(Perihelion::GeneratorSteps::Registered(), {}));
 			const int32 ShowCollection = Planned.Find(TEXT("ShowCollection"));
-			const int32 Probe = Planned.Find(TEXT("Probe"));
+			const int32 StageMap = Planned.Find(TEXT("StageMap"));
 
-			TestTrue(FString::Printf(TEXT("%s holds ShowCollection, then Probe"), *Planned), ShowCollection != INDEX_NONE && Probe != INDEX_NONE && ShowCollection < Probe);
+			TestTrue(FString::Printf(TEXT("%s holds ShowCollection, then StageMap"), *Planned), ShowCollection != INDEX_NONE && StageMap != INDEX_NONE && ShowCollection < StageMap);
 		});
 	});
 }

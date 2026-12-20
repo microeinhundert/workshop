@@ -1,12 +1,14 @@
 #include "FixtureAim.h"
 
+#include "StageSpace.h"
+
 namespace Perihelion::FixtureAim
 {
 	FQuat BaseRotation(const EMounting Mounting, const double CarrierTilt)
 	{
 		const double Turn = CarrierTilt + (Mounting == EMounting::Hung ? 180.0 : 0.0);
 
-		return FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(Turn));
+		return StageSpace::PlanTurn(FVector::ZAxisVector, Turn);
 	}
 
 	FVector Direction(const EMounting Mounting, const double CarrierTilt, const FPanTilt& PanTilt)
@@ -28,11 +30,11 @@ namespace Perihelion::FixtureAim
 
 	FQuat YokeRotation(const EMounting Mounting, const double CarrierTilt, const double Pan)
 	{
-		return BaseRotation(Mounting, CarrierTilt) * FQuat(FVector::YAxisVector, FMath::DegreesToRadians(Pan));
+		return BaseRotation(Mounting, CarrierTilt) * StageSpace::PlanTurn(FVector::YAxisVector, Pan);
 	}
 
 	FQuat HeadRotation(const EMounting Mounting, const double CarrierTilt, const FPanTilt& PanTilt)
 	{
-		return YokeRotation(Mounting, CarrierTilt, PanTilt.Pan) * FQuat(FVector::XAxisVector, FMath::DegreesToRadians(PanTilt.Tilt));
+		return YokeRotation(Mounting, CarrierTilt, PanTilt.Pan) * StageSpace::PlanTurn(FVector::XAxisVector, PanTilt.Tilt);
 	}
 }

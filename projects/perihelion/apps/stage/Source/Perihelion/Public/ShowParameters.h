@@ -4,6 +4,8 @@
 
 #include "ShowFrame.h"
 
+class UMaterialParameterCollectionInstance;
+class UPrimitiveComponent;
 class UWorld;
 
 /**
@@ -52,8 +54,8 @@ namespace Perihelion::ShowParameters
 	inline constexpr const TCHAR* Solo = TEXT("Solo");
 
 	/**
-	 * The LED wall's master level, 0 to 1 of its panels' rated full white (`ScreenLuminance::LedWall`), which the desk sets as a real wall's processor sets its brightness: no state of the show's
-	 * score writes it, so `PushToCollection` leaves it as it is.
+	 * The LED wall's master level, 0 to 1 of its panels' rated full white (`ScreenLuminance::LedWall`), which the desk sets as a real wall's processor sets its brightness: no field of the show
+	 * state writes it, so `Push` leaves it as it is and `SetWallLevel` writes it.
 	 */
 	inline constexpr const TCHAR* WallLevel = TEXT("WallLevel");
 
@@ -66,7 +68,7 @@ namespace Perihelion::ShowParameters
 	/** The scalar fields, in the order the collection holds them. */
 	inline constexpr const TCHAR* Scalars[] = {Time, Beat, Pulse, PhraseBeat, Act, CueLevel, ScreenLook, ScreenMotif, MotifLevel, BackdropLevel, FlameLevel, FlameAge, Solo, WallLevel};
 
-	/** The scalar fields the desk sets rather than the score's state: the last of `Scalars`. */
+	/** The scalar fields the desk sets rather than the show state: the last of `Scalars`. */
 	inline constexpr int32 DeskScalarCount = 1;
 
 	/** The vector fields, in the order the collection holds them. */
@@ -84,11 +86,20 @@ namespace Perihelion::ShowParameters
 	/** A field's value before the first frame: 1 for the backdrop level, `FlameAgeWhenOut` for the flame age, `WallLevelIndoors` for the wall's level, 0 for the others. */
 	PERIHELION_API float DefaultScalar(const TCHAR* Field);
 
+	/** The world's instance of the show's parameter collection, to find once and keep; null, with an error naming the asset, where the Generator has not written the collection. */
+	PERIHELION_API UMaterialParameterCollectionInstance* FindCollection(UWorld& World);
+
+	/** Writes a show state into an instance of the show's parameter collection, every field but the desk's, by field names made once, so a frame's push makes no name and looks up no asset. */
+	PERIHELION_API void Push(UMaterialParameterCollectionInstance& Collection, const FShowState& State);
+
+	/** Sets the LED wall's master level, clamped to 0 to 1 of its rated white. */
+	PERIHELION_API void SetWallLevel(UMaterialParameterCollectionInstance& Collection, float Level);
+
 	/**
-	 * Writes a show state into the world's instance of the show's parameter collection, every field but the desk's, through the world's `UPerihelionShowParameters` where it has them (a
-	 * world in play), else finding the collection: a frame-by-frame writer holds the subsystem itself and calls its `Push`. Fails, returning false, where the Generator has not written the collection.
+	 * Has Lumen capture a screen's light again, so the hall's bounce follows the content the frame moved rather than trailing it by seconds; a screen's part calls it for each of its components
+	 * with a frame that moved the show. Does nothing for a component off the scene, or while `r.Perihelion.Screens.LumenRecapture` is 0.
 	 */
-	PERIHELION_API bool PushToCollection(UWorld& World, const FShowState& State);
+	PERIHELION_API void RecaptureLight(UPrimitiveComponent& Screen);
 
 	/** The shader names of the screens' looks and motifs (`EScreenLook`, `EScreenMotif`) with their values, which the materials' HLSL compares the show's fields with. */
 	PERIHELION_API TConstArrayView<TPair<FString, int32>> ShaderDefines();
