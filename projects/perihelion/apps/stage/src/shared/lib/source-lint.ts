@@ -241,6 +241,7 @@ const findingsOfUnit = (clangTidy: FoundClangTidy, root: string, database: strin
       database,
       file,
       fixes: Option.none(),
+      root,
     });
 
     const findings = findingsIn(run.output, root);
@@ -282,6 +283,7 @@ const fixedUnit = (clangTidy: FoundClangTidy, root: string, database: string) =>
       database,
       file: unit.file,
       fixes: Option.some(fixes),
+      root,
     });
 
     if (fixRun.exitCode !== 0) {

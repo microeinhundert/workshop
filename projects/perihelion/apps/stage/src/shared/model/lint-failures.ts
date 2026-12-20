@@ -41,8 +41,40 @@ export class CompileDatabaseUnreadable extends Schema.TaggedError<
 }
 
 /**
- * clang-tidy is installed but does not answer for its version: it cannot be started, or a signal or its deadline ended
- * `--version`, as the platform's or the process's reason says.
+ * A message, and below it the last lines clang-tidy printed, where it printed any.
+ */
+const withPrinted = (message: string, output: string) => {
+  if (String.isEmpty(output)) {
+    return message;
+  }
+
+  return String.concat(message, String.concat(' The last lines clang-tidy printed:\n', output));
+};
+
+/**
+ * A Homebrew root cannot be searched for clang-tidy: a folder on the way to a place it may be installed in cannot be
+ * read, as the platform's reason says.
+ */
+export class ClangTidyUnsearchable extends Schema.TaggedError<
+  ClangTidyUnsearchable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ClangTidyUnsearchable', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the place and why.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * clang-tidy is installed but does not answer for its version: it cannot be started, it was lost, a signal or its
+ * deadline ended `--version`, or `--version` exited with another code than 0 without naming its LLVM. It keeps the
+ * last lines clang-tidy printed where a signal or the exit code ended it, none otherwise.
  */
 export class ClangTidyNotRunnable extends Schema.TaggedError<
   ClangTidyNotRunnable,
@@ -51,12 +83,14 @@ export class ClangTidyNotRunnable extends Schema.TaggedError<
   }
 >()('ClangTidyNotRunnable', {
   message: Schema.String,
+  output: Schema.String,
 }) {
   /**
-   * What a person reads when the command stops: the message, which names the binary and why it does not run.
+   * What a person reads when the command stops: the message, which names the binary and why it does not run, and the
+   * last lines clang-tidy printed below it.
    */
   override get [CliError.userMessage]() {
-    return this.message;
+    return withPrinted(this.message, this.output);
   }
 }
 
@@ -80,11 +114,7 @@ export class ClangTidyFailed extends Schema.TaggedError<
    * clang-tidy printed below it.
    */
   override get [CliError.userMessage]() {
-    if (String.isEmpty(this.output)) {
-      return this.message;
-    }
-
-    return String.concat(this.message, String.concat(' The last lines clang-tidy printed:\n', this.output));
+    return withPrinted(this.message, this.output);
   }
 }
 
