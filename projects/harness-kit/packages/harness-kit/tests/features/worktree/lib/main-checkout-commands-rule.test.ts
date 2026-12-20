@@ -1,12 +1,12 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, Option, Path } from 'effect';
+import { Array, Effect, Option, Path, Result } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR } from '#src/features/worktree/lib/main-checkout-commands-constructor.ts';
-import { inMainCheckout, mainCheckoutCommandsLoosenings } from '#src/features/worktree/model/main-checkout-commands.ts';
+import { inMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { bashIn } from '#tests/helpers/protected-project.ts';
@@ -244,26 +244,22 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
 
   it.effect('names ask as a loosening of a refusing central entry', () => {
     return Effect.sync(() => {
-      const loosened = mainCheckoutCommandsLoosenings(
-        {
-          decision: 'deny',
-        },
+      const loosened = MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR.requireLoosenings(
+        {},
         {
           decision: 'ask',
         },
       );
 
-      const kept = mainCheckoutCommandsLoosenings(
+      const kept = MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR.requireLoosenings(
         {
-          decision: 'deny',
+          decision: 'ask',
         },
-        {
-          decision: 'deny',
-        },
+        {},
       );
 
-      assert.lengthOf(loosened, 1);
-      assert.lengthOf(kept, 0);
+      assert.deepStrictEqual(loosened, Result.succeed(['decision: ask in place of deny']));
+      assert.deepStrictEqual(kept, Result.succeed([]));
     });
   });
 });
