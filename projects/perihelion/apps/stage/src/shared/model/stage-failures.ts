@@ -127,6 +127,46 @@ export class EngineRunSignalled extends Schema.TaggedError<
 }
 
 /**
+ * An engine run with a deadline (the build tool writing the compile database) had not finished when the deadline
+ * passed, and was stopped.
+ */
+export class EngineRunTimedOut extends Schema.TaggedError<
+  EngineRunTimedOut,
+  {
+    readonly brand: unique symbol;
+  }
+>()('EngineRunTimedOut', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the run and the deadline.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * An engine run with a deadline did not run to an exit code: the program could not be started, or its end could not
+ * be observed.
+ */
+export class EngineRunUnfinished extends Schema.TaggedError<
+  EngineRunUnfinished,
+  {
+    readonly brand: unique symbol;
+  }
+>()('EngineRunUnfinished', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the run and the platform's reason.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * The engine's MCP client ended without a readable record of the call it was asked for: it wrote none, as a client
  * that stopped before it wrote it leaves it, or one that is not a record.
  */

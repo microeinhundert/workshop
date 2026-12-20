@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
-import { type ProcessAnswer, signalled } from '@microeinhundert/test-kit';
-import { Array, Effect, Function, Option, Runtime } from 'effect';
+import { type ProcessAnswer, signalled, unspawnableSpawner } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, Function, Option, Runtime } from 'effect';
 import { CliError } from 'effect/cli';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { runEngine } from '#src/shared/api/engine-process.ts';
+import { runEngine, runEngineWithin } from '#src/shared/api/engine-process.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -21,6 +21,11 @@ const EDITOR_RUN = {
   },
   title: 'The editor',
 };
+
+/**
+ * The deadline of the bounded runs, which no scripted program reaches.
+ */
+const DEADLINE = Duration.minutes(1);
 
 /**
  * A process that ends with the given exit code.
@@ -87,6 +92,44 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
 
       assert.strictEqual(failure._tag, 'EngineRunSignalled');
       assert.strictEqual(failure[CliError.userMessage], 'The editor was ended by SIGTERM.');
+    });
+  });
+
+  it.effect('within a deadline, answers the process id of a program that ends with 0 in time', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* withScriptedProcesses(runEngineWithin(EDITOR_RUN, DEADLINE));
+
+      assertSuccess(result, ChildProcessSpawner.ProcessId(1));
+    });
+  });
+
+  it.effect('within a deadline, fails with EngineRunFailed where the program does not end with 0', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* withScriptedProcesses(runEngineWithin(EDITOR_RUN, DEADLINE), endingWith(6));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'EngineRunFailed');
+      assert.strictEqual(failure.message, 'The editor ended with exit code 6');
+    });
+  });
+
+  it.effect('within a deadline, fails with EngineRunSignalled, naming the run and the signal, where a signal ends the program', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* withScriptedProcesses(runEngineWithin(EDITOR_RUN, DEADLINE), Function.constant(signalled('SIGKILL')));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'EngineRunSignalled');
+      assert.strictEqual(failure[CliError.userMessage], 'The editor was ended by SIGKILL.');
+    });
+  });
+
+  it.effect("within a deadline, fails with EngineRunUnfinished, naming the run and the platform's reason, where the program cannot be started", () => {
+    return Effect.gen(function* () {
+      const failure = yield* runEngineWithin(EDITOR_RUN, DEADLINE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
+
+      assert.strictEqual(failure._tag, 'EngineRunUnfinished');
+      assert.include(failure[CliError.userMessage], 'The editor could not be run');
+      assert.include(failure[CliError.userMessage], 'NotFound');
     });
   });
 });

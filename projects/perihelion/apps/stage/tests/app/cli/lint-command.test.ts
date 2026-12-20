@@ -1,115 +1,19 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { readJson, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
+import { readJson } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
-import { Array, Effect, type FileSystem, Function, Option, type Path, pipe, type PlatformError, Ref, type Schema, String } from 'effect';
-import { TestConsole } from 'effect/testing';
+import { Array, Deferred, Effect, Exit, Fiber, Number, Option, Ref, String } from 'effect';
 
-import type { ClangTidyPort, TidyRequest, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
-import { CUES, LASERS, LINT_FOLDER, MISSING_CLANG_TIDY, printingTidy, scriptedClangTidy, withCompileDatabase } from '#tests/helpers/lint-fixtures.ts';
-import { builtStageRoot, engineRoot, inStage, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
-import { stage } from '#tests/helpers/stage-runs.ts';
+import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
+import { LINT_CONCURRENCY } from '#src/shared/lib/source-lint.ts';
+import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
+import { CUES, LASERS, printingTidy, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
+import { answering, findingNothing, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 
 /**
  * A header both stand-in sources include.
  */
 const SCORE_HEADER = 'Source/Perihelion/Private/Score/Score.h';
-
-/**
- * Writes the compile database the stand-in build tool leaves in a project.
- */
-type DatabaseWriter = (project: string) => Effect.Effect<void, PlatformError.PlatformError | Schema.SchemaError, FileSystem.FileSystem | Path.Path>;
-
-/**
- * Writes a compile database that lists the given sources of the project.
- */
-const listing = (sources: readonly string[]): DatabaseWriter => {
-  return (project) => {
-    return withCompileDatabase(project, sources);
-  };
-};
-
-/**
- * The compile database the stand-in build tool leaves by default: one that lists {@link CUES} and {@link LASERS}.
- */
-const BOTH_SOURCES = listing([CUES, LASERS]);
-
-/**
- * Runs `lint` with the given flags in a built stand-in project, with a stand-in engine and the given clang-tidy, after
- * writing the compile database the stand-in build tool leaves: the command lines it started, what it printed, the
- * project and how it ended.
- */
-const runLint = Effect.fnUntraced(function* (flags: readonly string[], clangTidy: ClangTidyPort, writeDatabase: DatabaseWriter = BOTH_SOURCES) {
-  const engine = yield* engineRoot;
-  const project = yield* builtStageRoot;
-
-  yield* writeDatabase(project);
-
-  const run = yield* withScriptedProcesses(
-    stage(['lint', ...flags], clangTidy).pipe(
-      inStage(project),
-      withEnvironment({
-        UNREAL_ENGINE_ROOT: engine,
-      }),
-    ),
-  );
-
-  const printed = yield* TestConsole.logLines;
-
-  return {
-    engine,
-    lines: Array.map(run.processes, ({ line }) => {
-      return line;
-    }),
-    printed,
-    project,
-    result: run.result,
-  };
-});
-
-/**
- * The project folder of a source file the stand-in clang-tidy is given, which lies below the project's `Source/`.
- */
-const projectOf = (file: string) => {
-  const end = pipe(file, String.indexOf('/Source/'), Option.getOrElse(Function.constant(file.length)));
-
-  return String.slice(file, 0, end);
-};
-
-/**
- * A finding the stand-in clang-tidy prints: its place relative to the project (`<file>:<line>:<column>`), its check
- * and its message.
- */
-interface StandInFinding {
-  readonly check: string;
-  readonly message: string;
-  readonly place: string;
-}
-
-/**
- * The stand-in clang-tidy's answer to a run over a source file of the project: the findings it prints, given whether a
- * run has applied fixes to the file already.
- */
-const answering = (findingsOf: (source: string, isFixed: boolean) => readonly StandInFinding[]) => {
-  return (file: string, isFixed: boolean): TidyRun => {
-    const project = projectOf(file);
-    const findings = findingsOf(String.slice(file, project.length + 1), isFixed);
-
-    return printingTidy(
-      Array.join(
-        Array.map(findings, ({ check, message, place }) => {
-          return `${project}/${place}: warning: ${message} [${check}]\n`;
-        }),
-        '',
-      ),
-    );
-  };
-};
-
-/**
- * The stand-in clang-tidy finding nothing.
- */
-const findingNothing = answering(Function.constant([]));
 
 /**
  * A finding in a header both stand-in sources include, which each of their runs reports.
@@ -128,6 +32,49 @@ const NAMING_FINDING: StandInFinding = {
   message: "invalid case style for variable 'beam_count'",
   place: `${CUES}:7:8`,
 };
+
+/**
+ * The sources of a project with as many translation units as the given count, two more than the lint runs at once.
+ */
+const MANY_SOURCES = Array.makeBy(LINT_CONCURRENCY + 2, (index) => {
+  return `Source/Perihelion/Private/Score/Unit${index}.cpp`;
+});
+
+/**
+ * A clang-tidy whose runs take turns with the other fibers before they answer, finding nothing, and the most runs it
+ * had going at once.
+ */
+const overlappingClangTidy = Effect.gen(function* () {
+  const running = yield* Ref.make(0);
+  const most = yield* Ref.make(0);
+
+  /**
+   * Counts the run as going, takes turns with the other fibers, and answers that it found nothing.
+   */
+  const run = Effect.fnUntraced(function* () {
+    const now = yield* Ref.updateAndGet(running, Number.increment);
+
+    yield* Ref.update(most, Number.max(now));
+    yield* Effect.yieldNow.pipe(
+      Effect.repeat({
+        times: LINT_CONCURRENCY,
+      }),
+    );
+    yield* Ref.update(running, Number.decrement);
+
+    return printingTidy('');
+  });
+
+  return {
+    clangTidy: ClangTidy.of({
+      find: Effect.succeed({
+        run,
+        version: formatter.version,
+      }),
+    }),
+    most,
+  };
+});
 
 /**
  * The requests of the runs that applied fixes, as `<file relative to the project> <checks>`.
@@ -257,59 +204,51 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('fails with ClangTidyFailed, quoting it, where clang-tidy ends with another code than 0 and reports nothing', () => {
+  it.effect('runs no more translation units at once than its concurrency bound', () => {
     return Effect.gen(function* () {
-      const { clangTidy } = yield* scriptedClangTidy(() => {
-        return {
-          exitCode: 1,
-          output: 'error: no input files [clang-diagnostic-error]\n',
-        };
+      const { clangTidy, most } = yield* overlappingClangTidy;
+
+      const { result } = yield* runLint([], clangTidy, {
+        writeDatabase: listing(MANY_SOURCES),
       });
 
-      const { result } = yield* runLint([], clangTidy, listing([CUES]));
-      const failure = yield* Effect.flip(Effect.fromResult(result));
+      assert.strictEqual(result._tag, 'Success');
+      const mostAtOnce = yield* Ref.get(most);
 
-      assert.strictEqual(failure._tag, 'ClangTidyFailed');
-      assert.deepInclude(failure, {
-        output: 'error: no input files [clang-diagnostic-error]',
-      });
+      assert.strictEqual(mostAtOnce, LINT_CONCURRENCY);
     });
   });
 
-  it.effect("fails with CompileDatabaseUnreadable where the compile database holds none of the project's translation units", () => {
+  it.effect('interrupts the runs of clang-tidy under way when the lint is interrupted', () => {
     return Effect.gen(function* () {
-      const { clangTidy } = yield* scriptedClangTidy(findingNothing);
-      const { result } = yield* runLint([], clangTidy, listing([]));
-      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const started = yield* Deferred.make<void>();
+      const stopped = yield* Ref.make(0);
 
-      assert.strictEqual(failure._tag, 'CompileDatabaseUnreadable');
-    });
-  });
-
-  it.effect('fails with CompileDatabaseUnreadable, naming the file, where the build tool left a compile database that is not one', () => {
-    return Effect.gen(function* () {
-      const { clangTidy } = yield* scriptedClangTidy(findingNothing);
-
-      const { project, result } = yield* runLint([], clangTidy, (folder: string) => {
-        return writeFiles(folder, {
-          [`${LINT_FOLDER}/compile_commands.json`]: '{"file": "Cues.cpp"}',
-        });
+      const clangTidy = ClangTidy.of({
+        find: Effect.succeed({
+          run: () => {
+            return Deferred.succeed(started, undefined).pipe(
+              Effect.andThen(Effect.never),
+              Effect.onInterrupt(() => {
+                return Ref.update(stopped, Number.increment);
+              }),
+            );
+          },
+          version: formatter.version,
+        }),
       });
 
-      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const fiber = yield* Effect.forkChild(runLint([], clangTidy));
 
-      assert.strictEqual(failure._tag, 'CompileDatabaseUnreadable');
-      assert.include(failure.message, `${project}/${LINT_FOLDER}/compile_commands.json cannot be read`);
-    });
-  });
+      yield* Deferred.await(started);
+      yield* Fiber.interrupt(fiber);
 
-  it.effect('fails with ClangTidyUnusable before the build tool runs where clang-tidy is not installed', () => {
-    return Effect.gen(function* () {
-      const { lines, result } = yield* runLint([], MISSING_CLANG_TIDY);
-      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const exit = yield* Fiber.await(fiber);
 
-      assert.strictEqual(failure._tag, 'ClangTidyUnusable');
-      assert.isFalse(Array.some(lines, String.includes('Build.sh')));
+      assert.isTrue(Exit.hasInterrupts(exit));
+      const interrupted = yield* Ref.get(stopped);
+
+      assert.strictEqual(interrupted, 2);
     });
   });
 });

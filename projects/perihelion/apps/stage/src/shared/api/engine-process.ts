@@ -1,9 +1,53 @@
-import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Effect } from 'effect';
+import { type ProcessRun, type ProcessUnfinished, runBoundedProcess, runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { Duration, Effect, Match } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
-import { EngineRunFailed, EngineRunSignalled } from '#src/shared/model/stage-failures.ts';
+import { EngineRunFailed, EngineRunSignalled, EngineRunTimedOut, EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
+
+/**
+ * The command of an engine run, its output passed through to the terminal.
+ */
+const engineCommand = (run: EngineRun) => {
+  return ChildProcess.make(run.command, run.args, {
+    cwd: run.cwd,
+    env: run.environment,
+    extendEnv: true,
+    forceKillAfter: WRITE_GRACE,
+    stderr: 'inherit',
+    stdin: 'inherit',
+    stdout: 'inherit',
+  });
+};
+
+/**
+ * The process id of an engine run that ended, failing with `EngineRunFailed`, which carries the program's exit code,
+ * where it did not end with 0.
+ */
+const endedRun = (run: EngineRun) => {
+  return Effect.fnUntraced(function* ({ exitCode, pid }: ProcessRun) {
+    if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
+      return yield* EngineRunFailed.make({
+        exitCode,
+        message: `${run.title} ended with exit code ${exitCode}`,
+      });
+    }
+
+    return pid;
+  });
+};
+
+/**
+ * The failure of a signal that ended an engine run.
+ */
+const signalledRun = (run: EngineRun) => {
+  return ({ signal }: { readonly signal: string }) => {
+    return EngineRunSignalled.make({
+      message: `${run.title} was ended by ${signal}.`,
+      signal,
+    });
+  };
+};
 
 /**
  * Runs an engine program in the terminal, its output passed through, to its end. Fails with `EngineRunFailed`, which
@@ -12,31 +56,41 @@ import { EngineRunFailed, EngineRunSignalled } from '#src/shared/model/stage-fai
  * result file of an agent-mode run.
  */
 export const runEngine = Effect.fn('runEngine')(function* (run: EngineRun) {
-  const { exitCode, pid } = yield* runProcess(
-    ChildProcess.make(run.command, run.args, {
-      cwd: run.cwd,
-      env: run.environment,
-      extendEnv: true,
-      forceKillAfter: WRITE_GRACE,
-      stderr: 'inherit',
-      stdin: 'inherit',
-      stdout: 'inherit',
-    }),
-  ).pipe(
-    Effect.catchTag('ProcessSignalled', ({ signal }) => {
-      return EngineRunSignalled.make({
-        message: `${run.title} was ended by ${signal}.`,
-        signal,
-      });
-    }),
-  );
+  const ended = yield* runProcess(engineCommand(run)).pipe(Effect.catchTag('ProcessSignalled', signalledRun(run)));
 
-  if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return yield* EngineRunFailed.make({
-      exitCode,
-      message: `${run.title} ended with exit code ${exitCode}`,
-    });
-  }
+  return yield* endedRun(run)(ended);
+});
 
-  return pid;
+/**
+ * The failure of an engine run that did not run to an exit code within its deadline: `EngineRunSignalled` where a
+ * signal ended it, `EngineRunTimedOut` where the deadline passed, `EngineRunUnfinished` where it could not be started
+ * or its end could not be observed.
+ */
+const unfinishedRun = (run: EngineRun) => {
+  return ({ message, reason }: ProcessUnfinished) => {
+    return Match.value(reason).pipe(
+      Match.tag('ProcessSignalled', signalledRun(run)),
+      Match.tag('ProcessTimedOut', ({ after }) => {
+        return EngineRunTimedOut.make({
+          message: `${run.title} had not finished after ${Duration.format(after)}, and was stopped.`,
+        });
+      }),
+      Match.orElse(() => {
+        return EngineRunUnfinished.make({
+          message: `${run.title} ${message}.`,
+        });
+      }),
+    );
+  };
+};
+
+/**
+ * Runs an engine program as {@link runEngine} does, for a program that has no deadline of its own (the build tool,
+ * where the engine's agent mode bounds the editor's runs): one still running at the deadline is stopped, and fails with
+ * `EngineRunTimedOut`; one that cannot be started fails with `EngineRunUnfinished`.
+ */
+export const runEngineWithin = Effect.fn('runEngineWithin')(function* (run: EngineRun, deadline: Duration.Duration) {
+  const ended = yield* runBoundedProcess(engineCommand(run), deadline).pipe(Effect.mapError(unfinishedRun(run)));
+
+  return yield* endedRun(run)(ended);
 });

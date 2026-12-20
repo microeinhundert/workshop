@@ -88,10 +88,10 @@ export const withCompileDatabase = Effect.fnUntraced(function* (project: string,
 });
 
 /**
- * How the stand-in clang-tidy answers a run: what it prints for a source file, given whether a run has applied fixes
- * to it already, and the exit code it ends with.
+ * How the stand-in clang-tidy answers a run: what it prints for a request (an analysis, or a run that applies fixes),
+ * given whether a run has applied fixes to its file already, and the exit code it ends with.
  */
-export type TidyAnswer = (file: string, isFixed: boolean) => TidyRun;
+export type TidyAnswer = (request: TidyRequest, isFixed: boolean) => TidyRun;
 
 /**
  * A run that prints the given text and ends with 0.
@@ -119,7 +119,7 @@ export const scriptedClangTidy = Effect.fnUntraced(function* (answer: TidyAnswer
       return file === request.file && Option.isSome(fixes);
     });
 
-    return answer(request.file, isFixed);
+    return answer(request, isFixed);
   });
 
   return {

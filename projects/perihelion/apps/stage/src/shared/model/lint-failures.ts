@@ -127,3 +127,43 @@ export class LintFindingsReported extends Schema.TaggedError<
     return this.message;
   }
 }
+
+/**
+ * The analysis's own compile database cannot be written: its folder cannot be made, or the file cannot be written.
+ */
+export class AnalysisDatabaseUnwritable extends Schema.TaggedError<
+  AnalysisDatabaseUnwritable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('AnalysisDatabaseUnwritable', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the folder and why.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * clang-tidy did not finish some of the project's translation units, or refused to apply their fixes: the findings of
+ * the others are printed above, and the message names each unit and why.
+ */
+export class LintUnitsFailed extends Schema.TaggedError<
+  LintUnitsFailed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('LintUnitsFailed', {
+  files: Schema.Array(Schema.String),
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names each unit and quotes clang-tidy.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
