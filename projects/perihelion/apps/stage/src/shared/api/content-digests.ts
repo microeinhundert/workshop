@@ -19,6 +19,22 @@ const isGenerated = (name: string) => {
 };
 
 /**
+ * The type of an entry of a folder as the listing gives it, which is the entry's own, a symbolic link being a link and
+ * neither the file nor the folder it names; where the listing cannot tell (`Unknown`), the entry's own type from one
+ * `lstat`.
+ */
+const typeOf = Effect.fnUntraced(function* (entry: string, listedType: FileSystem.File.Type) {
+  if (listedType !== 'Unknown') {
+    return listedType;
+  }
+
+  const fileSystem = yield* FileSystem.FileSystem;
+  const info = yield* fileSystem.lstat(entry);
+
+  return info.type;
+});
+
+/**
  * The files below a folder, by their path from it with `/` between its parts, whatever the platform.
  */
 const filesBelow = Effect.fnUntraced(function* (folder: string, below: readonly string[]): Effect.fn.Return<readonly string[], PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
@@ -32,12 +48,13 @@ const filesBelow = Effect.fnUntraced(function* (folder: string, below: readonly 
 
   const found = yield* Effect.forEach(
     generated,
-    ({ name, type }) => {
+    Effect.fnUntraced(function* ({ name, type: listedType }) {
       const entry = [...below, name];
+      const type = yield* typeOf(path.join(folder, ...entry), listedType);
 
       // The type is the entry's own, so a symbolic link is neither a folder nor a file: the walk never leaves the
       // folder through one, and a dangling one is passed over as well.
-      return Match.value(type).pipe(
+      return yield* Match.value(type).pipe(
         Match.when('Directory', () => {
           return filesBelow(folder, entry);
         }),
@@ -48,7 +65,7 @@ const filesBelow = Effect.fnUntraced(function* (folder: string, below: readonly 
           return Effect.succeed([]);
         }),
       );
-    },
+    }),
     {
       concurrency: READS_AT_ONCE,
     },
