@@ -11,12 +11,12 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 
+#include "Score.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/LaunchSwitches.h"
 #include "Stage/StageLog.h"
 #include "Stage/StagePartClasses.h"
-#include "Stage/StandInShow.h"
 #include "Stage/StateSubscriptions.h"
 #include "StageAssets.h"
 #include "StagePart.h"
@@ -202,7 +202,7 @@ FPerihelionStageState APerihelionStage::GetState() const
 
 void APerihelionStage::Show()
 {
-	Frame = Perihelion::StandInShow::FrameAt(Desk->Seconds(), Desk->View().View == EPerihelionView::Solo, Desk->Programmer());
+	Frame = Perihelion::Score::FrameAt(Desk->Seconds(), Desk->View().View == EPerihelionView::Solo);
 
 	if (UWorld* const World = GetWorld())
 	{
