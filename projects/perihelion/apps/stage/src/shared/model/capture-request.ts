@@ -1,7 +1,8 @@
-import { Array, Function, Option } from 'effect';
+import { Array, Function, Option, Result } from 'effect';
 
 import { type PlanPoint, planPointText } from '#src/shared/model/plan-point.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
+import { CameraUnplaced } from '#src/shared/model/stage-failures.ts';
 
 /**
  * A camera a capture places by hand for a close-up that no View frames: where it stands and the point it looks at and
@@ -12,6 +13,49 @@ export interface CameraPlacement {
   readonly position: PlanPoint;
   readonly target: PlanPoint;
 }
+
+/**
+ * What a command line gives of a camera placed by hand: where it stands, the point it looks at and its focal length,
+ * each where given.
+ */
+export interface CameraFlags {
+  readonly camera: Option.Option<PlanPoint>;
+  readonly focalLength: Option.Option<number>;
+  readonly target: Option.Option<PlanPoint>;
+}
+
+/**
+ * The focal length of a camera placed by hand where the capture names none, millimetres: a normal lens on the stage
+ * camera's Super 35 sensor.
+ */
+const DEFAULT_FOCAL_LENGTH = 50;
+
+/**
+ * The failure of a capture that places half a camera.
+ */
+const cameraUnplaced = CameraUnplaced.make({
+  message: 'A camera placed by hand needs both --camera, where it stands, and --target, what it looks at.',
+});
+
+/**
+ * The camera the flags place by hand, none where they place none. Fails with `CameraUnplaced` where a place comes
+ * without its target, or a target or focal length without the place, which the stage would pass over in silence.
+ */
+export const requireCameraPlacement = ({ camera, focalLength, target }: CameraFlags): Result.Result<Option.Option<CameraPlacement>, CameraUnplaced> => {
+  if (Option.isNone(camera) && Option.isNone(target) && Option.isNone(focalLength)) {
+    return Result.succeedNone;
+  }
+
+  if (Option.isNone(camera) || Option.isNone(target)) {
+    return Result.fail(cameraUnplaced);
+  }
+
+  return Result.succeedSome({
+    focalLength: Option.getOrElse(focalLength, Function.constant(DEFAULT_FOCAL_LENGTH)),
+    position: camera.value,
+    target: target.value,
+  });
+};
 
 /**
  * What a capture records: its name, the resolution of its frame and, where given, how many seconds of frame times it

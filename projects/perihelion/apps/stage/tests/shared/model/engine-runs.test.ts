@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
+import { Array, Option, pipe, String } from 'effect';
 
 import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
 import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
@@ -41,6 +41,22 @@ const FRONT: CaptureRequest = {
   screenPercentage: Option.none(),
   seconds: Option.none(),
   viewName: Option.none(),
+};
+
+/**
+ * The switches a capture run places the stage and its camera with (`-Perihelion…` and `-ini:…`), in their order, of
+ * those before agent mode starts the capture: none placed after it count.
+ */
+const placementBeforeCapture = (args: readonly string[]) => {
+  return pipe(
+    args,
+    Array.takeWhile((arg) => {
+      return arg !== '-AgentMode';
+    }),
+    Array.filter((arg) => {
+      return pipe(arg, String.startsWith('-Perihelion')) || pipe(arg, String.startsWith('-ini:'));
+    }),
+  );
 };
 
 describe('Engine runs', () => {
@@ -146,7 +162,7 @@ describe('Engine runs', () => {
       viewName: Option.some('InCrowd'),
     });
 
-    assert.deepStrictEqual(run.args.slice(6, 11), ['-PerihelionView=InCrowd', '-PerihelionTime=16.25', '-PerihelionPaused', '-ini:Engine:[ConsoleVariables]:r.ScreenPercentage=50', '-AgentMode']);
+    assert.deepStrictEqual(placementBeforeCapture(run.args), ['-PerihelionView=InCrowd', '-PerihelionTime=16.25', '-PerihelionPaused', '-ini:Engine:[ConsoleVariables]:r.ScreenPercentage=50']);
   });
 
   it('captureRun lets the Score play on from the moment where asked', () => {
@@ -178,6 +194,6 @@ describe('Engine runs', () => {
       }),
     });
 
-    assert.deepStrictEqual(run.args.slice(6, 10), ['-PerihelionCamera=7.6,2.1,2.8', '-PerihelionTarget=-1,1.5,0.25', '-PerihelionFocalLength=85', '-AgentMode']);
+    assert.deepStrictEqual(placementBeforeCapture(run.args), ['-PerihelionCamera=7.6,2.1,2.8', '-PerihelionTarget=-1,1.5,0.25', '-PerihelionFocalLength=85']);
   });
 });
