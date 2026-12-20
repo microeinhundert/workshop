@@ -42,14 +42,14 @@ void FFixturesSpec::Define()
 				continue;
 			}
 
-			if (!TestEqual(TEXT("Heads sampled"), Moment.Fixtures.Num(), FixtureCount))
+			if (!TestEqual(TEXT("Heads sampled"), Moment.Fixtures.Num(), ReferenceFixtureCount))
 			{
 				return;
 			}
 
 			const FShowFrame Frame = Score::FrameAt(Moment.Seconds, false);
 
-			for (int32 Index = 0; Index < FixtureCount; ++Index)
+			for (int32 Index = 0; Index < ReferenceFixtureCount; ++Index)
 			{
 				const FRigFixture& Fixture = Fixtures[Index];
 				const FFixtureState& Channels = Frame.Fixtures[Index];
@@ -100,7 +100,7 @@ void FFixturesSpec::Define()
 		}
 	});
 
-	It(TEXT("darkens the stage in act 4 but for every second head of the back row, every third of the apron, the rail washes and every sixth of the rear truss"), [this]() {
+	It(TEXT("darkens the stage in act 4 but for every second head of the back row, every third of the apron, the rail washes, every sixth of the rear truss and every fourth of each gap column"), [this]() {
 		const FShowFrame Frame = Score::FrameAt(66.0, false);
 		const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
 		int32 Lit = 0;
@@ -113,8 +113,8 @@ void FFixturesSpec::Define()
 			}
 		}
 
-		// 15 back row, 18 apron, 7 rail washes and 11 rear truss heads.
-		TestEqual(TEXT("Lit stage heads"), Lit, 15 + 18 + 7 + 11);
+		// 15 back row, 18 apron, 7 rail washes and 11 rear truss heads, and the gap columns' heads in places 2, 6, 10 and 14: four in each innermost column of 15 places, three in the others.
+		TestEqual(TEXT("Lit stage heads"), Lit, 15 + 18 + 7 + 11 + 2 * (4 + 3 + 3 + 3 + 3));
 	});
 }
 

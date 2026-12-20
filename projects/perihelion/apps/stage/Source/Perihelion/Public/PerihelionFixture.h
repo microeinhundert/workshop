@@ -9,8 +9,7 @@
 
 /**
  * Which heads to program and with what: one entry of `FPerihelionFixtures`. A head is named by its id, or by its group and its index within the group; a group without an index names every head of
- * the group. Remote Control refuses an id outside 0 to 383 and an index past the largest group's last
- * head; an index past a smaller group's last head names no head, and the entry is skipped.
+ * the group. Remote Control refuses an id outside 0 to 383 and an index past its group's last head, naming the group and its size.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionFixture

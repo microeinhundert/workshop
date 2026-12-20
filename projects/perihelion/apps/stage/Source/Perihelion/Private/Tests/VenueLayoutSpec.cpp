@@ -54,22 +54,59 @@ void FVenueLayoutSpec::Define()
 		});
 	});
 
-	Describe(TEXT("Wings"), [this]() {
-		It(TEXT("stand five a side, 4.35 m wide, from x 15.6 out to 35.2"), [this]() {
-			TestEqual(TEXT("Wings"), Wings().Num(), 10);
-			TestEqual(TEXT("Stage left innermost"), Wings()[0].Centre, FVector(-15.6, 10.0, -16.7), Millimetre);
-			TestEqual(TEXT("Stage left outermost"), Wings()[4].Centre, FVector(-35.2, 10.0, -7.3), Millimetre);
-			TestEqual(TEXT("Stage right innermost"), Wings()[5].Centre, FVector(15.6, 10.0, -16.7), Millimetre);
+	Describe(TEXT("LED surfaces"), [this]() {
+		It(TEXT("are every one whole 0.5 m tiles of the one panel: the wall, the wings, the booth's front and the carriers' screens"), [this]() {
+			TArray<FPanel> Surfaces(FramedScreens());
+			Surfaces.Append({BoothScreen(), RailScreen(), BattenScreen()});
 
-			for (const FPanel& Wing : Wings())
+			for (const FPanel& Surface : Surfaces)
 			{
-				TestEqual(TEXT("Width"), Wing.Width, 4.35, Millimetre);
+				const double Across = Surface.Width / Backdrop::TileSize;
+				const double High = Surface.Height / Backdrop::TileSize;
+				TestEqual(FString::Printf(TEXT("Tiles across a %.3f m surface"), Surface.Width), Across, static_cast<double>(FMath::RoundToInt(Across)), Millimetre);
+				TestEqual(FString::Printf(TEXT("Tiles up a %.3f m surface"), Surface.Height), High, static_cast<double>(FMath::RoundToInt(High)), Millimetre);
 			}
 		});
 
-		It(TEXT("shorten from 16.9 m to 13.7 m outward"), [this]() {
-			TestEqual(TEXT("Innermost"), Wings()[0].Height, 16.9, Millimetre);
-			TestEqual(TEXT("Outermost"), Wings()[4].Height, 13.7, Millimetre);
+		It(TEXT("cover the booth's front face with 18 by 4 tiles, 9 by 2 m, 2 cm proud of it"), [this]() {
+			TestEqual(TEXT("Width"), BoothScreen().Width, BoothBlockSize.X, Millimetre);
+			TestEqual(TEXT("Height"), BoothScreen().Height, BoothBlockSize.Y, Millimetre);
+			TestEqual(TEXT("Top"), BoothScreen().Centre.Y + BoothScreen().Height / 2.0, BoothBlockCentre.Y + BoothBlockSize.Y / 2.0, Millimetre);
+			TestEqual(TEXT("Proud"), BoothScreen().Centre.Z - (BoothBlockCentre.Z + BoothBlockSize.Z / 2.0), 0.02, Millimetre);
+		});
+
+		It(TEXT("hang 18 by 2 tiles, 9 by 1 m, on each carrier, a rail's clear of its truss's top chords"), [this]() {
+			const FTrussSection Standard = TrussSection(ETrussSection::Standard);
+
+			for (const FPanel& Screen : {RailScreen(), BattenScreen()})
+			{
+				TestEqual(TEXT("Width"), Screen.Width, 9.0, Millimetre);
+				TestEqual(TEXT("Height"), Screen.Height, 1.0, Millimetre);
+			}
+
+			TestTrue(TEXT("Rail screen over the top chords"), RailScreen().Centre.Y - RailScreen().Height / 2.0 > Standard.Height / 2.0 + Standard.ChordRadius);
+		});
+	});
+
+	Describe(TEXT("Wings"), [this]() {
+		It(TEXT("stand five a side, 2.5 m wide with a 1 m gap between, from x 15.25 out to 29.25, the outermost edge 2.5 m inside the hall's side wall"), [this]() {
+			TestEqual(TEXT("Wings"), Wings().Num(), 10);
+			TestEqual(TEXT("Stage left innermost"), Wings()[0].Centre, FVector(-15.25, 10.0, -16.7), Millimetre);
+			TestEqual(TEXT("Stage left outermost"), Wings()[4].Centre, FVector(-29.25, 10.0, -7.3), Millimetre);
+			TestEqual(TEXT("Stage right innermost"), Wings()[5].Centre, FVector(15.25, 10.0, -16.7), Millimetre);
+			TestEqual(TEXT("Gap beside the wall"), Wings()[5].Centre.X - Wings()[5].Width / 2.0 - LedWall().Width / 2.0, 1.0, Millimetre);
+			TestEqual(TEXT("Gap between wings"), Wings()[6].Centre.X - Wings()[5].Centre.X - Wings()[5].Width, 1.0, Millimetre);
+			TestEqual(TEXT("Outermost edge"), Wings()[9].Centre.X + Wings()[9].Width / 2.0, 30.5, Millimetre);
+
+			for (const FPanel& Wing : Wings())
+			{
+				TestEqual(TEXT("Width"), Wing.Width, 2.5, Millimetre);
+			}
+		});
+
+		It(TEXT("shorten from 17 m to 13 m outward, a metre a wing, in whole tiles"), [this]() {
+			TestEqual(TEXT("Innermost"), Wings()[0].Height, 17.0, Millimetre);
+			TestEqual(TEXT("Outermost"), Wings()[4].Height, 13.0, Millimetre);
 		});
 	});
 
@@ -95,7 +132,7 @@ void FVenueLayoutSpec::Define()
 			}
 		});
 
-		It(TEXT("stand a slim 18 m tower upright beside each wing, 2.47 m further out"), [this]() {
+		It(TEXT("stand a slim 18 m tower upright behind each wing, clear of the gaps"), [this]() {
 			const TArray<FTruss> Towers = Trusses().FilterByPredicate([](const FTruss& Truss) {
 				return Truss.Type.Section == ETrussSection::Tower;
 			});
@@ -106,7 +143,7 @@ void FVenueLayoutSpec::Define()
 			{
 				TestEqual(TEXT("Length"), Towers[0].Type.Length, 18.0, Millimetre);
 				TestEqual(TEXT("Roll"), Towers[0].RollDegrees, 90.0, 0.1);
-				TestEqual(TEXT("Centre"), Towers[0].Centre, FVector(-18.07, 10.0, -16.89), Millimetre);
+				TestEqual(TEXT("Centre"), Towers[0].Centre, FVector(-15.25, 10.0, -16.89), Millimetre);
 			}
 		});
 

@@ -283,6 +283,7 @@ void APerihelionStage::ShowFrame()
 	if (Collection)
 	{
 		ShowParameters::Push(*Collection, Frame.Show);
+		ShowParameters::SetWallLevel(*Collection, static_cast<float>(Frame.Show.Screens.WallLevel));
 	}
 
 	MoveCarriers(ECarrier::Rail, Rails, RailsShown, Frame.Rails, bIsFirst);

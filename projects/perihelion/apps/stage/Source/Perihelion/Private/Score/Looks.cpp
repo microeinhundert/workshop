@@ -17,6 +17,56 @@ namespace Perihelion::Score
 			return ActLevel * (0.45 + 0.42 * Clock.Pulse + 0.7 * Wave);
 		}
 
+		/** Where the gap columns pin the performer: over the booth's decks, at head height. */
+		const FVector BoothPoint(0.0, 4.0, -2.6);
+
+		/** The gap columns' intensity at a full hit in act 3, before the hand-off's accents scale it: enough to open every head to full under the hand-off's floor. */
+		constexpr double HitIntensity = 8.0;
+
+		/**
+		 * The gap columns' look in acts 0 to 3, a wall of light behind the performer: act 0 opens each column's fan over the act, act 1 runs a slow crest up and down the columns, act 2 pins the
+		 * booth with a chase running up and back down, and act 3 fans and chases and turns on the audience at every hit.
+		 */
+		FBeamLook ColumnLook(const FShowState& State, const FRigFixture& Fixture)
+		{
+			const FShowClock& Clock = State.Clock;
+			const FVector& Position = Fixture.PlanPosition;
+			const double Side = FMath::Sign(Position.X);
+			const double Up = (Position.Y - Backdrop::ScreenCentreHeight) / (Backdrop::WallHeight / 2.0);
+			const double ActBeat = FMath::Fmod(Clock.Beat, static_cast<double>(BeatsPerAct));
+			const double Breath = RowBreath(Clock, Position.X);
+			// The chase that runs up the columns and back down every eight beats, each column a beat behind the one inside it.
+			const double Gap = FMath::Abs(Position.X) / Backdrop::WingPitch;
+			const double Climb = FMath::Pow(Envelope::Crest(Fixture.Cell * 0.42 - FMath::Abs(FMath::Fmod(Clock.Beat + Gap, 8.0) - 4.0) * 1.6), 3.0);
+
+			switch (Clock.Act)
+			{
+				case 0:
+				{
+					const double Open = Envelope::SoftFade(ActBeat, 0.0, BeatsPerAct) * (0.8 + 0.2 * FMath::Sin(Clock.Beat * 0.393));
+					return FBeamLook{FVector(Side * 0.12 * Open, 0.06 + 0.62 * Up * Open, 1.0).GetSafeNormal(), 0.3 * Breath, State.Palette.Primary, 1.3, 40.0};
+				}
+
+				case 1:
+				{
+					const double Crest = FMath::Pow(Envelope::Crest(Fixture.Cell * 0.5 - Clock.Beat * UE_DOUBLE_PI / 8.0), 4.0);
+					return FBeamLook{FVector(-Side * 0.15, 0.35, 1.0).GetSafeNormal(), 0.05 + 0.24 * Crest, State.Palette.Secondary, 1.6, 40.0};
+				}
+
+				case 2:
+					return FBeamLook{(BoothPoint - Position).GetSafeNormal(), (0.08 + 0.55 * Climb) * Breath, State.Palette.Primary, 0.9, (BoothPoint - Position).Size()};
+
+				default:
+				{
+					const double Hit = FMath::Pow(Clock.Pulse, 3.0);
+					const FVector Fan(Side * 0.3 * FMath::Sin(Clock.Beat * 0.393 + Gap), 0.45 * Up, 1.0);
+					// Into the audience's eyes: a touch in toward the hall's centre and down from the heads' height.
+					const FVector Audience(-Position.X * 0.01, -0.12, 1.0);
+					return FBeamLook{FMath::Lerp(Fan.GetSafeNormal(), Audience.GetSafeNormal(), Hit).GetSafeNormal(), (0.12 + 0.3 * Climb) * Breath + HitIntensity * Hit, State.Palette.Secondary, 1.3 + 2.2 * Hit, 40.0};
+				}
+			}
+		}
+
 		/** The stage rows' look in acts 0 to 3: each group sweeps on its own figure in its colour. */
 		FBeamLook StageLook(const FShowState& State, const FRigFixture& Fixture)
 		{
@@ -60,6 +110,9 @@ namespace Perihelion::Score
 					// Across the stage from the sides, the ladder fanning up and down every eight beats.
 					Look = FBeamLook{FVector(-Side, 0.029 * (Cell - 6) + 0.32 * FMath::Sin(Clock.Beat * 0.393), 0.6), 0.29 * 0.54 * 0.45 * Breath, State.Palette.Secondary, 1.44, 45.0};
 					break;
+
+				case EFixtureGroup::GapColumns:
+					return ColumnLook(State, Fixture);
 
 				case EFixtureGroup::BackRow:
 					// Up behind the wall, rippling along the row.
@@ -111,6 +164,18 @@ namespace Perihelion::Score
 						Look.Intensity = 0.055;
 						Look.Color = State.Palette.Primary;
 						Look.Spread = 3.6;
+					}
+					break;
+
+				case EFixtureGroup::GapColumns:
+					// The heads in every fourth place of the gap columns, from the third up, hold the booth in a narrow beam.
+					if (Cell % 4 == 2)
+					{
+						Look.Focus = (BoothPoint - Fixture.PlanPosition).GetSafeNormal();
+						Look.Intensity = 0.2;
+						Look.Color = State.Clock.Act == 4 ? State.Palette.Primary : State.Palette.Secondary;
+						Look.Spread = 0.6;
+						Look.Throw = (BoothPoint - Fixture.PlanPosition).Size();
 					}
 					break;
 

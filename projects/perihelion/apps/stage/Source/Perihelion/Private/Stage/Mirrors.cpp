@@ -1,6 +1,7 @@
 #include "Stage/Mirrors.h"
 
 #include "PerihelionFixtureGroup.h"
+#include "PerihelionLaserBank.h"
 #include "RigLayout.h"
 #include "Score.h"
 
@@ -30,8 +31,12 @@ namespace Perihelion::Mirrors
 			"EPerihelionLaserPattern mirrors ELaserPattern.");
 		static_assert(IsSame(EPerihelionFixtureGroup::Apron, EFixtureGroup::Apron) && IsSame(EPerihelionFixtureGroup::RearTruss, EFixtureGroup::RearTruss) && IsSame(EPerihelionFixtureGroup::Rails, EFixtureGroup::Rails) &&
 						  IsSame(EPerihelionFixtureGroup::Ladders, EFixtureGroup::Ladders) && IsSame(EPerihelionFixtureGroup::BackRow, EFixtureGroup::BackRow) && IsSame(EPerihelionFixtureGroup::FlownFront, EFixtureGroup::FlownFront) &&
-						  IsSame(EPerihelionFixtureGroup::FlownSecond, EFixtureGroup::FlownSecond) && IsSame(EPerihelionFixtureGroup::FlownThird, EFixtureGroup::FlownThird) && IsSame(EPerihelionFixtureGroup::FlownRear, EFixtureGroup::FlownRear),
+						  IsSame(EPerihelionFixtureGroup::FlownSecond, EFixtureGroup::FlownSecond) && IsSame(EPerihelionFixtureGroup::FlownThird, EFixtureGroup::FlownThird) && IsSame(EPerihelionFixtureGroup::FlownRear, EFixtureGroup::FlownRear) &&
+						  IsSame(EPerihelionFixtureGroup::GapColumns, EFixtureGroup::GapColumns) && static_cast<int32>(EFixtureGroup::GapColumns) + 1 == FixtureGroupCount,
 			"EPerihelionFixtureGroup mirrors EFixtureGroup.");
+		static_assert(IsSame(EPerihelionLaserBank::Low, ELaserBank::Low) && IsSame(EPerihelionLaserBank::Wing, ELaserBank::Wing) && IsSame(EPerihelionLaserBank::Upper, ELaserBank::Upper) && IsSame(EPerihelionLaserBank::Gaps, ELaserBank::Gaps) &&
+						  static_cast<int32>(ELaserBank::Gaps) + 1 == LaserBankCount,
+			"EPerihelionLaserBank mirrors ELaserBank.");
 
 		/** Holds a value where the command sets it. */
 		template <typename TValue> void Hold(TOptional<TValue>& Held, const TOptional<TValue>& Value)
@@ -120,6 +125,7 @@ namespace Perihelion::Mirrors
 		Hold(Held.Screens.Motif, Command.Screens.Motif);
 		Hold(Held.Screens.MotifLevel, Command.Screens.MotifLevel);
 		Hold(Held.Screens.BackdropLevel, Command.Screens.BackdropLevel);
+		Hold(Held.Screens.WallLevel, Command.Screens.WallLevel);
 
 		Hold(Held.Effects.Flames, Command.Effects.Flames);
 		Hold(Held.Effects.Sparks, Command.Effects.Sparks);
@@ -166,10 +172,10 @@ namespace Perihelion::Mirrors
 		const auto& [Primary, Secondary] = Palette;
 		const auto& [AnswerCue, CueLevel, CueBeat] = Cue;
 		const auto& [Focus, Motif, BackdropLevel, Laser, Gel] = AnswerCue;
-		const auto& [Look, ScreenMotif, MotifLevel, ScreenBackdropLevel] = Screens;
+		const auto& [Look, ScreenMotif, MotifLevel, ScreenBackdropLevel, WallLevel] = Screens;
 		const auto& [Flames, Sparks, FlameLevel, Jets, JetMask] = Effects;
 
-		return Seconds || Tempo || Beat || Pulse || Bar || Phrase || PhraseBeat || Act || Primary || Secondary || Focus || Motif || BackdropLevel || Laser || Gel || CueLevel || CueBeat || Look || ScreenMotif || MotifLevel || ScreenBackdropLevel ||
+		return Seconds || Tempo || Beat || Pulse || Bar || Phrase || PhraseBeat || Act || Primary || Secondary || Focus || Motif || BackdropLevel || Laser || Gel || CueLevel || CueBeat || Look || ScreenMotif || MotifLevel || ScreenBackdropLevel || WallLevel ||
 			   IsHeld(Flames) || IsHeld(Sparks) || FlameLevel || IsHeld(Jets) || JetMask || bAreBafflesFlownIn;
 	}
 
@@ -203,7 +209,7 @@ namespace Perihelion::Mirrors
 		[[maybe_unused]] const auto& [Primary, Secondary] = State.Palette;
 		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat] = State.Cue;
 		[[maybe_unused]] const auto& [Focus, CueMotif, CueBackdropLevel, Laser, Gel] = State.Cue.Cue;
-		[[maybe_unused]] const auto& [Look, Motif, MotifLevel, BackdropLevel] = State.Screens;
+		[[maybe_unused]] const auto& [Look, Motif, MotifLevel, BackdropLevel, WallLevel] = State.Screens;
 		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask] = State.Effects;
 
 		Lay(Held.Clock.Seconds, State.Clock.Seconds);
@@ -230,6 +236,7 @@ namespace Perihelion::Mirrors
 		Lay(Held.Screens.Motif, State.Screens.Motif);
 		Lay(Held.Screens.MotifLevel, State.Screens.MotifLevel);
 		Lay(Held.Screens.BackdropLevel, State.Screens.BackdropLevel);
+		Lay(Held.Screens.WallLevel, State.Screens.WallLevel);
 
 		LayOver(Held.Effects.Flames, State.Effects.Flames, State.Clock.Seconds);
 		LayOver(Held.Effects.Sparks, State.Effects.Sparks, State.Clock.Seconds);

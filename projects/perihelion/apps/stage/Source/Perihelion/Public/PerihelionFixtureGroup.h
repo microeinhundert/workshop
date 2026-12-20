@@ -34,4 +34,7 @@ enum class EPerihelionFixtureGroup : uint8
 
 	/** The 32 heads on the rear bank, farthest out over the audience, ids 352 to 383. */
 	FlownRear UMETA(DisplayName = "FlownRear"),
+
+	/** The 114 heads of the ten gap columns in the backdrop's gaps, column by column from the audience's left, each from the floor up, ids 384 to 497. */
+	GapColumns UMETA(DisplayName = "GapColumns"),
 };
