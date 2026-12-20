@@ -240,16 +240,23 @@ void FGapColumnsSpec::Define()
 		});
 
 		It(TEXT("turns the columns on the audience at a full hit in act 3"), [this]() {
-			const TOptional<double> Moment = FirstMoment(3, [](const FShowState& State) {
-				return State.Clock.Pulse > 0.98 && State.Cue.Level == 0.0;
+			// The pulse falls to a third within a fifth of a beat, so the hit is taken on the beat itself: the next whole beat after a moment of act 3 without a cue, a microsecond past it.
+			const TOptional<double> Before = FirstMoment(3, [](const FShowState& State) {
+				return State.Cue.Level == 0.0;
 			});
 
-			if (!TestTrue(TEXT("A hit in act 3 without a cue"), Moment.IsSet()))
+			if (!TestTrue(TEXT("A moment of act 3 without a cue"), Before.IsSet()))
 			{
 				return;
 			}
 
-			const FShowState State = Score::StateAt(*Moment, false);
+			const FShowClock Clock = Score::StateAt(*Before, false).Clock;
+			const FShowState State = Score::StateAt((FMath::FloorToDouble(Clock.Beat) + 1.0) * 60.0 / Clock.Tempo + 1.0e-6, false);
+
+			if (!TestTrue(TEXT("A full hit in act 3 without a cue"), State.Clock.Act == 3 && State.Cue.Level == 0.0 && State.Clock.Pulse > 0.99))
+			{
+				return;
+			}
 
 			for (const FRigFixture* Head : ColumnHeads())
 			{
