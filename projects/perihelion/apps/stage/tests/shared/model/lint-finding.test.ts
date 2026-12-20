@@ -77,17 +77,22 @@ describe('Lint finding', () => {
     assert.deepStrictEqual(findingsIn('Suppressed 12 warnings (12 in non-user code).\n', ROOT), []);
   });
 
-  it('sortedFindings orders by file, line and column, and keeps a finding that several translation units report once', () => {
+  it('sortedFindings orders by file, line, column and check, and keeps a finding that several translation units report once', () => {
     const header = findingsIn(CLANG_TIDY_OUTPUT, ROOT);
 
     const again = findingsIn(
-      "/work/stage/Source/Perihelion/Public/Score.h:12:2: warning: invalid case style for function 'beatAt' [readability-identifier-naming]\n/work/stage/Source/Perihelion/Public/Score.h:2:10: warning: duplicate include [readability-duplicate-include]\n",
+      unindent`
+        /work/stage/Source/Perihelion/Public/Score.h:12:2: warning: invalid case style for function 'beatAt' [readability-identifier-naming]
+        /work/stage/Source/Perihelion/Public/Score.h:2:10: warning: duplicate include [readability-duplicate-include]
+        /work/stage/Source/Perihelion/Public/Score.h:12:2: warning: declaration uses identifier 'beatAt', which is reserved [bugprone-reserved-identifier]
+      `,
       ROOT,
     );
 
     assert.deepStrictEqual(Array.map(sortedFindings([...header, ...again]), printedFinding), [
       "Source/Perihelion/Private/Score/Cues.cpp:42:7 misc-const-correctness variable 'Beat' of type 'double' can be declared 'const'",
       'Source/Perihelion/Public/Score.h:2:10 readability-duplicate-include duplicate include',
+      "Source/Perihelion/Public/Score.h:12:2 bugprone-reserved-identifier declaration uses identifier 'beatAt', which is reserved",
       "Source/Perihelion/Public/Score.h:12:2 readability-identifier-naming invalid case style for function 'beatAt'",
       "Source/Perihelion/Public/Views.h:3:10 clang-diagnostic-error 'Missing.h' file not found",
     ]);

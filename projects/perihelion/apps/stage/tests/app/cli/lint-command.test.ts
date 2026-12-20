@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { readJson, withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, Function, Option, pipe, Ref, String } from 'effect';
+import { readJson, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
+import { Array, Effect, type FileSystem, Function, Option, type Path, pipe, type PlatformError, Ref, type Schema, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import type { ClangTidyPort, TidyRequest, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
-import { CUES, LASERS, MISSING_CLANG_TIDY, printingTidy, scriptedClangTidy, withCompileDatabase } from '#tests/helpers/lint-fixtures.ts';
+import { CUES, LASERS, LINT_FOLDER, MISSING_CLANG_TIDY, printingTidy, scriptedClangTidy, withCompileDatabase } from '#tests/helpers/lint-fixtures.ts';
 import { builtStageRoot, engineRoot, inStage, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 import { stage } from '#tests/helpers/stage-runs.ts';
 
@@ -15,15 +15,34 @@ import { stage } from '#tests/helpers/stage-runs.ts';
 const SCORE_HEADER = 'Source/Perihelion/Private/Score/Score.h';
 
 /**
- * Runs `lint` with the given flags in a built stand-in project whose compile database lists the given sources, with a
- * stand-in engine and the given clang-tidy: the command lines it started, what it printed, the project and how it
- * ended.
+ * Writes the compile database the stand-in build tool leaves in a project.
  */
-const runLint = Effect.fnUntraced(function* (flags: readonly string[], clangTidy: ClangTidyPort, sources: readonly string[] = [CUES, LASERS]) {
+type DatabaseWriter = (project: string) => Effect.Effect<void, PlatformError.PlatformError | Schema.SchemaError, FileSystem.FileSystem | Path.Path>;
+
+/**
+ * Writes a compile database that lists the given sources of the project.
+ */
+const listing = (sources: readonly string[]): DatabaseWriter => {
+  return (project) => {
+    return withCompileDatabase(project, sources);
+  };
+};
+
+/**
+ * The compile database the stand-in build tool leaves by default: one that lists {@link CUES} and {@link LASERS}.
+ */
+const BOTH_SOURCES = listing([CUES, LASERS]);
+
+/**
+ * Runs `lint` with the given flags in a built stand-in project, with a stand-in engine and the given clang-tidy, after
+ * writing the compile database the stand-in build tool leaves: the command lines it started, what it printed, the
+ * project and how it ended.
+ */
+const runLint = Effect.fnUntraced(function* (flags: readonly string[], clangTidy: ClangTidyPort, writeDatabase: DatabaseWriter = BOTH_SOURCES) {
   const engine = yield* engineRoot;
   const project = yield* builtStageRoot;
 
-  yield* withCompileDatabase(project, sources);
+  yield* writeDatabase(project);
 
   const run = yield* withScriptedProcesses(
     stage(['lint', ...flags], clangTidy).pipe(
@@ -246,7 +265,7 @@ layer(NodeServices.layer, {
         };
       });
 
-      const { result } = yield* runLint([], clangTidy, [CUES]);
+      const { result } = yield* runLint([], clangTidy, listing([CUES]));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'ClangTidyFailed');
@@ -257,10 +276,27 @@ layer(NodeServices.layer, {
   it.effect("fails with CompileDatabaseUnreadable where the compile database holds none of the project's translation units", () => {
     return Effect.gen(function* () {
       const { clangTidy } = yield* scriptedClangTidy(findingNothing);
-      const { result } = yield* runLint([], clangTidy, []);
+      const { result } = yield* runLint([], clangTidy, listing([]));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'CompileDatabaseUnreadable');
+    });
+  });
+
+  it.effect('fails with CompileDatabaseUnreadable, naming the file, where the build tool left a compile database that is not one', () => {
+    return Effect.gen(function* () {
+      const { clangTidy } = yield* scriptedClangTidy(findingNothing);
+
+      const { project, result } = yield* runLint([], clangTidy, (folder: string) => {
+        return writeFiles(folder, {
+          [`${LINT_FOLDER}/compile_commands.json`]: '{"file": "Cues.cpp"}',
+        });
+      });
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'CompileDatabaseUnreadable');
+      assert.include(failure.message, `${project}/${LINT_FOLDER}/compile_commands.json cannot be read`);
     });
   });
 

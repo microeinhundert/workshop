@@ -23,7 +23,7 @@ export const LASERS = 'Source/Perihelion/Private/Score/Lasers.cpp';
 /**
  * The folder the build tool writes the compile database into, relative to the project.
  */
-const LINT_FOLDER = 'Intermediate/Lint';
+export const LINT_FOLDER = 'Intermediate/Lint';
 
 /**
  * The words the response file every translation unit names in turn holds, a line each, as the build tool writes them:
