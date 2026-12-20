@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
 import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
-import { buildRun, captureRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
+import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
@@ -14,6 +14,7 @@ const STAGE: StageLayout = {
   captures: '/stage/Saved/Agent',
   editorLogs: '/stage/Saved/Logs',
   editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
+  lintDatabase: '/stage/Intermediate/Lint',
   mcpRecord: '/stage/Saved/Mcp',
   project: '/stage/Perihelion.uproject',
   root: '/stage',
@@ -48,6 +49,16 @@ describe('Engine runs', () => {
       cwd: '/stage',
       environment: {},
       title: 'The build',
+    });
+  });
+
+  it("compileDatabaseRun has the build tool write the editor target's compile database into the project's lint folder, waiting for another build", () => {
+    assert.deepStrictEqual(compileDatabaseRun(STAND_IN_ENGINE, STAGE), {
+      args: ['PerihelionEditor', 'Mac', 'Development', '-Project=/stage/Perihelion.uproject', '-Mode=GenerateClangDatabase', '-OutputDir=/stage/Intermediate/Lint', '-WaitMutex'],
+      command: STAND_IN_ENGINE.buildScript,
+      cwd: '/stage',
+      environment: {},
+      title: 'The compile database',
     });
   });
 

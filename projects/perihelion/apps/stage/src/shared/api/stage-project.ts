@@ -20,6 +20,7 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, editorLogs: str
     captures: path.join(root, 'Saved/Agent'),
     editorLogs,
     editorModules: path.join(root, 'Binaries/Mac/UnrealEditor.modules'),
+    lintDatabase: path.join(root, 'Intermediate/Lint'),
     mcpRecord: path.join(root, 'Saved/Mcp'),
     project: path.join(root, 'Perihelion.uproject'),
     root,
