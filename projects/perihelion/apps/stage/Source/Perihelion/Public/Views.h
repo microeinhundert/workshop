@@ -1,22 +1,36 @@
 #pragma once
 
-#include "Camera/CameraTypes.h"
 #include "CoreMinimal.h"
 
 #include "Views.generated.h"
 
-/** The places a person watches the stage from, in the order of the original's view buttons (keys 1 to 8). */
+/** The places a person watches the stage from, in the order of the view buttons (keys 1 to 8). */
 UENUM(BlueprintType)
 enum class EPerihelionView : uint8
 {
-	Floor,
-	InCrowd,
-	Crane,
-	Booth,
-	Solo,
-	Stage,
-	Hall,
-	FrontRow,
+	/** On the floor in the middle of the hall, 34 m from the stage; in acts 4 and 5 off to the right and wider. */
+	Floor UMETA(DisplayName = "Floor"),
+
+	/** Among the crowd, 27 m from the stage, at eye height. */
+	InCrowd UMETA(DisplayName = "InCrowd"),
+
+	/** A camera crane at the back of the hall, swaying across and up and down. */
+	Crane UMETA(DisplayName = "Crane"),
+
+	/** Behind the performer at the booth, looking out at the crowd. */
+	Booth UMETA(DisplayName = "Booth"),
+
+	/** The solo set, shown alone. */
+	Solo UMETA(DisplayName = "Solo"),
+
+	/** On the front of the deck to the audience's right, looking across the stage. */
+	Stage UMETA(DisplayName = "Stage"),
+
+	/** High in the upstage corner to the audience's left, looking out over the hall. */
+	Hall UMETA(DisplayName = "Hall"),
+
+	/** At the barricade, looking back over the front rows. */
+	FrontRow UMETA(DisplayName = "FrontRow"),
 };
 
 namespace Perihelion
@@ -24,32 +38,69 @@ namespace Perihelion
 	/** The views, `EPerihelionView`'s values. */
 	inline constexpr int32 ViewCount = 8;
 
-	/** A view's camera in the original's terms (lines 2351–2353): three.js's YXZ Euler angles, a vertical field of view and a zoom that divides its tangent. */
+	/**
+	 * A view's camera at one moment, in the stage plan's frame (metres; x across the stage, positive to the audience's right; y up from the hall's floor; z toward the audience from the stage's
+	 * centre line).
+	 */
 	struct FViewPose
 	{
-		/** The camera's position in the original's world, metres. */
+		/** Where the camera stands, metres. */
 		FVector Position = FVector::ZeroVector;
 
-		/** The turn about the original's y axis, radians; 0 looks along -z, at the LED wall. */
+		/** The turn about the vertical, degrees: 0 looks upstage at the LED wall, positive turns to the left. */
 		double Yaw = 0.0;
 
-		/** The tilt about the camera's x axis, radians; positive looks up. */
+		/** The tilt, degrees: positive looks up. */
 		double Pitch = 0.0;
 
-		/** The vertical field of view before zoom, degrees, as the view table gives it (the aspect's floor applies in `ToUnreal`). */
+		/** The height of the view, degrees, at zoom 1 on a 16:9 screen; a narrower screen widens it. */
 		double VerticalFieldOfView = 54.0;
 
-		/** The zoom, 1 to 7: it divides the tangent of half the field of view. */
+		/** The zoom, 1 to 7: it multiplies the lens's focal length. */
 		double Zoom = 1.0;
+
+		/** The point the lens focuses on, metres. */
+		FVector FocusPoint = FVector::ZeroVector;
 	};
 
-	/** The views' cameras. Implemented by package G (`Private/Stage/Views.cpp`). */
+	/** A cine camera's lens and sensor for a pose: what `UCineCameraComponent` takes. */
+	struct FViewLens
+	{
+		/** The focal length, millimetres. */
+		double FocalLength = 35.0;
+
+		/** The sensor's width, millimetres. */
+		double SensorWidth = 23.76;
+
+		/** The sensor's height, millimetres. */
+		double SensorHeight = 13.365;
+
+		/** The aperture, an f-number. */
+		double Aperture = 2.8;
+
+		/** The distance the lens focuses at, centimetres, Unreal's unit. */
+		double FocusDistance = 1000.0;
+	};
+
+	/** The views' cameras: the design sheet of the eight positions and how each moves, zooms and focuses. Implemented in `Private/Stage/Views.cpp`. */
 	namespace Views
 	{
-		/** A view's camera at a moment of the show, with the person's zoom and the yaw and pitch they added by dragging. */
+		/**
+		 * Where the solo set stands in the stage plan, metres: in the same map as the main stage, 150 m upstage of it, so the Solo View frames it alone while the main stage's parts hide. The
+		 * Solo View's camera and focus stand relative to it, and the solo set's parts are placed from it.
+		 */
+		inline const FVector SoloSetOrigin(0.0, 0.0, -150.0);
+
+		/** A view's camera at a moment of the show, in an act, with the watcher's zoom and the turn and tilt they added, degrees. */
 		PERIHELION_API FViewPose At(EPerihelionView View, int32 Act, double Seconds, double Zoom, double Yaw, double Pitch);
 
-		/** The camera Unreal renders for a pose at a screen aspect (width over height): its position, rotation and horizontal field of view in Unreal's space. */
-		PERIHELION_API FMinimalViewInfo ToUnreal(const FViewPose& Pose, double Aspect);
+		/** Where a pose places the camera in Unreal's world: its location in centimetres and its rotation, not rolled. */
+		PERIHELION_API FTransform Placement(const FViewPose& Pose);
+
+		/** The lens that shows a pose on a screen of an aspect (width over height): a 16:9 sensor, the focal length for the pose's height and zoom, and the focus on its point. */
+		PERIHELION_API FViewLens Lens(const FViewPose& Pose, double Aspect);
+
+		/** The view a name names, ignoring case and hyphens, so `in-crowd` and `InCrowd` are the same view; none for a name of no view. */
+		PERIHELION_API TOptional<EPerihelionView> FromName(FStringView Name);
 	}
 }
