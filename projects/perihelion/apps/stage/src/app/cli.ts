@@ -19,4 +19,4 @@ const VERSION = '0.0.0';
  */
 Command.run(stageCommand, {
   version: VERSION,
-}).pipe(Effect.provide(Layer.mergeAll(StageProject.layerNoDeps, ReferenceBrowser.layer, ClangTidy.layer).pipe(Layer.provideMerge(NodeServices.layer))), NodeRuntime.runMain());
+}).pipe(Effect.provide(Layer.mergeAll(StageProject.layerNoDeps, ReferenceBrowser.layer, ClangTidy.layerNoDeps).pipe(Layer.provideMerge(NodeServices.layer))), NodeRuntime.runMain());

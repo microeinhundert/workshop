@@ -72,9 +72,15 @@ const installedClangTidies = Effect.fnUntraced(function* (knownRoots: readonly s
     });
   });
 
-  return yield* Effect.filter(candidates, (candidate) => {
-    return fileSystem.exists(candidate);
-  });
+  return yield* Effect.filter(
+    candidates,
+    (candidate) => {
+      return fileSystem.exists(candidate);
+    },
+    {
+      concurrency: 1,
+    },
+  );
 });
 
 /**
@@ -197,7 +203,7 @@ const locate = Effect.fnUntraced(function* (knownRoots: readonly string[]) {
 });
 
 /**
- * clang-tidy of the LLVM the workspace pins, from Homebrew ({@link ClangTidy.layer}), or as a test fakes it.
+ * clang-tidy of the LLVM the workspace pins, from Homebrew ({@link ClangTidy.layerNoDeps}), or as a test fakes it.
  */
 export class ClangTidy extends Context.Service<ClangTidy, ClangTidyPort>()('@microeinhundert/perihelion-stage/shared/api/clang-tidy/ClangTidy') {
   /**
@@ -217,5 +223,5 @@ export class ClangTidy extends Context.Service<ClangTidy, ClangTidyPort>()('@mic
     );
   };
 
-  static readonly layer = this.layerFrom(KNOWN_HOMEBREW_ROOTS);
+  static readonly layerNoDeps = this.layerFrom(KNOWN_HOMEBREW_ROOTS);
 }
