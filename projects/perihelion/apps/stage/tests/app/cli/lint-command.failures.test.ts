@@ -169,6 +169,40 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('with --fix reports a unit whose fixes clang-tidy refuses and whose analysis after them fails once, as unfinished, quoting the analysis', () => {
+    return Effect.gen(function* () {
+      const { clangTidy } = yield* scriptedClangTidy((request, isFixed, earlier) => {
+        if (Option.isSome(request.fixes)) {
+          return {
+            exitCode: 1,
+            output: REFUSAL,
+          };
+        }
+
+        if (Array.isReadonlyArrayNonEmpty(fixedFilesOf(earlier))) {
+          return {
+            exitCode: 1,
+            output: 'error: unable to handle compilation, expected exactly one compiler job [clang-diagnostic-error]\n',
+          };
+        }
+
+        return answering(Function.constant([NULLPTR_FINDING]))(request, isFixed);
+      });
+
+      const { printed, project, result } = yield* runLint(['--fix'], clangTidy, {
+        writeDatabase: listing([CUES]),
+      });
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.instanceOf(failure, LintUnitsFailed);
+      assert.deepStrictEqual(failure.files, [`${project}/${CUES}`]);
+      assert.include(failure.message, `1 of the 1 translation unit of Source/:\n- clang-tidy ended with exit code 1 on ${CUES} without reporting a finding.`);
+      assert.notInclude(failure.message, 'refused to fix');
+      assert.deepStrictEqual(printed, []);
+    });
+  });
+
   it.effect("analyses every unit where one fails, prints the others' findings, then fails with LintUnitsFailed, naming the unit in the project and quoting clang-tidy", () => {
     return Effect.gen(function* () {
       const { clangTidy, requests } = yield* scriptedClangTidy((request, isFixed) => {
