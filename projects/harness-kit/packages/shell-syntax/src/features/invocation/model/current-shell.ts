@@ -47,8 +47,8 @@ export const builtinTaken = (unwrapped: Unwrapped) => {
 };
 
 /**
- * The shell after a script a wrapper ran, walked from `shell` to `after`: `after` for `eval` (behind `command` or
- * `builtin` too), which runs in the current shell, lost for an `eval` of a string the walk cannot read, else `shell`.
+ * The shell after a script a wrapper ran, walked from `shell` to `after`: `after` for `eval` (behind `command` too),
+ * which runs in the current shell, lost for an `eval` of a string the walk cannot read, else `shell`.
  */
 export const shellAfterScript = (command: SimpleCommand, unwrapped: Unwrapped, { after, shell }: { readonly after: Shell; readonly shell: Shell }) => {
   const evaluates = Array.some(unwrapped.wrappers, ({ argv }) => {

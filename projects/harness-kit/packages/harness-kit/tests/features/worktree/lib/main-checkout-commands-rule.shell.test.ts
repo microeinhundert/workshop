@@ -52,7 +52,7 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shell a l
       const decision = yield* decide(worktree, 'git -C "$(pick)" log', REFUSE);
       const retried = yield* decide(worktree, `git -C ${worktree} log`, REFUSE);
 
-      assert.strictEqual(Option.getOrThrow(denial(decision)).fix, `write the folder as an absolute path, such as git -C ${worktree} log`);
+      assert.strictEqual(Option.getOrThrow(denial(decision)).fix, `write the folder as an absolute path, such as git -C ${worktree} log (after a script the line sources, write that cd after it)`);
       assert.strictEqual(retried._tag, 'Allow');
     });
   });

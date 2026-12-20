@@ -21,7 +21,7 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR with unknown set 
       const back = yield* decide(worktree, 'cd - && ls', REFUSE);
 
       assert.include(Option.getOrThrow(denial(variable)).reason, '`npm install` runs in a folder a variable');
-      assert.strictEqual(Option.getOrThrow(denial(variable)).fix, `write the folder as an absolute path, such as cd ${worktree} && npm install`);
+      assert.strictEqual(Option.getOrThrow(denial(variable)).fix, `write the folder as an absolute path, such as cd ${worktree} && npm install (after a script the line sources, write that cd after it)`);
       assert.include(Option.getOrThrow(denial(substituted)).reason, 'git -C');
       assert.strictEqual(back._tag, 'Deny');
     });

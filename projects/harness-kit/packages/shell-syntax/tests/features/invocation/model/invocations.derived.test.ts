@@ -98,6 +98,21 @@ describe('commandLineWalk', () => {
     assert.deepStrictEqual(endOf('say() { echo hi; }; say'), Option.some(TEST_LOCATION.cwd));
   });
 
+  it('counts a function as one that moves by any move in its body, wherever it was defined', () => {
+    assert.deepStrictEqual(endOf('cd /srv; go() { cd /srv; }; cd /tmp; go'), Option.none());
+    assert.deepStrictEqual(endOf('back() { pushd /srv; popd; }; back; cd /tmp'), Option.some('/tmp'));
+    assert.deepStrictEqual(endOf('go() { eval cd /srv; }; go'), Option.none());
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; again() { go; }; cd /tmp; again'), Option.none());
+  });
+
+  it('walks nested function definitions in time that grows with their depth, not exponentially', () => {
+    const nested = Array.reduce(Array.range(1, 40), ':', (body, depth) => {
+      return `f${depth}() { ${body}; }`;
+    });
+
+    assert.deepStrictEqual(endOf(nested), Option.some(TEST_LOCATION.cwd));
+  });
+
   it('runs a command after a function that moves, or behind env -C with an expansion, in no known folder', () => {
     assert.deepStrictEqual(folders('go() { cd /srv; }; go; ls'), [Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd), Option.none()]);
     assert.deepStrictEqual(folders('env -C "$X" ls'), [Option.none()]);
@@ -106,6 +121,7 @@ describe('commandLineWalk', () => {
   it('says whether a script a wrapper runs could be read only in part', () => {
     assert.isTrue(commandLineWalk(parse("bash -c 'if true; then'").script, TEST_LOCATION).partial);
     assert.isFalse(commandLineWalk(parse("bash -c 'ls'").script, TEST_LOCATION).partial);
+    assert.isFalse(commandLineWalk(parse("ssh host 'if true; then'").script, TEST_LOCATION).partial);
   });
 
   it('finds what invocations and fileRedirections find, in one walk', () => {

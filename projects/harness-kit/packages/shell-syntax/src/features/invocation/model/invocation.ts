@@ -101,8 +101,8 @@ export interface CommandLineWalk {
   /**
    * The folder the line leaves the shell in, where the next line starts: none once a move went somewhere the walk
    * cannot follow (`cd "$(…)"`, a script it sources, `eval` of a string it cannot read, a function the line defined
-   * that moves) and no later move named a folder again. A move behind `eval`, `command` or `builtin` counts; a
-   * subshell, `sh -c`, a command sent to the background and a script on a remote host leave it where it was.
+   * that moves) and no later move named a folder again. A move behind `eval` or `command`, and a `builtin cd`, counts;
+   * a subshell, `sh -c`, a command sent to the background and a script on a remote host leave it where it was.
    */
   readonly end: Option.Option<string>;
   /**
@@ -110,7 +110,8 @@ export interface CommandLineWalk {
    */
   readonly invocations: readonly Invocation[];
   /**
-   * Whether a script a wrapper runs (`sh -c`, `eval`, a heredoc into a shell) could be read only in part.
+   * Whether a script a wrapper runs here (`sh -c`, `eval`, a heredoc into a shell), not on a remote host, could be read
+   * only in part.
    */
   readonly partial: boolean;
   readonly redirections: readonly FileRedirection[];

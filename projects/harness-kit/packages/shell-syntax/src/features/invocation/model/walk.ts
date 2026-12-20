@@ -20,7 +20,7 @@ export interface Walk {
   readonly found: MutableRef.MutableRef<readonly Invocation[]>;
   readonly location: Location;
   /**
-   * Whether a script a wrapper runs could be read only in part.
+   * Whether a script a wrapper runs here, on no remote host, could be read only in part.
    */
   readonly partial: MutableRef.MutableRef<boolean>;
   readonly redirected: MutableRef.MutableRef<readonly FileRedirection[]>;
@@ -96,12 +96,12 @@ export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrap
   const parsed = parse(text);
   const script = parsed.script;
 
-  if (!Predicate.isTagged(parsed, 'Parsed')) {
-    MutableRef.set(walk.partial, true);
-  }
-
   const derivedWrappers = [...walk.wrappers, ...wrappers];
   const derivedRemote = walk.remote || remote;
+
+  if (!derivedRemote && !Predicate.isTagged(parsed, 'Parsed')) {
+    MutableRef.set(walk.partial, true);
+  }
 
   MutableRef.update(
     walk.derived,

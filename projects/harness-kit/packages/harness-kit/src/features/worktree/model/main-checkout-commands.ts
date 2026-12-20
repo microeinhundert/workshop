@@ -179,7 +179,11 @@ export const unjudgedDecision = (decision: MainCheckoutCommandsOptions['decision
       );
     },
     Folder: ({ command, fix }) => {
-      return answered(decision, `\`${command}\` runs in a folder a variable, a command substitution, \`cd -\` or a script it runs names, ${cannot}`, `write the folder as an absolute path, such as ${fix}`);
+      return answered(
+        decision,
+        `\`${command}\` runs in a folder a variable, a command substitution, \`cd -\` or a script it runs names, ${cannot}`,
+        `write the folder as an absolute path, such as ${fix} (after a script the line sources, write that cd after it)`,
+      );
     },
     Partial: () => {
       return answered(decision, `The parser reads only part of this command line, ${cannot}`, 'put the script in a file and run it with one plain command (bash <file>), or split the line into simpler commands');

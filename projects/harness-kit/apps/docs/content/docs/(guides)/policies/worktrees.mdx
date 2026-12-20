@@ -35,7 +35,7 @@ Set `unknown` to `refuse` and it answers those commands as `decision` says, with
 
 A command on a remote host (`ssh host …`) runs in no folder here and is never refused for it. A local entry may not loosen a central `refuse` to `allow`.
 
-`refuse` closes what the parser knows it lost, not every way to reach the main checkout: a program the command runs (`bash setup.sh`, `npm run build`) can still change folder inside its own process, and a path a command is given is not judged. A variable in `git -C` is refused even where the line sets it, since the Policy reads git's options as written. Only a restriction of the folders the agent's process may write to, below the shell, closes those.
+`refuse` closes what the parser knows it lost, not every way to reach the main checkout: a program the command runs (`bash setup.sh`, `npm run build`) can still change folder inside its own process, and a path a command is given is not judged. A variable in `git -C` is refused even where the line sets it, since the Policy reads git's options as written. A function or alias the agent's shell brings along (a tool that redefines `cd`, for one) is invisible to the parser, which reads `cd` as the builtin. Only a restriction of the folders the agent's process may write to, below the shell, closes those.
 
 <Accordions>
 <Accordion title="What counts as the main checkout">

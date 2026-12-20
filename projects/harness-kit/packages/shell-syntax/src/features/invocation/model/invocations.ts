@@ -1,4 +1,4 @@
-import { Array, Equal, Function, MutableRef, Option, pipe, Predicate, Schema, Struct } from 'effect';
+import { Array, Function, MutableRef, Option, pipe, Predicate, Schema, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
@@ -7,7 +7,8 @@ import { makeShell, type Shell, variableLookup } from '#src/features/invocation/
 import { type SimpleOutcome, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
 import { emit, recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { type Command, type FunctionDefinition, type Pipeline, type Script, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
-import { commandScripts, commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
+import { allPipelines, commandScripts, commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
+import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
  * A command of a pipeline as the walk found it: what walking it gave, and where it stands in the pipeline.
@@ -18,19 +19,46 @@ interface PipelineStep {
 }
 
 /**
- * The shell after a function definition: the function's name among the movers when its body, walked on its own, leaves
- * the shell anywhere else, so that a call of it loses the folder.
+ * The commands that move the shell they run in, read by name: `cd`, `pushd`, `popd` and a script it sources.
  */
-const definedFunction = (definition: FunctionDefinition, shell: Shell, walk: Walk): Shell => {
-  const after = walk.walkScript(definition.body, shell, {
-    ...walk,
-    derived: MutableRef.make<readonly DerivedScript[]>([]),
-    found: MutableRef.make<readonly Invocation[]>([]),
-    partial: MutableRef.make(false),
-    redirected: MutableRef.make<readonly FileRedirection[]>([]),
+const MOVES = ['.', 'cd', 'popd', 'pushd', 'source'];
+
+/**
+ * The words in front of a command that run it in the same shell (`builtin cd`, `command cd`, `eval cd …`).
+ */
+const PASSING = ['builtin', 'command', 'eval'];
+
+/**
+ * The program a simple command runs in the shell it is in: its first word past `builtin`, `command` and `eval`, read up
+ * to its first space (`eval 'cd /srv'` runs `cd`).
+ */
+const currentShellProgram = (command: SimpleCommand) => {
+  return pipe(
+    Array.findFirst(Array.map(command.words, wordText), (text) => {
+      return !Array.contains(PASSING, text);
+    }),
+    Option.map((text) => {
+      return pipe(text, String.trim, String.split(' '), Array.headNonEmpty);
+    }),
+  );
+};
+
+/**
+ * The shell after a function definition: the function's name among the movers when a command anywhere in its body moves
+ * the shell (a `cd`, `pushd`, `popd`, a sourced script, a call of another function that moves), so that a call of it
+ * loses the folder. The body is read, not walked again: a move it balances out still counts, and nested definitions
+ * cost no more than their size.
+ */
+const definedFunction = (definition: FunctionDefinition, shell: Shell): Shell => {
+  const moves = Array.some(allPipelines(definition.body), ({ commands }) => {
+    return Array.some(Array.filter(commands, Schema.is(SimpleCommand)), (command) => {
+      return Option.exists(currentShellProgram(command), (program) => {
+        return Array.contains(MOVES, program) || Array.contains(shell.movers, program);
+      });
+    });
   });
 
-  if (Equal.equals(after.cwd, shell.cwd) && after.stack.length === shell.stack.length) {
+  if (!moves) {
     return shell;
   }
 
@@ -56,7 +84,7 @@ const walkCompound = (command: Exclude<Command, SimpleCommand>, shell: Shell, wa
   if (Predicate.isTagged(command, 'FunctionDefinition')) {
     walkApart(walk, scripts, shell);
 
-    return definedFunction(command, shell, walk);
+    return definedFunction(command, shell);
   }
 
   if (Predicate.isTagged(command, 'Subshell')) {
