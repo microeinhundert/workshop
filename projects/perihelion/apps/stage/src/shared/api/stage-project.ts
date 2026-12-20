@@ -18,8 +18,10 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, editorLogs: str
   const layout: StageLayout = {
     automationReport: path.join(root, 'Saved/Automation/Report'),
     captures: path.join(root, 'Saved/Agent'),
+    content: path.join(root, 'Content'),
     editorLogs,
     editorModules: path.join(root, 'Binaries/Mac/UnrealEditor.modules'),
+    lintDatabase: path.join(root, 'Intermediate/Lint'),
     mcpRecord: path.join(root, 'Saved/Mcp'),
     project: path.join(root, 'Perihelion.uproject'),
     root,

@@ -124,13 +124,15 @@ namespace Perihelion::SurfaceMaterials
 		{
 			using namespace SurfaceTextures;
 
-			// The stage deck: birch-ply platforms of 2 by 1 m under a black textured non-slip coating, the coat worn grey-brown along the walking lines, scuffed by soles, taped by the crew.
-			FMaterialInstanceSpec Deck = Patterned(
-				{
-					.Scalars = {{TEXT("Roughness"), 0.62f}, {TEXT("SeamDarkness"), 0.35f}, {TEXT("SeamRoughness"), 0.75f}, {TEXT("WornRoughness"), 0.5f}, {TEXT("DustAmount"), 0.25f}, {TEXT("ScratchAmount"), 0.3f}, {TEXT("AlbedoVariation"), 0.12f}},
-					.Vectors = {{TEXT("BaseColor"), FLinearColor(0.035f, 0.035f, 0.036f)}, {TEXT("WornColor"), FLinearColor(0.16f, 0.12f, 0.085f)}, {TEXT("ScratchColor"), FLinearColor(0.09f, 0.085f, 0.08f)}},
-				},
-				DeckPanel, DeckPanelRelief, DeckPanelMetres);
+			// The stage deck: birch-ply platforms of 2 by 1 m under a black textured non-slip coating, the coat worn grey-brown along the walking lines, scuffed by soles, taped by the crew. The
+			// platforms' joints and bolts are modelled in the platform's mesh, so the surface draws no pattern of its own: only the coating's grit, a panel's tile at a time.
+			FMaterialInstanceSpec Deck = {
+				.Scalars = {{TEXT("Roughness"), 0.62f}, {TEXT("WornRoughness"), 0.5f}, {TEXT("DustAmount"), 0.25f}, {TEXT("ScratchAmount"), 0.3f}, {TEXT("AlbedoVariation"), 0.12f}, {TEXT("PatternWidth"), static_cast<float>(DeckPanelMetres.X)},
+					{TEXT("PatternHeight"), static_cast<float>(DeckPanelMetres.Y)}},
+				.Vectors = {{TEXT("BaseColor"), FLinearColor(0.035f, 0.035f, 0.036f)}, {TEXT("WornColor"), FLinearColor(0.16f, 0.12f, 0.085f)}, {TEXT("ScratchColor"), FLinearColor(0.09f, 0.085f, 0.08f)}},
+			};
+			Deck.Textures.Add(TEXT("Relief"), DeckPanelRelief);
+			Deck.Switches.Add(TEXT("UsesRelief"), true);
 			Deck.Switches.Add(TEXT("UsesWear"), true);
 
 			// The hall's walls: black acoustic fabric over ribs, in 2.35 m panels framed in black anodised aluminium.

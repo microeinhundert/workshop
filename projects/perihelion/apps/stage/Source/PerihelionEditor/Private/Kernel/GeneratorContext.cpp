@@ -2,8 +2,11 @@
 
 #include "AssetCompilingManager.h"
 #include "AssetRegistry/AssetRegistryModule.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/LightComponentBase.h"
 #include "Engine/Level.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSourceData.h"
 #include "Engine/Texture.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
@@ -11,16 +14,33 @@
 #include "Logging/StructuredLog.h"
 #include "MaterialShared.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialInstance.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
+#include "MeshDescription.h"
+#include "Misc/DateTime.h"
+#include "Misc/DefinePrivateMemberPtr.h"
 #include "Misc/PackageName.h"
+#include "Misc/Paths.h"
+#include "Misc/ScopeExit.h"
 #include "RHIGlobals.h"
+#include "RenderingThread.h"
+#include "Serialization/EditorBulkData.h"
+#include "UObject/AssetRegistryTagsContext.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
 
 #include "PerihelionGenerateLog.h"
 #include "StageAssets.h"
+
+// The editor draws an asset's bulk data identifier at random when the bulk data first gets a payload (`FEditorBulkData::UpdatePayloadImpl`) and offers no way to set it: the identifier, the
+// functions that keep the bulk data registry in step with it, and the bulk data of a texture's and a mesh's source are reached past their access, with the engine's own means for it.
+UE_DEFINE_PRIVATE_MEMBER_PTR(FGuid, PerihelionBulkDataId, UE::Serialization::FEditorBulkData, BulkDataId);
+UE_DEFINE_PRIVATE_MEMBER_PTR(void(), PerihelionUnregisterBulkData, UE::Serialization::FEditorBulkData, Unregister);
+UE_DEFINE_PRIVATE_MEMBER_PTR(void(UObject*, const TCHAR*, bool), PerihelionRegisterBulkData, UE::Serialization::FEditorBulkData, Register);
+UE_DEFINE_PRIVATE_MEMBER_PTR(UE::Serialization::FEditorBulkData, PerihelionTextureSourceBulkData, FTextureSource, BulkData);
+UE_DEFINE_PRIVATE_MEMBER_PTR(UE::Serialization::FEditorBulkData, PerihelionMeshDescriptionBulkData, FMeshDescriptionBulkData, BulkData);
 
 namespace Perihelion
 {
@@ -29,17 +49,36 @@ namespace Perihelion
 		/** The flags of an asset that lives in its own package and is saved with it. */
 		constexpr EObjectFlags AssetFlags = RF_Public | RF_Standalone;
 
-		/** The first error a material's shaders for this machine report, if any. */
-		TOptional<FString> CompileError(UMaterial& Material)
+		/**
+		 * The errors of compiling a material's shaders for this machine, if any. A commandlet renders nothing, so the engine compiles no material while the Generator runs: each is compiled
+		 * here, to completion, in a resource of its own. An instance with its own static permutation (a switch, a shading model) is compiled as itself; one without draws with its parent's
+		 * shaders, which are checked as the parent.
+		 */
+		TOptional<FString> CompileError(UMaterialInterface& Material)
 		{
-			const FMaterialResource* const Resource = Material.GetMaterialResource(GMaxRHIShaderPlatform);
+			UMaterialInstance* const Instance = Cast<UMaterialInstance>(&Material);
 
-			if (!Resource || Resource->GetCompileErrors().IsEmpty())
+			if (Instance && !Instance->bHasStaticPermutationResource)
 			{
 				return {};
 			}
 
-			return FString::Join(Resource->GetCompileErrors(), TEXT("\n"));
+			FMaterialResource* const Resource = new FMaterialResource();
+			Resource->SetMaterial(Material.GetMaterial(), Instance, GMaxRHIShaderPlatform);
+			Resource->CacheShaders(GMaxRHIShaderPlatform, EMaterialShaderPrecompileMode::Synchronous);
+
+			// The compiled shader map reaches the resource by a command to the rendering thread, which must have run before the resource can go.
+			FlushRenderingCommands();
+			const TArray<FString> Errors = Resource->GetCompileErrors();
+			FMaterial::DeferredDelete(Resource);
+			FlushRenderingCommands();
+
+			if (Errors.IsEmpty())
+			{
+				return {};
+			}
+
+			return FString::Join(Errors, TEXT("\n"));
 		}
 
 		/** Sets a GUID property of an object, whatever its access, to a value derived from the object's path and the property's name. */
@@ -49,12 +88,36 @@ namespace Perihelion
 			*Field->ContainerPtrToValuePtr<FGuid>(&Object) = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/%s"), *Object.GetPathName(), Property));
 		}
 
+		/** Gives an asset's bulk data an identifier its owner's path and a name derive, re-registered under it; bulk data without a payload has none to give. */
+		void SetStableBulkDataId(UE::Serialization::FEditorBulkData& BulkData, UObject& Owner, const TCHAR* Name)
+		{
+			if (!BulkData.HasPayloadData())
+			{
+				return;
+			}
+
+			(BulkData.*PerihelionUnregisterBulkData)();
+			BulkData.*PerihelionBulkDataId = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/%s"), *Owner.GetPathName(), Name));
+			(BulkData.*PerihelionRegisterBulkData)(&Owner, TEXT("FGeneratorContext::Stabilise"), false);
+		}
+
 		/**
-		 * Replaces the identities the engine draws at random when an asset is created or edited (a material's and a texture's lighting key, an instance's parameter state, a level's build
-		 * data, an actor's and a light's identity) with values derived from their paths, so two runs write the same bytes.
+		 * Replaces the identities the engine draws at random when an asset is created or edited (a material's and a texture's lighting key, an instance's parameter state, a texture's and a
+		 * mesh's source bulk data, a level's build data, an actor's and a light's identity, an instanced mesh's seed) with values derived from their paths, so two runs write the same bytes.
 		 */
 		void Stabilise(UObject& Asset)
 		{
+			if (UStaticMesh* const Mesh = Cast<UStaticMesh>(&Asset))
+			{
+				for (int32 Model = 0; Model < Mesh->GetNumSourceModels(); ++Model)
+				{
+					if (FMeshDescriptionBulkData* const Source = Mesh->GetSourceModel(Model).GetMeshDescriptionBulkData())
+					{
+						SetStableBulkDataId(Source->*PerihelionMeshDescriptionBulkData, *Mesh, *FString::Printf(TEXT("SourceModel%d"), Model));
+					}
+				}
+			}
+
 			if (UMaterialInterface* const Material = Cast<UMaterialInterface>(&Asset))
 			{
 				SetStableGuid(*Material, *UMaterialInterface::StaticClass(), TEXT("LightingGuid"));
@@ -63,6 +126,7 @@ namespace Perihelion
 			if (UTexture* const Texture = Cast<UTexture>(&Asset))
 			{
 				Texture->SetLightingGuid(FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/LightingGuid"), *Texture->GetPathName())));
+				SetStableBulkDataId(Texture->Source.*PerihelionTextureSourceBulkData, *Texture, TEXT("Source"));
 			}
 
 			if (UMaterialInstanceConstant* const Instance = Cast<UMaterialInstanceConstant>(&Asset))
@@ -87,6 +151,13 @@ namespace Perihelion
 					{
 						SetStableGuid(*Light, *ULightComponentBase::StaticClass(), TEXT("LightGuid"));
 						SetStableGuid(*Light, *ULightComponentBase::StaticClass(), TEXT("OriginalLightGuid"));
+					}
+
+					// The save draws a seed at random for a component without one, and draws again for one equal to the hash of its path, so the seed derives from the path another way.
+					for (UInstancedStaticMeshComponent* const Instances : TInlineComponentArray<UInstancedStaticMeshComponent*>(Actor))
+					{
+						const FGuid Seed = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/InstancingRandomSeed"), *Instances->GetPathName()));
+						Instances->InstancingRandomSeed = static_cast<int32>(Seed.A | 1u);
 					}
 				}
 			}
@@ -159,25 +230,31 @@ namespace Perihelion
 	{
 		FAssetCompilingManager::Get().FinishAllCompilation();
 
-		for (; SavedAssets < Assets.Num(); ++SavedAssets)
-		{
-			UObject& Asset = *Assets[SavedAssets];
+		const TArrayView<const TStrongObjectPtr<UObject>> Unsaved = MakeArrayView(Assets).RightChop(SavedAssets);
 
-			if (UMaterial* const Material = Cast<UMaterial>(&Asset))
+		// Every material is checked before any asset is saved, so a step that fails leaves `Content/` as the earlier run wrote it.
+		for (const TStrongObjectPtr<UObject>& Asset : Unsaved)
+		{
+			if (UMaterialInterface* const Material = Cast<UMaterialInterface>(Asset.Get()))
 			{
 				if (const TOptional<FString> Error = CompileError(*Material))
 				{
 					return MakeError(FString::Printf(TEXT("The material %s does not compile: %s"), *Material->GetPathName(), **Error));
 				}
 			}
+		}
 
-			TValueOrError<void, FString> Saved = Save(Asset);
+		for (const TStrongObjectPtr<UObject>& Asset : Unsaved)
+		{
+			TValueOrError<void, FString> Saved = Save(*Asset);
 
 			if (Saved.HasError())
 			{
 				return Saved;
 			}
 		}
+
+		SavedAssets = Assets.Num();
 
 		for (const TStrongObjectPtr<UWorld>& Map : Maps)
 		{
@@ -197,14 +274,35 @@ namespace Perihelion
 		return MakeValue();
 	}
 
-	UPackage& FGeneratorContext::CreateAssetPackage(const FString& PackageName)
+	TValueOrError<void, FString> FGeneratorContext::RemoveUnsaved(const TConstArrayView<const TCHAR*> Folders) const
 	{
-		// The engine refuses to save a new package over a file it has not loaded, and an earlier run's asset must not survive into this one.
-		for (const FString& Extension : {FPackageName::GetAssetPackageExtension(), FPackageName::GetMapPackageExtension()})
+		for (const TCHAR* const Folder : Folders)
 		{
-			IFileManager::Get().Delete(*FPackageName::LongPackageNameToFilename(PackageName, Extension), false, true, true);
+			TArray<FString> Files;
+			IFileManager::Get().FindFilesRecursive(Files, *FPackageName::LongPackageNameToFilename(FString(Folder) + TEXT("/")), TEXT("*.*"), true, false);
+			Files.Sort();
+
+			for (const FString& File : Files)
+			{
+				if (SavedFiles.Contains(FPaths::ConvertRelativePathToFull(File)))
+				{
+					continue;
+				}
+
+				if (!IFileManager::Get().Delete(*File, false, true, true))
+				{
+					return MakeError(FString::Printf(TEXT("The run could not delete %s, which an earlier run wrote and this one does not."), *File));
+				}
+
+				UE_LOGFMT(LogPerihelionGenerate, Display, "Deleted {File}, which this run does not write", File);
+			}
 		}
 
+		return MakeValue();
+	}
+
+	UPackage& FGeneratorContext::CreateAssetPackage(const FString& PackageName)
+	{
 		UPackage* const Package = CreatePackage(*PackageName);
 		Package->SetPersistentGuid(StableGuid(PackageName));
 
@@ -225,6 +323,18 @@ namespace Perihelion
 
 		Stabilise(Asset);
 
+		// A map's registry tags carry the time it is saved at (`DateModified`): the run writes the date the engine itself gives a save that must not depend on time, the earliest there is.
+		const FDelegateHandle DateModified = FWorldDelegates::GetAssetTagsWithContext.AddLambda([](const UWorld*, FAssetRegistryTagsContext Tags) {
+			Tags.AddTag(UObject::FAssetRegistryTag(TEXT("DateModified"), FDateTime::MinValue().ToString(), UObject::FAssetRegistryTag::TT_Chronological, UObject::FAssetRegistryTag::TD_Date));
+		});
+		ON_SCOPE_EXIT
+		{
+			FWorldDelegates::GetAssetTagsWithContext.Remove(DateModified);
+		};
+
+		// The engine refuses to save a new package over a file it has not loaded: the earlier run's file gives way only now, once its replacement is ready to be written.
+		IFileManager::Get().Delete(*Filename, false, true, true);
+
 		FSavePackageArgs Arguments;
 		Arguments.TopLevelFlags = AssetFlags;
 
@@ -233,6 +343,7 @@ namespace Perihelion
 			return MakeError(FString::Printf(TEXT("The engine could not save %s to %s."), *Package->GetName(), *Filename));
 		}
 
+		SavedFiles.Add(FPaths::ConvertRelativePathToFull(Filename));
 		UE_LOGFMT(LogPerihelionGenerate, Display, "Saved {Package}", Package->GetName());
 
 		return MakeValue();

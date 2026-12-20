@@ -53,6 +53,41 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('capture places the camera by hand for a close-up, at a point of the stage plan looking at a target (a negative one after =), with a 50 mm lens unless told', () => {
+    return Effect.gen(function* () {
+      const close = yield* runStage(['capture', '--camera', '7.6,2.1,2.8', '--target=-1,1.5,0.25', '--focal-length', '85'], withCaptureFiles());
+      const unnamedLens = yield* runStage(['capture', '--camera', '0,2,10', '--target', '0,1.5,0'], withCaptureFiles());
+
+      assert.include(lastLine(close.lines), '-PerihelionCamera=7.6,2.1,2.8 -PerihelionTarget=-1,1.5,0.25 -PerihelionFocalLength=85 -AgentMode');
+      assert.include(lastLine(unnamedLens.lines), '-PerihelionCamera=0,2,10 -PerihelionTarget=0,1.5,0 -PerihelionFocalLength=50 -AgentMode');
+    });
+  });
+
+  it.effect('capture fails with CameraUnplaced where a camera comes without its target or a target without its camera, before anything runs', () => {
+    return Effect.gen(function* () {
+      const cameraOnly = yield* runStage(['capture', '--camera', '0,2,10']);
+      const targetOnly = yield* runStage(['capture', '--target', '0,1.5,0', '--focal-length', '35']);
+      const cameraOnlyFailure = yield* Effect.flip(Effect.fromResult(cameraOnly.result));
+      const targetOnlyFailure = yield* Effect.flip(Effect.fromResult(targetOnly.result));
+
+      assert.deepStrictEqual([cameraOnlyFailure._tag, targetOnlyFailure._tag], ['CameraUnplaced', 'CameraUnplaced']);
+      assert.deepStrictEqual([...cameraOnly.lines, ...targetOnly.lines], []);
+    });
+  });
+
+  it.effect('capture refuses a point it cannot read and a focal length no lens has, before anything runs', () => {
+    return Effect.gen(function* () {
+      const point = yield* runStage(['capture', '--camera', '0,2', '--target', '0,1.5,0']);
+      const lens = yield* runStage(['capture', '--camera', '0,2,10', '--target', '0,1.5,0', '--focal-length', '2000']);
+      const pointFailure = yield* Effect.flip(Effect.fromResult(point.result));
+      const lensFailure = yield* Effect.flip(Effect.fromResult(lens.result));
+
+      assert.match(Array.join(refusalsOf(pointFailure), '\n'), /^InvalidValue: .*--camera/su);
+      assert.match(Array.join(refusalsOf(lensFailure), '\n'), /^InvalidValue: .*--focal-length/su);
+      assert.deepStrictEqual([...point.lines, ...lens.lines], []);
+    });
+  });
+
   it.effect('capture fails with CaptureIncomplete, naming each file the engine did not write, though it exited 0', () => {
     return Effect.gen(function* () {
       const { result } = yield* runStage(['capture', '--perf', '20'], withCaptureFiles(['.png']));

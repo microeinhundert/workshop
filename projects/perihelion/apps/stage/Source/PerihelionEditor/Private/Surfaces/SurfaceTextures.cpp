@@ -187,14 +187,11 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** A deck panel's relief: 3 mm joints, 2 mm bolt domes, and the coarse grit of a non-slip coating, 0.15 mm. */
+		/** A deck panel's relief: the coarse grit of a non-slip coating, 0.15 mm; the panels' joints and bolts are modelled in the platform's mesh. */
 		FTexturePattern DeckPanelReliefPattern()
 		{
 			return {.Name = DeckPanelRelief, .Width = 2048, .Height = 1024, .Content = ETextureContent::Relief, .Supersampling = 2, .TileMillimetres = DeckPanelMetres * 1000.0, .Value = [](const FVector2D Point) {
-				const double Edge = EdgeDistance(Point, DeckPanelMetres * 1000.0);
-				const double Grit = 0.15 * PeriodicNoise::Fractal(Point, {640, 320}, 2, 157);
-
-				return FLinearColor(static_cast<float>(-3.0 * Groove(Edge, 3.0) + 2.0 * DeckBolt(Point) + Grit), 0.0f, 0.0f);
+				return FLinearColor(static_cast<float>(0.15 * PeriodicNoise::Fractal(Point, {640, 320}, 2, 157)), 0.0f, 0.0f);
 			}};
 		}
 

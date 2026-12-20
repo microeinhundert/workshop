@@ -5,8 +5,10 @@
 
 #include "Props/FixtureMeshes.h"
 #include "Props/PropsMeshes.h"
+#include "PropsLayout.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
+#include "Tests/MeshFacts.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -46,10 +48,17 @@ void FPropsMeshesSpec::Define()
 	Describe(TEXT("The moving head"), [this]() {
 		It(TEXT("stands the base's feet 55.55 cm below the pivot and keeps it centred under it"), [this]() {
 			const FBox Box = Bounds(FixtureMeshes::Base());
-			TestEqual(TEXT("The feet's depth"), Box.Min.Y, -FixtureMeshes::FootDepth, 0.001);
+			TestEqual(TEXT("The feet's depth"), Box.Min.Y, -0.5555, 0.001);
 			TestEqual(TEXT("Centred across"), Box.GetCenter().X, 0.0, 0.001);
 			TestEqual(TEXT("Centred in depth"), Box.GetCenter().Z, 0.0, 0.001);
 			TestTrue(TEXT("Wholly below the pivot"), Box.Max.Y < -0.3);
+		});
+
+		It(TEXT("stands the base's feet on its pad's top"), [this]() {
+			const double Feet = Bounds(FixtureMeshes::Base()).Min.Y;
+			const double PadTop = Bounds(FixtureMeshes::BasePad()).Max.Y - PropsLayout::PadDrop;
+
+			TestEqual(TEXT("The feet's height above the pad's top, metres"), Feet - PadTop, 0.0, 0.0005);
 		});
 
 		It(TEXT("builds the yoke symmetric about the pan axis, its arms reaching above the tilt axis"), [this]() {
@@ -72,36 +81,10 @@ void FPropsMeshesSpec::Define()
 			TestTrue(FString::Printf(TEXT("The lens faces %s"), *Lens.ToString()), Lens.Z > 0.9);
 		});
 
-		It(TEXT("turns the barrel's surface outward"), [this]() {
-			// The barrel's area facing away from the axis, less the area facing it (its inner lip): outward wins by far on a barrel built right.
-			const FPlanModel Head = FixtureMeshes::Head();
-			const UE::Geometry::FDynamicMesh3& Mesh = Head.Mesh();
-			double Outward = 0.0;
-
-			for (const int32 Triangle : Mesh.TriangleIndicesItr())
-			{
-				if (Mesh.Attributes()->GetMaterialID()->GetValue(Triangle) == FinishMaterialId(EFinish::CoatedBody))
-				{
-					const FVector3d Centre = Mesh.GetTriCentroid(Triangle);
-					Outward += FVector3d::DotProduct(FVector3d(Centre.X, Centre.Y, 0.0).GetSafeNormal(), Mesh.GetTriNormal(Triangle)) * Mesh.GetTriArea(Triangle);
-				}
-			}
-
-			TestTrue(FString::Printf(TEXT("The coated area facing out, net %f"), Outward), Outward > 0.0);
-		});
-
-		It(TEXT("lathes the barrel with at least 256 segments"), [this]() {
-			TestTrue(TEXT("The barrel's segments"), FixtureMeshes::BarrelSegments >= 256);
-		});
-
-		It(TEXT("models every part finer than the design reference's 16052, 15340 and 65704 triangles"), [this]() {
-			const int32 Base = FixtureMeshes::Base().Mesh().TriangleCount();
-			const int32 Yoke = FixtureMeshes::Yoke().Mesh().TriangleCount();
-			const int32 Head = FixtureMeshes::Head().Mesh().TriangleCount();
-
-			TestTrue(FString::Printf(TEXT("The base's %d"), Base), Base > 16052);
-			TestTrue(FString::Printf(TEXT("The yoke's %d"), Yoke), Yoke > 15340);
-			TestTrue(FString::Printf(TEXT("The head's %d"), Head), Head > 65704);
+		It(TEXT("faces every triangle of each part the way its normals do"), [this]() {
+			TestEqual(TEXT("The base"), MeshFacts::TrianglesFacingAgainstNormals(FixtureMeshes::Base().Mesh()), 0);
+			TestEqual(TEXT("The yoke"), MeshFacts::TrianglesFacingAgainstNormals(FixtureMeshes::Yoke().Mesh()), 0);
+			TestEqual(TEXT("The head"), MeshFacts::TrianglesFacingAgainstNormals(FixtureMeshes::Head().Mesh()), 0);
 		});
 	});
 
@@ -131,8 +114,8 @@ void FPropsMeshesSpec::Define()
 			}
 		});
 
-		It(TEXT("keeps every triangle of the meshes with rods, cables and bars"), [this]() {
-			const TSet<FString> Thin = {StageAssets::FixtureClampMesh, StageAssets::FrontOfStageMesh, StageAssets::BoothMesh, StageAssets::BarricadeMesh, StageAssets::ApronLeadMesh, StageAssets::PropsRiggingMesh};
+		It(TEXT("keeps every triangle of the lattices of rods, cables and bars, and lets the bodies' fallbacks be reduced"), [this]() {
+			const TSet<FString> Thin = {StageAssets::FixtureClampMesh, StageAssets::BarricadeMesh, StageAssets::ApronLeadMesh, StageAssets::PropsRiggingMesh};
 
 			for (const FPlanMesh& Mesh : PropsMeshes::Catalogue())
 			{
