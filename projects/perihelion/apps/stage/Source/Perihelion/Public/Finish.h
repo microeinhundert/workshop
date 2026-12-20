@@ -5,8 +5,8 @@
 namespace Perihelion
 {
 	/**
-	 * The finishes of the original's `finishMat` (lines 118–233), by the `finishId` its assemblies record per vertex: each becomes a material slot of a merged mesh and an instance of the finish
-	 * material, and its id is kept in the mesh's second texture coordinate's x.
+	 * The finishes of the stage's equipment, by the `finishId` the design's assemblies record per vertex: each becomes a material slot of its own on a merged mesh, drawn with the finish's
+	 * instance of the finish material (`StageAssets::FinishMaterial`). No texture coordinate carries the id.
 	 */
 	enum class EFinish : uint8
 	{

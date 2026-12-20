@@ -45,7 +45,7 @@ namespace Perihelion::FinishMaterials
 			const FMaterialValue Nits = Graph.Scalar(TEXT("EmissiveNits"), ScreenLuminance::LitControl);
 			const FMaterialValue Lit = Graph.Multiply(Graph.Colour(TEXT("EmissiveColor"), FLinearColor::White), Nits);
 
-			const FMaterialValue ActColour = Graph.Lerp(Graph.ShowColour(ShowParameters::Violet), Graph.ShowColour(ShowParameters::Ice), Graph.Constant(0.5f));
+			const FMaterialValue ActColour = Graph.Lerp(Graph.ShowColour(ShowParameters::Secondary), Graph.ShowColour(ShowParameters::Primary), Graph.Constant(0.5f));
 			const FMaterialValue Tinted = Graph.Multiply(Graph.Add(Graph.Multiply(ActColour, Graph.Constant(0.75f)), Graph.Constant(0.25f)), Nits);
 
 			// The fixture that owns a lens writes its light, colour times nits, into the instance's first three custom floats.

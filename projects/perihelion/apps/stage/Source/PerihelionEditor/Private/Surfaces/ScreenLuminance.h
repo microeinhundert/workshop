@@ -9,8 +9,8 @@
  */
 namespace Perihelion::ScreenLuminance
 {
-	/** The LED wall and its wings, seen from afar: each diode shines brighter by the share of its pitch it covers. */
-	inline constexpr float LedWall = 24.0f;
+	/** The LED wall and its wings, seen from afar: each diode shines brighter by the share of its pitch it covers. Its content runs from a dark field to filaments many times full, so full sits just past the curve's white. */
+	inline constexpr float LedWall = 14.0f;
 
 	/** The ribbons along the flown pods. */
 	inline constexpr float Ribbon = 40.0f;

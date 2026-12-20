@@ -117,8 +117,8 @@ namespace Perihelion::ScreenMaterials
 		/** The LED strips: the act's two colours mixed, pumping with the kick. */
 		TValueOrError<void, FString> BuildStrip(FMaterialGraph& Graph)
 		{
-			const FMaterialValue Mixed = Graph.Add(Graph.Multiply(Graph.ShowColour(ShowParameters::Ice), Graph.Constant(0.32f)), Graph.Multiply(Graph.ShowColour(ShowParameters::Violet), Graph.Constant(0.23f)));
-			const FMaterialValue Pump = Graph.Add(Graph.Constant(0.35f), Graph.ShowScalar(ShowParameters::Hit));
+			const FMaterialValue Mixed = Graph.Add(Graph.Multiply(Graph.ShowColour(ShowParameters::Primary), Graph.Constant(0.32f)), Graph.Multiply(Graph.ShowColour(ShowParameters::Secondary), Graph.Constant(0.23f)));
+			const FMaterialValue Pump = Graph.Add(Graph.Constant(0.35f), Graph.ShowScalar(ShowParameters::Pulse));
 
 			ConnectFace(Graph, Graph.Colour(TEXT("BaseColor"), FLinearColor(0.02f, 0.02f, 0.022f)), 0.3f);
 			Graph.Connect(MP_EmissiveColor, Graph.Multiply(Graph.Multiply(Mixed, Pump), Graph.Scalar(TEXT("Nits"), ScreenLuminance::Strip)));
