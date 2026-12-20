@@ -9,6 +9,7 @@ It needs, on an Apple silicon Mac:
 - **Unreal Engine 5.9**, installed by the Epic Games Launcher to `/Users/Shared/Epic Games/UE_5.9`, or anywhere `UNREAL_ENGINE_ROOT` names.
 - **Xcode 15.2 to 27.9** (26.3 is what the host runs), selected with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` and its license accepted with `sudo xcodebuild -license accept`.
 - **Xcode's Metal toolchain**, which Xcode 26 downloads separately: `xcodebuild -downloadComponent metalToolchain`.
+- **Homebrew's LLVM**, for `unreal:lint` alone: `brew install llvm`, whose clang-tidy must have the major version of the pinned clang-format (23).
 
 Each command checks what it needs and fails with the command that fixes it. From a fresh checkout:
 
@@ -36,8 +37,9 @@ Every command is a script of the workspace; `npm run <script> -- --help` lists i
 | `reference:bench`   | Measures the three.js study's frame times per View in a Chrome window, each once the GPU is idle, into `Saved/Reference/bench-<width>x<height>.json`.                                                                                                                                          |
 | `compare:frames`    | Sets each reference frame beside the stage's capture of the same name (`Saved/Agent/<view>_<seconds>s.png`) in `Saved/Comparison/frames/`.                                                                                                                                                     |
 | `fmt:source`        | Lays out the C++ and C# below `Source/` with the pinned clang-format; `fmt:source:check` only checks it. `fmt` and `fmt:check` run them after the TypeScript.                                                                                                                                  |
+| `unreal:lint`       | Checks the project's C++ with clang-tidy in the checks of [`.clang-tidy`](.clang-tidy), prints each finding as `file:line:column check message` and fails on any. `--fix` applies the fixes that only rewrite in place; run `fmt:source` after it.                                             |
 
-Every `unreal:*` command but `unreal:build`, `unreal:mcp` and `unreal:remote` needs `unreal:build` to have run, `unreal:remote` needs `unreal:game` running, and `unreal:generate`, `unreal:test` and `unreal:capture` give up after an hour, or after ten minutes without progress.
+Every `unreal:*` command but `unreal:build`, `unreal:lint`, `unreal:mcp` and `unreal:remote` needs `unreal:build` to have run, `unreal:remote` needs `unreal:game` running, and `unreal:generate`, `unreal:test` and `unreal:capture` give up after an hour, or after ten minutes without progress.
 
 `unreal:remote` drives the stage as a lighting desk does: playback plays the built-in Score, and what the programmer sets holds on its channel (show, fixtures, trusses, lasers) until it is released. Each subcommand takes `--websocket` to go over port 30020 instead of 30010, and `-- <subcommand> --help` lists its flags with their units and ranges:
 
@@ -66,7 +68,7 @@ What the stage serves, on this machine only:
 
 ## Limits
 
-- The project does not build in CI: no runner has the engine. CI runs the workspace's gates; the C++ is built and tested on the Mac.
+- The project does not build in CI: no runner has the engine. CI runs the workspace's gates; the C++ is built, tested and linted on the Mac.
 - Mac only: the project targets Metal SM6, and no other platform.
 - Nothing under `Content/` is committed: a fresh checkout has an empty stage until `unreal:generate` has run.
 - One port is open beyond this machine while the engine runs: the launcher build binds its trace control port, 1985, on every interface, and no setting closes it.
