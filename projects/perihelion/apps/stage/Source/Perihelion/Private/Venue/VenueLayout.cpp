@@ -1,5 +1,6 @@
 #include "VenueLayout.h"
 
+#include "PropsLayout.h"
 #include "RigLayout.h"
 
 namespace Perihelion::VenueLayout
@@ -170,11 +171,14 @@ namespace Perihelion::VenueLayout
 				Types.AddUnique(Truss.Type);
 			}
 
-			// The props' trusses: the side ladders' 16 m masts, the laser stands and the solo set's 26 m bar on its two 9.54 m posts.
-			Types.AddUnique({.Length = 16.0});
-			Types.AddUnique({.Length = 2.874, .Section = ETrussSection::Stand});
-			Types.AddUnique({.Length = 26.0});
-			Types.AddUnique({.Length = 9.54});
+			// The props' trusses: the side ladders' masts, the laser stands and the solo set's bar on its two posts.
+			for (const TArray<PropsLayout::FTrussPlacement>& Placements : {PropsLayout::MountTrusses(), PropsLayout::SoloTrusses()})
+			{
+				for (const PropsLayout::FTrussPlacement& Placement : Placements)
+				{
+					Types.AddUnique(Placement.Type);
+				}
+			}
 
 			return Types;
 		}();
@@ -205,6 +209,8 @@ namespace Perihelion::VenueLayout
 			{
 				Suspend(ECarrier::FlownBatten, Batten, FlownPinHeight);
 			}
+
+			check(All.Num() == HoistCount);
 
 			return All;
 		}();

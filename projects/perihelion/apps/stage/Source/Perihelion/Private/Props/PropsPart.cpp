@@ -1,8 +1,5 @@
 #include "Props/PropsPart.h"
 
-#include "Components/InstancedStaticMeshComponent.h"
-#include "Engine/StaticMesh.h"
-#include "Logging/StructuredLog.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -11,36 +8,19 @@
 #include "StageAssets.h"
 #include "StageSpace.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionProps, Log, All);
-
 namespace
 {
 	using namespace Perihelion;
-
-	/** A turn about an axis of the stage plan, degrees. */
-	FQuat Turn(const FVector& Axis, const double Degrees)
-	{
-		return FQuat(Axis, FMath::DegreesToRadians(Degrees));
-	}
+	using StageSpace::PlanTurn;
 
 	/** A hung fixture's frame: the upright one turned 180 degrees about z. */
-	const FQuat Hung = Turn(FVector::ZAxisVector, 180.0);
+	const FQuat Hung = PlanTurn(FVector::ZAxisVector, 180.0);
 
-	UStaticMesh* LoadMesh(const FString& Name)
-	{
-		UStaticMesh* const Mesh = LoadObject<UStaticMesh>(nullptr, *StageAssets::ObjectPath(StageAssets::MeshPath(Name)), nullptr, LOAD_NoWarn | LOAD_Quiet);
-
-		if (!Mesh)
-		{
-			UE_LOGFMT(LogPerihelionProps, Warning, "The props leave out {Mesh}: the Generator has not written it.", Name);
-		}
-
-		return Mesh;
-	}
-
-	TArray<FTransform> Placements(TConstArrayView<FVector> Positions, const FQuat& Rotation = FQuat::Identity)
+	/** Placements at positions, all turned alike. */
+	TArray<FTransform> Placements(const TConstArrayView<FVector> Positions, const FQuat& Rotation = FQuat::Identity)
 	{
 		TArray<FTransform> Result;
+		Result.Reserve(Positions.Num());
 
 		for (const FVector& Position : Positions)
 		{
@@ -48,17 +28,6 @@ namespace
 		}
 
 		return Result;
-	}
-
-	/** A component of the stage actor's, named; an earlier build's component of the name is moved out of the way first, so a rebuild keeps the names Remote Control reaches them by. */
-	template <typename TComponent> TComponent* NewComponent(AActor& Owner, const FName Name)
-	{
-		if (UObject* const Earlier = StaticFindObjectFast(nullptr, &Owner, Name))
-		{
-			Earlier->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
-		}
-
-		return NewObject<TComponent>(&Owner, Name);
 	}
 
 	/** The clamps of the fixtures one carrier holds, in its frame. */
@@ -76,53 +45,35 @@ namespace
 
 		return Result;
 	}
-
-	/** A carrier's transform in Unreal's world for its state. */
-	FTransform CarrierPose(const ECarrier Carrier, const int32 Index, const FTrussState& State)
-	{
-		return StageSpace::Transform(RigLayout::CarrierTransform(Carrier, Index, State));
-	}
 }
 
-void UPerihelionPropsPart::Assemble()
+void UPerihelionPropsPart::Build()
 {
-	for (USceneComponent* const Component : Built)
-	{
-		if (Component)
-		{
-			Component->DestroyComponent();
-		}
-	}
+	bIsSoloShown.Reset();
+	StageRoot = &NewRoot(TEXT("PropsStage"), *this, FTransform::Identity);
+	SoloRoot = &NewRoot(TEXT("PropsSolo"), *this, FTransform(PropsLayout::SoloSetOrigin));
 
-	Built.Reset();
-	RailRoots.Reset();
-	BattenRoots.Reset();
-	StageRoot = &AddRoot(TEXT("PropsStage"), *this, FTransform::Identity);
-	SoloRoot = &AddRoot(TEXT("PropsSolo"), *this, FTransform(PropsLayout::SoloSetOrigin));
-
-	// The fixtures' mounts: pads under the standing ones, clamps over the hung ones, the ladders' steel and masts.
-	AddInstances(TEXT("BasePads"), *StageRoot, StageAssets::FixtureBasePadMesh, Placements(PropsLayout::BasePads()));
-	AddInstances(TEXT("StageClamps"), *StageRoot, StageAssets::FixtureClampMesh, Clamps(ECarrier::Fixed, 0));
+	// The fixtures' mounts: pads under the standing ones, clamps over the hung ones, on the stage and on each carrier, the ladders' steel and masts.
+	NewInstancedPiece(TEXT("BasePads"), *StageRoot, StageAssets::FixtureBasePadMesh, Placements(PropsLayout::BasePads()));
+	NewInstancedPiece(TEXT("StageClamps"), *StageRoot, StageAssets::FixtureClampMesh, Clamps(ECarrier::Fixed, 0));
 
 	for (int32 Rail = 0; Rail < RailCount; ++Rail)
 	{
-		USceneComponent& Root = AddRoot(*FString::Printf(TEXT("PropsRail%d"), Rail), *StageRoot, RigLayout::CarrierTransform(ECarrier::Rail, Rail, RigLayout::RestState(ECarrier::Rail, Rail)));
-		AddInstances(*FString::Printf(TEXT("PropsRail%dClamps"), Rail), Root, StageAssets::FixtureClampMesh, Clamps(ECarrier::Rail, Rail));
-		RailRoots.Add(&Root);
+		NewInstancedPiece(*FString::Printf(TEXT("PropsRail%dClamps"), Rail), Carrier(ECarrier::Rail, Rail), StageAssets::FixtureClampMesh, Clamps(ECarrier::Rail, Rail));
 	}
 
 	for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
 	{
-		USceneComponent& Root = AddRoot(*FString::Printf(TEXT("PropsFlown%d"), Batten), *StageRoot, RigLayout::CarrierTransform(ECarrier::FlownBatten, Batten, RigLayout::RestState(ECarrier::FlownBatten, Batten)));
-		AddInstances(*FString::Printf(TEXT("PropsFlown%dClamps"), Batten), Root, StageAssets::FixtureClampMesh, Clamps(ECarrier::FlownBatten, Batten));
-		BattenRoots.Add(&Root);
+		NewInstancedPiece(*FString::Printf(TEXT("PropsFlown%dClamps"), Batten), Carrier(ECarrier::FlownBatten, Batten), StageAssets::FixtureClampMesh, Clamps(ECarrier::FlownBatten, Batten));
 	}
 
-	AddMesh(TEXT("Rigging"), *StageRoot, StageAssets::PropsRiggingMesh, FTransform::Identity);
+	NewMeshPiece(TEXT("Rigging"), *StageRoot, StageAssets::PropsRiggingMesh);
 
-	for (const PropsLayout::FTrussPlacement& Truss : PropsLayout::MountTrusses())
+	const TArray<PropsLayout::FTrussPlacement> MountTrusses = PropsLayout::MountTrusses();
+
+	for (int32 Truss = 0; Truss < MountTrusses.Num(); ++Truss)
 	{
-		AddMesh(*FString::Printf(TEXT("MountTruss%d"), Built.Num()), *StageRoot, StageAssets::TrussMesh(Truss.Type), Truss.Placement);
+		NewMeshPiece(*FString::Printf(TEXT("MountTruss%d"), Truss), *StageRoot, StageAssets::TrussMesh(MountTrusses[Truss].Type), MountTrusses[Truss].Placement);
 	}
 
 	// The front of the stage and the effect devices.
@@ -133,69 +84,61 @@ void UPerihelionPropsPart::Assemble()
 		Leads.Add(FVector(PropsLayout::ApronPitch * Slot, 0.0, 0.0));
 	}
 
-	AddMesh(TEXT("FrontOfStage"), *StageRoot, StageAssets::FrontOfStageMesh, FTransform::Identity);
-	AddMesh(TEXT("RiserTrim"), *StageRoot, StageAssets::RiserTrimMesh, FTransform::Identity);
-	AddMesh(TEXT("RiserEdgeLights"), *StageRoot, StageAssets::RiserEdgeLightsMesh, FTransform::Identity);
-	AddInstances(TEXT("PitUnits"), *StageRoot, StageAssets::PitUnitMesh, Placements(PropsLayout::PitUnits()));
-	AddInstances(TEXT("Barricades"), *StageRoot, StageAssets::BarricadeMesh, Placements(PropsLayout::Barricades()));
-	AddInstances(TEXT("ApronLeads"), *StageRoot, StageAssets::ApronLeadMesh, Placements(Leads));
-	AddInstances(TEXT("Co2Nozzles"), *StageRoot, StageAssets::Co2NozzleMesh, Placements(PropsLayout::Co2Nozzles()));
-	AddInstances(TEXT("PyroJets"), *StageRoot, StageAssets::PyroJetMesh, Placements(PropsLayout::PyroJets()));
-	AddInstances(TEXT("LaserProjectors"), *StageRoot, StageAssets::LaserProjectorMesh, Placements(PropsLayout::LaserProjectors()));
+	NewMeshPiece(TEXT("FrontOfStage"), *StageRoot, StageAssets::FrontOfStageMesh);
+	NewMeshPiece(TEXT("RiserTrim"), *StageRoot, StageAssets::RiserTrimMesh);
+	NewMeshPiece(TEXT("RiserEdgeLights"), *StageRoot, StageAssets::RiserEdgeLightsMesh);
+	NewInstancedPiece(TEXT("PitUnits"), *StageRoot, StageAssets::PitUnitMesh, Placements(PropsLayout::PitUnits()));
+	NewInstancedPiece(TEXT("Barricades"), *StageRoot, StageAssets::BarricadeMesh, Placements(PropsLayout::Barricades()));
+	NewInstancedPiece(TEXT("ApronLeads"), *StageRoot, StageAssets::ApronLeadMesh, Placements(Leads));
+	NewInstancedPiece(TEXT("Co2Nozzles"), *StageRoot, StageAssets::Co2NozzleMesh, Placements(PropsLayout::Co2Nozzles()));
+	NewInstancedPiece(TEXT("PyroJets"), *StageRoot, StageAssets::PyroJetMesh, Placements(PropsLayout::PyroJets()));
+	NewInstancedPiece(TEXT("LaserProjectors"), *StageRoot, StageAssets::LaserProjectorMesh, Placements(PropsLayout::LaserProjectors()));
 
 	// The booth set.
+	const TArray<FTransform> Players = PropsLayout::BoothPlayers();
 	TArray<FTransform> OuterPlayers;
 
-	for (int32 Player = 0; Player < PropsLayout::BoothPlayers().Num(); ++Player)
+	for (int32 Player = 0; Player < Players.Num(); ++Player)
 	{
 		if (PropsLayout::IsOuterPlayer(Player))
 		{
-			OuterPlayers.Add(PropsLayout::BoothPlayers()[Player]);
+			OuterPlayers.Add(Players[Player]);
 		}
 	}
 
-	AddMesh(TEXT("Booth"), *StageRoot, StageAssets::BoothMesh, FTransform::Identity);
-	AddMesh(TEXT("BoothBlocks"), *StageRoot, StageAssets::BoothBlocksMesh, FTransform::Identity);
-	AddMesh(TEXT("Skirt"), *StageRoot, StageAssets::BoothSkirtMesh, FTransform::Identity);
-	AddInstances(TEXT("Players"), *StageRoot, StageAssets::BoothPlayerMesh, PropsLayout::BoothPlayers());
-	AddInstances(TEXT("PlayerRails"), *StageRoot, StageAssets::BoothPlayerRailsMesh, OuterPlayers);
-	AddInstances(TEXT("MonitorCabinets"), *StageRoot, StageAssets::MonitorCabinetMesh, PropsLayout::MonitorCabinets());
+	NewMeshPiece(TEXT("Booth"), *StageRoot, StageAssets::BoothMesh);
+	NewMeshPiece(TEXT("BoothBlocks"), *StageRoot, StageAssets::BoothBlocksMesh);
+	NewMeshPiece(TEXT("Skirt"), *StageRoot, StageAssets::BoothSkirtMesh);
+	NewInstancedPiece(TEXT("Players"), *StageRoot, StageAssets::BoothPlayerMesh, Players);
+	NewInstancedPiece(TEXT("PlayerRails"), *StageRoot, StageAssets::BoothPlayerRailsMesh, OuterPlayers);
+	NewInstancedPiece(TEXT("MonitorCabinets"), *StageRoot, StageAssets::MonitorCabinetMesh, PropsLayout::MonitorCabinets());
 
 	// The solo view's set: its deck, its trusses, its steel and its fixture, pointing down at rest.
 	const FTransform Fixture = PropsLayout::SoloFixture();
-	AddMesh(TEXT("SoloDeck"), *SoloRoot, StageAssets::SoloDeckMesh, FTransform::Identity);
-	AddMesh(TEXT("SoloSteel"), *SoloRoot, StageAssets::SoloSetMesh, PropsLayout::SoloBar());
-	AddMesh(TEXT("SoloClamp"), *SoloRoot, StageAssets::FixtureClampMesh, FTransform(Hung, FVector(0.0, -RigLayout::HangDrop, 0.0)) * PropsLayout::SoloBar());
-	AddMesh(TEXT("SoloBase"), *SoloRoot, StageAssets::FixtureBaseMesh, Fixture);
-	AddMesh(TEXT("SoloYoke"), *SoloRoot, StageAssets::FixtureForkMesh, Fixture);
-	AddMesh(TEXT("SoloHead"), *SoloRoot, StageAssets::FixtureBodyMesh, FTransform(Turn(FVector::XAxisVector, -90.0)) * Fixture);
+	NewMeshPiece(TEXT("SoloDeck"), *SoloRoot, StageAssets::SoloDeckMesh);
+	NewMeshPiece(TEXT("SoloSteel"), *SoloRoot, StageAssets::SoloSetMesh, PropsLayout::SoloBar());
+	NewMeshPiece(TEXT("SoloClamp"), *SoloRoot, StageAssets::FixtureClampMesh, FTransform(Hung, FVector(0.0, -RigLayout::HangDrop, 0.0)) * PropsLayout::SoloBar());
+	NewMeshPiece(TEXT("SoloBase"), *SoloRoot, StageAssets::FixtureBaseMesh, Fixture);
+	NewMeshPiece(TEXT("SoloYoke"), *SoloRoot, StageAssets::FixtureForkMesh, Fixture);
+	NewMeshPiece(TEXT("SoloHead"), *SoloRoot, StageAssets::FixtureBodyMesh, FTransform(PlanTurn(FVector::XAxisVector, -90.0)) * Fixture);
 
-	for (const PropsLayout::FTrussPlacement& Truss : PropsLayout::SoloTrusses())
+	const TArray<PropsLayout::FTrussPlacement> SoloTrusses = PropsLayout::SoloTrusses();
+
+	for (int32 Truss = 0; Truss < SoloTrusses.Num(); ++Truss)
 	{
-		AddMesh(*FString::Printf(TEXT("SoloTruss%d"), Built.Num()), *SoloRoot, StageAssets::TrussMesh(Truss.Type), Truss.Placement);
+		NewMeshPiece(*FString::Printf(TEXT("SoloTruss%d"), Truss), *SoloRoot, StageAssets::TrussMesh(SoloTrusses[Truss].Type), SoloTrusses[Truss].Placement);
 	}
 
-	bShowsSolo = false;
 	SoloRoot->SetVisibility(false, true);
 }
 
-void UPerihelionPropsPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
+void UPerihelionPropsPart::ShowFrame(const FShowFrame& Frame)
 {
-	for (int32 Rail = 0; Rail < RailRoots.Num(); ++Rail)
+	if (!bIsSoloShown.IsSet() || *bIsSoloShown != Frame.Show.bIsSolo)
 	{
-		RailRoots[Rail]->SetRelativeTransform(CarrierPose(ECarrier::Rail, Rail, Frame.Rails[Rail]));
-	}
-
-	for (int32 Batten = 0; Batten < BattenRoots.Num(); ++Batten)
-	{
-		BattenRoots[Batten]->SetRelativeTransform(CarrierPose(ECarrier::FlownBatten, Batten, Frame.Flown[Batten]));
-	}
-
-	if (StageRoot && SoloRoot && Frame.Show.bIsSolo != bShowsSolo)
-	{
-		bShowsSolo = Frame.Show.bIsSolo;
-		StageRoot->SetVisibility(!bShowsSolo, true);
-		SoloRoot->SetVisibility(bShowsSolo, true);
+		bIsSoloShown = Frame.Show.bIsSolo;
+		StageRoot->SetVisibility(!Frame.Show.bIsSolo, true);
+		SoloRoot->SetVisibility(Frame.Show.bIsSolo, true);
 	}
 }
 
@@ -203,63 +146,11 @@ void UPerihelionPropsPart::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (FParse::Param(FCommandLine::Get(), TEXT("PropsPreviewFixtures")))
-	{
-		AddPreviewFixtures();
-	}
-}
-
-USceneComponent& UPerihelionPropsPart::AddRoot(const FName Name, USceneComponent& Parent, const FTransform& Placement)
-{
-	USceneComponent* const Root = NewComponent<USceneComponent>(*GetOwner(), Name);
-	Root->SetRelativeTransform(StageSpace::Transform(Placement));
-	Register(*Root, Parent);
-	return *Root;
-}
-
-UInstancedStaticMeshComponent* UPerihelionPropsPart::AddInstances(const FName Name, USceneComponent& Parent, const FString& Mesh, const TConstArrayView<FTransform> Placements)
-{
-	UStaticMesh* const StaticMesh = LoadMesh(Mesh);
-
-	if (!StaticMesh)
-	{
-		return nullptr;
-	}
-
-	UInstancedStaticMeshComponent* const Instances = NewComponent<UInstancedStaticMeshComponent>(*GetOwner(), Name);
-	Instances->SetStaticMesh(StaticMesh);
-	Instances->SetMobility(EComponentMobility::Movable);
-	TArray<FTransform> Carried;
-
-	for (const FTransform& Placement : Placements)
-	{
-		Carried.Add(StageSpace::Transform(Placement));
-	}
-
-	Instances->AddInstances(Carried, false);
-	Register(*Instances, Parent);
-	return Instances;
-}
-
-void UPerihelionPropsPart::AddMesh(const FName Name, USceneComponent& Parent, const FString& Mesh, const FTransform& Placement)
-{
-	UStaticMesh* const StaticMesh = LoadMesh(Mesh);
-
-	if (!StaticMesh)
+	if (!FParse::Param(FCommandLine::Get(), TEXT("PropsPreviewFixtures")))
 	{
 		return;
 	}
 
-	UStaticMeshComponent* const Component = NewComponent<UStaticMeshComponent>(*GetOwner(), Name);
-	Component->SetStaticMesh(StaticMesh);
-	Component->bEmissiveLightSource = StageAssets::IsEmissiveLightSource(Mesh);
-	Component->SetMobility(EComponentMobility::Movable);
-	Component->SetRelativeTransform(StageSpace::Transform(Placement));
-	Register(*Component, Parent);
-}
-
-void UPerihelionPropsPart::AddPreviewFixtures()
-{
 	// At rest the standing fixtures look a little up toward the audience and the hung ones straight down.
 	TArray<FTransform> Bases;
 	TArray<FTransform> Heads;
@@ -269,24 +160,10 @@ void UPerihelionPropsPart::AddPreviewFixtures()
 		const bool bIsHung = Fixture.Mounting == EMounting::Hung;
 		const FTransform Base(bIsHung ? Hung : FQuat::Identity, Fixture.PlanPosition);
 		Bases.Add(Base);
-		Heads.Add(FTransform(Turn(FVector::XAxisVector, bIsHung ? -90.0 : -20.0)) * Base);
+		Heads.Add(FTransform(PlanTurn(FVector::XAxisVector, bIsHung ? -90.0 : -20.0)) * Base);
 	}
 
-	AddInstances(TEXT("PreviewBases"), *StageRoot, StageAssets::FixtureBaseMesh, Bases);
-	AddInstances(TEXT("PreviewYokes"), *StageRoot, StageAssets::FixtureForkMesh, Bases);
-	AddInstances(TEXT("PreviewHeads"), *StageRoot, StageAssets::FixtureBodyMesh, Heads);
-}
-
-void UPerihelionPropsPart::Register(USceneComponent& Component, USceneComponent& Parent)
-{
-	Component.CreationMethod = EComponentCreationMethod::Instance;
-	Component.SetupAttachment(&Parent);
-	GetOwner()->AddInstanceComponent(&Component);
-
-	if (GetOwner()->GetWorld())
-	{
-		Component.RegisterComponent();
-	}
-
-	Built.Add(&Component);
+	NewInstancedPiece(TEXT("PreviewBases"), *StageRoot, StageAssets::FixtureBaseMesh, Bases);
+	NewInstancedPiece(TEXT("PreviewYokes"), *StageRoot, StageAssets::FixtureForkMesh, Bases);
+	NewInstancedPiece(TEXT("PreviewHeads"), *StageRoot, StageAssets::FixtureBodyMesh, Heads);
 }

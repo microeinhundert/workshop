@@ -29,12 +29,24 @@ template <typename TComponent> TComponent* Find(const TCHAR* Name) const
 	return FindObjectFast<TComponent>(Stage, FName(Name));
 }
 
-/** Hands a frame to every part, as the stage's tick does. */
-void Show(const Perihelion::FShowFrame& Frame) const
+/** Holds the show at a moment through the stage's own command and ticks the stage once, which hands the frame to its carriers and parts. */
+void Show(const double Seconds) const
 {
-	for (UPerihelionStagePart* const Part : Stage->GetParts())
+	FPerihelionTransport Transport;
+	Transport.Seconds = Seconds;
+	Transport.bIsPlaying = false;
+	Stage->SetTransport(Transport);
+	Stage->Tick(0.0f);
+}
+
+/** Tests that a component hangs from another. */
+void TestHangsFrom(const TCHAR* Name, const TCHAR* Parent)
+{
+	const USceneComponent* const Piece = Find<USceneComponent>(Name);
+
+	if (TestNotNull(Name, Piece))
 	{
-		Part->ApplyFrame(Frame);
+		TestEqual(FString::Printf(TEXT("%s hangs from"), Name), Piece->GetAttachParent() ? Piece->GetAttachParent()->GetName() : FString(), FString(Parent));
 	}
 }
 
@@ -122,14 +134,32 @@ void FStagePartsSpec::Define()
 
 			for (const DesignSample::FMoment& Moment : {Moments[Moments.Num() / 3], Moments[2 * Moments.Num() / 3]})
 			{
-				Show(Score::FrameAt(Moment.Seconds, false));
+				Show(Moment.Seconds);
 
 				const FString At = FString::Printf(TEXT("At %.3f s"), Moment.Seconds);
-				TestCarrier(At + TEXT(", the venue's rail 1"), Find<USceneComponent>(TEXT("Rail1")), Rail1, Moment.Rails[1]);
-				TestCarrier(At + TEXT(", the props' rail 1"), Find<USceneComponent>(TEXT("PropsRail1")), Rail1, Moment.Rails[1]);
-				TestCarrier(At + TEXT(", the venue's flown batten 13"), Find<USceneComponent>(TEXT("Flown13")), Flown13, Moment.Flown[13]);
-				TestCarrier(At + TEXT(", the props' flown batten 13"), Find<USceneComponent>(TEXT("PropsFlown13")), Flown13, Moment.Flown[13]);
+				TestCarrier(At + TEXT(", rail 1"), Find<USceneComponent>(TEXT("Rail1")), Rail1, Moment.Rails[1]);
+				TestCarrier(At + TEXT(", flown batten 13"), Find<USceneComponent>(TEXT("Flown13")), Flown13, Moment.Flown[13]);
 			}
+		});
+
+		It(TEXT("carry the venue's trusses and the props' clamps, one carrier each"), [this]() {
+			TestHangsFrom(TEXT("Rail1Truss"), TEXT("Rail1"));
+			TestHangsFrom(TEXT("PropsRail1Clamps"), TEXT("Rail1"));
+			TestHangsFrom(TEXT("Flown13Truss"), TEXT("Flown13"));
+			TestHangsFrom(TEXT("PropsFlown13Clamps"), TEXT("Flown13"));
+		});
+
+		It(TEXT("hide while the solo set shows"), [this]() {
+			Show(10.0);
+			TestTrue(TEXT("Shown on the main stage"), Find<USceneComponent>(TEXT("Rail1"))->IsVisible());
+
+			FPerihelionViewCommand Solo;
+			Solo.View = EPerihelionView::Solo;
+			Stage->SetView(Solo);
+			Stage->Tick(0.0f);
+
+			TestFalse(TEXT("Hidden for the solo set"), Find<USceneComponent>(TEXT("Rail1"))->IsVisible());
+			TestFalse(TEXT("Its truss hidden"), Find<USceneComponent>(TEXT("Rail1Truss"))->IsVisible());
 		});
 	});
 
@@ -151,7 +181,7 @@ void FStagePartsSpec::Define()
 		});
 
 		It(TEXT("set the pads under the standing heads' pivots and the clamps at the hung heads' pivots"), [this]() {
-			Show(Score::FrameAt(0.0, false));
+			Show(0.0);
 
 			TestInstanceAt(TEXT("BasePads"), 0, FVector(-38.4, 2.025 - 0.561, 5.0));
 			TestInstanceAt(TEXT("StageClamps"), 0, FVector(-38.4, 18.19, -8.0));
