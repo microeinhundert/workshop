@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
+import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
 import { buildRun, captureRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
@@ -10,6 +11,8 @@ import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
  */
 const STAGE: StageLayout = {
   automationReport: '/stage/Saved/Automation/Report',
+  captures: '/stage/Saved/Agent',
+  editorLogs: '/stage/Saved/Logs',
   editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
   mcpRecord: '/stage/Saved/Mcp',
   project: '/stage/Perihelion.uproject',
@@ -24,19 +27,42 @@ const QHD = {
   width: 2560,
 };
 
+/**
+ * A capture of the map's own view as the Score plays, at the larger comparison's resolution.
+ */
+const FRONT: CaptureRequest = {
+  isPlaying: false,
+  name: 'front',
+  perfSeconds: Option.none(),
+  resolution: QHD,
+  screenPercentage: Option.none(),
+  seconds: Option.none(),
+  viewName: Option.none(),
+};
+
 describe('Engine runs', () => {
   it('buildRun builds the editor target for the Mac with the project, in the project', () => {
     assert.deepStrictEqual(buildRun(STAND_IN_ENGINE, STAGE), {
       args: ['PerihelionEditor', 'Mac', 'Development', '-Project=/stage/Perihelion.uproject', '-WaitMutex'],
       command: STAND_IN_ENGINE.buildScript,
       cwd: '/stage',
+      environment: {},
       title: 'The build',
     });
   });
 
-  it('generateRun runs the Generator commandlet headless in agent mode, bounded', () => {
-    assert.deepStrictEqual(generateRun(STAND_IN_ENGINE, STAGE).args, ['/stage/Perihelion.uproject', '-notraceserver', '-run=PerihelionGenerate', '-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600']);
-    assert.strictEqual(generateRun(STAND_IN_ENGINE, STAGE).command, STAND_IN_ENGINE.editorCommandLine);
+  it('generateRun runs the Generator commandlet headless in agent mode, bounded, without the check of every platform’s SDK', () => {
+    const run = generateRun(STAND_IN_ENGINE, STAGE, Option.none());
+
+    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-run=PerihelionGenerate', '-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600']);
+    assert.strictEqual(run.command, STAND_IN_ENGINE.editorCommandLine);
+    assert.deepStrictEqual(run.environment, {
+      UE_SKIP_UBT_SDK_SETUP: '1',
+    });
+  });
+
+  it('generateRun runs only the steps named', () => {
+    assert.include(generateRun(STAND_IN_ENGINE, STAGE, Option.some('Materials,Map')).args, '-Only=Materials,Map');
   });
 
   it("testRun runs the project's Automation tests without rendering, writes their report and quits once they ran", () => {
@@ -62,6 +88,7 @@ describe('Engine runs', () => {
       args: ['-I', STAND_IN_ENGINE.mcpClient, 'wait', '--port', '8111', '--seconds', '900'],
       command: STAND_IN_ENGINE.python,
       cwd: '/stage',
+      environment: {},
       title: 'The wait for the MCP server',
     });
   });
@@ -84,22 +111,39 @@ describe('Engine runs', () => {
   });
 
   it('captureRun captures one frame under its name in agent mode and quits', () => {
-    const run = captureRun(STAND_IN_ENGINE, STAGE, {
-      name: 'front',
-      perfSeconds: Option.none(),
-      resolution: QHD,
-    });
+    const run = captureRun(STAND_IN_ENGINE, STAGE, FRONT);
 
     assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-game', '-windowed', '-ResX=2560', '-ResY=1440', '-AgentMode', '-AgentCapture=front', '-AgentCaptureExit', '-ExitTimeout=3600', '-NoProgressTimeout=600']);
   });
 
   it('captureRun also measures frame times for the seconds asked', () => {
     const run = captureRun(STAND_IN_ENGINE, STAGE, {
-      name: 'front',
+      ...FRONT,
       perfSeconds: Option.some(20),
-      resolution: QHD,
     });
 
     assert.include(run.args, '-AgentPerf=20');
+  });
+
+  it('captureRun places the stage at a View and a moment held still, at a screen percentage, before the capture', () => {
+    const run = captureRun(STAND_IN_ENGINE, STAGE, {
+      ...FRONT,
+      screenPercentage: Option.some(50),
+      seconds: Option.some(16.25),
+      viewName: Option.some('InCrowd'),
+    });
+
+    assert.deepStrictEqual(run.args.slice(6, 11), ['-PerihelionView=InCrowd', '-PerihelionTime=16.25', '-PerihelionPaused', '-ini:Engine:[ConsoleVariables]:r.ScreenPercentage=50', '-AgentMode']);
+  });
+
+  it('captureRun lets the Score play on from the moment where asked', () => {
+    const run = captureRun(STAND_IN_ENGINE, STAGE, {
+      ...FRONT,
+      isPlaying: true,
+      seconds: Option.some(46.25),
+    });
+
+    assert.include(run.args, '-PerihelionTime=46.25');
+    assert.notInclude(run.args, '-PerihelionPaused');
   });
 });

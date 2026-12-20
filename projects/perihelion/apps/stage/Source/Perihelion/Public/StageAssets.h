@@ -4,6 +4,11 @@
 
 #include "Finish.h"
 
+namespace Perihelion::VenueLayout
+{
+	struct FTrussType;
+}
+
 /**
  * The names and paths of everything the Generator writes, shared by the editor's steps that write an asset and the runtime parts that load it, so the two cannot drift apart. An asset lives at
  * `/Game/Generated/<Kind>/<Name>` (its package) with an object of the same name inside; the map at `/Game/Maps/Stage`. The names follow Unreal's prefixes: `SM_` a static mesh, `M_` a material,
@@ -31,113 +36,86 @@ namespace Perihelion::StageAssets
 
 	// The surface materials (package C).
 
-	/** The finish material (`finishMat`), parent of one instance per finish. */
+	/** The finish material, parent of one instance per finish. */
 	inline constexpr const TCHAR* FinishMaterialParent = TEXT("M_Finish");
 
 	/** The instance of the finish material for one finish, `MI_Finish_<Finish>`. */
 	PERIHELION_API FString FinishMaterial(EFinish Finish);
 
-	/** The black rigging lit by the beams (`rigMat`). */
+	/** The black of trusses, steel and cables, which the beams catch. */
 	inline constexpr const TCHAR* RigMaterial = TEXT("M_Rig");
 
-	/** The plain near-black (`black`). */
+	/** A plain near-black. */
 	inline constexpr const TCHAR* BlackMaterial = TEXT("M_Black");
 
-	/** The plain dark blue-black (`dark`). */
+	/** A plain dark blue-black. */
 	inline constexpr const TCHAR* DarkMaterial = TEXT("M_Dark");
 
-	/** The LED wall and its wings (`led`). */
+	/** The LED wall and its wings. */
 	inline constexpr const TCHAR* LedMaterial = TEXT("M_Led");
 
-	/** The flown battens' ribbon screens (`ribbon`). */
+	/** The flown battens' ribbon screens. */
 	inline constexpr const TCHAR* RibbonMaterial = TEXT("M_Ribbon");
 
-	/** The risers' edge lights (`edgeLight`). */
+	/** The strips along the risers' edges. */
 	inline constexpr const TCHAR* EdgeLightMaterial = TEXT("M_EdgeLight");
 
-	/** The balconies' strips (`strip`). */
+	/** The balconies' strips. */
 	inline constexpr const TCHAR* StripMaterial = TEXT("M_Strip");
 
-	/** The roof's spine LEDs (`spineLED`). */
+	/** The LED lines along the roof's spines. */
 	inline constexpr const TCHAR* SpineLedMaterial = TEXT("M_SpineLed");
 
 	/** The roof's underside (the ceiling plane). */
 	inline constexpr const TCHAR* CeilingMaterial = TEXT("M_Ceiling");
 
-	/** The washes' canopies (`canopy`). */
+	/** The washes' canopy strips. */
 	inline constexpr const TCHAR* CanopyMaterial = TEXT("M_Canopy");
 
-	/** The washes' curtains (`washCurtain`). */
+	/** The washes' curtains. */
 	inline constexpr const TCHAR* WashCurtainMaterial = TEXT("M_WashCurtain");
 
-	/** The wing baffles (`baffle`). */
+	/** The wing baffles. */
 	inline constexpr const TCHAR* BaffleMaterial = TEXT("M_Baffle");
 
-	/** The stage deck (`deck`). */
+	/** The stage deck. */
 	inline constexpr const TCHAR* DeckMaterial = TEXT("M_Deck");
 
-	/** The deck's rubber edges (`rubber`). */
+	/** The deck's rubber edges. */
 	inline constexpr const TCHAR* RubberMaterial = TEXT("M_Rubber");
 
-	/** The hall's floor (`floorFinish`). */
+	/** The hall's floor. */
 	inline constexpr const TCHAR* FloorMaterial = TEXT("M_Floor");
 
-	/** The hall's side walls (`wallMat`). */
+	/** The hall's side walls. */
 	inline constexpr const TCHAR* WallMaterial = TEXT("M_Wall");
 
-	/** The booth's desk top (`worktop`). */
+	/** The booth's desk top. */
 	inline constexpr const TCHAR* WorktopMaterial = TEXT("M_Worktop");
 
-	/** The solo set's metal (`metal`). */
+	/** The solo set's metal. */
 	inline constexpr const TCHAR* MetalMaterial = TEXT("M_Metal");
 
-	// The light, the air and the grade (package E).
-
-	/** The beam cones (`volumeMaterial`). */
-	inline constexpr const TCHAR* BeamMaterial = TEXT("M_Beam");
-
-	/** The laser rays (`laserMat`). */
-	inline constexpr const TCHAR* LaserMaterial = TEXT("M_Laser");
-
-	/** The laser apertures (`source`). */
-	inline constexpr const TCHAR* LaserSourceMaterial = TEXT("M_LaserSource");
-
-	/** The fixture flares (`flare`). */
-	inline constexpr const TCHAR* FlareMaterial = TEXT("M_Flare");
-
-	/** The dust motes. */
-	inline constexpr const TCHAR* DustMaterial = TEXT("M_Dust");
-
-	/** The pyro's fireballs. */
-	inline constexpr const TCHAR* PyroMaterial = TEXT("M_Pyro");
-
-	/** The pyro's sparks. */
-	inline constexpr const TCHAR* SparkMaterial = TEXT("M_Spark");
-
-	/** The CO2 jets' vapor (`steam`). */
-	inline constexpr const TCHAR* SteamMaterial = TEXT("M_Steam");
-
-	/** The additive haze panels (`haze`). */
-	inline constexpr const TCHAR* HazeMaterial = TEXT("M_Haze");
-
-	/** The glow panels (`backlight`). */
+	/** The backlit glow panels. */
 	inline constexpr const TCHAR* BacklightMaterial = TEXT("M_Backlight");
 
-	/** The post-process pass of the original's tone: the peak-based contrast before bloom. */
-	inline constexpr const TCHAR* GradeMaterial = TEXT("M_Grade");
+	/** The instances of the surface material, whose patterns are sized in metres: a mesh drawn with one carries the plan's metres in its texture coordinates. */
+	inline constexpr const TCHAR* SurfaceMaterials[] = {BaffleMaterial, BlackMaterial, CeilingMaterial, DarkMaterial, DeckMaterial, FloorMaterial, MetalMaterial, RigMaterial, RubberMaterial, WallMaterial, WorktopMaterial};
 
-	/** The CO2 jets' 64^3 vapor texture, from the original's random sequence. */
-	inline constexpr const TCHAR* VaporTexture = TEXT("VT_Vapor");
+	// The light and the effects (package E): the lasers' apertures; the beams, haze, jets and pyro are the engine's lights, fog and Niagara systems.
+
+	/** The laser apertures. */
+	inline constexpr const TCHAR* LaserSourceMaterial = TEXT("M_LaserSource");
 
 	// The crowd and the performer (package F).
 
-	/** The crowd (`people`). */
+	/** The crowd. */
 	inline constexpr const TCHAR* PeopleMaterial = TEXT("M_People");
 
-	/** The performer's skin (`skin`). */
+	/** The performer's skin. */
 	inline constexpr const TCHAR* SkinMaterial = TEXT("M_Skin");
 
-	/** The performer's clothes (`fabric`). */
+	/** The performer's clothes. */
 	inline constexpr const TCHAR* FabricMaterial = TEXT("M_Fabric");
 
 	/** The dancer variants of the crowd. */
@@ -149,34 +127,34 @@ namespace Perihelion::StageAssets
 	/** The performer's body and clothes. */
 	inline constexpr const TCHAR* PerformerBodyMesh = TEXT("SM_PerformerBody");
 
-	/** The performer's head, face and hair (`headRig`). */
+	/** The performer's head, face and hair. */
 	inline constexpr const TCHAR* PerformerHeadMesh = TEXT("SM_PerformerHead");
 
 	/** One of the performer's arms, posed by its two-bone chain. */
 	inline constexpr const TCHAR* PerformerArmMesh = TEXT("SM_PerformerArm");
 
-	// The venue (package B), merged per material and per moving part.
+	// The venue (package B1), merged per material and per moving part.
 
-	/** A truss of the original's lattice (`truss`), whose bays follow its width: `SM_Truss_<width in centimetres>`. */
-	PERIHELION_API FString TrussMesh(double WidthMetres);
+	/** A truss of a kind, whose bays follow its length: `SM_Truss_<length in centimetres>` for the standard section, `SM_TrussTower_<cm>` and `SM_TrussStand_<cm>` for the slimmer ones. */
+	PERIHELION_API FString TrussMesh(const VenueLayout::FTrussType& Type);
 
 	/** The hall: floor, rake, back and side walls, balconies. */
 	inline constexpr const TCHAR* HallMesh = TEXT("SM_Hall");
 
-	/** The roof: girders, diagonals and wall columns. */
-	inline constexpr const TCHAR* RoofMesh = TEXT("SM_Roof");
+	/** One roof girder with its flanges, the hall's length, instanced 11 times. */
+	inline constexpr const TCHAR* RoofGirderMesh = TEXT("SM_RoofGirder");
 
-	/** The merged rigging hardware (`steel`): carriers, picks, hang bars, hoist pins, plates. */
+	/** One crossed pair of roof braces between two girders, instanced 120 times. */
+	inline constexpr const TCHAR* RoofBraceMesh = TEXT("SM_RoofBrace");
+
+	/** One wall column with its corbel and base, instanced 17 times per side. */
+	inline constexpr const TCHAR* WallColumnMesh = TEXT("SM_WallColumn");
+
+	/** The rigging hardware: carriers, picks, hang bars, hoist pins, plates. */
 	inline constexpr const TCHAR* SteelMesh = TEXT("SM_Steel");
 
-	/** The platform and the deck. */
+	/** The platform and the booth's block. */
 	inline constexpr const TCHAR* PlatformMesh = TEXT("SM_Platform");
-
-	/** The front of the stage: fascia, pit units, barricades, looms, stairs, risers, deck edges. */
-	inline constexpr const TCHAR* FrontOfStageMesh = TEXT("SM_FrontOfStage");
-
-	/** The booth set: players, console, desk, monitors, skirt and accessories. */
-	inline constexpr const TCHAR* BoothMesh = TEXT("SM_Booth");
 
 	/** One PA cabinet, instanced 60 times. */
 	inline constexpr const TCHAR* PaCabinetMesh = TEXT("SM_PaCabinet");
@@ -184,38 +162,49 @@ namespace Perihelion::StageAssets
 	/** The PA's hang bumpers, link rods and cables. */
 	inline constexpr const TCHAR* PaRiggingMesh = TEXT("SM_PaRigging");
 
-	/** The display frames (`displayFrame`) of the LED wall and the wings. */
+	/** The display frames of the LED wall and the wings. */
 	inline constexpr const TCHAR* FramesMesh = TEXT("SM_Frames");
 
-	/** One rail's LED strip and frame, moved with its rail. */
+	/** One rail's LED strip frame and hoist pins, moved with its rail. */
 	inline constexpr const TCHAR* RailStripMesh = TEXT("SM_RailStrip");
 
 	/** One flown batten's frames, plates and hoist pins, moved with its batten. */
 	inline constexpr const TCHAR* BattenMesh = TEXT("SM_Batten");
 
-	/** A hoist cable of unit length along +y, scaled and aimed per frame. */
+	/** A hoist cable of unit length, pointing up, scaled and aimed per frame. */
 	inline constexpr const TCHAR* CableMesh = TEXT("SM_Cable");
-
-	/** The washes' trusses, canopies and curtains. */
-	inline constexpr const TCHAR* WashesMesh = TEXT("SM_Washes");
 
 	/** The wing baffles. */
 	inline constexpr const TCHAR* BafflesMesh = TEXT("SM_Baffles");
 
-	/** A plane of unit size in the original's XY, facing +z (`panel`), scaled per screen. */
-	inline constexpr const TCHAR* PanelMesh = TEXT("SM_Panel");
+	/** The hall's emissive faces (not Nanite): the LED wall, its wings, the booth's LED panel, the balcony strips, the roof spines and the washes' canopies. */
+	inline constexpr const TCHAR* ScreensMesh = TEXT("SM_Screens");
 
-	/** A fixture's base (`precisionUnit`'s first part). */
+	/** One rail's LED strip (not Nanite), moved with its rail. */
+	inline constexpr const TCHAR* RailScreenMesh = TEXT("SM_RailScreen");
+
+	/** One flown batten's two ribbon screens (not Nanite), moved with its batten. */
+	inline constexpr const TCHAR* BattenScreenMesh = TEXT("SM_BattenScreen");
+
+	// The props (package B2).
+
+	/** A moving head's base. */
 	inline constexpr const TCHAR* FixtureBaseMesh = TEXT("SM_FixtureBase");
 
-	/** A fixture's fork, turned by pan. */
+	/** A moving head's yoke, turned by pan. */
 	inline constexpr const TCHAR* FixtureForkMesh = TEXT("SM_FixtureFork");
 
-	/** A fixture's body, turned by tilt. */
+	/** A moving head's body, turned by tilt. */
 	inline constexpr const TCHAR* FixtureBodyMesh = TEXT("SM_FixtureBody");
 
-	/** A fixture's clamp (`bracket`). */
+	/** A hanging moving head's clamp. */
 	inline constexpr const TCHAR* FixtureClampMesh = TEXT("SM_FixtureClamp");
+
+	/** The steel pad under a standing fixture, instanced under every one. */
+	inline constexpr const TCHAR* FixtureBasePadMesh = TEXT("SM_FixtureBasePad");
+
+	/** The ladders' and the lasers' steel. */
+	inline constexpr const TCHAR* PropsRiggingMesh = TEXT("SM_PropsRigging");
 
 	/** A laser projector with its mount. */
 	inline constexpr const TCHAR* LaserProjectorMesh = TEXT("SM_LaserProjector");
@@ -226,29 +215,51 @@ namespace Perihelion::StageAssets
 	/** A pyro jet. */
 	inline constexpr const TCHAR* PyroJetMesh = TEXT("SM_PyroJet");
 
-	/** The solo view's set: its deck, bar truss and hero unit. */
+	/** The front of the stage: fascia, looms, stairs, risers, deck edges. */
+	inline constexpr const TCHAR* FrontOfStageMesh = TEXT("SM_FrontOfStage");
+
+	/** A pit unit, instanced 40 times. */
+	inline constexpr const TCHAR* PitUnitMesh = TEXT("SM_PitUnit");
+
+	/** A barricade section, instanced 54 times. */
+	inline constexpr const TCHAR* BarricadeMesh = TEXT("SM_Barricade");
+
+	/** An apron slot's cable leads and junction box, instanced at every slot. */
+	inline constexpr const TCHAR* ApronLeadMesh = TEXT("SM_ApronLead");
+
+	/** The black strips under the risers' edge lights. */
+	inline constexpr const TCHAR* RiserTrimMesh = TEXT("SM_RiserTrim");
+
+	/** The risers' edge lights (not Nanite). */
+	inline constexpr const TCHAR* RiserEdgeLightsMesh = TEXT("SM_RiserEdgeLights");
+
+	/** The booth set: console, mixers, accessories and leads. */
+	inline constexpr const TCHAR* BoothMesh = TEXT("SM_Booth");
+
+	/** A player on the booth's desk, instanced four times. */
+	inline constexpr const TCHAR* BoothPlayerMesh = TEXT("SM_BoothPlayer");
+
+	/** The red rails of an outer player. */
+	inline constexpr const TCHAR* BoothPlayerRailsMesh = TEXT("SM_BoothPlayerRails");
+
+	/** A near-field cabinet, instanced six times. */
+	inline constexpr const TCHAR* MonitorCabinetMesh = TEXT("SM_MonitorCabinet");
+
+	/** The booth's box and the desk's top. */
+	inline constexpr const TCHAR* BoothBlocksMesh = TEXT("SM_BoothBlocks");
+
+	/** The cloth skirt under the desk. */
+	inline constexpr const TCHAR* BoothSkirtMesh = TEXT("SM_BoothSkirt");
+
+	/** The solo view's set: the bar's steel. */
 	inline constexpr const TCHAR* SoloSetMesh = TEXT("SM_SoloSet");
 
-	// The light's own geometry (package E).
+	/** The solo set's deck (not Nanite). */
+	inline constexpr const TCHAR* SoloDeckMesh = TEXT("SM_SoloDeck");
 
-	/** A beam cone of unit length and width, scaled per fixture. */
-	inline constexpr const TCHAR* BeamConeMesh = TEXT("SM_BeamCone");
+	/** The screens and emitters: meshes Nanite does not render, whose components light the stage as emissive light sources. */
+	inline constexpr const TCHAR* EmissiveLightSourceMeshes[] = {ScreensMesh, RailScreenMesh, BattenScreenMesh, RiserEdgeLightsMesh};
 
-	/** A laser ray's quad of unit reach. */
-	inline constexpr const TCHAR* LaserRayMesh = TEXT("SM_LaserRay");
-
-	/** A flare's camera-facing quad. */
-	inline constexpr const TCHAR* FlareMesh = TEXT("SM_Flare");
-
-	/** A pyro fire box (3.5 by 8 by 3.5 m, its base at the origin). */
-	inline constexpr const TCHAR* FireBoxMesh = TEXT("SM_FireBox");
-
-	/** A pyro spark. */
-	inline constexpr const TCHAR* SparkMesh = TEXT("SM_Spark");
-
-	/** A CO2 vapor volume (6.7 by 12 by 5.6 m). */
-	inline constexpr const TCHAR* SteamBoxMesh = TEXT("SM_SteamBox");
-
-	/** The dust motes' cloud. */
-	inline constexpr const TCHAR* DustMesh = TEXT("SM_Dust");
+	/** Whether a mesh is one of `EmissiveLightSourceMeshes`. */
+	PERIHELION_API bool IsEmissiveLightSource(FStringView Mesh);
 }

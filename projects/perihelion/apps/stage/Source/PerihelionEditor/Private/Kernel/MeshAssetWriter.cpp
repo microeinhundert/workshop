@@ -18,10 +18,15 @@ namespace Perihelion::MeshAssetWriter
 
 		for (int32 Finish = 0; Finish < FinishCount; ++Finish)
 		{
-			Slots.Add({.Slot = FinishName(static_cast<EFinish>(Finish)), .Material = StageAssets::FinishMaterial(static_cast<EFinish>(Finish))});
+			Slots.Add(MaterialSlot(StageAssets::FinishMaterial(static_cast<EFinish>(Finish))));
 		}
 
 		return Slots;
+	}
+
+	FMeshSlot MaterialSlot(const FString& Material)
+	{
+		return {.Slot = FName(Material), .Material = Material};
 	}
 
 	TValueOrError<UStaticMesh*, FString> WriteStaticMesh(FGeneratorContext& Context, const FStringView Name, const FMeshDescription& Description, const TConstArrayView<FMeshSlot> Slots, const FMeshAssetSettings& Settings)
@@ -70,7 +75,7 @@ namespace Perihelion::MeshAssetWriter
 		Mesh.SetNegativeBoundsExtension(FVector(Settings.MaxWorldPositionOffset));
 		Mesh.SetLightingGuid(FGeneratorContext::StableGuid(PackageName));
 
-		// The kernel sets every normal itself, and nothing is baked, so the build neither recomputes normals nor lays out light map UVs.
+		// Every mesh arrives with its normals, and nothing is baked, so the build neither recomputes normals nor lays out light map UVs.
 		Mesh.SetNumSourceModels(1);
 		FMeshBuildSettings& BuildSettings = Mesh.GetSourceModel(0).BuildSettings;
 		BuildSettings.bGenerateLightmapUVs = false;

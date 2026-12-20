@@ -1,0 +1,355 @@
+# Perihelion rebuild: the design and how the work splits into packages
+
+The working plan of the stage's rebuild in Unreal Engine (issue #2317 and its sub-issues), under [ADR 0038](adr/0038-the-original-is-the-design-reference-and-the-stage-is-built-with-the-engines-own-systems.md): the three.js study `apps/stage/reference/Perihelion.html` and its reference frames are the design reference, and the stage is built with the engine's own system for each job. Section 1 is the design sheet, section 2 says what builds each part, section 3 splits the work into packages and section 4 keeps the decisions that hold. A decision that changes while building is changed here in the same pull request.
+
+## 0. How to read the design reference
+
+- **What, never how.** Read the reference for what a designer hands over: what stands where, how large, what shape, what finish and colour, how the show moves, how it looks from the eight Views. Where it computes something, decide how Unreal produces that result and build that; an algorithm carries over only where it is the design itself (a screen's pattern, the choreography's timing).
+- **The design sheet is the single place for its numbers.** Section 1 writes each measurement once, in the stage plan's frame, with the reference's line range as its source, so a reader can check it. Code takes the number from here and names it by what it is; a comment never cites the reference's lines.
+- **Sampling is design data.** Running the reference's own score in Node to sample where fixtures aim, in which colour and how bright at given beats is reading the design; the samples become the expected values of the show's Specs, with tolerances a viewer could see.
+- **The reference frames** (8 Views × 6 Acts at 2560×1440) are captured by `npm run reference:capture`; [`comparison.md`](comparison.md) sets them beside the stage's captures.
+
+## 1. The design sheet
+
+**The stage plan's frame.** Metres; x across the stage to the audience's right, y up, z toward the audience; x = 0 on the centre line, y = 0 on the hall floor, z = 0 the plan's zero line, 16.9 m downstage of the LED wall. `StageSpace` converts it to Unreal's world (ADR 0035, amended by 0038). Angles are degrees; where the reference gives radians, the sheet gives both. Colours are given as the design states them, in sRGB hex, and become linear through `FLinearColor::FromSRGBColor`. "Lines" names the source range in the reference.
+
+### (a) Counts
+
+- **384 fixtures** in nine groups:
+  - group 0, apron: 55 (65 slots minus the 10 that fall on pyro positions)
+  - group 1, high rear row: 65
+  - group 2, rails: 7 × 7 = 49
+  - group 3, side ladders: 2 × 13 = 26
+  - group 4, back row: 29
+  - groups 5–8, flown battens: 20 battens × 8 = 160 (banks of 6, 4, 6 and 4 battens)
+- **The rest:**
+
+| Item                     | Count                                                                     |
+| ------------------------ | ------------------------------------------------------------------------- |
+| Laser rays               | 88: 26, 9 and 9 per projector of three mirrored banks                     |
+| Crowd                    | 7,198 dancers: 568 near, 4,049 mid, 2,581 far; the centre aisle left free |
+| Hoist cables             | 54                                                                        |
+| Trusses in the main hall | 64 (plus 3 in the solo set)                                               |
+| Pyro jets                | 10, with 32 sparks each                                                   |
+| CO2 jets                 | 6                                                                         |
+| Dust motes               | about 79,000 in the beams' air                                            |
+
+### (b) Venue structure
+
+- **The truss** (486–513), the box truss every hung and flown structure uses:
+  - four chords 72 mm across (radius .036), at y ±.26 and z ±.28 about the truss's axis, so a section of .52 × .56 m;
+  - one bay per metre of length (`ceil(length)` bays), each with a face diagonal (radius .019), a top or bottom diagonal on every second bay (radius .017) and a vertical every third bay (radius .021).
+- **LED wall and wings.**
+  - Wall (89, frame 633): a 26 × 17 m screen centred at (0, 10, −16.9), its frame 26.076 × 17.085 m, with 7 floor pads (634).
+  - Wings (90, 635–643): five per side at x = ±(15.6 + 4.9 i), z = −16.7 + 2.35 i for i = 0…4, each 4.35 m wide and 16.9 − .8 i m high; shown only in acts 4 and 5.
+  - Each wing has a frame and a tower: a truss of 18 m at x ± 2.47 from the wing, turned upright and scaled (1, .72, .68), with a foot pad, shelves at 4, 8, 12 and 16 m and a riser pad.
+- **Screen frames** (622–632): a backing pad, edge rods, and vertical and horizontal ribs every metre; finished like the fixtures on the ground and black when hung on a batten.
+- **Hung trusses** (564): hang bars of 82 m at (y 19, z −8) and 66 m at (y 20.3, z −13.7), and a ground truss of 80 m at (y 1.3, z 1).
+- **Roof trusses** (571): 11 at y 23, z = 2 + 8 i for i = −2…8, each 96 m.
+- **Rigging hardware** (514–553): carriers, picks, hang bars and suspension points, with hoist pins at x = ±4 from a batten's centre.
+  - 54 hoist cables (555–563) run from each moving batten's pins to its roof anchor at y 22.34 and follow the batten as it moves.
+- **Rails** (565–568): 7 trusses of 9 m at x = 10 (i − 3), z = 2.4 − 1.75 |i − 3|, for i = 0…6 from the audience's left.
+  - Each carries 7 fixtures and an LED strip of 8.95 × .8 m with a frame, at (0, .72, .3) from the truss.
+  - Their motion is in section 1(g).
+- **Flown battens** (646–678): 4 banks at z = 8 + 18 · bank; offsets 5, 15 and 25 m on banks 0 and 2, 10 and 20 m on banks 1 and 3; both sides of the centre line; 9 m long, at a base height of 16 m.
+  - Each has two mirrored frames (±.55), ribbon screens at z ±.56 (8.96 × .98 m at y .15), suspension at ±.78 and plates.
+- **Platform** (618–620): 83 × 1.479 × 23 m, centred at (0, .73, −6), in black.
+  - Booth block: 9 × 2 × 1.33 m with rounded edges (radius .047) at (0, 2.4, −2.365), and a booth LED panel of 8.9 × 1.87 m at (0, 2.37, −1.68).
+  - The reference lists the booth block and panel (618), the fascia and trim (715–724) and the booth set with the performer (1293–1601) 3 m further downstage and then moves them upstage by 3 m (619–620, 724, 1601); the sheet gives them where they stand.
+- **Front of stage** (715–824):
+  - fascia and trim (715–724), with the frame of the booth's LED panel;
+  - 40 pit units with a perforated grille at x = 2 j − 39, z 5.08 (725–740);
+  - 54 barricade sections at x = (j − 26.5) · 1.18, z 6.51 (742–755);
+  - looms: 4 runs, plus 2 leads and a pad at each of the 55 apron fixtures (758–774);
+  - 2 stairs at (±5.63, 0, −3), 6 treads each (775–804);
+  - risers: 3 tiers at z = −9.85 − 2.49 j, width 46 − 5 j, height .42 (j + 1), from y 1.47, each with an edge-light strip (806–816);
+  - deck edge rods at x = ±7.6 and ±18.3 (817–824).
+- **Hall** (1107–1172):
+  - floor 94 × 93.625 m, its top at y 0, centred at z 26.8125; a rake from z 49 to 72.625 rising .076 m per metre, 64 m wide; back wall at z 72.905;
+  - balcony bands at 3 levels, y = 4 + 4 j, with light strips (1113–1116);
+  - side walls at x ±33, 93.625 × 25 m (1127);
+  - spine LEDs at x ±6, ±18 and ±30, y 22.255, 41.96 m long (1136–1139);
+  - ceiling at y 24 (1140);
+  - roof: 11 girders at x = 6 j, 240 diagonal rods (radius .085) at z = 8 k for k = −2…9, and 17 wall columns per side at z = 1 + 5.25 j (1150–1172).
+- **Wing baffles** (1178–1184): 3 at z = −12 + 6.8 j, y = 18.9 + 1.67 j, 65 × 2.56 m, each on a hang bar; shown only in acts 4 and 5.
+- **Washes** (1202–1216): 6 trusses at z 17, 31, 39, 49, 57 and 69, y = 14.9 + .74 · min(j, 2), length 21 + 1.1 · min(j, 2) + 2.8 · max(0, j − 2); each with 2 canopy strips and 3 curtains for j < 3 and 1 for j ≥ 3, 12 curtains in all.
+
+### (c) Venue props
+
+- **The moving head** (267–293 and the detailed unit 309–370): a real fixture of three parts, pan about the base's vertical axis and tilt about the yoke's cross axis, which passes through the head's centre.
+  - Base: .68 × .146 × .414 m with rounded edges (radius .038), its centre .448 m below the tilt axis; a pan bearing of stacked discs (radius about .18) on top; feet, side vents, a lit control panel and connectors.
+  - Yoke: two arms .255 m either side of the centre, each a rounded profile about .43 m high and .06 m thick, joined under the head by a bridge .553 × .081 × .235 m at .296 m below the tilt axis; tilt hubs of stepped discs (radius .1 to .058) on the outside of each arm.
+  - Head: a revolved barrel .58 m long (from .28 behind to .30 in front of the tilt axis), at most .19 m in radius, waisted at the middle; 32 cooling fins, 12 rings, a front bezel, a lens of radius .139 under glass, a rear fan grille.
+  - The head's finishes: coated body, machined trim, matte, lens glass.
+- **Clamp** (294–306): a pair of rods and hooks on the hanging fixtures' base, with a safety cable.
+- **Mounts** (1610–1633): groups 0 and 4 stand on a steel base pad; groups 1, 2, 3 and 5–8 hang upside down from a clamp.
+- **Ladders**: 2 masts at x ±22.96, fixtures at y = 2.4 + 1.067 i, with shelves.
+- **Laser projectors** (1643–1717), three banks, mirrored about the centre line:
+
+| Bank | x     | y     | z   | Rays per projector | Mount                         |
+| ---- | ----- | ----- | --- | ------------------ | ----------------------------- |
+| 0    | ±8.4  | 4.7   | 1.8 | 26                 | stand truss                   |
+| 1    | ±21.9 | 9.75  | 1   | 9                  | cantilever from the side mast |
+| 2    | ±13.9 | 19.61 | −8  | 9                  | hung (upper)                  |
+
+- **PA** (572–617): 60 cabinets of 1.52 × .553 × 1.02 m in 4 hung arrays of 15 at x = ±13.35 and ±28.5, top at y 17, z 3.
+  - Cabinet i of an array splays by .67 (i / 14)³ rad (up to 38.4°) and sits .603 m below the one above.
+  - Link rods between pairs, and a hang bumper with cables at (x, 17.36, 3).
+- **CO2 jets** (1283–1290): nozzles at x ±3.65, ±8.35 and ±16.3, y 1.47, z 5.14.
+- **Pyro jets** (1810–1816): at x ±6, ±13.2, ±15.6, ±20.4 and ±25.2, y 1.63, z 5.3.
+- **Booth set** (1361–1601):
+  - four players at x ±.476 and ±.958, scaled (.835, 1, .94); the outer pair with red rails (red anodised);
+  - console at (0, 3.47, −2.57) with an edge rail; desk and booth boxes, the desk's top a worktop;
+  - two monitor stacks of 3 cabinets at (±1.78, 2.447, −3.79), aimed at the performer;
+  - a cloth skirt and accessories.
+- **Solo set** (2109–2140): a separate deck, a bar truss turned 15.47° (.27 rad), one moving head, a violet spot and thin haze.
+
+### (d) Finishes and surfaces
+
+**The finishes** (118–233), each one material slot and one material instance:
+
+| Finish              | What it looks like                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| Coated body         | the fixtures' coated body, roughness .32                                                   |
+| Machined trim       | bare metal, reflectance (.52, .56, .63), roughness .155                                    |
+| Matte               | matte, roughness .54                                                                       |
+| Perforated grille   | punched sheet, 88 × 32 cells                                                               |
+| Lit control, cyan   | a backlit control                                                                          |
+| Lit control, amber  | a backlit control                                                                          |
+| Lit control, green  | a backlit control                                                                          |
+| Stage-tinted marker | a marker lit in the act's colours                                                          |
+| Lens glass          | coated glass over the lens; in acts 4–5 an iris shows in it, except on some apron fixtures |
+| Waveform screen     | a small screen showing a waveform                                                          |
+| Meter bars          | a small screen showing level meters                                                        |
+| Red anodised        | red anodised aluminium                                                                     |
+| Brushed aluminium   | brushed aluminium                                                                          |
+| Dark composite      | dark plastic composite                                                                     |
+| Fine grille         | fine mesh, 141 × 130 cells                                                                 |
+| Brass               | brass                                                                                      |
+
+- Glass: lens glass and the two small screens; metal trim: machined trim, brushed aluminium and brass; matte: matte and both grilles.
+- Whatever hangs above 18.5 to 22.4 m sits in the dark.
+
+**The other surfaces:**
+
+| Surface             | Lines     | What it is                                                           |
+| ------------------- | --------- | -------------------------------------------------------------------- |
+| Rigging black       | 420–434   | the black of trusses, steel and cables, which the beams catch        |
+| LED wall and wings  | 37–88     | six act looks and six cue motifs; 43 diodes per metre in 0.5 m tiles |
+| Ribbon screens      | 647–664   | the flown battens' screens                                           |
+| Riser edge lights   | 807       | strips along the risers' edges                                       |
+| Deck and its rubber | 827–857   | the stage deck and its rubber edges                                  |
+| Hall floor          | 1096      | the hall's floor                                                     |
+| Balcony strips      | 1112      | light strips along the balconies                                     |
+| Side walls          | 1119      | the hall's side walls                                                |
+| Spine LEDs          | 1129      | LED lines along the roof spines                                      |
+| Ceiling             | 1140–1149 | the roof's underside                                                 |
+| Wing baffles        | 1173      | fabric baffles over the wings                                        |
+| Canopies, curtains  | 1185–1201 | the washes' canopy strips and curtains                               |
+| Glow panels         | 1217      | backlit panels                                                       |
+| Solo metal          | 91        | the solo set's metal                                                 |
+| Crowd               | 860–993   | jersey, skin and hair, faces, phone screens                          |
+| Performer           | 1298      | skin                                                                 |
+| Performer's clothes | 1427      | fabric                                                               |
+| Worktop             | 1491      | the booth desk's top                                                 |
+| Black, dark         | 32        | plain near-black and blue-black                                      |
+
+### (e) Light, air and effects
+
+How they look in the reference frames; section 2 says what produces each.
+
+- **Beams** (1984–2073): every fixture throws a narrow, hard-edged shaft visible in the haze, starting about .13 m in radius at the lens; lengths and far-end widths per group are in section 1(g).
+- **Pools** (2074–2108): the downward beams leave bright oval pools on the deck (y 1.476).
+- **Flares** (1801–1808): each lens glows with a soft flare when lit.
+- **Lasers** (1649–1680): thin saturated rays from the projectors, ending where they meet the hall.
+- **Dust** (1721–1791): fine motes drifting in the beams, lit where a beam crosses them.
+- **CO2 jets** (1225–1290): white columns of vapour from the nozzles, in acts 4–5 while `t mod 7.5 < 4.4`; in act 5 only the two at x ±3.65.
+- **Pyro** (1831–1962): fireballs above 10 jets (at y 1.84) with 320 sparks, at the start of each 16-beat phrase in acts 0 and 3.
+- **Hall haze** (2146–2177): banded haze through the whole hall, brightest in the beams.
+- **The image** (2184–2249): strong bloom around every light, a contrast that rises with the frame's peak brightness, a vignette (.86), a filmic (ACES) tone curve; bloom weakens by a quarter while the pyro burns.
+
+### (f) Crowd and performer
+
+- **The crowd** (1075–1088): 81 rows at z = 7 + .79 j, columns at x = .69 i for i = −44…44, loosely jittered, the centre aisle left free, rising with the rake, each dancer turned toward the stage with a little random scale; near, mid and far tiers by distance.
+- **A dancer** (994–1074): legs, a torso of varied build, neck, head, ears on the nearer dancers, one of 9 hair styles, up to 2 raised arms with elbows, and a phone with a lit screen on some.
+- **How the crowd moves** (864–916): each dancer has its own pace and drive; they move at half time, full time or stand listening; they jump with the beat except in acts 1 and 4.
+- **How the crowd looks** (917–993): jerseys, skin and hair in varied palettes, faces, phone screens.
+- **The performer** (1293–1360, 1427–1490): stands in the booth at (0, 3.41, −3.215); torso and head with 36 hair locks; nods and grooves with the beat and cheers between beats 12.4 and 22.3 of each act (not in act 1); the arms reach the console with an upper arm of .32 m and a forearm of .29 m, the reach at most .609 m.
+
+### (g) The show
+
+**Timing** (2335–2542): 128 beats a minute; the show loops every 90 s, 192 beats.
+
+- An act is 32 beats: act = floor(beat / 32) mod 6. A phrase is 16 beats: each opens with the act's main look and answers it with a cue for its last eight beats.
+- The kick is 1 on each beat and decays as exp(−5 · fraction of the beat).
+- The cue fades in over the first 1.35 beats of the phrase's second half and out over its last 1.15 beats (smootherstep both ways).
+
+**The cues** (2318–2333), one per phrase, in order (aim, LED motif, backdrop level, laser pattern, gel):
+
+| Phrase | Aim   | LED motif | Backdrop | Lasers | Gel    |
+| ------ | ----- | --------- | -------- | ------ | ------ |
+| 0      | open  | 1         | .26      | sheet  | c2ffff |
+| 1      | cross | 2         | .16      | split  | b28aff |
+| 2      | halo  | 3         | .07      | off    | 69ffdf |
+| 3      | relay | 4         | .23      | off    | b4eaff |
+| 4      | blade | 5         | .29      | split  | ffe6db |
+| 5      | iris  | 6         | .08      | orbit  | ff396a |
+| 6      | cross | 4         | .34      | sheet  | ffd685 |
+| 7      | open  | 3         | .18      | orbit  | fffaf0 |
+| 8      | relay | 1         | .12      | off    | ffb562 |
+| 9      | halo  | 6         | .05      | off    | ffe9cf |
+| 10     | blade | 2         | .11      | sheet  | ff72ce |
+| 11     | iris  | 5         | .15      | split  | e8ecff |
+
+- The six aims (2425–2451): open, cross, halo, relay, blade and iris, each a shape the whole rig draws together.
+
+**The palettes** (2348), two colours per act:
+
+| Act | First  | Second |
+| --- | ------ | ------ |
+| 0   | 4abaff | 6a22ff |
+| 1   | 24eece | 1252cd |
+| 2   | ff3f19 | b4043e |
+| 3   | ffb054 | f21b45 |
+| 4   | ff9f48 | 9056fa |
+| 5   | ff65cf | b63bff |
+
+- The solo View has its own: b048ff and 4822ae.
+
+**The fixtures** (2359–2424), per group: the beam's length and far-end width in metres, its level and its palette colour:
+
+| Group        | Length | Width | Level           | Colour |
+| ------------ | ------ | ----- | --------------- | ------ |
+| 0, apron     | 32     | 1.72  | .88 × .58       | first  |
+| 1, high rear | 45     | 1.82  | .88 × .26       | second |
+| 2, rails     | 39     | 1.75  | .59 × .35       | first  |
+| 3, ladders   | 45     | 1.44  | .29 × .54 × .45 | second |
+| 4, back row  | 45     | 1.75  | .88 × .58       | second |
+
+- The flown banks (2382–2418) chase along their battens; the rows hand the look on to each other (2419–2424).
+- The wash on rail 2: length 23 m, width 5.1 + .73 cos(.63 t) m.
+- A shutter (2306–2317) lights one of four interleaved circuits of each row at a time.
+- In acts 4–5 everything is dark but every second fixture of group 4, every third of group 0 (the second of each three), the rail-2 wash (act 4 only) and every sixth of group 1.
+- How a fixture turns to its aim (378–391): pan about the base's vertical axis, tilt about the yoke; a hanging fixture is the same fixture upside down.
+- The lens glow falls off as the level drops below .22.
+- The design reference gives beams as a far-end width at a length; the show model states zoom as a beam angle in degrees, and package D derives it from these.
+
+**Rails and battens:**
+
+- Each rail rises and falls 1.45 m about 17.6 m, one cycle about every 32 beats (11.23° of phase per beat), offset by .95 rad (54.4°) per step from the centre rail, and rolls up to 5.44° (.095 rad) about its length (2355).
+- The flown battens (679–714) move through three poses, crown, fold and arch, over a 192-beat cycle with smooth blends, and drop in banks at beats 32–61, 87–106 (a ripple) and 144–186, each bank a little after the one before.
+
+**Lasers** (2477–2541): the pattern changes every 8 beats within an act; dark in acts 1, 4 and 5, at 1.55 in act 2 and 2.1 otherwise; the cue's laser pattern (sheet, split or orbit) selects a bank; the base colour per act is 00ffac, ff1221 or ff8709.
+
+**Pyro**: fires at the start of each phrase in acts 0 and 3 (not in the solo View), its fireball rising over .19 s and dying between .54 and 1.06 s.
+
+### (h) Views
+
+The eight places a person watches from (2351–2353), at 16:9. Yaw 0 looks upstage at the LED wall; a positive yaw turns toward the audience's left. The field of view is vertical; a person's zoom (1 to 7) divides the tangent of its half angle.
+
+| View      | Position                                    | Pitch          | Yaw                      | Vertical field of view |
+| --------- | ------------------------------------------- | -------------- | ------------------------ | ---------------------- |
+| Floor     | (0, 2.58, 34); in acts 4–5 (17.3, 2.25, 32) | 11.75°; 14.04° | 0°; 43.2°                | 54°; 65°               |
+| In crowd  | (0, 1.67, 27)                               | 13.75°         | 0°                       | 54°; 65° in acts 4–5   |
+| Crane     | (13 sin .17t, 10 + 3 cos .23t, 42)          | .29°           | toward the plan's origin | 54°; 65°               |
+| Booth     | (0, 4.995, −5.84)                           | −9.68°         | 180°                     | 59°                    |
+| Solo      | (0, 3.55, 16)                               | 10.77°         | 0°                       | 54°                    |
+| Stage     | (11.11, 2.35, 5.69)                         | −11.4°         | 75.86°                   | 53°                    |
+| Hall      | (−12.6, 8.32, −12.1)                        | −6.53°         | 209.79°                  | 61°                    |
+| Front row | (0, 1.78, 5.76)                             | −6.02°         | 180°                     | 68°                    |
+
+- The crane sways over 37 s across and 27 s up and down (.17 and .23 rad a second).
+- The solo View looks at the solo set, which stands apart from the main stage.
+- Reachable moments in the reference: its Cue button from a pause gives 1.25, 16.25, 31.25, 46.25, 61.25 and 76.25 s; T gives 16.5 s and P 45.46 s.
+
+## 2. How it is built
+
+The engine's own system for each job (ADR 0038); the files are the code's to decide, and a package's entry in section 3 names what it owns.
+
+- **Geometry.** The Generator builds each shape from its design dimensions with the Geometry Script library on a `UDynamicMesh` (boxes and rounded boxes, cylinders and capsules, tori, revolves, sweeps along paths, extrusions, stairs; bevels, booleans, solidify, normals, UVs and material ids), with GeometryCore operators where it lacks something, at the detail the engine affords (real bevels, round sections, real perforation where it shows). Each mesh gets one material slot per finish and is saved as a Nanite static mesh by `MeshAssetWriter`, with deterministic ids (ADR 0034). Repeated shapes (fixtures, cabinets, barricades, pit units, dancers) are instanced.
+- **Surfaces.** Material expression graphs and material functions built in code by `MaterialAssetWriter`: a parent per kind of surface and an instance per finish. A pattern that is a texture (perforation, brushing, the LED diode grid) is baked by the Generator into a texture, so it filters and mips. Custom HLSL (`Shaders/`, mapped at `/Project/Perihelion` once the runtime module loads in `PostConfigInit`) only where a graph cannot say it: the generative screen content of the LED wall, the wings, the ribbons and the booth's small screens. No material lights itself: light comes from lights and Lumen, and emissive screens light the hall through Lumen.
+- **The show model.** The stage's own model in a lighting desk's vocabulary, owned by the show package (D), in Unreal's types (`FVector`, `FRotator`, `FLinearColor`, `FMath`):
+  - a **fixture** has pan and tilt (degrees), dimmer (0 to 1), colour (linear), zoom (beam angle, degrees) and strobe;
+  - a **rail** and a **flown batten** have a height, a roll (degrees) and, for a batten, a drop;
+  - a **laser** bank has a pattern, a colour and a level;
+  - **pyro** and **CO2** have cues;
+  - **the clock** gives seconds, beat, act and phrase.
+  - The built-in show is a program on that model that re-creates the reference's choreography (section 1(g)); a frame of it is a pure function of the clock. The show's global values reach the materials through the parameter collection `MPC_Show` (`ShowParameters`). The exact types and names are the code's to decide; this plan fixes the vocabulary.
+- **Light.** One movable spot light per fixture (384) in physical units under MegaLights, its cone angle from zoom, its intensity from dimmer, its colour, its strobe; a light function or IES profile gives the beam its texture. Ray-traced shadows only for the fixtures nearest the view, as measured (ADR 0036).
+- **Beams and air.** Exponential height fog with volumetric fog, lit through MegaLights' volume path, makes the beams: they are the spot lights' own scattering. Local fog volumes thicken the haze where the design shows it. An additive mesh stand-in for a beam only with a measurement that forces it, recorded beside it.
+- **Effects.** Niagara systems for haze, dust, CO2 jets, pyro fireballs and sparks; a burst may carry a short-lived light. How the lasers are drawn (Niagara beams or thin emissive meshes) is decided by package E by capture.
+- **Crowd and performer.** Dancer variants built by Geometry Script with `FRandomStream`, instanced, moving by world position offset driven by per-instance data and the show clock; ray tracing sees their rest pose. The performer is a skeletal mesh animated with the engine's IK.
+- **Cameras and image.** Each View is a cine camera with real lens values (focal length and sensor from the design's field of view); the post-process volume sets manual exposure, bloom, lens flares, grain, vignette, tone mapping and depth of field.
+- **Randomness.** `FRandomStream` with fixed seeds wherever variety is wanted (crowd, dust, sparks), so every run is the same and the result has the design's density and variety.
+- **Stage actor, director and Remote Control.** `APerihelionStage` owns every stage part (`UPerihelionStagePart`, found by class) and shows them one frame each tick; a director chooses between the built-in show and Remote Control. Remote Control reaches only the stage actor's functions (ADR 0037), each taking one struct in the desk's vocabulary, in the stage plan's metres and degrees. The command line holds a View and moment (`-PerihelionView=`, `-PerihelionTime=`, `-PerihelionPaused`), so captures are deterministic.
+- **What stays from the first foundation**: `GeneratorStep` and `GeneratorContext` (steps run in order: Textures 150, Materials 200, Meshes 300, Crowd 400, Map 900, and a step a package registers), `MeshAssetWriter`, `MaterialAssetWriter`, `StageSpace`, `StagePart`, `StageAssets`, `ShowParameters` and `Finish`. The three.js kernel and `OriginalRandom` are removed (package A2).
+
+## 3. Work packages
+
+**Order:** A2 lands first and alone. B1, B2, C, D, F and G then run in parallel; E builds on the show model D fixes first. H's tools exist; its comparison runs last.
+
+### Package A2: Foundation (#2342)
+
+- **Owns:** the `.uproject` (the `PostConfigInit` loading phase, the `GeometryScripting` plugin), both `.Build.cs`, the Generator's kernel (`GeneratorStep`, `GeneratorContext`, the writers), the glue from a Geometry Script `UDynamicMesh` to a saved Nanite static mesh with one slot per finish, and the helpers for material graphs; the removal of the three.js emulation and its Specs.
+- **Builds with:** Geometry Script, `FMeshDescription` conversion, `MeshAssetWriter`, `UMaterialEditingLibrary`.
+- **Done when:** `git grep` finds none of `ThreeMath`, `ThreePrimitives`, `OriginalGeometry`, `OriginalMeshDescription`, `CatmullRomCurve3`, `Shape2d`, `Earcut`, `Tessellation`, `MeshAssembly`, `TrussLattice` or `OriginalRandom` in `Source/`; a Spec builds a rounded box of design dimensions through the glue and finds its bounds in centimetres and one section per finish; `unreal:generate` writes it as a Nanite mesh.
+
+### Package B1: Venue structure (#2342)
+
+- **Owns:** trusses, the LED wall's frame and the wings' towers, hung, roof and ground trusses, rails and flown battens (structure and their moving roots), rigging hardware and the 54 cables, the hall (floor, rake, walls, balconies, roof, columns, ceiling), the platform, deck, risers, stairs and front of stage, the wing baffles and the washes.
+- **Builds with:** Geometry Script sweeps and boxes for the truss (chords, diagonals, verticals, at the section of 1(b)), instancing for repeated parts, one scene component per moving batten and rail, cable components or swept meshes re-aimed per frame.
+- **Done when:** `Perihelion.VenueLayout` asserts the sheet's facts (LED wall frame at (0, 10, −16.9), 26.076 × 17.085 m; 11 roof trusses from z −14 to 66; 40 pit units, 54 barricades, 17 wall columns per side, the risers at their places) to the millimetre; every opaque mesh is Nanite; captures of the Hall and Stage Views beside their reference frames.
+
+### Package B2: Venue props (#2342)
+
+- **Owns:** the moving head, designed as a real fixture (base, yoke, head as separate meshes whose pivots are the pan and tilt axes), its clamp and mounts, the ladders, the laser projectors, the PA, the CO2 and pyro nozzles, the booth set and the solo set's props.
+- **Builds with:** Geometry Script revolves for the head's barrel and lens, extrusions with bevels for the yoke, rounded boxes for the base; instancing for the 384 heads and 60 cabinets.
+- **Done when:** a Spec places the pan axis through the base's centre and the tilt axis .448 m above it, through the head's centre; the 60 cabinets, 6 laser projectors, 6 CO2 and 10 pyro nozzles stand at the sheet's places; a close capture of one head beside the reference's detailed unit.
+
+### Package C: Surfaces and screens (#2343)
+
+- **Owns:** the finish material and its 16 instances, the stage's other surfaces (section 1(d)), the screens (LED wall and wings, ribbons, rail strips, edge lights, balcony strips, spine LEDs, the booth's panel and small screens), the baked textures, the screen shaders.
+- **Builds with:** material graphs and functions; baked textures for perforation, brushing and the diode grid; Custom HLSL for generative screen content only, driven by `MPC_Show`; emissive screens as Lumen light sources.
+- **Done when:** `Perihelion.SurfaceMaterials`: every asset exists and compiles on SM6 with no error, with the usage flags its meshes need; captures of the LED wall in all six act looks and six cue motifs and a Front row close-up of the diode grid; the wall's colour visible on the crowd and the deck.
+
+### Package D: Show model and built-in show (#2344)
+
+- **Owns:** the show model (section 2), the rig layout (every fixture's slot: group, place, what it hangs from; the rails, battens and laser banks), the built-in show and its Specs, `ShowParameters`' fields.
+- **Builds with:** plain C++ in Unreal's types; the reference's score sampled in Node for the expected values.
+- **Done when:** Specs assert 384 fixtures (55/65/49/26/29/160) and 88 rays; at 16.5 s beat 35.2, act 1, phrase 2 (halo, motif 3, backdrop .07, gel 69ffdf) with the cue not yet faded in; pan, tilt, colour and dimmer of chosen fixtures at six or more moments within .1°, 1/255 and 1/255 of the sampled choreography; the same moment always gives the same frame.
+
+### Package E: Light, air, effects and image (#2344)
+
+- **Owns:** the 384 spot lights and the lens glow driven by the show model, the fog and local fog volumes, the Niagara systems (haze, dust, CO2 jets, pyro, sparks), the lasers, the post-process volume and exposure, `DefaultEngine.ini` keys these need.
+- **Builds with:** MegaLights spot lights with light functions or IES profiles, volumetric fog, Niagara, the post-process volume.
+- **Done when:** `Perihelion.RigLights`: 384 spot lights, each aimed along its fixture's head within .1°; captures of all eight Views with beams, pools, lasers, CO2, pyro and dust beside their reference frames; the frame cost of lights, fog and effects recorded with `--perf`; the set of shadowed lights fixed by that measurement.
+
+### Package F: Crowd and performer (#2345)
+
+- **Owns:** the dancer variants, the crowd's layout and its motion, the crowd's surfaces, the performer's skeletal mesh, its animation and its surfaces, a `Perihelion.Crowd` console variable.
+- **Builds with:** Geometry Script and `FRandomStream` for the variants and the layout, instanced meshes with world position offset and per-instance data, a skeletal mesh with the engine's IK for the performer. How many variants the variety needs is the code's to decide by capture.
+- **Done when:** `Perihelion.CrowdLayout`: 7,198 dancers in near, mid and far tiers of 568, 4,049 and 2,581, the aisle free, rows and columns at the sheet's spacing; `Perihelion.PerformerPose`: upper arm .32 m and forearm .29 m, reach at most .609 m; frame time measured with and without the crowd.
+
+### Package G: Stage actor, director, Views, Remote Control and map (#2346)
+
+- **Owns:** `APerihelionStage` and its command structs, the director, the Views as cine cameras, the stage map's step (the stage actor, the fog and post-process actors E configures), `DefaultRemoteControl.ini`, `DefaultGame.ini`, the launch switches, `apps/stage/README.md`.
+- **Builds with:** cine camera actors, `UFUNCTION(BlueprintCallable)` functions taking one struct each.
+- **Done when:** `Perihelion.Views`: the Floor View stands at (−3400, 0, 258) cm with a 54° vertical field of view; `Perihelion.Director`: control passes to Remote Control and back; `Perihelion.PerihelionStage`: every function is `BlueprintCallable` with one struct parameter in the stage plan's metres and degrees.
+
+### Package H: Tools and comparison (#2347, the #2346 script)
+
+- **Owns:** the workspace's command line for captures, Remote Control and the reference (`unreal:capture`, `unreal:remote`, `reference:capture`, `reference:bench`, `compare:frames`), the vendored `reference/Perihelion.html` and [`comparison.md`](comparison.md).
+- **Done when:** captures take `--view` and `--time`; `unreal:remote` changes the running stage over HTTP and WebSocket; 8 Views × 6 moments captured on both sides; frame times at 2560×1440 and 1920×1080 measured the same way; [`comparison.md`](comparison.md) filled.
+
+## 4. Decisions
+
+1. **One fixture, fully detailed.** All 384 heads are the detailed moving head of section 1(c), Nanite, with no swap to a simpler model near the camera.
+2. **The crowd's motion stays light.** Nanite instances with world position offset limited to about 50 cm; ray tracing sees the rest pose; where Nanite's normals miss the motion, the material rebuilds them from the pose.
+3. **One material slot per finish.** A mesh carries one polygon group per finish, each a material slot with that finish's instance; no finish id is stored in a vertex.
+4. **Moving parts.** One scene component per rail and batten, set each tick; the heads' base, yoke and head as three instanced meshes updated in one batch per frame; 384 movable spot lights; if MegaLights is unstable on Metal, only the fixtures nearest the view are shadowed.
+5. **No screen-space derivatives on Nanite.** Custom HLSL on a Nanite material uses no `ddx` or `fwidth`, since Nanite shades in compute on Metal; the screens are non-Nanite planes, so their derivatives stay valid.
+6. **Manual exposure.** Physical-camera exposure, auto exposure off, light units chosen so the brightest screen and a fully lit beam sit where the reference frames put them; the tone curve and bloom are the post-process volume's.
+7. **Solo View in the same map.** The solo set stands in the same map at an offset, and the main stage's parts hide while the View is isolated.
+8. **The stage actor is the director object.** Remote Control has no preset; it reaches the stage actor's functions (ADR 0037).
+9. **The reference is vendored.** `Perihelion.html` stays in the repository, MIT-licensed with its notice, for reading the design, capturing the reference frames and sampling the choreography.
+10. **Determinism.** Everything that moves follows the show clock, randomness comes from fixed seeds, and the transport is set from the command line.

@@ -186,6 +186,45 @@ export class AutomationReportUnreadable extends Schema.TaggedError<
 }
 
 /**
+ * An agent-mode run of the engine ended with 0, but its result file says it did not end well: the engine did not call
+ * it ok, or it logged an error.
+ */
+export class EngineRunUnclean extends Schema.TaggedError<
+  EngineRunUnclean,
+  {
+    readonly brand: unique symbol;
+  }
+>()('EngineRunUnclean', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the reason or the errors logged.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * An agent-mode run of the engine ended without a readable result file: it wrote none, or one that is not a result.
+ */
+export class EngineResultUnreadable extends Schema.TaggedError<
+  EngineResultUnreadable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('EngineResultUnreadable', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the file and why.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * clang-format could not format a source file: the file does not parse, or the style is invalid.
  */
 export class SourceUnformattable extends Schema.TaggedError<
@@ -219,6 +258,66 @@ export class SourcesUnformatted extends Schema.TaggedError<
 }) {
   /**
    * What a person reads when the check fails: the message, which lists the files and names the fix.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * A capture ended without every file it should have written, though the engine exited 0, as a run that quit before its
+ * frame or whose capture failed leaves it: the files missing from the captures folder.
+ */
+export class CaptureIncomplete extends Schema.TaggedError<
+  CaptureIncomplete,
+  {
+    readonly brand: unique symbol;
+  }
+>()('CaptureIncomplete', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the files missing.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * A programmer command names nothing to program, or names it twice: no Fixture (`--id`, or `--group` with or without
+ * `--index`) or no truss (`--rail` or `--flown`), which the stage would pass over in silence.
+ */
+export class ProgrammerTargetUnnamed extends Schema.TaggedError<
+  ProgrammerTargetUnnamed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ProgrammerTargetUnnamed', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the flags to give.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * A request to the running stage over Remote Control failed: nothing listened, it refused the request, its answer was
+ * unreadable or the command was one the stage cannot take, as the client's message says.
+ */
+export class RemoteRequestFailed extends Schema.TaggedError<
+  RemoteRequestFailed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('RemoteRequestFailed', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the client's message, which names the address or the refusal.
    */
   override get [CliError.userMessage]() {
     return this.message;

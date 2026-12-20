@@ -13,7 +13,7 @@ namespace Perihelion
 /**
  * One part of the stage (the venue, the rig's light, the air, the crowd, the performer): a component the stage actor owns. The stage finds every concrete subclass of this class in the runtime
  * module and creates one of each as a default subobject named after its class, in the order of the class names, so a new part needs no shared list: a subclass is enough. Every part is attached
- * to the stage's root, which stands at the original's origin.
+ * to the stage's root, which stands at the stage plan's origin.
  */
 UCLASS(Abstract)
 class PERIHELION_API UPerihelionStagePart : public USceneComponent

@@ -23,7 +23,7 @@ namespace Perihelion
 	/** How a mesh asset is built. */
 	struct FMeshAssetSettings
 	{
-		/** Whether Nanite renders the mesh: every opaque mesh of the stage (the port plan's decision 1). */
+		/** Whether Nanite renders the mesh: every opaque mesh of the stage. */
 		bool bIsNanite = true;
 
 		/**
@@ -38,8 +38,20 @@ namespace Perihelion
 
 	namespace MeshAssetWriter
 	{
-		/** Every finish's slot paired with its material instance, for a mesh an `FMeshAssembly` built. */
+		/** An opaque body's mesh: Nanite reduces it as it sees fit. */
+		inline constexpr FMeshAssetSettings Solid{};
+
+		/** An opaque mesh of members a few centimetres thin (tubes, rods, cables, slats): Nanite, its fallback keeping every triangle so none drops out of ray-traced shadows and reflections. */
+		inline constexpr FMeshAssetSettings Thin{.bKeepsEveryTriangle = true};
+
+		/** A mesh Nanite does not render: the screens and emitters, which light the stage as emissive light sources, and a face whose material shades with screen derivatives. */
+		inline constexpr FMeshAssetSettings NotNanite{.bIsNanite = false};
+
+		/** Every finish's slot, by material id (`FinishMaterialId`): each `MaterialSlot` of its material instance. */
 		TArray<FMeshSlot> FinishSlots();
+
+		/** The slot a material draws, named as the material is: `M_Wall`'s slot is `M_Wall`, `MI_Finish_CoatedBody`'s `MI_Finish_CoatedBody`. */
+		FMeshSlot MaterialSlot(const FString& Material);
 
 		/**
 		 * Builds a static mesh asset at `StageAssets::MeshPath(Name)` from a mesh description (normals as given, no light map UVs, tangents from the build), each polygon group drawn with the

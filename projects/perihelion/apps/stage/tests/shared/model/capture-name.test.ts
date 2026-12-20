@@ -8,7 +8,7 @@ import { CaptureName } from '#src/shared/model/capture-name.ts';
  */
 const isCaptureName = Schema.is(CaptureName);
 
-describe('CaptureName', () => {
+describe('Capture name', () => {
   it.each([
     {
       name: 'front',

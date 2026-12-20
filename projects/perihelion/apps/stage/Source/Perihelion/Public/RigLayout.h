@@ -142,6 +142,18 @@ namespace Perihelion
 
 	namespace RigLayout
 	{
+		/** How far under its truss's centre a hung head's pivot sits, metres. */
+		inline constexpr double HangDrop = 0.83;
+
+		/** The ladders' x, metres either side of the centre line. */
+		inline constexpr double LadderX = 22.96;
+
+		/** The pyro units' distances from the centre line, metres, one either side: the apron leaves out every head within .8 m of one. */
+		inline constexpr double FlameUnitOffsets[] = {6.0, 13.2, 15.6, 20.4, 25.2};
+
+		/** How far in front of its housing's centre (toward the audience) a laser projector's aperture sits, metres. */
+		inline constexpr double LaserApertureDepth = 0.218;
+
 		/** Every moving head, group by group in `EFixtureGroup` order, along each row from -x to +x (a ladder from the floor up, the audience's left one first), `FixtureCount` in all. */
 		PERIHELION_API TConstArrayView<FRigFixture> Fixtures();
 
@@ -156,5 +168,11 @@ namespace Perihelion
 
 		/** The flown bank of a group, 0 to 3, or none for a group on the stage. */
 		PERIHELION_API TOptional<int32> FlownBank(EFixtureGroup Group);
+
+		/** A rail's or flown batten's state at rest: level at its height in the plot (`FRail::Position`, `FFlownBatten::Position`). */
+		PERIHELION_API FTrussState RestState(ECarrier Carrier, int32 Index);
+
+		/** A carrier's frame in the stage plan for a state: a rail or flown batten at its rest across the stage and along the hall, raised to the state's height and tilted by its tilt about z; the plan itself for a fixed one. */
+		PERIHELION_API FTransform CarrierTransform(ECarrier Carrier, int32 Index, const FTrussState& State);
 	}
 }

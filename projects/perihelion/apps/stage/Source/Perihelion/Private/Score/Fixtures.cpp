@@ -12,10 +12,7 @@ namespace Perihelion::Score
 			return Fixture.PlanPosition;
 		}
 
-		const FVector CarrierAtRest = Fixture.PlanPosition - Fixture.Position;
-		const FVector Tilted = FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(Carrier->Tilt)).RotateVector(Fixture.Position);
-
-		return FVector(CarrierAtRest.X, Carrier->Height, CarrierAtRest.Z) + Tilted;
+		return RigLayout::CarrierTransform(Fixture.Carrier, Fixture.CarrierIndex, *Carrier).TransformPosition(Fixture.Position);
 	}
 
 	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* const Carrier)

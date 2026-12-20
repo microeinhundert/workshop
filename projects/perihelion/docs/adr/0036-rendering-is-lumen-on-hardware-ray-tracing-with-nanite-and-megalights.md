@@ -1,6 +1,6 @@
 # Rendering is Lumen on hardware ray tracing, with Nanite and MegaLights
 
-- Status: accepted
+- Status: accepted, amended by [0038](0038-the-original-is-the-design-reference-and-the-stage-is-built-with-the-engines-own-systems.md) (beams are the lights' scattering in volumetric fog; Niagara for particles)
 - Date: 2026-12-20
 - Issue: #2341 (spec #2317)
 
@@ -28,3 +28,4 @@ Each key in the file carries a comment saying why it is set, citing the engine s
 
 - Every frame and performance claim is measured with `npm run unreal:capture -- --perf <seconds>` on the host, comparing against the original at the same resolution.
 - Measured on the host (issue #2339, the research note's "Answers from the host"): SM6, ray tracing, Nanite, Lumen on hardware ray tracing and MegaLights run on the M2 Max; the shader folder maps once the runtime module loads in `PostConfigInit`; agent-mode captures work. MegaLights' frame time is steady with a few shadowed lights and swings with hundreds, so the score shadows only the fixtures nearest the view; TSR costs 7 ms at 2560 by 1440.
+- Amended by 0038 (2026-12-20): the visible beams are the spot lights' own scattering in volumetric fog (exponential height fog with volumetric fog, lit through MegaLights' volume path, with local fog volumes where the haze thickens), never a second, hand-shaded layer; an additive mesh stand-in for a beam is used only where a capture or a frame-time measurement shows the fog cannot carry it, and that measurement is recorded beside it. Haze, dust, CO2 jets, pyro and sparks are Niagara systems; the image is a cine camera's and the post-process volume's (exposure, bloom, flares, grain, vignette, tone mapping, depth of field), not a post-process material that re-creates the original's grade.

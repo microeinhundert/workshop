@@ -1,6 +1,6 @@
 import { provideBuilt, unindent } from '@microeinhundert/effect-kit';
 import { failing, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Ref, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Ref, String, Tuple } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { StageProject } from '#src/shared/api/stage-project.ts';
@@ -180,29 +180,43 @@ const mcpRecordFolderOf = (command: ChildProcess.Command) => {
 };
 
 /**
- * A file a stand-in engine program writes before it starts.
+ * A file a stand-in engine program writes before it starts: the folder it goes into and its name.
  */
-interface WrittenFile {
-  readonly file: string;
-  /**
-   * The folder the file goes into, read from the program's command line; none for a program that writes no file.
-   */
-  readonly folderOf: (command: ChildProcess.Command) => Option.Option<string>;
+type WrittenFile = readonly [folder: string, file: string];
+
+/**
+ * The files a stand-in engine program writes before it starts, read from its command line, and their text.
+ */
+interface WrittenFiles {
+  readonly filesOf: (command: ChildProcess.Command) => readonly WrittenFile[];
   readonly text: string;
 }
 
 /**
- * Runs an effect whose processes write a file before they start, as the engine does before it ends; for an effect run
+ * The file of the name a program writes into the folder its command line names, none for a program that names none.
+ */
+const fileInFolder = (folderOf: (command: ChildProcess.Command) => Option.Option<string>, file: string) => {
+  return (command: ChildProcess.Command): readonly WrittenFile[] => {
+    return Option.toArray(
+      Option.map(folderOf(command), (folder) => {
+        return Tuple.make(folder, file);
+      }),
+    );
+  };
+};
+
+/**
+ * Runs an effect whose processes write files before they start, as the engine does before it ends; for an effect run
  * under {@link withScriptedProcesses}.
  */
-const withWrittenFile = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, { file, folderOf, text }: WrittenFile) {
+const withWrittenFiles = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, { filesOf, text }: WrittenFiles) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   /**
-   * Writes the file into a folder, which it creates first.
+   * Writes a file into its folder, which it creates first.
    */
-  const write = Effect.fnUntraced(function* (folder: string) {
+  const write = Effect.fnUntraced(function* ([folder, file]: WrittenFile) {
     yield* fileSystem.makeDirectory(folder, {
       recursive: true,
     });
@@ -212,7 +226,10 @@ const withWrittenFile = Effect.fnUntraced(function* <Value, Failure, Requirement
   return yield* Effect.updateService(effect, ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
     return ChildProcessSpawner.make(
       Effect.fnUntraced(function* (command) {
-        yield* Effect.transposeOption(Option.map(folderOf(command), write));
+        yield* Effect.forEach(filesOf(command), write, {
+          concurrency: 1,
+          discard: true,
+        });
 
         return yield* spawner.spawn(command);
       }),
@@ -225,9 +242,8 @@ const withWrittenFile = Effect.fnUntraced(function* <Value, Failure, Requirement
  * as the engine does before it ends; for an effect run under {@link withScriptedProcesses}.
  */
 export const withAutomationReport = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, report: string) => {
-  return withWrittenFile(effect, {
-    file: 'index.json',
-    folderOf: reportFolderOf,
+  return withWrittenFiles(effect, {
+    filesOf: fileInFolder(reportFolderOf, 'index.json'),
     text: report,
   });
 };
@@ -237,9 +253,132 @@ export const withAutomationReport = <Value, Failure, Requirements>(effect: Effec
  * the client does before it ends; for an effect run under {@link withScriptedProcesses}.
  */
 export const withMcpRecord = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, record: string) => {
-  return withWrittenFile(effect, {
-    file: 'mcp.json',
-    folderOf: mcpRecordFolderOf,
+  return withWrittenFiles(effect, {
+    filesOf: fileInFolder(mcpRecordFolderOf, 'mcp.json'),
     text: record,
   });
+};
+
+/**
+ * The folder beside a stand-in project that stands in for the engine's log folder, where an agent-mode run writes its
+ * result file (the stand-in layout's `editorLogs`).
+ */
+const STAND_IN_LOGS = 'Saved/Logs';
+
+/**
+ * The result file an agent-mode run of the engine's command line writes into the log folder beside its project, as the
+ * process the scripted spawner starts (its process id is always 1); none for another run.
+ */
+const resultFileOf = (command: ChildProcess.Command): readonly WrittenFile[] => {
+  const args = argumentsOf(command);
+
+  if (!ChildProcess.isStandardCommand(command) || !String.endsWith(command.command, '/UnrealEditor-Cmd') || !Array.contains(args, '-AgentMode')) {
+    return [];
+  }
+
+  return pipe(
+    Array.head(args),
+    Option.map((project) => {
+      return Tuple.make(pipe(project, String.replace(/[^/]+$/u, STAND_IN_LOGS)), 'UnrealEditor-Cmd-1.result.json');
+    }),
+    Option.toArray,
+  );
+};
+
+/**
+ * Runs an effect whose agent-mode runs of the engine's command line write the given result file into the log folder, as
+ * the engine does before it ends; for an effect run under {@link withScriptedProcesses}.
+ */
+export const withEngineResult = (result: string) => {
+  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
+    return withWrittenFiles(effect, {
+      filesOf: resultFileOf,
+      text: result,
+    });
+  };
+};
+
+/**
+ * The result file of an agent-mode run the engine calls ok, with nothing logged as an error, beside the fields the
+ * command does not read.
+ */
+export const CLEAN_RESULT_TEXT = unindent`
+  {
+   "schema": 1,
+   "kind": "ue_process_result",
+   "exit_code": 0,
+   "reason": "ok",
+   "agent_mode": true,
+   "exe": "UnrealEditor-Cmd",
+   "pid": 1,
+   "log": {"errors": 0, "warnings": 0, "errors_by_category": {}, "warnings_by_category": {}, "first_errors": []}
+  }
+`;
+
+/**
+ * The result file of an agent-mode run that exited with 0 but logged an error of the Generator's.
+ */
+export const UNCLEAN_RESULT_TEXT = unindent`
+  {
+   "schema": 1,
+   "kind": "ue_process_result",
+   "exit_code": 0,
+   "reason": "ok",
+   "agent_mode": true,
+   "exe": "UnrealEditor-Cmd",
+   "pid": 1,
+   "log": {"errors": 1, "warnings": 1, "errors_by_category": {"LogPerihelionGenerate": 1}, "warnings_by_category": {"LogSavePackage": 1}, "first_errors": ["LogPerihelionGenerate: The Generator failed: The engine could not save /Game/Generated/Materials/Surface."]}
+  }
+`;
+
+/**
+ * The switch that names a capture.
+ */
+const CAPTURE_SWITCH = '-AgentCapture=';
+
+/**
+ * What the engine's agent capture writes for a capture of the name, by the end of each file's name: the frame, its
+ * record and, where frame times are asked, their record.
+ */
+export const CAPTURE_FILE_ENDINGS = ['.png', '.json', '.perf.json'];
+
+/**
+ * The files a run of the game captures, in the captures folder beside its project: those of the endings written, the
+ * frame times only where the run measures them; none for a run that captures nothing.
+ */
+const captureFilesOf = (endings: readonly string[]) => {
+  return (command: ChildProcess.Command): readonly WrittenFile[] => {
+    const args = argumentsOf(command);
+    const measures = Array.some(args, String.startsWith('-AgentPerf='));
+
+    return Option.all([Array.head(args), Array.findFirst(args, String.startsWith(CAPTURE_SWITCH))]).pipe(
+      Option.map(([project, capture]) => {
+        const folder = pipe(project, String.replace(/[^/]+$/u, 'Saved/Agent'));
+        const name = pipe(capture, String.slice(CAPTURE_SWITCH.length));
+
+        const written = Array.filter(endings, (ending) => {
+          return ending !== '.perf.json' || measures;
+        });
+
+        return Array.map(written, (ending) => {
+          return Tuple.make(folder, pipe(name, String.concat(ending)));
+        });
+      }),
+      Option.getOrElse(Function.constant([])),
+    );
+  };
+};
+
+/**
+ * Runs an effect whose runs of the game write the files of their capture before they start, as the engine's agent
+ * capture does before it ends: those of the endings given, every one by default; for an effect run under
+ * {@link withScriptedProcesses}.
+ */
+export const withCaptureFiles = (endings: readonly string[] = CAPTURE_FILE_ENDINGS) => {
+  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
+    return withWrittenFiles(effect, {
+      filesOf: captureFilesOf(endings),
+      text: 'captured',
+    });
+  };
 };

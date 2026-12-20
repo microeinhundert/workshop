@@ -11,6 +11,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 
+#include "Score.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/LaunchSwitches.h"

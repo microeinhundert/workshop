@@ -11,27 +11,27 @@ void FStageSpaceSpec::Define()
 {
 	Describe(TEXT("Position"), [this]() {
 		It(TEXT("places the stage upstage of the audience, along +X"), [this]() {
-			// The original's LED wall stands 16.9 m upstage, at z = -16.9.
+			// The LED wall stands 16.9 m upstage, at z = -16.9 on the stage plan.
 			TestEqual(TEXT("LED wall"), Perihelion::StageSpace::Position(FVector(0.0, 0.0, -16.9)), FVector(1690.0, 0.0, 0.0));
 		});
 
-		It(TEXT("keeps stage right of the audience at +Y"), [this]() {
+		It(TEXT("keeps the audience's right at +Y"), [this]() {
 			TestEqual(TEXT("Right wing"), Perihelion::StageSpace::Position(FVector(15.6, 0.0, 0.0)), FVector(0.0, 1560.0, 0.0));
 		});
 
-		It(TEXT("lifts the original's height to +Z, in centimetres"), [this]() {
+		It(TEXT("lifts the plan's height to +Z, in centimetres"), [this]() {
 			TestEqual(TEXT("LED wall centre"), Perihelion::StageSpace::Position(FVector(0.0, 10.0, 0.0)), FVector(0.0, 0.0, 1000.0));
 		});
 	});
 
 	Describe(TEXT("Direction"), [this]() {
 		It(TEXT("keeps a direction's length"), [this]() {
-			const FVector Original(0.032, 1.0, 0.34);
+			const FVector Aim(0.032, 1.0, 0.34);
 
-			TestEqual(TEXT("Length"), Perihelion::StageSpace::Direction(Original).Size(), Original.Size(), UE_DOUBLE_KINDA_SMALL_NUMBER);
+			TestEqual(TEXT("Length"), Perihelion::StageSpace::Direction(Aim).Size(), Aim.Size(), UE_DOUBLE_KINDA_SMALL_NUMBER);
 		});
 
-		It(TEXT("turns the original's right-handed axes into Unreal's left-handed ones"), [this]() {
+		It(TEXT("turns the plan's right-handed axes into Unreal's left-handed ones"), [this]() {
 			const FVector Right = Perihelion::StageSpace::Direction(FVector::XAxisVector);
 			const FVector Up = Perihelion::StageSpace::Direction(FVector::YAxisVector);
 			const FVector TowardAudience = Perihelion::StageSpace::Direction(FVector::ZAxisVector);
@@ -41,17 +41,17 @@ void FStageSpaceSpec::Define()
 	});
 
 	Describe(TEXT("Rotation"), [this]() {
-		It(TEXT("carries a quarter turn about the original's up axis from stage right to upstage"), [this]() {
-			// three.js turns +x a quarter about +y onto -z, the original's upstage, which Unreal calls +X (the port plan's check case).
+		It(TEXT("turns the audience's right a quarter about up onto upstage"), [this]() {
+			// A quarter turn about the plan's up axis carries +x (the audience's right) onto -z (upstage), which Unreal calls +X.
 			const FQuat QuarterAboutUp(FVector::YAxisVector, UE_DOUBLE_HALF_PI);
 
 			const FVector Turned = Perihelion::StageSpace::Rotation(QuarterAboutUp).RotateVector(Perihelion::StageSpace::Direction(FVector::XAxisVector));
 
-			TestEqual(TEXT("Turned stage right"), Turned, FVector(1.0, 0.0, 0.0), UE_DOUBLE_KINDA_SMALL_NUMBER);
+			TestEqual(TEXT("Turned right"), Turned, FVector(1.0, 0.0, 0.0), UE_DOUBLE_KINDA_SMALL_NUMBER);
 		});
 
-		It(TEXT("carries a quarter turn about the original's x axis from up toward the audience"), [this]() {
-			// three.js turns +y a quarter about +x onto +z, toward the audience, which Unreal calls -X.
+		It(TEXT("turns up a quarter about the audience's right onto toward the audience"), [this]() {
+			// A quarter turn about the plan's x axis carries +y (up) onto +z (toward the audience), which Unreal calls -X.
 			const FQuat QuarterAboutRight(FVector::XAxisVector, UE_DOUBLE_HALF_PI);
 
 			const FVector Turned = Perihelion::StageSpace::Rotation(QuarterAboutRight).RotateVector(Perihelion::StageSpace::Direction(FVector::YAxisVector));
@@ -59,28 +59,34 @@ void FStageSpaceSpec::Define()
 			TestEqual(TEXT("Turned up"), Turned, FVector(-1.0, 0.0, 0.0), UE_DOUBLE_KINDA_SMALL_NUMBER);
 		});
 
-		It(TEXT("turns any carried direction as the original's turn turns the original one"), [this]() {
-			const FQuat Original = FQuat(FVector(0.3, -0.8, 0.52).GetSafeNormal(), 1.17);
+		It(TEXT("turns any converted direction as the plan's turn turns the plan's direction"), [this]() {
+			const FQuat Turn = FQuat(FVector(0.3, -0.8, 0.52).GetSafeNormal(), 1.17);
 			const FVector Aim(0.032, 1.0, 0.34);
 
-			const FVector Carried = Perihelion::StageSpace::Rotation(Original).RotateVector(Perihelion::StageSpace::Direction(Aim));
+			const FVector Converted = Perihelion::StageSpace::Rotation(Turn).RotateVector(Perihelion::StageSpace::Direction(Aim));
 
-			TestEqual(TEXT("Carried turn"), Carried, Perihelion::StageSpace::Direction(Original.RotateVector(Aim)), UE_DOUBLE_KINDA_SMALL_NUMBER);
+			TestEqual(TEXT("Converted turn"), Converted, Perihelion::StageSpace::Direction(Turn.RotateVector(Aim)), UE_DOUBLE_KINDA_SMALL_NUMBER);
 		});
 	});
 
 	Describe(TEXT("Scale"), [this]() {
-		It(TEXT("swaps a size's axes as a direction's, without a sign"), [this]() {
+		It(TEXT("swaps a scale's axes as a direction's, without a sign"), [this]() {
 			TestEqual(TEXT("Scale"), Perihelion::StageSpace::Scale(FVector(1.0, 2.0, 3.0)), FVector(3.0, 1.0, 2.0));
 		});
 	});
 
-	Describe(TEXT("Transform"), [this]() {
-		It(TEXT("places a carried position where the original's transform places the original one"), [this]() {
-			// three.js scales (1, 0, 0) by (2, 1, 1) to (2, 0, 0), turns it a quarter about +y to (0, 0, -2) and moves it by (1, 2, 3) to (1, 2, 1) m.
-			const FTransform Original(FQuat(FVector::YAxisVector, UE_DOUBLE_HALF_PI), FVector(1.0, 2.0, 3.0), FVector(2.0, 1.0, 1.0));
+	Describe(TEXT("Size"), [this]() {
+		It(TEXT("models a 26 m wide, 17 m high, 0.3 m deep wall 30 cm along X, 2600 cm along Y and 1700 cm along Z"), [this]() {
+			TestEqual(TEXT("Size"), Perihelion::StageSpace::Size(FVector(26.0, 17.0, 0.3)), FVector(30.0, 2600.0, 1700.0), UE_DOUBLE_KINDA_SMALL_NUMBER);
+		});
+	});
 
-			const FVector Placed = Perihelion::StageSpace::Transform(Original).TransformPosition(Perihelion::StageSpace::Position(FVector(1.0, 0.0, 0.0)));
+	Describe(TEXT("Transform"), [this]() {
+		It(TEXT("places a converted position where the plan's transform places the plan's position"), [this]() {
+			// Scaling (1, 0, 0) by (2, 1, 1) gives (2, 0, 0), a quarter turn about +y gives (0, 0, -2), and moving by (1, 2, 3) gives (1, 2, 1) m on the plan.
+			const FTransform Plan(FQuat(FVector::YAxisVector, UE_DOUBLE_HALF_PI), FVector(1.0, 2.0, 3.0), FVector(2.0, 1.0, 1.0));
+
+			const FVector Placed = Perihelion::StageSpace::Transform(Plan).TransformPosition(Perihelion::StageSpace::Position(FVector(1.0, 0.0, 0.0)));
 
 			TestEqual(TEXT("Placed"), Placed, FVector(-100.0, 100.0, 200.0), UE_DOUBLE_KINDA_SMALL_NUMBER);
 		});

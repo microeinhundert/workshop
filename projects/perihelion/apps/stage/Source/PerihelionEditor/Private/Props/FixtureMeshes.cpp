@@ -1,0 +1,219 @@
+#include "Props/FixtureMeshes.h"
+
+namespace Perihelion::FixtureMeshes
+{
+	namespace
+	{
+		constexpr int32 Body = FinishMaterialId(EFinish::CoatedBody);
+		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
+		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
+
+		/** A thin annular fin around the head's axis at a depth, from inside the barrel out to a radius, its rim rounded. */
+		void AddFin(FPlanModel& Model, const double Z, const double OuterRadius, const double Thickness, const int32 Material)
+		{
+			const double Half = 0.5 * Thickness;
+			const TArray<FVector2D> Profile = {FVector2D(0.15, -Half), FVector2D(OuterRadius - Half, -Half), FVector2D(OuterRadius - 0.3 * Half, -0.7 * Half), FVector2D(OuterRadius, 0.0), FVector2D(OuterRadius - 0.3 * Half, 0.7 * Half),
+				FVector2D(OuterRadius - Half, Half), FVector2D(0.15, Half)};
+			Model.Turned(FVector(0.0, 0.0, Z), FVector::ZAxisVector, Profile, Material, BarrelSegments);
+		}
+	}
+
+	FPlanModel Base()
+	{
+		FPlanModel Model = FPlanModel::ForProp();
+		Model.Block(FVector(0.0, -0.448, 0.0), FVector(0.68, 0.146, 0.414), 0.03, Body);
+		Model.Block(FVector(0.0, -0.38, 0.0), FVector(0.632, 0.039, 0.389), 0.012, Matte);
+
+		// The pan bearing: four turned rings stepping in toward the yoke's bridge.
+		Model.Drum(FVector(0.0, -0.36, 0.0), FVector::YAxisVector, 0.185, 0.016, 0.003, Trim);
+		Model.Drum(FVector(0.0, -0.349, 0.0), FVector::YAxisVector, 0.174, 0.016, 0.003, Matte);
+		Model.Drum(FVector(0.0, -0.332, 0.0), FVector::YAxisVector, 0.184, 0.016, 0.004, Body);
+		Model.Drum(FVector(0.0, -0.317, 0.0), FVector::YAxisVector, 0.169, 0.016, 0.003, Trim);
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			// The rubber skids.
+			Model.Block(FVector(0.248 * Side, -0.534, 0.0), FVector(0.122, 0.043, 0.301), 0.015, Matte);
+
+			// The control panel on each long face: a recessed plate, a display and four buttons, the last one lit.
+			Model.Block(FVector(0.0, -0.43, 0.208 * Side), FVector(0.203, 0.071, 0.008), 0.003, Matte);
+			Model.Block(FVector(-0.032 * Side, -0.429, 0.214 * Side), FVector(0.094, 0.035, 0.005), 0.002, FinishMaterialId(EFinish::MeterBars));
+
+			for (int32 Button = 0; Button < 4; ++Button)
+			{
+				Model.Drum(FVector((0.034 + 0.015 * Button) * Side, -0.431, 0.216 * Side), FVector::ZAxisVector, 0.005, 0.006, 0.0015, Button == 3 ? FinishMaterialId(EFinish::LitControlGreen) : Trim, 16);
+			}
+
+			// The vents either side of the panel.
+			for (int32 Slat = 0; Slat < 11; ++Slat)
+			{
+				for (const double Face : {-1.0, 1.0})
+				{
+					Model.Block(FVector((0.122 + 0.017 * Slat) * Side, -0.432, 0.207 * Face), FVector(0.01, 0.054, 0.006), 0.0019, Matte);
+				}
+			}
+
+			for (const double Face : {-1.0, 1.0})
+			{
+				Model.Drum(FVector(0.301 * Side, -0.49, 0.209 * Face), FVector::ZAxisVector, 0.006, 0.006, 0.0015, Trim, 16);
+			}
+
+			// The end plate with its carry handle and the three connectors under it.
+			Model.Block(FVector(0.341 * Side, -0.447, 0.0), FVector(0.008, 0.08, 0.28), 0.003, Matte);
+			Model.Cable({FVector(0.343 * Side, -0.41, -0.125), FVector(0.366 * Side, -0.408, -0.112), FVector(0.377 * Side, -0.405, -0.06), FVector(0.378 * Side, -0.404, 0.0), FVector(0.377 * Side, -0.405, 0.06), FVector(0.366 * Side, -0.408, 0.112),
+							FVector(0.343 * Side, -0.41, 0.125)},
+				0.008, Trim);
+
+			for (int32 Connector = -1; Connector <= 1; ++Connector)
+			{
+				Model.Drum(FVector(0.349 * Side, -0.468, 0.087 * Connector), FVector::XAxisVector, 0.03, 0.014, 0.003, Trim);
+				Model.Drum(FVector(0.356 * Side, -0.468, 0.087 * Connector), FVector::XAxisVector, 0.023, 0.006, 0.0015, Matte);
+			}
+		}
+
+		return Model;
+	}
+
+	FPlanModel Yoke()
+	{
+		FPlanModel Model = FPlanModel::ForProp();
+		Model.Block(FVector(0.0, -0.296, 0.0), FVector(0.553, 0.081, 0.235), 0.035, Body);
+		for (const double Side : {-1.0, 1.0})
+		{
+			// The arm: a round boss around the tilt axis on a leg down to the bridge, cast as one, every edge rounded.
+			Model.Drum(FVector(0.255 * Side, 0.0, 0.0), FVector::XAxisVector, 0.112, 0.096, 0.016, Body);
+			Model.Block(FVector(0.255 * Side, -0.16, -0.008), FVector(0.096, 0.3, 0.222), 0.016, Body);
+
+			// The tilt hub inside the arm and the motor cover outside it: discs stepping in, a ring and six bolts.
+			Model.Drum(FVector(0.195 * Side, 0.0, 0.0), FVector::XAxisVector, 0.054, 0.07, 0.004, Trim);
+			const double Covers[][3] = {{0.098, 0.305, Matte}, {0.092, 0.31, Body}, {0.075, 0.317, Trim}, {0.069, 0.321, Matte}, {0.058, 0.324, Body}};
+
+			for (const auto& [Radius, Offset, Material] : Covers)
+			{
+				Model.Drum(FVector(Offset * Side, 0.0, 0.0), FVector::XAxisVector, Radius, 0.012, 0.003, static_cast<int32>(Material));
+			}
+
+			Model.Ring(FVector(0.33 * Side, 0.0, 0.0), FVector::XAxisVector, 0.046, 0.0019, Trim);
+
+			for (int32 Bolt = 0; Bolt < 6; ++Bolt)
+			{
+				const double Angle = UE_PI * Bolt / 3.0;
+				Model.Drum(FVector(0.318 * Side, 0.083 * FMath::Cos(Angle), 0.083 * FMath::Sin(Angle)), FVector::XAxisVector, 0.005, 0.006, 0.0015, Trim, 16);
+			}
+
+			// The grip ribs on the arm's outer face and the gussets at its foot.
+			for (int32 Rib = 0; Rib < 8; ++Rib)
+			{
+				Model.Block(FVector(0.304 * Side, -0.128 - 0.014 * Rib, 0.0), FVector(0.006, 0.007, 0.124), 0.0018, Matte);
+			}
+
+			for (const double Face : {-1.0, 1.0})
+			{
+				Model.Block(FVector(0.253 * Side, -0.19, 0.119 * Face), FVector(0.03, 0.127, 0.006), 0.002, Matte);
+			}
+		}
+
+		return Model;
+	}
+
+	FPlanModel Head()
+	{
+		FPlanModel Model = FPlanModel::ForProp();
+
+		// The barrel's outline from the fan at the back to the lip around the lens, (radius, depth along the axis).
+		const FVector2D Outline[] = {{0.075, -0.28}, {0.127, -0.276}, {0.162, -0.253}, {0.178, -0.214}, {0.186, -0.154}, {0.19, -0.054}, {0.192, -0.01}, {0.184, 0.04}, {0.159, 0.088}, {0.16, 0.155}, {0.166, 0.212}, {0.181, 0.239}, {0.182, 0.271},
+			{0.176, 0.291}, {0.164, 0.3}, {0.142, 0.3}, {0.139, 0.288}, {0.14, 0.256}};
+		Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, FPlanModel::SmoothProfile(Outline, 0.002), Body, BarrelSegments);
+
+		// The cooling fins around the rear of the barrel.
+		for (int32 Fin = 0; Fin < 12; ++Fin)
+		{
+			AddFin(Model, -0.214 + 0.0125 * Fin, 0.193 + 0.012 * FMath::Sin((Fin + 1) * 0.142), 0.0045, Matte);
+		}
+
+		// The ribs around the waist in front of the trunnions.
+		for (int32 Rib = 0; Rib < 32; ++Rib)
+		{
+			const double Angle = UE_TWO_PI * Rib / 32.0;
+			Model.Block(FVector(-0.161 * FMath::Sin(Angle), 0.161 * FMath::Cos(Angle), 0.146), FVector(0.016, 0.006, 0.107), 0.0025, Matte, FQuat(FVector::ZAxisVector, Angle));
+		}
+
+		// The accent rings, (depth, radius, tube radius, finish).
+		const double Rings[][4] = {{-0.227, 0.175, 0.004, Body}, {-0.061, 0.193, 0.003, Trim}, {0.056, 0.174, 0.003, Matte}, {0.09, 0.161, 0.006, Body}, {0.208, 0.166, 0.005, Body}, {0.249, 0.182, 0.003, Trim}, {0.277, 0.18, 0.004, Matte},
+			{0.298, 0.162, 0.003, Trim}, {0.296, 0.142, 0.004, Matte}};
+
+		for (const auto& [Depth, Radius, Tube, Material] : Rings)
+		{
+			Model.Ring(FVector(0.0, 0.0, Depth), FVector::ZAxisVector, Radius, Tube, static_cast<int32>(Material));
+		}
+
+		for (int32 Bolt = 0; Bolt < 8; ++Bolt)
+		{
+			const double Angle = UE_PI * Bolt / 4.0;
+			Model.Drum(FVector(0.154 * FMath::Cos(Angle), 0.154 * FMath::Sin(Angle), 0.301), FVector::ZAxisVector, 0.006, 0.005, 0.0015, Trim, 16);
+		}
+
+		// The lens: a shallow dome of glass recessed 4 cm inside the bezel.
+		TArray<FVector2D> Lens;
+
+		for (int32 Step = 0; Step <= 24; ++Step)
+		{
+			const double Angle = UE_HALF_PI * Step / 24.0;
+			Lens.Add(FVector2D(0.139 * FMath::Cos(Angle), 0.033 * FMath::Sin(Angle)));
+		}
+
+		Model.Turned(FVector(0.0, 0.0, 0.257), FVector::ZAxisVector, Lens, FinishMaterialId(EFinish::LensGlass), BarrelSegments);
+
+		// The fan grille at the back: a perforated disc, six rings, four spokes and the hub.
+		Model.Drum(FVector(0.0, 0.0, -0.28), FVector::ZAxisVector, 0.116, 0.012, 0.003, FinishMaterialId(EFinish::FineGrille));
+
+		for (int32 Ring = 1; Ring <= 6; ++Ring)
+		{
+			Model.Ring(FVector(0.0, 0.0, -0.287), FVector::ZAxisVector, 0.017 * Ring, 0.0026, Matte);
+		}
+
+		for (int32 Spoke = 0; Spoke < 4; ++Spoke)
+		{
+			const double Angle = UE_HALF_PI * Spoke;
+			Model.Rod(FVector(0.0, 0.0, -0.29), FVector(0.111 * FMath::Sin(Angle), 0.111 * FMath::Cos(Angle), -0.29), 0.003, Matte);
+		}
+
+		Model.Drum(FVector(0.0, 0.0, -0.291), FVector::ZAxisVector, 0.026, 0.008, 0.002, Matte);
+
+		// The trunnions the yoke's tilt hubs hold.
+		for (const double Side : {-1.0, 1.0})
+		{
+			Model.Drum(FVector(0.2 * Side, 0.0, 0.0), FVector::XAxisVector, 0.045, 0.03, 0.003, Trim);
+		}
+
+		return Model;
+	}
+
+	FPlanModel Clamp()
+	{
+		FPlanModel Model = FPlanModel::ForProp();
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			// The bar bolted to the skids, a half coupler round each bottom chord and the braces to the bar's middle.
+			Model.Rod(FVector(0.22 * Side, -0.532, -0.29), FVector(0.22 * Side, -0.532, 0.29), 0.021, Trim);
+
+			for (const double Chord : {-1.0, 1.0})
+			{
+				Model.Ring(FVector(0.22 * Side, -0.573, 0.28 * Chord), FVector::XAxisVector, 0.045, 0.012, Trim);
+				Model.Rod(FVector(0.22 * Side, -0.516, 0.0), FVector(0.22 * Side, -0.576, 0.265 * Chord), 0.014, Body);
+			}
+		}
+
+		// The safety wire, looped from the base round a chord.
+		Model.Cable({FVector(-0.24, -0.43, -0.19), FVector(-0.389, -0.334, -0.32), FVector(-0.497, -0.506, -0.29), FVector(-0.572, -0.609, -0.27), FVector(-0.93, -0.616, -0.287)}, 0.005, Trim);
+		return Model;
+	}
+
+	FPlanModel BasePad()
+	{
+		FPlanModel Model = FPlanModel::ForProp();
+		Model.Block(FVector::ZeroVector, FVector(0.675, 0.039, 0.398), 0.008, Matte);
+		return Model;
+	}
+}

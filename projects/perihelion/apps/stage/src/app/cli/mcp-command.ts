@@ -1,4 +1,4 @@
-import { Console, Effect, Exit, Option, Schema } from 'effect';
+import { Console, Effect, Option, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { clearEngineOutput } from '#src/shared/api/engine-output.ts';
@@ -49,14 +49,12 @@ const printCallAnswer = Effect.fn('printCallAnswer')(function* (stage: StageLayo
 const callTool = Effect.fn('callTool')(function* (engine: UnrealEngine, stage: StageLayout, call: McpCall) {
   yield* clearEngineOutput(stage.mcpRecord);
 
-  const ran = yield* Effect.exit(runEngine(mcpListRun(engine, stage, Option.some(call))));
-
-  if (Exit.isFailure(ran)) {
-    // The run's own failure is the verdict; what the failed call answered is printed where the client recorded it.
-    yield* Effect.ignore(printCallAnswer(stage));
-
-    return yield* ran;
-  }
+  // The run's own failure is the verdict; what the failed call answered is printed where the client recorded it.
+  yield* runEngine(mcpListRun(engine, stage, Option.some(call))).pipe(
+    Effect.tapError(() => {
+      return Effect.ignore(printCallAnswer(stage));
+    }),
+  );
 
   yield* printCallAnswer(stage);
 });
@@ -71,7 +69,9 @@ const mcp = Effect.fn('mcp')(function* ({ json, tool }: McpFlags) {
   yield* runEngine(mcpWaitRun(engine, stageProject));
 
   if (Option.isNone(tool)) {
-    return yield* runEngine(mcpListRun(engine, stageProject, Option.none()));
+    yield* runEngine(mcpListRun(engine, stageProject, Option.none()));
+
+    return;
   }
 
   const encoded = yield* encodeArguments(json);

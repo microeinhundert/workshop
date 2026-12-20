@@ -1,0 +1,46 @@
+#include "Props/PropsMeshes.h"
+
+#include "Props/BoothMeshes.h"
+#include "Props/DeviceMeshes.h"
+#include "Props/FixtureMeshes.h"
+#include "Props/FrontOfStageMeshes.h"
+#include "Props/MountMeshes.h"
+#include "Props/SoloSetMeshes.h"
+#include "StageAssets.h"
+
+namespace Perihelion::PropsMeshes
+{
+	TArray<FPlanMesh> Catalogue()
+	{
+		using namespace MeshAssetWriter;
+
+		const TArray<FMeshSlot> Finishes = FinishSlots();
+
+		return {
+			{.Name = StageAssets::FixtureBaseMesh, .Slots = Finishes, .Settings = Solid, .Model = &FixtureMeshes::Base},
+			{.Name = StageAssets::FixtureForkMesh, .Slots = Finishes, .Settings = Solid, .Model = &FixtureMeshes::Yoke},
+			{.Name = StageAssets::FixtureBodyMesh, .Slots = Finishes, .Settings = Solid, .Model = &FixtureMeshes::Head},
+			{.Name = StageAssets::FixtureClampMesh, .Slots = Finishes, .Settings = Thin, .Model = &FixtureMeshes::Clamp},
+			{.Name = StageAssets::FixtureBasePadMesh, .Slots = Finishes, .Settings = Solid, .Model = &FixtureMeshes::BasePad},
+			{.Name = StageAssets::LaserProjectorMesh, .Slots = Finishes, .Settings = Solid, .Model = &DeviceMeshes::LaserProjector},
+			{.Name = StageAssets::Co2NozzleMesh, .Slots = Finishes, .Settings = Solid, .Model = &DeviceMeshes::Co2Nozzle},
+			{.Name = StageAssets::PyroJetMesh, .Slots = Finishes, .Settings = Solid, .Model = &DeviceMeshes::PyroJet},
+			{.Name = StageAssets::PitUnitMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfStageMeshes::PitUnit},
+			{.Name = StageAssets::BarricadeMesh, .Slots = Finishes, .Settings = Thin, .Model = &FrontOfStageMeshes::Barricade},
+			{.Name = StageAssets::ApronLeadMesh, .Slots = Finishes, .Settings = Thin, .Model = &FrontOfStageMeshes::ApronLead},
+			{.Name = StageAssets::FrontOfStageMesh, .Slots = Finishes, .Settings = Thin, .Model = &FrontOfStageMeshes::FrontOfStage},
+			{.Name = StageAssets::RiserTrimMesh, .Slots = {MaterialSlot(StageAssets::BlackMaterial)}, .Settings = Solid, .Model = &FrontOfStageMeshes::RiserTrim},
+			{.Name = StageAssets::RiserEdgeLightsMesh, .Slots = {MaterialSlot(StageAssets::EdgeLightMaterial)}, .Settings = NotNanite, .Model = &FrontOfStageMeshes::RiserEdgeLights},
+			{.Name = StageAssets::BoothPlayerMesh, .Slots = Finishes, .Settings = Solid, .Model = &BoothMeshes::Player},
+			{.Name = StageAssets::BoothPlayerRailsMesh, .Slots = Finishes, .Settings = Solid, .Model = &BoothMeshes::PlayerRails},
+			{.Name = StageAssets::MonitorCabinetMesh, .Slots = Finishes, .Settings = Solid, .Model = &BoothMeshes::MonitorCabinet},
+			{.Name = StageAssets::BoothMesh, .Slots = Finishes, .Settings = Thin, .Model = &BoothMeshes::Booth},
+			{.Name = StageAssets::BoothBlocksMesh, .Slots = {MaterialSlot(StageAssets::BlackMaterial), MaterialSlot(StageAssets::WorktopMaterial)}, .Settings = Solid, .Model = &BoothMeshes::BoothBlocks},
+			{.Name = StageAssets::BoothSkirtMesh, .Slots = {MaterialSlot(StageAssets::FabricMaterial)}, .Settings = Solid, .Model = &BoothMeshes::Skirt},
+			{.Name = StageAssets::PropsRiggingMesh, .Slots = {MaterialSlot(StageAssets::RigMaterial)}, .Settings = Thin, .Model = &MountMeshes::Rigging},
+			{.Name = StageAssets::SoloSetMesh, .Slots = {MaterialSlot(StageAssets::BlackMaterial), MaterialSlot(StageAssets::MetalMaterial)}, .Settings = Solid, .Model = &SoloSetMeshes::Steel},
+			// The solo deck is a plane its floor material may shade with screen derivatives, which Nanite does not serve, so it stays an ordinary mesh.
+			{.Name = StageAssets::SoloDeckMesh, .Slots = {MaterialSlot(StageAssets::FloorMaterial)}, .Settings = NotNanite, .Model = &SoloSetMeshes::Deck},
+		};
+	}
+}

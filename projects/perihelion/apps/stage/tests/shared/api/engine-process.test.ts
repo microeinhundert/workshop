@@ -4,6 +4,7 @@ import { assertSuccess } from '@effect/vitest/utils';
 import { type ProcessAnswer, signalled } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Option, Runtime } from 'effect';
 import { CliError } from 'effect/cli';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { runEngine } from '#src/shared/api/engine-process.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
@@ -15,6 +16,9 @@ const EDITOR_RUN = {
   args: ['/stage/Perihelion.uproject'],
   command: '/engine/UnrealEditor',
   cwd: '/stage',
+  environment: {
+    UE_SKIP_UBT_SDK_SETUP: '1',
+  },
   title: 'The editor',
 };
 
@@ -32,16 +36,17 @@ const endingWith = (exitCode: number) => {
 };
 
 layer(NodeServices.layer)('Running an engine program', (it) => {
-  it.effect('runs the program in the project folder, sharing the terminal', () => {
+  it.effect('runs the program in the project folder with the variables it adds to its environment, sharing the terminal, and answers its process id', () => {
     return Effect.gen(function* () {
       const { processes, result } = yield* withScriptedProcesses(runEngine(EDITOR_RUN));
 
-      assertSuccess(result, undefined);
+      assertSuccess(result, ChildProcessSpawner.ProcessId(1));
 
       assert.deepStrictEqual(
-        Array.map(processes, ({ cwd, inheritsTerminal, line }) => {
+        Array.map(processes, ({ cwd, env, inheritsTerminal, line }) => {
           return {
             cwd,
+            env,
             inheritsTerminal,
             line,
           };
@@ -49,6 +54,12 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
         [
           {
             cwd: Option.some('/stage'),
+            env: {
+              extends: true,
+              variables: {
+                UE_SKIP_UBT_SDK_SETUP: '1',
+              },
+            },
             inheritsTerminal: true,
             line: '/engine/UnrealEditor /stage/Perihelion.uproject',
           },

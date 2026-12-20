@@ -1,0 +1,65 @@
+#include "Props/MountMeshes.h"
+
+#include "PropsLayout.h"
+
+namespace Perihelion::MountMeshes
+{
+	FPlanModel Rigging()
+	{
+		FPlanModel Model = FPlanModel::ForProp();
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			const double X = Side * RigLayout::LadderX;
+			Model.Block(FVector(X, 1.535, 0.18), FVector(1.42, 0.14, 1.48), 0.028, 0);
+
+			for (const double Face : {-1.0, 1.0})
+			{
+				Model.Rod(FVector(X + Face * 0.61, 1.55, 0.18), FVector(X + Face * 0.26, 3.33, 0.46), 0.047, 0);
+			}
+		}
+
+		for (const FVector& Shelf : PropsLayout::LadderShelves())
+		{
+			Model.Block(Shelf, FVector(0.77, 0.094, 1.142), 0.018, 0);
+
+			for (const double Face : {-1.0, 1.0})
+			{
+				Model.Rod(FVector(Shelf.X + Face * 0.26, Shelf.Y - 0.005, 1.1), FVector(Shelf.X + Face * 0.26, Shelf.Y + 0.425, 0.46), 0.034, 0);
+			}
+		}
+
+		const TArray<FVector> Projectors = PropsLayout::LaserProjectors();
+
+		for (int32 Projector = 0; Projector < Projectors.Num(); ++Projector)
+		{
+			const FVector Base = PropsLayout::LaserBase(Projectors[Projector]);
+			const int32 Bank = Projector / 2;
+			const double Side = FMath::Sign(Base.X);
+
+			if (Bank == 0)
+			{
+				Model.Block(FVector(Base.X, 1.534, Base.Z), FVector(1.02, 0.133, 0.98), 0.02, 0);
+			}
+			else if (Bank == 1)
+			{
+				// The cantilever from the ladder's mast, clear of the ladder's fixtures: an upper arm and a lower brace a side.
+				for (const double Face : {-1.0, 1.0})
+				{
+					const FVector Tip(Base.X, Base.Y, Base.Z + 0.22 * Face);
+					Model.Rod(FVector(Side * 22.7, Base.Y, 0.18 + 0.28 * Face), Tip, 0.039, 0);
+					Model.Rod(FVector(Side * 22.7, Base.Y - 0.68, 0.18 + 0.28 * Face), Tip, 0.028, 0);
+				}
+			}
+
+			Model.Block(Base, FVector(0.742, 0.08, 0.632), 0.013, 0);
+
+			for (const double Face : {-1.0, 1.0})
+			{
+				Model.Drum(Base + FVector(0.202 * Face, 0.048, 0.0), FVector::YAxisVector, 0.024, 0.051, 0.004, 0);
+			}
+		}
+
+		return Model;
+	}
+}

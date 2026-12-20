@@ -1,0 +1,253 @@
+#include "PropsLayout.h"
+
+namespace Perihelion::PropsLayout
+{
+	namespace
+	{
+		/** A turn about an axis of the stage plan, degrees, right-handed. */
+		FQuat Turn(const FVector& Axis, const double Degrees)
+		{
+			return FQuat(Axis, FMath::DegreesToRadians(Degrees));
+		}
+	}
+
+	EFixtureMount MountOf(const FRigFixture& Fixture)
+	{
+		if (Fixture.Mounting == EMounting::Upright)
+		{
+			return EFixtureMount::Pad;
+		}
+
+		return Fixture.Group == EFixtureGroup::Ladders ? EFixtureMount::Shelf : EFixtureMount::Clamp;
+	}
+
+	TArray<int32> ApronSlots()
+	{
+		TArray<int32> Slots;
+
+		for (const FRigFixture& Fixture : RigLayout::Fixtures())
+		{
+			if (Fixture.Group == EFixtureGroup::Apron)
+			{
+				Slots.Add(FMath::RoundToInt32(Fixture.Cell));
+			}
+		}
+
+		return Slots;
+	}
+
+	TArray<FVector> BasePads()
+	{
+		TArray<FVector> Pads;
+
+		for (const FRigFixture& Fixture : RigLayout::Fixtures())
+		{
+			if (MountOf(Fixture) == EFixtureMount::Pad)
+			{
+				Pads.Add(Fixture.PlanPosition - FVector(0.0, PadDrop, 0.0));
+			}
+		}
+
+		return Pads;
+	}
+
+	TArray<FVector> LadderShelves()
+	{
+		TArray<FVector> Shelves;
+
+		for (const FRigFixture& Fixture : RigLayout::Fixtures())
+		{
+			if (MountOf(Fixture) == EFixtureMount::Shelf)
+			{
+				Shelves.Add(FVector(Fixture.PlanPosition.X, Fixture.PlanPosition.Y + 0.595, 0.729));
+			}
+		}
+
+		return Shelves;
+	}
+
+	TArray<FVector> PitUnits()
+	{
+		TArray<FVector> Units;
+
+		for (int32 Unit = 0; Unit < 40; ++Unit)
+		{
+			Units.Add(FVector(2.0 * Unit - 39.0, 0.0, 5.08));
+		}
+
+		return Units;
+	}
+
+	TArray<FVector> Barricades()
+	{
+		TArray<FVector> Sections;
+
+		for (int32 Section = 0; Section < 54; ++Section)
+		{
+			Sections.Add(FVector(1.18 * (Section - 26.5), 0.0, 6.51));
+		}
+
+		return Sections;
+	}
+
+	TArray<FVector> Co2Nozzles()
+	{
+		TArray<FVector> Nozzles;
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			for (const double X : {3.65, 8.35, 16.3})
+			{
+				Nozzles.Add(FVector(Side * X, DeckHeight, 5.14));
+			}
+		}
+
+		return Nozzles;
+	}
+
+	TArray<FVector> PyroJets()
+	{
+		TArray<FVector> Jets;
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			for (const double X : RigLayout::FlameUnitOffsets)
+			{
+				Jets.Add(FVector(Side * X, 1.63, 5.3));
+			}
+		}
+
+		return Jets;
+	}
+
+	TArray<FVector> LaserProjectors()
+	{
+		TArray<FVector> Projectors;
+
+		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
+		{
+			Projectors.Add(Projector.Aperture - FVector(0.0, 0.0, RigLayout::LaserApertureDepth));
+		}
+
+		return Projectors;
+	}
+
+	FVector LaserBase(const FVector& Projector)
+	{
+		return Projector - FVector(0.0, 0.355, 0.0);
+	}
+
+	TArray<FRiserTier> RiserTiers()
+	{
+		TArray<FRiserTier> Tiers;
+
+		for (int32 Tier = 0; Tier < 3; ++Tier)
+		{
+			Tiers.Add({.Z = -9.85 - 2.49 * Tier, .Width = 46.0 - 5.0 * Tier, .Height = 0.42 * (Tier + 1)});
+		}
+
+		return Tiers;
+	}
+
+	FVector Stair(const int32 Side)
+	{
+		return FVector(5.63 * Side, 0.0, -3.0);
+	}
+
+	TArray<FTransform> BoothPlayers()
+	{
+		TArray<FTransform> Players;
+
+		for (const double X : {-0.958, -0.476, 0.476, 0.958})
+		{
+			Players.Add(FTransform(FQuat::Identity, FVector(X, 3.459, -2.576), FVector(0.835, 1.0, 0.94)));
+		}
+
+		return Players;
+	}
+
+	bool IsOuterPlayer(const int32 Player)
+	{
+		return Player == 0 || Player == 3;
+	}
+
+	FVector Console()
+	{
+		return FVector(0.0, 3.47, -2.57);
+	}
+
+	FMonitorStack MonitorStack(const int32 Side)
+	{
+		return {.Position = FVector(1.78 * Side, 2.447, -3.79), .Yaw = 107.902 * Side, .RackPosition = FVector(0.0, 0.618, 0.022), .RackTilt = 11.902};
+	}
+
+	TArray<FTransform> MonitorCabinets()
+	{
+		TArray<FTransform> Cabinets;
+
+		for (const int32 Side : {-1, 1})
+		{
+			const FMonitorStack Stack = MonitorStack(Side);
+			const FTransform Frame(Turn(FVector::YAxisVector, Stack.Yaw), Stack.Position);
+			const FTransform Rack(Turn(FVector::XAxisVector, Stack.RackTilt), Stack.RackPosition);
+
+			for (int32 Cabinet = 0; Cabinet < 3; ++Cabinet)
+			{
+				Cabinets.Add(FTransform(FVector(0.0, 0.167 + 0.339 * Cabinet, 0.0)) * Rack * Frame);
+			}
+		}
+
+		return Cabinets;
+	}
+
+	FBox BoothBox()
+	{
+		return FBox::BuildAABB(FVector(0.0, 1.944, -4.13), 0.5 * FVector(9.0, 1.006, 2.21));
+	}
+
+	FBox Desk()
+	{
+		return FBox::BuildAABB(FVector(0.0, 3.39725, -2.352), 0.5 * FVector(8.94, 0.0195, 1.29));
+	}
+
+	TArray<FTrussPlacement> MountTrusses()
+	{
+		TArray<FTrussPlacement> Trusses;
+		const FQuat Upright = Turn(FVector::ZAxisVector, 90.0);
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			Trusses.Add({.Type = {.Length = 16.0}, .Placement = FTransform(Upright, FVector(Side * RigLayout::LadderX, 9.47, 0.18))});
+		}
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			Trusses.Add({.Type = {.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand}, .Placement = FTransform(Upright, FVector(Side * 8.4, 2.94, 1.8))});
+		}
+
+		return Trusses;
+	}
+
+	TArray<FTrussPlacement> SoloTrusses()
+	{
+		const FTransform Bar = SoloBar();
+		TArray<FTrussPlacement> Trusses = {{.Type = {.Length = 26.0}, .Placement = Bar}};
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			Trusses.Add({.Type = {.Length = 9.54}, .Placement = FTransform(Turn(FVector::ZAxisVector, 90.0), FVector(12.48 * Side, -4.95, 0.0)) * Bar});
+		}
+
+		return Trusses;
+	}
+
+	FTransform SoloBar()
+	{
+		return FTransform(Turn(FVector::YAxisVector, 15.47), FVector(0.0, 11.25, 4.0));
+	}
+
+	FTransform SoloFixture()
+	{
+		return FTransform(Turn(FVector::ZAxisVector, 180.0), FVector(0.0, 11.25 - RigLayout::HangDrop, 4.0));
+	}
+}

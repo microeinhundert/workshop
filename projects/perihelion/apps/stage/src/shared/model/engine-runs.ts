@@ -1,6 +1,6 @@
 import { Array, Duration, Function, Option } from 'effect';
 
-import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
+import { type CaptureRequest, placementSwitches } from '#src/shared/model/capture-request.ts';
 import { EDITOR_MCP_PORT, EDITOR_MCP_SWITCHES, EDITOR_MCP_WAIT } from '#src/shared/model/editor-mcp.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import type { McpCall } from '#src/shared/model/mcp-call.ts';
@@ -27,6 +27,22 @@ const UNATTENDED_BOUNDS = ['-ExitTimeout=3600', '-NoProgressTimeout=600'];
 const NO_TRACE_SERVER = '-notraceserver';
 
 /**
+ * The environment of a run that adds nothing to what it inherits.
+ */
+const INHERITED = {};
+
+/**
+ * The environment of an unattended run of the editor binary: it skips the check of every platform's SDK that the editor
+ * starts UnrealBuildTool for (`-Mode=ValidatePlatforms -AllPlatforms`), whose reports of the Win64, Linux and Wasm SDKs
+ * a Mac never has read like errors, and takes every platform as valid, as the engine does for its programs
+ * (`NeedsToRunSetupPlatformsUBT` in `TargetPlatformManagerModule.cpp`). The editor a person opens keeps the check, so
+ * its platform menus stay true.
+ */
+const UNATTENDED = {
+  UE_SKIP_UBT_SDK_SETUP: '1',
+};
+
+/**
  * The editor target, built for the Mac in the Development configuration, waiting for another build of the same engine
  * to end rather than failing.
  */
@@ -35,6 +51,7 @@ export const buildRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =>
     args: [EDITOR_TARGET, 'Mac', 'Development', `-Project=${stage.project}`, '-WaitMutex'],
     command: engine.buildScript,
     cwd: stage.root,
+    environment: INHERITED,
     title: 'The build',
   };
 };
@@ -43,11 +60,24 @@ export const buildRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =>
  * The Generator (`UPerihelionGenerateCommandlet`), headless, in agent mode: no dialogs, crashes as exit codes and a
  * result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/` on the Mac).
  */
-export const generateRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
+export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Option.Option<string>): EngineRun => {
   return {
-    args: [stage.project, NO_TRACE_SERVER, '-run=PerihelionGenerate', '-AgentMode', ...UNATTENDED_BOUNDS],
+    args: [
+      stage.project,
+      NO_TRACE_SERVER,
+      '-run=PerihelionGenerate',
+      ...Option.match(steps, {
+        onNone: Function.constant([]),
+        onSome: (only) => {
+          return [`-Only=${only}`];
+        },
+      }),
+      '-AgentMode',
+      ...UNATTENDED_BOUNDS,
+    ],
     command: engine.editorCommandLine,
     cwd: stage.root,
+    environment: UNATTENDED,
     title: 'The Generator',
   };
 };
@@ -63,6 +93,7 @@ export const testRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => 
     args: [stage.project, NO_TRACE_SERVER, '-AgentMode', '-nullrhi', '-ExecCmds=Automation RunTests Perihelion; SoftQuit', `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
     command: engine.editorCommandLine,
     cwd: stage.root,
+    environment: UNATTENDED,
     title: 'The Automation tests',
   };
 };
@@ -75,6 +106,7 @@ export const editorRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =
     args: [stage.project, NO_TRACE_SERVER, ...EDITOR_MCP_SWITCHES],
     command: engine.editor,
     cwd: stage.root,
+    environment: INHERITED,
     title: 'The editor',
   };
 };
@@ -88,6 +120,7 @@ export const mcpWaitRun = (engine: UnrealEngine, stage: StageLayout): EngineRun 
     args: ['-I', engine.mcpClient, 'wait', '--port', `${EDITOR_MCP_PORT}`, '--seconds', `${Duration.toSeconds(EDITOR_MCP_WAIT)}`],
     command: engine.python,
     cwd: stage.root,
+    environment: INHERITED,
     title: 'The wait for the MCP server',
   };
 };
@@ -109,6 +142,7 @@ export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Optio
     args: ['-I', engine.mcpClient, 'live', '--port', `${EDITOR_MCP_PORT}`, ...callSwitches],
     command: engine.python,
     cwd: stage.root,
+    environment: INHERITED,
     title: 'The MCP client',
   };
 };
@@ -122,6 +156,7 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Re
     args: [stage.project, NO_TRACE_SERVER, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable'],
     command: engine.editor,
     cwd: stage.root,
+    environment: UNATTENDED,
     title: 'The game',
   };
 };
@@ -139,9 +174,10 @@ export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: Ca
   });
 
   return {
-    args: Array.flatten([[stage.project, NO_TRACE_SERVER, '-game', '-windowed', ...resolutionSwitches(request.resolution), '-AgentMode', `-AgentCapture=${request.name}`], perf, ['-AgentCaptureExit', ...UNATTENDED_BOUNDS]]),
+    args: Array.flatten([[stage.project, NO_TRACE_SERVER, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(request), ['-AgentMode', `-AgentCapture=${request.name}`], perf, ['-AgentCaptureExit', ...UNATTENDED_BOUNDS]]),
     command: engine.editor,
     cwd: stage.root,
+    environment: UNATTENDED,
     title: 'The capture',
   };
 };

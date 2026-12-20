@@ -1,6 +1,9 @@
 #include "StageAssets.h"
 
+#include "Algo/AnyOf.h"
 #include "Misc/PackageName.h"
+
+#include "VenueLayout.h"
 
 namespace Perihelion::StageAssets
 {
@@ -45,8 +48,29 @@ namespace Perihelion::StageAssets
 		return FString::Printf(TEXT("SM_Dancer_%03d"), Variant);
 	}
 
-	FString TrussMesh(const double WidthMetres)
+	FString TrussMesh(const VenueLayout::FTrussType& Type)
 	{
-		return FString::Printf(TEXT("SM_Truss_%d"), FMath::RoundToInt32(WidthMetres * 100.0));
+		const int32 Centimetres = FMath::RoundToInt32(Type.Length * 100.0);
+
+		switch (Type.Section)
+		{
+			case VenueLayout::ETrussSection::Standard:
+				return FString::Printf(TEXT("SM_Truss_%d"), Centimetres);
+			case VenueLayout::ETrussSection::Tower:
+				return FString::Printf(TEXT("SM_TrussTower_%d"), Centimetres);
+			case VenueLayout::ETrussSection::Stand:
+				return FString::Printf(TEXT("SM_TrussStand_%d"), Centimetres);
+		}
+
+		checkNoEntry();
+
+		return FString();
+	}
+
+	bool IsEmissiveLightSource(const FStringView Mesh)
+	{
+		return Algo::AnyOf(EmissiveLightSourceMeshes, [Mesh](const TCHAR* const Candidate) {
+			return Mesh.Equals(Candidate);
+		});
 	}
 }
