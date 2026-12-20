@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { structuredLogs } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, FileSystem, Layer, Order, pipe, PlatformError, Schema, String } from 'effect';
+import { Array, Cause, Duration, Effect, Exit, FileSystem, Layer, Order, pipe, PlatformError, Schema, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -150,15 +150,15 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
     });
   });
 
-  it.effect('admits a tool call at the gate when its commondir probe fails or dies, leaving the rule to recover', () => {
+  it.effect('admits a tool call at the gate when its commondir probe fails, and lets a probe that dies reach the dispatcher', () => {
     return Effect.gen(function* () {
       const { worktree } = yield* repositoryWithWorktree(true);
       const pending = worktreeCheckPending(PolicyIdSchema.make('stand-in'));
 
       const failed = yield* pending(bashIn(worktree, 'ls')).pipe(withFault(DENIED_PROBE));
-      const died = yield* pending(bashIn(worktree, 'ls')).pipe(withFault(DYING_PROBE));
+      const died = yield* pending(bashIn(worktree, 'ls')).pipe(withFault(DYING_PROBE), Effect.exit);
 
-      assert.deepStrictEqual([failed, died], [true, true]);
+      assert.deepStrictEqual([failed, Exit.isFailure(died) && Cause.hasDies(died.cause)], [true, true]);
     });
   });
 

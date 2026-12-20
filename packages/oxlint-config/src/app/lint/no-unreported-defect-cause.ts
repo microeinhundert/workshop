@@ -35,6 +35,11 @@ const TYPED_FAILURE_READERS = ['Cause.findError', 'Cause.findErrorOption', 'Caus
 const CAUSE_REPORTERS = ['Effect.tapCause', 'Effect.tapCauseFilter', 'Effect.tapCauseIf', 'Effect.tapDefect'];
 
 /**
+ * The function whose handler receives the defect, as its last argument.
+ */
+const CATCH_DEFECT_FUNCTIONS = ['Effect.catchDefect'];
+
+/**
  * Whether a use of the cause parameter is the argument of a typed-failure reader.
  */
 const isTypedFailureRead = (references: References, identifier: ESTree.Node): boolean => {
@@ -173,13 +178,46 @@ const causeHandler = (references: References, call: ESTree.CallExpression): Opti
 };
 
 /**
+ * Whether an inline function has no parameter, or a first one that is an identifier nothing uses.
+ */
+const ignoresFirstParameter = (references: References, handler: FunctionLike): boolean => {
+  return Option.match(Array.head(handler.params), {
+    onNone: Function.constTrue,
+    onSome: (parameter) => {
+      return (
+        parameter.type === 'Identifier' &&
+        Option.exists(resolveVariable(references.sourceCode, parameter), ({ references: found }) => {
+          return Array.isReadonlyArrayEmpty(found);
+        })
+      );
+    },
+  });
+};
+
+/**
+ * Whether a handler of a defect never reads it: a `Function.constant(...)`, an inline function without a parameter, or
+ * one whose first parameter is an identifier that nothing uses.
+ */
+const ignoresDefect = (references: References, handler: ESTree.Node): boolean => {
+  const unwrapped = unwrapSyntax(handler);
+
+  if (unwrapped.type !== 'CallExpression') {
+    return isFunctionLike(unwrapped) && ignoresFirstParameter(references, unwrapped);
+  }
+
+  return isReferenceTo(references, unwrapped.callee, ['Function.constant']);
+};
+
+/**
  * Requires a `matchCause`-style failure handler that reads its cause only through `Cause.findError`,
  * `Cause.findErrorOption` or `Cause.findFail` to be preceded by a `tapCause`, `tapCauseIf`, `tapCauseFilter` or
  * `tapDefect` of the same effect: the handler turns a defect or an interruption into its fallback without a report.
  *
  * Checked for the `onFailure` handler of `Effect.matchCause`, `matchCauseEager`, `matchCauseEffect` and
  * `matchCauseEffectEager`, and the last argument of `Effect.catchCause`, `catchCauseIf` and `catchCauseFilter`, where
- * it is an inline function. A handler that reads the cause another way (`Cause.hasDies`, `Cause.pretty`, a helper) or
+ * it is an inline function. Also requires an `Effect.catchDefect` whose handler ignores the defect (a
+ * `Function.constant(...)`, a function without parameters or with an unused first parameter) to be preceded by an
+ * observer of the cause. A handler that reads the cause another way (`Cause.hasDies`, `Cause.pretty`, a helper) or
  * that is not an inline function is not judged.
  */
 export const noUnreportedDefectCause = defineRule({
@@ -188,6 +226,19 @@ export const noUnreportedDefectCause = defineRule({
 
     return {
       CallExpression: (node) => {
+        const ignored =
+          isReferenceTo(references, node.callee, CATCH_DEFECT_FUNCTIONS) &&
+          Option.exists(Array.last(node.arguments), (handler) => {
+            return ignoresDefect(references, handler);
+          });
+
+        if (ignored && !reportedBefore(references, node)) {
+          context.report({
+            messageId: 'ignoredDefect',
+            node,
+          });
+        }
+
         const handler = causeHandler(references, node);
 
         const readsOnlyTyped = Option.exists(handler, (found) => {
@@ -205,9 +256,11 @@ export const noUnreportedDefectCause = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require a cause handler that reads only the typed failure to follow a tapCause that reports defects.',
+      description: 'Require a cause handler that reads only the typed failure, or a catchDefect that ignores the defect, to follow a tapCause that reports defects.',
     },
     messages: {
+      ignoredDefect:
+        "This `Effect.catchDefect` handler ignores the defect, so a bug becomes its fallback with no trace. Drop the `catchDefect` and let the defect reach the caller (the harness-kit dispatcher logs it as `policy_failed_open`), or log it: use the handler's argument in an annotated log event, or report it first with `Effect.tapDefect`.",
       unreportedDefect:
         'This handler reads the cause only through `Cause.findError`/`Cause.findErrorOption`/`Cause.findFail`, so a defect, or an interruption the cause carries, becomes its fallback unreported. Report it first with `Effect.tapCause` (`Effect.tapDefect` sees defects alone) before this step, or read the whole cause.',
     },

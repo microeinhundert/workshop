@@ -1,4 +1,4 @@
-import { Array, Clock, type Duration, Effect, type Fiber, FiberSet, MutableRef, Option, Redacted } from 'effect';
+import { Array, Clock, type Duration, Effect, type Fiber, FiberSet, Formatter, MutableRef, Option, Redacted } from 'effect';
 import { Headers, HttpClient, HttpClientRequest } from 'effect/http';
 
 import { isRateLimited, NO_RATE_LIMITS, type RateLimits, updateRateLimits } from '#src/shared/lib/rate-limits.ts';
@@ -116,8 +116,8 @@ const sendInBackground = Effect.fnUntraced(
           return logDropped('encode_failed');
         },
       }),
-      Effect.catchDefect(() => {
-        return logDropped('send_defect');
+      Effect.catchDefect((defect) => {
+        return logDropped('send_defect').pipe(Effect.annotateLogs('defect', Formatter.format(defect)));
       }),
       Effect.ensuring(
         Effect.sync(() => {
