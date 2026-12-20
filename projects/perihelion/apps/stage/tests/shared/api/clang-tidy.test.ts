@@ -9,6 +9,7 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { TIDY_DEADLINE } from '#src/shared/api/clang-tidy.ts';
+import { ClangTidyFailed } from '#src/shared/model/lint-failures.ts';
 import { brewNaming, homebrewAnswers, homebrewWithLlvm, lineOf, linesOf, located, lostWhere, PINNED_LLVM, unstartableWhere } from '#tests/helpers/homebrew-fixtures.ts';
 import { OLDER_VERSION, PINNED_MAJOR } from '#tests/helpers/lint-fixtures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
@@ -227,7 +228,8 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'ClangTidyFailed');
+      assert.instanceOf(failure, ClangTidyFailed);
+      assert.strictEqual(failure.file, CUES);
       assert.include(failure[CliError.userMessage], `did not finish ${CUES_IN_PROJECT}`);
       assert.notInclude(failure[CliError.userMessage], CUES);
       assert.include(failure[CliError.userMessage], 'SIGSEGV');
@@ -243,7 +245,7 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'ClangTidyFailed');
-      assert.include(failure[CliError.userMessage], CUES_IN_PROJECT);
+      assert.include(failure[CliError.userMessage], `did not finish ${CUES_IN_PROJECT}`);
       assert.include(failure[CliError.userMessage], 'NotFound');
       assert.notInclude(failure[CliError.userMessage], PARTLY_FIXED);
     });
@@ -254,7 +256,7 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
       const failure = yield* timedOutOnce(Option.none());
 
       assert.strictEqual(failure._tag, 'ClangTidyTimedOut');
-      assert.include(failure[CliError.userMessage], CUES_IN_PROJECT);
+      assert.include(failure[CliError.userMessage], `did not finish ${CUES_IN_PROJECT}`);
       assert.include(failure[CliError.userMessage], `The lint stops a translation unit after ${Duration.format(TIDY_DEADLINE)}.`);
       assert.notInclude(failure[CliError.userMessage], PARTLY_FIXED);
     });
@@ -269,7 +271,7 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
 
       assert.deepStrictEqual(
         Array.map(failures, (failure) => {
-          return [failure._tag, String.includes(failure.message, `${CUES_IN_PROJECT} may be partly fixed`), String.includes(failure.message, PARTLY_FIXED), String.includes(failure.message, '`npm run fmt:source`')];
+          return [failure._tag, String.includes(failure.message, `so ${CUES_IN_PROJECT} may be partly fixed`), String.includes(failure.message, PARTLY_FIXED), String.includes(failure.message, '`npm run fmt:source`')];
         }),
         [
           ['ClangTidyFailed', true, true, true],

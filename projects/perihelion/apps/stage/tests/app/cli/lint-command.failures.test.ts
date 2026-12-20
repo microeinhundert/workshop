@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Function, Option, Ref, String } from 'effect';
 
 import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
+import { LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
 import { CUES, LASERS, MISSING_CLANG_TIDY, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { answering, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 
@@ -133,7 +134,8 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
       const asked = yield* Ref.get(requests);
 
-      assert.strictEqual(failure._tag, 'LintUnitsFailed');
+      assert.instanceOf(failure, LintUnitsFailed);
+      assert.deepStrictEqual(failure.files, [`${project}/${CUES}`]);
       assert.include(failure.message, '1 of the 2 translation units');
       assert.include(failure.message, `clang-tidy ended with exit code 1 on ${CUES} without`);
       assert.notInclude(failure.message, `${project}/${CUES}`);
