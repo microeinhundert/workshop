@@ -1,10 +1,20 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
-import { Array, Effect } from 'effect';
+import { Array, Effect, String } from 'effect';
 
+import { type GeneratedContent, withGeneratedContent } from '#tests/helpers/generated-content.ts';
 import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/stage-fixtures.ts';
-import { lastLine, refusalsOf, runStage } from '#tests/helpers/stage-runs.ts';
+import { type EngineWrites, lastLine, refusalsOf, runStage } from '#tests/helpers/stage-runs.ts';
+
+/**
+ * A stand-in engine whose runs of the Generator save the given files into `Content/`, run by run, and end cleanly.
+ */
+const generatingCleanly = (runs: readonly [GeneratedContent, ...GeneratedContent[]]): EngineWrites => {
+  return (effect) => {
+    return withGeneratedContent(runs)(withEngineResult(CLEAN_RESULT_TEXT)(effect));
+  };
+};
 
 layer(NodeServices.layer)('Generate command', (it) => {
   it.effect('generate runs the Generator commandlet, and passes where its result file reports a clean run', () => {
@@ -23,6 +33,47 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
       assertSuccess(result, undefined);
       assert.include(lastLine(lines), '-run=PerihelionGenerate -Only=Materials,Map -AgentMode');
+    });
+  });
+
+  it.effect('generate --twice runs the Generator twice, and passes where the second run saves every file of Content/ byte for byte as the first', () => {
+    return Effect.gen(function* () {
+      const content = {
+        'Generated/Maps/Stage.umap': 'map',
+        'Generated/Meshes/SM_Truss.uasset': 'truss',
+      };
+
+      const { lines, result } = yield* runStage(['generate', '--twice'], generatingCleanly([content, content]));
+
+      assertSuccess(result, undefined);
+      assert.lengthOf(Array.filter(lines, String.includes('-run=PerihelionGenerate')), 2);
+    });
+  });
+
+  it.effect('generate --twice fails with ContentNotReproducible, naming every file the second run saved otherwise or added, where the first run left the rest in place', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* runStage(
+        ['generate', '--twice'],
+        generatingCleanly([
+          {
+            'Generated/Maps/Stage.umap': 'map at 22.24.11',
+            'Generated/Meshes/SM_Steel.uasset': 'steel',
+            'Generated/Meshes/SM_Truss.uasset': 'truss',
+            'Generated/Textures/T_Old.uasset': 'old',
+          },
+          {
+            'Generated/Maps/Stage.umap': 'map at 22.24.44',
+            'Generated/Meshes/SM_Steel.uasset': 'steel',
+            'Generated/Meshes/SM_Truss.uasset': 'truss of another guid',
+            'Generated/Textures/T_New.uasset': 'new',
+          },
+        ]),
+      );
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'ContentNotReproducible');
+      assert.strictEqual(failure.message, 'A second run of the Generator saved 3 files of Content/ otherwise than the first (ADR 0034): Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset, Generated/Textures/T_New.uasset');
     });
   });
 

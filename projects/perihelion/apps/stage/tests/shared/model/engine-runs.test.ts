@@ -12,6 +12,7 @@ import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 const STAGE: StageLayout = {
   automationReport: '/stage/Saved/Automation/Report',
   captures: '/stage/Saved/Agent',
+  content: '/stage/Content',
   editorLogs: '/stage/Saved/Logs',
   editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
   mcpRecord: '/stage/Saved/Mcp',
