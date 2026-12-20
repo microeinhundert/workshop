@@ -7,7 +7,7 @@
 		{
 			"Name": "Perihelion",
 			"Type": "Runtime",
-			"LoadingPhase": "Default"
+			"LoadingPhase": "PostConfigInit"
 		},
 		{
 			"Name": "PerihelionEditor",
@@ -16,6 +16,10 @@
 		}
 	],
 	"Plugins": [
+		{
+			"Name": "AndroidFileServer",
+			"Enabled": false
+		},
 		{
 			"Name": "ModelContextProtocol",
 			"Enabled": true

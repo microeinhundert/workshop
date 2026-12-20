@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import type { ProcessAnswer } from '@microeinhundert/test-kit';
-import { Array, Effect, Option, Result, Runtime } from 'effect';
+import { assertSuccess } from '@effect/vitest/utils';
+import { type ProcessAnswer, signalled } from '@microeinhundert/test-kit';
+import { Array, Effect, Function, Option, Runtime } from 'effect';
+import { CliError } from 'effect/cli';
 
 import { runEngine } from '#src/shared/api/engine-process.ts';
-import { EngineRunFailed } from '#src/shared/model/stage-failures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -30,12 +31,12 @@ const endingWith = (exitCode: number) => {
   };
 };
 
-layer(NodeServices.layer)('runEngine', (it) => {
+layer(NodeServices.layer)('Running an engine program', (it) => {
   it.effect('runs the program in the project folder, sharing the terminal', () => {
     return Effect.gen(function* () {
       const { processes, result } = yield* withScriptedProcesses(runEngine(EDITOR_RUN));
 
-      assert.isTrue(Result.isSuccess(result));
+      assertSuccess(result, undefined);
 
       assert.deepStrictEqual(
         Array.map(processes, ({ cwd, inheritsTerminal, line }) => {
@@ -61,10 +62,20 @@ layer(NodeServices.layer)('runEngine', (it) => {
       const { result } = yield* withScriptedProcesses(runEngine(EDITOR_RUN), endingWith(3));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.instanceOf(failure, EngineRunFailed);
+      assert.strictEqual(failure._tag, 'EngineRunFailed');
       assert.strictEqual(failure.message, 'The editor ended with exit code 3');
       assert.strictEqual(failure[Runtime.errorExitCode], 3);
       assert.isFalse(failure[Runtime.errorReported]);
+    });
+  });
+
+  it.effect('fails with EngineRunSignalled, naming the run and the signal, where a signal ends the program', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* withScriptedProcesses(runEngine(EDITOR_RUN), Function.constant(signalled('SIGTERM')));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'EngineRunSignalled');
+      assert.strictEqual(failure[CliError.userMessage], 'The editor was ended by SIGTERM.');
     });
   });
 });

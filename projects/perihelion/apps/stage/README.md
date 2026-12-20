@@ -22,31 +22,33 @@ npm run unreal:game       # play the stage in a window
 
 Every command is a script of the workspace; `npm run <script> -- --help` lists its flags.
 
-| Script | What it does |
-| --- | --- |
-| `unreal:build` | Builds the editor target `PerihelionEditor` for the Mac. |
-| `unreal:generate` | Runs the Generator headless: it writes every asset under `Content/`, which git ignores. |
-| `unreal:test` | Runs the Automation tests below `Perihelion` headless, without rendering. |
-| `unreal:editor` | Opens the project in the editor, with the Unreal MCP server on port 8111. |
-| `unreal:mcp` | Waits for the editor's MCP server, lists its toolsets and, with `--call <tool> --arguments <json>`, calls one. |
-| `unreal:game` | Plays the stage in a window (`--resolution 2560x1440`, 1920x1080 by default), with Remote Control. |
-| `unreal:capture` | Captures one settled frame to `Saved/Agent/<name>.png` (`--name`, `front` by default) and, with `--perf <seconds>`, its frame times to `<name>.perf.json`. |
+| Script            | What it does                                                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unreal:build`    | Builds the editor target `PerihelionEditor` for the Mac.                                                                                                   |
+| `unreal:generate` | Runs the Generator headless: it writes every asset under `Content/`, which git ignores.                                                                    |
+| `unreal:test`     | Runs the Automation tests below `Perihelion` headless, without rendering, and fails naming each test that did not pass.                                    |
+| `unreal:editor`   | Opens the project in the editor, with the Unreal MCP server on port 8111.                                                                                  |
+| `unreal:mcp`      | Waits for the editor's MCP server, lists its toolsets and, with `--call <tool> --arguments <json object>`, calls one and prints its answer.                |
+| `unreal:game`     | Plays the stage in a window (`--resolution 2560x1440`, 1920x1080 by default), with Remote Control.                                                         |
+| `unreal:capture`  | Captures one settled frame to `Saved/Agent/<name>.png` (`--name`, `front` by default) and, with `--perf <seconds>`, its frame times to `<name>.perf.json`. |
 
 Every command but `unreal:build` and `unreal:mcp` needs `unreal:build` to have run, and `unreal:generate`, `unreal:test` and `unreal:capture` give up after an hour, or after ten minutes without progress.
 
 What the stage serves, on this machine only:
 
-| Port | Server |
-| --- | --- |
-| 30010 | Remote Control over HTTP, for the stage actor's functions only. |
-| 30020 | Remote Control over WebSocket, as above. |
-| 8111 | The editor's MCP server at `/mcp`, while `unreal:editor` runs. |
+| Port  | Server                                                                                              |
+| ----- | --------------------------------------------------------------------------------------------------- |
+| 30010 | Remote Control over HTTP: property reads and writes, and calls of the stage actor's functions only. |
+| 30020 | Remote Control over WebSocket, as above.                                                            |
+| 8111  | The editor's MCP server at `/mcp`, while `unreal:editor` runs.                                      |
 
 ## Limits
 
 - The project does not build in CI: no runner has the engine. CI runs the workspace's gates; the C++ is built and tested on the Mac.
 - Mac only: the project targets Metal SM6, and no other platform.
 - Nothing under `Content/` is committed: a fresh checkout has an empty stage until `unreal:generate` has run.
+- One port is open beyond this machine while the engine runs: the launcher build binds its trace control port, 1985, on every interface, and no setting closes it.
+- `reference/Perihelion.html` is the three.js original the stage is ported from, vendored byte for byte with its MIT notice: it is never edited, and the formatter skips it.
 
 ## Development
 

@@ -1,8 +1,9 @@
+import { provideBuilt, unindent } from '@microeinhundert/effect-kit';
 import { failing, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Function, Ref, String } from 'effect';
-import { ChildProcessSpawner } from 'effect/process';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Ref, String } from 'effect';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { stageLayoutAt, StageProject } from '#src/shared/api/stage-project.ts';
+import { StageProject } from '#src/shared/api/stage-project.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -63,7 +64,7 @@ export const builtStageRoot = temporaryDirectory({
  * Runs an effect with the stage project at a folder.
  */
 export const inStage = (root: string) => {
-  return Effect.provideServiceEffect(StageProject, stageLayoutAt(root));
+  return provideBuilt(StageProject.layerAt(root));
 };
 
 /**
@@ -90,7 +91,7 @@ export const failingTool = (program: string, stderr: string) => {
  * Runs an effect with a scripted spawner that answers as `answer` says, and returns what it started with the effect's
  * result.
  */
-export const withScriptedProcesses = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, answer: (line: string) => ProcessAnswer = passingTools) {
+export const withScriptedProcesses = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, answer: (line: string) => ProcessAnswer = passingTools) {
   const started = yield* Ref.make<readonly StartedProcess[]>([]);
   const result = yield* effect.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, answer)), Effect.result);
   const processes = yield* Ref.get(started);
@@ -100,3 +101,145 @@ export const withScriptedProcesses = Effect.fnUntraced(function* <Success, Failu
     result,
   };
 });
+
+/**
+ * A report of the Automation tests as the engine writes it with `-ReportExportPath`, a byte-order mark first: one test
+ * passed and one failed, beside the fields the command does not read.
+ */
+export const AUTOMATION_REPORT_TEXT = unindent`
+  \uFEFF{
+    "devices": [],
+    "reportCreatedOn": "2026.12.20-13.17.43",
+    "succeeded": 1,
+    "succeededWithWarnings": 0,
+    "failed": 1,
+    "notRun": 0,
+    "inProcess": 0,
+    "totalDuration": 0.08,
+    "comparisonExported": false,
+    "comparisonExportDirectory": "",
+    "tests": [
+      {
+        "testDisplayName": "keeps stage right of the audience at +Y",
+        "fullTestPath": "Perihelion.StageSpace.Position.keeps stage right of the audience at +Y",
+        "state": "Success",
+        "errors": 0
+      },
+      {
+        "testDisplayName": "places the stage upstage of the audience, along +X",
+        "fullTestPath": "Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X",
+        "state": "Fail",
+        "errors": 1
+      }
+    ]
+  }
+`;
+
+/**
+ * The switch with which the engine exports the report of its Automation tests to a folder.
+ */
+const REPORT_EXPORT_SWITCH = '-ReportExportPath=';
+
+/**
+ * The switch before the folder the engine's MCP client writes the record of its run to.
+ */
+const MCP_RECORD_SWITCH = '--out';
+
+/**
+ * The arguments of a command, none for a pipeline.
+ */
+const argumentsOf = (command: ChildProcess.Command) => {
+  if (!ChildProcess.isStandardCommand(command)) {
+    return [];
+  }
+
+  return Array.map(command.args, globalThis.String);
+};
+
+/**
+ * The folder a command exports the report of its Automation tests to, none for a command that exports none.
+ */
+const reportFolderOf = (command: ChildProcess.Command) => {
+  return pipe(argumentsOf(command), Array.findFirst(String.startsWith(REPORT_EXPORT_SWITCH)), Option.map(String.slice(REPORT_EXPORT_SWITCH.length)));
+};
+
+/**
+ * The folder a run of the MCP client writes its record to, none for a run that writes none.
+ */
+const mcpRecordFolderOf = (command: ChildProcess.Command) => {
+  const args = argumentsOf(command);
+
+  return pipe(
+    Array.findFirstIndex(args, (arg) => {
+      return arg === MCP_RECORD_SWITCH;
+    }),
+    Option.flatMap((index) => {
+      return Array.get(args, index + 1);
+    }),
+  );
+};
+
+/**
+ * A file a stand-in engine program writes before it starts.
+ */
+interface WrittenFile {
+  readonly file: string;
+  /**
+   * The folder the file goes into, read from the program's command line; none for a program that writes no file.
+   */
+  readonly folderOf: (command: ChildProcess.Command) => Option.Option<string>;
+  readonly text: string;
+}
+
+/**
+ * Runs an effect whose processes write a file before they start, as the engine does before it ends; for an effect run
+ * under {@link withScriptedProcesses}.
+ */
+const withWrittenFile = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, { file, folderOf, text }: WrittenFile) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  /**
+   * Writes the file into a folder, which it creates first.
+   */
+  const write = Effect.fnUntraced(function* (folder: string) {
+    yield* fileSystem.makeDirectory(folder, {
+      recursive: true,
+    });
+    yield* fileSystem.writeFileString(path.join(folder, file), text);
+  });
+
+  return yield* Effect.updateService(effect, ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
+    return ChildProcessSpawner.make(
+      Effect.fnUntraced(function* (command) {
+        yield* Effect.transposeOption(Option.map(folderOf(command), write));
+
+        return yield* spawner.spawn(command);
+      }),
+    );
+  });
+});
+
+/**
+ * Runs an effect whose engine runs write the given report as `index.json` into the folder they export their report to,
+ * as the engine does before it ends; for an effect run under {@link withScriptedProcesses}.
+ */
+export const withAutomationReport = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, report: string) => {
+  return withWrittenFile(effect, {
+    file: 'index.json',
+    folderOf: reportFolderOf,
+    text: report,
+  });
+};
+
+/**
+ * Runs an effect whose runs of the MCP client write the given record as `mcp.json` into the folder they are given, as
+ * the client does before it ends; for an effect run under {@link withScriptedProcesses}.
+ */
+export const withMcpRecord = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, record: string) => {
+  return withWrittenFile(effect, {
+    file: 'mcp.json',
+    folderOf: mcpRecordFolderOf,
+    text: record,
+  });
+};

@@ -27,7 +27,7 @@ const printedText = (stdout: string, stderr: string) => {
 
 /**
  * Runs a tool to its end with nothing on its standard input: it passes where it exits with 0, and a tool that cannot be
- * started does not pass.
+ * started, or that a signal ends, does not pass, naming why.
  */
 const checkTool = Effect.fnUntraced(function* (command: string, args: readonly string[]) {
   return yield* runProcess(
@@ -42,11 +42,11 @@ const checkTool = Effect.fnUntraced(function* (command: string, args: readonly s
         printed: printedText(run.stdout, run.stderr),
       };
     }),
-    Effect.orElseSucceed((): ToolCheck => {
-      return {
+    Effect.catch((error): Effect.Effect<ToolCheck> => {
+      return Effect.succeed({
         passed: false,
-        printed: ` (${command} cannot be started)`,
-      };
+        printed: ` (${command} did not run: ${error.message})`,
+      });
     }),
   );
 });

@@ -2,10 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
-import { CliError } from 'effect/cli';
 
 import { locateEngine } from '#src/shared/api/unreal-install.ts';
-import { EngineNotFound } from '#src/shared/model/stage-failures.ts';
 import { ENGINE_5_9_VERSION, engineRoot } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -19,7 +17,7 @@ const locateEngineAt = (root: string) => {
   );
 };
 
-layer(NodeServices.layer)('locateEngine', (it) => {
+layer(NodeServices.layer)('Locating the engine', (it) => {
   it.effect('finds the programs of the 5.9 install that UNREAL_ENGINE_ROOT names', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
@@ -36,7 +34,7 @@ layer(NodeServices.layer)('locateEngine', (it) => {
     });
   });
 
-  it.effect('refuses an install of another version, naming the folder and the fix', () => {
+  it.effect('refuses an install of another version, naming the folder, the version it holds and the fix', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({
         'Engine/Build/Build.version': {
@@ -47,18 +45,20 @@ layer(NodeServices.layer)('locateEngine', (it) => {
 
       const failure = yield* Effect.flip(locateEngineAt(root));
 
-      assert.instanceOf(failure, EngineNotFound);
-      assert.include(failure[CliError.userMessage], root);
-      assert.include(failure[CliError.userMessage], 'UNREAL_ENGINE_ROOT');
+      assert.strictEqual(failure._tag, 'EngineNotFound');
+      assert.include(failure.message, root);
+      assert.include(failure.message, 'MinorVersion');
+      assert.include(failure.message, 'UNREAL_ENGINE_ROOT');
     });
   });
 
-  it.effect('refuses a folder that holds no engine', () => {
+  it.effect('refuses a folder that holds no engine, naming the file it did not find', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
       const failure = yield* Effect.flip(locateEngineAt(root));
 
-      assert.instanceOf(failure, EngineNotFound);
+      assert.strictEqual(failure._tag, 'EngineNotFound');
+      assert.include(failure.message, 'Engine/Build/Build.version');
     });
   });
 });

@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { assertFailure } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { packageRoot } from '@microeinhundert/workspaces';
 import { Effect, FileSystem, Path } from 'effect';
@@ -7,7 +8,7 @@ import { CliError } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { checkSources, writeSources } from '#src/shared/lib/source-format.ts';
-import { SourcesUnformatted, SourceUnformattable } from '#src/shared/model/stage-failures.ts';
+import { SourcesUnformatted } from '#src/shared/model/stage-failures.ts';
 
 /**
  * A header in the project's layout.
@@ -56,11 +57,15 @@ layer(NodeServices.layer, {
         'Source/Perihelion/Public/Beats.h': LAID_OUT_HEADER,
       });
 
-      const failure = yield* Effect.flip(checkSources(root));
+      const result = yield* Effect.result(checkSources(root));
 
-      assert.instanceOf(failure, SourcesUnformatted);
-      assert.deepStrictEqual(failure.files, ['Source/Perihelion/Private/Beats.cpp']);
-      assert.strictEqual(failure[CliError.userMessage], 'clang-format would change Source/Perihelion/Private/Beats.cpp: run `npm run fmt`.');
+      assertFailure(
+        result,
+        SourcesUnformatted.make({
+          files: ['Source/Perihelion/Private/Beats.cpp'],
+          message: 'clang-format would change Source/Perihelion/Private/Beats.cpp: run `npm run fmt`.',
+        }),
+      );
     });
   });
 
@@ -96,7 +101,7 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(checkSources(root));
 
-      assert.instanceOf(failure, SourceUnformattable);
+      assert.strictEqual(failure._tag, 'SourceUnformattable');
       assert.include(failure[CliError.userMessage], 'clang-format cannot format Source/Perihelion/Private/Beats.cpp');
       assert.include(failure[CliError.userMessage], 'Unknown value for BasedOnStyle: Nowhere');
     });

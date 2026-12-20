@@ -17,4 +17,4 @@ const VERSION = '0.0.0';
  */
 Command.run(stageCommand, {
   version: VERSION,
-}).pipe(Effect.provide(StageProject.layer.pipe(Layer.provideMerge(NodeServices.layer))), NodeRuntime.runMain());
+}).pipe(Effect.provide(StageProject.layerNoDeps.pipe(Layer.provideMerge(NodeServices.layer))), NodeRuntime.runMain());

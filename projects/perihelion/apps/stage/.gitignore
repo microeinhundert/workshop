@@ -5,6 +5,10 @@
 /Intermediate/
 /Saved/
 
+# The input settings the editor writes out in full at its start, though the project sets none (Engine/Config/BaseInput.ini
+# holds them all).
+/Config/DefaultInput.ini
+
 # The Generator's output: every asset under `Content/` is a build product of `npm run unreal:generate`.
 /Content/
 

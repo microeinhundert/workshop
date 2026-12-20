@@ -28,7 +28,7 @@ void FStageSpaceSpec::Define()
 		It(TEXT("keeps a direction's length"), [this]() {
 			const FVector Original(0.032, 1.0, 0.34);
 
-			TestEqual(TEXT("Length"), Perihelion::StageSpace::Direction(Original).Size(), Original.Size(), UE_KINDA_SMALL_NUMBER);
+			TestEqual(TEXT("Length"), Perihelion::StageSpace::Direction(Original).Size(), Original.Size(), UE_DOUBLE_KINDA_SMALL_NUMBER);
 		});
 
 		It(TEXT("turns the original's right-handed axes into Unreal's left-handed ones"), [this]() {

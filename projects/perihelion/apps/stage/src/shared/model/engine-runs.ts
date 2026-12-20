@@ -21,6 +21,12 @@ const EDITOR_TARGET = 'PerihelionEditor';
 const UNATTENDED_BOUNDS = ['-ExitTimeout=3600', '-NoProgressTimeout=600'];
 
 /**
+ * Keeps the engine from starting Unreal Insights' trace server, which listens on every interface (ports 1981 and 1989)
+ * and which nothing here reads.
+ */
+const NO_TRACE_SERVER = '-notraceserver';
+
+/**
  * The editor target, built for the Mac in the Development configuration, waiting for another build of the same engine
  * to end rather than failing.
  */
@@ -35,11 +41,11 @@ export const buildRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =>
 
 /**
  * The Generator (`UPerihelionGenerateCommandlet`), headless, in agent mode: no dialogs, crashes as exit codes and a
- * result file in `Saved/Logs/`.
+ * result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/` on the Mac).
  */
 export const generateRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
   return {
-    args: [stage.project, '-run=PerihelionGenerate', '-AgentMode', ...UNATTENDED_BOUNDS],
+    args: [stage.project, NO_TRACE_SERVER, '-run=PerihelionGenerate', '-AgentMode', ...UNATTENDED_BOUNDS],
     command: engine.editorCommandLine,
     cwd: stage.root,
     title: 'The Generator',
@@ -47,12 +53,14 @@ export const generateRun = (engine: UnrealEngine, stage: StageLayout): EngineRun
 };
 
 /**
- * The project's Automation tests (every test named `Perihelion.*`), headless and without rendering, ending once the
- * queue of tests is empty.
+ * The project's Automation tests (every test named `Perihelion.*`), headless and without rendering, writing their
+ * report as `index.json` in the stage's report folder and quitting once they ran. The engine's exit code says nothing
+ * about the tests on the Mac, where an exit requested with a code ends the process with 0, so the report is the
+ * verdict.
  */
 export const testRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
   return {
-    args: [stage.project, '-AgentMode', '-nullrhi', '-ExecCmds=Automation RunTests Perihelion; Quit', '-TestExit=Automation Test Queue Empty', ...UNATTENDED_BOUNDS],
+    args: [stage.project, NO_TRACE_SERVER, '-AgentMode', '-nullrhi', '-ExecCmds=Automation RunTests Perihelion; SoftQuit', `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
     command: engine.editorCommandLine,
     cwd: stage.root,
     title: 'The Automation tests',
@@ -64,7 +72,7 @@ export const testRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => 
  */
 export const editorRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
   return {
-    args: [stage.project, ...EDITOR_MCP_SWITCHES],
+    args: [stage.project, NO_TRACE_SERVER, ...EDITOR_MCP_SWITCHES],
     command: engine.editor,
     cwd: stage.root,
     title: 'The editor',
@@ -86,13 +94,14 @@ export const mcpWaitRun = (engine: UnrealEngine, stage: StageLayout): EngineRun 
 
 /**
  * The engine's MCP client, listing the editor's tools and, where a call is given, calling one tool with its arguments
- * (JSON text).
+ * (JSON text) and writing the record of the call, with what it answered, as `mcp.json` into the project's MCP record
+ * folder (the client prints only whether the call passed).
  */
 export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Option.Option<McpCall>): EngineRun => {
   const callSwitches = Option.match(call, {
     onNone: Function.constant<readonly string[]>([]),
     onSome: ({ arguments: json, tool }) => {
-      return ['--call', tool, '--arguments', json];
+      return ['--call', tool, '--arguments', json, '--out', stage.mcpRecord];
     },
   });
 
@@ -110,7 +119,7 @@ export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Optio
  */
 export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Resolution): EngineRun => {
   return {
-    args: [stage.project, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable'],
+    args: [stage.project, NO_TRACE_SERVER, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable'],
     command: engine.editor,
     cwd: stage.root,
     title: 'The game',
@@ -130,7 +139,7 @@ export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: Ca
   });
 
   return {
-    args: Array.flatten([[stage.project, '-game', '-windowed', ...resolutionSwitches(request.resolution), '-AgentMode', `-AgentCapture=${request.name}`], perf, ['-AgentCaptureExit', ...UNATTENDED_BOUNDS]]),
+    args: Array.flatten([[stage.project, NO_TRACE_SERVER, '-game', '-windowed', ...resolutionSwitches(request.resolution), '-AgentMode', `-AgentCapture=${request.name}`], perf, ['-AgentCaptureExit', ...UNATTENDED_BOUNDS]]),
     command: engine.editor,
     cwd: stage.root,
     title: 'The capture',

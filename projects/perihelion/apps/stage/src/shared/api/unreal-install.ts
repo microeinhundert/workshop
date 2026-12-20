@@ -7,7 +7,7 @@ import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 /**
  * Where the Epic Games Launcher installs Unreal Engine 5.9 on a Mac.
  */
-export const LAUNCHER_ENGINE_ROOT = '/Users/Shared/Epic Games/UE_5.9';
+const LAUNCHER_ENGINE_ROOT = '/Users/Shared/Epic Games/UE_5.9';
 
 /**
  * The variable that names the engine root where it is not the launcher's folder.
@@ -31,11 +31,11 @@ const readEngineVersion = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
- * The failure for an engine root that holds no Unreal Engine 5.9, naming the fix.
+ * The failure for an engine root that holds no Unreal Engine 5.9, naming why its version could not be read and the fix.
  */
-const engineNotFound = (root: string) => {
+const engineNotFound = (root: string, cause: { readonly message: string }) => {
   return EngineNotFound.make({
-    message: `No Unreal Engine 5.9 in ${root}: install 5.9 with the Epic Games Launcher, or set UNREAL_ENGINE_ROOT to the folder of a 5.9 install.`,
+    message: `No Unreal Engine 5.9 in ${root} (${cause.message}): install 5.9 with the Epic Games Launcher, or set ${ENGINE_ROOT_VARIABLE} to the folder of a 5.9 install.`,
   });
 };
 
@@ -48,8 +48,8 @@ export const locateEngine = Effect.gen(function* () {
   const root = yield* Config.String(ENGINE_ROOT_VARIABLE).pipe(Config.withDefault(LAUNCHER_ENGINE_ROOT));
 
   yield* readEngineVersion(root).pipe(
-    Effect.catch(() => {
-      return engineNotFound(root);
+    Effect.mapError((cause) => {
+      return engineNotFound(root, cause);
     }),
   );
 

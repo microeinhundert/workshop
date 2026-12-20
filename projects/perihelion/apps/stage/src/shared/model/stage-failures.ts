@@ -106,6 +106,86 @@ export class EngineRunFailed extends Schema.TaggedError<
 }
 
 /**
+ * A signal ended an engine run (the build, the Generator, the tests, the editor or the game) before it exited, as
+ * stopping it from another terminal, the system's memory pressure or a crash of the engine's own does.
+ */
+export class EngineRunSignalled extends Schema.TaggedError<
+  EngineRunSignalled,
+  {
+    readonly brand: unique symbol;
+  }
+>()('EngineRunSignalled', {
+  message: Schema.String,
+  signal: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the run and the signal.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * The engine's MCP client ended without a readable record of the call it was asked for: it wrote none, as a client
+ * that stopped before it wrote it leaves it, or one that is not a record.
+ */
+export class McpRecordUnreadable extends Schema.TaggedError<
+  McpRecordUnreadable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('McpRecordUnreadable', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the folder and why.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * The project's Automation tests did not all pass, or none ran: the report the engine wrote says which.
+ */
+export class AutomationTestsFailed extends Schema.TaggedError<
+  AutomationTestsFailed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('AutomationTestsFailed', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the tests that did not pass.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * The engine ended without a readable report of its Automation tests: it wrote none, as a run that stopped before the
+ * tests ended leaves it, or one that is not a report.
+ */
+export class AutomationReportUnreadable extends Schema.TaggedError<
+  AutomationReportUnreadable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('AutomationReportUnreadable', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the folder and why.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * clang-format could not format a source file: the file does not parse, or the style is invalid.
  */
 export class SourceUnformattable extends Schema.TaggedError<

@@ -2,7 +2,10 @@
 
 #include "Logging/StructuredLog.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionGenerate, Log, All);
+#include "PerihelionGenerateLog.h"
+#include "StageGenerator.h"
+
+DEFINE_LOG_CATEGORY(LogPerihelionGenerate);
 
 UPerihelionGenerateCommandlet::UPerihelionGenerateCommandlet()
 {
@@ -16,7 +19,16 @@ UPerihelionGenerateCommandlet::UPerihelionGenerateCommandlet()
 
 int32 UPerihelionGenerateCommandlet::Main(const FString& Params)
 {
-	UE_LOGFMT(LogPerihelionGenerate, Display, "The Generator has nothing to build yet.");
+	const TValueOrError<void, FString> Generated = Perihelion::StageGenerator::Generate();
+
+	if (Generated.HasError())
+	{
+		UE_LOGFMT(LogPerihelionGenerate, Error, "The Generator failed: {Reason}", Generated.GetError());
+
+		return 1;
+	}
+
+	UE_LOGFMT(LogPerihelionGenerate, Display, "The Generator wrote the stage.");
 
 	return 0;
 }

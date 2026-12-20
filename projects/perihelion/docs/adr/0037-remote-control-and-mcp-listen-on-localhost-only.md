@@ -22,7 +22,8 @@ The show is programmed in the browser: an Effect app in this repository, where S
 ## Consequences
 
 - The `game` command passes `-RCWebControlEnable`, since a packaged or `-game` run does not start the servers on its own.
-- A new remote operation is a public `UFUNCTION(BlueprintCallable)` on the stage actor; the allow-list needs no change.
+- A new remote operation is a public `UFUNCTION(BlueprintCallable)` on the stage actor; the allow-list needs no change. Property reads and writes (`PUT /remote/object/property`) are not function calls and reach any object by its path, `<map package>.<map>:PersistentLevel.<actor>.<component>` (`/Game/Maps/Stage.Stage:PersistentLevel.SpotCentre.LightComponent0`): the Generator's fixed actor names keep those paths stable.
 - `AllowedOrigin` keeps the plugin's default until the Effect app has an origin; the app's issue sets it to that origin.
-- Whether the MCP plugin also listens beyond the loopback address is unverified until the editor runs on the host; the first `npm run unreal:editor` checks it with `lsof -nP -iTCP:8111 -sTCP:LISTEN`.
+- Measured on the host with `lsof -nP -iTCP -sTCP:LISTEN` (issue #2339): the editor listens on `127.0.0.1` 30010, 30020 and 8111 only; a `-game` run also opens the MCP plugin's default port, `127.0.0.1:8000`, while it starts.
+- Every engine run passes `-notraceserver`, since the engine would otherwise start Insights' trace server on every interface (1981, 1989), and `[Zen.AutoLaunch] RemoteNetworkService=None` keeps the derived data cache server on the loopback address (8558). One listener remains that the project cannot close: the trace control port `*:1985`, which the launcher build compiles in (`TRACE_PRIVATE_ALLOW_TCP_CONTROL`) and binds to every interface; a firewall rule is the only guard against it.
 - Data sent through the MCP plugin is Licensed Technology under the Unreal Engine EULA, which the project's `AGENTS.md` repeats where agents read it.
