@@ -1,0 +1,89 @@
+import { assert, describe, it } from '@effect/vitest';
+import { assertSuccess } from '@effect/vitest/utils';
+import { Effect, Result, Schema } from 'effect';
+
+import { WireTrusses } from '#src/shared/api/programmer-wire.ts';
+import { WireShow } from '#src/shared/api/show-wire.ts';
+import { WireRelease, WireTransport } from '#src/shared/api/stage-wire.ts';
+import { TrussHeight, TrussTiltDegrees } from '#src/shared/model/desk-measures.ts';
+import { Rate, ShowSeconds } from '#src/shared/model/show-measures.ts';
+import { RailIndex } from '#src/shared/model/trusses-command.ts';
+import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
+
+/**
+ * Reads the `Command` a call's answer echoes with the wire schema of its function.
+ */
+const echoOf = <Value, Encoded>(wire: Schema.Codec<Value, Encoded>) => {
+  const decode = Schema.decodeUnknownResult(
+    Schema.Struct({
+      Command: wire,
+    }),
+  );
+
+  return (answer: Schema.Json) => {
+    return Result.map(decode(answer), (echo) => {
+      return echo.Command;
+    });
+  };
+};
+
+/**
+ * Reads the echo of `SetTransport`.
+ */
+const transportEcho = echoOf(WireTransport);
+
+/**
+ * Reads the echo of `SetTrusses`.
+ */
+const trussesEcho = echoOf(WireTrusses);
+
+/**
+ * Reads the echo of `Release`.
+ */
+const releaseEcho = echoOf(WireRelease);
+
+/**
+ * Reads the echo of `SetShow`.
+ */
+const showEcho = echoOf(WireShow);
+
+describe('The stage’s wire', () => {
+  it.effect('reads the echoes the stage answered in the documented session, an optional echoed empty as one left out', () => {
+    return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+
+      assertSuccess(transportEcho(session.setTransport), {
+        isPlaying: false,
+        rate: Rate.make(1),
+        seconds: ShowSeconds.make(16.25),
+      });
+      assertSuccess(trussesEcho(session.setTrussesAnswer), {
+        flown: [],
+        rails: [
+          {
+            index: RailIndex.make(3),
+            parameters: {
+              height: TrussHeight.make(12),
+              tilt: TrussTiltDegrees.make(10),
+            },
+          },
+        ],
+      });
+      assertSuccess(releaseEcho(session.releaseAllAnswer), {
+        channels: [],
+      });
+    });
+  });
+
+  it('refuses an optional written as a bare value, which the stage ignores', () => {
+    const bare = showEcho({
+      Command: {
+        Clock: {
+          Act: 4,
+        },
+      },
+    });
+
+    assert.isTrue(Result.isFailure(bare));
+  });
+});

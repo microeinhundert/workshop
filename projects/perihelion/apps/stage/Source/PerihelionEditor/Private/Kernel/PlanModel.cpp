@@ -210,8 +210,9 @@ namespace Perihelion
 				UGeometryScriptLibrary_MeshNormalsFunctions::ComputeSplitNormals(Box, Split, FGeometryScriptCalculateNormalsOptions(), Target->Debug());
 			}
 
-			// Each face's texture coordinates run from 0 to 1 across it. The box projection over the block's own box, from its centre, puts every face within -0.5 to 0.5 whichever way it
-			// mirrors the face (it flips the faces that look down an axis), so a half lifts each into 0 to 1.
+			// Each face's texture coordinates run from 0 to 1 across it, u across and v down as a screen's content reads. The box projection over the block's own box, from its centre, puts every
+			// face within -0.5 to 0.5 whichever way it mirrors the face (it flips the faces that look down an axis), with v up the faces toward and away from the audience: a half lifts u into 0
+			// to 1, and v is turned over.
 			Box->EditMesh([&Dimensions](UE::Geometry::FDynamicMesh3& Edited) {
 				TArray<int32> Triangles;
 
@@ -229,7 +230,8 @@ namespace Perihelion
 
 				for (const int32 Element : Uvs->ElementIndicesItr())
 				{
-					Uvs->SetElement(Element, Uvs->GetElement(Element) + FVector2f(0.5f, 0.5f));
+					const FVector2f Uv = Uvs->GetElement(Element);
+					Uvs->SetElement(Element, FVector2f(Uv.X + 0.5f, 0.5f - Uv.Y));
 				}
 			});
 			Made = &Blocks.Add(Key, MoveTemp(NewBlock));
@@ -241,9 +243,10 @@ namespace Perihelion
 	void FPlanModel::Rod(const FVector& Start, const FVector& End, const double Radius, const int32 Material, const int32 Sides)
 	{
 		const FVector Span = End - Start;
+		const int32 Segments = FMath::Max(1, FMath::CeilToInt32(Span.Size() / Detail.SegmentLength));
 
 		UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendCylinder(
-			Piece->Get(), PrimitiveOptions(Material), FTransform::Identity, Radius * Unit, Span.Size() * Unit, Sides > 0 ? Sides : SidesFor(Radius), 0, true, EGeometryScriptPrimitiveOriginMode::Base, Target->Debug());
+			Piece->Get(), PrimitiveOptions(Material), FTransform::Identity, Radius * Unit, Span.Size() * Unit, Sides > 0 ? Sides : SidesFor(Radius), Segments - 1, true, EGeometryScriptPrimitiveOriginMode::Base, Target->Debug());
 		AddPiece(AlongAxis(Start, Span));
 	}
 
@@ -337,6 +340,18 @@ namespace Perihelion
 	void FPlanModel::Plane(const FVector2D& Size, const FTransform& Placement, const int32 Material, const int32 StepsAcross, const int32 StepsUp)
 	{
 		UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendRectangleXY(Piece->Get(), PrimitiveOptions(Material, EGeometryScriptPrimitivePolygroupMode::SingleGroup), FTransform::Identity, Size.X * Unit, Size.Y * Unit, StepsAcross, StepsUp, Target->Debug());
+
+		// The rectangle's v runs up its height; a screen's content reads it down.
+		Piece->Get()->EditMesh([](UE::Geometry::FDynamicMesh3& Edited) {
+			UE::Geometry::FDynamicMeshUVOverlay* const Uvs = Edited.Attributes()->PrimaryUV();
+
+			for (const int32 Element : Uvs->ElementIndicesItr())
+			{
+				const FVector2f Uv = Uvs->GetElement(Element);
+				Uvs->SetElement(Element, FVector2f(Uv.X, -Uv.Y));
+			}
+		});
+
 		AddPiece(InUnit(Placement));
 	}
 

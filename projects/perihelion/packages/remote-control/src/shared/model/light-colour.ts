@@ -1,20 +1,17 @@
 import { Schema } from 'effect';
 
-/**
- * A level of one channel of a light's colour: linear, zero or more, above 1 where the light is brighter than white.
- */
-const ChannelLevel = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
+import { Level } from '#src/shared/model/desk-measures.ts';
 
 /**
- * A light's colour in linear RGB, as the original's colours are once three.js has converted them from sRGB.
+ * A colour in linear RGB, each channel 0 to 1, as the stage takes every colour (its alpha is always 1).
  */
 export const LightColour = Schema.Struct({
-  blue: ChannelLevel,
-  green: ChannelLevel,
-  red: ChannelLevel,
+  blue: Level,
+  green: Level,
+  red: Level,
 });
 
 /**
- * A light's colour in linear RGB.
+ * A colour in linear RGB.
  */
 export type LightColour = typeof LightColour.Type;

@@ -1,12 +1,14 @@
-import { Context, Effect, Function, Layer, Match, Option, Schema } from 'effect';
+import { Context, Effect, Layer, Option, Schema } from 'effect';
 
-import { WireControl, WireCue, WireFixtureFrame, WireLaserFrame, WireShow, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
-import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
-import { RemoteControl, type RemoteControlPort, type RemoteRequest, type RemoteResponse } from '#src/shared/model/remote-control.ts';
-import { COMMAND_PARAMETER, STAGE_OBJECT_PATH, type StageFunction } from '#src/shared/model/stage-object.ts';
+import { nextActOn, releaseOn, setFixturesOn, setLasersOn, setShowOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
+import { accepted, readAnswer, sendCommand, stageCall } from '#src/shared/api/stage-calls.ts';
+import { WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { RemoteControl, type RemoteControlPort, type RemoteRequest } from '#src/shared/model/remote-control.ts';
+import type { StageTransport } from '#src/shared/model/stage-transport.ts';
+import type { ViewCommand } from '#src/shared/model/view-command.ts';
 
 /**
- * Where a property lives and which: the object path of an actor's component and the property's C++ name.
+ * Where a property lives and which: the object path of an actor or its component and the property's C++ name.
  */
 export interface PropertyAddress {
   readonly objectPath: string;
@@ -19,15 +21,6 @@ export interface PropertyAddress {
 export interface PropertyWrite extends PropertyAddress {
   readonly value: Schema.Json;
 }
-
-/**
- * The reason Remote Control gives for refusing a request.
- */
-const decodeRefusal = Schema.decodeUnknownOption(
-  Schema.Struct({
-    errorMessage: Schema.String,
-  }),
-);
 
 /**
  * The answer of a call with a return value, `GetState`'s.
@@ -69,93 +62,13 @@ const decodeInfo = Schema.decodeUnknownEffect(
 const decodePropertyValue = Schema.decodeUnknownEffect(Schema.JsonObject);
 
 /**
- * The reason in a refusal's body, or a note that it gave none.
- */
-const refusalReason = (body: Option.Option<Schema.Json>) => {
-  return Option.flatMap(body, decodeRefusal).pipe(
-    Option.match({
-      onNone: Function.constant('no reason given'),
-      onSome: (refusal) => {
-        return refusal.errorMessage;
-      },
-    }),
-  );
-};
-
-/**
- * The body of an answer, or `RemoteCallRefused` with Remote Control's reason where its status is no success.
- */
-const requireAccepted = (what: string, response: RemoteResponse) => {
-  return Match.value(response.status).pipe(
-    Match.when(200, () => {
-      return Effect.succeed(response.body);
-    }),
-    Match.orElse((status) => {
-      return Effect.fail(
-        RemoteCallRefused.make({
-          message: `Remote Control refused ${what} with ${status}: ${refusalReason(response.body)}`,
-          status,
-        }),
-      );
-    }),
-  );
-};
-
-/**
- * Sends a request and gives the body of its answer, failing with `RemoteCallRefused` where it was refused.
- */
-const accepted = Effect.fnUntraced(function* (remoteControl: RemoteControlPort, what: string, request: RemoteRequest) {
-  const response = yield* remoteControl.send(request);
-
-  return yield* requireAccepted(what, response);
-});
-
-/**
- * Reads an answer's body with the decoder, failing with `RemoteAnswerUnreadable` naming what was asked where it does
- * not fit.
- */
-const readAnswer = <
-  Value,
-  Failure extends {
-    readonly message: string;
-  },
->(
-  what: string,
-  decode: (body: Schema.Json) => Effect.Effect<Value, Failure>,
-  body: Option.Option<Schema.Json>,
-) => {
-  return decode(Option.getOrNull(body)).pipe(
-    Effect.mapError((error) => {
-      return RemoteAnswerUnreadable.make({
-        message: `Remote Control answered ${what} with a body the client cannot read: ${error.message}`,
-      });
-    }),
-  );
-};
-
-/**
- * A call of a function of the stage actor with its parameters.
- */
-const stageCall = (functionName: StageFunction, parameters: Schema.JsonObject): RemoteRequest => {
-  return {
-    body: Option.some({
-      FunctionName: functionName,
-      GenerateTransaction: false,
-      ObjectPath: STAGE_OBJECT_PATH,
-      Parameters: parameters,
-    }),
-    route: '/remote/object/call',
-    verb: 'PUT',
-  };
-};
-
-/**
- * A request to a property of an object: a read, or a write where it carries a value.
+ * A request to a property of an object, in the keys Remote Control documents for `/remote/object/property`: a read, or
+ * a write where it carries a value.
  */
 const propertyRequest = (address: PropertyAddress, value: Option.Option<Schema.Json>): RemoteRequest => {
   const target = {
-    ObjectPath: address.objectPath,
-    PropertyName: address.propertyName,
+    objectPath: address.objectPath,
+    propertyName: address.propertyName,
   };
 
   return {
@@ -164,14 +77,14 @@ const propertyRequest = (address: PropertyAddress, value: Option.Option<Schema.J
         onNone: () => {
           return {
             ...target,
-            Access: 'READ_ACCESS',
+            access: 'READ_ACCESS',
           };
         },
         onSome: (written) => {
           return {
             ...target,
-            Access: 'WRITE_ACCESS',
-            PropertyValue: {
+            access: 'WRITE_ACCESS',
+            propertyValue: {
               [address.propertyName]: written,
             },
           };
@@ -184,31 +97,6 @@ const propertyRequest = (address: PropertyAddress, value: Option.Option<Schema.J
 };
 
 /**
- * Writes a `Cue` command as the stage actor takes it.
- */
-const encodeCue = Schema.encodeEffect(WireCue);
-
-/**
- * Writes a `SetControl` command as the stage actor takes it.
- */
-const encodeControl = Schema.encodeEffect(WireControl);
-
-/**
- * Writes a `SetFixtures` command as the stage actor takes it.
- */
-const encodeFixtureFrame = Schema.encodeEffect(WireFixtureFrame);
-
-/**
- * Writes a `SetLasers` command as the stage actor takes it.
- */
-const encodeLaserFrame = Schema.encodeEffect(WireLaserFrame);
-
-/**
- * Writes a `SetShow` command as the stage actor takes it.
- */
-const encodeShow = Schema.encodeEffect(WireShow);
-
-/**
  * Writes a `SetTransport` command as the stage actor takes it.
  */
 const encodeTransport = Schema.encodeEffect(WireTransport);
@@ -219,75 +107,10 @@ const encodeTransport = Schema.encodeEffect(WireTransport);
 const encodeViewCommand = Schema.encodeEffect(WireViewCommand);
 
 /**
- * Calls a command function of the stage actor with its command as its encoder writes it: it fails with
- * `RemoteCommandInvalid` before sending anything where the stage cannot take the command, and calls the function.
- */
-const sendCommand = Effect.fnUntraced(function* (remoteControl: RemoteControlPort, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
-  const encoded = yield* encoding.pipe(
-    Effect.mapError((error) => {
-      return RemoteCommandInvalid.make({
-        message: `The stage cannot take this ${functionName}: ${error.message}`,
-      });
-    }),
-  );
-
-  yield* accepted(
-    remoteControl,
-    functionName,
-    stageCall(functionName, {
-      [COMMAND_PARAMETER]: encoded,
-    }),
-  );
-});
-
-/**
- * Jumps the stage to the next Act (`Cue`).
- */
-const cueOn = Effect.fn('StageRemote.cueOn')(function* (remoteControl: RemoteControlPort) {
-  yield* sendCommand(remoteControl, 'Cue', encodeCue({}));
-});
-
-/**
- * Gives control of the Show to the Score or to Remote Control (`SetControl`).
- */
-const setControlOn = (remoteControl: RemoteControlPort) => {
-  return Effect.fn('StageRemote.setControl')(function* (control: typeof WireControl.Type) {
-    yield* sendCommand(remoteControl, 'SetControl', encodeControl(control));
-  });
-};
-
-/**
- * Sets the fixtures it lists (`SetFixtures`).
- */
-const setFixturesOn = (remoteControl: RemoteControlPort) => {
-  return Effect.fn('StageRemote.setFixtures')(function* (frame: typeof WireFixtureFrame.Type) {
-    yield* sendCommand(remoteControl, 'SetFixtures', encodeFixtureFrame(frame));
-  });
-};
-
-/**
- * Sets the laser apertures it lists (`SetLasers`).
- */
-const setLasersOn = (remoteControl: RemoteControlPort) => {
-  return Effect.fn('StageRemote.setLasers')(function* (frame: typeof WireLaserFrame.Type) {
-    yield* sendCommand(remoteControl, 'SetLasers', encodeLaserFrame(frame));
-  });
-};
-
-/**
- * Sets the Show's parameters for a frame (`SetShow`).
- */
-const setShowOn = (remoteControl: RemoteControlPort) => {
-  return Effect.fn('StageRemote.setShow')(function* (parameters: typeof WireShow.Type) {
-    yield* sendCommand(remoteControl, 'SetShow', encodeShow(parameters));
-  });
-};
-
-/**
- * Moves the Show to a moment of the Score, held or playing (`SetTransport`).
+ * Moves the transport to a moment of the Score, held or playing (`SetTransport`).
  */
 const setTransportOn = (remoteControl: RemoteControlPort) => {
-  return Effect.fn('StageRemote.setTransport')(function* (transport: typeof WireTransport.Type) {
+  return Effect.fn('StageRemote.setTransport')(function* (transport: StageTransport) {
     yield* sendCommand(remoteControl, 'SetTransport', encodeTransport(transport));
   });
 };
@@ -296,7 +119,7 @@ const setTransportOn = (remoteControl: RemoteControlPort) => {
  * Shows the stage from a View, turned, tilted and zoomed (`SetView`).
  */
 const setViewOn = (remoteControl: RemoteControlPort) => {
-  return Effect.fn('StageRemote.setView')(function* (view: typeof WireViewCommand.Type) {
+  return Effect.fn('StageRemote.setView')(function* (view: ViewCommand) {
     yield* sendCommand(remoteControl, 'SetView', encodeViewCommand(view));
   });
 };
@@ -346,21 +169,23 @@ const writePropertyOn = (remoteControl: RemoteControlPort) => {
 };
 
 /**
- * The stage actor over Remote Control: each of its command functions called with its command in the original's
- * metres and axes, its state read back, the routes Remote Control serves, and any object's property read or written.
+ * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state, the
+ * Fixtures, the trusses, the lasers) and their release, the jump to the next Act, its state read back, the routes
+ * Remote Control serves, and any object's property read or written.
  */
 const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;
 
   return {
-    cue: cueOn(remoteControl),
     info: infoOn(remoteControl),
+    nextAct: nextActOn(remoteControl),
     readProperty: readPropertyOn(remoteControl),
-    setControl: setControlOn(remoteControl),
+    release: releaseOn(remoteControl),
     setFixtures: setFixturesOn(remoteControl),
     setLasers: setLasersOn(remoteControl),
     setShow: setShowOn(remoteControl),
     setTransport: setTransportOn(remoteControl),
+    setTrusses: setTrussesOn(remoteControl),
     setView: setViewOn(remoteControl),
     state: stateOn(remoteControl),
     writeProperty: writePropertyOn(remoteControl),

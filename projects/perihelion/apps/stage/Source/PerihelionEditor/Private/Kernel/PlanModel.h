@@ -29,6 +29,12 @@ namespace Perihelion
 
 		/** The faces a rounded edge is bevelled into beyond its first. */
 		int32 EdgeRounds = 3;
+
+		/**
+		 * The longest facet along a rod, metres. Ray tracing bounds each triangle in a box along the mesh's axes, and a facet running the whole length of a diagonal rod has a box as large as the
+		 * rod's own, which every ray crossing it must test: a roof brace's uncut diagonals cost Lumen 6 ms a frame on the M2 Max.
+		 */
+		double SegmentLength = 0.5;
 	};
 
 	/**
@@ -57,7 +63,7 @@ namespace Perihelion
 		FPlanModel(FPlanModel&&);
 		FPlanModel& operator=(FPlanModel&&);
 
-		/** A box of a size centred on a point and turned about it, its edges rounded with a radius (none at 0). */
+		/** A box of a size centred on a point and turned about it, its edges rounded with a radius (none at 0); each face's texture coordinates run 0 to 1, u across and v down. */
 		void Block(const FVector& Centre, const FVector& Size, double EdgeRadius, int32 Material, const FQuat& Rotation = FQuat::Identity);
 
 		/** A round bar of a radius from one point to another, its ends capped, with the sides its radius needs (`Sides` overrides them). */
@@ -75,7 +81,7 @@ namespace Perihelion
 		/** A cable, hose or rope of a radius along a smooth curve through points. */
 		void Cable(TConstArrayView<FVector> Points, double Radius, int32 Material);
 
-		/** A one-sided rectangle of a size in the placement's xy plane, facing its +z, with a grid of steps across it. */
+		/** A one-sided rectangle of a size in the placement's xy plane, facing its +z, with a grid of steps across it; its texture coordinates run 0 to 1, u along x and v down y. */
 		void Plane(const FVector2D& Size, const FTransform& Placement, int32 Material, int32 StepsAcross = 0, int32 StepsUp = 0);
 
 		/** Every piece of another model, placed. */

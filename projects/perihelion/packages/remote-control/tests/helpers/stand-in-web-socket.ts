@@ -1,5 +1,5 @@
 import { NodeSocket, NodeSocketServer } from '@effect/platform-node';
-import { Context, Effect, Function, Layer, Match, Schema, String } from 'effect';
+import { Context, Effect, Function, Layer, Match, Schema, Scope, String } from 'effect';
 import type { NetAddress } from 'effect/net';
 import { Socket } from 'effect/socket';
 
@@ -174,13 +174,41 @@ const binaryFrame = (answer: string, requestId: number) => {
 export const binaryStandInServer = standInAnswering(binaryFrame);
 
 /**
- * The connection over WebSocket to the port, through the sockets the constructor makes.
+ * The services of the connection over WebSocket to the port, through the sockets the constructor makes: the requests
+ * and the server's pushes.
  */
-const connectionWith = Effect.fnUntraced(function* (port: number, constructor: Layer.Layer<Socket.WebSocketConstructor>) {
-  const services = yield* webSocketRemoteControlLayer({
+const servicesWith = (port: number, constructor: Layer.Layer<Socket.WebSocketConstructor>) => {
+  return webSocketRemoteControlLayer({
     ...STAGE_ENDPOINT,
     webSocketPort: port,
   }).pipe(Layer.provide(constructor), Layer.build);
+};
+
+/**
+ * The services of the connection over WebSocket to the port: the requests and the server's pushes.
+ */
+export const webSocketServicesTo = (port: number) => {
+  return servicesWith(port, NodeSocket.layerWebSocketConstructor);
+};
+
+/**
+ * The services of the connection over WebSocket to the port, built in the memo map for the scope, as an application
+ * that builds its layers together does.
+ */
+export const webSocketServicesIn = Effect.fnUntraced(function* (port: number, memoMap: Layer.MemoMap) {
+  const scope = yield* Scope.Scope;
+
+  return yield* webSocketRemoteControlLayer({
+    ...STAGE_ENDPOINT,
+    webSocketPort: port,
+  }).pipe(Layer.provide(NodeSocket.layerWebSocketConstructor), Layer.buildWithMemoMap(memoMap, scope));
+});
+
+/**
+ * The connection over WebSocket to the port, through the sockets the constructor makes.
+ */
+const connectionWith = Effect.fnUntraced(function* (port: number, constructor: Layer.Layer<Socket.WebSocketConstructor>) {
+  const services = yield* servicesWith(port, constructor);
 
   return Context.get(services, RemoteControl);
 });

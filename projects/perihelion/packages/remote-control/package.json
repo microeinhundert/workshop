@@ -1,14 +1,15 @@
 {
   "name": "@microeinhundert/perihelion-remote-control",
   "private": true,
-  "description": "A typed client of the Perihelion stage's Remote Control API: the stage's commands (transport, control, show, fixtures, lasers, view, cue) and its state as Schemas in the original's metres and axes, sent to the stage actor over Unreal's Remote Control HTTP or WebSocket server.",
+  "description": "A typed client of the Perihelion stage's Remote Control API: the stage's commands (transport, view, the programmer's show, Fixtures, trusses and lasers, release, next Act) and its state as Schemas in a lighting desk's words and units, sent to the stage actor over Unreal's Remote Control HTTP or WebSocket server, with its state's changes pushed over WebSocket, and, for tests (`./testing`), the requests and answers quoted from a running stage and a stand-in for its state pushes.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
   },
   "exports": {
-    ".": "./src/app/remote-control.ts"
+    ".": "./src/app/remote-control.ts",
+    "./testing": "./tests/helpers/testing.ts"
   },
   "scripts": {
     "fmt": "vp fmt",
@@ -19,13 +20,13 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {
+    "@effect/platform-node": "4.2.1",
+    "@microeinhundert/effect-kit": "*",
     "effect": "4.2.1"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.2.1",
     "@effect/tsgo": "0.77.1",
     "@effect/vitest": "4.2.1",
-    "@microeinhundert/effect-kit": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",

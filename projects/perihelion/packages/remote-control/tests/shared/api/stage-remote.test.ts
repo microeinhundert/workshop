@@ -1,71 +1,102 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Schema } from 'effect';
 
+import { BeamDegrees, Degrees, Level, PanDegrees, PitchDegrees, TiltDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+import { FixtureId, FixtureIndex } from '#src/shared/model/fixtures-command.ts';
+import { LaserIndex } from '#src/shared/model/lasers-command.ts';
+import { ActIndex, Rate, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
+import { RailIndex } from '#src/shared/model/trusses-command.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
-import { accepted, againstRemote, callOf, wireColour, wireVector } from '#tests/helpers/stage-remote-fixtures.ts';
+import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
+import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
- * One of the Act's colours, in the original's linear RGB.
+ * A level outside 0 to 1, built past its range check, as a caller that skips the schema could send one.
  */
-const COLOUR = {
-  blue: 1,
-  green: 0.2,
-  red: 0.1,
-};
+const OUT_OF_RANGE_LEVEL = Schema.Finite.pipe(Schema.brand('Level')).make(1.5);
 
 describe('Stage remote commands', () => {
-  it.effect('calls each command function of the stage actor with its command in the original’s metres and axes', () => {
+  it.effect('calls each function of the stage actor with the very command the stage took in the documented session', () => {
     return Effect.gen(function* () {
       const { requests } = yield* againstRemote((stageRemote) => {
         return Effect.gen(function* () {
           yield* stageRemote.setTransport({
             isPlaying: false,
-            rate: 0,
-            seconds: 16.25,
-          });
-          yield* stageRemote.setControl({
-            source: 'remote',
+            rate: Rate.make(1),
+            seconds: ShowSeconds.make(16.25),
           });
           yield* stageRemote.setView({
-            pitch: -0.1,
-            view: 'in-crowd',
-            yaw: 0.25,
-            zoom: 2,
+            pitch: PitchDegrees.make(0),
+            view: 'crane',
+            yaw: Degrees.make(0),
+            zoom: ViewZoom.make(1.5),
           });
-          yield* stageRemote.cue;
+          yield* stageRemote.setShow({
+            clock: {
+              act: ActIndex.make(4),
+            },
+            effects: {
+              flames: {
+                durationSeconds: Seconds.make(1.9),
+                startSeconds: ShowSeconds.make(61),
+              },
+            },
+            palette: {
+              primary: {
+                blue: Level.make(0.05),
+                green: Level.make(0.1),
+                red: Level.make(1),
+              },
+            },
+          });
           yield* stageRemote.setFixtures({
             fixtures: [
               {
-                aim: {
-                  alongX: 0,
-                  alongY: -1,
-                  alongZ: 0.5,
+                group: 'rails',
+                index: FixtureIndex.make(3),
+                parameters: {
+                  dimmer: Level.make(1),
+                  pan: PanDegrees.make(30),
+                  tilt: TiltDegrees.make(45),
+                  zoom: BeamDegrees.make(12),
                 },
-                colour: {
-                  blue: 1,
-                  green: 0.5,
-                  red: 0.25,
+              },
+              {
+                id: FixtureId.make(7),
+                parameters: {
+                  shutter: Level.make(0),
                 },
-                index: 383,
-                length: 40,
-                power: 2,
-                width: 0.3,
+              },
+            ],
+          });
+          yield* stageRemote.setTrusses({
+            flown: [],
+            rails: [
+              {
+                index: RailIndex.make(3),
+                parameters: {
+                  height: TrussHeight.make(12),
+                  tilt: TrussTiltDegrees.make(10),
+                },
               },
             ],
           });
           yield* stageRemote.setLasers({
-            apertures: [
+            lasers: [
               {
-                colour: {
-                  blue: 0,
-                  green: 1,
-                  red: 0,
+                index: LaserIndex.make(1),
+                parameters: {
+                  level: Level.make(0.5),
+                  pattern: 'comb',
                 },
-                index: 5,
-                level: 0.8,
               },
             ],
           });
+          yield* stageRemote.release({
+            channels: ['fixtures'],
+          });
+          yield* stageRemote.nextAct;
+          yield* stageRemote.release({});
         });
       }, accepted);
 
@@ -73,113 +104,68 @@ describe('Stage remote commands', () => {
         Array.map(requests, (request) => {
           return [request.verb, request.route];
         }),
-        Array.replicate(['PUT', '/remote/object/call'], 6),
+        Array.replicate(['PUT', '/remote/object/call'], 9),
       );
+      const session = yield* sessionQuotes;
+
       assert.deepStrictEqual(bodiesOf(requests), [
-        callOf('SetTransport', {
-          bIsPlaying: false,
-          Rate: 0,
-          Seconds: 16.25,
-        }),
-        callOf('SetControl', {
-          Source: 'Remote',
-        }),
-        callOf('SetView', {
-          Pitch: -0.1,
-          View: 'InCrowd',
-          Yaw: 0.25,
-          Zoom: 2,
-        }),
-        callOf('Cue', {}),
-        callOf('SetFixtures', {
-          Fixtures: [
-            {
-              Aim: wireVector(0, -1, 0.5),
-              Color: wireColour(0.25, 0.5, 1),
-              Index: 383,
-              Length: 40,
-              Power: 2,
-              Width: 0.3,
-            },
-          ],
-        }),
-        callOf('SetLasers', {
-          Apertures: [
-            {
-              Color: wireColour(0, 1, 0),
-              Index: 5,
-              Level: 0.8,
-            },
-          ],
-        }),
+        stageCallOf('SetTransport', session.setTransport),
+        stageCallOf('SetView', session.setView),
+        stageCallOf('SetShow', session.setShow),
+        stageCallOf('SetFixtures', session.setFixtures),
+        stageCallOf('SetTrusses', session.setTrusses),
+        stageCallOf('SetLasers', session.setLasers),
+        stageCallOf('Release', session.releaseFixtures),
+        stageCallOf('NextAct', session.nextAct),
+        stageCallOf('Release', session.releaseAll),
       ]);
     });
   });
 
-  it.effect('sends the whole show state with the b of its flags and its colours opaque', () => {
+  it.effect('writes a field left out as no field at all, and a whole group without an index as the group alone', () => {
     return Effect.gen(function* () {
       const { requests } = yield* againstRemote((stageRemote) => {
-        return stageRemote.setShow({
-          act: 3,
-          answer: 6,
-          areSparksVisible: true,
-          areWingsVisible: false,
-          beat: 100.5,
-          cloudMask: 0,
-          cueDim: 0.34,
-          cueLook: 4,
-          cueMix: 1,
-          fire: 0.5,
-          gel: COLOUR,
-          hit: 0.25,
-          ice: COLOUR,
-          isIsolated: false,
-          isPyroBurning: true,
-          pyroAge: 0.4,
-          seconds: 47.1,
-          violet: COLOUR,
+        return stageRemote.setFixtures({
+          fixtures: [
+            {
+              group: 'flown-rear',
+              parameters: {
+                color: {
+                  blue: Level.make(1),
+                  green: Level.make(0),
+                  red: Level.make(0.25),
+                },
+              },
+            },
+          ],
         });
       }, accepted);
 
-      assert.deepStrictEqual(bodiesOf(requests), [
-        callOf('SetShow', {
-          Act: 3,
-          Answer: 6,
-          bAreSparksVisible: true,
-          bAreWingsVisible: false,
-          Beat: 100.5,
-          bIsIsolated: false,
-          bIsPyroBurning: true,
-          CloudMask: 0,
-          CueDim: 0.34,
-          CueLook: 4,
-          CueMix: 1,
-          Fire: 0.5,
-          Gel: wireColour(0.1, 0.2, 1),
-          Hit: 0.25,
-          Ice: wireColour(0.1, 0.2, 1),
-          PyroAge: 0.4,
-          Seconds: 47.1,
-          Violet: wireColour(0.1, 0.2, 1),
-        }),
-      ]);
+      const expected = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "FlownRear"}, "Parameters": {"Color": {"Color": {"R": 0.25, "G": 0, "B": 1, "A": 1}}}}]}}');
+
+      assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('SetFixtures', expected)]);
     });
   });
 
-  it.effect('fails with RemoteCommandInvalid where a command is out of range, sending nothing', () => {
+  it.effect('fails with RemoteCommandInvalid, naming the function and the field, where a value is out of its range, sending nothing', () => {
     return Effect.gen(function* () {
       const { requests, result } = yield* againstRemote((stageRemote) => {
         return stageRemote
-          .setView({
-            pitch: 0,
-            view: 'crane',
-            yaw: 0,
-            zoom: 9,
+          .setFixtures({
+            fixtures: [
+              {
+                id: FixtureId.make(0),
+                parameters: {
+                  dimmer: OUT_OF_RANGE_LEVEL,
+                },
+              },
+            ],
           })
           .pipe(Effect.flip);
       }, accepted);
 
       assert.strictEqual(result._tag, 'RemoteCommandInvalid');
+      assert.match(result.message, /^The stage cannot take this SetFixtures: Expected a value between 0 and 1\n {2}at \["fixtures"\]\[0\]\["parameters"\]\["dimmer"\]/u);
       assert.deepStrictEqual(requests, []);
     });
   });

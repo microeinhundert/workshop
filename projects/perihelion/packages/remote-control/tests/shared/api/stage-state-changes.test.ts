@@ -1,0 +1,225 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Function, Option, Scope, Stream, Struct } from 'effect';
+
+import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
+import type { StageStateFeed } from '#src/shared/api/stage-state-feed.ts';
+import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
+import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
+import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
+
+/**
+ * The push of the state after a `SetView` to the Hall, as the session's subscriber received one.
+ */
+const HALL_PUSH = {
+  State: {
+    Act: 1,
+    Beat: 34.666666666666664,
+    bIsPlaying: false,
+    ControlSource: 'Playback',
+    FixturesSource: 'Playback',
+    LasersSource: 'Playback',
+    Pitch: 0,
+    Rate: 1,
+    Seconds: 16.25,
+    ShowSource: 'Playback',
+    Tempo: 128,
+    TrussesSource: 'Programmer',
+    View: 'Hall',
+    Yaw: 0,
+    Zoom: 1.5,
+  },
+  Type: 'StageStateChanged',
+};
+
+/**
+ * A message of Remote Control's own on the same connection, which is no push of the stage's state.
+ */
+const PRESET_EVENT = {
+  MessageName: 'PresetFieldsChanged',
+};
+
+/**
+ * How long a run may take to settle before the test calls it hung.
+ */
+const SETTLING = Duration.seconds(3);
+
+/**
+ * The views of the states a run read, in order.
+ */
+const viewsOf = Array.map(({ view }: { readonly view: string }) => {
+  return view;
+});
+
+/**
+ * Starts reading the state changes on the connection's services in a fiber of its own, and waits for the first state.
+ */
+const readingFrom = Effect.fnUntraced(function* (services: Context.Context<StageStateFeed>, count: number) {
+  const first = yield* Deferred.make<void>();
+
+  const reading = yield* stateChanges.pipe(
+    Stream.tap(() => {
+      return Deferred.succeed(first, undefined);
+    }),
+    Stream.take(count),
+    Stream.runCollect,
+    Effect.provideContext(services),
+    Effect.forkChild,
+  );
+
+  yield* Deferred.await(first);
+
+  return reading;
+});
+
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('The stage’s state changes', (it) => {
+  it.effect('subscribes when read, decodes each push as GetState’s answer, skips other messages and unsubscribes when done', () => {
+    return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+      const standIn = yield* stageStandIn(session.statePush);
+      const services = yield* webSocketServicesTo(standIn.port);
+      const reading = yield* readingFrom(services, 2);
+
+      yield* standIn.publish(PRESET_EVENT);
+      yield* standIn.publish(HALL_PUSH);
+
+      const states = yield* Fiber.join(reading);
+
+      yield* standIn.unsubscribed;
+
+      const received = yield* standIn.received;
+
+      assert.deepStrictEqual(received, ['stage.subscribe', 'stage.unsubscribe']);
+      assert.deepStrictEqual(states[0], {
+        act: 1,
+        beat: 34.666666666666664,
+        controlSource: 'playback',
+        fixturesSource: 'playback',
+        isPlaying: false,
+        lasersSource: 'playback',
+        pitch: 0,
+        rate: 1,
+        seconds: 16.25,
+        showSource: 'playback',
+        tempo: 128,
+        trussesSource: 'playback',
+        view: 'crane',
+        yaw: 0,
+        zoom: 1.5,
+      });
+      assert.deepStrictEqual(
+        Array.map(states, ({ trussesSource, view }) => {
+          return [view, trussesSource];
+        }),
+        [
+          ['crane', 'playback'],
+          ['hall', 'programmer'],
+        ],
+      );
+    });
+  });
+
+  it.effect('fails with RemoteAnswerUnreadable where a push carries a state of another shape', () => {
+    return Effect.gen(function* () {
+      const standIn = yield* stageStandIn({
+        State: {
+          View: 'Balcony',
+        },
+        Type: 'StageStateChanged',
+      });
+
+      const services = yield* webSocketServicesTo(standIn.port);
+      const failure = yield* stateChanges.pipe(Stream.runCollect, Effect.provideContext(services), Effect.flip);
+
+      yield* standIn.unsubscribed;
+
+      assert.strictEqual(failure._tag, 'RemoteAnswerUnreadable');
+      assert.match(failure.message, /^The stage pushed a state the client cannot read: /u);
+    });
+  });
+
+  it.effect('fails with RemoteControlUnreachable once the stage closes the connection', () => {
+    return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+      const standIn = yield* stageStandIn(session.statePush);
+      const services = yield* webSocketServicesTo(standIn.port);
+      const reading = yield* readingFrom(services, 2);
+
+      yield* standIn.close;
+
+      const failure = yield* Fiber.join(reading).pipe(Effect.flip, Effect.timeout(SETTLING));
+
+      assert.strictEqual(failure._tag, 'RemoteControlUnreachable');
+      assert.match(failure.message, /closed the connection/u);
+    });
+  });
+
+  it.effect('fails with RemoteControlUnreachable where it outlives its connection’s layer', () => {
+    return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+      const standIn = yield* stageStandIn(session.statePush);
+      const connectionScope = yield* Scope.make();
+      const services = yield* webSocketServicesTo(standIn.port).pipe(Scope.provide(connectionScope));
+      const reading = yield* readingFrom(services, 2);
+
+      yield* Scope.close(connectionScope, Exit.void);
+
+      const failure = yield* Fiber.join(reading).pipe(Effect.flip, Effect.timeout(SETTLING));
+
+      assert.strictEqual(failure._tag, 'RemoteControlUnreachable');
+      assert.match(failure.message, /connection was released/u);
+    });
+  });
+
+  it.effect('settles when interrupted after its connection closed, without waiting to unsubscribe', () => {
+    return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+      const standIn = yield* stageStandIn(session.statePush);
+      const connectionScope = yield* Scope.make();
+      const services = yield* webSocketServicesTo(standIn.port).pipe(Scope.provide(connectionScope));
+      const reading = yield* readingFrom(services, 2);
+
+      yield* standIn.close;
+      yield* Scope.close(connectionScope, Exit.void);
+
+      const exit = yield* Fiber.interrupt(reading).pipe(Effect.andThen(Fiber.await(reading)), Effect.timeout(SETTLING));
+
+      // The run settles either way: interrupted, or failed first because its connection closed.
+      const ending = Exit.match(exit, {
+        onFailure: (cause) => {
+          if (Cause.hasInterruptsOnly(cause)) {
+            return 'interrupted';
+          }
+
+          return Option.getOrElse(Option.map(Cause.findErrorOption(cause), Struct.get('_tag')), Function.constant('defect'));
+        },
+        onSuccess: Function.constant('ended'),
+      });
+
+      assert.include(['interrupted', 'RemoteControlUnreachable'], ending);
+    });
+  });
+
+  it.effect('shares one subscription among the runs on a connection, so one that ends leaves the others their pushes', () => {
+    return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+      const standIn = yield* stageStandIn(session.statePush);
+      const services = yield* webSocketServicesTo(standIn.port);
+      const longer = yield* readingFrom(services, 2);
+      const shorter = yield* stateChanges.pipe(Stream.take(1), Stream.runCollect, Effect.provideContext(services));
+      const whileLongerReads = yield* standIn.received;
+
+      yield* standIn.publish(HALL_PUSH);
+
+      const states = yield* Fiber.join(longer).pipe(Effect.timeout(SETTLING));
+
+      yield* standIn.unsubscribed;
+
+      assert.deepStrictEqual(viewsOf(shorter), ['crane']);
+      assert.deepStrictEqual(viewsOf(states), ['crane', 'hall']);
+      assert.deepStrictEqual(whileLongerReads, ['stage.subscribe']);
+    });
+  });
+});
