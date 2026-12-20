@@ -1,6 +1,6 @@
 # @microeinhundert/perihelion-stage
 
-The Unreal Engine 5.9 project of Perihelion's stage (`Perihelion.uproject`) and the command line that builds, generates, tests and runs it on a Mac. It is private.
+The Unreal Engine 5.9 project of Perihelion's stage (`Perihelion.uproject`) and the command line that builds, generates, tests, runs and drives it on a Mac, and compares it with the three.js study it is designed from. It is private.
 
 ## Usage
 
@@ -22,17 +22,22 @@ npm run unreal:game       # play the stage in a window
 
 Every command is a script of the workspace; `npm run <script> -- --help` lists its flags.
 
-| Script            | What it does                                                                                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unreal:build`    | Builds the editor target `PerihelionEditor` for the Mac.                                                                                                   |
-| `unreal:generate` | Runs the Generator headless: it writes every asset under `Content/`, which git ignores.                                                                    |
-| `unreal:test`     | Runs the Automation tests below `Perihelion` headless, without rendering, and fails naming each test that did not pass.                                    |
-| `unreal:editor`   | Opens the project in the editor, with the Unreal MCP server on port 8111.                                                                                  |
-| `unreal:mcp`      | Waits for the editor's MCP server, lists its toolsets and, with `--call <tool> --arguments <json object>`, calls one and prints its answer.                |
-| `unreal:game`     | Plays the stage in a window (`--resolution 2560x1440`, 1920x1080 by default), with Remote Control.                                                         |
-| `unreal:capture`  | Captures one settled frame to `Saved/Agent/<name>.png` (`--name`, `front` by default) and, with `--perf <seconds>`, its frame times to `<name>.perf.json`. |
+| Script              | What it does                                                                                                                                                                                                                                                                                   |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unreal:build`      | Builds the editor target `PerihelionEditor` for the Mac.                                                                                                                                                                                                                                       |
+| `unreal:generate`   | Runs the Generator headless: it writes every asset under `Content/`, which git ignores. `--only Materials,Map` runs only the steps named.                                                                                                                                                      |
+| `unreal:test`       | Runs the Automation tests below `Perihelion` headless, without rendering, and fails naming each test that did not pass.                                                                                                                                                                        |
+| `unreal:editor`     | Opens the project in the editor, with the Unreal MCP server on port 8111.                                                                                                                                                                                                                      |
+| `unreal:mcp`        | Waits for the editor's MCP server, lists its toolsets and, with `--call <tool> --arguments <json object>`, calls one and prints its answer.                                                                                                                                                    |
+| `unreal:game`       | Plays the stage in a window (`--resolution 2560x1440`, 1920x1080 by default), with Remote Control.                                                                                                                                                                                             |
+| `unreal:capture`    | Captures one settled frame to `Saved/Agent/<name>.png` (`--name`, `front` by default) and, with `--perf <seconds>`, its frame times to `<name>.perf.json`; `--view crane --time 16.25` holds that View and moment (`--playing` plays on), `--screen-percentage 50` renders at half resolution. |
+| `unreal:remote`     | Changes and reads the running game over Remote Control: `get-state`, `cue`, `set-view --view crane`, `set-transport --time 16.25`, `set-control --source remote`, `get-property` and `set-property` of any object, and `info`; `--websocket` goes over port 30020.                             |
+| `reference:capture` | Captures the three.js study's reference frames in Google Chrome to `Saved/Reference/frames/<view>_<seconds>s.png` (`--view`, `--time`, repeatable).                                                                                                                                            |
+| `reference:bench`   | Measures the three.js study's frame times per View in a Chrome window, each once the GPU is idle, into `Saved/Reference/bench-<width>x<height>.json`.                                                                                                                                          |
+| `compare:frames`    | Sets each reference frame beside the stage's capture of the same name (`Saved/Agent/<view>_<seconds>s.png`) in `Saved/Comparison/frames/`.                                                                                                                                                     |
+| `fmt:source`        | Lays out the C++ and C# below `Source/` with the pinned clang-format; `fmt:source:check` only checks it. `fmt` and `fmt:check` run them after the TypeScript.                                                                                                                                  |
 
-Every command but `unreal:build` and `unreal:mcp` needs `unreal:build` to have run, and `unreal:generate`, `unreal:test` and `unreal:capture` give up after an hour, or after ten minutes without progress.
+Every `unreal:*` command but `unreal:build`, `unreal:mcp` and `unreal:remote` needs `unreal:build` to have run, `unreal:remote` needs `unreal:game` running, and `unreal:generate`, `unreal:test` and `unreal:capture` give up after an hour, or after ten minutes without progress.
 
 What the stage serves, on this machine only:
 
@@ -48,7 +53,7 @@ What the stage serves, on this machine only:
 - Mac only: the project targets Metal SM6, and no other platform.
 - Nothing under `Content/` is committed: a fresh checkout has an empty stage until `unreal:generate` has run.
 - One port is open beyond this machine while the engine runs: the launcher build binds its trace control port, 1985, on every interface, and no setting closes it.
-- `reference/Perihelion.html` is the three.js original the stage is ported from, vendored byte for byte with its MIT notice: it is never edited, and the formatter skips it.
+- `reference/Perihelion.html` is the three.js study the stage is designed from, its design reference ([ADR 0038](../../docs/adr/0038-the-original-is-the-design-reference-and-the-stage-is-built-with-the-engines-own-systems.md)): the stage is rebuilt from what it shows, not from its code. It is vendored byte for byte with its MIT notice, never edited, and the formatter skips it.
 
 ## Development
 

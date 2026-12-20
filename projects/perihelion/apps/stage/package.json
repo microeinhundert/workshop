@@ -1,16 +1,21 @@
 {
   "name": "@microeinhundert/perihelion-stage",
   "private": true,
-  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs and captures it and lays out its C++.",
+  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs, captures and drives it over Remote Control, captures and measures the three.js original to compare it with, and lays out its C++.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
   },
   "scripts": {
-    "fmt": "vp fmt && node src/app/cli.ts format",
-    "fmt:check": "vp fmt --check && node src/app/cli.ts format --check",
+    "compare:frames": "node src/app/cli.ts compare frames",
+    "fmt": "vp fmt && npm run -s fmt:source",
+    "fmt:check": "vp fmt --check && npm run -s fmt:source:check",
+    "fmt:source": "node src/app/cli.ts format",
+    "fmt:source:check": "node src/app/cli.ts format --check",
     "lint": "house-lint",
+    "reference:bench": "node src/app/cli.ts reference bench",
+    "reference:capture": "node src/app/cli.ts reference capture",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json",
@@ -20,14 +25,18 @@
     "unreal:game": "node src/app/cli.ts game",
     "unreal:generate": "node src/app/cli.ts generate",
     "unreal:mcp": "node src/app/cli.ts mcp",
+    "unreal:remote": "node src/app/cli.ts remote",
     "unreal:test": "node src/app/cli.ts test"
   },
   "dependencies": {
     "@effect/platform-node": "4.2.1",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/perihelion-remote-control": "*",
     "@microeinhundert/workspaces": "*",
     "@wasm-fmt/clang-format": "23.1.7",
-    "effect": "4.2.1"
+    "effect": "4.2.1",
+    "playwright": "1.66.0",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@effect/tsgo": "0.77.1",

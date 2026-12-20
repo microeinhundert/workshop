@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { assertNone } from '@effect/vitest/utils';
 import { Option, Schema } from 'effect';
 
 import { resolutionSwitches, ResolutionText } from '#src/shared/model/resolution.ts';
@@ -50,7 +51,7 @@ describe('Resolution', () => {
       text: '-1920x1080',
     },
   ])('refuses $text', ({ text }) => {
-    assert.isTrue(Option.isNone(decode(text)));
+    assertNone(decode(text));
   });
 
   it("writes a resolution as the engine's -ResX and -ResY switches", () => {
