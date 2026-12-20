@@ -19,29 +19,48 @@ namespace Perihelion::MountMeshes
 			}
 		}
 
-		for (const FVector& Shelf : PropsLayout::LadderShelves())
+		// Each gap column's mast stands on a steel foot plate on the deck.
+		for (const PropsLayout::FTrussPlacement& Mast : PropsLayout::MountTrusses())
 		{
-			Model.Block(Shelf, FVector(0.77, 0.094, 1.142), 0.018, 0);
+			if (Mast.Type.Section == VenueLayout::ETrussSection::Tower)
+			{
+				Model.Block(FVector(Mast.Placement.GetTranslation().X, PropsLayout::DeckTop + 0.01, Mast.Placement.GetTranslation().Z), FVector(0.6, 0.02, 0.6), 0.006, 0);
+			}
+		}
 
+		for (const PropsLayout::FHeadShelf& Shelf : PropsLayout::HeadShelves())
+		{
+			const FVector& Centre = Shelf.Centre;
+			const double Front = Centre.Z + Shelf.Depth / 2.0;
+			Model.Block(Centre, FVector(0.77, Backdrop::ShelfThickness, Shelf.Depth), 0.018, 0);
+
+			// Two braces from under the shelf's front half up to the mast's front face.
 			for (const double Face : {-1.0, 1.0})
 			{
-				Model.Rod(FVector(Shelf.X + Face * 0.26, Shelf.Y - 0.005, 1.1), FVector(Shelf.X + Face * 0.26, Shelf.Y + 0.425, 0.46), 0.034, 0);
+				Model.Rod(FVector(Centre.X + Face * 0.26, Centre.Y - 0.005, Front - 0.2), FVector(Centre.X + Face * 0.26, Centre.Y + 0.425, Shelf.MastFace), 0.034, 0);
 			}
 		}
 
 		const TArray<FVector> Projectors = PropsLayout::LaserProjectors();
+		const TConstArrayView<FLaserProjector> Plot = RigLayout::LaserProjectors();
 
 		for (int32 Projector = 0; Projector < Projectors.Num(); ++Projector)
 		{
 			const FVector Base = PropsLayout::LaserBase(Projectors[Projector]);
-			const int32 Bank = Projector / 2;
+			const ELaserBank Bank = Plot[Projector].Bank;
 			const double Side = FMath::Sign(Base.X);
 
-			if (Bank == 0)
+			if (Bank == ELaserBank::Low)
 			{
 				Model.Block(FVector(Base.X, 1.534, Base.Z), FVector(1.02, 0.133, 0.98), 0.02, 0);
 			}
-			else if (Bank == 1)
+			else if (Bank == ELaserBank::Gaps)
+			{
+				// A bracket from the base plate back to the column's mast.
+				const double MastFace = Projectors[Projector].Z - PropsLayout::ColumnMastSetBack() + VenueLayout::TrussSection(VenueLayout::ETrussSection::Tower).Depth / 2.0;
+				Model.Block(FVector(Base.X, Base.Y, (Base.Z + MastFace) / 2.0), FVector(0.3, 0.06, Base.Z - MastFace), 0.01, 0);
+			}
+			else if (Bank == ELaserBank::Wing)
 			{
 				// The cantilever from the ladder's mast, clear of the ladder's fixtures: an upper arm and a lower brace a side.
 				for (const double Face : {-1.0, 1.0})

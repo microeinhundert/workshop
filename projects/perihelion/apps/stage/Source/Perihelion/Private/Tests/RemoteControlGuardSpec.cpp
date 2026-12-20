@@ -8,7 +8,9 @@
 #include "Serialization/JsonSerializer.h"
 #include "UObject/UnrealType.h"
 
+#include "PerihelionFixtureGroup.h"
 #include "PerihelionStage.h"
+#include "ShowFrame.h"
 #include "Stage/CommandRanges.h"
 #include "Stage/RemoteControlGuard.h"
 
@@ -136,12 +138,46 @@ void FRemoteControlGuardSpec::Define()
 	});
 
 	Describe(TEXT("The routes"), [this]() {
-		It(TEXT("serve the routes' list, the stage's calls, reads of a property and the preflight the engine's origin check answers"), [this]() {
-			const FString Read = TEXT("{\"objectPath\": \"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage\", \"propertyName\": \"Seconds\", \"access\": \"READ_ACCESS\"}");
+		It(TEXT("serve the routes' list, the stage's calls, reads of the stage's state and the preflight the engine's origin check answers"), [this]() {
+			const FString Read = FString::Printf(TEXT("{\"objectPath\": \"%s\", \"propertyName\": \"Seconds\", \"access\": \"READ_ACCESS\"}"), *GetDefault<APerihelionStage>()->GetPathName());
 
 			TestFalse(TEXT("Info"), RemoteControlGuard::RefusalOf(TEXT("/remote/info"), EHttpServerRequestVerbs::VERB_GET, {}).IsSet());
 			TestFalse(TEXT("Read"), RemoteControlGuard::RefusalOf(TEXT("/remote/object/property"), EHttpServerRequestVerbs::VERB_PUT, Read).IsSet());
 			TestFalse(TEXT("Preflight"), RemoteControlGuard::RefusalOf(TEXT("/remote/object/call"), EHttpServerRequestVerbs::VERB_OPTIONS, {}).IsSet());
+		});
+
+		It(TEXT("read the stage actor's own state, one property at a time, and refuse a read of anything else"), [this]() {
+			const FString StagePath = GetDefault<APerihelionStage>()->GetPathName();
+			const auto Read = [](const FString& ObjectPath, const TCHAR* const Property) {
+				return RemoteControlGuard::RefusalOf(TEXT("/remote/object/property"), EHttpServerRequestVerbs::VERB_PUT, FString::Printf(TEXT("{\"objectPath\": \"%s\", \"propertyName\": \"%s\", \"access\": \"READ_ACCESS\"}"), *ObjectPath, Property));
+			};
+
+			for (const TCHAR* const State : {TEXT("Seconds"), TEXT("View"), TEXT("ControlSource"), TEXT("controlsource")})
+			{
+				const TOptional<FString> Refusal = Read(StagePath, State);
+				TestFalse(FString::Printf(TEXT("The stage's %s is read, refused: %s"), State, *Refusal.Get(FString())), Refusal.IsSet());
+			}
+
+			// What the stage inherits or keeps for itself, another actor's property, every property at once and an object that is not there.
+			const TPair<FString, const TCHAR*> Foreign[] = {
+				{StagePath, TEXT("bHidden")},
+				{StagePath, TEXT("Parts")},
+				{StagePath, TEXT("Rails")},
+				{StagePath, TEXT("")},
+				{GetDefault<AActor>()->GetPathName(), TEXT("bHidden")},
+				{TEXT("/Script/Engine.Default__KismetSystemLibrary"), TEXT("Seconds")},
+				{TEXT("/Game/Maps/Nowhere.Nowhere:PersistentLevel.PerihelionStage"), TEXT("Seconds")},
+			};
+
+			for (const TPair<FString, const TCHAR*>& Request : Foreign)
+			{
+				const TOptional<FString> Refusal = Read(Request.Key, Request.Value);
+
+				if (TestTrue(FString::Printf(TEXT("A read of '%s' on %s refused"), Request.Value, *Request.Key), Refusal.IsSet()))
+				{
+					TestTrue(FString::Printf(TEXT("\"%s\" names what is read"), **Refusal), Refusal->Contains(TEXT("only the stage actor's Seconds, View and ControlSource are read")));
+				}
+			}
 		});
 
 		It(TEXT("refuse every other route, a property write and a call of anything but the stage's functions"), [this]() {
@@ -186,12 +222,33 @@ void FRemoteControlGuardSpec::Define()
 
 		It(TEXT("refuse a number outside its field's range, naming the field"), [this]() {
 			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Pan\": 400}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan is 400"));
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 384}}]}}"), TEXT("Command.Fixtures[0].Id is 384"));
+			TestRefused(TEXT("SetFixtures"), FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": %d}}]}}"), FixtureCount), FString::Printf(TEXT("Command.Fixtures[0].Id is %d"), FixtureCount));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Gap\": {\"Gap\": 10}}]}}"), TEXT("Command.Lasers[0].Gap is 10"));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 26}]}}"), TEXT("Command.Lasers[0].Index is 26"));
+			TestTaken(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 25}, {\"Bank\": {\"Bank\": \"Gaps\"}, \"Gap\": {\"Gap\": 9}}, {\"Bank\": {\"Bank\": \"Wing\"}}]}}"));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{}, {\"Bank\": {\"Bank\": \"Upper\"}, \"Gap\": {\"Gap\": 3}}]}}"), TEXT("Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper."));
 			TestRefused(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Rails\": [{\"Index\": 7}]}}"), TEXT("Command.Rails[0].Index is 7"));
 			TestRefused(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Flown\": [{\"Index\": 19, \"Parameters\": {\"Height\": {\"Height\": -1}}}]}}"), TEXT("Command.Flown[0].Parameters.Height is -1"));
 			TestRefused(TEXT("SetView"), TEXT("{\"Command\": {\"Zoom\": 0.5}}"), TEXT("Command.Zoom is 0.5"));
+			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Screens\": {\"WallLevel\": {\"WallLevel\": 1.2}}}}"), TEXT("Command.Screens.WallLevel is 1.2"));
 			TestRefused(TEXT("SetTransport"), TEXT("{\"Command\": {\"Rate\": -1}}"), TEXT("Command.Rate is -1"));
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"R\": 2, \"G\": 0, \"B\": 0}}}}}"), TEXT("Command.Palette.Primary.R is 2"));
+		});
+
+		It(TEXT("take a group's last head by its index and refuse the index past it, naming the group and its size"), [this]() {
+			const UEnum* const Groups = StaticEnum<EPerihelionFixtureGroup>();
+
+			for (int32 Group = 0; Group < FixtureGroupCount; ++Group)
+			{
+				const FString Name = Groups->GetNameStringByValue(Group);
+				const int32 Size = FixtureGroupSizes[Group];
+				const auto Entry = [&Name](const int32 Index) {
+					return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {}}, {\"Group\": {\"Group\": \"%s\"}, \"Index\": {\"Index\": %d}, \"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"), *Name, Index);
+				};
+
+				TestTaken(TEXT("SetFixtures"), Entry(Size - 1));
+				TestRefused(TEXT("SetFixtures"), Entry(Size), FString::Printf(TEXT("Command.Fixtures[1].Index is %d, past the last head of %s, whose %d heads are 0 to %d."), Size, *Name, Size, Size - 1));
+			}
 		});
 
 		It(TEXT("refuse a number that is not finite, a fraction for a whole number and the wrong kind of value"), [this]() {

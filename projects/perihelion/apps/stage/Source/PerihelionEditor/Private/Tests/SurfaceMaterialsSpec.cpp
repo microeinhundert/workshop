@@ -390,7 +390,7 @@ void FSurfaceMaterialsSpec::Define()
 		}
 	});
 
-	It(TEXT("lays the wall's diodes at the design's 43 a metre on the panel's own frame, and samples the picture where each diode sits in the plan, so the canvas runs on across every panel"), [this]() {
+	It(TEXT("lays the wall's diodes 22 to a 0.5 m tile on the panel's own frame, and samples the picture where each diode sits in the plan, so the canvas runs on across every panel"), [this]() {
 		const UMaterialInterface* const Led = Load(Perihelion::StageAssets::LedMaterial);
 		const UMaterial* const Material = Led ? Led->GetMaterial() : nullptr;
 
@@ -401,7 +401,7 @@ void FSurfaceMaterialsSpec::Define()
 
 		float Pitch = 0.0f;
 		TestTrue(TEXT("The wall has a diode pitch"), Led->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("DiodePitch")), Pitch));
-		TestNearlyEqual(TEXT("The diode pitch, metres"), static_cast<double>(Pitch), 1.0 / 43.0, 1.0e-5);
+		TestNearlyEqual(TEXT("The diode pitch, metres: 22 diodes a 0.5 m tile, so every tile edge falls between two diodes"), static_cast<double>(Pitch), 0.5 / 22.0, 1.0e-5);
 
 		const UMaterialExpressionCustom* const Diodes = FindCustom(*Material, TEXT("Diodes"));
 		const UMaterialExpressionCustom* const Content = FindCustom(*Material, TEXT("LedContent"));

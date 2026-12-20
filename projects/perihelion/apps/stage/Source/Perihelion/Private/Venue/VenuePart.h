@@ -24,7 +24,10 @@ class UPerihelionVenuePart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	/** Reads `Rails`, `Flown`, `Show.bAreBafflesFlownIn` and `Show.bIsSolo`; moves the cables only when a carrier moved. */
+	/**
+	 * Reads `Rails`, `Flown`, `Show.bAreBafflesFlownIn` and `Show.bIsSolo`; moves the cables only when a carrier moved, and has Lumen capture the screens' light again only when the frame changed
+	 * their picture (the clock, the screens' state or the palette).
+	 */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 protected:
@@ -32,6 +35,33 @@ protected:
 	virtual void Build() override;
 
 private:
+	/** What the screens' picture depends on. */
+	struct FScreenPicture
+	{
+		/** The show clock, which every screen's look runs on. */
+		double Seconds = 0.0;
+
+		/** The screens' look, motif, levels and master level. */
+		Perihelion::FScreenState Screens;
+
+		/** The act's colours, which the looks are painted in. */
+		FLinearColor Primary;
+		FLinearColor Secondary;
+
+		/** Whether two frames show the same picture. */
+		bool operator==(const FScreenPicture& Other) const;
+	};
+
+	/** Keeps a screen's component, if it was built, for Lumen's recapture. */
+	void AddScreen(UStaticMeshComponent* Screen);
+
+	/** Every LED surface: the backdrop's, the booth's and each carrier's screens. */
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> Screens;
+
+	/** The picture the screens last showed; none before the first frame. */
+	TOptional<FScreenPicture> PictureShown;
+
 	/** The hoist cables, one instance per hoist in `VenueLayout::Hoists()` order. */
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Cables;

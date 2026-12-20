@@ -34,25 +34,25 @@ void FLasersSpec::Define()
 				continue;
 			}
 
-			if (!TestEqual(TEXT("Projectors sampled"), Moment.Projectors.Num(), LaserProjectorCount) || !TestEqual(TEXT("Beams sampled"), Moment.Beams.Num(), LaserBeamCount))
+			if (!TestEqual(TEXT("Projectors sampled"), Moment.Projectors.Num(), ReferenceLaserProjectorCount) || !TestEqual(TEXT("Beams sampled"), Moment.Beams.Num(), ReferenceLaserBeamCount))
 			{
 				return;
 			}
 
 			const FShowFrame Frame = Score::FrameAt(Moment.Seconds, false);
 
-			for (const FLaserProjector& Projector : Projectors)
+			for (const FLaserProjector& Projector : Projectors.Left(ReferenceLaserProjectorCount))
 			{
 				const DesignSample::FProjectorRow& Row = Moment.Projectors[Projector.Index];
 				const FString Where = FString::Printf(TEXT("%.3f s projector %d"), Moment.Seconds, Projector.Index);
 
-				TestEqual(*(Where + TEXT(" pair")), Projector.Pair, Row.Pair);
+				TestEqual(*(Where + TEXT(" pair")), static_cast<int32>(Projector.Bank), Row.Pair);
 				TestEqual(*(Where + TEXT(" side")), Projector.Side, Row.Side);
 				Level.Add(Row.Level, Frame.Lasers[Projector.Index].Level, Where);
 				Color.Add(Row.Color, Frame.Lasers[Projector.Index].Color, Where);
 			}
 
-			for (int32 Index = 0; Index < LaserBeamCount; ++Index)
+			for (int32 Index = 0; Index < ReferenceLaserBeamCount; ++Index)
 			{
 				const FString Where = FString::Printf(TEXT("%.3f s beam %d"), Moment.Seconds, Index);
 				Pan.Add(Moment.Beams[Index].Pan, Frame.LaserBeams[Index].Pan, Where);
