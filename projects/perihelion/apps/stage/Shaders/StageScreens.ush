@@ -2,49 +2,8 @@
 
 #include "/Project/Perihelion/StageLed.ush"
 
-// The content of the stage's smaller light sources: the ribbons, the edge lights, the spine's lenses, and the canopy, as linear colour relative to each one's full
+// The content of the stage's smaller light sources: the edge lights, the spine's lenses, and the canopy, as linear colour relative to each one's full
 // brightness, which its material scales to nits. Points are in the stage plan's metres: across from the centre line, up from the deck and toward the audience.
-
-// A chase running out from the centre line on the beat: 1 at its crest, falling to 0 between crests.
-float StageChase(float Across, float Phase)
-{
-	return pow(0.5 + 0.5 * cos(abs(Across) * 0.36 - Phase), 3.0);
-}
-
-// The act's level for the ribbons: full, and dimmed in the first act and the last two, where the wall and the beams carry the stage.
-float StageRibbonLevel(FPerihelionShow Show)
-{
-	const int Act = (int)round(Show.Act);
-	return Act == 1 ? 0.32 : Act >= 4 ? 0.36 : 1.0;
-}
-
-// A ribbon: a bar of nine cells along its length (u from 0 to 1, v across it), each a dim wash crossed by a fold of light that sways from rim to rim, with a row of 108 lamps along each long
-// rim. A chase runs out from the centre line, one row of battens after the other; the rows behind are brighter, a ribbon flown low dims toward an even level, and while a cue plays the rows
-// chase each other.
-float3 StageRibbon(float2 Coordinates, float3 Point, FPerihelionShow Show)
-{
-	const float Lane = floor((Point.z - 8.0) / 18.0 + 0.5);
-	const float Phase = Show.Beat * PI * 0.5 - Lane * 1.57;
-	const float Chase = pow(StageChase(Point.x, Phase), 2.0);
-	const float3 Colour = lerp(Show.Secondary, Show.Primary, 0.24 + 0.68 * Chase);
-
-	const float Fold = exp(-10.0 * abs(Coordinates.y - 0.5 - 0.29 * sin((abs(Point.x) * 0.36 - Phase) * 0.5)));
-	const float3 Wash = Colour * (0.045 + Fold * (0.32 + Chase) + 0.33 * Chase);
-
-	const float Rim = 1.0 - smoothstep(0.0, 0.085, min(Coordinates.y, 1.0 - Coordinates.y));
-	const float LampPhase = Coordinates.x * 2.0 * PI * 108.0;
-	const float Lamps = 0.63 + 0.37 * StageResolvedCos(LampPhase, fwidth(LampPhase));
-	const float3 Edge = (Colour + 0.34) * Lamps * (0.6 + Chase * (2.0 + 3.0 * Show.Pulse));
-
-	// The seams between the cells, faded where they are finer than a pixel.
-	const float Seam = smoothstep(0.47, 0.5, abs(frac(Coordinates.x * 9.0) - 0.5)) * PerihelionResolved(fwidth(Coordinates.x * 9.0));
-
-	const float Down = 1.0 - smoothstep(5.7, 11.0, Point.y);
-	const float Row = pow(0.5 + 0.5 * cos((Lane - Show.Beat) * PI * 0.5), 3.0);
-	const float Level = lerp(StageRibbonLevel(Show) * (1.0 + 0.22 * Lane), 0.56, Down) * lerp(1.0, 0.09 + 1.85 * Row, Show.CueLevel);
-
-	return (Wash + Edge * Rim) * (1.0 - Seam) * Level;
-}
 
 // An edge light: half-metre segments pulsing out from the centre line in the act's key colour.
 float3 StageEdgeLight(float3 Point, FPerihelionShow Show)

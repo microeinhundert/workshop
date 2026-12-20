@@ -1,7 +1,8 @@
 #pragma once
 
-// The LED wall's content: the act's screen look and the answer cue's motif over it, as linear colour relative to the wall's full brightness, which the material scales to nits and lays the
-// diodes and modules over. A point of the wall is in the stage plan's metres: across from the centre line and up from the deck.
+// The LED canvas's content: the act's screen look and the answer cue's motif over it, as linear colour relative to the canvas's full brightness, which each panel's material scales to nits
+// and lays its diodes and modules over. A point of the canvas is in the stage plan's metres, across from the centre line and up from the deck, and the picture is defined over the whole
+// plane, so the wall's panels, its wings' and the trusses' show one picture wherever they hang.
 
 // The centre of the wall's looks, metres across and up.
 static const float2 StageWallCentre = float2(0.0, 10.4);

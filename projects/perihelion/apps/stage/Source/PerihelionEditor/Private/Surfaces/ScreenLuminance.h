@@ -10,16 +10,11 @@
 namespace Perihelion::ScreenLuminance
 {
 	/**
-	 * The LED wall, its wings, the rail and the booth's screen at full white with the master at 1: a touring 2.8 mm black-face panel (the class of ROE Visual's Black Pearl BP2V2: 2.84 mm pitch,
-	 * 500 mm panels, 1,500 nits calibrated). Indoors the desk runs it at `ShowParameters::WallLevelIndoors` of this.
+	 * The LED canvas at full white with the master at 1: the wall, its wings, the rail and the booth's screen are touring 2.8 mm black-face panels (the class of ROE Visual's Black Pearl BP2V2:
+	 * 2.84 mm pitch, 500 mm panels, 1,500 nits calibrated), and the battens' open-frame ribbons, though rated for daylight, are calibrated down to the same white, so the picture keeps its level
+	 * across them. Indoors the desk runs the canvas at `ShowParameters::WallLevelIndoors` of this.
 	 */
 	inline constexpr float LedWall = 1500.0f;
-
-	/**
-	 * The ribbons on the battens at full white: an open-frame LED mesh for flown ribbons (the class of ROE Visual's Vanish V8T and Absen's Polaris: 8 mm pitch, 5,000 nits for daylight), which the
-	 * show runs at its own level.
-	 */
-	inline constexpr float Ribbon = 5000.0f;
 
 	/**
 	 * The edge lights and the strips at full white: RGB pixel tape in a silicone diffuser (the class of neon-flex pixel tubes, 60 pixels a metre, about 600 lumens a metre through a 16 mm face):

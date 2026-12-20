@@ -13,11 +13,22 @@ namespace Perihelion::ScreenMaterials
 {
 	namespace
 	{
-		/** A touring wall's pixel pitch, metres: 2.84 mm (`ScreenLuminance::LedWall`'s product class). */
-		constexpr double LedPitch = 0.00284;
+		/** A kind of LED panel on the canvas: its pixel pitch and its panel's size across and up, metres. */
+		struct FCanvasPanel
+		{
+			double Pitch;
+			double PanelAcross;
+			double PanelUp;
+		};
 
-		/** A touring wall's panel, metres: 500 mm square, 176 pixels a side. */
-		constexpr double LedPanelMetres = 0.5;
+		/** The wall's, the wings', the rail's and the booth's panels: touring 2.84 mm black-face panels, 500 mm square, 176 pixels a side (`ScreenLuminance::LedWall`'s product class). */
+		constexpr FCanvasPanel TouringPanel = {.Pitch = 0.00284, .PanelAcross = 0.5, .PanelUp = 0.5};
+
+		/**
+		 * The battens' ribbons: open-frame LED mesh for flown ribbons, 8 mm pitch in 500 by 1,000 mm tiles (the class of ROE Visual's Vanish V8T), its strips of diodes on a black frame. Its
+		 * processor is calibrated to the wall's white, as a canvas of mixed panels is, so the picture keeps its level across them.
+		 */
+		constexpr FCanvasPanel RibbonPanel = {.Pitch = 0.008, .PanelAcross = 0.5, .PanelUp = 1.0};
 
 		/** How far apart the wall's panels may be calibrated, as a share of their light: a freshly calibrated touring wall's 3%. */
 		constexpr double PanelCalibrationSpread = 0.03;
@@ -69,12 +80,14 @@ namespace Perihelion::ScreenMaterials
 		}
 
 		/**
-		 * The LED wall, its wings, the rail's and the booth's screens: touring 2.84 mm black-face panels. The diodes and the panels' seams are laid on the mesh's own frame, so they ride with a
-		 * screen that flies; the content is sampled where each diode sits in the world, so it runs on unbroken across every panel and screen, as a media server maps one image over the wall. Up
-		 * close each diode shows its own colour on the black mask; as the pixel grows past the pitch the diodes fade to their mean. The light falls off and shifts colour off the panel's axis,
-		 * each panel is calibrated a little apart, and the desk's master sets the level (`ShowParameters::WallLevel`).
+		 * A panel of the LED canvas: the wall, its wings, the rail's and the booth's screens and the battens' ribbons are one picture, as a media server maps one image over every panel of a show.
+		 * Each cell shows the picture at its place in the plan seen from the audience (across and up, metres: its position along the audience's axis left out), so the picture carries on from the
+		 * wall onto a truss's panels and a panel that rises, falls or tilts moves its window with it; the stage supplies nothing but the panel's transform. The diodes and the panels' seams are
+		 * laid on the mesh's own frame at the panel's own pitch, so they ride with it. Up close each diode shows its own colour on the black mask; as the pixel grows past the pitch the diodes
+		 * fade to their mean. The light falls off and shifts colour off the panel's axis, each panel is calibrated a little apart, and the desk's master sets the level of the whole canvas
+		 * (`ShowParameters::WallLevel`).
 		 */
-		TValueOrError<void, FString> BuildLed(FGeneratorContext& Context, FMaterialGraph& Graph)
+		TValueOrError<void, FString> BuildCanvasPanel(FGeneratorContext& Context, FMaterialGraph& Graph, const FCanvasPanel& Kind)
 		{
 			const TCHAR* const Names[] = {SurfaceTextures::Turbulence, SurfaceTextures::LedDiode, SurfaceTextures::LedModule};
 			TValueOrError<TArray<UTexture*>, FString> Found = SurfaceGraph::FindTextures(Context, Names);
@@ -89,11 +102,11 @@ namespace Perihelion::ScreenMaterials
 			// The face of the panel in metres, across and down, in the mesh's own frame: its y across and its z up, as the plan's screens stand.
 			const FGraphValue Local = Graph.LocalPosition();
 			const FGraphValue Face = Graph.Append(Local.Y(), -Local.Z()) * 0.01;
-			const FGraphValue DiodeCoordinates = Face / LedPitch;
+			const FGraphValue DiodeCoordinates = Face / Kind.Pitch;
 			const FGraphValue Unresolved = Graph.SmoothStep(0.4, 1.0, CyclesPerPixel(Graph, DiodeCoordinates));
 
 			// Where the diode under the pixel sits, or the pixel itself once the diodes are finer than it, so the content never steps finer than the pixel can hold.
-			const FGraphValue DiodeCentre = (Graph.Floor(DiodeCoordinates) + 0.5) * LedPitch;
+			const FGraphValue DiodeCentre = (Graph.Floor(DiodeCoordinates) + 0.5) * Kind.Pitch;
 			const FGraphValue Shift = (Graph.Lerp(DiodeCentre, Face, Unresolved) - Face) * 100.0;
 			const FGraphValue SampleWorld = Graph.WorldPosition() + Graph.InstanceToWorld(Graph.Append(Graph.Constant(0.0), Graph.Append(Shift.X(), -Shift.Y())));
 			const FGraphValue Point = Graph.Mask(SampleWorld, false, true, true) * 0.01;
@@ -101,14 +114,15 @@ namespace Perihelion::ScreenMaterials
 			const TPair<FName, FGraphValue> Inputs[] = {{TEXT("Point"), Point}, {TEXT("PixelPoint"), SurfaceGraph::PlanFacingAudience(Graph)}, {TEXT("Turbulence"), Graph.TextureObject(*Textures[0])}};
 			const FGraphValue Content = Graph.Custom(TEXT("LedContent"), CMOT_Float3, TEXT("return StageLedContent(Point, PixelPoint, Turbulence, TurbulenceSampler, Show);"), Inputs, {TEXT("StageLed.ush")});
 
-			// The processor clips each channel at the panel's full white; the desk's master scales it.
+			// The processor clips each channel at the canvas's full white, the wall's, whatever the panel; the desk's master scales it.
 			const FGraphValue Signal = Graph.Saturate(Content) * Graph.ShowScalar(ShowParameters::WallLevel) * Graph.Scalar(TEXT("Nits"), ScreenLuminance::LedWall);
 
 			const FGraphValue Diode = Graph.Texture(TEXT("Diode"), *Textures[1], SAMPLERTYPE_LinearGrayscale, DiodeCoordinates).Channel(TextureChannel::Red);
-			const FGraphValue Seams = Graph.Texture(TEXT("Module"), *Textures[2], SAMPLERTYPE_LinearGrayscale, Face / LedPanelMetres).Channel(TextureChannel::Red);
+			const FGraphValue Panel = Face / Graph.Constant(FVector2D(Kind.PanelAcross, Kind.PanelUp));
+			const FGraphValue Seams = Graph.Texture(TEXT("Module"), *Textures[2], SAMPLERTYPE_LinearGrayscale, Panel).Channel(TextureChannel::Red);
 			const FGraphValue Diodes = Graph.Lerp(Diode / SurfaceTextures::LedDiodeFill(), Graph.Constant(1.0), Unresolved);
 
-			const TPair<FName, FGraphValue> PanelInputs[] = {{TEXT("Panel"), Graph.Floor(Face / LedPanelMetres)}};
+			const TPair<FName, FGraphValue> PanelInputs[] = {{TEXT("Panel"), Graph.Floor(Panel)}};
 			const FGraphValue Calibration = 1.0 + (Graph.Custom(TEXT("PanelCalibration"), CMOT_Float1, TEXT("return PerihelionHash(Panel);"), PanelInputs, {}) - 0.5) * PanelCalibrationSpread;
 
 			// An SMD diode keeps half its light 80 degrees off its axis, its red falling first.
@@ -171,12 +185,11 @@ namespace Perihelion::ScreenMaterials
 		const FScreen Screens[] = {
 			{StageAssets::LedMaterial,
 				[&Context](FMaterialGraph& Graph) {
-			return BuildLed(Context, Graph);
+			return BuildCanvasPanel(Context, Graph, TouringPanel);
 		}},
 			{StageAssets::RibbonMaterial,
-				[](FMaterialGraph& Graph) {
-			const TPair<FName, FGraphValue> Inputs[] = {{TEXT("Coordinates"), Graph.TextureCoordinate(0)}, {TEXT("Point"), SurfaceGraph::PlanPoint(Graph)}};
-			return BuildContentScreen(Graph, TEXT("StageRibbon"), Inputs, ScreenLuminance::Ribbon);
+				[&Context](FMaterialGraph& Graph) {
+			return BuildCanvasPanel(Context, Graph, RibbonPanel);
 		}},
 			{StageAssets::EdgeLightMaterial,
 				[](FMaterialGraph& Graph) {

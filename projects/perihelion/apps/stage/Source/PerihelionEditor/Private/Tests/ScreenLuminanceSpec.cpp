@@ -25,10 +25,6 @@ void FScreenLuminanceSpec::Define()
 		TestEqual(TEXT("The collection starts at the indoor level"), ShowParameters::DefaultScalar(ShowParameters::WallLevel), static_cast<float>(ShowParameters::WallLevelIndoors));
 	});
 
-	It(TEXT("rates the ribbons as daylight LED mesh, 3,000 to 6,000 nits"), [this]() {
-		TestTrue(TEXT("The ribbons"), ScreenLuminance::Ribbon >= 3000.0f && ScreenLuminance::Ribbon <= 6000.0f);
-	});
-
 	It(TEXT("rates diffused pixel tape and dots in the thousands of nits"), [this]() {
 		for (const float Nits : {ScreenLuminance::EdgeLight, ScreenLuminance::Strip, ScreenLuminance::Canopy, ScreenLuminance::SpineLed})
 		{

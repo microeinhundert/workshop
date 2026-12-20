@@ -6,6 +6,7 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionCustom.h"
 #include "Materials/MaterialExpressionLocalPosition.h"
+#include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionTextureSampleParameter2D.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
 #include "Materials/MaterialInstance.h"
@@ -351,32 +352,68 @@ void FSurfaceMaterialsSpec::Define()
 		}
 	});
 
-	It(TEXT("lays the LED wall's diodes on the panel's own frame, so they ride with a screen that flies, and samples its content where each diode sits in the world"), [this]() {
-		const UMaterialInterface* const Led = Load(Perihelion::StageAssets::LedMaterial);
-		const UMaterial* const Material = Led ? Led->GetMaterial() : nullptr;
+	It(TEXT("maps every LED panel of the canvas, the wall's, the wings', the rail's and the battens', onto one picture at its cells' places in the plan, with its diodes on its own frame"), [this]() {
+		// The materials of the canvas's panels: the wall, its wings and the rail's screen share the first, the battens' ribbons the second.
+		const TCHAR* const Panels[] = {Perihelion::StageAssets::LedMaterial, Perihelion::StageAssets::RibbonMaterial};
+		TOptional<FString> CanvasCode;
+		TOptional<TArray<FString>> CanvasPlacement;
 
-		if (!TestNotNull(TEXT("The LED material"), Material))
+		for (const TCHAR* const Name : Panels)
 		{
-			return;
+			const UMaterialInterface* const Panel = Load(Name);
+			const UMaterial* const Material = Panel ? Panel->GetMaterial() : nullptr;
+
+			if (!TestNotNull(Name, Material))
+			{
+				continue;
+			}
+
+			const UMaterialExpressionTextureSampleParameter2D* const Diode = FindSample(*Material, TEXT("Diode"));
+			const UMaterialExpressionCustom* const Content = FindCustom(*Material, TEXT("LedContent"));
+
+			if (!TestNotNull(*FString::Printf(TEXT("%s's diode sample"), Name), Diode) || !TestNotNull(*FString::Printf(TEXT("%s's content"), Name), Content))
+			{
+				continue;
+			}
+
+			const TSet<UMaterialExpression*> DiodeInputs = Upstream(Diode->Coordinates);
+			TestTrue(*FString::Printf(TEXT("%s lays its diodes on the mesh's own position"), Name), AnyOf<UMaterialExpressionLocalPosition>(DiodeInputs));
+			TestFalse(*FString::Printf(TEXT("%s does not lay its diodes on the world"), Name), AnyOf<UMaterialExpressionWorldPosition>(DiodeInputs));
+
+			const FCustomInput* const Point = Content->Inputs.FindByPredicate([](const FCustomInput& Input) {
+				return Input.InputName == TEXT("Point");
+			});
+
+			if (!TestNotNull(*FString::Printf(TEXT("%s's content point"), Name), Point))
+			{
+				continue;
+			}
+
+			// A panel's place on the canvas is where its cell is in the world, never its own coordinates, which would repeat or mirror the picture on every panel.
+			const TSet<UMaterialExpression*> PointInputs = Upstream(Point->Input);
+			TestTrue(*FString::Printf(TEXT("%s samples the canvas where its cell is in the world"), Name), AnyOf<UMaterialExpressionWorldPosition>(PointInputs));
+			TestFalse(*FString::Printf(TEXT("%s does not place the picture by its own coordinates"), Name), AnyOf<UMaterialExpressionTextureCoordinate>(PointInputs));
+
+			// Every panel computes the same picture from the same projection of its cell's place, so where two panels meet in a frontal view they show the same light.
+			TArray<FString> Placement;
+
+			for (const UMaterialExpression* const Expression : PointInputs)
+			{
+				Placement.Add(Expression->GetClass()->GetName());
+			}
+			Placement.Sort();
+
+			if (CanvasCode.IsSet())
+			{
+				TestEqual(*FString::Printf(TEXT("%s draws the canvas's picture"), Name), Content->Code, CanvasCode.GetValue());
+				TestEqual(*FString::Printf(TEXT("%s places its cells as the wall does"), Name), Placement, CanvasPlacement.GetValue());
+			}
+			else
+			{
+				CanvasCode = Content->Code;
+				CanvasPlacement = MoveTemp(Placement);
+			}
 		}
-
-		const UMaterialExpressionTextureSampleParameter2D* const Diode = FindSample(*Material, TEXT("Diode"));
-		const UMaterialExpressionCustom* const Content = FindCustom(*Material, TEXT("LedContent"));
-
-		if (!TestNotNull(TEXT("The diode sample"), Diode) || !TestNotNull(TEXT("The content"), Content))
-		{
-			return;
-		}
-
-		const TSet<UMaterialExpression*> DiodeInputs = Upstream(Diode->Coordinates);
-		TestTrue(TEXT("The diodes are laid on the mesh's own position"), AnyOf<UMaterialExpressionLocalPosition>(DiodeInputs));
-		TestFalse(TEXT("The diodes are not laid on the world"), AnyOf<UMaterialExpressionWorldPosition>(DiodeInputs));
-
-		const FCustomInput* const Point = Content->Inputs.FindByPredicate([](const FCustomInput& Input) {
-			return Input.InputName == TEXT("Point");
-		});
-
-		TestTrue(TEXT("The content is sampled in the world"), Point && AnyOf<UMaterialExpressionWorldPosition>(Upstream(Point->Input)));
 	});
 }
 
