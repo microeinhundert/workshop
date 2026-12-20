@@ -1,0 +1,154 @@
+#include "Misc/AutomationTest.h"
+
+#include "RigLayout.h"
+#include "Tests/DesignSample.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+BEGIN_DEFINE_SPEC(FRigLayoutSpec, "Perihelion.RigLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+END_DEFINE_SPEC(FRigLayoutSpec)
+
+void FRigLayoutSpec::Define()
+{
+	using namespace Perihelion;
+
+	Describe(TEXT("Fixtures"), [this]() {
+		It(TEXT("holds 384 heads in nine groups of 55, 65, 49, 26, 29, 48, 32, 48 and 32"), [this]() {
+			const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
+			const int32 Expected[] = {55, 65, 49, 26, 29, 48, 32, 48, 32};
+			int32 Counts[FixtureGroupCount] = {};
+
+			for (const FRigFixture& Fixture : Fixtures)
+			{
+				++Counts[static_cast<int32>(Fixture.Group)];
+			}
+
+			TestEqual(TEXT("Heads"), Fixtures.Num(), 384);
+
+			for (int32 Group = 0; Group < FixtureGroupCount; ++Group)
+			{
+				TestEqual(*FString::Printf(TEXT("Group %d"), Group), Counts[Group], Expected[Group]);
+			}
+		});
+
+		It(TEXT("hangs every head where the design places it"), [this]() {
+			const TValueOrError<DesignSample::FSample, FString>& Sample = DesignSample::Load();
+
+			if (!TestTrue(Sample.HasError() ? *Sample.GetError() : TEXT("Design sample"), Sample.HasValue()))
+			{
+				return;
+			}
+
+			const TArray<DesignSample::FRigRow>& Rig = Sample.GetValue().Rig;
+			const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
+
+			if (!TestEqual(TEXT("Heads"), Fixtures.Num(), Rig.Num()))
+			{
+				return;
+			}
+
+			DesignSample::FDeviation Position(TEXT("position (m)"), 0.001);
+			DesignSample::FDeviation PlanX(TEXT("plan x (m)"), 0.001);
+
+			for (int32 Index = 0; Index < Rig.Num(); ++Index)
+			{
+				const FRigFixture& Fixture = Fixtures[Index];
+				const DesignSample::FRigRow& Row = Rig[Index];
+				const FString Where = FString::Printf(TEXT("Head %d"), Index);
+
+				TestEqual(*(Where + TEXT(" group")), static_cast<int32>(Fixture.Group), Row.Group);
+				TestEqual(*(Where + TEXT(" cell")), Fixture.Cell, Row.Cell);
+				TestEqual(*(Where + TEXT(" mounting")), static_cast<int32>(Fixture.Mounting), Row.Mounting);
+				TestEqual(*(Where + TEXT(" carrier")), static_cast<int32>(Fixture.Carrier), Row.Carrier);
+				TestEqual(*(Where + TEXT(" carrier index")), Fixture.CarrierIndex, Row.CarrierIndex);
+				Position.Add(0.0, FVector::Distance(Fixture.Position, Row.Position), Where);
+				PlanX.Add(Row.PlanX, Fixture.PlanPosition.X, Where);
+			}
+
+			Position.Report(*this);
+			PlanX.Report(*this);
+		});
+
+		It(TEXT("keeps the apron clear of the pyro units"), [this]() {
+			for (const FRigFixture& Fixture : RigLayout::Fixtures())
+			{
+				if (Fixture.Group == EFixtureGroup::Apron)
+				{
+					const double Distance = FMath::Abs(Fixture.PlanPosition.X);
+					const bool bIsClear = FMath::Abs(Distance - 6.0) >= 0.8 && FMath::Abs(Distance - 13.2) >= 0.8 && FMath::Abs(Distance - 15.6) >= 0.8 && FMath::Abs(Distance - 20.4) >= 0.8 && FMath::Abs(Distance - 25.2) >= 0.8;
+					TestTrue(*FString::Printf(TEXT("Apron head at x = %.2f"), Fixture.PlanPosition.X), bIsClear);
+				}
+			}
+		});
+	});
+
+	Describe(TEXT("Carriers"), [this]() {
+		It(TEXT("spaces the seven rails 10 m apart, the outer ones nearer the wall"), [this]() {
+			const TConstArrayView<FRail> Rails = RigLayout::Rails();
+
+			if (!TestEqual(TEXT("Rails"), Rails.Num(), 7))
+			{
+				return;
+			}
+
+			TestEqual(TEXT("Outer left rail"), Rails[0].Position, FVector(-30.0, 17.6, -2.85), 1e-6f);
+			TestEqual(TEXT("Centre rail"), Rails[3].Position, FVector(0.0, 17.6, 2.4), 1e-6f);
+		});
+
+		It(TEXT("flies 20 battens in banks of 6, 4, 6 and 4, 18 m apart"), [this]() {
+			const TConstArrayView<FFlownBatten> Battens = RigLayout::FlownBattens();
+			int32 Banks[FlownBankCount] = {};
+
+			for (const FFlownBatten& Batten : Battens)
+			{
+				++Banks[Batten.Bank];
+			}
+
+			if (!TestEqual(TEXT("Battens"), Battens.Num(), 20))
+			{
+				return;
+			}
+
+			TestEqual(TEXT("Front bank"), Banks[0], 6);
+			TestEqual(TEXT("Second bank"), Banks[1], 4);
+			TestEqual(TEXT("Third bank"), Banks[2], 6);
+			TestEqual(TEXT("Rear bank"), Banks[3], 4);
+			TestEqual(TEXT("First batten"), Battens[0].Position, FVector(-5.0, 16.0, 8.0), 1e-6f);
+			TestEqual(TEXT("Last batten"), Battens[19].Position, FVector(20.0, 16.0, 62.0), 1e-6f);
+		});
+
+		It(TEXT("names the flown bank of the flown groups only"), [this]() {
+			TestFalse(TEXT("Apron"), RigLayout::FlownBank(EFixtureGroup::Apron).IsSet());
+			TestFalse(TEXT("Back row"), RigLayout::FlownBank(EFixtureGroup::BackRow).IsSet());
+			TestEqual(TEXT("Front bank"), RigLayout::FlownBank(EFixtureGroup::FlownFront).Get(-1), 0);
+			TestEqual(TEXT("Rear bank"), RigLayout::FlownBank(EFixtureGroup::FlownRear).Get(-1), 3);
+		});
+	});
+
+	Describe(TEXT("LaserProjectors"), [this]() {
+		It(TEXT("mounts three mirrored pairs whose fans hold 88 beams"), [this]() {
+			const TConstArrayView<FLaserProjector> Projectors = RigLayout::LaserProjectors();
+
+			if (!TestEqual(TEXT("Projectors"), Projectors.Num(), 6))
+			{
+				return;
+			}
+
+			int32 Beams = 0;
+
+			for (const FLaserProjector& Projector : Projectors)
+			{
+				TestEqual(*FString::Printf(TEXT("Projector %d first beam"), Projector.Index), Projector.FirstBeam, Beams);
+				Beams += Projector.Beams;
+			}
+
+			TestEqual(TEXT("Beams"), Beams, LaserBeamCount);
+			TestEqual(TEXT("Low right aperture"), Projectors[1].Aperture, FVector(8.4, 4.7, 2.018), 1e-6f);
+			TestEqual(TEXT("Upper left aperture"), Projectors[4].Aperture, FVector(-13.9, 19.61, -7.782), 1e-6f);
+			TestEqual(TEXT("Low pair's beams"), Projectors[0].Beams, 26);
+			TestEqual(TEXT("Wing pair's beams"), Projectors[2].Beams, 9);
+		});
+	});
+}
+
+#endif
