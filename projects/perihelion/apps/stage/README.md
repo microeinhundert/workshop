@@ -36,11 +36,11 @@ Every command but `unreal:build` and `unreal:mcp` needs `unreal:build` to have r
 
 What the stage serves, on this machine only:
 
-| Port  | Server                                                                                              |
-| ----- | --------------------------------------------------------------------------------------------------- |
-| 30010 | Remote Control over HTTP: property reads and writes, and calls of the stage actor's functions only. |
-| 30020 | Remote Control over WebSocket, as above.                                                            |
-| 8111  | The editor's MCP server at `/mcp`, while `unreal:editor` runs.                                      |
+| Port  | Server                                                                                                                                        |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 30010 | Remote Control over HTTP: property reads and writes, and calls of the stage actor's functions only ([its API](../../docs/remote-control.md)). |
+| 30020 | Remote Control over WebSocket, as above, and the stage's state push.                                                                          |
+| 8111  | The editor's MCP server at `/mcp`, while `unreal:editor` runs.                                                                                |
 
 ## Limits
 

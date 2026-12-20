@@ -21,7 +21,7 @@ Run the engine through the workspace's scripts (`npm run unreal:<command> --work
 - **A zero exit is not success.** Read `reason` and the error counts in the run's `UnrealEditor-<pid>.result.json` (the log folders above), and digest a log with `"<Engine>/Engine/Binaries/ThirdParty/Python3/3.13/Mac/bin/python3" -I "<Engine>/Engine/Extras/AgentTools/ue_log_digest.py" "<log>"`. Every run of 5.9.0 logs about 16 `Condition failed` errors of the engine's own; compare against a run before the change. On the Mac the engine ignores the exit code a run asks for (`RequestExitWithStatus`), so `unreal:test` takes its verdict from the report the tests write, never from the exit code.
 - **Only the loopback address.** The scripts pass `-notraceserver`, which keeps Insights' trace server (every interface, 1981 and 1989) from starting; pass it on a direct engine command too. `Config/DefaultEngine.ini` keeps the shared Zen cache server (`~/Library/Application Support/Epic/UnrealEngine/Common/Zen/Data`) on the loopback address. The trace control port `*:1985` of the launcher build cannot be closed (ADR 0037).
 - **One run, other settings.** Override a setting for one run with `-ini:Engine:[Section]:Key=Value` on a direct engine command (`<Engine>/Engine/Binaries/Mac/UnrealEditor-Cmd` headless, `<Engine>/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor` with a window) rather than editing `Config/`. A `-game` run prints nothing to the terminal without `-stdout`.
-- **Look before claiming.** A claim about how the stage looks or how fast it runs rests on a capture: `npm run unreal:capture -- --name <name> --perf 20` writes `Saved/Agent/<name>.png`, its `.json` and the frame times in `<name>.perf.json`. The engine's `<Engine>/Engine/Extras/AgentTools/look/` compares two images. The view is the map's `AudienceCamera`, which the mouse cannot turn. A direct `-game` command that names a map (`Perihelion.uproject /Game/Maps/Stage -game …`) writes its captures and `-csvGpuStats` profiles to `~/Library/Application Support/Epic/UnrealEngine/5.9/Saved/` instead. GPU times on the M2 Max vary by up to two times between runs minutes apart, all passes alike: compare variants within one sitting, alternate them, and read the per-pass medians of `-csvGpuStats` beside the frame times.
+- **Look before claiming.** A claim about how the stage looks or how fast it runs rests on a capture: `npm run unreal:capture -- --name <name> --perf 20` writes `Saved/Agent/<name>.png`, its `.json` and the frame times in `<name>.perf.json`. The engine's `<Engine>/Engine/Extras/AgentTools/look/` compares two images. The view is the stage's cine camera at the View the command line names (`-PerihelionView=`), which the mouse cannot turn. A direct `-game` command that names a map (`Perihelion.uproject /Game/Maps/Stage -game …`) writes its captures and `-csvGpuStats` profiles to `~/Library/Application Support/Epic/UnrealEngine/5.9/Saved/` instead. GPU times on the M2 Max vary by up to two times between runs minutes apart, all passes alike: compare variants within one sitting, alternate them, and read the per-pass medians of `-csvGpuStats` beside the frame times.
 - **Show what Remote Control changed.** A capture with `-RCWebControlEnable -AgentCapture=<name> -AgentCaptureFrames=<frames>` on a direct `-game` command leaves the frames' time to send Remote Control requests before the frame is written.
 
 The engine's skills cover these runs in depth; read the one that fits by its path, and take its commands with the Mac paths above (some of their examples are for Windows):
@@ -32,14 +32,14 @@ The engine's skills cover these runs in depth; read the one that fits by its pat
 
 ## Remote Control
 
-The game (`npm run unreal:game`) serves Remote Control on `127.0.0.1:30010` (HTTP) and `127.0.0.1:30020` (WebSocket); `curl http://127.0.0.1:30010/remote/info` lists its routes. A property is read and written on a component, by its object path `<map package>.<map>:PersistentLevel.<actor>.<component>`; the actor names are the Generator's (`Probe/ProbeMap.cpp`), and a spot light's component is `LightComponent0`:
+The game (`npm run unreal:game`) serves Remote Control on `127.0.0.1:30010` (HTTP) and `127.0.0.1:30020` (WebSocket); `curl http://127.0.0.1:30010/remote/info` lists its routes. The Director drives the stage by calling the stage actor's functions (`PerihelionStage`, `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`), each with one struct as `Command`; [`docs/remote-control.md`](docs/remote-control.md) is their reference, with real requests and answers:
 
 ```sh
-curl -X PUT http://127.0.0.1:30010/remote/object/property -H 'Content-Type: application/json' \
-  --data '{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.SpotCentre.LightComponent0","access":"WRITE_ACCESS","propertyName":"Intensity","propertyValue":{"Intensity":0}}'
+curl -X PUT http://127.0.0.1:30010/remote/object/call -H 'Content-Type: application/json' \
+  --data '{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"GetState","parameters":{}}'
 ```
 
-A function call (`PUT /remote/object/call`) answers 400 for every class but the stage actor's (ADR 0037).
+A function call answers 400 for every class but the stage actor's (ADR 0037).
 
 ## The editor and its MCP server
 
