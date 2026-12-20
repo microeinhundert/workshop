@@ -1,10 +1,11 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, type ProcessUnfinished, runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
-import { Array, Context, Effect, FileSystem, Function, Layer, Option, Path, Schema, SchemaTransformation, String, Tuple } from 'effect';
+import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Match, Option, Path, Schema, SchemaTransformation, String, Tuple } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { ClangTidyPort, FoundClangTidy, TidyRequest, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
-import { ClangTidyFailed, ClangTidyUnusable } from '#src/shared/model/stage-failures.ts';
+import { ClangTidyFailed, ClangTidyNotRunnable, ClangTidyTimedOut, ClangTidyUnusable } from '#src/shared/model/lint-failures.ts';
+import { outputTail } from '#src/shared/model/lint-finding.ts';
 
 /**
  * The major version of the LLVM the workspace pins: the pinned clang-format's (`@wasm-fmt/clang-format`, whose version
@@ -46,6 +47,18 @@ const printedVersion = (printed: string) => {
 };
 
 /**
+ * How long a run of clang-tidy over one translation unit may take before it is stopped: the stage's heaviest unit, with
+ * the engine's headers and the static analyzer, takes about a minute on the M2 Max, eight at a time.
+ */
+export const TIDY_DEADLINE = Duration.minutes(10);
+
+/**
+ * How long `brew --prefix` and `clang-tidy --version` may take before they are stopped: each answers in well under a
+ * second.
+ */
+const QUERY_DEADLINE = Duration.seconds(30);
+
+/**
  * What to run where clang-tidy is missing or of another LLVM.
  */
 const INSTALL_STEP = `install it with \`brew install llvm\` (\`brew install llvm@${PINNED_MAJOR}\` once Homebrew's llvm has moved past LLVM ${PINNED_MAJOR})`;
@@ -60,11 +73,12 @@ const printedBy = ({ stderr, stdout }: { readonly stderr: string; readonly stdou
 /**
  * The Homebrew root `brew --prefix` names, none where `brew` does not run or answers nothing.
  */
-const brewRoot = runProcess(
+const brewRoot = runBoundedProcess(
   ChildProcess.make('brew', ['--prefix'], {
     forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   }),
+  QUERY_DEADLINE,
 ).pipe(
   Effect.map(({ stdout }) => {
     return Option.liftPredicate(String.trim(stdout), String.isNonEmpty);
@@ -100,17 +114,25 @@ const installedClangTidies = Effect.fnUntraced(function* (knownRoots: readonly s
 });
 
 /**
- * The version of LLVM a clang-tidy prints, none where it does not run or prints none.
+ * The version of LLVM a clang-tidy prints, none where it prints none. Fails with `ClangTidyNotRunnable`, keeping the
+ * reason, where it cannot be started, or a signal or the deadline ends it.
  */
 const versionOf = Effect.fnUntraced(function* (binary: string) {
-  const printed = yield* runProcess(
+  const printed = yield* runBoundedProcess(
     ChildProcess.make(binary, ['--version'], {
       forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
-  ).pipe(Effect.map(printedBy), Effect.orElseSucceed(Function.constant('')));
+    QUERY_DEADLINE,
+  ).pipe(
+    Effect.mapError((unfinished) => {
+      return ClangTidyNotRunnable.make({
+        message: `${binary} does not run: \`--version\` ${unfinished.message}.`,
+      });
+    }),
+  );
 
-  return printedVersion(printed);
+  return printedVersion(printedBy(printed));
 });
 
 /**
@@ -136,25 +158,67 @@ const argumentsOf = ({ database, file, fixes }: TidyRequest) => {
 };
 
 /**
- * Runs a clang-tidy over one translation unit to its end with the given spawner, failing with `ClangTidyFailed` where
- * it cannot be started or a signal ends it.
+ * The failure of a run over a file that did not run to an exit code: `ClangTidyTimedOut` where its deadline passed,
+ * `ClangTidyFailed` otherwise, with the last lines it printed where a signal ended it.
+ */
+const unfinishedRun = (file: string) => {
+  return ({ message, reason }: ProcessUnfinished) => {
+    const failed = `clang-tidy did not finish ${file}: it ${message}.`;
+
+    return Match.value(reason).pipe(
+      Match.tag('ProcessTimedOut', () => {
+        return ClangTidyTimedOut.make({
+          file,
+          message: `${failed} The lint stops a translation unit after ${Duration.format(TIDY_DEADLINE)}.`,
+        });
+      }),
+      Match.tag('ProcessSignalled', (signalled) => {
+        return ClangTidyFailed.make({
+          file,
+          message: failed,
+          output: outputTail(printedBy(signalled)),
+        });
+      }),
+      Match.orElse(() => {
+        return ClangTidyFailed.make({
+          file,
+          message: failed,
+          output: '',
+        });
+      }),
+    );
+  };
+};
+
+/**
+ * The command of a run of clang-tidy: a run that applies fixes writes the sources, so once stopped it gets a writer's
+ * grace to end, and an analysis that of a read.
+ */
+const commandOf = (binary: string, request: TidyRequest) => {
+  return Option.match(request.fixes, {
+    onNone: () => {
+      return ChildProcess.make(binary, argumentsOf(request), {
+        forceKillAfter: PROCESS_GRACE,
+        stdin: 'ignore',
+      });
+    },
+    onSome: () => {
+      return ChildProcess.make(binary, argumentsOf(request), {
+        forceKillAfter: WRITE_GRACE,
+        stdin: 'ignore',
+      });
+    },
+  });
+};
+
+/**
+ * Runs a clang-tidy over one translation unit to its end with the given spawner, within {@link TIDY_DEADLINE}. Fails
+ * with `ClangTidyFailed` where it cannot be started or a signal ends it, and with `ClangTidyTimedOut` where the
+ * deadline passes.
  */
 const runWith = (binary: string, services: Context.Context<ChildProcessSpawner.ChildProcessSpawner>) => {
   return Effect.fn('ClangTidy.run')(function* (request: TidyRequest) {
-    const run = yield* runProcess(
-      ChildProcess.make(binary, argumentsOf(request), {
-        forceKillAfter: PROCESS_GRACE,
-        stdin: 'ignore',
-      }),
-    ).pipe(
-      Effect.mapError((cause) => {
-        return ClangTidyFailed.make({
-          file: request.file,
-          message: `clang-tidy did not finish ${request.file}: ${cause.message}`,
-        });
-      }),
-      Effect.provideContext(services),
-    );
+    const run = yield* runBoundedProcess(commandOf(binary, request), TIDY_DEADLINE).pipe(Effect.mapError(unfinishedRun(request.file)), Effect.provideContext(services));
 
     const tidyRun: TidyRun = {
       exitCode: run.exitCode,

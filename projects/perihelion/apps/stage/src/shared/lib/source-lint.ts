@@ -6,9 +6,9 @@ import { readyStage } from '#src/shared/lib/stage-readiness.ts';
 import type { FoundClangTidy } from '#src/shared/model/clang-tidy-port.ts';
 import { analysedArguments, type AnalysedCommand, AnalysisDatabase, commandWords, type CompileCommand, CompileDatabase, isProjectSource } from '#src/shared/model/compile-database.ts';
 import { compileDatabaseRun } from '#src/shared/model/engine-runs.ts';
-import { findingsIn, type LintFinding, printedFinding, sortedFindings } from '#src/shared/model/lint-finding.ts';
+import { ClangTidyFailed, CompileDatabaseUnreadable, LintFindingsReported } from '#src/shared/model/lint-failures.ts';
+import { findingsIn, type LintFinding, outputTail, printedFinding, sortedFindings } from '#src/shared/model/lint-finding.ts';
 import { isSafelyFixed, safeFixChecksOf } from '#src/shared/model/lint-fixes.ts';
-import { ClangTidyFailed, CompileDatabaseUnreadable, LintFindingsReported } from '#src/shared/model/stage-failures.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
@@ -207,7 +207,8 @@ const findingsOfUnit = (clangTidy: FoundClangTidy, root: string, database: strin
     if (run.exitCode !== 0 && !Array.isReadonlyArrayNonEmpty(findings)) {
       return yield* ClangTidyFailed.make({
         file,
-        message: `clang-tidy ended with exit code ${run.exitCode} on ${file} without reporting a finding: ${String.trim(run.output)}`,
+        message: `clang-tidy ended with exit code ${run.exitCode} on ${file} without reporting a finding.`,
+        output: outputTail(run.output),
       });
     }
 

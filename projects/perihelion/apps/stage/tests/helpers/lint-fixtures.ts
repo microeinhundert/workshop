@@ -4,7 +4,7 @@ import { Array, Effect, Number, Option, pipe, Record, Ref, String, Tuple } from 
 
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import type { TidyRequest, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
-import { ClangTidyUnusable } from '#src/shared/model/stage-failures.ts';
+import { ClangTidyUnusable } from '#src/shared/model/lint-failures.ts';
 
 /**
  * The major version of the LLVM the workspace pins: the pinned clang-format's, read from the same package as production

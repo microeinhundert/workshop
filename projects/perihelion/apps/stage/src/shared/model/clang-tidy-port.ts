@@ -1,6 +1,6 @@
 import type { Effect, Option, PlatformError } from 'effect';
 
-import type { ClangTidyFailed, ClangTidyUnusable } from '#src/shared/model/stage-failures.ts';
+import type { ClangTidyFailed, ClangTidyNotRunnable, ClangTidyTimedOut, ClangTidyUnusable } from '#src/shared/model/lint-failures.ts';
 
 /**
  * A run of clang-tidy over one translation unit: the folder of the compile database it reads the unit's arguments from
@@ -23,10 +23,11 @@ export interface TidyRun {
 
 /**
  * clang-tidy of the LLVM the workspace pins, found on the machine: its version, and a run over one translation unit,
- * which fails with `ClangTidyFailed` where clang-tidy cannot be started or a signal ends it.
+ * which fails with `ClangTidyFailed` where clang-tidy cannot be started or a signal ends it, and with
+ * `ClangTidyTimedOut` where it has not finished by its deadline.
  */
 export interface FoundClangTidy {
-  readonly run: (request: TidyRequest) => Effect.Effect<TidyRun, ClangTidyFailed>;
+  readonly run: (request: TidyRequest) => Effect.Effect<TidyRun, ClangTidyFailed | ClangTidyTimedOut>;
   readonly version: string;
 }
 
@@ -36,7 +37,8 @@ export interface FoundClangTidy {
 export interface ClangTidyPort {
   /**
    * Looks for clang-tidy, only when a command needs it, so every other command runs without LLVM installed; fails with
-   * `ClangTidyUnusable`, naming the install step, where it is missing or of another LLVM.
+   * `ClangTidyUnusable`, naming the install step, where it is missing or of another LLVM, and with
+   * `ClangTidyNotRunnable` where the one found does not answer for its version.
    */
-  readonly find: Effect.Effect<FoundClangTidy, ClangTidyUnusable | PlatformError.PlatformError>;
+  readonly find: Effect.Effect<FoundClangTidy, ClangTidyNotRunnable | ClangTidyUnusable | PlatformError.PlatformError>;
 }

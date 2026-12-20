@@ -270,7 +270,9 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'ClangTidyFailed');
-      assert.include(failure.message, 'error: no input files');
+      assert.deepInclude(failure, {
+        output: 'error: no input files [clang-diagnostic-error]',
+      });
     });
   });
 

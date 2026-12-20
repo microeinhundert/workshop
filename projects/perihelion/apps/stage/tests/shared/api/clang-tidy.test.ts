@@ -1,11 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { printing, type ProcessAnswer, signalled, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
+import { PROCESS_GRACE, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { forkUntilSleeping, HANGING, printing, type ProcessAnswer, signalled, type StartedProcess, temporaryDirectory, unspawnableSpawner } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
-import { Array, Context, Effect, Function, Layer, Match, Option, String } from 'effect';
+import { Array, Context, Duration, Effect, Fiber, Function, Layer, Match, Option, type Predicate, Ref, String, Tuple } from 'effect';
 import { CliError } from 'effect/cli';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { TestClock } from 'effect/testing';
 
-import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
+import { ClangTidy, TIDY_DEADLINE } from '#src/shared/api/clang-tidy.ts';
 import { OLDER_VERSION, PINNED_MAJOR } from '#tests/helpers/lint-fixtures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
@@ -90,6 +93,16 @@ const FINDING = '/stage/Source/Perihelion/Private/Score/Cues.cpp:1:1: warning: r
 const COMPILER_ERRORS = '1 error generated.\nError while processing /stage/Source/Perihelion/Private/Score/Cues.cpp.\n';
 
 /**
+ * What clang-tidy prints to standard error when it crashes: the stack dump, whose last lines name where it crashed.
+ */
+const CRASH_REPORT = `Stack dump:\n${Array.join(
+  Array.makeBy(30, (frame) => {
+    return `#${30 - frame} clang::Frame${frame}`;
+  }),
+  '\n',
+)}\n#1 clang::Sema::ActOnFinishFunctionBody\n#0 llvm::sys::PrintStackTrace\n`;
+
+/**
  * The source file the runs analyse.
  */
 const CUES = '/stage/Source/Perihelion/Private/Score/Cues.cpp';
@@ -100,10 +113,55 @@ const CUES = '/stage/Source/Perihelion/Private/Score/Cues.cpp';
 const DATABASE = '/stage/Intermediate/Lint/Analysis';
 
 /**
- * Runs the clang-tidy found in a Homebrew root once, as the request says, its own run answering as `tidy` says: what
- * the run answered, and the command line it started last.
+ * The command line of a command, its program and arguments joined with spaces; empty for a pipeline.
  */
-const ranOnce = Effect.fnUntraced(function* (fixes: Option.Option<readonly string[]>, tidy: ProcessAnswer) {
+const lineOf = (command: ChildProcess.Command) => {
+  if (!ChildProcess.isStandardCommand(command)) {
+    return '';
+  }
+
+  return Array.join(Array.map([command.command, ...command.args], globalThis.String), ' ');
+};
+
+/**
+ * Runs an effect with its spawner wrapped so that a command whose line passes `isUnstartable` cannot be started, as
+ * Node's spawn fails for a program that is not there; for an effect run under `withScriptedProcesses`.
+ */
+const unstartableWhere = (isUnstartable: Predicate.Predicate<string>) => {
+  return Effect.updateService(ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
+    return ChildProcessSpawner.make((command) => {
+      if (isUnstartable(lineOf(command))) {
+        return unspawnableSpawner.spawn(command);
+      }
+
+      return spawner.spawn(command);
+    });
+  });
+};
+
+/**
+ * Runs an effect with its spawner wrapped to record, for each command, its line and the grace it gets to end once
+ * stopped (`forceKillAfter`); for an effect run under `withScriptedProcesses`.
+ */
+const recordingGraces = (graces: Ref.Ref<readonly (readonly [string, Duration.Input | undefined])[]>) => {
+  return Effect.updateService(ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
+    return ChildProcessSpawner.make((command) => {
+      const grace = ChildProcess.isStandardCommand(command) ? command.options.forceKillAfter : undefined;
+
+      return Effect.andThen(Ref.update(graces, Array.append(Tuple.make(lineOf(command), grace))), spawner.spawn(command));
+    });
+  });
+};
+
+/**
+ * Runs the clang-tidy found in a Homebrew root once, as the request says, its own run answering as `tidy` says, with
+ * its spawner wrapped as `around` says: what the run answered, and the command line it started last.
+ */
+const ranOnce = Effect.fnUntraced(function* (
+  fixes: Option.Option<readonly string[]>,
+  tidy: ProcessAnswer,
+  around: <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => Effect.Effect<Value, Failure, ChildProcessSpawner.ChildProcessSpawner | Requirements> = Function.identity,
+) {
   const root = yield* homebrewWithLlvm;
 
   const ran = Effect.flatMap(located([]), (clangTidy) => {
@@ -114,7 +172,7 @@ const ranOnce = Effect.fnUntraced(function* (fixes: Option.Option<readonly strin
     });
   });
 
-  const { processes, result } = yield* withScriptedProcesses(ran, homebrewAnswers(brewNaming(root), PINNED_LLVM, tidy));
+  const { processes, result } = yield* withScriptedProcesses(around(ran), homebrewAnswers(brewNaming(root), PINNED_LLVM, tidy));
 
   return {
     lastLine: Option.getOrThrow(Array.last(linesOf(processes))),
@@ -219,13 +277,82 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
     });
   });
 
-  it.effect('fails with ClangTidyFailed, naming the file, where a signal ends clang-tidy', () => {
+  it.effect('fails with ClangTidyFailed, naming the file and quoting the last lines clang-tidy printed, where a signal ends it', () => {
     return Effect.gen(function* () {
-      const { result } = yield* ranOnce(Option.none(), signalled('SIGKILL'));
+      const { result } = yield* ranOnce(Option.none(), {
+        ...signalled('SIGSEGV'),
+        stderr: CRASH_REPORT,
+        stdout: FINDING,
+      });
+
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'ClangTidyFailed');
-      assert.include(failure.message, CUES);
+      assert.include(failure[CliError.userMessage], CUES);
+      assert.include(failure[CliError.userMessage], 'SIGSEGV');
+      assert.include(failure[CliError.userMessage], '#1 clang::Sema::ActOnFinishFunctionBody');
+      assert.notInclude(failure[CliError.userMessage], 'Stack dump:');
+    });
+  });
+
+  it.effect('fails with ClangTidyFailed, naming the file and why, where clang-tidy cannot be started for a run', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* ranOnce(Option.none(), printing(''), unstartableWhere(String.endsWith(CUES)));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'ClangTidyFailed');
+      assert.include(failure[CliError.userMessage], CUES);
+      assert.include(failure[CliError.userMessage], 'NotFound');
+    });
+  });
+
+  it.effect('stops a run that has not finished after its deadline and fails with ClangTidyTimedOut, naming the file and the deadline', () => {
+    return Effect.gen(function* () {
+      const fiber = yield* forkUntilSleeping(ranOnce(Option.none(), HANGING), TIDY_DEADLINE);
+
+      yield* TestClock.adjust(TIDY_DEADLINE);
+
+      const { result } = yield* Fiber.join(fiber);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'ClangTidyTimedOut');
+      assert.include(failure[CliError.userMessage], CUES);
+      assert.include(failure[CliError.userMessage], Duration.format(TIDY_DEADLINE));
+    });
+  });
+
+  it.effect('gives a run that applies fixes, which writes the sources, the grace of a writer to end once stopped, and an analysis that of a read', () => {
+    return Effect.gen(function* () {
+      const graces = yield* Ref.make<readonly (readonly [string, Duration.Input | undefined])[]>([]);
+
+      yield* ranOnce(Option.some(['modernize-use-nullptr']), printing(''), recordingGraces(graces));
+      yield* ranOnce(Option.none(), printing(''), recordingGraces(graces));
+
+      const recorded = yield* Ref.get(graces);
+
+      const runs = Array.filter(recorded, ([line]) => {
+        return String.endsWith(line, CUES);
+      });
+
+      assert.deepStrictEqual(
+        Array.map(runs, ([, grace]) => {
+          return grace;
+        }),
+        [WRITE_GRACE, PROCESS_GRACE],
+      );
+    });
+  });
+
+  it.effect("fails with ClangTidyNotRunnable, keeping the platform's reason, where clang-tidy cannot be started for its version", () => {
+    return Effect.gen(function* () {
+      const root = yield* homebrewWithLlvm;
+      const { result } = yield* withScriptedProcesses(located([]).pipe(unstartableWhere(String.endsWith('clang-tidy --version'))), homebrewAnswers(brewNaming(root), PINNED_LLVM));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'ClangTidyNotRunnable');
+      assert.include(failure[CliError.userMessage], `${root}/opt/llvm/bin/clang-tidy`);
+      assert.include(failure[CliError.userMessage], 'NotFound');
+      assert.notInclude(failure[CliError.userMessage], 'does not name');
     });
   });
 });

@@ -168,6 +168,19 @@ export const printedFinding = ({ check, column, file, line, message }: LintFindi
 };
 
 /**
+ * How many of the last lines clang-tidy printed a failure quotes: enough for the end of a crash's stack dump or of the
+ * errors that stopped it.
+ */
+const TAIL_LINES = 20;
+
+/**
+ * The last lines of what clang-tidy printed, which a failure quotes; empty where it printed nothing.
+ */
+export const outputTail = (output: string) => {
+  return pipe(output, String.trimEnd, String.split('\n'), Array.takeRight(TAIL_LINES), Array.join('\n'));
+};
+
+/**
  * Findings in the order of their place: by file, then line, then column, then check.
  */
 const FINDING_ORDER = Order.combineAll<LintFinding>([
