@@ -3,6 +3,7 @@ import { preferArrayDifference } from '../prefer-array-difference.ts';
 import { preferArraySeparate } from '../prefer-array-separate.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
 import { preferContainsWith } from '../prefer-contains-with.ts';
+import { preferEffectFindFirstFilter } from '../prefer-effect-find-first-filter.ts';
 import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
 import { preferFilterFromPredicate } from '../prefer-filter-from-predicate.ts';
@@ -43,6 +44,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-contains-with': {
     level: 'error',
     rule: preferContainsWith,
+  },
+  'prefer-effect-find-first-filter': {
+    level: 'error',
+    rule: preferEffectFindFirstFilter,
   },
   'prefer-effect-is-success': {
     level: 'error',
