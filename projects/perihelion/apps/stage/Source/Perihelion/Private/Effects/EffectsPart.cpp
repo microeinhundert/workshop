@@ -26,6 +26,10 @@ namespace
 	constexpr double FlameLightReach = 60.0;
 	constexpr double SparkLightReach = 25.0;
 
+	TAutoConsoleVariable<bool> EffectsShown(TEXT("Perihelion.Effects.Shown"), true, TEXT("Whether the effect devices draw and light at all, to measure what they cost: 0 hides them as the solo View does."));
+
+	TAutoConsoleVariable<bool> FlameShadows(TEXT("Perihelion.Effects.FlameShadows"), true, TEXT("Whether the flames' lights cast shadows: the trusses, the heads and the players throw them across the deck and the haze."));
+
 	/** Creates a component of the owner, attached to the part, as the stage builds its pieces. */
 	template <typename TComponent> TComponent& NewPiece(USceneComponent& Part, const FString& Name)
 	{
@@ -224,7 +228,8 @@ void UPerihelionEffectsPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
 	using namespace Perihelion;
 
 	const FEffectDevicesState& Devices = Frame.Show.Effects.Devices;
-	const bool bIsShown = !Frame.Show.bIsSolo;
+	const bool bIsShown = !Frame.Show.bIsSolo && EffectsShown.GetValueOnGameThread();
+	const bool bCastsShadows = FlameShadows.GetValueOnGameThread();
 
 	for (int32 Jet = 0; Jet < Co2Jets.Num() && Jet < JetCount; ++Jet)
 	{
@@ -244,6 +249,11 @@ void UPerihelionEffectsPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
 
 		UPointLightComponent& Light = *FlameLights[Unit];
 		Shine(Light, bIsShown ? Burn.LuminousFlux : 0.0);
+
+		if (Light.CastShadows != bCastsShadows)
+		{
+			Light.SetCastShadows(bCastsShadows);
+		}
 
 		if (Light.IsVisible())
 		{
