@@ -12,7 +12,7 @@ class UPrimitiveComponent;
 
 /**
  * The show's parameters as the world's materials read them, written frame by frame: holds the world's instance of the show's parameter collection and the screens that light the hall, found
- * once when play begins, so a frame's write looks nothing up and allocates nothing. The stage actor pushes each frame's state; the desk sets the wall's level.
+ * once at the first push, so a frame's write looks nothing up and allocates nothing. The stage actor pushes each frame's state; the desk sets the wall's level.
  */
 UCLASS()
 class PERIHELION_API UPerihelionShowParameters final : public UWorldSubsystem
@@ -29,13 +29,11 @@ public:
 	/** Sets the LED wall's master level, 0 to 1 of its panels' rated white (`ShowParameters::WallLevel`), as the desk does; the collection starts at `ShowParameters::WallLevelIndoors`. */
 	void SetWallLevel(float Level);
 
-	virtual void OnWorldBeginPlay(UWorld& World) override;
-
 protected:
 	virtual bool DoesSupportWorldType(EWorldType::Type WorldType) const override;
 
 private:
-	/** Finds the collection's instance and the screens once, logging what is missing. */
+	/** Finds the collection's instance and the screens once, at the first push, when every actor has begun play and built its parts; logs what is missing. */
 	void Resolve(UWorld& World);
 
 	/** The world's instance of the show's parameter collection, null where the Generator has not written it. */

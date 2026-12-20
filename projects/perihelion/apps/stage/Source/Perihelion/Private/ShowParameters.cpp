@@ -202,7 +202,11 @@ bool UPerihelionShowParameters::Push(const Perihelion::FShowState& State)
 	{
 		for (UPrimitiveComponent* const Source : LightSources)
 		{
-			Source->InvalidateLumenSurfaceCache();
+			// A part the stage rebuilt leaves its old components unregistered, without a scene to tell.
+			if (IsValid(Source) && Source->SceneProxy)
+			{
+				Source->InvalidateLumenSurfaceCache();
+			}
 		}
 	}
 
@@ -226,12 +230,6 @@ void UPerihelionShowParameters::SetWallLevel(const float Level)
 	}
 }
 
-void UPerihelionShowParameters::OnWorldBeginPlay(UWorld& World)
-{
-	Super::OnWorldBeginPlay(World);
-	Resolve(World);
-}
-
 bool UPerihelionShowParameters::DoesSupportWorldType(const EWorldType::Type WorldType) const
 {
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
@@ -251,7 +249,7 @@ void UPerihelionShowParameters::Resolve(UWorld& World)
 
 	for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
 	{
-		if (It->GetWorld() == &World && It->bEmissiveLightSource)
+		if (It->GetWorld() == &World && It->bEmissiveLightSource && It->IsRegistered())
 		{
 			LightSources.Add(*It);
 		}
