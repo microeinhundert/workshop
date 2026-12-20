@@ -6,7 +6,7 @@
 
 /**
  * The exposure each View's camera holds, as an operator sets a manual exposure for an arena show and leaves it: EV100 (ISO 100's exposure value), so a source of 1.2 × 2^EV100 nits sits at the
- * tone curve's white. The LED wall shows a full white at 600 nits (`ShowParameters::WallLevelIndoors`), and the moving heads' shafts are tens of nits side-on and hundreds toward their lenses.
+ * tone curve's white. The LED wall shows a full white at 175 nits (`WallLevelIndoors`), and the moving heads' shafts are tens of nits side-on and hundreds toward their lenses.
  */
 namespace Perihelion::ImageExposure
 {

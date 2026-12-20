@@ -1,0 +1,53 @@
+#include "Misc/AutomationTest.h"
+
+#include "RigLights.h"
+#include "StageHaze.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace
+{
+	/** Koschmieder's constant: the meteorological visibility is this over the extinction (a 2% contrast threshold). */
+	constexpr double Koschmieder = 3.912;
+
+	/** The Henyey-Greenstein phase function at a scattering angle's cosine, per steradian. */
+	double Phase(const double G, const double Cosine)
+	{
+		return (1.0 - G * G) / (4.0 * UE_DOUBLE_PI * FMath::Pow(1.0 + G * G - 2.0 * G * Cosine, 1.5));
+	}
+}
+
+BEGIN_DEFINE_SPEC(FStageHazeSpec, "Perihelion.StageHaze", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+END_DEFINE_SPEC(FStageHazeSpec)
+
+void FStageHazeSpec::Define()
+{
+	using namespace Perihelion;
+
+	It(TEXT("fills the rig with a festival hazer's haze: a visibility of 40 to 60 m under the roof"), [this]() {
+		const double Visibility = Koschmieder / (StageHaze::HallExtinction + StageHaze::RigExtinction);
+		TestTrue(FString::Printf(TEXT("Visibility in the rig, %.0f m"), Visibility), Visibility >= 40.0 && Visibility <= 60.0);
+	});
+
+	It(TEXT("keeps the floor's haze thinner than the rig's, so the wall stays readable from the back of the floor"), [this]() {
+		TestTrue(TEXT("Floor under the rig"), StageHaze::HallExtinction < StageHaze::HallExtinction + StageHaze::RigExtinction);
+		TestTrue(TEXT("A visibility of at least 80 m at the floor"), Koschmieder / StageHaze::HallExtinction >= 80.0);
+	});
+
+	It(TEXT("takes from a beam only what the haze throws out of it: the reduced extinction of a forward-peaked haze along the beam's mean path"), [this]() {
+		const double Along = StageHaze::HallExtinction + 0.5 * StageHaze::RigExtinction;
+		TestEqual(TEXT("Beam extinction, per metre"), StageHaze::BeamExtinction, Along * (1.0 - StageHaze::ForwardScattering), 1e-12);
+	});
+
+	It(TEXT("shows a flagship head's narrow shaft side-on at tens of nits 15 m away in the rig's haze"), [this]() {
+		constexpr double Distance = 15.0;
+		const double HalfAngle = FMath::DegreesToRadians(RigLights::Photometrics::NarrowestZoom / 2.0);
+		const double Illuminance = RigLights::FullCandelas(RigLights::Photometrics::NarrowestZoom) / FMath::Square(Distance);
+		const double Width = 2.0 * Distance * FMath::Tan(HalfAngle);
+		const double Nits = Illuminance * (StageHaze::HallExtinction + StageHaze::RigExtinction) * Phase(StageHaze::ForwardScattering, 0.0) * Width;
+
+		TestTrue(FString::Printf(TEXT("Side-on shaft, %.1f nits"), Nits), Nits >= 20.0 && Nits <= 60.0);
+	});
+}
+
+#endif

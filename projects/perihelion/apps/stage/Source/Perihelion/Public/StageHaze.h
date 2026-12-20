@@ -17,25 +17,29 @@ namespace Perihelion::StageHaze
 	inline constexpr const TCHAR* AmountParameter = TEXT("Amount");
 
 	/**
-	 * The fill's extinction at the floor, per metre: a meteorological visibility of about 300 m, through which the LED wall keeps about three fifths of its light from the back of the floor 45 m
-	 * away. The haze a beam show runs: its shafts read from every seat while the wall stays clear.
+	 * The fill's extinction at the floor, per metre: a meteorological visibility (3.912 over the extinction) of about 100 m, through which the LED wall keeps about a sixth of its light from the
+	 * back of the floor 45 m away; the floor's haze is the thinnest in the hall, since the hazers' warm haze rises.
 	 */
-	inline constexpr double HallExtinction = 0.012;
-
-	/** What the rig's layer adds to the fill from 2 m up to its full under the roof at 16 m, per metre: the rig hangs in two to three times the floor's haze, as in a hall the hazers have filled. */
-	inline constexpr double RigExtinction = 0.02;
-
-	/** What the bank over the stage adds, per metre: the hazers stand on the deck, so the air over it, up to the rig, is the densest in the hall. */
-	inline constexpr double StageBankExtinction = 0.012;
+	inline constexpr double HallExtinction = 0.04;
 
 	/**
-	 * The haze's mean extinction along a beam, per metre: the fill and half the rig's layer, which a beam between the rig and the deck crosses on average. A beam loses its light to the haze at
-	 * this rate on its way, in its shaft and in the pool it lands, so what the shaft scatters out the pool no longer has.
+	 * What the rig's layer adds to the fill from 2 m up to its full under the roof at 16 m, per metre: the rig hangs in a visibility of about 50 m, the dense end of what festival-grade hazers hold
+	 * in a hall (a visibility of 40 to 50 m, an extinction of 0.08 to 0.1 per metre), where a flagship head's narrow shaft reads at tens of nits side-on.
 	 */
-	inline constexpr double BeamExtinction = HallExtinction + 0.5 * RigExtinction;
+	inline constexpr double RigExtinction = 0.04;
+
+	/** What the bank over the stage adds, per metre: the hazers stand on the deck, so the air over it, up to the rig, is the densest in the hall. */
+	inline constexpr double StageBankExtinction = 0.03;
 
 	/** The haze's anisotropy: its droplets throw light mostly forward, so a beam glows brightest seen toward its source and thin seen side-on. */
 	inline constexpr double ForwardScattering = 0.7;
+
+	/**
+	 * What a beam loses per metre on its way, in its shaft and in the pool it lands: the haze's mean extinction along a beam (the fill and half the rig's layer, which a beam between the rig and the
+	 * deck crosses on average) reduced by its forward peak, since the light a droplet throws a few degrees forward stays in the beam (the transport approximation, extinction times one less the
+	 * anisotropy). What the shaft scatters out the pool no longer has.
+	 */
+	inline constexpr double BeamExtinction = (HallExtinction + 0.5 * RigExtinction) * (1.0 - ForwardScattering);
 
 	/** The densities as the haze's HLSL takes them (`StageHazeExtinction`): the fill, the rig's layer and the stage's bank. */
 	inline const FLinearColor Densities(static_cast<float>(HallExtinction), static_cast<float>(RigExtinction), static_cast<float>(StageBankExtinction));

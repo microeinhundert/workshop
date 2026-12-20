@@ -6,19 +6,16 @@ namespace Perihelion::ImageExposure
 	{
 		switch (View)
 		{
-			// Facing the stage: 154 nits at white, so the wall's full white sits two stops over it on the tone curve's shoulder (bright, saturated, not clipped across its face), its content's
-			// mean in the middle of the curve and the beams' cores toward their lenses bright; the shafts seen side-on are a few stops under white, faint as a camera sees them.
+			// Where a concert camera works, ISO 1,600 to 3,200 at f/2.8 and 1/200 s: 77 nits at white, so the flagship heads' shafts read at a third to a half of white side-on and burn toward
+			// their lenses, and the wall's full white at its show level (175 nits) sits a stop over white on the tone curve's shoulder, its picture's mean well inside the curve.
 			case EPerihelionView::Floor:
 			case EPerihelionView::InCrowd:
 			case EPerihelionView::Crane:
 			case EPerihelionView::Stage:
 			case EPerihelionView::FrontRow:
-				return 7.0;
-
-			// Looking out from the stage, the wall is behind the camera and lights the whole depth of the hall's haze: a stop and a half darker, so the lit haze reads as a glow and not a wash.
 			case EPerihelionView::Booth:
 			case EPerihelionView::Hall:
-				return 8.5;
+				return 6.0;
 
 			// The solo set stands apart from the wall in a single spot, and is exposed for that spot.
 			case EPerihelionView::Solo:
