@@ -51,11 +51,8 @@ namespace Perihelion::StageAssets
 	/** A plain dark blue-black. */
 	inline constexpr const TCHAR* DarkMaterial = TEXT("M_Dark");
 
-	/** The LED wall and its wings. */
+	/** Every LED wall: the wall and its wings, the booth's panel and the rails' and flown battens' screens. */
 	inline constexpr const TCHAR* LedMaterial = TEXT("M_Led");
-
-	/** The flown battens' ribbon screens. */
-	inline constexpr const TCHAR* RibbonMaterial = TEXT("M_Ribbon");
 
 	/** The strips along the risers' edges. */
 	inline constexpr const TCHAR* EdgeLightMaterial = TEXT("M_EdgeLight");
@@ -71,9 +68,6 @@ namespace Perihelion::StageAssets
 
 	/** The washes' canopy strips. */
 	inline constexpr const TCHAR* CanopyMaterial = TEXT("M_Canopy");
-
-	/** The washes' curtains. */
-	inline constexpr const TCHAR* WashCurtainMaterial = TEXT("M_WashCurtain");
 
 	/** The wing baffles. */
 	inline constexpr const TCHAR* BaffleMaterial = TEXT("M_Baffle");
@@ -109,7 +103,7 @@ namespace Perihelion::StageAssets
 	 * reads them in metres along the surface (one unit a metre, u along the piece's long axis), so it tiles by physical size; the second texture coordinates run from 0 to 1 over each piece of a mesh
 	 * (over each face of a block), for wear that follows a piece.
 	 */
-	inline constexpr const TCHAR* FaceLayoutMaterials[] = {BacklightMaterial, CanopyMaterial, EdgeLightMaterial, LaserSourceMaterial, LedMaterial, RibbonMaterial, SpineLedMaterial, StripMaterial};
+	inline constexpr const TCHAR* FaceLayoutMaterials[] = {BacklightMaterial, CanopyMaterial, EdgeLightMaterial, LaserSourceMaterial, LedMaterial, SpineLedMaterial, StripMaterial};
 
 	/** The finishes laid out on a face as `FaceLayoutMaterials` are: the small screens and the lens glass, whose iris is drawn across it. */
 	inline constexpr EFinish FaceLayoutFinishes[] = {EFinish::LensGlass, EFinish::MeterBars, EFinish::WaveformScreen};

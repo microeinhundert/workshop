@@ -161,7 +161,7 @@ void FVenueMeshesSpec::Define()
 
 			TestEqual(TEXT("Screens"), SlotNamesOf(Catalogue, StageAssets::ScreensMesh), TArray<FName>{StageAssets::LedMaterial, StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CanopyMaterial});
 			TestEqual(TEXT("Rail screen"), SlotNamesOf(Catalogue, StageAssets::RailScreenMesh), TArray<FName>{StageAssets::LedMaterial});
-			TestEqual(TEXT("Batten screens"), SlotNamesOf(Catalogue, StageAssets::BattenScreenMesh), TArray<FName>{StageAssets::RibbonMaterial});
+			TestEqual(TEXT("Batten screens"), SlotNamesOf(Catalogue, StageAssets::BattenScreenMesh), TArray<FName>{StageAssets::LedMaterial});
 		});
 
 		It(TEXT("names every mesh once"), [this]() {

@@ -42,7 +42,7 @@ namespace Perihelion::VenueMeshes
 				.Settings = NotNanite,
 				.Model = &VenueModels::Screens},
 			{.Name = StageAssets::RailScreenMesh, .Slots = {MaterialSlot(StageAssets::LedMaterial)}, .Settings = NotNanite, .Model = &VenueModels::RailScreen},
-			{.Name = StageAssets::BattenScreenMesh, .Slots = {MaterialSlot(StageAssets::RibbonMaterial)}, .Settings = NotNanite, .Model = &VenueModels::BattenScreen},
+			{.Name = StageAssets::BattenScreenMesh, .Slots = {MaterialSlot(StageAssets::LedMaterial)}, .Settings = NotNanite, .Model = &VenueModels::BattenScreen},
 		});
 
 		return Meshes;

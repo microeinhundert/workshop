@@ -36,7 +36,10 @@ namespace Perihelion
 		/** Every finish's slot, by material id (`FinishMaterialId`): each `MaterialSlot` of its material instance. */
 		TArray<FMeshSlot> FinishSlots();
 
-		/** The slot a material draws, named as the material is (`M_Wall`'s slot is `M_Wall`), laid out on faces where `StageAssets::IsLaidOutOnFace` says so and in metres otherwise. */
+		/**
+		 * The slot a material draws, named as the material is (`M_Wall`'s slot is `M_Wall`), laid out on faces where `StageAssets::IsLaidOutOnFace` says so (the LED wall in metres from each face's
+		 * corner) and in metres otherwise.
+		 */
 		FMeshSlot MaterialSlot(const FString& Material);
 
 		/**

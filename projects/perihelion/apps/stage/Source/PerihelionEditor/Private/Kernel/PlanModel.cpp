@@ -52,6 +52,34 @@ namespace Perihelion
 			return FTransform(Placement.GetRotation(), Placement.GetTranslation() * Unit, Placement.GetScale3D());
 		}
 
+		/**
+		 * The size in metres of the face a triangle lies on, across (u) and down (v), read from how far the model moves along each axis of the piece layout, which runs from 0 to 1 over the face:
+		 * the lengths of the two columns of the map from the layout to the model's centimetres.
+		 */
+		FVector2f FaceSize(const UE::Geometry::FDynamicMesh3& Mesh, const UE::Geometry::FDynamicMeshUVOverlay& PieceLayout, const int32 Triangle)
+		{
+			FVector3d Corners[3];
+			Mesh.GetTriVertices(Triangle, Corners[0], Corners[1], Corners[2]);
+			FVector2f Uvs[3];
+			PieceLayout.GetTriElements(Triangle, Uvs[0], Uvs[1], Uvs[2]);
+
+			const FVector2d Along1(Uvs[1] - Uvs[0]);
+			const FVector2d Along2(Uvs[2] - Uvs[0]);
+			const double Determinant = Along1.X * Along2.Y - Along1.Y * Along2.X;
+
+			if (FMath::IsNearlyZero(Determinant, 1e-12))
+			{
+				return FVector2f::One();
+			}
+
+			const FVector3d Edge1 = Corners[1] - Corners[0];
+			const FVector3d Edge2 = Corners[2] - Corners[0];
+			const FVector3d PerU = (Edge1 * Along2.Y - Edge2 * Along1.Y) / Determinant;
+			const FVector3d PerV = (Edge2 * Along1.X - Edge1 * Along2.X) / Determinant;
+
+			return FVector2f(static_cast<float>(PerU.Size() / Unit), static_cast<float>(PerV.Size() / Unit));
+		}
+
 		/** Gives every triangle of a mesh a material id: the revolve keeps none of its options'. */
 		void SetMaterialId(UE::Geometry::FDynamicMesh3& Mesh, const int32 Material)
 		{
@@ -345,23 +373,24 @@ namespace Perihelion
 		const UE::Geometry::FDynamicMeshUVOverlay* const PieceLayout = World.Attributes()->GetUVLayer(SurfaceLayout::PieceLayer);
 		TMap<int32, int32> Laid;
 
-		// A material laid out on faces reads the piece layout in the first layer, where every material reads.
+		// A material laid out on faces reads the piece layout in the first layer, where every material reads; one laid out in metres on its faces reads it scaled by the face's size.
 		for (const int32 Triangle : World.TriangleIndicesItr())
 		{
 			const int32 MaterialId = MaterialIds->GetValue(Triangle);
 
-			if (!SlotsByMaterialId.IsValidIndex(MaterialId) || SlotsByMaterialId[MaterialId].Layout != ETextureLayout::Face)
+			if (!SlotsByMaterialId.IsValidIndex(MaterialId) || SlotsByMaterialId[MaterialId].Layout == ETextureLayout::Metres)
 			{
 				continue;
 			}
 
 			const UE::Geometry::FIndex3i Elements = PieceLayout->GetTriangle(Triangle);
+			const FVector2f Scale = SlotsByMaterialId[MaterialId].Layout == ETextureLayout::FaceMetres ? FaceSize(World, *PieceLayout, Triangle) : FVector2f::One();
 			UE::Geometry::FIndex3i Copied;
 
 			for (int32 Corner = 0; Corner < 3; ++Corner)
 			{
 				const int32* const Known = Laid.Find(Elements[Corner]);
-				Copied[Corner] = Known ? *Known : Laid.Add(Elements[Corner], Metres->AppendElement(PieceLayout->GetElement(Elements[Corner])));
+				Copied[Corner] = Known ? *Known : Laid.Add(Elements[Corner], Metres->AppendElement(PieceLayout->GetElement(Elements[Corner]) * Scale));
 			}
 
 			Metres->SetTriangle(Triangle, Copied);

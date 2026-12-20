@@ -46,7 +46,7 @@ static TArray<FString> ScreenNames()
 {
 	using namespace Perihelion;
 
-	return {StageAssets::LedMaterial, StageAssets::RibbonMaterial, StageAssets::EdgeLightMaterial, StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CanopyMaterial};
+	return {StageAssets::LedMaterial, StageAssets::EdgeLightMaterial, StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CanopyMaterial};
 }
 
 /** Every surface, finish and screen material: the finish master and its sixteen instances, the surfaces of the stage and the hall, and the screens. */
@@ -58,7 +58,11 @@ static TArray<FExpectedMaterial> Expected()
 	Materials.Add({StageAssets::FinishMaterialParent, OpaqueUsages()});
 	Materials.Add({StageAssets::FabricMaterial, OpaqueUsages()});
 
-	for (const TCHAR* const Name : StageAssets::SurfaceMaterials)
+	// The instances of the surface material, the stage's and the hall's surfaces, laid out in metres.
+	const TCHAR* const Surfaces[] = {StageAssets::BaffleMaterial, StageAssets::BlackMaterial, StageAssets::CeilingMaterial, StageAssets::DarkMaterial, StageAssets::DeckMaterial, StageAssets::FloorMaterial, StageAssets::MetalMaterial, StageAssets::RigMaterial,
+		StageAssets::RubberMaterial, StageAssets::WallMaterial, StageAssets::WorktopMaterial};
+
+	for (const TCHAR* const Name : Surfaces)
 	{
 		Materials.Add({Name, OpaqueUsages()});
 	}
@@ -347,6 +351,23 @@ void FSurfaceMaterialsSpec::Define()
 		}
 	});
 
+	It(TEXT("draws the deck's coating, worn and with its grit, and no joints or bolts of its own, which the platform's mesh models"), [this]() {
+		const UMaterialInterface* const Deck = Load(Perihelion::StageAssets::DeckMaterial);
+
+		if (!TestNotNull(TEXT("The deck"), Deck))
+		{
+			return;
+		}
+
+		for (const TTuple<const TCHAR*, bool> Switch : {MakeTuple(TEXT("UsesPattern"), false), MakeTuple(TEXT("UsesRelief"), true), MakeTuple(TEXT("UsesWear"), true)})
+		{
+			bool bValue = !Switch.Get<1>();
+			FGuid Id;
+			TestTrue(*FString::Printf(TEXT("%s is a switch of the deck"), Switch.Get<0>()), Deck->GetStaticSwitchParameterValue(FHashedMaterialParameterInfo(Switch.Get<0>()), bValue, Id));
+			TestEqual(Switch.Get<0>(), bValue, Switch.Get<1>());
+		}
+	});
+
 	It(TEXT("binds every LED wall surface, the wall's, the wings', the booth's, the rail's and the battens', to one material with one set of parameters"), [this]() {
 		using namespace Perihelion;
 
@@ -379,18 +400,12 @@ void FSurfaceMaterialsSpec::Define()
 				continue;
 			}
 
-			TestTrue(*FString::Printf(TEXT("%s draws with the wall's material"), Surface), Bound->GetMaterial() == Led->GetMaterial());
-
-			// An instance standing in for the wall's material until the mesh binds it changes nothing of it.
-			if (const UMaterialInstance* const Instance = Cast<UMaterialInstance>(Bound))
-			{
-				TestTrue(*FString::Printf(TEXT("%s's parent is the wall's material"), Surface), Instance->Parent == Led);
-				TestTrue(*FString::Printf(TEXT("%s overrides no parameter"), Surface), Instance->ScalarParameterValues.IsEmpty() && Instance->VectorParameterValues.IsEmpty() && Instance->TextureParameterValues.IsEmpty());
-			}
+			// The material itself, no instance of it: one set of parameters for every wall.
+			TestTrue(*FString::Printf(TEXT("%s draws with the wall's material itself"), Surface), Bound == Led);
 		}
 	});
 
-	It(TEXT("lays the wall's diodes at the design's 43 a metre on the panel's own frame, and samples the picture where each diode sits in the plan, so the canvas runs on across every panel"), [this]() {
+	It(TEXT("lays the wall's diodes at the design's 43 a metre on the face's metres, and samples the picture where each diode sits in the plan, so the canvas runs on across every panel"), [this]() {
 		const UMaterialInterface* const Led = Load(Perihelion::StageAssets::LedMaterial);
 		const UMaterial* const Material = Led ? Led->GetMaterial() : nullptr;
 
@@ -424,13 +439,15 @@ void FSurfaceMaterialsSpec::Define()
 		}
 
 		const TSet<UMaterialExpression*> CellInputs = Upstream(Cell->Input);
-		TestTrue(TEXT("The diodes are laid on the mesh's own position"), AnyOf<UMaterialExpressionLocalPosition>(CellInputs));
+		// The meshes lay an LED face out in metres from its top left corner, so the tiles and diodes start at the face's edges.
+		TestTrue(TEXT("The diodes are laid on the face's metres"), AnyOf<UMaterialExpressionTextureCoordinate>(CellInputs));
+		TestFalse(TEXT("The diodes are not laid on the mesh's origin"), AnyOf<UMaterialExpressionLocalPosition>(CellInputs));
 		TestFalse(TEXT("The diodes are not laid on the world"), AnyOf<UMaterialExpressionWorldPosition>(CellInputs));
 
-		// A panel's place on the canvas is where its cell is in the world, never its own coordinates, which would repeat or mirror the picture on every panel.
+		// A panel's place on the canvas is where its cell is in the world, never its own coordinates, which would repeat or mirror the picture on every panel: the pixel's world position,
+		// moved to the diode under it (by less than a pitch, which is all the face's own coordinates add).
 		const TSet<UMaterialExpression*> PointInputs = Upstream(Point->Input);
 		TestTrue(TEXT("The picture is sampled where the cell is in the world"), AnyOf<UMaterialExpressionWorldPosition>(PointInputs));
-		TestFalse(TEXT("The picture is not placed by the panel's own coordinates"), AnyOf<UMaterialExpressionTextureCoordinate>(PointInputs));
 	});
 }
 

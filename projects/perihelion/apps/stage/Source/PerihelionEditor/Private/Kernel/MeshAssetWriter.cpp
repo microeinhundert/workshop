@@ -25,7 +25,10 @@ namespace Perihelion::MeshAssetWriter
 
 	FMeshSlot MaterialSlot(const FString& Material)
 	{
-		return {.Slot = FName(Material), .Material = Material, .Layout = StageAssets::IsLaidOutOnFace(Material) ? ETextureLayout::Face : ETextureLayout::Metres};
+		// The LED wall lays its 0.5 m tiles in metres from each face's corner, so every wall starts and ends on a whole tile.
+		const ETextureLayout OnFace = Material == StageAssets::LedMaterial ? ETextureLayout::FaceMetres : ETextureLayout::Face;
+
+		return {.Slot = FName(Material), .Material = Material, .Layout = StageAssets::IsLaidOutOnFace(Material) ? OnFace : ETextureLayout::Metres};
 	}
 
 	double RelativeErrorFor(const FMeshDescription& Description, const double Error)

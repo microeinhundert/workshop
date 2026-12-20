@@ -344,18 +344,44 @@ void FPlanModelSpec::Define()
 		});
 
 		It(TEXT("run from 0 to 1 over each face of a block drawn with a material laid out on faces"), [this]() {
-			const TArray<FMeshSlot> Led = {MeshAssetWriter::MaterialSlot(StageAssets::LedMaterial)};
+			const TArray<FMeshSlot> Lens = {MeshAssetWriter::MaterialSlot(StageAssets::FinishMaterial(EFinish::LensGlass))};
 			FPlanModel Model = FPlanModel::ForProp();
 			Model.Block(FVector::ZeroVector, FVector(2.0, 1.0, 3.0), 0.0, 0);
 
-			const FBox2D Range = UvRange(MoveTemp(Model).InWorld(Led));
+			const FBox2D Range = UvRange(MoveTemp(Model).InWorld(Lens));
 
 			TestTrue(FString::Printf(TEXT("Range %s"), *Range.ToString()), Range.Min.Equals(FVector2D::ZeroVector, 0.001) && Range.Max.Equals(FVector2D(1.0, 1.0), 0.001));
 		});
 
-		It(TEXT("lay a finish's lens and screens out on faces, and every other material in metres"), [this]() {
+		It(TEXT("run in metres from the top left corner of an LED face, across in u and down in v, so its tiles start at the face's edges"), [this]() {
+			const TArray<FMeshSlot> Led = {MeshAssetWriter::MaterialSlot(StageAssets::LedMaterial)};
+			FPlanModel Model = FPlanModel::ForStructure();
+			Model.Plane(FVector2D(4.5, 1.0), FTransform(FVector(7.0, 3.0, -2.0)), 0);
+
+			const UE::Geometry::FDynamicMesh3 World = MoveTemp(Model).InWorld(Led);
+			const UE::Geometry::FDynamicMeshUVOverlay* const Uvs = World.Attributes()->GetUVLayer(SurfaceLayout::MetresLayer);
+			int32 Disagreeing = 0;
+
+			for (const int32 Triangle : World.TriangleIndicesItr())
+			{
+				const UE::Geometry::FIndex3i Corners = World.GetTriangle(Triangle);
+				const UE::Geometry::FIndex3i Elements = Uvs->GetTriangle(Triangle);
+
+				for (int32 Corner = 0; Corner < 3; ++Corner)
+				{
+					// The plane stands 4.5 m across and 1 m high around (7, 3, -2) of the plan: its left edge at u 0, its top edge at v 0, a metre a unit.
+					const FVector2f Uv = Uvs->GetElement(Elements[Corner]);
+					const FVector Expected = StageSpace::Position(FVector(7.0 - 2.25 + Uv.X, 3.5 - Uv.Y, -2.0));
+					Disagreeing += World.GetVertex(Corners[Corner]).Equals(Expected, 0.1) ? 0 : 1;
+				}
+			}
+
+			TestEqual(TEXT("Corners not measured across and down from the top left, in metres"), Disagreeing, 0);
+		});
+
+		It(TEXT("lay a finish's lens and screens out on faces, the LED wall in metres on its faces, and every other material in metres"), [this]() {
 			TestEqual(TEXT("The lens glass"), MeshAssetWriter::MaterialSlot(StageAssets::FinishMaterial(EFinish::LensGlass)).Layout, ETextureLayout::Face);
-			TestEqual(TEXT("The LED wall"), MeshAssetWriter::MaterialSlot(StageAssets::LedMaterial).Layout, ETextureLayout::Face);
+			TestEqual(TEXT("The LED wall"), MeshAssetWriter::MaterialSlot(StageAssets::LedMaterial).Layout, ETextureLayout::FaceMetres);
 			TestEqual(TEXT("The coated body"), MeshAssetWriter::MaterialSlot(StageAssets::FinishMaterial(EFinish::CoatedBody)).Layout, ETextureLayout::Metres);
 			TestEqual(TEXT("The deck"), MeshAssetWriter::MaterialSlot(StageAssets::DeckMaterial).Layout, ETextureLayout::Metres);
 		});

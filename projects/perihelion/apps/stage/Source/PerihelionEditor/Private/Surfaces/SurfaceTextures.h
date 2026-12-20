@@ -37,7 +37,7 @@ namespace Perihelion::SurfaceTextures
 	/** A stage deck panel's build: red its joints, green its bolt heads. */
 	inline constexpr const TCHAR* DeckPanel = TEXT("T_DeckPanel");
 
-	/** A deck panel's relief: joints, bolts and the coating's texture. */
+	/** A deck panel's relief: the coating's grit alone, the joints and bolts being the platform mesh's own. */
 	inline constexpr const TCHAR* DeckPanelRelief = TEXT("T_DeckPanel_N");
 
 	/** A deck panel's size, metres: the 2 by 1 m (8 by 4 ft) platform of a touring stage. */
