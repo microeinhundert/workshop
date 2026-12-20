@@ -25,25 +25,19 @@ namespace Perihelion::CrowdStep
 
 		/**
 		 * The material that dresses every person: the region in the mesh's second UV channel picks which of the person's look values colours it (skin, hair, top, a sleeve or bare arm, the
-		 * bottom or a bare calf, shoes, a phone), as linear albedo and a roughness per material. The look comes from the instance's custom data in the crowd and from the primitive's custom data
-		 * on a full-detail person near the lens; the other source reads 0, so their sum is the look either way.
+		 * bottom or a bare calf, shoes, a phone), as linear albedo and a roughness per material. The look comes from the instance's custom data (`L0` to `L14`).
 		 */
-		FMaterialSpec CrowdMaterial()
+		TValueOrError<void, FString> BuildCrowdMaterial(FMaterialGraph& Graph)
 		{
-			FMaterialSpec Spec;
-			Spec.Usages = {MATUSAGE_SkeletalMesh, MATUSAGE_InstancedSkinnedMesh, MATUSAGE_Nanite};
-			Spec.Inputs.Add(MaterialInputs::TextureCoordinate(TEXT("Region"), 1));
-			FString Look;
+			TArray<TPair<FName, FGraphValue>> Inputs = {{TEXT("Region"), Graph.TextureCoordinate(1)}};
 
 			for (int32 Index = 0; Index < PerihelionCrowdLookCount; ++Index)
 			{
-				Spec.Inputs.Add(MaterialInputs::PerInstanceCustomData(*FString::Printf(TEXT("Instance%d"), Index), Index));
-				Spec.Inputs.Add(MaterialInputs::CustomPrimitiveData(*FString::Printf(TEXT("Primitive%d"), Index), Index));
-				Look += FString::Printf(TEXT("const float L%d = Instance%d + Primitive%d;\n"), Index, Index, Index);
+				Inputs.Emplace(*FString::Printf(TEXT("L%d"), Index), Graph.PerInstanceCustomData(Index, 0.0f));
 			}
 
 			// The look values in `EPerihelionCrowdLook`'s order: skin 0-2, hair 3-5, top 6-8, bottom 9-11, sleeves 12, legs 13, screen 14.
-			const FString Pick = Look + TEXT(R"(
+			const FString Pick = TEXT(R"(
 const float Part = floor(Region.x * 16.0);
 const float3 Skin = float3(L0, L1, L2);
 const float3 Top = float3(L6, L7, L8);
@@ -51,7 +45,7 @@ const float3 Bottom = float3(L9, L10, L11);
 const float Sneakers = step(0.72, frac((L3 + 3.1 * L6 + 7.7 * L9) * 43.7));
 )");
 
-			Spec.Outputs.Add({.Property = MP_BaseColor, .Code = Pick + TEXT(R"(
+			const FString BaseColor = Pick + TEXT(R"(
 if (Part < 0.5) return Skin;
 if (Part < 1.5) return float3(L3, L4, L5);
 if (Part < 2.5) return Top;
@@ -62,22 +56,25 @@ if (Part < 6.5) return L13 >= 0.5 ? Bottom : Skin;
 if (Part < 7.5) return lerp(float3(0.028, 0.027, 0.026), float3(0.55, 0.54, 0.52), Sneakers);
 if (Part < 8.5) return float3(0.01, 0.01, 0.012);
 return float3(0.03, 0.03, 0.032);
-)")});
-			Spec.Outputs.Add({.Property = MP_Roughness, .Code = Pick + TEXT(R"(
+)");
+			const FString Roughness = Pick + TEXT(R"(
 if (Part < 0.5) return 0.48;
 if (Part < 1.5) return 0.42;
 if (Part < 6.5) return (Part > 2.5 && Part < 4.5 && L12 < 0.25) || (Part > 5.5 && L13 < 0.5) ? 0.48 : 0.86;
 if (Part < 7.5) return 0.62;
 if (Part < 8.5) return 0.08;
 return 0.35;
-)")});
-			Spec.Outputs.Add({.Property = MP_EmissiveColor,
-				.Code = Pick + FString::Printf(TEXT(R"(
+)");
+			const FString Emissive = Pick + FString::Printf(TEXT(R"(
 return Part > 7.5 && Part < 8.5 ? %.1f * L14 * float3(0.86, 0.92, 1.0) : float3(0.0, 0.0, 0.0);
 )"),
-								   ScreenNits)});
+												ScreenNits);
 
-			return Spec;
+			Graph.Connect(MP_BaseColor, Graph.Custom(TEXT("CrowdBaseColor"), CMOT_Float3, BaseColor, Inputs, {}));
+			Graph.Connect(MP_Roughness, Graph.Custom(TEXT("CrowdRoughness"), CMOT_Float1, Roughness, Inputs, {}));
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("CrowdScreen"), CMOT_Float3, Emissive, Inputs, {}));
+
+			return MakeValue();
 		}
 
 		/** The GPU animation of a crowd mesh: the repertoire's clips, a whole-body layer and the arm layer over it, mirrored per track. */
@@ -159,11 +156,17 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd)
 		FMirrorFindReplaceExpression(TEXT("^(.*)$"), TEXT("$1"), EMirrorFindReplaceMethod::RegularExpression)};
 	MirrorTable.UpdateFromFindReplaceExpressions(UMirrorDataTable::FFindReplaceOptions::Sync());
 
-	TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteMaterial(Context, TEXT("M_Crowd"), CrowdMaterial());
+	const FMaterialSettings Settings = {.Usages = {MATUSAGE_SkeletalMesh, MATUSAGE_InstancedSkinnedMesh, MATUSAGE_Nanite}};
+	TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, TEXT("M_Crowd"), Settings, BuildCrowdMaterial);
 
 	if (Material.HasError())
 	{
 		return MakeError(Material.StealError());
+	}
+
+	if (TValueOrError<void, FString> Compiled = MaterialAssetWriter::Compile({Material.GetValue()}); Compiled.HasError())
+	{
+		return MakeError(Compiled.StealError());
 	}
 
 	TValueOrError<TArray<FPerihelionCrowdMotionClip>, FString> Repertoire = CrowdCast::Repertoire(Context, Skeleton, Skeleton.GetReferenceSkeleton());
