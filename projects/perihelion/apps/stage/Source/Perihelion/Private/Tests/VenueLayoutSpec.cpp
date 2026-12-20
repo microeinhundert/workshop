@@ -1,6 +1,6 @@
 #include "Misc/AutomationTest.h"
 
-#include "Venue/VenueLayout.h"
+#include "VenueLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -9,12 +9,12 @@ BEGIN_DEFINE_SPEC(FVenueLayoutSpec, "Perihelion.VenueLayout", EAutomationTestFla
 /** The design's tolerance: a millimetre. */
 static constexpr double Millimetre = 0.001;
 
-/** The trusses hung from a kind of parent. */
-int32 TrussesOn(const Perihelion::VenueLayout::ETrussParent Parent) const
+/** The trusses a kind of carrier holds. */
+int32 TrussesOn(const Perihelion::ECarrier Carrier) const
 {
 	return Perihelion::VenueLayout::Trusses()
-		.FilterByPredicate([Parent](const Perihelion::VenueLayout::FTruss& Truss) {
-		return Truss.Parent == Parent;
+		.FilterByPredicate([Carrier](const Perihelion::VenueLayout::FTruss& Truss) {
+		return Truss.Carrier == Carrier;
 	}).Num();
 }
 
@@ -76,9 +76,9 @@ void FVenueLayoutSpec::Define()
 	Describe(TEXT("Trusses"), [this]() {
 		It(TEXT("number 60: 7 on the rails, 20 on the flown battens and 33 in the hall"), [this]() {
 			TestEqual(TEXT("Trusses"), Trusses().Num(), 60);
-			TestEqual(TEXT("On rails"), TrussesOn(ETrussParent::Rail), RailCount);
-			TestEqual(TEXT("On flown battens"), TrussesOn(ETrussParent::FlownBatten), FlownBattenCount);
-			TestEqual(TEXT("In the hall"), TrussesOn(ETrussParent::Hall), 33);
+			TestEqual(TEXT("On rails"), TrussesOn(ECarrier::Rail), RailCount);
+			TestEqual(TEXT("On flown battens"), TrussesOn(ECarrier::FlownBatten), FlownBattenCount);
+			TestEqual(TEXT("In the hall"), TrussesOn(ECarrier::Fixed), 33);
 		});
 
 		It(TEXT("span the roof with 11 trusses of 96 m at 23 m, every 8 m from z -14 to 66"), [this]() {
@@ -141,18 +141,15 @@ void FVenueLayoutSpec::Define()
 	});
 
 	Describe(TEXT("Moving roots"), [this]() {
-		It(TEXT("rest the seven rails 18 m up, 10 m apart, the centre one furthest downstage"), [this]() {
-			TestEqual(TEXT("Rails"), RailRests().Num(), RailCount);
-			TestEqual(TEXT("Stage left"), RailRests()[0], FVector(-30.0, 18.0, -2.85), Millimetre);
-			TestEqual(TEXT("Centre"), RailRests()[3], FVector(0.0, 18.0, 2.4), Millimetre);
-			TestEqual(TEXT("Stage right"), RailRests()[6], FVector(30.0, 18.0, -2.85), Millimetre);
-		});
-
-		It(TEXT("rest the 20 flown battens 16 m up in four banks every 18 m from z 8"), [this]() {
-			TestEqual(TEXT("Flown battens"), FlownRests().Num(), FlownBattenCount);
-			TestEqual(TEXT("First"), FlownRests()[0], FVector(-5.0, 16.0, 8.0), Millimetre);
-			TestEqual(TEXT("Second bank's first"), FlownRests()[6], FVector(-10.0, 16.0, 26.0), Millimetre);
-			TestEqual(TEXT("Last"), FlownRests()[19], FVector(20.0, 16.0, 62.0), Millimetre);
+		It(TEXT("carry one 9 m truss on each rail and flown batten, centred on it"), [this]() {
+			for (const FTruss& Truss : Trusses())
+			{
+				if (Truss.Carrier != ECarrier::Fixed)
+				{
+					TestEqual(TEXT("Length"), Truss.Type.Length, 9.0, Millimetre);
+					TestEqual(TEXT("Centre in the carrier's frame"), Truss.Centre, FVector::ZeroVector, Millimetre);
+				}
+			}
 		});
 
 		It(TEXT("hang each root from two hoists 4 m either side of its centre, anchored at 22.34 m"), [this]() {
@@ -165,18 +162,19 @@ void FVenueLayoutSpec::Define()
 			}
 		});
 
-		It(TEXT("drop a rail's cable plumb 3.12 m from its pin to its anchor at rest"), [this]() {
+		It(TEXT("drop a rail's cable plumb 3.52 m from its pin, 1.22 m over the rail's rest at 17.6 m, to its anchor"), [this]() {
 			const FHoist& Hoist = Hoists()[0];
-			const FTransform Cable = CableTransform(Hoist, RootTransform(RailRests()[0], {.Height = RailRests()[0].Y}));
+			const FTransform Cable = CableTransform(Hoist, RigLayout::RestState(ECarrier::Rail, 0));
 
-			TestEqual(TEXT("Length"), Cable.GetScale3D().Y, 3.12, Millimetre);
+			TestEqual(TEXT("Length"), Cable.GetScale3D().Y, 3.52, Millimetre);
 			TestEqual(TEXT("Direction"), Cable.GetRotation().RotateVector(FVector::YAxisVector), FVector::YAxisVector, Millimetre);
 		});
 
-		It(TEXT("stretch a cable from its rolled root's pin to its anchor"), [this]() {
+		It(TEXT("stretch a cable from its tilted root's pin to its anchor"), [this]() {
 			const FHoist& Hoist = Hoists().Last();
-			const FTransform Root = RootTransform(FVector(20.0, 0.0, 62.0), {.Height = 8.94, .Tilt = 9.8});
-			const FTransform Cable = CableTransform(Hoist, Root);
+			const FTrussState State{.Height = 8.94, .Tilt = 9.8};
+			const FTransform Root = RigLayout::CarrierTransform(Hoist.Carrier, Hoist.CarrierIndex, State);
+			const FTransform Cable = CableTransform(Hoist, State);
 
 			TestEqual(TEXT("Lower end at the pin"), Cable.TransformPosition(FVector(0.0, -0.5, 0.0)), Root.TransformPosition(Hoist.Pin), Millimetre);
 			TestEqual(TEXT("Upper end at the anchor"), Cable.TransformPosition(FVector(0.0, 0.5, 0.0)), Hoist.Anchor, Millimetre);

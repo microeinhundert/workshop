@@ -5,7 +5,7 @@
 
 #include "Views.generated.h"
 
-/** The places a person watches the stage from, in the order of the original's view buttons (keys 1 to 8). */
+/** The places a person watches the stage from, in the order of the design's view buttons (keys 1 to 8). */
 UENUM(BlueprintType)
 enum class EPerihelionView : uint8
 {
@@ -24,13 +24,13 @@ namespace Perihelion
 	/** The views, `EPerihelionView`'s values. */
 	inline constexpr int32 ViewCount = 8;
 
-	/** A view's camera in the original's terms (lines 2351–2353): three.js's YXZ Euler angles, a vertical field of view and a zoom that divides its tangent. */
+	/** A view's camera in the stage plan's terms: a yaw, then a pitch, a vertical field of view and a zoom that divides its tangent. */
 	struct FViewPose
 	{
-		/** The camera's position in the original's world, metres. */
+		/** The camera's position on the stage plan, metres. */
 		FVector Position = FVector::ZeroVector;
 
-		/** The turn about the original's y axis, radians; 0 looks along -z, at the LED wall. */
+		/** The turn about the plan's y axis, radians; 0 looks along -z, at the LED wall. */
 		double Yaw = 0.0;
 
 		/** The tilt about the camera's x axis, radians; positive looks up. */

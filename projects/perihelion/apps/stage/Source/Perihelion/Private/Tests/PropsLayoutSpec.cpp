@@ -1,7 +1,6 @@
 #include "Misc/AutomationTest.h"
 
-#include "Props/PropsLayout.h"
-#include "ShowFrame.h"
+#include "PropsLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -22,27 +21,7 @@ void FPropsLayoutSpec::Define()
 	using namespace Perihelion;
 	using namespace Perihelion::PropsLayout;
 
-	Describe(TEXT("The fixtures"), [this]() {
-		It(TEXT("places every fixture of the rig, group by group, in the groups' sizes"), [this]() {
-			const TArray<FFixturePlace> Places = FixturePlaces();
-			int32 Counts[FixtureGroupCount] = {};
-			int32 LastGroup = 0;
-
-			for (const FFixturePlace& Place : Places)
-			{
-				TestTrue(TEXT("The groups come in order"), Place.Group >= LastGroup);
-				LastGroup = Place.Group;
-				++Counts[Place.Group];
-			}
-
-			TestEqual(TEXT("Fixtures"), Places.Num(), FixtureCount);
-
-			for (int32 Group = 0; Group < FixtureGroupCount; ++Group)
-			{
-				TestEqual(FString::Printf(TEXT("Fixtures of group %d"), Group), Counts[Group], FixtureGroupSizes[Group]);
-			}
-		});
-
+	Describe(TEXT("The fixtures' mounts"), [this]() {
 		It(TEXT("leaves the apron's slots at the pyro jets free"), [this]() {
 			const TArray<int32> Slots = ApronSlots();
 			TestEqual(TEXT("Apron slots"), Slots.Num(), 55);
@@ -58,34 +37,21 @@ void FPropsLayoutSpec::Define()
 			}
 		});
 
-		It(TEXT("stands the apron and the back row on pads and hangs the rest"), [this]() {
-			for (const FFixturePlace& Place : FixturePlaces())
+		It(TEXT("stands the apron and the back row on pads, hangs the ladders under shelves and the rest on clamps"), [this]() {
+			for (const FRigFixture& Fixture : RigLayout::Fixtures())
 			{
-				const EFixtureMount Expected = Place.Group == 0 || Place.Group == 4 ? EFixtureMount::Pad : Place.Group == 3 ? EFixtureMount::Shelf : EFixtureMount::Clamp;
-				TestEqual(FString::Printf(TEXT("Group %d's mount"), Place.Group), Place.Mount, Expected);
+				const EFixtureMount Expected = Fixture.Group == EFixtureGroup::Apron || Fixture.Group == EFixtureGroup::BackRow ? EFixtureMount::Pad : Fixture.Group == EFixtureGroup::Ladders ? EFixtureMount::Shelf : EFixtureMount::Clamp;
+				TestEqual(FString::Printf(TEXT("Group %d's mount"), static_cast<int32>(Fixture.Group)), MountOf(Fixture), Expected);
 			}
 
 			TestEqual(TEXT("Base pads"), BasePads().Num(), 55 + 29);
 			TestEqual(TEXT("Ladder shelves"), LadderShelves().Num(), 26);
 		});
 
-		It(TEXT("puts the rows where the plan draws them"), [this]() {
-			const TArray<FFixturePlace> Places = FixturePlaces();
-			TestPlace(TEXT("The apron's first head"), Places[0].Position, FVector(-38.4, 2.025, 5.0));
-			TestPlace(TEXT("The high rear row's first head"), Places[55].Position, FVector(-38.4, 18.19, -8.0));
-			TestPlace(TEXT("The first rail's first head, in the rail's frame"), Places[120].Position, FVector(-3.87, -0.83, 0.0));
-			TestPlace(TEXT("Stage left's ladder top"), Places[55 + 65 + 49 + 12].Position, FVector(-22.96, 15.204, 1.0));
-			TestPlace(TEXT("The back row's last head"), Places[55 + 65 + 49 + 26 + 28].Position, FVector(16.24, 3.285, -14.53));
-			TestPlace(TEXT("The first batten's first head, in the batten's frame"), Places[55 + 65 + 49 + 26 + 29].Position, FVector(-3.815, -0.83, 0.0));
+		It(TEXT("sets each pad 56.1 cm under its head's pivot and each shelf over its ladder head"), [this]() {
 			TestPlace(TEXT("The first base pad"), BasePads()[0], FVector(-38.4, 1.464, 5.0));
-		});
-
-		It(TEXT("hangs the rails and flown battens where the plan draws them"), [this]() {
-			TestPlace(TEXT("Rail 0"), RailPosition(0), FVector(-30.0, 18.0, -2.85));
-			TestPlace(TEXT("Rail 3"), RailPosition(3), FVector(0.0, 18.0, 2.4));
-			TestPlace(TEXT("Batten 0"), FlownBattenPosition(0), FVector(-5.0, 16.0, 8.0));
-			TestPlace(TEXT("Batten 7"), FlownBattenPosition(7), FVector(10.0, 16.0, 26.0));
-			TestPlace(TEXT("Batten 19"), FlownBattenPosition(19), FVector(20.0, 16.0, 62.0));
+			TestPlace(TEXT("The back row's last pad"), BasePads().Last(), FVector(16.24, 2.724, -14.53));
+			TestPlace(TEXT("Stage left's top shelf"), LadderShelves()[12], FVector(-22.96, 15.799, 0.729));
 		});
 	});
 
@@ -164,6 +130,7 @@ void FPropsLayoutSpec::Define()
 			TestPlace(TEXT("The fixture"), Fixture.GetTranslation(), FVector(0.0, 10.42, 4.0));
 			TestPlace(TEXT("The fixture's up"), Fixture.TransformVectorNoScale(FVector::YAxisVector), FVector(0.0, -1.0, 0.0));
 			TestEqual(TEXT("Trusses"), SoloTrusses().Num(), 3);
+			TestEqual(TEXT("The posts' length"), SoloTrusses()[1].Type.Length, 9.54, Millimetre);
 			TestPlace(TEXT("The stage left post's centre"), SoloTrusses()[1].Placement.GetTranslation(), SoloBar().TransformPosition(FVector(-12.48, -4.95, 0.0)));
 		});
 	});

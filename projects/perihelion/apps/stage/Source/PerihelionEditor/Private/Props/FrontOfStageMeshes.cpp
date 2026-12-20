@@ -2,22 +2,22 @@
 
 #include "Math/RandomStream.h"
 
-#include "Perihelion/Private/Props/PropsLayout.h"
+#include "PropsLayout.h"
 
 namespace Perihelion::FrontOfStageMeshes
 {
 	namespace
 	{
-		constexpr int32 Body = FinishId(EFinish::CoatedBody);
-		constexpr int32 Trim = FinishId(EFinish::MachinedTrim);
-		constexpr int32 Matte = FinishId(EFinish::Matte);
+		constexpr int32 Body = FinishMaterialId(EFinish::CoatedBody);
+		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
+		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 
 		/** The fascia panel in front of the booth: its centre and size, metres. */
 		const FVector FasciaCentre(0.0, 2.37, -1.68);
 		const FVector2D FasciaSize(8.9, 1.87);
 
 		/** The frame behind and around the fascia panel: a service shell, edge rods and the panel's module ribs. */
-		void AddFascia(FPropsModel& Model)
+		void AddFascia(FPlanModel& Model)
 		{
 			const FVector2D Half = 0.5 * FasciaSize;
 			Model.Block(FasciaCentre + FVector(0.0, 0.0, -0.116), FVector(FasciaSize.X + 0.076, FasciaSize.Y + 0.085, 0.204), 0.028, Matte);
@@ -62,7 +62,7 @@ namespace Perihelion::FrontOfStageMeshes
 		}
 
 		/** Four signal looms laid along the apron, each wandering a few centimetres as a laid cable does. */
-		void AddLooms(FPropsModel& Model)
+		void AddLooms(FPlanModel& Model)
 		{
 			FRandomStream Wander(0x100A);
 
@@ -80,11 +80,11 @@ namespace Perihelion::FrontOfStageMeshes
 		}
 
 		/** One stair from the deck up to the booth's platform: a landing turned toward the centre line, six treads with nosings, stringers, posts and a handrail on the outer side. */
-		void AddStair(FPropsModel& Model, const int32 Side)
+		void AddStair(FPlanModel& Model, const int32 Side)
 		{
 			const FVector Origin = PropsLayout::Stair(Side);
 			const double S = Side;
-			FPropsModel Stair;
+			FPlanModel Stair = FPlanModel::ForProp();
 			Stair.Block(FVector(0.0, 2.384, -0.38), FVector(1.86, 0.13, 3.47), 0.038, Body);
 			Stair.Block(FVector(-S * 1.35, 2.38, -1.13), FVector(0.91, 0.13, 2.19), 0.027, Body);
 
@@ -134,7 +134,7 @@ namespace Perihelion::FrontOfStageMeshes
 		}
 
 		/** The risers' tiers: a matte block each, a nosing rod along its front edge and battens every 1.98 m. */
-		void AddRisers(FPropsModel& Model)
+		void AddRisers(FPlanModel& Model)
 		{
 			for (const PropsLayout::FRiserTier& Tier : PropsLayout::RiserTiers())
 			{
@@ -150,7 +150,7 @@ namespace Perihelion::FrontOfStageMeshes
 		}
 
 		/** The deck's edge rods along its sides, with tinted markers every 1.61 m. */
-		void AddDeckEdges(FPropsModel& Model)
+		void AddDeckEdges(FPlanModel& Model)
 		{
 			for (const double Side : {-1.0, 1.0})
 			{
@@ -160,21 +160,21 @@ namespace Perihelion::FrontOfStageMeshes
 
 					for (int32 Marker = 0; Marker < 8; ++Marker)
 					{
-						Model.Block(FVector(Side * X, 1.491, -8.0 + 1.61 * Marker), FVector(0.046, 0.023, 0.47), 0.008, FinishId(EFinish::StageTintedMarker));
+						Model.Block(FVector(Side * X, 1.491, -8.0 + 1.61 * Marker), FVector(0.046, 0.023, 0.47), 0.008, FinishMaterialId(EFinish::StageTintedMarker));
 					}
 				}
 			}
 		}
 	}
 
-	FPropsModel PitUnit()
+	FPlanModel PitUnit()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		Model.Block(FVector(0.0, 0.64, 0.0), FVector(1.963, 1.25, 1.12), 0.035, Body);
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			Model.Block(FVector(0.48 * Side, 0.647, 0.557), FVector(0.906, 1.096, 0.04), 0.015, FinishId(EFinish::PerforatedGrille));
+			Model.Block(FVector(0.48 * Side, 0.647, 0.557), FVector(0.906, 1.096, 0.04), 0.015, FinishMaterialId(EFinish::PerforatedGrille));
 
 			for (const double End : {-1.0, 1.0})
 			{
@@ -196,10 +196,10 @@ namespace Perihelion::FrontOfStageMeshes
 		return Model;
 	}
 
-	FPropsModel Barricade()
+	FPlanModel Barricade()
 	{
-		FPropsModel Model;
-		Model.Block(FVector(0.0, 0.558, 0.0), FVector(1.148, 1.014, 0.042), 0.016, FinishId(EFinish::PerforatedGrille));
+		FPlanModel Model = FPlanModel::ForProp();
+		Model.Block(FVector(0.0, 0.558, 0.0), FVector(1.148, 1.014, 0.042), 0.016, FinishMaterialId(EFinish::PerforatedGrille));
 
 		for (const double Side : {-1.0, 1.0})
 		{
@@ -215,9 +215,9 @@ namespace Perihelion::FrontOfStageMeshes
 		return Model;
 	}
 
-	FPropsModel ApronLead()
+	FPlanModel ApronLead()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 
 		for (const double Side : {-1.0, 1.0})
 		{
@@ -228,9 +228,9 @@ namespace Perihelion::FrontOfStageMeshes
 		return Model;
 	}
 
-	FPropsModel FrontOfStage()
+	FPlanModel FrontOfStage()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		AddFascia(Model);
 		AddLooms(Model);
 
@@ -244,9 +244,9 @@ namespace Perihelion::FrontOfStageMeshes
 		return Model;
 	}
 
-	FPropsModel RiserTrim()
+	FPlanModel RiserTrim()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 
 		for (const PropsLayout::FRiserTier& Tier : PropsLayout::RiserTiers())
 		{
@@ -256,9 +256,9 @@ namespace Perihelion::FrontOfStageMeshes
 		return Model;
 	}
 
-	FPropsModel RiserEdgeLights()
+	FPlanModel RiserEdgeLights()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 
 		for (const PropsLayout::FRiserTier& Tier : PropsLayout::RiserTiers())
 		{

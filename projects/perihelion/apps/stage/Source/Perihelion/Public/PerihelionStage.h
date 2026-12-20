@@ -32,7 +32,7 @@ public:
 	TConstArrayView<TObjectPtr<UPerihelionStagePart>> GetParts() const;
 
 protected:
-	/** The frame the parts show; the director sets it before each tick's hand-off. */
+	/** The frame the parts show, the show's first until the director sets it before a tick's hand-off. */
 	Perihelion::FShowFrame Frame;
 
 private:

@@ -1,16 +1,16 @@
 #include "Props/MountMeshes.h"
 
-#include "Perihelion/Private/Props/PropsLayout.h"
+#include "PropsLayout.h"
 
 namespace Perihelion::MountMeshes
 {
-	FPropsModel Rigging()
+	FPlanModel Rigging()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			const double X = Side * PropsLayout::LadderX;
+			const double X = Side * RigLayout::LadderX;
 			Model.Block(FVector(X, 1.535, 0.18), FVector(1.42, 0.14, 1.48), 0.028, 0);
 
 			for (const double Face : {-1.0, 1.0})

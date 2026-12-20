@@ -2,12 +2,13 @@
 
 #include "CoreMinimal.h"
 
+#include "RigLayout.h"
 #include "ShowFrame.h"
 
 /**
  * The venue's design sheet: where the hall's large rigid structure stands and how large it is, in the stage plan's frame (metres; x across the stage toward stage right, y up, z toward the
  * audience; angles in degrees), measured from the Perihelion design reference (`reference/Perihelion.html` and its frames). The Generator builds the meshes from it and the venue part places
- * them by it, so the two cannot disagree; everything crosses into Unreal's world through `StageSpace`. The editor module includes this header by its path below `Source/`.
+ * them by it, so the two cannot disagree; everything crosses into Unreal's world through `StageSpace`. The rails and flown battens stand where the lighting plot (`RigLayout`) puts them.
  */
 namespace Perihelion::VenueLayout
 {
@@ -113,28 +114,21 @@ namespace Perihelion::VenueLayout
 		bool operator==(const FTrussType& Other) const = default;
 	};
 
-	/** What a truss hangs from: the hall, one of the rails or one of the flown battens. */
-	enum class ETrussParent : uint8
-	{
-		Hall,
-		Rail,
-		FlownBatten,
-	};
-
-	/** One truss in the venue: its kind, its centre, its roll about z (degrees; 90 stands it upright) and what it hangs from. */
+	/** One truss in the venue: its kind, its centre in its carrier's frame, its roll about z (degrees; 90 stands it upright) and what carries it. */
 	struct FTruss
 	{
 		FTrussType Type;
 
-		/** Its centre: in the hall, or on a rail or flown batten at the root's rest. */
+		/** Its centre in its carrier's frame (`RigLayout::CarrierTransform`): in the hall's for a fixed truss, the carrier's own centre for a rail's or flown batten's. */
 		FVector Centre = FVector::ZeroVector;
 
 		double RollDegrees = 0.0;
 
-		ETrussParent Parent = ETrussParent::Hall;
+		/** What carries it: the hall (`ECarrier::Fixed`), a rail or a flown batten. */
+		ECarrier Carrier = ECarrier::Fixed;
 
 		/** Which rail or flown batten; 0 in the hall. */
-		int32 ParentIndex = 0;
+		int32 CarrierIndex = 0;
 	};
 
 	/** A hang bar: a truss hung from seven hoists under the roof, its drops 1.5 m in from its ends. */
@@ -145,11 +139,11 @@ namespace Perihelion::VenueLayout
 		double Length = 0.0;
 	};
 
-	/** A hoist: a cable from a pin on a rail or flown batten (in the root's frame) to its anchor under the roof (in the hall). */
+	/** A hoist: a cable from a pin on a rail or flown batten (in its carrier's frame) to its anchor under the roof (in the hall). */
 	struct FHoist
 	{
-		ETrussParent Parent = ETrussParent::Rail;
-		int32 ParentIndex = 0;
+		ECarrier Carrier = ECarrier::Rail;
+		int32 CarrierIndex = 0;
 		FVector Pin = FVector::ZeroVector;
 		FVector Anchor = FVector::ZeroVector;
 	};
@@ -231,12 +225,6 @@ namespace Perihelion::VenueLayout
 	/** Every kind of truss the venue and its props use, each built once: the structure's and the props' (ladder masts, laser stands, the solo set's bar and posts). */
 	PERIHELION_API TConstArrayView<FTrussType> TrussTypes();
 
-	/** The seven rails at rest, stage left first: 10 m apart, 18 m up, the centre one furthest downstage at z 2.4 and each further one 1.75 m upstage. */
-	PERIHELION_API TConstArrayView<FVector> RailRests();
-
-	/** The 20 flown battens at rest, 16 m up, in `FShowFrame::Flown`'s order: four banks every 18 m from z 8 (offsets 5, 15, 25 m on the first and third, 10, 20 m on the others), each offset stage left first. */
-	PERIHELION_API TConstArrayView<FVector> FlownRests();
-
 	/** The 54 hoists: each rail's and flown batten's two pins, 4 m either side of its centre, rails first. */
 	PERIHELION_API TConstArrayView<FHoist> Hoists();
 
@@ -267,9 +255,6 @@ namespace Perihelion::VenueLayout
 	/** The z of each carrier beam under the roof: one wherever a pick hangs. */
 	PERIHELION_API TConstArrayView<double> Carriers();
 
-	/** A moving root's transform in the stage plan: its rest across the stage and along the hall, raised to the truss state's height and tilted by its tilt about z. */
-	PERIHELION_API FTransform RootTransform(const FVector& Rest, const FTrussState& State);
-
-	/** A hoist cable's transform in the stage plan: a unit length along y, centred between the pin (carried by its root's transform) and the anchor, aimed at the anchor and scaled to reach it. */
-	PERIHELION_API FTransform CableTransform(const FHoist& Hoist, const FTransform& Root);
+	/** A hoist cable's transform in the stage plan for its carrier's state: a unit length along y, centred between the pin (carried by `RigLayout::CarrierTransform`) and the anchor, aimed at the anchor and scaled to reach it. */
+	PERIHELION_API FTransform CableTransform(const FHoist& Hoist, const FTrussState& Carrier);
 }

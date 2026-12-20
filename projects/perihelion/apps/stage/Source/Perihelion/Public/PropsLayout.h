@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 #include "RigLayout.h"
+#include "VenueLayout.h"
 
 /**
  * The props' design sheet: where the stage's hardware stands (the fixtures' mounts, the front of the stage, the booth set, the effect devices and the solo set) and the measurements that shape
@@ -21,16 +22,10 @@ namespace Perihelion::PropsLayout
 	/** How far a standing fixture's pivot (where its pan and tilt axes meet) stands above its base pad's centre. */
 	inline constexpr double PadDrop = 0.561;
 
-	/** How far a hung fixture's pivot hangs below its truss's axis. */
-	inline constexpr double HangDrop = 0.83;
-
-	/** The x of the side ladders' masts, metres either side of the centre line. */
-	inline constexpr double LadderX = 22.96;
-
 	/** Where the solo view's set stands: 300 m upstage of the stage, behind the LED wall, at the stage's height, where nothing of the hall reaches into its view. */
 	inline const FVector SoloSetOrigin(0.0, 0.0, -300.0);
 
-	/** How a fixture is mounted. */
+	/** How a fixture of the lighting plot is mounted. */
 	enum class EFixtureMount : uint8
 	{
 		/** Upright on a steel base pad on the deck or a riser. */
@@ -43,24 +38,8 @@ namespace Perihelion::PropsLayout
 		Shelf,
 	};
 
-	/** One fixture's place: what it hangs from, its pivot in that parent's frame at rest and how it is mounted. */
-	struct FFixturePlace
-	{
-		/** Its group, 0 to 8, as `FixtureGroupSizes` counts them. */
-		int32 Group = 0;
-
-		/** What it hangs from. */
-		ECarrier Parent = ECarrier::Fixed;
-
-		/** Which rail or flown batten; 0 on the stage. */
-		int32 ParentIndex = 0;
-
-		/** Its pivot in its parent's frame, metres. */
-		FVector Position = FVector::ZeroVector;
-
-		/** How it is mounted; a fixture mounted by a clamp or a shelf hangs upside down. */
-		EFixtureMount Mount = EFixtureMount::Pad;
-	};
+	/** How a fixture of the lighting plot is mounted: a standing one on a pad, a ladder's under its shelf, every other hung one on a clamp. */
+	PERIHELION_API EFixtureMount MountOf(const FRigFixture& Fixture);
 
 	/** One tier of the rear risers, standing on the deck. */
 	struct FRiserTier
@@ -91,20 +70,8 @@ namespace Perihelion::PropsLayout
 		double RackTilt = 0.0;
 	};
 
-	/** The x of the pyro jets, metres either side of the centre line. */
-	PERIHELION_API TConstArrayView<double> PyroX();
-
-	/** The apron's slots, as multiples of `ApronPitch` from the centre line: -32 to 32, less those within .8 m of a pyro jet. */
+	/** The apron's slots, as multiples of `ApronPitch` from the centre line: the apron heads' cells (-32 to 32, less those within .8 m of a pyro jet). */
 	PERIHELION_API TArray<int32> ApronSlots();
-
-	/** Every fixture's place, group by group (apron, high rear row, rails, ladders, back row, the four banks of flown battens), each row from stage left. */
-	PERIHELION_API TArray<FFixturePlace> FixturePlaces();
-
-	/** A rail's centre at rest, rails 0 to 6 from stage left. */
-	PERIHELION_API FVector RailPosition(int32 Rail);
-
-	/** A flown batten's centre at rest, in `RigLayout::FlownBattens` order: bank by bank, offset by offset, stage left first. */
-	PERIHELION_API FVector FlownBattenPosition(int32 Batten);
 
 	/** The centres of the base pads under the fixtures that stand on pads. */
 	PERIHELION_API TArray<FVector> BasePads();
@@ -121,10 +88,10 @@ namespace Perihelion::PropsLayout
 	/** The six CO2 nozzles on the apron's front edge, their feet's centres, stage left first. */
 	PERIHELION_API TArray<FVector> Co2Nozzles();
 
-	/** The ten pyro jets on the apron, their centres, stage left first. */
+	/** The ten pyro jets on the apron (the plot's flame units, `RigLayout::FlameUnitOffsets`), their centres, stage left first. */
 	PERIHELION_API TArray<FVector> PyroJets();
 
-	/** The six laser projectors, bank by bank, stage left before stage right, their housings' centres. */
+	/** The six laser projectors, in `RigLayout::LaserProjectors` order (pair by pair, stage left before stage right), their housings' centres. */
 	PERIHELION_API TArray<FVector> LaserProjectors();
 
 	/** The steel base under a laser projector, its centre: .355 m below the housing's. */
@@ -157,11 +124,11 @@ namespace Perihelion::PropsLayout
 	/** The desk's top, centre and size. */
 	PERIHELION_API FBox Desk();
 
-	/** The truss meshes of B1's lattice the props stand: the ladders' masts and the front laser stands, each with its length, metres, and its placement. */
+	/** A truss of the venue's kinds the props stand: its kind, which names its mesh (`StageAssets::TrussMesh`), and its placement. */
 	struct FTrussPlacement
 	{
-		/** The truss's length, metres, which names its mesh (`StageAssets::TrussMesh`). */
-		double Length = 0.0;
+		/** The truss's kind, one of `VenueLayout::TrussTypes`. */
+		VenueLayout::FTrussType Type;
 
 		/** Its placement: the truss mesh runs along its x, centred on its origin. */
 		FTransform Placement;

@@ -4,12 +4,12 @@ namespace Perihelion::FixtureMeshes
 {
 	namespace
 	{
-		constexpr int32 Body = FinishId(EFinish::CoatedBody);
-		constexpr int32 Trim = FinishId(EFinish::MachinedTrim);
-		constexpr int32 Matte = FinishId(EFinish::Matte);
+		constexpr int32 Body = FinishMaterialId(EFinish::CoatedBody);
+		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
+		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 
 		/** A thin annular fin around the head's axis at a depth, from inside the barrel out to a radius, its rim rounded. */
-		void AddFin(FPropsModel& Model, const double Z, const double OuterRadius, const double Thickness, const int32 Material)
+		void AddFin(FPlanModel& Model, const double Z, const double OuterRadius, const double Thickness, const int32 Material)
 		{
 			const double Half = 0.5 * Thickness;
 			const TArray<FVector2D> Profile = {FVector2D(0.15, -Half), FVector2D(OuterRadius - Half, -Half), FVector2D(OuterRadius - 0.3 * Half, -0.7 * Half), FVector2D(OuterRadius, 0.0), FVector2D(OuterRadius - 0.3 * Half, 0.7 * Half),
@@ -18,9 +18,9 @@ namespace Perihelion::FixtureMeshes
 		}
 	}
 
-	FPropsModel Base()
+	FPlanModel Base()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		Model.Block(FVector(0.0, -0.448, 0.0), FVector(0.68, 0.146, 0.414), 0.03, Body);
 		Model.Block(FVector(0.0, -0.38, 0.0), FVector(0.632, 0.039, 0.389), 0.012, Matte);
 
@@ -37,11 +37,11 @@ namespace Perihelion::FixtureMeshes
 
 			// The control panel on each long face: a recessed plate, a display and four buttons, the last one lit.
 			Model.Block(FVector(0.0, -0.43, 0.208 * Side), FVector(0.203, 0.071, 0.008), 0.003, Matte);
-			Model.Block(FVector(-0.032 * Side, -0.429, 0.214 * Side), FVector(0.094, 0.035, 0.005), 0.002, FinishId(EFinish::MeterBars));
+			Model.Block(FVector(-0.032 * Side, -0.429, 0.214 * Side), FVector(0.094, 0.035, 0.005), 0.002, FinishMaterialId(EFinish::MeterBars));
 
 			for (int32 Button = 0; Button < 4; ++Button)
 			{
-				Model.Drum(FVector((0.034 + 0.015 * Button) * Side, -0.431, 0.216 * Side), FVector::ZAxisVector, 0.005, 0.006, 0.0015, Button == 3 ? FinishId(EFinish::LitControlGreen) : Trim, 16);
+				Model.Drum(FVector((0.034 + 0.015 * Button) * Side, -0.431, 0.216 * Side), FVector::ZAxisVector, 0.005, 0.006, 0.0015, Button == 3 ? FinishMaterialId(EFinish::LitControlGreen) : Trim, 16);
 			}
 
 			// The vents either side of the panel.
@@ -74,9 +74,9 @@ namespace Perihelion::FixtureMeshes
 		return Model;
 	}
 
-	FPropsModel Yoke()
+	FPlanModel Yoke()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		Model.Block(FVector(0.0, -0.296, 0.0), FVector(0.553, 0.081, 0.235), 0.035, Body);
 		for (const double Side : {-1.0, 1.0})
 		{
@@ -116,14 +116,14 @@ namespace Perihelion::FixtureMeshes
 		return Model;
 	}
 
-	FPropsModel Head()
+	FPlanModel Head()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 
 		// The barrel's outline from the fan at the back to the lip around the lens, (radius, depth along the axis).
 		const FVector2D Outline[] = {{0.075, -0.28}, {0.127, -0.276}, {0.162, -0.253}, {0.178, -0.214}, {0.186, -0.154}, {0.19, -0.054}, {0.192, -0.01}, {0.184, 0.04}, {0.159, 0.088}, {0.16, 0.155}, {0.166, 0.212}, {0.181, 0.239}, {0.182, 0.271},
 			{0.176, 0.291}, {0.164, 0.3}, {0.142, 0.3}, {0.139, 0.288}, {0.14, 0.256}};
-		Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, FPropsModel::SmoothProfile(Outline, 0.002), Body, BarrelSegments);
+		Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, FPlanModel::SmoothProfile(Outline, 0.002), Body, BarrelSegments);
 
 		// The cooling fins around the rear of the barrel.
 		for (int32 Fin = 0; Fin < 12; ++Fin)
@@ -162,10 +162,10 @@ namespace Perihelion::FixtureMeshes
 			Lens.Add(FVector2D(0.139 * FMath::Cos(Angle), 0.033 * FMath::Sin(Angle)));
 		}
 
-		Model.Turned(FVector(0.0, 0.0, 0.257), FVector::ZAxisVector, Lens, FinishId(EFinish::LensGlass), BarrelSegments);
+		Model.Turned(FVector(0.0, 0.0, 0.257), FVector::ZAxisVector, Lens, FinishMaterialId(EFinish::LensGlass), BarrelSegments);
 
 		// The fan grille at the back: a perforated disc, six rings, four spokes and the hub.
-		Model.Drum(FVector(0.0, 0.0, -0.28), FVector::ZAxisVector, 0.116, 0.012, 0.003, FinishId(EFinish::FineGrille));
+		Model.Drum(FVector(0.0, 0.0, -0.28), FVector::ZAxisVector, 0.116, 0.012, 0.003, FinishMaterialId(EFinish::FineGrille));
 
 		for (int32 Ring = 1; Ring <= 6; ++Ring)
 		{
@@ -189,9 +189,9 @@ namespace Perihelion::FixtureMeshes
 		return Model;
 	}
 
-	FPropsModel Clamp()
+	FPlanModel Clamp()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 
 		for (const double Side : {-1.0, 1.0})
 		{
@@ -210,9 +210,9 @@ namespace Perihelion::FixtureMeshes
 		return Model;
 	}
 
-	FPropsModel BasePad()
+	FPlanModel BasePad()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		Model.Block(FVector::ZeroVector, FVector(0.675, 0.039, 0.398), 0.008, Matte);
 		return Model;
 	}

@@ -115,7 +115,7 @@ void FDynamicMeshAssetWriterSpec::Define()
 				Groups.Add(Names[Group]);
 			}
 
-			TestEqual(TEXT("Polygon groups"), Groups, TArray<FName>{TEXT("CoatedBody"), TEXT("PerforatedGrille")});
+			TestEqual(TEXT("Polygon groups"), Groups, TArray<FName>{TEXT("MI_Finish_CoatedBody"), TEXT("MI_Finish_PerforatedGrille")});
 			TestEqual(TEXT("Triangles"), Description.GetValue().Triangles().Num(), TriangleCount(Cabinet));
 		});
 
@@ -139,7 +139,7 @@ void FDynamicMeshAssetWriterSpec::Define()
 	});
 
 	Describe(TEXT("WriteStaticMesh"), [this]() {
-		It(TEXT("writes a rounded box of design dimensions as a Nanite mesh with a slot per finish, every triangle and its size in centimetres"), [this]() {
+		It(TEXT("writes a rounded box of design dimensions as a Nanite mesh with a slot per finish, named as its instance, every triangle and its size in centimetres"), [this]() {
 			// The Specs write no materials, so both slots fall back to the engine's default material.
 			AddExpectedMessagePlain(TEXT("with the default material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 
@@ -157,7 +157,7 @@ void FDynamicMeshAssetWriterSpec::Define()
 
 			const UStaticMesh& Mesh = *Written.GetValue();
 
-			TestEqual(TEXT("Slots"), SlotNames(Mesh), TArray<FName>{TEXT("CoatedBody"), TEXT("PerforatedGrille")});
+			TestEqual(TEXT("Slots"), SlotNames(Mesh), TArray<FName>{TEXT("MI_Finish_CoatedBody"), TEXT("MI_Finish_PerforatedGrille")});
 			TestTrue(TEXT("Nanite"), Mesh.GetNaniteSettings().bEnabled);
 			TestEqual(TEXT("Triangles"), Mesh.GetMeshDescription(0)->Triangles().Num(), TriangleCount(Cabinet));
 

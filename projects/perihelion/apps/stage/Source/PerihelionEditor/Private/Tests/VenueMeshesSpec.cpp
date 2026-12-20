@@ -1,50 +1,59 @@
 #include "DynamicMesh/DynamicMesh3.h"
 #include "Misc/AutomationTest.h"
 #include "StaticMeshAttributes.h"
-#include "VectorUtil.h"
 
-#include "Perihelion/Private/Venue/VenueAssets.h"
-#include "Perihelion/Private/Venue/VenueLayout.h"
+#include "Kernel/DynamicMeshAssetWriter.h"
 #include "StageAssets.h"
-#include "StageSpace.h"
-#include "Venue/VenueMeshAsset.h"
 #include "Venue/VenueMeshes.h"
 #include "Venue/VenueModels.h"
+#include "VenueLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 BEGIN_DEFINE_SPEC(FVenueMeshesSpec, "Perihelion.VenueMeshes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** The design's tolerance, a millimetre, in the model's centimetres. */
-static constexpr double Millimetre = 0.1;
-
 /** A model's bounds in the stage plan, in metres. */
-static FBox PlanBounds(const Perihelion::FVenueModel& Model)
+static FBox PlanBounds(const Perihelion::FPlanModel& Model)
 {
 	const UE::Geometry::FAxisAlignedBox3d Bounds = Model.Mesh().GetBounds();
 
 	return FBox(Bounds.Min / 100.0, Bounds.Max / 100.0);
 }
 
-/** The slot names a model draws with. */
-static TArray<FName> SlotNames(const Perihelion::FVenueModel& Model)
+/** The catalogue's mesh of a name. */
+static const Perihelion::FPlanMesh* FindMesh(const TArray<Perihelion::FPlanMesh>& Catalogue, const FString& Name)
 {
+	return Catalogue.FindByPredicate([&Name](const Perihelion::FPlanMesh& Mesh) {
+		return Mesh.Name == Name;
+	});
+}
+
+/** The slot names a catalogue's mesh draws with, as the asset will have them. */
+static TArray<FName> SlotNames(const Perihelion::FPlanMesh& Mesh)
+{
+	const Perihelion::FPlanModel Model = Mesh.Model();
+	TValueOrError<FMeshDescription, FString> Description = Perihelion::DynamicMeshAssetWriter::ToMeshDescription(Model.InWorld(Mesh.Slots), Mesh.Slots);
 	TArray<FName> Names;
 
-	for (const Perihelion::FMeshSlot& Slot : Perihelion::VenueMeshAsset::UsedSlots(Model))
+	if (Description.HasValue())
 	{
-		Names.Add(Slot.Slot);
+		const FStaticMeshConstAttributes Attributes(Description.GetValue());
+
+		for (const FPolygonGroupID Group : Description.GetValue().PolygonGroups().GetElementIDs())
+		{
+			Names.Add(Attributes.GetPolygonGroupMaterialSlotNames()[Group]);
+		}
 	}
 
 	return Names;
 }
 
-/** The registered mesh of a name. */
-static const Perihelion::VenueMeshes::FVenueMesh* FindMesh(const TArray<Perihelion::VenueMeshes::FVenueMesh>& Meshes, const FString& Name)
+/** The slot names a catalogue's mesh of a name draws with. */
+TArray<FName> SlotNamesOf(const TArray<Perihelion::FPlanMesh>& Catalogue, const FString& Name)
 {
-	return Meshes.FindByPredicate([&Name](const Perihelion::VenueMeshes::FVenueMesh& Mesh) {
-		return Mesh.Name == Name;
-	});
+	const Perihelion::FPlanMesh* const Mesh = FindMesh(Catalogue, Name);
+
+	return TestNotNull(*Name, Mesh) ? SlotNames(*Mesh) : TArray<FName>{};
 }
 
 END_DEFINE_SPEC(FVenueMeshesSpec)
@@ -52,62 +61,6 @@ END_DEFINE_SPEC(FVenueMeshesSpec)
 void FVenueMeshesSpec::Define()
 {
 	using namespace Perihelion;
-
-	Describe(TEXT("VenueMeshAsset"), [this]() {
-		It(TEXT("carries a modelled box into Unreal's world through StageSpace"), [this]() {
-			FVenueModel Model = FVenueModel::WithFinishes();
-			Model.Box(SlotOf(EFinish::Matte), FVector(1.0, 2.0, 3.0), FVector(1.0, 2.0, 4.0));
-
-			const FMeshDescription Description = VenueMeshAsset::Describe(Model);
-			const FBox Bounds = Description.ComputeBoundingBox();
-			const FBox Expected = FBox(TArray<FVector>{StageSpace::Position(FVector(0.5, 1.0, 1.0)), StageSpace::Position(FVector(1.5, 3.0, 5.0))});
-
-			TestEqual(TEXT("Min"), Bounds.Min, Expected.Min, Millimetre);
-			TestEqual(TEXT("Max"), Bounds.Max, Expected.Max, Millimetre);
-		});
-
-		It(TEXT("keeps every triangle facing the way its normals do"), [this]() {
-			FVenueModel Model = FVenueModel::WithFinishes();
-			Model.Box(SlotOf(EFinish::Matte), FVector::ZeroVector, FVector(1.0, 1.0, 1.0));
-			Model.RoundedBox(SlotOf(EFinish::CoatedBody), FVector(3.0, 0.0, 0.0), FVector(1.0, 1.0, 1.0), 0.1);
-			Model.Tube(SlotOf(EFinish::MachinedTrim), FVector(6.0, 0.0, 0.0), FVector(6.0, 2.0, 1.0), 0.05);
-
-			const FMeshDescription Description = VenueMeshAsset::Describe(Model);
-			const FStaticMeshConstAttributes Attributes(Description);
-			const TVertexAttributesConstRef<FVector3f> Positions = Attributes.GetVertexPositions();
-			const TVertexInstanceAttributesConstRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
-			int32 Disagreeing = 0;
-
-			for (const FTriangleID Triangle : Description.Triangles().GetElementIDs())
-			{
-				const TArrayView<const FVertexInstanceID> Corners = Description.GetTriangleVertexInstances(Triangle);
-				const FVector3f Facing = UE::Geometry::VectorUtil::Normal(Positions[Description.GetVertexInstanceVertex(Corners[0])], Positions[Description.GetVertexInstanceVertex(Corners[1])], Positions[Description.GetVertexInstanceVertex(Corners[2])]);
-				const FVector3f Normal = Normals[Corners[0]] + Normals[Corners[1]] + Normals[Corners[2]];
-
-				Disagreeing += Facing.Dot(Normal) <= 0.0f ? 1 : 0;
-			}
-
-			TestEqual(TEXT("Triangles facing against their normals"), Disagreeing, 0);
-			TestEqual(TEXT("Triangles"), Description.Triangles().Num(), Model.Mesh().TriangleCount());
-		});
-
-		It(TEXT("gives each slot a shape uses one polygon group, named after it, in slot order"), [this]() {
-			FVenueModel Model = FVenueModel::WithFinishes();
-			Model.Box(SlotOf(EFinish::Matte), FVector::ZeroVector, FVector(1.0, 1.0, 1.0));
-			Model.Box(SlotOf(EFinish::CoatedBody), FVector(2.0, 0.0, 0.0), FVector(1.0, 1.0, 1.0));
-
-			const FMeshDescription Description = VenueMeshAsset::Describe(Model);
-			const FStaticMeshConstAttributes Attributes(Description);
-			TArray<FName> Groups;
-
-			for (const FPolygonGroupID Group : Description.PolygonGroups().GetElementIDs())
-			{
-				Groups.Add(Attributes.GetPolygonGroupMaterialSlotNames()[Group]);
-			}
-
-			TestEqual(TEXT("Groups"), Groups, TArray<FName>{FinishName(EFinish::CoatedBody), FinishName(EFinish::Matte)});
-		});
-	});
 
 	Describe(TEXT("Truss"), [this]() {
 		It(TEXT("is as long as its kind and as deep as its section with its chords"), [this]() {
@@ -122,7 +75,8 @@ void FVenueMeshesSpec::Define()
 		});
 
 		It(TEXT("draws its chords and verticals in machined trim and its bracing in the coated body"), [this]() {
-			TestEqual(TEXT("Slots"), SlotNames(VenueModels::Truss({.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand})), TArray<FName>{FinishName(EFinish::CoatedBody), FinishName(EFinish::MachinedTrim)});
+			TestEqual(TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::TrussMesh({.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand})),
+				TArray<FName>{FName(StageAssets::FinishMaterial(EFinish::CoatedBody)), FName(StageAssets::FinishMaterial(EFinish::MachinedTrim))});
 		});
 	});
 
@@ -145,39 +99,60 @@ void FVenueMeshesSpec::Define()
 			TestEqual(TEXT("Hall's far end"), Bounds.Max.Z, VenueLayout::HallEnd, 0.001);
 			TestEqual(TEXT("Upstage end"), Bounds.Min.Z, VenueLayout::UpstageEnd, 0.001);
 		});
+
+		It(TEXT("draws the floor, walls, ceiling and black trim with their own materials"), [this]() {
+			TestEqual(TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::HallMesh), TArray<FName>{StageAssets::FloorMaterial, StageAssets::WallMaterial, StageAssets::CeilingMaterial, StageAssets::BlackMaterial});
+		});
 	});
 
-	Describe(TEXT("Registry"), [this]() {
-		It(TEXT("writes a truss mesh for every kind, the props' included, under the names the props place"), [this]() {
-			const TArray<VenueMeshes::FVenueMesh> Meshes = VenueMeshes::All();
+	Describe(TEXT("Catalogue"), [this]() {
+		It(TEXT("writes a truss mesh for every kind, the props' included, under the names the parts place"), [this]() {
+			const TArray<FPlanMesh> Catalogue = VenueMeshes::Catalogue();
+
+			for (const VenueLayout::FTrussType& Type : VenueLayout::TrussTypes())
+			{
+				TestNotNull(*StageAssets::TrussMesh(Type), FindMesh(Catalogue, StageAssets::TrussMesh(Type)));
+			}
 
 			for (const TCHAR* const Name : {TEXT("SM_Truss_900"), TEXT("SM_Truss_9600"), TEXT("SM_Truss_1600"), TEXT("SM_Truss_954"), TEXT("SM_Truss_2600"), TEXT("SM_TrussTower_1800"), TEXT("SM_TrussStand_287")})
 			{
-				TestNotNull(Name, FindMesh(Meshes, Name));
+				TestNotNull(Name, FindMesh(Catalogue, Name));
 			}
 		});
 
-		It(TEXT("builds opaque meshes with Nanite, thin ones keeping every triangle, and emissive faces without it"), [this]() {
-			TestTrue(TEXT("Solid is Nanite"), VenueMeshes::Settings(VenueMeshes::ESurface::Solid).bIsNanite);
-			TestTrue(TEXT("Thin is Nanite"), VenueMeshes::Settings(VenueMeshes::ESurface::Thin).bIsNanite);
-			TestTrue(TEXT("Thin keeps every triangle"), VenueMeshes::Settings(VenueMeshes::ESurface::Thin).bKeepsEveryTriangle);
-			TestFalse(TEXT("Emissive is not Nanite"), VenueMeshes::Settings(VenueMeshes::ESurface::Emissive).bIsNanite);
+		It(TEXT("builds the screens, and only they, without Nanite, and the trusses with it, keeping every triangle"), [this]() {
+			const TArray<FPlanMesh> Catalogue = VenueMeshes::Catalogue();
+			const FPlanMesh* const Truss = FindMesh(Catalogue, TEXT("SM_Truss_900"));
 
-			const TArray<VenueMeshes::FVenueMesh> Meshes = VenueMeshes::All();
-			const VenueMeshes::FVenueMesh* const Screens = FindMesh(Meshes, VenueAssets::ScreensMesh);
-			const VenueMeshes::FVenueMesh* const Truss = FindMesh(Meshes, TEXT("SM_Truss_900"));
-
-			if (TestNotNull(TEXT("Screens"), Screens) && TestNotNull(TEXT("Truss"), Truss))
+			for (const FPlanMesh& Mesh : Catalogue)
 			{
-				TestEqual(TEXT("Screens are emissive"), Screens->Surface, VenueMeshes::ESurface::Emissive);
-				TestEqual(TEXT("Trusses are thin"), Truss->Surface, VenueMeshes::ESurface::Thin);
+				TestEqual(FString::Printf(TEXT("%s is Nanite"), *Mesh.Name), Mesh.Settings.bIsNanite, !StageAssets::IsEmissiveLightSource(Mesh.Name));
+			}
+
+			if (TestNotNull(TEXT("Truss"), Truss))
+			{
+				TestTrue(TEXT("Trusses keep every triangle"), Truss->Settings.bKeepsEveryTriangle);
 			}
 		});
 
-		It(TEXT("draws the screens with their own materials, one slot each"), [this]() {
-			TestEqual(TEXT("Screens"), SlotNames(VenueModels::Screens()), TArray<FName>{VenueAssets::Slots::Led, VenueAssets::Slots::Strip, VenueAssets::Slots::SpineLed, VenueAssets::Slots::Canopy});
-			TestEqual(TEXT("Rail screen"), SlotNames(VenueModels::RailScreen()), TArray<FName>{VenueAssets::Slots::Led});
-			TestEqual(TEXT("Batten screens"), SlotNames(VenueModels::BattenScreen()), TArray<FName>{VenueAssets::Slots::Ribbon});
+		It(TEXT("draws the screens with their own materials, one slot each, named as the materials"), [this]() {
+			const TArray<FPlanMesh> Catalogue = VenueMeshes::Catalogue();
+
+			TestEqual(TEXT("Screens"), SlotNamesOf(Catalogue, StageAssets::ScreensMesh), TArray<FName>{StageAssets::LedMaterial, StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CanopyMaterial});
+			TestEqual(TEXT("Rail screen"), SlotNamesOf(Catalogue, StageAssets::RailScreenMesh), TArray<FName>{StageAssets::LedMaterial});
+			TestEqual(TEXT("Batten screens"), SlotNamesOf(Catalogue, StageAssets::BattenScreenMesh), TArray<FName>{StageAssets::RibbonMaterial});
+		});
+
+		It(TEXT("names every mesh once"), [this]() {
+			const TArray<FPlanMesh> Catalogue = VenueMeshes::Catalogue();
+
+			for (int32 Index = 0; Index < Catalogue.Num(); ++Index)
+			{
+				TestEqual(*Catalogue[Index].Name, Catalogue.IndexOfByPredicate([&Name = Catalogue[Index].Name](const FPlanMesh& Mesh) {
+					return Mesh.Name == Name;
+				}),
+					Index);
+			}
 		});
 	});
 }

@@ -1,12 +1,12 @@
 #include "Props/SoloSetMeshes.h"
 
-#include "Perihelion/Private/Props/PropsLayout.h"
+#include "PropsLayout.h"
 
 namespace Perihelion::SoloSetMeshes
 {
-	FPropsModel Steel()
+	FPlanModel Steel()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 
 		for (const double Side : {-1.0, 1.0})
 		{
@@ -17,9 +17,9 @@ namespace Perihelion::SoloSetMeshes
 		return Model;
 	}
 
-	FPropsModel Deck()
+	FPlanModel Deck()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		Model.Plane(FVector2D(50.0, 45.0), FTransform(FQuat(FVector::XAxisVector, -UE_HALF_PI), FVector(0.0, PropsLayout::DeckHeight, 0.0)), 0, 50, 45);
 		return Model;
 	}

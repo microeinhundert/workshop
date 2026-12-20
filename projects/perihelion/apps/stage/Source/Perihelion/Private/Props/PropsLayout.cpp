@@ -1,8 +1,4 @@
-#include "Props/PropsLayout.h"
-
-#include "Algo/AnyOf.h"
-
-#include "ShowFrame.h"
+#include "PropsLayout.h"
 
 namespace Perihelion::PropsLayout
 {
@@ -13,126 +9,42 @@ namespace Perihelion::PropsLayout
 		{
 			return FQuat(Axis, FMath::DegreesToRadians(Degrees));
 		}
-
-		/** The pyro jets' x either side of the centre line. */
-		constexpr double PyroJetX[] = {6.0, 13.2, 15.6, 20.4, 25.2};
-
-		/** The flown battens' offsets from the centre line: the banks nearer the stage and the third have three a side, the others two. */
-		constexpr double WideOffsets[] = {5.0, 15.0, 25.0};
-		constexpr double NarrowOffsets[] = {10.0, 20.0};
-
-		/** The first bank's depth and the spacing of the banks toward the hall's back, metres; the battens fly 16 m up. */
-		constexpr double FirstBankZ = 8.0;
-		constexpr double BankSpacing = 18.0;
-		constexpr double FlownHeight = 16.0;
-
-		/** The rails: 10 m apart, 18 m up, the middle one at z 2.4 and each further one 1.75 m upstage. */
-		constexpr double RailSpacing = 10.0;
-		constexpr double RailHeight = 18.0;
-
-		void AddRow(TArray<FFixturePlace>& Places, const int32 Group, const ECarrier Parent, const int32 ParentIndex, const int32 First, const int32 Last, const double Pitch, const double Offset, const FVector& Origin, const EFixtureMount Mount)
-		{
-			for (int32 Slot = First; Slot <= Last; ++Slot)
-			{
-				Places.Add({.Group = Group, .Parent = Parent, .ParentIndex = ParentIndex, .Position = Origin + FVector(Pitch * (Slot + Offset), 0.0, 0.0), .Mount = Mount});
-			}
-		}
 	}
 
-	TConstArrayView<double> PyroX()
+	EFixtureMount MountOf(const FRigFixture& Fixture)
 	{
-		return PyroJetX;
+		if (Fixture.Mounting == EMounting::Upright)
+		{
+			return EFixtureMount::Pad;
+		}
+
+		return Fixture.Group == EFixtureGroup::Ladders ? EFixtureMount::Shelf : EFixtureMount::Clamp;
 	}
 
 	TArray<int32> ApronSlots()
 	{
 		TArray<int32> Slots;
 
-		for (int32 Slot = -32; Slot <= 32; ++Slot)
+		for (const FRigFixture& Fixture : RigLayout::Fixtures())
 		{
-			const double X = FMath::Abs(Slot) * ApronPitch;
-
-			if (!Algo::AnyOf(PyroJetX, [X](const double Jet) {
-				return FMath::Abs(Jet - X) < 0.8;
-			}))
+			if (Fixture.Group == EFixtureGroup::Apron)
 			{
-				Slots.Add(Slot);
+				Slots.Add(FMath::RoundToInt32(Fixture.Cell));
 			}
 		}
 
 		return Slots;
 	}
 
-	TArray<FFixturePlace> FixturePlaces()
-	{
-		TArray<FFixturePlace> Places;
-
-		for (const int32 Slot : ApronSlots())
-		{
-			Places.Add({.Group = 0, .Position = FVector(ApronPitch * Slot, 2.025, 5.0), .Mount = EFixtureMount::Pad});
-		}
-
-		AddRow(Places, 1, ECarrier::Fixed, 0, -32, 32, 1.2, 0.0, FVector(0.0, 18.19, -8.0), EFixtureMount::Clamp);
-
-		for (int32 Rail = 0; Rail < RailCount; ++Rail)
-		{
-			AddRow(Places, 2, ECarrier::Rail, Rail, -3, 3, 1.29, 0.0, FVector(0.0, -HangDrop, 0.0), EFixtureMount::Clamp);
-		}
-
-		for (const double Side : {-1.0, 1.0})
-		{
-			for (int32 Rung = 0; Rung < 13; ++Rung)
-			{
-				Places.Add({.Group = 3, .Position = FVector(Side * LadderX, 2.4 + 1.067 * Rung, 1.0), .Mount = EFixtureMount::Shelf});
-			}
-		}
-
-		AddRow(Places, 4, ECarrier::Fixed, 0, -14, 14, 1.16, 0.0, FVector(0.0, 3.285, -14.53), EFixtureMount::Pad);
-
-		for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
-		{
-			const int32 Bank = FMath::RoundToInt32((FlownBattenPosition(Batten).Z - FirstBankZ) / BankSpacing);
-			AddRow(Places, 5 + Bank, ECarrier::FlownBatten, Batten, -4, 3, 1.09, 0.5, FVector(0.0, -HangDrop, 0.0), EFixtureMount::Clamp);
-		}
-
-		return Places;
-	}
-
-	FVector RailPosition(const int32 Rail)
-	{
-		const int32 FromCentre = Rail - RailCount / 2;
-		return FVector(RailSpacing * FromCentre, RailHeight, 2.4 - 1.75 * FMath::Abs(FromCentre));
-	}
-
-	FVector FlownBattenPosition(const int32 Batten)
-	{
-		int32 Remaining = Batten;
-
-		for (int32 Bank = 0; Bank < FlownBankCount; ++Bank)
-		{
-			const TConstArrayView<double> Offsets = Bank % 2 == 0 ? TConstArrayView<double>(WideOffsets) : TConstArrayView<double>(NarrowOffsets);
-
-			if (Remaining < 2 * Offsets.Num())
-			{
-				const double Side = Remaining % 2 == 0 ? -1.0 : 1.0;
-				return FVector(Side * Offsets[Remaining / 2], FlownHeight, FirstBankZ + BankSpacing * Bank);
-			}
-
-			Remaining -= 2 * Offsets.Num();
-		}
-
-		return FVector::ZeroVector;
-	}
-
 	TArray<FVector> BasePads()
 	{
 		TArray<FVector> Pads;
 
-		for (const FFixturePlace& Place : FixturePlaces())
+		for (const FRigFixture& Fixture : RigLayout::Fixtures())
 		{
-			if (Place.Mount == EFixtureMount::Pad)
+			if (MountOf(Fixture) == EFixtureMount::Pad)
 			{
-				Pads.Add(Place.Position - FVector(0.0, PadDrop, 0.0));
+				Pads.Add(Fixture.PlanPosition - FVector(0.0, PadDrop, 0.0));
 			}
 		}
 
@@ -143,11 +55,11 @@ namespace Perihelion::PropsLayout
 	{
 		TArray<FVector> Shelves;
 
-		for (const FFixturePlace& Place : FixturePlaces())
+		for (const FRigFixture& Fixture : RigLayout::Fixtures())
 		{
-			if (Place.Mount == EFixtureMount::Shelf)
+			if (MountOf(Fixture) == EFixtureMount::Shelf)
 			{
-				Shelves.Add(FVector(Place.Position.X, Place.Position.Y + 0.595, 0.729));
+				Shelves.Add(FVector(Fixture.PlanPosition.X, Fixture.PlanPosition.Y + 0.595, 0.729));
 			}
 		}
 
@@ -199,7 +111,7 @@ namespace Perihelion::PropsLayout
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			for (const double X : PyroJetX)
+			for (const double X : RigLayout::FlameUnitOffsets)
 			{
 				Jets.Add(FVector(Side * X, 1.63, 5.3));
 			}
@@ -212,10 +124,9 @@ namespace Perihelion::PropsLayout
 	{
 		TArray<FVector> Projectors;
 
-		for (const FVector& Bank : {FVector(8.4, 4.7, 1.8), FVector(21.9, 9.75, 1.0), FVector(13.9, 19.61, -8.0)})
+		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
-			Projectors.Add(FVector(-Bank.X, Bank.Y, Bank.Z));
-			Projectors.Add(Bank);
+			Projectors.Add(Projector.Aperture - FVector(0.0, 0.0, RigLayout::LaserApertureDepth));
 		}
 
 		return Projectors;
@@ -306,12 +217,12 @@ namespace Perihelion::PropsLayout
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			Trusses.Add({.Length = 16.0, .Placement = FTransform(Upright, FVector(Side * LadderX, 9.47, 0.18))});
+			Trusses.Add({.Type = {.Length = 16.0}, .Placement = FTransform(Upright, FVector(Side * RigLayout::LadderX, 9.47, 0.18))});
 		}
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			Trusses.Add({.Length = 3.0, .Placement = FTransform(Upright, FVector(Side * 8.4, 2.94, 1.8), FVector(0.958, 0.78, 0.76))});
+			Trusses.Add({.Type = {.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand}, .Placement = FTransform(Upright, FVector(Side * 8.4, 2.94, 1.8))});
 		}
 
 		return Trusses;
@@ -320,11 +231,11 @@ namespace Perihelion::PropsLayout
 	TArray<FTrussPlacement> SoloTrusses()
 	{
 		const FTransform Bar = SoloBar();
-		TArray<FTrussPlacement> Trusses = {{.Length = 26.0, .Placement = Bar}};
+		TArray<FTrussPlacement> Trusses = {{.Type = {.Length = 26.0}, .Placement = Bar}};
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			Trusses.Add({.Length = 10.0, .Placement = FTransform(Turn(FVector::ZAxisVector, 90.0), FVector(12.48 * Side, -4.95, 0.0), FVector(0.954, 1.0, 1.0)) * Bar});
+			Trusses.Add({.Type = {.Length = 9.54}, .Placement = FTransform(Turn(FVector::ZAxisVector, 90.0), FVector(12.48 * Side, -4.95, 0.0)) * Bar});
 		}
 
 		return Trusses;
@@ -337,6 +248,6 @@ namespace Perihelion::PropsLayout
 
 	FTransform SoloFixture()
 	{
-		return FTransform(Turn(FVector::ZAxisVector, 180.0), FVector(0.0, 11.25 - HangDrop, 4.0));
+		return FTransform(Turn(FVector::ZAxisVector, 180.0), FVector(0.0, 11.25 - RigLayout::HangDrop, 4.0));
 	}
 }

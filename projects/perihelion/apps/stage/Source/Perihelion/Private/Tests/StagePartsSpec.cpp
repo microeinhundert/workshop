@@ -1,0 +1,170 @@
+#include "Misc/AutomationTest.h"
+
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+
+#include "PerihelionStage.h"
+#include "Score.h"
+#include "StagePart.h"
+#include "StageSpace.h"
+#include "Tests/DesignSample.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+BEGIN_DEFINE_SPEC(FStagePartsSpec, "Perihelion.StageParts", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/** A millimetre in Unreal's centimetres. */
+static constexpr double Millimetre = 0.1;
+
+/** The world the stage stands in while a test runs. */
+UWorld* World = nullptr;
+
+/** The stage, built from the Generator's meshes. */
+APerihelionStage* Stage = nullptr;
+
+/** One of the stage's components by its name. */
+template <typename TComponent> TComponent* Find(const TCHAR* Name) const
+{
+	return FindObjectFast<TComponent>(Stage, FName(Name));
+}
+
+/** Hands a frame to every part, as the stage's tick does. */
+void Show(const Perihelion::FShowFrame& Frame) const
+{
+	for (UPerihelionStagePart* const Part : Stage->GetParts())
+	{
+		Part->ApplyFrame(Frame);
+	}
+}
+
+/** Tests that a component stands where a rail or flown batten of the design stands: its centre across the stage and along the hall, at a height, tilted about the plan's z. */
+void TestCarrier(const FString& What, const USceneComponent* Component, const FVector2D& AcrossAndAlong, const Perihelion::DesignSample::FTrussRow& Design)
+{
+	if (!TestNotNull(*What, Component))
+	{
+		return;
+	}
+
+	const FTransform Actual = Component->GetComponentTransform();
+	const FVector Expected = Perihelion::StageSpace::Position(FVector(AcrossAndAlong.X, Design.Height, AcrossAndAlong.Y));
+	const FVector ExpectedAxis = Perihelion::StageSpace::Direction(FVector(FMath::Cos(FMath::DegreesToRadians(Design.Tilt)), FMath::Sin(FMath::DegreesToRadians(Design.Tilt)), 0.0));
+	const FVector ActualAxis = Actual.TransformVectorNoScale(Perihelion::StageSpace::Direction(FVector::XAxisVector));
+	const double AxisDegrees = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ActualAxis.Dot(ExpectedAxis), -1.0, 1.0)));
+
+	TestTrue(FString::Printf(TEXT("%s at %s, designed at %s"), *What, *Actual.GetLocation().ToString(), *Expected.ToString()), Actual.GetLocation().Equals(Expected, Millimetre));
+	TestTrue(FString::Printf(TEXT("%s's axis %.3f degrees off the design's tilt of %.3f"), *What, AxisDegrees, Design.Tilt), AxisDegrees <= 0.1);
+}
+
+/** Tests the number of instances of an instanced piece. */
+void TestInstances(const TCHAR* Name, const int32 Expected)
+{
+	const UInstancedStaticMeshComponent* const Piece = Find<UInstancedStaticMeshComponent>(Name);
+
+	if (TestNotNull(FString::Printf(TEXT("%s (the Generator wrote its mesh)"), Name), Piece))
+	{
+		TestEqual(FString::Printf(TEXT("%s's instances"), Name), Piece->GetInstanceCount(), Expected);
+	}
+}
+
+/** Tests where one instance of an instanced piece stands in the world. */
+void TestInstanceAt(const TCHAR* Name, const int32 Instance, const FVector& PlanPosition)
+{
+	const UInstancedStaticMeshComponent* const Piece = Find<UInstancedStaticMeshComponent>(Name);
+	FTransform Actual;
+
+	if (TestNotNull(Name, Piece) && TestTrue(FString::Printf(TEXT("%s has instance %d"), Name, Instance), Piece->GetInstanceTransform(Instance, Actual, true)))
+	{
+		const FVector Expected = Perihelion::StageSpace::Position(PlanPosition);
+		TestTrue(FString::Printf(TEXT("%s %d at %s, designed at %s"), Name, Instance, *Actual.GetLocation().ToString(), *Expected.ToString()), Actual.GetLocation().Equals(Expected, Millimetre));
+	}
+}
+
+END_DEFINE_SPEC(FStagePartsSpec)
+
+void FStagePartsSpec::Define()
+{
+	using namespace Perihelion;
+
+	BeforeEach([this]() {
+		World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("StagePartsSpec"));
+		GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+		Stage = World->SpawnActor<APerihelionStage>();
+	});
+
+	AfterEach([this]() {
+		GEngine->DestroyWorldContext(World);
+		World->DestroyWorld(false);
+		World = nullptr;
+		Stage = nullptr;
+	});
+
+	Describe(TEXT("The rails and flown battens"), [this]() {
+		It(TEXT("stand where the design poses them at two moments of the show, the venue's trusses and the props' clamps alike"), [this]() {
+			const TValueOrError<DesignSample::FSample, FString>& Sample = DesignSample::Load();
+
+			if (!TestTrue(Sample.HasError() ? *Sample.GetError() : TEXT("Design sample"), Sample.HasValue()))
+			{
+				return;
+			}
+
+			// Rail 1 stands 20 m stage left, 1.75 m behind the centre rail's z of 2.4 for each step out; flown batten 13 is the third bank's stage-right 15 m one, at z 8 + 2 × 18.
+			const FVector2D Rail1(-20.0, 2.4 - 2.0 * 1.75);
+			const FVector2D Flown13(15.0, 8.0 + 2.0 * 18.0);
+			const TArray<DesignSample::FMoment> Moments = Sample.GetValue().Moments.FilterByPredicate([](const DesignSample::FMoment& Moment) {
+				return !Moment.bIsSolo;
+			});
+
+			if (!TestTrue(TEXT("Two moments sampled"), Moments.Num() >= 2))
+			{
+				return;
+			}
+
+			for (const DesignSample::FMoment& Moment : {Moments[Moments.Num() / 3], Moments[2 * Moments.Num() / 3]})
+			{
+				Show(Score::FrameAt(Moment.Seconds, false));
+
+				const FString At = FString::Printf(TEXT("At %.3f s"), Moment.Seconds);
+				TestCarrier(At + TEXT(", the venue's rail 1"), Find<USceneComponent>(TEXT("Rail1")), Rail1, Moment.Rails[1]);
+				TestCarrier(At + TEXT(", the props' rail 1"), Find<USceneComponent>(TEXT("PropsRail1")), Rail1, Moment.Rails[1]);
+				TestCarrier(At + TEXT(", the venue's flown batten 13"), Find<USceneComponent>(TEXT("Flown13")), Flown13, Moment.Flown[13]);
+				TestCarrier(At + TEXT(", the props' flown batten 13"), Find<USceneComponent>(TEXT("PropsFlown13")), Flown13, Moment.Flown[13]);
+			}
+		});
+	});
+
+	Describe(TEXT("The props"), [this]() {
+		It(TEXT("instance every repeated prop the design sheet counts"), [this]() {
+			TestInstances(TEXT("BasePads"), 55 + 29);
+			TestInstances(TEXT("StageClamps"), 65);
+			TestInstances(TEXT("PropsRail0Clamps"), 7);
+			TestInstances(TEXT("PropsFlown0Clamps"), 8);
+			TestInstances(TEXT("PitUnits"), 40);
+			TestInstances(TEXT("Barricades"), 54);
+			TestInstances(TEXT("ApronLeads"), 55);
+			TestInstances(TEXT("Co2Nozzles"), 6);
+			TestInstances(TEXT("PyroJets"), 10);
+			TestInstances(TEXT("LaserProjectors"), 6);
+			TestInstances(TEXT("Players"), 4);
+			TestInstances(TEXT("PlayerRails"), 2);
+			TestInstances(TEXT("MonitorCabinets"), 6);
+		});
+
+		It(TEXT("set the pads under the standing heads' pivots and the clamps at the hung heads' pivots"), [this]() {
+			Show(Score::FrameAt(0.0, false));
+
+			TestInstanceAt(TEXT("BasePads"), 0, FVector(-38.4, 2.025 - 0.561, 5.0));
+			TestInstanceAt(TEXT("StageClamps"), 0, FVector(-38.4, 18.19, -8.0));
+
+			// Rail 0's first head hangs 83 cm under the rail, 3 × 1.29 m stage left of its centre: the rail at rest, 17.6 m up, is level at the show's first frame.
+			const FTrussState Rail0 = Score::FrameAt(0.0, false).Rails[0];
+			TestInstanceAt(TEXT("PropsRail0Clamps"), 0,
+				FVector(-30.0 - 3.0 * 1.29 * FMath::Cos(FMath::DegreesToRadians(Rail0.Tilt)) + 0.83 * FMath::Sin(FMath::DegreesToRadians(Rail0.Tilt)),
+					Rail0.Height - 3.0 * 1.29 * FMath::Sin(FMath::DegreesToRadians(Rail0.Tilt)) - 0.83 * FMath::Cos(FMath::DegreesToRadians(Rail0.Tilt)), -2.85));
+			TestInstanceAt(TEXT("PyroJets"), 9, FVector(25.2, 1.63, 5.3));
+			TestInstanceAt(TEXT("LaserProjectors"), 0, FVector(-8.4, 4.7, 1.8));
+		});
+	});
+}
+
+#endif

@@ -2,11 +2,12 @@
 
 #include "Components/SceneComponent.h"
 
+#include "Score.h"
 #include "ShowParameters.h"
 #include "Stage/StagePartClasses.h"
 #include "StagePart.h"
 
-APerihelionStage::APerihelionStage()
+APerihelionStage::APerihelionStage() : Frame(Perihelion::Score::FrameAt(0.0, false))
 {
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = true;

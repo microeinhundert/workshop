@@ -1,58 +1,49 @@
 #include "Venue/VenueMeshes.h"
 
-#include "Perihelion/Private/Venue/VenueAssets.h"
 #include "StageAssets.h"
 #include "Venue/VenueModels.h"
 
 namespace Perihelion::VenueMeshes
 {
-	TArray<FVenueMesh> All()
+	TArray<FPlanMesh> Catalogue()
 	{
-		TArray<FVenueMesh> Meshes;
+		using namespace MeshAssetWriter;
+
+		const TArray<FMeshSlot> Finishes = FinishSlots();
+		TArray<FPlanMesh> Meshes;
 
 		for (const VenueLayout::FTrussType& Type : VenueLayout::TrussTypes())
 		{
-			Meshes.Add({.Name = VenueAssets::TrussMesh(Type), .Surface = ESurface::Thin, .Model = [Type] {
+			Meshes.Add({.Name = StageAssets::TrussMesh(Type), .Slots = Finishes, .Settings = Thin, .Model = [Type] {
 				return VenueModels::Truss(Type);
 			}});
 		}
 
 		Meshes.Append({
-			{.Name = StageAssets::CableMesh, .Surface = ESurface::Thin, .Model = &VenueModels::Cable},
-			{.Name = StageAssets::SteelMesh, .Surface = ESurface::Thin, .Model = &VenueModels::Steel},
-			{.Name = StageAssets::FramesMesh, .Surface = ESurface::Thin, .Model = &VenueModels::Frames},
-			{.Name = StageAssets::RailStripMesh, .Surface = ESurface::Thin, .Model = &VenueModels::RailStrip},
-			{.Name = StageAssets::BattenMesh, .Surface = ESurface::Thin, .Model = &VenueModels::Batten},
-			{.Name = StageAssets::PaCabinetMesh, .Surface = ESurface::Solid, .Model = &VenueModels::PaCabinet},
-			{.Name = StageAssets::PaRiggingMesh, .Surface = ESurface::Thin, .Model = &VenueModels::PaRigging},
-			{.Name = StageAssets::HallMesh, .Surface = ESurface::Solid, .Model = &VenueModels::Hall},
-			{.Name = StageAssets::PlatformMesh, .Surface = ESurface::Solid, .Model = &VenueModels::Platform},
-			{.Name = VenueAssets::RoofGirderMesh, .Surface = ESurface::Solid, .Model = &VenueModels::RoofGirder},
-			{.Name = VenueAssets::RoofBraceMesh, .Surface = ESurface::Thin, .Model = &VenueModels::RoofBrace},
-			{.Name = VenueAssets::WallColumnMesh, .Surface = ESurface::Solid, .Model = &VenueModels::WallColumn},
-			{.Name = StageAssets::BafflesMesh, .Surface = ESurface::Thin, .Model = &VenueModels::Baffles},
-			{.Name = VenueAssets::ScreensMesh, .Surface = ESurface::Emissive, .Model = &VenueModels::Screens},
-			{.Name = VenueAssets::RailScreenMesh, .Surface = ESurface::Emissive, .Model = &VenueModels::RailScreen},
-			{.Name = VenueAssets::BattenScreenMesh, .Surface = ESurface::Emissive, .Model = &VenueModels::BattenScreen},
+			{.Name = StageAssets::CableMesh, .Slots = Finishes, .Settings = Thin, .Model = &VenueModels::Cable},
+			{.Name = StageAssets::SteelMesh, .Slots = Finishes, .Settings = Thin, .Model = &VenueModels::Steel},
+			{.Name = StageAssets::FramesMesh, .Slots = Finishes, .Settings = Thin, .Model = &VenueModels::Frames},
+			{.Name = StageAssets::RailStripMesh, .Slots = Finishes, .Settings = Thin, .Model = &VenueModels::RailStrip},
+			{.Name = StageAssets::BattenMesh, .Slots = Finishes, .Settings = Thin, .Model = &VenueModels::Batten},
+			{.Name = StageAssets::PaCabinetMesh, .Slots = Finishes, .Settings = Solid, .Model = &VenueModels::PaCabinet},
+			{.Name = StageAssets::PaRiggingMesh, .Slots = Finishes, .Settings = Thin, .Model = &VenueModels::PaRigging},
+			{.Name = StageAssets::HallMesh,
+				.Slots = {MaterialSlot(StageAssets::FloorMaterial), MaterialSlot(StageAssets::WallMaterial), MaterialSlot(StageAssets::CeilingMaterial), MaterialSlot(StageAssets::BlackMaterial)},
+				.Settings = Solid,
+				.Model = &VenueModels::Hall},
+			{.Name = StageAssets::PlatformMesh, .Slots = {MaterialSlot(StageAssets::BlackMaterial)}, .Settings = Solid, .Model = &VenueModels::Platform},
+			{.Name = StageAssets::RoofGirderMesh, .Slots = Finishes, .Settings = Solid, .Model = &VenueModels::RoofGirder},
+			{.Name = StageAssets::RoofBraceMesh, .Slots = Finishes, .Settings = Thin, .Model = &VenueModels::RoofBrace},
+			{.Name = StageAssets::WallColumnMesh, .Slots = Finishes, .Settings = Solid, .Model = &VenueModels::WallColumn},
+			{.Name = StageAssets::BafflesMesh, .Slots = {MaterialSlot(StageAssets::BaffleMaterial)}, .Settings = Thin, .Model = &VenueModels::Baffles},
+			{.Name = StageAssets::ScreensMesh,
+				.Slots = {MaterialSlot(StageAssets::LedMaterial), MaterialSlot(StageAssets::StripMaterial), MaterialSlot(StageAssets::SpineLedMaterial), MaterialSlot(StageAssets::CanopyMaterial)},
+				.Settings = NotNanite,
+				.Model = &VenueModels::Screens},
+			{.Name = StageAssets::RailScreenMesh, .Slots = {MaterialSlot(StageAssets::LedMaterial)}, .Settings = NotNanite, .Model = &VenueModels::RailScreen},
+			{.Name = StageAssets::BattenScreenMesh, .Slots = {MaterialSlot(StageAssets::RibbonMaterial)}, .Settings = NotNanite, .Model = &VenueModels::BattenScreen},
 		});
 
 		return Meshes;
-	}
-
-	FMeshAssetSettings Settings(const ESurface Surface)
-	{
-		switch (Surface)
-		{
-			case ESurface::Solid:
-				return {};
-			case ESurface::Thin:
-				return {.bKeepsEveryTriangle = true};
-			case ESurface::Emissive:
-				return {.bIsNanite = false};
-		}
-
-		checkNoEntry();
-
-		return {};
 	}
 }

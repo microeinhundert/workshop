@@ -4,11 +4,15 @@
 #include "DynamicMesh/DynamicMeshAttributeSet.h"
 #include "DynamicMeshToMeshDescription.h"
 #include "Engine/StaticMesh.h"
+#include "HAL/PlatformTime.h"
+#include "Logging/StructuredLog.h"
 #include "StaticMeshAttributes.h"
 #include "UDynamicMesh.h"
 
 #include "Kernel/GeneratorContext.h"
+#include "Kernel/PlanModel.h"
 #include "Kernel/TransientDynamicMesh.h"
+#include "PerihelionGenerateLog.h"
 
 namespace Perihelion::DynamicMeshAssetWriter
 {
@@ -92,5 +96,40 @@ namespace Perihelion::DynamicMeshAssetWriter
 		});
 
 		return MoveTemp(*Written);
+	}
+
+	TValueOrError<UStaticMesh*, FString> WriteStaticMesh(FGeneratorContext& Context, const FStringView Name, const FPlanModel& Model, const TConstArrayView<FMeshSlot> SlotsByMaterialId, const FMeshAssetSettings& Settings)
+	{
+		if (const TOptional<FString> Error = Model.Error())
+		{
+			return MakeError(FString::Printf(TEXT("Geometry Script failed on the mesh %.*s: %s"), Name.Len(), Name.GetData(), **Error));
+		}
+
+		return WriteStaticMesh(Context, Name, Model.InWorld(SlotsByMaterialId), SlotsByMaterialId, Settings);
+	}
+
+	TValueOrError<void, FString> WriteCatalogue(FGeneratorContext& Context, const FStringView Label, const TConstArrayView<FPlanMesh> Catalogue)
+	{
+		const double Start = FPlatformTime::Seconds();
+		int32 Triangles = 0;
+
+		for (const FPlanMesh& Mesh : Catalogue)
+		{
+			const double MeshStart = FPlatformTime::Seconds();
+			const FPlanModel Model = Mesh.Model();
+			const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, Mesh.Name, Model, Mesh.Slots, Mesh.Settings);
+
+			if (Written.HasError())
+			{
+				return MakeError(Written.GetError());
+			}
+
+			Triangles += Model.Mesh().TriangleCount();
+			UE_LOGFMT(LogPerihelionGenerate, Display, "{Label}: {Mesh} has {Triangles} triangles, modelled and written in {Seconds} s.", Label, Mesh.Name, Model.Mesh().TriangleCount(), FString::Printf(TEXT("%.2f"), FPlatformTime::Seconds() - MeshStart));
+		}
+
+		UE_LOGFMT(LogPerihelionGenerate, Display, "{Label}: {Triangles} triangles in all, in {Seconds} s.", Label, Triangles, FString::Printf(TEXT("%.2f"), FPlatformTime::Seconds() - Start));
+
+		return MakeValue();
 	}
 }

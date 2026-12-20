@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-#include "Props/PropsModel.h"
+#include "Kernel/PlanModel.h"
 
 /**
  * The moving head every fixture of the rig is: a base, a yoke that pans on it and a head that tilts in the yoke, each its own mesh, with its clamp and its base pad. Every part is modelled in the
@@ -21,20 +21,20 @@ namespace Perihelion::FixtureMeshes
 	inline constexpr double HeadDiameter = 0.41;
 
 	/** The base: a bevelled housing on rubber skids, with a control panel and vents on its faces, a carry handle at each end and the pan bearing on top. */
-	FPropsModel Base();
+	FPlanModel Base();
 
 	/** The yoke: a bridge on the pan bearing and two arms up to the tilt bearings, with their motor covers. */
-	FPropsModel Yoke();
+	FPlanModel Yoke();
 
 	/** The segments around the head's turned barrel. */
 	inline constexpr int32 BarrelSegments = 288;
 
 	/** The head: a turned barrel with cooling fins and ribs, a recessed front lens of its own material, a fan grille at the back and the trunnions the yoke holds it by. */
-	FPropsModel Head();
+	FPlanModel Head();
 
 	/** The clamp that grips a truss's two bottom chords above a hung fixture, modelled under the upright base as the fixture's 180 degree turn carries it over. */
-	FPropsModel Clamp();
+	FPlanModel Clamp();
 
 	/** The steel pad under a standing fixture, centred on the origin. */
-	FPropsModel BasePad();
+	FPlanModel BasePad();
 }

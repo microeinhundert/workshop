@@ -4,11 +4,9 @@
 #include "Camera/CameraComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SpotLightComponent.h"
-#include "Components/StaticMeshComponent.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/SpotLight.h"
-#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerStart.h"
 
@@ -55,12 +53,6 @@ namespace Perihelion::ProbeMap
 			Actor->SetActorLabel(Name);
 
 			return *Actor;
-		}
-
-		/** Places a mesh at a position on the stage plan. */
-		void PlaceMesh(UWorld& World, const TCHAR* Name, UStaticMesh& Mesh, const FVector& PlanPosition)
-		{
-			Spawn<AStaticMeshActor>(World, Name, PlanPosition).GetStaticMeshComponent()->SetStaticMesh(&Mesh);
 		}
 
 		/** Hangs a shadow-casting spot at a position on the stage plan, aimed at a point on it. */
@@ -122,16 +114,8 @@ namespace Perihelion::ProbeMap
 		}
 	}
 
-	void Populate(UWorld& World, const FProbeMeshes& Meshes)
+	void Populate(UWorld& World)
 	{
-		PlaceMesh(World, TEXT("Floor"), Meshes.Floor, FVector(0.0, -0.2, -5.0));
-		PlaceMesh(World, TEXT("LedWall"), Meshes.LedWall, FVector(0.0, 9.5, -16.9));
-		PlaceMesh(World, TEXT("PillarLeft"), Meshes.Pillar, FVector(-11.0, 0.0, -12.0));
-		PlaceMesh(World, TEXT("PillarRight"), Meshes.Pillar, FVector(11.0, 0.0, -12.0));
-		PlaceMesh(World, TEXT("SpeakerLeft"), Meshes.Speaker, FVector(-14.0, 0.0, -8.0));
-		PlaceMesh(World, TEXT("SpeakerRight"), Meshes.Speaker, FVector(14.0, 0.0, -8.0));
-		PlaceMesh(World, TEXT("Truss"), Meshes.Truss, FVector(0.0, 9.0, -8.0));
-
 		const FLinearColor Warm(1.0f, 0.78f, 0.55f);
 		const FLinearColor Magenta(1.0f, 0.15f, 0.6f);
 		const FLinearColor Cyan(0.15f, 0.7f, 1.0f);

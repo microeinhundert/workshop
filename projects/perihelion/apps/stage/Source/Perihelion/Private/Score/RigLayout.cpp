@@ -4,9 +4,6 @@ namespace Perihelion::RigLayout
 {
 	namespace
 	{
-		/** The pyro units' distances from the centre line, metres: the apron leaves out every position within .8 m of one. */
-		constexpr double FlameUnitOffsets[] = {6.0, 13.2, 15.6, 20.4, 25.2};
-
 		/** The flown battens' distances from the centre line on the even and the odd banks, metres. */
 		constexpr double EvenBankOffsets[] = {5.0, 15.0, 25.0};
 		constexpr double OddBankOffsets[] = {10.0, 20.0};
@@ -15,8 +12,22 @@ namespace Perihelion::RigLayout
 		constexpr double FrontBankZ = 8.0;
 		constexpr double BankSpacing = 18.0;
 
-		/** How far under its truss's centre a hung head's pivot sits, metres. */
-		constexpr double HangDrop = 0.83;
+		/** A carrier's centre at rest: a rail's or flown batten's in the plot, the plan's origin for a fixed one. */
+		FVector RestPosition(const ECarrier Carrier, const int32 Index)
+		{
+			switch (Carrier)
+			{
+				case ECarrier::Fixed:
+					return FVector::ZeroVector;
+				case ECarrier::Rail:
+					return Rails()[Index].Position;
+				case ECarrier::FlownBatten:
+					return FlownBattens()[Index].Position;
+			}
+
+			checkNoEntry();
+			return FVector::ZeroVector;
+		}
 
 		bool IsOnFlameUnit(const double X)
 		{
@@ -70,8 +81,9 @@ namespace Perihelion::RigLayout
 
 		TStaticArray<FLaserProjector, LaserProjectorCount> MakeLaserProjectors()
 		{
-			// Each pair's right projector: its aperture is .218 m in front of the projector's centre.
-			const FVector Apertures[] = {FVector(8.4, 4.7, 1.8 + 0.218), FVector(21.9, 9.75, 1.0 + 0.218), FVector(13.9, 19.61, -8.0 + 0.218)};
+			// Each pair's right projector, by its housing's centre.
+			const FVector Depth(0.0, 0.0, LaserApertureDepth);
+			const FVector Apertures[] = {FVector(8.4, 4.7, 1.8) + Depth, FVector(21.9, 9.75, 1.0) + Depth, FVector(13.9, 19.61, -8.0) + Depth};
 			const int32 Beams[] = {26, 9, 9};
 			TStaticArray<FLaserProjector, LaserProjectorCount> Projectors;
 			int32 Next = 0;
@@ -127,7 +139,7 @@ namespace Perihelion::RigLayout
 			{
 				for (int32 Cell = 0; Cell < 13; ++Cell)
 				{
-					Add(EFixtureGroup::Ladders, Cell, FVector(Side * 22.96, 2.4 + 1.067 * Cell, 1.0), FVector::ZeroVector, EMounting::Hung, ECarrier::Fixed, 0);
+					Add(EFixtureGroup::Ladders, Cell, FVector(Side * LadderX, 2.4 + 1.067 * Cell, 1.0), FVector::ZeroVector, EMounting::Hung, ECarrier::Fixed, 0);
 				}
 			}
 
@@ -184,5 +196,22 @@ namespace Perihelion::RigLayout
 		const int32 Bank = static_cast<int32>(Group) - static_cast<int32>(EFixtureGroup::FlownFront);
 
 		return Bank >= 0 ? TOptional<int32>(Bank) : TOptional<int32>();
+	}
+
+	FTrussState RestState(const ECarrier Carrier, const int32 Index)
+	{
+		return {.Height = RestPosition(Carrier, Index).Y};
+	}
+
+	FTransform CarrierTransform(const ECarrier Carrier, const int32 Index, const FTrussState& State)
+	{
+		if (Carrier == ECarrier::Fixed)
+		{
+			return FTransform::Identity;
+		}
+
+		const FVector Rest = RestPosition(Carrier, Index);
+
+		return FTransform(FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(State.Tilt)), FVector(Rest.X, State.Height, Rest.Z));
 	}
 }

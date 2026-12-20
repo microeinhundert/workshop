@@ -18,10 +18,15 @@ namespace Perihelion::MeshAssetWriter
 
 		for (int32 Finish = 0; Finish < FinishCount; ++Finish)
 		{
-			Slots.Add({.Slot = FinishName(static_cast<EFinish>(Finish)), .Material = StageAssets::FinishMaterial(static_cast<EFinish>(Finish))});
+			Slots.Add(MaterialSlot(StageAssets::FinishMaterial(static_cast<EFinish>(Finish))));
 		}
 
 		return Slots;
+	}
+
+	FMeshSlot MaterialSlot(const FString& Material)
+	{
+		return {.Slot = FName(Material), .Material = Material};
 	}
 
 	TValueOrError<UStaticMesh*, FString> WriteStaticMesh(FGeneratorContext& Context, const FStringView Name, const FMeshDescription& Description, const TConstArrayView<FMeshSlot> Slots, const FMeshAssetSettings& Settings)

@@ -4,14 +4,14 @@ namespace Perihelion::DeviceMeshes
 {
 	namespace
 	{
-		constexpr int32 Body = FinishId(EFinish::CoatedBody);
-		constexpr int32 Trim = FinishId(EFinish::MachinedTrim);
-		constexpr int32 Matte = FinishId(EFinish::Matte);
+		constexpr int32 Body = FinishMaterialId(EFinish::CoatedBody);
+		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
+		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 	}
 
-	FPropsModel LaserProjector()
+	FPlanModel LaserProjector()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		Model.Block(FVector::ZeroVector, FVector(0.56, 0.31, 0.36), 0.035, Body);
 		Model.Block(FVector(0.0, -0.291, 0.0), FVector(0.54, 0.048, 0.29), 0.014, Body);
 
@@ -22,7 +22,7 @@ namespace Perihelion::DeviceMeshes
 		}
 
 		Model.Drum(FVector(0.0, 0.0, 0.18), FVector::ZAxisVector, 0.084, 0.057, 0.006, Trim);
-		Model.Drum(FVector(0.0, 0.0, 0.208), FVector::ZAxisVector, 0.066, 0.015, 0.002, FinishId(EFinish::LensGlass));
+		Model.Drum(FVector(0.0, 0.0, 0.208), FVector::ZAxisVector, 0.066, 0.015, 0.002, FinishMaterialId(EFinish::LensGlass));
 
 		for (int32 Slat = 0; Slat < 6; ++Slat)
 		{
@@ -37,9 +37,9 @@ namespace Perihelion::DeviceMeshes
 		return Model;
 	}
 
-	FPropsModel Co2Nozzle()
+	FPlanModel Co2Nozzle()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		Model.Block(FVector(0.0, 0.039, 0.0), FVector(0.423, 0.078, 0.373), 0.02, Matte);
 
 		for (const double Side : {-1.0, 1.0})
@@ -59,9 +59,9 @@ namespace Perihelion::DeviceMeshes
 		return Model;
 	}
 
-	FPropsModel PyroJet()
+	FPlanModel PyroJet()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		Model.Block(FVector::ZeroVector, FVector(0.46, 0.32, 0.38), 0.03, Body);
 
 		for (const double Side : {-1.0, 1.0})

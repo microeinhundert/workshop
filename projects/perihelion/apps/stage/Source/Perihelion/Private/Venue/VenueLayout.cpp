@@ -1,4 +1,6 @@
-#include "Venue/VenueLayout.h"
+#include "VenueLayout.h"
+
+#include "RigLayout.h"
 
 namespace Perihelion::VenueLayout
 {
@@ -13,9 +15,11 @@ namespace Perihelion::VenueLayout
 		/** The rails' and the flown battens' trusses. */
 		constexpr double RootTrussLength = 9.0;
 
-		/** The flown battens' banks: the first at z 8, then every 18 m. */
-		constexpr double FirstBankZ = 8.0;
-		constexpr double BankSpacing = 18.0;
+		/** Where a rail or flown batten stands at rest in the stage plan. */
+		FVector CarrierRest(const ECarrier Carrier, const int32 Index)
+		{
+			return RigLayout::CarrierTransform(Carrier, Index, RigLayout::RestState(Carrier, Index)).GetTranslation();
+		}
 
 		/** The baffles stand on a hang bar 1.6 m below their centre, just under their lower edge. */
 		constexpr double BaffleBarDrop = 1.6;
@@ -27,12 +31,6 @@ namespace Perihelion::VenueLayout
 		FPanel Wing(const double Side, const int32 Index)
 		{
 			return {.Centre = FVector(Side * (15.6 + 4.9 * Index), 10.0, -16.7 + 2.35 * Index), .Width = 4.35, .Height = 16.9 - 0.8 * Index};
-		}
-
-		/** A rail's rest, `Offset` -3 (stage left) to 3. */
-		FVector RailRest(const int32 Offset)
-		{
-			return FVector(10.0 * Offset, 18.0, 2.4 - 1.75 * FMath::Abs(Offset));
 		}
 	}
 
@@ -130,7 +128,7 @@ namespace Perihelion::VenueLayout
 
 			for (int32 Rail = 0; Rail < RailCount; ++Rail)
 			{
-				All.Add({.Type = {.Length = RootTrussLength}, .Centre = RailRests()[Rail], .Parent = ETrussParent::Rail, .ParentIndex = Rail});
+				All.Add({.Type = {.Length = RootTrussLength}, .Carrier = ECarrier::Rail, .CarrierIndex = Rail});
 			}
 
 			for (int32 Row = 0; Row < RoofTrussCount; ++Row)
@@ -148,7 +146,7 @@ namespace Perihelion::VenueLayout
 
 			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
 			{
-				All.Add({.Type = {.Length = RootTrussLength}, .Centre = FlownRests()[Batten], .Parent = ETrussParent::FlownBatten, .ParentIndex = Batten});
+				All.Add({.Type = {.Length = RootTrussLength}, .Carrier = ECarrier::FlownBatten, .CarrierIndex = Batten});
 			}
 
 			for (const FWash& Wash : Washes())
@@ -184,64 +182,28 @@ namespace Perihelion::VenueLayout
 		return Built;
 	}
 
-	TConstArrayView<FVector> RailRests()
-	{
-		static const TArray<FVector> Built = [] {
-			TArray<FVector> Rests;
-
-			for (int32 Offset = -3; Offset <= 3; ++Offset)
-			{
-				Rests.Add(RailRest(Offset));
-			}
-
-			return Rests;
-		}();
-
-		return Built;
-	}
-
-	TConstArrayView<FVector> FlownRests()
-	{
-		static const TArray<FVector> Built = [] {
-			TArray<FVector> Rests;
-
-			for (int32 Bank = 0; Bank < FlownBankCount; ++Bank)
-			{
-				for (const double Offset : Bank % 2 == 0 ? TArray<double>{5.0, 15.0, 25.0} : TArray<double>{10.0, 20.0})
-				{
-					for (const double Side : {-1.0, 1.0})
-					{
-						Rests.Add(FVector(Side * Offset, 16.0, FirstBankZ + BankSpacing * Bank));
-					}
-				}
-			}
-
-			return Rests;
-		}();
-
-		return Built;
-	}
-
 	TConstArrayView<FHoist> Hoists()
 	{
 		static const TArray<FHoist> Built = [] {
 			TArray<FHoist> All;
 
-			const auto Suspend = [&All](const ETrussParent Parent, const int32 Index, const FVector& Rest, const double PinHeight) {
+			const auto Suspend = [&All](const ECarrier Carrier, const int32 Index, const double PinHeight) {
+				const FVector Rest = CarrierRest(Carrier, Index);
+
 				for (const double X : {-PinOffset, PinOffset})
 				{
-					All.Add({.Parent = Parent, .ParentIndex = Index, .Pin = FVector(X, PinHeight, PinDepth), .Anchor = FVector(Rest.X + X, AnchorHeight, Rest.Z + PinDepth)});
+					All.Add({.Carrier = Carrier, .CarrierIndex = Index, .Pin = FVector(X, PinHeight, PinDepth), .Anchor = FVector(Rest.X + X, AnchorHeight, Rest.Z + PinDepth)});
 				}
 			};
 
 			for (int32 Rail = 0; Rail < RailCount; ++Rail)
 			{
-				Suspend(ETrussParent::Rail, Rail, RailRests()[Rail], RailPinHeight);
+				Suspend(ECarrier::Rail, Rail, RailPinHeight);
 			}
 
 			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
 			{
-				Suspend(ETrussParent::FlownBatten, Batten, FlownRests()[Batten], FlownPinHeight);
+				Suspend(ECarrier::FlownBatten, Batten, FlownPinHeight);
 			}
 
 			return All;
@@ -404,14 +366,9 @@ namespace Perihelion::VenueLayout
 		return Built;
 	}
 
-	FTransform RootTransform(const FVector& Rest, const FTrussState& State)
+	FTransform CableTransform(const FHoist& Hoist, const FTrussState& Carrier)
 	{
-		return FTransform(FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(State.Tilt)), FVector(Rest.X, State.Height, Rest.Z));
-	}
-
-	FTransform CableTransform(const FHoist& Hoist, const FTransform& Root)
-	{
-		const FVector Pin = Root.TransformPosition(Hoist.Pin);
+		const FVector Pin = RigLayout::CarrierTransform(Hoist.Carrier, Hoist.CarrierIndex, Carrier).TransformPosition(Hoist.Pin);
 		const FVector Span = Hoist.Anchor - Pin;
 
 		return FTransform(FQuat::FindBetweenNormals(FVector::YAxisVector, Span.GetSafeNormal()), (Pin + Hoist.Anchor) / 2.0, FVector(1.0, Span.Size(), 1.0));

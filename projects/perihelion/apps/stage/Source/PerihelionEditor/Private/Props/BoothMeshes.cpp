@@ -2,34 +2,26 @@
 
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAttributeSet.h"
-#include "GeometryScript/MeshNormalsFunctions.h"
-#include "GeometryScript/MeshPrimitiveFunctions.h"
+#include "DynamicMesh/MeshNormals.h"
 #include "Math/RandomStream.h"
-#include "UDynamicMesh.h"
 
-#include "Perihelion/Private/Props/PropsLayout.h"
+#include "PropsLayout.h"
 #include "StageSpace.h"
 
 namespace Perihelion::BoothMeshes
 {
 	namespace
 	{
-		constexpr int32 Body = FinishId(EFinish::CoatedBody);
-		constexpr int32 Trim = FinishId(EFinish::MachinedTrim);
-		constexpr int32 Matte = FinishId(EFinish::Matte);
-		constexpr int32 Aluminium = FinishId(EFinish::BrushedAluminium);
-		constexpr int32 Composite = FinishId(EFinish::DarkComposite);
-
-		/** A turn about an axis of the plan, degrees. */
-		FQuat Turn(const FVector& Axis, const double Degrees)
-		{
-			return FQuat(Axis, FMath::DegreesToRadians(Degrees));
-		}
+		constexpr int32 Body = FinishMaterialId(EFinish::CoatedBody);
+		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
+		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
+		constexpr int32 Aluminium = FinishMaterialId(EFinish::BrushedAluminium);
+		constexpr int32 Composite = FinishMaterialId(EFinish::DarkComposite);
 
 		/** The console between the players, around its foot: five channels of knobs, faders and meters, a crossfader and the leads to the players. */
-		FPropsModel Console()
+		FPlanModel Console()
 		{
-			FPropsModel Model;
+			FPlanModel Model = FPlanModel::ForProp();
 			Model.Block(FVector::ZeroVector, FVector(0.461, 0.139, 0.81), 0.027, Body);
 
 			for (int32 Channel = -2; Channel <= 2; ++Channel)
@@ -41,7 +33,7 @@ namespace Perihelion::BoothMeshes
 					const double Z = 0.302 - 0.071 * Knob;
 					Model.Drum(FVector(X, 0.087, Z), FVector::YAxisVector, 0.024, 0.033, 0.004, Matte);
 					Model.Drum(FVector(X, 0.106, Z), FVector::YAxisVector, 0.021, 0.014, 0.004, Trim);
-					Model.Block(FVector(X, 0.114, Z - 0.012), FVector(0.004, 0.003, 0.014), 0.0, Knob == 0 ? FinishId(EFinish::LitControlAmber) : FinishId(EFinish::StageTintedMarker));
+					Model.Block(FVector(X, 0.114, Z - 0.012), FVector(0.004, 0.003, 0.014), 0.0, Knob == 0 ? FinishMaterialId(EFinish::LitControlAmber) : FinishMaterialId(EFinish::StageTintedMarker));
 				}
 
 				Model.Block(FVector(X, 0.071, -0.208), FVector(0.009, 0.006, 0.173), 0.0, Matte);
@@ -49,7 +41,7 @@ namespace Perihelion::BoothMeshes
 
 				for (int32 Segment = 0; Segment < 9; ++Segment)
 				{
-					const int32 Lit = Segment < 5 ? FinishId(EFinish::LitControlGreen) : Segment < 7 ? FinishId(EFinish::LitControlAmber) : Matte;
+					const int32 Lit = Segment < 5 ? FinishMaterialId(EFinish::LitControlGreen) : Segment < 7 ? FinishMaterialId(EFinish::LitControlAmber) : Matte;
 					Model.Block(FVector(X + 0.032, 0.071, 0.047 + 0.018 * Segment), FVector(0.007, 0.004, 0.011), 0.0, Lit);
 				}
 			}
@@ -67,9 +59,9 @@ namespace Perihelion::BoothMeshes
 		}
 
 		/** A monitor stack's steel saddle, in the stack's frame: a plinth, a cradle, two side cheeks with the rack's tilt pivots and raked struts. */
-		FPropsModel Saddle()
+		FPlanModel Saddle()
 		{
-			FPropsModel Model;
+			FPlanModel Model = FPlanModel::ForProp();
 			Model.Block(FVector(0.0, 0.066, 0.02), FVector(1.17, 0.132, 0.92), 0.026, Matte);
 			Model.Block(FVector(0.0, 0.21, 0.03), FVector(1.075, 0.206, 0.71), 0.023, Body);
 
@@ -84,9 +76,9 @@ namespace Perihelion::BoothMeshes
 		}
 
 		/** The straps that couple a stack's three cabinets, in the rack's frame. */
-		FPropsModel Straps()
+		FPlanModel Straps()
 		{
-			FPropsModel Model;
+			FPlanModel Model = FPlanModel::ForProp();
 
 			for (const double Side : {-1.0, 1.0})
 			{
@@ -103,7 +95,7 @@ namespace Perihelion::BoothMeshes
 		}
 
 		/** The operator's accessories on the desk: patch leads, two side units with keys, the handheld mic on its rest and a bottle on a coaster. */
-		void AddAccessories(FPropsModel& Model)
+		void AddAccessories(FPlanModel& Model)
 		{
 			for (const double Side : {-1.0, 1.0})
 			{
@@ -136,7 +128,7 @@ namespace Perihelion::BoothMeshes
 				Ball.Add(FVector2D(0.052 * FMath::Cos(Angle), 0.052 * FMath::Sin(Angle)));
 			}
 
-			Model.Turned(Mic + FVector(0.0, 0.001, 0.269), FVector::ZAxisVector, Ball, FinishId(EFinish::PerforatedGrille));
+			Model.Turned(Mic + FVector(0.0, 0.001, 0.269), FVector::ZAxisVector, Ball, FinishMaterialId(EFinish::PerforatedGrille));
 			Model.Ring(Mic + FVector(0.0, 0.001, 0.268), FVector::ZAxisVector, 0.051, 0.003, Trim);
 
 			Model.Drum(FVector(-1.35, 3.412, -2.692), FVector::YAxisVector, 0.085, 0.01, 0.003, Matte);
@@ -146,9 +138,9 @@ namespace Perihelion::BoothMeshes
 		}
 
 		/** Sets the material id of the triangles of a mesh whose normal points up to `Worktop`. */
-		void ShadeTops(UDynamicMesh& Mesh)
+		void ShadeTops(FPlanModel& Model)
 		{
-			Mesh.EditMesh([](UE::Geometry::FDynamicMesh3& Editable) {
+			Model.Reshape([](UE::Geometry::FDynamicMesh3& Editable) {
 				UE::Geometry::FDynamicMeshMaterialAttribute* const MaterialIds = Editable.Attributes()->GetMaterialID();
 
 				for (const int32 Triangle : Editable.TriangleIndicesItr())
@@ -162,9 +154,9 @@ namespace Perihelion::BoothMeshes
 		}
 	}
 
-	FPropsModel Player()
+	FPlanModel Player()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		Model.Block(FVector::ZeroVector, FVector(0.565, 0.103, 0.768), 0.035, Body);
 		Model.Block(FVector(0.0, 0.053, 0.0), FVector(0.551, 0.028, 0.752), 0.012, Matte);
 
@@ -175,7 +167,7 @@ namespace Perihelion::BoothMeshes
 		Model.Drum(Platter + FVector(0.0, 0.115, 0.0), FVector::YAxisVector, 0.165, 0.014, 0.003, Aluminium);
 		Model.Drum(Platter + FVector(0.0, 0.124, 0.0), FVector::YAxisVector, 0.071, 0.008, 0.002, Body);
 
-		for (const auto& [Radius, Material] : {TPair<double, int32>(0.178, Trim), TPair<double, int32>(0.151, Trim), TPair<double, int32>(0.069, FinishId(EFinish::StageTintedMarker)), TPair<double, int32>(0.052, Trim)})
+		for (const auto& [Radius, Material] : {TPair<double, int32>(0.178, Trim), TPair<double, int32>(0.151, Trim), TPair<double, int32>(0.069, FinishMaterialId(EFinish::StageTintedMarker)), TPair<double, int32>(0.052, Trim)})
 		{
 			Model.Ring(Platter + FVector(0.0, 0.127, 0.0), FVector::YAxisVector, Radius, 0.0025, Material);
 		}
@@ -187,7 +179,7 @@ namespace Perihelion::BoothMeshes
 		}
 
 		// The performance pads, each with a lit strip in the cue colours.
-		const int32 PadColours[] = {FinishId(EFinish::LitControlCyan), FinishId(EFinish::LitControlAmber), FinishId(EFinish::LitControlCyan), FinishId(EFinish::LitControlGreen)};
+		const int32 PadColours[] = {FinishMaterialId(EFinish::LitControlCyan), FinishMaterialId(EFinish::LitControlAmber), FinishMaterialId(EFinish::LitControlCyan), FinishMaterialId(EFinish::LitControlGreen)};
 
 		for (int32 Pad = 0; Pad < 8; ++Pad)
 		{
@@ -197,7 +189,7 @@ namespace Perihelion::BoothMeshes
 		}
 
 		// The play and cue buttons, lit rings round machined caps.
-		for (const auto& [Z, Material] : {TPair<double, int32>(-0.307, FinishId(EFinish::LitControlGreen)), TPair<double, int32>(-0.207, FinishId(EFinish::LitControlAmber))})
+		for (const auto& [Z, Material] : {TPair<double, int32>(-0.307, FinishMaterialId(EFinish::LitControlGreen)), TPair<double, int32>(-0.207, FinishMaterialId(EFinish::LitControlAmber))})
 		{
 			Model.Drum(FVector(0.224, 0.082, Z), FVector::YAxisVector, 0.037, 0.018, 0.004, Trim);
 			Model.Drum(FVector(0.224, 0.092, Z), FVector::YAxisVector, 0.033, 0.011, 0.003, Matte);
@@ -209,12 +201,12 @@ namespace Perihelion::BoothMeshes
 
 		for (int32 Button = 0; Button < 7; ++Button)
 		{
-			Model.Block(FVector(0.228, 0.077, -0.12 + 0.043 * Button), FVector(0.044, 0.014, 0.024), 0.005, Button == 4 ? FinishId(EFinish::LitControlCyan) : Body);
+			Model.Block(FVector(0.228, 0.077, -0.12 + 0.043 * Button), FVector(0.044, 0.014, 0.024), 0.005, Button == 4 ? FinishMaterialId(EFinish::LitControlCyan) : Body);
 		}
 
 		// The screen's housing on two posts, its waveform facing the operator.
 		Model.Block(FVector(0.0, 0.129, 0.288), FVector(0.409, 0.221, 0.038), 0.015, Body);
-		Model.Plane(FVector2D(0.384, 0.185), FTransform(Turn(FVector::YAxisVector, 180.0), FVector(0.0, 0.135, 0.268)), FinishId(EFinish::WaveformScreen));
+		Model.Plane(FVector2D(0.384, 0.185), FTransform(FPlanModel::Turn(FVector::YAxisVector, 180.0), FVector(0.0, 0.135, 0.268)), FinishMaterialId(EFinish::WaveformScreen));
 
 		for (const double Side : {-1.0, 1.0})
 		{
@@ -224,10 +216,10 @@ namespace Perihelion::BoothMeshes
 		return Model;
 	}
 
-	FPropsModel PlayerRails()
+	FPlanModel PlayerRails()
 	{
-		FPropsModel Model;
-		const int32 Red = FinishId(EFinish::RedAnodised);
+		FPlanModel Model = FPlanModel::ForProp();
+		const int32 Red = FinishMaterialId(EFinish::RedAnodised);
 
 		for (const double Side : {-1.0, 1.0})
 		{
@@ -239,14 +231,14 @@ namespace Perihelion::BoothMeshes
 		return Model;
 	}
 
-	FPropsModel MonitorCabinet()
+	FPlanModel MonitorCabinet()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		Model.Block(FVector::ZeroVector, FVector(1.06, 0.332, 0.49), 0.032, Matte);
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			Model.Block(FVector(Side * 0.35, 0.0, -0.249), FVector(0.333, 0.301, 0.02), 0.012, FinishId(EFinish::FineGrille));
+			Model.Block(FVector(Side * 0.35, 0.0, -0.249), FVector(0.333, 0.301, 0.02), 0.012, FinishMaterialId(EFinish::FineGrille));
 			Model.Block(FVector(Side * 0.526, 0.0, -0.009), FVector(0.025, 0.32, 0.49), 0.009, Composite);
 			Model.Block(FVector(Side * 0.538, 0.0, 0.035), FVector(0.01, 0.101, 0.208), 0.005, Body);
 			Model.Block(FVector(Side * 0.54, 0.0, 0.03), FVector(0.012, 0.064, 0.151), 0.006, Matte);
@@ -268,13 +260,13 @@ namespace Perihelion::BoothMeshes
 
 		Model.Block(FVector(0.0, 0.0, -0.248), FVector(0.352, 0.297, 0.009), 0.004, Matte);
 		Model.Block(FVector(0.0, 0.0, -0.256), FVector(0.093, 0.233, 0.01), 0.004, Matte);
-		Model.Ring(FVector(0.425, 0.087, -0.266), FVector::ZAxisVector, 0.016, 0.004, FinishId(EFinish::Brass));
+		Model.Ring(FVector(0.425, 0.087, -0.266), FVector::ZAxisVector, 0.016, 0.004, FinishMaterialId(EFinish::Brass));
 		return Model;
 	}
 
-	FPropsModel Booth()
+	FPlanModel Booth()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 		Model.Append(Console(), FTransform(PropsLayout::Console()));
 
 		// The edge rail round the desk's front.
@@ -290,19 +282,19 @@ namespace Perihelion::BoothMeshes
 			Model.Rod(Rail + FVector(Side * 4.48, 0.0, -0.164), Rail + FVector(Side * 4.48, 0.0, 1.14), 0.024, Body);
 		}
 
-		const FPropsModel StackSaddle = Saddle();
-		const FPropsModel RackStraps = Straps();
+		const FPlanModel StackSaddle = Saddle();
+		const FPlanModel RackStraps = Straps();
 
 		for (const int32 Side : {-1, 1})
 		{
 			const PropsLayout::FMonitorStack Stack = PropsLayout::MonitorStack(Side);
-			const FTransform Frame(Turn(FVector::YAxisVector, Stack.Yaw), Stack.Position);
-			const FTransform Rack(Turn(FVector::XAxisVector, Stack.RackTilt), Stack.RackPosition);
+			const FTransform Frame(FPlanModel::Turn(FVector::YAxisVector, Stack.Yaw), Stack.Position);
+			const FTransform Rack(FPlanModel::Turn(FVector::XAxisVector, Stack.RackTilt), Stack.RackPosition);
 			Model.Append(StackSaddle, Frame);
 			Model.Append(RackStraps, Rack * Frame);
 
 			// The speaker leads from each cabinet's jack down to the saddle's plinth.
-			FPropsModel Leads;
+			FPlanModel Leads = FPlanModel::ForProp();
 
 			for (int32 Cabinet = 0; Cabinet < 3; ++Cabinet)
 			{
@@ -317,26 +309,26 @@ namespace Perihelion::BoothMeshes
 		return Model;
 	}
 
-	FPropsModel BoothBlocks()
+	FPlanModel BoothBlocks()
 	{
-		FPropsModel Model;
+		FPlanModel Model = FPlanModel::ForProp();
 
 		for (const FBox& Box : {PropsLayout::BoothBox(), PropsLayout::Desk()})
 		{
 			Model.Block(Box.GetCenter(), Box.GetSize(), 0.0, static_cast<int32>(EBoothBlockSurface::Black));
 		}
 
-		ShadeTops(Model.Mesh());
+		ShadeTops(Model);
 		return Model;
 	}
 
-	FPropsModel Skirt()
+	FPlanModel Skirt()
 	{
 		// The drape in its own frame: 3.28 m wide and .948 m deep, gathered on the desk's edge into 24 folds that deepen toward the hem.
 		constexpr double Width = 3.28;
 		constexpr double Depth = 0.948;
 		constexpr int32 Folds = 24;
-		FPropsModel Drape;
+		FPlanModel Drape = FPlanModel::ForProp();
 		Drape.Plane(FVector2D(Width, Depth), FTransform::Identity, 0, 240, 48);
 		FRandomStream Gathering(0x5C1A7);
 		TArray<double> FoldPhases;
@@ -346,7 +338,7 @@ namespace Perihelion::BoothMeshes
 			FoldPhases.Add(Gathering.FRandRange(-0.6, 0.6));
 		}
 
-		Drape.Mesh().EditMesh([&FoldPhases](UE::Geometry::FDynamicMesh3& Editable) {
+		Drape.Reshape([&FoldPhases](UE::Geometry::FDynamicMesh3& Editable) {
 			for (const int32 Vertex : Editable.VertexIndicesItr())
 			{
 				const FVector3d Point = Editable.GetVertex(Vertex) / StageSpace::CentimetresPerMetre;
@@ -359,19 +351,19 @@ namespace Perihelion::BoothMeshes
 				const double Offset = 0.036 + Swing * FMath::Sin(UE_TWO_PI * Across + Phase) + Sway;
 				Editable.SetVertex(Vertex, FVector3d(Point.X, Point.Y, Offset) * StageSpace::CentimetresPerMetre);
 			}
+
+			UE::Geometry::FMeshNormals::InitializeOverlayToPerVertexNormals(Editable.Attributes()->PrimaryNormals());
 		});
 
-		UGeometryScriptLibrary_MeshNormalsFunctions::SetPerVertexNormals(&Drape.Mesh());
-
 		// The back face, a cloth's thickness behind, so the drape shows from both sides.
-		FPropsModel Back;
+		FPlanModel Back = FPlanModel::ForProp();
 		Back.Append(Drape, FTransform(FVector(0.0, 0.0, -0.003)));
-		Back.Mesh().EditMesh([](UE::Geometry::FDynamicMesh3& Editable) {
+		Back.Reshape([](UE::Geometry::FDynamicMesh3& Editable) {
 			Editable.ReverseOrientation(true);
 		});
 
-		FPropsModel Model;
-		const FTransform Hang(Turn(FVector::YAxisVector, 180.0), FVector(0.0, 2.926, -3.038));
+		FPlanModel Model = FPlanModel::ForProp();
+		const FTransform Hang(FPlanModel::Turn(FVector::YAxisVector, 180.0), FVector(0.0, 2.926, -3.038));
 		Model.Append(Drape, Hang);
 		Model.Append(Back, Hang);
 		return Model;
