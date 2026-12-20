@@ -1,9 +1,10 @@
-import { Array, Function, Match, Option, pipe, Record, Schema, Struct } from 'effect';
+import { Array, Function, Match, Option, pipe, Record, Schema, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { builtinTaken, inCurrentShell, shellAfterScript, SOURCING } from '#src/features/invocation/model/current-shell.ts';
 import { Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { heldInput, scriptOutput } from '#src/features/invocation/model/produced-text.ts';
-import { assignVariables, changeDirectory, resolveFrom, type Shell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
+import { assignVariables, changeDirectory, lostShell, resolveFrom, type Shell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
 import { recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
@@ -55,6 +56,14 @@ const prefixEnvironment = (assignments: readonly Assignment[], lookup: VariableL
 };
 
 /**
+ * Whether the text of a word still holds an expansion or a substitution (`$X`, `$(…)`, a backtick), which the walk
+ * keeps as written where it cannot know its value.
+ */
+const expandsInText = (text: string) => {
+  return pipe(text, String.includes('$')) || pipe(text, String.includes('`'));
+};
+
+/**
  * The folder a command runs in: none on a remote host, the folder of `env -C` or `sudo -D`, or the shell's.
  */
 const commandFolder = ({ remote, shell }: Scope, unwrapped: Unwrapped) => {
@@ -67,6 +76,10 @@ const commandFolder = ({ remote, shell }: Scope, unwrapped: Unwrapped) => {
       return shell.cwd;
     },
     onSome: (folder) => {
+      if (expandsInText(folder)) {
+        return Option.none<string>();
+      }
+
       return resolveFrom(shell.cwd, folder);
     },
   });
@@ -192,18 +205,25 @@ const derivedScript = (command: SimpleCommand, unwrapped: Unwrapped) => {
 };
 
 /**
- * The shell after a command: moved by `cd`, `pushd` or `popd`, or as it was.
+ * The shell after a command: moved by `cd`, `pushd` or `popd` (behind `command` or `builtin` too), lost after a script
+ * it sources or a function the line defined that moves, or as it was.
  */
 const shellAfter = (command: SimpleCommand, unwrapped: Unwrapped, { lookup, shell }: Scope) => {
-  if (unwrapped.consumed > 0) {
+  const { program, taken } = builtinTaken(unwrapped);
+
+  if (!inCurrentShell(unwrapped)) {
     return shell;
+  }
+
+  if (Array.contains(SOURCING, program) || Array.contains(shell.movers, program)) {
+    return lostShell(shell);
   }
 
   return Option.getOrElse(
     changeDirectory(shell, lookup, {
-      args: Array.drop(command.words, 1),
-      program: Option.getOrElse(Array.head(unwrapped.argv), Function.constant('')),
-      texts: Array.drop(unwrapped.argv, 1),
+      args: Array.drop(command.words, unwrapped.consumed + taken),
+      program,
+      texts: Array.drop(unwrapped.argv, taken),
     }),
     Function.constant(shell),
   );
@@ -218,6 +238,37 @@ const unchanged = (shell: Shell): SimpleOutcome => {
     shell,
     stage: Option.none(),
   };
+};
+
+/**
+ * What walking the script a wrapper runs takes: the script's text and wrappers, the shell it starts from and the walk.
+ */
+interface ScriptWalk {
+  readonly derivation: {
+    readonly text: string;
+    readonly wrappers: readonly Wrapper[];
+  };
+  readonly shell: Shell;
+  readonly walk: Walk;
+}
+
+/**
+ * Walks the script a wrapper of a command runs, parsed again, from the shell the walk is in; gives the outcome of the
+ * command, with the shell after it (`shellAfterScript`).
+ */
+const walkedScript = (command: SimpleCommand, unwrapped: Unwrapped, { derivation, shell, walk }: ScriptWalk) => {
+  const after = walkDerived(walk, shell, {
+    ...derivation,
+    remote: unwrapped.remote,
+    span: command.span,
+  });
+
+  return unchanged(
+    shellAfterScript(command, unwrapped, {
+      after,
+      shell,
+    }),
+  );
 };
 
 /**
@@ -249,13 +300,11 @@ export const walkSimpleCommand = (command: SimpleCommand, shell: Shell, walk: Wa
       };
     },
     onSome: (derivation) => {
-      walkDerived(walk, shell, {
-        ...derivation,
-        remote: unwrapped.remote,
-        span: command.span,
+      return walkedScript(command, unwrapped, {
+        derivation,
+        shell,
+        walk,
       });
-
-      return unchanged(shell);
     },
   });
 };

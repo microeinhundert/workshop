@@ -4,54 +4,10 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Option, Path, Result } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
-import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR } from '#src/features/worktree/lib/main-checkout-commands-constructor.ts';
 import { inMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
-import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
-import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { bashIn } from '#tests/helpers/protected-project.ts';
+import { decide, denial, repositoryWithTwoWorktrees } from '#tests/helpers/main-checkout-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-
-/**
- * Runs the Policy with the given options on a Bash call of the command from the folder, placed there as the kit places
- * a configured Policy.
- */
-const decide = Effect.fnUntraced(function* (
-  cwd: string,
-  command: string,
-  options: {
-    readonly decision?: 'ask' | 'deny';
-  } = {},
-) {
-  const rule = yield* Effect.fromResult(MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR.requireRule(options));
-
-  return yield* rule.run(bashIn(cwd, command)).pipe(placedAt(cwd));
-});
-
-/**
- * A repository with a linked worktree below `.claude/worktrees/agent` and a second one beside it, `other`.
- */
-const repositoryWithTwoWorktrees = Effect.fnUntraced(function* () {
-  const path = yield* Path.Path;
-  const world = yield* repositoryWithWorktree(false);
-  const other = path.join(world.main, '.claude', 'worktrees', 'other');
-
-  yield* git(world.main, ['worktree', 'add', '--quiet', '--detach', other]);
-
-  return {
-    ...world,
-    other,
-  };
-});
-
-/**
- * The Deny a Decision is, failing the test for any other answer.
- */
-const denial = (decision: Decision) => {
-  assert.strictEqual(decision._tag, 'Deny');
-
-  return Option.liftPredicate(decision, DecisionSchema.guards.Deny);
-};
 
 layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
   it.effect('is a built-in constructor named main-checkout-commands that runs on Bash calls before they run', () => {
@@ -150,7 +106,7 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
       const passing = yield* decide(worktree, `cd ${main} && cd ${worktree} && ls`);
 
       assert.strictEqual(Option.getOrThrow(denial(ending)).fix, `cd ${worktree}/projects/site`);
-      assert.include(Option.getOrThrow(denial(ending)).reason, 'leaves the shell in the main checkout');
+      assert.include(Option.getOrThrow(denial(ending)).reason, `leaves the shell in ${main}/projects/site, in the main checkout`);
       assert.strictEqual(pushed._tag, 'Deny');
       assert.strictEqual(passing._tag, 'Allow');
     });
@@ -257,6 +213,16 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
     });
   });
 
+  it.effect('refuses a line that ends in a folder a variable names, which the walk follows from the line', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+
+      const decision = yield* decide(worktree, `D=${main}/projects; cd $D`);
+
+      assert.strictEqual(Option.getOrThrow(denial(decision)).fix, `cd ${worktree}/projects`);
+    });
+  });
+
   it.effect('asks instead of refusing with the decision option set to ask', () => {
     return Effect.gen(function* () {
       const { main, worktree } = yield* repositoryWithTwoWorktrees();
@@ -269,7 +235,7 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
     });
   });
 
-  it.effect('names ask as a loosening of a refusing central entry', () => {
+  it.effect('names ask, and allow for what it cannot judge, as loosenings of a refusing central entry', () => {
     return Effect.sync(() => {
       const loosened = MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR.requireLoosenings(
         {},
@@ -285,8 +251,16 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
         {},
       );
 
+      const allowed = MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR.requireLoosenings(
+        {
+          unknown: 'refuse',
+        },
+        {},
+      );
+
       assert.deepStrictEqual(loosened, Result.succeed(['decision: ask in place of deny']));
       assert.deepStrictEqual(kept, Result.succeed([]));
+      assert.deepStrictEqual(allowed, Result.succeed(['unknown: allow in place of refuse']));
     });
   });
 });

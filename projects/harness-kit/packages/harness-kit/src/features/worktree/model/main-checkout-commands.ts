@@ -1,6 +1,6 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Array, Effect, type Path, Schema } from 'effect';
+import { Array, Data, Effect, type Path, Schema } from 'effect';
 
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
@@ -16,6 +16,12 @@ export const MainCheckoutCommandsOptionsSchema = Schema.Struct({
       description: 'What the Policy answers for a command that runs in the main checkout: `deny` refuses it, `ask` lets the user confirm it (`deny` when absent).',
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed<'deny'>('deny'))),
+  unknown: Schema.Literals(['allow', 'refuse'])
+    .annotate({
+      description:
+        'What the Policy answers for a command it cannot judge (a folder named by a variable, a command substitution or `cd -`, a line that ends somewhere it cannot follow, a line the parser reads only in part): `allow` lets it through, `refuse` answers as `decision` says, with a fix that names a form it can judge, such as the folder written as an absolute path (`allow` when absent).',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed<'allow'>('allow'))),
 });
 
 /**
@@ -24,14 +30,14 @@ export const MainCheckoutCommandsOptionsSchema = Schema.Struct({
 export type MainCheckoutCommandsOptions = typeof MainCheckoutCommandsOptionsSchema.Type;
 
 /**
- * The ways the local options loosen the central ones: `ask` where the central ones deny.
+ * The ways the local options loosen the central ones: `ask` where the central ones deny, and `allow` where they refuse
+ * a command they cannot judge.
  */
 export const mainCheckoutCommandsLoosenings = (central: MainCheckoutCommandsOptions, local: MainCheckoutCommandsOptions) => {
-  if (central.decision === 'deny' && local.decision === 'ask') {
-    return ['decision: ask in place of deny'];
-  }
+  const decision = central.decision === 'deny' && local.decision === 'ask' ? ['decision: ask in place of deny'] : [];
+  const unknown = central.unknown === 'refuse' && local.unknown === 'allow' ? ['unknown: allow in place of refuse'] : [];
 
-  return Array.empty<string>();
+  return Array.appendAll(decision, unknown);
 };
 
 /**
@@ -59,41 +65,124 @@ export const inMainCheckout = (path: Path.Path, folder: string, { mainRoot, work
 };
 
 /**
- * What is wrong with a command, as the refusal tells it.
+ * How a line reaches the main checkout: a command that runs there, or the line leaving the shell there, where the next
+ * call starts.
+ */
+export type Reached = Data.TaggedEnum<{
+  readonly Leaves: {
+    /**
+     * The folder of the main checkout the line leaves the shell in.
+     */
+    readonly folder: string;
+  };
+  readonly Runs: {
+    /**
+     * The command, its words quoted as a shell reads them.
+     */
+    readonly command: string;
+  };
+}>;
+
+/**
+ * Builds and matches the ways a line reaches the main checkout.
+ */
+export const Reached = Data.taggedEnum<Reached>();
+
+/**
+ * What is wrong with a line, as the refusal tells it.
  */
 interface MainCheckoutCommand {
   /**
-   * The command, its words quoted as a shell reads them.
-   */
-  readonly command: string;
-  /**
-   * The same command aimed at the worktree, as the fix says it.
+   * The same line aimed at the worktree, as the fix says it.
    */
   readonly fix: string;
-  /**
-   * Whether the command is a `cd` or `pushd` that ends the line in the main checkout, rather than one that runs there.
-   */
-  readonly leaves: boolean;
   readonly mainRoot: string;
+  readonly reached: Reached;
   readonly worktree: string;
 }
 
 /**
- * The Decision for a command that runs in the main checkout: a refusal, or a question with the decision `ask`, that
- * names the command, the main checkout and the same command aimed at the worktree.
+ * The Decision with the given reason and fix: a refusal, or a question with the decision `ask`, which carries the fix
+ * in its reason.
  */
-export const mainCheckoutDecision = (decision: MainCheckoutCommandsOptions['decision'], found: MainCheckoutCommand): Decision => {
-  const where = found.leaves ? 'leaves the shell in' : 'runs in';
-  const reason = `\`${found.command}\` ${where} the main checkout (${found.mainRoot}) from the worktree ${found.worktree}, whose files the session and other agents are working on.`;
-
+const answered = (decision: MainCheckoutCommandsOptions['decision'], reason: string, fix: string): Decision => {
   if (decision !== 'ask') {
     return DecisionSchema.cases.Deny.make({
-      fix: found.fix,
+      fix,
       reason,
     });
   }
 
   return DecisionSchema.cases.Ask.make({
-    reason: `${reason} Run it in the worktree instead: ${found.fix}`,
+    reason: `${reason} Instead: ${fix}`,
+  });
+};
+
+/**
+ * What a reason says reaches the main checkout.
+ */
+const reaching: (reached: Reached) => string = Reached.$match({
+  Leaves: ({ folder }) => {
+    return `This line leaves the shell in ${folder}, in`;
+  },
+  Runs: ({ command }) => {
+    return `\`${command}\` runs in`;
+  },
+});
+
+/**
+ * The Decision for a line that reaches the main checkout: a refusal, or a question with the decision `ask`, that names
+ * the command or the line, the main checkout and the same line aimed at the worktree.
+ */
+export const mainCheckoutDecision = (decision: MainCheckoutCommandsOptions['decision'], found: MainCheckoutCommand): Decision => {
+  const reason = `${reaching(found.reached)} the main checkout (${found.mainRoot}) from the worktree ${found.worktree}, whose files the session and other agents are working on.`;
+
+  return answered(decision, reason, found.fix);
+};
+
+/**
+ * What the Policy cannot judge in a line: a command whose folder it cannot follow, with the same command in the
+ * worktree's root; a line that leaves the shell in a folder it cannot follow; or a line the parser reads only in part.
+ */
+export type Unjudged = Data.TaggedEnum<{
+  readonly End: {
+    readonly worktree: string;
+  };
+  readonly Folder: {
+    readonly command: string;
+    readonly fix: string;
+    readonly worktree: string;
+  };
+  readonly Partial: {
+    readonly worktree: string;
+  };
+}>;
+
+/**
+ * Builds and matches what the Policy cannot judge.
+ */
+export const Unjudged = Data.taggedEnum<Unjudged>();
+
+/**
+ * The Decision, with `unknown: "refuse"`, for a line the Policy cannot judge from the worktree: a refusal, or a
+ * question with the decision `ask`, whose fix names a form of the line the Policy can follow.
+ */
+export const unjudgedDecision = (decision: MainCheckoutCommandsOptions['decision'], unjudged: Unjudged): Decision => {
+  const cannot = `so the Policy cannot tell whether it reaches the main checkout from the worktree ${unjudged.worktree}.`;
+
+  return Unjudged.$match(unjudged, {
+    End: ({ worktree }) => {
+      return answered(
+        decision,
+        `This line leaves the shell in a folder a variable, a command substitution, \`cd -\` or a script it runs names, where the next call starts, ${cannot}`,
+        `write the folder as an absolute path, or end the line with cd ${worktree}`,
+      );
+    },
+    Folder: ({ command, fix }) => {
+      return answered(decision, `\`${command}\` runs in a folder a variable, a command substitution, \`cd -\` or a script it runs names, ${cannot}`, `write the folder as an absolute path, such as ${fix}`);
+    },
+    Partial: () => {
+      return answered(decision, `The parser reads only part of this command line, ${cannot}`, 'put the script in a file and run it with one plain command (bash <file>), or split the line into simpler commands');
+    },
   });
 };

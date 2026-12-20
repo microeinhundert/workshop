@@ -6,10 +6,12 @@ import type { Assignment, Word } from '#src/features/syntax/model/syntax-tree.ts
 
 /**
  * What the walk knows of the shell at a point of a command line: its folder (nothing once a `cd` went somewhere it
- * cannot follow), the folder before the last `cd`, the `pushd` stack and the variables the line assigned.
+ * cannot follow), the folder before the last `cd`, the `pushd` stack, the variables the line assigned and the functions
+ * it defined that move the shell.
  */
 export interface Shell {
   readonly cwd: Option.Option<string>;
+  readonly movers: readonly string[];
   readonly previous: Option.Option<string>;
   readonly stack: readonly Option.Option<string>[];
   readonly variables: HashMap.HashMap<string, Option.Option<string>>;
@@ -26,6 +28,7 @@ const DIRECTORY_FLAGS = /^-[LPe@]+$/u;
 export const makeShell = (location: Location): Shell => {
   return {
     cwd: Option.some(location.cwd),
+    movers: [],
     previous: Record.get(location.environment, 'OLDPWD'),
     stack: [],
     variables: HashMap.empty(),
@@ -117,6 +120,21 @@ const directoryOperand = (args: readonly Word[], texts: readonly string[]) => {
       return Array.get(args, index);
     }),
   );
+};
+
+/**
+ * The shell after something the walk cannot read moved it (a script it sources, a function that moves): in no folder it
+ * knows, before or behind.
+ */
+export const lostShell = (shell: Shell): Shell => {
+  return {
+    ...shell,
+    cwd: Option.none(),
+    previous: Option.none(),
+    stack: Array.map(shell.stack, () => {
+      return Option.none<string>();
+    }),
+  };
 };
 
 /**

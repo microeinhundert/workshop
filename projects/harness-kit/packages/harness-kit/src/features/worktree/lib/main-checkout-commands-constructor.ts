@@ -9,9 +9,10 @@ import { mainCheckoutCommandsLoosenings, MainCheckoutCommandsOptionsSchema } fro
 /**
  * The constructor `main-checkout-commands`: `{ "use": "main-checkout-commands", "id": "main-checkout-commands" }`
  * refuses a Bash command that an agent working in a linked git worktree (the payload's `cwd`) would run in the main
- * checkout of its repository: after a `cd`, `pushd` or `popd` the parser follows, or with `git -C`. A folder inside
- * another linked worktree, which usually lies below the main checkout, and one the parser cannot follow are not
- * reported, and a call from the main checkout, from outside a repository, from a worktree of a bare repository or
+ * checkout of its repository: after a `cd`, `pushd` or `popd` the parser follows, or with `git -C`, and a line that
+ * leaves the shell there. A folder inside another linked worktree, which usually lies below the main checkout, is not
+ * reported, and one the parser cannot follow only with `unknown: "refuse"`, whose fix names a form it can follow; a
+ * call from the main checkout, from outside a repository, from a worktree of a bare repository or
  * where git cannot list the worktrees is always allowed. The refusal names the command, the main checkout and the same
  * command aimed at the worktree's matching folder; with `decision: "ask"` the user confirms instead. It does not tell
  * reads from writes, since a command that starts in the main checkout can write whatever it reads. Where the gate

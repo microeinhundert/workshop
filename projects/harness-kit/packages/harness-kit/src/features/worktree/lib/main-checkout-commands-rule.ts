@@ -9,12 +9,12 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { directoriesOf } from '#src/features/worktree/api/checkout-heads.ts';
 import { worktreeList } from '#src/features/worktree/api/worktree-list.ts';
-import { type Checkouts, inMainCheckout, type MainCheckoutCommandsOptions, mainCheckoutDecision } from '#src/features/worktree/model/main-checkout-commands.ts';
-import { commandInWorktree, type FoundCommand } from '#src/features/worktree/model/main-checkout-fix.ts';
-import { gitFolder, resolvedPath } from '#src/shared/model/git-commands.ts';
+import { type Checkouts, inMainCheckout, type MainCheckoutCommandsOptions, mainCheckoutDecision, Reached, Unjudged, unjudgedDecision } from '#src/features/worktree/model/main-checkout-commands.ts';
+import { commandIn, moveTo, worktreeFolder } from '#src/features/worktree/model/main-checkout-fix.ts';
+import { gitFolder } from '#src/shared/model/git-commands.ts';
 import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
-import { type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
+import { type ScreenedCommand, type ScreenedLine, screenedLine } from '#src/shared/model/screened-commands.ts';
 
 /**
  * The folder with its symbolic links resolved, as git names the checkouts; the folder itself where it does not exist.
@@ -84,8 +84,20 @@ const movesFolder = (command: ScreenedCommand) => {
 };
 
 /**
+ * Whether a word holds an expansion or a substitution the shell replaces (`$X`, `$(…)`, a backtick, a leading `~`):
+ * parsed words keep those as written.
+ */
+const expands = (word: string) => {
+  if (pipe(word, String.startsWith('~'))) {
+    return true;
+  }
+
+  return pipe(word, String.includes('$')) || pipe(word, String.includes('`'));
+};
+
+/**
  * The folder a command runs in, followed through the shell's `cd`, `pushd` and `popd` and, for git, through `-C`; none
- * where the parser cannot follow it.
+ * where the parser cannot follow it, a `-C` that names its folder with an expansion included.
  */
 const folderOf = (command: ScreenedCommand) => {
   const isGit = Option.exists(Array.head(command.words), (program) => {
@@ -96,88 +108,166 @@ const folderOf = (command: ScreenedCommand) => {
     return command.cwd;
   }
 
-  return gitFolder(command.cwd, gitInvocation(Array.drop(command.words, 1)));
-};
+  const invocation = gitInvocation(Array.drop(command.words, 1));
 
-/**
- * The folder a `cd` or `pushd` moves the shell to, against the folder it runs in: none for a bare `cd` (home), `cd -`,
- * a `popd` and any move the parser cannot follow.
- */
-const movedTo = (command: ScreenedCommand) => {
-  const operand = Array.findFirst(Array.drop(command.words, 1), (word) => {
-    return !pipe(word, String.startsWith('-'));
+  const lost = Array.some(invocation.options, (option) => {
+    if (option.name !== '-C') {
+      return false;
+    }
+
+    return Option.exists(option.value, expands);
   });
 
-  const moves = Option.exists(Array.head(command.words), (program) => {
-    return program === 'cd' || program === 'pushd';
-  });
-
-  if (!moves) {
+  if (lost) {
     return Option.none<string>();
   }
 
-  return Option.flatMap(operand, (target) => {
-    return Option.map(command.cwd, (folder) => {
-      return resolvedPath(folder, target);
-    });
-  });
+  return gitFolder(command.cwd, invocation);
 };
 
 /**
- * The folder the Policy judges a command by: the folder it runs in for a program, the folder it moves to for a `cd` or
- * `pushd` that ends the line (`last`), and none for a move the line goes on from.
+ * Whether a command is judged by the folder it runs in: a local command that is not one of the
+ * {@link FOLDER_BUILTINS}, whose move the line's end judges.
  */
-const judgedFolder = (command: ScreenedCommand, last: Option.Option<ScreenedCommand>) => {
-  if (!movesFolder(command)) {
-    return folderOf(command);
-  }
-
-  return Option.filter(movedTo(command), () => {
-    return Option.exists(last, (final) => {
-      return final === command;
-    });
-  });
+const isJudged = (command: ScreenedCommand) => {
+  return !command.remote && !movesFolder(command);
 };
 
 /**
- * The command with its folder, resolved, where that folder ({@link judgedFolder}) lies in the main checkout's own
- * files.
+ * A folder, resolved, where it lies in the main checkout's own files.
  */
-const foundInMainCheckout = (checkouts: Checkouts, last: Option.Option<ScreenedCommand>) => {
-  return Effect.fnUntraced(function* (command: ScreenedCommand) {
-    const path = yield* Path.Path;
-    const leaves = movesFolder(command);
-    const folder = judgedFolder(command, last);
+const inMainCheckoutAt = Effect.fnUntraced(function* (checkouts: Checkouts, folder: string) {
+  const path = yield* Path.Path;
+  const real = yield* realFolder(folder);
 
-    if (Option.isNone(folder)) {
-      return Option.none<FoundCommand>();
-    }
-
-    const real = yield* realFolder(folder.value);
-
-    if (!inMainCheckout(path, real, checkouts)) {
-      return Option.none<FoundCommand>();
-    }
-
-    const found: FoundCommand = {
-      command,
-      folder: real,
-      leaves,
-    };
-
-    return Option.some(found);
+  return Option.liftPredicate(real, (resolved) => {
+    return inMainCheckout(path, resolved, checkouts);
   });
-};
+});
 
 /**
- * The first command of a line that runs in the main checkout's own files, or that ends the line there; the commands
- * after it are not looked at.
+ * A command that runs in the main checkout, with its folder there, resolved.
+ */
+interface Found {
+  readonly command: ScreenedCommand;
+  readonly folder: string;
+}
+
+/**
+ * The first command of a line that runs in the main checkout's own files; the commands after it are not looked at.
  */
 const firstInMainCheckout = (commands: readonly ScreenedCommand[], checkouts: Checkouts) => {
-  const found = foundInMainCheckout(checkouts, Array.last(commands));
+  return Effect.findFirstFilter(Array.filter(commands, isJudged), (command) => {
+    const folder = folderOf(command);
 
-  return Effect.findFirstFilter(commands, (command) => {
-    return Effect.map(found(command), Result.fromOption(Function.constVoid));
+    if (Option.isNone(folder)) {
+      return Effect.succeed(Result.failVoid);
+    }
+
+    const found = Effect.map(inMainCheckoutAt(checkouts, folder.value), (real) => {
+      return Option.map(real, (resolved): Found => {
+        return {
+          command,
+          folder: resolved,
+        };
+      });
+    });
+
+    return Effect.map(found, Result.fromOption(Function.constVoid));
+  });
+};
+
+/**
+ * How a line reaches the main checkout, with the fix that aims it at the worktree.
+ */
+interface Reaching {
+  readonly fix: string;
+  readonly reached: Reached;
+}
+
+/**
+ * How a line reaches the main checkout, if it does: its first command that runs there (the fix runs it in the
+ * worktree's matching folder), else the line leaving the shell there, where the next call starts (the fix moves to the
+ * worktree's matching folder).
+ */
+const reachingMainCheckout = Effect.fnUntraced(function* (line: ScreenedLine, checkouts: Checkouts) {
+  const path = yield* Path.Path;
+  const inside = yield* firstInMainCheckout(line.commands, checkouts);
+
+  if (Option.isSome(inside)) {
+    return Option.some<Reaching>({
+      fix: commandIn(inside.value.command, worktreeFolder(path, inside.value.folder, checkouts)),
+      reached: Reached.Runs({
+        command: CommandLine.display(inside.value.command.words),
+      }),
+    });
+  }
+
+  const ending = Option.isSome(line.end) ? yield* inMainCheckoutAt(checkouts, line.end.value) : Option.none<string>();
+
+  return Option.map(ending, (folder): Reaching => {
+    return {
+      fix: moveTo(worktreeFolder(path, folder, checkouts)),
+      reached: Reached.Leaves({
+        folder,
+      }),
+    };
+  });
+});
+
+/**
+ * What the Policy cannot judge in a line, the first such thing: a line the parser reads only in part, a command whose
+ * folder it cannot follow (with the same command in the worktree's root), or a line that leaves the shell in a folder
+ * it cannot follow.
+ */
+const unjudgedOf = (line: ScreenedLine, worktree: string): Option.Option<Unjudged> => {
+  const lost = Array.findFirst(Array.filter(line.commands, isJudged), (command) => {
+    return Option.isNone(folderOf(command));
+  });
+
+  if (!line.complete) {
+    return Option.some(
+      Unjudged.Partial({
+        worktree,
+      }),
+    );
+  }
+
+  if (Option.isSome(lost)) {
+    return Option.some(
+      Unjudged.Folder({
+        command: CommandLine.display(lost.value.words),
+        fix: commandIn(lost.value, worktree),
+        worktree,
+      }),
+    );
+  }
+
+  if (Option.isSome(line.end)) {
+    return Option.none();
+  }
+
+  return Option.some(
+    Unjudged.End({
+      worktree,
+    }),
+  );
+};
+
+/**
+ * The answer for a line that reaches the main checkout nowhere the Policy can see: with `unknown: "refuse"`, the
+ * refusal of what it cannot judge in it, else an Allow.
+ */
+const answerUnreached = (options: MainCheckoutCommandsOptions, line: ScreenedLine, worktree: string) => {
+  const unjudged = Option.filter(unjudgedOf(line, worktree), () => {
+    return options.unknown === 'refuse';
+  });
+
+  return Option.match(unjudged, {
+    onNone: Function.constant(DecisionSchema.cases.Allow.make({})),
+    onSome: (what) => {
+      return unjudgedDecision(options.decision, what);
+    },
   });
 };
 
@@ -203,18 +293,19 @@ export const mainCheckoutCommandsRule = (options: MainCheckoutCommandsOptions): 
       return DecisionSchema.cases.Allow.make({});
     }
 
-    const path = yield* Path.Path;
     const start = yield* commandStart(input.cwd);
-    const found = yield* firstInMainCheckout(screenedCommands(line.value, start), checkouts.value);
+    const screened = screenedLine(line.value, start);
+    const found = yield* reachingMainCheckout(screened, checkouts.value);
 
     return Option.match(found, {
-      onNone: Function.constant(DecisionSchema.cases.Allow.make({})),
-      onSome: (command) => {
+      onNone: () => {
+        return answerUnreached(options, screened, checkouts.value.worktree);
+      },
+      onSome: ({ fix, reached }) => {
         return mainCheckoutDecision(options.decision, {
-          command: CommandLine.display(command.command.words),
-          fix: commandInWorktree(path, command, checkouts.value),
-          leaves: command.leaves,
+          fix,
           mainRoot: checkouts.value.mainRoot,
+          reached,
           worktree: checkouts.value.worktree,
         });
       },

@@ -7,19 +7,6 @@ import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocat
 import type { ScreenedCommand } from '#src/shared/model/screened-commands.ts';
 
 /**
- * A command the Policy reports, with its folder in the main checkout, resolved.
- */
-export interface FoundCommand {
-  readonly command: ScreenedCommand;
-  readonly folder: string;
-  /**
-   * Whether it is a `cd` or `pushd` that ends the line in the main checkout, so that the shell's next call starts
-   * there, rather than a command that runs there.
-   */
-  readonly leaves: boolean;
-}
-
-/**
  * One global option of a git command, with its value.
  */
 type GitOption = GitInvocation['options'][number];
@@ -82,26 +69,33 @@ const folderNamingWords = (command: ScreenedCommand, target: string) => {
 };
 
 /**
- * The command aimed at the worktree's folder that stands where its folder stands in the main checkout, quoted so that a
- * shell runs it as written, with the `NAME=value` prefixes the line gave it: `cd <folder>` for a `cd` or `pushd` that
- * ends the line in the main checkout, `git -C <folder> …` for a git command that names its folder with `-C`, else
- * `cd <folder> && …`. A wrapper the command ran behind (`sudo`, `sh -c`) is left out.
+ * The folder of the worktree that stands where `folder` stands in the main checkout.
  */
-export const commandInWorktree = (path: Path.Path, found: FoundCommand, checkouts: Checkouts) => {
-  const target = path.join(checkouts.worktree, path.relative(checkouts.mainRoot, found.folder));
+export const worktreeFolder = (path: Path.Path, folder: string, checkouts: Checkouts) => {
+  return path.join(checkouts.worktree, path.relative(checkouts.mainRoot, folder));
+};
 
-  if (found.leaves) {
-    return `cd ${runnable([target])}`;
-  }
+/**
+ * The command run in `target`, quoted so that a shell runs it as written, with the `NAME=value` prefixes the line gave
+ * it: `git -C <target> …` for a git command that names its folder with `-C`, else `cd <target> && …`. A wrapper the
+ * command ran behind (`sudo`, `sh -c`) is left out.
+ */
+export const commandIn = (command: ScreenedCommand, target: string) => {
+  const prefix = assignments(command);
 
-  const prefix = assignments(found.command);
-
-  return Option.match(folderNamingWords(found.command, target), {
+  return Option.match(folderNamingWords(command, target), {
     onNone: () => {
-      return `cd ${runnable([target])} && ${Array.join([...prefix, runnable(found.command.words)], ' ')}`;
+      return `cd ${runnable([target])} && ${Array.join([...prefix, runnable(command.words)], ' ')}`;
     },
     onSome: (words) => {
       return Array.join([...prefix, runnable(words)], ' ');
     },
   });
+};
+
+/**
+ * The `cd` that moves the shell to `target`, as the fix of a line that leaves it in the main checkout says it.
+ */
+export const moveTo = (target: string) => {
+  return `cd ${runnable([target])}`;
 };

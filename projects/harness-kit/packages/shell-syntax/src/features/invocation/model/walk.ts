@@ -1,4 +1,4 @@
-import { Array, Function, MutableRef, Option, Result, Schema } from 'effect';
+import { Array, Function, MutableRef, Option, Predicate, Result, Schema } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
 import type { DerivedScript, FileRedirection, Invocation, Location, WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
@@ -19,6 +19,10 @@ export interface Walk {
   readonly derived: MutableRef.MutableRef<readonly DerivedScript[]>;
   readonly found: MutableRef.MutableRef<readonly Invocation[]>;
   readonly location: Location;
+  /**
+   * Whether a script a wrapper runs could be read only in part.
+   */
+  readonly partial: MutableRef.MutableRef<boolean>;
   readonly redirected: MutableRef.MutableRef<readonly FileRedirection[]>;
   readonly remote: boolean;
   readonly segment: Option.Option<Span>;
@@ -85,10 +89,17 @@ export const walkApart = (walk: Walk, scripts: readonly Script[], shell: Shell) 
 
 /**
  * Walks a script a wrapper runs from a string or its input, parsed again, behind the wrappers that led to it and with
- * the segment of the command that holds it.
+ * the segment of the command that holds it; gives the shell after it, which the caller keeps for a script that runs in
+ * the current shell (`eval`).
  */
-export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrappers }: Derivation) => {
-  const { script } = parse(text);
+export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrappers }: Derivation): Shell => {
+  const parsed = parse(text);
+  const script = parsed.script;
+
+  if (!Predicate.isTagged(parsed, 'Parsed')) {
+    MutableRef.set(walk.partial, true);
+  }
+
   const derivedWrappers = [...walk.wrappers, ...wrappers];
   const derivedRemote = walk.remote || remote;
 
@@ -101,7 +112,7 @@ export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrap
     }),
   );
 
-  walk.walkScript(script, shell, {
+  return walk.walkScript(script, shell, {
     ...walk,
     remote: derivedRemote,
     segment: Option.orElse(walk.segment, () => {

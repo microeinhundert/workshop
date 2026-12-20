@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array } from 'effect';
+import { Array, Option, pipe } from 'effect';
+import { ChildProcess } from 'effect/process';
 
 import { commandLineWalk, fileRedirections, invocations } from '#src/features/invocation/model/invocations.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
@@ -18,6 +19,27 @@ const derivedOf = (source: string) => {
         return Array.join(argv, ' ');
       }),
     };
+  });
+};
+
+/**
+ * The folder a command line started at `TEST_LOCATION` leaves the shell in.
+ */
+const endOf = (source: string) => {
+  return commandLineWalk(parse(source).script, TEST_LOCATION).end;
+};
+
+/**
+ * The folder each command of a command line started at `TEST_LOCATION` runs in, where the walk knows it.
+ */
+const folders = (source: string) => {
+  return Array.map(commandLineWalk(parse(source).script, TEST_LOCATION).invocations, ({ command }) => {
+    return pipe(
+      Option.liftPredicate(command, ChildProcess.isStandardCommand),
+      Option.flatMap(({ options }) => {
+        return Option.fromUndefinedOr(options.cwd);
+      }),
+    );
   });
 };
 
@@ -49,6 +71,41 @@ describe('commandLineWalk', () => {
 
   it('gives no derived script for a line that runs no script of a wrapper', () => {
     assert.deepStrictEqual(derivedOf('echo "$(date)" > out.txt; bash run.sh'), []);
+  });
+
+  it('gives the folder the line leaves the shell in, and none where a move cannot be followed', () => {
+    assert.deepStrictEqual(endOf('D=/srv; cd $D/app && ls'), Option.some('/srv/app'));
+    assert.deepStrictEqual(endOf('pushd /srv && popd'), Option.some(TEST_LOCATION.cwd));
+    assert.deepStrictEqual(endOf('(cd /srv); cd /srv & ssh host "cd /srv"'), Option.some(TEST_LOCATION.cwd));
+    assert.deepStrictEqual(endOf('cd "$(pick)"'), Option.none());
+    assert.deepStrictEqual(endOf('cd "$UNSET" && cd /srv'), Option.some('/srv'));
+  });
+
+  it('follows a move that runs in the current shell: eval, command and builtin', () => {
+    assert.deepStrictEqual(endOf("eval 'cd /srv'"), Option.some('/srv'));
+    assert.deepStrictEqual(endOf('eval cd /srv'), Option.some('/srv'));
+    assert.deepStrictEqual(endOf('command cd /srv'), Option.some('/srv'));
+    assert.deepStrictEqual(endOf('builtin cd /srv'), Option.some('/srv'));
+    assert.deepStrictEqual(endOf("sh -c 'cd /srv'"), Option.some(TEST_LOCATION.cwd));
+  });
+
+  it('loses the folder after a script it cannot read runs in the current shell, and after a function that moves', () => {
+    assert.deepStrictEqual(endOf('source env.sh'), Option.none());
+    assert.deepStrictEqual(endOf('. ./env.sh'), Option.none());
+    assert.deepStrictEqual(endOf('eval "$SETUP"'), Option.none());
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; go'), Option.none());
+    assert.deepStrictEqual(endOf('go() { cd /srv; }'), Option.some(TEST_LOCATION.cwd));
+    assert.deepStrictEqual(endOf('say() { echo hi; }; say'), Option.some(TEST_LOCATION.cwd));
+  });
+
+  it('runs a command after a function that moves, or behind env -C with an expansion, in no known folder', () => {
+    assert.deepStrictEqual(folders('go() { cd /srv; }; go; ls'), [Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd), Option.none()]);
+    assert.deepStrictEqual(folders('env -C "$X" ls'), [Option.none()]);
+  });
+
+  it('says whether a script a wrapper runs could be read only in part', () => {
+    assert.isTrue(commandLineWalk(parse("bash -c 'if true; then'").script, TEST_LOCATION).partial);
+    assert.isFalse(commandLineWalk(parse("bash -c 'ls'").script, TEST_LOCATION).partial);
   });
 
   it('finds what invocations and fileRedirections find, in one walk', () => {

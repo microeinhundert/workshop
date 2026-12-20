@@ -5,7 +5,9 @@ description: main-checkout-commands refuses a Bash command that an agent in a li
 
 Keep an agent in its own worktree. `main-checkout-commands` refuses a Bash command that would run in the main checkout of the repository while the agent works in a linked git worktree, the way `cd <main checkout> && npm install` does.
 
-<Callout title="Where it applies">Only a call from a linked worktree is checked. A call from the main checkout, from outside a repository, or from a folder the parser cannot follow is always allowed.</Callout>
+<Callout title="Where it applies">
+  Only a call from a linked worktree is checked. A call from the main checkout or from outside a repository is always allowed, and a command whose folder the parser cannot follow is allowed unless `unknown` is set to `refuse`.
+</Callout>
 
 <Callout title="API reference">The defaults and every option, with its type: [`main-checkout-commands`](/docs/reference/policies/main-checkout-commands).</Callout>
 
@@ -21,11 +23,25 @@ A refusal names the command, the main checkout's folder and the same command aim
 
 Set `decision` to `ask` and the user confirms the command instead of the agent being refused. A local entry may not loosen a central one's `deny` this way.
 
+## Refuse what it cannot judge
+
+The Policy follows a folder the line writes out, a variable the line itself sets, and a move behind `eval`, `command` or `builtin`. It cannot follow a folder that only exists when the command runs: `cd "$DIR"`, `cd "$(git rev-parse --show-toplevel)"`, `cd -`, `git -C "$X"` or `git -C ~/repo`, nor where a script the shell sources (`source env.sh`, `eval "$SETUP"`) or a function the line defined leaves it. By default it lets such a command through.
+
+Set `unknown` to `refuse` and it answers those commands as `decision` says, with a fix that names a form it can follow, so the agent rewrites the command and tries again:
+
+- **A command in a folder it cannot follow**: write the folder as an absolute path, such as `cd <worktree> && npm install`, or `git -C <worktree> log` for git.
+- **A line that ends in a folder it cannot follow**, where the next call would start: write the folder as an absolute path, or end the line with `cd <worktree>`.
+- **A line the parser reads only in part**, a script it runs with `sh -c` or `eval` included: put the script in a file and run it with one plain command (`bash <file>`), or split the line.
+
+A command on a remote host (`ssh host …`) runs in no folder here and is never refused for it. A local entry may not loosen a central `refuse` to `allow`.
+
+`refuse` closes what the parser knows it lost, not every way to reach the main checkout: a program the command runs (`bash setup.sh`, `npm run build`) can still change folder inside its own process, and a path a command is given is not judged. A variable in `git -C` is refused even where the line sets it, since the Policy reads git's options as written. Only a restriction of the folders the agent's process may write to, below the shell, closes those.
+
 <Accordions>
 <Accordion title="What counts as the main checkout">
 
 - **The folder a command runs in.** The shell parser follows `cd`, `pushd` and `popd` through the line, and `git -C` moves a git command.
-- **The folder a line ends in.** A line whose last command is a `cd` or `pushd` into the main checkout is refused too, since the agent's next call would start there; a `cd` the line goes on from is judged by the commands after it.
+- **The folder a line ends in.** A line that leaves the shell in the main checkout is refused too, since the agent's next call would start there; a `cd` the line goes on from is judged by the commands after it.
 - **Inside the main checkout, outside every worktree.** Worktrees usually live below the main checkout (`.claude/worktrees/`), so a folder inside any linked worktree of the repository, the agent's own or another, is not reported.
 - **Reads count too.** The Policy does not tell a read from a write: a command that starts in the main checkout can write whatever it reads.
 - **Only the folder, not the paths a command names.** A command that runs in the worktree but names a file of the main checkout, as `rm /repo/notes.txt` or `cp a.txt /repo/`, is not reported, and neither is a git command that names a folder with `--git-dir` or `--work-tree`.

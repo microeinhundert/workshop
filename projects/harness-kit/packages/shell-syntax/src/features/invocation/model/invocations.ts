@@ -1,4 +1,4 @@
-import { Array, Function, MutableRef, Option, pipe, Predicate, Schema, Struct } from 'effect';
+import { Array, Equal, Function, MutableRef, Option, pipe, Predicate, Schema, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
@@ -6,7 +6,7 @@ import { producedText } from '#src/features/invocation/model/produced-text.ts';
 import { makeShell, type Shell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
 import { type SimpleOutcome, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
 import { emit, recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
-import { type Command, type Pipeline, type Script, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
+import { type Command, type FunctionDefinition, type Pipeline, type Script, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
 import { commandScripts, commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 
 /**
@@ -16,6 +16,29 @@ interface PipelineStep {
   readonly index: number;
   readonly outcome: SimpleOutcome;
 }
+
+/**
+ * The shell after a function definition: the function's name among the movers when its body, walked on its own, leaves
+ * the shell anywhere else, so that a call of it loses the folder.
+ */
+const definedFunction = (definition: FunctionDefinition, shell: Shell, walk: Walk): Shell => {
+  const after = walk.walkScript(definition.body, shell, {
+    ...walk,
+    derived: MutableRef.make<readonly DerivedScript[]>([]),
+    found: MutableRef.make<readonly Invocation[]>([]),
+    partial: MutableRef.make(false),
+    redirected: MutableRef.make<readonly FileRedirection[]>([]),
+  });
+
+  if (Equal.equals(after.cwd, shell.cwd) && after.stack.length === shell.stack.length) {
+    return shell;
+  }
+
+  return {
+    ...shell,
+    movers: Array.append(shell.movers, definition.name),
+  };
+};
 
 /**
  * Records the file redirections of a compound command, then walks the scripts it runs one after another, through the
@@ -30,7 +53,13 @@ const walkCompound = (command: Exclude<Command, SimpleCommand>, shell: Shell, wa
 
   const scripts = commandScripts(command);
 
-  if (Predicate.isTagged(command, 'Subshell') || Predicate.isTagged(command, 'FunctionDefinition')) {
+  if (Predicate.isTagged(command, 'FunctionDefinition')) {
+    walkApart(walk, scripts, shell);
+
+    return definedFunction(command, shell, walk);
+  }
+
+  if (Predicate.isTagged(command, 'Subshell')) {
     walkApart(walk, scripts, shell);
 
     return shell;
@@ -220,18 +249,21 @@ const walkScript = (script: Script, shell: Shell, walk: Walk): Shell => {
 
 /**
  * Walks a parsed command line from `location` once, collecting the commands it would run, the files it redirects and
- * the scripts its wrappers run, parsed again: what `invocations` and `fileRedirections` give, and the derived scripts,
- * for a caller that reads their syntax trees too (a guard scanning every script a line runs for text bash evaluates).
+ * the scripts its wrappers run, parsed again: what `invocations` and `fileRedirections` give, the derived scripts, for
+ * a caller that reads their syntax trees too (a guard scanning every script a line runs for text bash evaluates), and
+ * the folder the line leaves the shell in.
  */
 export const commandLineWalk = (script: Script, location: Location): CommandLineWalk => {
   const derived = MutableRef.make<readonly DerivedScript[]>([]);
   const found = MutableRef.make<readonly Invocation[]>([]);
+  const partial = MutableRef.make(false);
   const redirected = MutableRef.make<readonly FileRedirection[]>([]);
 
-  walkScript(script, makeShell(location), {
+  const end = walkScript(script, makeShell(location), {
     derived,
     found,
     location,
+    partial,
     redirected,
     remote: false,
     segment: Option.none(),
@@ -241,7 +273,9 @@ export const commandLineWalk = (script: Script, location: Location): CommandLine
 
   return {
     derived: MutableRef.get(derived),
+    end: end.cwd,
     invocations: MutableRef.get(found),
+    partial: MutableRef.get(partial),
     redirections: MutableRef.get(redirected),
   };
 };
