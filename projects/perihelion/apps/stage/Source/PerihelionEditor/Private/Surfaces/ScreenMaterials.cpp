@@ -101,9 +101,9 @@ namespace Perihelion::ScreenMaterials
 			const FGraphValue Pitch = Graph.Scalar(TEXT("DiodePitch"), WallPanel::Pitch);
 			const FGraphValue LensRadius = Graph.Scalar(TEXT("LensRadius"), WallPanel::LensRadius);
 
-			// The face of the panel in metres, across and down, in the mesh's own frame: its y across and its z up, as the plan's screens stand.
-			const FGraphValue Local = Graph.LocalPosition();
-			const FGraphValue Face = Graph.Append(Local.Y(), -Local.Z()) * 0.01;
+			// The face of the panel in metres, across and down from its top left corner (the meshes lay an LED face out so), so a wall starts and ends on a whole tile; the face stands as the
+			// plan's screens do, across along the mesh's y and up along its z, which the diode's shift below follows.
+			const FGraphValue Face = Graph.TextureCoordinate(SurfaceGraph::MetresChannel);
 			const FGraphValue Cell = Face / Pitch;
 			const FGraphValue Footprint = CyclesPerPixel(Graph, Cell);
 			const FGraphValue Unresolved = Graph.SmoothStep(0.35, 1.0, Footprint);
@@ -225,16 +225,6 @@ namespace Perihelion::ScreenMaterials
 
 			Written.Add(Material.GetValue());
 		}
-
-		// The battens' screens are the wall's panels too; until their mesh binds the wall's material, this name stands for it, changing nothing.
-		TValueOrError<UMaterialInstanceConstant*, FString> Ribbon = MaterialAssetWriter::WriteMaterialInstance(Context, StageAssets::RibbonMaterial, StageAssets::LedMaterial, {});
-
-		if (Ribbon.HasError())
-		{
-			return MakeError(Ribbon.StealError());
-		}
-
-		Written.Add(Ribbon.GetValue());
 
 		return MakeValue();
 	}

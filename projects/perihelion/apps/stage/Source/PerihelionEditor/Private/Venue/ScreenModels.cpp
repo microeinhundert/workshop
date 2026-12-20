@@ -37,7 +37,7 @@ namespace Perihelion::VenueModels
 		{
 			const double Height = FirstBalconyHeight + BalconySpacing * Balcony;
 
-			Screens.Block(FVector(0.0, Height + 0.52, BackWall - 0.52), FVector(88.0, 0.045, 0.04), 0.0, Strip);
+			Screens.Block(FVector(0.0, Height + 0.52, BackWall - 0.52), FVector(BackBalconyWidth, 0.045, 0.04), 0.0, Strip);
 
 			for (const double Side : {-1.0, 1.0})
 			{

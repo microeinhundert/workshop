@@ -72,6 +72,19 @@ void FGeneratorStepSpec::Define()
 
 			TestTrue(FString::Printf(TEXT("%s holds ShowCollection, then StageMap"), *Planned), ShowCollection != INDEX_NONE && StageMap != INDEX_NONE && ShowCollection < StageMap);
 		});
+
+		It(TEXT("writes every material before the meshes that name them, and every mesh before the map that places it"), [this]() {
+			const FString Planned = Names(Plan(Perihelion::GeneratorSteps::Registered(), {}));
+			const auto Place = [&Planned](const TCHAR* Step) {
+				return Planned.Find(FString::Printf(TEXT("%s,"), Step));
+			};
+			const int32 LastMaterials = FMath::Max3(Place(TEXT("FinishMaterials")), Place(TEXT("ScreenMaterials")), Place(TEXT("SurfaceMaterials")));
+			const int32 FirstMeshes = FMath::Min(Place(TEXT("Props")), Place(TEXT("Venue")));
+			const int32 LastMeshes = FMath::Max(Place(TEXT("Props")), Place(TEXT("Venue")));
+
+			TestTrue(FString::Printf(TEXT("%s holds the materials, then the meshes"), *Planned), FirstMeshes != INDEX_NONE && LastMaterials < FirstMeshes);
+			TestTrue(FString::Printf(TEXT("%s holds the meshes, then StageMap"), *Planned), LastMeshes < Planned.Find(TEXT("StageMap")));
+		});
 	});
 }
 

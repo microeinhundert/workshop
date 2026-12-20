@@ -175,7 +175,7 @@ namespace Perihelion::BoothMeshes
 		for (int32 Dot = 0; Dot < 40; ++Dot)
 		{
 			const double Angle = UE_TWO_PI * Dot / 40.0;
-			Model.Drum(Platter + FVector(0.171 * FMath::Cos(Angle), 0.115, 0.171 * FMath::Sin(Angle)), FVector::YAxisVector, 0.004, 0.006, 0.0, Matte, 8);
+			Model.Drum(Platter + FVector(0.171 * FMath::Cos(Angle), 0.115, 0.171 * FMath::Sin(Angle)), FVector::YAxisVector, 0.004, 0.006, 0.0, Matte);
 		}
 
 		// The performance pads, each with a lit strip in the cue colours.
@@ -248,8 +248,8 @@ namespace Perihelion::BoothMeshes
 
 			for (const double End : {-1.0, 1.0})
 			{
-				Model.Drum(FVector(Side * 0.48, End * 0.134, -0.264), FVector::ZAxisVector, 0.008, 0.011, 0.002, Trim, 16);
-				Model.Drum(FVector(Side * 0.128, End * 0.126, -0.264), FVector::ZAxisVector, 0.01, 0.01, 0.002, Matte, 16);
+				Model.Drum(FVector(Side * 0.48, End * 0.134, -0.264), FVector::ZAxisVector, 0.008, 0.011, 0.002, Trim);
+				Model.Drum(FVector(Side * 0.128, End * 0.126, -0.264), FVector::ZAxisVector, 0.01, 0.01, 0.002, Matte);
 				Model.Block(FVector(Side * 0.539, End * 0.136, 0.13), FVector(0.024, 0.072, 0.089), 0.009, Trim);
 			}
 
