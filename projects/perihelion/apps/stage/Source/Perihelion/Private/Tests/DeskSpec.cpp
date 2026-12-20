@@ -1,0 +1,456 @@
+#include "Misc/AutomationTest.h"
+
+#include "RigLayout.h"
+#include "Score.h"
+#include "Stage/Desk.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace
+{
+	/** A millisecond: how close a moment must be. */
+	constexpr double Millisecond = 0.001;
+
+	/** A transport held at a moment. */
+	FPerihelionTransport HeldAt(const double Seconds)
+	{
+		FPerihelionTransport Transport;
+		Transport.Seconds = Seconds;
+		Transport.bIsPlaying = false;
+
+		return Transport;
+	}
+
+	/** A fixture entry naming a fixture by its id. */
+	FPerihelionFixture FixtureById(const int32 Id, const FPerihelionFixtureParameters& Parameters)
+	{
+		FPerihelionFixture Fixture;
+		Fixture.Id = Id;
+		Fixture.Parameters = Parameters;
+
+		return Fixture;
+	}
+
+	/** Parameters that program only a dimmer level. */
+	FPerihelionFixtureParameters Dimmed(const double Dimmer)
+	{
+		FPerihelionFixtureParameters Parameters;
+		Parameters.Dimmer = Dimmer;
+
+		return Parameters;
+	}
+
+	/** Whether two heads' channels are the same, to a millionth. */
+	bool IsSame(const Perihelion::FFixtureState& Left, const Perihelion::FFixtureState& Right)
+	{
+		return FMath::IsNearlyEqual(Left.Pan, Right.Pan, 1e-6) && FMath::IsNearlyEqual(Left.Tilt, Right.Tilt, 1e-6) && FMath::IsNearlyEqual(Left.Dimmer, Right.Dimmer, 1e-6) && Left.Color.Equals(Right.Color, 1e-6f) &&
+			   FMath::IsNearlyEqual(Left.Zoom, Right.Zoom, 1e-6) && FMath::IsNearlyEqual(Left.Shutter, Right.Shutter, 1e-6);
+	}
+
+	/** Whether two laser beams are the same, to a millionth. */
+	bool IsSame(const Perihelion::FLaserBeam& Left, const Perihelion::FLaserBeam& Right)
+	{
+		return FMath::IsNearlyEqual(Left.Pan, Right.Pan, 1e-6) && FMath::IsNearlyEqual(Left.Tilt, Right.Tilt, 1e-6) && FMath::IsNearlyEqual(Left.Level, Right.Level, 1e-6);
+	}
+
+	/** The id of the first head a rail or flown batten carries. */
+	int32 FirstHeadOn(const Perihelion::ECarrier Carrier, const int32 CarrierIndex)
+	{
+		const TConstArrayView<Perihelion::FRigFixture> Fixtures = Perihelion::RigLayout::Fixtures();
+
+		return Fixtures.IndexOfByPredicate([Carrier, CarrierIndex](const Perihelion::FRigFixture& Fixture) {
+			return Fixture.Carrier == Carrier && Fixture.CarrierIndex == CarrierIndex;
+		});
+	}
+
+	/** The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67. */
+	constexpr double Moment = 16.25;
+}
+
+BEGIN_DEFINE_SPEC(FDeskSpec, "Perihelion.Desk", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+END_DEFINE_SPEC(FDeskSpec)
+
+void FDeskSpec::Define()
+{
+	using namespace Perihelion;
+
+	Describe(TEXT("transport"), [this]() {
+		It(TEXT("opens 2.8 s in, playing at 128 BPM"), [this]() {
+			const FDesk Desk;
+			const FPerihelionStageState State = Desk.State();
+
+			TestEqual(TEXT("Seconds"), State.Seconds, 2.8, Millisecond);
+			TestTrue(TEXT("Playing"), State.bIsPlaying);
+			TestEqual(TEXT("Tempo"), State.Tempo, 128.0, Millisecond);
+		});
+
+		It(TEXT("plays on by the real time times the rate and counts the beats"), [this]() {
+			FDesk Desk;
+			FPerihelionTransport Transport;
+			Transport.Seconds = 10.0;
+			Transport.Rate = 0.5;
+			Desk.SetTransport(Transport);
+			Desk.Advance(0.4);
+
+			TestEqual(TEXT("Seconds"), Desk.Seconds(), 10.2, Millisecond);
+			TestEqual(TEXT("Beat"), Desk.State().Beat, 21.76, Millisecond);
+			TestEqual(TEXT("Tempo"), Desk.State().Tempo, 64.0, Millisecond);
+		});
+
+		It(TEXT("steps at most half a second when the game thread hitches"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(FPerihelionTransport{});
+			Desk.Advance(3.0);
+
+			TestEqual(TEXT("Seconds"), Desk.Seconds(), 3.3, Millisecond);
+		});
+
+		It(TEXT("loops after 90 s, and wraps a moment outside the timeline into it"), [this]() {
+			FDesk Desk;
+			FPerihelionTransport Transport;
+			Transport.Seconds = 89.9;
+			Desk.SetTransport(Transport);
+			Desk.Advance(0.3);
+
+			TestEqual(TEXT("Looped"), Desk.Seconds(), 0.2, Millisecond);
+
+			Desk.SetTransport(HeldAt(-5.0));
+
+			TestEqual(TEXT("Wrapped"), Desk.Seconds(), 85.0, Millisecond);
+		});
+
+		It(TEXT("holds a held transport where it stands"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(45.46));
+			Desk.Advance(0.25);
+
+			TestEqual(TEXT("Seconds"), Desk.Seconds(), 45.46, Millisecond);
+			TestFalse(TEXT("Playing"), Desk.State().bIsPlaying);
+		});
+
+		It(TEXT("halts the show at a rate of 0"), [this]() {
+			FDesk Desk;
+			FPerihelionTransport Transport;
+			Transport.Seconds = 20.0;
+			Transport.Rate = 0.0;
+			Desk.SetTransport(Transport);
+			const uint64 Revision = Desk.Revision();
+			Desk.Advance(0.25);
+
+			TestEqual(TEXT("Seconds"), Desk.Seconds(), 20.0, Millisecond);
+			TestEqual(TEXT("No new frame"), Desk.Revision(), Revision);
+		});
+
+		It(TEXT("jumps 1.25 s into the next act, from the last act to the first"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(20.0));
+			Desk.NextAct();
+
+			TestEqual(TEXT("Next act"), Desk.Seconds(), 31.25, Millisecond);
+			TestEqual(TEXT("Act"), Desk.State().Act, 2);
+			TestFalse(TEXT("Still held"), Desk.State().bIsPlaying);
+
+			Desk.SetTransport(HeldAt(80.0));
+			Desk.NextAct();
+
+			TestEqual(TEXT("First act"), Desk.Seconds(), 1.25, Millisecond);
+		});
+	});
+
+	Describe(TEXT("show"), [this]() {
+		It(TEXT("plays the score untouched until the Director programs something"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+
+			const FShowFrame Frame = Desk.Frame();
+			const FShowFrame Playback = Score::FrameAt(Moment, false);
+
+			TestTrue(TEXT("Head"), IsSame(Frame.Fixtures[7], Playback.Fixtures[7]));
+			TestEqual(TEXT("Rail"), Frame.Rails[3].Height, Playback.Rails[3].Height, Millisecond);
+			TestTrue(TEXT("Beam"), IsSame(Frame.LaserBeams[0], Playback.LaserBeams[0]));
+			TestTrue(TEXT("Primary"), Frame.Show.Palette.Primary.Equals(Playback.Show.Palette.Primary));
+			TestTrue(TEXT("Source"), Desk.State().ControlSource == EPerihelionControlSource::Playback);
+		});
+
+		It(TEXT("lays the programmed fields over the score's state, keeps what a later command leaves out, and makes a colour opaque"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			FPerihelionShowParameters First;
+			First.Clock.Act = 5;
+			First.Palette.Primary = FLinearColor(1.0f, 0.5f, 0.0f, 0.2f);
+			Desk.SetShow(First);
+			FPerihelionShowParameters Second;
+			Second.Palette.Secondary = FLinearColor(0.0f, 0.0f, 1.0f, 1.0f);
+			Desk.SetShow(Second);
+
+			const FShowFrame Frame = Desk.Frame();
+
+			TestEqual(TEXT("Act"), Frame.Show.Clock.Act, 5);
+			TestTrue(TEXT("Primary kept and opaque"), Frame.Show.Palette.Primary.Equals(FLinearColor(1.0f, 0.5f, 0.0f, 1.0f)));
+			TestTrue(TEXT("Secondary"), Frame.Show.Palette.Secondary.Equals(FLinearColor(0.0f, 0.0f, 1.0f, 1.0f)));
+			TestEqual(TEXT("Beat still the score's"), Frame.Show.Clock.Beat, 34.667, Millisecond);
+			TestEqual(TEXT("Act reported"), Desk.State().Act, 5);
+			TestTrue(TEXT("Show source"), Desk.State().ShowSource == EPerihelionControlSource::Programmer);
+			TestTrue(TEXT("Fixtures source"), Desk.State().FixturesSource == EPerihelionControlSource::Playback);
+		});
+
+		It(TEXT("plays the act of the moment while no act is programmed"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(64.0));
+
+			TestEqual(TEXT("Act"), Desk.Frame().Show.Clock.Act, 4);
+			TestEqual(TEXT("Reported act"), Desk.State().Act, 4);
+		});
+
+		It(TEXT("runs an effect fired at a programmed start for as long as it lasts"), [this]() {
+			FDesk Desk;
+			FPerihelionShowParameters Show;
+			Show.Effects.Flames.StartSeconds = 20.0;
+			Show.Effects.Flames.DurationSeconds = 1.9;
+			Desk.SetShow(Show);
+			Desk.SetTransport(HeldAt(20.5));
+
+			const FEffectCue Burning = Desk.Frame().Show.Effects.Flames;
+
+			TestTrue(TEXT("Burning"), Burning.bIsRunning);
+			TestEqual(TEXT("Elapsed"), Burning.Elapsed, 0.5, Millisecond);
+
+			Desk.SetTransport(HeldAt(23.0));
+
+			TestFalse(TEXT("Out"), Desk.Frame().Show.Effects.Flames.bIsRunning);
+		});
+
+		It(TEXT("shows the solo set in the Solo View"), [this]() {
+			FDesk Desk;
+			FPerihelionViewCommand View;
+			View.View = EPerihelionView::Solo;
+			Desk.SetView(View);
+
+			TestTrue(TEXT("Solo"), Desk.Frame().Show.bIsSolo);
+		});
+	});
+
+	Describe(TEXT("fixtures"), [this]() {
+		It(TEXT("programs a head by its id, and only the channels the command sets"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			FPerihelionFixtureParameters Parameters;
+			Parameters.Color = FLinearColor(0.2f, 0.4f, 1.0f, 1.0f);
+			Desk.SetFixtures({{FixtureById(7, Parameters)}});
+			Desk.SetFixtures({{FixtureById(7, Dimmed(0.25))}});
+
+			const FShowFrame Frame = Desk.Frame();
+			const FShowFrame Playback = Score::FrameAt(Moment, false);
+
+			TestEqual(TEXT("Dimmer"), Frame.Fixtures[7].Dimmer, 0.25, Millisecond);
+			TestTrue(TEXT("Color kept"), Frame.Fixtures[7].Color.Equals(FLinearColor(0.2f, 0.4f, 1.0f, 1.0f)));
+			TestEqual(TEXT("Pan still playback's"), Frame.Fixtures[7].Pan, Playback.Fixtures[7].Pan, Millisecond);
+			TestTrue(TEXT("Neighbour"), IsSame(Frame.Fixtures[8], Playback.Fixtures[8]));
+			TestTrue(TEXT("Fixtures source"), Desk.State().FixturesSource == EPerihelionControlSource::Programmer);
+		});
+
+		It(TEXT("programs a head by its group and index, and a whole group without an index"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			FPerihelionFixture Rail;
+			Rail.Group = EPerihelionFixtureGroup::Rails;
+			Rail.Index = 3;
+			Rail.Parameters = Dimmed(0.25);
+			FPerihelionFixture Ladders;
+			Ladders.Group = EPerihelionFixtureGroup::Ladders;
+			Ladders.Parameters = Dimmed(0.75);
+			Desk.SetFixtures({{Rail, Ladders}});
+
+			const FShowFrame Frame = Desk.Frame();
+
+			TestEqual(TEXT("Rail head"), Frame.Fixtures[123].Dimmer, 0.25, Millisecond);
+			TestEqual(TEXT("First ladder head"), Frame.Fixtures[169].Dimmer, 0.75, Millisecond);
+			TestEqual(TEXT("Last ladder head"), Frame.Fixtures[194].Dimmer, 0.75, Millisecond);
+			TestTrue(TEXT("Back row"), IsSame(Frame.Fixtures[195], Score::FrameAt(Moment, false).Fixtures[195]));
+		});
+
+		It(TEXT("lets a later entry win and skips an entry that names no head"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			FPerihelionFixture Outside;
+			Outside.Group = EPerihelionFixtureGroup::Apron;
+			Outside.Index = 55;
+			Outside.Parameters = Dimmed(0.5);
+			Desk.SetFixtures({{FixtureById(0, Dimmed(0.1)), FixtureById(0, Dimmed(0.9)), FixtureById(384, Dimmed(0.5)), Outside}});
+
+			const FShowFrame Frame = Desk.Frame();
+
+			TestEqual(TEXT("Later wins"), Frame.Fixtures[0].Dimmer, 0.9, Millisecond);
+			TestTrue(TEXT("Not the next group's first"), IsSame(Frame.Fixtures[55], Score::FrameAt(Moment, false).Fixtures[55]));
+		});
+
+		It(TEXT("sets every channel as programmed"), [this]() {
+			FDesk Desk;
+			FPerihelionFixtureParameters Parameters;
+			Parameters.Pan = -120.0;
+			Parameters.Tilt = 35.0;
+			Parameters.Dimmer = 0.75;
+			Parameters.Color = FLinearColor(1.0f, 0.0f, 0.5f, 0.3f);
+			Parameters.Zoom = 12.0;
+			Parameters.Shutter = 0.25;
+			Desk.SetFixtures({{FixtureById(1, Parameters)}});
+
+			const FFixtureState Fixture = Desk.Frame().Fixtures[1];
+
+			TestEqual(TEXT("Pan"), Fixture.Pan, -120.0, Millisecond);
+			TestEqual(TEXT("Tilt"), Fixture.Tilt, 35.0, Millisecond);
+			TestEqual(TEXT("Dimmer"), Fixture.Dimmer, 0.75, Millisecond);
+			TestTrue(TEXT("Color"), Fixture.Color.Equals(FLinearColor(1.0f, 0.0f, 0.5f, 1.0f)));
+			TestEqual(TEXT("Zoom"), Fixture.Zoom, 12.0, Millisecond);
+			TestEqual(TEXT("Shutter"), Fixture.Shutter, 0.25, Millisecond);
+		});
+	});
+
+	Describe(TEXT("trusses"), [this]() {
+		It(TEXT("flies a programmed rail and hangs its heads from it as held"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			FPerihelionTruss Rail;
+			Rail.Index = 3;
+			Rail.Parameters.Height = 12.0;
+			Rail.Parameters.Tilt = 10.0;
+			Desk.SetTrusses({{Rail}, {}});
+
+			const FShowFrame Frame = Desk.Frame();
+			const FShowFrame Playback = Score::FrameAt(Moment, false);
+			const int32 Head = FirstHeadOn(ECarrier::Rail, 3);
+
+			TestEqual(TEXT("Height"), Frame.Rails[3].Height, 12.0, Millisecond);
+			TestEqual(TEXT("Tilt"), Frame.Rails[3].Tilt, 10.0, Millisecond);
+			TestEqual(TEXT("Neighbour"), Frame.Rails[2].Height, Playback.Rails[2].Height, Millisecond);
+			TestTrue(TEXT("Head hangs from the rail as held"), IsSame(Frame.Fixtures[Head], Score::FixtureAt(Frame.Show, RigLayout::Fixtures()[Head], &Frame.Rails[3])));
+			TestFalse(TEXT("Head moved"), IsSame(Frame.Fixtures[Head], Playback.Fixtures[Head]));
+			TestTrue(TEXT("Trusses source"), Desk.State().TrussesSource == EPerihelionControlSource::Programmer);
+		});
+
+		It(TEXT("moves the last flown batten and skips an entry past it"), [this]() {
+			FDesk Desk;
+			FPerihelionTruss Batten;
+			Batten.Index = 19;
+			Batten.Parameters.Travel = 0.75;
+			FPerihelionTruss Outside;
+			Outside.Index = 20;
+			Outside.Parameters.Travel = 0.5;
+			Desk.SetTrusses({{}, {Batten, Outside}});
+
+			TestEqual(TEXT("Travel"), Desk.Frame().Flown[19].Travel, 0.75, Millisecond);
+		});
+	});
+
+	Describe(TEXT("lasers"), [this]() {
+		It(TEXT("programs a projector's look, its beams following it, and skips one out of range"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			FPerihelionLaser Laser;
+			Laser.Index = 1;
+			Laser.Parameters.Pattern = EPerihelionLaserPattern::Comb;
+			Laser.Parameters.Level = 0.6;
+			Laser.Parameters.Phase = 45.0;
+			FPerihelionLaser Outside;
+			Outside.Index = 6;
+			Outside.Parameters.Level = 0.0;
+			Desk.SetLasers({{Laser, Outside}});
+
+			const FShowFrame Frame = Desk.Frame();
+			const FShowFrame Playback = Score::FrameAt(Moment, false);
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+
+			TestTrue(TEXT("Pattern"), Frame.Lasers[1].Pattern == ELaserPattern::Comb);
+			TestEqual(TEXT("Level"), Frame.Lasers[1].Level, 0.6, Millisecond);
+			TestTrue(TEXT("Beam follows"), IsSame(Frame.LaserBeams[Projector.FirstBeam], Score::LaserBeamAt(Frame.Lasers[1], Projector, 0)));
+			TestTrue(TEXT("Other projector's beam"), IsSame(Frame.LaserBeams[0], Playback.LaserBeams[0]));
+			TestEqual(TEXT("Last projector"), Frame.Lasers[5].Level, Playback.Lasers[5].Level, Millisecond);
+			TestTrue(TEXT("Lasers source"), Desk.State().LasersSource == EPerihelionControlSource::Programmer);
+		});
+	});
+
+	Describe(TEXT("release"), [this]() {
+		It(TEXT("clears what the programmer holds on the channels released, and on those only"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			FPerihelionShowParameters Show;
+			Show.Effects.FlameLevel = 0.5;
+			Desk.SetShow(Show);
+			Desk.SetFixtures({{FixtureById(3, Dimmed(1.0))}});
+			FPerihelionLaser Laser;
+			Laser.Parameters.Level = 1.0;
+			Desk.SetLasers({{Laser}});
+			Desk.Release({{EPerihelionChannel::Fixtures}});
+
+			FDesk ShowOnly;
+			ShowOnly.SetTransport(HeldAt(Moment));
+			ShowOnly.SetShow(Show);
+			const FShowFrame Frame = Desk.Frame();
+
+			TestTrue(TEXT("Head back to playback under the programmed show"), IsSame(Frame.Fixtures[3], ShowOnly.Frame().Fixtures[3]));
+			TestTrue(TEXT("Fixtures source"), Desk.State().FixturesSource == EPerihelionControlSource::Playback);
+			TestEqual(TEXT("Laser kept"), Frame.Lasers[0].Level, 1.0, Millisecond);
+			TestEqual(TEXT("Show kept"), Frame.Show.Effects.FlameLevel, 0.5, Millisecond);
+			TestTrue(TEXT("Control source"), Desk.State().ControlSource == EPerihelionControlSource::Programmer);
+		});
+
+		It(TEXT("releases every channel when it names none"), [this]() {
+			FDesk Desk;
+			FPerihelionShowParameters Show;
+			Show.Clock.Act = 2;
+			Desk.SetShow(Show);
+			Desk.SetFixtures({{FixtureById(3, Dimmed(1.0))}});
+			FPerihelionTruss Rail;
+			Rail.Parameters.Height = 12.0;
+			Desk.SetTrusses({{Rail}, {}});
+			Desk.Release({});
+
+			const FPerihelionStageState State = Desk.State();
+
+			TestEqual(TEXT("Act back to the moment's"), State.Act, 0);
+			TestTrue(TEXT("Show"), State.ShowSource == EPerihelionControlSource::Playback);
+			TestTrue(TEXT("Fixtures"), State.FixturesSource == EPerihelionControlSource::Playback);
+			TestTrue(TEXT("Trusses"), State.TrussesSource == EPerihelionControlSource::Playback);
+			TestTrue(TEXT("Control source"), State.ControlSource == EPerihelionControlSource::Playback);
+		});
+
+		It(TEXT("keeps what the programmer holds however long the Director is silent"), [this]() {
+			FDesk Desk;
+			Desk.SetFixtures({{FixtureById(3, Dimmed(0.25))}});
+
+			for (int32 Step = 0; Step < 7200; ++Step)
+			{
+				Desk.Advance(0.5);
+			}
+
+			TestEqual(TEXT("Held"), Desk.Frame().Fixtures[3].Dimmer, 0.25, Millisecond);
+		});
+	});
+
+	Describe(TEXT("view"), [this]() {
+		It(TEXT("opens on the Floor view"), [this]() {
+			const FDesk Desk;
+
+			TestTrue(TEXT("View"), Desk.View().View == EPerihelionView::Floor);
+			TestEqual(TEXT("Zoom"), Desk.View().Zoom, 1.0, Millisecond);
+		});
+
+		It(TEXT("wraps the watcher's turn into a circle and keeps the view through a release"), [this]() {
+			FDesk Desk;
+			FPerihelionViewCommand View;
+			View.View = EPerihelionView::Crane;
+			View.Yaw = 400.0;
+			View.Pitch = 60.0;
+			View.Zoom = 3.0;
+			Desk.SetView(View);
+			Desk.Release({});
+
+			TestTrue(TEXT("View"), Desk.State().View == EPerihelionView::Crane);
+			TestEqual(TEXT("Yaw"), Desk.State().Yaw, 40.0, Millisecond);
+			TestEqual(TEXT("Pitch"), Desk.State().Pitch, 60.0, Millisecond);
+			TestEqual(TEXT("Zoom"), Desk.State().Zoom, 3.0, Millisecond);
+		});
+	});
+}
+
+#endif

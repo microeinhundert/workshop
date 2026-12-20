@@ -1,15 +1,10 @@
 #include "PropsLayout.h"
 
+#include "StageSpace.h"
+
 namespace Perihelion::PropsLayout
 {
-	namespace
-	{
-		/** A turn about an axis of the stage plan, degrees, right-handed. */
-		FQuat Turn(const FVector& Axis, const double Degrees)
-		{
-			return FQuat(Axis, FMath::DegreesToRadians(Degrees));
-		}
-	}
+	using StageSpace::PlanTurn;
 
 	EFixtureMount MountOf(const FRigFixture& Fixture)
 	{
@@ -188,8 +183,8 @@ namespace Perihelion::PropsLayout
 		for (const int32 Side : {-1, 1})
 		{
 			const FMonitorStack Stack = MonitorStack(Side);
-			const FTransform Frame(Turn(FVector::YAxisVector, Stack.Yaw), Stack.Position);
-			const FTransform Rack(Turn(FVector::XAxisVector, Stack.RackTilt), Stack.RackPosition);
+			const FTransform Frame(PlanTurn(FVector::YAxisVector, Stack.Yaw), Stack.Position);
+			const FTransform Rack(PlanTurn(FVector::XAxisVector, Stack.RackTilt), Stack.RackPosition);
 
 			for (int32 Cabinet = 0; Cabinet < 3; ++Cabinet)
 			{
@@ -213,16 +208,21 @@ namespace Perihelion::PropsLayout
 	TArray<FTrussPlacement> MountTrusses()
 	{
 		TArray<FTrussPlacement> Trusses;
-		const FQuat Upright = Turn(FVector::ZAxisVector, 90.0);
+		const FQuat Upright = PlanTurn(FVector::ZAxisVector, 90.0);
 
 		for (const double Side : {-1.0, 1.0})
 		{
 			Trusses.Add({.Type = {.Length = 16.0}, .Placement = FTransform(Upright, FVector(Side * RigLayout::LadderX, 9.47, 0.18))});
 		}
 
-		for (const double Side : {-1.0, 1.0})
+		// The low pair's lasers stand on them, so each stand rises under its projector's housing to 2.94 m at its centre.
+		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
-			Trusses.Add({.Type = {.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand}, .Placement = FTransform(Upright, FVector(Side * 8.4, 2.94, 1.8))});
+			if (Projector.Pair == 0)
+			{
+				const FVector Housing = Projector.Aperture - FVector(0.0, 0.0, RigLayout::LaserApertureDepth);
+				Trusses.Add({.Type = {.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand}, .Placement = FTransform(Upright, FVector(Housing.X, 2.94, Housing.Z))});
+			}
 		}
 
 		return Trusses;
@@ -235,7 +235,7 @@ namespace Perihelion::PropsLayout
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			Trusses.Add({.Type = {.Length = 9.54}, .Placement = FTransform(Turn(FVector::ZAxisVector, 90.0), FVector(12.48 * Side, -4.95, 0.0)) * Bar});
+			Trusses.Add({.Type = {.Length = 9.54}, .Placement = FTransform(PlanTurn(FVector::ZAxisVector, 90.0), FVector(12.48 * Side, -4.95, 0.0)) * Bar});
 		}
 
 		return Trusses;
@@ -243,11 +243,11 @@ namespace Perihelion::PropsLayout
 
 	FTransform SoloBar()
 	{
-		return FTransform(Turn(FVector::YAxisVector, 15.47), FVector(0.0, 11.25, 4.0));
+		return FTransform(PlanTurn(FVector::YAxisVector, 15.47), FVector(0.0, 11.25, 4.0));
 	}
 
 	FTransform SoloFixture()
 	{
-		return FTransform(Turn(FVector::ZAxisVector, 180.0), FVector(0.0, 11.25 - RigLayout::HangDrop, 4.0));
+		return FTransform(PlanTurn(FVector::ZAxisVector, 180.0), FVector(0.0, 11.25 - RigLayout::HangDrop, 4.0));
 	}
 }
