@@ -8,7 +8,7 @@ import { CameraUnplaced } from '#src/shared/model/stage-failures.ts';
  * A camera a capture places by hand for a close-up that no View frames: where it stands and the point it looks at and
  * focuses on, in the stage plan's metres, and its lens's focal length in millimetres.
  */
-export interface CameraPlacement {
+interface CameraPlacement {
   readonly focalLength: number;
   readonly position: PlanPoint;
   readonly target: PlanPoint;

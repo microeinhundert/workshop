@@ -35,7 +35,7 @@ const pathsOf = (digests: ContentDigests) => {
 /**
  * The files of two runs' content that differ, sorted by path: those whose bytes changed and those only one run has.
  */
-export const changedFiles = (first: ContentDigests, second: ContentDigests): readonly string[] => {
+const changedFiles = (first: ContentDigests, second: ContentDigests): readonly string[] => {
   return pipe(
     pathsOf(first),
     HashSet.union(pathsOf(second)),

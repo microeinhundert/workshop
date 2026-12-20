@@ -7,23 +7,20 @@ import { clearCaptureFiles, verifyCaptureFiles } from '#src/shared/api/capture-f
 import { runEngine } from '#src/shared/api/engine-process.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/shared/model/capture-name.ts';
-import { captureFiles, type CaptureRequest, requireCameraPlacement } from '#src/shared/model/capture-request.ts';
+import { type CameraFlags, captureFiles, type CaptureRequest, requireCameraPlacement } from '#src/shared/model/capture-request.ts';
 import { captureRun } from '#src/shared/model/engine-runs.ts';
-import { type PlanPoint, PlanPointText } from '#src/shared/model/plan-point.ts';
+import { PlanPointText } from '#src/shared/model/plan-point.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
 
 /**
- * The flags of `capture`.
+ * The flags of `capture`: those of a camera placed by hand, and the rest.
  */
-interface CaptureFlags {
-  readonly camera: Option.Option<PlanPoint>;
-  readonly focalLength: Option.Option<number>;
+interface CaptureFlags extends CameraFlags {
   readonly name: string;
   readonly perf: Option.Option<number>;
   readonly playing: boolean;
   readonly resolution: Resolution;
   readonly screenPercentage: Option.Option<number>;
-  readonly target: Option.Option<PlanPoint>;
   readonly time: Option.Option<number>;
   readonly view: Option.Option<StageView>;
 }

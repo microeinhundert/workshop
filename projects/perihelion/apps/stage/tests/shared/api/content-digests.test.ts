@@ -2,6 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, HashMap, Layer, Option, Path, pipe, String } from 'effect';
+import { CliError } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
 import { contentDigests } from '#src/shared/api/content-digests.ts';
@@ -92,6 +93,7 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto))('Content digest
       const failure = yield* Effect.flip(contentDigests(folder));
 
       assert.strictEqual(failure._tag, 'ContentUnreadable');
+      assert.strictEqual(failure[CliError.userMessage], failure.message);
       assert.isTrue(pipe(failure.message, String.startsWith(`The content in ${folder} could not be read: `)));
     });
   });
