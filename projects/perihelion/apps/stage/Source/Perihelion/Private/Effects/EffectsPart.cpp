@@ -2,6 +2,7 @@
 
 #include "Bench/PartTiming.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 
@@ -27,6 +28,9 @@ namespace
 	constexpr double SparkLightReach = 25.0;
 
 	TAutoConsoleVariable<bool> EffectsShown(TEXT("Perihelion.Effects.Shown"), true, TEXT("Whether the effect devices draw and light at all, to measure what they cost: 0 hides them as the solo View does."));
+
+	TAutoConsoleVariable<float> JudgingLumens(TEXT("Perihelion.Effects.JudgingLumens"), 0.0f,
+		TEXT("The output of two spots, lumens, that light the apron from the front of house and from behind for judging the effects under real fixture output (a flagship head gives about 50,000); 0 leaves them off."));
 
 	TAutoConsoleVariable<bool> FlameShadows(TEXT("Perihelion.Effects.FlameShadows"), true, TEXT("Whether the flames' lights cast shadows: the trusses, the heads and the players throw them across the deck and the haze."));
 
@@ -114,7 +118,7 @@ void UPerihelionEffectsPart::Assemble()
 		}
 	}
 
-	for (const auto* Pieces : {&FlameLights, &SparkLights})
+	for (const auto* Pieces : {&FlameLights, &SparkLights, &JudgingLights})
 	{
 		for (UPointLightComponent* const Piece : *Pieces)
 		{
@@ -130,6 +134,7 @@ void UPerihelionEffectsPart::Assemble()
 	SparkMachines.Reset();
 	FlameLights.Reset();
 	SparkLights.Reset();
+	JudgingLights.Reset();
 	DrawnJets = {};
 	DrawnFlames = {};
 	DrawnSparks = {};
@@ -164,6 +169,26 @@ void UPerihelionEffectsPart::Assemble()
 		Sparks.Temperature = SparkLightKelvin;
 		Sparks.CastShadows = false;
 		SparkLights.Add(&Sparks);
+	}
+
+	// The judging lights: a flagship head's output from the front of house and from behind, to judge the effects under real fixture output while the rig is not yet there.
+	const FVector Target(0.0, 3.5, 5.2);
+	const FVector Mounts[] = {FVector(0.0, 9.0, 24.0), FVector(-3.0, 11.0, -3.0)};
+	for (int32 Mount = 0; Mount < UE_ARRAY_COUNT(Mounts); ++Mount)
+	{
+		USpotLightComponent& Spot = NewPiece<USpotLightComponent>(*this, FString::Printf(TEXT("EffectsJudgingLight%d"), Mount));
+		Spot.SetRelativeLocation(StageSpace::Position(Mounts[Mount]));
+		Spot.SetRelativeRotation((StageSpace::Position(Target) - StageSpace::Position(Mounts[Mount])).Rotation());
+		Spot.SetIntensityUnits(ELightUnits::Lumens);
+		Spot.bUseTemperature = true;
+		Spot.Temperature = Mount == 0 ? 6500.0f : 8000.0f;
+		Spot.OuterConeAngle = 18.0f;
+		Spot.InnerConeAngle = 12.0f;
+		Spot.AttenuationRadius = 6000.0f;
+		Spot.bAllowMegaLights = true;
+		Spot.SetVisibility(false);
+		::Register(Spot);
+		JudgingLights.Add(&Spot);
 	}
 }
 
@@ -230,6 +255,11 @@ void UPerihelionEffectsPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
 	const FEffectDevicesState& Devices = Frame.Show.Effects.Devices;
 	const bool bIsShown = !Frame.Show.bIsSolo && EffectsShown.GetValueOnGameThread();
 	const bool bCastsShadows = FlameShadows.GetValueOnGameThread();
+
+	for (UPointLightComponent* const Spot : JudgingLights)
+	{
+		Shine(*Spot, JudgingLumens.GetValueOnGameThread());
+	}
 
 	for (int32 Jet = 0; Jet < Co2Jets.Num() && Jet < JetCount; ++Jet)
 	{

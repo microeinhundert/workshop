@@ -63,6 +63,10 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<UPointLightComponent>> SparkLights;
 
+	/** Two spots for judging the effects under a real fixture's output (`Perihelion.Effects.JudgingLumens`), off in the show. */
+	UPROPERTY()
+	TArray<TObjectPtr<UPointLightComponent>> JudgingLights;
+
 	/** Each flame unit's burner, metres in the stage plan, where its flame's light stands on. */
 	TStaticArray<FVector, Perihelion::FlameUnitCount> Burners;
 
