@@ -25,10 +25,10 @@ class UPerihelionRigLightsPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	virtual void Assemble() override;
+	virtual void Build() override;
 
 	/** Reads `Fixtures`, `Rails`, `Flown` and `Show.bIsSolo`. */
-	virtual void ApplyFrame(const Perihelion::FShowFrame& Frame) override;
+	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 	/** The rig lights the stage: a spot light another actor of the map placed as a stand-in for it is turned off. */
 	virtual void BeginPlay() override;
@@ -66,7 +66,7 @@ private:
 
 	/** Every component the part created, so the next assembly can replace them. */
 	UPROPERTY()
-	TArray<TObjectPtr<USceneComponent>> Pieces;
+	TArray<TObjectPtr<USceneComponent>> PartPieces;
 
 	/** Each head's channels and carrier as last shown, so a head whose state did not change sets nothing. */
 	TArray<Perihelion::FFixtureState> LastStates;

@@ -136,9 +136,9 @@ void FLaserBeamsSpec::Define()
 			{
 				const FShowFrame Frame = Score::FrameAt(Seconds, false);
 
-				for (UPerihelionStagePart* const Part : Stage->GetParts())
+				for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
 				{
-					Part->ApplyFrame(Frame);
+					Part->ShowFrame(Frame);
 				}
 
 				int32 Lit = 0;

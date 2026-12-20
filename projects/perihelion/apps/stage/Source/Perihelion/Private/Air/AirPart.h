@@ -23,10 +23,10 @@ class UPerihelionAirPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	virtual void Assemble() override;
+	virtual void Build() override;
 
 	/** Reads `Show.bIsSolo`. */
-	virtual void ApplyFrame(const Perihelion::FShowFrame& Frame) override;
+	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 	virtual void BeginPlay() override;
 
@@ -54,7 +54,7 @@ private:
 
 	/** Every component the part created, so the next assembly can replace them. */
 	UPROPERTY()
-	TArray<TObjectPtr<USceneComponent>> Pieces;
+	TArray<TObjectPtr<USceneComponent>> PartPieces;
 
 	/** Whether the hall's band was hidden for the solo view in the last frame. */
 	TOptional<bool> bWasIsolated;

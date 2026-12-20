@@ -22,12 +22,22 @@ class UPerihelionEffectsPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	virtual void Assemble() override;
-
 	/** Reads `Show.Effects.Devices` and `Show.bIsSolo`. */
-	virtual void ApplyFrame(const Perihelion::FShowFrame& Frame) override;
+	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+
+	/** Shows every game world's effects again at their last frame, under the effects' console settings as they now stand. */
+	static void ShowSettings();
+
+protected:
+	virtual void Build() override;
 
 private:
+	/** A device's Niagara system, held at the age the stage gives it, drawn from its outlet (metres in the stage plan). */
+	UNiagaraComponent& NewDevice(const FString& Name, UNiagaraSystem* System, const FVector& Outlet, int32 Seed);
+
+	/** A light in lumens at a point of the stage plan, a ball of a radius reaching as far as asked (metres), hidden until a frame shows it. */
+	UPointLightComponent& NewLight(const FString& Name, const FVector& Where, double RadiusMetres, double ReachMetres);
+
 	/** What a device's Niagara system was last set to, so a frame that changes nothing sets nothing. */
 	struct FDrawnShot
 	{
@@ -66,6 +76,13 @@ private:
 	/** Two spots for judging the effects under a real fixture's output (`Perihelion.Effects.JudgingLumens`), off in the show. */
 	UPROPERTY()
 	TArray<TObjectPtr<UPointLightComponent>> JudgingLights;
+
+	/** Shows the last frame's devices under the console settings. */
+	void ShowDevices();
+
+	/** The devices of the last frame shown, and whether it was the solo View's. */
+	Perihelion::FEffectDevicesState ShownDevices;
+	bool bIsShownSolo = false;
 
 	/** Each flame unit's burner, metres in the stage plan, where its flame's light stands on. */
 	TStaticArray<FVector, Perihelion::FlameUnitCount> Burners;

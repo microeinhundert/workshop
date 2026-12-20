@@ -46,7 +46,7 @@ namespace
 	}
 }
 
-void UPerihelionLasersPart::Assemble()
+void UPerihelionLasersPart::Build()
 {
 	if (Beams)
 	{
@@ -92,10 +92,10 @@ void UPerihelionLasersPart::Assemble()
 		Beams->RegisterComponent();
 	}
 
-	ApplyFrame(FShowFrame());
+	ShowFrame(FShowFrame());
 }
 
-void UPerihelionLasersPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
+void UPerihelionLasersPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, Lasers);
 

@@ -2,26 +2,15 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Engine/StaticMesh.h"
-#include "GameFramework/Actor.h"
-#include "UObject/Package.h"
-#include "UObject/UObjectGlobals.h"
+#include "Containers/Map.h"
 
-#include "ShowFrame.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
-#include "VenueLayout.h"
 
 namespace
 {
 	using namespace Perihelion;
 	using namespace Perihelion::VenueLayout;
-
-	/** A Generator mesh by its name, or null where the Generator has not written it yet. */
-	UStaticMesh* FindMesh(const FStringView Name)
-	{
-		return LoadObject<UStaticMesh>(nullptr, *StageAssets::ObjectPath(StageAssets::MeshPath(Name)), nullptr, LOAD_NoWarn | LOAD_Quiet);
-	}
 
 	/** A rail's or flown batten's state in a frame. */
 	const FTrussState& StateIn(const FShowFrame& Frame, const ECarrier Carrier, const int32 Index)
@@ -32,96 +21,21 @@ namespace
 	/** A truss's transform in its carrier's frame. */
 	FTransform TrussTransform(const FTruss& Truss)
 	{
-		return FTransform(FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(Truss.RollDegrees)), Truss.Centre);
+		return FTransform(StageSpace::PlanTurn(FVector::ZAxisVector, Truss.RollDegrees), Truss.Centre);
+	}
+
+	/** The name of a carrier's pieces: `Rail<index>` or `Flown<index>`, then what the piece is. */
+	FName CarrierPieceName(const ECarrier Carrier, const int32 Index, const TCHAR* const Piece)
+	{
+		return FName(FString::Printf(TEXT("%s%d%s"), Carrier == ECarrier::Rail ? TEXT("Rail") : TEXT("Flown"), Index, Piece));
 	}
 }
 
-template <typename TComponent> TComponent& UPerihelionVenuePart::NewPiece(const FName Name, USceneComponent& Parent)
+void UPerihelionVenuePart::Build()
 {
-	AActor& Owner = *GetOwner();
-
-	if (UObject* const Earlier = StaticFindObjectFast(nullptr, &Owner, Name))
-	{
-		if (UActorComponent* const Component = Cast<UActorComponent>(Earlier))
-		{
-			Component->DestroyComponent();
-		}
-
-		Earlier->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional | REN_DoNotDirty);
-	}
-
-	TComponent* const Piece = NewObject<TComponent>(&Owner, Name);
-	Piece->CreationMethod = EComponentCreationMethod::UserConstructionScript;
-	Piece->SetMobility(EComponentMobility::Movable);
-	Piece->SetupAttachment(&Parent);
-	Owner.BlueprintCreatedComponents.Add(Piece);
-	Pieces.Add(Piece);
-
-	if (Owner.GetWorld())
-	{
-		Piece->RegisterComponent();
-	}
-
-	return *Piece;
-}
-
-UStaticMeshComponent* UPerihelionVenuePart::NewMeshPiece(const FName Name, USceneComponent& Parent, const FStringView Mesh, const FTransform& PlanTransform)
-{
-	UStaticMesh* const Found = FindMesh(Mesh);
-
-	if (!Found)
-	{
-		return nullptr;
-	}
-
-	UStaticMeshComponent& Piece = NewPiece<UStaticMeshComponent>(Name, Parent);
-	Piece.SetStaticMesh(Found);
-	Piece.bEmissiveLightSource = StageAssets::IsEmissiveLightSource(Mesh);
-	Piece.SetRelativeTransform(StageSpace::Transform(PlanTransform));
-
-	return &Piece;
-}
-
-UInstancedStaticMeshComponent* UPerihelionVenuePart::NewInstancedPiece(const FName Name, const FStringView Mesh, const TConstArrayView<FTransform> PlanTransforms)
-{
-	UStaticMesh* const Found = FindMesh(Mesh);
-
-	if (!Found)
-	{
-		return nullptr;
-	}
-
-	TArray<FTransform> Instances;
-
-	for (const FTransform& PlanTransform : PlanTransforms)
-	{
-		Instances.Add(StageSpace::Transform(PlanTransform));
-	}
-
-	UInstancedStaticMeshComponent& Piece = NewPiece<UInstancedStaticMeshComponent>(Name, *this);
-	Piece.SetStaticMesh(Found);
-	Piece.AddInstances(Instances, false);
-
-	return &Piece;
-}
-
-void UPerihelionVenuePart::Assemble()
-{
-	for (USceneComponent* const Piece : Pieces)
-	{
-		if (IsValid(Piece))
-		{
-			Piece->DestroyComponent();
-		}
-	}
-
-	Pieces.Reset();
-	Roots.Reset();
-	Cables = nullptr;
-	Baffles = nullptr;
-	CableTransforms.Reset();
-	bWereWingsVisible.Reset();
-	bWasIsolated.Reset();
+	bHasShownCables = false;
+	bIsSoloShown.Reset();
+	bAreBafflesShown.Reset();
 
 	for (const TCHAR* const Mesh : {StageAssets::HallMesh, StageAssets::PlatformMesh, StageAssets::SteelMesh, StageAssets::FramesMesh, StageAssets::ScreensMesh})
 	{
@@ -130,7 +44,12 @@ void UPerihelionVenuePart::Assemble()
 
 	Baffles = NewMeshPiece(StageAssets::BafflesMesh, *this, StageAssets::BafflesMesh);
 
-	// The trusses that hang in the hall, one instanced piece per kind.
+	if (Baffles)
+	{
+		Baffles->SetVisibility(false);
+	}
+
+	// The trusses that hang in the hall, one instanced piece per kind; the carriers' trusses, each with its frame and its screen, hang from their carriers.
 	TMap<FString, TArray<FTransform>> HallTrusses;
 
 	for (const FTruss& Truss : Trusses())
@@ -138,23 +57,29 @@ void UPerihelionVenuePart::Assemble()
 		if (Truss.Carrier == ECarrier::Fixed)
 		{
 			HallTrusses.FindOrAdd(StageAssets::TrussMesh(Truss.Type)).Add(TrussTransform(Truss));
+			continue;
 		}
+
+		const bool bIsRail = Truss.Carrier == ECarrier::Rail;
+		USceneComponent& Holder = Carrier(Truss.Carrier, Truss.CarrierIndex);
+		NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Truss")), Holder, StageAssets::TrussMesh(Truss.Type), TrussTransform(Truss));
+		NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Frame")), Holder, bIsRail ? StageAssets::RailStripMesh : StageAssets::BattenMesh);
+		NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Screen")), Holder, bIsRail ? StageAssets::RailScreenMesh : StageAssets::BattenScreenMesh);
 	}
 
 	for (const TPair<FString, TArray<FTransform>>& Kind : HallTrusses)
 	{
-		NewInstancedPiece(FName(Kind.Key), Kind.Key, Kind.Value);
+		NewInstancedPiece(FName(Kind.Key), *this, Kind.Key, Kind.Value);
 	}
 
 	TArray<FTransform> Placements;
 
 	for (const FPaCabinet& Cabinet : PaCabinets())
 	{
-		Placements.Add(FTransform(FQuat(FVector::XAxisVector, FMath::DegreesToRadians(Cabinet.TiltDegrees)), Cabinet.Centre));
+		Placements.Add(FTransform(StageSpace::PlanTurn(FVector::XAxisVector, Cabinet.TiltDegrees), Cabinet.Centre));
 	}
 
-	NewInstancedPiece(StageAssets::PaCabinetMesh, StageAssets::PaCabinetMesh, Placements);
-
+	NewInstancedPiece(StageAssets::PaCabinetMesh, *this, StageAssets::PaCabinetMesh, Placements);
 	Placements.Reset();
 
 	for (const double X : PaArrays())
@@ -162,8 +87,7 @@ void UPerihelionVenuePart::Assemble()
 		Placements.Add(FTransform(FVector(X, 0.0, 0.0)));
 	}
 
-	NewInstancedPiece(StageAssets::PaRiggingMesh, StageAssets::PaRiggingMesh, Placements);
-
+	NewInstancedPiece(StageAssets::PaRiggingMesh, *this, StageAssets::PaRiggingMesh, Placements);
 	Placements.Reset();
 
 	for (const double X : RoofGirders())
@@ -171,8 +95,7 @@ void UPerihelionVenuePart::Assemble()
 		Placements.Add(FTransform(FVector(X, RoofHeight, HallMiddle)));
 	}
 
-	NewInstancedPiece(StageAssets::RoofGirderMesh, StageAssets::RoofGirderMesh, Placements);
-
+	NewInstancedPiece(StageAssets::RoofGirderMesh, *this, StageAssets::RoofGirderMesh, Placements);
 	Placements.Reset();
 
 	for (const FVector& Centre : RoofBraces())
@@ -180,7 +103,7 @@ void UPerihelionVenuePart::Assemble()
 		Placements.Add(FTransform(Centre));
 	}
 
-	NewInstancedPiece(StageAssets::RoofBraceMesh, StageAssets::RoofBraceMesh, Placements);
+	NewInstancedPiece(StageAssets::RoofBraceMesh, *this, StageAssets::RoofBraceMesh, Placements);
 
 	// The columns are modelled on the stage-right wall; stage left's are the same turned about the vertical.
 	Placements.Reset();
@@ -188,38 +111,10 @@ void UPerihelionVenuePart::Assemble()
 	for (const double Z : WallColumns())
 	{
 		Placements.Add(FTransform(FVector(0.0, 0.0, Z)));
-		Placements.Add(FTransform(FQuat(FVector::YAxisVector, UE_DOUBLE_PI), FVector(0.0, 0.0, Z)));
+		Placements.Add(FTransform(StageSpace::PlanTurn(FVector::YAxisVector, 180.0), FVector(0.0, 0.0, Z)));
 	}
 
-	NewInstancedPiece(StageAssets::WallColumnMesh, StageAssets::WallColumnMesh, Placements);
-
-	// The moving roots, each at its rest until the show poses it.
-	const auto NewRoot = [this](const FString& Name, const FTruss& Truss, const TCHAR* Frame, const TCHAR* Screen) {
-		USceneComponent& Root = NewPiece<USceneComponent>(FName(Name), *this);
-		Root.SetRelativeTransform(StageSpace::Transform(RigLayout::CarrierTransform(Truss.Carrier, Truss.CarrierIndex, RigLayout::RestState(Truss.Carrier, Truss.CarrierIndex))));
-		Roots.Add(&Root);
-
-		NewMeshPiece(FName(Name + TEXT("Truss")), Root, StageAssets::TrussMesh(Truss.Type), TrussTransform(Truss));
-		NewMeshPiece(FName(Name + TEXT("Frame")), Root, Frame);
-		NewMeshPiece(FName(Name + TEXT("Screen")), Root, Screen);
-	};
-
-	for (const FTruss& Truss : Trusses())
-	{
-		if (Truss.Carrier == ECarrier::Rail)
-		{
-			NewRoot(FString::Printf(TEXT("Rail%d"), Truss.CarrierIndex), Truss, StageAssets::RailStripMesh, StageAssets::RailScreenMesh);
-		}
-	}
-
-	for (const FTruss& Truss : Trusses())
-	{
-		if (Truss.Carrier == ECarrier::FlownBatten)
-		{
-			NewRoot(FString::Printf(TEXT("Flown%d"), Truss.CarrierIndex), Truss, StageAssets::BattenMesh, StageAssets::BattenScreenMesh);
-		}
-	}
-
+	NewInstancedPiece(StageAssets::WallColumnMesh, *this, StageAssets::WallColumnMesh, Placements);
 	Placements.Reset();
 
 	for (const FHoist& Hoist : Hoists())
@@ -227,54 +122,40 @@ void UPerihelionVenuePart::Assemble()
 		Placements.Add(CableTransform(Hoist, RigLayout::RestState(Hoist.Carrier, Hoist.CarrierIndex)));
 	}
 
-	Cables = NewInstancedPiece(StageAssets::CableMesh, StageAssets::CableMesh, Placements);
-	CableTransforms.SetNum(Placements.Num());
-
-	if (Baffles)
-	{
-		Baffles->SetVisibility(false);
-	}
+	Cables = NewInstancedPiece(StageAssets::CableMesh, *this, StageAssets::CableMesh, Placements);
 }
 
-void UPerihelionVenuePart::ApplyFrame(const FShowFrame& Frame)
+void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
 {
-	if (Roots.Num() != RailCount + FlownBattenCount)
-	{
-		return;
-	}
-
-	for (int32 Rail = 0; Rail < RailCount; ++Rail)
-	{
-		Roots[Rail]->SetRelativeTransform(StageSpace::Transform(RigLayout::CarrierTransform(ECarrier::Rail, Rail, Frame.Rails[Rail])));
-	}
-
-	for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
-	{
-		Roots[RailCount + Batten]->SetRelativeTransform(StageSpace::Transform(RigLayout::CarrierTransform(ECarrier::FlownBatten, Batten, Frame.Flown[Batten])));
-	}
-
-	if (Cables)
+	if (Cables && (!bHasShownCables || Frame.Rails != RailsShown || Frame.Flown != FlownShown))
 	{
 		const TConstArrayView<FHoist> AllHoists = Hoists();
 
-		for (int32 Hoist = 0; Hoist < AllHoists.Num(); ++Hoist)
+		for (int32 Hoist = 0; Hoist < HoistCount; ++Hoist)
 		{
-			CableTransforms[Hoist] = StageSpace::Transform(CableTransform(AllHoists[Hoist], StateIn(Frame, AllHoists[Hoist].Carrier, AllHoists[Hoist].CarrierIndex)));
+			const FHoist& Cable = AllHoists[Hoist];
+			CableTransforms[Hoist] = StageSpace::Transform(CableTransform(Cable, StateIn(Frame, Cable.Carrier, Cable.CarrierIndex)));
 		}
 
-		Cables->BatchUpdateInstancesTransforms(0, CableTransforms, false, true, true);
+		// The instances' own update reaches the GPU scene as a delta; marking the render state dirty as well would recreate the cables' scene proxy at the end of the frame.
+		Cables->BatchUpdateInstancesTransforms(0, CableTransforms, false, false, true);
+		RailsShown = Frame.Rails;
+		FlownShown = Frame.Flown;
+		bHasShownCables = true;
 	}
 
-	if (!bWasIsolated.IsSet() || *bWasIsolated != Frame.Show.bIsSolo)
+	if (!bIsSoloShown.IsSet() || *bIsSoloShown != Frame.Show.bIsSolo)
 	{
-		bWasIsolated = Frame.Show.bIsSolo;
-		bWereWingsVisible.Reset();
+		bIsSoloShown = Frame.Show.bIsSolo;
+		bAreBafflesShown.Reset();
 		SetVisibility(!Frame.Show.bIsSolo, true);
 	}
 
-	if (Baffles && (!bWereWingsVisible.IsSet() || *bWereWingsVisible != Frame.Show.bAreBafflesFlownIn))
+	const bool bShouldShowBaffles = Frame.Show.bAreBafflesFlownIn && !Frame.Show.bIsSolo;
+
+	if (Baffles && (!bAreBafflesShown.IsSet() || *bAreBafflesShown != bShouldShowBaffles))
 	{
-		bWereWingsVisible = Frame.Show.bAreBafflesFlownIn;
-		Baffles->SetVisibility(Frame.Show.bAreBafflesFlownIn && !Frame.Show.bIsSolo);
+		bAreBafflesShown = bShouldShowBaffles;
+		Baffles->SetVisibility(bShouldShowBaffles);
 	}
 }

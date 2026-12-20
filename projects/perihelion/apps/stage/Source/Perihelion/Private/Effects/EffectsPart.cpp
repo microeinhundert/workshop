@@ -3,8 +3,10 @@
 #include "Bench/PartTiming.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
+#include "Engine/World.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
+#include "UObject/UObjectIterator.h"
 
 #include "EffectDevices.h"
 #include "PropsLayout.h"
@@ -34,64 +36,20 @@ namespace
 
 	TAutoConsoleVariable<bool> FlameShadows(TEXT("Perihelion.Effects.FlameShadows"), true, TEXT("Whether the flames' lights cast shadows: the trusses, the heads and the players throw them across the deck and the haze."));
 
-	/** Creates a component of the owner, attached to the part, as the stage builds its pieces. */
-	template <typename TComponent> TComponent& NewPiece(USceneComponent& Part, const FString& Name)
-	{
-		AActor& Owner = *Part.GetOwner();
+	/** A held stage shows no new frame, so a change to the settings above shows the last frame again with them. */
+	const FAutoConsoleVariableSink EffectsSettingsSink(FConsoleCommandDelegate::CreateLambda([]() {
+		static bool bIsShownSetting = true;
+		static float JudgingSetting = 0.0f;
+		static bool bShadowSetting = true;
 
-		if (UObject* const Earlier = StaticFindObjectFast(nullptr, &Owner, *Name))
+		if (bIsShownSetting != EffectsShown.GetValueOnGameThread() || JudgingSetting != JudgingLumens.GetValueOnGameThread() || bShadowSetting != FlameShadows.GetValueOnGameThread())
 		{
-			Earlier->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
+			bIsShownSetting = EffectsShown.GetValueOnGameThread();
+			JudgingSetting = JudgingLumens.GetValueOnGameThread();
+			bShadowSetting = FlameShadows.GetValueOnGameThread();
+			UPerihelionEffectsPart::ShowSettings();
 		}
-
-		TComponent& Piece = *NewObject<TComponent>(&Owner, *Name);
-		Piece.CreationMethod = EComponentCreationMethod::Instance;
-		Piece.SetupAttachment(&Part);
-		Owner.AddInstanceComponent(&Piece);
-		Piece.SetMobility(EComponentMobility::Movable);
-
-		return Piece;
-	}
-
-	void Register(USceneComponent& Piece)
-	{
-		if (Piece.GetOwner()->GetWorld())
-		{
-			Piece.RegisterComponent();
-		}
-	}
-
-	/** A device's Niagara system, held at the age the stage gives it, drawn from its outlet. */
-	UNiagaraComponent& NewDevice(USceneComponent& Part, const FString& Name, UNiagaraSystem* System, const FVector& Outlet, const int32 Seed)
-	{
-		UNiagaraComponent& Device = NewPiece<UNiagaraComponent>(Part, Name);
-		Device.SetRelativeLocation(StageSpace::Position(Outlet));
-		Device.SetAutoActivate(false);
-		Device.SetAsset(System);
-		Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAgeNoSeek);
-		Device.SetRandomSeedOffset(Seed);
-		Device.SetVisibility(false);
-		Register(Device);
-
-		return Device;
-	}
-
-	UPointLightComponent& NewLight(USceneComponent& Part, const FString& Name, const FVector& Where, const double RadiusMetres, const double ReachMetres)
-	{
-		UPointLightComponent& Light = NewPiece<UPointLightComponent>(Part, Name);
-		Light.SetRelativeLocation(StageSpace::Position(Where));
-		Light.SetIntensityUnits(ELightUnits::Lumens);
-		Light.bUseInverseSquaredFalloff = true;
-		Light.bUseTemperature = true;
-		Light.SourceRadius = static_cast<float>(RadiusMetres * StageSpace::CentimetresPerMetre);
-		Light.AttenuationRadius = static_cast<float>(ReachMetres * StageSpace::CentimetresPerMetre);
-		Light.bAllowMegaLights = true;
-		Light.bAffectTranslucentLighting = false;
-		Light.SetVisibility(false);
-		Register(Light);
-
-		return Light;
-	}
+	}));
 
 	UNiagaraSystem* LoadSystem(const TCHAR* Name)
 	{
@@ -105,30 +63,38 @@ namespace
 	}
 }
 
-void UPerihelionEffectsPart::Assemble()
+UNiagaraComponent& UPerihelionEffectsPart::NewDevice(const FString& Name, UNiagaraSystem* const System, const FVector& Outlet, const int32 Seed)
 {
-	for (const auto* Pieces : {&Co2Jets, &FlameUnits, &SparkMachines})
-	{
-		for (UNiagaraComponent* const Piece : *Pieces)
-		{
-			if (Piece)
-			{
-				Piece->DestroyComponent();
-			}
-		}
-	}
+	UNiagaraComponent& Device = NewPiece<UNiagaraComponent>(*Name, *this);
+	Device.SetAutoActivate(false);
+	Device.SetRelativeLocation(StageSpace::Position(Outlet));
+	Device.SetAsset(System);
+	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAgeNoSeek);
+	Device.SetRandomSeedOffset(Seed);
+	Device.SetVisibility(false);
 
-	for (const auto* Pieces : {&FlameLights, &SparkLights, &JudgingLights})
-	{
-		for (UPointLightComponent* const Piece : *Pieces)
-		{
-			if (Piece)
-			{
-				Piece->DestroyComponent();
-			}
-		}
-	}
+	return Device;
+}
 
+UPointLightComponent& UPerihelionEffectsPart::NewLight(const FString& Name, const FVector& Where, const double RadiusMetres, const double ReachMetres)
+{
+	UPointLightComponent& Light = NewPiece<UPointLightComponent>(*Name, *this);
+	Light.SetRelativeLocation(StageSpace::Position(Where));
+	Light.SetIntensityUnits(ELightUnits::Lumens);
+	Light.bUseInverseSquaredFalloff = true;
+	Light.bUseTemperature = true;
+	Light.SourceRadius = static_cast<float>(RadiusMetres * StageSpace::CentimetresPerMetre);
+	Light.AttenuationRadius = static_cast<float>(ReachMetres * StageSpace::CentimetresPerMetre);
+	Light.bAllowMegaLights = true;
+	Light.bAffectTranslucentLighting = false;
+	Light.SetVisibility(false);
+	Light.MarkRenderStateDirty();
+
+	return Light;
+}
+
+void UPerihelionEffectsPart::Build()
+{
 	Co2Jets.Reset();
 	FlameUnits.Reset();
 	SparkMachines.Reset();
@@ -147,7 +113,7 @@ void UPerihelionEffectsPart::Assemble()
 
 	for (int32 Jet = 0; Jet < Nozzles.Num(); ++Jet)
 	{
-		Co2Jets.Add(&NewDevice(*this, FString::Printf(TEXT("Co2Jet%d"), Jet), Co2System, Nozzles[Jet] + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0), Jet));
+		Co2Jets.Add(&NewDevice(FString::Printf(TEXT("Co2Jet%d"), Jet), Co2System, Nozzles[Jet] + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0), Jet));
 	}
 
 	for (int32 Unit = 0; Unit < Units.Num(); ++Unit)
@@ -155,17 +121,17 @@ void UPerihelionEffectsPart::Assemble()
 		const FVector Burner = Units[Unit] + FVector(0.0, EffectDevices::FlameUnit.OutletHeightMetres, 0.0);
 		const FVector Nozzle = Units[Unit] + FVector(0.0, EffectDevices::SparkMachine.OutletHeightMetres, 0.0);
 		Burners[Unit] = Burner;
-		FlameUnits.Add(&NewDevice(*this, FString::Printf(TEXT("FlameUnit%d"), Unit), FlameSystem, Burner, Unit));
-		SparkMachines.Add(&NewDevice(*this, FString::Printf(TEXT("SparkMachine%d"), Unit), SparkSystem, Nozzle, Unit));
+		FlameUnits.Add(&NewDevice(FString::Printf(TEXT("FlameUnit%d"), Unit), FlameSystem, Burner, Unit));
+		SparkMachines.Add(&NewDevice(FString::Printf(TEXT("SparkMachine%d"), Unit), SparkSystem, Nozzle, Unit));
 
 		// A point light's source length runs along its x axis: pitched up, the capsule stands along the flame.
-		UPointLightComponent& Flame = NewLight(*this, FString::Printf(TEXT("FlameLight%d"), Unit), Burner, FlameLightRadius, FlameLightReach);
+		UPointLightComponent& Flame = NewLight(FString::Printf(TEXT("FlameLight%d"), Unit), Burner, FlameLightRadius, FlameLightReach);
 		Flame.SetRelativeRotation(FRotator(90.0, 0.0, 0.0));
 		Flame.Temperature = static_cast<float>(EffectDevices::FlameUnit.SootKelvin);
 		Flame.CastShadows = true;
 		FlameLights.Add(&Flame);
 
-		UPointLightComponent& Sparks = NewLight(*this, FString::Printf(TEXT("SparkLight%d"), Unit), Nozzle + FVector(0.0, SparkLightHeight, 0.0), SparkLightRadius, SparkLightReach);
+		UPointLightComponent& Sparks = NewLight(FString::Printf(TEXT("SparkLight%d"), Unit), Nozzle + FVector(0.0, SparkLightHeight, 0.0), SparkLightRadius, SparkLightReach);
 		Sparks.Temperature = SparkLightKelvin;
 		Sparks.CastShadows = false;
 		SparkLights.Add(&Sparks);
@@ -176,7 +142,7 @@ void UPerihelionEffectsPart::Assemble()
 	const FVector Mounts[] = {FVector(0.0, 9.0, 24.0), FVector(-3.0, 11.0, -3.0)};
 	for (int32 Mount = 0; Mount < UE_ARRAY_COUNT(Mounts); ++Mount)
 	{
-		USpotLightComponent& Spot = NewPiece<USpotLightComponent>(*this, FString::Printf(TEXT("EffectsJudgingLight%d"), Mount));
+		USpotLightComponent& Spot = NewPiece<USpotLightComponent>(*FString::Printf(TEXT("EffectsJudgingLight%d"), Mount), *this);
 		Spot.SetRelativeLocation(StageSpace::Position(Mounts[Mount]));
 		Spot.SetRelativeRotation((StageSpace::Position(Target) - StageSpace::Position(Mounts[Mount])).Rotation());
 		Spot.SetIntensityUnits(ELightUnits::Lumens);
@@ -187,7 +153,7 @@ void UPerihelionEffectsPart::Assemble()
 		Spot.AttenuationRadius = 6000.0f;
 		Spot.bAllowMegaLights = true;
 		Spot.SetVisibility(false);
-		::Register(Spot);
+		Spot.MarkRenderStateDirty();
 		JudgingLights.Add(&Spot);
 	}
 }
@@ -247,13 +213,31 @@ void UPerihelionEffectsPart::Shine(UPointLightComponent& Light, const double Flu
 	}
 }
 
-void UPerihelionEffectsPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
+void UPerihelionEffectsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
+{
+	ShownDevices = Frame.Show.Effects.Devices;
+	bIsShownSolo = Frame.Show.bIsSolo;
+	ShowDevices();
+}
+
+void UPerihelionEffectsPart::ShowSettings()
+{
+	for (TObjectIterator<UPerihelionEffectsPart> Part; Part; ++Part)
+	{
+		if (Part->IsRegistered() && Part->GetWorld() && Part->GetWorld()->IsGameWorld())
+		{
+			Part->ShowDevices();
+		}
+	}
+}
+
+void UPerihelionEffectsPart::ShowDevices()
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, Effects);
 	using namespace Perihelion;
 
-	const FEffectDevicesState& Devices = Frame.Show.Effects.Devices;
-	const bool bIsShown = !Frame.Show.bIsSolo && EffectsShown.GetValueOnGameThread();
+	const FEffectDevicesState& Devices = ShownDevices;
+	const bool bIsShown = !bIsShownSolo && EffectsShown.GetValueOnGameThread();
 	const bool bCastsShadows = FlameShadows.GetValueOnGameThread();
 
 	for (UPointLightComponent* const Spot : JudgingLights)

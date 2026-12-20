@@ -386,6 +386,9 @@ namespace Perihelion
 
 		/** How far a flown batten has travelled down toward the audience, 0 (flown out) to 1 (at its low trim); 0 for a rail. */
 		double Travel = 0.0;
+
+		/** Whether two states pose a carrier the same, field for field. */
+		bool operator==(const FTrussState& Other) const = default;
 	};
 
 	/** The fan a laser projector draws; each pair of projectors draws it in its own shape. */

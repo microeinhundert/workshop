@@ -143,7 +143,7 @@ template <typename TComponent> TComponent& UPerihelionRigLightsPart::NewPiece(co
 		Component->RegisterComponent();
 	}
 
-	Pieces.Add(Component);
+	PartPieces.Add(Component);
 	return *Component;
 }
 
@@ -169,9 +169,9 @@ UInstancedStaticMeshComponent* UPerihelionRigLightsPart::NewHeadsPiece(const FNa
 	return &Piece;
 }
 
-void UPerihelionRigLightsPart::Assemble()
+void UPerihelionRigLightsPart::Build()
 {
-	for (USceneComponent* const Piece : Pieces)
+	for (USceneComponent* const Piece : PartPieces)
 	{
 		if (Piece)
 		{
@@ -179,7 +179,7 @@ void UPerihelionRigLightsPart::Assemble()
 		}
 	}
 
-	Pieces.Reset();
+	PartPieces.Reset();
 	Lights.Reset();
 	LastStates.Reset();
 	bWasIsolated.Reset();
@@ -210,7 +210,7 @@ void UPerihelionRigLightsPart::Assemble()
 	Shine(*SoloLight, RigLights::LightFor(Solo));
 	SoloLight->SetVisibility(false);
 
-	ApplyFrame(FShowFrame());
+	ShowFrame(FShowFrame());
 }
 
 void UPerihelionRigLightsPart::PrepareCaches()
@@ -232,7 +232,7 @@ void UPerihelionRigLightsPart::PrepareCaches()
 	bHasShown = false;
 }
 
-void UPerihelionRigLightsPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
+void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, RigLights);
 	PrepareCaches();

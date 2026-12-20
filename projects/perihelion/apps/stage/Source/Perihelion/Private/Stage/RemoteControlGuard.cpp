@@ -1,0 +1,444 @@
+#include "Stage/RemoteControlGuard.h"
+
+#include "Dom/JsonObject.h"
+#include "HttpRequestHandler.h"
+#include "HttpServerRequest.h"
+#include "HttpServerResponse.h"
+#include "IWebRemoteControlModule.h"
+#include "Logging/StructuredLog.h"
+#include "Modules/ModuleManager.h"
+#include "RemoteControlSettings.h"
+#include "RemoteControlWebsocketRoute.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+#include "UObject/EnumProperty.h"
+#include "UObject/UnrealType.h"
+
+#include "PerihelionStage.h"
+#include "Stage/CommandRanges.h"
+#include "Stage/StageLog.h"
+
+namespace Perihelion::RemoteControlGuard
+{
+	namespace
+	{
+		/** The routes a client may reach. */
+		const FStringView InfoRoute = TEXTVIEW("/remote/info");
+		const FStringView CallRoute = TEXTVIEW("/remote/object/call");
+		const FStringView PropertyRoute = TEXTVIEW("/remote/object/property");
+
+		/** The WebSocket messages that reach objects without passing Remote Control's router (`WebSocketMessageHandler.cpp`, `RegisterRoutes`). */
+		constexpr const TCHAR* UnroutedMessages[] = {
+			TEXT("object.call"),
+			TEXT("preset.property.modify"),
+			TEXT("preset.register"),
+			TEXT("preset.unregister"),
+			TEXT("preset.transient.autodestroy"),
+			TEXT("actors.register"),
+			TEXT("actors.unregister"),
+			TEXT("transaction.begin"),
+			TEXT("transaction.end"),
+		};
+
+		/** The header Remote Control marks a request with that a WebSocket message or a batch wraps (WebRemoteControlInternalUtils.h). */
+		const FString WrappedRequestHeader = TEXT("UE-Wrapped-Request");
+
+		/** The handle of the preprocessor while it is registered. */
+		FDelegateHandle PreprocessorHandle;
+
+		/** A JSON value's kind, as an answer names it. */
+		const TCHAR* KindOf(const FJsonValue& Value)
+		{
+			switch (Value.Type)
+			{
+				case EJson::String:
+					return TEXT("a string");
+				case EJson::Number:
+					return TEXT("a number");
+				case EJson::Boolean:
+					return TEXT("a boolean");
+				case EJson::Array:
+					return TEXT("an array");
+				case EJson::Object:
+					return TEXT("an object");
+				default:
+					return TEXT("null");
+			}
+		}
+
+		/** The field of a struct a JSON key names, compared as Remote Control does, without regard to case. */
+		const FProperty* FieldOf(const UStruct& Struct, const FString& Key)
+		{
+			for (TFieldIterator<FProperty> Field(&Struct); Field; ++Field)
+			{
+				if (Field->GetName().Equals(Key, ESearchCase::IgnoreCase))
+				{
+					return *Field;
+				}
+			}
+
+			return nullptr;
+		}
+
+		TOptional<FString> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern);
+
+		/** Why an object may not stand for a struct: a key that names no field, or a field's value that may not stand for it. */
+		TOptional<FString> RefusalOfObject(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern)
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : Object.Values)
+			{
+				const FProperty* const Field = FieldOf(Struct, Entry.Key);
+
+				if (!Field)
+				{
+					return FString::Printf(TEXT("%s.%s is no field of %s."), *Path, *Entry.Key, *Struct.GetName());
+				}
+
+				if (TOptional<FString> Refusal = RefusalOfValue(*Field, *Entry.Value, Path + TEXT(".") + Field->GetName(), Pattern + TEXT(".") + Field->GetName()))
+				{
+					return Refusal;
+				}
+			}
+
+			return {};
+		}
+
+		/** Why a colour may not be taken: each of red, green and blue is a number from 0 to 1, and alpha, which the stage ignores, a finite number. */
+		TOptional<FString> RefusalOfColor(const FJsonObject& Color, const FString& Path)
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Channel : Color.Values)
+			{
+				const bool bIsAlpha = Channel.Key.Equals(TEXT("A"), ESearchCase::IgnoreCase);
+				double Number = 0.0;
+
+				if (!bIsAlpha && !Channel.Key.Equals(TEXT("R"), ESearchCase::IgnoreCase) && !Channel.Key.Equals(TEXT("G"), ESearchCase::IgnoreCase) && !Channel.Key.Equals(TEXT("B"), ESearchCase::IgnoreCase))
+				{
+					return FString::Printf(TEXT("%s.%s is no channel of a colour: R, G, B and A are."), *Path, *Channel.Key);
+				}
+
+				if (Channel.Value->Type != EJson::Number || !Channel.Value->TryGetNumber(Number) || !FMath::IsFinite(Number))
+				{
+					return FString::Printf(TEXT("%s.%s is %s, not a finite number."), *Path, *Channel.Key.ToUpper(), KindOf(*Channel.Value));
+				}
+
+				if (!bIsAlpha && (Number < 0.0 || Number > 1.0))
+				{
+					return FString::Printf(TEXT("%s.%s is %g, outside 0 to 1."), *Path, *Channel.Key.ToUpper(), Number);
+				}
+			}
+
+			return {};
+		}
+
+		/** Why a number may not stand for a numeric field: it is not finite, a fraction for an integer, outside the integer's type, outside its declared range, or declared nowhere. */
+		TOptional<FString> RefusalOfNumber(const FNumericProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		{
+			double Number = 0.0;
+
+			if (Value.Type != EJson::Number || !Value.TryGetNumber(Number))
+			{
+				return FString::Printf(TEXT("%s is %s, not a number."), *Path, KindOf(Value));
+			}
+
+			if (!FMath::IsFinite(Number))
+			{
+				return FString::Printf(TEXT("%s is not a finite number."), *Path);
+			}
+
+			if (Field.IsInteger())
+			{
+				const bool bIsByte = Field.IsA<FByteProperty>();
+				const double Lowest = bIsByte ? 0.0 : static_cast<double>(TNumericLimits<int32>::Min());
+				const double Highest = bIsByte ? 255.0 : static_cast<double>(TNumericLimits<int32>::Max());
+
+				if (FMath::Frac(Number) != 0.0 || Number < Lowest || Number > Highest)
+				{
+					return FString::Printf(TEXT("%s is %g, not a whole number from %g to %g."), *Path, Number, Lowest, Highest);
+				}
+			}
+
+			const CommandRanges::FDeclared* const Declared = CommandRanges::Find(Pattern);
+
+			if (!Declared)
+			{
+				return FString::Printf(TEXT("%s has no declared range (%s), so the stage takes none of it."), *Path, *Pattern);
+			}
+
+			if (Declared->Range.IsSet() && (Number < Declared->Range->Lowest || Number > Declared->Range->Highest))
+			{
+				return FString::Printf(TEXT("%s is %g, outside %g to %g."), *Path, Number, Declared->Range->Lowest, Declared->Range->Highest);
+			}
+
+			return {};
+		}
+
+		/** Why a JSON value may not stand for a field, naming the field by its path. */
+		TOptional<FString> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		{
+			if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
+			{
+				const TSharedPtr<FJsonObject>* Wrapper = nullptr;
+
+				if (Value.Type != EJson::Object || !Value.TryGetObject(Wrapper) || (*Wrapper)->Values.Num() > 1)
+				{
+					return FString::Printf(TEXT("%s is optional, so it is {} or {\"%s\": <value>}; a bare value is not read."), *Path, *Field.GetName());
+				}
+
+				if ((*Wrapper)->Values.IsEmpty())
+				{
+					return {};
+				}
+
+				const TPair<FString, TSharedPtr<FJsonValue>>& Held = *(*Wrapper)->Values.CreateConstIterator();
+
+				if (!Held.Key.Equals(Field.GetName(), ESearchCase::IgnoreCase))
+				{
+					return FString::Printf(TEXT("%s is optional, so it is {} or {\"%s\": <value>}, not {\"%s\": ...}."), *Path, *Field.GetName(), *Held.Key);
+				}
+
+				return RefusalOfValue(*Optional->GetValueProperty(), *Held.Value, Path, Pattern);
+			}
+
+			if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Field))
+			{
+				const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+				if (Value.Type != EJson::Array || !Value.TryGetArray(Entries))
+				{
+					return FString::Printf(TEXT("%s is %s, not an array."), *Path, KindOf(Value));
+				}
+
+				for (int32 Index = 0; Index < Entries->Num(); ++Index)
+				{
+					if (TOptional<FString> Refusal = RefusalOfValue(*Array->Inner, *(*Entries)[Index], FString::Printf(TEXT("%s[%d]"), *Path, Index), Pattern + TEXT("[]")))
+					{
+						return Refusal;
+					}
+				}
+
+				return {};
+			}
+
+			if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field))
+			{
+				const TSharedPtr<FJsonObject>* Object = nullptr;
+
+				if (Value.Type != EJson::Object || !Value.TryGetObject(Object))
+				{
+					return FString::Printf(TEXT("%s is %s, not an object."), *Path, KindOf(Value));
+				}
+
+				return Struct->Struct == TBaseStructure<FLinearColor>::Get() ? RefusalOfColor(**Object, Path) : RefusalOfObject(*Struct->Struct, **Object, Path, Pattern);
+			}
+
+			const UEnum* const Enum = Field.IsA<FEnumProperty>() ? CastField<FEnumProperty>(&Field)->GetEnum() : Field.IsA<FByteProperty>() ? CastField<FByteProperty>(&Field)->Enum.Get() : nullptr;
+
+			if (Enum)
+			{
+				FString Name;
+				const int32 Index = Value.Type == EJson::String && Value.TryGetString(Name) ? Enum->GetIndexByNameString(Name) : INDEX_NONE;
+
+				if (Index == INDEX_NONE || (Enum->ContainsExistingMax() && Index == Enum->NumEnums() - 1))
+				{
+					return FString::Printf(TEXT("%s is no enumerator of %s."), *Path, *Enum->GetName());
+				}
+
+				return {};
+			}
+
+			if (Field.IsA<FBoolProperty>())
+			{
+				return Value.Type == EJson::Boolean ? TOptional<FString>() : FString::Printf(TEXT("%s is %s, not a boolean."), *Path, KindOf(Value));
+			}
+
+			if (const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field))
+			{
+				return RefusalOfNumber(*Numeric, Value, Path, Pattern);
+			}
+
+			return FString::Printf(TEXT("%s is a field the stage takes no value for."), *Path);
+		}
+
+		/** A request's body as a JSON object, none where it is not one. */
+		TSharedPtr<FJsonObject> ObjectOf(const FStringView Body)
+		{
+			TSharedPtr<FJsonObject> Object;
+			FJsonSerializer::Deserialize(TJsonReaderFactory<TCHAR>::CreateFromView(Body), Object);
+
+			return Object;
+		}
+
+		/** Why a property request may not go on: it writes. */
+		TOptional<FString> RefusalOfProperty(const FJsonObject& Request)
+		{
+			FString Access;
+			bool bIsReset = false;
+
+			if (Request.HasField(TEXT("propertyValue")) || (Request.TryGetStringField(TEXT("access"), Access) && Access != TEXT("READ_ACCESS") && Access != TEXT("NO_ACCESS")) || (Request.TryGetBoolField(TEXT("resetToDefault"), bIsReset) && bIsReset))
+			{
+				return FString(TEXT("A property is only read through Remote Control: the stage is driven by its functions."));
+			}
+
+			return {};
+		}
+
+		/** Why a call may not go on: it is not one of the stage actor's own functions on the stage actor, or its parameters may not reach it. */
+		TOptional<FString> RefusalOfCall(const FJsonObject& Request)
+		{
+			FString ObjectPath;
+			FString FunctionName;
+			Request.TryGetStringField(TEXT("objectPath"), ObjectPath);
+			Request.TryGetStringField(TEXT("functionName"), FunctionName);
+			const UObject* const Object = ObjectPath.IsEmpty() ? nullptr : StaticFindObject(UObject::StaticClass(), nullptr, *ObjectPath);
+			const UFunction* const Function = Object && Object->IsA<APerihelionStage>() ? Object->FindFunction(FName(FunctionName)) : nullptr;
+
+			if (!Function || Function->GetOuterUClass() != APerihelionStage::StaticClass())
+			{
+				return FString::Printf(TEXT("%s on %s is not a function of the stage actor; only the stage actor's own functions are called."), *FunctionName, *ObjectPath);
+			}
+
+			const TSharedPtr<FJsonObject>* Parameters = nullptr;
+
+			if (!Request.HasField(TEXT("parameters")))
+			{
+				return {};
+			}
+
+			if (!Request.TryGetObjectField(TEXT("parameters"), Parameters))
+			{
+				return FString(TEXT("parameters is not an object."));
+			}
+
+			return RefusalOf(*Function, **Parameters);
+		}
+
+		/** The answer to a refused request: 403 with Remote Control's error body. */
+		TUniquePtr<FHttpServerResponse> RefusalAnswer(const FString& Refusal)
+		{
+			const TSharedRef<FJsonObject> Error = MakeShared<FJsonObject>();
+			Error->SetStringField(TEXT("errorMessage"), Refusal);
+
+			FString Json;
+			FJsonSerializer::Serialize(Error, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json));
+
+			TUniquePtr<FHttpServerResponse> Answer = FHttpServerResponse::Create(Json, TEXT("application/json"));
+			Answer->Code = EHttpServerResponseCodes::Forbidden;
+
+			return Answer;
+		}
+
+		/** Answers a request the guard refuses, and lets every other one go on to the engine. */
+		bool Preprocess(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete)
+		{
+			TOptional<FString> Refusal;
+
+			// A request a WebSocket message or a batch wraps carries its body as the engine's own characters, every other request as UTF-8 (WebRemoteControlInternalUtils.h, DeserializeRequest).
+			if (Request.Headers.Contains(WrappedRequestHeader))
+			{
+				const FStringView Body(reinterpret_cast<const TCHAR*>(Request.Body.GetData()), Request.Body.Num() / sizeof(TCHAR));
+				Refusal = RefusalOf(Request.RelativePath.GetPath(), Request.Verb, Body);
+			}
+			else
+			{
+				const FUTF8ToTCHAR Body(reinterpret_cast<const UTF8CHAR*>(Request.Body.GetData()), Request.Body.Num());
+				Refusal = RefusalOf(Request.RelativePath.GetPath(), Request.Verb, FStringView(Body.Get(), Body.Length()));
+			}
+
+			if (!Refusal.IsSet())
+			{
+				return false;
+			}
+
+			UE_LOGFMT(LogPerihelionStage, Warning, "Remote Control refused {Route}: {Refusal}", Request.RelativePath.GetPath(), *Refusal);
+			OnComplete(RefusalAnswer(*Refusal));
+
+			return true;
+		}
+	}
+
+	TOptional<FString> RefusalOf(FStringView Route, const EHttpServerRequestVerbs Verb, const FStringView Body)
+	{
+		// The engine's own handler answers a preflight with the CORS headers only, after its origin check refused a foreign origin.
+		if (Verb == EHttpServerRequestVerbs::VERB_OPTIONS)
+		{
+			return {};
+		}
+
+		Route.RemoveSuffix(Route.EndsWith(TEXT('/')) ? 1 : 0);
+
+		if (Route.Equals(InfoRoute, ESearchCase::IgnoreCase) && Verb == EHttpServerRequestVerbs::VERB_GET)
+		{
+			return {};
+		}
+
+		const bool bIsCall = Route.Equals(CallRoute, ESearchCase::IgnoreCase);
+
+		if (!bIsCall && !Route.Equals(PropertyRoute, ESearchCase::IgnoreCase))
+		{
+			return FString::Printf(TEXT("%.*s is not served: the stage answers /remote/info, /remote/object/call and reads of /remote/object/property."), Route.Len(), Route.GetData());
+		}
+
+		const TSharedPtr<FJsonObject> Request = ObjectOf(Body);
+
+		if (!Request)
+		{
+			return FString(TEXT("The body is not a JSON object."));
+		}
+
+		return bIsCall ? RefusalOfCall(*Request) : RefusalOfProperty(*Request);
+	}
+
+	TOptional<FString> RefusalOf(const UFunction& Function, const FJsonObject& Parameters)
+	{
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : Parameters.Values)
+		{
+			const FProperty* const Parameter = FieldOf(Function, Entry.Key);
+
+			if (!Parameter || !Parameter->HasAnyPropertyFlags(CPF_Parm) || Parameter->HasAnyPropertyFlags(CPF_ReturnParm) || (Parameter->HasAnyPropertyFlags(CPF_OutParm) && !Parameter->HasAnyPropertyFlags(CPF_ConstParm)))
+			{
+				return FString::Printf(TEXT("%s takes no parameter %s."), *Function.GetName(), *Entry.Key);
+			}
+
+			if (TOptional<FString> Refusal = RefusalOfValue(*Parameter, *Entry.Value, Parameter->GetName(), Function.GetName() + TEXT(".") + Parameter->GetName()))
+			{
+				return Refusal;
+			}
+		}
+
+		return {};
+	}
+
+	void Start()
+	{
+		// The engine's list of functions any client may call, filled in the settings' constructor (RemoteControlCommon/Private/RemoteControlSettings.cpp) and read from the class default
+		// object by every call's check (WebRemoteControlInternalUtils.cpp, ValidateFunctionCall): emptied, so the project's list is the only one.
+		GetMutableDefault<URemoteControlSettings>()->AllowedRemoteFunctionCalls.Reset();
+
+		IWebRemoteControlModule* const Module = FModuleManager::GetModulePtr<IWebRemoteControlModule>(TEXT("WebRemoteControl"));
+
+		if (!Module)
+		{
+			return;
+		}
+
+		PreprocessorHandle = Module->RegisterRequestPreprocessor(FHttpRequestHandler::CreateStatic(&Preprocess));
+
+		for (const TCHAR* const Message : UnroutedMessages)
+		{
+			Module->UnregisterWebsocketRoute({FString(), Message, FWebSocketMessageDelegate()});
+		}
+	}
+
+	void Stop()
+	{
+		IWebRemoteControlModule* const Module = FModuleManager::GetModulePtr<IWebRemoteControlModule>(TEXT("WebRemoteControl"));
+
+		if (Module && PreprocessorHandle.IsValid())
+		{
+			Module->UnregisterRequestPreprocessor(PreprocessorHandle);
+		}
+
+		PreprocessorHandle.Reset();
+	}
+}

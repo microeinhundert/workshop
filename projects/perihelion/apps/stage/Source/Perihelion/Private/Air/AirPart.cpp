@@ -65,13 +65,13 @@ template <typename TComponent> TComponent& UPerihelionAirPart::NewPiece(const FN
 		Component->RegisterComponent();
 	}
 
-	Pieces.Add(Component);
+	PartPieces.Add(Component);
 	return *Component;
 }
 
-void UPerihelionAirPart::Assemble()
+void UPerihelionAirPart::Build()
 {
-	for (USceneComponent* const Piece : Pieces)
+	for (USceneComponent* const Piece : PartPieces)
 	{
 		if (Piece)
 		{
@@ -79,7 +79,7 @@ void UPerihelionAirPart::Assemble()
 		}
 	}
 
-	Pieces.Reset();
+	PartPieces.Reset();
 	Band = nullptr;
 	bWasIsolated.Reset();
 
@@ -152,7 +152,7 @@ void UPerihelionAirPart::ThickenTo(const float Amount)
 	}
 }
 
-void UPerihelionAirPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
+void UPerihelionAirPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, Air);
 	ThickenTo(HazeAmount.GetValueOnGameThread());

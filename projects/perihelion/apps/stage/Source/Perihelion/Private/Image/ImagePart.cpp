@@ -33,7 +33,7 @@ namespace
 	constexpr float LensFlares = 0.12f;
 }
 
-void UPerihelionImagePart::Assemble()
+void UPerihelionImagePart::Build()
 {
 	if (Image)
 	{
@@ -88,7 +88,7 @@ void UPerihelionImagePart::Assemble()
 	}
 }
 
-void UPerihelionImagePart::ApplyFrame(const Perihelion::FShowFrame& Frame)
+void UPerihelionImagePart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	if (!Image)
 	{

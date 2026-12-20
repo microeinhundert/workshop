@@ -9,6 +9,7 @@
 #include "PerihelionStage.h"
 #include "PropsLayout.h"
 #include "Score.h"
+#include "Stage/Mirrors.h"
 #include "StagePart.h"
 #include "StageSpace.h"
 
@@ -25,9 +26,9 @@ APerihelionStage* Stage = nullptr;
 /** Hands a frame to every part, as the stage's tick does. */
 void Show(const Perihelion::FShowFrame& Frame) const
 {
-	for (UPerihelionStagePart* const Part : Stage->GetParts())
+	for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
 	{
-		Part->ApplyFrame(Frame);
+		Part->ShowFrame(Frame);
 	}
 }
 
@@ -225,6 +226,23 @@ void FEffectsSpec::Define()
 			TestTrue(TEXT("the centre jet's fog hangs in the last act"), AfterBlastInAct5.Co2Jets[0].Shot.bHasFired);
 			TestTrue(TEXT("the granules still fall 2 s after the burst"), AfterBurst.SparkMachines[0].Shot.SinceFiredSeconds < EffectDevices::SparksVisibleSeconds(AfterBurst.SparkMachines[0].Shot));
 			TestFalse(TEXT("the spark machine is disarmed after its cue"), AfterBurst.SparkMachines[0].bIsArmed);
+		});
+
+		It(TEXT("fire as the desk holds their cues"), [this]() {
+			// At 20 s the score fires nothing; the desk fires the flames at 19.8 s for a second.
+			FPerihelionShowParameters Held;
+			Held.Effects.Flames.StartSeconds = 19.8;
+			Held.Effects.Flames.DurationSeconds = 1.0;
+			FShowState State = Score::FrameAt(20.0, false).Show;
+			TestFalse(TEXT("the score fires no flame at 20 s"), State.Effects.Devices.FlameUnits[0].Shot.bHasFired);
+
+			Mirrors::LayOver(Held, State);
+
+			for (const FFlameUnitState& Unit : State.Effects.Devices.FlameUnits)
+			{
+				TestTrue(TEXT("a flame unit burns as the desk fired it"), Unit.bIsArmed && Unit.Shot.bHasFired);
+				TestEqual(TEXT("its shot's age, s"), Unit.Shot.SinceFiredSeconds, 0.2, 1e-6);
+			}
 		});
 	});
 
