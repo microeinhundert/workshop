@@ -62,17 +62,19 @@ namespace Perihelion::VenueModels
 
 	FPlanModel RailScreen()
 	{
+		const FPanel Face = VenueLayout::RailScreen();
 		FPlanModel Screen = FPlanModel::ForStructure();
-		Screen.Plane(RailScreenSize, FTransform(RailScreenCentre), 0);
+		Screen.Plane(FVector2D(Face.Width, Face.Height), FTransform(Face.Centre), 0);
 
 		return Screen;
 	}
 
 	FPlanModel BattenScreen()
 	{
+		const FPanel Face = VenueLayout::BattenScreen();
 		FPlanModel Screens = FPlanModel::ForStructure();
-		Screens.Plane(BattenScreenSize, FTransform(BattenScreenCentre), 0);
-		Screens.Plane(BattenScreenSize, FTransform(Backward, FVector(BattenScreenCentre.X, BattenScreenCentre.Y, -BattenScreenCentre.Z)), 0);
+		Screens.Plane(FVector2D(Face.Width, Face.Height), FTransform(Face.Centre), 0);
+		Screens.Plane(FVector2D(Face.Width, Face.Height), FTransform(Backward, FVector(Face.Centre.X, Face.Centre.Y, -Face.Centre.Z)), 0);
 
 		return Screens;
 	}

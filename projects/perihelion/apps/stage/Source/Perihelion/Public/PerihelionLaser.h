@@ -2,21 +2,36 @@
 
 #include "CoreMinimal.h"
 
+#include "PerihelionLaserBank.h"
 #include "PerihelionLaserParameters.h"
 
 #include "PerihelionLaser.generated.h"
 
-/** Which laser projector to program and with what: one entry of `FPerihelionLasers`. */
+/**
+ * Which laser projectors to program and with what: one entry of `FPerihelionLasers`. A projector is named by its index; where a bank or a gap is set, they name the projectors instead: a bank
+ * every projector of the bank, a gap column the two projectors in it. Remote Control refuses an index outside 0 to 25, a gap outside 0 to 9 and a gap with another bank than `Gaps`.
+ */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionLaser
 {
 	GENERATED_BODY()
 
-	/** The projector, 0 to 5: the low pair, the wing pair, the upper pair, each left before right; Remote Control refuses a command with one outside that range. */
+	/**
+	 * The projector's index, 0 to 25, its place in `RigLayout::LaserProjectors()`: the low pair, the wing pair and the upper pair, each left before right, then the gap columns' from the audience's
+	 * left, lower before upper. Read only where neither the bank nor the gap is set.
+	 */
 	UPROPERTY()
 	int32 Index = 0;
 
-	/** What to program on it. */
+	/** The projectors' bank. */
+	UPROPERTY()
+	TOptional<EPerihelionLaserBank> Bank;
+
+	/** The gap column, 0 to 9 from the audience's left, whose two projectors the entry names. */
+	UPROPERTY()
+	TOptional<int32> Gap;
+
+	/** What to program on the projectors named. */
 	UPROPERTY()
 	FPerihelionLaserParameters Parameters;
 };

@@ -15,16 +15,21 @@ namespace Perihelion::FrontOfStageMeshes
 
 		using PropsLayout::DeckHeight;
 
-		/** The fascia in front of the booth: the booth's LED panel in its display frame, the trim posts either side of it with their brackets and struts back to the shell, and three rails across. */
+		/**
+		 * The fascia in front of the booth: the booth's LED panel (`VenueLayout::BoothScreen`) in the display frame every LED wall stands in, the trim posts either side of it with their
+		 * brackets and struts back to the shell, the kick rail along the deck and the two rails of the lip over the desk's front edge, clear of the panel's top row.
+		 */
 		void AddFascia(FPlanModel& Model)
 		{
 			const VenueLayout::FPanel Panel = VenueLayout::BoothScreen();
+			const double HalfWidth = Panel.Width / 2.0;
+			const double Top = Panel.Centre.Y + Panel.Height / 2.0;
 			Model.Append(VenueModels::DisplayFrame(Panel.Width, Panel.Height), FTransform(Panel.Centre));
 
 			for (const double Side : {-1.0, 1.0})
 			{
-				const double X = 4.52 * Side;
-				Model.Rod(FVector(X, DeckHeight + 0.01, -1.63), FVector(X, 3.396, -1.63), 0.035, Trim);
+				const double X = (HalfWidth + 0.07) * Side;
+				Model.Rod(FVector(X, DeckHeight + 0.01, -1.63), FVector(X, Top + 0.091, -1.63), 0.035, Trim);
 
 				for (int32 Bracket = 0; Bracket < 5; ++Bracket)
 				{
@@ -37,9 +42,9 @@ namespace Perihelion::FrontOfStageMeshes
 				}
 			}
 
-			for (const double Y : {DeckHeight + 0.02, 3.345, 3.398})
+			for (const double Y : {DeckHeight + 0.02, Top + 0.04, Top + 0.093})
 			{
-				Model.Rod(FVector(-4.55, Y, -1.631), FVector(4.55, Y, -1.631), 0.019, Trim);
+				Model.Rod(FVector(-HalfWidth - 0.1, Y, -1.631), FVector(HalfWidth + 0.1, Y, -1.631), 0.019, Trim);
 			}
 		}
 

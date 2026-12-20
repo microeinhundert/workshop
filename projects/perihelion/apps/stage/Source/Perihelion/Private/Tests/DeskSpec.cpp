@@ -202,6 +202,23 @@ void FDeskSpec::Define()
 			TestEqual(TEXT("Reported act"), Desk.State().Act, 4);
 		});
 
+		It(TEXT("runs the LED walls at 12% of their rated white, 600 nits, until the Director sets their master level"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+
+			TestEqual(TEXT("Playback's level"), Desk.Frame().Show.Screens.WallLevel, 0.12, 1e-9);
+
+			FPerihelionShowParameters Show;
+			Show.Screens.WallLevel = 0.4;
+			Desk.SetShow(Show);
+
+			TestEqual(TEXT("Programmed level"), Desk.Frame().Show.Screens.WallLevel, 0.4, 1e-9);
+
+			Desk.Release({{EPerihelionChannel::Show}});
+
+			TestEqual(TEXT("Released level"), Desk.Frame().Show.Screens.WallLevel, 0.12, 1e-9);
+		});
+
 		It(TEXT("runs an effect fired at a programmed start for as long as it lasts"), [this]() {
 			FDesk Desk;
 			FPerihelionShowParameters Show;
@@ -276,7 +293,7 @@ void FDeskSpec::Define()
 			Outside.Group = EPerihelionFixtureGroup::Apron;
 			Outside.Index = 55;
 			Outside.Parameters = Dimmed(0.5);
-			Desk.SetFixtures({{FixtureById(0, Dimmed(0.1)), FixtureById(0, Dimmed(0.9)), FixtureById(384, Dimmed(0.5)), Outside}});
+			Desk.SetFixtures({{FixtureById(0, Dimmed(0.1)), FixtureById(0, Dimmed(0.9)), FixtureById(FixtureCount, Dimmed(0.5)), Outside}});
 
 			const FShowFrame Frame = Desk.Frame();
 
@@ -352,7 +369,7 @@ void FDeskSpec::Define()
 			Laser.Parameters.Level = 0.6;
 			Laser.Parameters.Phase = 45.0;
 			FPerihelionLaser Outside;
-			Outside.Index = 6;
+			Outside.Index = LaserProjectorCount;
 			Outside.Parameters.Level = 0.0;
 			Desk.SetLasers({{Laser, Outside}});
 
@@ -364,8 +381,48 @@ void FDeskSpec::Define()
 			TestEqual(TEXT("Level"), Frame.Lasers[1].Level, 0.6, Millisecond);
 			TestTrue(TEXT("Beam follows"), IsSame(Frame.LaserBeams[Projector.FirstBeam], Score::LaserBeamAt(Frame.Lasers[1], Projector, 0)));
 			TestTrue(TEXT("Other projector's beam"), IsSame(Frame.LaserBeams[0], Playback.LaserBeams[0]));
-			TestEqual(TEXT("Last projector"), Frame.Lasers[5].Level, Playback.Lasers[5].Level, Millisecond);
+			TestEqual(TEXT("Last projector"), Frame.Lasers[LaserProjectorCount - 1].Level, Playback.Lasers[LaserProjectorCount - 1].Level, Millisecond);
 			TestTrue(TEXT("Lasers source"), Desk.State().LasersSource == EPerihelionControlSource::Programmer);
+		});
+
+		It(TEXT("programs a whole bank, one gap column's two projectors, or one bank's projectors in one gap in place of the index, and nothing for a bank with no projector in the gap"), [this]() {
+			const auto Programmed = [](const FPerihelionLaser& Laser) {
+				FDesk Desk;
+				Desk.SetTransport(HeldAt(Moment));
+				Desk.SetLasers({{Laser}});
+				const FShowFrame Frame = Desk.Frame();
+				TArray<int32> Indices;
+
+				for (int32 Index = 0; Index < LaserProjectorCount; ++Index)
+				{
+					if (Frame.Lasers[Index].Level == 0.25)
+					{
+						Indices.Add(Index);
+					}
+				}
+
+				return Indices;
+			};
+			FPerihelionLaser Laser;
+			Laser.Index = 7;
+			Laser.Parameters.Level = 0.25;
+
+			TestEqual(TEXT("The index"), Programmed(Laser), TArray<int32>{7});
+
+			Laser.Bank = EPerihelionLaserBank::Wing;
+			TestEqual(TEXT("The wing bank"), Programmed(Laser), TArray<int32>{2, 3});
+
+			Laser.Bank = EPerihelionLaserBank::Gaps;
+			TestEqual(TEXT("The gap bank"), Programmed(Laser).Num(), 20);
+
+			Laser.Gap = 9;
+			TestEqual(TEXT("The gap bank in gap 9"), Programmed(Laser), TArray<int32>{24, 25});
+
+			Laser.Bank.Reset();
+			TestEqual(TEXT("Gap 9"), Programmed(Laser), TArray<int32>{24, 25});
+
+			Laser.Bank = EPerihelionLaserBank::Low;
+			TestEqual(TEXT("The low bank in gap 9"), Programmed(Laser).Num(), 0);
 		});
 	});
 

@@ -28,9 +28,6 @@ namespace Perihelion::PropsLayout
 	/** How far a standing fixture's pivot stands above its base pad's centre: its feet on the pad's top. */
 	inline constexpr double PadDrop = FixtureFootDepth + BasePadThickness / 2.0;
 
-	/** The side ladders' masts: 16 m standard trusses standing on the deck at `RigLayout::LadderX`, 18 cm downstage of the stage's centre line. */
-	inline constexpr double LadderMastZ = 0.18;
-
 	/** Where the solo view's set stands: 300 m upstage of the stage, behind the LED wall, at the stage's height, where nothing of the hall reaches into its view. */
 	inline const FVector SoloSetOrigin(0.0, 0.0, -300.0);
 
@@ -43,11 +40,11 @@ namespace Perihelion::PropsLayout
 		/** Upside down on a clamp from a truss's bottom chords. */
 		Clamp,
 
-		/** Upside down under a ladder's cantilever shelf. */
+		/** Upside down under a cantilever shelf from a ladder's or a gap column's mast. */
 		Shelf,
 	};
 
-	/** How a fixture of the lighting plot is mounted: a standing one on a pad, a ladder's under its shelf, every other hung one on a clamp. */
+	/** How a fixture of the lighting plot is mounted: a standing one on a pad, a ladder's or a gap column's under its shelf, every other hung one on a clamp. */
 	PERIHELION_API EFixtureMount MountOf(const FRigFixture& Fixture);
 
 	/** One tier of the rear risers, standing on the deck. */
@@ -85,8 +82,33 @@ namespace Perihelion::PropsLayout
 	/** The centres of the base pads under the fixtures that stand on pads. */
 	PERIHELION_API TArray<FVector> BasePads();
 
-	/** The ladders' cantilever shelves (one over each ladder fixture), centres. */
-	PERIHELION_API TArray<FVector> LadderShelves();
+	/** The deck's top, where the ladders' and the gap columns' masts stand, metres. */
+	inline constexpr double DeckTop = 1.47;
+
+	/** How far behind a ladder head's pivot its mast's centre stands, metres. */
+	inline constexpr double LadderMastSetBack = 0.82;
+
+	/** The side ladders' masts' centre along the stage (z): 16 m standard trusses standing on the deck at `RigLayout::LadderX`, `LadderMastSetBack` behind the ladder heads' pivots. */
+	inline constexpr double LadderMastZ = RigLayout::LadderZ - LadderMastSetBack;
+
+	/** How far behind a gap column's places its mast's centre stands: the head's pan sweep and half the mast's depth, so the mast hides behind its heads. */
+	PERIHELION_API double ColumnMastSetBack();
+
+	/** A cantilever shelf over a hung head, from its mast's centre line to 30 cm in front of the head's pivot. */
+	struct FHeadShelf
+	{
+		/** Its centre, metres. */
+		FVector Centre = FVector::ZeroVector;
+
+		/** Its depth, from the mast's centre line to its front, metres. */
+		double Depth = 0.0;
+
+		/** The z of the mast's front face, where the shelf's two braces end. */
+		double MastFace = 0.0;
+	};
+
+	/** The cantilever shelves over the ladders' and the gap columns' heads, one each, in `RigLayout::Fixtures()` order. */
+	PERIHELION_API TArray<FHeadShelf> HeadShelves();
 
 	/** The 40 pit units along the stage's front, their feet's centres. */
 	PERIHELION_API TArray<FVector> PitUnits();
@@ -100,7 +122,7 @@ namespace Perihelion::PropsLayout
 	/** The ten pyro jets on the apron (the plot's flame units, `RigLayout::FlameUnitOffsets`), their centres, stage left first. */
 	PERIHELION_API TArray<FVector> PyroJets();
 
-	/** The six laser projectors, in `RigLayout::LaserProjectors` order (pair by pair, stage left before stage right), their housings' centres. */
+	/** The laser projectors, in `RigLayout::LaserProjectors` order, their housings' centres. */
 	PERIHELION_API TArray<FVector> LaserProjectors();
 
 	/** The steel base under a laser projector, its centre: .355 m below the housing's. */
@@ -143,7 +165,7 @@ namespace Perihelion::PropsLayout
 		FTransform Placement;
 	};
 
-	/** The ladders' masts and the front laser stands. */
+	/** The ladders' masts, the front laser stands and the gap columns' masts, each column's from the deck to the top of its highest shelf. */
 	PERIHELION_API TArray<FTrussPlacement> MountTrusses();
 
 	/** The solo set's bar truss and its two posts, in the solo set's frame. */

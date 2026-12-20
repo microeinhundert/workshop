@@ -174,7 +174,7 @@ void FStagePartsSpec::Define()
 			TestInstances(TEXT("ApronLeads"), 55);
 			TestInstances(TEXT("Co2Nozzles"), 6);
 			TestInstances(TEXT("PyroJets"), 10);
-			TestInstances(TEXT("LaserProjectors"), 6);
+			TestInstances(TEXT("LaserProjectors"), 6 + 20);
 			TestInstances(TEXT("Players"), 4);
 			TestInstances(TEXT("PlayerRails"), 2);
 			TestInstances(TEXT("MonitorCabinets"), 6);

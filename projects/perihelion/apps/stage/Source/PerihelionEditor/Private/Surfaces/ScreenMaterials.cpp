@@ -16,13 +16,14 @@ namespace Perihelion::ScreenMaterials
 	{
 		/**
 		 * The LED wall's panel, the one product of every LED wall surface (the wall, the wings, the booth's front, the rail's and the battens' screens): a coarse-pitch creative LED panel with
-		 * diodes you can see, as the design draws it, 43 diodes a metre (23.3 mm pitch) in 0.5 m tiles; each diode a three-in-one SMD package under a small lens, on a black carrier. The lengths
-		 * are metres: the lens's radius, the die's image in it and the flare the lens spreads around it, and how far apart the red, green and blue dies sit.
+		 * diodes you can see, as the design draws it, 22 diodes across each 0.5 m tile (22.7 mm pitch, 44 a metre), so a tile's edge falls between two diodes; each diode a three-in-one SMD
+		 * package under a small lens, on a black carrier. The lengths are metres: the lens's radius, the die's image in it and the flare the lens spreads around it, and how far apart the red,
+		 * green and blue dies sit.
 		 */
 		namespace WallPanel
 		{
-			constexpr double Pitch = 1.0 / 43.0;
 			constexpr double Tile = 0.5;
+			constexpr double Pitch = Tile / 22.0;
 			constexpr double LensRadius = 0.003;
 			constexpr double CoreRadius = 0.0006;
 			constexpr double FlareRadius = 0.0018;

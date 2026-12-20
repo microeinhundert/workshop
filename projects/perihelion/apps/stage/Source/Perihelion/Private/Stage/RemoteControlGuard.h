@@ -14,10 +14,12 @@ class UFunction;
  * WebSocket `http` message wraps and every entry of a batch passes. It answers 403 with `{"errorMessage": "<why>"}` to:
  *
  * - every route but `/remote/info`, `/remote/object/call` and `/remote/object/property`, and the CORS preflight of those (the engine's origin check answers that one);
- * - a property request that writes (sends `propertyValue`, asks for `WRITE_ACCESS` or `WRITE_TRANSACTION_ACCESS`, or resets to the default);
+ * - a property request that writes (sends `propertyValue`, asks for `WRITE_ACCESS` or `WRITE_TRANSACTION_ACCESS`, or resets to the default), and a read of anything but the stage actor's own
+ *   state (a property it declares read-only: `Seconds`, `View`, `ControlSource`), named one at a time;
  * - a call of anything but one of the stage actor's own functions on the stage actor;
  * - a call whose parameters hold a field the function does not take, an optional field as a bare value, a value of the wrong kind, an enumerator the enum does not name, a fraction for an
- *   integer, a number that is not finite, or a number outside the range `CommandRanges` declares for its field. The answer names the field by its path: `Command.Fixtures[3].Parameters.Pan`.
+ *   integer, a number that is not finite, or a number outside the range `CommandRanges` declares for its field, and a `SetFixtures` entry whose index lies past its group's last head. The
+ *   answer names the field by its path: `Command.Fixtures[3].Parameters.Pan`.
  *
  * At its start it also empties the engine's own list of functions any client may call (`URemoteControlSettings::AllowedRemoteFunctionCalls`, filled in its constructor with functions of
  * `AActor` and `USceneComponent` such as `K2_DestroyActor`), so the project's list (`Config/DefaultRemoteControl.ini`) is the only one, and it unbinds the WebSocket messages that reach objects

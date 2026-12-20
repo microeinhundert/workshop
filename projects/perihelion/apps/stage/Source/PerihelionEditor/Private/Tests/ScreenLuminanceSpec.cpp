@@ -19,10 +19,10 @@ void FScreenLuminanceSpec::Define()
 	});
 
 	It(TEXT("runs the wall at the show at 300 to 1,000 nits, as an arena show's video operator does against its rig"), [this]() {
-		const double Indoors = ScreenLuminance::LedWall * ShowParameters::WallLevelIndoors;
+		const double Indoors = ScreenLuminance::LedWall * WallLevelIndoors;
 
 		TestTrue(FString::Printf(TEXT("The wall indoors shines %.0f nits"), Indoors), Indoors >= 300.0 && Indoors <= 1000.0);
-		TestEqual(TEXT("The collection starts at the indoor level"), ShowParameters::DefaultScalar(ShowParameters::WallLevel), static_cast<float>(ShowParameters::WallLevelIndoors));
+		TestEqual(TEXT("The collection starts at the indoor level"), ShowParameters::DefaultScalar(ShowParameters::WallLevel), static_cast<float>(WallLevelIndoors));
 	});
 
 	It(TEXT("rates diffused pixel tape and dots in the thousands of nits"), [this]() {

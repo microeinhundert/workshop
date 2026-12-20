@@ -54,8 +54,8 @@ namespace Perihelion::ShowParameters
 	inline constexpr const TCHAR* Solo = TEXT("Solo");
 
 	/**
-	 * The LED wall's master level, 0 to 1 of its panels' rated full white (`ScreenLuminance::LedWall`), which the desk sets as a real wall's processor sets its brightness: no field of the show
-	 * state writes it, so `Push` leaves it as it is and `SetWallLevel` writes it.
+	 * The LED walls' master level, 0 to 1 of their panels' rated full white (`ScreenLuminance::LedWall`), which the desk sets as a real wall's processor sets its brightness
+	 * (`FScreenState::WallLevel`): `Push` leaves it as it is, and the stage writes it with `SetWallLevel`.
 	 */
 	inline constexpr const TCHAR* WallLevel = TEXT("WallLevel");
 
@@ -76,12 +76,6 @@ namespace Perihelion::ShowParameters
 
 	/** The flame age while the flames do not burn: negative, so a material tests `FlameAge >= 0` (`PerihelionFlameAgeWhenOut` in `ShowState.ush`). */
 	inline constexpr double FlameAgeWhenOut = -1.0;
-
-	/**
-	 * The wall's master level at the show: 12% of its panels' outdoor-rated white, 600 nits, where a video operator sets a wall against a rig of flagship heads in haze, its picture readable and
-	 * saturated on camera while the beams still read in front of it, and dim enough not to wash out the performers.
-	 */
-	inline constexpr double WallLevelIndoors = 0.12;
 
 	/** A field's value before the first frame: 1 for the backdrop level, `FlameAgeWhenOut` for the flame age, `WallLevelIndoors` for the wall's level, 0 for the others. */
 	PERIHELION_API float DefaultScalar(const TCHAR* Field);
