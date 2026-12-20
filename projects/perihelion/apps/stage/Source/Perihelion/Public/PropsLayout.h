@@ -14,13 +14,19 @@
 namespace Perihelion::PropsLayout
 {
 	/** The top of the stage deck, metres above the hall floor. */
-	inline constexpr double DeckHeight = 1.47;
+	inline constexpr double DeckHeight = VenueLayout::DeckTop;
 
 	/** The fixtures' slots along the apron: every 1.2 m from -38.4 to 38.4 m, less the slots within .8 m of a pyro jet. */
 	inline constexpr double ApronPitch = 1.2;
 
-	/** How far a standing fixture's pivot (where its pan and tilt axes meet) stands above its base pad's centre. */
-	inline constexpr double PadDrop = 0.561;
+	/** How far a moving head's feet (its base's rubber skids) stand below its pivot, where its pan and tilt axes meet. */
+	inline constexpr double FixtureFootDepth = 0.5555;
+
+	/** How thick the steel pad under a standing fixture is: a 25 mm floor plate. */
+	inline constexpr double BasePadThickness = 0.025;
+
+	/** How far a standing fixture's pivot stands above its base pad's centre: its feet on the pad's top. */
+	inline constexpr double PadDrop = FixtureFootDepth + BasePadThickness / 2.0;
 
 	/** Where the solo view's set stands: 300 m upstage of the stage, behind the LED wall, at the stage's height, where nothing of the hall reaches into its view. */
 	inline const FVector SoloSetOrigin(0.0, 0.0, -300.0);
@@ -81,6 +87,9 @@ namespace Perihelion::PropsLayout
 
 	/** How far behind a ladder head's pivot its mast's centre stands, metres. */
 	inline constexpr double LadderMastSetBack = 0.82;
+
+	/** The side ladders' masts' centre along the stage (z): 16 m standard trusses standing on the deck at `RigLayout::LadderX`, `LadderMastSetBack` behind the ladder heads' pivots. */
+	inline constexpr double LadderMastZ = RigLayout::LadderZ - LadderMastSetBack;
 
 	/** How far behind a gap column's places its mast's centre stands: the head's pan sweep and half the mast's depth, so the mast hides behind its heads. */
 	PERIHELION_API double ColumnMastSetBack();

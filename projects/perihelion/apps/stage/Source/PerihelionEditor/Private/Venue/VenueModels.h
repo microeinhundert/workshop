@@ -17,6 +17,19 @@ namespace Perihelion::VenueModels
 		Black,
 	};
 
+	/** The material ids of `Platform`. */
+	enum class EPlatformSurface : int32
+	{
+		/** The understructure, the panels' frames and the booth's block. */
+		Black,
+
+		/** The panels' tops. */
+		Deck,
+
+		/** The nosing on the downstage lip. */
+		Rubber,
+	};
+
 	/** The material ids of `Screens`. */
 	enum class EScreen : int32
 	{
@@ -30,6 +43,15 @@ namespace Perihelion::VenueModels
 
 	/** A box truss of a kind, centred on its length along x: four round chords, zigzag diagonals in its sides, braces across its top and bottom, verticals and closed end frames with couplers. */
 	FPlanModel Truss(const VenueLayout::FTrussType& Type);
+
+	/** The fillet weld's size where a truss's brace meets its chord: the bead's thickness, metres. */
+	inline constexpr double WeldSize = 0.004;
+
+	/**
+	 * The points a fillet weld's bead runs through around a brace where it enters a chord whose axis runs along x through `OnChord`: the saddle where the two tubes meet, set out from both by
+	 * a share of the bead's size, so it sits in the corner at any angle of the brace. Closed: the last point is the first.
+	 */
+	TArray<FVector> WeldSaddle(const FVector& OnChord, const FVector& Direction, double BraceRadius, double ChordRadius);
 
 	/** A hoist cable, a round wire rope of unit length along y, centred. */
 	FPlanModel Cable();
@@ -57,7 +79,10 @@ namespace Perihelion::VenueModels
 	/** The hall: floor, rake, side walls, ceiling, back wall and balconies, drawn by `EHallSurface`. */
 	FPlanModel Hall();
 
-	/** The stage platform and the DJ booth's block, drawn with one material, id 0. */
+	/**
+	 * The stage platform: its black understructure, the deck of 2 by 1 m panels on it (their tops drawn as the deck, their rounded edges and frames black, so every joint reads), the rubber nosing
+	 * along its downstage lip and the DJ booth's block, drawn by `EPlatformSurface`.
+	 */
 	FPlanModel Platform();
 
 	/** One roof girder, the hall's length along z, centred: an I-section with its flanges. */
@@ -82,7 +107,4 @@ namespace Perihelion::VenueModels
 
 	/** A flown batten's two ribbon screens, facing out on both sides, about the batten's centre, drawn with one material, id 0. */
 	FPlanModel BattenScreen();
-
-	/** The display frame of a face of a width and a height, centred on the face, its shell behind it: a rounded shell, edge tubes, a rib grid on its back and plates where the ribs cross. */
-	FPlanModel DisplayFrame(double Width, double Height);
 }

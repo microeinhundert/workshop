@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/perihelion-stage",
   "private": true,
-  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs, captures and drives it over Remote Control, captures and measures the three.js original to compare it with, and lays out its C++.",
+  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs, captures and drives it over Remote Control, captures and measures the three.js original to compare it with, and lays out and lints its C++.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -24,6 +24,7 @@
     "unreal:editor": "node src/app/cli.ts editor",
     "unreal:game": "node src/app/cli.ts game",
     "unreal:generate": "node src/app/cli.ts generate",
+    "unreal:lint": "node src/app/cli.ts lint",
     "unreal:mcp": "node src/app/cli.ts mcp",
     "unreal:remote": "node src/app/cli.ts remote",
     "unreal:test": "node src/app/cli.ts test"

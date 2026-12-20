@@ -1,5 +1,6 @@
 import { Array, Record, Result, Schema, String } from 'effect';
 
+import { counted } from '#src/shared/model/counted.ts';
 import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 
 /**
@@ -64,7 +65,7 @@ export const requireCleanRun = (title: string, result: EngineResult): Result.Res
   if (result.log.errors > 0) {
     return Result.fail(
       EngineRunUnclean.make({
-        message: `${title} logged ${result.log.errors} errors (${categoryCounts(result.log.errorsByCategory)}), though it ended with 0: ${Array.join(result.log.firstErrors, '; ')}`,
+        message: `${title} logged ${counted(result.log.errors, 'error')} (${categoryCounts(result.log.errorsByCategory)}), though it ended with 0: ${Array.join(result.log.firstErrors, '; ')}`,
       }),
     );
   }

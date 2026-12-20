@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
+import { Array, Option, pipe, String } from 'effect';
 
 import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
-import { buildRun, captureRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
+import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
@@ -12,8 +12,10 @@ import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 const STAGE: StageLayout = {
   automationReport: '/stage/Saved/Automation/Report',
   captures: '/stage/Saved/Agent',
+  content: '/stage/Content',
   editorLogs: '/stage/Saved/Logs',
   editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
+  lintDatabase: '/stage/Intermediate/Lint',
   mcpRecord: '/stage/Saved/Mcp',
   project: '/stage/Perihelion.uproject',
   root: '/stage',
@@ -31,6 +33,7 @@ const QHD = {
  * A capture of the map's own view as the Score plays, at the larger comparison's resolution.
  */
 const FRONT: CaptureRequest = {
+  camera: Option.none(),
   isPlaying: false,
   name: 'front',
   perfSeconds: Option.none(),
@@ -38,6 +41,22 @@ const FRONT: CaptureRequest = {
   screenPercentage: Option.none(),
   seconds: Option.none(),
   viewName: Option.none(),
+};
+
+/**
+ * The switches a capture run places the stage and its camera with (`-Perihelion…` and `-ini:…`), in their order, of
+ * those before agent mode starts the capture: none placed after it count.
+ */
+const placementBeforeCapture = (args: readonly string[]) => {
+  return pipe(
+    args,
+    Array.takeWhile((arg) => {
+      return arg !== '-AgentMode';
+    }),
+    Array.filter((arg) => {
+      return pipe(arg, String.startsWith('-Perihelion')) || pipe(arg, String.startsWith('-ini:'));
+    }),
+  );
 };
 
 describe('Engine runs', () => {
@@ -48,6 +67,16 @@ describe('Engine runs', () => {
       cwd: '/stage',
       environment: {},
       title: 'The build',
+    });
+  });
+
+  it("compileDatabaseRun has the build tool write the editor target's compile database into the project's lint folder, waiting for another build", () => {
+    assert.deepStrictEqual(compileDatabaseRun(STAND_IN_ENGINE, STAGE), {
+      args: ['PerihelionEditor', 'Mac', 'Development', '-Project=/stage/Perihelion.uproject', '-Mode=GenerateClangDatabase', '-OutputDir=/stage/Intermediate/Lint', '-WaitMutex'],
+      command: STAND_IN_ENGINE.buildScript,
+      cwd: '/stage',
+      environment: {},
+      title: 'The compile database',
     });
   });
 
@@ -133,7 +162,7 @@ describe('Engine runs', () => {
       viewName: Option.some('InCrowd'),
     });
 
-    assert.deepStrictEqual(run.args.slice(6, 11), ['-PerihelionView=InCrowd', '-PerihelionTime=16.25', '-PerihelionPaused', '-ini:Engine:[ConsoleVariables]:r.ScreenPercentage=50', '-AgentMode']);
+    assert.deepStrictEqual(placementBeforeCapture(run.args), ['-PerihelionView=InCrowd', '-PerihelionTime=16.25', '-PerihelionPaused', '-ini:Engine:[ConsoleVariables]:r.ScreenPercentage=50']);
   });
 
   it('captureRun lets the Score play on from the moment where asked', () => {
@@ -145,5 +174,26 @@ describe('Engine runs', () => {
 
     assert.include(run.args, '-PerihelionTime=46.25');
     assert.notInclude(run.args, '-PerihelionPaused');
+  });
+
+  it('captureRun places the camera by hand, at a point of the stage plan looking at another, with a focal length, before the capture', () => {
+    const run = captureRun(STAND_IN_ENGINE, STAGE, {
+      ...FRONT,
+      camera: Option.some({
+        focalLength: 85,
+        position: {
+          across: 7.6,
+          toward: 2.8,
+          up: 2.1,
+        },
+        target: {
+          across: -1,
+          toward: 0.25,
+          up: 1.5,
+        },
+      }),
+    });
+
+    assert.deepStrictEqual(placementBeforeCapture(run.args), ['-PerihelionCamera=7.6,2.1,2.8', '-PerihelionTarget=-1,1.5,0.25', '-PerihelionFocalLength=85']);
   });
 });

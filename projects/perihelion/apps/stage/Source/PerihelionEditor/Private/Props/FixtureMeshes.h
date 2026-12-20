@@ -11,9 +11,6 @@
  */
 namespace Perihelion::FixtureMeshes
 {
-	/** How far the base's feet stand below the pivot, metres. */
-	inline constexpr double FootDepth = 0.5555;
-
 	/** How long the head is from its fan's hub to its front bezel's bolts, metres. */
 	inline constexpr double HeadLength = 0.6;
 
@@ -26,15 +23,12 @@ namespace Perihelion::FixtureMeshes
 	/** The yoke: a bridge on the pan bearing and two arms up to the tilt bearings, with their motor covers. */
 	FPlanModel Yoke();
 
-	/** The segments around the head's turned barrel. */
-	inline constexpr int32 BarrelSegments = 288;
-
 	/** The head: a turned barrel with cooling fins and ribs, a recessed front lens of its own material, a fan grille at the back and the trunnions the yoke holds it by. */
 	FPlanModel Head();
 
 	/** The clamp that grips a truss's two bottom chords above a hung fixture, modelled under the upright base as the fixture's 180 degree turn carries it over. */
 	FPlanModel Clamp();
 
-	/** The steel pad under a standing fixture, centred on the origin. */
+	/** The steel pad under a standing fixture, `PropsLayout::BasePadThickness` thick, centred on the origin. */
 	FPlanModel BasePad();
 }

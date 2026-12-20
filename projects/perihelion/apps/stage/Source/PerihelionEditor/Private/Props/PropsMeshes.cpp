@@ -1,5 +1,6 @@
 #include "Props/PropsMeshes.h"
 
+#include "Kernel/MeshAssetWriter.h"
 #include "Props/BoothMeshes.h"
 #include "Props/DeviceMeshes.h"
 #include "Props/FixtureMeshes.h"
@@ -28,13 +29,13 @@ namespace Perihelion::PropsMeshes
 			{.Name = StageAssets::PitUnitMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfStageMeshes::PitUnit},
 			{.Name = StageAssets::BarricadeMesh, .Slots = Finishes, .Settings = Thin, .Model = &FrontOfStageMeshes::Barricade},
 			{.Name = StageAssets::ApronLeadMesh, .Slots = Finishes, .Settings = Thin, .Model = &FrontOfStageMeshes::ApronLead},
-			{.Name = StageAssets::FrontOfStageMesh, .Slots = Finishes, .Settings = Thin, .Model = &FrontOfStageMeshes::FrontOfStage},
+			{.Name = StageAssets::FrontOfStageMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfStageMeshes::FrontOfStage},
 			{.Name = StageAssets::RiserTrimMesh, .Slots = {MaterialSlot(StageAssets::BlackMaterial)}, .Settings = Solid, .Model = &FrontOfStageMeshes::RiserTrim},
 			{.Name = StageAssets::RiserEdgeLightsMesh, .Slots = {MaterialSlot(StageAssets::EdgeLightMaterial)}, .Settings = NotNanite, .Model = &FrontOfStageMeshes::RiserEdgeLights},
 			{.Name = StageAssets::BoothPlayerMesh, .Slots = Finishes, .Settings = Solid, .Model = &BoothMeshes::Player},
 			{.Name = StageAssets::BoothPlayerRailsMesh, .Slots = Finishes, .Settings = Solid, .Model = &BoothMeshes::PlayerRails},
 			{.Name = StageAssets::MonitorCabinetMesh, .Slots = Finishes, .Settings = Solid, .Model = &BoothMeshes::MonitorCabinet},
-			{.Name = StageAssets::BoothMesh, .Slots = Finishes, .Settings = Thin, .Model = &BoothMeshes::Booth},
+			{.Name = StageAssets::BoothMesh, .Slots = Finishes, .Settings = Solid, .Model = &BoothMeshes::Booth},
 			{.Name = StageAssets::BoothBlocksMesh, .Slots = {MaterialSlot(StageAssets::BlackMaterial), MaterialSlot(StageAssets::WorktopMaterial)}, .Settings = Solid, .Model = &BoothMeshes::BoothBlocks},
 			{.Name = StageAssets::BoothSkirtMesh, .Slots = {MaterialSlot(StageAssets::FabricMaterial)}, .Settings = Solid, .Model = &BoothMeshes::Skirt},
 			{.Name = StageAssets::PropsRiggingMesh, .Slots = {MaterialSlot(StageAssets::RigMaterial)}, .Settings = Thin, .Model = &MountMeshes::Rigging},

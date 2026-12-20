@@ -31,4 +31,32 @@ describe('Colour text', () => {
     assertFailure(Result.mapError(readColour('2,0,0'), Schema.isSchemaError), true);
     assertFailure(Result.mapError(readColour('red'), Schema.isSchemaError), true);
   });
+
+  it.each([
+    {
+      text: '1,,0',
+    },
+    {
+      text: '1, ,0',
+    },
+    {
+      text: ' 1,0,0',
+    },
+    {
+      text: '0x1,0,0',
+    },
+    {
+      text: '0b1,0,0',
+    },
+  ])('refuses "$text", whose channel is no decimal number (which Number() would read as 0 or 1)', ({ text }) => {
+    assertFailure(Result.mapError(readColour(text), Schema.isSchemaError), true);
+  });
+
+  it('reads scientific notation as the number it writes, 1e-1 as 0.1, since the template reads it as a decimal number', () => {
+    assertSuccess(readColour('1e-1,0,0'), {
+      blue: Level.make(0),
+      green: Level.make(0),
+      red: Level.make(0.1),
+    });
+  });
 });

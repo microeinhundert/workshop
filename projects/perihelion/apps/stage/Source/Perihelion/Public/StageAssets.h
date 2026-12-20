@@ -51,11 +51,8 @@ namespace Perihelion::StageAssets
 	/** A plain dark blue-black. */
 	inline constexpr const TCHAR* DarkMaterial = TEXT("M_Dark");
 
-	/** The LED wall and its wings. */
+	/** Every LED wall: the wall and its wings, the booth's panel and the rails' and flown battens' screens. */
 	inline constexpr const TCHAR* LedMaterial = TEXT("M_Led");
-
-	/** The flown battens' ribbon screens. */
-	inline constexpr const TCHAR* RibbonMaterial = TEXT("M_Ribbon");
 
 	/** The strips along the risers' edges. */
 	inline constexpr const TCHAR* EdgeLightMaterial = TEXT("M_EdgeLight");
@@ -71,9 +68,6 @@ namespace Perihelion::StageAssets
 
 	/** The washes' canopy strips. */
 	inline constexpr const TCHAR* CanopyMaterial = TEXT("M_Canopy");
-
-	/** The washes' curtains. */
-	inline constexpr const TCHAR* WashCurtainMaterial = TEXT("M_WashCurtain");
 
 	/** The wing baffles. */
 	inline constexpr const TCHAR* BaffleMaterial = TEXT("M_Baffle");
@@ -99,13 +93,23 @@ namespace Perihelion::StageAssets
 	/** The backlit glow panels. */
 	inline constexpr const TCHAR* BacklightMaterial = TEXT("M_Backlight");
 
-	/** The instances of the surface material, whose patterns are sized in metres: a mesh drawn with one carries the plan's metres in its texture coordinates. */
-	inline constexpr const TCHAR* SurfaceMaterials[] = {BaffleMaterial, BlackMaterial, CeilingMaterial, DarkMaterial, DeckMaterial, FloorMaterial, MetalMaterial, RigMaterial, RubberMaterial, WallMaterial, WorktopMaterial};
-
 	// The light and the effects (package E): the lasers' apertures; the beams, haze, jets and pyro are the engine's lights, fog and Niagara systems.
 
 	/** The laser apertures. */
 	inline constexpr const TCHAR* LaserSourceMaterial = TEXT("M_LaserSource");
+
+	/**
+	 * The materials whose content is laid out on a face: the screens and emitters, which read a mesh's first texture coordinates from 0 to 1 across each face, u across and v down. Every other material
+	 * reads them in metres along the surface (one unit a metre, u along the piece's long axis), so it tiles by physical size; the second texture coordinates run from 0 to 1 over each piece of a mesh
+	 * (over each face of a block), for wear that follows a piece.
+	 */
+	inline constexpr const TCHAR* FaceLayoutMaterials[] = {BacklightMaterial, CanopyMaterial, EdgeLightMaterial, LaserSourceMaterial, LedMaterial, SpineLedMaterial, StripMaterial};
+
+	/** The finishes laid out on a face as `FaceLayoutMaterials` are: the small screens and the lens glass, whose iris is drawn across it. */
+	inline constexpr EFinish FaceLayoutFinishes[] = {EFinish::LensGlass, EFinish::MeterBars, EFinish::WaveformScreen};
+
+	/** Whether a material or finish instance, named as this namespace names it, is laid out on a face (`FaceLayoutMaterials`, `FaceLayoutFinishes`) rather than measured in metres. */
+	PERIHELION_API bool IsLaidOutOnFace(FStringView Material);
 
 	// The crowd and the performer (package F).
 

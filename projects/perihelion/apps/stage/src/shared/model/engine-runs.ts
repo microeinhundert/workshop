@@ -57,6 +57,21 @@ export const buildRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =>
 };
 
 /**
+ * The build tool writing the editor target's compile database (`-Mode=GenerateClangDatabase`) into the project's lint
+ * folder rather than the engine's root, which every project shares. It compiles nothing but runs the reflection tool,
+ * so the generated headers the sources include are current, and it waits for another build of the same engine to end.
+ */
+export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
+  return {
+    args: [EDITOR_TARGET, 'Mac', 'Development', `-Project=${stage.project}`, '-Mode=GenerateClangDatabase', `-OutputDir=${stage.lintDatabase}`, '-WaitMutex'],
+    command: engine.buildScript,
+    cwd: stage.root,
+    environment: INHERITED,
+    title: 'The compile database',
+  };
+};
+
+/**
  * The Generator (`UPerihelionGenerateCommandlet`), headless, in agent mode: no dialogs, crashes as exit codes and a
  * result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/` on the Mac).
  */

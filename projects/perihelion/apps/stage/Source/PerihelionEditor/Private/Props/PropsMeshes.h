@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-#include "Kernel/DynamicMeshAssetWriter.h"
+#include "Kernel/PlanMesh.h"
 
 /** Every mesh of the props: what the Generator's `Props` step writes and the props' part places. */
 namespace Perihelion::PropsMeshes

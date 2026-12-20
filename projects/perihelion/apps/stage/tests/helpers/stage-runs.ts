@@ -5,6 +5,8 @@ import type { ChildProcessSpawner } from 'effect/process';
 
 import { stageCommand } from '#src/app/cli/stage-command.ts';
 import { ReferenceBrowser } from '#src/features/reference/api/reference-browser.ts';
+import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
+import type { ClangTidyPort } from '#src/shared/model/clang-tidy-port.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withAutomationReport, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -24,10 +26,18 @@ const NO_REFERENCE_BROWSER = ReferenceBrowser.of({
 });
 
 /**
- * The `stage` command line, run on the given arguments, with no reference browser to open.
+ * A clang-tidy for the commands that lint nothing: looking for it is a defect of the test.
  */
-export const stage = (args: readonly string[]) => {
-  return runStageCommand(args).pipe(Effect.provideService(ReferenceBrowser, NO_REFERENCE_BROWSER));
+const NO_CLANG_TIDY = ClangTidy.of({
+  find: Effect.die('a stage command test looked for clang-tidy'),
+});
+
+/**
+ * The `stage` command line, run on the given arguments, with no reference browser to open and the given clang-tidy, or
+ * none to look for.
+ */
+export const stage = (args: readonly string[], clangTidy: ClangTidyPort = NO_CLANG_TIDY) => {
+  return runStageCommand(args).pipe(Effect.provideService(ReferenceBrowser, NO_REFERENCE_BROWSER), Effect.provideService(ClangTidy, clangTidy));
 };
 
 /**

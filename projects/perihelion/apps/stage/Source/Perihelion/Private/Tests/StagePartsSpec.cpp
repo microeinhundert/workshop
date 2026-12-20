@@ -183,7 +183,7 @@ void FStagePartsSpec::Define()
 		It(TEXT("set the pads under the standing heads' pivots and the clamps at the hung heads' pivots"), [this]() {
 			Show(0.0);
 
-			TestInstanceAt(TEXT("BasePads"), 0, FVector(-38.4, 2.025 - 0.561, 5.0));
+			TestInstanceAt(TEXT("BasePads"), 0, FVector(-38.4, 2.025 - 0.568, 5.0));
 			TestInstanceAt(TEXT("StageClamps"), 0, FVector(-38.4, 18.19, -8.0));
 
 			// Rail 0's first head hangs 83 cm under the rail, 3 × 1.29 m stage left of its centre: the rail at rest, 17.6 m up, is level at the show's first frame.

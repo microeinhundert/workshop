@@ -19,14 +19,10 @@ export const Resolution = Schema.Struct({
 export type Resolution = typeof Resolution.Type;
 
 /**
- * A count of pixels as a command line writes it.
+ * A resolution in the form `<width>x<height>` (`2560x1440`), decoded into a {@link Resolution}. Each side is a whole
+ * number as the template reads one, so a space or `0b101` is no side (which `Number()` would read as a number).
  */
-const PixelsText = Schema.FiniteFromString.pipe(Schema.decodeTo(Pixels));
-
-/**
- * A resolution in the form `<width>x<height>` (`2560x1440`), decoded into a {@link Resolution}.
- */
-const ResolutionTemplate = Schema.TemplateLiteralParser([PixelsText, 'x', PixelsText]).pipe(
+const ResolutionTemplate = Schema.TemplateLiteralParser([Pixels, 'x', Pixels]).pipe(
   Schema.decodeTo(
     Resolution,
     SchemaTransformation.transform({

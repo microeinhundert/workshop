@@ -1,0 +1,243 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, Function, Option, Ref, String } from 'effect';
+
+import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
+import { LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
+import { CUES, LASERS, MISSING_CLANG_TIDY, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
+import { answering, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
+
+/**
+ * A finding of a safely fixed check in {@link CUES}.
+ */
+const NULLPTR_FINDING: StandInFinding = {
+  check: 'modernize-use-nullptr',
+  message: 'use nullptr',
+  place: `${CUES}:20:3`,
+};
+
+/**
+ * A finding of a safely fixed check in {@link LASERS}.
+ */
+const LASERS_NULLPTR_FINDING: StandInFinding = {
+  check: 'modernize-use-nullptr',
+  message: 'use nullptr',
+  place: `${LASERS}:9:12`,
+};
+
+/**
+ * A finding in {@link LASERS}.
+ */
+const LASERS_FINDING: StandInFinding = {
+  check: 'misc-use-internal-linkage',
+  message: "function 'Sweep' can be made static or moved into an anonymous namespace",
+  place: `${LASERS}:3:7`,
+};
+
+/**
+ * A finding of a safely fixed check in a header {@link CUES} and {@link LASERS} both include.
+ */
+const SHARED_HEADER_FINDING: StandInFinding = {
+  check: 'modernize-use-nullptr',
+  message: 'use nullptr',
+  place: 'Source/Perihelion/Private/Score/Score.h:12:20',
+};
+
+/**
+ * The compile error of {@link CUES} where it does not compile.
+ */
+const CUES_ERROR: StandInFinding = {
+  check: 'clang-diagnostic-error',
+  message: "'Missing.h' file not found",
+  place: `${CUES}:4:10`,
+};
+
+/**
+ * What clang-tidy prints where it refuses to apply fixes to a unit that does not compile.
+ */
+const REFUSAL = 'Found compiler errors, but -fix-errors was not specified.\nFixes have NOT been applied.\n';
+
+/**
+ * The files, relative to the project, of the runs that applied fixes.
+ */
+const fixedFilesOf = (requests: readonly TidyRequest[]) => {
+  return Array.flatMap(requests, ({ file, fixes }) => {
+    return Option.toArray(
+      Option.map(fixes, () => {
+        return String.slice(file, projectOf(file).length + 1);
+      }),
+    );
+  });
+};
+
+// A test console per case, so each reads only what its own run printed.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('Lint command failures', (it) => {
+  it.effect("with --fix fails with LintUnitsFailed, quoting clang-tidy, where it refuses a unit's fixes, and prints the unit's findings without claiming it fixed them", () => {
+    return Effect.gen(function* () {
+      const { clangTidy } = yield* scriptedClangTidy((request, isFixed) => {
+        if (Option.isSome(request.fixes)) {
+          return {
+            exitCode: 1,
+            output: REFUSAL,
+          };
+        }
+
+        return answering(Function.constant([NULLPTR_FINDING]))(request, isFixed);
+      });
+
+      const { printed, result } = yield* runLint(['--fix'], clangTidy, {
+        writeDatabase: listing([CUES]),
+      });
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'LintUnitsFailed');
+      assert.include(failure.message, `clang-tidy refused to fix modernize-use-nullptr in ${CUES}`);
+      assert.include(failure.message, 'Fixes have NOT been applied.');
+      assert.include(failure.message, 'found 1 problem, listed above');
+      assert.deepStrictEqual(printed, [`${CUES}:20:3 modernize-use-nullptr use nullptr`]);
+    });
+  });
+
+  it.effect('with --fix goes on to the next unit after one whose fixes clang-tidy refuses, fixes it, and prints both units', () => {
+    return Effect.gen(function* () {
+      const { clangTidy, requests } = yield* scriptedClangTidy((request, isFixed) => {
+        if (Option.isSome(request.fixes) && String.endsWith(request.file, CUES)) {
+          return {
+            exitCode: 1,
+            output: REFUSAL,
+          };
+        }
+
+        return answering((source) => {
+          if (source === CUES) {
+            return [NULLPTR_FINDING];
+          }
+
+          if (isFixed) {
+            return [];
+          }
+
+          return [LASERS_NULLPTR_FINDING];
+        })(request, isFixed);
+      });
+
+      const { printed, result } = yield* runLint(['--fix'], clangTidy);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const asked = yield* Ref.get(requests);
+
+      assert.strictEqual(failure._tag, 'LintUnitsFailed');
+      assert.include(failure.message, '1 of the 2 translation units');
+      assert.deepStrictEqual(fixedFilesOf(asked), [CUES, LASERS]);
+      assert.deepStrictEqual(printed, [`fixed modernize-use-nullptr through ${LASERS}`, `${CUES}:20:3 modernize-use-nullptr use nullptr`]);
+    });
+  });
+
+  it.effect("with --fix analyses a unit whose fixes clang-tidy refuses again, so a finding in a header an earlier unit's fixes fixed is not printed", () => {
+    return Effect.gen(function* () {
+      const { clangTidy } = yield* scriptedClangTidy((request, isFixed, earlier) => {
+        if (Option.isSome(request.fixes) && String.endsWith(request.file, CUES)) {
+          return {
+            exitCode: 1,
+            output: REFUSAL,
+          };
+        }
+
+        const header = Array.contains(fixedFilesOf(earlier), LASERS) ? [] : [SHARED_HEADER_FINDING];
+
+        return answering((source) => {
+          if (source === CUES) {
+            return [...header, CUES_ERROR];
+          }
+
+          return header;
+        })(request, isFixed);
+      });
+
+      const { printed, result } = yield* runLint(['--fix'], clangTidy, {
+        writeDatabase: listing([LASERS, CUES]),
+      });
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'LintUnitsFailed');
+      assert.include(failure.message, `clang-tidy refused to fix modernize-use-nullptr in ${CUES}`);
+      assert.include(failure.message, 'found 1 problem, listed above');
+      assert.deepStrictEqual(printed, [`fixed modernize-use-nullptr through ${LASERS}`, `${CUES}:4:10 clang-diagnostic-error 'Missing.h' file not found`]);
+    });
+  });
+
+  it.effect('with --fix reports a unit whose fixes clang-tidy refuses and whose analysis after them fails once, as unfinished, quoting the analysis', () => {
+    return Effect.gen(function* () {
+      const { clangTidy } = yield* scriptedClangTidy((request, isFixed, earlier) => {
+        if (Option.isSome(request.fixes)) {
+          return {
+            exitCode: 1,
+            output: REFUSAL,
+          };
+        }
+
+        if (Array.isReadonlyArrayNonEmpty(fixedFilesOf(earlier))) {
+          return {
+            exitCode: 1,
+            output: 'error: unable to handle compilation, expected exactly one compiler job [clang-diagnostic-error]\n',
+          };
+        }
+
+        return answering(Function.constant([NULLPTR_FINDING]))(request, isFixed);
+      });
+
+      const { printed, project, result } = yield* runLint(['--fix'], clangTidy, {
+        writeDatabase: listing([CUES]),
+      });
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.instanceOf(failure, LintUnitsFailed);
+      assert.deepStrictEqual(failure.files, [`${project}/${CUES}`]);
+      assert.include(failure.message, `1 of the 1 translation unit of Source/:\n- clang-tidy ended with exit code 1 on ${CUES} without reporting a finding.`);
+      assert.notInclude(failure.message, 'refused to fix');
+      assert.deepStrictEqual(printed, []);
+    });
+  });
+
+  it.effect("analyses every unit where one fails, prints the others' findings, then fails with LintUnitsFailed, naming the unit in the project and quoting clang-tidy", () => {
+    return Effect.gen(function* () {
+      const { clangTidy, requests } = yield* scriptedClangTidy((request, isFixed) => {
+        if (String.endsWith(request.file, CUES)) {
+          return {
+            exitCode: 1,
+            output: 'error: no input files [clang-diagnostic-error]\n',
+          };
+        }
+
+        return answering(Function.constant([LASERS_FINDING]))(request, isFixed);
+      });
+
+      const { printed, project, result } = yield* runLint([], clangTidy);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const asked = yield* Ref.get(requests);
+
+      assert.instanceOf(failure, LintUnitsFailed);
+      assert.deepStrictEqual(failure.files, [`${project}/${CUES}`]);
+      assert.include(failure.message, '1 of the 2 translation units');
+      assert.include(failure.message, `clang-tidy ended with exit code 1 on ${CUES} without`);
+      assert.notInclude(failure.message, `${project}/${CUES}`);
+      assert.include(failure.message, 'error: no input files');
+      assert.lengthOf(asked, 2);
+      assert.deepStrictEqual(printed, [`${LASERS}:3:7 misc-use-internal-linkage function 'Sweep' can be made static or moved into an anonymous namespace`]);
+    });
+  });
+
+  it.effect('fails with ClangTidyUnusable before the build tool runs where clang-tidy is not installed', () => {
+    return Effect.gen(function* () {
+      const { lines, result } = yield* runLint([], MISSING_CLANG_TIDY);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'ClangTidyUnusable');
+      assert.isFalse(Array.some(lines, String.includes('Build.sh')));
+    });
+  });
+});
