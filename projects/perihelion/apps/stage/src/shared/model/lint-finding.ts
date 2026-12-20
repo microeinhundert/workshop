@@ -39,6 +39,11 @@ interface FindingRead {
 }
 
 /**
+ * The folder of the project's own C++, as a finding's file relative to the project starts.
+ */
+const PROJECT_SOURCE = 'Source/';
+
+/**
  * A file as a finding names it: relative to the project where it lies below the project's folder, absolute otherwise.
  */
 const projectFile = (file: string, root: string) => {
@@ -117,19 +122,35 @@ const readLine = (root: string) => {
 };
 
 /**
- * The finding the lint reports of a finding read: none where it lies inside a macro of the engine's or the reflection
- * tool's (the constructor `GENERATED_BODY` declares, the class `BEGIN_DEFINE_SPEC` defines), which is code the project
- * did not write, unless its check reads such a macro's arguments by design.
+ * Whether a finding lies in the project's own C++, below its `Source/`: the static analyzer also reports in an engine
+ * header that a path from the project's code reached, past the header filter.
  */
-const reportedFinding = ({ finding, isInForeignMacro }: FindingRead) => {
-  return Option.liftPredicate(finding, () => {
-    return !isInForeignMacro || Array.contains(MACRO_ARGUMENT_CHECKS, finding.check);
+const isInProjectSource = ({ file }: LintFinding) => {
+  return String.startsWith(file, PROJECT_SOURCE);
+};
+
+/**
+ * Whether a finding read lies in code the project wrote: not inside a macro of the engine's or the reflection tool's
+ * (the constructor `GENERATED_BODY` declares, the class `BEGIN_DEFINE_SPEC` defines), unless its check reads such a
+ * macro's arguments by design.
+ */
+const isOutsideForeignMacro = ({ finding, isInForeignMacro }: FindingRead) => {
+  return !isInForeignMacro || Array.contains(MACRO_ARGUMENT_CHECKS, finding.check);
+};
+
+/**
+ * The finding the lint reports of a finding read: none where it lies outside the project's `Source/` or inside a macro
+ * the project did not write.
+ */
+const reportedFinding = (read: FindingRead) => {
+  return Option.liftPredicate(read.finding, (finding) => {
+    return isInProjectSource(finding) && isOutsideForeignMacro(read);
   });
 };
 
 /**
- * Every finding clang-tidy printed for the project at the given folder, in the order printed, but those inside a
- * macro the project did not write.
+ * Every finding clang-tidy printed in the C++ below the `Source/` of the project at the given folder, in the order
+ * printed, but those inside a macro the project did not write.
  */
 export const findingsIn = (output: string, root: string) => {
   return pipe(

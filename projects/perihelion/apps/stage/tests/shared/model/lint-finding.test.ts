@@ -32,10 +32,15 @@ describe('Lint finding', () => {
     ]);
   });
 
-  it('findingsIn keeps a file outside the project by its absolute path', () => {
-    const findings = findingsIn('/engine/Source/Runtime/Core/Public/Misc/Optional.h:5:1: warning: macro is not used [clang-diagnostic-unused-macros]\n', ROOT);
+  it("findingsIn drops a finding outside the project's Source/, as the static analyzer reports in an engine header it reached from the project's code", () => {
+    const output = unindent`
+      Runtime/Core/Public/Misc/AutomationTest.h:150:1: warning: The value '67108895' provided to the cast expression is not in the valid range of values for 'EAutomationTestFlags' [clang-analyzer-optin.core.EnumCastOutOfRange]
+      /engine/Source/Runtime/Core/Public/Misc/Optional.h:5:1: warning: macro is not used [clang-diagnostic-unused-macros]
+      /work/stage/Intermediate/Build/Mac/UnrealEditor/Inc/Perihelion/UHT/Score.gen.cpp:20:1: warning: variable 'Z_Construct' is non-const [misc-const-correctness]
+      /work/stage/Source/Perihelion/Private/Score/Score.cpp:94:45: warning: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise]
+    `;
 
-    assert.deepStrictEqual(Array.map(findings, printedFinding), ['/engine/Source/Runtime/Core/Public/Misc/Optional.h:5:1 clang-diagnostic-unused-macros macro is not used']);
+    assert.deepStrictEqual(Array.map(findingsIn(output, ROOT), printedFinding), ['Source/Perihelion/Private/Score/Score.cpp:94:45 bugprone-signed-bitwise use of a signed integer operand with a binary bitwise operator']);
   });
 
   it("findingsIn drops a finding inside the expansion of an engine's or the reflection tool's macro, which the project did not write", () => {
@@ -74,6 +79,7 @@ describe('Lint finding', () => {
 
   it('sortedFindings orders by file, line and column, and keeps a finding that several translation units report once', () => {
     const header = findingsIn(CLANG_TIDY_OUTPUT, ROOT);
+
     const again = findingsIn(
       "/work/stage/Source/Perihelion/Public/Score.h:12:2: warning: invalid case style for function 'beatAt' [readability-identifier-naming]\n/work/stage/Source/Perihelion/Public/Score.h:2:10: warning: duplicate include [readability-duplicate-include]\n",
       ROOT,
