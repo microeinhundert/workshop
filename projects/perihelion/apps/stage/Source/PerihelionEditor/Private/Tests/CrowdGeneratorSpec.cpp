@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "Engine/SkeletalMesh.h"
+#include "Materials/Material.h"
 
 #include "Crowd/CrowdMeshes.h"
 #include "Crowd/CrowdReflection.h"
@@ -52,6 +53,19 @@ void FCrowdGeneratorSpec::Define()
 			TestTrue(TEXT("The chest"), CrowdMeshes::RegionOfBone(TEXT("spine_05")) == CrowdMeshes::ERegion::Top);
 			TestTrue(TEXT("A finger"), CrowdMeshes::RegionOfBone(TEXT("index_02_l")) == CrowdMeshes::ERegion::Skin);
 			TestTrue(TEXT("The neck"), CrowdMeshes::RegionOfBone(TEXT("neck_01")) == CrowdMeshes::ERegion::Skin);
+		});
+
+		It(TEXT("needs a material for instanced skinned meshes, which the engine otherwise swaps for its default"), [this]() {
+			UMaterial* const Material = NewObject<UMaterial>(GetTransientPackage(), TEXT("M_NotForCrowds"));
+			Material->bUsedWithSkeletalMesh = true;
+			Material->bUsedWithNanite = true;
+
+			TestEqual(TEXT("The usages it lacks"), CrowdMeshes::MissingUsages(*Material), FString(TEXT("bUsedWithInstancedSkinnedMesh")));
+
+			Material->bUsedWithInstancedSkinnedMesh = true;
+			Material->bUsedWithNanite = false;
+
+			TestEqual(TEXT("The usages it lacks without Nanite"), CrowdMeshes::MissingUsages(*Material), FString(TEXT("bUsedWithNanite")));
 		});
 	});
 

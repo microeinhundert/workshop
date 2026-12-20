@@ -52,6 +52,9 @@ namespace Perihelion::CrowdMeshes
 	/** The region a bone's vertices belong to, by the mannequin's bone names (twist and corrective bones by their limb's name). */
 	ERegion RegionOfBone(FStringView BoneName);
 
+	/** The usage flags a crowd material lacks, by name and comma-separated, empty when it has them all: without one the engine draws the crowd with its default material. */
+	FString MissingUsages(const UMaterial& Material);
+
 	/** Why a mesh cannot be drawn by the crowd, naming the mesh and the setting it lacks; nothing when it can. */
 	TOptional<FString> CheckInstancing(const USkeletalMesh& Mesh);
 

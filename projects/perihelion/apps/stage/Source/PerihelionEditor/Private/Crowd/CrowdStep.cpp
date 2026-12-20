@@ -31,7 +31,7 @@ namespace Perihelion::CrowdStep
 		FMaterialSpec CrowdMaterial()
 		{
 			FMaterialSpec Spec;
-			Spec.Usages = {MATUSAGE_SkeletalMesh, MATUSAGE_Nanite};
+			Spec.Usages = {MATUSAGE_SkeletalMesh, MATUSAGE_InstancedSkinnedMesh, MATUSAGE_Nanite};
 			Spec.Inputs.Add(MaterialInputs::TextureCoordinate(TEXT("Region"), 1));
 			FString Look;
 
@@ -154,7 +154,9 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd)
 	UMirrorDataTable& MirrorTable = Context.NewAsset<UMirrorDataTable>(CrowdAssets::Path(TEXT("MDT_Crowd")));
 	MirrorTable.RowStruct = FMirrorTableRow::StaticStruct();
 	MirrorTable.Skeleton = &Skeleton;
-	MirrorTable.MirrorFindReplaceExpressions = {FMirrorFindReplaceExpression(TEXT("_l"), TEXT("_r"), EMirrorFindReplaceMethod::Suffix), FMirrorFindReplaceExpression(TEXT("_r"), TEXT("_l"), EMirrorFindReplaceMethod::Suffix)};
+	// Left for right by the bones' suffixes; a bone on the centre line (the spine, the head) is its own mirror, said so rather than left to the engine's fallback, which warns per bone.
+	MirrorTable.MirrorFindReplaceExpressions = {FMirrorFindReplaceExpression(TEXT("_l"), TEXT("_r"), EMirrorFindReplaceMethod::Suffix), FMirrorFindReplaceExpression(TEXT("_r"), TEXT("_l"), EMirrorFindReplaceMethod::Suffix),
+		FMirrorFindReplaceExpression(TEXT("^(.*)$"), TEXT("$1"), EMirrorFindReplaceMethod::RegularExpression)};
 	MirrorTable.UpdateFromFindReplaceExpressions(UMirrorDataTable::FFindReplaceOptions::Sync());
 
 	TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteMaterial(Context, TEXT("M_Crowd"), CrowdMaterial());

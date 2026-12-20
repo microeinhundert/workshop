@@ -236,6 +236,22 @@ namespace Perihelion::CrowdMeshes
 		return ERegion::Skin;
 	}
 
+	FString MissingUsages(const UMaterial& Material)
+	{
+		const TPair<EMaterialUsage, const TCHAR*> Usages[] = {{MATUSAGE_SkeletalMesh, TEXT("bUsedWithSkeletalMesh")}, {MATUSAGE_InstancedSkinnedMesh, TEXT("bUsedWithInstancedSkinnedMesh")}, {MATUSAGE_Nanite, TEXT("bUsedWithNanite")}};
+		TArray<FString> Missing;
+
+		for (const TPair<EMaterialUsage, const TCHAR*>& Usage : Usages)
+		{
+			if (!Material.GetUsageByFlag(Usage.Key))
+			{
+				Missing.Add(Usage.Value);
+			}
+		}
+
+		return FString::Join(Missing, TEXT(", "));
+	}
+
 	TOptional<FString> CheckInstancing(const USkeletalMesh& Mesh)
 	{
 		if (Mesh.GetLODNum() == 0)
@@ -262,9 +278,14 @@ namespace Perihelion::CrowdMeshes
 		{
 			const UMaterial* const Material = Slot.MaterialInterface ? Slot.MaterialInterface->GetMaterial() : nullptr;
 
-			if (!Material || !Material->GetUsageByFlag(MATUSAGE_SkeletalMesh) || !Material->GetUsageByFlag(MATUSAGE_Nanite))
+			if (!Material)
 			{
-				return FString::Printf(TEXT("The crowd mesh %s draws slot %s with a material that lacks the usages bUsedWithSkeletalMesh and bUsedWithNanite."), *Mesh.GetPathName(), *Slot.MaterialSlotName.ToString());
+				return FString::Printf(TEXT("The crowd mesh %s has no material in slot %s."), *Mesh.GetPathName(), *Slot.MaterialSlotName.ToString());
+			}
+
+			if (const FString Missing = MissingUsages(*Material); !Missing.IsEmpty())
+			{
+				return FString::Printf(TEXT("The crowd mesh %s draws slot %s with the material %s, which lacks the usages %s."), *Mesh.GetPathName(), *Slot.MaterialSlotName.ToString(), *Material->GetPathName(), *Missing);
 			}
 		}
 
