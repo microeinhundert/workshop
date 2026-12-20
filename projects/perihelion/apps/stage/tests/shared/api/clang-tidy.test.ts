@@ -8,11 +8,15 @@ import { CliError } from 'effect/cli';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { TIDY_DEADLINE } from '#src/shared/api/clang-tidy.ts';
 import { ClangTidyFailed } from '#src/shared/model/lint-failures.ts';
 import { brewNaming, homebrewAnswers, homebrewWithLlvm, lineOf, linesOf, located, lostWhere, PINNED_LLVM, unstartableWhere } from '#tests/helpers/homebrew-fixtures.ts';
 import { OLDER_VERSION, PINNED_MAJOR } from '#tests/helpers/lint-fixtures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+
+/**
+ * How long the lint gives a run of clang-tidy over one translation unit, as the stage's README says.
+ */
+const TIDY_DEADLINE = Duration.minutes(10);
 
 /**
  * What a clang-tidy of an older LLVM prints for `--version`.

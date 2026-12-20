@@ -5,10 +5,14 @@ import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' 
 import { Array, Duration, Effect, Exit, Fiber, Number, Option, Ref, String } from 'effect';
 
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
-import { LINT_CONCURRENCY } from '#src/shared/lib/source-lint.ts';
 import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
 import { CUES, LASERS, printingTidy, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { answering, findingNothing, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
+
+/**
+ * How many translation units the lint analyses at once: one per performance core of the M2 Max.
+ */
+const LINT_CONCURRENCY = 8;
 
 /**
  * A header both stand-in sources include.

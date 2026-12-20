@@ -4,10 +4,14 @@ import { forkUntilSleeping, HANGING, writeFiles } from '@microeinhundert/test-ki
 import { Duration, Effect, Fiber, Function, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { COMPILE_DATABASE_DEADLINE } from '#src/shared/lib/analysis-database.ts';
 import { CUES, LINT_FOLDER, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { BOTH_SOURCES, findingNothing, listing, runLint } from '#tests/helpers/lint-runs.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';
+
+/**
+ * How long the lint gives the build tool to write the compile database, as the stage's README says.
+ */
+const COMPILE_DATABASE_DEADLINE = Duration.minutes(30);
 
 /**
  * How the stand-in processes answer where the build tool never ends: every other program passes.

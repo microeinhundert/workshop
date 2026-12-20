@@ -52,7 +52,7 @@ const printedVersion = (printed: string) => {
  * How long a run of clang-tidy over one translation unit may take before it is stopped: the stage's heaviest unit, with
  * the engine's headers and the static analyzer, takes about a minute on the M2 Max, eight at a time.
  */
-export const TIDY_DEADLINE = Duration.minutes(10);
+const TIDY_DEADLINE = Duration.minutes(10);
 
 /**
  * How long `brew --prefix` and `clang-tidy --version` may take before they are stopped: each answers in well under a

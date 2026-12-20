@@ -22,7 +22,7 @@ const ANALYSIS_FOLDER = 'Analysis';
  * How long the build tool may take to write the compile database before it is stopped: it takes about a minute, but
  * with `-WaitMutex` it first waits for another build tool of the machine to finish, such as a full build.
  */
-export const COMPILE_DATABASE_DEADLINE = Duration.minutes(30);
+const COMPILE_DATABASE_DEADLINE = Duration.minutes(30);
 
 /**
  * The prefix of a word that names a response file, whose words stand in its place.
@@ -32,7 +32,7 @@ const RESPONSE_FILE_PREFIX = '@';
 /**
  * The analysis's own compile database, and the source file of each of its translation units.
  */
-export interface AnalysisUnits {
+interface AnalysisUnits {
   readonly database: string;
   readonly files: readonly string[];
 }

@@ -13,7 +13,7 @@ import { isSafelyFixed, safeFixChecksOf } from '#src/shared/model/lint-fixes.ts'
  * How many translation units clang-tidy analyses at once: one per performance core of the M2 Max, which analyses the
  * stage's hundred-odd units in about three minutes so.
  */
-export const LINT_CONCURRENCY = 8;
+const LINT_CONCURRENCY = 8;
 
 /**
  * Why clang-tidy has no verdict on a translation unit.
