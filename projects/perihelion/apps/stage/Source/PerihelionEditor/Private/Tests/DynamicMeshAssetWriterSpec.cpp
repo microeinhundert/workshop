@@ -191,7 +191,7 @@ void FDynamicMeshAssetWriterSpec::Define()
 				Written.HasError() && Written.GetError().Contains(SpecMesh) && Written.GetError().Contains(TEXT("MI_Finish_CoatedBody")) && Written.GetError().Contains(TEXT("MI_DynamicMeshAssetWriterSpecUnwritten")));
 		});
 
-		It(TEXT("builds the fallback ray tracing reads with every triangle of a thin member"), [this]() {
+		It(TEXT("builds the fallback of a thin member with every triangle"), [this]() {
 			const Perihelion::FTransientDynamicMesh Cabinet;
 			ModelCabinet(Cabinet);
 			Perihelion::FGeneratorContext Context;
@@ -210,13 +210,30 @@ void FDynamicMeshAssetWriterSpec::Define()
 			if (TestNotNull(TEXT("Render data"), RenderData))
 			{
 				TestEqual(TEXT("The fallback's triangles"), static_cast<int32>(RenderData->LODResources[0].GetNumTriangles()), TriangleCount(Cabinet));
-
-				if (RenderData->RayTracingProxy && !RenderData->RayTracingProxy->bUsingRenderingLODs)
-				{
-					TestEqual(TEXT("The ray tracing proxy's triangles"), static_cast<int32>(RenderData->RayTracingProxy->LODs[0].IndexBuffer->GetNumIndices() / 3), TriangleCount(Cabinet));
-				}
 			}
 		});
+
+		// The cabinet's bounds are 51 by 60 by 90 cm, 26,100 cm² of box, less than twice its triangles' area, so the Nanite builder's scale is a hundredth of the root of 26,100 cm².
+		for (const TTuple<const TCHAR*, Perihelion::FMeshAssetSettings, double> Case : {MakeTuple(TEXT("a thin member within 1 mm"), Perihelion::MeshAssetWriter::Thin, 0.1), MakeTuple(TEXT("a solid body within 3 mm"), Perihelion::MeshAssetWriter::Solid, 0.3)})
+		{
+			It(FString::Printf(TEXT("builds the ray tracing proxy of %s"), Case.Get<0>()), [this, Case]() {
+				const Perihelion::FTransientDynamicMesh Cabinet;
+				ModelCabinet(Cabinet);
+				Perihelion::FGeneratorContext Context;
+
+				const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, SpecMesh, Cabinet, Perihelion::MeshAssetWriter::FinishSlots(), Case.Get<1>());
+
+				if (!TestFalse(TEXT("Fails"), Written.HasError()))
+				{
+					AddError(Written.GetError());
+					return;
+				}
+
+				const FMeshRayTracingProxySettings& Proxy = Written.GetValue()->GetRayTracingProxySettings();
+				TestEqual(TEXT("Reduced to an error"), Proxy.FallbackTarget, ENaniteFallbackTarget::RelativeError);
+				TestEqual(TEXT("The error, centimetres"), Proxy.FallbackRelativeError * 0.01 * FMath::Sqrt(26100.0), Case.Get<2>(), 0.001);
+			});
+		}
 
 		It(TEXT("fails, in Geometry Script's words, for a mesh a call on it failed on"), [this]() {
 			// Geometry Script logs the failure too, in the editor's language; its name for the missing input is the same in every language.

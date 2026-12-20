@@ -7,6 +7,7 @@
 #include "Finish.h"
 #include "Kernel/GeneratorContext.h"
 #include "StageAssets.h"
+#include "StageSpace.h"
 
 namespace Perihelion::MeshAssetWriter
 {
@@ -25,6 +26,32 @@ namespace Perihelion::MeshAssetWriter
 	FMeshSlot MaterialSlot(const FString& Material)
 	{
 		return {.Slot = FName(Material), .Material = Material, .Layout = StageAssets::IsLaidOutOnFace(Material) ? ETextureLayout::Face : ETextureLayout::Metres};
+	}
+
+	double RelativeErrorFor(const FMeshDescription& Description, const double Error)
+	{
+		const FStaticMeshConstAttributes Attributes(Description);
+		const TVertexAttributesConstRef<FVector3f> Positions = Attributes.GetVertexPositions();
+		double Area = 0.0;
+		FBox3d Bounds(ForceInit);
+
+		for (const FTriangleID Triangle : Description.Triangles().GetElementIDs())
+		{
+			const TArrayView<const FVertexID> Corners = Description.GetTriangleVertices(Triangle);
+			const FVector3d A(Positions[Corners[0]]);
+			const FVector3d B(Positions[Corners[1]]);
+			const FVector3d C(Positions[Corners[2]]);
+			Area += 0.5 * FVector3d::CrossProduct(B - A, C - A).Size();
+			Bounds += A;
+			Bounds += B;
+			Bounds += C;
+		}
+
+		const FVector3d Size = Bounds.GetSize();
+		const double BoundsArea = 2.0 * (Size.X * Size.Y + Size.Y * Size.Z + Size.Z * Size.X);
+		const double Scale = 0.01 * FMath::Sqrt(FMath::Min(2.0 * Area, BoundsArea));
+
+		return Scale > 0.0 ? Error * StageSpace::CentimetresPerMetre / Scale : 0.0;
 	}
 
 	TValueOrError<UStaticMesh*, FString> WriteStaticMesh(FGeneratorContext& Context, const FStringView Name, const FMeshDescription& Description, const TConstArrayView<FMeshSlot> Slots, const FMeshAssetSettings& Settings)
@@ -66,12 +93,12 @@ namespace Perihelion::MeshAssetWriter
 		{
 			NaniteSettings.FallbackTarget = ENaniteFallbackTarget::PercentTriangles;
 			NaniteSettings.FallbackPercentTriangles = 1.0f;
-
-			FMeshRayTracingProxySettings RayTracingProxySettings = Mesh.GetRayTracingProxySettings();
-			RayTracingProxySettings.FallbackTarget = ENaniteFallbackTarget::PercentTriangles;
-			RayTracingProxySettings.FallbackPercentTriangles = 1.0f;
-			Mesh.SetRayTracingProxySettings(RayTracingProxySettings);
 		}
+
+		FMeshRayTracingProxySettings RayTracingProxySettings = Mesh.GetRayTracingProxySettings();
+		RayTracingProxySettings.FallbackTarget = ENaniteFallbackTarget::RelativeError;
+		RayTracingProxySettings.FallbackRelativeError = static_cast<float>(RelativeErrorFor(Description, Settings.RayTracingError));
+		Mesh.SetRayTracingProxySettings(RayTracingProxySettings);
 
 		Mesh.SetNaniteSettings(NaniteSettings);
 		Mesh.SetPositiveBoundsExtension(FVector(Settings.MaxWorldPositionOffset));

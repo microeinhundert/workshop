@@ -15,11 +15,20 @@ namespace Perihelion
 
 	namespace MeshAssetWriter
 	{
-		/** An opaque body's mesh: Nanite, its fallback and ray tracing proxy reduced as the engine sees fit. */
+		/** An opaque body's mesh: Nanite, its fallback reduced as the engine sees fit, and ray tracing seeing it within 3 mm, the smallest rounding of an edge a shadow or reflection shows. */
 		inline constexpr FMeshAssetSettings Solid{};
 
-		/** An opaque lattice of members a few centimetres thin (tubes, rods, cables): Nanite, its fallback and proxy keeping every triangle so no member drops out of ray-traced shadows. */
-		inline constexpr FMeshAssetSettings Thin{.bKeepsEveryTriangle = true};
+		/**
+		 * An opaque lattice of members a few centimetres thin (tubes, rods, cables): Nanite, its fallback keeping every triangle, and ray tracing seeing it within 1 mm, a tenth of its thinnest
+		 * brace, so no member drops out of ray-traced shadows while the tessellation finer than that and the 4 mm weld beads leave the proxy.
+		 */
+		inline constexpr FMeshAssetSettings Thin{.bKeepsEveryTriangle = true, .RayTracingError = 0.001};
+
+		/**
+		 * The engine's relative error for a mesh's fallback or ray tracing proxy that strays by at most an error, metres: the Nanite builder reads its relative error as a share, in hundredths, of
+		 * the root of the mesh's area (twice the area of its triangles or the area of its bounds' box, whichever is less; `NaniteBuilder.cpp`).
+		 */
+		double RelativeErrorFor(const FMeshDescription& Description, double Error);
 
 		/** A mesh Nanite does not render: the screens and emitters, which light the stage as emissive light sources, and a face whose material shades with screen derivatives. */
 		inline constexpr FMeshAssetSettings NotNanite{.bIsNanite = false};
