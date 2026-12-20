@@ -203,7 +203,7 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(failure._tag, 'LintFindingsReported');
       assert.include(failure.message, 'found 2 problems');
-      assert.include(failure.message, '`npm run unreal:lint -- --fix`');
+      assert.include(failure.message, '`npm run unreal:lint -- --fix` fixes 1 of them');
       assert.deepStrictEqual(printed, [
         `${CUES}:40:9 bugprone-signed-bitwise use of a signed integer operand with a binary bitwise operator`,
         `${SCORE_HEADER}:12:3 modernize-use-override 'virtual' is redundant since the function is already declared 'override'`,

@@ -255,7 +255,7 @@ const fixHint = (findings: readonly LintFinding[]) => {
     return '';
   }
 
-  return `; \`npm run unreal:lint -- --fix\` fixes the ${fixable.length} of checks whose fixes are safe, then \`npm run fmt:source\` lays the fixed code out`;
+  return `; \`npm run unreal:lint -- --fix\` fixes ${fixable.length} of them, whose checks' fixes only rewrite in place, then \`npm run fmt:source\` lays the fixed code out`;
 };
 
 /**
