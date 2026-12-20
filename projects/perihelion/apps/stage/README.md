@@ -32,7 +32,7 @@ Every command is a script of the workspace; `npm run <script> -- --help` lists i
 | `unreal:game` | Plays the stage in a window (`--resolution 2560x1440`, 1920x1080 by default), with Remote Control. |
 | `unreal:capture` | Captures one settled frame to `Saved/Agent/<name>.png` (`--name`, `front` by default) and, with `--perf <seconds>`, its frame times to `<name>.perf.json`. |
 
-Every command but `unreal:build`, `unreal:editor` and `unreal:mcp` needs the editor built first, and every headless run gives up after an hour, or after ten minutes without progress.
+Every command but `unreal:build` and `unreal:mcp` needs `unreal:build` to have run, and `unreal:generate`, `unreal:test` and `unreal:capture` give up after an hour, or after ten minutes without progress.
 
 What the stage serves, on this machine only:
 
