@@ -1,0 +1,30 @@
+#pragma once
+
+// The content of the small screens among the finishes, as linear colour relative to each screen's full brightness, which the finish material scales to nits. A point of a screen is its
+// mesh's first texture coordinate: u across, v down.
+
+// A waveform screen: a cyan and an amber waveform scrolling left on a faint grid, with a playhead a third of the way across.
+float3 StageWaveform(float2 Coordinates, FPerihelionShow Show)
+{
+	const float Scroll = Coordinates.x + Show.Time * 0.08;
+	const float Envelope = 0.18 + 0.14 * sin(Scroll * 23.0) * sin(Scroll * 7.0 + 1.3) + 0.08 * Show.Pulse;
+	const float Distance = abs(Coordinates.y - 0.5);
+	const float Wave = smoothstep(Envelope, Envelope - 0.03, Distance) * (0.35 + 0.65 * smoothstep(0.0, Envelope, Distance));
+	const float3 Colour = Coordinates.x < 1.0 / 3.0 ? float3(0.05, 0.55, 0.85) : float3(1.0, 0.45, 0.05);
+	const float2 Cell = abs(frac(Coordinates * float2(16.0, 6.0)) - 0.5);
+	const float Grid = smoothstep(0.47, 0.5, max(Cell.x, Cell.y)) * 0.06;
+	const float Playhead = smoothstep(0.006, 0.0, abs(Coordinates.x - 1.0 / 3.0));
+
+	return Colour * Wave + Grid + Playhead;
+}
+
+// Meter bars: thirteen cyan bars on a deep blue face, each held at its own level and lifted by the kick.
+float3 StageMeterBars(float2 Coordinates, FPerihelionShow Show)
+{
+	const float Bar = floor(Coordinates.x * 13.0);
+	const float Within = frac(Coordinates.x * 13.0);
+	const float Level = 0.25 + 0.5 * (0.5 + 0.5 * sin(Bar * 1.7 + Show.Beat * 0.5)) * (0.6 + 0.4 * Show.Pulse);
+	const float Lit = step(1.0 - Coordinates.y, Level) * smoothstep(0.08, 0.16, Within) * smoothstep(0.92, 0.84, Within);
+
+	return lerp(float3(0.003, 0.031, 0.071), float3(0.055, 0.49, 0.79), Lit);
+}

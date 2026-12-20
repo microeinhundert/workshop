@@ -5,8 +5,8 @@
 namespace Perihelion
 {
 	/**
-	 * The finishes of the stage's props and fixtures: each is a material slot of the meshes that carry it, named after it, and an instance of the finish material. A mesh's triangles pick their
-	 * finish by material id, `FinishMaterialId`.
+	 * The finishes of the stage's props and fixtures: each is a material slot of the meshes that carry it, drawn with and named as the finish's instance of the finish material
+	 * (`StageAssets::FinishMaterial`). A mesh's triangles pick their finish by material id, `FinishMaterialId`; no texture coordinate carries it.
 	 */
 	enum class EFinish : uint8
 	{
