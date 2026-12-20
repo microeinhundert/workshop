@@ -11,5 +11,5 @@ float3 PerihelionProbeLedWallEmission(float2 Coordinates, float3 Colour, FPerihe
 	const float2 Cell = frac(Coordinates * PerihelionProbeLedPixels) - 0.5;
 	const float Pixel = 1.0 - smoothstep(0.32, 0.45, length(Cell));
 
-	return Colour * Pixel * (0.7 + 0.3 * Show.Hit);
+	return Colour * Pixel * (0.7 + 0.3 * Show.Pulse);
 }

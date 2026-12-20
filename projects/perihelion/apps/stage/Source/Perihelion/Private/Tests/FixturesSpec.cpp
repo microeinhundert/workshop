@@ -1,0 +1,121 @@
+#include "Misc/AutomationTest.h"
+
+#include "FixtureAim.h"
+#include "Score.h"
+#include "Tests/DesignSample.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+BEGIN_DEFINE_SPEC(FFixturesSpec, "Perihelion.Fixtures", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+END_DEFINE_SPEC(FFixturesSpec)
+
+void FFixturesSpec::Define()
+{
+	using namespace Perihelion;
+
+	It(TEXT("aims, dims, colours, zooms and chases every head as the design does at every sampled moment"), [this]() {
+		const TValueOrError<DesignSample::FSample, FString>& Sample = DesignSample::Load();
+
+		if (!TestTrue(Sample.HasError() ? *Sample.GetError() : TEXT("Design sample"), Sample.HasValue()))
+		{
+			return;
+		}
+
+		const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
+		DesignSample::FDeviation Aim(TEXT("aim (°)"), 0.1);
+		DesignSample::FDeviation Tilt(TEXT("tilt (°)"), 0.1);
+		// The Iris closes every stage head on one point. The design aimed a rail's heads from their rest position across the stage, so as a rail rocks they missed the point by up to 0.6°; the score
+		// aims them from where they hang, and they meet it.
+		DesignSample::FDeviation IrisAim(TEXT("aim of the rails' heads under the Iris (°)"), 1.0);
+		DesignSample::FDeviation IrisTilt(TEXT("tilt of the rails' heads under the Iris (°)"), 1.0);
+		// A tenth of a percent: the finale's picked-out heads sit at a few percent, so a looser bound would let their levels drift unseen.
+		DesignSample::FDeviation Dimmer(TEXT("dimmer"), 0.001);
+		DesignSample::FDeviation Color(TEXT("colour"), 1.0 / 255.0);
+		// A hundredth of a degree: the narrowest beams open only 1.2°, so a tenth would hide a change of the lens.
+		DesignSample::FDeviation Zoom(TEXT("zoom (°)"), 0.01);
+		DesignSample::FDeviation Shutter(TEXT("shutter"), 0.01);
+
+		for (const DesignSample::FMoment& Moment : Sample.GetValue().Moments)
+		{
+			if (Moment.bIsSolo)
+			{
+				continue;
+			}
+
+			if (!TestEqual(TEXT("Heads sampled"), Moment.Fixtures.Num(), FixtureCount))
+			{
+				return;
+			}
+
+			const FShowFrame Frame = Score::FrameAt(Moment.Seconds, false);
+
+			for (int32 Index = 0; Index < FixtureCount; ++Index)
+			{
+				const FRigFixture& Fixture = Fixtures[Index];
+				const FFixtureState& Channels = Frame.Fixtures[Index];
+				const DesignSample::FFixtureRow& Row = Moment.Fixtures[Index];
+				const double CarrierTilt = Fixture.Carrier == ECarrier::Rail ? Frame.Rails[Fixture.CarrierIndex].Tilt : Fixture.Carrier == ECarrier::FlownBatten ? Frame.Flown[Fixture.CarrierIndex].Tilt : 0.0;
+				const FVector Designed = FixtureAim::Direction(Fixture.Mounting, CarrierTilt, FixtureAim::FPanTilt{Row.Pan, Row.Tilt});
+				const FVector Pointed = FixtureAim::Direction(Fixture.Mounting, CarrierTilt, FixtureAim::FPanTilt{Channels.Pan, Channels.Tilt});
+				const FString Where = FString::Printf(TEXT("%.3f s head %d"), Moment.Seconds, Index);
+
+				// The pan is only defined away from the base's axis, so the aim is compared as the angle between the beams.
+				const bool bIsIrisOnRail = Fixture.Carrier == ECarrier::Rail && Frame.Show.Cue.Cue.Focus == ECueFocus::Iris && Frame.Show.Cue.Level > 0.0;
+				(bIsIrisOnRail ? IrisAim : Aim).Add(0.0, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Designed | Pointed, -1.0, 1.0))), Where);
+				(bIsIrisOnRail ? IrisTilt : Tilt).Add(Row.Tilt, Channels.Tilt, Where);
+				Dimmer.Add(Row.Dimmer, Channels.Dimmer, Where);
+				Color.Add(Row.Color, Channels.Color, Where);
+				Zoom.Add(Row.Zoom, Channels.Zoom, Where);
+				Shutter.Add(Row.Shutter, Channels.Shutter, Where);
+			}
+		}
+
+		Aim.Report(*this);
+		Tilt.Report(*this);
+		IrisAim.Report(*this);
+		IrisTilt.Report(*this);
+		Dimmer.Report(*this);
+		Color.Report(*this);
+		Zoom.Report(*this);
+		Shutter.Report(*this);
+	});
+
+	It(TEXT("keeps every channel in its range through the whole score"), [this]() {
+		for (double Seconds = 0.0; Seconds < Score::LoopSeconds; Seconds += 0.7)
+		{
+			const FShowFrame Frame = Score::FrameAt(Seconds, false);
+
+			for (int32 Index = 0; Index < FixtureCount; ++Index)
+			{
+				const FFixtureState& Channels = Frame.Fixtures[Index];
+				const bool bIsInRange = Channels.Pan >= -180.0 && Channels.Pan <= 180.0 && Channels.Tilt >= 0.0 && Channels.Tilt <= 180.0 && Channels.Dimmer >= 0.0 && Channels.Dimmer <= 1.0 && Channels.Shutter >= 0.0 && Channels.Shutter <= 1.0 &&
+										Channels.Zoom > 0.0 && Channels.Zoom < 60.0;
+
+				if (!bIsInRange)
+				{
+					AddError(FString::Printf(TEXT("Head %d at %.1f s: pan %.2f, tilt %.2f, dimmer %.3f, zoom %.2f, shutter %.3f."), Index, Seconds, Channels.Pan, Channels.Tilt, Channels.Dimmer, Channels.Zoom, Channels.Shutter));
+					return;
+				}
+			}
+		}
+	});
+
+	It(TEXT("darkens the stage in act 4 but for every second head of the back row, every third of the apron, the rail washes and every sixth of the rear truss"), [this]() {
+		const FShowFrame Frame = Score::FrameAt(66.0, false);
+		const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
+		int32 Lit = 0;
+
+		for (int32 Index = 0; Index < FixtureCount; ++Index)
+		{
+			if (!RigLayout::FlownBank(Fixtures[Index].Group).IsSet() && Frame.Fixtures[Index].Dimmer > 0.0)
+			{
+				++Lit;
+			}
+		}
+
+		// 15 back row, 18 apron, 7 rail washes and 11 rear truss heads.
+		TestEqual(TEXT("Lit stage heads"), Lit, 15 + 18 + 7 + 11);
+	});
+}
+
+#endif
