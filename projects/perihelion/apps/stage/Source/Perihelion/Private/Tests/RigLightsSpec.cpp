@@ -357,7 +357,7 @@ void FRigLightsSpec::Define()
 				return;
 			}
 
-			for (const int32 Index : {0, 70, 130, 200, 300, 383})
+			for (const int32 Index : {0, 70, 130, 200, 300, FixtureCount - 1})
 			{
 				const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
 				const FFixtureState& State = Frame.Fixtures[Index];

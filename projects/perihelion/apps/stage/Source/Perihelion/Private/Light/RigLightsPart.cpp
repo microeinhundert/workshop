@@ -48,6 +48,7 @@ namespace
 			case EFixtureGroup::FlownSecond:
 			case EFixtureGroup::FlownThird:
 			case EFixtureGroup::FlownRear:
+			case EFixtureGroup::GapColumns:
 				return EMegaLightsShadowMethod::RayTracing;
 		}
 
