@@ -110,10 +110,26 @@ const verifierDecision = (input: HookInput) => {
 };
 
 /**
+ * `node` where a command starts (the start of the line, or after `;`, `&`, `|`, `(` or a line break), so a `node`
+ * inside an argument or a quoted string, such as `grep "node -p"`, is no command.
+ */
+const NODE = String.raw`(?:^|[;&|(\n])\s*node\s+`;
+
+/**
+ * The arguments of that one command before the one a pattern looks for: they stop at a separator, so a flag of the
+ * next command, such as `node a.mjs; mkdir -p dir`, is not read as node's.
+ */
+const NODE_ARGUMENTS = String.raw`(?:[^\s;&|]+[^\S\n]+)*?`;
+
+/**
  * The command lines that run CommonJS: `node -p` or `--print`, an inline `node -e` or `--eval` that calls `require`
  * without `--input-type=module`, and `node` on a `.cjs` file.
  */
-const COMMONJS_COMMANDS = [/\bnode\s+(?:\S+\s+)*?(?:-p|--print)\b/u, /\bnode\s+(?!(?:\S+\s+)*?--input-type=module)(?:\S+\s+)*?(?:-e|--eval)\s+\S*\brequire(?:\.resolve)?\s*\(/u, /\bnode\s+(?:\S+\s+)*?\S+\.cjs\b/u];
+const COMMONJS_COMMANDS = [
+  new RegExp(String.raw`${NODE}${NODE_ARGUMENTS}(?:-p|--print)(?=\s|=|$)`, 'u'),
+  new RegExp(String.raw`${NODE}(?!${NODE_ARGUMENTS}--input-type=module)${NODE_ARGUMENTS}(?:-e|--eval)\s+\S*\brequire(?:\.resolve)?\s*\(`, 'u'),
+  new RegExp(String.raw`${NODE}${NODE_ARGUMENTS}[^\s;&|]+\.cjs(?=[\s;&|)]|$)`, 'u'),
+];
 
 /**
  * Refuses a Bash command that runs CommonJS (AGENTS.md, "ES modules only"); every other call passes.
