@@ -205,6 +205,9 @@ namespace Perihelion::VenueLayout
 
 	// The rig's structure.
 
+	/** The hoists: two on every rail and every flown batten. */
+	inline constexpr int32 HoistCount = 2 * (RailCount + FlownBattenCount);
+
 	/** Where the hoists' anchors hang under the roof, and the roof trusses' and carriers' height. */
 	inline constexpr double AnchorHeight = 22.34;
 	inline constexpr double RoofHeight = 23.0;
@@ -257,7 +260,7 @@ namespace Perihelion::VenueLayout
 	/** Every kind of truss the venue and its props use, each built once: the structure's and the props' (ladder masts, laser stands, the solo set's bar and posts). */
 	PERIHELION_API TConstArrayView<FTrussType> TrussTypes();
 
-	/** The 54 hoists: each rail's and flown batten's two pins, 4 m either side of its centre, rails first. */
+	/** The `HoistCount` hoists: each rail's and flown batten's two pins, 4 m either side of its centre, rails first. */
 	PERIHELION_API TConstArrayView<FHoist> Hoists();
 
 	/** The x of the PA's four arrays: stage left at 13.35 and 28.5 m, then stage right. */

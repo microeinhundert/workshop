@@ -1,18 +1,22 @@
 #pragma once
 
-#include "CoreMinimal.h"
+#include "Containers/StaticArray.h"
+#include "Math/Transform.h"
+#include "Misc/Optional.h"
 
+#include "ShowFrame.h"
 #include "StagePart.h"
+#include "VenueLayout.h"
 
 #include "VenuePart.generated.h"
 
 class UInstancedStaticMeshComponent;
-class UStaticMesh;
 class UStaticMeshComponent;
 
 /**
- * The venue: the hall, its roof and its rig's structure, placed from the design sheet (`VenueLayout`). Everything stands still but the seven rails and the 20 flown battens, which move as the show
- * poses them, the 54 hoist cables, which follow them from their pins to their anchors, and the wing baffles, which show only while the show asks for them.
+ * The venue: the hall, its roof and its rig's structure, placed from the design sheet (`VenueLayout`). Everything stands still but the trusses, frames and screens of the seven rails and the 20
+ * flown battens, which hang from the carriers the stage moves, the hoist cables, which follow the carriers from their pins to their anchors, and the wing baffles, which show only while the show
+ * flies them in.
  */
 UCLASS()
 class UPerihelionVenuePart : public UPerihelionStagePart
@@ -20,25 +24,14 @@ class UPerihelionVenuePart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	virtual void Assemble() override;
+	/** Reads `Rails`, `Flown`, `Show.bAreBafflesFlownIn` and `Show.bIsSolo`; moves the cables only when a carrier moved. */
+	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
-	/** Reads `Rails`, `Flown`, `Show.bAreBafflesFlownIn` and `Show.bIsSolo`. */
-	virtual void ApplyFrame(const Perihelion::FShowFrame& Frame) override;
+protected:
+	/** Places the hall's pieces, the carriers' trusses, frames and screens on their carriers, the cables at rest and the baffles hidden. */
+	virtual void Build() override;
 
 private:
-	/** Creates a component of the part, attached to `Parent`, replacing one an earlier assembly left under the same name. */
-	template <typename TComponent> TComponent& NewPiece(const FName Name, USceneComponent& Parent);
-
-	/** A mesh piece showing a Generator mesh at a transform of the stage plan; null where the mesh has not been generated. */
-	UStaticMeshComponent* NewMeshPiece(FName Name, USceneComponent& Parent, FStringView Mesh, const FTransform& PlanTransform = FTransform::Identity);
-
-	/** An instanced piece showing a Generator mesh at transforms of the stage plan; null where the mesh has not been generated. */
-	UInstancedStaticMeshComponent* NewInstancedPiece(FName Name, FStringView Mesh, TConstArrayView<FTransform> PlanTransforms);
-
-	/** The rails' and the flown battens' roots, rails first, each carrying its truss, its frame and its screen. */
-	UPROPERTY()
-	TArray<TObjectPtr<USceneComponent>> Roots;
-
 	/** The hoist cables, one instance per hoist in `VenueLayout::Hoists()` order. */
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Cables;
@@ -47,14 +40,19 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Baffles;
 
-	/** Every component the part created, so the next assembly can replace them. */
-	UPROPERTY()
-	TArray<TObjectPtr<USceneComponent>> Pieces;
+	/** The cables' transforms, a buffer of the design's fixed size, so showing a frame allocates nothing and needs nothing a build made. */
+	TStaticArray<FTransform, Perihelion::VenueLayout::HoistCount> CableTransforms;
 
-	/** The cables' transforms of the last frame, kept between frames so a frame allocates nothing. */
-	TArray<FTransform> CableTransforms;
+	/** The rails' and flown battens' states the cables last showed. */
+	TStaticArray<Perihelion::FTrussState, Perihelion::RailCount> RailsShown;
+	TStaticArray<Perihelion::FTrussState, Perihelion::FlownBattenCount> FlownShown;
 
-	/** The visibility the last frame left, so a frame changes it only when the show does. */
-	TOptional<bool> bWereWingsVisible;
-	TOptional<bool> bWasIsolated;
+	/** Whether the cables have shown a frame since the part was built or loaded. */
+	bool bHasShownCables = false;
+
+	/** Whether the solo view was shown at the last frame, so a frame changes the venue's visibility only when the show does; none before the first frame. */
+	TOptional<bool> bIsSoloShown;
+
+	/** Whether the baffles showed at the last frame; none before the first frame and after a change of the solo view. */
+	TOptional<bool> bAreBafflesShown;
 };

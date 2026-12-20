@@ -1,5 +1,7 @@
 #include "RigLayout.h"
 
+#include "StageSpace.h"
+
 namespace Perihelion::RigLayout
 {
 	namespace
@@ -212,6 +214,6 @@ namespace Perihelion::RigLayout
 
 		const FVector Rest = RestPosition(Carrier, Index);
 
-		return FTransform(FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(State.Tilt)), FVector(Rest.X, State.Height, Rest.Z));
+		return FTransform(StageSpace::PlanTurn(FVector::ZAxisVector, State.Tilt), FVector(Rest.X, State.Height, Rest.Z));
 	}
 }
