@@ -50,12 +50,12 @@ The working plan of the stage's rebuild in Unreal Engine (issue #2317 and its su
 - **Rigging hardware** (514–553): carriers, picks, hang bars and suspension points, with hoist pins at x = ±4 from a batten's centre.
   - 54 hoist cables (555–563) run from each moving batten's pins to its roof anchor at y 22.34 and follow the batten as it moves.
 - **Rails** (565–568): 7 trusses of 9 m at x = 10 (i − 3), z = 2.4 − 1.75 |i − 3|, for i = 0…6 from the audience's left.
-  - Each carries 7 fixtures and an LED strip of 8.95 × .8 m with a frame, at (0, .72, .3) from the truss.
+  - Each carries 7 fixtures and an LED strip of 9 × 1 m (the study's 8.95 × .8 m in whole tiles, decision 12) with a frame, at (0, .82, .3) from the truss, its bottom at .32 m as the study has it.
   - Their motion is in section 1(g).
 - **Flown battens** (646–678): 4 banks at z = 8 + 18 · bank; offsets 5, 15 and 25 m on banks 0 and 2, 10 and 20 m on banks 1 and 3; both sides of the centre line; 9 m long, at a base height of 16 m.
-  - Each has two mirrored frames (±.55), ribbon screens at z ±.56 (8.96 × .98 m at y .15), suspension at ±.78 and plates.
+  - Each has two mirrored frames (±.55), ribbon screens at z ±.56 (9 × 1 m at y .15, the study's 8.96 × .98 m in whole tiles, decision 12), suspension at ±.78 and plates.
 - **Platform** (618–620): 83 × 1.479 × 23 m, centred at (0, .73, −6), in black.
-  - Booth block: 9 × 2 × 1.33 m with rounded edges (radius .047) at (0, 2.4, −2.365), and a booth LED panel of 8.9 × 1.87 m at (0, 2.37, −1.68).
+  - Booth block: 9 × 2 × 1.33 m with rounded edges (radius .047) at (0, 2.4, −2.365), and a booth LED panel of 9 × 2 m at (0, 2.4, −1.68), the block's whole front face (the study's 8.9 × 1.87 m at y 2.37 in whole tiles, decision 12).
   - The reference lists the booth block and panel (618), the fascia and trim (715–724) and the booth set with the performer (1293–1601) 3 m further downstage and then moves them upstage by 3 m (619–620, 724, 1601); the sheet gives them where they stand.
 - **Front of stage** (715–824):
   - fascia and trim (715–724), with the frame of the booth's LED panel;
@@ -134,27 +134,27 @@ The working plan of the stage's rebuild in Unreal Engine (issue #2317 and its su
 
 **The other surfaces:**
 
-| Surface             | Lines     | What it is                                                           |
-| ------------------- | --------- | -------------------------------------------------------------------- |
-| Rigging black       | 420–434   | the black of trusses, steel and cables, which the beams catch        |
-| LED wall and wings  | 37–88     | six act looks and six cue motifs; 43 diodes per metre in 0.5 m tiles |
-| Ribbon screens      | 647–664   | the flown battens' screens                                           |
-| Riser edge lights   | 807       | strips along the risers' edges                                       |
-| Deck and its rubber | 827–857   | the stage deck and its rubber edges                                  |
-| Hall floor          | 1096      | the hall's floor                                                     |
-| Balcony strips      | 1112      | light strips along the balconies                                     |
-| Side walls          | 1119      | the hall's side walls                                                |
-| Spine LEDs          | 1129      | LED lines along the roof spines                                      |
-| Ceiling             | 1140–1149 | the roof's underside                                                 |
-| Wing baffles        | 1173      | fabric baffles over the wings                                        |
-| Canopies, curtains  | 1185–1201 | the washes' canopy strips and curtains                               |
-| Glow panels         | 1217      | backlit panels                                                       |
-| Solo metal          | 91        | the solo set's metal                                                 |
-| Crowd               | 860–993   | jersey, skin and hair, faces, phone screens                          |
-| Performer           | 1298      | skin                                                                 |
-| Performer's clothes | 1427      | fabric                                                               |
-| Worktop             | 1491      | the booth desk's top                                                 |
-| Black, dark         | 32        | plain near-black and blue-black                                      |
+| Surface             | Lines     | What it is                                                         |
+| ------------------- | --------- | ------------------------------------------------------------------ |
+| Rigging black       | 420–434   | the black of trusses, steel and cables, which the beams catch      |
+| LED wall and wings  | 37–88     | six act looks and six cue motifs; 22 diodes across each 0.5 m tile |
+| Ribbon screens      | 647–664   | the flown battens' screens                                         |
+| Riser edge lights   | 807       | strips along the risers' edges                                     |
+| Deck and its rubber | 827–857   | the stage deck and its rubber edges                                |
+| Hall floor          | 1096      | the hall's floor                                                   |
+| Balcony strips      | 1112      | light strips along the balconies                                   |
+| Side walls          | 1119      | the hall's side walls                                              |
+| Spine LEDs          | 1129      | LED lines along the roof spines                                    |
+| Ceiling             | 1140–1149 | the roof's underside                                               |
+| Wing baffles        | 1173      | fabric baffles over the wings                                      |
+| Canopies, curtains  | 1185–1201 | the washes' canopy strips and curtains                             |
+| Glow panels         | 1217      | backlit panels                                                     |
+| Solo metal          | 91        | the solo set's metal                                               |
+| Crowd               | 860–993   | jersey, skin and hair, faces, phone screens                        |
+| Performer           | 1298      | skin                                                               |
+| Performer's clothes | 1427      | fabric                                                             |
+| Worktop             | 1491      | the booth desk's top                                               |
+| Black, dark         | 32        | plain near-black and blue-black                                    |
 
 ### (e) Light, air and effects
 
@@ -360,4 +360,5 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
     - **Columns:** one in each of the 10 gaps, its heads hung under shelves at the ladders' pitch of 1.067 m in the nearer screen's plane, as many as fit a hand (.1 m) inside the shorter neighbouring screen's top and bottom: 15, 14, 13, 13 and 12 places from the wall out. A Robin Forte's pan sweep (radius .380 m, from Robe's dimension drawing) leaves .12 m to each screen's edge.
     - **Lasers:** a projector of 9 rays takes the places a third and two thirds up each column, 20 in all, in their own bank; 114 heads remain.
     - **Steel:** each column hangs from a tower-section mast standing on the deck .571 m behind its heads, inside their sweep, and each wing's tower stands behind its wing.
-    - **The show:** in acts 0 to 3 the columns are a wall of light behind the performer (fans opening in act 0, a slow crest up and down in act 1, pinning the booth with a chase in act 2, fanning and turning on the audience at each hit in act 3), every fourth head holds the booth in acts 4 and 5, and the gap projectors play every laser pattern and cue in shapes of their own.
+    - **The show:** in acts 0 to 3 the columns are a wall of light behind the performer (fans opening in act 0, a slow crest up and down in act 1, pinning the booth with a chase in act 2, fanning and turning on the audience at each hit in act 3), the head at every fourth place (places 2, 6, 10 and 14) holds the booth in acts 4 and 5, and the gap projectors play every laser pattern and cue in shapes of their own.
+12. **Every LED surface in whole tiles of one panel: the owner's departure from the reference.** The owner asked for every LED wall to be consistent: the wall, the wings, the booth's front and the carriers' screens are one coarse-pitch panel of .5 m tiles with 22 diodes across a tile (22.7 mm pitch), so each surface is whole tiles and every tile edge falls between two diodes. The study's odd sizes round to tiles: the booth's panel becomes 9 × 2 m (18 × 4 tiles, the block's whole front face, 2 cm proud of it), a rail's strip 9 × 1 m (its bottom kept at .32 m over the truss, so its centre rises to .82), a batten's screens 9 × 1 m each (centres kept). The LED walls' master level is the desk's (`Screens.WallLevel`, 0 to 1 of the panel's rated white), at .12 by default.

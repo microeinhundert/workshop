@@ -100,7 +100,20 @@ namespace Perihelion::VenueLayout
 
 	FPanel BoothScreen()
 	{
-		return {.Centre = FVector(0.0, 2.37, -1.68), .Width = 8.9, .Height = 1.87};
+		// The block's whole face in tiles, at the block's height, its top flush with the desk.
+		return {.Centre = FVector(0.0, BoothBlockCentre.Y, -1.68), .Width = BoothBlockSize.X, .Height = BoothBlockSize.Y};
+	}
+
+	FPanel RailScreen()
+	{
+		// Its bottom edge where the design has it, just over the truss's top chords, so the taller tiles rise rather than reach into the truss.
+		constexpr double Height = CarrierScreenTilesHigh * Backdrop::TileSize;
+		return {.Centre = FVector(0.0, RailScreenBottom + Height / 2.0, 0.3), .Width = CarrierScreenTilesAcross * Backdrop::TileSize, .Height = Height};
+	}
+
+	FPanel BattenScreen()
+	{
+		return {.Centre = FVector(0.0, 0.15, 0.56), .Width = CarrierScreenTilesAcross * Backdrop::TileSize, .Height = CarrierScreenTilesHigh * Backdrop::TileSize};
 	}
 
 	TConstArrayView<FHangBar> HangBars()

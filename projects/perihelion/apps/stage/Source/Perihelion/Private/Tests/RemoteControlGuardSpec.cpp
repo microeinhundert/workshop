@@ -230,6 +230,7 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Rails\": [{\"Index\": 7}]}}"), TEXT("Command.Rails[0].Index is 7"));
 			TestRefused(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Flown\": [{\"Index\": 19, \"Parameters\": {\"Height\": {\"Height\": -1}}}]}}"), TEXT("Command.Flown[0].Parameters.Height is -1"));
 			TestRefused(TEXT("SetView"), TEXT("{\"Command\": {\"Zoom\": 0.5}}"), TEXT("Command.Zoom is 0.5"));
+			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Screens\": {\"WallLevel\": {\"WallLevel\": 1.2}}}}"), TEXT("Command.Screens.WallLevel is 1.2"));
 			TestRefused(TEXT("SetTransport"), TEXT("{\"Command\": {\"Rate\": -1}}"), TEXT("Command.Rate is -1"));
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"R\": 2, \"G\": 0, \"B\": 0}}}}}"), TEXT("Command.Palette.Primary.R is 2"));
 		});

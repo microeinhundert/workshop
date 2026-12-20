@@ -54,6 +54,40 @@ void FVenueLayoutSpec::Define()
 		});
 	});
 
+	Describe(TEXT("LED surfaces"), [this]() {
+		It(TEXT("are every one whole 0.5 m tiles of the one panel: the wall, the wings, the booth's front and the carriers' screens"), [this]() {
+			TArray<FPanel> Surfaces(FramedScreens());
+			Surfaces.Append({BoothScreen(), RailScreen(), BattenScreen()});
+
+			for (const FPanel& Surface : Surfaces)
+			{
+				const double Across = Surface.Width / Backdrop::TileSize;
+				const double High = Surface.Height / Backdrop::TileSize;
+				TestEqual(FString::Printf(TEXT("Tiles across a %.3f m surface"), Surface.Width), Across, static_cast<double>(FMath::RoundToInt(Across)), Millimetre);
+				TestEqual(FString::Printf(TEXT("Tiles up a %.3f m surface"), Surface.Height), High, static_cast<double>(FMath::RoundToInt(High)), Millimetre);
+			}
+		});
+
+		It(TEXT("cover the booth's front face with 18 by 4 tiles, 9 by 2 m, 2 cm proud of it"), [this]() {
+			TestEqual(TEXT("Width"), BoothScreen().Width, BoothBlockSize.X, Millimetre);
+			TestEqual(TEXT("Height"), BoothScreen().Height, BoothBlockSize.Y, Millimetre);
+			TestEqual(TEXT("Top"), BoothScreen().Centre.Y + BoothScreen().Height / 2.0, BoothBlockCentre.Y + BoothBlockSize.Y / 2.0, Millimetre);
+			TestEqual(TEXT("Proud"), BoothScreen().Centre.Z - (BoothBlockCentre.Z + BoothBlockSize.Z / 2.0), 0.02, Millimetre);
+		});
+
+		It(TEXT("hang 18 by 2 tiles, 9 by 1 m, on each carrier, a rail's clear of its truss's top chords"), [this]() {
+			const FTrussSection Standard = TrussSection(ETrussSection::Standard);
+
+			for (const FPanel& Screen : {RailScreen(), BattenScreen()})
+			{
+				TestEqual(TEXT("Width"), Screen.Width, 9.0, Millimetre);
+				TestEqual(TEXT("Height"), Screen.Height, 1.0, Millimetre);
+			}
+
+			TestTrue(TEXT("Rail screen over the top chords"), RailScreen().Centre.Y - RailScreen().Height / 2.0 > Standard.Height / 2.0 + Standard.ChordRadius);
+		});
+	});
+
 	Describe(TEXT("Wings"), [this]() {
 		It(TEXT("stand five a side, 2.5 m wide with a 1 m gap between, from x 15.25 out to 29.25, the outermost edge 2.5 m inside the hall's side wall"), [this]() {
 			TestEqual(TEXT("Wings"), Wings().Num(), 10);

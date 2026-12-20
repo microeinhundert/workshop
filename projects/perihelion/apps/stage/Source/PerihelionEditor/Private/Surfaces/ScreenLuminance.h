@@ -11,8 +11,8 @@ namespace Perihelion::ScreenLuminance
 {
 	/**
 	 * The LED wall at full white with the master at 1, every LED wall surface alike: a coarse-pitch creative LED panel with diodes you can see (the class of outdoor-rated creative and mesh
-	 * panels at 20 to 30 mm pitch, 4,500 to 6,000 nits), 43 diodes a metre, so each diode's package puts out about 5,000 × (1/43 m)² ≈ 2.7 candela at full white. Indoors the desk runs it at
-	 * `ShowParameters::WallLevelIndoors` of this.
+	 * panels at 20 to 30 mm pitch, 4,500 to 6,000 nits), 22 diodes a 0.5 m tile, so each diode's package puts out about 5,000 × (0.5/22 m)² ≈ 2.6 candela at full white. Indoors the desk
+	 * runs it at `WallLevelIndoors` (`FScreenState::WallLevel`) of this.
 	 */
 	inline constexpr float LedWall = 5000.0f;
 

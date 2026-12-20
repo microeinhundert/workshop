@@ -250,21 +250,24 @@ namespace Perihelion::VenueModels
 
 	FPlanModel RailStrip()
 	{
+		// The suspension's posts reach 10 cm over the screen's top, as the design has them over its strip.
+		const FPanel Screen = VenueLayout::RailScreen();
 		FPlanModel Model = FPlanModel::ForStructure();
-		Model.Append(DisplayFrame(8.95, 0.8), FTransform(FVector(0.0, 0.72, 0.3)));
-		Suspension(Model, 1.22);
+		Model.Append(DisplayFrame(Screen.Width, Screen.Height), FTransform(Screen.Centre));
+		Suspension(Model, Screen.Centre.Y + Screen.Height / 2.0 + 0.1);
 
 		return Model;
 	}
 
 	FPlanModel Batten()
 	{
+		const FPanel Screen = VenueLayout::BattenScreen();
 		FPlanModel Model = FPlanModel::ForStructure();
-		const FPlanModel Frame = DisplayFrame(8.96, 0.98);
+		const FPlanModel Frame = DisplayFrame(Screen.Width, Screen.Height);
 
-		// The two cabinets stand back to back, each screen facing out of the lattice.
-		Model.Append(Frame, FTransform(FVector(0.0, 0.15, 0.55)));
-		Model.Append(Frame, FTransform(FPlanModel::Turn(FVector::YAxisVector, 180.0), FVector(0.0, 0.15, -0.55)));
+		// The two cabinets stand back to back, each screen facing out of the lattice, each frame a centimetre behind its screen.
+		Model.Append(Frame, FTransform(FVector(Screen.Centre.X, Screen.Centre.Y, Screen.Centre.Z - 0.01)));
+		Model.Append(Frame, FTransform(FPlanModel::Turn(FVector::YAxisVector, 180.0), FVector(Screen.Centre.X, Screen.Centre.Y, 0.01 - Screen.Centre.Z)));
 		Suspension(Model, 0.78);
 
 		for (const double X : {-4.0, -2.0, 0.0, 2.0, 4.0})

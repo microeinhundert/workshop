@@ -68,7 +68,7 @@ namespace Perihelion::VenueLayout
 	inline constexpr double PlatformHeight = 1.479;
 	inline constexpr double PlatformCentreZ = -6.0;
 
-	/** The DJ booth's block (9 by 2 by 1.33 m, its edges rounded 4.7 cm) and its LED front panel (8.9 by 1.87 m). */
+	/** The DJ booth's block (9 by 2 by 1.33 m, its edges rounded 4.7 cm), whose front face is the booth's LED panel (`BoothScreen`). */
 	inline const FVector BoothBlockCentre(0.0, 2.4, -2.365);
 	inline const FVector BoothBlockSize(9.0, 2.0, 1.33);
 	inline constexpr double BoothBlockEdgeRadius = 0.047;
@@ -222,8 +222,21 @@ namespace Perihelion::VenueLayout
 	/** A display frame's outline for a face: 7.6 cm wider and 8.5 cm taller than the face. */
 	PERIHELION_API FVector2D DisplayFrameOutline(const FPanel& Face);
 
-	/** The booth's LED front panel. */
+	/** The booth's LED front panel: the block's front face, 18 by 4 tiles (9 by 2 m), its top flush with the desk (the design's 8.9 by 1.87 m panel in whole tiles). */
 	PERIHELION_API FPanel BoothScreen();
+
+	/** A rail's or flown batten's LED screen, tiles across and high: 9 by 1 m (the design's 8.95 by .8 m rail strip and 8.96 by .98 m batten screens in whole tiles). */
+	inline constexpr int32 CarrierScreenTilesAcross = 18;
+	inline constexpr int32 CarrierScreenTilesHigh = 2;
+
+	/** The height of a rail screen's bottom edge over its truss's axis, metres, as the design has it. */
+	inline constexpr double RailScreenBottom = 0.32;
+
+	/** A rail's LED screen in front of its truss, in the rail's frame. */
+	PERIHELION_API FPanel RailScreen();
+
+	/** A flown batten's screen facing the audience, in the batten's frame; the other faces the stage at the mirrored depth. */
+	PERIHELION_API FPanel BattenScreen();
 
 	/** The hang bars: two over the stage, then the three that carry the wing baffles. */
 	PERIHELION_API TConstArrayView<FHangBar> HangBars();

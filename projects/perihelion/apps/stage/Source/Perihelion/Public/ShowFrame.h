@@ -180,6 +180,12 @@ namespace Perihelion
 		Orbit,
 	};
 
+	/**
+	 * The LED walls' master level at the show: 12% of their panels' outdoor-rated white, 600 nits of a 5,000-nit panel, where a video operator sets a wall against a rig of flagship heads in haze,
+	 * its picture readable and saturated on camera while the beams still read in front of it, and dim enough not to wash out the performers.
+	 */
+	inline constexpr double WallLevelIndoors = 0.12;
+
 	/** The LED wall's look for an act. */
 	enum class EScreenLook : uint8
 	{
@@ -270,6 +276,12 @@ namespace Perihelion
 
 		/** The level the look falls to under the motif, 0 to 1. */
 		double BackdropLevel = 1.0;
+
+		/**
+		 * The LED walls' master level, 0 to 1 of their panels' rated full white, as a wall's processor sets it: every LED surface (the wall, the wings, the booth's front and the carriers'
+		 * screens) at once. The show runs at `WallLevelIndoors`.
+		 */
+		double WallLevel = WallLevelIndoors;
 	};
 
 	/** One firing of a special effect, for a particle system to start and follow. */

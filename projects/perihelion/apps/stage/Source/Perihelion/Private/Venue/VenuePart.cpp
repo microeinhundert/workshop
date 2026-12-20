@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Containers/Map.h"
 
+#include "ShowParameters.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
 
@@ -37,10 +38,15 @@ void UPerihelionVenuePart::Build()
 	bIsSoloShown.Reset();
 	bAreBafflesShown.Reset();
 
-	for (const TCHAR* const Mesh : {StageAssets::HallMesh, StageAssets::PlatformMesh, StageAssets::SteelMesh, StageAssets::FramesMesh, StageAssets::ScreensMesh})
+	Screens.Reset();
+	PictureShown.Reset();
+
+	for (const TCHAR* const Mesh : {StageAssets::HallMesh, StageAssets::PlatformMesh, StageAssets::SteelMesh, StageAssets::FramesMesh})
 	{
 		NewMeshPiece(FName(Mesh), *this, Mesh);
 	}
+
+	AddScreen(NewMeshPiece(FName(StageAssets::ScreensMesh), *this, StageAssets::ScreensMesh));
 
 	Baffles = NewMeshPiece(StageAssets::BafflesMesh, *this, StageAssets::BafflesMesh);
 
@@ -64,7 +70,7 @@ void UPerihelionVenuePart::Build()
 		USceneComponent& Holder = Carrier(Truss.Carrier, Truss.CarrierIndex);
 		NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Truss")), Holder, StageAssets::TrussMesh(Truss.Type), TrussTransform(Truss));
 		NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Frame")), Holder, bIsRail ? StageAssets::RailStripMesh : StageAssets::BattenMesh);
-		NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Screen")), Holder, bIsRail ? StageAssets::RailScreenMesh : StageAssets::BattenScreenMesh);
+		AddScreen(NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Screen")), Holder, bIsRail ? StageAssets::RailScreenMesh : StageAssets::BattenScreenMesh));
 	}
 
 	for (const TPair<FString, TArray<FTransform>>& Kind : HallTrusses)
@@ -158,4 +164,33 @@ void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
 		bAreBafflesShown = bShouldShowBaffles;
 		Baffles->SetVisibility(bShouldShowBaffles);
 	}
+
+	// The screens' light follows their picture into the hall: Lumen captures it again whenever the frame changed what they show.
+	const FScreenPicture Picture{Frame.Show.Clock.Seconds, Frame.Show.Screens, Frame.Show.Palette.Primary, Frame.Show.Palette.Secondary};
+
+	if (!PictureShown.IsSet() || !(*PictureShown == Picture))
+	{
+		PictureShown = Picture;
+
+		for (UStaticMeshComponent* const Screen : Screens)
+		{
+			ShowParameters::RecaptureLight(*Screen);
+		}
+	}
+}
+
+void UPerihelionVenuePart::AddScreen(UStaticMeshComponent* const Screen)
+{
+	if (Screen)
+	{
+		Screens.Add(Screen);
+	}
+}
+
+bool UPerihelionVenuePart::FScreenPicture::operator==(const FScreenPicture& Other) const
+{
+	const FScreenState& A = Screens;
+	const FScreenState& B = Other.Screens;
+
+	return Seconds == Other.Seconds && A.Look == B.Look && A.Motif == B.Motif && A.MotifLevel == B.MotifLevel && A.BackdropLevel == B.BackdropLevel && A.WallLevel == B.WallLevel && Primary == Other.Primary && Secondary == Other.Secondary;
 }

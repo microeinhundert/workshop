@@ -78,6 +78,7 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetShow.Command.Cue.Beat"), -CueBeats, CueBeats),
 				Ranged(TEXT("SetShow.Command.Screens.MotifLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Screens.BackdropLevel"), 0.0, 1.0),
+				Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Effects.FlameLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Effects.JetMask"), 0.0, AllJets),
 
