@@ -4,10 +4,15 @@
 #include "MaterialShared.h"
 #include "MaterialStatsCommon.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionLocalPosition.h"
+#include "Materials/MaterialExpressionTextureSampleParameter2D.h"
+#include "Materials/MaterialExpressionWorldPosition.h"
 #include "Materials/MaterialInstance.h"
 #include "Materials/MaterialInterface.h"
 #include "RHIShaderPlatform.h"
 
+#include "Algo/AnyOf.h"
 #include "Finish.h"
 #include "Kernel/DynamicMeshAssetWriter.h"
 #include "Kernel/MeshAssetWriter.h"
@@ -35,16 +40,24 @@ static TArray<EMaterialUsage> OpaqueUsages()
 	return {MATUSAGE_Nanite, MATUSAGE_InstancedStaticMeshes};
 }
 
-/** Every surface, finish and screen material: the finish master and its sixteen instances, the rigging, the screens, the large surfaces, and the wash curtains, which Nanite cannot draw. */
+/** The light sources drawn as screens, whose meshes are not Nanite. */
+static TArray<FString> ScreenNames()
+{
+	using namespace Perihelion;
+
+	return {StageAssets::LedMaterial, StageAssets::RibbonMaterial, StageAssets::EdgeLightMaterial, StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CanopyMaterial};
+}
+
+/** Every surface, finish and screen material: the finish master and its sixteen instances, the surfaces of the stage and the hall, and the screens. */
 static TArray<FExpectedMaterial> Expected()
 {
 	using namespace Perihelion;
 
 	TArray<FExpectedMaterial> Materials;
+	Materials.Add({StageAssets::FinishMaterialParent, OpaqueUsages()});
+	Materials.Add({StageAssets::FabricMaterial, OpaqueUsages()});
 
-	for (const TCHAR* const Name : {StageAssets::FinishMaterialParent, StageAssets::RigMaterial, StageAssets::BlackMaterial, StageAssets::DarkMaterial, StageAssets::LedMaterial, StageAssets::RibbonMaterial, StageAssets::EdgeLightMaterial,
-			 StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CeilingMaterial, StageAssets::CanopyMaterial, StageAssets::BaffleMaterial, StageAssets::DeckMaterial, StageAssets::RubberMaterial, StageAssets::FloorMaterial,
-			 StageAssets::WallMaterial, StageAssets::WorktopMaterial, StageAssets::MetalMaterial, StageAssets::FabricMaterial})
+	for (const TCHAR* const Name : StageAssets::SurfaceMaterials)
 	{
 		Materials.Add({Name, OpaqueUsages()});
 	}
@@ -54,43 +67,121 @@ static TArray<FExpectedMaterial> Expected()
 		Materials.Add({StageAssets::FinishMaterial(static_cast<EFinish>(Finish)), OpaqueUsages()});
 	}
 
-	Materials.Add({StageAssets::WashCurtainMaterial, {MATUSAGE_InstancedStaticMeshes}});
+	for (const FString& Screen : ScreenNames())
+	{
+		Materials.Add({Screen, {MATUSAGE_InstancedStaticMeshes}});
+	}
 
 	return Materials;
 }
 
-/** A texture the surfaces sample, its size in texels and whether it holds a relief (a normal map) rather than masks. */
+/** A texture the surfaces sample, its size in texels and how the engine stores it. */
 struct FExpectedTexture
 {
 	const TCHAR* Name;
 	FIntPoint Size;
-	bool bIsRelief;
+	TextureCompressionSettings Compression;
 };
 
-/** Every texture the surfaces sample. */
+/** Every texture the surfaces sample: reliefs as normal maps, one mask as a single linear channel, shared masks in BC7, the screens' turbulence uncompressed so its fields do not band. */
 static TArray<FExpectedTexture> ExpectedTextures()
 {
 	using namespace Perihelion::SurfaceTextures;
 
 	return {
-		{Turbulence, {512, 512}, false},
-		{Grain, {512, 512}, false},
-		{BrushedRelief, {512, 512}, true},
-		{DeckPanel, {1024, 512}, false},
-		{DeckPanelRelief, {1024, 512}, true},
-		{FloorTile, {512, 512}, false},
-		{FloorTileRelief, {512, 512}, true},
-		{WallPanel, {512, 512}, false},
-		{WallPanelRelief, {512, 512}, true},
-		{Rubber, {256, 256}, false},
-		{RubberRelief, {256, 256}, true},
-		{Perforation, {128, 128}, false},
-		{PerforationRelief, {128, 128}, true},
-		{LedDiode, {64, 64}, false},
-		{LedModule, {256, 256}, false},
-		{Lens, {512, 512}, false},
-		{LensRelief, {512, 512}, true},
+		{Turbulence, {512, 512}, TC_VectorDisplacementmap},
+		{Grain, {512, 512}, TC_BC7},
+		{Smudge, {512, 512}, TC_BC7},
+		{BrushedRelief, {512, 512}, TC_Normalmap},
+		{DeckPanel, {2048, 1024}, TC_BC7},
+		{DeckPanelRelief, {2048, 1024}, TC_Normalmap},
+		{DeckWear, {1024, 1024}, TC_BC7},
+		{FloorTile, {1024, 1024}, TC_BC7},
+		{FloorTileRelief, {1024, 1024}, TC_Normalmap},
+		{WallPanel, {1024, 1024}, TC_BC7},
+		{WallPanelRelief, {1024, 1024}, TC_Normalmap},
+		{Rubber, {256, 256}, TC_BC7},
+		{RubberRelief, {256, 256}, TC_Normalmap},
+		{WeaveRelief, {256, 256}, TC_Normalmap},
+		{Perforation, {128, 128}, TC_Grayscale},
+		{PerforationRelief, {128, 128}, TC_Normalmap},
+		{LedDiode, {64, 64}, TC_Grayscale},
+		{LedModule, {512, 512}, TC_Grayscale},
 	};
+}
+
+/** The expressions a material input reads, transitively: every expression upstream of it. */
+static TSet<UMaterialExpression*> Upstream(const FExpressionInput& Input)
+{
+	TSet<UMaterialExpression*> Seen;
+	TArray<UMaterialExpression*> Open;
+
+	if (Input.Expression)
+	{
+		Open.Add(Input.Expression);
+	}
+
+	while (!Open.IsEmpty())
+	{
+		UMaterialExpression* const Expression = Open.Pop();
+		bool bWasSeen = false;
+		Seen.Add(Expression, &bWasSeen);
+
+		if (bWasSeen)
+		{
+			continue;
+		}
+
+		for (const FExpressionInput* const Next : Expression->GetInputsView())
+		{
+			if (Next && Next->Expression)
+			{
+				Open.Add(Next->Expression);
+			}
+		}
+	}
+
+	return Seen;
+}
+
+/** Whether any of the expressions is of a class. */
+template <typename TExpression> static bool AnyOf(const TSet<UMaterialExpression*>& Expressions)
+{
+	return Algo::AnyOf(Expressions, [](const UMaterialExpression* const Expression) {
+		return Expression->IsA<TExpression>();
+	});
+}
+
+/** The expression of a material that samples a texture parameter of a name, null where it has none. */
+static UMaterialExpressionTextureSampleParameter2D* FindSample(const UMaterial& Material, const FName Parameter)
+{
+	for (UMaterialExpression* const Expression : Material.GetExpressions())
+	{
+		UMaterialExpressionTextureSampleParameter2D* const Sample = Cast<UMaterialExpressionTextureSampleParameter2D>(Expression);
+
+		if (Sample && Sample->ParameterName == Parameter)
+		{
+			return Sample;
+		}
+	}
+
+	return nullptr;
+}
+
+/** The custom expression of a material with a description, null where it has none. */
+static UMaterialExpressionCustom* FindCustom(const UMaterial& Material, const FString& Description)
+{
+	for (UMaterialExpression* const Expression : Material.GetExpressions())
+	{
+		UMaterialExpressionCustom* const Custom = Cast<UMaterialExpressionCustom>(Expression);
+
+		if (Custom && Custom->Description == Description)
+		{
+			return Custom;
+		}
+	}
+
+	return nullptr;
 }
 
 /** The texture saved under a name; null where the Generator has not written it. */
@@ -171,20 +262,14 @@ void FSurfaceMaterialsSpec::Define()
 		});
 	}
 
-	It(TEXT("adds the wash curtains' light over what is behind them, unlit"), [this]() {
-		const UMaterialInterface* const Curtain = Load(Perihelion::StageAssets::WashCurtainMaterial);
-
-		TestTrue(TEXT("The wash curtain is additive and unlit"), Curtain && Curtain->GetBlendMode() == BLEND_Additive && Curtain->GetShadingModels().IsUnlit());
-	});
-
-	It(TEXT("lays a clear coat over the coated body and the lens glass alone"), [this]() {
+	It(TEXT("lays a clear coat over the lens glass alone, the one finish with a polished coat over what lies beneath"), [this]() {
 		using namespace Perihelion;
 
 		for (int32 Index = 0; Index < FinishCount; ++Index)
 		{
 			const EFinish Finish = static_cast<EFinish>(Index);
 			const UMaterialInterface* const Loaded = Load(StageAssets::FinishMaterial(Finish));
-			const bool bIsCoated = Finish == EFinish::CoatedBody || Finish == EFinish::LensGlass;
+			const bool bIsCoated = Finish == EFinish::LensGlass;
 
 			TestTrue(FString::Printf(TEXT("%s is %s"), FinishName(Finish), bIsCoated ? TEXT("clear coated") : TEXT("not clear coated")), Loaded && Loaded->GetShadingModels().HasShadingModel(MSM_ClearCoat) == bIsCoated);
 		}
@@ -203,7 +288,7 @@ void FSurfaceMaterialsSpec::Define()
 			// The tests run without a renderer, so the texture's platform data is not built: its source and its settings are what the Generator wrote.
 			TestEqual(TEXT("Size"), FIntPoint(Loaded->Source.GetSizeX(), Loaded->Source.GetSizeY()), Texture.Size);
 			TestTrue(TEXT("Mips"), Loaded->MipGenSettings != TMGS_NoMipmaps && Loaded->MipGenSettings != TMGS_LeaveExistingMips);
-			TestTrue(TEXT("Compressed as a normal map or as masks"), Loaded->CompressionSettings == (Texture.bIsRelief ? TC_Normalmap : TC_Masks));
+			TestEqual(TEXT("Compression"), Loaded->CompressionSettings.GetValue(), Texture.Compression);
 			TestFalse(TEXT("sRGB"), Loaded->SRGB);
 			TestTrue(TEXT("Wraps"), Loaded->AddressX == TA_Wrap && Loaded->AddressY == TA_Wrap);
 		});
@@ -226,6 +311,72 @@ void FSurfaceMaterialsSpec::Define()
 
 	It(TEXT("lights a quarter of each diode's pitch, so each diode shines four times the wall's luminance"), [this]() {
 		TestNearlyEqual(TEXT("The diode's fill"), Perihelion::SurfaceTextures::LedDiodeFill(), 0.25, 0.03);
+	});
+
+	It(TEXT("gives every material a base colour and metal a real material has: a metal reflects half its light or more, a dielectric between charcoal's 2% and fresh snow's 90%"), [this]() {
+		for (const FExpectedMaterial& Expected : Expected())
+		{
+			const UMaterialInterface* const Material = Load(Expected.Name);
+
+			if (!TestNotNull(Expected.Name, Material))
+			{
+				continue;
+			}
+
+			FLinearColor BaseColor;
+			float Metallic = 0.0f;
+			float Roughness = 0.0f;
+
+			if (!TestTrue(FString::Printf(TEXT("%s has a base colour, a metal and a roughness"), *Expected.Name), Material->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("BaseColor")), BaseColor) &&
+																													  Material->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Metallic")), Metallic) &&
+																													  Material->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Roughness")), Roughness)))
+			{
+				continue;
+			}
+
+			const float Brightest = FMath::Max3(BaseColor.R, BaseColor.G, BaseColor.B);
+			const float Darkest = FMath::Min3(BaseColor.R, BaseColor.G, BaseColor.B);
+
+			TestTrue(FString::Printf(TEXT("%s is a metal or not, never between (%.2f)"), *Expected.Name, Metallic), Metallic == 0.0f || Metallic == 1.0f);
+			TestTrue(FString::Printf(TEXT("%s's roughness %.2f is a real surface's"), *Expected.Name, Roughness), Roughness >= 0.02f && Roughness <= 1.0f);
+
+			if (Metallic == 1.0f)
+			{
+				TestTrue(FString::Printf(TEXT("%s, a metal, reflects %.2f at most and %.2f at least"), *Expected.Name, Brightest, Darkest), Brightest >= 0.5f && Brightest <= 1.0f && Darkest >= 0.04f);
+			}
+			else
+			{
+				TestTrue(FString::Printf(TEXT("%s, a dielectric, has an albedo from %.3f to %.3f"), *Expected.Name, Darkest, Brightest), Darkest >= 0.02f && Brightest <= 0.9f);
+			}
+		}
+	});
+
+	It(TEXT("lays the LED wall's diodes on the panel's own frame, so they ride with a screen that flies, and samples its content where each diode sits in the world"), [this]() {
+		const UMaterialInterface* const Led = Load(Perihelion::StageAssets::LedMaterial);
+		const UMaterial* const Material = Led ? Led->GetMaterial() : nullptr;
+
+		if (!TestNotNull(TEXT("The LED material"), Material))
+		{
+			return;
+		}
+
+		const UMaterialExpressionTextureSampleParameter2D* const Diode = FindSample(*Material, TEXT("Diode"));
+		const UMaterialExpressionCustom* const Content = FindCustom(*Material, TEXT("LedContent"));
+
+		if (!TestNotNull(TEXT("The diode sample"), Diode) || !TestNotNull(TEXT("The content"), Content))
+		{
+			return;
+		}
+
+		const TSet<UMaterialExpression*> DiodeInputs = Upstream(Diode->Coordinates);
+		TestTrue(TEXT("The diodes are laid on the mesh's own position"), AnyOf<UMaterialExpressionLocalPosition>(DiodeInputs));
+		TestFalse(TEXT("The diodes are not laid on the world"), AnyOf<UMaterialExpressionWorldPosition>(DiodeInputs));
+
+		const FCustomInput* const Point = Content->Inputs.FindByPredicate([](const FCustomInput& Input) {
+			return Input.InputName == TEXT("Point");
+		});
+
+		TestTrue(TEXT("The content is sampled in the world"), Point && AnyOf<UMaterialExpressionWorldPosition>(Upstream(Point->Input)));
 	});
 }
 

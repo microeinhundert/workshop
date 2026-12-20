@@ -51,6 +51,12 @@ namespace Perihelion::ShowParameters
 	/** 1 while the solo view shows its own set, 0 otherwise (`FShowState::bIsSolo`). */
 	inline constexpr const TCHAR* Solo = TEXT("Solo");
 
+	/**
+	 * The LED wall's master level, 0 to 1 of its panels' rated full white (`ScreenLuminance::LedWall`), which the desk sets as a real wall's processor sets its brightness: no state of the show's
+	 * score writes it, so `PushToCollection` leaves it as it is.
+	 */
+	inline constexpr const TCHAR* WallLevel = TEXT("WallLevel");
+
 	/** The act's key colour, linear (`FShowPalette::Primary`). */
 	inline constexpr const TCHAR* Primary = TEXT("Primary");
 
@@ -58,7 +64,10 @@ namespace Perihelion::ShowParameters
 	inline constexpr const TCHAR* Secondary = TEXT("Secondary");
 
 	/** The scalar fields, in the order the collection holds them. */
-	inline constexpr const TCHAR* Scalars[] = {Time, Beat, Pulse, PhraseBeat, Act, CueLevel, ScreenLook, ScreenMotif, MotifLevel, BackdropLevel, FlameLevel, FlameAge, Solo};
+	inline constexpr const TCHAR* Scalars[] = {Time, Beat, Pulse, PhraseBeat, Act, CueLevel, ScreenLook, ScreenMotif, MotifLevel, BackdropLevel, FlameLevel, FlameAge, Solo, WallLevel};
+
+	/** The scalar fields the desk sets rather than the score's state: the last of `Scalars`. */
+	inline constexpr int32 DeskScalarCount = 1;
 
 	/** The vector fields, in the order the collection holds them. */
 	inline constexpr const TCHAR* Vectors[] = {Primary, Secondary};
@@ -66,9 +75,21 @@ namespace Perihelion::ShowParameters
 	/** The flame age while the flames do not burn: negative, so a material tests `FlameAge >= 0` (`PerihelionFlameAgeWhenOut` in `ShowState.ush`). */
 	inline constexpr double FlameAgeWhenOut = -1.0;
 
-	/** A field's value before the first frame: 1 for the backdrop level, `FlameAgeWhenOut` for the flame age, 0 for the others. */
+	/**
+	 * The wall's master level indoors: a fifth of a touring panel's rated white, about 300 nits, the level a wall runs at in a dark arena so it does not wash out the camera's blacks and the
+	 * performers in front of it.
+	 */
+	inline constexpr double WallLevelIndoors = 0.2;
+
+	/** A field's value before the first frame: 1 for the backdrop level, `FlameAgeWhenOut` for the flame age, `WallLevelIndoors` for the wall's level, 0 for the others. */
 	PERIHELION_API float DefaultScalar(const TCHAR* Field);
 
-	/** Writes a show state into the world's instance of the show's parameter collection. Fails, returning false, where the Generator has not written the collection. */
+	/**
+	 * Writes a show state into the world's instance of the show's parameter collection, every field but the desk's, through the world's `UPerihelionShowParameters` where it has them (a
+	 * world in play), else finding the collection: a frame-by-frame writer holds the subsystem itself and calls its `Push`. Fails, returning false, where the Generator has not written the collection.
+	 */
 	PERIHELION_API bool PushToCollection(UWorld& World, const FShowState& State);
+
+	/** The shader names of the screens' looks and motifs (`EScreenLook`, `EScreenMotif`) with their values, which the materials' HLSL compares the show's fields with. */
+	PERIHELION_API TConstArrayView<TPair<FString, int32>> ShaderDefines();
 }

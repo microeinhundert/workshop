@@ -2,7 +2,7 @@
 
 #include "/Project/Perihelion/StageLed.ush"
 
-// The content of the stage's smaller light sources: the ribbons, the edge lights, the spine's lenses, the canopy and the wash curtains, as linear colour relative to each one's full
+// The content of the stage's smaller light sources: the ribbons, the edge lights, the spine's lenses, and the canopy, as linear colour relative to each one's full
 // brightness, which its material scales to nits. Points are in the stage plan's metres: across from the centre line, up from the deck and toward the audience.
 
 // A chase running out from the centre line on the beat: 1 at its crest, falling to 0 between crests.
@@ -32,11 +32,12 @@ float3 StageRibbon(float2 Coordinates, float3 Point, FPerihelionShow Show)
 	const float3 Wash = Colour * (0.045 + Fold * (0.32 + Chase) + 0.33 * Chase);
 
 	const float Rim = 1.0 - smoothstep(0.0, 0.085, min(Coordinates.y, 1.0 - Coordinates.y));
-	const float Lamps = 0.63 + 0.37 * StageResolvedCos(Coordinates.x * 2.0 * PI * 108.0);
+	const float LampPhase = Coordinates.x * 2.0 * PI * 108.0;
+	const float Lamps = 0.63 + 0.37 * StageResolvedCos(LampPhase, fwidth(LampPhase));
 	const float3 Edge = (Colour + 0.34) * Lamps * (0.6 + Chase * (2.0 + 3.0 * Show.Pulse));
 
 	// The seams between the cells, faded where they are finer than a pixel.
-	const float Seam = smoothstep(0.47, 0.5, abs(frac(Coordinates.x * 9.0) - 0.5)) * (1.0 - smoothstep(0.15, 0.64, fwidth(Coordinates.x * 9.0)));
+	const float Seam = smoothstep(0.47, 0.5, abs(frac(Coordinates.x * 9.0) - 0.5)) * PerihelionResolved(fwidth(Coordinates.x * 9.0));
 
 	const float Down = 1.0 - smoothstep(5.7, 11.0, Point.y);
 	const float Row = pow(0.5 + 0.5 * cos((Lane - Show.Beat) * PI * 0.5), 3.0);
@@ -80,17 +81,4 @@ float3 StageCanopy(float3 Point, FPerihelionShow Show)
 	}
 
 	return lerp(Show.Secondary, Show.Primary, 0.5) * lerp(0.05, 0.4, saturate((Point.z - 30.0) / 35.0));
-}
-
-// A wash curtain: a fan of fine lines spreading down from its top edge (v 0), fading toward the floor, in its act's tint.
-float3 StageWashCurtain(float2 Coordinates, FPerihelionShow Show)
-{
-	const int Act = (int)round(Show.Act);
-	const float3 Tint = Act == 4 ? float3(0.31, 0.123, 0.85) : float3(1.0, 0.16, 0.71);
-	const float Level = Act == 4 ? 0.072 : Act == 5 ? 0.119 : 0.006 + 0.016 * Show.Pulse;
-	const float Spread = (Coordinates.x - 0.5) / max(Coordinates.y, 0.02);
-	const float Lines = pow(0.5 + 0.5 * cos(Spread * 40.0 + Show.Time * 0.4), 12.0);
-	const float Fade = (1.0 - Coordinates.y) * smoothstep(0.0, 0.08, Coordinates.y);
-
-	return Tint * Level * (0.35 + Lines) * Fade;
 }

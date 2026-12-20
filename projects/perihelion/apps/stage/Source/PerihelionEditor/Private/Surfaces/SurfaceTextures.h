@@ -4,93 +4,102 @@
 
 #include "Surfaces/TextureBaker.h"
 
-namespace Perihelion
+/**
+ * The textures of the stage's surfaces and screens, each a tile of a stated size in metres that a material repeats over its mesh's first texture coordinate, which is in metres. Each is baked
+ * at about a millimetre a texel, what the closest View resolves on the deck and the equipment.
+ */
+namespace Perihelion::SurfaceTextures
 {
-	/** The textures the stage's surfaces and screens sample, which the `SurfaceTextures` step bakes, and the size each tile covers in the world. */
-	namespace SurfaceTextures
-	{
-		/** Four independent fields of soft turbulence in its channels, one tile 4 periods wide: the motion of the screens' content. */
-		inline constexpr const TCHAR* Turbulence = TEXT("T_Turbulence");
+	/** The turbulence the screens' content moves with: four independent fractal fields, four noise cells to the tile each. */
+	inline constexpr const TCHAR* Turbulence = TEXT("T_Turbulence");
 
-		/** The grain of a surface: red a fine grain, green broad blotches, blue a speckle; one tile covers `GrainMetres`. */
-		inline constexpr const TCHAR* Grain = TEXT("T_Grain");
+	/** The grain every surface varies by: red the fine albedo grain, green the slow roughness variation, blue the dust's speckle, alpha fine scratches. */
+	inline constexpr const TCHAR* Grain = TEXT("T_Grain");
 
-		/** The metres one tile of `Grain` covers. */
-		inline constexpr double GrainMetres = 0.5;
+	/** The grain's tile, metres. */
+	inline constexpr double GrainMetres = 0.5;
 
-		/** The streaks of brushed metal, as a relief; one tile covers `BrushedMetres`. */
-		inline constexpr const TCHAR* BrushedRelief = TEXT("T_Brushed_N");
+	/** How much larger the grain's second, slower reading is than its tile: an irrational ratio, so the two readings never line up into a visible repeat. */
+	inline constexpr double GrainMacroRatio = 7.31;
 
-		/** The metres one tile of `BrushedRelief` covers. */
-		inline constexpr double BrushedMetres = 0.2;
+	/** The smudges on glossy plastic and glass: red fingerprints, green wiped smears. */
+	inline constexpr const TCHAR* Smudge = TEXT("T_Smudge");
 
-		/** A deck panel, 2 m across and 1 m deep: red its joints, green its bolt heads, blue its wear. */
-		inline constexpr const TCHAR* DeckPanel = TEXT("T_DeckPanel");
+	/** The smudges' tile, metres. */
+	inline constexpr double SmudgeMetres = 0.3;
 
-		/** The relief of a deck panel: the grooves of its joints and the domes of its bolts. */
-		inline constexpr const TCHAR* DeckPanelRelief = TEXT("T_DeckPanel_N");
+	/** The fine streaks of brushed metal, running along u. */
+	inline constexpr const TCHAR* BrushedRelief = TEXT("T_Brushed_N");
 
-		/** The size of a deck panel in metres, across and deep. */
-		inline const FVector2D DeckPanelMetres(2.0, 1.0);
+	/** The brushed streaks' tile, metres. */
+	inline constexpr double BrushedMetres = 0.2;
 
-		/** A floor tile, 2 m square: red its joints, blue its wear. */
-		inline constexpr const TCHAR* FloorTile = TEXT("T_FloorTile");
+	/** A stage deck panel's build: red its joints, green its bolt heads. */
+	inline constexpr const TCHAR* DeckPanel = TEXT("T_DeckPanel");
 
-		/** The relief of a floor tile: the grooves of its joints. */
-		inline constexpr const TCHAR* FloorTileRelief = TEXT("T_FloorTile_N");
+	/** A deck panel's relief: joints, bolts and the coating's texture. */
+	inline constexpr const TCHAR* DeckPanelRelief = TEXT("T_DeckPanel_N");
 
-		/** The size of a floor tile in metres. */
-		inline constexpr double FloorTileMetres = 2.0;
+	/** A deck panel's size, metres: the 2 by 1 m (8 by 4 ft) platform of a touring stage. */
+	inline const FVector2D DeckPanelMetres(2.0, 1.0);
 
-		/** An acoustic wall panel, 2.35 m square: red the gaps between panels, green the aluminium frame. */
-		inline constexpr const TCHAR* WallPanel = TEXT("T_WallPanel");
+	/** The life on a touring deck: red the coating worn to the ply, green the soles' scuffs, blue gaffer tape and spike marks. */
+	inline constexpr const TCHAR* DeckWear = TEXT("T_DeckWear");
 
-		/** The relief of a wall panel: its fabric-covered ribs and the frame around them. */
-		inline constexpr const TCHAR* WallPanelRelief = TEXT("T_WallPanel_N");
+	/** The deck wear's tile, metres. */
+	inline constexpr double DeckWearMetres = 6.0;
 
-		/** The size of a wall panel in metres. */
-		inline constexpr double WallPanelMetres = 2.35;
+	/** A floor tile's joints and wear. */
+	inline constexpr const TCHAR* FloorTile = TEXT("T_FloorTile");
 
-		/** Rubber: red its albedo grain, green its roughness grain; one tile covers `RubberMetres`. */
-		inline constexpr const TCHAR* Rubber = TEXT("T_Rubber");
+	/** A floor tile's relief. */
+	inline constexpr const TCHAR* FloorTileRelief = TEXT("T_FloorTile_N");
 
-		/** The pebbled relief of rubber. */
-		inline constexpr const TCHAR* RubberRelief = TEXT("T_Rubber_N");
+	/** A floor tile's size, metres. */
+	inline constexpr double FloorTileMetres = 2.0;
 
-		/** The metres one tile of `Rubber` covers. */
-		inline constexpr double RubberMetres = 0.1;
+	/** A wall panel's gaps and frame. */
+	inline constexpr const TCHAR* WallPanel = TEXT("T_WallPanel");
 
-		/** A perforated plate, two by two staggered cells: red is 1 on the plate and 0 in a hole. */
-		inline constexpr const TCHAR* Perforation = TEXT("T_Perforation");
+	/** A wall panel's relief. */
+	inline constexpr const TCHAR* WallPanelRelief = TEXT("T_WallPanel_N");
 
-		/** The relief of a perforated plate: the holes' bevelled edges. */
-		inline constexpr const TCHAR* PerforationRelief = TEXT("T_Perforation_N");
+	/** A wall panel's size, metres. */
+	inline constexpr double WallPanelMetres = 2.35;
 
-		/** The cells one tile of `Perforation` covers along each side. */
-		inline constexpr double PerforationCells = 2.0;
+	/** Rubber's albedo and roughness grain. */
+	inline constexpr const TCHAR* Rubber = TEXT("T_Rubber");
 
-		/** One diode of the LED wall and the black face around it: red the diode's light. */
-		inline constexpr const TCHAR* LedDiode = TEXT("T_LedDiode");
+	/** Rubber's pebbled relief. */
+	inline constexpr const TCHAR* RubberRelief = TEXT("T_Rubber_N");
 
-		/** The diodes per metre of the LED wall. */
-		inline constexpr double LedDiodesPerMetre = 43.0;
+	/** Rubber's tile, metres. */
+	inline constexpr double RubberMetres = 0.1;
 
-		/** The share of a diode's pitch its light covers: the mean of `LedDiode`, which the wall's material divides by so the wall seen from afar shines at its set luminance. */
-		double LedDiodeFill();
+	/** The weave of cloth: the brushed pile of molton and the tight weave of grille cloth, as a relief. */
+	inline constexpr const TCHAR* WeaveRelief = TEXT("T_Weave_N");
 
-		/** One module of the LED wall, 0.5 m square: red 1 inside and lower along the seams. */
-		inline constexpr const TCHAR* LedModule = TEXT("T_LedModule");
+	/** The weave's tile, metres: 1 mm threads. */
+	inline constexpr double WeaveMetres = 0.032;
 
-		/** The size of an LED wall module in metres. */
-		inline constexpr double LedModuleMetres = 0.5;
+	/** A perforated plate, one channel: 1 on the plate, 0 in a hole. */
+	inline constexpr const TCHAR* Perforation = TEXT("T_Perforation");
 
-		/** A Fresnel lens: red its concentric facets, green its collar. */
-		inline constexpr const TCHAR* Lens = TEXT("T_Lens");
+	/** A perforated plate's relief. */
+	inline constexpr const TCHAR* PerforationRelief = TEXT("T_Perforation_N");
 
-		/** The relief of a Fresnel lens's facets. */
-		inline constexpr const TCHAR* LensRelief = TEXT("T_Lens_N");
+	/** The hole pitches across a perforation tile, in a staggered pattern. */
+	inline constexpr double PerforationCells = 2.0;
 
-		/** Every pattern the step bakes. */
-		TArray<FTexturePattern> Patterns();
-	}
+	/** One diode, one channel: its light at each point of its pitch. */
+	inline constexpr const TCHAR* LedDiode = TEXT("T_LedDiode");
+
+	/** The share of a diode's pitch its emitter covers, the light the diode texture holds on average (`LedDiodeFill`). */
+	double LedDiodeFill();
+
+	/** One LED panel, one channel: its seams. */
+	inline constexpr const TCHAR* LedModule = TEXT("T_LedModule");
+
+	/** Every texture's pattern. */
+	TArray<FTexturePattern> Patterns();
 }
