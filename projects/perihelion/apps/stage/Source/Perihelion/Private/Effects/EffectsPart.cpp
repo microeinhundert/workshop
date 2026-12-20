@@ -34,13 +34,17 @@ namespace
 	TAutoConsoleVariable<float> JudgingLumens(TEXT("Perihelion.Effects.JudgingLumens"), 0.0f,
 		TEXT("The output of two spots, lumens, that light the apron from the front of house and from behind for judging the effects under real fixture output (a flagship head gives about 50,000); 0 leaves them off."));
 
-	TAutoConsoleVariable<bool> FlameShadows(TEXT("Perihelion.Effects.FlameShadows"), true, TEXT("Whether the flames' lights cast shadows: the trusses, the heads and the players throw them across the deck and the haze."));
+	/**
+	 * Off by default: in one alternated run at 7.8 s, the ten shadowed flames cost 11.5 to 15.5 ms more a frame than unshadowed ones (Lumen's scene lighting 6.9 to 8 ms, MegaLights 4.2 to 7.5 ms) at
+	 * the front row, floor and crane Views, on top of the 3.6 to 6.2 ms the effects cost unshadowed.
+	 */
+	TAutoConsoleVariable<bool> FlameShadows(TEXT("Perihelion.Effects.FlameShadows"), false, TEXT("Whether the flames' lights cast shadows: the trusses, the heads and the players throw them across the deck and the haze."));
 
 	/** A held stage shows no new frame, so a change to the settings above shows the last frame again with them. */
 	const FAutoConsoleVariableSink EffectsSettingsSink(FConsoleCommandDelegate::CreateLambda([]() {
 		static bool bIsShownSetting = true;
 		static float JudgingSetting = 0.0f;
-		static bool bShadowSetting = true;
+		static bool bShadowSetting = false;
 
 		if (bIsShownSetting != EffectsShown.GetValueOnGameThread() || JudgingSetting != JudgingLumens.GetValueOnGameThread() || bShadowSetting != FlameShadows.GetValueOnGameThread())
 		{
@@ -128,7 +132,7 @@ void UPerihelionEffectsPart::Build()
 		UPointLightComponent& Flame = NewLight(FString::Printf(TEXT("FlameLight%d"), Unit), Burner, FlameLightRadius, FlameLightReach);
 		Flame.SetRelativeRotation(FRotator(90.0, 0.0, 0.0));
 		Flame.Temperature = static_cast<float>(EffectDevices::FlameUnit.SootKelvin);
-		Flame.CastShadows = true;
+		Flame.CastShadows = false;
 		FlameLights.Add(&Flame);
 
 		UPointLightComponent& Sparks = NewLight(FString::Printf(TEXT("SparkLight%d"), Unit), Nozzle + FVector(0.0, SparkLightHeight, 0.0), SparkLightRadius, SparkLightReach);
