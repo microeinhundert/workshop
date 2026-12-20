@@ -1,0 +1,240 @@
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceConstant.h"
+
+#include "Kernel/GeneratorContext.h"
+#include "Kernel/MaterialAssetWriter.h"
+#include "ShowParameters.h"
+#include "StageAssets.h"
+#include "Surfaces/MaterialSets.h"
+#include "Surfaces/ScreenLuminance.h"
+#include "Surfaces/SurfaceGraph.h"
+#include "Surfaces/SurfaceTextures.h"
+
+namespace Perihelion::ScreenMaterials
+{
+	namespace
+	{
+		/**
+		 * The LED wall's panel, the one product of every LED wall surface (the wall, the wings, the booth's front, the rail's and the battens' screens): a coarse-pitch creative LED panel with
+		 * diodes you can see, as the design draws it, 43 diodes a metre (23.3 mm pitch) in 0.5 m tiles; each diode a three-in-one SMD package under a small lens, on a black carrier. The lengths
+		 * are metres: the lens's radius, the die's image in it and the flare the lens spreads around it, and how far apart the red, green and blue dies sit.
+		 */
+		namespace WallPanel
+		{
+			constexpr double Pitch = 1.0 / 43.0;
+			constexpr double Tile = 0.5;
+			constexpr double LensRadius = 0.003;
+			constexpr double CoreRadius = 0.0006;
+			constexpr double FlareRadius = 0.0018;
+			constexpr double DieSpacing = 0.0009;
+		}
+
+		/** How far apart the wall's panels may be calibrated, as a share of their light: a freshly calibrated touring wall's 3%. */
+		constexpr double PanelCalibrationSpread = 0.03;
+
+		/** The share of a canopy dot's pitch its 30 mm dome covers at six dots a metre: π (0.015 / 0.1667)². */
+		constexpr double CanopyDotFill = 0.0254;
+
+		/** The canopy's dots a metre. */
+		constexpr double CanopyDotsPerMetre = 6.0;
+
+		/** The settings of a screen: opaque and lit, so its face catches the stage's light, its content emitted on top; its meshes are not Nanite. */
+		FMaterialSettings ScreenSettings()
+		{
+			return {.Usages = {MATUSAGE_InstancedStaticMeshes}};
+		}
+
+		/** The black face of a fixture's diffuser or a screen's mask when it is dark. */
+		void ConnectFace(FMaterialGraph& Graph, const float Roughness)
+		{
+			Graph.Connect(MP_BaseColor, Graph.Colour(TEXT("BaseColor"), FLinearColor(ScreenLuminance::BlackFaceAlbedo, ScreenLuminance::BlackFaceAlbedo, ScreenLuminance::BlackFaceAlbedo)));
+			Graph.Connect(MP_Metallic, Graph.Scalar(TEXT("Metallic"), 0.0f));
+			Graph.Connect(MP_Roughness, Graph.Scalar(TEXT("Roughness"), Roughness));
+		}
+
+		/** A light source whose content one function of `StageScreens.ush` computes from the given inputs, emitted at `Nits` on a black face. */
+		TValueOrError<void, FString> BuildContentScreen(FMaterialGraph& Graph, const TCHAR* Function, const TConstArrayView<TPair<FName, FGraphValue>> Inputs, const float Nits)
+		{
+			TArray<FString> Arguments;
+
+			for (const TPair<FName, FGraphValue>& Input : Inputs)
+			{
+				Arguments.Add(Input.Key.ToString());
+			}
+			Arguments.Add(TEXT("Show"));
+
+			const FString Body = FString::Printf(TEXT("return %s(%s);"), Function, *FString::Join(Arguments, TEXT(", ")));
+			const FGraphValue Content = Graph.Custom(Function, CMOT_Float3, Body, Inputs, {TEXT("StageScreens.ush")});
+
+			ConnectFace(Graph, 0.35f);
+			Graph.Connect(MP_EmissiveColor, Content * Graph.Scalar(TEXT("Nits"), Nits));
+
+			return MakeValue();
+		}
+
+		/** How many cycles of a pattern one pixel spans, from the screen derivatives of the pattern's coordinates. */
+		FGraphValue CyclesPerPixel(FMaterialGraph& Graph, const FGraphValue& Coordinates)
+		{
+			return Graph.Max(Graph.Length(Graph.Ddx(Coordinates)), Graph.Length(Graph.Ddy(Coordinates)));
+		}
+
+		/**
+		 * The LED wall: every LED wall surface of the stage is a window of one canvas, as a media server maps one image over every panel of a show. Each diode shows the picture at its place in
+		 * the plan seen from the audience (across and up, metres: its position along the audience's axis left out), so the picture carries on from the wall onto the wings, the booth's front and
+		 * a truss's panels, and a panel that rises, falls or tilts moves its window with it; the stage supplies nothing but the panel's transform. The diodes and the tiles' seams are laid on the
+		 * mesh's own frame, so they ride with it. Up close each diode is a hot die in its lens with a flare around it and its colours a little apart, on the dark carrier; with distance the dots
+		 * merge to the picture and their peaks bloom in the camera. The light falls off and shifts colour off the panel's axis, each tile is calibrated a little apart, and the desk's master sets
+		 * the level of the whole wall (`ShowParameters::WallLevel`).
+		 */
+		TValueOrError<void, FString> BuildLed(FGeneratorContext& Context, FMaterialGraph& Graph)
+		{
+			const TCHAR* const Names[] = {SurfaceTextures::Turbulence, SurfaceTextures::LedModule};
+			TValueOrError<TArray<UTexture*>, FString> Found = SurfaceGraph::FindTextures(Context, Names);
+
+			if (Found.HasError())
+			{
+				return MakeError(Found.StealError());
+			}
+
+			const TArray<UTexture*>& Textures = Found.GetValue();
+			const FGraphValue Pitch = Graph.Scalar(TEXT("DiodePitch"), WallPanel::Pitch);
+			const FGraphValue LensRadius = Graph.Scalar(TEXT("LensRadius"), WallPanel::LensRadius);
+
+			// The face of the panel in metres, across and down, in the mesh's own frame: its y across and its z up, as the plan's screens stand.
+			const FGraphValue Local = Graph.LocalPosition();
+			const FGraphValue Face = Graph.Append(Local.Y(), -Local.Z()) * 0.01;
+			const FGraphValue Cell = Face / Pitch;
+			const FGraphValue Footprint = CyclesPerPixel(Graph, Cell);
+			const FGraphValue Unresolved = Graph.SmoothStep(0.35, 1.0, Footprint);
+
+			// Where the diode under the pixel sits, or the pixel itself once the diodes are finer than it, so the picture never steps finer than the pixel can hold.
+			const FGraphValue DiodeCentre = (Graph.Floor(Cell) + 0.5) * Pitch;
+			const FGraphValue Shift = (Graph.Lerp(DiodeCentre, Face, Unresolved) - Face) * 100.0;
+			const FGraphValue SampleWorld = Graph.WorldPosition() + Graph.InstanceToWorld(Graph.Append(Graph.Constant(0.0), Graph.Append(Shift.X(), -Shift.Y())));
+			const FGraphValue Point = Graph.Mask(SampleWorld, false, true, true) * 0.01;
+
+			const TPair<FName, FGraphValue> Inputs[] = {{TEXT("Point"), Point}, {TEXT("PixelPoint"), SurfaceGraph::PlanFacingAudience(Graph)}, {TEXT("Turbulence"), Graph.TextureObject(*Textures[0])}};
+			const FGraphValue Content = Graph.Custom(TEXT("LedContent"), CMOT_Float3, TEXT("return StageLedContent(Point, PixelPoint, Turbulence, TurbulenceSampler, Show);"), Inputs, {TEXT("StageLed.ush")});
+
+			// The processor clips each channel at the wall's full white; the desk's master scales it.
+			const FGraphValue Signal = Graph.Saturate(Content) * Graph.ShowScalar(ShowParameters::WallLevel) * Graph.Scalar(TEXT("Nits"), ScreenLuminance::LedWall);
+
+			const TPair<FName, FGraphValue> DiodeInputs[] = {
+				{TEXT("Cell"), Cell},
+				{TEXT("Footprint"), Footprint},
+				{TEXT("Pitch"), Pitch},
+				{TEXT("CoreRadius"), Graph.Scalar(TEXT("LensCoreRadius"), WallPanel::CoreRadius)},
+				{TEXT("FlareRadius"), Graph.Scalar(TEXT("LensFlareRadius"), WallPanel::FlareRadius)},
+				{TEXT("DieSpacing"), Graph.Scalar(TEXT("DieSpacing"), WallPanel::DieSpacing)},
+			};
+			const FGraphValue Diodes = Graph.Custom(TEXT("Diodes"), CMOT_Float3, TEXT("return StageDiodes(Cell, Footprint, Pitch, CoreRadius, FlareRadius, DieSpacing);"), DiodeInputs, {TEXT("StageLed.ush")});
+
+			const FGraphValue Tile = Face / WallPanel::Tile;
+			const FGraphValue Seams = Graph.Texture(TEXT("Module"), *Textures[1], SAMPLERTYPE_LinearGrayscale, Tile).Channel(TextureChannel::Red);
+			const TPair<FName, FGraphValue> TileInputs[] = {{TEXT("Tile"), Graph.Floor(Tile)}};
+			const FGraphValue Calibration = 1.0 + (Graph.Custom(TEXT("TileCalibration"), CMOT_Float1, TEXT("return PerihelionHash(Tile);"), TileInputs, {}) - 0.5) * PanelCalibrationSpread;
+
+			// A lensed SMD diode keeps half its light 70 degrees off its axis, its red falling first.
+			const FGraphValue Facing = Graph.Saturate(Graph.Dot(Graph.CameraVector(), Graph.VertexNormal()));
+			const FGraphValue OffAxis = Graph.Power(Graph.Max(Facing, Graph.Constant(0.001)), 0.5);
+			const FGraphValue Tint = Graph.Lerp(Graph.Constant(FLinearColor::White), Graph.Colour(TEXT("OffAxisTint"), FLinearColor(0.88f, 1.0f, 1.02f)), Graph.Power(1.0 - Facing, 2.0));
+
+			Graph.Connect(MP_EmissiveColor, Signal * Diodes * Seams * Calibration * OffAxis * Tint);
+
+			// Dark, the wall shows its black carrier, the clear lenses of its diodes, and the seams between its tiles; past the pixel the lenses merge to the share of the carrier they cover.
+			const FGraphValue Radius = Graph.Length((Graph.Frac(Cell) - 0.5) * Pitch);
+			const FGraphValue Coverage = (LensRadius * LensRadius) * UE_PI / (Pitch * Pitch);
+			const FGraphValue Lens = Graph.Lerp(1.0 - Graph.Saturate((Radius - LensRadius * 0.85) / (LensRadius * 0.15)), Coverage, Unresolved);
+			const FGraphValue Carrier = Graph.Colour(TEXT("BaseColor"), FLinearColor(ScreenLuminance::BlackFaceAlbedo, ScreenLuminance::BlackFaceAlbedo, ScreenLuminance::BlackFaceAlbedo));
+			const FGraphValue LensColour = Graph.Colour(TEXT("LensColor"), FLinearColor(0.06f, 0.06f, 0.06f));
+			Graph.Connect(MP_BaseColor, Graph.Lerp(Carrier, LensColour, Lens) * Graph.Lerp(Graph.Constant(0.3), Graph.Constant(1.0), Seams));
+			Graph.Connect(MP_Metallic, Graph.Scalar(TEXT("Metallic"), 0.0f));
+			Graph.Connect(MP_Roughness, Graph.Lerp(Graph.Scalar(TEXT("Roughness"), 0.7f), Graph.Scalar(TEXT("LensRoughness"), 0.08f), Lens));
+
+			return MakeValue();
+		}
+
+		/** The canopy over the hall: diffused pixel dots, six a metre in the plan's across and toward, lit at the act's canopy level and fading to their mean where they are finer than the pixel. */
+		TValueOrError<void, FString> BuildCanopy(FMaterialGraph& Graph)
+		{
+			const FGraphValue Point = SurfaceGraph::PlanPoint(Graph);
+			const TPair<FName, FGraphValue> Inputs[] = {{TEXT("Point"), Point}};
+			const FGraphValue Content = Graph.Custom(TEXT("Canopy"), CMOT_Float3, TEXT("return StageCanopy(Point, Show);"), Inputs, {TEXT("StageScreens.ush")});
+
+			const FGraphValue Dots = Graph.Mask(Point, true, false, true) * CanopyDotsPerMetre;
+			const FGraphValue Radius = Graph.Length(Graph.Frac(Dots) - 0.5) / CanopyDotsPerMetre;
+			const FGraphValue Dome = 1.0 - Graph.SmoothStep(0.013, 0.016, Radius);
+			const FGraphValue Lit = Graph.Lerp(Dome, Graph.Constant(CanopyDotFill), Graph.SmoothStep(0.2, 0.6, CyclesPerPixel(Graph, Dots)));
+
+			ConnectFace(Graph, 0.6f);
+			Graph.Connect(MP_EmissiveColor, Content * Lit * Graph.Scalar(TEXT("Nits"), ScreenLuminance::Canopy));
+
+			return MakeValue();
+		}
+
+		/** The LED strips: the act's two colours mixed, pumping with the kick. */
+		TValueOrError<void, FString> BuildStrip(FMaterialGraph& Graph)
+		{
+			const FGraphValue Mixed = Graph.ShowColour(ShowParameters::Primary) * 0.32 + Graph.ShowColour(ShowParameters::Secondary) * 0.23;
+			const FGraphValue Pump = Graph.ShowScalar(ShowParameters::Pulse) + 0.35;
+
+			ConnectFace(Graph, 0.35f);
+			Graph.Connect(MP_EmissiveColor, Mixed * Pump * Graph.Scalar(TEXT("Nits"), ScreenLuminance::Strip));
+
+			return MakeValue();
+		}
+
+		/** A screen material's name and the function that builds it. */
+		struct FScreen
+		{
+			const TCHAR* Name;
+			TFunction<TValueOrError<void, FString>(FMaterialGraph&)> Build;
+		};
+	}
+
+	TValueOrError<void, FString> Write(FGeneratorContext& Context, FWrittenMaterials& Written)
+	{
+		const FScreen Screens[] = {
+			{StageAssets::LedMaterial,
+				[&Context](FMaterialGraph& Graph) {
+			return BuildLed(Context, Graph);
+		}},
+			{StageAssets::EdgeLightMaterial,
+				[](FMaterialGraph& Graph) {
+			const TPair<FName, FGraphValue> Inputs[] = {{TEXT("Point"), SurfaceGraph::PlanPoint(Graph)}};
+			return BuildContentScreen(Graph, TEXT("StageEdgeLight"), Inputs, ScreenLuminance::EdgeLight);
+		}},
+			{StageAssets::SpineLedMaterial,
+				[](FMaterialGraph& Graph) {
+			const TPair<FName, FGraphValue> Inputs[] = {{TEXT("Point"), SurfaceGraph::PlanPoint(Graph)}};
+			return BuildContentScreen(Graph, TEXT("StageSpineLed"), Inputs, ScreenLuminance::SpineLed);
+		}},
+			{StageAssets::CanopyMaterial, &BuildCanopy},
+			{StageAssets::StripMaterial, &BuildStrip},
+		};
+
+		for (const FScreen& Screen : Screens)
+		{
+			TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, Screen.Name, ScreenSettings(), Screen.Build);
+
+			if (Material.HasError())
+			{
+				return MakeError(Material.StealError());
+			}
+
+			Written.Add(Material.GetValue());
+		}
+
+		// The battens' screens are the wall's panels too; until their mesh binds the wall's material, this name stands for it, changing nothing.
+		TValueOrError<UMaterialInstanceConstant*, FString> Ribbon = MaterialAssetWriter::WriteMaterialInstance(Context, StageAssets::RibbonMaterial, StageAssets::LedMaterial, {});
+
+		if (Ribbon.HasError())
+		{
+			return MakeError(Ribbon.StealError());
+		}
+
+		Written.Add(Ribbon.GetValue());
+
+		return MakeValue();
+	}
+}

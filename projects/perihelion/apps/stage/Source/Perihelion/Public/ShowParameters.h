@@ -5,6 +5,7 @@
 #include "ShowFrame.h"
 
 class UMaterialParameterCollectionInstance;
+class UPrimitiveComponent;
 class UWorld;
 
 /**
@@ -52,6 +53,12 @@ namespace Perihelion::ShowParameters
 	/** 1 while the solo view shows its own set, 0 otherwise (`FShowState::bIsSolo`). */
 	inline constexpr const TCHAR* Solo = TEXT("Solo");
 
+	/**
+	 * The LED wall's master level, 0 to 1 of its panels' rated full white (`ScreenLuminance::LedWall`), which the desk sets as a real wall's processor sets its brightness: no field of the show
+	 * state writes it, so `Push` leaves it as it is and `SetWallLevel` writes it.
+	 */
+	inline constexpr const TCHAR* WallLevel = TEXT("WallLevel");
+
 	/** The act's key colour, linear (`FShowPalette::Primary`). */
 	inline constexpr const TCHAR* Primary = TEXT("Primary");
 
@@ -59,7 +66,10 @@ namespace Perihelion::ShowParameters
 	inline constexpr const TCHAR* Secondary = TEXT("Secondary");
 
 	/** The scalar fields, in the order the collection holds them. */
-	inline constexpr const TCHAR* Scalars[] = {Time, Beat, Pulse, PhraseBeat, Act, CueLevel, ScreenLook, ScreenMotif, MotifLevel, BackdropLevel, FlameLevel, FlameAge, Solo};
+	inline constexpr const TCHAR* Scalars[] = {Time, Beat, Pulse, PhraseBeat, Act, CueLevel, ScreenLook, ScreenMotif, MotifLevel, BackdropLevel, FlameLevel, FlameAge, Solo, WallLevel};
+
+	/** The scalar fields the desk sets rather than the show state: the last of `Scalars`. */
+	inline constexpr int32 DeskScalarCount = 1;
 
 	/** The vector fields, in the order the collection holds them. */
 	inline constexpr const TCHAR* Vectors[] = {Primary, Secondary};
@@ -67,12 +77,30 @@ namespace Perihelion::ShowParameters
 	/** The flame age while the flames do not burn: negative, so a material tests `FlameAge >= 0` (`PerihelionFlameAgeWhenOut` in `ShowState.ush`). */
 	inline constexpr double FlameAgeWhenOut = -1.0;
 
-	/** A field's value before the first frame: 1 for the backdrop level, `FlameAgeWhenOut` for the flame age, 0 for the others. */
+	/**
+	 * The wall's master level at the show: 12% of its panels' outdoor-rated white, 600 nits, where a video operator sets a wall against a rig of flagship heads in haze, its picture readable and
+	 * saturated on camera while the beams still read in front of it, and dim enough not to wash out the performers.
+	 */
+	inline constexpr double WallLevelIndoors = 0.12;
+
+	/** A field's value before the first frame: 1 for the backdrop level, `FlameAgeWhenOut` for the flame age, `WallLevelIndoors` for the wall's level, 0 for the others. */
 	PERIHELION_API float DefaultScalar(const TCHAR* Field);
 
 	/** The world's instance of the show's parameter collection, to find once and keep; null, with an error naming the asset, where the Generator has not written the collection. */
 	PERIHELION_API UMaterialParameterCollectionInstance* FindCollection(UWorld& World);
 
-	/** Writes a show state into an instance of the show's parameter collection, by field names made once, so a frame's push makes no name and looks up no asset. */
+	/** Writes a show state into an instance of the show's parameter collection, every field but the desk's, by field names made once, so a frame's push makes no name and looks up no asset. */
 	PERIHELION_API void Push(UMaterialParameterCollectionInstance& Collection, const FShowState& State);
+
+	/** Sets the LED wall's master level, clamped to 0 to 1 of its rated white. */
+	PERIHELION_API void SetWallLevel(UMaterialParameterCollectionInstance& Collection, float Level);
+
+	/**
+	 * Has Lumen capture a screen's light again, so the hall's bounce follows the content the frame moved rather than trailing it by seconds; a screen's part calls it for each of its components
+	 * with a frame that moved the show. Does nothing for a component off the scene, or while `r.Perihelion.Screens.LumenRecapture` is 0.
+	 */
+	PERIHELION_API void RecaptureLight(UPrimitiveComponent& Screen);
+
+	/** The shader names of the screens' looks and motifs (`EScreenLook`, `EScreenMotif`) with their values, which the materials' HLSL compares the show's fields with. */
+	PERIHELION_API TConstArrayView<TPair<FString, int32>> ShaderDefines();
 }
