@@ -39,6 +39,7 @@ export {
   scriptedSpawner,
   signalled,
   signalledSpawner,
+  standInSpawner,
   type StartedProcess,
   unspawnableSpawner,
   withoutShell,

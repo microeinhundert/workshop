@@ -75,11 +75,12 @@ const unfinishedRun = (run: EngineRun) => {
           message: `${run.title} had not finished after ${Duration.format(after)}, and was stopped.`,
         });
       }),
-      Match.orElse(() => {
+      Match.tag('ProcessLost', 'ProcessNotStarted', () => {
         return EngineRunUnfinished.make({
           message: `${run.title} ${message}.`,
         });
       }),
+      Match.exhaustive,
     );
   };
 };

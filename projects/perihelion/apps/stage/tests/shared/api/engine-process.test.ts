@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
-import { type ProcessAnswer, signalled, unspawnableSpawner } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, Function, Option, Runtime } from 'effect';
+import { type ProcessAnswer, signalled, standInSpawner, unobservedExit, unspawnableSpawner } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, Function, Option, PlatformError, Runtime } from 'effect';
 import { CliError } from 'effect/cli';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -130,6 +130,27 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       assert.strictEqual(failure._tag, 'EngineRunUnfinished');
       assert.include(failure[CliError.userMessage], 'The editor could not be run');
       assert.include(failure[CliError.userMessage], 'NotFound');
+    });
+  });
+
+  it.effect("within a deadline, fails with EngineRunUnfinished, naming the run and the platform's reason, where the program's end cannot be observed", () => {
+    return Effect.gen(function* () {
+      const lost = standInSpawner(
+        unobservedExit(
+          PlatformError.systemError({
+            _tag: 'Unknown',
+            description: 'the child was lost',
+            method: 'exitCode',
+            module: 'ChildProcess',
+          }),
+        ),
+      );
+
+      const failure = yield* runEngineWithin(EDITOR_RUN, DEADLINE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lost), Effect.flip);
+
+      assert.strictEqual(failure._tag, 'EngineRunUnfinished');
+      assert.include(failure[CliError.userMessage], 'The editor was lost');
+      assert.include(failure[CliError.userMessage], 'the child was lost');
     });
   });
 });
