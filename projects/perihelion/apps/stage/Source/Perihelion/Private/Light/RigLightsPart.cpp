@@ -80,19 +80,18 @@ namespace
 		Light.SetCastShadows(false);
 	}
 
-	/** Writes a head's lens glow into its instance's custom data as `RigLights::LensDataFirst` lays it out, where it changed; says whether it did. */
-	bool StoreLens(const TArrayView<float> Data, const FLinearColor& Glow)
+	/** Writes a head's lens glow into its instance's custom data as `LensLight` lays it out, where it changed; says whether it did. */
+	bool StoreLens(const TArrayView<float> Data, const RigLights::FHeadLight& Light)
 	{
-		static_assert(RigLights::LensDataFirst == 0 && RigLights::LensDataFloats == 3, "The heads' custom data is the lens glow alone, RGB.");
+		static_assert(LensLight::LuminanceIndex == 0 && LensLight::BeamCosineIndex == 3 && RigLights::LensDataFloats == 4, "The heads' custom data is the lens's light alone.");
+		const float Glow[] = {Light.LensLight.R, Light.LensLight.G, Light.LensLight.B, static_cast<float>(Light.LensBeamCosine)};
 
-		if (Data[0] == Glow.R && Data[1] == Glow.G && Data[2] == Glow.B)
+		if (FMemory::Memcmp(Data.GetData(), Glow, sizeof(Glow)) == 0)
 		{
 			return false;
 		}
 
-		Data[0] = Glow.R;
-		Data[1] = Glow.G;
-		Data[2] = Glow.B;
+		FMemory::Memcpy(Data.GetData(), Glow, sizeof(Glow));
 		return true;
 	}
 
@@ -205,7 +204,7 @@ void UPerihelionRigLightsPart::Build()
 
 	Bases = NewHeadsPiece(TEXT("FixtureBases"), StageAssets::FixtureBaseMesh, 0);
 	Yokes = NewHeadsPiece(TEXT("FixtureYokes"), StageAssets::FixtureForkMesh, 0);
-	Heads = NewHeadsPiece(TEXT("FixtureHeads"), StageAssets::FixtureBodyMesh, RigLights::LensDataFirst + RigLights::LensDataFloats);
+	Heads = NewHeadsPiece(TEXT("FixtureHeads"), StageAssets::FixtureBodyMesh, RigLights::LensDataFloats);
 	Beams = NewHeadsPiece(TEXT("FixtureBeams"), RigLights::BeamMesh, RigLights::BeamDataFloats);
 
 	if (Beams)
@@ -339,7 +338,7 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		}
 
 		const RigLights::FHeadLight Light = RigLights::LightFor(State);
-		bLensesChanged |= StoreLens(TArrayView<float>(LensData).Slice(Index * RigLights::LensDataFloats, RigLights::LensDataFloats), Light.LensLight);
+		bLensesChanged |= StoreLens(TArrayView<float>(LensData).Slice(Index * RigLights::LensDataFloats, RigLights::LensDataFloats), Light);
 		const RigLights::FHeadBeam Beam = Light.bIsLit ? RigLights::BeamFor(Pose, Light) : RigLights::FHeadBeam();
 		Shine(*Lights[Index], Light, Light.bIsLit ? RigLights::PoolCandelas(Light, Beam) : 0.0);
 

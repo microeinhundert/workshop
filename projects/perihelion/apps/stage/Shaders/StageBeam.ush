@@ -75,16 +75,17 @@ float2 StageBeamSpan(float3 Origin, float3 Direction, float3 Apex, float3 Axis, 
 	return Span;
 }
 
-// The beam's share of its axial intensity at a point, by where the point falls in the beam's gate: 1 inside, falling off softly at the edge as a focused lens's image does.
-float StageBeamProfile(float RadiusInGate)
+// The beam's share of its axial intensity at a point, by where the point falls in the beam's gate: 1 over the flat share of the gate (`RigLights::FlatShare`, as the spot light's inner cone),
+// falling off softly to its edge.
+float StageBeamProfile(float RadiusInGate, float FlatShare)
 {
-	return 1.0 - smoothstep(0.9, 1.0, RadiusInGate);
+	return 1.0 - smoothstep(FlatShare, 1.0, RadiusInGate);
 }
 
 // The luminance the beam sends toward the camera along a view ray, nits per candela of its intensity (the caller multiplies by its colour times its candela). The ray starts at the camera and
 // runs `SceneDistance` to the first opaque surface. `Jitter` in [0, 1) offsets the samples per pixel and frame. The beam's light thins as the haze scatters it out on its way from the lens, at
 // `BeamExtinction` per metre, as its spot light's does (`RigLights::PoolCandelas`); `HazeDensities` and `Anisotropy` are `StageHaze`'s.
-float StageBeamInScattering(float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End, float Seconds, float Jitter, float3 HazeDensities, float Anisotropy, float BeamExtinction)
+float StageBeamInScattering(float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End, float Seconds, float Jitter, float3 HazeDensities, float Anisotropy, float BeamExtinction, float FlatShare)
 {
 	const int Samples = 12;
 	float2 Span = StageBeamSpan(Camera, Direction, Apex, Axis, TanHalfAngle, Start, End);
@@ -113,11 +114,11 @@ float StageBeamInScattering(float3 Camera, float3 Direction, float SceneDistance
 		const float RadiusInGate = length(FromApex - Along * Axis) / (Along * TanHalfAngle);
 		const float3 Travel = normalize(FromApex);
 
-		const float Scattering = StageHazeExtinction(PerihelionStageFromWorld(Point), Seconds, HazeDensities);
+		const float Scattering = StageHazeExtinction(StageHazePlanFromWorld(Point), Seconds, HazeDensities);
 		const float Phase = StageBeamPhase(Anisotropy, dot(Travel, -Direction));
 		const float Crossed = exp(-BeamExtinction * (length(FromApex) - Start) * 0.01);
 
-		Sum += Scattering * Phase * StageBeamProfile(RadiusInGate) * Crossed;
+		Sum += Scattering * Phase * StageBeamProfile(RadiusInGate, FlatShare) * Crossed;
 	}
 
 	// Each sample stands for (angle span / samples) of the inverse-square integral, whose density is 1 / Height: in metres, with the intensity's candela the caller applies, nits.

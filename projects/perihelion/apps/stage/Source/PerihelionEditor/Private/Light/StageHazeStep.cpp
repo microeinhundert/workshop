@@ -12,19 +12,19 @@ namespace Perihelion::StageHazeAssets
 	{
 		/** The haze's extinction at the voxel's point of the stage plan and the show's time, per metre (`StageHazeExtinction`), scaled by the share of the design's haze in the air. */
 		const TCHAR* Extinction = TEXT(R"(
-			return StageHazeExtinction(PerihelionStageFromWorld(Point), Time, Densities) * Amount;
+			return StageHazeExtinction(StageHazePlanFromWorld(Point), Time, Densities) * Amount;
 		)");
 
 		/** The haze's material, as `StageHaze::HazeMaterial` describes it: white droplets whose extinction feeds the volume's extinction input (its subsurface colour). */
 		TValueOrError<void, FString> BuildHaze(FMaterialGraph& Graph)
 		{
-			const TArray<TPair<FName, FMaterialValue>> Inputs = {
+			const TArray<TPair<FName, FGraphValue>> Inputs = {
 				{TEXT("Point"), Graph.WorldPosition()},
 				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},
 				{TEXT("Densities"), Graph.Constant(StageHaze::Densities)},
 				{TEXT("Amount"), Graph.Scalar(StageHaze::AmountParameter, 1.0f)},
 			};
-			const FMaterialValue Density = Graph.Custom(TEXT("Haze"), CMOT_Float1, Extinction, Inputs, {TEXT("StageHaze.ush")});
+			const FGraphValue Density = Graph.Custom(TEXT("Haze"), CMOT_Float1, Extinction, Inputs, {TEXT("StageHaze.ush")});
 
 			Graph.Connect(MP_BaseColor, Graph.Constant(FLinearColor::White));
 			Graph.Connect(MP_SubsurfaceColor, Density);
@@ -45,5 +45,5 @@ PERIHELION_GENERATOR_STEP(StageHaze, Perihelion::StepOrder::Materials)
 		return MakeError(Material.GetError());
 	}
 
-	return MakeValue();
+	return Perihelion::MaterialAssetWriter::Compile(TArray<UMaterialInterface*>{Material.GetValue()});
 }

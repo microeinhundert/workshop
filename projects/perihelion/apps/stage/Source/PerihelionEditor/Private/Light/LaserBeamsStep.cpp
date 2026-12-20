@@ -25,7 +25,7 @@ namespace Perihelion::LaserBeamAssets
 		/** The radius an instance is drawn with where it lies at a distance from the camera, centimetres: its own, or the narrowest on screen where that is thinner. */
 		const TCHAR* DrawnRadius = TEXT(R"(
 			const float Distance = length(GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin);
-			return max(Radius, NarrowestRadiusInPixels * PerihelionPixelFootprint(Distance));
+			return max(Radius, NarrowestRadiusInPixels * 2.0 * Distance / (View.ViewToClip[1][1] * View.ViewSizeAndInvSize.y));
 		)");
 
 		/**
@@ -41,8 +41,8 @@ namespace Perihelion::LaserBeamAssets
 			const float Phase = (1.0 - G2) / (4.0 * PI * pow(1.0 + G2 - 2.0 * Anisotropy * CosAngle, 1.5));
 			const float DrawnMetres = Drawn * 0.01;
 			const float Position = dot(Point, Along) * 0.01;
-			const float Scattering = StageHazeExtinction(PerihelionStageFromWorld(Point), Time, Densities);
-			const float Fleck = PerihelionNoise(float2(Position * 9.0, Time * 11.0)) * PerihelionNoise(float2(Position * 23.0 + 5.0, -Time * 17.0));
+			const float Scattering = StageHazeExtinction(StageHazePlanFromWorld(Point), Time, Densities);
+			const float Fleck = StageHazeNoise(float2(Position * 9.0, Time * 11.0)) * StageHazeNoise(float2(Position * 23.0 + 5.0, -Time * 17.0));
 			const float Glint = 0.4 + 6.0 * Fleck * Fleck;
 			const float3 Beam = Flux * Scattering * Phase * Glint / (2.0 * DrawnMetres);
 			const float3 Spot = Flux * Reflectance / (PI * PI * DrawnMetres * DrawnMetres);
@@ -52,19 +52,19 @@ namespace Perihelion::LaserBeamAssets
 		/** The beam's material: light added over the scene, as `LaserBeams::BeamMaterial` describes it. */
 		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph)
 		{
-			const FMaterialValue Flux = Graph.PerInstanceCustomData3(0);
-			const FMaterialValue Along = Graph.PerInstanceCustomData3(3);
-			const FMaterialValue Kind = Graph.Mask(Graph.PerInstanceCustomData3(4), false, false, true);
+			const FGraphValue Flux = Graph.PerInstanceCustomData3(0, FLinearColor::Black);
+			const FGraphValue Along = Graph.PerInstanceCustomData3(3, FLinearColor::Black);
+			const FGraphValue Kind = Graph.Mask(Graph.PerInstanceCustomData3(4, FLinearColor::Black), false, false, true);
 			const float Beam = static_cast<float>(LaserBeams::BeamRadius * StageSpace::CentimetresPerMetre);
 			const float Spot = static_cast<float>(LaserBeams::SpotRadius * StageSpace::CentimetresPerMetre);
-			const FMaterialValue Radius = Graph.Lerp(Graph.Constant(Beam), Graph.Constant(Spot), Kind);
-			const FMaterialValue Drawn = Graph.Custom(TEXT("DrawnRadius"), CMOT_Float1, DrawnRadius, {{TEXT("Radius"), Radius}, {TEXT("NarrowestRadiusInPixels"), Graph.Constant(NarrowestRadiusInPixels)}}, {});
+			const FGraphValue Radius = Graph.Lerp(Graph.Constant(Beam), Graph.Constant(Spot), Kind);
+			const FGraphValue Drawn = Graph.Custom(TEXT("DrawnRadius"), CMOT_Float1, DrawnRadius, {{TEXT("Radius"), Radius}, {TEXT("NarrowestRadiusInPixels"), Graph.Constant(NarrowestRadiusInPixels)}}, {});
 
 			// The rod's sides face away from its axis, so each vertex moves out along its normal to the radius it is drawn with.
-			const FMaterialValue Outward = Graph.Custom(TEXT("Outward"), CMOT_Float3, TEXT("return normalize(Parameters.TangentToWorld[2]);"), {}, {});
-			Graph.Connect(MP_WorldPositionOffset, Graph.Multiply(Outward, Graph.Subtract(Drawn, Radius)));
+			const FGraphValue Outward = Graph.Custom(TEXT("Outward"), CMOT_Float3, TEXT("return normalize(Parameters.TangentToWorld[2]);"), {}, {});
+			Graph.Connect(MP_WorldPositionOffset, Outward * (Drawn - Radius));
 
-			const TArray<TPair<FName, FMaterialValue>> Inputs = {
+			const TArray<TPair<FName, FGraphValue>> Inputs = {
 				{TEXT("Flux"), Flux},
 				{TEXT("Along"), Along},
 				{TEXT("Kind"), Kind},
@@ -96,6 +96,11 @@ namespace Perihelion::LaserBeamAssets
 			if (Material.HasError())
 			{
 				return MakeError(Material.GetError());
+			}
+
+			if (TValueOrError<void, FString> Compiled = MaterialAssetWriter::Compile(TArray<UMaterialInterface*>{Material.GetValue()}); Compiled.HasError())
+			{
+				return Compiled;
 			}
 
 			const FPlanMesh Beam = {.Name = LaserBeams::BeamMesh, .Slots = {MeshAssetWriter::MaterialSlot(LaserBeams::BeamMaterial)}, .Settings = MeshAssetWriter::NotNanite, .Model = &BeamRod};

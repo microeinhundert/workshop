@@ -69,7 +69,8 @@ namespace Perihelion::RigLights
 		Light.Color = State.Color;
 		Light.OuterConeDegrees = HalfAngle;
 		Light.InnerConeDegrees = HalfAngle * FlatShare;
-		Light.LensLight = State.Color.CopyWithNewOpacity(1.0f) * FLinearColor(FVector3f(static_cast<float>(FullLensLuminance * Level)));
+		Light.LensLight = LensLight::Luminance(State.Color, Light.Candelas, UE_DOUBLE_PI * FMath::Square(Photometrics::LensRadius)).CopyWithNewOpacity(1.0f);
+		Light.LensBeamCosine = FMath::Cos(FMath::DegreesToRadians(HalfAngle));
 
 		return Light;
 	}

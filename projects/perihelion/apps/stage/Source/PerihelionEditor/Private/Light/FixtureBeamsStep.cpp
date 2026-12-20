@@ -29,7 +29,7 @@ namespace Perihelion::FixtureBeamAssets
 			const float3 Camera = Point - ToPixel;
 			const float SceneDistance = SceneDepth / max(dot(Direction, ResolvedView.ViewForward), 1e-3);
 			const float Jitter = PerihelionHash(Parameters.SvPosition.xy + 37.0 * float(View.StateFrameIndexMod8));
-			return Intensity * StageBeamInScattering(Camera, Direction, SceneDistance, Apex, normalize(Axis), Gate.x, Gate.y, Gate.z, Time, Jitter, Densities, Anisotropy, BeamExtinction);
+			return Intensity * StageBeamInScattering(Camera, Direction, SceneDistance, Apex, normalize(Axis), Gate.x, Gate.y, Gate.z, Time, Jitter, Densities, Anisotropy, BeamExtinction, FlatShare);
 		)");
 
 		/** The beams' material: light added over the scene, drawn whatever stands in front of the cone's faces, since the integral itself stops at the first opaque surface. */
@@ -40,17 +40,18 @@ namespace Perihelion::FixtureBeamAssets
 
 			UMaterialExpression* const SceneDepth = UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionSceneDepth::StaticClass());
 
-			const TArray<TPair<FName, FMaterialValue>> Inputs = {
-				{TEXT("Apex"), Graph.PerInstanceCustomData3(0)},
-				{TEXT("Axis"), Graph.PerInstanceCustomData3(3)},
-				{TEXT("Gate"), Graph.PerInstanceCustomData3(6)},
-				{TEXT("Intensity"), Graph.PerInstanceCustomData3(9)},
+			const TArray<TPair<FName, FGraphValue>> Inputs = {
+				{TEXT("Apex"), Graph.PerInstanceCustomData3(0, FLinearColor::Black)},
+				{TEXT("Axis"), Graph.PerInstanceCustomData3(3, FLinearColor::Black)},
+				{TEXT("Gate"), Graph.PerInstanceCustomData3(6, FLinearColor::Black)},
+				{TEXT("Intensity"), Graph.PerInstanceCustomData3(9, FLinearColor::Black)},
 				{TEXT("Point"), Graph.WorldPosition()},
-				{TEXT("SceneDepth"), FMaterialValue{.Expression = SceneDepth}},
+				{TEXT("SceneDepth"), FGraphValue{.Graph = &Graph, .Expression = SceneDepth}},
 				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},
 				{TEXT("Densities"), Graph.Constant(StageHaze::Densities)},
 				{TEXT("Anisotropy"), Graph.Constant(static_cast<float>(StageHaze::ForwardScattering))},
 				{TEXT("BeamExtinction"), Graph.Constant(static_cast<float>(StageHaze::BeamExtinction))},
+				{TEXT("FlatShare"), Graph.Constant(RigLights::FlatShare)},
 			};
 			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Shaft"), CMOT_Float3, InScattering, Inputs, {TEXT("StageBeam.ush")}));
 
@@ -82,6 +83,11 @@ namespace Perihelion::FixtureBeamAssets
 			if (Material.HasError())
 			{
 				return MakeError(Material.GetError());
+			}
+
+			if (TValueOrError<void, FString> Compiled = MaterialAssetWriter::Compile(TArray<UMaterialInterface*>{Material.GetValue()}); Compiled.HasError())
+			{
+				return Compiled;
 			}
 
 			const FPlanMesh Beam = {.Name = RigLights::BeamMesh, .Slots = {MeshAssetWriter::MaterialSlot(RigLights::BeamMaterial)}, .Settings = MeshAssetWriter::NotNanite, .Model = &BeamCone};

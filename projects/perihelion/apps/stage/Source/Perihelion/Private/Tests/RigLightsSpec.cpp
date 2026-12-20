@@ -7,6 +7,7 @@
 
 #include "FixtureAim.h"
 #include "LaserBeams.h"
+#include "LensLight.h"
 #include "PerihelionStage.h"
 #include "RigLayout.h"
 #include "RigLights.h"
@@ -160,16 +161,22 @@ void FRigLightsSpec::Define()
 			TestEqual(TEXT("70 degrees draws as 55"), RigLights::LightFor(Head(1.0, 1.0, 70.0)).OuterConeDegrees, 27.5, 1e-9);
 		});
 
-		It(TEXT("draws a cone of half the zoom with a flat field over nine tenths of it"), [this]() {
+		It(TEXT("draws a cone of half the zoom with a flat field over four fifths of it"), [this]() {
 			const RigLights::FHeadLight Light = RigLights::LightFor(Head(1.0, 1.0, 6.0));
 			TestEqual(TEXT("Outer half angle"), Light.OuterConeDegrees, 3.0, 1e-9);
-			TestEqual(TEXT("Inner half angle"), Light.InnerConeDegrees, 2.7, 1e-9);
+			TestEqual(TEXT("Inner half angle"), Light.InnerConeDegrees, 2.4, 1e-9);
 		});
 
-		It(TEXT("keeps the head's colour and lights the lens with it"), [this]() {
+		It(TEXT("keeps the head's colour and lights the lens with it at its intensity over the lens's area"), [this]() {
 			const RigLights::FHeadLight Light = RigLights::LightFor(Head(0.5, 1.0, 6.0));
 			TestTrue(TEXT("Colour"), Light.Color.Equals(FLinearColor(0.2f, 0.5f, 1.0f), 1.0f / 255.0f));
-			TestTrue(TEXT("Lens light, half of 4,000 nits in the colour"), Light.LensLight.Equals(FLinearColor(400.0f, 1000.0f, 2000.0f), 0.01f));
+
+			// LensLight's own example: 200,000 cd through a 0.056 m² lens is about 3.6 million nits. Here half of 6 degrees' candelas through the 180 mm lens.
+			const double Nits = 0.5 * RigLights::FullCandelas(6.0) / (UE_DOUBLE_PI * FMath::Square(RigLights::Photometrics::LensRadius));
+			TestEqual(TEXT("Lens light, red, nits"), static_cast<double>(Light.LensLight.R), 0.2 * Nits, 0.2 * Nits * 1e-3);
+			TestEqual(TEXT("Lens light, green, nits"), static_cast<double>(Light.LensLight.G), 0.5 * Nits, 0.5 * Nits * 1e-3);
+			TestEqual(TEXT("Lens light, blue, nits"), static_cast<double>(Light.LensLight.B), Nits, Nits * 1e-3);
+			TestEqual(TEXT("The beam's cosine, at its half angle"), Light.LensBeamCosine, FMath::Cos(FMath::DegreesToRadians(3.0)), 1e-6);
 		});
 
 		It(TEXT("leaves a head dark below a 255th of its output"), [this]() {
@@ -321,13 +328,21 @@ void FRigLightsSpec::Define()
 				return;
 			}
 
-			for (const int32 Index : {0, 70, 130, 200, 300, 383})
-			{
-				const FLinearColor Lens = RigLights::LightFor(Frame.Fixtures[Index]).LensLight;
-				const int32 First = Index * Heads->NumCustomDataFloats + RigLights::LensDataFirst;
-				const FLinearColor Written(Heads->PerInstanceSMCustomData[First], Heads->PerInstanceSMCustomData[First + 1], Heads->PerInstanceSMCustomData[First + 2]);
+			TestEqual(TEXT("The heads carry the lens's custom data"), Heads->NumCustomDataFloats, LensLight::CustomDataCount);
 
-				TestTrue(FString::Printf(TEXT("Head %d's lens light %s, designed %s"), Index, *Written.ToString(), *Lens.ToString()), Written.Equals(Lens, 0.01f));
+			for (const int32 Index : {0, 70, 130, 200, 300, FixtureCount - 1})
+			{
+				const RigLights::FHeadLight Light = RigLights::LightFor(Frame.Fixtures[Index]);
+				const int32 First = Index * Heads->NumCustomDataFloats;
+				const FLinearColor Written(Heads->PerInstanceSMCustomData[First + LensLight::LuminanceIndex], Heads->PerInstanceSMCustomData[First + LensLight::LuminanceIndex + 1], Heads->PerInstanceSMCustomData[First + LensLight::LuminanceIndex + 2]);
+				const float Tolerance = 1e-4f * FMath::Max(Light.LensLight.GetMax(), 1.0f);
+
+				TestTrue(FString::Printf(TEXT("Head %d's lens light %s, designed %s"), Index, *Written.ToString(), *Light.LensLight.ToString()), Written.Equals(Light.LensLight, Tolerance));
+
+				if (Light.bIsLit)
+				{
+					TestEqual(FString::Printf(TEXT("Head %d's beam cosine"), Index), static_cast<double>(Heads->PerInstanceSMCustomData[First + LensLight::BeamCosineIndex]), Light.LensBeamCosine, 1e-6);
+				}
 			}
 		});
 

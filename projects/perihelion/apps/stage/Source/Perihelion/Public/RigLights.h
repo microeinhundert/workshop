@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "LensLight.h"
 #include "RigLayout.h"
 #include "ShowFrame.h"
 
@@ -54,21 +55,20 @@ namespace Perihelion::RigLights
 	 */
 	inline constexpr int32 BeamDataFloats = 12;
 
-	/** The luminance of a head's front lens at full, seen off its axis, nits: tens of times the image's white, so the lens burns to white with its colour in the bloom round it. */
-	inline constexpr double FullLensLuminance = 4000.0;
-
 	/**
-	 * The lens glow as the heads' instances carry it, for the finish material: `LensDataFloats` custom data floats from `LensDataFirst`, the glow's linear colour (Rec. 709 primaries) times nits.
-	 * A head that writes nothing reads as dark glass.
+	 * The lens glow as the heads' instances carry it, for the lens glass's finish: `LensLight`'s custom data, the lens's luminance along its beam (its intensity over its area, linear Rec. 709
+	 * nits) and the cosine of the beam's half angle. A head that writes nothing reads as dark glass.
 	 */
-	inline constexpr int32 LensDataFirst = 0;
-	inline constexpr int32 LensDataFloats = 3;
+	inline constexpr int32 LensDataFloats = LensLight::CustomDataCount;
 
 	/** How far in front of the head's pivot (where its pan and tilt axes meet) the light leaves the lens, metres: the head reaches .3 m forward of its tilt axis. */
 	inline constexpr double LensDistance = 0.3;
 
-	/** The share of the beam's half angle over which its field is flat: beyond it the light falls off softly to the cone's edge, as a focused flat-field lens's beam does. */
-	inline constexpr double FlatShare = 0.9;
+	/**
+	 * The share of the beam's half angle over which its field is flat: beyond it the light falls off softly to the cone's edge, in the pool and in the shaft alike. A profile's gate is focused a
+	 * touch soft on a show (a hard-focused edge rings on the deck), so the last fifth of the half angle is its penumbra.
+	 */
+	inline constexpr double FlatShare = 0.8;
 
 	/** The output below which a head is dark: a 255th of full, the step a desk's 8-bit dimmer makes. */
 	inline constexpr double DarkOutput = 1.0 / 255.0;
@@ -96,6 +96,9 @@ namespace Perihelion::RigLights
 
 		/** The light the lens gives off, linear colour times nits. */
 		FLinearColor LensLight = FLinearColor::Black;
+
+		/** The cosine of the beam's half angle, at which the lens falls to half its luminance as the viewer leaves the beam (`LensLight::BeamCosineIndex`). */
+		double LensBeamCosine = 0.0;
 	};
 
 	/** Where one head and its beam stand, in the stage plan. */
