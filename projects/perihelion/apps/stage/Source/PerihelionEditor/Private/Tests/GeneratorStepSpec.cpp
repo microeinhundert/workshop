@@ -83,7 +83,7 @@ void FGeneratorStepSpec::Define()
 			const int32 LastMeshes = FMath::Max(Place(TEXT("Props")), Place(TEXT("Venue")));
 
 			TestTrue(FString::Printf(TEXT("%s holds the materials, then the meshes"), *Planned), FirstMeshes != INDEX_NONE && LastMaterials < FirstMeshes);
-			TestTrue(FString::Printf(TEXT("%s holds the meshes, then Probe"), *Planned), LastMeshes < Planned.Find(TEXT("Probe")));
+			TestTrue(FString::Printf(TEXT("%s holds the meshes, then StageMap"), *Planned), LastMeshes < Planned.Find(TEXT("StageMap")));
 		});
 	});
 }

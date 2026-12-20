@@ -21,19 +21,41 @@ namespace Perihelion::VenueModels
 		/** A truss's verticals stand at every third node and at both ends. */
 		constexpr int32 VerticalEvery = 3;
 
-		/** The fillet weld where a brace meets a chord: a bead flaring this far out from the brace and up it. */
+		/** The fillet weld where a brace meets a chord: a bead this thick laid in the corner between them. */
 		constexpr double WeldSize = 0.004;
 
-		/** Lays the fillet weld around a brace where it enters a chord: the brace runs from a point on the chord's axis (the truss's x) in a direction. */
+		/** The points a weld bead runs through around a brace: one every 30 degrees, closed. */
+		constexpr int32 WeldPoints = 12;
+
+		/**
+		 * Lays the fillet weld around a brace where it enters a chord: the brace runs from a point on the chord's axis (the truss's x) in a direction. The bead follows the saddle where the
+		 * two tubes meet, set out from both by a share of its size, so it sits in the corner at any angle of the brace.
+		 */
 		void AddWeld(FPlanModel& Model, const FVector& OnChord, const FVector& Direction, const double BraceRadius, const double ChordRadius)
 		{
 			const FVector Along = Direction.GetSafeNormal();
-			const double Across = FMath::Max(FMath::Sqrt(1.0 - FMath::Square(Along.X)), 0.2);
+			FVector Across;
+			FVector Up;
+			Along.FindBestAxisVectors(Across, Up);
 
-			// The bead's foot sinks a millimetre into the chord's wall where the brace leaves it, and its toe runs out onto the brace.
-			const double Foot = ChordRadius / Across - 0.001;
-			const TArray<FVector2D> Bead = {{BraceRadius + WeldSize, 0.0}, {BraceRadius + 0.45 * WeldSize, 0.35 * WeldSize}, {BraceRadius + 0.12 * WeldSize, 0.75 * WeldSize}, {BraceRadius, 1.1 * WeldSize}};
-			Model.Turned(OnChord + Along * Foot, Along, Bead, Coated);
+			const double OnBrace = BraceRadius + 0.3 * WeldSize;
+			const double OnChordSurface = ChordRadius + 0.3 * WeldSize;
+			const double A = FMath::Square(Along.Y) + FMath::Square(Along.Z);
+			TArray<FVector> Saddle;
+
+			for (int32 Point = 0; Point <= WeldPoints; ++Point)
+			{
+				const double Angle = UE_TWO_PI * Point / WeldPoints;
+				const FVector Out = OnBrace * (FMath::Cos(Angle) * Across + FMath::Sin(Angle) * Up);
+
+				// Where the line along the brace at this angle leaves the chord's surface: the larger root of |(Along t + Out) across the chord's axis| = OnChordSurface.
+				const double B = 2.0 * (Along.Y * Out.Y + Along.Z * Out.Z);
+				const double C = FMath::Square(Out.Y) + FMath::Square(Out.Z) - FMath::Square(OnChordSurface);
+				const double Leaves = (-B + FMath::Sqrt(FMath::Max(B * B - 4.0 * A * C, 0.0))) / (2.0 * A);
+				Saddle.Add(OnChord + Along * Leaves + Out);
+			}
+
+			Model.Cable(Saddle, 0.5 * WeldSize, Coated);
 		}
 
 		/** A conical coupler over a chord's end, its spigot pin across it along z with the pin's head on the outer face and its R-clip on the inner. */
@@ -98,13 +120,13 @@ namespace Perihelion::VenueModels
 			Steel.Ring(FVector(X, (ClampBody + BodyTop) / 2.0 - 0.01, Z), FVector::ZAxisVector, 0.03, 0.008, Machined);
 			Steel.Ring(FVector(X, BodyTop + 0.02, Z), FVector::XAxisVector, 0.024, 0.009, Machined);
 
-			// The hoist: the motor's ribbed drum along the beam, the gearbox at one end, the control box at the other, the bag of slack chain hung on its side.
+			// The hoist: the motor's drum along the beam with its two cooling ribs, the gearbox at one end, the control box at the other, the bag of slack chain hung on its side.
 			const double Axis = AnchorHeight + 0.17;
 			Steel.Drum(FVector(X, Axis, Z), FVector::XAxisVector, 0.12, 0.3, 0.02, Matte);
 
-			for (int32 Rib = -2; Rib <= 2; ++Rib)
+			for (const double Rib : {-0.075, 0.075})
 			{
-				Steel.Drum(FVector(X + 0.055 * Rib, Axis, Z), FVector::XAxisVector, 0.127, 0.01, 0.004, Matte);
+				Steel.Drum(FVector(X + Rib, Axis, Z), FVector::XAxisVector, 0.127, 0.012, 0.004, Matte);
 			}
 
 			Steel.Block(FVector(X + 0.19, Axis - 0.01, Z), FVector(0.08, 0.3, 0.25), 0.02, Coated);
