@@ -1,0 +1,183 @@
+#include "Crowd/CrowdMotion.h"
+
+#include "Containers/StaticArray.h"
+#include "Math/RandomStream.h"
+
+#include "Score.h"
+
+namespace Perihelion::CrowdMotion
+{
+	namespace
+	{
+		/** The beats of the whole show, which loops. */
+		constexpr int32 ShowBeats = static_cast<int32>(Score::LoopSeconds * Score::Tempo / 60.0 + 0.5);
+
+		/** The energy each act gives the crowd before its drop, and what a drop adds: the quiet acts 1 and 4 give little, and their drops less. */
+		constexpr double ActEnergy[] = {0.6, 0.3, 0.62, 0.66, 0.32, 0.75};
+		constexpr double DropEnergy = 0.2;
+		constexpr double QuietDropEnergy = 0.1;
+
+		/** The acts whose phrases open with the flames, which the crowd cheers. */
+		constexpr bool bActOpensWithFlames[] = {true, false, false, true, false, false};
+
+		/** How much a track's eagerness moves the energy its people feel, either way. */
+		constexpr double EagernessReach = 0.2;
+
+		/** The energy a person must feel to bounce, to jump, to raise their arms in a drop, to cheer the flames; below `PhoneEnergy` a phone holder films. */
+		constexpr double BounceEnergy = 0.45;
+		constexpr double JumpEnergy = 0.8;
+		constexpr double ArmsEnergy = 0.7;
+		constexpr double CheerEnergy = 0.5;
+		constexpr double PhoneEnergy = 0.5;
+
+		/** The phrase beats the flames are cheered for, from the phrase's first. */
+		constexpr int32 CheerBeats = 3;
+
+		/** The share of tracks that bounce at half time, and that clap rather than throw their hands up. */
+		constexpr double HalfTimeShare = 0.25;
+		constexpr double ClapShare = 0.3;
+
+		/** How far a track's timing strays from the beat, beats either way. */
+		constexpr double TimingSpread = 0.06;
+
+		/** What a track decides to do on one beat. */
+		struct FDecision
+		{
+			EPerihelionCrowdMotion Body = EPerihelionCrowdMotion::IdleSway;
+			EPerihelionCrowdMotion Arms = EPerihelionCrowdMotion::HandsUp;
+			double ArmsWeight = 0.0;
+		};
+
+		/** The tracks' characters, drawn once from a fixed seed. */
+		TStaticArray<FTrackCharacter, TrackCount> DrawCharacters()
+		{
+			const FRandomStream Stream(1279);
+			TStaticArray<FTrackCharacter, TrackCount> Characters;
+
+			for (int32 Band = 0; Band < BandCount; ++Band)
+			{
+				// Every band gets the full spread of eagerness, in its own order, so no band is quieter than another.
+				TStaticArray<double, TracksPerBand> Eagerness;
+
+				for (int32 Index = 0; Index < TracksPerBand; ++Index)
+				{
+					Eagerness[Index] = (Index + 0.5) / TracksPerBand;
+				}
+
+				for (int32 Index = TracksPerBand - 1; Index > 0; --Index)
+				{
+					Swap(Eagerness[Index], Eagerness[Stream.RandRange(0, Index)]);
+				}
+
+				for (int32 Index = 0; Index < TracksPerBand; ++Index)
+				{
+					FTrackCharacter& Character = Characters[Band * TracksPerBand + Index];
+					Character.Band = Band;
+					Character.bHoldsPhone = Index < PhoneTracksPerBand;
+					// A phone is in the right hand, so its holders never play mirrored.
+					Character.bIsMirrored = !Character.bHoldsPhone && (Index + Band) % 2 == 1;
+					Character.bIsHalfTime = Stream.GetFraction() < HalfTimeShare;
+					Character.bClaps = Stream.GetFraction() < ClapShare;
+					Character.PhaseBeats = Stream.RandRange(0, 7) + Stream.FRandRange(-TimingSpread, TimingSpread);
+					Character.Eagerness = Eagerness[Index];
+				}
+			}
+
+			return Characters;
+		}
+
+		/** What a track decides on a beat of the show, 0 to `ShowBeats - 1`. */
+		FDecision Decide(const FTrackCharacter& Track, const int32 Beat, const FCrowdState& Desk)
+		{
+			const double Energy = FMath::Clamp((Desk.bIsEnergyHeld ? Desk.Energy : MusicEnergy(Beat)) + EagernessReach * (2.0 * Track.Eagerness - 1.0), 0.0, 1.0);
+			const int32 Act = Beat / Score::BeatsPerAct;
+			const int32 PhraseBeat = Beat % Score::BeatsPerPhrase;
+			const bool bIsDrop = PhraseBeat >= Score::BeatsPerPhrase / 2;
+			FDecision Decision;
+			Decision.Body = Energy >= JumpEnergy ? EPerihelionCrowdMotion::Jump : Energy >= BounceEnergy ? EPerihelionCrowdMotion::Bounce : EPerihelionCrowdMotion::IdleSway;
+
+			if (Track.bHoldsPhone && Energy < PhoneEnergy)
+			{
+				Decision.Arms = EPerihelionCrowdMotion::PhoneUp;
+				Decision.ArmsWeight = 1.0;
+			}
+			else if (bIsDrop && Energy >= ArmsEnergy)
+			{
+				Decision.Arms = Track.bClaps ? EPerihelionCrowdMotion::Clap : EPerihelionCrowdMotion::HandsUp;
+				Decision.ArmsWeight = 1.0;
+			}
+			else if (!Desk.bIsEnergyHeld && bActOpensWithFlames[Act] && PhraseBeat < CheerBeats && Energy >= CheerEnergy)
+			{
+				Decision.Arms = EPerihelionCrowdMotion::Cheer;
+				Decision.ArmsWeight = 1.0;
+			}
+
+			return Decision;
+		}
+
+		/** The beat a track's band hears at a show time, from the show's start, within the loop. */
+		double HeardBeats(const FTrackCharacter& Track, const double ShowSeconds)
+		{
+			const double Heard = FMath::Fmod(ShowSeconds - HearingDelay(Track.Band) + Score::LoopSeconds, Score::LoopSeconds);
+
+			return Heard * Score::Tempo / 60.0;
+		}
+	}
+
+	int32 BandOf(const double Z)
+	{
+		return FMath::Clamp(FMath::FloorToInt32((Z - CrowdLayout::FrontEdge) / BandDepth), 0, BandCount - 1);
+	}
+
+	double HearingDelay(const int32 Band)
+	{
+		return (CrowdLayout::FrontEdge + (Band + 0.5) * BandDepth - SoundSourceZ) / SpeedOfSound;
+	}
+
+	const FTrackCharacter& Character(const int32 Track)
+	{
+		static const TStaticArray<FTrackCharacter, TrackCount> Characters = DrawCharacters();
+		check(Track >= 0 && Track < TrackCount);
+
+		return Characters[Track];
+	}
+
+	int32 TrackOf(const CrowdLayout::FPerson& Person, const int32 PersonIndex)
+	{
+		const int32 First = BandOf(Person.Position.Z) * TracksPerBand;
+
+		return Person.bHoldsPhone ? First + PersonIndex % PhoneTracksPerBand : First + PhoneTracksPerBand + PersonIndex % (TracksPerBand - PhoneTracksPerBand);
+	}
+
+	double MusicEnergy(const int32 Beat)
+	{
+		const int32 Act = FMath::Clamp(Beat / Score::BeatsPerAct, 0, UE_ARRAY_COUNT(ActEnergy) - 1);
+		const bool bIsQuiet = ActEnergy[Act] < BounceEnergy;
+		const bool bIsDrop = Beat % Score::BeatsPerPhrase >= Score::BeatsPerPhrase / 2;
+
+		return ActEnergy[Act] + (bIsDrop ? (bIsQuiet ? QuietDropEnergy : DropEnergy) : 0.0);
+	}
+
+	FTrackPose PoseAt(const FTrackCharacter& Track, const double ShowSeconds, const FCrowdState& Desk)
+	{
+		const double Beats = HeardBeats(Track, ShowSeconds);
+		const int32 Beat = FMath::Clamp(FMath::FloorToInt32(Beats), 0, ShowBeats - 1);
+		const FDecision Now = Decide(Track, Beat, Desk);
+		const FDecision Before = Decide(Track, (Beat + ShowBeats - 1) % ShowBeats, Desk);
+		const double Change = FMath::Clamp((Beats - Beat) / ChangeBeats, 0.0, 1.0);
+		const double Eased = FMath::InterpEaseInOut(0.0, 1.0, Change, 2.0);
+		const double Bodies = Beats + Track.PhaseBeats;
+
+		FTrackPose Pose;
+		Pose.Body = Now.Body;
+		Pose.PreviousBody = Before.Body;
+		Pose.BodyChange = Now.Body == Before.Body ? 1.0 : Change;
+		Pose.BodyBeat = Now.Body == EPerihelionCrowdMotion::Bounce && Track.bIsHalfTime ? 0.5 * Bodies : Bodies;
+		Pose.Arms = Now.ArmsWeight > 0.0 ? Now.Arms : Before.Arms;
+		Pose.ArmsBeat = Bodies;
+		Pose.ArmsWeight = Now.ArmsWeight == Before.ArmsWeight ? Now.ArmsWeight : FMath::Lerp(Before.ArmsWeight, Now.ArmsWeight, Eased);
+		Pose.ScreenLevel = Track.bHoldsPhone && Pose.Arms == EPerihelionCrowdMotion::PhoneUp ? Pose.ArmsWeight : 0.0;
+
+		return Pose;
+	}
+}

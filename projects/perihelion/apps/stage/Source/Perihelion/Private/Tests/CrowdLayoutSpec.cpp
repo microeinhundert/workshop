@@ -1,0 +1,219 @@
+#include "Misc/AutomationTest.h"
+
+#include "Crowd/CrowdLayout.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+BEGIN_DEFINE_SPEC(FCrowdLayoutSpec, "Perihelion.CrowdLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/** The cast's standing heights the specs lay the crowd for: a taller and a shorter body. */
+static constexpr double BodyHeights[] = {1.80, 1.67};
+
+/** A millimetre, the tolerance a viewer could see on a placement. */
+static constexpr double Millimetre = 0.001;
+
+TArray<Perihelion::CrowdLayout::FPerson> Crowd;
+
+/** How many people stand on a square metre of a rectangle of the floor. */
+double DensityIn(const double MinimumX, const double MaximumX, const double MinimumZ, const double MaximumZ) const
+{
+	int32 Count = 0;
+
+	for (const Perihelion::CrowdLayout::FPerson& Person : Crowd)
+	{
+		Count += Person.Position.X >= MinimumX && Person.Position.X < MaximumX && Person.Position.Z >= MinimumZ && Person.Position.Z < MaximumZ ? 1 : 0;
+	}
+
+	return Count / ((MaximumX - MinimumX) * (MaximumZ - MinimumZ));
+}
+
+END_DEFINE_SPEC(FCrowdLayoutSpec)
+
+void FCrowdLayoutSpec::Define()
+{
+	using namespace Perihelion::CrowdLayout;
+
+	BeforeEach([this]() {
+		if (Crowd.IsEmpty())
+		{
+			Crowd = Lay(2026, BodyHeights);
+		}
+	});
+
+	Describe(TEXT("The floor"), [this]() {
+		It(TEXT("stands the design's 7,198 people"), [this]() {
+			TestEqual(TEXT("People"), Crowd.Num(), 7198);
+		});
+
+		It(TEXT("keeps everyone between the barrier, the back edge and the side walls, feet on the floor or the rake"), [this]() {
+			for (const FPerson& Person : Crowd)
+			{
+				const FVector& Feet = Person.Position;
+
+				if (FMath::Abs(Feet.X) > HalfWidth || Feet.Z < FrontEdge || Feet.Z > BackEdge || !FMath::IsNearlyEqual(Feet.Y, FMath::Max(0.0, Feet.Z - 49.0) * 0.076, Millimetre))
+				{
+					AddError(FString::Printf(TEXT("A person stands at %s"), *Feet.ToString()));
+
+					return;
+				}
+			}
+		});
+
+		It(TEXT("leaves the Views' clearings free"), [this]() {
+			for (const FPerson& Person : Crowd)
+			{
+				for (const FClearing& Clearing : Clearings)
+				{
+					TestFalse(FString::Printf(TEXT("A person at %s in the clearing at %.2f %.2f"), *Person.Position.ToString(), Clearing.X, Clearing.Z), Clearing.Contains(Person.Position.X, Person.Position.Z));
+				}
+			}
+
+			TestTrue(TEXT("The In crowd lens's place is a clearing"), Clearings[0].Contains(0.0, 27.0));
+		});
+
+		It(TEXT("keeps everyone 42 cm from everyone else"), [this]() {
+			for (int32 First = 0; First < Crowd.Num(); ++First)
+			{
+				for (int32 Second = First + 1; Second < Crowd.Num(); ++Second)
+				{
+					const double Distance = FVector2D::Distance(FVector2D(Crowd[First].Position.X, Crowd[First].Position.Z), FVector2D(Crowd[Second].Position.X, Crowd[Second].Position.Z));
+
+					if (Distance < MinimumSpacing)
+					{
+						AddError(FString::Printf(TEXT("People %d and %d stand %.3f m apart"), First, Second, Distance));
+
+						return;
+					}
+				}
+			}
+		});
+	});
+
+	Describe(TEXT("The crowd's structure"), [this]() {
+		It(TEXT("packs the barrier and thins toward the back"), [this]() {
+			const double AtBarrier = DensityIn(-15.0, 15.0, 6.8, 11.0);
+			const double Middle = DensityIn(-15.0, 15.0, 30.0, 40.0);
+			const double Back = DensityIn(-15.0, 15.0, 60.0, 70.0);
+			TestTrue(FString::Printf(TEXT("%.2f a square metre at the barrier, at least 2.5"), AtBarrier), AtBarrier >= 2.5);
+			TestTrue(FString::Printf(TEXT("%.2f in the middle, between the barrier's %.2f and the back's %.2f"), Middle, AtBarrier, Back), AtBarrier > Middle && Middle > Back);
+			TestTrue(FString::Printf(TEXT("%.2f a square metre at the back, at most 1.5"), Back), Back <= 1.5);
+		});
+
+		It(TEXT("stands people more loosely toward the side walls"), [this]() {
+			const double Centre = DensityIn(-10.0, 10.0, 20.0, 50.0);
+			const double Sides = DensityIn(-30.4, -24.0, 20.0, 50.0) / 2.0 + DensityIn(24.0, 30.4, 20.0, 50.0) / 2.0;
+			TestTrue(FString::Printf(TEXT("%.2f a square metre at the sides, under the centre's %.2f"), Sides, Centre), Sides < 0.85 * Centre);
+		});
+
+		It(TEXT("brings people in small groups that stand together"), [this]() {
+			TMap<int32, TArray<FVector>> Groups;
+
+			for (const FPerson& Person : Crowd)
+			{
+				Groups.FindOrAdd(Person.Group).Add(Person.Position);
+			}
+
+			const double MeanSize = static_cast<double>(Crowd.Num()) / Groups.Num();
+			TestTrue(FString::Printf(TEXT("A group of %.2f on average, from 1.8 to 3"), MeanSize), MeanSize >= 1.8 && MeanSize <= 3.0);
+
+			for (const TPair<int32, TArray<FVector>>& Group : Groups)
+			{
+				for (const FVector& Member : Group.Value)
+				{
+					if (FVector::Distance(Member, Group.Value[0]) > 2.0)
+					{
+						AddError(FString::Printf(TEXT("Group %d spreads %.2f m"), Group.Key, FVector::Distance(Member, Group.Value[0])));
+
+						return;
+					}
+				}
+			}
+		});
+
+		It(TEXT("turns most people to the stage and some to each other"), [this]() {
+			int32 TowardStage = 0;
+			int32 TurnedAway = 0;
+
+			TestEqual(TEXT("Straight ahead on the centre line"), FacingStage(0.0, 20.0), 0.0, 0.01);
+			TestEqual(TEXT("Toward the audience's left from its right"), FacingStage(28.0, 20.0), 45.0, 0.01);
+
+			for (const FPerson& Person : Crowd)
+			{
+				const double Away = FMath::Abs(FMath::FindDeltaAngleDegrees(FacingStage(Person.Position.X, Person.Position.Z), Person.Facing));
+				TowardStage += Away <= 30.0 ? 1 : 0;
+				TurnedAway += Away > 45.0 ? 1 : 0;
+			}
+
+			TestTrue(FString::Printf(TEXT("%d of %d within 30 degrees of the stage"), TowardStage, Crowd.Num()), TowardStage >= 0.8 * Crowd.Num());
+			TestTrue(FString::Printf(TEXT("%d turned more than 45 degrees away, at least 2%%"), TurnedAway), TurnedAway >= 0.02 * Crowd.Num());
+		});
+	});
+
+	Describe(TEXT("The people"), [this]() {
+		It(TEXT("draws both bodies and adult heights about each"), [this]() {
+			int32 Taller = 0;
+
+			for (const FPerson& Person : Crowd)
+			{
+				Taller += Person.Body == 0 ? 1 : 0;
+
+				if (Person.Body < 0 || Person.Body > 1 || Person.Height < 1.45 || Person.Height > 2.05 || Person.Build < 0.85 || Person.Build > 1.2)
+				{
+					AddError(FString::Printf(TEXT("A person of body %d, %.2f m tall, %.2f broad"), Person.Body, Person.Height, Person.Build));
+
+					return;
+				}
+			}
+
+			TestTrue(FString::Printf(TEXT("%d of the taller body, about half"), Taller), FMath::Abs(Taller - Crowd.Num() / 2) < Crowd.Num() / 20);
+		});
+
+		It(TEXT("puts a phone in about a fifth of the hands, its screen dark until raised"), [this]() {
+			int32 Phones = 0;
+
+			for (const FPerson& Person : Crowd)
+			{
+				Phones += Person.bHoldsPhone ? 1 : 0;
+				TestEqual(TEXT("A screen's level at rest"), Person.Look[static_cast<int32>(EPerihelionCrowdLook::ScreenLevel)], 0.0f);
+			}
+
+			TestTrue(FString::Printf(TEXT("%d phones"), Phones), Phones > 0.15 * Crowd.Num() && Phones < 0.28 * Crowd.Num());
+		});
+
+		It(TEXT("dresses the crowd mostly dark and muted, with few saturated tops"), [this]() {
+			int32 Dark = 0;
+			int32 Saturated = 0;
+
+			for (const FPerson& Person : Crowd)
+			{
+				const FLinearColor Top(Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopRed)], Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopGreen)], Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopBlue)]);
+				// Judged as the eye sees it, in sRGB: dark below a quarter of white, vivid where saturated and bright enough to read as a colour.
+				const FColor Encoded = Top.ToFColorSRGB();
+				const FLinearColor Hsv = FLinearColor(Encoded.R / 255.0f, Encoded.G / 255.0f, Encoded.B / 255.0f).LinearRGBToHSV();
+				Dark += Hsv.B < 0.25f ? 1 : 0;
+				Saturated += Hsv.G > 0.65f && Hsv.B > 0.35f ? 1 : 0;
+			}
+
+			TestTrue(FString::Printf(TEXT("%d dark tops, at least 40%%"), Dark), Dark >= 0.4 * Crowd.Num());
+			TestTrue(FString::Printf(TEXT("%d saturated tops, at most 10%%"), Saturated), Saturated <= 0.1 * Crowd.Num());
+		});
+	});
+
+	Describe(TEXT("The seed"), [this]() {
+		It(TEXT("lays the same crowd for the same seed and another for another"), [this]() {
+			const TArray<FPerson> Again = Lay(2026, BodyHeights);
+			const TArray<FPerson> Other = Lay(2027, BodyHeights);
+			bool bIsSame = Again.Num() == Crowd.Num();
+
+			for (int32 Index = 0; bIsSame && Index < Crowd.Num(); ++Index)
+			{
+				bIsSame = Again[Index].Position == Crowd[Index].Position && Again[Index].Facing == Crowd[Index].Facing && Again[Index].Height == Crowd[Index].Height && Again[Index].Look == Crowd[Index].Look;
+			}
+
+			TestTrue(TEXT("The same seed's crowd"), bIsSame);
+			TestNotEqual(TEXT("Another seed's first person"), Other[0].Position, Crowd[0].Position);
+		});
+	});
+}
+
+#endif
