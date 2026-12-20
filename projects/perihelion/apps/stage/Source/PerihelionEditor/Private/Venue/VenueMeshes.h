@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-#include "Kernel/DynamicMeshAssetWriter.h"
+#include "Kernel/PlanMesh.h"
 
 /** Every mesh the venue step writes and the venue part places. */
 namespace Perihelion::VenueMeshes

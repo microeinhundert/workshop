@@ -67,6 +67,18 @@ namespace Perihelion::StageAssets
 		return FString();
 	}
 
+	bool IsLaidOutOnFace(const FStringView Material)
+	{
+		const auto Names = [Material](const TCHAR* const Candidate) {
+			return Material.Equals(Candidate);
+		};
+		const auto NamesFinish = [Material](const EFinish Finish) {
+			return Material.Equals(FinishMaterial(Finish));
+		};
+
+		return Algo::AnyOf(FaceLayoutMaterials, Names) || Algo::AnyOf(FaceLayoutFinishes, NamesFinish);
+	}
+
 	bool IsEmissiveLightSource(const FStringView Mesh)
 	{
 		return Algo::AnyOf(EmissiveLightSourceMeshes, [Mesh](const TCHAR* const Candidate) {

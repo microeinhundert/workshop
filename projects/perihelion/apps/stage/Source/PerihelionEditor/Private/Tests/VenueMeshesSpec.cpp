@@ -1,9 +1,12 @@
 #include "DynamicMesh/DynamicMesh3.h"
+#include "DynamicMesh/DynamicMeshAttributeSet.h"
 #include "Misc/AutomationTest.h"
 #include "StaticMeshAttributes.h"
 
 #include "Kernel/DynamicMeshAssetWriter.h"
 #include "StageAssets.h"
+#include "StageSpace.h"
+#include "Tests/MeshFacts.h"
 #include "Venue/VenueMeshes.h"
 #include "Venue/VenueModels.h"
 #include "VenueLayout.h"
@@ -11,14 +14,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 BEGIN_DEFINE_SPEC(FVenueMeshesSpec, "Perihelion.VenueMeshes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
-
-/** A model's bounds in the stage plan, in metres. */
-static FBox PlanBounds(const Perihelion::FPlanModel& Model)
-{
-	const UE::Geometry::FAxisAlignedBox3d Bounds = Model.Mesh().GetBounds();
-
-	return FBox(Bounds.Min / 100.0, Bounds.Max / 100.0);
-}
 
 /** The catalogue's mesh of a name. */
 static const Perihelion::FPlanMesh* FindMesh(const TArray<Perihelion::FPlanMesh>& Catalogue, const FString& Name)
@@ -31,8 +26,7 @@ static const Perihelion::FPlanMesh* FindMesh(const TArray<Perihelion::FPlanMesh>
 /** The slot names a catalogue's mesh draws with, as the asset will have them. */
 static TArray<FName> SlotNames(const Perihelion::FPlanMesh& Mesh)
 {
-	const Perihelion::FPlanModel Model = Mesh.Model();
-	TValueOrError<FMeshDescription, FString> Description = Perihelion::DynamicMeshAssetWriter::ToMeshDescription(Model.InWorld(Mesh.Slots), Mesh.Slots);
+	TValueOrError<FMeshDescription, FString> Description = Perihelion::DynamicMeshAssetWriter::ToMeshDescription(Mesh.Model().InWorld(Mesh.Slots), Mesh.Slots);
 	TArray<FName> Names;
 
 	if (Description.HasValue())
@@ -63,14 +57,13 @@ void FVenueMeshesSpec::Define()
 	using namespace Perihelion;
 
 	Describe(TEXT("Truss"), [this]() {
-		It(TEXT("is as long as its kind and as deep as its section with its chords"), [this]() {
-			const VenueLayout::FTrussSection Section = VenueLayout::TrussSection(VenueLayout::ETrussSection::Standard);
-			const FBox Bounds = PlanBounds(VenueModels::Truss({.Length = 9.0}));
-			const double Coupler = 1.3 * Section.ChordRadius;
+		It(TEXT("is as long as its kind, 61.4 cm tall over its couplers and 65.4 cm deep over them, its spigot pins standing out of them"), [this]() {
+			// The standard section: chords 52 by 56 cm apart between centres, its couplers 93.6 mm across, its pins 12 mm out of them with their heads.
+			const FBox Bounds = Perihelion::MeshFacts::PlanBounds(VenueModels::Truss({.Length = 9.0}));
 
 			TestEqual(TEXT("Length"), Bounds.GetSize().X, 9.0, 0.001);
-			TestEqual(TEXT("Height"), Bounds.GetSize().Y, Section.Height + 2.0 * Coupler, 0.001);
-			TestEqual(TEXT("Depth"), Bounds.GetSize().Z, Section.Depth + 2.0 * Coupler, 0.001);
+			TestEqual(TEXT("Height"), Bounds.GetSize().Y, 0.6136, 0.001);
+			TestTrue(FString::Printf(TEXT("Depth %.4f over the couplers and the pins' heads"), Bounds.GetSize().Z), Bounds.GetSize().Z > 0.6536 && Bounds.GetSize().Z < 0.6536 + 2.0 * 0.025);
 			TestEqual(TEXT("Centred"), Bounds.GetCenter(), FVector::ZeroVector, 0.001);
 		});
 
@@ -82,7 +75,7 @@ void FVenueMeshesSpec::Define()
 
 	Describe(TEXT("PA cabinet"), [this]() {
 		It(TEXT("is 1.62 m across its locking pins, 55.3 cm tall and 1.09 m deep from its feet to its grille's screws"), [this]() {
-			const FBox Bounds = PlanBounds(VenueModels::PaCabinet());
+			const FBox Bounds = Perihelion::MeshFacts::PlanBounds(VenueModels::PaCabinet());
 
 			TestEqual(TEXT("Width"), Bounds.GetSize().X, 1.622, 0.001);
 			TestEqual(TEXT("Height"), Bounds.GetSize().Y, 0.553, 0.001);
@@ -93,7 +86,7 @@ void FVenueMeshesSpec::Define()
 
 	Describe(TEXT("Hall"), [this]() {
 		It(TEXT("runs from its upstage end to a metre behind the back wall, its walls rising to the ceiling's top"), [this]() {
-			const FBox Bounds = PlanBounds(VenueModels::Hall());
+			const FBox Bounds = Perihelion::MeshFacts::PlanBounds(VenueModels::Hall());
 
 			TestEqual(TEXT("Top"), Bounds.Max.Y, VenueLayout::CeilingHeight + 0.3, 0.001);
 			TestEqual(TEXT("Hall's far end"), Bounds.Max.Z, VenueLayout::HallEnd, 0.001);
@@ -102,6 +95,34 @@ void FVenueMeshesSpec::Define()
 
 		It(TEXT("draws the floor, walls, ceiling and black trim with their own materials"), [this]() {
 			TestEqual(TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::HallMesh), TArray<FName>{StageAssets::FloorMaterial, StageAssets::WallMaterial, StageAssets::CeilingMaterial, StageAssets::BlackMaterial});
+		});
+	});
+
+	Describe(TEXT("Platform"), [this]() {
+		It(TEXT("draws its panels' tops as the deck, its lip's nosing as rubber and the rest black"), [this]() {
+			TestEqual(TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::PlatformMesh), TArray<FName>{StageAssets::BlackMaterial, StageAssets::DeckMaterial, StageAssets::RubberMaterial});
+		});
+
+		It(TEXT("lays the deck's top 1.47 m above the floor, out to the apron's edge"), [this]() {
+			const FPlanModel Platform = VenueModels::Platform();
+			const UE::Geometry::FDynamicMesh3& Mesh = Platform.Mesh();
+			FBox Deck(ForceInit);
+
+			for (const int32 Triangle : Mesh.TriangleIndicesItr())
+			{
+				if (Mesh.Attributes()->GetMaterialID()->GetValue(Triangle) == static_cast<int32>(VenueModels::EPlatformSurface::Deck))
+				{
+					const UE::Geometry::FIndex3i Corners = Mesh.GetTriangle(Triangle);
+					Deck += Mesh.GetVertex(Corners.A) / StageSpace::CentimetresPerMetre;
+					Deck += Mesh.GetVertex(Corners.B) / StageSpace::CentimetresPerMetre;
+					Deck += Mesh.GetVertex(Corners.C) / StageSpace::CentimetresPerMetre;
+				}
+			}
+
+			TestEqual(TEXT("The deck's top"), Deck.Max.Y, 1.47, 0.0005);
+			TestEqual(TEXT("The deck's flatness"), Deck.Max.Y - Deck.Min.Y, 0.0, 0.0005);
+			TestEqual(TEXT("Its downstage edge, within its panels' rounding"), Deck.Max.Z, VenueLayout::ApronEdge, 0.005);
+			TestEqual(TEXT("Its width, within its panels' rounding"), Deck.GetSize().X, 83.0, 0.01);
 		});
 	});
 

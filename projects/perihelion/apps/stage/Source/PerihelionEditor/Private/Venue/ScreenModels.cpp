@@ -37,7 +37,7 @@ namespace Perihelion::VenueModels
 		{
 			const double Height = FirstBalconyHeight + BalconySpacing * Balcony;
 
-			Screens.Block(FVector(0.0, Height + 0.52, BackWall - 0.52), FVector(88.0, 0.045, 0.04), 0.0, Strip);
+			Screens.Block(FVector(0.0, Height + 0.52, BackWall - 0.52), FVector(BackBalconyWidth, 0.045, 0.04), 0.0, Strip);
 
 			for (const double Side : {-1.0, 1.0})
 			{
@@ -63,7 +63,7 @@ namespace Perihelion::VenueModels
 	FPlanModel RailScreen()
 	{
 		FPlanModel Screen = FPlanModel::ForStructure();
-		Screen.Plane(FVector2D(8.95, 0.8), FTransform(FVector(0.0, 0.72, 0.3)), 0);
+		Screen.Plane(RailScreenSize, FTransform(RailScreenCentre), 0);
 
 		return Screen;
 	}
@@ -71,8 +71,8 @@ namespace Perihelion::VenueModels
 	FPlanModel BattenScreen()
 	{
 		FPlanModel Screens = FPlanModel::ForStructure();
-		Screens.Plane(FVector2D(8.96, 0.98), FTransform(FVector(0.0, 0.15, 0.56)), 0);
-		Screens.Plane(FVector2D(8.96, 0.98), FTransform(Backward, FVector(0.0, 0.15, -0.56)), 0);
+		Screens.Plane(BattenScreenSize, FTransform(BattenScreenCentre), 0);
+		Screens.Plane(BattenScreenSize, FTransform(Backward, FVector(BattenScreenCentre.X, BattenScreenCentre.Y, -BattenScreenCentre.Z)), 0);
 
 		return Screens;
 	}

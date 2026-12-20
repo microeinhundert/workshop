@@ -15,7 +15,7 @@ namespace Perihelion
 {
 	/**
 	 * One run of the Generator: creates each asset in its own package, finds the assets a step needs (written earlier in the run or, when a run writes only some steps, read from `Content/`), and
-	 * saves everything once the steps are done. An asset is written whole each run: its earlier file is deleted when its package is created, so nothing of an earlier run lingers in it.
+	 * saves everything once the steps are done. An asset is written whole each run: its earlier file is replaced only when the new one is saved, so a run that fails leaves `Content/` as the earlier run wrote it.
 	 */
 	class FGeneratorContext
 	{
@@ -56,20 +56,23 @@ namespace Perihelion
 		UMaterialParameterCollection* FindShowCollection();
 
 		/**
-		 * Saves every asset the run created since the last call, once every shader and mesh build they wait on has finished, and deletes the run's maps. Fails, saying why, at a material that does
-		 * not compile or a package the engine cannot write.
+		 * Saves every asset the run created since the last call, once every shader and mesh build they wait on has finished, and deletes the run's maps. Fails, saying why and saving none of them,
+		 * where a material or a material instance's own permutation does not compile, and at a package the engine cannot write.
 		 */
 		TValueOrError<void, FString> SaveAll();
+
+		/** Deletes every package file under the content folders (such as `/Game/Generated`) that the run has not saved: what an earlier run wrote and this one no longer does. Fails, naming the file, where one cannot be deleted. */
+		TValueOrError<void, FString> RemoveUnsaved(TConstArrayView<const TCHAR*> Folders) const;
 
 		/** A GUID that a key always gives, for the identities the engine would otherwise draw at random (packages, parameters, materials' states), so the same run writes the same bytes. */
 		static FGuid StableGuid(FStringView Key);
 
 	private:
-		/** Creates a package at a path, deleting the file of an earlier run. */
+		/** Creates a package at a path, giving it a GUID its path derives; an asset of the same name an earlier `Find` loaded gives way to the new one. */
 		UPackage& CreateAssetPackage(const FString& PackageName);
 
-		/** Saves an asset's package to its file under `Content/`. */
-		static TValueOrError<void, FString> Save(UObject& Asset);
+		/** Saves an asset's package to its file under `Content/`, replacing the earlier run's. */
+		TValueOrError<void, FString> Save(UObject& Asset);
 
 		/** The run's assets, kept from the garbage collector until the run ends. */
 		TArray<TStrongObjectPtr<UObject>> Assets;
@@ -79,5 +82,8 @@ namespace Perihelion
 
 		/** The run's maps, which are deleted once saved. */
 		TArray<TStrongObjectPtr<UWorld>> Maps;
+
+		/** The full paths of the files the run has saved, which `RemoveUnsaved` keeps. */
+		TSet<FString> SavedFiles;
 	};
 }

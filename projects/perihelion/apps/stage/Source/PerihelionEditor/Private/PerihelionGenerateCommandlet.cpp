@@ -1,9 +1,7 @@
 #include "PerihelionGenerateCommandlet.h"
 
-#include "HAL/FileManager.h"
 #include "Logging/StructuredLog.h"
 #include "Misc/Parse.h"
-#include "Misc/Paths.h"
 
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
@@ -13,8 +11,8 @@ DEFINE_LOG_CATEGORY(LogPerihelionGenerate);
 
 namespace
 {
-	/** The folders under `Content/` the Generator writes and owns: its assets and its maps. */
-	const TCHAR* const GeneratedFolders[] = {TEXT("Generated"), TEXT("Maps")};
+	/** The content folders the Generator writes and owns: its assets and its maps. */
+	const TCHAR* const GeneratedFolders[] = {TEXT("/Game/Generated"), TEXT("/Game/Maps")};
 }
 
 UPerihelionGenerateCommandlet::UPerihelionGenerateCommandlet()
@@ -46,22 +44,6 @@ int32 UPerihelionGenerateCommandlet::Main(const FString& Params)
 		return 1;
 	}
 
-	// A whole run starts from nothing, so an asset the code no longer writes does not linger; a run of some steps keeps the others' assets, which its steps may read.
-	if (Only.IsEmpty())
-	{
-		for (const TCHAR* const Folder : GeneratedFolders)
-		{
-			const FString Path = FPaths::Combine(FPaths::ProjectContentDir(), Folder);
-
-			if (!IFileManager::Get().DeleteDirectory(*Path, false, true))
-			{
-				UE_LOGFMT(LogPerihelionGenerate, Error, "The Generator could not clear {Path}.", Path);
-
-				return 1;
-			}
-		}
-	}
-
 	Perihelion::FGeneratorContext Context;
 
 	for (const Perihelion::FGeneratorStep& Step : Plan.GetValue())
@@ -82,6 +64,20 @@ int32 UPerihelionGenerateCommandlet::Main(const FString& Params)
 		if (Saved.HasError())
 		{
 			UE_LOGFMT(LogPerihelionGenerate, Error, "The step {Step} could not save: {Reason}", Step.Name, Saved.GetError());
+
+			return 1;
+		}
+	}
+
+	// A whole run leaves nothing it no longer writes: once every step has saved, the files under the Generator's folders that no step saved are an earlier run's and are deleted. A run of some
+	// steps keeps the others' assets, which its steps may read.
+	if (Only.IsEmpty())
+	{
+		const TValueOrError<void, FString> Removed = Context.RemoveUnsaved(GeneratedFolders);
+
+		if (Removed.HasError())
+		{
+			UE_LOGFMT(LogPerihelionGenerate, Error, "The Generator could not remove an earlier run's asset: {Reason}", Removed.GetError());
 
 			return 1;
 		}

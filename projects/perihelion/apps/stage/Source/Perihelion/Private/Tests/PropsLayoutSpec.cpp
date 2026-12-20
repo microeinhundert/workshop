@@ -48,9 +48,9 @@ void FPropsLayoutSpec::Define()
 			TestEqual(TEXT("Ladder shelves"), LadderShelves().Num(), 26);
 		});
 
-		It(TEXT("sets each pad 56.1 cm under its head's pivot and each shelf over its ladder head"), [this]() {
-			TestPlace(TEXT("The first base pad"), BasePads()[0], FVector(-38.4, 1.464, 5.0));
-			TestPlace(TEXT("The back row's last pad"), BasePads().Last(), FVector(16.24, 2.724, -14.53));
+		It(TEXT("sets each pad 56.8 cm under its head's pivot, its top under the head's feet, and each shelf over its ladder head"), [this]() {
+			TestPlace(TEXT("The first base pad"), BasePads()[0], FVector(-38.4, 1.457, 5.0));
+			TestPlace(TEXT("The back row's last pad"), BasePads().Last(), FVector(16.24, 2.717, -14.53));
 			TestPlace(TEXT("Stage left's top shelf"), LadderShelves()[12], FVector(-22.96, 15.799, 0.729));
 		});
 	});

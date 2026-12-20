@@ -1,19 +1,18 @@
 #include "Kernel/PlanModel.h"
 
-#include "Algo/Find.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAttributeSet.h"
+#include "DynamicMesh/MeshTransforms.h"
 #include "GeometryScript/MeshBasicEditFunctions.h"
 #include "GeometryScript/MeshModelingFunctions.h"
 #include "GeometryScript/MeshNormalsFunctions.h"
-#include "GeometryScript/MeshPolygroupFunctions.h"
 #include "GeometryScript/MeshPrimitiveFunctions.h"
 #include "Math/InterpCurve.h"
-#include "Parameterization/DynamicMeshUVEditor.h"
 #include "UDynamicMesh.h"
 
+#include "Kernel/SurfaceLayout.h"
 #include "Kernel/TransientDynamicMesh.h"
-#include "StageAssets.h"
+#include "Kernel/TubeSweep.h"
 #include "StageSpace.h"
 
 namespace Perihelion
@@ -23,20 +22,14 @@ namespace Perihelion
 		/** The model's unit: the plan's metres are modelled as centimetres, the unit Geometry Script's tolerances are made for. */
 		constexpr double Unit = StageSpace::CentimetresPerMetre;
 
-		/** The angle beyond which a modelled edge is hard: its faces keep normals of their own, a rounded block rounds it and a turned piece keeps it. */
+		/** The angle beyond which a modelled edge is hard: its faces keep normals of their own, and a turned piece keeps it. */
 		constexpr float HardEdgeDegrees = 40.0f;
 
-		/** A cable's sides: about one per 3 mm of its circumference, 8 to 16. */
-		int32 CableSides(const double Radius)
-		{
-			return FMath::Clamp(FMath::CeilToInt32(UE_TWO_PI * Radius / 0.003), 8, 16);
-		}
+		/** The fewest faces a rounded edge turns through: a quarter turn in three keeps each step (30°) below the hard edge angle, so the round shades smooth. */
+		constexpr int32 LeastRoundFaces = 3;
 
-		/** A ring's sides around its tube: about one per 2 mm of the tube's circumference, 8 to 24. */
-		int32 TubeSides(const double TubeRadius)
-		{
-			return FMath::Clamp(FMath::CeilToInt32(UE_TWO_PI * TubeRadius / 0.002), 8, 24);
-		}
+		/** The deepest a curve's span is halved while it is sampled: a span is never cut into more than 2^12 chords. */
+		constexpr int32 MostHalvings = 12;
 
 		FGeometryScriptPrimitiveOptions PrimitiveOptions(const int32 Material, const EGeometryScriptPrimitivePolygroupMode Polygroups = EGeometryScriptPrimitivePolygroupMode::PerFace)
 		{
@@ -60,53 +53,34 @@ namespace Perihelion
 		}
 
 		/** Gives every triangle of a mesh a material id: the revolve keeps none of its options'. */
-		void SetMaterialId(UDynamicMesh& Mesh, const int32 Material)
+		void SetMaterialId(UE::Geometry::FDynamicMesh3& Mesh, const int32 Material)
 		{
-			Mesh.EditMesh([Material](UE::Geometry::FDynamicMesh3& Edited) {
-				Edited.EnableAttributes();
+			if (!Mesh.Attributes()->HasMaterialID())
+			{
+				Mesh.Attributes()->EnableMaterialID();
+			}
 
-				if (!Edited.Attributes()->HasMaterialID())
-				{
-					Edited.Attributes()->EnableMaterialID();
-				}
-
-				for (const int32 Triangle : Edited.TriangleIndicesItr())
-				{
-					Edited.Attributes()->GetMaterialID()->SetValue(Triangle, Material);
-				}
-			});
+			for (const int32 Triangle : Mesh.TriangleIndicesItr())
+			{
+				Mesh.Attributes()->GetMaterialID()->SetValue(Triangle, Material);
+			}
 		}
 
-		/** Stretches a mesh's texture coordinates to run from 0 to 1 along both axes. */
-		void FitUvs(UDynamicMesh& Mesh)
+		/** How far a point lies from the segment between two others. */
+		template <typename TVector> double DistanceToSegment(const TVector& Point, const TVector& From, const TVector& To)
 		{
-			Mesh.EditMesh([](UE::Geometry::FDynamicMesh3& Edited) {
-				UE::Geometry::FDynamicMeshUVOverlay* const Uvs = Edited.HasAttributes() ? Edited.Attributes()->PrimaryUV() : nullptr;
+			const TVector Span = To - From;
+			const double SpanSquared = Span.SizeSquared();
+			const double Along = SpanSquared > 0.0 ? FMath::Clamp(TVector::DotProduct(Point - From, Span) / SpanSquared, 0.0, 1.0) : 0.0;
 
-				if (!Uvs || Uvs->ElementCount() == 0)
-				{
-					return;
-				}
-
-				FBox2f Bounds(ForceInit);
-
-				for (const int32 Element : Uvs->ElementIndicesItr())
-				{
-					Bounds += Uvs->GetElement(Element);
-				}
-
-				const FVector2f Size = Bounds.GetSize();
-				const FVector2f Scale(Size.X > UE_KINDA_SMALL_NUMBER ? 1.0f / Size.X : 1.0f, Size.Y > UE_KINDA_SMALL_NUMBER ? 1.0f / Size.Y : 1.0f);
-
-				for (const int32 Element : Uvs->ElementIndicesItr())
-				{
-					Uvs->SetElement(Element, (Uvs->GetElement(Element) - Bounds.Min) * Scale);
-				}
-			});
+			return (Point - (From + Span * Along)).Size();
 		}
 
-		/** A smooth curve through control points, the engine's automatic (Catmull-Rom) curve sampled about a step apart along each span, the first and last points kept. */
-		template <typename TCurve, typename TPoint, typename TVector> TArray<TVector> SmoothThrough(const TConstArrayView<TVector> Points, const double Step)
+		/**
+		 * A smooth curve through control points, the engine's automatic (Catmull-Rom) curve: each span halved until every chord keeps within a tolerance of the curve (checked at its middle and
+		 * quarters, so an S-bend is not mistaken for straight) and no longer than a step, every control point kept.
+		 */
+		template <typename TCurve, typename TPoint, typename TVector> TArray<TVector> SmoothThrough(const TConstArrayView<TVector> Points, const double Tolerance, const double Step)
 		{
 			TArray<TVector> Smooth;
 
@@ -126,36 +100,82 @@ namespace Perihelion
 
 			Curve.AutoSetTangents();
 
+			const auto At = [&Curve](const double Key) {
+				return Curve.Eval(static_cast<float>(Key), TVector::ZeroVector);
+			};
+			const auto Sample = [&At, &Smooth, Tolerance, Step](const auto& Self, const double From, const double To, const int32 Halvings) -> void {
+				const TVector Start = At(From);
+				const TVector End = At(To);
+				const double Width = To - From;
+				const double Stray = FMath::Max3(DistanceToSegment(At(From + 0.25 * Width), Start, End), DistanceToSegment(At(From + 0.5 * Width), Start, End), DistanceToSegment(At(From + 0.75 * Width), Start, End));
+
+				if (Halvings < MostHalvings && (Stray > Tolerance || (End - Start).Size() > Step))
+				{
+					Self(Self, From, From + 0.5 * Width, Halvings + 1);
+					Self(Self, From + 0.5 * Width, To, Halvings + 1);
+
+					return;
+				}
+
+				Smooth.Add(End);
+			};
+
+			Smooth.Add(Points[0]);
+
 			for (int32 Span = 0; Span + 1 < Points.Num(); ++Span)
 			{
-				const int32 Samples = FMath::Max(2, FMath::CeilToInt32((Points[Span + 1] - Points[Span]).Size() / Step));
-
-				for (int32 Sample = 0; Sample < Samples; ++Sample)
-				{
-					Smooth.Add(Curve.Eval(Span + static_cast<float>(Sample) / Samples));
-				}
+				Sample(Sample, Span, Span + 1, 0);
 			}
 
-			Smooth.Add(Points.Last());
-
 			return Smooth;
+		}
+
+		/** A cylinder's profile (centimetres) of a radius and a length up from 0, cut every step along it, its rims rounded with a radius in faces. */
+		TArray<FVector2D> RoundedCylinder(const double Radius, const double Length, const double EdgeRadius, const int32 RimFaces, const double Step)
+		{
+			const double Round = FMath::Min(EdgeRadius, 0.45 * FMath::Min(Length, Radius));
+			TArray<FVector2D> Profile;
+
+			for (int32 Face = 0; Face <= RimFaces; ++Face)
+			{
+				const double Angle = UE_HALF_PI * Face / RimFaces;
+				Profile.Add(FVector2D(Radius - Round + Round * FMath::Sin(Angle), Round - Round * FMath::Cos(Angle)));
+			}
+
+			const int32 Cuts = FMath::Max(1, FMath::CeilToInt32((Length - 2.0 * Round) / Step));
+
+			for (int32 Cut = 1; Cut < Cuts; ++Cut)
+			{
+				Profile.Add(FVector2D(Radius, Round + (Length - 2.0 * Round) * Cut / Cuts));
+			}
+
+			for (int32 Face = 0; Face <= RimFaces; ++Face)
+			{
+				const double Angle = UE_HALF_PI * Face / RimFaces;
+				Profile.Add(FVector2D(Radius - Round + Round * FMath::Cos(Angle), Length - Round + Round * FMath::Sin(Angle)));
+			}
+
+			return Profile;
 		}
 	}
 
 	FPlanModel FPlanModel::ForStructure()
 	{
-		return FPlanModel({.FacetLength = 0.012, .MinSides = 12, .MaxSides = 48, .EdgeRounds = 2});
+		return FPlanModel({.Tolerance = 0.0005, .LeastEdgeRadius = 0.003, .SegmentLength = 0.5});
 	}
 
 	FPlanModel FPlanModel::ForProp()
 	{
-		return FPlanModel({.FacetLength = 0.005, .MinSides = 16, .MaxSides = 384, .EdgeRounds = 3});
+		return FPlanModel({.Tolerance = 0.0001, .LeastEdgeRadius = 0.001, .SegmentLength = 0.5});
 	}
 
 	FPlanModel::FPlanModel(const FPlanModelDetail& Detail) : Detail(Detail), Target(MakeUnique<FTransientDynamicMesh>()), Piece(MakeUnique<FTransientDynamicMesh>())
 	{
+		check(Detail.Tolerance > 0.0 && Detail.LeastEdgeRadius > 0.0 && Detail.SegmentLength > 0.0);
+
 		Target->Get()->EditMesh([](UE::Geometry::FDynamicMesh3& Mesh) {
 			Mesh.EnableAttributes();
+			Mesh.Attributes()->SetNumUVLayers(SurfaceLayout::Layers);
 			Mesh.Attributes()->EnableMaterialID();
 		});
 	}
@@ -164,24 +184,47 @@ namespace Perihelion
 	FPlanModel::FPlanModel(FPlanModel&&) = default;
 	FPlanModel& FPlanModel::operator=(FPlanModel&&) = default;
 
+	int32 FPlanModel::FacesFor(const double Radius, const double Angle) const
+	{
+		// A chord across an arc of a radius strays from it by r (1 - cos(θ / 2)), so the widest arc a face may span is 2 acos(1 - tolerance / r).
+		const double Widest = 2.0 * FMath::Acos(FMath::Max(1.0 - Detail.Tolerance / FMath::Max(Radius, Detail.Tolerance), -1.0));
+
+		return FMath::Max(1, FMath::CeilToInt32(Angle / Widest));
+	}
+
 	int32 FPlanModel::SidesFor(const double Radius) const
 	{
-		const int32 Facets = FMath::CeilToInt32(UE_TWO_PI * Radius / Detail.FacetLength);
+		return FMath::Max(8, FMath::DivideAndRoundUp(FacesFor(Radius, UE_TWO_PI), 4) * 4);
+	}
 
-		return FMath::Clamp(FMath::DivideAndRoundUp(Facets, 4) * 4, Detail.MinSides, Detail.MaxSides);
+	int32 FPlanModel::RoundFaces(const double Radius) const
+	{
+		return FMath::Max(FacesFor(Radius, UE_HALF_PI), LeastRoundFaces);
 	}
 
 	void FPlanModel::AddPiece(const FTransform& Placement)
 	{
-		FitUvs(*Piece->Get());
 		UGeometryScriptLibrary_MeshBasicEditFunctions::AppendMesh(Target->Get(), Piece->Get(), Placement, false, FGeometryScriptAppendMeshOptions(), Target->Debug());
 		Piece->Get()->Reset();
 	}
 
+	void FPlanModel::Revolve(const TConstArrayView<FVector2D> Profile, const bool bIsCapped, const int32 Sides, const int32 Material, const FTransform& Placement)
+	{
+		FGeometryScriptRevolveOptions Options;
+		Options.bHardNormals = true;
+		Options.HardNormalAngle = HardEdgeDegrees;
+		UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendRevolvePath(Piece->Get(), PrimitiveOptions(Material), FTransform::Identity, TArray<FVector2D>(Profile.GetData(), Profile.Num()), Options, Sides, bIsCapped, Target->Debug());
+		Piece->Get()->EditMesh([Profile, Material](UE::Geometry::FDynamicMesh3& Mesh) {
+			SetMaterialId(Mesh, Material);
+			SurfaceLayout::LayOutRevolved(Mesh, Profile);
+		});
+		AddPiece(Placement);
+	}
+
 	void FPlanModel::Block(const FVector& Centre, const FVector& Size, const double EdgeRadius, const int32 Material, const FQuat& Rotation)
 	{
-		const double Radius = FMath::Max(0.0, FMath::Min(EdgeRadius, 0.45 * Size.GetMin()));
-		const FString Key = FString::Printf(TEXT("%.5f %.5f %.5f %.5f %d"), Size.X, Size.Y, Size.Z, Radius, Material);
+		const double Radius = FMath::Min(FMath::Max(EdgeRadius, Detail.LeastEdgeRadius), 0.45 * Size.GetMin());
+		const FBlockKey Key{.Size = Size, .Radius = Radius, .Material = Material};
 		TUniquePtr<FTransientDynamicMesh>* Made = Blocks.Find(Key);
 
 		if (!Made)
@@ -192,47 +235,22 @@ namespace Perihelion
 
 			UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendBox(Box, PrimitiveOptions(Material), FTransform::Identity, Dimensions.X, Dimensions.Y, Dimensions.Z, 0, 0, 0, EGeometryScriptPrimitiveOriginMode::Center, Target->Debug());
 
-			if (Radius > 0.0)
-			{
-				UGeometryScriptLibrary_MeshPolygroupFunctions::ComputePolygroupsFromAngleThreshold(Box, FGeometryScriptGroupLayer(), HardEdgeDegrees, 2, Target->Debug());
+			// The box's faces are its polygroups, so the bevel rounds every edge; it infers the new faces' material id from their neighbours and falls back to the one it is given where three
+			// faces meet.
+			FGeometryScriptMeshBevelOptions Bevel;
+			Bevel.BevelDistance = Radius * Unit;
+			Bevel.Subdivisions = RoundFaces(Radius) - 1;
+			Bevel.RoundWeight = 1.0f;
+			Bevel.bInferMaterialID = true;
+			Bevel.SetMaterialID = Material;
+			UGeometryScriptLibrary_MeshModelingFunctions::ApplyMeshPolygroupBevel(Box, Bevel, Target->Debug());
 
-				// The bevel infers the new faces' material id from their neighbours and falls back to the one it is given where three faces meet.
-				FGeometryScriptMeshBevelOptions Bevel;
-				Bevel.BevelDistance = Radius * Unit;
-				Bevel.Subdivisions = Detail.EdgeRounds;
-				Bevel.RoundWeight = 1.0f;
-				Bevel.bInferMaterialID = true;
-				Bevel.SetMaterialID = Material;
-				UGeometryScriptLibrary_MeshModelingFunctions::ApplyMeshPolygroupBevel(Box, Bevel, Target->Debug());
+			FGeometryScriptSplitNormalsOptions Split;
+			Split.OpeningAngleDeg = HardEdgeDegrees;
+			UGeometryScriptLibrary_MeshNormalsFunctions::ComputeSplitNormals(Box, Split, FGeometryScriptCalculateNormalsOptions(), Target->Debug());
 
-				FGeometryScriptSplitNormalsOptions Split;
-				Split.OpeningAngleDeg = HardEdgeDegrees;
-				UGeometryScriptLibrary_MeshNormalsFunctions::ComputeSplitNormals(Box, Split, FGeometryScriptCalculateNormalsOptions(), Target->Debug());
-			}
-
-			// Each face's texture coordinates run from 0 to 1 across it, u across and v down as a screen's content reads. The box projection over the block's own box, from its centre, puts every
-			// face within -0.5 to 0.5 whichever way it mirrors the face (it flips the faces that look down an axis), with v up the faces toward and away from the audience: a half lifts u into 0
-			// to 1, and v is turned over.
-			Box->EditMesh([&Dimensions](UE::Geometry::FDynamicMesh3& Edited) {
-				TArray<int32> Triangles;
-
-				for (const int32 Triangle : Edited.TriangleIndicesItr())
-				{
-					Triangles.Add(Triangle);
-				}
-
-				UE::Geometry::FDynamicMeshUVEditor Editor(&Edited, 0, true);
-				Editor.SetTriangleUVsFromBoxProjection(Triangles, [](const FVector3d& Position) {
-					return Position;
-				}, UE::Geometry::FFrame3d(), Dimensions, 2);
-
-				UE::Geometry::FDynamicMeshUVOverlay* const Uvs = Editor.GetOverlay();
-
-				for (const int32 Element : Uvs->ElementIndicesItr())
-				{
-					const FVector2f Uv = Uvs->GetElement(Element);
-					Uvs->SetElement(Element, FVector2f(Uv.X + 0.5f, 0.5f - Uv.Y));
-				}
+			Box->EditMesh([&Dimensions](UE::Geometry::FDynamicMesh3& Mesh) {
+				SurfaceLayout::LayOutBox(Mesh, Dimensions);
 			});
 			Made = &Blocks.Add(Key, MoveTemp(NewBlock));
 		}
@@ -243,61 +261,32 @@ namespace Perihelion
 	void FPlanModel::Rod(const FVector& Start, const FVector& End, const double Radius, const int32 Material, const int32 Sides)
 	{
 		const FVector Span = End - Start;
-		const int32 Segments = FMath::Max(1, FMath::CeilToInt32(Span.Size() / Detail.SegmentLength));
+		const double Round = FMath::Min(Detail.LeastEdgeRadius, 0.45 * Radius);
 
-		UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendCylinder(
-			Piece->Get(), PrimitiveOptions(Material), FTransform::Identity, Radius * Unit, Span.Size() * Unit, Sides > 0 ? Sides : SidesFor(Radius), Segments - 1, true, EGeometryScriptPrimitiveOriginMode::Base, Target->Debug());
-		AddPiece(AlongAxis(Start, Span));
+		Revolve(RoundedCylinder(Radius * Unit, Span.Size() * Unit, Round * Unit, RoundFaces(Round), Detail.SegmentLength * Unit), true, Sides > 0 ? Sides : SidesFor(Radius), Material, AlongAxis(Start, Span));
 	}
 
-	void FPlanModel::Drum(const FVector& Centre, const FVector& Axis, const double Radius, const double Thickness, const double EdgeRadius, const int32 Material, const int32 Sides)
+	void FPlanModel::Drum(const FVector& Centre, const FVector& Axis, const double Radius, const double Thickness, const double EdgeRadius, const int32 Material)
 	{
-		const double Half = 0.5 * Thickness;
-		const double Round = FMath::Min(EdgeRadius, 0.45 * FMath::Min(Thickness, Radius));
-		TArray<FVector2D> Profile;
+		const double Round = FMath::Max(EdgeRadius, Detail.LeastEdgeRadius);
 
-		if (Round <= 0.0)
-		{
-			Profile = {FVector2D(Radius, -Half), FVector2D(Radius, Half)};
-		}
-		else
-		{
-			for (int32 Step = 0; Step <= Detail.EdgeRounds + 1; ++Step)
-			{
-				const double Angle = UE_HALF_PI * Step / (Detail.EdgeRounds + 1);
-				Profile.Add(FVector2D(Radius - Round + Round * FMath::Sin(Angle), -Half + Round - Round * FMath::Cos(Angle)));
-			}
-
-			for (int32 Step = 0; Step <= Detail.EdgeRounds + 1; ++Step)
-			{
-				const double Angle = UE_HALF_PI * Step / (Detail.EdgeRounds + 1);
-				Profile.Add(FVector2D(Radius - Round + Round * FMath::Cos(Angle), Half - Round + Round * FMath::Sin(Angle)));
-			}
-		}
-
-		for (FVector2D& Point : Profile)
-		{
-			Point *= Unit;
-		}
-
-		FGeometryScriptRevolveOptions Revolve;
-		Revolve.bHardNormals = true;
-		Revolve.HardNormalAngle = HardEdgeDegrees;
-		UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendRevolvePath(Piece->Get(), PrimitiveOptions(Material), FTransform::Identity, Profile, Revolve, Sides > 0 ? Sides : SidesFor(Radius), true, Target->Debug());
-		SetMaterialId(*Piece->Get(), Material);
-		AddPiece(AlongAxis(Centre, Axis));
+		Revolve(RoundedCylinder(Radius * Unit, Thickness * Unit, Round * Unit, RoundFaces(Round), Detail.SegmentLength * Unit), true, SidesFor(Radius), Material, AlongAxis(Centre - 0.5 * Thickness * Axis.GetSafeNormal(), Axis));
 	}
 
 	void FPlanModel::Ring(const FVector& Centre, const FVector& Axis, const double Radius, const double TubeRadius, const int32 Material)
 	{
 		UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendTorus(
-			Piece->Get(), PrimitiveOptions(Material), FTransform::Identity, FGeometryScriptRevolveOptions(), Radius * Unit, TubeRadius * Unit, SidesFor(Radius), TubeSides(TubeRadius), EGeometryScriptPrimitiveOriginMode::Center, Target->Debug());
+			Piece->Get(), PrimitiveOptions(Material), FTransform::Identity, FGeometryScriptRevolveOptions(), Radius * Unit, TubeRadius * Unit, SidesFor(Radius + TubeRadius), SidesFor(TubeRadius), EGeometryScriptPrimitiveOriginMode::Center, Target->Debug());
+		Piece->Get()->EditMesh([Radius, TubeRadius](UE::Geometry::FDynamicMesh3& Mesh) {
+			SurfaceLayout::LayOutTorus(Mesh, Radius * Unit, TubeRadius * Unit);
+		});
 		AddPiece(AlongAxis(Centre, Axis));
 	}
 
-	void FPlanModel::Turned(const FVector& Base, const FVector& Axis, const TConstArrayView<FVector2D> Profile, const int32 Material, const int32 Sides)
+	void FPlanModel::Turned(const FVector& Base, const FVector& Axis, const TConstArrayView<FVector2D> Profile, const int32 Material)
 	{
 		TArray<FVector2D> Path;
+		Path.Reserve(Profile.Num());
 		double Radius = 0.0;
 
 		for (const FVector2D& Point : Profile)
@@ -306,52 +295,28 @@ namespace Perihelion
 			Radius = FMath::Max(Radius, Point.X);
 		}
 
-		FGeometryScriptRevolveOptions Revolve;
-		Revolve.bHardNormals = true;
-		Revolve.HardNormalAngle = HardEdgeDegrees;
-		UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendRevolvePath(Piece->Get(), PrimitiveOptions(Material), FTransform::Identity, Path, Revolve, Sides > 0 ? Sides : SidesFor(Radius), false, Target->Debug());
-		SetMaterialId(*Piece->Get(), Material);
-		AddPiece(AlongAxis(Base, Axis));
+		Revolve(Path, false, SidesFor(Radius), Material, AlongAxis(Base, Axis));
 	}
 
 	void FPlanModel::Cable(const TConstArrayView<FVector> Points, const double Radius, const int32 Material)
 	{
-		const TArray<FVector> Curve = SmoothThrough<FInterpCurveVector, FInterpCurvePointVector>(Points, FMath::Max(4.0 * Radius, 0.01));
-		const int32 Count = CableSides(Radius);
-		TArray<FTransform> Path;
-		TArray<FVector2D> Section;
+		TArray<FVector3d> Line;
 
-		for (const FVector& Point : Curve)
+		for (const FVector& Point : Smooth(Points))
 		{
-			Path.Add(FTransform(Point * Unit));
+			Line.Add(Point * Unit);
 		}
 
-		for (int32 Side = 0; Side < Count; ++Side)
-		{
-			const double Angle = UE_TWO_PI * Side / Count;
-			Section.Add(FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * Radius * Unit);
-		}
-
-		// A miter limit above 1 has the sweep turn each section square to the curve, without twisting it.
-		UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendSweepPolygon(Piece->Get(), PrimitiveOptions(Material, EGeometryScriptPrimitivePolygroupMode::SingleGroup), FTransform::Identity, Section, Path, false, true, 1.0f, 1.0f, 0.0f, 1.5f, Target->Debug());
+		Piece->Get()->SetMesh(TubeSweep::Sweep(Line, Radius * Unit, SidesFor(Radius), Material));
 		AddPiece(FTransform::Identity);
 	}
 
 	void FPlanModel::Plane(const FVector2D& Size, const FTransform& Placement, const int32 Material, const int32 StepsAcross, const int32 StepsUp)
 	{
 		UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendRectangleXY(Piece->Get(), PrimitiveOptions(Material, EGeometryScriptPrimitivePolygroupMode::SingleGroup), FTransform::Identity, Size.X * Unit, Size.Y * Unit, StepsAcross, StepsUp, Target->Debug());
-
-		// The rectangle's v runs up its height; a screen's content reads it down.
-		Piece->Get()->EditMesh([](UE::Geometry::FDynamicMesh3& Edited) {
-			UE::Geometry::FDynamicMeshUVOverlay* const Uvs = Edited.Attributes()->PrimaryUV();
-
-			for (const int32 Element : Uvs->ElementIndicesItr())
-			{
-				const FVector2f Uv = Uvs->GetElement(Element);
-				Uvs->SetElement(Element, FVector2f(Uv.X, -Uv.Y));
-			}
+		Piece->Get()->EditMesh([&Size](UE::Geometry::FDynamicMesh3& Mesh) {
+			SurfaceLayout::LayOutBox(Mesh, FVector3d(Size.X, Size.Y, 0.0) * Unit);
 		});
-
 		AddPiece(InUnit(Placement));
 	}
 
@@ -372,42 +337,41 @@ namespace Perihelion
 		return Target->Get()->GetMeshRef();
 	}
 
-	UE::Geometry::FDynamicMesh3 FPlanModel::InWorld(const TConstArrayView<FMeshSlot> SlotsByMaterialId) const
+	UE::Geometry::FDynamicMesh3 FPlanModel::InWorld(const TConstArrayView<FMeshSlot> SlotsByMaterialId) &&
 	{
-		UE::Geometry::FDynamicMesh3 World(Mesh());
+		UE::Geometry::FDynamicMesh3 World = MoveTemp(*Target->Get()->ExtractMesh());
 		const UE::Geometry::FDynamicMeshMaterialAttribute* const MaterialIds = World.Attributes()->GetMaterialID();
-		TArray<int32> Surfaces;
+		UE::Geometry::FDynamicMeshUVOverlay* const Metres = World.Attributes()->GetUVLayer(SurfaceLayout::MetresLayer);
+		const UE::Geometry::FDynamicMeshUVOverlay* const PieceLayout = World.Attributes()->GetUVLayer(SurfaceLayout::PieceLayer);
+		TMap<int32, int32> Laid;
 
+		// A material laid out on faces reads the piece layout in the first layer, where every material reads.
 		for (const int32 Triangle : World.TriangleIndicesItr())
 		{
 			const int32 MaterialId = MaterialIds->GetValue(Triangle);
 
-			if (SlotsByMaterialId.IsValidIndex(MaterialId) && Algo::Find(StageAssets::SurfaceMaterials, SlotsByMaterialId[MaterialId].Material))
+			if (!SlotsByMaterialId.IsValidIndex(MaterialId) || SlotsByMaterialId[MaterialId].Layout != ETextureLayout::Face)
 			{
-				Surfaces.Add(Triangle);
+				continue;
 			}
+
+			const UE::Geometry::FIndex3i Elements = PieceLayout->GetTriangle(Triangle);
+			UE::Geometry::FIndex3i Copied;
+
+			for (int32 Corner = 0; Corner < 3; ++Corner)
+			{
+				const int32* const Known = Laid.Find(Elements[Corner]);
+				Copied[Corner] = Known ? *Known : Laid.Add(Elements[Corner], Metres->AppendElement(PieceLayout->GetElement(Elements[Corner])));
+			}
+
+			Metres->SetTriangle(Triangle, Copied);
 		}
 
-		if (!Surfaces.IsEmpty())
-		{
-			// A surface's patterns are sized in metres: its texture coordinates are the plan's metres, on the box face it faces most.
-			UE::Geometry::FDynamicMeshUVEditor Editor(&World, 0, true);
-			Editor.SetTriangleUVsFromBoxProjection(Surfaces, [](const FVector3d& Position) {
-				return Position;
-			}, UE::Geometry::FFrame3d(), FVector3d(Unit), 2);
-		}
-
-		for (const int32 Vertex : World.VertexIndicesItr())
-		{
-			World.SetVertex(Vertex, StageSpace::Direction(World.GetVertex(Vertex)));
-		}
-
-		UE::Geometry::FDynamicMeshNormalOverlay* const Normals = World.Attributes()->PrimaryNormals();
-
-		for (const int32 Element : Normals->ElementIndicesItr())
-		{
-			Normals->SetElement(Element, FVector3f(StageSpace::Direction(FVector(Normals->GetElement(Element)))));
-		}
+		MeshTransforms::ApplyTransform(World, [](const FVector3d& Position) {
+			return StageSpace::Direction(Position);
+		}, [](const FVector3f& Normal) {
+			return FVector3f(StageSpace::Direction(FVector(Normal)));
+		});
 
 		// The carry into Unreal's axes mirrors the space, which turns every triangle inside out; the normals were carried already.
 		World.ReverseOrientation(false);
@@ -420,9 +384,14 @@ namespace Perihelion
 		return Target->Error();
 	}
 
-	TArray<FVector2D> FPlanModel::SmoothProfile(const TConstArrayView<FVector2D> Points, const double Step)
+	TArray<FVector> FPlanModel::Smooth(const TConstArrayView<FVector> Points) const
 	{
-		return SmoothThrough<FInterpCurveVector2D, FInterpCurvePointVector2D>(Points, Step);
+		return SmoothThrough<FInterpCurveVector, FInterpCurvePointVector>(Points, Detail.Tolerance, Detail.SegmentLength);
+	}
+
+	TArray<FVector2D> FPlanModel::SmoothProfile(const TConstArrayView<FVector2D> Points) const
+	{
+		return SmoothThrough<FInterpCurveVector2D, FInterpCurvePointVector2D>(Points, Detail.Tolerance, Detail.SegmentLength);
 	}
 
 	FQuat FPlanModel::Turn(const FVector& Axis, const double Degrees)

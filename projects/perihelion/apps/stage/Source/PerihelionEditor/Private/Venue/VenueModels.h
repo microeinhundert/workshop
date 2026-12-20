@@ -17,6 +17,19 @@ namespace Perihelion::VenueModels
 		Black,
 	};
 
+	/** The material ids of `Platform`. */
+	enum class EPlatformSurface : int32
+	{
+		/** The understructure, the panels' frames and the booth's block. */
+		Black,
+
+		/** The panels' tops. */
+		Deck,
+
+		/** The nosing on the downstage lip. */
+		Rubber,
+	};
+
 	/** The material ids of `Screens`. */
 	enum class EScreen : int32
 	{
@@ -57,7 +70,10 @@ namespace Perihelion::VenueModels
 	/** The hall: floor, rake, side walls, ceiling, back wall and balconies, drawn by `EHallSurface`. */
 	FPlanModel Hall();
 
-	/** The stage platform and the DJ booth's block, drawn with one material, id 0. */
+	/**
+	 * The stage platform: its black understructure, the deck of 2 by 1 m panels on it (their tops drawn as the deck, their rounded edges and frames black, so every joint reads), the rubber nosing
+	 * along its downstage lip and the DJ booth's block, drawn by `EPlatformSurface`.
+	 */
 	FPlanModel Platform();
 
 	/** One roof girder, the hall's length along z, centred: an I-section with its flanges. */
@@ -82,7 +98,4 @@ namespace Perihelion::VenueModels
 
 	/** A flown batten's two ribbon screens, facing out on both sides, about the batten's centre, drawn with one material, id 0. */
 	FPlanModel BattenScreen();
-
-	/** The display frame of a face of a width and a height, centred on the face, its shell behind it: a rounded shell, edge tubes, a rib grid on its back and plates where the ribs cross. */
-	FPlanModel DisplayFrame(double Width, double Height);
 }

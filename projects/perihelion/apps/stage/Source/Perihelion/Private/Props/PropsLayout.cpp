@@ -217,7 +217,7 @@ namespace Perihelion::PropsLayout
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			Trusses.Add({.Type = {.Length = 16.0}, .Placement = FTransform(Upright, FVector(Side * RigLayout::LadderX, 9.47, 0.18))});
+			Trusses.Add({.Type = {.Length = 16.0}, .Placement = FTransform(Upright, FVector(Side * RigLayout::LadderX, 9.47, LadderMastZ))});
 		}
 
 		for (const double Side : {-1.0, 1.0})

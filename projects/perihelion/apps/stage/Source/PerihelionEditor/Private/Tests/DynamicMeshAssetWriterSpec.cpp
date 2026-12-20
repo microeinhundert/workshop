@@ -1,11 +1,13 @@
 #include "Misc/AutomationTest.h"
 
+#include "AssetCompilingManager.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "Engine/StaticMesh.h"
 #include "GeometryScript/MeshBooleanFunctions.h"
 #include "GeometryScript/MeshModelingFunctions.h"
 #include "GeometryScript/MeshPrimitiveFunctions.h"
 #include "StaticMeshAttributes.h"
+#include "StaticMeshResources.h"
 #include "UDynamicMesh.h"
 
 #include "Finish.h"
@@ -74,7 +76,7 @@ static TValueOrError<FMeshDescription, FString> DescriptionOf(const Perihelion::
 	return MoveTemp(*Description);
 }
 
-/** The finishes' slots, each naming a material no run writes, so the Specs see the same whatever an earlier generate saved. */
+/** The finishes' slots, each naming a material no run writes. */
 static TArray<Perihelion::FMeshSlot> UnwrittenFinishSlots()
 {
 	TArray<Perihelion::FMeshSlot> Slots = Perihelion::MeshAssetWriter::FinishSlots();
@@ -153,14 +155,11 @@ void FDynamicMeshAssetWriterSpec::Define()
 
 	Describe(TEXT("WriteStaticMesh"), [this]() {
 		It(TEXT("writes a rounded box of design dimensions as a Nanite mesh with a slot per finish, named as its instance, every triangle and its size in centimetres"), [this]() {
-			// The slots name a material no run writes, so both fall back to the engine's default material, whatever an earlier generate left under `Content/`.
-			AddExpectedMessagePlain(TEXT("with the default material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
-
 			const Perihelion::FTransientDynamicMesh Cabinet;
 			ModelCabinet(Cabinet);
 			Perihelion::FGeneratorContext Context;
 
-			const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, SpecMesh, Cabinet, UnwrittenFinishSlots(), {});
+			const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, SpecMesh, Cabinet, Perihelion::MeshAssetWriter::FinishSlots(), {});
 
 			if (!TestFalse(TEXT("Fails"), Written.HasError()))
 			{
@@ -180,14 +179,24 @@ void FDynamicMeshAssetWriterSpec::Define()
 			TestEqual(TEXT("Bounds' maximum"), Bounds.Max, FVector(25.0, 30.0, 90.0), 0.1);
 		});
 
-		It(TEXT("keeps every triangle in the fallback ray tracing reads for a thin member"), [this]() {
-			AddExpectedMessagePlain(TEXT("with the default material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
-
+		It(TEXT("fails, naming the mesh, the slot and the material, for a slot whose material the run has not written"), [this]() {
 			const Perihelion::FTransientDynamicMesh Cabinet;
 			ModelCabinet(Cabinet);
 			Perihelion::FGeneratorContext Context;
 
-			const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, SpecMesh, Cabinet, UnwrittenFinishSlots(), {.bKeepsEveryTriangle = true});
+			const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, SpecMesh, Cabinet, UnwrittenFinishSlots(), {});
+
+			TestTrue(TEXT("Fails"), Written.HasError());
+			TestTrue(TEXT("Names the mesh, the slot and the material"),
+				Written.HasError() && Written.GetError().Contains(SpecMesh) && Written.GetError().Contains(TEXT("MI_Finish_CoatedBody")) && Written.GetError().Contains(TEXT("MI_DynamicMeshAssetWriterSpecUnwritten")));
+		});
+
+		It(TEXT("builds the fallback ray tracing reads with every triangle of a thin member"), [this]() {
+			const Perihelion::FTransientDynamicMesh Cabinet;
+			ModelCabinet(Cabinet);
+			Perihelion::FGeneratorContext Context;
+
+			const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, SpecMesh, Cabinet, Perihelion::MeshAssetWriter::FinishSlots(), Perihelion::MeshAssetWriter::Thin);
 
 			if (!TestFalse(TEXT("Fails"), Written.HasError()))
 			{
@@ -195,13 +204,18 @@ void FDynamicMeshAssetWriterSpec::Define()
 				return;
 			}
 
-			// The engine's default share is already all of them, but its default target (Auto) ignores the share: the target is what keeps them.
-			const FMeshNaniteSettings& Fallback = Written.GetValue()->GetNaniteSettings();
-			const FMeshRayTracingProxySettings& RayTracing = Written.GetValue()->GetRayTracingProxySettings();
-			TestTrue(TEXT("Fallback keeps a share of triangles"), Fallback.FallbackTarget == ENaniteFallbackTarget::PercentTriangles);
-			TestEqual(TEXT("Fallback's share of triangles"), Fallback.FallbackPercentTriangles, 1.0f);
-			TestTrue(TEXT("Ray tracing keeps a share of triangles"), RayTracing.FallbackTarget == ENaniteFallbackTarget::PercentTriangles);
-			TestEqual(TEXT("Ray tracing's share of triangles"), RayTracing.FallbackPercentTriangles, 1.0f);
+			FAssetCompilingManager::Get().FinishAllCompilation();
+			const FStaticMeshRenderData* const RenderData = Written.GetValue()->GetRenderData();
+
+			if (TestNotNull(TEXT("Render data"), RenderData))
+			{
+				TestEqual(TEXT("The fallback's triangles"), static_cast<int32>(RenderData->LODResources[0].GetNumTriangles()), TriangleCount(Cabinet));
+
+				if (RenderData->RayTracingProxy && !RenderData->RayTracingProxy->bUsingRenderingLODs)
+				{
+					TestEqual(TEXT("The ray tracing proxy's triangles"), static_cast<int32>(RenderData->RayTracingProxy->LODs[0].IndexBuffer->GetNumIndices() / 3), TriangleCount(Cabinet));
+				}
+			}
 		});
 
 		It(TEXT("fails, in Geometry Script's words, for a mesh a call on it failed on"), [this]() {

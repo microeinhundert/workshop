@@ -14,13 +14,22 @@
 namespace Perihelion::PropsLayout
 {
 	/** The top of the stage deck, metres above the hall floor. */
-	inline constexpr double DeckHeight = 1.47;
+	inline constexpr double DeckHeight = VenueLayout::DeckTop;
 
 	/** The fixtures' slots along the apron: every 1.2 m from -38.4 to 38.4 m, less the slots within .8 m of a pyro jet. */
 	inline constexpr double ApronPitch = 1.2;
 
-	/** How far a standing fixture's pivot (where its pan and tilt axes meet) stands above its base pad's centre. */
-	inline constexpr double PadDrop = 0.561;
+	/** How far a moving head's feet (its base's rubber skids) stand below its pivot, where its pan and tilt axes meet. */
+	inline constexpr double FixtureFootDepth = 0.5555;
+
+	/** How thick the steel pad under a standing fixture is: a 25 mm floor plate. */
+	inline constexpr double BasePadThickness = 0.025;
+
+	/** How far a standing fixture's pivot stands above its base pad's centre: its feet on the pad's top. */
+	inline constexpr double PadDrop = FixtureFootDepth + BasePadThickness / 2.0;
+
+	/** The side ladders' masts: 16 m standard trusses standing on the deck at `RigLayout::LadderX`, 18 cm downstage of the stage's centre line. */
+	inline constexpr double LadderMastZ = 0.18;
 
 	/** Where the solo view's set stands: 300 m upstage of the stage, behind the LED wall, at the stage's height, where nothing of the hall reaches into its view. */
 	inline const FVector SoloSetOrigin(0.0, 0.0, -300.0);

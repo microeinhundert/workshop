@@ -57,16 +57,40 @@ namespace Perihelion::VenueLayout
 	inline constexpr double FirstBalconyHeight = 4.0;
 	inline constexpr double BalconySpacing = 4.0;
 
+	/** The LED strip on the rail's front: its screen 8.95 by .8 m, its centre .72 m above the rail and 30 cm in front of it. */
+	inline const FVector RailScreenCentre(0.0, 0.72, 0.3);
+	inline const FVector2D RailScreenSize(8.95, 0.8);
+
+	/** The two screens on each batten, back to back: 8.96 by .98 m, 15 cm above its centre line and 56 cm either side of it. */
+	inline const FVector BattenScreenCentre(0.0, 0.15, 0.56);
+	inline const FVector2D BattenScreenSize(8.96, 0.98);
+
+	/** The back wall's balconies run 88 m across, into the side walls' balconies. */
+	inline constexpr double BackBalconyWidth = 88.0;
+
 	/** The balconies run along the side walls from z 5 to the back wall. */
 	inline constexpr double SideBalconyStart = 5.0;
 
 	// The stage.
 
-	/** The stage platform: 83 m wide, 23 m deep, 1.479 m tall, centred 6 m upstage. */
+	/** The stage platform: 83 m wide, 23 m deep, its deck's top 1.47 m above the hall floor, centred 6 m upstage. */
 	inline constexpr double PlatformWidth = 83.0;
 	inline constexpr double PlatformDepth = 23.0;
-	inline constexpr double PlatformHeight = 1.479;
+	inline constexpr double DeckTop = 1.47;
 	inline constexpr double PlatformCentreZ = -6.0;
+
+	/**
+	 * The deck's panels: 2 by 1 m stage platforms, 10 cm thick, laid long side across the stage in rows from the downstage edge, the two outermost of each row cut to 1.5 m so the joints run
+	 * symmetric about the centre line.
+	 */
+	inline constexpr double DeckPanelLength = 2.0;
+	inline constexpr double DeckPanelWidth = 1.0;
+	inline constexpr double DeckPanelThickness = 0.1;
+
+	/** The rubber nosing along the deck's downstage lip: an angle 3 cm onto the deck and 5 cm down its face, 4 mm thick. */
+	inline constexpr double NosingTop = 0.03;
+	inline constexpr double NosingFace = 0.05;
+	inline constexpr double NosingThickness = 0.004;
 
 	/** The DJ booth's block (9 by 2 by 1.33 m, its edges rounded 4.7 cm) and its LED front panel (8.9 by 1.87 m). */
 	inline const FVector BoothBlockCentre(0.0, 2.4, -2.365);
@@ -104,6 +128,14 @@ namespace Perihelion::VenueLayout
 
 	/** The measurements of a section. */
 	PERIHELION_API FTrussSection TrussSection(ETrussSection Section);
+
+	/** The conical couplers at a truss's chord ends: sleeves 8 cm long, their radius 1.3 times the chord's, each held to the next truss's by a spigot pin across it. */
+	inline constexpr double TrussCouplerLength = 0.08;
+	inline constexpr double TrussCouplerWidening = 1.3;
+
+	/** A coupler's spigot pin: 12 mm across, standing 12 mm out of the coupler on each side, its head on one end and its R-clip through the other. */
+	inline constexpr double TrussPinRadius = 0.006;
+	inline constexpr double TrussPinStandOut = 0.012;
 
 	/** A kind of truss: its length and its section, which is one mesh. */
 	struct FTrussType

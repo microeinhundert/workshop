@@ -1,5 +1,7 @@
 #include "Props/FixtureMeshes.h"
 
+#include "PropsLayout.h"
+
 namespace Perihelion::FixtureMeshes
 {
 	namespace
@@ -8,13 +10,30 @@ namespace Perihelion::FixtureMeshes
 		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 
+		/** A disc of the motor cover on a yoke arm: its radius, how far out along the tilt axis it sits (metres) and its finish. */
+		struct FCoverDisc
+		{
+			double Radius = 0.0;
+			double Offset = 0.0;
+			EFinish Finish = EFinish::Matte;
+		};
+
+		/** A ring around the head's barrel: its depth along the axis, its radius and its tube's (metres) and its finish. */
+		struct FAccentRing
+		{
+			double Depth = 0.0;
+			double Radius = 0.0;
+			double TubeRadius = 0.0;
+			EFinish Finish = EFinish::Matte;
+		};
+
 		/** A thin annular fin around the head's axis at a depth, from inside the barrel out to a radius, its rim rounded. */
 		void AddFin(FPlanModel& Model, const double Z, const double OuterRadius, const double Thickness, const int32 Material)
 		{
 			const double Half = 0.5 * Thickness;
 			const TArray<FVector2D> Profile = {FVector2D(0.15, -Half), FVector2D(OuterRadius - Half, -Half), FVector2D(OuterRadius - 0.3 * Half, -0.7 * Half), FVector2D(OuterRadius, 0.0), FVector2D(OuterRadius - 0.3 * Half, 0.7 * Half),
 				FVector2D(OuterRadius - Half, Half), FVector2D(0.15, Half)};
-			Model.Turned(FVector(0.0, 0.0, Z), FVector::ZAxisVector, Profile, Material, BarrelSegments);
+			Model.Turned(FVector(0.0, 0.0, Z), FVector::ZAxisVector, Profile, Material);
 		}
 	}
 
@@ -41,7 +60,7 @@ namespace Perihelion::FixtureMeshes
 
 			for (int32 Button = 0; Button < 4; ++Button)
 			{
-				Model.Drum(FVector((0.034 + 0.015 * Button) * Side, -0.431, 0.216 * Side), FVector::ZAxisVector, 0.005, 0.006, 0.0015, Button == 3 ? FinishMaterialId(EFinish::LitControlGreen) : Trim, 16);
+				Model.Drum(FVector((0.034 + 0.015 * Button) * Side, -0.431, 0.216 * Side), FVector::ZAxisVector, 0.005, 0.006, 0.0015, Button == 3 ? FinishMaterialId(EFinish::LitControlGreen) : Trim);
 			}
 
 			// The vents either side of the panel.
@@ -55,7 +74,7 @@ namespace Perihelion::FixtureMeshes
 
 			for (const double Face : {-1.0, 1.0})
 			{
-				Model.Drum(FVector(0.301 * Side, -0.49, 0.209 * Face), FVector::ZAxisVector, 0.006, 0.006, 0.0015, Trim, 16);
+				Model.Drum(FVector(0.301 * Side, -0.49, 0.209 * Face), FVector::ZAxisVector, 0.006, 0.006, 0.0015, Trim);
 			}
 
 			// The end plate with its carry handle and the three connectors under it.
@@ -86,11 +105,11 @@ namespace Perihelion::FixtureMeshes
 
 			// The tilt hub inside the arm and the motor cover outside it: discs stepping in, a ring and six bolts.
 			Model.Drum(FVector(0.195 * Side, 0.0, 0.0), FVector::XAxisVector, 0.054, 0.07, 0.004, Trim);
-			const double Covers[][3] = {{0.098, 0.305, Matte}, {0.092, 0.31, Body}, {0.075, 0.317, Trim}, {0.069, 0.321, Matte}, {0.058, 0.324, Body}};
+			const FCoverDisc Covers[] = {{0.098, 0.305, EFinish::Matte}, {0.092, 0.31, EFinish::CoatedBody}, {0.075, 0.317, EFinish::MachinedTrim}, {0.069, 0.321, EFinish::Matte}, {0.058, 0.324, EFinish::CoatedBody}};
 
-			for (const auto& [Radius, Offset, Material] : Covers)
+			for (const FCoverDisc& Cover : Covers)
 			{
-				Model.Drum(FVector(Offset * Side, 0.0, 0.0), FVector::XAxisVector, Radius, 0.012, 0.003, static_cast<int32>(Material));
+				Model.Drum(FVector(Cover.Offset * Side, 0.0, 0.0), FVector::XAxisVector, Cover.Radius, 0.012, 0.003, FinishMaterialId(Cover.Finish));
 			}
 
 			Model.Ring(FVector(0.33 * Side, 0.0, 0.0), FVector::XAxisVector, 0.046, 0.0019, Trim);
@@ -98,7 +117,7 @@ namespace Perihelion::FixtureMeshes
 			for (int32 Bolt = 0; Bolt < 6; ++Bolt)
 			{
 				const double Angle = UE_PI * Bolt / 3.0;
-				Model.Drum(FVector(0.318 * Side, 0.083 * FMath::Cos(Angle), 0.083 * FMath::Sin(Angle)), FVector::XAxisVector, 0.005, 0.006, 0.0015, Trim, 16);
+				Model.Drum(FVector(0.318 * Side, 0.083 * FMath::Cos(Angle), 0.083 * FMath::Sin(Angle)), FVector::XAxisVector, 0.005, 0.006, 0.0015, Trim);
 			}
 
 			// The grip ribs on the arm's outer face and the gussets at its foot.
@@ -123,7 +142,7 @@ namespace Perihelion::FixtureMeshes
 		// The barrel's outline from the fan at the back to the lip around the lens, (radius, depth along the axis).
 		const FVector2D Outline[] = {{0.075, -0.28}, {0.127, -0.276}, {0.162, -0.253}, {0.178, -0.214}, {0.186, -0.154}, {0.19, -0.054}, {0.192, -0.01}, {0.184, 0.04}, {0.159, 0.088}, {0.16, 0.155}, {0.166, 0.212}, {0.181, 0.239}, {0.182, 0.271},
 			{0.176, 0.291}, {0.164, 0.3}, {0.142, 0.3}, {0.139, 0.288}, {0.14, 0.256}};
-		Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, FPlanModel::SmoothProfile(Outline, 0.002), Body, BarrelSegments);
+		Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, Model.SmoothProfile(Outline), Body);
 
 		// The cooling fins around the rear of the barrel.
 		for (int32 Fin = 0; Fin < 12; ++Fin)
@@ -138,19 +157,19 @@ namespace Perihelion::FixtureMeshes
 			Model.Block(FVector(-0.161 * FMath::Sin(Angle), 0.161 * FMath::Cos(Angle), 0.146), FVector(0.016, 0.006, 0.107), 0.0025, Matte, FQuat(FVector::ZAxisVector, Angle));
 		}
 
-		// The accent rings, (depth, radius, tube radius, finish).
-		const double Rings[][4] = {{-0.227, 0.175, 0.004, Body}, {-0.061, 0.193, 0.003, Trim}, {0.056, 0.174, 0.003, Matte}, {0.09, 0.161, 0.006, Body}, {0.208, 0.166, 0.005, Body}, {0.249, 0.182, 0.003, Trim}, {0.277, 0.18, 0.004, Matte},
-			{0.298, 0.162, 0.003, Trim}, {0.296, 0.142, 0.004, Matte}};
+		// The accent rings.
+		const FAccentRing Rings[] = {{-0.227, 0.175, 0.004, EFinish::CoatedBody}, {-0.061, 0.193, 0.003, EFinish::MachinedTrim}, {0.056, 0.174, 0.003, EFinish::Matte}, {0.09, 0.161, 0.006, EFinish::CoatedBody}, {0.208, 0.166, 0.005, EFinish::CoatedBody},
+			{0.249, 0.182, 0.003, EFinish::MachinedTrim}, {0.277, 0.18, 0.004, EFinish::Matte}, {0.298, 0.162, 0.003, EFinish::MachinedTrim}, {0.296, 0.142, 0.004, EFinish::Matte}};
 
-		for (const auto& [Depth, Radius, Tube, Material] : Rings)
+		for (const FAccentRing& Ring : Rings)
 		{
-			Model.Ring(FVector(0.0, 0.0, Depth), FVector::ZAxisVector, Radius, Tube, static_cast<int32>(Material));
+			Model.Ring(FVector(0.0, 0.0, Ring.Depth), FVector::ZAxisVector, Ring.Radius, Ring.TubeRadius, FinishMaterialId(Ring.Finish));
 		}
 
 		for (int32 Bolt = 0; Bolt < 8; ++Bolt)
 		{
 			const double Angle = UE_PI * Bolt / 4.0;
-			Model.Drum(FVector(0.154 * FMath::Cos(Angle), 0.154 * FMath::Sin(Angle), 0.301), FVector::ZAxisVector, 0.006, 0.005, 0.0015, Trim, 16);
+			Model.Drum(FVector(0.154 * FMath::Cos(Angle), 0.154 * FMath::Sin(Angle), 0.301), FVector::ZAxisVector, 0.006, 0.005, 0.0015, Trim);
 		}
 
 		// The lens: a shallow dome of glass recessed 4 cm inside the bezel.
@@ -162,7 +181,20 @@ namespace Perihelion::FixtureMeshes
 			Lens.Add(FVector2D(0.139 * FMath::Cos(Angle), 0.033 * FMath::Sin(Angle)));
 		}
 
-		Model.Turned(FVector(0.0, 0.0, 0.257), FVector::ZAxisVector, Lens, FinishMaterialId(EFinish::LensGlass), BarrelSegments);
+		Model.Turned(FVector(0.0, 0.0, 0.257), FVector::ZAxisVector, Lens, FinishMaterialId(EFinish::LensGlass));
+
+		// Behind the glass, what a lens shows through it: a polished reflector bowl narrowing back to the LED engine, a dark board with its yellow phosphor die at the bowl's focus.
+		TArray<FVector2D> Reflector;
+
+		for (int32 Step = 0; Step <= 8; ++Step)
+		{
+			const double Radius = 0.028 + (0.136 - 0.028) * Step / 8.0;
+			Reflector.Add(FVector2D(Radius, 0.14 + 0.113 * FMath::Square((Radius - 0.028) / (0.136 - 0.028))));
+		}
+
+		Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, Model.SmoothProfile(Reflector), FinishMaterialId(EFinish::MachinedTrim));
+		Model.Drum(FVector(0.0, 0.0, 0.138), FVector::ZAxisVector, 0.03, 0.006, 0.001, Matte);
+		Model.Block(FVector(0.0, 0.0, 0.142), FVector(0.012, 0.012, 0.002), 0.0005, FinishMaterialId(EFinish::Brass));
 
 		// The fan grille at the back: a perforated disc, six rings, four spokes and the hub.
 		Model.Drum(FVector(0.0, 0.0, -0.28), FVector::ZAxisVector, 0.116, 0.012, 0.003, FinishMaterialId(EFinish::FineGrille));
@@ -200,20 +232,28 @@ namespace Perihelion::FixtureMeshes
 
 			for (const double Chord : {-1.0, 1.0})
 			{
-				Model.Ring(FVector(0.22 * Side, -0.573, 0.28 * Chord), FVector::XAxisVector, 0.045, 0.012, Trim);
+				const FVector Jaw(0.22 * Side, -0.573, 0.28 * Chord);
+				Model.Ring(Jaw, FVector::XAxisVector, 0.045, 0.012, Trim);
 				Model.Rod(FVector(0.22 * Side, -0.516, 0.0), FVector(0.22 * Side, -0.576, 0.265 * Chord), 0.014, Body);
+
+				// The coupler's bolt down through the bar, its hex head on top, and the wing bolt that closes the jaw on the chord's outer side.
+				Model.Rod(Jaw + FVector(0.0, 0.03, 0.0), Jaw + FVector(0.0, 0.07, 0.0), 0.006, Trim);
+				Model.Drum(Jaw + FVector(0.0, 0.0675, 0.0), FVector::YAxisVector, 0.012, 0.008, 0.0015, Trim);
+				Model.Rod(Jaw + FVector(0.0, -0.035, Chord * 0.03), Jaw + FVector(0.0, -0.035, Chord * 0.085), 0.006, Trim);
+				Model.Block(Jaw + FVector(0.0, -0.035, Chord * 0.088), FVector(0.004, 0.012, 0.034), 0.0015, Trim, FPlanModel::Turn(FVector::ZAxisVector, 90.0));
 			}
 		}
 
-		// The safety wire, looped from the base round a chord.
+		// The safety wire, looped from the base round a chord and closed by its carabiner.
 		Model.Cable({FVector(-0.24, -0.43, -0.19), FVector(-0.389, -0.334, -0.32), FVector(-0.497, -0.506, -0.29), FVector(-0.572, -0.609, -0.27), FVector(-0.93, -0.616, -0.287)}, 0.005, Trim);
+		Model.Ring(FVector(-0.24, -0.43, -0.19), FVector::XAxisVector, 0.014, 0.0035, Trim);
 		return Model;
 	}
 
 	FPlanModel BasePad()
 	{
 		FPlanModel Model = FPlanModel::ForProp();
-		Model.Block(FVector::ZeroVector, FVector(0.675, 0.039, 0.398), 0.008, Matte);
+		Model.Block(FVector::ZeroVector, FVector(0.675, PropsLayout::BasePadThickness, 0.398), 0.004, Matte);
 		return Model;
 	}
 }

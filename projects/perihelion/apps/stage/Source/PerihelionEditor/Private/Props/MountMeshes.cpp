@@ -6,16 +6,23 @@ namespace Perihelion::MountMeshes
 {
 	FPlanModel Rigging()
 	{
+		using PropsLayout::DeckHeight;
+		using PropsLayout::LadderMastZ;
+
+		// A mast's chords: the standard section stood upright, its height across the stage and its depth along it.
+		const VenueLayout::FTrussSection Mast = VenueLayout::TrussSection(VenueLayout::ETrussSection::Standard);
+		const double ChordAcross = Mast.Height / 2.0;
+		const double ChordAlong = Mast.Depth / 2.0;
 		FPlanModel Model = FPlanModel::ForProp();
 
 		for (const double Side : {-1.0, 1.0})
 		{
 			const double X = Side * RigLayout::LadderX;
-			Model.Block(FVector(X, 1.535, 0.18), FVector(1.42, 0.14, 1.48), 0.028, 0);
+			Model.Block(FVector(X, DeckHeight + 0.14 / 2.0, LadderMastZ), FVector(1.42, 0.14, 1.48), 0.028, 0);
 
 			for (const double Face : {-1.0, 1.0})
 			{
-				Model.Rod(FVector(X + Face * 0.61, 1.55, 0.18), FVector(X + Face * 0.26, 3.33, 0.46), 0.047, 0);
+				Model.Rod(FVector(X + Face * 0.61, DeckHeight + 0.08, LadderMastZ), FVector(X + Face * ChordAcross, 3.33, LadderMastZ + ChordAlong), 0.047, 0);
 			}
 		}
 
@@ -39,16 +46,18 @@ namespace Perihelion::MountMeshes
 
 			if (Bank == 0)
 			{
-				Model.Block(FVector(Base.X, 1.534, Base.Z), FVector(1.02, 0.133, 0.98), 0.02, 0);
+				Model.Block(FVector(Base.X, DeckHeight + 0.133 / 2.0, Base.Z), FVector(1.02, 0.133, 0.98), 0.02, 0);
 			}
 			else if (Bank == 1)
 			{
-				// The cantilever from the ladder's mast, clear of the ladder's fixtures: an upper arm and a lower brace a side.
+				// The cantilever from the mast's inner chords, clear of the ladder's fixtures: an upper arm and a lower brace a side.
+				const double ChordX = Side * (RigLayout::LadderX - ChordAcross);
+
 				for (const double Face : {-1.0, 1.0})
 				{
 					const FVector Tip(Base.X, Base.Y, Base.Z + 0.22 * Face);
-					Model.Rod(FVector(Side * 22.7, Base.Y, 0.18 + 0.28 * Face), Tip, 0.039, 0);
-					Model.Rod(FVector(Side * 22.7, Base.Y - 0.68, 0.18 + 0.28 * Face), Tip, 0.028, 0);
+					Model.Rod(FVector(ChordX, Base.Y, LadderMastZ + ChordAlong * Face), Tip, 0.039, 0);
+					Model.Rod(FVector(ChordX, Base.Y - 0.68, LadderMastZ + ChordAlong * Face), Tip, 0.028, 0);
 				}
 			}
 

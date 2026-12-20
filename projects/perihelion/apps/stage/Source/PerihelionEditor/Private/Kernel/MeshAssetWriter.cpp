@@ -1,13 +1,11 @@
 #include "Kernel/MeshAssetWriter.h"
 
 #include "Engine/StaticMesh.h"
-#include "Logging/StructuredLog.h"
-#include "Materials/Material.h"
+#include "Materials/MaterialInterface.h"
 #include "StaticMeshAttributes.h"
 
 #include "Finish.h"
 #include "Kernel/GeneratorContext.h"
-#include "PerihelionGenerateLog.h"
 #include "StageAssets.h"
 
 namespace Perihelion::MeshAssetWriter
@@ -26,13 +24,12 @@ namespace Perihelion::MeshAssetWriter
 
 	FMeshSlot MaterialSlot(const FString& Material)
 	{
-		return {.Slot = FName(Material), .Material = Material};
+		return {.Slot = FName(Material), .Material = Material, .Layout = StageAssets::IsLaidOutOnFace(Material) ? ETextureLayout::Face : ETextureLayout::Metres};
 	}
 
 	TValueOrError<UStaticMesh*, FString> WriteStaticMesh(FGeneratorContext& Context, const FStringView Name, const FMeshDescription& Description, const TConstArrayView<FMeshSlot> Slots, const FMeshAssetSettings& Settings)
 	{
 		const FString PackageName = StageAssets::MeshPath(Name);
-		UStaticMesh& Mesh = Context.NewAsset<UStaticMesh>(PackageName);
 		const FStaticMeshConstAttributes Attributes(Description);
 		const TPolygonGroupAttributesConstRef<FName> SlotNames = Attributes.GetPolygonGroupMaterialSlotNames();
 		TArray<FStaticMaterial> Materials;
@@ -43,17 +40,23 @@ namespace Perihelion::MeshAssetWriter
 			const FMeshSlot* const Slot = Slots.FindByPredicate([SlotName](const FMeshSlot& Candidate) {
 				return Candidate.Slot == SlotName;
 			});
-			UMaterialInterface* Material = Slot ? Context.FindMaterial(Slot->Material) : nullptr;
+
+			if (!Slot)
+			{
+				return MakeError(FString::Printf(TEXT("The mesh %s has a polygon group for the slot %s, which none of its slots names."), *PackageName, *SlotName.ToString()));
+			}
+
+			UMaterialInterface* const Material = Context.FindMaterial(Slot->Material);
 
 			if (!Material)
 			{
-				UE_LOGFMT(LogPerihelionGenerate, Warning, "The mesh {Mesh} draws its slot {Slot} with the default material: the run has no {Material}.", PackageName, SlotName, Slot ? Slot->Material : FString(TEXT("material for it")));
-				Material = UMaterial::GetDefaultMaterial(MD_Surface);
+				return MakeError(FString::Printf(TEXT("The mesh %s draws its slot %s with %s, which the run has not written and Content/ does not hold."), *PackageName, *SlotName.ToString(), *Slot->Material));
 			}
 
 			Materials.Add(FStaticMaterial(Material, SlotName, SlotName));
 		}
 
+		UStaticMesh& Mesh = Context.NewAsset<UStaticMesh>(PackageName);
 		Mesh.SetStaticMaterials(Materials);
 
 		FMeshNaniteSettings NaniteSettings = Mesh.GetNaniteSettings();

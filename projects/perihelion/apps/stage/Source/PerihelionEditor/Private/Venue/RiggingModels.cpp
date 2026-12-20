@@ -1,5 +1,7 @@
 #include "Venue/VenueModels.h"
 
+#include "Venue/DisplayFrame.h"
+
 namespace Perihelion::VenueModels
 {
 	namespace
@@ -19,27 +21,99 @@ namespace Perihelion::VenueModels
 		/** A truss's verticals stand at every third node and at both ends. */
 		constexpr int32 VerticalEvery = 3;
 
-		/** A truss's couplers: sleeves over each chord's ends, 8 cm long and 30 % wider than the chord. */
-		constexpr double CouplerLength = 0.08;
-		constexpr double CouplerWidening = 1.3;
+		/** The fillet weld where a brace meets a chord: a bead flaring this far out from the brace and up it. */
+		constexpr double WeldSize = 0.004;
+
+		/** Lays the fillet weld around a brace where it enters a chord: the brace runs from a point on the chord's axis (the truss's x) in a direction. */
+		void AddWeld(FPlanModel& Model, const FVector& OnChord, const FVector& Direction, const double BraceRadius, const double ChordRadius)
+		{
+			const FVector Along = Direction.GetSafeNormal();
+			const double Across = FMath::Max(FMath::Sqrt(1.0 - FMath::Square(Along.X)), 0.2);
+
+			// The bead's foot sinks a millimetre into the chord's wall where the brace leaves it, and its toe runs out onto the brace.
+			const double Foot = ChordRadius / Across - 0.001;
+			const TArray<FVector2D> Bead = {{BraceRadius + WeldSize, 0.0}, {BraceRadius + 0.45 * WeldSize, 0.35 * WeldSize}, {BraceRadius + 0.12 * WeldSize, 0.75 * WeldSize}, {BraceRadius, 1.1 * WeldSize}};
+			Model.Turned(OnChord + Along * Foot, Along, Bead, Coated);
+		}
+
+		/** A conical coupler over a chord's end, its spigot pin across it along z with the pin's head on the outer face and its R-clip on the inner. */
+		void AddCoupler(FPlanModel& Model, const FVector& End, const double Inward, const double ChordRadius, const double OuterSide)
+		{
+			const double Radius = ChordRadius * TrussCouplerWidening;
+			const double Taper = 0.25 * TrussCouplerLength;
+			const double Round = 0.004;
+
+			// The sleeve's profile from its taper on the chord to its flat mating face at the truss's end, (radius, distance in from the end).
+			const TArray<FVector2D> Profile = {{0.0, 0.0}, {Radius - Round, 0.0}, {Radius - 0.3 * Round, 0.3 * Round}, {Radius, Round}, {Radius, TrussCouplerLength - Taper}, {ChordRadius * 1.02, TrussCouplerLength}};
+			Model.Turned(End, FVector(Inward, 0.0, 0.0), Profile, Machined);
+
+			const FVector PinCentre = End + FVector(Inward * 0.5 * TrussCouplerLength, 0.0, 0.0);
+			const double HalfPin = Radius + TrussPinStandOut;
+			Model.Rod(PinCentre - FVector(0.0, 0.0, HalfPin), PinCentre + FVector(0.0, 0.0, HalfPin), TrussPinRadius, Machined);
+			Model.Drum(PinCentre + FVector(0.0, 0.0, OuterSide * HalfPin), FVector::ZAxisVector, 1.7 * TrussPinRadius, 0.005, 0.0015, Machined);
+			Model.Ring(PinCentre - FVector(0.0, 1.4 * TrussPinRadius, OuterSide * (HalfPin - 0.004)), FVector::XAxisVector, 1.6 * TrussPinRadius, 0.0012, Machined);
+		}
+
+		/** A carrier's flanges: 42 cm wide and 46 mm thick, 19 cm above and below its centre line. */
+		constexpr double FlangeOffset = 0.19;
+		constexpr double FlangeThickness = 0.046;
+		constexpr double FlangeWidth = 0.42;
 
 		/** A carrier beam across the hall under the roof: an I-beam 83 m long, its web 36 cm deep. */
 		void Carrier(FPlanModel& Steel, const double Z)
 		{
-			Steel.Block(FVector(0.0, RoofHeight, Z), FVector(83.0, 0.36, 0.105), 0.0, Matte);
+			Steel.Block(FVector(0.0, RoofHeight, Z), FVector(83.0, 0.36, 0.105), 0.006, Matte);
 
-			for (const double Flange : {-0.19, 0.19})
+			for (const double Flange : {-FlangeOffset, FlangeOffset})
 			{
-				Steel.Block(FVector(0.0, RoofHeight + Flange, Z), FVector(83.0, 0.046, 0.42), 0.0, Coated);
+				Steel.Block(FVector(0.0, RoofHeight + Flange, Z), FVector(83.0, FlangeThickness, FlangeWidth), 0.006, Coated);
 			}
 		}
 
-		/** A chain hoist under a carrier: its beam clamp, its body and its hook block. */
+		/** A chain hoist's body: 32 cm tall, its chain leaving its underside at the anchor's height. */
+		constexpr double HoistBodyHeight = 0.32;
+
+		/**
+		 * A chain hoist under a carrier: a beam clamp gripping the bottom flange's edges with its spindle and handle across, a shackle down to the hoist's top hook, and the hoist (its motor
+		 * drum, its gearbox, its control box and its chain bag), the chain leaving it at the anchor's height.
+		 */
 		void Pick(FPlanModel& Steel, const double X, const double Z)
 		{
-			Steel.Block(FVector(X, 22.72, Z), FVector(0.46, 0.18, 0.44), 0.015, Coated);
-			Steel.Block(FVector(X, 22.49, Z), FVector(0.31, 0.32, 0.28), 0.032, Matte);
-			Steel.Rod(FVector(X, 22.275, Z), FVector(X, 22.365, Z), 0.081, Machined);
+			const double FlangeUnder = RoofHeight - FlangeOffset - FlangeThickness / 2.0;
+			const double BodyTop = AnchorHeight + HoistBodyHeight;
+			const double ClampBody = FlangeUnder - 0.035;
+
+			// The clamp: two jaws hooked over the flange's edges, drawn together under it by a threaded spindle.
+			for (const double Side : {-1.0, 1.0})
+			{
+				Steel.Block(FVector(X, FlangeUnder + 0.005, Z + Side * (FlangeWidth / 2.0 + 0.012)), FVector(0.14, 0.09, 0.024), 0.004, Coated);
+				Steel.Block(FVector(X, FlangeUnder + FlangeThickness + 0.008, Z + Side * (FlangeWidth / 2.0 - 0.02)), FVector(0.14, 0.016, 0.064), 0.004, Coated);
+			}
+
+			Steel.Block(FVector(X, ClampBody, Z), FVector(0.12, 0.05, FlangeWidth + 0.05), 0.006, Coated);
+			Steel.Rod(FVector(X, ClampBody - 0.04, Z - FlangeWidth / 2.0 - 0.08), FVector(X, ClampBody - 0.04, Z + FlangeWidth / 2.0 + 0.04), 0.011, Machined);
+			Steel.Rod(FVector(X - 0.09, ClampBody - 0.04, Z - FlangeWidth / 2.0 - 0.08), FVector(X + 0.09, ClampBody - 0.04, Z - FlangeWidth / 2.0 - 0.08), 0.008, Machined);
+
+			// The shackle from the clamp's eye to the hoist's top hook.
+			Steel.Ring(FVector(X, (ClampBody + BodyTop) / 2.0 - 0.01, Z), FVector::ZAxisVector, 0.03, 0.008, Machined);
+			Steel.Ring(FVector(X, BodyTop + 0.02, Z), FVector::XAxisVector, 0.024, 0.009, Machined);
+
+			// The hoist: the motor's ribbed drum along the beam, the gearbox at one end, the control box at the other, the bag of slack chain hung on its side.
+			const double Axis = AnchorHeight + 0.17;
+			Steel.Drum(FVector(X, Axis, Z), FVector::XAxisVector, 0.12, 0.3, 0.02, Matte);
+
+			for (int32 Rib = -2; Rib <= 2; ++Rib)
+			{
+				Steel.Drum(FVector(X + 0.055 * Rib, Axis, Z), FVector::XAxisVector, 0.127, 0.01, 0.004, Matte);
+			}
+
+			Steel.Block(FVector(X + 0.19, Axis - 0.01, Z), FVector(0.08, 0.3, 0.25), 0.02, Coated);
+			Steel.Block(FVector(X - 0.19, Axis + 0.02, Z), FVector(0.08, 0.2, 0.2), 0.015, Coated);
+			Steel.Block(FVector(X, AnchorHeight + 0.025, Z), FVector(0.14, 0.05, 0.12), 0.012, Coated);
+
+			const TArray<FVector2D> Bag = {{0.0, 0.0}, {0.06, 0.005}, {0.085, 0.05}, {0.09, 0.16}, {0.075, 0.26}, {0.06, 0.3}, {0.0, 0.3}};
+			Steel.Turned(FVector(X + 0.02, Axis - 0.33, Z + 0.21), FVector::YAxisVector, Steel.SmoothProfile(Bag), Matte);
+			Steel.Rod(FVector(X + 0.02, Axis - 0.03, Z + 0.21), FVector(X + 0.02, Axis, Z + 0.12), 0.006, Machined);
 		}
 
 		/** A hang bar's seven drops, 1.5 m in from its ends: a pick, a chain down to the bar and a bridle onto its top chords. */
@@ -51,7 +125,7 @@ namespace Perihelion::VenueModels
 				const FVector Knot(X, Bar.Height + 0.58, Bar.Z);
 
 				Pick(Steel, X, Bar.Z);
-				Steel.Rod(FVector(X, 22.36, Bar.Z), Knot, 0.036, Machined);
+				Steel.Rod(FVector(X, AnchorHeight, Bar.Z), Knot, 0.036, Machined);
 
 				for (const double Side : {-1.0, 1.0})
 				{
@@ -68,26 +142,26 @@ namespace Perihelion::VenueModels
 			const double TowerZ = Wing.Centre.Z - 0.19;
 			const double Riser = 0.056 + 0.4 * Index;
 
-			Steel.Block(FVector(TowerX, 1.516, TowerZ), FVector(0.9, 0.103, 0.78), 0.014, Coated);
+			Steel.Block(FVector(TowerX, DeckTop + 0.103 / 2.0, TowerZ), FVector(0.9, 0.103, 0.78), 0.014, Coated);
 
 			for (const double Height : {4.0, 8.0, 12.0, 16.0})
 			{
 				Steel.Block(FVector(TowerX - Side * 0.35, Height, TowerZ), FVector(0.74, 0.12, 0.19), 0.016, Machined);
 			}
 
-			Steel.Block(FVector(Wing.Centre.X, 1.47 + Riser / 2.0, Wing.Centre.Z - 0.16), FVector(3.98, Riser, 0.28), 0.0, Matte);
+			Steel.Block(FVector(Wing.Centre.X, DeckTop + Riser / 2.0, Wing.Centre.Z - 0.16), FVector(3.98, Riser, 0.28), 0.006, Matte);
 		}
 
 		/** A wash's beam under its canopies and its two mounts with their rods up to the roof. */
 		void WashSteel(FPlanModel& Steel, const FWash& Wash)
 		{
-			Steel.Block(FVector(0.0, Wash.Height, Wash.Z), FVector(Wash.Length, 0.154, 0.619), 0.0, Matte);
+			Steel.Block(FVector(0.0, Wash.Height, Wash.Z), FVector(Wash.Length, 0.154, 0.619), 0.006, Matte);
 
 			for (const double Side : {-1.0, 1.0})
 			{
 				const FVector Mount(Side * Wash.Length * 0.42, Wash.Height + 0.61, Wash.Z);
 
-				Steel.Block(Mount, FVector(0.21, 0.123, 0.67), 0.0, Machined);
+				Steel.Block(Mount, FVector(0.21, 0.123, 0.67), 0.005, Machined);
 				Steel.Rod(Mount, FVector(Mount.X, RoofHeight, Mount.Z), 0.035, Coated);
 			}
 		}
@@ -122,20 +196,22 @@ namespace Perihelion::VenueModels
 		const double Bay = Type.Length / Bays;
 		FPlanModel Model = FPlanModel::ForStructure();
 
-		// The end nodes sit a vertical's radius in from the ends, so nothing stands proud of the chords and two trusses meet flush.
+		// The end nodes sit just inside the couplers, so the end frames are welded to the chords and two trusses meet flush, coupler to coupler.
+		const double EndNode = HalfLength - TrussCouplerLength - Section.VerticalRadius - WeldSize;
 		const auto NodeX = [&](const int32 Node) {
-			return FMath::Clamp(-HalfLength + Bay * Node, -HalfLength + Section.VerticalRadius, HalfLength - Section.VerticalRadius);
+			return FMath::Clamp(-HalfLength + Bay * Node, -EndNode, EndNode);
 		};
 
 		for (const double Y : {-HalfHeight, HalfHeight})
 		{
 			for (const double Z : {-HalfDepth, HalfDepth})
 			{
-				Model.Rod(FVector(-HalfLength, Y, Z), FVector(HalfLength, Y, Z), Section.ChordRadius, Machined);
+				// The chord runs a centimetre into each coupler, so its rounded end hides inside the sleeve.
+				Model.Rod(FVector(-HalfLength + TrussCouplerLength - 0.01, Y, Z), FVector(HalfLength - TrussCouplerLength + 0.01, Y, Z), Section.ChordRadius, Machined);
 
 				for (const double End : {-1.0, 1.0})
 				{
-					Model.Rod(FVector(End * HalfLength, Y, Z), FVector(End * (HalfLength - CouplerLength), Y, Z), Section.ChordRadius * CouplerWidening, Machined);
+					AddCoupler(Model, FVector(End * HalfLength, Y, Z), -End, Section.ChordRadius, FMath::Sign(Z));
 				}
 			}
 		}
@@ -148,14 +224,22 @@ namespace Perihelion::VenueModels
 
 			for (const double Z : {-HalfDepth, HalfDepth})
 			{
-				Model.Rod(FVector(X, -Rise, Z), FVector(NextX, Rise, Z), Section.DiagonalRadius, Coated);
+				const FVector From(X, -Rise, Z);
+				const FVector To(NextX, Rise, Z);
+				Model.Rod(From, To, Section.DiagonalRadius, Coated);
+				AddWeld(Model, From, To - From, Section.DiagonalRadius, Section.ChordRadius);
+				AddWeld(Model, To, From - To, Section.DiagonalRadius, Section.ChordRadius);
 			}
 
 			if (Node % 2 == 0)
 			{
 				for (const double Y : {-HalfHeight, HalfHeight})
 				{
-					Model.Rod(FVector(X, Y, -HalfDepth), FVector(NextX, Y, HalfDepth), Section.CrossRadius, Coated);
+					const FVector From(X, Y, -HalfDepth);
+					const FVector To(NextX, Y, HalfDepth);
+					Model.Rod(From, To, Section.CrossRadius, Coated);
+					AddWeld(Model, From, To - From, Section.CrossRadius, Section.ChordRadius);
+					AddWeld(Model, To, From - To, Section.CrossRadius, Section.ChordRadius);
 				}
 			}
 		}
@@ -174,6 +258,8 @@ namespace Perihelion::VenueModels
 			for (const double Z : {-HalfDepth, HalfDepth})
 			{
 				Model.Rod(FVector(X, -HalfHeight, Z), FVector(X, HalfHeight, Z), Section.VerticalRadius, Machined);
+				AddWeld(Model, FVector(X, -HalfHeight, Z), FVector::YAxisVector, Section.VerticalRadius, Section.ChordRadius);
+				AddWeld(Model, FVector(X, HalfHeight, Z), -FVector::YAxisVector, Section.VerticalRadius, Section.ChordRadius);
 			}
 
 			if (bIsEnd)
@@ -181,6 +267,8 @@ namespace Perihelion::VenueModels
 				for (const double Y : {-HalfHeight, HalfHeight})
 				{
 					Model.Rod(FVector(X, Y, -HalfDepth), FVector(X, Y, HalfDepth), Section.VerticalRadius, Machined);
+					AddWeld(Model, FVector(X, Y, -HalfDepth), FVector::ZAxisVector, Section.VerticalRadius, Section.ChordRadius);
+					AddWeld(Model, FVector(X, Y, HalfDepth), -FVector::ZAxisVector, Section.VerticalRadius, Section.ChordRadius);
 				}
 			}
 		}
@@ -194,45 +282,6 @@ namespace Perihelion::VenueModels
 		Model.Rod(FVector(0.0, -0.5, 0.0), FVector(0.0, 0.5, 0.0), 0.031, Coated);
 
 		return Model;
-	}
-
-	FPlanModel DisplayFrame(const double Width, const double Height)
-	{
-		const FVector2D Outline = DisplayFrameOutline({.Width = Width, .Height = Height});
-		const int32 Columns = FMath::CeilToInt32(Width);
-		const int32 Rows = FMath::CeilToInt32(Height);
-		FPlanModel Frame = FPlanModel::ForStructure();
-
-		Frame.Block(FVector(0.0, 0.0, -0.116), FVector(Outline.X, Outline.Y, 0.204), 0.028, Matte);
-
-		for (const double Side : {-1.0, 1.0})
-		{
-			const double EdgeX = Side * (Width / 2.0 + 0.019);
-			const double EdgeY = Side * (Height / 2.0 + 0.021);
-
-			Frame.Rod(FVector(EdgeX, -Height / 2.0, 0.006), FVector(EdgeX, Height / 2.0, 0.006), 0.017, Machined);
-			Frame.Rod(FVector(-Width / 2.0, EdgeY, 0.0), FVector(Width / 2.0, EdgeY, 0.0), 0.021, Machined);
-		}
-
-		for (int32 Column = 0; Column < Columns; ++Column)
-		{
-			Frame.Block(FVector(Column + 0.5 - Width / 2.0, 0.0, -0.235), FVector(0.06, Height, 0.073), 0.0, Coated);
-		}
-
-		for (int32 Row = 0; Row < Rows; ++Row)
-		{
-			Frame.Block(FVector(0.0, Row + 0.5 - Height / 2.0, -0.25), FVector(Width, 0.052, 0.095), 0.0, Coated);
-		}
-
-		for (int32 Column = 0; Column < Columns; ++Column)
-		{
-			for (int32 Row = 0; Row < Rows; ++Row)
-			{
-				Frame.Block(FVector(Column + 0.5 - Width / 2.0, Row + 0.5 - Height / 2.0, -0.3035), FVector(0.15, 0.15, 0.012), 0.0, Machined);
-			}
-		}
-
-		return Frame;
 	}
 
 	FPlanModel Frames()
@@ -250,7 +299,7 @@ namespace Perihelion::VenueModels
 	FPlanModel RailStrip()
 	{
 		FPlanModel Model = FPlanModel::ForStructure();
-		Model.Append(DisplayFrame(8.95, 0.8), FTransform(FVector(0.0, 0.72, 0.3)));
+		Model.Append(DisplayFrame(RailScreenSize.X, RailScreenSize.Y), FTransform(RailScreenCentre));
 		Suspension(Model, 1.22);
 
 		return Model;
@@ -259,11 +308,12 @@ namespace Perihelion::VenueModels
 	FPlanModel Batten()
 	{
 		FPlanModel Model = FPlanModel::ForStructure();
-		const FPlanModel Frame = DisplayFrame(8.96, 0.98);
+		const FPlanModel Frame = DisplayFrame(BattenScreenSize.X, BattenScreenSize.Y);
+		const FVector Mirrored(BattenScreenCentre.X, BattenScreenCentre.Y, -BattenScreenCentre.Z);
 
-		// The two cabinets stand back to back, each screen facing out of the lattice.
-		Model.Append(Frame, FTransform(FVector(0.0, 0.15, 0.55)));
-		Model.Append(Frame, FTransform(FPlanModel::Turn(FVector::YAxisVector, 180.0), FVector(0.0, 0.15, -0.55)));
+		// The two cabinets stand back to back, each screen facing out of the lattice on its frame's face.
+		Model.Append(Frame, FTransform(BattenScreenCentre));
+		Model.Append(Frame, FTransform(FPlanModel::Turn(FVector::YAxisVector, 180.0), Mirrored));
 		Suspension(Model, 0.78);
 
 		for (const double X : {-4.0, -2.0, 0.0, 2.0, 4.0})
@@ -298,7 +348,7 @@ namespace Perihelion::VenueModels
 
 		for (int32 Foot = -3; Foot <= 3; ++Foot)
 		{
-			Steel.Block(FVector(4.0 * Foot, 1.495, LedWall().Centre.Z - 0.12), FVector(0.52, 0.06, 0.36), 0.0, Coated);
+			Steel.Block(FVector(4.0 * Foot, DeckTop + 0.06 / 2.0, LedWall().Centre.Z - 0.12), FVector(0.52, 0.06, 0.36), 0.006, Coated);
 		}
 
 		for (int32 Wing = 0; Wing < Wings().Num(); ++Wing)
@@ -308,14 +358,14 @@ namespace Perihelion::VenueModels
 
 		for (const double X : Spines())
 		{
-			Steel.Block(FVector(X, 22.326, SpineCentreZ), FVector(0.244, 0.134, 42.0), 0.0, Matte);
+			Steel.Block(FVector(X, AnchorHeight - 0.014, SpineCentreZ), FVector(0.244, 0.134, 42.0), 0.006, Matte);
 		}
 
 		for (const FPanel& Baffle : VenueLayout::Baffles())
 		{
 			for (int32 Stile = -5; Stile <= 5; ++Stile)
 			{
-				Steel.Block(FVector(6.0 * Stile, Baffle.Centre.Y - 0.08, Baffle.Centre.Z - 0.07), FVector(0.084, Baffle.Height + 0.26, 0.145), 0.0, Matte);
+				Steel.Block(FVector(6.0 * Stile, Baffle.Centre.Y - 0.08, Baffle.Centre.Z - 0.07), FVector(0.084, Baffle.Height + 0.26, 0.145), 0.005, Matte);
 			}
 		}
 

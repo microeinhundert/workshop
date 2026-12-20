@@ -11,11 +11,14 @@
 #include "Logging/StructuredLog.h"
 #include "MaterialShared.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialInstance.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Misc/PackageName.h"
+#include "Misc/Paths.h"
 #include "RHIGlobals.h"
+#include "RenderingThread.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
 
@@ -29,17 +32,36 @@ namespace Perihelion
 		/** The flags of an asset that lives in its own package and is saved with it. */
 		constexpr EObjectFlags AssetFlags = RF_Public | RF_Standalone;
 
-		/** The first error a material's shaders for this machine report, if any. */
-		TOptional<FString> CompileError(UMaterial& Material)
+		/**
+		 * The errors of compiling a material's shaders for this machine, if any. A commandlet renders nothing, so the engine compiles no material while the Generator runs: each is compiled
+		 * here, to completion, in a resource of its own. An instance with its own static permutation (a switch, a shading model) is compiled as itself; one without draws with its parent's
+		 * shaders, which are checked as the parent.
+		 */
+		TOptional<FString> CompileError(UMaterialInterface& Material)
 		{
-			const FMaterialResource* const Resource = Material.GetMaterialResource(GMaxRHIShaderPlatform);
+			UMaterialInstance* const Instance = Cast<UMaterialInstance>(&Material);
 
-			if (!Resource || Resource->GetCompileErrors().IsEmpty())
+			if (Instance && !Instance->bHasStaticPermutationResource)
 			{
 				return {};
 			}
 
-			return FString::Join(Resource->GetCompileErrors(), TEXT("\n"));
+			FMaterialResource* const Resource = new FMaterialResource();
+			Resource->SetMaterial(Material.GetMaterial(), Instance, GMaxRHIShaderPlatform);
+			Resource->CacheShaders(GMaxRHIShaderPlatform, EMaterialShaderPrecompileMode::Synchronous);
+
+			// The compiled shader map reaches the resource by a command to the rendering thread, which must have run before the resource can go.
+			FlushRenderingCommands();
+			const TArray<FString> Errors = Resource->GetCompileErrors();
+			FMaterial::DeferredDelete(Resource);
+			FlushRenderingCommands();
+
+			if (Errors.IsEmpty())
+			{
+				return {};
+			}
+
+			return FString::Join(Errors, TEXT("\n"));
 		}
 
 		/** Sets a GUID property of an object, whatever its access, to a value derived from the object's path and the property's name. */
@@ -159,25 +181,31 @@ namespace Perihelion
 	{
 		FAssetCompilingManager::Get().FinishAllCompilation();
 
-		for (; SavedAssets < Assets.Num(); ++SavedAssets)
-		{
-			UObject& Asset = *Assets[SavedAssets];
+		const TArrayView<const TStrongObjectPtr<UObject>> Unsaved = MakeArrayView(Assets).RightChop(SavedAssets);
 
-			if (UMaterial* const Material = Cast<UMaterial>(&Asset))
+		// Every material is checked before any asset is saved, so a step that fails leaves `Content/` as the earlier run wrote it.
+		for (const TStrongObjectPtr<UObject>& Asset : Unsaved)
+		{
+			if (UMaterialInterface* const Material = Cast<UMaterialInterface>(Asset.Get()))
 			{
 				if (const TOptional<FString> Error = CompileError(*Material))
 				{
 					return MakeError(FString::Printf(TEXT("The material %s does not compile: %s"), *Material->GetPathName(), **Error));
 				}
 			}
+		}
 
-			TValueOrError<void, FString> Saved = Save(Asset);
+		for (const TStrongObjectPtr<UObject>& Asset : Unsaved)
+		{
+			TValueOrError<void, FString> Saved = Save(*Asset);
 
 			if (Saved.HasError())
 			{
 				return Saved;
 			}
 		}
+
+		SavedAssets = Assets.Num();
 
 		for (const TStrongObjectPtr<UWorld>& Map : Maps)
 		{
@@ -197,14 +225,35 @@ namespace Perihelion
 		return MakeValue();
 	}
 
-	UPackage& FGeneratorContext::CreateAssetPackage(const FString& PackageName)
+	TValueOrError<void, FString> FGeneratorContext::RemoveUnsaved(const TConstArrayView<const TCHAR*> Folders) const
 	{
-		// The engine refuses to save a new package over a file it has not loaded, and an earlier run's asset must not survive into this one.
-		for (const FString& Extension : {FPackageName::GetAssetPackageExtension(), FPackageName::GetMapPackageExtension()})
+		for (const TCHAR* const Folder : Folders)
 		{
-			IFileManager::Get().Delete(*FPackageName::LongPackageNameToFilename(PackageName, Extension), false, true, true);
+			TArray<FString> Files;
+			IFileManager::Get().FindFilesRecursive(Files, *FPackageName::LongPackageNameToFilename(FString(Folder) + TEXT("/")), TEXT("*.*"), true, false);
+			Files.Sort();
+
+			for (const FString& File : Files)
+			{
+				if (SavedFiles.Contains(FPaths::ConvertRelativePathToFull(File)))
+				{
+					continue;
+				}
+
+				if (!IFileManager::Get().Delete(*File, false, true, true))
+				{
+					return MakeError(FString::Printf(TEXT("The run could not delete %s, which an earlier run wrote and this one does not."), *File));
+				}
+
+				UE_LOGFMT(LogPerihelionGenerate, Display, "Deleted {File}, which this run does not write", File);
+			}
 		}
 
+		return MakeValue();
+	}
+
+	UPackage& FGeneratorContext::CreateAssetPackage(const FString& PackageName)
+	{
 		UPackage* const Package = CreatePackage(*PackageName);
 		Package->SetPersistentGuid(StableGuid(PackageName));
 
@@ -225,6 +274,9 @@ namespace Perihelion
 
 		Stabilise(Asset);
 
+		// The engine refuses to save a new package over a file it has not loaded: the earlier run's file gives way only now, once its replacement is ready to be written.
+		IFileManager::Get().Delete(*Filename, false, true, true);
+
 		FSavePackageArgs Arguments;
 		Arguments.TopLevelFlags = AssetFlags;
 
@@ -233,6 +285,7 @@ namespace Perihelion
 			return MakeError(FString::Printf(TEXT("The engine could not save %s to %s."), *Package->GetName(), *Filename));
 		}
 
+		SavedFiles.Add(FPaths::ConvertRelativePathToFull(Filename));
 		UE_LOGFMT(LogPerihelionGenerate, Display, "Saved {Package}", Package->GetName());
 
 		return MakeValue();

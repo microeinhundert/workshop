@@ -1,5 +1,6 @@
 #include "Venue/VenueMeshes.h"
 
+#include "Kernel/MeshAssetWriter.h"
 #include "StageAssets.h"
 #include "Venue/VenueModels.h"
 
@@ -31,7 +32,7 @@ namespace Perihelion::VenueMeshes
 				.Slots = {MaterialSlot(StageAssets::FloorMaterial), MaterialSlot(StageAssets::WallMaterial), MaterialSlot(StageAssets::CeilingMaterial), MaterialSlot(StageAssets::BlackMaterial)},
 				.Settings = Solid,
 				.Model = &VenueModels::Hall},
-			{.Name = StageAssets::PlatformMesh, .Slots = {MaterialSlot(StageAssets::BlackMaterial)}, .Settings = Solid, .Model = &VenueModels::Platform},
+			{.Name = StageAssets::PlatformMesh, .Slots = {MaterialSlot(StageAssets::BlackMaterial), MaterialSlot(StageAssets::DeckMaterial), MaterialSlot(StageAssets::RubberMaterial)}, .Settings = Solid, .Model = &VenueModels::Platform},
 			{.Name = StageAssets::RoofGirderMesh, .Slots = Finishes, .Settings = Solid, .Model = &VenueModels::RoofGirder},
 			{.Name = StageAssets::RoofBraceMesh, .Slots = Finishes, .Settings = Thin, .Model = &VenueModels::RoofBrace},
 			{.Name = StageAssets::WallColumnMesh, .Slots = Finishes, .Settings = Solid, .Model = &VenueModels::WallColumn},
