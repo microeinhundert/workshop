@@ -23,9 +23,9 @@ APerihelionStage* Stage = nullptr;
 /** Hands a frame to every part, as the stage's tick does. */
 void Show(const Perihelion::FShowFrame& Frame) const
 {
-	for (UPerihelionStagePart* const Part : Stage->GetParts())
+	for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
 	{
-		Part->ApplyFrame(Frame);
+		Part->ShowFrame(Frame);
 	}
 }
 

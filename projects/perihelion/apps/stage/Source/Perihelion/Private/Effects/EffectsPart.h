@@ -18,10 +18,11 @@ class UPerihelionEffectsPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	virtual void Assemble() override;
-
 	/** Reads `Show.Effects.FlameLevel` and `Show.bIsSolo`. */
-	virtual void ApplyFrame(const Perihelion::FShowFrame& Frame) override;
+	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+
+protected:
+	virtual void Build() override;
 
 private:
 	/** The fireballs' lights, one per flame unit, stage left first. */

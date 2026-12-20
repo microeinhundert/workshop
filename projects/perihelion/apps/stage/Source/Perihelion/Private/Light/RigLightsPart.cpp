@@ -63,18 +63,6 @@ namespace
 	/** The solo spot's zoom, degrees: a soft pool round the solo head's deck. */
 	constexpr double SoloZoom = 24.0;
 
-	UStaticMesh* LoadMesh(const FStringView Name)
-	{
-		UStaticMesh* const Mesh = LoadObject<UStaticMesh>(nullptr, *StageAssets::ObjectPath(StageAssets::MeshPath(Name)), nullptr, LOAD_NoWarn | LOAD_Quiet);
-
-		if (!Mesh)
-		{
-			UE_LOGFMT(LogPerihelionLight, Warning, "The rig leaves out {Mesh}: the Generator has not written it.", FString(Name));
-		}
-
-		return Mesh;
-	}
-
 	/** Sets a light up as a moving head's: movable, in candela, under MegaLights with its group's shadows, reaching across the hall, its lens as its source. */
 	void SetUpHeadLight(USpotLightComponent& Light, const EMegaLightsShadowMethod::Type ShadowMethod)
 	{
@@ -194,62 +182,23 @@ namespace
 	}
 }
 
-template <typename TComponent> TComponent& UPerihelionRigLightsPart::NewPiece(const FName Name)
-{
-	AActor& Owner = *GetOwner();
-
-	if (UObject* const Earlier = StaticFindObjectFast(nullptr, &Owner, Name))
-	{
-		Earlier->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
-	}
-
-	TComponent* const Component = NewObject<TComponent>(&Owner, Name);
-	Component->CreationMethod = EComponentCreationMethod::Instance;
-	Component->SetupAttachment(this);
-	Owner.AddInstanceComponent(Component);
-
-	if (Owner.GetWorld())
-	{
-		Component->RegisterComponent();
-	}
-
-	Pieces.Add(Component);
-	return *Component;
-}
-
 UInstancedStaticMeshComponent* UPerihelionRigLightsPart::NewHeadsPiece(const FName Name, const FStringView Mesh, const int32 CustomDataFloats)
 {
-	UStaticMesh* const StaticMesh = LoadMesh(Mesh);
-
-	if (!StaticMesh)
-	{
-		return nullptr;
-	}
-
-	UInstancedStaticMeshComponent& Piece = NewPiece<UInstancedStaticMeshComponent>(Name);
-	Piece.SetStaticMesh(StaticMesh);
-	Piece.SetMobility(EComponentMobility::Movable);
-	Piece.SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Piece.SetNumCustomDataFloats(CustomDataFloats);
-
 	TArray<FTransform> AtOrigin;
 	AtOrigin.Init(FTransform::Identity, FixtureCount);
-	Piece.AddInstances(AtOrigin, false);
+	UInstancedStaticMeshComponent* const Piece = NewInstancedPiece(Name, *this, Mesh, AtOrigin);
 
-	return &Piece;
-}
-
-void UPerihelionRigLightsPart::Assemble()
-{
-	for (USceneComponent* const Piece : Pieces)
+	if (Piece)
 	{
-		if (Piece)
-		{
-			Piece->DestroyComponent();
-		}
+		Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Piece->SetNumCustomDataFloats(CustomDataFloats);
 	}
 
-	Pieces.Reset();
+	return Piece;
+}
+
+void UPerihelionRigLightsPart::Build()
+{
 	Lights.Reset();
 	LastStates.Reset();
 	bWasIsolated.Reset();
@@ -270,7 +219,7 @@ void UPerihelionRigLightsPart::Assemble()
 
 	for (int32 Index = 0; Index < FixtureCount; ++Index)
 	{
-		USpotLightComponent& Light = NewPiece<USpotLightComponent>(*FString::Printf(TEXT("FixtureLight%03d"), Index));
+		USpotLightComponent& Light = NewPiece<USpotLightComponent>(*FString::Printf(TEXT("FixtureLight%03d"), Index), *this);
 		SetUpHeadLight(Light, ShadowMethodFor(RigLayout::Fixtures()[Index].Group));
 		Lights.Add(&Light);
 	}
@@ -279,7 +228,7 @@ void UPerihelionRigLightsPart::Assemble()
 	const FTransform SoloHead = PropsLayout::SoloFixture() * FTransform(PropsLayout::SoloSetOrigin);
 	const FVector SoloLens = SoloHead.TransformPosition(FVector(0.0, RigLights::LensDistance, 0.0));
 	const FVector SoloBeam = SoloHead.TransformVectorNoScale(FVector::YAxisVector);
-	SoloLight = &NewPiece<USpotLightComponent>(TEXT("SoloLight"));
+	SoloLight = &NewPiece<USpotLightComponent>(TEXT("SoloLight"), *this);
 	SetUpHeadLight(*SoloLight, EMegaLightsShadowMethod::RayTracing);
 	SoloLight->SetRelativeLocationAndRotation(StageSpace::Position(SoloLens), StageSpace::Direction(SoloBeam).ToOrientationQuat());
 	SoloLight->SetCastShadows(true);
@@ -292,7 +241,7 @@ void UPerihelionRigLightsPart::Assemble()
 	Shine(*SoloLight, SoloSpot, SoloSpot.Candelas);
 	SoloLight->SetVisibility(false);
 
-	ApplyFrame(FShowFrame());
+	ShowFrame(FShowFrame());
 }
 
 void UPerihelionRigLightsPart::PrepareCaches()
@@ -316,7 +265,7 @@ void UPerihelionRigLightsPart::PrepareCaches()
 	bHasShown = false;
 }
 
-void UPerihelionRigLightsPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
+void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, RigLights);
 	PrepareCaches();
@@ -354,8 +303,6 @@ void UPerihelionRigLightsPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
 	{
 		return;
 	}
-
-	DrawShafts();
 
 	const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
 	bool bPosesChanged = false;
@@ -435,7 +382,23 @@ void UPerihelionRigLightsPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
 	{
 		Beams->SetCustomData(0, FixtureCount - 1, BeamData, true);
 	}
+}
 
+UPerihelionRigLightsPart::UPerihelionRigLightsPart()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+}
+
+void UPerihelionRigLightsPart::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* const ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	if (Lights.Num() != FixtureCount || bWasIsolated.Get(false))
+	{
+		return;
+	}
+
+	DrawShafts();
 	CastShadowsNearView();
 }
 

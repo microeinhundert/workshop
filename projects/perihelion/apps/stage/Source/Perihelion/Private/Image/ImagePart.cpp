@@ -34,25 +34,9 @@ namespace
 	constexpr float LensFlares = 0.12f;
 }
 
-void UPerihelionImagePart::Assemble()
+void UPerihelionImagePart::Build()
 {
-	if (Image)
-	{
-		Image->DestroyComponent();
-	}
-
-	AActor& Owner = *GetOwner();
-	const FName Name(TEXT("Image"));
-
-	if (UObject* const Earlier = StaticFindObjectFast(nullptr, &Owner, Name))
-	{
-		Earlier->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
-	}
-
-	Image = NewObject<UPostProcessComponent>(&Owner, Name);
-	Image->CreationMethod = EComponentCreationMethod::Instance;
-	Image->SetupAttachment(this);
-	Owner.AddInstanceComponent(Image);
+	Image = &NewPiece<UPostProcessComponent>(TEXT("Image"), *this);
 
 	Image->bUnbound = true;
 	Image->Priority = ImagePriority;
@@ -82,14 +66,9 @@ void UPerihelionImagePart::Assemble()
 
 	Settings.bOverride_bMegaLights = true;
 	Settings.bMegaLights = true;
-
-	if (Owner.GetWorld())
-	{
-		Image->RegisterComponent();
-	}
 }
 
-void UPerihelionImagePart::ApplyFrame(const Perihelion::FShowFrame& Frame)
+void UPerihelionImagePart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	if (!Image)
 	{

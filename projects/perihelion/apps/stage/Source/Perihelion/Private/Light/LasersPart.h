@@ -21,10 +21,12 @@ class UPerihelionLasersPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	virtual void Assemble() override;
-
 	/** Reads `Lasers`, `LaserBeams` and `Show.bIsSolo`. */
-	virtual void ApplyFrame(const Perihelion::FShowFrame& Frame) override;
+	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+
+protected:
+	/** Makes the beams' instanced mesh, every instance hidden until a frame shows it. */
+	virtual void Build() override;
 
 private:
 	/** The instances: the beams, then their landing spots. */

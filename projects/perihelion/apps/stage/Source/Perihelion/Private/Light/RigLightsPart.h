@@ -26,18 +26,25 @@ class UPerihelionRigLightsPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	virtual void Assemble() override;
+	UPerihelionRigLightsPart();
 
 	/** Reads `Fixtures`, `Rails`, `Flown` and `Show.bIsSolo`. */
-	virtual void ApplyFrame(const Perihelion::FShowFrame& Frame) override;
+	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+
+	/** What follows the view and the console rather than the show, each tick: which lights cast shadows near the view, and which design draws the shafts. */
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	/** The rig lights the stage: a spot light another actor of the map placed as a stand-in for it is turned off. */
 	virtual void BeginPlay() override;
 
-private:
-	/** Creates a component of the part, attached to the part, replacing one an earlier assembly left under the same name. */
-	template <typename TComponent> TComponent& NewPiece(FName Name);
+protected:
+	/**
+	 * Makes the heads' instanced meshes, their beams and their lights, and the solo set's spot. The heads on rails and flown battens are posed from their carriers' states in the part's own frame
+	 * rather than hung from the carriers' roots, so each mesh stays one instanced component for the whole rig.
+	 */
+	virtual void Build() override;
 
+private:
 	/** An instanced piece showing a Generator mesh, one instance per head at the plan's origin; null where the mesh has not been generated. */
 	UInstancedStaticMeshComponent* NewHeadsPiece(FName Name, FStringView Mesh, int32 CustomDataFloats);
 
@@ -71,10 +78,6 @@ private:
 	/** The solo set's spot, which lights the solo view's head from its own fixture. */
 	UPROPERTY()
 	TObjectPtr<USpotLightComponent> SoloLight;
-
-	/** Every component the part created, so the next assembly can replace them. */
-	UPROPERTY()
-	TArray<TObjectPtr<USceneComponent>> Pieces;
 
 	/** Each head's channels and carrier as last shown, so a head whose state did not change sets nothing. */
 	TArray<Perihelion::FFixtureState> LastStates;

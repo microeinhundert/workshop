@@ -19,10 +19,12 @@ class UPerihelionImagePart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	virtual void Assemble() override;
-
 	/** Reads `Show.Effects.FlameLevel`. */
-	virtual void ApplyFrame(const Perihelion::FShowFrame& Frame) override;
+	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+
+protected:
+	/** Makes the post-process component that holds the image's settings, unbound, over the whole hall. */
+	virtual void Build() override;
 
 private:
 	/** The stage's image. */

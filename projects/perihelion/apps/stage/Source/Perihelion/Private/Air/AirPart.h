@@ -23,17 +23,21 @@ class UPerihelionAirPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	virtual void Assemble() override;
+	UPerihelionAirPart();
 
 	/** Reads `Show.bIsSolo`. */
-	virtual void ApplyFrame(const Perihelion::FShowFrame& Frame) override;
+	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+
+	/** Follows `Perihelion.Air.Haze`, which the console changes outside the show. */
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	virtual void BeginPlay() override;
 
-private:
-	/** Creates a component of the part, attached to the part, replacing one an earlier assembly left under the same name. */
-	template <typename TComponent> TComponent& NewPiece(FName Name);
+protected:
+	/** Makes the height fog the volumetric fog needs, the haze's box and the solo set's haze. */
+	virtual void Build() override;
 
+private:
 	/** Sets every density to its design's share `Amount` (`Perihelion.Air.Haze`), where it changed. */
 	void ThickenTo(float Amount);
 
@@ -51,10 +55,6 @@ private:
 
 	/** The share of the design's haze the densities were last set to. */
 	TOptional<float> AppliedAmount;
-
-	/** Every component the part created, so the next assembly can replace them. */
-	UPROPERTY()
-	TArray<TObjectPtr<USceneComponent>> Pieces;
 
 	/** Whether the hall's band was hidden for the solo view in the last frame. */
 	TOptional<bool> bWasIsolated;

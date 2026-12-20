@@ -27,7 +27,7 @@ namespace
 	constexpr double FireballReach = 45.0;
 }
 
-void UPerihelionEffectsPart::Assemble()
+void UPerihelionEffectsPart::Build()
 {
 	for (UPointLightComponent* const Fireball : Fireballs)
 	{
@@ -76,7 +76,7 @@ void UPerihelionEffectsPart::Assemble()
 	}
 }
 
-void UPerihelionEffectsPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
+void UPerihelionEffectsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, Effects);
 	const double Level = Frame.Show.bIsSolo ? 0.0 : FMath::Clamp(Frame.Show.Effects.FlameLevel, 0.0, 1.0);

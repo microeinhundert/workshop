@@ -46,46 +46,14 @@ namespace
 	constexpr double SoloExtinction = 0.02;
 }
 
-template <typename TComponent> TComponent& UPerihelionAirPart::NewPiece(const FName Name)
+void UPerihelionAirPart::Build()
 {
-	AActor& Owner = *GetOwner();
-
-	if (UObject* const Earlier = StaticFindObjectFast(nullptr, &Owner, Name))
-	{
-		Earlier->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
-	}
-
-	TComponent* const Component = NewObject<TComponent>(&Owner, Name);
-	Component->CreationMethod = EComponentCreationMethod::Instance;
-	Component->SetupAttachment(this);
-	Owner.AddInstanceComponent(Component);
-
-	if (Owner.GetWorld())
-	{
-		Component->RegisterComponent();
-	}
-
-	Pieces.Add(Component);
-	return *Component;
-}
-
-void UPerihelionAirPart::Assemble()
-{
-	for (USceneComponent* const Piece : Pieces)
-	{
-		if (Piece)
-		{
-			Piece->DestroyComponent();
-		}
-	}
-
-	Pieces.Reset();
 	Band = nullptr;
 	bWasIsolated.Reset();
 
 	// The height fog carries next to no haze of its own (the volume material holds it) and its own (non-volumetric) light stays black: it is there for the volumetric fog, in which the screens and
 	// the effects light the haze. The heads' shafts are their beams' (`RigLights`).
-	Haze = &NewPiece<UExponentialHeightFogComponent>(TEXT("Haze"));
+	Haze = &NewPiece<UExponentialHeightFogComponent>(TEXT("Haze"), *this);
 	Haze->SetRelativeLocation(StageSpace::Position(FVector::ZeroVector));
 	Haze->SetFogDensity(TraceFogDensity);
 	Haze->SetFogInscatteringColor(FLinearColor::Black);
@@ -102,7 +70,7 @@ void UPerihelionAirPart::Assemble()
 
 	if (Cube && Material)
 	{
-		Band = &NewPiece<UStaticMeshComponent>(TEXT("HazeBand"));
+		Band = &NewPiece<UStaticMeshComponent>(TEXT("HazeBand"), *this);
 		Band->SetStaticMesh(Cube);
 		Band->SetMaterial(0, Material);
 		Band->SetRelativeTransform(StageSpace::Transform(FTransform(FQuat::Identity, StageHaze::BoxCentre, StageHaze::BoxSize)));
@@ -117,7 +85,7 @@ void UPerihelionAirPart::Assemble()
 	}
 
 	// The engine's fog volume is a sphere filling a box of `GetBaseVolumeSize()` centimetres at scale 1.
-	SoloHaze = &NewPiece<ULocalFogVolumeComponent>(TEXT("HazeSolo"));
+	SoloHaze = &NewPiece<ULocalFogVolumeComponent>(TEXT("HazeSolo"), *this);
 	SoloHaze->SetRelativeLocation(StageSpace::Position(SoloCentre));
 	SoloHaze->SetRelativeScale3D(StageSpace::Scale(SoloRadii * StageSpace::CentimetresPerMetre / (ULocalFogVolumeComponent::GetBaseVolumeSize() / 2.0)));
 	SoloHaze->SetHeightFogExtinction(0.0f);
@@ -147,10 +115,20 @@ void UPerihelionAirPart::ThickenTo(const float Amount)
 	}
 }
 
-void UPerihelionAirPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
+UPerihelionAirPart::UPerihelionAirPart()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+}
+
+void UPerihelionAirPart::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* const ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	ThickenTo(HazeAmount.GetValueOnGameThread());
+}
+
+void UPerihelionAirPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, Air);
-	ThickenTo(HazeAmount.GetValueOnGameThread());
 
 	if (bWasIsolated == Frame.Show.bIsSolo)
 	{

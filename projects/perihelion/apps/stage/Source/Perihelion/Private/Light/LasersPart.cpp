@@ -10,8 +10,6 @@
 #include "StageAssets.h"
 #include "StageSpace.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionLasers, Log, All);
-
 namespace
 {
 	using namespace Perihelion;
@@ -46,56 +44,28 @@ namespace
 	}
 }
 
-void UPerihelionLasersPart::Assemble()
+void UPerihelionLasersPart::Build()
 {
-	if (Beams)
-	{
-		Beams->DestroyComponent();
-		Beams = nullptr;
-	}
-
 	InstanceTransforms.Reset();
 	InstanceData.Reset();
 
-	UStaticMesh* const Mesh = LoadObject<UStaticMesh>(nullptr, *StageAssets::ObjectPath(StageAssets::MeshPath(LaserBeams::BeamMesh)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	TArray<FTransform> AllHidden;
+	AllHidden.Init(Hidden, InstanceCount);
+	Beams = NewInstancedPiece(TEXT("LaserBeams"), *this, LaserBeams::BeamMesh, AllHidden);
 
-	if (!Mesh)
+	if (!Beams)
 	{
-		UE_LOGFMT(LogPerihelionLasers, Warning, "The lasers leave out their beams: the Generator has not written {Mesh}.", LaserBeams::BeamMesh);
 		return;
 	}
 
-	AActor& Owner = *GetOwner();
-	const FName Name(TEXT("LaserBeams"));
-
-	if (UObject* const Earlier = StaticFindObjectFast(nullptr, &Owner, Name))
-	{
-		Earlier->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
-	}
-
-	Beams = NewObject<UInstancedStaticMeshComponent>(&Owner, Name);
-	Beams->CreationMethod = EComponentCreationMethod::Instance;
-	Beams->SetupAttachment(this);
-	Owner.AddInstanceComponent(Beams);
-	Beams->SetStaticMesh(Mesh);
-	Beams->SetMobility(EComponentMobility::Movable);
 	Beams->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Beams->SetCastShadow(false);
 	Beams->SetNumCustomDataFloats(LaserBeams::InstanceDataFloats);
 
-	TArray<FTransform> AllHidden;
-	AllHidden.Init(Hidden, InstanceCount);
-	Beams->AddInstances(AllHidden, false);
-
-	if (Owner.GetWorld())
-	{
-		Beams->RegisterComponent();
-	}
-
-	ApplyFrame(FShowFrame());
+	ShowFrame(FShowFrame());
 }
 
-void UPerihelionLasersPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
+void UPerihelionLasersPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, Lasers);
 
