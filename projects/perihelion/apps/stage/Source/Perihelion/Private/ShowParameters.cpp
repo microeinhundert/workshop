@@ -1,13 +1,33 @@
 #include "ShowParameters.h"
 
+#include "Containers/StaticArray.h"
 #include "Engine/World.h"
+#include "Logging/StructuredLog.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 
 #include "StageAssets.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogPerihelionShowParameters, Log, All);
+
 namespace Perihelion::ShowParameters
 {
+	namespace
+	{
+		/** Names for a list of fields, made once. */
+		template <int32 Count> TStaticArray<FName, Count> NamesOf(const TCHAR* const (&Fields)[Count])
+		{
+			TStaticArray<FName, Count> Names;
+
+			for (int32 Field = 0; Field < Count; ++Field)
+			{
+				Names[Field] = FName(Fields[Field]);
+			}
+
+			return Names;
+		}
+	}
+
 	float DefaultScalar(const TCHAR* const Field)
 	{
 		if (FCString::Strcmp(Field, BackdropLevel) == 0)
@@ -18,49 +38,57 @@ namespace Perihelion::ShowParameters
 		return FCString::Strcmp(Field, FlameAge) == 0 ? static_cast<float>(FlameAgeWhenOut) : 0.0f;
 	}
 
-	bool PushToCollection(UWorld& World, const FShowState& State)
+	UMaterialParameterCollectionInstance* FindCollection(UWorld& World)
 	{
-		static const FString CollectionPath = StageAssets::ObjectPath(StageAssets::MaterialPath(StageAssets::ShowCollection));
-		UMaterialParameterCollection* const Collection = LoadObject<UMaterialParameterCollection>(nullptr, *CollectionPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		const FString Path = StageAssets::ObjectPath(StageAssets::MaterialPath(StageAssets::ShowCollection));
+		UMaterialParameterCollection* const Collection = LoadObject<UMaterialParameterCollection>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
 
 		if (!Collection)
 		{
-			return false;
+			UE_LOGFMT(LogPerihelionShowParameters, Error, "The materials read no show state: the Generator has not written {Collection} (npm run unreal:generate).", Path);
+
+			return nullptr;
 		}
 
-		UMaterialParameterCollectionInstance* const Instance = World.GetParameterCollectionInstance(Collection);
+		return World.GetParameterCollectionInstance(Collection);
+	}
 
-		if (!Instance)
-		{
-			return false;
-		}
+	void Push(UMaterialParameterCollectionInstance& Collection, const FShowState& State)
+	{
+		static const TStaticArray<FName, UE_ARRAY_COUNT(Scalars)> ScalarNames = NamesOf(Scalars);
+		static const TStaticArray<FName, UE_ARRAY_COUNT(Vectors)> VectorNames = NamesOf(Vectors);
 
 		const FEffectCue& Flames = State.Effects.Flames;
-		const TPair<const TCHAR*, double> Values[] = {
-			{Time, State.Clock.Seconds},
-			{Beat, State.Clock.Beat},
-			{Pulse, State.Clock.Pulse},
-			{PhraseBeat, State.Clock.PhraseBeat},
-			{Act, static_cast<double>(State.Clock.Act)},
-			{CueLevel, State.Cue.Level},
-			{ScreenLook, static_cast<double>(State.Screens.Look)},
-			{ScreenMotif, static_cast<double>(State.Screens.Motif)},
-			{MotifLevel, State.Screens.MotifLevel},
-			{BackdropLevel, State.Screens.BackdropLevel},
-			{FlameLevel, State.Effects.FlameLevel},
-			{FlameAge, Flames.bIsRunning ? Flames.Elapsed : FlameAgeWhenOut},
-			{Solo, State.bIsSolo ? 1.0 : 0.0},
+		// In the order of `Scalars`.
+		const double Values[] = {
+			State.Clock.Seconds,
+			State.Clock.Beat,
+			State.Clock.Pulse,
+			State.Clock.PhraseBeat,
+			static_cast<double>(State.Clock.Act),
+			State.Cue.Level,
+			static_cast<double>(State.Screens.Look),
+			static_cast<double>(State.Screens.Motif),
+			State.Screens.MotifLevel,
+			State.Screens.BackdropLevel,
+			State.Effects.FlameLevel,
+			Flames.bIsRunning ? Flames.Elapsed : FlameAgeWhenOut,
+			State.bIsSolo ? 1.0 : 0.0,
 		};
 		static_assert(UE_ARRAY_COUNT(Values) == UE_ARRAY_COUNT(Scalars), "Every scalar field is written.");
 
-		for (const TPair<const TCHAR*, double>& Scalar : Values)
+		for (int32 Field = 0; Field < UE_ARRAY_COUNT(Values); ++Field)
 		{
-			Instance->SetScalarParameterValue(Scalar.Key, static_cast<float>(Scalar.Value));
+			Collection.SetScalarParameterValue(ScalarNames[Field], static_cast<float>(Values[Field]));
 		}
 
-		Instance->SetVectorParameterValue(Primary, State.Palette.Primary);
-		Instance->SetVectorParameterValue(Secondary, State.Palette.Secondary);
+		// In the order of `Vectors`.
+		const FLinearColor Colors[] = {State.Palette.Primary, State.Palette.Secondary};
+		static_assert(UE_ARRAY_COUNT(Colors) == UE_ARRAY_COUNT(Vectors), "Every vector field is written.");
 
-		return true;
+		for (int32 Field = 0; Field < UE_ARRAY_COUNT(Colors); ++Field)
+		{
+			Collection.SetVectorParameterValue(VectorNames[Field], Colors[Field]);
+		}
 	}
 }

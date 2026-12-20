@@ -12,7 +12,7 @@ struct PERIHELION_API FPerihelionLaser
 {
 	GENERATED_BODY()
 
-	/** The projector, 0 to 5: the low pair, the wing pair, the upper pair, each left before right; outside that range the entry is skipped. */
+	/** The projector, 0 to 5: the low pair, the wing pair, the upper pair, each left before right; Remote Control refuses a command with one outside that range. */
 	UPROPERTY()
 	int32 Index = 0;
 

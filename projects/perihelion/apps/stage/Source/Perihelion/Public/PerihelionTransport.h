@@ -22,7 +22,7 @@ struct PERIHELION_API FPerihelionTransport
 	bool bIsPlaying = true;
 
 	/**
-	 * How fast the show plays, a multiple of real time, 0 or more (a negative rate counts as 0): 1 plays the built-in show at its 128 BPM, so a track at 120 BPM plays it in time at 120 / 128.
+	 * How fast the show plays, a multiple of real time, 0 to 8: 1 plays the built-in show at its 128 BPM, so a track at 120 BPM plays it in time at 120 / 128.
 	 */
 	UPROPERTY()
 	double Rate = 1.0;

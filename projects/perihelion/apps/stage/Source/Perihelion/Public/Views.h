@@ -61,6 +61,9 @@ namespace Perihelion
 
 		/** The point the lens focuses on, metres. */
 		FVector FocusPoint = FVector::ZeroVector;
+
+		/** Whether two poses place and point the camera the same, field for field. */
+		bool operator==(const FViewPose& Other) const = default;
 	};
 
 	/** A cine camera's lens and sensor for a pose: what `UCineCameraComponent` takes. */
@@ -80,17 +83,17 @@ namespace Perihelion
 
 		/** The distance the lens focuses at, centimetres, Unreal's unit. */
 		double FocusDistance = 1000.0;
+
+		/** The shutter's angle, degrees: the share of each frame's time the shutter is open, times 360, which sets the motion blur. A film camera's 180. */
+		double ShutterAngle = 180.0;
+
+		/** The aperture's blades, which shape the out-of-focus highlights: a cinema prime's 11. */
+		int32 DiaphragmBladeCount = 11;
 	};
 
 	/** The views' cameras: the design sheet of the eight positions and how each moves, zooms and focuses. Implemented in `Private/Stage/Views.cpp`. */
 	namespace Views
 	{
-		/**
-		 * Where the solo set stands in the stage plan, metres: in the same map as the main stage, 150 m upstage of it, so the Solo View frames it alone while the main stage's parts hide. The
-		 * Solo View's camera and focus stand relative to it, and the solo set's parts are placed from it.
-		 */
-		inline const FVector SoloSetOrigin(0.0, 0.0, -150.0);
-
 		/** A view's camera at a moment of the show, in an act, with the watcher's zoom and the turn and tilt they added, degrees. */
 		PERIHELION_API FViewPose At(EPerihelionView View, int32 Act, double Seconds, double Zoom, double Yaw, double Pitch);
 

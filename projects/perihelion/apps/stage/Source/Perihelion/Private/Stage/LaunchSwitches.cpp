@@ -24,7 +24,8 @@ namespace Perihelion
 
 		if (FParse::Value(CommandLine, TimeSwitch, Time))
 		{
-			if (Time.IsNumeric())
+			// A number too long for a double reads as infinite, and the desk takes finite moments only.
+			if (Time.IsNumeric() && FMath::IsFinite(FCString::Atod(*Time)))
 			{
 				Switches.Seconds = FCString::Atod(*Time);
 			}

@@ -6,7 +6,7 @@
 
 /**
  * Where a motorised rail or a flown batten hangs, to program: mirroring the show model's `FTrussState` (`ShowFrame.h`) field for field. Every field is optional: a field left out keeps what the
- * programmer held before, and a field the programmer never held follows playback until it does. A value outside its range is clamped into it. The heads a truss carries move with it.
+ * programmer held before, and a field the programmer never held follows playback until it does. Remote Control refuses a command with a value outside its range. The heads a truss carries move with it.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionTrussParameters

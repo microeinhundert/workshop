@@ -1,5 +1,7 @@
 #include "Misc/AutomationTest.h"
 
+#include "PropsLayout.h"
+#include "StageSpace.h"
 #include "Views.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -84,8 +86,8 @@ void FViewsSpec::Define()
 			const FViewPose Wide = Views::At(EPerihelionView::Solo, 0, 0.0, 1.0, 0.0, 0.0);
 			const FViewPose Close = Views::At(EPerihelionView::Solo, 0, 0.0, 2.0, 0.0, 0.0);
 
-			TestTrue(TEXT("Position on the set"), (Wide.Position - Views::SoloSetOrigin).Equals(FVector(0.0, 3.55, 16.0), 0.001));
-			TestTrue(TEXT("Focus on the moving head"), (Wide.FocusPoint - Views::SoloSetOrigin).Equals(FVector(0.0, 10.13, 4.0), 0.001));
+			TestTrue(TEXT("Position on the set"), (Wide.Position - PropsLayout::SoloSetOrigin).Equals(FVector(0.0, 3.55, 16.0), 0.001));
+			TestTrue(TEXT("Focus on the moving head"), (Wide.FocusPoint - PropsLayout::SoloSetOrigin).Equals(FVector(0.0, 10.13, 4.0), 0.001));
 			TestEqual(TEXT("Wide"), Wide.Pitch, 10.77, TenthOfDegree);
 			TestEqual(TEXT("Close"), Close.Pitch, 25.43, TenthOfDegree);
 		});
@@ -93,8 +95,36 @@ void FViewsSpec::Define()
 		It(TEXT("adds the watcher's turn and tilt to the view's own"), [this]() {
 			const FViewPose Pose = Views::At(EPerihelionView::Hall, 0, 0.0, 1.0, -20.0, 5.0);
 
-			TestEqual(TEXT("Yaw"), Pose.Yaw, 189.79, TenthOfDegree);
+			TestEqual(TEXT("Yaw, within a half turn"), Pose.Yaw, -170.21, TenthOfDegree);
 			TestEqual(TEXT("Pitch"), Pose.Pitch, -1.53, TenthOfDegree);
+		});
+
+		It(TEXT("stops the watcher's tilt short of straight up and straight down"), [this]() {
+			TestEqual(TEXT("Up"), Views::At(EPerihelionView::Floor, 0, 0.0, 1.0, 0.0, 300.0).Pitch, 89.0, TenthOfDegree);
+			TestEqual(TEXT("Down"), Views::At(EPerihelionView::Floor, 0, 0.0, 1.0, 0.0, -300.0).Pitch, -89.0, TenthOfDegree);
+		});
+
+		It(TEXT("frames the stage from the crane as the reference's crane does at act 0 beat 4.5 and act 2 beat 68.5"), [this]() {
+			// The reference's crane camera at those moments, from its world matrices in the stage plan's frame: where it stands, metres, and where it looks (the matrix's third column, negated).
+			struct FReferenceCrane
+			{
+				int32 Act;
+				double Seconds;
+				FVector Position;
+				FVector Forward;
+			};
+
+			for (const FReferenceCrane& Reference : {FReferenceCrane{0, 2.109375, FVector(4.5625, 12.6538, 42.0), FVector(-0.107993, 0.005000, -0.994139)}, FReferenceCrane{2, 32.109375, FVector(-9.5455, 11.3555, 42.0), FVector(0.221620, 0.005000, -0.975120)}})
+			{
+				const FTransform Placement = Views::Placement(Views::At(EPerihelionView::Crane, Reference.Act, Reference.Seconds, 1.0, 0.0, 0.0));
+				const FVector Forward = Placement.GetRotation().GetForwardVector();
+				const FVector Expected = StageSpace::Direction(Reference.Forward.GetSafeNormal());
+				const double OffDegrees = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Forward | Expected, -1.0, 1.0)));
+
+				TestTrue(FString::Printf(TEXT("At %.3f s the crane stands within a centimetre of the reference's"), Reference.Seconds), Placement.GetLocation().Equals(StageSpace::Position(Reference.Position), 1.0));
+				TestTrue(FString::Printf(TEXT("At %.3f s the crane looks %.3f degrees off the reference's aim"), Reference.Seconds, OffDegrees), OffDegrees <= TenthOfDegree);
+				TestEqual(FString::Printf(TEXT("At %.3f s the crane is level"), Reference.Seconds), Placement.Rotator().Roll, 0.0, TenthOfDegree);
+			}
 		});
 	});
 

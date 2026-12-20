@@ -12,12 +12,14 @@
 #include "PerihelionTransport.h"
 #include "PerihelionTrusses.h"
 #include "PerihelionViewCommand.h"
+#include "RigLayout.h"
 #include "ShowFrame.h"
 #include "Views.h"
 
 #include "PerihelionStage.generated.h"
 
 class ACineCameraActor;
+class UMaterialParameterCollectionInstance;
 class UPerihelionStagePart;
 
 namespace Perihelion
@@ -27,10 +29,11 @@ namespace Perihelion
 }
 
 /**
- * The stage: the one actor of the map that owns every stage part, plays the show on them and is the Director's way in over Remote Control (ADR 0037). Each tick the desk advances and gives the
- * score's frame at its moment with what its programmer holds over it, the frame's show state goes into the show's parameter collection and every part shows the frame; the stage's cine camera
- * stands at the View. Its root stands at the stage plan's origin, so each part places its pieces through `Perihelion::StageSpace` alone. The command line's `-PerihelionTime=<seconds>`,
- * `-PerihelionView=<view>` and `-PerihelionPaused` fix the first frame, so a capture shows the same moment every time.
+ * The stage: the one actor of the map that owns every stage part, plays the show on them and is the Director's way in over Remote Control (ADR 0037). The commands change the desk and nothing
+ * else; once a tick the desk advances, and where its frame changed since the last tick the stage shows it: the frame's show state goes into the show's parameter collection, the rails and flown
+ * battens move, and every part shows the frame. The stage's cine camera stands at the View. Its root stands at the stage plan's origin, so each part places its pieces through
+ * `Perihelion::StageSpace` alone. The command line's `-PerihelionTime=<seconds>`, `-PerihelionView=<view>` and `-PerihelionPaused` fix the first frame, so a capture shows the same moment
+ * every time, with the tick still running.
  *
  * Remote Control calls its functions on `ObjectPath()` with `PUT /remote/object/call`, each command as the parameter `Command`; `docs/remote-control.md` is the reference.
  */
@@ -43,23 +46,26 @@ public:
 	/** The stage actor's name in the stage map. */
 	static constexpr const TCHAR* ActorName = TEXT("PerihelionStage");
 
-	/** Creates the root, one default subobject per concrete stage part class, in the order of the class names, and the desk. */
+	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
 	APerihelionStage();
 
 	/** Lets every part build itself from the Generator's assets. */
 	virtual void OnConstruction(const FTransform& Transform) override;
 
-	/** Applies the command line's switches, spawns the cine camera, makes it the player's view and starts serving the stage's state to WebSocket subscribers. */
+	/**
+	 * Applies the command line's switches, finds the show's parameter collection, spawns the cine camera, makes it the player's view and starts serving the stage's state to WebSocket
+	 * subscribers.
+	 */
 	virtual void BeginPlay() override;
 
 	/** Stops serving the stage's state and lets the camera go. */
 	virtual void EndPlay(EEndPlayReason::Type Reason) override;
 
-	/** Advances the desk, shows the frame at its moment, stands the camera at the view and pushes the state to its subscribers. */
+	/** Advances the desk, shows its frame where it changed, stands the camera at the View and pushes the state to its subscribers when they are due one. */
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** The stage's parts, in the order of their class names. */
-	TConstArrayView<TObjectPtr<UPerihelionStagePart>> GetParts() const;
+	/** The root of what a carrier holds: a rail's or flown batten's, which the stage moves as the show poses it, or the stage's own root for `ECarrier::Fixed`. */
+	USceneComponent& Carrier(Perihelion::ECarrier Carrier, int32 Index) const;
 
 	/** The stage actor's object path, which every Remote Control call names: `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`. */
 	static FString ObjectPath();
@@ -100,16 +106,20 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	FPerihelionStageState GetState() const;
 
-protected:
-	/** The frame the parts show; the tick sets it before the hand-off. */
-	Perihelion::FShowFrame Frame;
-
 private:
-	/** Shows the frame at the desk's moment and mirrors the desk's state into the read-only properties. */
-	void Show();
+	/** Shows the desk's frame where it changed: the collection, the carriers, every part and the read-only properties. */
+	void ShowFrame();
 
-	/** Stands the camera at the view, with the lens for the screen's aspect. */
+	/** Stands the camera at the View, with the lens for the screen's aspect, where the pose or the aspect changed. */
 	void PlaceCamera();
+
+	/** The rails' carriers, in `RigLayout::Rails()` order, which the constructor creates. */
+	UPROPERTY(VisibleAnywhere, Category = "Stage")
+	TArray<TObjectPtr<USceneComponent>> Rails;
+
+	/** The flown battens' carriers, in `RigLayout::FlownBattens()` order, which the constructor creates. */
+	UPROPERTY(VisibleAnywhere, Category = "Stage")
+	TArray<TObjectPtr<USceneComponent>> Flown;
 
 	/** The parts, which the constructor creates. */
 	UPROPERTY(VisibleAnywhere, Category = "Stage")
@@ -119,9 +129,13 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<ACineCameraActor> Camera;
 
+	/** The world's instance of the show's parameter collection, found at play; null where the Generator has not written the collection. */
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialParameterCollectionInstance> Collection;
+
 	/** The transport's moment, seconds, from 0 up to 90: read-only over Remote Control. */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))
-	double Seconds = 2.8;
+	double Seconds = FPerihelionTransport().Seconds;
 
 	/** The view shown: read-only over Remote Control. */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))
@@ -131,7 +145,19 @@ private:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))
 	EPerihelionControlSource ControlSource = EPerihelionControlSource::Playback;
 
-	/** The transport, the programmer and the view. */
+	/** The frame the stage shows. */
+	Perihelion::FShowFrame Frame;
+
+	/** The desk's revision the frame shows; none before the first frame. */
+	TOptional<uint64> FrameRevision;
+
+	/** Whether the carriers showed the solo view at the last frame; none before the first frame. */
+	TOptional<bool> bAreCarriersSolo;
+
+	/** The pose and the screen's aspect the camera stands at; none before it first stands. */
+	TOptional<TPair<Perihelion::FViewPose, double>> CameraPlacement;
+
+	/** The transport, the programmer and the view; every stage has its own from its construction, so a command never meets a stage without one. */
 	TSharedPtr<Perihelion::FDesk> Desk;
 
 	/** The WebSocket clients the stage pushes its state to. */

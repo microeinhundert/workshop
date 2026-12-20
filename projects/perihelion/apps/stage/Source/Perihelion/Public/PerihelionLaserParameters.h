@@ -9,7 +9,7 @@
 
 /**
  * A laser projector's look to program, mirroring the show model's `FLaserState` (`ShowFrame.h`) field for field. Every field is optional: a field left out keeps what the programmer held before,
- * and a field the programmer never held follows playback until it does. A value outside its range is clamped into it. The projector's beams follow its look.
+ * and a field the programmer never held follows playback until it does. Remote Control refuses a command with a value outside its range; the phases take any finite value. The projector's beams follow its look.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionLaserParameters

@@ -2,12 +2,18 @@
 
 #include "Math/RotationMatrix.h"
 
+#include "PropsLayout.h"
 #include "StageSpace.h"
 
 namespace Perihelion::Views
 {
 	namespace
 	{
+		using PropsLayout::SoloSetOrigin;
+
+		/** The steepest a camera looks down or up, degrees: short of straight, where its up would turn over. */
+		constexpr double SteepestPitch = 89.0;
+
 		/**
 		 * One view as the design sheet gives it, in the stage plan's frame: the camera's place and aim in metres and degrees, and the height of its view at zoom 1 on a 16:9 screen. The sheet was
 		 * measured from the stage's reference design (`reference/Perihelion.html`, its camera table).
@@ -151,8 +157,8 @@ namespace Perihelion::Views
 
 		return {
 			.Position = Design.Position,
-			.Yaw = Design.Yaw + Yaw,
-			.Pitch = Design.Pitch + Pitch,
+			.Yaw = FRotator::NormalizeAxis(Design.Yaw + Yaw),
+			.Pitch = FMath::Clamp(Design.Pitch + Pitch, -SteepestPitch, SteepestPitch),
 			.VerticalFieldOfView = Design.VerticalFieldOfView,
 			.Zoom = Zoom,
 			.FocusPoint = View == EPerihelionView::Solo ? SoloSetOrigin + SoloFixture : BoothWorktop,

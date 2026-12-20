@@ -4,11 +4,6 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** The View's ranges, as `FPerihelionViewCommand` documents them. */
-		constexpr double LowestPitch = -75.0;
-		constexpr double HighestPitch = 70.0;
-		constexpr double ClosestZoom = 7.0;
-
 		/** How far into the next act a jump lands, seconds. */
 		constexpr double NextActEntrySeconds = 1.25;
 
@@ -34,7 +29,8 @@ namespace Perihelion
 	{
 		Transport.Seconds = Wrapped(Command.Seconds);
 		Transport.bIsPlaying = Command.bIsPlaying;
-		Transport.Rate = FMath::Max(0.0, Command.Rate);
+		Transport.Rate = Command.Rate;
+		++Changes;
 	}
 
 	void FDesk::Release(const FPerihelionRelease& Command)
@@ -46,59 +42,68 @@ namespace Perihelion
 				Programmer.Release(Channel);
 			}
 		}
+
+		++Changes;
 	}
 
 	void FDesk::SetShow(const FPerihelionShowParameters& Command)
 	{
 		Programmer.Program(Command);
+		++Changes;
 	}
 
 	void FDesk::SetFixtures(const FPerihelionFixtures& Command)
 	{
 		Programmer.Program(Command);
+		++Changes;
 	}
 
 	void FDesk::SetTrusses(const FPerihelionTrusses& Command)
 	{
 		Programmer.Program(Command);
+		++Changes;
 	}
 
 	void FDesk::SetLasers(const FPerihelionLasers& Command)
 	{
 		Programmer.Program(Command);
+		++Changes;
 	}
 
 	void FDesk::SetView(const FPerihelionViewCommand& Command)
 	{
-		ViewCommand.View = Command.View;
-		ViewCommand.Yaw = Command.Yaw;
-		ViewCommand.Pitch = FMath::Clamp(Command.Pitch, LowestPitch, HighestPitch);
-		ViewCommand.Zoom = FMath::Clamp(Command.Zoom, 1.0, ClosestZoom);
+		ViewCommand = Command;
+		ViewCommand.Yaw = FRotator::NormalizeAxis(Command.Yaw);
+		++Changes;
 	}
 
-	void FDesk::NextAct(const FPerihelionNextAct& Command)
+	void FDesk::NextAct()
 	{
 		const int32 CurrentAct = FMath::FloorToInt32(Transport.Seconds / ActSeconds);
 
 		Transport.Seconds = Wrapped((CurrentAct + 1) * ActSeconds + NextActEntrySeconds);
+		++Changes;
 	}
 
 	void FDesk::Advance(const double WorldSeconds)
 	{
-		if (Transport.bIsPlaying)
+		const double Step = FMath::Min(WorldSeconds, LongestStepSeconds) * Transport.Rate;
+
+		if (Transport.bIsPlaying && Step > 0.0)
 		{
-			Transport.Seconds = Wrapped(Transport.Seconds + FMath::Min(WorldSeconds, LongestStepSeconds) * Transport.Rate);
+			Transport.Seconds = Wrapped(Transport.Seconds + Step);
+			++Changes;
 		}
+	}
+
+	uint64 FDesk::Revision() const
+	{
+		return Changes;
 	}
 
 	double FDesk::Seconds() const
 	{
 		return Transport.Seconds;
-	}
-
-	int32 FDesk::Act() const
-	{
-		return ShowState().Clock.Act;
 	}
 
 	const FPerihelionViewCommand& FDesk::View() const
@@ -113,7 +118,15 @@ namespace Perihelion
 
 	FPerihelionStageState FDesk::State() const
 	{
-		const FShowClock Clock = ShowState().Clock;
+		FShowFrame Shown;
+		Shown.Show = ShowState();
+
+		return StateOf(Shown);
+	}
+
+	FPerihelionStageState FDesk::StateOf(const FShowFrame& Shown) const
+	{
+		const FShowClock& Clock = Shown.Show.Clock;
 		const bool bHoldsShow = Programmer.Holds(EPerihelionChannel::Show);
 		const bool bHoldsFixtures = Programmer.Holds(EPerihelionChannel::Fixtures);
 		const bool bHoldsTrusses = Programmer.Holds(EPerihelionChannel::Trusses);

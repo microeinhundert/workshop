@@ -9,7 +9,13 @@ The game serves Remote Control only on the loopback address (ADR 0037), started 
 - HTTP on `127.0.0.1:30010`: `PUT /remote/object/call` calls a function, `GET /remote/info` lists the routes.
 - WebSocket on `127.0.0.1:30020`: the same calls as messages (`{"MessageName": "http", "Parameters": {"RequestId": 1, "URL": "/remote/object/call", "Verb": "PUT", "Body": {…}}}`, answered with `{"RequestId": 1, "ResponseCode": 200, "ResponseBody": {…}}`), and the stage's own state push ([below](#state-push)).
 
-`Config/DefaultRemoteControl.ini` allows function calls on the stage actor's class only (`APerihelionStage`); a call on any other object answers 400. Console commands and Python stay off.
+What reaches the stage (ADR 0037):
+
+- **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own nine functions, and reads of a property (`PUT /remote/object/property` with `READ_ACCESS`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so does a property write.
+- **Functions.** `Config/DefaultRemoteControl.ini` names the nine one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
+- **Values.** A command with a field its struct does not have, an optional field as a bare value, a value of the wrong kind, an enumerator its enum does not name, a fraction for a whole number, a number that is not finite or one outside its field's range answers 403 with `{"errorMessage": "<why>"}`, which names the field by its path (`Command.Fixtures[3].Parameters.Pan is 400, outside -180 to 180.`). Nothing of a refused command is taken. No value is clamped: a value is in its range or refused; the moment (`SetTransport`'s `Seconds`), the watcher's turn (`SetView`'s `Yaw`) and the lasers' phases take any finite number and are wrapped into a loop or a circle.
+- **Browsers.** A request from a browser passes only from the Director's page, `http://127.0.0.1:5173` (`AllowedOrigin`); any other page's request and CORS preflight answer 401, so a website open in the browser cannot drive the stage. A request without an origin (curl, Node) passes.
+- **WebSocket.** Only the `http` message (which passes the same guard), `batch`, `compression.change` and the stage's `stage.subscribe` and `stage.unsubscribe`; the messages that reach objects past the guard (`object.call`, `preset.property.modify`, the presets' and actors' subscriptions, the transactions) are unbound.
 
 ## The stage actor
 
@@ -24,11 +30,11 @@ Every call names the stage actor's object path and passes its struct as the para
 }
 ```
 
-`APerihelionStage::ObjectPath()` holds the path; the actor's name is `PerihelionStage`. A field left out of a command takes its default, and for the programmer's commands (`SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`) a field left out is not programmed at all. A value outside its range is clamped into it. A command answers with the `Command` it read, which shows what the stage took; `GetState` answers `{"ReturnValue": {…}}`.
+`APerihelionStage::ObjectPath()` holds the path; the actor's name is `PerihelionStage`. A field left out of a command takes its default, and for the programmer's commands (`SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`) a field left out is not programmed at all. A value outside its range is refused with the whole command ([above](#where-it-listens)). A command answers with the `Command` it read, which shows what the stage took; `GetState` answers `{"ReturnValue": {…}}`.
 
 ### Optional fields
 
-Every field of the programmer's commands is optional (a `TOptional` in C++), and Remote Control reads an optional only as an object that repeats the field's name: `{"Dimmer": {"Dimmer": 1}}` programs the dimmer, `{"Dimmer": {}}` or no `Dimmer` leaves it out. A bare value (`{"Dimmer": 1}`) is not read: the call still answers 200, with the field empty in the echoed `Command`, and nothing is programmed. Read the echo to see what the stage took. The fields of `SetTransport`, `SetView` and `Release`, the entries' `Index` of `SetTrusses` and `SetLasers`, and the groups of fields (`Clock`, `Palette`, `Cue`, `Screens`, `Effects`, `Parameters`) are plain.
+Every field of the programmer's commands is optional (a `TOptional` in C++), and Remote Control reads an optional only as an object that repeats the field's name: `{"Dimmer": {"Dimmer": 1}}` programs the dimmer, `{"Dimmer": {}}` or no `Dimmer` leaves it out. A bare value (`{"Dimmer": 1}`), which Remote Control itself would drop without a word, answers 403 naming the field (`Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {"Dimmer": <value>}; a bare value is not read.`). The fields of `SetTransport`, `SetView` and `Release`, the entries' `Index` of `SetTrusses` and `SetLasers`, and the groups of fields (`Clock`, `Palette`, `Cue`, `Screens`, `Effects`, `Parameters`) are plain.
 
 ## Units
 
@@ -54,11 +60,11 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 `Command`: `FPerihelionTransport`. Moves the transport and sets whether and how fast it plays.
 
-| Field        | Type   | Range and unit                                                                            | Default |
-| ------------ | ------ | ----------------------------------------------------------------------------------------- | ------- |
-| `Seconds`    | number | the moment, seconds, 0 up to 90; wrapped into the timeline                                | 2.8     |
-| `bIsPlaying` | bool   | whether it plays on from there                                                            | true    |
-| `Rate`       | number | a multiple of real time, 0 or more: 1 is the Score's 128 BPM, 120/128 plays it at 120 BPM | 1       |
+| Field        | Type   | Range and unit                                                                         | Default |
+| ------------ | ------ | -------------------------------------------------------------------------------------- | ------- |
+| `Seconds`    | number | the moment, seconds, 0 up to 90; wrapped into the timeline                             | 2.8     |
+| `bIsPlaying` | bool   | whether it plays on from there                                                         | true    |
+| `Rate`       | number | a multiple of real time, 0 to 8: 1 is the Score's 128 BPM, 120/128 plays it at 120 BPM | 1       |
 
 ### NextAct
 
@@ -73,7 +79,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 | Field        | Type   | Range and unit                                                      |
 | ------------ | ------ | ------------------------------------------------------------------- |
 | `Seconds`    | number | the show time the Looks animate on, seconds, 0 to 90                |
-| `Tempo`      | number | beats per minute, 0 or more                                         |
+| `Tempo`      | number | beats per minute, 0 to 300                                          |
 | `Beat`       | number | the beat with its fraction, 0 to 192                                |
 | `Pulse`      | number | the kick's envelope, 0 to 1: 1 on each beat, falling until the next |
 | `Bar`        | int    | 0 to 47                                                             |
@@ -87,7 +93,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 `Screens` (`FScreenState`): `Look`, one of `Corona`, `Horizon`, `Rings`, `Chevron`, `AmberStripes`, `MagentaStripes`; `Motif`; `MotifLevel`, 0 to 1; `BackdropLevel`, 0 to 1.
 
-`Effects` (`FEffectsState`): `Flames`, `Sparks` and `Jets`, each an effect cue (`FEffectCue`: `bIsRunning`; `StartSeconds`, 0 to 90; `DurationSeconds`; `Elapsed`, seconds); `FlameLevel`, the fireballs' brightness, 0 to 1, which lights the stage and dims the heads; `JetMask`, which CO2 jets blast, bit j for jet j, 0 to 63 (0 to 2 on the audience's left from the centre out, 3 to 5 on the right). To fire an effect, program its `StartSeconds` (and its `DurationSeconds` where playback's does not suit): from then on its `Elapsed` and `bIsRunning` follow the show time, unless they are programmed too.
+`Effects` (`FEffectsState`): `Flames`, `Sparks` and `Jets`, each an effect cue (`FEffectCue`: `bIsRunning`; `StartSeconds`, `DurationSeconds` and `Elapsed`, each 0 to 90 seconds); `FlameLevel`, the fireballs' brightness, 0 to 1, which lights the stage and dims the heads; `JetMask`, which CO2 jets blast, bit j for jet j, 0 to 63 (0 to 2 on the audience's left from the centre out, 3 to 5 on the right). To fire an effect, program its `StartSeconds` (and its `DurationSeconds` where playback's does not suit): from then on its `Elapsed` and `bIsRunning` follow the show time, unless they are programmed too.
 
 `bAreBafflesFlownIn`: whether the three baffles close the space over the rig.
 
@@ -202,20 +208,20 @@ A run holds a View and moment from the start, so a capture shows the same pictur
 
 ## A session with the stage
 
-Real requests and answers, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionView=Floor -PerihelionTime=2.8` (Unreal 5.9.0, 20 December 2026). Every call is a `PUT /remote/object/call` with the stage's `objectPath` and `"generateTransaction": false`, shown here by its function and parameters; the answers are condensed. The first run came before the `Trusses` channel, so its `GetState` answers have no `TrussesSource`; the second run's have.
+Real requests and answers, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionView=Floor -PerihelionTime=2.8` (Unreal 5.9.0, 20 December 2026). Every call is a `PUT /remote/object/call` with the stage's `objectPath` and `"generateTransaction": false`, shown here by its function and parameters; the answers are condensed.
 
-`GET /remote/info` answers 200 with the routes (`/remote/object/call`, `/remote/object/property`, `/remote/batch`, the preset routes and others) and `"ActivePreset": {"Name": "None"}`.
+`GET /remote/info` answers 200 with the routes (`/remote/object/call`, `/remote/object/property`, `/remote/batch`, the preset routes and others; the guard refuses all but the first two) and `"ActivePreset": {"Name": "None"}`.
 
 `GetState`, a third of a second after the start:
 
 ```json
 {
   "ReturnValue": {
-    "Seconds": 3.118306960415441,
+    "Seconds": 3.1028824925422667,
     "bIsPlaying": true,
     "Rate": 1,
     "Tempo": 128,
-    "Beat": 6.6523881822196076,
+    "Beat": 6.6194826507568356,
     "Act": 0,
     "View": "Floor",
     "Yaw": 0,
@@ -224,55 +230,66 @@ Real requests and answers, sent from Node to a game started with `-game -RCWebCo
     "ControlSource": "Playback",
     "ShowSource": "Playback",
     "FixturesSource": "Playback",
+    "TrussesSource": "Playback",
     "LasersSource": "Playback"
   }
 }
 ```
 
-`SetTransport` `{"Command": {"Seconds": 16.25, "bIsPlaying": false, "Rate": 1}}` answers 200 with the same `Command`; `GetState` then answers `"Seconds": 16.25, "bIsPlaying": false, "Beat": 34.666666666666664, "Act": 1`. `SetView` `{"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}}` answers 200, and `GetState` `"View": "Crane", "Zoom": 1.5`; the capture written after it has its camera at (−4200, 481.1, 751.7) cm, pitch 0.29°, yaw −6.53°: the Crane at 16.25 s.
-
-The programmer on the show model, from a second run held at 61.25 s (the answers' `ReturnValue` cut to what changed):
+Then every function in turn (the answers' `ReturnValue` cut to what changed):
 
 ```json
-SetShow     {"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05, "A": 1}}},
-              "Effects": {"Flames": {"StartSeconds": {"StartSeconds": 61}, "DurationSeconds": {"DurationSeconds": 1.9}}}}}
-SetFixtures {"Command": {"Fixtures": [
-              {"Group": {"Group": "Rails"}, "Index": {"Index": 3}, "Parameters": {"Pan": {"Pan": 30}, "Tilt": {"Tilt": 45}, "Dimmer": {"Dimmer": 1}, "Zoom": {"Zoom": 12}}},
-              {"Id": {"Id": 7}, "Parameters": {"Shutter": {"Shutter": 0}}}]}}
-SetTrusses  {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}}
-SetLasers   {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Comb"}, "Level": {"Level": 0.5}}}]}}
-GetState    → "Act": 4, "ControlSource": "Programmer", "ShowSource": "Programmer", "FixturesSource": "Programmer", "TrussesSource": "Programmer", "LasersSource": "Programmer"
-Release     {"Command": {"Channels": ["Fixtures"]}}
-GetState    → "FixturesSource": "Playback", every other source "Programmer"
-NextAct     {"Command": {}}
-GetState    → "Seconds": 76.25, "Beat": 162.66666666666666, "Act": 4 (the programmed Act holds)
-Release     {"Command": {}}  → {"Command": {"Channels": []}}
-GetState    → "Act": 5, every source "Playback"
+SetTransport {"Command": {"Seconds": 16.25, "bIsPlaying": false, "Rate": 1}}  → 200 {"Command": {"Seconds": 16.25, "bIsPlaying": false, "Rate": 1}}
+SetView      {"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}}  → 200 {"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}}
+SetShow      {"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05, "A": 1}}}}}
+SetFixtures  {"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Index": {"Index": 3}, "Parameters": {"Pan": {"Pan": 30}, "Tilt": {"Tilt": 45}, "Dimmer": {"Dimmer": 1}}}]}}
+SetTrusses   {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}}
+SetLasers    {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Comb"}, "Level": {"Level": 0.5}}}]}}
+GetState     → "Seconds": 16.25, "bIsPlaying": false, "Beat": 34.666666666666664, "Act": 4, "View": "Crane", "Zoom": 1.5,
+               "ControlSource": "Programmer", "ShowSource": "Programmer", "FixturesSource": "Programmer", "TrussesSource": "Programmer", "LasersSource": "Programmer"
+Release      {"Command": {"Channels": ["Fixtures"]}}  → 200 {"Command": {"Channels": ["Fixtures"]}}
+NextAct      {"Command": {}}  → 200 {"Command": {}}
+Release      {"Command": {}}  → 200 {"Command": {"Channels": []}}
+GetState     → "Seconds": 31.25, "Beat": 66.666666666666671, "Act": 2, every source "Playback"
 ```
 
-Each answer echoes the whole `Command`, every optional either `{}` or holding what the stage took: the `SetTrusses` above answered `{"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}, "Travel": {}}}], "Flown": []}}`. The same `SetShow` with a bare value (`{"Clock": {"Act": 4}}`) answered 200 with `"Act": {}` in the echo and programmed nothing ([Optional fields](#optional-fields)).
+Each answer echoes the whole `Command`, every optional either `{}` or holding what the stage took: the `SetTrusses` above answered `{"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}, "Travel": {}}}], "Flown": []}}`. Reading `Seconds` (`PUT /remote/object/property`, `"access": "READ_ACCESS"`) answered 200 `{"Seconds": 31.25}`.
 
-What is refused, each with 400:
+What is refused, in the same run, each with 403 unless marked:
 
 ```json
-PUT /remote/object/property {"access": "WRITE_ACCESS", "propertyName": "Seconds", …}
-→ {"errorMessage": "Property is not writeable because it has the EditConst flag."}
-PUT /remote/object/call {"objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.Haze.HeightFogComponent0", "functionName": "SetFogDensity", …}
-→ {"errorMessage": "Executing function 'ExponentialHeightFogComponent SetFogDensity' is not allowed by remote control settings. (see 'Custom Allowed Remote Function Calls' or 'Allow Any Remote Function Call')"}
-PUT /remote/object/call {"objectPath": "/Script/Engine.Default__KismetSystemLibrary", "functionName": "ExecuteConsoleCommand", …}
-→ {"errorMessage": "Executing function 'KismetSystemLibrary ExecuteConsoleCommand' is not allowed by remote control settings. …"}
+SetFixtures {"Command": {"Fixtures": [{}, {}, {}, {"Parameters": {"Pan": {"Pan": 400}}}]}}
+→ {"errorMessage": "Command.Fixtures[3].Parameters.Pan is 400, outside -180 to 180."}
+SetFixtures {"Command": {"Fixtures": [{"Parameters": {"Dimmer": 1}}]}}
+→ {"errorMessage": "Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {\"Dimmer\": <value>}; a bare value is not read."}
+SetView {"Command": {"View": "Crane", "Zoom": 0.5}}
+→ {"errorMessage": "Command.Zoom is 0.5, outside 1 to 7."}
+SetTransport {"Command": {"Seconds": 1e999}}
+→ {"errorMessage": "Command.Seconds is not a finite number."}
+K2_DestroyActor {} (and SetActorHiddenInGame, SetActorTickEnabled), on the stage actor
+→ {"errorMessage": "K2_DestroyActor on /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not a function of the stage actor; only the stage actor's own functions are called."}
+ExecuteConsoleCommand on /Script/Engine.Default__KismetSystemLibrary
+→ {"errorMessage": "ExecuteConsoleCommand on /Script/Engine.Default__KismetSystemLibrary is not a function of the stage actor; only the stage actor's own functions are called."}
+PUT /remote/object/property {"propertyName": "bHidden", "access": "WRITE_ACCESS", "propertyValue": {"bHidden": true}, …}
+→ {"errorMessage": "A property is only read through Remote Control: the stage is driven by its functions."}
+PUT /remote/batch {"Requests": []}
+→ {"errorMessage": "/remote/batch is not served: the stage answers /remote/info, /remote/object/call and reads of /remote/object/property."}
+OPTIONS /remote/object/call, Origin: https://example.com  → 401
+→ {"errorMessage": "Client origin https://example.com does not respect the allowed origin set in Remote Control Settings."}
+GetState, Origin: https://example.com  → 401, the same answer
 ```
 
-Reading `Seconds` with `READ_ACCESS` answers 200 `{"Seconds": 16.25}`.
+The CORS preflight from the Director's own origin, `http://127.0.0.1:5173`, answers 200 with `Access-Control-Allow-Origin: http://127.0.0.1:5173`. The stage answered `GetState` after all of it: nothing was destroyed, hidden or stopped.
 
-The WebSocket, in the first run, in order: the client sent `stage.subscribe` and received the push at once; then an `http` message with `SetTransport` (46.25 s, playing) and one with `GetState`, answered by `RequestId`; then `stage.unsubscribe`:
+The WebSocket, in the same run, in order: the client sent `stage.subscribe` and received the push at once; then an `http` message with `SetTransport` (46.25 s, playing), one with `SetView` at zoom 0.5, and an `object.call` message with `K2_DestroyActor`; then, 1.5 s later, `stage.unsubscribe`:
 
 ```json
-{"Type":"StageStateChanged","State":{"Seconds":16.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":34.666666666666664,"Act":1,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","LasersSource":"Playback"}}
+{"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback"}}
 {"RequestId": 1, "ResponseCode": 200, "ResponseBody": {"Command": {"Seconds": 46.25, "bIsPlaying": true, "Rate": 1}}}
-{"RequestId": 2, "ResponseCode": 200, "ResponseBody": {"ReturnValue": {"Seconds": 46.250149703942327, "bIsPlaying": true, …, "Act": 3, "View": "Crane", …}}}
+{"RequestId": 2, "ResponseCode": 403, "ResponseBody": {"errorMessage":"Command.Zoom is 0.5, outside 1 to 7."}}
+{"Type":"StageStateChanged","State":{"Seconds":46.359859872609377,"bIsPlaying":true,…,"Act":3,…,"TrussesSource":"Playback","LasersSource":"Playback"}}
 ```
 
-That run's world stood still for a capture, and the push then counted the world's time, so no further push came; it counts real time now. In a free-running game a subscriber received 19 pushes in the 2 s the transport played (about ten a second, `Seconds` running from 30.56 to 32.43), none in the 1.5 s it was held, one (`"View": "Hall"`) after a `SetView`, and none in the 2 s after `stage.unsubscribe`; with the world held still by a capture, 19 pushes came in the same 2 s.
+The `object.call` message is unbound and went unanswered; twelve more pushes followed, about ten a second (`Seconds` from 46.47 to 47.69), until `stage.unsubscribe`.
 
 `/remote/info` lists the HTTP routes only, not the WebSocket messages `stage.subscribe` and `stage.unsubscribe`.

@@ -14,7 +14,7 @@ struct PERIHELION_API FPerihelionClockParameters
 	UPROPERTY()
 	TOptional<double> Seconds;
 
-	/** The tempo, beats per minute, 0 or more. */
+	/** The tempo, beats per minute, 0 to 300. */
 	UPROPERTY()
 	TOptional<double> Tempo;
 

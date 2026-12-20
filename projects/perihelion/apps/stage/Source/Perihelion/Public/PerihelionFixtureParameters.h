@@ -6,7 +6,7 @@
 
 /**
  * A moving head's channels to program, mirroring the show model's `FFixtureState` (`ShowFrame.h`) field for field. Every field is optional: a field left out keeps what the programmer held before,
- * and a channel the programmer never held follows playback until it does. A value outside its range is clamped into it.
+ * and a channel the programmer never held follows playback until it does. Remote Control refuses a command with a value outside its range.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionFixtureParameters

@@ -7,11 +7,11 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Logging/StructuredLog.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 
-#include "Score.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/LaunchSwitches.h"
@@ -20,11 +20,14 @@
 #include "Stage/StateSubscriptions.h"
 #include "StageAssets.h"
 #include "StagePart.h"
+#include "StageSpace.h"
 
 DEFINE_LOG_CATEGORY(LogPerihelionStage);
 
 namespace
 {
+	using namespace Perihelion;
+
 	/** The aspect the lens is chosen for where there is no screen, as in a test: 16:9. */
 	constexpr double DefaultAspect = 16.0 / 9.0;
 
@@ -49,22 +52,60 @@ namespace
 		Lens.MaxFocalLength = 1000.0f;
 		Lens.MinFStop = 1.2f;
 		Lens.MaxFStop = 22.0f;
+		Lens.DiaphragmBladeCount = FViewLens().DiaphragmBladeCount;
 
 		return Lens;
 	}
+
+	/** A carrier's transform in Unreal's world, relative to the stage's root, for its state. */
+	FTransform CarrierPose(const ECarrier Carrier, const int32 Index, const FTrussState& State)
+	{
+		return StageSpace::Transform(RigLayout::CarrierTransform(Carrier, Index, State));
+	}
+
+	/** Moves the carriers whose state differs from the one shown, every one where none was shown yet. */
+	template <uint32 Count> void MoveCarriers(const ECarrier Carrier, const TConstArrayView<TObjectPtr<USceneComponent>> Roots, const TStaticArray<FTrussState, Count>& Shown, const TStaticArray<FTrussState, Count>& Next, const bool bIsFirst)
+	{
+		for (int32 Index = 0; Index < static_cast<int32>(Count); ++Index)
+		{
+			if (bIsFirst || !(Shown[Index] == Next[Index]))
+			{
+				Roots[Index]->SetRelativeTransform(CarrierPose(Carrier, Index, Next[Index]));
+			}
+		}
+	}
 }
 
-APerihelionStage::APerihelionStage() : Desk(MakeShared<Perihelion::FDesk>()), Subscriptions(MakeShared<Perihelion::FStateSubscriptions>())
+APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 {
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = true;
 
-	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+	USceneComponent* const Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(Root);
 
-	for (UClass* const PartClass : Perihelion::StagePartClasses::Discover())
+	const auto NewCarrier = [this, Root](const ECarrier Carrier, const int32 Index, const TCHAR* const Kind) {
+		USceneComponent* const Holder = CreateDefaultSubobject<USceneComponent>(FName(FString::Printf(TEXT("%s%d"), Kind, Index)));
+		Holder->SetupAttachment(Root);
+		Holder->SetRelativeTransform(CarrierPose(Carrier, Index, RigLayout::RestState(Carrier, Index)));
+
+		return Holder;
+	};
+
+	for (int32 Rail = 0; Rail < RailCount; ++Rail)
+	{
+		Rails.Add(NewCarrier(ECarrier::Rail, Rail, TEXT("Rail")));
+	}
+
+	for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
+	{
+		Flown.Add(NewCarrier(ECarrier::FlownBatten, Batten, TEXT("Flown")));
+	}
+
+	for (UClass* const PartClass : StagePartClasses::Discover())
 	{
 		UPerihelionStagePart* const Part = CastChecked<UPerihelionStagePart>(CreateDefaultSubobject(PartClass->GetFName(), UPerihelionStagePart::StaticClass(), PartClass, true, false));
-		Part->SetupAttachment(GetRootComponent());
+		Part->SetupAttachment(Root);
 		Parts.Add(Part);
 	}
 }
@@ -83,7 +124,7 @@ void APerihelionStage::BeginPlay()
 {
 	Super::BeginPlay();
 
-	const Perihelion::FLaunchSwitches Switches = Perihelion::FLaunchSwitches::Parse(FCommandLine::Get());
+	const FLaunchSwitches Switches = FLaunchSwitches::Parse(FCommandLine::Get());
 
 	for (const FString& Switch : Switches.Unreadable)
 	{
@@ -99,6 +140,8 @@ void APerihelionStage::BeginPlay()
 	ViewCommand.View = Switches.View.Get(ViewCommand.View);
 	Desk->SetView(ViewCommand);
 
+	Collection = ShowParameters::FindCollection(*GetWorld());
+
 	FActorSpawnParameters SpawnParameters;
 	SpawnParameters.Name = TEXT("PerihelionCamera");
 	SpawnParameters.Owner = this;
@@ -110,15 +153,26 @@ void APerihelionStage::BeginPlay()
 	Lens->SetConstraintAspectRatio(false);
 	Lens->bOverrideAspectRatioAxisConstraint = true;
 	Lens->SetAspectRatioAxisConstraint(AspectRatio_MaintainYFOV);
+	// The shutter's angle sets the motion blur; the exposure is the image's post-process volume's, so the camera sets none.
+	Lens->PostProcessSettings.bOverride_MotionBlurAmount = true;
+	Lens->PostProcessSettings.MotionBlurAmount = FViewLens().ShutterAngle / 360.0;
 
-	Subscriptions->Start();
-	Show();
+	Subscriptions = MakeShared<FStateSubscriptions>();
+	Subscriptions->Start([WeakStage = TWeakObjectPtr<APerihelionStage>(this)]() {
+		return WeakStage.IsValid() ? WeakStage->GetState() : FPerihelionStageState();
+	});
+
+	ShowFrame();
 	PlaceCamera();
 }
 
 void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 {
-	Subscriptions->Stop();
+	if (Subscriptions)
+	{
+		Subscriptions->Stop();
+		Subscriptions.Reset();
+	}
 
 	if (Camera)
 	{
@@ -134,20 +188,34 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	Desk->Advance(DeltaSeconds);
-	Show();
+	ShowFrame();
 	PlaceCamera();
-	// The world's time stands still while a capture holds its frame, and a command's change is still pushed then.
-	Subscriptions->Publish(Desk->State(), FApp::GetDeltaTime());
+
+	// Counted in real time: the world's stands still while a capture holds its frame, and a command's change is still pushed then.
+	if (Subscriptions && Subscriptions->HasSubscribers())
+	{
+		Subscriptions->Publish(Desk->StateOf(Frame), FApp::GetDeltaTime());
+	}
 }
 
-TConstArrayView<TObjectPtr<UPerihelionStagePart>> APerihelionStage::GetParts() const
+USceneComponent& APerihelionStage::Carrier(const ECarrier Carrier, const int32 Index) const
 {
-	return Parts;
+	switch (Carrier)
+	{
+		case ECarrier::Rail:
+			return *Rails[Index];
+		case ECarrier::FlownBatten:
+			return *Flown[Index];
+		case ECarrier::Fixed:
+			break;
+	}
+
+	return *GetRootComponent();
 }
 
 FString APerihelionStage::ObjectPath()
 {
-	const FString Map = Perihelion::StageAssets::MapPath;
+	const FString Map = StageAssets::MapPath;
 
 	return FString::Printf(TEXT("%s.%s:PersistentLevel.%s"), *Map, *FPackageName::GetShortName(Map), ActorName);
 }
@@ -155,50 +223,41 @@ FString APerihelionStage::ObjectPath()
 void APerihelionStage::SetTransport(const FPerihelionTransport& Command)
 {
 	Desk->SetTransport(Command);
-	Show();
 }
 
 void APerihelionStage::Release(const FPerihelionRelease& Command)
 {
 	Desk->Release(Command);
-	Show();
 }
 
 void APerihelionStage::SetShow(const FPerihelionShowParameters& Command)
 {
 	Desk->SetShow(Command);
-	Show();
 }
 
 void APerihelionStage::SetFixtures(const FPerihelionFixtures& Command)
 {
 	Desk->SetFixtures(Command);
-	Show();
 }
 
 void APerihelionStage::SetTrusses(const FPerihelionTrusses& Command)
 {
 	Desk->SetTrusses(Command);
-	Show();
 }
 
 void APerihelionStage::SetLasers(const FPerihelionLasers& Command)
 {
 	Desk->SetLasers(Command);
-	Show();
 }
 
 void APerihelionStage::SetView(const FPerihelionViewCommand& Command)
 {
 	Desk->SetView(Command);
-	Show();
-	PlaceCamera();
 }
 
 void APerihelionStage::NextAct(const FPerihelionNextAct& Command)
 {
-	Desk->NextAct(Command);
-	Show();
+	Desk->NextAct();
 }
 
 FPerihelionStageState APerihelionStage::GetState() const
@@ -206,21 +265,49 @@ FPerihelionStageState APerihelionStage::GetState() const
 	return Desk->State();
 }
 
-void APerihelionStage::Show()
+void APerihelionStage::ShowFrame()
 {
-	Frame = Desk->Frame();
+	const uint64 Revision = Desk->Revision();
 
-	if (UWorld* const World = GetWorld())
+	if (FrameRevision.IsSet() && *FrameRevision == Revision)
 	{
-		Perihelion::ShowParameters::PushToCollection(*World, Frame.Show);
+		return;
+	}
+
+	const bool bIsFirst = !FrameRevision.IsSet();
+	const TStaticArray<FTrussState, RailCount> RailsShown = Frame.Rails;
+	const TStaticArray<FTrussState, FlownBattenCount> FlownShown = Frame.Flown;
+	Frame = Desk->Frame();
+	FrameRevision = Revision;
+
+	if (Collection)
+	{
+		ShowParameters::Push(*Collection, Frame.Show);
+	}
+
+	MoveCarriers(ECarrier::Rail, Rails, RailsShown, Frame.Rails, bIsFirst);
+	MoveCarriers(ECarrier::FlownBatten, Flown, FlownShown, Frame.Flown, bIsFirst);
+
+	// The carriers belong to the main stage, which hides while the solo view shows its own set.
+	if (!bAreCarriersSolo.IsSet() || *bAreCarriersSolo != Frame.Show.bIsSolo)
+	{
+		bAreCarriersSolo = Frame.Show.bIsSolo;
+
+		for (const TArray<TObjectPtr<USceneComponent>>* const Carriers : {&Rails, &Flown})
+		{
+			for (USceneComponent* const Holder : *Carriers)
+			{
+				Holder->SetVisibility(!Frame.Show.bIsSolo, true);
+			}
+		}
 	}
 
 	for (UPerihelionStagePart* const Part : Parts)
 	{
-		Part->ApplyFrame(Frame);
+		Part->ShowFrame(Frame);
 	}
 
-	const FPerihelionStageState State = Desk->State();
+	const FPerihelionStageState State = Desk->StateOf(Frame);
 	Seconds = State.Seconds;
 	View = State.View;
 	ControlSource = State.ControlSource;
@@ -228,19 +315,34 @@ void APerihelionStage::Show()
 
 void APerihelionStage::PlaceCamera()
 {
-	UWorld* const World = GetWorld();
-
-	if (!Camera || !World)
+	// The camera stands in a world that plays; a stage that only ticks, as in a spec, shows its frame without one.
+	if (!Camera)
 	{
 		return;
 	}
 
-	const FPerihelionViewCommand& ViewCommand = Desk->View();
-	const Perihelion::FViewPose Pose = Perihelion::Views::At(ViewCommand.View, Desk->Act(), Desk->Seconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
-	const Perihelion::FViewLens ViewLens = Perihelion::Views::Lens(Pose, ScreenAspect(*World));
-	UCineCameraComponent* const Lens = Camera->GetCineCameraComponent();
+	APlayerController* const Player = GetWorld()->GetFirstPlayerController();
 
-	Camera->SetActorTransform(Perihelion::Views::Placement(Pose));
+	if (Player && Player->GetViewTarget() != Camera)
+	{
+		Player->bAutoManageActiveCameraTarget = false;
+		Player->SetViewTarget(Camera);
+	}
+
+	const FPerihelionViewCommand& ViewCommand = Desk->View();
+	const FViewPose Pose = Views::At(ViewCommand.View, Frame.Show.Clock.Act, Desk->Seconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
+	const double Aspect = ScreenAspect(*GetWorld());
+
+	if (CameraPlacement.IsSet() && CameraPlacement->Key == Pose && CameraPlacement->Value == Aspect)
+	{
+		return;
+	}
+
+	CameraPlacement = TPair<FViewPose, double>(Pose, Aspect);
+
+	const FViewLens ViewLens = Views::Lens(Pose, Aspect);
+	UCineCameraComponent* const Lens = Camera->GetCineCameraComponent();
+	Camera->SetActorTransform(Views::Placement(Pose));
 
 	FCameraFilmbackSettings Filmback;
 	Filmback.SensorWidth = ViewLens.SensorWidth;
@@ -253,12 +355,4 @@ void APerihelionStage::PlaceCamera()
 	Focus.FocusMethod = ECameraFocusMethod::Manual;
 	Focus.ManualFocusDistance = ViewLens.FocusDistance;
 	Lens->SetFocusSettings(Focus);
-
-	APlayerController* const Player = World->GetFirstPlayerController();
-
-	if (Player && Player->GetViewTarget() != Camera)
-	{
-		Player->bAutoManageActiveCameraTarget = false;
-		Player->SetViewTarget(Camera);
-	}
 }

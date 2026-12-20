@@ -128,29 +128,30 @@ void FDeskSpec::Define()
 			TestFalse(TEXT("Playing"), Desk.State().bIsPlaying);
 		});
 
-		It(TEXT("treats a negative rate as a halt"), [this]() {
+		It(TEXT("halts the show at a rate of 0"), [this]() {
 			FDesk Desk;
 			FPerihelionTransport Transport;
 			Transport.Seconds = 20.0;
-			Transport.Rate = -2.0;
+			Transport.Rate = 0.0;
 			Desk.SetTransport(Transport);
+			const uint64 Revision = Desk.Revision();
 			Desk.Advance(0.25);
 
 			TestEqual(TEXT("Seconds"), Desk.Seconds(), 20.0, Millisecond);
-			TestEqual(TEXT("Rate"), Desk.State().Rate, 0.0, Millisecond);
+			TestEqual(TEXT("No new frame"), Desk.Revision(), Revision);
 		});
 
 		It(TEXT("jumps 1.25 s into the next act, from the last act to the first"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(20.0));
-			Desk.NextAct({});
+			Desk.NextAct();
 
 			TestEqual(TEXT("Next act"), Desk.Seconds(), 31.25, Millisecond);
-			TestEqual(TEXT("Act"), Desk.Act(), 2);
+			TestEqual(TEXT("Act"), Desk.State().Act, 2);
 			TestFalse(TEXT("Still held"), Desk.State().bIsPlaying);
 
 			Desk.SetTransport(HeldAt(80.0));
-			Desk.NextAct({});
+			Desk.NextAct();
 
 			TestEqual(TEXT("First act"), Desk.Seconds(), 1.25, Millisecond);
 		});
@@ -171,12 +172,12 @@ void FDeskSpec::Define()
 			TestTrue(TEXT("Source"), Desk.State().ControlSource == EPerihelionControlSource::Playback);
 		});
 
-		It(TEXT("lays the programmed fields over the score's state, keeps what a later command leaves out, and clamps what it sets"), [this]() {
+		It(TEXT("lays the programmed fields over the score's state, keeps what a later command leaves out, and makes a colour opaque"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(Moment));
 			FPerihelionShowParameters First;
-			First.Clock.Act = 9;
-			First.Palette.Primary = FLinearColor(2.0f, 0.5f, -1.0f, 0.2f);
+			First.Clock.Act = 5;
+			First.Palette.Primary = FLinearColor(1.0f, 0.5f, 0.0f, 0.2f);
 			Desk.SetShow(First);
 			FPerihelionShowParameters Second;
 			Second.Palette.Secondary = FLinearColor(0.0f, 0.0f, 1.0f, 1.0f);
@@ -185,10 +186,9 @@ void FDeskSpec::Define()
 			const FShowFrame Frame = Desk.Frame();
 
 			TestEqual(TEXT("Act"), Frame.Show.Clock.Act, 5);
-			TestTrue(TEXT("Primary kept and clamped"), Frame.Show.Palette.Primary.Equals(FLinearColor(1.0f, 0.5f, 0.0f, 1.0f)));
+			TestTrue(TEXT("Primary kept and opaque"), Frame.Show.Palette.Primary.Equals(FLinearColor(1.0f, 0.5f, 0.0f, 1.0f)));
 			TestTrue(TEXT("Secondary"), Frame.Show.Palette.Secondary.Equals(FLinearColor(0.0f, 0.0f, 1.0f, 1.0f)));
 			TestEqual(TEXT("Beat still the score's"), Frame.Show.Clock.Beat, 34.667, Millisecond);
-			TestEqual(TEXT("Act played"), Desk.Act(), 5);
 			TestEqual(TEXT("Act reported"), Desk.State().Act, 5);
 			TestTrue(TEXT("Show source"), Desk.State().ShowSource == EPerihelionControlSource::Programmer);
 			TestTrue(TEXT("Fixtures source"), Desk.State().FixturesSource == EPerihelionControlSource::Playback);
@@ -198,7 +198,7 @@ void FDeskSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(64.0));
 
-			TestEqual(TEXT("Act"), Desk.Act(), 4);
+			TestEqual(TEXT("Act"), Desk.Frame().Show.Clock.Act, 4);
 			TestEqual(TEXT("Reported act"), Desk.State().Act, 4);
 		});
 
@@ -284,25 +284,25 @@ void FDeskSpec::Define()
 			TestTrue(TEXT("Not the next group's first"), IsSame(Frame.Fixtures[55], Score::FrameAt(Moment, false).Fixtures[55]));
 		});
 
-		It(TEXT("clamps every channel into its range"), [this]() {
+		It(TEXT("sets every channel as programmed"), [this]() {
 			FDesk Desk;
 			FPerihelionFixtureParameters Parameters;
-			Parameters.Pan = 400.0;
-			Parameters.Tilt = -20.0;
-			Parameters.Dimmer = 1.5;
-			Parameters.Color = FLinearColor(2.0f, -1.0f, 0.5f, 0.3f);
-			Parameters.Zoom = 120.0;
-			Parameters.Shutter = -3.0;
+			Parameters.Pan = -120.0;
+			Parameters.Tilt = 35.0;
+			Parameters.Dimmer = 0.75;
+			Parameters.Color = FLinearColor(1.0f, 0.0f, 0.5f, 0.3f);
+			Parameters.Zoom = 12.0;
+			Parameters.Shutter = 0.25;
 			Desk.SetFixtures({{FixtureById(1, Parameters)}});
 
 			const FFixtureState Fixture = Desk.Frame().Fixtures[1];
 
-			TestEqual(TEXT("Pan"), Fixture.Pan, 180.0, Millisecond);
-			TestEqual(TEXT("Tilt"), Fixture.Tilt, 0.0, Millisecond);
-			TestEqual(TEXT("Dimmer"), Fixture.Dimmer, 1.0, Millisecond);
+			TestEqual(TEXT("Pan"), Fixture.Pan, -120.0, Millisecond);
+			TestEqual(TEXT("Tilt"), Fixture.Tilt, 35.0, Millisecond);
+			TestEqual(TEXT("Dimmer"), Fixture.Dimmer, 0.75, Millisecond);
 			TestTrue(TEXT("Color"), Fixture.Color.Equals(FLinearColor(1.0f, 0.0f, 0.5f, 1.0f)));
-			TestEqual(TEXT("Zoom"), Fixture.Zoom, 90.0, Millisecond);
-			TestEqual(TEXT("Shutter"), Fixture.Shutter, 0.0, Millisecond);
+			TestEqual(TEXT("Zoom"), Fixture.Zoom, 12.0, Millisecond);
+			TestEqual(TEXT("Shutter"), Fixture.Shutter, 0.25, Millisecond);
 		});
 	});
 
@@ -328,17 +328,17 @@ void FDeskSpec::Define()
 			TestTrue(TEXT("Trusses source"), Desk.State().TrussesSource == EPerihelionControlSource::Programmer);
 		});
 
-		It(TEXT("clamps a flown batten's travel and skips an entry out of range"), [this]() {
+		It(TEXT("moves the last flown batten and skips an entry past it"), [this]() {
 			FDesk Desk;
 			FPerihelionTruss Batten;
 			Batten.Index = 19;
-			Batten.Parameters.Travel = 2.0;
+			Batten.Parameters.Travel = 0.75;
 			FPerihelionTruss Outside;
 			Outside.Index = 20;
 			Outside.Parameters.Travel = 0.5;
 			Desk.SetTrusses({{}, {Batten, Outside}});
 
-			TestEqual(TEXT("Travel"), Desk.Frame().Flown[19].Travel, 1.0, Millisecond);
+			TestEqual(TEXT("Travel"), Desk.Frame().Flown[19].Travel, 0.75, Millisecond);
 		});
 	});
 
@@ -349,7 +349,7 @@ void FDeskSpec::Define()
 			FPerihelionLaser Laser;
 			Laser.Index = 1;
 			Laser.Parameters.Pattern = EPerihelionLaserPattern::Comb;
-			Laser.Parameters.Level = 2.0;
+			Laser.Parameters.Level = 0.6;
 			Laser.Parameters.Phase = 45.0;
 			FPerihelionLaser Outside;
 			Outside.Index = 6;
@@ -361,7 +361,7 @@ void FDeskSpec::Define()
 			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
 
 			TestTrue(TEXT("Pattern"), Frame.Lasers[1].Pattern == ELaserPattern::Comb);
-			TestEqual(TEXT("Level"), Frame.Lasers[1].Level, 1.0, Millisecond);
+			TestEqual(TEXT("Level"), Frame.Lasers[1].Level, 0.6, Millisecond);
 			TestTrue(TEXT("Beam follows"), IsSame(Frame.LaserBeams[Projector.FirstBeam], Score::LaserBeamAt(Frame.Lasers[1], Projector, 0)));
 			TestTrue(TEXT("Other projector's beam"), IsSame(Frame.LaserBeams[0], Playback.LaserBeams[0]));
 			TestEqual(TEXT("Last projector"), Frame.Lasers[5].Level, Playback.Lasers[5].Level, Millisecond);
@@ -435,20 +435,20 @@ void FDeskSpec::Define()
 			TestEqual(TEXT("Zoom"), Desk.View().Zoom, 1.0, Millisecond);
 		});
 
-		It(TEXT("clamps the watcher's tilt and zoom and keeps the view through a release"), [this]() {
+		It(TEXT("wraps the watcher's turn into a circle and keeps the view through a release"), [this]() {
 			FDesk Desk;
 			FPerihelionViewCommand View;
 			View.View = EPerihelionView::Crane;
 			View.Yaw = 400.0;
-			View.Pitch = 90.0;
-			View.Zoom = 0.5;
+			View.Pitch = 60.0;
+			View.Zoom = 3.0;
 			Desk.SetView(View);
 			Desk.Release({});
 
 			TestTrue(TEXT("View"), Desk.State().View == EPerihelionView::Crane);
-			TestEqual(TEXT("Yaw"), Desk.State().Yaw, 400.0, Millisecond);
-			TestEqual(TEXT("Pitch"), Desk.State().Pitch, 70.0, Millisecond);
-			TestEqual(TEXT("Zoom"), Desk.State().Zoom, 1.0, Millisecond);
+			TestEqual(TEXT("Yaw"), Desk.State().Yaw, 40.0, Millisecond);
+			TestEqual(TEXT("Pitch"), Desk.State().Pitch, 60.0, Millisecond);
+			TestEqual(TEXT("Zoom"), Desk.State().Zoom, 3.0, Millisecond);
 		});
 	});
 }

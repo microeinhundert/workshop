@@ -2,6 +2,11 @@
 
 namespace Perihelion::StageSpace
 {
+	FQuat PlanTurn(const FVector& PlanAxis, const double Degrees)
+	{
+		return FQuat(PlanAxis, FMath::DegreesToRadians(Degrees));
+	}
+
 	FVector Direction(const FVector& PlanDirection)
 	{
 		return FVector(-PlanDirection.Z, PlanDirection.X, PlanDirection.Y);

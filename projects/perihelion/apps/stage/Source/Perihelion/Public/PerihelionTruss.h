@@ -12,7 +12,7 @@ struct PERIHELION_API FPerihelionTruss
 {
 	GENERATED_BODY()
 
-	/** The truss: a rail 0 to 6 from the audience's left, or a flown batten 0 to 19 in `RigLayout::FlownBattens()` order; outside its range the entry is skipped. */
+	/** The truss: a rail 0 to 6 from the audience's left, or a flown batten 0 to 19 in `RigLayout::FlownBattens()` order; Remote Control refuses a command with one outside its range. */
 	UPROPERTY()
 	int32 Index = 0;
 

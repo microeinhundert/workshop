@@ -9,7 +9,7 @@ namespace Perihelion::Mirrors
 	namespace
 	{
 		/** Whether an enumerator of a mirror enum has the value of the model's enumerator of the same name. */
-		template <typename MirrorType, typename ModelType> constexpr bool IsSame(const MirrorType Mirror, const ModelType Model)
+		template <typename TMirror, typename TModel> constexpr bool IsSame(const TMirror Mirror, const TModel Model)
 		{
 			return static_cast<uint8>(Mirror) == static_cast<uint8>(Model);
 		}
@@ -33,20 +33,8 @@ namespace Perihelion::Mirrors
 						  IsSame(EPerihelionFixtureGroup::FlownSecond, EFixtureGroup::FlownSecond) && IsSame(EPerihelionFixtureGroup::FlownThird, EFixtureGroup::FlownThird) && IsSame(EPerihelionFixtureGroup::FlownRear, EFixtureGroup::FlownRear),
 			"EPerihelionFixtureGroup mirrors EFixtureGroup.");
 
-		/** The ranges of the fields, as the command headers document them. */
-		constexpr double LastBeat = Score::BeatsPerAct * ActCount;
-		constexpr int32 LastBar = ActCount * Score::BeatsPerAct / Score::BeatsPerBar - 1;
-		constexpr int32 LastPhrase = ActCount * Score::BeatsPerAct / Score::BeatsPerPhrase - 1;
-		constexpr double CueBeats = Score::BeatsPerPhrase / 2.0;
-		constexpr double WidestPan = 180.0;
-		constexpr double WidestTilt = 180.0;
-		constexpr double WidestZoom = 90.0;
-		constexpr double HighestTruss = 30.0;
-		constexpr double SteepestTruss = 45.0;
-		constexpr uint8 AllJets = (1 << JetCount) - 1;
-
 		/** Holds a value where the command sets it. */
-		template <typename ValueType> void Hold(TOptional<ValueType>& Held, const TOptional<ValueType>& Value)
+		template <typename TValue> void Hold(TOptional<TValue>& Held, const TOptional<TValue>& Value)
 		{
 			if (Value.IsSet())
 			{
@@ -54,39 +42,30 @@ namespace Perihelion::Mirrors
 			}
 		}
 
-		/** Holds a value clamped into a range where the command sets it. */
-		template <typename ValueType> void Hold(TOptional<ValueType>& Held, const TOptional<ValueType>& Value, const ValueType Lowest, const ValueType Highest)
-		{
-			if (Value.IsSet())
-			{
-				Held = FMath::Clamp(Value.GetValue(), Lowest, Highest);
-			}
-		}
-
-		/** Holds a colour clamped into linear 0 to 1 per channel, with an opaque alpha, where the command sets it. */
+		/** Holds a colour with an opaque alpha, which the stage ignores, where the command sets it. */
 		void Hold(TOptional<FLinearColor>& Held, const TOptional<FLinearColor>& Value)
 		{
 			if (Value.IsSet())
 			{
-				Held = FLinearColor(FMath::Clamp(Value->R, 0.0f, 1.0f), FMath::Clamp(Value->G, 0.0f, 1.0f), FMath::Clamp(Value->B, 0.0f, 1.0f), 1.0f);
+				Held = FLinearColor(Value->R, Value->G, Value->B, 1.0f);
 			}
 		}
 
 		/** Writes a held value over the model's field, an enumerator as the model's enumerator of the same name. */
-		template <typename MirrorType, typename ModelType> void Lay(const TOptional<MirrorType>& Held, ModelType& Field)
+		template <typename TMirror, typename TModel> void Lay(const TOptional<TMirror>& Held, TModel& Field)
 		{
 			if (Held.IsSet())
 			{
-				Field = static_cast<ModelType>(Held.GetValue());
+				Field = static_cast<TModel>(Held.GetValue());
 			}
 		}
 
 		void Hold(FPerihelionEffectCueParameters& Held, const FPerihelionEffectCueParameters& Command)
 		{
 			Hold(Held.bIsRunning, Command.bIsRunning);
-			Hold(Held.StartSeconds, Command.StartSeconds, 0.0, Score::LoopSeconds);
-			Hold(Held.DurationSeconds, Command.DurationSeconds, 0.0, Score::LoopSeconds);
-			Hold(Held.Elapsed, Command.Elapsed, 0.0, Score::LoopSeconds);
+			Hold(Held.StartSeconds, Command.StartSeconds);
+			Hold(Held.DurationSeconds, Command.DurationSeconds);
+			Hold(Held.Elapsed, Command.Elapsed);
 		}
 
 		bool IsHeld(const FPerihelionEffectCueParameters& Held)
@@ -99,73 +78,73 @@ namespace Perihelion::Mirrors
 		/** Writes a held effect over playback's; one fired at a held start runs from it on the show time, as long as it lasts. */
 		void LayOver(const FPerihelionEffectCueParameters& Held, FEffectCue& Effect, const double ShowSeconds)
 		{
-			auto& [bIsRunning, StartSeconds, DurationSeconds, Elapsed] = Effect;
-			Lay(Held.StartSeconds, StartSeconds);
-			Lay(Held.DurationSeconds, DurationSeconds);
+			[[maybe_unused]] const auto& [bIsRunning, StartSeconds, DurationSeconds, Elapsed] = Effect;
+			Lay(Held.StartSeconds, Effect.StartSeconds);
+			Lay(Held.DurationSeconds, Effect.DurationSeconds);
 
 			if (Held.StartSeconds.IsSet())
 			{
-				const double SinceStart = ShowSeconds - StartSeconds;
-				Elapsed = FMath::Max(SinceStart, 0.0);
-				bIsRunning = SinceStart >= 0.0 && SinceStart < DurationSeconds;
+				const double SinceStart = ShowSeconds - Effect.StartSeconds;
+				Effect.Elapsed = FMath::Max(SinceStart, 0.0);
+				Effect.bIsRunning = SinceStart >= 0.0 && SinceStart < Effect.DurationSeconds;
 			}
 
-			Lay(Held.Elapsed, Elapsed);
-			Lay(Held.bIsRunning, bIsRunning);
+			Lay(Held.Elapsed, Effect.Elapsed);
+			Lay(Held.bIsRunning, Effect.bIsRunning);
 		}
 	}
 
 	void Hold(FPerihelionShowParameters& Held, const FPerihelionShowParameters& Command)
 	{
-		Hold(Held.Clock.Seconds, Command.Clock.Seconds, 0.0, Score::LoopSeconds);
-		Hold(Held.Clock.Tempo, Command.Clock.Tempo, 0.0, TNumericLimits<double>::Max());
-		Hold(Held.Clock.Beat, Command.Clock.Beat, 0.0, LastBeat);
-		Hold(Held.Clock.Pulse, Command.Clock.Pulse, 0.0, 1.0);
-		Hold(Held.Clock.Bar, Command.Clock.Bar, 0, LastBar);
-		Hold(Held.Clock.Phrase, Command.Clock.Phrase, 0, LastPhrase);
-		Hold(Held.Clock.PhraseBeat, Command.Clock.PhraseBeat, 0.0, static_cast<double>(Score::BeatsPerPhrase));
-		Hold(Held.Clock.Act, Command.Clock.Act, 0, ActCount - 1);
+		Hold(Held.Clock.Seconds, Command.Clock.Seconds);
+		Hold(Held.Clock.Tempo, Command.Clock.Tempo);
+		Hold(Held.Clock.Beat, Command.Clock.Beat);
+		Hold(Held.Clock.Pulse, Command.Clock.Pulse);
+		Hold(Held.Clock.Bar, Command.Clock.Bar);
+		Hold(Held.Clock.Phrase, Command.Clock.Phrase);
+		Hold(Held.Clock.PhraseBeat, Command.Clock.PhraseBeat);
+		Hold(Held.Clock.Act, Command.Clock.Act);
 
 		Hold(Held.Palette.Primary, Command.Palette.Primary);
 		Hold(Held.Palette.Secondary, Command.Palette.Secondary);
 
 		Hold(Held.Cue.Cue.Focus, Command.Cue.Cue.Focus);
 		Hold(Held.Cue.Cue.Motif, Command.Cue.Cue.Motif);
-		Hold(Held.Cue.Cue.BackdropLevel, Command.Cue.Cue.BackdropLevel, 0.0, 1.0);
+		Hold(Held.Cue.Cue.BackdropLevel, Command.Cue.Cue.BackdropLevel);
 		Hold(Held.Cue.Cue.Laser, Command.Cue.Cue.Laser);
 		Hold(Held.Cue.Cue.Gel, Command.Cue.Cue.Gel);
-		Hold(Held.Cue.Level, Command.Cue.Level, 0.0, 1.0);
-		Hold(Held.Cue.Beat, Command.Cue.Beat, -CueBeats, CueBeats);
+		Hold(Held.Cue.Level, Command.Cue.Level);
+		Hold(Held.Cue.Beat, Command.Cue.Beat);
 
 		Hold(Held.Screens.Look, Command.Screens.Look);
 		Hold(Held.Screens.Motif, Command.Screens.Motif);
-		Hold(Held.Screens.MotifLevel, Command.Screens.MotifLevel, 0.0, 1.0);
-		Hold(Held.Screens.BackdropLevel, Command.Screens.BackdropLevel, 0.0, 1.0);
+		Hold(Held.Screens.MotifLevel, Command.Screens.MotifLevel);
+		Hold(Held.Screens.BackdropLevel, Command.Screens.BackdropLevel);
 
 		Hold(Held.Effects.Flames, Command.Effects.Flames);
 		Hold(Held.Effects.Sparks, Command.Effects.Sparks);
-		Hold(Held.Effects.FlameLevel, Command.Effects.FlameLevel, 0.0, 1.0);
+		Hold(Held.Effects.FlameLevel, Command.Effects.FlameLevel);
 		Hold(Held.Effects.Jets, Command.Effects.Jets);
-		Hold(Held.Effects.JetMask, Command.Effects.JetMask, static_cast<uint8>(0), AllJets);
+		Hold(Held.Effects.JetMask, Command.Effects.JetMask);
 
 		Hold(Held.bAreBafflesFlownIn, Command.bAreBafflesFlownIn);
 	}
 
 	void Hold(FPerihelionFixtureParameters& Held, const FPerihelionFixtureParameters& Command)
 	{
-		Hold(Held.Pan, Command.Pan, -WidestPan, WidestPan);
-		Hold(Held.Tilt, Command.Tilt, 0.0, WidestTilt);
-		Hold(Held.Dimmer, Command.Dimmer, 0.0, 1.0);
+		Hold(Held.Pan, Command.Pan);
+		Hold(Held.Tilt, Command.Tilt);
+		Hold(Held.Dimmer, Command.Dimmer);
 		Hold(Held.Color, Command.Color);
-		Hold(Held.Zoom, Command.Zoom, 0.0, WidestZoom);
-		Hold(Held.Shutter, Command.Shutter, 0.0, 1.0);
+		Hold(Held.Zoom, Command.Zoom);
+		Hold(Held.Shutter, Command.Shutter);
 	}
 
 	void Hold(FPerihelionTrussParameters& Held, const FPerihelionTrussParameters& Command)
 	{
-		Hold(Held.Height, Command.Height, 0.0, HighestTruss);
-		Hold(Held.Tilt, Command.Tilt, -SteepestTruss, SteepestTruss);
-		Hold(Held.Travel, Command.Travel, 0.0, 1.0);
+		Hold(Held.Height, Command.Height);
+		Hold(Held.Tilt, Command.Tilt);
+		Hold(Held.Travel, Command.Travel);
 	}
 
 	void Hold(FPerihelionLaserParameters& Held, const FPerihelionLaserParameters& Command)
@@ -173,9 +152,9 @@ namespace Perihelion::Mirrors
 		Hold(Held.Pattern, Command.Pattern);
 		Hold(Held.Phase, Command.Phase);
 		Hold(Held.Color, Command.Color);
-		Hold(Held.Level, Command.Level, 0.0, 1.0);
+		Hold(Held.Level, Command.Level);
 		Hold(Held.bIsCued, Command.bIsCued);
-		Hold(Held.CueLevel, Command.CueLevel, 0.0, 1.0);
+		Hold(Held.CueLevel, Command.CueLevel);
 		Hold(Held.Cue, Command.Cue);
 		Hold(Held.CuePhase, Command.CuePhase);
 	}
@@ -217,78 +196,79 @@ namespace Perihelion::Mirrors
 
 	void LayOver(const FPerihelionShowParameters& Held, FShowState& State)
 	{
-		// Whether the solo set shows is the View's, which the desk sets before this.
-		[[maybe_unused]] auto& [Clock, Palette, Cue, Screens, Effects, bAreBafflesFlownIn, bIsSolo] = State;
+		// Each mirror is written to the model's field of its own name. The bindings only count the model's fields, so one added or removed stops the build here; whether the solo set shows is the
+		// View's, which the desk sets before this.
+		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, SoloField] = State;
+		[[maybe_unused]] const auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = State.Clock;
+		[[maybe_unused]] const auto& [Primary, Secondary] = State.Palette;
+		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat] = State.Cue;
+		[[maybe_unused]] const auto& [Focus, CueMotif, CueBackdropLevel, Laser, Gel] = State.Cue.Cue;
+		[[maybe_unused]] const auto& [Look, Motif, MotifLevel, BackdropLevel] = State.Screens;
+		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask] = State.Effects;
 
-		auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = Clock;
-		Lay(Held.Clock.Seconds, Seconds);
-		Lay(Held.Clock.Tempo, Tempo);
-		Lay(Held.Clock.Beat, Beat);
-		Lay(Held.Clock.Pulse, Pulse);
-		Lay(Held.Clock.Bar, Bar);
-		Lay(Held.Clock.Phrase, Phrase);
-		Lay(Held.Clock.PhraseBeat, PhraseBeat);
-		Lay(Held.Clock.Act, Act);
+		Lay(Held.Clock.Seconds, State.Clock.Seconds);
+		Lay(Held.Clock.Tempo, State.Clock.Tempo);
+		Lay(Held.Clock.Beat, State.Clock.Beat);
+		Lay(Held.Clock.Pulse, State.Clock.Pulse);
+		Lay(Held.Clock.Bar, State.Clock.Bar);
+		Lay(Held.Clock.Phrase, State.Clock.Phrase);
+		Lay(Held.Clock.PhraseBeat, State.Clock.PhraseBeat);
+		Lay(Held.Clock.Act, State.Clock.Act);
 
-		auto& [Primary, Secondary] = Palette;
-		Lay(Held.Palette.Primary, Primary);
-		Lay(Held.Palette.Secondary, Secondary);
+		Lay(Held.Palette.Primary, State.Palette.Primary);
+		Lay(Held.Palette.Secondary, State.Palette.Secondary);
 
-		auto& [AnswerCue, CueLevel, CueBeat] = Cue;
-		auto& [Focus, CueMotif, CueBackdropLevel, Laser, Gel] = AnswerCue;
-		Lay(Held.Cue.Cue.Focus, Focus);
-		Lay(Held.Cue.Cue.Motif, CueMotif);
-		Lay(Held.Cue.Cue.BackdropLevel, CueBackdropLevel);
-		Lay(Held.Cue.Cue.Laser, Laser);
-		Lay(Held.Cue.Cue.Gel, Gel);
-		Lay(Held.Cue.Level, CueLevel);
-		Lay(Held.Cue.Beat, CueBeat);
+		Lay(Held.Cue.Cue.Focus, State.Cue.Cue.Focus);
+		Lay(Held.Cue.Cue.Motif, State.Cue.Cue.Motif);
+		Lay(Held.Cue.Cue.BackdropLevel, State.Cue.Cue.BackdropLevel);
+		Lay(Held.Cue.Cue.Laser, State.Cue.Cue.Laser);
+		Lay(Held.Cue.Cue.Gel, State.Cue.Cue.Gel);
+		Lay(Held.Cue.Level, State.Cue.Level);
+		Lay(Held.Cue.Beat, State.Cue.Beat);
 
-		auto& [Look, Motif, MotifLevel, BackdropLevel] = Screens;
-		Lay(Held.Screens.Look, Look);
-		Lay(Held.Screens.Motif, Motif);
-		Lay(Held.Screens.MotifLevel, MotifLevel);
-		Lay(Held.Screens.BackdropLevel, BackdropLevel);
+		Lay(Held.Screens.Look, State.Screens.Look);
+		Lay(Held.Screens.Motif, State.Screens.Motif);
+		Lay(Held.Screens.MotifLevel, State.Screens.MotifLevel);
+		Lay(Held.Screens.BackdropLevel, State.Screens.BackdropLevel);
 
-		auto& [Flames, Sparks, FlameLevel, Jets, JetMask] = Effects;
-		LayOver(Held.Effects.Flames, Flames, Seconds);
-		LayOver(Held.Effects.Sparks, Sparks, Seconds);
-		Lay(Held.Effects.FlameLevel, FlameLevel);
-		LayOver(Held.Effects.Jets, Jets, Seconds);
-		Lay(Held.Effects.JetMask, JetMask);
+		LayOver(Held.Effects.Flames, State.Effects.Flames, State.Clock.Seconds);
+		LayOver(Held.Effects.Sparks, State.Effects.Sparks, State.Clock.Seconds);
+		Lay(Held.Effects.FlameLevel, State.Effects.FlameLevel);
+		LayOver(Held.Effects.Jets, State.Effects.Jets, State.Clock.Seconds);
+		Lay(Held.Effects.JetMask, State.Effects.JetMask);
 
-		Lay(Held.bAreBafflesFlownIn, bAreBafflesFlownIn);
+		Lay(Held.bAreBafflesFlownIn, State.bAreBafflesFlownIn);
 	}
 
 	void LayOver(const FPerihelionFixtureParameters& Held, FFixtureState& Fixture)
 	{
-		auto& [Pan, Tilt, Dimmer, Color, Zoom, Shutter] = Fixture;
-		Lay(Held.Pan, Pan);
-		Lay(Held.Tilt, Tilt);
-		Lay(Held.Dimmer, Dimmer);
-		Lay(Held.Color, Color);
-		Lay(Held.Zoom, Zoom);
-		Lay(Held.Shutter, Shutter);
+		[[maybe_unused]] const auto& [Pan, Tilt, Dimmer, Color, Zoom, Shutter] = Fixture;
+		Lay(Held.Pan, Fixture.Pan);
+		Lay(Held.Tilt, Fixture.Tilt);
+		Lay(Held.Dimmer, Fixture.Dimmer);
+		Lay(Held.Color, Fixture.Color);
+		Lay(Held.Zoom, Fixture.Zoom);
+		Lay(Held.Shutter, Fixture.Shutter);
 	}
 
 	void LayOver(const FPerihelionTrussParameters& Held, FTrussState& Truss)
 	{
-		auto& [Height, Tilt, Travel] = Truss;
-		Lay(Held.Height, Height);
-		Lay(Held.Tilt, Tilt);
-		Lay(Held.Travel, Travel);
+		[[maybe_unused]] const auto& [Height, Tilt, Travel] = Truss;
+		Lay(Held.Height, Truss.Height);
+		Lay(Held.Tilt, Truss.Tilt);
+		Lay(Held.Travel, Truss.Travel);
 	}
 
 	void LayOver(const FPerihelionLaserParameters& Held, FLaserState& Laser)
 	{
-		auto& [Pattern, Phase, Color, Level, bIsCued, CueLevel, Cue, CuePhase] = Laser;
-		Lay(Held.Pattern, Pattern);
-		Lay(Held.Phase, Phase);
-		Lay(Held.Color, Color);
-		Lay(Held.Level, Level);
-		Lay(Held.bIsCued, bIsCued);
-		Lay(Held.CueLevel, CueLevel);
-		Lay(Held.Cue, Cue);
-		Lay(Held.CuePhase, CuePhase);
+		[[maybe_unused]] const auto& [Pattern, Phase, Color, Level, bIsCued, CueLevel, Cue, CuePhase] = Laser;
+		Lay(Held.Pattern, Laser.Pattern);
+		Lay(Held.Phase, Laser.Phase);
+		Lay(Held.Color, Laser.Color);
+		Lay(Held.Level, Laser.Level);
+		Lay(Held.bIsCued, Laser.bIsCued);
+		Lay(Held.CueLevel, Laser.CueLevel);
+		Lay(Held.Cue, Laser.Cue);
+		Lay(Held.CuePhase, Laser.CuePhase);
 	}
 }

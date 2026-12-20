@@ -72,4 +72,7 @@ struct PERIHELION_API FPerihelionStageState
 	/** `Programmer` while the programmer holds any field of any laser projector. */
 	UPROPERTY()
 	EPerihelionControlSource LasersSource = EPerihelionControlSource::Playback;
+
+	/** Whether two states report the same, field for field. */
+	bool operator==(const FPerihelionStageState& Other) const = default;
 };

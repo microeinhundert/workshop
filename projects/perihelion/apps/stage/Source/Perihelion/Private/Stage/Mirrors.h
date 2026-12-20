@@ -8,11 +8,12 @@
 
 /**
  * Between the Remote Control commands and the show model they mirror field for field: holding a command's fields in the programmer, and laying what the programmer holds over playback's state.
- * Each function names every field of the model's type it writes, so a field added to or removed from the model stops the build here until its mirror follows.
+ * Each function writes every mirror to the model's field of the same name, and counts the model's fields, so a field added to or removed from the model stops the build here until its mirror
+ * follows.
  */
 namespace Perihelion::Mirrors
 {
-	/** Holds the fields a command sets, each clamped into its range, over what was held; a field the command leaves out keeps what was held. */
+	/** Holds the fields a command sets over what was held, as Remote Control's guard let them through (`CommandRanges`); a field the command leaves out keeps what was held. */
 	void Hold(FPerihelionShowParameters& Held, const FPerihelionShowParameters& Command);
 
 	/** Holds the channels a command sets on a head. */
