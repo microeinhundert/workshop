@@ -1,0 +1,108 @@
+#include "Materials/Material.h"
+
+#include "Kernel/DynamicMeshAssetWriter.h"
+#include "Kernel/GeneratorContext.h"
+#include "Kernel/GeneratorStep.h"
+#include "Kernel/MaterialAssetWriter.h"
+#include "LaserBeams.h"
+#include "ShowParameters.h"
+#include "StageHaze.h"
+#include "StageSpace.h"
+
+namespace Perihelion::LaserBeamAssets
+{
+	namespace
+	{
+		/** The sides of the beam's rod: on screen a beam is a pixel or two wide, so six sides round it. */
+		constexpr int32 BeamSides = 6;
+
+		/** The narrowest a beam is drawn, its radius in pixels: thinner, it would break into dots as it crosses the pixel grid. */
+		constexpr float NarrowestRadiusInPixels = 0.6f;
+
+		/** How much of a landing spot's light the hall's dark paint throws back. */
+		constexpr float SurfaceReflectance = 0.08f;
+
+		/** The radius an instance is drawn with where it lies at a distance from the camera, centimetres: its own, or the narrowest on screen where that is thinner. */
+		const TCHAR* DrawnRadius = TEXT(R"(
+			const float Distance = length(GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin);
+			return max(Radius, NarrowestRadiusInPixels * PerihelionPixelFootprint(Distance));
+		)");
+
+		/**
+		 * The luminance an instance shows, nits. A beam: the light the haze scatters out of it toward the camera, its flux times the scattering coefficient times the Henyey-Greenstein phase at the
+		 * angle between the beam and the view, over the width it is drawn with, sparkling as droplets drift through it with the show's time. A landing spot: the flux the paint throws back, spread over the spot as drawn.
+		 */
+		const TCHAR* Luminance = TEXT(R"(
+			const float3 ToCamera = normalize(ResolvedView.TranslatedWorldCameraOrigin - GetTranslatedWorldPosition(Parameters));
+			const float CosAngle = dot(Along, ToCamera);
+			const float G2 = Anisotropy * Anisotropy;
+			const float Phase = (1.0 - G2) / (4.0 * PI * pow(1.0 + G2 - 2.0 * Anisotropy * CosAngle, 1.5));
+			const float DrawnMetres = Drawn * 0.01;
+			const float Position = dot(Point, Along) * 0.01;
+			const float Drift = sin(Position * 2.3 + Time * 1.7) * sin(Position * 7.1 - Time * 2.9) * sin(Position * 17.3 + Time * 4.1);
+			const float Sparkle = 0.55 + 1.6 * max(Drift, 0.0);
+			const float3 Beam = Flux * Scattering * Phase * Sparkle / (2.0 * DrawnMetres);
+			const float3 Spot = Flux * Reflectance / (PI * PI * DrawnMetres * DrawnMetres);
+			return lerp(Beam, Spot, Kind);
+		)");
+
+		/** The beam's material: light added over the scene, as `LaserBeams::BeamMaterial` describes it. */
+		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph)
+		{
+			const FMaterialValue Flux = Graph.PerInstanceCustomData3(0);
+			const FMaterialValue Along = Graph.PerInstanceCustomData3(3);
+			const FMaterialValue Kind = Graph.Mask(Graph.PerInstanceCustomData3(4), false, false, true);
+			const float Beam = static_cast<float>(LaserBeams::BeamRadius * StageSpace::CentimetresPerMetre);
+			const float Spot = static_cast<float>(LaserBeams::SpotRadius * StageSpace::CentimetresPerMetre);
+			const FMaterialValue Radius = Graph.Lerp(Graph.Constant(Beam), Graph.Constant(Spot), Kind);
+			const FMaterialValue Drawn = Graph.Custom(TEXT("DrawnRadius"), CMOT_Float1, DrawnRadius, {{TEXT("Radius"), Radius}, {TEXT("NarrowestRadiusInPixels"), Graph.Constant(NarrowestRadiusInPixels)}}, {});
+
+			// The rod's sides face away from its axis, so each vertex moves out along its normal to the radius it is drawn with.
+			const FMaterialValue Outward = Graph.Custom(TEXT("Outward"), CMOT_Float3, TEXT("return normalize(Parameters.TangentToWorld[2]);"), {}, {});
+			Graph.Connect(MP_WorldPositionOffset, Graph.Multiply(Outward, Graph.Subtract(Drawn, Radius)));
+
+			const TArray<TPair<FName, FMaterialValue>> Inputs = {
+				{TEXT("Flux"), Flux},
+				{TEXT("Along"), Along},
+				{TEXT("Kind"), Kind},
+				{TEXT("Drawn"), Drawn},
+				{TEXT("Point"), Graph.WorldPosition()},
+				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},
+				{TEXT("Scattering"), Graph.Constant(static_cast<float>(StageHaze::PeakExtinction))},
+				{TEXT("Anisotropy"), Graph.Constant(static_cast<float>(StageHaze::ForwardScattering))},
+				{TEXT("Reflectance"), Graph.Constant(SurfaceReflectance)},
+			};
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Luminance"), CMOT_Float3, Luminance, Inputs, {}));
+
+			return MakeValue();
+		}
+
+		/** The beam's mesh: a rod a metre long and a metre round from the plan's origin along +z, drawn with the beam's material. */
+		FPlanModel BeamRod()
+		{
+			FPlanModel Model = FPlanModel::ForStructure();
+			Model.Rod(FVector::ZeroVector, FVector(0.0, 0.0, 1.0), 1.0, 0, BeamSides);
+			return Model;
+		}
+
+		TValueOrError<void, FString> Write(FGeneratorContext& Context)
+		{
+			const FMaterialSettings Settings = {.Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .Usages = {MATUSAGE_InstancedStaticMeshes}};
+			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, LaserBeams::BeamMaterial, Settings, &BuildBeam);
+
+			if (Material.HasError())
+			{
+				return MakeError(Material.GetError());
+			}
+
+			const FPlanMesh Beam = {.Name = LaserBeams::BeamMesh, .Slots = {MeshAssetWriter::MaterialSlot(LaserBeams::BeamMaterial)}, .Settings = MeshAssetWriter::NotNanite, .Model = &BeamRod};
+			return DynamicMeshAssetWriter::WriteCatalogue(Context, TEXT("Laser beams"), MakeArrayView(&Beam, 1));
+		}
+	}
+}
+
+// The lasers' beam: its material and its rod.
+PERIHELION_GENERATOR_STEP(LaserBeams, Perihelion::StepOrder::Meshes)
+{
+	return Perihelion::LaserBeamAssets::Write(Context);
+}
