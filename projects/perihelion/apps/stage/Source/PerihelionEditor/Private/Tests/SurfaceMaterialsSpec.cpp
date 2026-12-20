@@ -9,8 +9,12 @@
 #include "RHIShaderPlatform.h"
 
 #include "Finish.h"
+#include "Kernel/DynamicMeshAssetWriter.h"
+#include "Kernel/MeshAssetWriter.h"
+#include "Props/PropsMeshes.h"
 #include "StageAssets.h"
 #include "Surfaces/SurfaceTextures.h"
+#include "Venue/VenueMeshes.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -40,7 +44,7 @@ static TArray<FExpectedMaterial> Expected()
 
 	for (const TCHAR* const Name : {StageAssets::FinishMaterialParent, StageAssets::RigMaterial, StageAssets::BlackMaterial, StageAssets::DarkMaterial, StageAssets::LedMaterial, StageAssets::RibbonMaterial, StageAssets::EdgeLightMaterial,
 			 StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CeilingMaterial, StageAssets::CanopyMaterial, StageAssets::BaffleMaterial, StageAssets::DeckMaterial, StageAssets::RubberMaterial, StageAssets::FloorMaterial,
-			 StageAssets::WallMaterial, StageAssets::WorktopMaterial, StageAssets::MetalMaterial})
+			 StageAssets::WallMaterial, StageAssets::WorktopMaterial, StageAssets::MetalMaterial, StageAssets::FabricMaterial})
 	{
 		Materials.Add({Name, OpaqueUsages()});
 	}
@@ -204,6 +208,21 @@ void FSurfaceMaterialsSpec::Define()
 			TestTrue(TEXT("Wraps"), Loaded->AddressX == TA_Wrap && Loaded->AddressY == TA_Wrap);
 		});
 	}
+
+	It(TEXT("draws every slot of the venue's and the props' meshes with a material the run wrote"), [this]() {
+		using namespace Perihelion;
+
+		TArray<FPlanMesh> Meshes = VenueMeshes::Catalogue();
+		Meshes.Append(PropsMeshes::Catalogue());
+
+		for (const FPlanMesh& Mesh : Meshes)
+		{
+			for (const FMeshSlot& Slot : Mesh.Slots)
+			{
+				TestNotNull(FString::Printf(TEXT("%s's slot %s"), *Mesh.Name, *Slot.Slot.ToString()), Load(Slot.Material));
+			}
+		}
+	});
 
 	It(TEXT("lights a quarter of each diode's pitch, so each diode shines four times the wall's luminance"), [this]() {
 		TestNearlyEqual(TEXT("The diode's fill"), Perihelion::SurfaceTextures::LedDiodeFill(), 0.25, 0.03);

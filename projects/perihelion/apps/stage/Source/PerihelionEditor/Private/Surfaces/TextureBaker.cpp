@@ -120,9 +120,6 @@ namespace Perihelion
 			Texture.AddressY = TA_Wrap;
 			Texture.PostEditChange();
 
-			// Editing drew the texture's lighting key at random; the key follows its path so two runs write the same bytes.
-			Texture.SetLightingGuid(FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/LightingGuid"), *PackageName)));
-
 			return MakeValue(&Texture);
 		}
 	}

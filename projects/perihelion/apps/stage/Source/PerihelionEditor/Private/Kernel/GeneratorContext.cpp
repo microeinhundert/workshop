@@ -4,6 +4,7 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Components/LightComponentBase.h"
 #include "Engine/Level.h"
+#include "Engine/Texture.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "HAL/FileManager.h"
@@ -49,14 +50,19 @@ namespace Perihelion
 		}
 
 		/**
-		 * Replaces the identities the engine draws at random when an asset is created or edited (a material's lighting key, an instance's parameter state, a level's build data, an
-		 * actor's and a light's identity) with values derived from their paths, so two runs write the same bytes.
+		 * Replaces the identities the engine draws at random when an asset is created or edited (a material's and a texture's lighting key, an instance's parameter state, a level's build
+		 * data, an actor's and a light's identity) with values derived from their paths, so two runs write the same bytes.
 		 */
 		void Stabilise(UObject& Asset)
 		{
 			if (UMaterialInterface* const Material = Cast<UMaterialInterface>(&Asset))
 			{
 				SetStableGuid(*Material, *UMaterialInterface::StaticClass(), TEXT("LightingGuid"));
+			}
+
+			if (UTexture* const Texture = Cast<UTexture>(&Asset))
+			{
+				Texture->SetLightingGuid(FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/LightingGuid"), *Texture->GetPathName())));
 			}
 
 			if (UMaterialInstanceConstant* const Instance = Cast<UMaterialInstanceConstant>(&Asset))

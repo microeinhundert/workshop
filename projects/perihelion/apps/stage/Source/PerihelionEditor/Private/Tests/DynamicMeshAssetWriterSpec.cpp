@@ -74,6 +74,19 @@ static TValueOrError<FMeshDescription, FString> DescriptionOf(const Perihelion::
 	return MoveTemp(*Description);
 }
 
+/** The finishes' slots, each naming a material no run writes, so the Specs see the same whatever an earlier generate saved. */
+static TArray<Perihelion::FMeshSlot> UnwrittenFinishSlots()
+{
+	TArray<Perihelion::FMeshSlot> Slots = Perihelion::MeshAssetWriter::FinishSlots();
+
+	for (Perihelion::FMeshSlot& Slot : Slots)
+	{
+		Slot.Material = TEXT("MI_DynamicMeshAssetWriterSpecUnwritten");
+	}
+
+	return Slots;
+}
+
 /** The names of a static mesh's material slots, in their order. */
 static TArray<FName> SlotNames(const UStaticMesh& Mesh)
 {
@@ -140,14 +153,14 @@ void FDynamicMeshAssetWriterSpec::Define()
 
 	Describe(TEXT("WriteStaticMesh"), [this]() {
 		It(TEXT("writes a rounded box of design dimensions as a Nanite mesh with a slot per finish, named as its instance, every triangle and its size in centimetres"), [this]() {
-			// The Specs write no materials, so both slots fall back to the engine's default material.
+			// The slots name a material no run writes, so both fall back to the engine's default material, whatever an earlier generate left under `Content/`.
 			AddExpectedMessagePlain(TEXT("with the default material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 
 			const Perihelion::FTransientDynamicMesh Cabinet;
 			ModelCabinet(Cabinet);
 			Perihelion::FGeneratorContext Context;
 
-			const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, SpecMesh, Cabinet, Perihelion::MeshAssetWriter::FinishSlots(), {});
+			const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, SpecMesh, Cabinet, UnwrittenFinishSlots(), {});
 
 			if (!TestFalse(TEXT("Fails"), Written.HasError()))
 			{
@@ -174,7 +187,7 @@ void FDynamicMeshAssetWriterSpec::Define()
 			ModelCabinet(Cabinet);
 			Perihelion::FGeneratorContext Context;
 
-			const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, SpecMesh, Cabinet, Perihelion::MeshAssetWriter::FinishSlots(), {.bKeepsEveryTriangle = true});
+			const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, SpecMesh, Cabinet, UnwrittenFinishSlots(), {.bKeepsEveryTriangle = true});
 
 			if (!TestFalse(TEXT("Fails"), Written.HasError()))
 			{

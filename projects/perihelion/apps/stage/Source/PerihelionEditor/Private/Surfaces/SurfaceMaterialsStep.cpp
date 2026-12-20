@@ -153,6 +153,8 @@ namespace Perihelion::SurfaceMaterials
 				{StageAssets::CeilingMaterial, {.Scalars = {{TEXT("Roughness"), 0.8f}, {TEXT("GrainAlbedo"), 0.25f}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.025f, 0.025f, 0.027f)}}}},
 				// The baffles: acoustic fabric, rough and dark.
 				{StageAssets::BaffleMaterial, {.Scalars = {{TEXT("Roughness"), 0.9f}, {TEXT("GrainAlbedo"), 0.3f}, {TEXT("Specular"), 0.35f}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.035f, 0.035f, 0.038f)}}}},
+				// Cloth: the booth's gathered skirt, near-black and matte, its folds catching the light only at a grazing angle.
+				{StageAssets::FabricMaterial, {.Scalars = {{TEXT("Roughness"), 0.92f}, {TEXT("GrainAlbedo"), 0.2f}, {TEXT("Specular"), 0.3f}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.012f, 0.011f, 0.014f)}}}},
 				// The worktop: black laminate with a soft sheen.
 				{StageAssets::WorktopMaterial, {.Scalars = {{TEXT("Roughness"), 0.3f}, {TEXT("GrainAlbedo"), 0.1f}, {TEXT("GrainRoughness"), 0.08f}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.02f, 0.02f, 0.022f)}}}},
 			};
