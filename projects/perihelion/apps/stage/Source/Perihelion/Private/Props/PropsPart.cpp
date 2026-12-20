@@ -217,7 +217,7 @@ void UPerihelionPropsPart::BeginPlay()
 	FString View;
 	TArray<FString> Values;
 
-	if (FParse::Value(FCommandLine::Get(), TEXT("PropsCamera="), View) && View.ParseIntoArray(Values, TEXT(","), true) == 6)
+	if (FParse::Value(FCommandLine::Get(), TEXT("PropsCamera="), View, false) && View.ParseIntoArray(Values, TEXT(","), true) == 6)
 	{
 		const FVector Position(FCString::Atod(*Values[0]), FCString::Atod(*Values[1]), FCString::Atod(*Values[2]));
 		const double Pitch = FMath::DegreesToRadians(FCString::Atod(*Values[3]));
@@ -231,6 +231,7 @@ void UPerihelionPropsPart::BeginPlay()
 			{
 				Camera->SetActorLocationAndRotation(StageSpace::Position(Position), FRotationMatrix::MakeFromX(StageSpace::Direction(Forward)).Rotator());
 				Camera->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2.0 * FMath::Atan(FMath::Tan(0.5 * VerticalFieldOfView) * 16.0 / 9.0)));
+				UE_LOGFMT(LogPerihelionProps, Display, "The audience camera looks from {View}.", View);
 			}
 		}
 	}
