@@ -27,7 +27,8 @@ const LLVM_FORMULAS = [`llvm@${PINNED_MAJOR}`, 'llvm'];
 
 /**
  * The line in which a clang-tidy prints its version of LLVM for `--version` (`Homebrew LLVM version 23.1.7`), with
- * whatever a build of its own adds after the three numbers (`23.1.7git`, `23.1.7-rc2`).
+ * whatever a build of its own adds after the three numbers (`23.1.7git`, `23.1.7-rc2`, `23.1.7.1`); a digit right after
+ * the third number belongs to it (`23.1.70` is patch 70).
  */
 const VersionLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralParser([Schema.String, 'LLVM version ', Schema.Int, '.', Schema.Int, '.', Schema.Int, Schema.String]), SchemaTransformation.passthroughSupertype()));
 

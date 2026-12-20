@@ -29,10 +29,10 @@ const foundAnswering = Effect.fnUntraced(function* (version: string) {
 });
 
 layer(NodeServices.layer)('clang-tidy version', (it) => {
-  it.effect('reads the three numbers of the version from the line that names it, whatever follows them and whatever heading is above it', () => {
+  it.effect('reads the three numbers of the version from the line that names it, a digit right after the third as part of it, whatever else follows them and whatever heading is above it', () => {
     return Effect.gen(function* () {
       const versions = yield* Effect.forEach(
-        ['', 'git', '-rc2'],
+        ['', 'git', '-rc2', '0', '.1'],
         (suffix) => {
           return Effect.flatMap(foundAnswering(`LLVM (http://llvm.org/):\n  LLVM version ${formatter.version}${suffix}\n  Optimized build.\n`), Effect.fromResult);
         },
@@ -45,7 +45,7 @@ layer(NodeServices.layer)('clang-tidy version', (it) => {
         Array.map(versions, ({ version }) => {
           return version;
         }),
-        [formatter.version, formatter.version, formatter.version],
+        [formatter.version, formatter.version, formatter.version, `${formatter.version}0`, formatter.version],
       );
     });
   });
