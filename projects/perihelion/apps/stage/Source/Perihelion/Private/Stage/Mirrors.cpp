@@ -1,0 +1,274 @@
+#include "Stage/Mirrors.h"
+
+#include "PerihelionFixtureGroup.h"
+#include "RigLayout.h"
+#include "Score.h"
+
+namespace Perihelion::Mirrors
+{
+	namespace
+	{
+		/** Whether an enumerator of a mirror enum has the value of the model's enumerator of the same name. */
+		template <typename TMirror, typename TModel> constexpr bool IsSame(const TMirror Mirror, const TModel Model)
+		{
+			return static_cast<uint8>(Mirror) == static_cast<uint8>(Model);
+		}
+
+		static_assert(IsSame(EPerihelionCueFocus::Open, ECueFocus::Open) && IsSame(EPerihelionCueFocus::Cross, ECueFocus::Cross) && IsSame(EPerihelionCueFocus::Halo, ECueFocus::Halo) && IsSame(EPerihelionCueFocus::Relay, ECueFocus::Relay) &&
+						  IsSame(EPerihelionCueFocus::Blade, ECueFocus::Blade) && IsSame(EPerihelionCueFocus::Iris, ECueFocus::Iris),
+			"EPerihelionCueFocus mirrors ECueFocus.");
+		static_assert(IsSame(EPerihelionLaserCue::Sheet, ELaserCue::Sheet) && IsSame(EPerihelionLaserCue::Split, ELaserCue::Split) && IsSame(EPerihelionLaserCue::Off, ELaserCue::Off) && IsSame(EPerihelionLaserCue::Orbit, ELaserCue::Orbit),
+			"EPerihelionLaserCue mirrors ELaserCue.");
+		static_assert(IsSame(EPerihelionScreenLook::Corona, EScreenLook::Corona) && IsSame(EPerihelionScreenLook::Horizon, EScreenLook::Horizon) && IsSame(EPerihelionScreenLook::Rings, EScreenLook::Rings) &&
+						  IsSame(EPerihelionScreenLook::Chevron, EScreenLook::Chevron) && IsSame(EPerihelionScreenLook::AmberStripes, EScreenLook::AmberStripes) && IsSame(EPerihelionScreenLook::MagentaStripes, EScreenLook::MagentaStripes),
+			"EPerihelionScreenLook mirrors EScreenLook.");
+		static_assert(IsSame(EPerihelionScreenMotif::Wipe, EScreenMotif::Wipe) && IsSame(EPerihelionScreenMotif::Diamond, EScreenMotif::Diamond) && IsSame(EPerihelionScreenMotif::Ripple, EScreenMotif::Ripple) &&
+						  IsSame(EPerihelionScreenMotif::Wave, EScreenMotif::Wave) && IsSame(EPerihelionScreenMotif::Diagonals, EScreenMotif::Diagonals) && IsSame(EPerihelionScreenMotif::Box, EScreenMotif::Box),
+			"EPerihelionScreenMotif mirrors EScreenMotif.");
+		static_assert(IsSame(EPerihelionLaserPattern::Sway, ELaserPattern::Sway) && IsSame(EPerihelionLaserPattern::Comb, ELaserPattern::Comb) && IsSame(EPerihelionLaserPattern::Tunnel, ELaserPattern::Tunnel) &&
+						  IsSame(EPerihelionLaserPattern::Ladder, ELaserPattern::Ladder),
+			"EPerihelionLaserPattern mirrors ELaserPattern.");
+		static_assert(IsSame(EPerihelionFixtureGroup::Apron, EFixtureGroup::Apron) && IsSame(EPerihelionFixtureGroup::RearTruss, EFixtureGroup::RearTruss) && IsSame(EPerihelionFixtureGroup::Rails, EFixtureGroup::Rails) &&
+						  IsSame(EPerihelionFixtureGroup::Ladders, EFixtureGroup::Ladders) && IsSame(EPerihelionFixtureGroup::BackRow, EFixtureGroup::BackRow) && IsSame(EPerihelionFixtureGroup::FlownFront, EFixtureGroup::FlownFront) &&
+						  IsSame(EPerihelionFixtureGroup::FlownSecond, EFixtureGroup::FlownSecond) && IsSame(EPerihelionFixtureGroup::FlownThird, EFixtureGroup::FlownThird) && IsSame(EPerihelionFixtureGroup::FlownRear, EFixtureGroup::FlownRear),
+			"EPerihelionFixtureGroup mirrors EFixtureGroup.");
+
+		/** Holds a value where the command sets it. */
+		template <typename TValue> void Hold(TOptional<TValue>& Held, const TOptional<TValue>& Value)
+		{
+			if (Value.IsSet())
+			{
+				Held = Value;
+			}
+		}
+
+		/** Holds a colour with an opaque alpha, which the stage ignores, where the command sets it. */
+		void Hold(TOptional<FLinearColor>& Held, const TOptional<FLinearColor>& Value)
+		{
+			if (Value.IsSet())
+			{
+				Held = FLinearColor(Value->R, Value->G, Value->B, 1.0f);
+			}
+		}
+
+		/** Writes a held value over the model's field, an enumerator as the model's enumerator of the same name. */
+		template <typename TMirror, typename TModel> void Lay(const TOptional<TMirror>& Held, TModel& Field)
+		{
+			if (Held.IsSet())
+			{
+				Field = static_cast<TModel>(Held.GetValue());
+			}
+		}
+
+		void Hold(FPerihelionEffectCueParameters& Held, const FPerihelionEffectCueParameters& Command)
+		{
+			Hold(Held.bIsRunning, Command.bIsRunning);
+			Hold(Held.StartSeconds, Command.StartSeconds);
+			Hold(Held.DurationSeconds, Command.DurationSeconds);
+			Hold(Held.Elapsed, Command.Elapsed);
+		}
+
+		bool IsHeld(const FPerihelionEffectCueParameters& Held)
+		{
+			const auto& [bIsRunning, StartSeconds, DurationSeconds, Elapsed] = Held;
+
+			return bIsRunning || StartSeconds || DurationSeconds || Elapsed;
+		}
+
+		/** Writes a held effect over playback's; one fired at a held start runs from it on the show time, as long as it lasts. */
+		void LayOver(const FPerihelionEffectCueParameters& Held, FEffectCue& Effect, const double ShowSeconds)
+		{
+			[[maybe_unused]] const auto& [bIsRunning, StartSeconds, DurationSeconds, Elapsed] = Effect;
+			Lay(Held.StartSeconds, Effect.StartSeconds);
+			Lay(Held.DurationSeconds, Effect.DurationSeconds);
+
+			if (Held.StartSeconds.IsSet())
+			{
+				const double SinceStart = ShowSeconds - Effect.StartSeconds;
+				Effect.Elapsed = FMath::Max(SinceStart, 0.0);
+				Effect.bIsRunning = SinceStart >= 0.0 && SinceStart < Effect.DurationSeconds;
+			}
+
+			Lay(Held.Elapsed, Effect.Elapsed);
+			Lay(Held.bIsRunning, Effect.bIsRunning);
+		}
+	}
+
+	void Hold(FPerihelionShowParameters& Held, const FPerihelionShowParameters& Command)
+	{
+		Hold(Held.Clock.Seconds, Command.Clock.Seconds);
+		Hold(Held.Clock.Tempo, Command.Clock.Tempo);
+		Hold(Held.Clock.Beat, Command.Clock.Beat);
+		Hold(Held.Clock.Pulse, Command.Clock.Pulse);
+		Hold(Held.Clock.Bar, Command.Clock.Bar);
+		Hold(Held.Clock.Phrase, Command.Clock.Phrase);
+		Hold(Held.Clock.PhraseBeat, Command.Clock.PhraseBeat);
+		Hold(Held.Clock.Act, Command.Clock.Act);
+
+		Hold(Held.Palette.Primary, Command.Palette.Primary);
+		Hold(Held.Palette.Secondary, Command.Palette.Secondary);
+
+		Hold(Held.Cue.Cue.Focus, Command.Cue.Cue.Focus);
+		Hold(Held.Cue.Cue.Motif, Command.Cue.Cue.Motif);
+		Hold(Held.Cue.Cue.BackdropLevel, Command.Cue.Cue.BackdropLevel);
+		Hold(Held.Cue.Cue.Laser, Command.Cue.Cue.Laser);
+		Hold(Held.Cue.Cue.Gel, Command.Cue.Cue.Gel);
+		Hold(Held.Cue.Level, Command.Cue.Level);
+		Hold(Held.Cue.Beat, Command.Cue.Beat);
+
+		Hold(Held.Screens.Look, Command.Screens.Look);
+		Hold(Held.Screens.Motif, Command.Screens.Motif);
+		Hold(Held.Screens.MotifLevel, Command.Screens.MotifLevel);
+		Hold(Held.Screens.BackdropLevel, Command.Screens.BackdropLevel);
+
+		Hold(Held.Effects.Flames, Command.Effects.Flames);
+		Hold(Held.Effects.Sparks, Command.Effects.Sparks);
+		Hold(Held.Effects.FlameLevel, Command.Effects.FlameLevel);
+		Hold(Held.Effects.Jets, Command.Effects.Jets);
+		Hold(Held.Effects.JetMask, Command.Effects.JetMask);
+
+		Hold(Held.bAreBafflesFlownIn, Command.bAreBafflesFlownIn);
+	}
+
+	void Hold(FPerihelionFixtureParameters& Held, const FPerihelionFixtureParameters& Command)
+	{
+		Hold(Held.Pan, Command.Pan);
+		Hold(Held.Tilt, Command.Tilt);
+		Hold(Held.Dimmer, Command.Dimmer);
+		Hold(Held.Color, Command.Color);
+		Hold(Held.Zoom, Command.Zoom);
+		Hold(Held.Shutter, Command.Shutter);
+	}
+
+	void Hold(FPerihelionTrussParameters& Held, const FPerihelionTrussParameters& Command)
+	{
+		Hold(Held.Height, Command.Height);
+		Hold(Held.Tilt, Command.Tilt);
+		Hold(Held.Travel, Command.Travel);
+	}
+
+	void Hold(FPerihelionLaserParameters& Held, const FPerihelionLaserParameters& Command)
+	{
+		Hold(Held.Pattern, Command.Pattern);
+		Hold(Held.Phase, Command.Phase);
+		Hold(Held.Color, Command.Color);
+		Hold(Held.Level, Command.Level);
+		Hold(Held.bIsCued, Command.bIsCued);
+		Hold(Held.CueLevel, Command.CueLevel);
+		Hold(Held.Cue, Command.Cue);
+		Hold(Held.CuePhase, Command.CuePhase);
+	}
+
+	bool IsHeld(const FPerihelionShowParameters& Held)
+	{
+		const auto& [Clock, Palette, Cue, Screens, Effects, bAreBafflesFlownIn] = Held;
+		const auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = Clock;
+		const auto& [Primary, Secondary] = Palette;
+		const auto& [AnswerCue, CueLevel, CueBeat] = Cue;
+		const auto& [Focus, Motif, BackdropLevel, Laser, Gel] = AnswerCue;
+		const auto& [Look, ScreenMotif, MotifLevel, ScreenBackdropLevel] = Screens;
+		const auto& [Flames, Sparks, FlameLevel, Jets, JetMask] = Effects;
+
+		return Seconds || Tempo || Beat || Pulse || Bar || Phrase || PhraseBeat || Act || Primary || Secondary || Focus || Motif || BackdropLevel || Laser || Gel || CueLevel || CueBeat || Look || ScreenMotif || MotifLevel || ScreenBackdropLevel ||
+			   IsHeld(Flames) || IsHeld(Sparks) || FlameLevel || IsHeld(Jets) || JetMask || bAreBafflesFlownIn;
+	}
+
+	bool IsHeld(const FPerihelionFixtureParameters& Held)
+	{
+		const auto& [Pan, Tilt, Dimmer, Color, Zoom, Shutter] = Held;
+
+		return Pan || Tilt || Dimmer || Color || Zoom || Shutter;
+	}
+
+	bool IsHeld(const FPerihelionTrussParameters& Held)
+	{
+		const auto& [Height, Tilt, Travel] = Held;
+
+		return Height || Tilt || Travel;
+	}
+
+	bool IsHeld(const FPerihelionLaserParameters& Held)
+	{
+		const auto& [Pattern, Phase, Color, Level, bIsCued, CueLevel, Cue, CuePhase] = Held;
+
+		return Pattern || Phase || Color || Level || bIsCued || CueLevel || Cue || CuePhase;
+	}
+
+	void LayOver(const FPerihelionShowParameters& Held, FShowState& State)
+	{
+		// Each mirror is written to the model's field of its own name. The bindings only count the model's fields, so one added or removed stops the build here; whether the solo set shows is the
+		// View's, which the desk sets before this.
+		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, SoloField] = State;
+		[[maybe_unused]] const auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = State.Clock;
+		[[maybe_unused]] const auto& [Primary, Secondary] = State.Palette;
+		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat] = State.Cue;
+		[[maybe_unused]] const auto& [Focus, CueMotif, CueBackdropLevel, Laser, Gel] = State.Cue.Cue;
+		[[maybe_unused]] const auto& [Look, Motif, MotifLevel, BackdropLevel] = State.Screens;
+		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask] = State.Effects;
+
+		Lay(Held.Clock.Seconds, State.Clock.Seconds);
+		Lay(Held.Clock.Tempo, State.Clock.Tempo);
+		Lay(Held.Clock.Beat, State.Clock.Beat);
+		Lay(Held.Clock.Pulse, State.Clock.Pulse);
+		Lay(Held.Clock.Bar, State.Clock.Bar);
+		Lay(Held.Clock.Phrase, State.Clock.Phrase);
+		Lay(Held.Clock.PhraseBeat, State.Clock.PhraseBeat);
+		Lay(Held.Clock.Act, State.Clock.Act);
+
+		Lay(Held.Palette.Primary, State.Palette.Primary);
+		Lay(Held.Palette.Secondary, State.Palette.Secondary);
+
+		Lay(Held.Cue.Cue.Focus, State.Cue.Cue.Focus);
+		Lay(Held.Cue.Cue.Motif, State.Cue.Cue.Motif);
+		Lay(Held.Cue.Cue.BackdropLevel, State.Cue.Cue.BackdropLevel);
+		Lay(Held.Cue.Cue.Laser, State.Cue.Cue.Laser);
+		Lay(Held.Cue.Cue.Gel, State.Cue.Cue.Gel);
+		Lay(Held.Cue.Level, State.Cue.Level);
+		Lay(Held.Cue.Beat, State.Cue.Beat);
+
+		Lay(Held.Screens.Look, State.Screens.Look);
+		Lay(Held.Screens.Motif, State.Screens.Motif);
+		Lay(Held.Screens.MotifLevel, State.Screens.MotifLevel);
+		Lay(Held.Screens.BackdropLevel, State.Screens.BackdropLevel);
+
+		LayOver(Held.Effects.Flames, State.Effects.Flames, State.Clock.Seconds);
+		LayOver(Held.Effects.Sparks, State.Effects.Sparks, State.Clock.Seconds);
+		Lay(Held.Effects.FlameLevel, State.Effects.FlameLevel);
+		LayOver(Held.Effects.Jets, State.Effects.Jets, State.Clock.Seconds);
+		Lay(Held.Effects.JetMask, State.Effects.JetMask);
+
+		Lay(Held.bAreBafflesFlownIn, State.bAreBafflesFlownIn);
+	}
+
+	void LayOver(const FPerihelionFixtureParameters& Held, FFixtureState& Fixture)
+	{
+		[[maybe_unused]] const auto& [Pan, Tilt, Dimmer, Color, Zoom, Shutter] = Fixture;
+		Lay(Held.Pan, Fixture.Pan);
+		Lay(Held.Tilt, Fixture.Tilt);
+		Lay(Held.Dimmer, Fixture.Dimmer);
+		Lay(Held.Color, Fixture.Color);
+		Lay(Held.Zoom, Fixture.Zoom);
+		Lay(Held.Shutter, Fixture.Shutter);
+	}
+
+	void LayOver(const FPerihelionTrussParameters& Held, FTrussState& Truss)
+	{
+		[[maybe_unused]] const auto& [Height, Tilt, Travel] = Truss;
+		Lay(Held.Height, Truss.Height);
+		Lay(Held.Tilt, Truss.Tilt);
+		Lay(Held.Travel, Truss.Travel);
+	}
+
+	void LayOver(const FPerihelionLaserParameters& Held, FLaserState& Laser)
+	{
+		[[maybe_unused]] const auto& [Pattern, Phase, Color, Level, bIsCued, CueLevel, Cue, CuePhase] = Laser;
+		Lay(Held.Pattern, Laser.Pattern);
+		Lay(Held.Phase, Laser.Phase);
+		Lay(Held.Color, Laser.Color);
+		Lay(Held.Level, Laser.Level);
+		Lay(Held.bIsCued, Laser.bIsCued);
+		Lay(Held.CueLevel, Laser.CueLevel);
+		Lay(Held.Cue, Laser.Cue);
+		Lay(Held.CuePhase, Laser.CuePhase);
+	}
+}

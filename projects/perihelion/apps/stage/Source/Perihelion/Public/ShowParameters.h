@@ -4,6 +4,7 @@
 
 #include "ShowFrame.h"
 
+class UMaterialParameterCollectionInstance;
 class UWorld;
 
 /**
@@ -69,6 +70,9 @@ namespace Perihelion::ShowParameters
 	/** A field's value before the first frame: 1 for the backdrop level, `FlameAgeWhenOut` for the flame age, 0 for the others. */
 	PERIHELION_API float DefaultScalar(const TCHAR* Field);
 
-	/** Writes a show state into the world's instance of the show's parameter collection. Fails, returning false, where the Generator has not written the collection. */
-	PERIHELION_API bool PushToCollection(UWorld& World, const FShowState& State);
+	/** The world's instance of the show's parameter collection, to find once and keep; null, with an error naming the asset, where the Generator has not written the collection. */
+	PERIHELION_API UMaterialParameterCollectionInstance* FindCollection(UWorld& World);
+
+	/** Writes a show state into an instance of the show's parameter collection, by field names made once, so a frame's push makes no name and looks up no asset. */
+	PERIHELION_API void Push(UMaterialParameterCollectionInstance& Collection, const FShowState& State);
 }
