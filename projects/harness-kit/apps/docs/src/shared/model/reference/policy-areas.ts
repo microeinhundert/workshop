@@ -43,6 +43,12 @@ export const POLICY_AREAS: readonly PolicyArea[] = [
     title: 'Session start',
   },
   {
+    guards: 'commands that run in the main checkout while the agent works in a worktree',
+    guide: 'policies/worktrees',
+    policies: ['main-checkout-commands'],
+    title: 'Worktrees',
+  },
+  {
     guards: 'the machine sleeping while the agent works',
     guide: 'policies/keep-awake',
     policies: ['keep-awake'],

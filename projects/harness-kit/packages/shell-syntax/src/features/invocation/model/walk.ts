@@ -1,4 +1,4 @@
-import { Array, Function, MutableRef, Option, Result, Schema } from 'effect';
+import { Array, Function, MutableRef, Option, Predicate, Result, Schema } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
 import type { DerivedScript, FileRedirection, Invocation, Location, WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
@@ -19,6 +19,10 @@ export interface Walk {
   readonly derived: MutableRef.MutableRef<readonly DerivedScript[]>;
   readonly found: MutableRef.MutableRef<readonly Invocation[]>;
   readonly location: Location;
+  /**
+   * Whether a script a wrapper runs here, on no remote host, could be read only in part.
+   */
+  readonly partial: MutableRef.MutableRef<boolean>;
   readonly redirected: MutableRef.MutableRef<readonly FileRedirection[]>;
   readonly remote: boolean;
   readonly segment: Option.Option<Span>;
@@ -32,6 +36,10 @@ export interface Walk {
 export interface Stage {
   readonly argv: readonly string[];
   readonly command: ChildProcess.StandardCommand;
+  /**
+   * The values of `argv`, where the walk knows them.
+   */
+  readonly values: readonly Option.Option<string>[];
   readonly words: readonly WalkedWord[];
   readonly wrappers: readonly Wrapper[];
 }
@@ -52,6 +60,7 @@ interface Derivation {
  */
 interface Found {
   readonly command: ChildProcess.Command;
+  readonly values: readonly (readonly Option.Option<string>[])[];
   readonly words: readonly WalkedWord[];
   readonly wrappers: readonly Wrapper[];
 }
@@ -61,13 +70,14 @@ interface Found {
  * remote host: every command of a script `ssh host` or `parallel -S host` runs does, since both always hand their words
  * to a script the walk parses again.
  */
-export const emit = (walk: Walk, { command, words, wrappers }: Found, span: Span) => {
+export const emit = (walk: Walk, { command, values, words, wrappers }: Found, span: Span) => {
   MutableRef.update(
     walk.found,
     Array.append({
       command,
       remote: walk.remote,
       segment: Option.getOrElse(walk.segment, Function.constant(span)),
+      values,
       words,
       wrappers: [...walk.wrappers, ...wrappers],
     }),
@@ -85,12 +95,19 @@ export const walkApart = (walk: Walk, scripts: readonly Script[], shell: Shell) 
 
 /**
  * Walks a script a wrapper runs from a string or its input, parsed again, behind the wrappers that led to it and with
- * the segment of the command that holds it.
+ * the segment of the command that holds it; gives the shell after it, which the caller keeps for a script that runs in
+ * the current shell (`eval`).
  */
-export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrappers }: Derivation) => {
-  const { script } = parse(text);
+export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrappers }: Derivation): Shell => {
+  const parsed = parse(text);
+  const script = parsed.script;
+
   const derivedWrappers = [...walk.wrappers, ...wrappers];
   const derivedRemote = walk.remote || remote;
+
+  if (!derivedRemote && !Predicate.isTagged(parsed, 'Parsed')) {
+    MutableRef.set(walk.partial, true);
+  }
 
   MutableRef.update(
     walk.derived,
@@ -101,7 +118,7 @@ export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrap
     }),
   );
 
-  walk.walkScript(script, shell, {
+  return walk.walkScript(script, shell, {
     ...walk,
     remote: derivedRemote,
     segment: Option.orElse(walk.segment, () => {
