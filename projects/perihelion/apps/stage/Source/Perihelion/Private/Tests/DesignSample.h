@@ -46,7 +46,7 @@ namespace Perihelion::DesignSample
 		double FlameLevel = 0.0;
 		bool bAreSparksRunning = false;
 		int32 JetMask = 0;
-		bool bAreWingsVisible = false;
+		bool bAreBafflesFlownIn = false;
 	};
 
 	/** A rail or a flown batten. */

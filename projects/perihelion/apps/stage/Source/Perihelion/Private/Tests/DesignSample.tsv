@@ -1,6 +1,6 @@
 # The reference study's show (projects/perihelion/apps/stage/reference/Perihelion.html) run in Node with three.js r179, sampled at the score's reference times and converted to the show model.
 # rig: index group cell positionXYZ (carrier frame) planX mounting(0 upright, 1 hung) carrier(0 fixed, 1 rail, 2 flown) carrierIndex
-# time: seconds solo; state: seconds beat act phrase bar pulse cueLevel cueBeat focus motif backdrop laserCue gelRGB primaryRGB secondaryRGB flamesRunning flameLevel sparksRunning jetMask wings
+# time: seconds solo; state: seconds beat act phrase bar pulse cueLevel cueBeat focus motif backdrop laserCue gelRGB primaryRGB secondaryRGB flamesRunning flameLevel sparksRunning jetMask baffles
 # rail, flown: index height tilt(deg) travel; fixture: index pan tilt dimmer colorRGB zoom shutter; projector: index pair side level colorRGB; beam: index pan tilt level
 rig	0	0	-32	-38.4	2.025	5	-38.4	0	0	0
 rig	1	0	-31	-37.2	2.025	5	-37.2	0	0	0

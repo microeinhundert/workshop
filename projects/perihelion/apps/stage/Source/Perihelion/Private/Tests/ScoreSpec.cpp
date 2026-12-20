@@ -147,11 +147,11 @@ void FScoreSpec::Define()
 				TestEqual(*(Where + TEXT(" flames")), State.Effects.Flames.bIsRunning, Row.bAreFlamesRunning);
 				TestEqual(*(Where + TEXT(" sparks")), State.Effects.Sparks.bIsRunning, Row.bAreSparksRunning);
 
-				// The solo set keeps the score's clock but shows no cue and no effects; the design's solo view still drew the jets and the wings, hidden behind it.
+				// The solo set keeps the score's clock but shows no cue and no effects; the design's solo view still drew the jets and the baffles, hidden behind it.
 				if (Moment.bIsSolo)
 				{
 					TestEqual(*(Where + TEXT(" jets")), static_cast<int32>(State.Effects.JetMask), 0);
-					TestFalse(*(Where + TEXT(" wings")), State.Effects.bAreWingsVisible);
+					TestFalse(*(Where + TEXT(" baffles")), State.bAreBafflesFlownIn);
 					continue;
 				}
 
@@ -168,7 +168,7 @@ void FScoreSpec::Define()
 				TestEqual(*(Where + TEXT(" look")), static_cast<int32>(State.Screens.Look), Row.Act);
 				TestEqual(*(Where + TEXT(" laser cue")), static_cast<int32>(State.Cue.Cue.Laser), Row.LaserCue);
 				TestEqual(*(Where + TEXT(" jets")), static_cast<int32>(State.Effects.JetMask), Row.JetMask);
-				TestEqual(*(Where + TEXT(" wings")), State.Effects.bAreWingsVisible, Row.bAreWingsVisible);
+				TestEqual(*(Where + TEXT(" baffles")), State.bAreBafflesFlownIn, Row.bAreBafflesFlownIn);
 			}
 
 			Beat.Report(*this);

@@ -27,7 +27,7 @@ namespace Perihelion::Score
 		constexpr double JetPeriodSeconds = 7.5;
 		constexpr double JetSeconds = 4.4;
 
-		/** The acts whose phrases open with a flame burst, and the acts that fly in the wings and blast the jets. */
+		/** The acts whose phrases open with a flame burst, and the acts that fly in the baffles and blast the jets. */
 		bool IsFlameAct(const int32 Act)
 		{
 			return Act == 0 || Act == 3;
@@ -72,7 +72,6 @@ namespace Perihelion::Score
 		FEffectsState EffectsAt(const FShowClock& Clock)
 		{
 			FEffectsState Effects;
-			Effects.bAreWingsVisible = IsFinaleAct(Clock.Act);
 
 			if (IsFlameAct(Clock.Act))
 			{
@@ -150,6 +149,7 @@ namespace Perihelion::Score
 		if (!bIsSolo)
 		{
 			State.Effects = EffectsAt(Clock);
+			State.bAreBafflesFlownIn = IsFinaleAct(Clock.Act);
 		}
 
 		return State;

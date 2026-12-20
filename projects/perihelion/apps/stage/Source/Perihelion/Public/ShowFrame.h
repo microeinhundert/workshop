@@ -249,12 +249,9 @@ namespace Perihelion
 
 		/** Which jets blast, bit j for jet j: 0 to 2 on the audience's left from the centre out, 3 to 5 on the right: all six in act 4, the two nearest the centre in act 5. */
 		uint8 JetMask = 0;
-
-		/** Whether the wing screens and their baffles are flown in (acts 4 and 5). */
-		bool bAreWingsVisible = false;
 	};
 
-	/** The show's state beside the rig: the clock, the palette, the cue, the screens and the effects. */
+	/** The show's state beside the rig: the clock, the palette, the cue, the screens, the effects and the baffles. */
 	struct FShowState
 	{
 		/** Where the score stands. */
@@ -271,6 +268,10 @@ namespace Perihelion
 
 		/** The special effects. */
 		FEffectsState Effects;
+
+		/** Whether the baffles are flown in: the three slatted panels, 65 m by 2.56 m, hung across the stage over the rig (18.9 to 22.2 m up, from 12 m behind to 1.6 m in front of the
+		 * wall's line), which close the space over the stage in acts 4 and 5 and are out of sight otherwise. The LED wall's wing screens, five a side, always show. */
+		bool bAreBafflesFlownIn = false;
 
 		/** Whether the solo view shows its own set, with its own palette and no cue or effects, while the main stage is hidden. */
 		bool bIsSolo = false;

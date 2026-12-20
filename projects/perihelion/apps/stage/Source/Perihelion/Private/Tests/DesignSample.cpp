@@ -92,7 +92,7 @@ namespace Perihelion::DesignSample
 			State.FlameLevel = Cells.Number();
 			State.bAreSparksRunning = Cells.Flag();
 			State.JetMask = Cells.Integer();
-			State.bAreWingsVisible = Cells.Flag();
+			State.bAreBafflesFlownIn = Cells.Flag();
 
 			return State;
 		}
