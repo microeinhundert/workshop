@@ -52,7 +52,8 @@ namespace Perihelion::FinishMaterials
 			const FMaterialValue LensLight = Graph.PerInstanceCustomData3(0);
 
 			const TArray<TPair<FName, FMaterialValue>> Inputs = {{TEXT("Coordinates"), Coordinates}};
-			const FMaterialValue Waveform = Graph.Multiply(Graph.Custom(TEXT("Waveform"), CMOT_Float3, TEXT("return StageWaveform(Coordinates, Show);"), Inputs, {TEXT("StageFinish.ush")}), Nits);
+			const TArray<TPair<FName, FMaterialValue>> WaveformInputs = {{TEXT("Coordinates"), Coordinates}, {TEXT("Across"), Graph.Mask(SurfaceGraph::PlanPoint(Graph), true, false)}};
+			const FMaterialValue Waveform = Graph.Multiply(Graph.Custom(TEXT("Waveform"), CMOT_Float3, TEXT("return StageWaveform(Coordinates, Across, Show);"), WaveformInputs, {TEXT("StageFinish.ush")}), Nits);
 			const FMaterialValue Meter = Graph.Multiply(Graph.Custom(TEXT("MeterBars"), CMOT_Float3, TEXT("return StageMeterBars(Coordinates, Show);"), Inputs, {TEXT("StageFinish.ush")}), Nits);
 
 			const FMaterialValue Dark = Graph.Constant(FLinearColor::Black);

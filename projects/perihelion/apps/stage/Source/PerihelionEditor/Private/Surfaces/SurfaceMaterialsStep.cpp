@@ -74,10 +74,15 @@ namespace Perihelion::SurfaceMaterials
 			const FMaterialValue PatternSample = Graph.Texture(TEXT("Pattern"), *Pattern.GetValue(), SAMPLERTYPE_Masks, PatternCoordinates);
 			const FMaterialValue ReliefSample = Graph.Texture(TEXT("Relief"), *Relief.GetValue(), SAMPLERTYPE_Normal, PatternCoordinates);
 
+			// Each tile reads its wear from its own place in the pattern, which a hash of the tile picks, so no two tiles side by side wear alike.
+			const FMaterialValue TileShift =
+				Graph.Custom(TEXT("TileShift"), CMOT_Float2, TEXT("const float2 Tile = floor(Coordinates); return float2(StageCellHash(Tile), StageCellHash(Tile + 17.0));"), {{TEXT("Coordinates"), PatternCoordinates}}, {TEXT("StageLed.ush")});
+			const FMaterialValue WearSample = Graph.Texture(TEXT("WearPattern"), *Pattern.GetValue(), SAMPLERTYPE_Masks, Graph.Add(PatternCoordinates, TileShift));
+
 			const FMaterialValue None = Graph.Constant(0.0f);
 			const FMaterialValue Seam = Graph.Switch(TEXT("UsesPattern"), false, FMaterialGraph::Channel(PatternSample, TextureChannel::Red), None);
 			const FMaterialValue Inlay = Graph.Switch(TEXT("UsesPattern"), false, FMaterialGraph::Channel(PatternSample, TextureChannel::Green), None);
-			const FMaterialValue Wear = Graph.Switch(TEXT("UsesPattern"), false, FMaterialGraph::Channel(PatternSample, TextureChannel::Blue), None);
+			const FMaterialValue Wear = Graph.Switch(TEXT("UsesPattern"), false, FMaterialGraph::Channel(WearSample, TextureChannel::Blue), None);
 
 			const FMaterialValue Grained = Graph.Multiply(Graph.Colour(TEXT("BaseColor"), FLinearColor(0.02f, 0.02f, 0.02f)), Varied(Graph, FMaterialGraph::Channel(GrainSample, TextureChannel::Red), Graph.Scalar(TEXT("GrainAlbedo"), 0.15f)));
 			const FMaterialValue Seamed = Graph.Multiply(Grained, Graph.Lerp(Graph.Constant(1.0f), Graph.Scalar(TEXT("SeamDarkness"), 0.4f), Seam));
@@ -102,6 +107,7 @@ namespace Perihelion::SurfaceMaterials
 		FMaterialInstanceSpec Patterned(FMaterialInstanceSpec Spec, const TCHAR* Pattern, const TCHAR* Relief, const FVector2D Metres)
 		{
 			Spec.Textures.Add(TEXT("Pattern"), Pattern);
+			Spec.Textures.Add(TEXT("WearPattern"), Pattern);
 			Spec.Textures.Add(TEXT("Relief"), Relief);
 			Spec.Switches.Add(TEXT("UsesPattern"), true);
 			Spec.Switches.Add(TEXT("UsesRelief"), true);
