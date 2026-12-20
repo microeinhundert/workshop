@@ -6,6 +6,16 @@ namespace Perihelion::PropsLayout
 {
 	using StageSpace::PlanTurn;
 
+	namespace
+	{
+		/** A gap column's mast: the slim tower section, which hides behind the heads' sweep. */
+		constexpr VenueLayout::ETrussSection ColumnMastSection = VenueLayout::ETrussSection::Tower;
+
+		/** A head's shelf reaches 2.2 cm behind its mast's centre line and 30 cm in front of the head's pivot. */
+		constexpr double ShelfBehindMast = 0.022;
+		constexpr double ShelfAheadOfHead = 0.3;
+	}
+
 	EFixtureMount MountOf(const FRigFixture& Fixture)
 	{
 		if (Fixture.Mounting == EMounting::Upright)
@@ -13,7 +23,7 @@ namespace Perihelion::PropsLayout
 			return EFixtureMount::Pad;
 		}
 
-		return Fixture.Group == EFixtureGroup::Ladders ? EFixtureMount::Shelf : EFixtureMount::Clamp;
+		return Fixture.Group == EFixtureGroup::Ladders || Fixture.Group == EFixtureGroup::GapColumns ? EFixtureMount::Shelf : EFixtureMount::Clamp;
 	}
 
 	TArray<int32> ApronSlots()
@@ -46,16 +56,29 @@ namespace Perihelion::PropsLayout
 		return Pads;
 	}
 
-	TArray<FVector> LadderShelves()
+	double ColumnMastSetBack()
 	{
-		TArray<FVector> Shelves;
+		return Personalities::Profile.PanSweepRadius() + VenueLayout::TrussSection(ColumnMastSection).Depth / 2.0;
+	}
+
+	TArray<FHeadShelf> HeadShelves()
+	{
+		TArray<FHeadShelf> Shelves;
 
 		for (const FRigFixture& Fixture : RigLayout::Fixtures())
 		{
-			if (MountOf(Fixture) == EFixtureMount::Shelf)
+			if (MountOf(Fixture) != EFixtureMount::Shelf)
 			{
-				Shelves.Add(FVector(Fixture.PlanPosition.X, Fixture.PlanPosition.Y + 0.595, 0.729));
+				continue;
 			}
+
+			const bool bIsLadder = Fixture.Group == EFixtureGroup::Ladders;
+			const double MastZ = Fixture.PlanPosition.Z - (bIsLadder ? LadderMastSetBack : ColumnMastSetBack());
+			const double MastHalfDepth = VenueLayout::TrussSection(bIsLadder ? VenueLayout::ETrussSection::Standard : ColumnMastSection).Depth / 2.0;
+			const double Back = MastZ - ShelfBehindMast;
+			const double Front = Fixture.PlanPosition.Z + ShelfAheadOfHead;
+
+			Shelves.Add({.Centre = FVector(Fixture.PlanPosition.X, Fixture.PlanPosition.Y + Backdrop::ShelfRise, (Back + Front) / 2.0), .Depth = Front - Back, .MastFace = MastZ + MastHalfDepth});
 		}
 
 		return Shelves;
@@ -210,19 +233,28 @@ namespace Perihelion::PropsLayout
 		TArray<FTrussPlacement> Trusses;
 		const FQuat Upright = PlanTurn(FVector::ZAxisVector, 90.0);
 
+		constexpr double LadderMastLength = 16.0;
+
 		for (const double Side : {-1.0, 1.0})
 		{
-			Trusses.Add({.Type = {.Length = 16.0}, .Placement = FTransform(Upright, FVector(Side * RigLayout::LadderX, 9.47, 0.18))});
+			Trusses.Add({.Type = {.Length = LadderMastLength}, .Placement = FTransform(Upright, FVector(Side * RigLayout::LadderX, DeckTop + LadderMastLength / 2.0, RigLayout::LadderZ - LadderMastSetBack))});
 		}
 
 		// The low pair's lasers stand on them, so each stand rises under its projector's housing to 2.94 m at its centre.
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
-			if (Projector.Pair == 0)
+			if (Projector.Bank == ELaserBank::Low)
 			{
 				const FVector Housing = Projector.Aperture - FVector(0.0, 0.0, RigLayout::LaserApertureDepth);
 				Trusses.Add({.Type = {.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand}, .Placement = FTransform(Upright, FVector(Housing.X, 2.94, Housing.Z))});
 			}
+		}
+
+		for (const FGapColumn& Column : RigLayout::GapColumns())
+		{
+			const double Top = Column.PlaceAt(Column.Places - 1).Y + Backdrop::ShelfRise + Backdrop::ShelfThickness / 2.0;
+			const double Length = Top - DeckTop;
+			Trusses.Add({.Type = {.Length = Length, .Section = ColumnMastSection}, .Placement = FTransform(Upright, FVector(Column.FirstPlace.X, DeckTop + Length / 2.0, Column.FirstPlace.Z - ColumnMastSetBack()))});
 		}
 
 		return Trusses;

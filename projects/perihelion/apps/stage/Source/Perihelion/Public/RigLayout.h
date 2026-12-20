@@ -39,6 +39,9 @@ namespace Perihelion
 
 		/** The rear bank's. */
 		FlownRear,
+
+		/** The heads of the gap columns (`FGapColumn`), hung at the ladders' pitch up the masts in the backdrop's ten gaps. */
+		GapColumns,
 	};
 
 	/** How a head is mounted, which sets the frame its pan and tilt turn in. */
@@ -70,7 +73,10 @@ namespace Perihelion
 		/** Its group. */
 		EFixtureGroup Group = EFixtureGroup::Apron;
 
-		/** Its place in its group's row, counted from the row's centre: whole numbers, halves on the flown battens (-3.5 to 3.5), 0 to 12 up a ladder. The chases run along it. */
+		/**
+		 * Its place in its group's row, counted from the row's centre: whole numbers, halves on the flown battens (-3.5 to 3.5), 0 to 12 up a ladder, and up a gap column its place from 0 at the
+		 * floor (the projectors' places left out). The chases run along it.
+		 */
 		double Cell = 0.0;
 
 		/** Where it hangs in its carrier's frame (the stage plan for a fixed head), metres: the point its base turns about. */
@@ -118,22 +124,69 @@ namespace Perihelion
 		FVector Position = FVector::ZeroVector;
 	};
 
+	/** A bank of laser projectors that the score programs together. */
+	enum class ELaserBank : uint8
+	{
+		/** The low pair on stands beside the riser. */
+		Low,
+
+		/** The pair cantilevered from the ladders' masts. */
+		Wing,
+
+		/** The pair hung high over the stage. */
+		Upper,
+
+		/** Two in each gap column, a third and two thirds of the way up it. */
+		Gaps,
+	};
+
+	/** One gap column: a slim upright mast in one of the backdrop's ten gaps, with heads clamped to its front on shelves and two laser projectors among them, every place facing the audience. */
+	struct FGapColumn
+	{
+		/** Its index, 0 to 9, from the audience's left (-x). */
+		int32 Index = 0;
+
+		/** Its side: -1 left of the centre line, +1 right. */
+		int32 Side = 1;
+
+		/** Which gap of its side it stands in, `Backdrop::GapOffset`: 0 between the wall and the innermost wing, 4 inside the outermost wing. */
+		int32 Out = 0;
+
+		/** Its places, heads and projectors together, from the floor up. */
+		int32 Places = 0;
+
+		/** The pivot of its lowest place, metres: the gap's centre line, in the plane of the nearer of its two screens. */
+		FVector FirstPlace = FVector::ZeroVector;
+
+		/** The places its two projectors take, lower first. */
+		int32 ProjectorPlaces[Backdrop::ColumnProjectors] = {};
+
+		/** The pivot of one of its places, metres. */
+		FVector PlaceAt(const int32 Place) const
+		{
+			return FirstPlace + FVector(0.0, Backdrop::HeadPitch * Place, 0.0);
+		}
+	};
+
 	/** One laser projector, facing the audience. */
 	struct FLaserProjector
 	{
-		/** Its index, 0 to 5: the low pair, the wing pair, the upper pair, each left before right. */
+		/** Its index in `RigLayout::LaserProjectors()`: the low pair, the wing pair and the upper pair, each left before right, then the gap columns' from the audience's left, lower before upper. */
 		int32 Index = 0;
 
-		/** Its pair: 0 low on stands beside the riser, 1 on the wings' masts, 2 hung high over the stage. */
-		int32 Pair = 0;
+		/** Its bank. */
+		ELaserBank Bank = ELaserBank::Low;
 
-		/** Its side: -1 left of the centre line, +1 right; a pair's fans mirror each other. */
+		/** Its side: -1 left of the centre line, +1 right; the fans of the two sides mirror each other. */
 		int32 Side = 1;
+
+		/** The gap column it stands in (`FGapColumn::Index`), for a projector of the gaps' bank. */
+		TOptional<int32> Gap;
 
 		/** Where its beams leave, metres. */
 		FVector Aperture = FVector::ZeroVector;
 
-		/** How many beams its fan holds: 26 on the low pair, 9 on the others. */
+		/** How many beams its fan holds: `LaserBankBeams` of its bank. */
 		int32 Beams = 0;
 
 		/** The index of its first beam in `FShowFrame::LaserBeams`. */
@@ -147,6 +200,9 @@ namespace Perihelion
 
 		/** The ladders' x, metres either side of the centre line. */
 		inline constexpr double LadderX = 22.96;
+
+		/** The ladder heads' z, metres. */
+		inline constexpr double LadderZ = 1.0;
 
 		/** The pyro units' distances from the centre line, metres, one either side: the apron leaves out every head within .8 m of one. */
 		inline constexpr double FlameUnitOffsets[] = {6.0, 13.2, 15.6, 20.4, 25.2};
@@ -165,6 +221,9 @@ namespace Perihelion
 
 		/** Every laser projector, `LaserProjectorCount` in all. */
 		PERIHELION_API TConstArrayView<FLaserProjector> LaserProjectors();
+
+		/** Every gap column, from the audience's left, `Backdrop::GapCount` in all. */
+		PERIHELION_API TConstArrayView<FGapColumn> GapColumns();
 
 		/** The flown bank of a group, 0 to 3, or none for a group on the stage. */
 		PERIHELION_API TOptional<int32> FlownBank(EFixtureGroup Group);

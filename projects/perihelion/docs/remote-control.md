@@ -11,7 +11,7 @@ The game serves Remote Control only on the loopback address (ADR 0037), started 
 
 What reaches the stage (ADR 0037):
 
-- **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own nine functions, and reads of a property (`PUT /remote/object/property` with `READ_ACCESS`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so does a property write.
+- **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own nine functions, and reads of the stage actor's state (`PUT /remote/object/property` with `READ_ACCESS` and one of `Seconds`, `View` and `ControlSource` as `propertyName`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so do a property write and a read of any other property or object.
 - **Functions.** `Config/DefaultRemoteControl.ini` names the nine one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
 - **Values.** A command with a field its struct does not have, an optional field as a bare value, a value of the wrong kind, an enumerator its enum does not name, a fraction for a whole number, a number that is not finite or one outside its field's range answers 403 with `{"errorMessage": "<why>"}`, which names the field by its path (`Command.Fixtures[3].Parameters.Pan is 400, outside -180 to 180.`). Nothing of a refused command is taken. No value is clamped: a value is in its range or refused; the moment (`SetTransport`'s `Seconds`), the watcher's turn (`SetView`'s `Yaw`) and the lasers' phases take any finite number and are wrapped into a loop or a circle.
 - **Browsers.** A request from a browser passes only from the Director's page, `http://127.0.0.1:5173` (`AllowedOrigin`); any other page's request and CORS preflight answer 401, so a website open in the browser cannot drive the stage. A request without an origin (curl, Node) passes.
@@ -91,7 +91,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 `Cue` (`FCueState`), the Phrase's answer Cue: `Cue` (`FAnswerCue`: `Focus`, one of `Open`, `Cross`, `Halo`, `Relay`, `Blade`, `Iris`; `Motif`, the LED wall's graphic, one of `Wipe`, `Diamond`, `Ripple`, `Wave`, `Diagonals`, `Box`; `BackdropLevel`, 0 to 1; `Laser`, one of `Sheet`, `Split`, `Off`, `Orbit`; `Gel`, a colour), `Level`, how far it has taken over, 0 to 1, and `Beat`, the beats since it began, −8 to 8.
 
-`Screens` (`FScreenState`): `Look`, one of `Corona`, `Horizon`, `Rings`, `Chevron`, `AmberStripes`, `MagentaStripes`; `Motif`; `MotifLevel`, 0 to 1; `BackdropLevel`, 0 to 1.
+`Screens` (`FScreenState`): `Look`, one of `Corona`, `Horizon`, `Rings`, `Chevron`, `AmberStripes`, `MagentaStripes`; `Motif`; `MotifLevel`, 0 to 1; `BackdropLevel`, 0 to 1; `WallLevel`, the LED walls' master level, 0 to 1 of their panels' rated white (every LED surface at once; the show runs at 0.12).
 
 `Effects` (`FEffectsState`): `Flames`, `Sparks` and `Jets`, each an effect cue (`FEffectCue`: `bIsRunning`; `StartSeconds`, `DurationSeconds` and `Elapsed`, each 0 to 90 seconds); `FlameLevel`, the fireballs' brightness, 0 to 1, which lights the stage and dims the heads; `JetMask`, which CO2 jets blast, bit j for jet j, 0 to 63 (0 to 2 on the audience's left from the centre out, 3 to 5 on the right). To fire an effect, program its `StartSeconds` (and its `DurationSeconds` where playback's does not suit): from then on its `Elapsed` and `bIsRunning` follow the show time, unless they are programmed too.
 
@@ -103,13 +103,13 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 ### SetFixtures
 
-`Command`: `FPerihelionFixtures`, `{"Fixtures": [entry, …]}`. Entries apply in order; a later entry wins where two name the same Fixture, and an entry that names no Fixture is skipped. An entry names Fixtures by `Id`, or by `Group` and `Index`, or a whole `Group` without `Index`, and carries the `Parameters` to program:
+`Command`: `FPerihelionFixtures`, `{"Fixtures": [entry, …]}`. Entries apply in order; a later entry wins where two name the same Fixture. An `Index` past its group's last Fixture is refused with the group and its size (`Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.`). An entry names Fixtures by `Id`, or by `Group` and `Index`, or a whole `Group` without `Index`, and carries the `Parameters` to program:
 
 | Entry field  | Type   | Range                                                                         |
 | ------------ | ------ | ----------------------------------------------------------------------------- |
-| `Id`         | int    | 0 to 383, the place in `RigLayout::Fixtures()`; wins over `Group` and `Index` |
+| `Id`         | int    | 0 to 497, the place in `RigLayout::Fixtures()`; wins over `Group` and `Index` |
 | `Group`      | enum   | `EPerihelionFixtureGroup` (`EFixtureGroup`), below                            |
-| `Index`      | int    | from 0 within the group                                                       |
+| `Index`      | int    | from 0 to the group's size less one (the table below)                         |
 | `Parameters` | object | `FPerihelionFixtureParameters` (`FFixtureState`), below                       |
 
 | Parameter | Type   | Range and unit                                                                                                        |
@@ -121,21 +121,22 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 | `Zoom`    | number | the beam's full angle, degrees, 0 to 90                                                                               |
 | `Shutter` | number | 0 (closed) to 1 (open)                                                                                                |
 
-| `Group`       | Fixtures                              | Ids        |
-| ------------- | ------------------------------------- | ---------- |
-| `Apron`       | 55 along the front edge of the stage  | 0 to 54    |
-| `RearTruss`   | 65 of the rear truss                  | 55 to 119  |
-| `Rails`       | 49 on the seven Rails, seven each     | 120 to 168 |
-| `Ladders`     | 26 on the two side ladders            | 169 to 194 |
-| `BackRow`     | 29 of the back row                    | 195 to 223 |
-| `FlownFront`  | 48 on the front bank of Flown battens | 224 to 271 |
-| `FlownSecond` | 32 on the second bank                 | 272 to 303 |
-| `FlownThird`  | 48 on the third bank                  | 304 to 351 |
-| `FlownRear`   | 32 on the rear bank, farthest out     | 352 to 383 |
+| `Group`       | Fixtures                                                                                                                                         | Ids        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| `Apron`       | 55 along the front edge of the stage                                                                                                             | 0 to 54    |
+| `RearTruss`   | 65 of the rear truss                                                                                                                             | 55 to 119  |
+| `Rails`       | 49 on the seven Rails, seven each                                                                                                                | 120 to 168 |
+| `Ladders`     | 26 on the two side ladders                                                                                                                       | 169 to 194 |
+| `BackRow`     | 29 of the back row                                                                                                                               | 195 to 223 |
+| `FlownFront`  | 48 on the front bank of Flown battens                                                                                                            | 224 to 271 |
+| `FlownSecond` | 32 on the second bank                                                                                                                            | 272 to 303 |
+| `FlownThird`  | 48 on the third bank                                                                                                                             | 304 to 351 |
+| `FlownRear`   | 32 on the rear bank, farthest out                                                                                                                | 352 to 383 |
+| `GapColumns`  | 114 in the ten gap columns, column by column from the audience's left, each from the floor up (13, 12, 11, 11 and 10 a column from the wall out) | 384 to 497 |
 
 ### SetTrusses
 
-`Command`: `FPerihelionTrusses`, `{"Rails": [entry, …], "Flown": [entry, …]}`, each entry `{"Index": i, "Parameters": {…}}`: a Rail 0 to 6 from the audience's left, a Flown batten 0 to 19 in `RigLayout::FlownBattens()` order; an entry outside the range is skipped. The Fixtures a truss carries move with it.
+`Command`: `FPerihelionTrusses`, `{"Rails": [entry, …], "Flown": [entry, …]}`, each entry `{"Index": i, "Parameters": {…}}`: a Rail 0 to 6 from the audience's left, a Flown batten 0 to 19 in `RigLayout::FlownBattens()` order; an index outside the range is refused. The Fixtures a truss carries move with it.
 
 | Parameter | Type   | Range and unit                                                                                             |
 | --------- | ------ | ---------------------------------------------------------------------------------------------------------- |
@@ -145,11 +146,18 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 ### SetLasers
 
-`Command`: `FPerihelionLasers`, `{"Lasers": [{"Index": 0, "Parameters": {…}}, …]}`. `Index` is the projector, 0 to 5: the low pair, the wing pair, the upper pair, each left before right; an entry outside that range is skipped. The projector's beams follow its look.
+`Command`: `FPerihelionLasers`, `{"Lasers": [entry, …]}`. Entries apply in order; a later entry wins where two name the same projector. An entry names one projector by `Index` (plain, `{"Index": 1}`), or, where the optional `Bank` or `Gap` is set, in their place a whole `Bank`, one gap column's two projectors by `Gap`, or one bank's projectors in one gap by both; a `Gap` with a bank other than `Gaps` is refused (`Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper.`). The projectors' beams follow their look.
+
+| Entry field  | Type   | Range                                                                                                                                                                                                               |
+| ------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Index`      | int    | 0 to 25, the place in `RigLayout::LaserProjectors()`: the low pair, the wing pair, the upper pair, each left before right, then the gap columns', lower before upper; read only where `Bank` and `Gap` are left out |
+| `Bank`       | enum   | `EPerihelionLaserBank` (`ELaserBank`): `Low` (0 and 1), `Wing` (2 and 3), `Upper` (4 and 5), `Gaps` (6 to 25)                                                                                                       |
+| `Gap`        | int    | the gap column, 0 to 9 from the audience's left: its projectors are 6 + 2 `Gap` and 7 + 2 `Gap`                                                                                                                     |
+| `Parameters` | object | `FPerihelionLaserParameters` (`FLaserState`), below                                                                                                                                                                 |
 
 | Parameter  | Type   | Range and unit                                                                  |
 | ---------- | ------ | ------------------------------------------------------------------------------- |
-| `Pattern`  | enum   | the fan, `Sway`, `Comb`, `Tunnel` or `Ladder`, each pair drawing it its own way |
+| `Pattern`  | enum   | the fan, `Sway`, `Comb`, `Tunnel` or `Ladder`, each bank drawing it its own way |
 | `Phase`    | number | the pattern's movement, degrees (playback turns it once every 16 beats)         |
 | `Color`    | colour | linear RGB                                                                      |
 | `Level`    | number | the output, 0 to 1                                                              |
@@ -196,7 +204,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 | `TrussesSource`  | enum   | the same for the `Trusses` channel                                                   |
 | `LasersSource`   | enum   | the same for the `Lasers` channel                                                    |
 
-The stage actor's properties `Seconds`, `View` and `ControlSource` can also be read (`PUT /remote/object/property` with `READ_ACCESS`) and never written.
+The stage actor's properties `Seconds`, `View` and `ControlSource` can also be read (`PUT /remote/object/property` with `READ_ACCESS`), one named at a time, and never written; they are the only properties Remote Control answers.
 
 ## State push
 
@@ -293,3 +301,21 @@ The WebSocket, in the same run, in order: the client sent `stage.subscribe` and 
 The `object.call` message is unbound and went unanswered; twelve more pushes followed, about ten a second (`Seconds` from 46.47 to 47.69), until `stage.unsubscribe`.
 
 `/remote/info` lists the HTTP routes only, not the WebSocket messages `stage.subscribe` and `stage.unsubscribe`.
+
+A later run (`-PerihelionView=Floor -PerihelionTime=2.8`, 20 December 2026) read the stage actor's state and tried reads of anything else (each `PUT /remote/object/property` with `"access": "READ_ACCESS"`; `PerihelionStage` stands for `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`), then an `Index` at and past its group's last head:
+
+```json
+READ PerihelionStage "Seconds"        → 200 {"Seconds": 3.2000000059604643}
+READ PerihelionStage "View"           → 200 {"View": "Floor"}
+READ PerihelionStage "ControlSource"  → 200 {"ControlSource": "Playback"}
+READ PerihelionStage "bHidden"        → 403 {"errorMessage":"bHidden of /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
+READ PerihelionStage "RootComponent"  → 403 {"errorMessage":"RootComponent of /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
+READ PerihelionStage ""               → 403 {"errorMessage":"Every property of /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
+READ /Script/Engine.Default__KismetSystemLibrary "Seconds"
+→ 403 {"errorMessage":"Seconds of /Script/Engine.Default__KismetSystemLibrary is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
+READ /Game/Maps/Stage.Stage:PersistentLevel.WorldSettings "KillZ"
+→ 403 {"errorMessage":"KillZ of /Game/Maps/Stage.Stage:PersistentLevel.WorldSettings is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
+SetFixtures {"Command":{"Fixtures":[{"Group":{"Group":"Ladders"},"Index":{"Index":25},"Parameters":{"Dimmer":{"Dimmer":1}}}]}}  → 200, the last of the Ladders' 26
+SetFixtures {"Command":{"Fixtures":[{"Id":{"Id":3}},{"Group":{"Group":"Apron"},"Index":{"Index":55},"Parameters":{"Dimmer":{"Dimmer":1}}}]}}
+→ 403 {"errorMessage":"Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54."}
+```

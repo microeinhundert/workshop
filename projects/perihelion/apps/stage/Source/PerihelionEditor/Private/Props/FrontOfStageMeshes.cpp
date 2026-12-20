@@ -12,14 +12,14 @@ namespace Perihelion::FrontOfStageMeshes
 		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 
-		/** The fascia panel in front of the booth: its centre and size, metres. */
-		const FVector FasciaCentre(0.0, 2.37, -1.68);
-		const FVector2D FasciaSize(8.9, 1.87);
-
-		/** The frame behind and around the fascia panel: a service shell, edge rods and the panel's module ribs. */
+		/** The frame behind and around the booth's LED front panel (`VenueLayout::BoothScreen`): a service shell, edge rods and the panel's module ribs. */
 		void AddFascia(FPlanModel& Model)
 		{
+			const VenueLayout::FPanel Panel = VenueLayout::BoothScreen();
+			const FVector FasciaCentre = Panel.Centre;
+			const FVector2D FasciaSize(Panel.Width, Panel.Height);
 			const FVector2D Half = 0.5 * FasciaSize;
+			const double Top = FasciaCentre.Y + Half.Y;
 			Model.Block(FasciaCentre + FVector(0.0, 0.0, -0.116), FVector(FasciaSize.X + 0.076, FasciaSize.Y + 0.085, 0.204), 0.028, Matte);
 
 			for (const double Side : {-1.0, 1.0})
@@ -38,11 +38,12 @@ namespace Perihelion::FrontOfStageMeshes
 				Model.Block(FasciaCentre + FVector(0.0, Module + 0.5 - Half.Y, -0.25), FVector(FasciaSize.X, 0.052, 0.095), 0.0, Body);
 			}
 
-			// The trim posts either side of the panel, with their brackets and the rods back to the shell, and the three rails across.
+			// The trim posts either side of the panel, clear of its edge rods, with their brackets and the rods back to the shell; the kick rail along the deck and the two rails of the lip
+			// over the desk's front edge, clear of the panel's top row.
 			for (const double Side : {-1.0, 1.0})
 			{
-				const double X = 4.52 * Side;
-				Model.Rod(FVector(X, 1.48, -1.63), FVector(X, 3.396, -1.63), 0.035, Trim);
+				const double X = (Half.X + 0.07) * Side;
+				Model.Rod(FVector(X, 1.48, -1.63), FVector(X, Top + 0.091, -1.63), 0.035, Trim);
 
 				for (int32 Bracket = 0; Bracket < 5; ++Bracket)
 				{
@@ -55,9 +56,9 @@ namespace Perihelion::FrontOfStageMeshes
 				}
 			}
 
-			for (const double Y : {1.49, 3.345, 3.398})
+			for (const double Y : {1.49, Top + 0.04, Top + 0.093})
 			{
-				Model.Rod(FVector(-4.55, Y, -1.631), FVector(4.55, Y, -1.631), 0.019, Trim);
+				Model.Rod(FVector(-Half.X - 0.1, Y, -1.631), FVector(Half.X + 0.1, Y, -1.631), 0.019, Trim);
 			}
 		}
 

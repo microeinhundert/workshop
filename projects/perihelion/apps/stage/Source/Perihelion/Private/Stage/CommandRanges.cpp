@@ -78,6 +78,7 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetShow.Command.Cue.Beat"), -CueBeats, CueBeats),
 				Ranged(TEXT("SetShow.Command.Screens.MotifLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Screens.BackdropLevel"), 0.0, 1.0),
+				Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Effects.FlameLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Effects.JetMask"), 0.0, AllJets),
 
@@ -90,6 +91,7 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetFixtures.Command.Fixtures[].Parameters.Shutter"), 0.0, 1.0),
 
 				Ranged(TEXT("SetLasers.Command.Lasers[].Index"), 0.0, LaserProjectorCount - 1.0),
+				Ranged(TEXT("SetLasers.Command.Lasers[].Gap"), 0.0, Backdrop::GapCount - 1.0),
 				Wrapped(TEXT("SetLasers.Command.Lasers[].Parameters.Phase")),
 				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Level"), 0.0, 1.0),
 				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.CueLevel"), 0.0, 1.0),
