@@ -16,15 +16,26 @@ The conventions of the stage's C++, C# and HLSL. They carry the repository's [co
 - **clang-format decides it.** `npm run fmt` lays out every `.cpp`, `.h` and `.cs` below `Source/` with the workspace's [`.clang-format`](apps/stage/.clang-format) and `npm run fmt:check` fails on a file it would change, as oxfmt does for the TypeScript. No one formats by hand against it.
 - **The engine's layout, the repository's width**: tabs, each brace on its own line (Allman), namespaces indented, as in the engine headers the code sits among; lines up to 260 columns, the repository's width, so a call stays on one line.
 - **A lambda opens on the line of the call it is passed to** (`It(TEXT("…"), [this]() {`) and its body is indented one step from that line, so a Spec's `Describe` and `It` read as a nested outline rather than a staircase.
-- **HLSL is laid out by hand**, since clang-format does not parse it (`.ush`, `.usf`): the same tabs, braces and width as the C++, one function per concern, and the file named in PascalCase after what it computes (`StageBeam.ush`).
+- **HLSL is laid out by hand**, since clang-format does not parse it (`.ush`, `.usf`): the same tabs, braces and width as the C++, one function per concern, and the file named in PascalCase after what it computes (`StageLed.ush`).
 
 ## Where code goes
 
 - **Runtime module `Perihelion`** (`Source/Perihelion/`): what the game needs, the stage actor and its components, the space conversion and the shader folder's mapping. A header that another module includes goes in `Public/`, everything else in `Private/`.
 - **Editor module `PerihelionEditor`** (`Source/PerihelionEditor/`): what only the editor runs, the Generator above all. It depends on the runtime module, never the other way round, so a game build carries no editor code.
 - **One type per file**, the file named after the type without its prefix (`PerihelionGenerateCommandlet.h` for `UPerihelionGenerateCommandlet`, `StageSpace.h` for `Perihelion::StageSpace`), as the repository keeps one concern per module.
-- **Shaders** in `Shaders/`, included by materials as `/Project/Perihelion/<File>.ush`, the virtual folder the runtime module maps at startup.
-- **Values of the original** stay in its units and axes and pass through `Perihelion::StageSpace` (ADR 0035).
+- **Shaders** in `Shaders/`, the generative screen content only ([Building with the engine](#building-with-the-engine)), included by materials as `/Project/Perihelion/<File>.ush`, the virtual folder the runtime module maps at startup.
+- **Design measurements** are written in the stage plan's frame (metres; across the stage, up, toward the audience), as the design sheet of [`docs/rebuild-plan.md`](docs/rebuild-plan.md) gives them, and pass through `Perihelion::StageSpace` once (ADR 0035); angles are degrees.
+
+## Building with the engine
+
+The stage is rebuilt with the engine's own system for each job (ADR 0038); the design reference says what a thing is, never how the code computes it.
+
+- **Names say what a thing is.** No name begins with or contains `Three`, `Original` or `Port`, and nothing is named after a function, variable or uniform of the design reference: a fixture's level is `Dimmer`, not the reference's `power`.
+- **Geometry Script first.** A mesh is built from its design dimensions with the Geometry Script library on a `UDynamicMesh` (`UGeometryScriptLibrary_MeshPrimitiveFunctions` and its siblings), then GeometryCore's operators where the library lacks something, and saved through `MeshAssetWriter`; hand-written vertex and index arrays are a review finding.
+- **Material graphs first.** A surface is a material expression graph or a material function built in code, with an instance per finish and a texture baked by the Generator where a pattern is a texture. Custom HLSL is only for what a graph cannot say, the generative content of a screen; a material never computes its own lighting.
+- **The engine's types and systems.** Vectors, rotations and colours are `FVector`, `FRotator`, `FQuat` and `FLinearColor`, maths is `FMath`; light is a light component, haze and particles are fog and Niagara, a lens is a cine camera's.
+- **Fixed seeds.** Variety comes from an `FRandomStream` with a fixed seed, so every run builds and plays the same; no sequence of the design reference is reproduced.
+- **The show in a desk's words.** A fixture has pan and tilt (degrees), dimmer (0 to 1), colour (linear), zoom (beam angle, degrees) and strobe; a rail and a flown batten have a height and a roll; a laser bank has a pattern.
 
 ## Types and ownership
 
@@ -40,14 +51,15 @@ The conventions of the stage's C++, C# and HLSL. They carry the repository's [co
 
 ## Reflection and Remote Control
 
-- **The stage's API is `APerihelionStage`'s functions.** Remote Control reaches only that class (ADR 0037), so every operation the browser may call is a public `UFUNCTION(BlueprintCallable)` on it, taking one `USTRUCT` per command and sending a whole frame's values in one call.
+- **The stage's API is `APerihelionStage`'s functions.** Remote Control reaches only that class (ADR 0037), so every operation the browser may call is a public `UFUNCTION(BlueprintCallable)` on it, taking one `USTRUCT` per command and sending a whole frame's values in one call; the struct speaks the desk's words, in the stage plan's metres and degrees.
 - **A property the browser reads** is a `UPROPERTY(BlueprintReadOnly)` with a `Category`, and one it writes gets a setter named `Set<Property>`, the name Remote Control finds in a packaged game. Nothing is `BlueprintReadWrite` without a reason in its comment.
 - **Reflection only where something reads it** (the editor, Remote Control, the garbage collector): a type no one reflects is a plain C++ type in `namespace Perihelion`.
 
 ## Comments
 
 - **A doc comment on every type, function and constant of a header**, `/** … */` on the line before it, saying what it is or does, as the repository's JSDoc does; the editor shows it as the tooltip.
-- **An inline comment only for a reason** that the code cannot show: the source of a number, a trap in the engine. A function that needs a comment to say what it does needs a better name.
+- **A comment says what a thing is**, in the design's words (`the LED wall, 26 by 17 m`), never which line of the design reference it came from or that it does what the reference does: a measurement's source is written once, in the design sheet.
+- **An inline comment only for a reason** that the code cannot show, such as a trap in the engine. A function that needs a comment to say what it does needs a better name.
 - **A section is cited as a path with its anchor** (`projects/perihelion/CONVENTIONS.md#layout`), as in the rest of the repository.
 
 ## Failures and logs
@@ -65,4 +77,4 @@ The conventions of the stage's C++, C# and HLSL. They carry the repository's [co
 
 - **Automation Specs** (`BEGIN_DEFINE_SPEC`) in `Private/Tests/` of the module they test, one per type, named `<Type>Spec.cpp`, with the test path `Perihelion.<Type>`. `npm run unreal:test` runs every test below `Perihelion`.
 - **Names state behaviour** in the third-person present tense (`"keeps a direction's length"`), as the repository's tests do, and each case reads arrange, act, assert.
-- **Values from the original**: a Spec checks the stage against the original's numbers (the LED wall at 16.9 m upstage), not against numbers recomputed by the code under test.
+- **Design facts**: a Spec checks the stage against the design sheet's numbers (the LED wall at 16.9 m upstage, 384 fixtures), not against numbers recomputed by the code under test, with a tolerance a viewer could see: millimetres, a tenth of a degree, 1/255 of a colour. No Spec compares vertex counts, index order or bits with the design reference's output.

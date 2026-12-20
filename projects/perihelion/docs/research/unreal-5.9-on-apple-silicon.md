@@ -1,6 +1,8 @@
 # Unreal Engine 5.9 on Apple silicon
 
-Research for porting the three.js stage of `Perihelion.html` to a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB running macOS 15.7.2.
+Research for rebuilding the stage that the three.js study `Perihelion.html` designs as a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB running macOS 15.7.2.
+
+Revised 2026-12-20: the recommendations of sections 3, 4, 6, 7 and 10 follow [ADR 0038](../adr/0038-the-original-is-the-design-reference-and-the-stage-is-built-with-the-engines-own-systems.md), which builds the stage with the engine's own systems from the study's design instead of carrying its code over; the facts are unchanged.
 
 ## Sources and method
 
@@ -234,8 +236,7 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
 
 ### Recommendations
 
-- **One mesh builder.** Write a deterministic mesh builder in an editor module on `FMeshDescription` with `FStaticMeshAttributes`, porting the three.js generators one to one: `LatheGeometry`, `ExtrudeGeometry` with bevel, `CylinderGeometry` and the truss lattice. That keeps vertex order, UVs and normals identical to the HTML.
-- **GeometryScript only where it fits.** Use it for plain primitives, but do not mix the two for one mesh.
+- **GeometryScript builds the meshes.** Build each shape from its design dimensions with GeometryScript on a `UDynamicMesh` (boxes, cylinders, revolves, sweeps, extrusions, bevels, booleans), with the GeometryCore generators where it lacks something, and convert the result to an `FMeshDescription` with one polygon group per finish for the save below.
 - **Build and save.** Set the Nanite and fallback settings, then call `BuildFromMeshDescriptions` with `bCommitMeshDescription=true`, `bFastBuild=false` and `bUseHashAsGuid=true`, so the derived data cache key stays stable from run to run. Then `AssetCreated` and `UPackage::Save`.
 - **Generated assets are build products.** Keep `Content/Generated/` out of git.
 
@@ -283,12 +284,12 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
 
 ### Recommendations
 
-- **Few master materials.** Build a handful of master materials in the generator commandlet: painted steel, black stage, LED panel, fixture body, lens, crowd, beam and laser.
-  - Each takes its HLSL from `.ush` files in `Source/<Module>/Shaders/` through a Custom expression with `IncludeFilePaths`. The three.js GLSL ports function by function into those files, and they stay readable and diffable.
+- **Few master materials.** Build a handful of master materials in the generator commandlet as expression graphs and material functions: painted steel, black stage, LED panel, fixture body, lens, crowd.
+  - Only what a graph cannot say, the generative content of the screens, takes its HLSL from `.ush` files in the project's shader folder through a Custom expression with `IncludeFilePaths`, where it stays readable and diffable.
 - **One parameter collection.** Use one MPC for global show state (time, master dimmer, haze density, palette), well under the limit of 2.
 - **Per-instance state.** Drive per-fixture state (pan, tilt, colour, intensity, zoom, gobo) through per-instance custom data on the fixture's instanced component. On a single actor, drive it through custom primitive data.
 - **Translucency.**
-  - Beams and lasers are unlit additive translucent materials on ordinary meshes, like the HTML's beam and laser shaders, with `bVisibleInRayTracing=false`.
+  - Beams are the spot lights' scattering in volumetric fog (section 6), not translucent meshes; an unlit additive mesh with `bVisibleInRayTracing=false` stays the stand-in for a beam or a laser only where a capture shows the fog cannot carry it.
   - Haze uses volumetric fog (section 6), not translucent cards.
 - **LED panels.** Make them opaque emissive materials with `bEmissiveLightSource=true` on the wall, so their light reaches Lumen's GI and reflections.
 - **Substrate stays off.** Start with `r.Substrate=False`: the scene needs no layered materials, the legacy path compiles faster and Substrate is read-only, so turning it on later is a recompile, not a rewrite.
@@ -359,13 +360,13 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
 
 ### Recommendations
 
-- **Three layers, as the HTML has them.**
-  1. **Visible beam shafts and lasers stay analytic.** Unlit additive meshes with the ported beam and laser shaders, driven per instance. They are crisp at any distance, cost almost nothing and match the HTML's look exactly.
-  2. **Fixtures light the stage through MegaLights.** One spot light per fixture (384, the port plan's count), with `MegaLightsShadowMethod=RayTracing`, `r.MegaLights.EnableForProject=True` and `bMegaLights` on the post-process volume. Floor pools, crowd tops and truss hits then come from real shadowed light instead of the HTML's `pools` decals.
-  3. **Haze is volumetric fog,** lit through the MegaLights volume path (`r.MegaLights.Volume=1`). That replaces the HTML's dust shader, which loops over every light.
+- **The lights make the beams.**
+  1. **Fixtures light the stage through MegaLights.** One spot light per fixture (384, the design's count), with `MegaLightsShadowMethod=RayTracing`, `r.MegaLights.EnableForProject=True` and `bMegaLights` on the post-process volume. Floor pools, crowd tops and truss hits come from real shadowed light.
+  2. **Haze is volumetric fog,** lit through the MegaLights volume path (`r.MegaLights.Volume=1`), and the visible beam shafts are the same lights' scattering in it; local fog volumes thicken it where the design shows denser haze. A beam's texture comes from a light function or an IES profile.
+  3. **A mesh stand-in only by measurement.** An unlit additive beam mesh is the fallback for a beam the fog cannot carry (too faint at distance, too costly at full resolution), used only where a capture or `--perf` shows it.
 - **(host) Shadows only where they show.** Measured (answer 3 below): MegaLights with all 384 lights shadowed renders cleanly but its frame time swings between about 25 and 65 ms; with only the 12 fixtures nearest the view casting shadows it holds 21.3 ms, steady. Let every fixture light the stage and the fog through MegaLights, and let the score turn `CastShadows` on for the 12 to 16 fixtures nearest the view or in focus.
 - **Without MegaLights** the same 384 lights cost 14 ms in the deferred lights pass alone (36 ms a frame, steady): the fallback holds, at 1.7 times the cost.
-- **CO2 jets.** A heterogeneous volume with a procedural noise density material, the port of the HTML's tiled noise field. A Niagara GPU sprite system is the cheaper fallback.
+- **CO2 jets.** A Niagara system; a heterogeneous volume with a procedural noise density material is the richer option where the jets fill the frame.
 - **Pyro.** Niagara GPU sprites with emissive material, and one short-lived point light per burst through MegaLights.
 
 ## 7. A crowd of about 7,200
@@ -391,13 +392,13 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
 
 ### Recommendations
 
-- **Port the HTML's dancer, not a skeleton.** The HTML's dancer is a procedural mesh with per-vertex joint pivots animated in the vertex shader. Port it as is:
-  - Nanite instanced static meshes, one per dancer variant (up to 120);
-  - motion in world position offset from the ported vertex code;
+- **Procedural dancers on instanced meshes, not skeletons.** Build the dancer variants in the Generator (GeometryScript, `FRandomStream`) and move them by world position offset:
+  - Nanite instanced static meshes, one per dancer variant;
+  - motion in world position offset, from joint pivots the Generator stores per vertex and the show clock;
   - seed, phase and phone screen in per-instance custom data;
   - `MaxEdgeLengthFactor` set on the mesh so Nanite keeps WPO-deformed clusters correct.
 - **Ray tracing sees the rest pose.** Leave `EvaluateWPO=0`. The crowd's shadows and reflections then use the rest pose, which is invisible at this scale and saves a dynamic BLAS rebuild of every dancer each frame.
-- **Rule out the alternatives.** Instanced skinned meshes need skeletons and animation banks the HTML does not have. Mass is a simulation framework this static crowd does not need. Vertex animation textures add a texture bake for no gain over the vertex-shader port.
+- **Rule out the alternatives.** Instanced skinned meshes need skeletons and animation banks for thousands of dancers whose motion is a few joint swings. Mass is a simulation framework this static crowd does not need. Vertex animation textures add a texture bake for no gain over world position offset. The performer, one figure seen close, is the case for a skeletal mesh and the engine's IK.
 
 ## 8. Remote Control in 5.9
 
@@ -609,7 +610,7 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
 - `r.Lumen.Reflections.MaxRoughnessToTrace` (line 114) and `r.Lumen.Reflections.SmoothBias` (line 193) tune the cut-off.
 - Screen traces are on (`r.Lumen.Reflections.ScreenTraces`, `LumenReflectionTracing.cpp:23`).
 - For a polished stage floor, hit lighting for reflections (`LightingMode=2`) gives correct beam and LED reflections at extra cost; the surface cache is the cheap fallback.
-- Translucent beams do not appear in ray-traced reflections. The HTML fakes their reflection in the floor shader, and that trick ports as is.
+- Translucent meshes do not appear in ray-traced reflections. How the deck reflects the lit haze is a question for a capture, not for a reflection drawn into the floor's material.
 
 **Anti-aliasing and upscaling.**
 
@@ -683,7 +684,7 @@ bEnableRemotePythonExecution=False
 
 The section name follows from `UCLASS(config = RemoteControl)` in the `RemoteControlCommon` module. Confirm it in a running editor by saving the settings once (see the open questions). The class path assumes a runtime module named `PerihelionStage` with a class `APerihelionStage`.
 
-`<Project>.uproject` enables the plugins `RemoteControl` and `GeometryScripting`, if GeometryScript is used. `MetalLanguageVersion` stays at the base value of 7 (Metal 2.4) unless a ported shader needs Metal 3.0 features (`8`).
+`<Project>.uproject` enables the plugins `RemoteControl` and `GeometryScripting`, if GeometryScript is used. `MetalLanguageVersion` stays at the base value of 7 (Metal 2.4) unless a screen shader needs Metal 3.0 features (`8`).
 
 ## Answers from the host
 

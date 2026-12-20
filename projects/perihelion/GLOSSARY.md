@@ -4,27 +4,65 @@ The terms of Perihelion, a concert stage rendered in Unreal Engine and played fr
 
 ## Language
 
+### The design
+
+**Original**:
+The three.js study of the **Stage** (`Perihelion.html`): its **Design reference**, and the other side of every comparison with the **Stage**.
+_Avoid_: Prototype, web version, source (of code)
+
+**Design reference**:
+The **Original** and its **Reference frames** read as a designer's hand-over: what stands where, how large, of what **Finish** and colour, how the **Show** moves and how it looks from each **View**; never its code.
+_Avoid_: Port source, spec
+
+**Stage plan**:
+The drawing every design measurement is written in: metres, across the **Stage** toward the audience's right, up, and toward the audience, from the centre line at the hall floor, 16.9 m downstage of the LED wall.
+_Avoid_: Original's space, three.js axes, world (for this frame)
+
+**Design sheet**:
+The written record of the design: every measurement, count, colour and motion read from the **Design reference**, in the **Stage plan**, each with where in the **Original** it was read.
+_Avoid_: Inventory, golden values
+
+**Reference frame**:
+An image of the **Original** at one **Shot**, which the **Stage**'s capture of the same **Shot** is compared with.
+_Avoid_: Golden image, screenshot
+
+**Shot**:
+A **View** at one moment of the **Score**, named the same in both renderings so the **Stage** and the **Original** can be set side by side.
+_Avoid_: Frame (for the pairing), angle
+
 ### The place
 
 **Stage**:
-The rendered venue as one whole: the platform, the **Rig**, the LED wall, the hall and the crowd, in Unreal, looking as the **Original** does.
+The rendered venue as one whole: the platform, the **Rig**, the LED wall, the hall and the crowd, rebuilt in Unreal to the **Design reference**.
 _Avoid_: Scene, level, map
 
-**Original**:
-The three.js study of the **Stage** (`Perihelion.html`) that the Unreal **Stage** rebuilds: its positions, sizes, looks and timing are the reference.
-_Avoid_: Prototype, web version, reference scene
-
 **Rig**:
-Everything hung or stood on the **Stage** that carries **Fixtures**: trusses, towers, rails and their battens.
+Everything hung or stood on the **Stage** that carries **Fixtures**: trusses, towers, **Rails** and **Flown battens**.
 _Avoid_: Truss system, grid
 
+**Rail**:
+One of seven trusses hung over the stage, each carrying seven **Fixtures** and an LED strip, that the **Score** raises, lowers and rolls.
+_Avoid_: Bar, pipe
+
+**Flown batten**:
+One of twenty trusses hung over the audience in four banks, each carrying eight **Fixtures** and ribbon screens, that the **Score** flies through set poses and drops.
+_Avoid_: Flying bar, audience truss
+
 **Fixture**:
-One light on the **Rig** that a **Cue** can aim, colour or dim: a moving head, a wash, a scanner, a strobe.
-_Avoid_: Lamp, light, unit
+One moving head on the **Rig** (a base, a yoke and a head) that a **Look** sets by its pan, tilt, dimmer, colour, zoom and strobe.
+_Avoid_: Lamp, light, unit, beam
+
+**Finish**:
+What a surface of the **Stage** is made of (coated body, machined trim, lens glass, brushed aluminium…), one look of material each.
+_Avoid_: Material (for this sense), skin, shader
 
 **View**:
 One of the fixed places a person watches the **Stage** from: Floor, In crowd, Crane, Booth, Solo, Stage, Hall and Front row.
 _Avoid_: Camera, shot, angle
+
+**Image**:
+How a camera renders a **View**: its lens, exposure, bloom, flares, grain, vignette and tone.
+_Avoid_: Grade, post-processing, finish
 
 ### The performance
 
@@ -33,20 +71,24 @@ One performance of a **Score** on the **Stage**, from its first beat to its last
 _Avoid_: Run, playback, session
 
 **Score**:
-The timeline a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The **Original**'s has six **Acts** at 128 BPM.
-_Avoid_: Timeline, program, sequence
+The program a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The built-in **Score** re-creates the **Original**'s choreography: six **Acts** at 128 BPM.
+_Avoid_: Timeline, sequence
 
 **Act**:
-A section of a **Score**, 32 beats long, with its own energy and effects (the pyrotechnics fire in some **Acts** only).
+A section of a **Score**, 32 beats long, with its own palette and effects (the pyrotechnics fire in some **Acts** only).
 _Avoid_: Scene, part, section
 
 **Phrase**:
-Sixteen beats of an **Act**: the main look, then a **Cue** that answers it for eight beats.
+Sixteen beats of an **Act**: the **Act**'s main **Look**, then a **Cue** that answers it for eight beats.
 _Avoid_: Bar, measure
 
+**Look**:
+Everything the **Stage** shows at one moment, in a lighting desk's terms: each **Fixture**'s pan, tilt, dimmer, colour, zoom and strobe, the **Rails**' and **Flown battens**' poses, the screens' content, the lasers' pattern, the pyro and the CO2.
+_Avoid_: State, frame, preset
+
 **Cue**:
-A look the **Stage** takes for a stretch of a **Phrase**: where the **Fixtures** aim, the LED motif, the backdrop's level, the scanners and the colour.
-_Avoid_: Preset, scene, state
+A stored **Look** the **Score** fades into at a set beat and out of again: in each **Phrase**, where the **Fixtures** aim, the LED motif, the backdrop's level, the laser pattern and the gel.
+_Avoid_: Preset, scene, answer
 
 **Director**:
 What plays a **Show**: it follows the music, chooses the **Score** and sends the **Stage** each **Cue** as it falls due. It runs in the browser, where the track is chosen.
@@ -58,13 +100,11 @@ _Avoid_: Controller, console, operator
 What builds the **Stage**'s meshes, materials and map from code, so none of them is drawn by hand.
 _Avoid_: Importer, builder, baker
 
-**Finish**:
-The last passes over a rendered frame before it is shown (tone mapping and the resolve of its edges), matched to the **Original**'s.
-_Avoid_: Post-processing, grade, filter
-
 ## Relationships
 
+- The **Design reference** says what the **Stage** is; the **Stage** is built with the engine's own means, never from the **Original**'s code.
+- The **Design sheet** records the **Design reference** in the **Stage plan**; a **Shot** pairs a **Reference frame** with the **Stage**'s capture.
 - A **Director** plays one **Show** at a time on one **Stage**; the **Show** follows one **Score**.
-- A **Score** is made of **Acts**, an **Act** of **Phrases**, and each **Phrase** carries one **Cue**.
-- A **Cue** changes what the **Stage** shows, never where a person watches it from: a **View** is the watcher's choice.
+- A **Score** is made of **Acts**, an **Act** of **Phrases**, and each **Phrase** opens with a main **Look** and carries one **Cue**.
+- A **Look** changes what the **Stage** shows, never where a person watches it from: a **View** is the watcher's choice, and its **Image** is the camera's.
 - The **Generator** builds the **Stage**; a **Show** only plays on what it built.

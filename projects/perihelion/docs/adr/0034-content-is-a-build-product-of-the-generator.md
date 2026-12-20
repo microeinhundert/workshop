@@ -22,4 +22,6 @@ Nothing under `Content/` is committed. The editor module's commandlet, the Gener
 
 - A fresh checkout needs `npm run unreal:build` and then `npm run unreal:generate` before the editor or the game shows the stage.
 - The Generator must be reproducible: the same source saves the same assets, so a regenerated `Content/` is never a change to review.
+  - Every identifier the Generator can set is derived from the asset's name, so materials, material instances and the parameter collection are byte-identical between runs.
+  - Two values are the engine's and differ on every run: a mesh's bulk data id, which the editor draws at random on the first save (`FEditorBulkData::BulkDataId`, private, with no setter), and the map's `DateModified` registry tag, which is the time of the save. A mesh or map file therefore changes its hash without changing its content, and comparing two runs means comparing what the assets hold (triangles, sections, bounds, actors), as the specs do.
 - An asset from outside (a texture, a sound) needs its own decision: it is the exception this ADR leaves open.
