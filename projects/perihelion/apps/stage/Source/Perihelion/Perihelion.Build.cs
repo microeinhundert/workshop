@@ -6,7 +6,7 @@ public class Perihelion : ModuleRules
 	public Perihelion(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "CinematicCamera", "Json", "JsonUtilities", "RenderCore", "RHI", "WebRemoteControl" });
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
 	}
 }
