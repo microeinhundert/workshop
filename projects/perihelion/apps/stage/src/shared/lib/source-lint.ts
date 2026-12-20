@@ -30,7 +30,9 @@ interface UnitFindings {
 
 /**
  * A translation unit after the fix pass: what is left of its findings, and why clang-tidy refused its fixes, none where
- * it applied them or the unit had none to apply. A refused unit keeps the findings of its analysis, which still hold.
+ * it applied them or the unit had none to apply. A refused unit's findings, like a fixed unit's, are those of an
+ * analysis run after its fix run, so a finding in a shared header that an earlier unit's fixes fixed is not among
+ * them.
  */
 interface FixOutcome {
   readonly left: UnitFindings;
@@ -66,22 +68,24 @@ const leftUnit = (left: UnitFindings) => {
 };
 
 /**
- * A translation unit whose fixes clang-tidy refused in the given run, with the findings of its analysis and the
+ * A translation unit whose fixes clang-tidy refused in the given run, with what is left of its findings and the
  * refusal, quoting clang-tidy.
  */
-const refusedUnit = (unit: UnitFindings, message: string, run: TidyRun) => {
-  const outcome: FixOutcome = {
-    left: unit,
-    refused: Option.some(
-      ClangTidyFailed.make({
-        file: unit.file,
-        message,
-        output: outputTail(run.output),
-      }),
-    ),
-  };
+const refusedUnit = (message: string, run: TidyRun) => {
+  return (left: UnitFindings) => {
+    const outcome: FixOutcome = {
+      left,
+      refused: Option.some(
+        ClangTidyFailed.make({
+          file: left.file,
+          message,
+          output: outputTail(run.output),
+        }),
+      ),
+    };
 
-  return outcome;
+    return outcome;
+  };
 };
 
 /**
@@ -122,8 +126,9 @@ const findingsOfUnit = (clangTidy: FoundClangTidy, root: string, database: strin
 /**
  * Applies the fixes of the safely fixed checks among a translation unit's findings, then analyses it again: what is
  * left. A unit with no such finding is left as it is. Where clang-tidy refuses the fixes (it ends with another code
- * than 0 for a unit that does not compile, and applies none), the unit keeps its findings beside the refusal, a
- * `ClangTidyFailed` quoting clang-tidy.
+ * than 0 for a unit that does not compile, and applies none), the unit is analysed again all the same, since an earlier
+ * unit's fixes may have fixed a header it includes, and what is left stands beside the refusal, a `ClangTidyFailed`
+ * quoting clang-tidy. Where the analysis after the fix run fails, its failure stands for the unit.
  */
 const fixedUnit = (clangTidy: FoundClangTidy, root: string, database: string) => {
   return Effect.fnUntraced(function* (unit: UnitFindings) {
@@ -145,7 +150,7 @@ const fixedUnit = (clangTidy: FoundClangTidy, root: string, database: string) =>
     });
 
     if (fixRun.exitCode !== 0) {
-      return refusedUnit(unit, `clang-tidy refused to fix ${checks} in ${name}: it ended with exit code ${fixRun.exitCode}.`, fixRun);
+      return yield* Effect.map(findingsOfUnit(clangTidy, root, database)(unit.file), refusedUnit(`clang-tidy refused to fix ${checks} in ${name}: it ended with exit code ${fixRun.exitCode}.`, fixRun));
     }
 
     return yield* Console.log(`fixed ${checks} through ${name}`).pipe(Effect.andThen(findingsOfUnit(clangTidy, root, database)(unit.file)), Effect.map(leftUnit));

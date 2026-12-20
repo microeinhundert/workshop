@@ -35,6 +35,24 @@ const LASERS_FINDING: StandInFinding = {
 };
 
 /**
+ * A finding of a safely fixed check in a header {@link CUES} and {@link LASERS} both include.
+ */
+const SHARED_HEADER_FINDING: StandInFinding = {
+  check: 'modernize-use-nullptr',
+  message: 'use nullptr',
+  place: 'Source/Perihelion/Private/Score/Score.h:12:20',
+};
+
+/**
+ * The compile error of {@link CUES} where it does not compile.
+ */
+const CUES_ERROR: StandInFinding = {
+  check: 'clang-diagnostic-error',
+  message: "'Missing.h' file not found",
+  place: `${CUES}:4:10`,
+};
+
+/**
  * What clang-tidy prints where it refuses to apply fixes to a unit that does not compile.
  */
 const REFUSAL = 'Found compiler errors, but -fix-errors was not specified.\nFixes have NOT been applied.\n';
@@ -114,6 +132,40 @@ layer(NodeServices.layer, {
       assert.include(failure.message, '1 of the 2 translation units');
       assert.deepStrictEqual(fixedFilesOf(asked), [CUES, LASERS]);
       assert.deepStrictEqual(printed, [`fixed modernize-use-nullptr through ${LASERS}`, `${CUES}:20:3 modernize-use-nullptr use nullptr`]);
+    });
+  });
+
+  it.effect("with --fix analyses a unit whose fixes clang-tidy refuses again, so a finding in a header an earlier unit's fixes fixed is not printed", () => {
+    return Effect.gen(function* () {
+      const { clangTidy } = yield* scriptedClangTidy((request, isFixed, earlier) => {
+        if (Option.isSome(request.fixes) && String.endsWith(request.file, CUES)) {
+          return {
+            exitCode: 1,
+            output: REFUSAL,
+          };
+        }
+
+        const header = Array.contains(fixedFilesOf(earlier), LASERS) ? [] : [SHARED_HEADER_FINDING];
+
+        return answering((source) => {
+          if (source === CUES) {
+            return [...header, CUES_ERROR];
+          }
+
+          return header;
+        })(request, isFixed);
+      });
+
+      const { printed, result } = yield* runLint(['--fix'], clangTidy, {
+        writeDatabase: listing([LASERS, CUES]),
+      });
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'LintUnitsFailed');
+      assert.include(failure.message, `clang-tidy refused to fix modernize-use-nullptr in ${CUES}`);
+      assert.include(failure.message, 'found 1 problems, listed above');
+      assert.deepStrictEqual(printed, [`fixed modernize-use-nullptr through ${LASERS}`, `${CUES}:4:10 clang-diagnostic-error 'Missing.h' file not found`]);
     });
   });
 

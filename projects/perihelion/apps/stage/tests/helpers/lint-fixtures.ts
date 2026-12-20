@@ -89,9 +89,10 @@ export const withCompileDatabase = Effect.fnUntraced(function* (project: string,
 
 /**
  * How the stand-in clang-tidy answers a run: what it prints for a request (an analysis, or a run that applies fixes),
- * given whether a run has applied fixes to its file already, and the exit code it ends with.
+ * given whether a run has applied fixes to its file already and the requests of the runs before it, and the exit code
+ * it ends with.
  */
-export type TidyAnswer = (request: TidyRequest, isFixed: boolean) => TidyRun;
+export type TidyAnswer = (request: TidyRequest, isFixed: boolean, earlier: readonly TidyRequest[]) => TidyRun;
 
 /**
  * A run that prints the given text and ends with 0.
@@ -110,7 +111,7 @@ export const scriptedClangTidy = Effect.fnUntraced(function* (answer: TidyAnswer
   const requests = yield* Ref.make<readonly TidyRequest[]>([]);
 
   /**
-   * Records a run and answers it, knowing whether an earlier run applied fixes to its file.
+   * Records a run and answers it, knowing whether an earlier run applied fixes to its file, and the earlier runs.
    */
   const run = Effect.fnUntraced(function* (request: TidyRequest) {
     const before = yield* Ref.getAndUpdate(requests, Array.append(request));
@@ -119,7 +120,7 @@ export const scriptedClangTidy = Effect.fnUntraced(function* (answer: TidyAnswer
       return file === request.file && Option.isSome(fixes);
     });
 
-    return answer(request, isFixed);
+    return answer(request, isFixed, before);
   });
 
   return {
