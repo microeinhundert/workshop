@@ -207,8 +207,14 @@ namespace Perihelion::VenueLayout
 	/** The LED wall's screen, 26 by 17 m, its centre 10 m up at z -16.9. */
 	PERIHELION_API FPanel LedWall();
 
-	/** The ten LED wing screens, five per side stepping out 4.9 m, forward 2.35 m and down 0.8 m at a time; stage left first, inside out. */
+	/** The ten LED wing screens (`Backdrop.h`), five per side, each a gap and its own width further out, 2.35 m further downstage and a metre shorter than the one inside it; stage left first, inside out. */
 	PERIHELION_API TConstArrayView<FPanel> Wings();
+
+	/** How far behind its wing's face a wing's tower truss stands, metres. */
+	inline constexpr double WingTowerSetBack = 0.19;
+
+	/** The centre of the upright 18 m tower truss a wing hangs on: behind the wing's centre, so the gaps either side stay clear for the gap columns. */
+	PERIHELION_API FVector WingTower(const FPanel& Wing);
 
 	/** The faces with a display frame behind them in the hall: the LED wall, then the ten wings. */
 	PERIHELION_API TConstArrayView<FPanel> FramedScreens();

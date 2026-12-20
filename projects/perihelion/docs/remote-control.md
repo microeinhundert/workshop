@@ -107,7 +107,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 | Entry field  | Type   | Range                                                                         |
 | ------------ | ------ | ----------------------------------------------------------------------------- |
-| `Id`         | int    | 0 to 383, the place in `RigLayout::Fixtures()`; wins over `Group` and `Index` |
+| `Id`         | int    | 0 to 497, the place in `RigLayout::Fixtures()`; wins over `Group` and `Index` |
 | `Group`      | enum   | `EPerihelionFixtureGroup` (`EFixtureGroup`), below                            |
 | `Index`      | int    | from 0 to the group's size less one (the table below)                         |
 | `Parameters` | object | `FPerihelionFixtureParameters` (`FFixtureState`), below                       |
@@ -121,17 +121,18 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 | `Zoom`    | number | the beam's full angle, degrees, 0 to 90                                                                               |
 | `Shutter` | number | 0 (closed) to 1 (open)                                                                                                |
 
-| `Group`       | Fixtures                              | Ids        |
-| ------------- | ------------------------------------- | ---------- |
-| `Apron`       | 55 along the front edge of the stage  | 0 to 54    |
-| `RearTruss`   | 65 of the rear truss                  | 55 to 119  |
-| `Rails`       | 49 on the seven Rails, seven each     | 120 to 168 |
-| `Ladders`     | 26 on the two side ladders            | 169 to 194 |
-| `BackRow`     | 29 of the back row                    | 195 to 223 |
-| `FlownFront`  | 48 on the front bank of Flown battens | 224 to 271 |
-| `FlownSecond` | 32 on the second bank                 | 272 to 303 |
-| `FlownThird`  | 48 on the third bank                  | 304 to 351 |
-| `FlownRear`   | 32 on the rear bank, farthest out     | 352 to 383 |
+| `Group`       | Fixtures                                                                                                                                         | Ids        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| `Apron`       | 55 along the front edge of the stage                                                                                                             | 0 to 54    |
+| `RearTruss`   | 65 of the rear truss                                                                                                                             | 55 to 119  |
+| `Rails`       | 49 on the seven Rails, seven each                                                                                                                | 120 to 168 |
+| `Ladders`     | 26 on the two side ladders                                                                                                                       | 169 to 194 |
+| `BackRow`     | 29 of the back row                                                                                                                               | 195 to 223 |
+| `FlownFront`  | 48 on the front bank of Flown battens                                                                                                            | 224 to 271 |
+| `FlownSecond` | 32 on the second bank                                                                                                                            | 272 to 303 |
+| `FlownThird`  | 48 on the third bank                                                                                                                             | 304 to 351 |
+| `FlownRear`   | 32 on the rear bank, farthest out                                                                                                                | 352 to 383 |
+| `GapColumns`  | 114 in the ten gap columns, column by column from the audience's left, each from the floor up (13, 12, 11, 11 and 10 a column from the wall out) | 384 to 497 |
 
 ### SetTrusses
 
@@ -145,11 +146,18 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 ### SetLasers
 
-`Command`: `FPerihelionLasers`, `{"Lasers": [{"Index": 0, "Parameters": {…}}, …]}`. `Index` is the projector, 0 to 5: the low pair, the wing pair, the upper pair, each left before right; an index outside that range is refused. The projector's beams follow its look.
+`Command`: `FPerihelionLasers`, `{"Lasers": [entry, …]}`. Entries apply in order; a later entry wins where two name the same projector. An entry names one projector by `Index` (plain, `{"Index": 1}`), or, where the optional `Bank` or `Gap` is set, in their place a whole `Bank`, one gap column's two projectors by `Gap`, or one bank's projectors in one gap by both; a `Gap` with a bank other than `Gaps` is refused (`Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper.`). The projectors' beams follow their look.
+
+| Entry field  | Type   | Range                                                                                                                                                                                                               |
+| ------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Index`      | int    | 0 to 25, the place in `RigLayout::LaserProjectors()`: the low pair, the wing pair, the upper pair, each left before right, then the gap columns', lower before upper; read only where `Bank` and `Gap` are left out |
+| `Bank`       | enum   | `EPerihelionLaserBank` (`ELaserBank`): `Low` (0 and 1), `Wing` (2 and 3), `Upper` (4 and 5), `Gaps` (6 to 25)                                                                                                       |
+| `Gap`        | int    | the gap column, 0 to 9 from the audience's left: its projectors are 6 + 2 `Gap` and 7 + 2 `Gap`                                                                                                                     |
+| `Parameters` | object | `FPerihelionLaserParameters` (`FLaserState`), below                                                                                                                                                                 |
 
 | Parameter  | Type   | Range and unit                                                                  |
 | ---------- | ------ | ------------------------------------------------------------------------------- |
-| `Pattern`  | enum   | the fan, `Sway`, `Comb`, `Tunnel` or `Ladder`, each pair drawing it its own way |
+| `Pattern`  | enum   | the fan, `Sway`, `Comb`, `Tunnel` or `Ladder`, each bank drawing it its own way |
 | `Phase`    | number | the pattern's movement, degrees (playback turns it once every 16 beats)         |
 | `Color`    | colour | linear RGB                                                                      |
 | `Level`    | number | the output, 0 to 1                                                              |

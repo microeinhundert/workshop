@@ -13,9 +13,9 @@ void FRigLayoutSpec::Define()
 	using namespace Perihelion;
 
 	Describe(TEXT("Fixtures"), [this]() {
-		It(TEXT("holds 384 heads in nine groups of 55, 65, 49, 26, 29, 48, 32, 48 and 32"), [this]() {
+		It(TEXT("holds 498 heads in ten groups of 55, 65, 49, 26, 29, 48, 32, 48, 32 and the gap columns' 114"), [this]() {
 			const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
-			const int32 Expected[] = {55, 65, 49, 26, 29, 48, 32, 48, 32};
+			const int32 Expected[] = {55, 65, 49, 26, 29, 48, 32, 48, 32, 114};
 			int32 Counts[FixtureGroupCount] = {};
 
 			for (const FRigFixture& Fixture : Fixtures)
@@ -23,7 +23,8 @@ void FRigLayoutSpec::Define()
 				++Counts[static_cast<int32>(Fixture.Group)];
 			}
 
-			TestEqual(TEXT("Heads"), Fixtures.Num(), 384);
+			TestEqual(TEXT("Heads"), Fixtures.Num(), 498);
+			TestEqual(TEXT("Heads of the design reference"), ReferenceFixtureCount, 384);
 
 			for (int32 Group = 0; Group < FixtureGroupCount; ++Group)
 			{
@@ -42,7 +43,7 @@ void FRigLayoutSpec::Define()
 			const TArray<DesignSample::FRigRow>& Rig = Sample.GetValue().Rig;
 			const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
 
-			if (!TestEqual(TEXT("Heads"), Fixtures.Num(), Rig.Num()))
+			if (!TestEqual(TEXT("Heads of the design reference"), ReferenceFixtureCount, Rig.Num()))
 			{
 				return;
 			}
@@ -126,12 +127,35 @@ void FRigLayoutSpec::Define()
 	});
 
 	Describe(TEXT("LaserProjectors"), [this]() {
-		It(TEXT("mounts three mirrored pairs whose fans hold 88 beams"), [this]() {
+		It(TEXT("mounts three mirrored pairs whose fans hold 88 beams, then two projectors of nine beams in each gap column"), [this]() {
 			const TConstArrayView<FLaserProjector> Projectors = RigLayout::LaserProjectors();
 
-			if (!TestEqual(TEXT("Projectors"), Projectors.Num(), 6))
+			if (!TestEqual(TEXT("Projectors"), Projectors.Num(), 26))
 			{
 				return;
+			}
+
+			TestEqual(TEXT("Beams of the design reference"), ReferenceLaserBeamCount, 88);
+			TestEqual(TEXT("Projectors of the design reference"), ReferenceLaserProjectorCount, 6);
+
+			for (const FLaserProjector& Projector : Projectors)
+			{
+				const FString Where = FString::Printf(TEXT("Projector %d"), Projector.Index);
+
+				if (Projector.Index < 6)
+				{
+					TestEqual(*(Where + TEXT(" bank")), static_cast<int32>(Projector.Bank), Projector.Index / 2);
+					TestFalse(*(Where + TEXT(" gap")), Projector.Gap.IsSet());
+					continue;
+				}
+
+				const int32 Gap = (Projector.Index - 6) / 2;
+				const FGapColumn& Column = RigLayout::GapColumns()[Gap];
+				TestTrue(*(Where + TEXT(" bank")), Projector.Bank == ELaserBank::Gaps);
+				TestEqual(*(Where + TEXT(" gap")), Projector.Gap.Get(-1), Gap);
+				TestEqual(*(Where + TEXT(" side")), Projector.Side, Column.Side);
+				TestEqual(*(Where + TEXT(" beams")), Projector.Beams, 9);
+				TestEqual(*(Where + TEXT(" aperture")), Projector.Aperture, Column.PlaceAt(Column.ProjectorPlaces[(Projector.Index - 6) % 2]) + FVector(0.0, 0.0, RigLayout::LaserApertureDepth), 1e-6f);
 			}
 
 			int32 Beams = 0;

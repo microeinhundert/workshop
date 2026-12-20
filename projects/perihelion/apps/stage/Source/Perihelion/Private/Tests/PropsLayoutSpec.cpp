@@ -37,21 +37,29 @@ void FPropsLayoutSpec::Define()
 			}
 		});
 
-		It(TEXT("stands the apron and the back row on pads, hangs the ladders under shelves and the rest on clamps"), [this]() {
+		It(TEXT("stands the apron and the back row on pads, hangs the ladders and the gap columns under shelves and the rest on clamps"), [this]() {
 			for (const FRigFixture& Fixture : RigLayout::Fixtures())
 			{
-				const EFixtureMount Expected = Fixture.Group == EFixtureGroup::Apron || Fixture.Group == EFixtureGroup::BackRow ? EFixtureMount::Pad : Fixture.Group == EFixtureGroup::Ladders ? EFixtureMount::Shelf : EFixtureMount::Clamp;
+				const bool bIsShelved = Fixture.Group == EFixtureGroup::Ladders || Fixture.Group == EFixtureGroup::GapColumns;
+				const EFixtureMount Expected = Fixture.Group == EFixtureGroup::Apron || Fixture.Group == EFixtureGroup::BackRow ? EFixtureMount::Pad : bIsShelved ? EFixtureMount::Shelf : EFixtureMount::Clamp;
 				TestEqual(FString::Printf(TEXT("Group %d's mount"), static_cast<int32>(Fixture.Group)), MountOf(Fixture), Expected);
 			}
 
 			TestEqual(TEXT("Base pads"), BasePads().Num(), 55 + 29);
-			TestEqual(TEXT("Ladder shelves"), LadderShelves().Num(), 26);
+			TestEqual(TEXT("Head shelves"), HeadShelves().Num(), 26 + 114);
 		});
 
-		It(TEXT("sets each pad 56.1 cm under its head's pivot and each shelf over its ladder head"), [this]() {
+		It(TEXT("sets each pad 56.1 cm under its head's pivot and each shelf over its head, braced back to its mast"), [this]() {
 			TestPlace(TEXT("The first base pad"), BasePads()[0], FVector(-38.4, 1.464, 5.0));
 			TestPlace(TEXT("The back row's last pad"), BasePads().Last(), FVector(16.24, 2.724, -14.53));
-			TestPlace(TEXT("Stage left's top shelf"), LadderShelves()[12], FVector(-22.96, 15.799, 0.729));
+			const TArray<FHeadShelf> Shelves = HeadShelves();
+			TestPlace(TEXT("Stage left's top shelf"), Shelves[12].Centre, FVector(-22.96, 15.799, 0.729));
+			TestEqual(TEXT("Stage left's top shelf depth"), Shelves[12].Depth, 1.142, 0.001);
+
+			const FGapColumn& Column = RigLayout::GapColumns()[0];
+			const FHeadShelf& First = Shelves[26];
+			TestPlace(TEXT("The first gap column's bottom shelf"), First.Centre, FVector(Column.FirstPlace.X, Column.FirstPlace.Y + 0.595, Column.FirstPlace.Z + (0.3 - ColumnMastSetBack() - 0.022) / 2.0));
+			TestEqual(TEXT("The first gap column's mast face"), First.MastFace, Column.FirstPlace.Z - ColumnMastSetBack() + VenueLayout::TrussSection(VenueLayout::ETrussSection::Tower).Depth / 2.0, 0.001);
 		});
 	});
 

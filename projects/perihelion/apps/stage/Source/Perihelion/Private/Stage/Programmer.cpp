@@ -10,17 +10,28 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** The id of a group's first head: the ids run through the groups in their order. */
-		int32 FirstIdOf(const int32 Group)
+		/** The id of each group's first head: the ids run through the groups in their order. */
+		struct FGroupFirstIds
 		{
+			int32 Ids[FixtureGroupCount] = {};
+		};
+
+		constexpr FGroupFirstIds GroupFirstIds = [] {
+			FGroupFirstIds First;
 			int32 Id = 0;
 
-			for (int32 Earlier = 0; Earlier < Group; ++Earlier)
+			for (int32 Group = 0; Group < FixtureGroupCount; ++Group)
 			{
-				Id += FixtureGroupSizes[Earlier];
+				First.Ids[Group] = Id;
+				Id += FixtureGroupSizes[Group];
 			}
 
-			return Id;
+			return First;
+		}();
+
+		int32 FirstIdOf(const int32 Group)
+		{
+			return GroupFirstIds.Ids[Group];
 		}
 
 		/** The head ids an entry names, none where it names no head of the rig. */
@@ -61,6 +72,35 @@ namespace Perihelion
 			}
 
 			return Ids;
+		}
+
+		/** The projector indices an entry names: its bank's and gap's where either is set, else its index's; none where it names no projector of the rig. */
+		TArray<int32, TInlineAllocator<LaserProjectorCount>> ProjectorsOf(const FPerihelionLaser& Laser)
+		{
+			TArray<int32, TInlineAllocator<LaserProjectorCount>> Indices;
+
+			if (!Laser.Bank.IsSet() && !Laser.Gap.IsSet())
+			{
+				if (Laser.Index >= 0 && Laser.Index < LaserProjectorCount)
+				{
+					Indices.Add(Laser.Index);
+				}
+
+				return Indices;
+			}
+
+			for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
+			{
+				const bool bIsInBank = !Laser.Bank.IsSet() || static_cast<int32>(Laser.Bank.GetValue()) == static_cast<int32>(Projector.Bank);
+				const bool bIsInGap = !Laser.Gap.IsSet() || Projector.Gap == Laser.Gap;
+
+				if (bIsInBank && bIsInGap)
+				{
+					Indices.Add(Projector.Index);
+				}
+			}
+
+			return Indices;
 		}
 
 		/** Holds each truss entry's fields on the truss it names, skipping one outside the range. */
@@ -110,9 +150,9 @@ namespace Perihelion
 	{
 		for (const FPerihelionLaser& Entry : Command.Lasers)
 		{
-			if (Entry.Index >= 0 && Entry.Index < LaserProjectorCount)
+			for (const int32 Index : ProjectorsOf(Entry))
 			{
-				Mirrors::Hold(Lasers[Entry.Index], Entry.Parameters);
+				Mirrors::Hold(Lasers[Index], Entry.Parameters);
 			}
 		}
 	}

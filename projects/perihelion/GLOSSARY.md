@@ -37,7 +37,7 @@ The rendered venue as one whole: the platform, the **Rig**, the LED wall, the ha
 _Avoid_: Scene, level, map
 
 **Rig**:
-Everything hung or stood on the **Stage** that carries **Fixtures**: trusses, towers, **Rails** and **Flown battens**.
+Everything hung or stood on the **Stage** that carries **Fixtures**: trusses, towers, **Rails**, **Flown battens** and **Gap columns**.
 _Avoid_: Truss system, grid
 
 **Rail**:
@@ -47,6 +47,10 @@ _Avoid_: Bar, pipe
 **Flown batten**:
 One of twenty trusses hung over the audience in four banks, each carrying eight **Fixtures** and ribbon screens, that the **Score** flies through set poses and drops.
 _Avoid_: Flying bar, audience truss
+
+**Gap column**:
+One of ten upright arrays in the gaps between the LED wall's wings, five a side: **Fixtures** one above the other at the ladders' pitch, two places of each taken by laser projectors, all on a slim mast hidden behind them.
+_Avoid_: Gap ladder, light column, pillar
 
 **Fixture**:
 One moving head on the **Rig** (a base, a yoke and a head) that a **Look** sets by its pan, tilt, dimmer, colour, zoom and strobe.

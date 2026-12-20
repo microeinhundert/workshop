@@ -16,6 +16,7 @@
 #include "UObject/UnrealType.h"
 
 #include "PerihelionFixtureGroup.h"
+#include "PerihelionLaserBank.h"
 #include "PerihelionStage.h"
 #include "ShowFrame.h"
 #include "Stage/CommandRanges.h"
@@ -390,6 +391,41 @@ namespace Perihelion::RemoteControlGuard
 			return {};
 		}
 
+		/** Why a `SetLasers` command may not reach the desk: an entry names a gap column with a bank other than the gap columns', which holds no projector. Checked after the field checks. */
+		TOptional<FString> RefusalOfLaserGaps(const FJsonObject& Parameters)
+		{
+			const TSharedPtr<FJsonObject>* Command = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (!Parameters.TryGetObjectField(TEXT("Command"), Command) || !(*Command)->TryGetArrayField(TEXT("Lasers"), Entries))
+			{
+				return {};
+			}
+
+			const FString GapsBank = StaticEnum<EPerihelionLaserBank>()->GetNameStringByValue(static_cast<int64>(EPerihelionLaserBank::Gaps));
+
+			for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
+			{
+				const TSharedPtr<FJsonObject>* Fields = nullptr;
+				FString BankName;
+
+				if (!(*Entries)[Entry]->TryGetObject(Fields))
+				{
+					continue;
+				}
+
+				const TSharedPtr<FJsonValue> Bank = HeldValueOf(**Fields, TEXT("Bank"));
+				const TSharedPtr<FJsonValue> Gap = HeldValueOf(**Fields, TEXT("Gap"));
+
+				if (Bank && Gap && Bank->TryGetString(BankName) && !BankName.Equals(GapsBank, ESearchCase::IgnoreCase))
+				{
+					return FString::Printf(TEXT("Command.Lasers[%d].Gap names a gap column, whose projectors are in the bank %s, not %s."), Entry, *GapsBank, *BankName);
+				}
+			}
+
+			return {};
+		}
+
 		/** Why a call may not go on: it is not one of the stage actor's own functions on the stage actor, or its parameters may not reach it. */
 		TOptional<FString> RefusalOfCall(const FJsonObject& Request)
 		{
@@ -519,6 +555,11 @@ namespace Perihelion::RemoteControlGuard
 			{
 				return Refusal;
 			}
+		}
+
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetLasers))
+		{
+			return RefusalOfLaserGaps(Parameters);
 		}
 
 		return {};

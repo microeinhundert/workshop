@@ -28,10 +28,10 @@ namespace Perihelion::VenueLayout
 		/** The washes' trusses ride 35 cm above their canopy beams. */
 		constexpr double WashTrussRise = 0.35;
 
-		/** A wing screen, five per side, `Index` 0 innermost. */
-		FPanel Wing(const double Side, const int32 Index)
+		/** A wing screen, five per side, `Out` 0 innermost. */
+		FPanel Wing(const double Side, const int32 Out)
 		{
-			return {.Centre = FVector(Side * (15.6 + 4.9 * Index), 10.0, -16.7 + 2.35 * Index), .Width = 4.35, .Height = 16.9 - 0.8 * Index};
+			return {.Centre = FVector(Side * Backdrop::WingOffset(Out), Backdrop::ScreenCentreHeight, Backdrop::WingZ(Out)), .Width = Backdrop::WingWidth, .Height = Backdrop::WingHeight(Out)};
 		}
 	}
 
@@ -54,7 +54,7 @@ namespace Perihelion::VenueLayout
 
 	FPanel LedWall()
 	{
-		return {.Centre = FVector(0.0, 10.0, -16.9), .Width = 26.0, .Height = 17.0};
+		return {.Centre = FVector(0.0, Backdrop::ScreenCentreHeight, Backdrop::WallZ), .Width = Backdrop::WallWidth, .Height = Backdrop::WallHeight};
 	}
 
 	TConstArrayView<FPanel> Wings()
@@ -64,9 +64,9 @@ namespace Perihelion::VenueLayout
 
 			for (const double Side : {-1.0, 1.0})
 			{
-				for (int32 Index = 0; Index < 5; ++Index)
+				for (int32 Out = 0; Out < Backdrop::WingsPerSide; ++Out)
 				{
-					Panels.Add(Wing(Side, Index));
+					Panels.Add(Wing(Side, Out));
 				}
 			}
 
@@ -74,6 +74,11 @@ namespace Perihelion::VenueLayout
 		}();
 
 		return Built;
+	}
+
+	FVector WingTower(const FPanel& Wing)
+	{
+		return FVector(Wing.Centre.X, Wing.Centre.Y, Wing.Centre.Z - WingTowerSetBack);
 	}
 
 	TConstArrayView<FPanel> FramedScreens()
@@ -137,12 +142,10 @@ namespace Perihelion::VenueLayout
 				All.Add({.Type = {.Length = RoofTrussLength}, .Centre = FVector(0.0, RoofHeight, FirstRoofTrussZ + RoofTrussSpacing * Row)});
 			}
 
-			// Each wing stands beside an upright tower truss, 2.47 m further out and 19 cm behind it.
+			// Each wing hangs on an upright tower truss behind its centre, clear of the gaps.
 			for (const FPanel& Wing : Wings())
 			{
-				const double Side = FMath::Sign(Wing.Centre.X);
-
-				All.Add({.Type = {.Length = 18.0, .Section = ETrussSection::Tower}, .Centre = FVector(Wing.Centre.X + Side * 2.47, 10.0, Wing.Centre.Z - 0.19), .RollDegrees = 90.0});
+				All.Add({.Type = {.Length = 18.0, .Section = ETrussSection::Tower}, .Centre = WingTower(Wing), .RollDegrees = 90.0});
 			}
 
 			for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)

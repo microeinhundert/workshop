@@ -222,7 +222,11 @@ void FRemoteControlGuardSpec::Define()
 
 		It(TEXT("refuse a number outside its field's range, naming the field"), [this]() {
 			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Pan\": 400}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan is 400"));
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 384}}]}}"), TEXT("Command.Fixtures[0].Id is 384"));
+			TestRefused(TEXT("SetFixtures"), FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": %d}}]}}"), FixtureCount), FString::Printf(TEXT("Command.Fixtures[0].Id is %d"), FixtureCount));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Gap\": {\"Gap\": 10}}]}}"), TEXT("Command.Lasers[0].Gap is 10"));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 26}]}}"), TEXT("Command.Lasers[0].Index is 26"));
+			TestTaken(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 25}, {\"Bank\": {\"Bank\": \"Gaps\"}, \"Gap\": {\"Gap\": 9}}, {\"Bank\": {\"Bank\": \"Wing\"}}]}}"));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{}, {\"Bank\": {\"Bank\": \"Upper\"}, \"Gap\": {\"Gap\": 3}}]}}"), TEXT("Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper."));
 			TestRefused(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Rails\": [{\"Index\": 7}]}}"), TEXT("Command.Rails[0].Index is 7"));
 			TestRefused(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Flown\": [{\"Index\": 19, \"Parameters\": {\"Height\": {\"Height\": -1}}}]}}"), TEXT("Command.Flown[0].Parameters.Height is -1"));
 			TestRefused(TEXT("SetView"), TEXT("{\"Command\": {\"Zoom\": 0.5}}"), TEXT("Command.Zoom is 0.5"));

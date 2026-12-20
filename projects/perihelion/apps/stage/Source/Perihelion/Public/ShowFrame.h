@@ -3,20 +3,37 @@
 #include "Containers/StaticArray.h"
 #include "CoreMinimal.h"
 
+#include "Backdrop.h"
+
 /**
  * The show model: everything the stage shows at one moment, in a lighting desk's vocabulary. The score (`Score.h`) or Remote Control fills it, and every stage part reads its share. Positions are
  * metres in the stage plan's frame (`RigLayout.h`), angles degrees, colours linear, levels 0 to 1 of full output. Plain C++: nothing here is reflected.
  */
 namespace Perihelion
 {
-	/** The moving heads of the rig, all groups together. */
-	inline constexpr int32 FixtureCount = 384;
-
 	/** The fixture groups (`EFixtureGroup`). */
-	inline constexpr int32 FixtureGroupCount = 9;
+	inline constexpr int32 FixtureGroupCount = 10;
 
-	/** The heads of each group: the apron (65 positions less the 10 on pyro jets), the rear truss, 7 rails of 7, 2 ladders of 13, the back row, and 8 per flown batten on 6, 4, 6 and 4 battens. */
-	inline constexpr int32 FixtureGroupSizes[FixtureGroupCount] = {55, 65, 49, 26, 29, 48, 32, 48, 32};
+	/**
+	 * The heads of each group: the apron (65 positions less the 10 on pyro jets), the rear truss, 7 rails of 7, 2 ladders of 13, the back row, 8 per flown batten on 6, 4, 6 and 4 battens, and the
+	 * gap columns' heads (`Backdrop.h`).
+	 */
+	inline constexpr int32 FixtureGroupSizes[FixtureGroupCount] = {55, 65, 49, 26, 29, 48, 32, 48, 32, Backdrop::ColumnHeadCount};
+
+	/** The moving heads of the rig, all groups together. */
+	inline constexpr int32 FixtureCount = [] {
+		int32 Heads = 0;
+
+		for (const int32 Size : FixtureGroupSizes)
+		{
+			Heads += Size;
+		}
+
+		return Heads;
+	}();
+
+	/** The heads the design reference rigs, ids 0 to `ReferenceFixtureCount` - 1: every group but the gap columns, which come last. */
+	inline constexpr int32 ReferenceFixtureCount = FixtureCount - Backdrop::ColumnHeadCount;
 
 	/** The motorised rails over the stage, each a 9 m truss with seven heads and an LED strip. */
 	inline constexpr int32 RailCount = 7;
@@ -27,14 +44,56 @@ namespace Perihelion
 	/** The banks of flown battens, from the stage toward the back of the hall. */
 	inline constexpr int32 FlownBankCount = 4;
 
-	/** The laser projectors: three mirrored pairs. */
-	inline constexpr int32 LaserProjectorCount = 6;
+	/** The banks of laser projectors (`ELaserBank`). */
+	inline constexpr int32 LaserBankCount = 4;
 
-	/** The most beams one projector draws (the low pair's). */
-	inline constexpr int32 MaximumLaserBeams = 26;
+	/** The projectors of each bank: a mirrored pair low, on the wings' masts and high over the stage, and two in each gap column. */
+	inline constexpr int32 LaserBankProjectors[LaserBankCount] = {2, 2, 2, Backdrop::ColumnProjectorCount};
 
-	/** The laser beams of all projectors: 2 × (26 + 9 + 9). */
-	inline constexpr int32 LaserBeamCount = 88;
+	/** The beams of each of a bank's projectors' fans. */
+	inline constexpr int32 LaserBankBeams[LaserBankCount] = {26, 9, 9, 9};
+
+	/** The laser projectors of every bank. */
+	inline constexpr int32 LaserProjectorCount = [] {
+		int32 Projectors = 0;
+
+		for (const int32 Bank : LaserBankProjectors)
+		{
+			Projectors += Bank;
+		}
+
+		return Projectors;
+	}();
+
+	/** The projectors the design reference rigs, indices 0 to `ReferenceLaserProjectorCount` - 1: every bank but the gap columns', which come last. */
+	inline constexpr int32 ReferenceLaserProjectorCount = LaserProjectorCount - Backdrop::ColumnProjectorCount;
+
+	/** The most beams one projector draws. */
+	inline constexpr int32 MaximumLaserBeams = [] {
+		int32 Most = 0;
+
+		for (const int32 Beams : LaserBankBeams)
+		{
+			Most = Beams > Most ? Beams : Most;
+		}
+
+		return Most;
+	}();
+
+	/** The laser beams of all projectors. */
+	inline constexpr int32 LaserBeamCount = [] {
+		int32 Beams = 0;
+
+		for (int32 Bank = 0; Bank < LaserBankCount; ++Bank)
+		{
+			Beams += LaserBankProjectors[Bank] * LaserBankBeams[Bank];
+		}
+
+		return Beams;
+	}();
+
+	/** The beams of the projectors the design reference rigs. */
+	inline constexpr int32 ReferenceLaserBeamCount = LaserBeamCount - Backdrop::ColumnProjectorCount * LaserBankBeams[LaserBankCount - 1];
 
 	/** The acts of the score, 32 beats each. */
 	inline constexpr int32 ActCount = 6;
@@ -44,9 +103,6 @@ namespace Perihelion
 
 	/** The pyro flame units along the stage lip, which fire together. */
 	inline constexpr int32 FlameUnitCount = 10;
-
-	static_assert(FixtureGroupSizes[0] + FixtureGroupSizes[1] + FixtureGroupSizes[2] + FixtureGroupSizes[3] + FixtureGroupSizes[4] + FixtureGroupSizes[5] + FixtureGroupSizes[6] + FixtureGroupSizes[7] + FixtureGroupSizes[8] == FixtureCount,
-		"The groups hold every head.");
 
 	/** Where the score stands: the time and its musical position. */
 	struct FShowClock
@@ -111,16 +167,16 @@ namespace Perihelion
 	/** The laser look an answer cue calls. */
 	enum class ELaserCue : uint8
 	{
-		/** The wing projectors draw a flat sheet over the audience. */
+		/** The wing projectors draw a flat sheet over the audience; the gap columns' lower projectors join it. */
 		Sheet,
 
-		/** The upper projectors split into two fans. */
+		/** The upper projectors split into two fans; the gap columns' upper projectors split with them. */
 		Split,
 
 		/** No laser look: the lasers fade out under the cue. */
 		Off,
 
-		/** The low projectors trace an orbit. */
+		/** The low projectors trace an orbit; every gap column's projectors trace a small one of their own. */
 		Orbit,
 	};
 
@@ -318,16 +374,16 @@ namespace Perihelion
 	/** The fan a laser projector draws; each pair of projectors draws it in its own shape. */
 	enum class ELaserPattern : uint8
 	{
-		/** The low pair sways a fan of every third beam; the wing pair fans every second beam; the upper pair is dark. */
+		/** The low pair sways a fan of every third beam; the wing pair fans every second beam; the upper pair is dark; the gap columns' lower projectors sway a flat sheet. */
 		Sway,
 
-		/** The low pair fans its beams in pairs, alternately high and low; the upper pair fans every second beam; the wing pair is dark. */
+		/** The low pair fans its beams in pairs, alternately high and low; the upper pair fans every second beam; the wing pair is dark; the gap columns' two projectors cross their fans. */
 		Comb,
 
-		/** The low pair turns every beam round a cone; the wing pair fans two beams in three; the upper pair is dark. */
+		/** The low pair turns every beam round a cone; the wing pair fans two beams in three; the upper pair is dark; the gap columns' upper projectors aim in toward the centre line. */
 		Tunnel,
 
-		/** The low pair lays a shallow fan of two beams in six; the upper pair fans every second beam; the wing pair is dark. */
+		/** The low pair lays a shallow fan of two beams in six; the upper pair fans every second beam; the wing pair is dark; the gap columns stand their fans upright, one gap out from the centre at a time. */
 		Ladder,
 	};
 

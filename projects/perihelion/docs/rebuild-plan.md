@@ -15,24 +15,25 @@ The working plan of the stage's rebuild in Unreal Engine (issue #2317 and its su
 
 ### (a) Counts
 
-- **384 fixtures** in nine groups:
+- **384 fixtures** in nine groups, and the owner's 114 of the gap columns (decision 11), 498 in all:
   - group 0, apron: 55 (65 slots minus the 10 that fall on pyro positions)
   - group 1, high rear row: 65
   - group 2, rails: 7 × 7 = 49
   - group 3, side ladders: 2 × 13 = 26
   - group 4, back row: 29
   - groups 5–8, flown battens: 20 battens × 8 = 160 (banks of 6, 4, 6 and 4 battens)
+  - group 9, gap columns: 114 (decision 11)
 - **The rest:**
 
-| Item                     | Count                                                                     |
-| ------------------------ | ------------------------------------------------------------------------- |
-| Laser rays               | 88: 26, 9 and 9 per projector of three mirrored banks                     |
-| Crowd                    | 7,198 dancers: 568 near, 4,049 mid, 2,581 far; the centre aisle left free |
-| Hoist cables             | 54                                                                        |
-| Trusses in the main hall | 64 (plus 3 in the solo set)                                               |
-| Pyro jets                | 10, with 32 sparks each                                                   |
-| CO2 jets                 | 6                                                                         |
-| Dust motes               | about 79,000 in the beams' air                                            |
+| Item                     | Count                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Laser rays               | 88: 26, 9 and 9 per projector of three mirrored banks; 268 with the 20 gap projectors of 9 (decision 11) |
+| Crowd                    | 7,198 dancers: 568 near, 4,049 mid, 2,581 far; the centre aisle left free                                |
+| Hoist cables             | 54                                                                                                       |
+| Trusses in the main hall | 64 (plus 3 in the solo set)                                                                              |
+| Pyro jets                | 10, with 32 sparks each                                                                                  |
+| CO2 jets                 | 6                                                                                                        |
+| Dust motes               | about 79,000 in the beams' air                                                                           |
 
 ### (b) Venue structure
 
@@ -41,8 +42,8 @@ The working plan of the stage's rebuild in Unreal Engine (issue #2317 and its su
   - one bay per metre of length (`ceil(length)` bays), each with a face diagonal (radius .019), a top or bottom diagonal on every second bay (radius .017) and a vertical every third bay (radius .021).
 - **LED wall and wings.**
   - Wall (89, frame 633): a 26 × 17 m screen centred at (0, 10, −16.9), its frame 26.076 × 17.085 m, with 7 floor pads (634).
-  - Wings (90, 635–643): five per side at x = ±(15.6 + 4.9 i), z = −16.7 + 2.35 i for i = 0…4, each 4.35 m wide and 16.9 − .8 i m high; shown only in acts 4 and 5.
-  - Each wing has a frame and a tower: a truss of 18 m at x ± 2.47 from the wing, turned upright and scaled (1, .72, .68), with a foot pad, shelves at 4, 8, 12 and 16 m and a riser pad.
+  - Wings (90, 635–643): five per side at x = ±(15.6 + 4.9 i), z = −16.7 + 2.35 i for i = 0…4, each 4.35 m wide and 16.9 − .8 i m high; shown only in acts 4 and 5. The stage departs from this (decision 11): x = ±(15.25 + 3.5 i), 2.5 m wide and 17 − i m high, a gap of 1 m beside the wall and between wings.
+  - Each wing has a frame and a tower: a truss of 18 m at x ± 2.47 from the wing, turned upright and scaled (1, .72, .68), with a foot pad, shelves at 4, 8, 12 and 16 m and a riser pad. On the stage the tower stands .19 m behind its wing's centre, leaving the gap to the gap column (decision 11).
 - **Screen frames** (622–632): a backing pad, edge rods, and vertical and horizontal ribs every metre; finished like the fixtures on the ground and black when hung on a batten.
 - **Hung trusses** (564): hang bars of 82 m at (y 19, z −8) and 66 m at (y 20.3, z −13.7), and a ground truss of 80 m at (y 1.3, z 1).
 - **Roof trusses** (571): 11 at y 23, z = 2 + 8 i for i = −2…8, each 96 m.
@@ -86,11 +87,12 @@ The working plan of the stage's rebuild in Unreal Engine (issue #2317 and its su
 - **Ladders**: 2 masts at x ±22.96, fixtures at y = 2.4 + 1.067 i, with shelves.
 - **Laser projectors** (1643–1717), three banks, mirrored about the centre line:
 
-| Bank | x     | y     | z   | Rays per projector | Mount                         |
-| ---- | ----- | ----- | --- | ------------------ | ----------------------------- |
-| 0    | ±8.4  | 4.7   | 1.8 | 26                 | stand truss                   |
-| 1    | ±21.9 | 9.75  | 1   | 9                  | cantilever from the side mast |
-| 2    | ±13.9 | 19.61 | −8  | 9                  | hung (upper)                  |
+| Bank | x                                                           | y     | z   | Rays per projector | Mount                         |
+| ---- | ----------------------------------------------------------- | ----- | --- | ------------------ | ----------------------------- |
+| 0    | ±8.4                                                        | 4.7   | 1.8 | 26                 | stand truss                   |
+| 1    | ±21.9                                                       | 9.75  | 1   | 9                  | cantilever from the side mast |
+| 2    | ±13.9                                                       | 19.61 | −8  | 9                  | hung (upper)                  |
+| 3    | in each gap column, a third and two thirds up (decision 11) |       |     | 9                  | bracket to the column's mast  |
 
 - **PA** (572–617): 60 cabinets of 1.52 × .553 × 1.02 m in 4 hung arrays of 15 at x = ±13.35 and ±28.5, top at y 17, z 3.
   - Cabinet i of an array splays by .67 (i / 14)³ rad (up to 38.4°) and sits .603 m below the one above.
@@ -343,13 +345,19 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
 
 ## 4. Decisions
 
-1. **One fixture, fully detailed.** All 384 heads are the detailed moving head of section 1(c), Nanite, with no swap to a simpler model near the camera.
+1. **One fixture, fully detailed.** All 498 heads are the detailed moving head of section 1(c), Nanite, with no swap to a simpler model near the camera.
 2. **The crowd's motion stays light.** Nanite instances with world position offset limited to about 50 cm; ray tracing sees the rest pose; where Nanite's normals miss the motion, the material rebuilds them from the pose.
 3. **One material slot per finish.** A mesh carries one polygon group per finish, each a material slot with that finish's instance; no finish id is stored in a vertex.
-4. **Moving parts.** One scene component per rail and batten, set each tick; the heads' base, yoke and head as three instanced meshes updated in one batch per frame; 384 movable spot lights; if MegaLights is unstable on Metal, only the fixtures nearest the view are shadowed.
+4. **Moving parts.** One scene component per rail and batten, set each tick; the heads' base, yoke and head as three instanced meshes updated in one batch per frame; one movable spot light per head; if MegaLights is unstable on Metal, only the fixtures nearest the view are shadowed.
 5. **No screen-space derivatives on Nanite.** Custom HLSL on a Nanite material uses no `ddx` or `fwidth`, since Nanite shades in compute on Metal; the screens are non-Nanite planes, so their derivatives stay valid.
 6. **Manual exposure.** Physical-camera exposure, auto exposure off, light units chosen so the brightest screen and a fully lit beam sit where the reference frames put them; the tone curve and bloom are the post-process volume's.
 7. **Solo View in the same map.** The solo set stands in the same map at an offset, and the main stage's parts hide while the View is isolated.
 8. **The stage actor is the director object.** Remote Control has no preset; it reaches the stage actor's functions (ADR 0037).
 9. **The reference is vendored.** `Perihelion.html` stays in the repository, MIT-licensed with its notice, for reading the design, capturing the reference frames and sampling the choreography.
 10. **Determinism.** Everything that moves follows the show clock, randomness comes from fixed seeds, and the transport is set from the command line.
+11. **Gap columns: the owner's departure from the reference (#2406).** The owner asked for vertical arrays of moving heads, and two laser projectors, in every gap between the backdrop's screens, and for wider gaps. The reference's gaps are .55 m, narrower than a head's pan sweep, so the wings change; the wall stays 26 × 17 m and the depth steps stay.
+    - **Wings:** five a side, each 2.5 m wide (five whole .5 m tiles) at a pitch of 3.5 m, centres at x = ±(15.25 + 3.5 i), heights 17, 16, 15, 14 and 13 m (whole tiles) centred at y 10; the gap beside the wall and between wings is 1 m clear. The outermost edge stands at x ±30.5, 2.5 m inside the hall's side walls; the study's outermost wing (x 33.03 to 37.38) stood wholly outside the hall.
+    - **Columns:** one in each of the 10 gaps, its heads hung under shelves at the ladders' pitch of 1.067 m in the nearer screen's plane, as many as fit a hand (.1 m) inside the shorter neighbouring screen's top and bottom: 15, 14, 13, 13 and 12 places from the wall out. A Robin Forte's pan sweep (radius .380 m, from Robe's dimension drawing) leaves .12 m to each screen's edge.
+    - **Lasers:** a projector of 9 rays takes the places a third and two thirds up each column, 20 in all, in their own bank; 114 heads remain.
+    - **Steel:** each column hangs from a tower-section mast standing on the deck .571 m behind its heads, inside their sweep, and each wing's tower stands behind its wing.
+    - **The show:** in acts 0 to 3 the columns are a wall of light behind the performer (fans opening in act 0, a slow crest up and down in act 1, pinning the booth with a chase in act 2, fanning and turning on the audience at each hit in act 3), every fourth head holds the booth in acts 4 and 5, and the gap projectors play every laser pattern and cue in shapes of their own.

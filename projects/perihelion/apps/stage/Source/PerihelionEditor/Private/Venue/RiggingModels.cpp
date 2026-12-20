@@ -60,22 +60,23 @@ namespace Perihelion::VenueModels
 			}
 		}
 
-		/** A wing's steel, `Index` 0 innermost: its tower's foot and four shelves, and the riser that lifts the screen off the deck, taller further out. */
-		void WingSteel(FPlanModel& Steel, const FPanel& Wing, const int32 Index)
+		/** A wing's steel: its tower's foot, four brackets from the tower to the screen's back, and the riser that lifts the screen off the deck to 2.4 cm under its bottom edge, taller further out. */
+		void WingSteel(FPlanModel& Steel, const FPanel& Wing)
 		{
-			const double Side = FMath::Sign(Wing.Centre.X);
-			const double TowerX = Wing.Centre.X + Side * 2.47;
-			const double TowerZ = Wing.Centre.Z - 0.19;
-			const double Riser = 0.056 + 0.4 * Index;
+			const FVector Tower = WingTower(Wing);
+			const double Riser = FMath::Max(Wing.Centre.Y - Wing.Height / 2.0 - 0.024 - 1.47, 0.0);
 
-			Steel.Block(FVector(TowerX, 1.516, TowerZ), FVector(0.9, 0.103, 0.78), 0.014, Coated);
+			Steel.Block(FVector(Tower.X, 1.516, Tower.Z), FVector(0.9, 0.103, 0.78), 0.014, Coated);
 
 			for (const double Height : {4.0, 8.0, 12.0, 16.0})
 			{
-				Steel.Block(FVector(TowerX - Side * 0.35, Height, TowerZ), FVector(0.74, 0.12, 0.19), 0.016, Machined);
+				Steel.Block(FVector(Tower.X, Height, (Tower.Z + Wing.Centre.Z) / 2.0), FVector(0.74, 0.12, 0.19), 0.016, Machined);
 			}
 
-			Steel.Block(FVector(Wing.Centre.X, 1.47 + Riser / 2.0, Wing.Centre.Z - 0.16), FVector(3.98, Riser, 0.28), 0.0, Matte);
+			if (Riser > 0.0)
+			{
+				Steel.Block(FVector(Wing.Centre.X, 1.47 + Riser / 2.0, Wing.Centre.Z - 0.16), FVector(Wing.Width - 0.37, Riser, 0.28), 0.0, Matte);
+			}
 		}
 
 		/** A wash's beam under its canopies and its two mounts with their rods up to the roof. */
@@ -301,9 +302,9 @@ namespace Perihelion::VenueModels
 			Steel.Block(FVector(4.0 * Foot, 1.495, LedWall().Centre.Z - 0.12), FVector(0.52, 0.06, 0.36), 0.0, Coated);
 		}
 
-		for (int32 Wing = 0; Wing < Wings().Num(); ++Wing)
+		for (const FPanel& Wing : Wings())
 		{
-			WingSteel(Steel, Wings()[Wing], Wing % 5);
+			WingSteel(Steel, Wing);
 		}
 
 		for (const double X : Spines())

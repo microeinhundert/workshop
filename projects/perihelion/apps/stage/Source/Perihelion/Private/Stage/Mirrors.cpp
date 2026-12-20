@@ -1,6 +1,7 @@
 #include "Stage/Mirrors.h"
 
 #include "PerihelionFixtureGroup.h"
+#include "PerihelionLaserBank.h"
 #include "RigLayout.h"
 #include "Score.h"
 
@@ -30,8 +31,12 @@ namespace Perihelion::Mirrors
 			"EPerihelionLaserPattern mirrors ELaserPattern.");
 		static_assert(IsSame(EPerihelionFixtureGroup::Apron, EFixtureGroup::Apron) && IsSame(EPerihelionFixtureGroup::RearTruss, EFixtureGroup::RearTruss) && IsSame(EPerihelionFixtureGroup::Rails, EFixtureGroup::Rails) &&
 						  IsSame(EPerihelionFixtureGroup::Ladders, EFixtureGroup::Ladders) && IsSame(EPerihelionFixtureGroup::BackRow, EFixtureGroup::BackRow) && IsSame(EPerihelionFixtureGroup::FlownFront, EFixtureGroup::FlownFront) &&
-						  IsSame(EPerihelionFixtureGroup::FlownSecond, EFixtureGroup::FlownSecond) && IsSame(EPerihelionFixtureGroup::FlownThird, EFixtureGroup::FlownThird) && IsSame(EPerihelionFixtureGroup::FlownRear, EFixtureGroup::FlownRear),
+						  IsSame(EPerihelionFixtureGroup::FlownSecond, EFixtureGroup::FlownSecond) && IsSame(EPerihelionFixtureGroup::FlownThird, EFixtureGroup::FlownThird) && IsSame(EPerihelionFixtureGroup::FlownRear, EFixtureGroup::FlownRear) &&
+						  IsSame(EPerihelionFixtureGroup::GapColumns, EFixtureGroup::GapColumns) && static_cast<int32>(EFixtureGroup::GapColumns) + 1 == FixtureGroupCount,
 			"EPerihelionFixtureGroup mirrors EFixtureGroup.");
+		static_assert(IsSame(EPerihelionLaserBank::Low, ELaserBank::Low) && IsSame(EPerihelionLaserBank::Wing, ELaserBank::Wing) && IsSame(EPerihelionLaserBank::Upper, ELaserBank::Upper) && IsSame(EPerihelionLaserBank::Gaps, ELaserBank::Gaps) &&
+						  static_cast<int32>(ELaserBank::Gaps) + 1 == LaserBankCount,
+			"EPerihelionLaserBank mirrors ELaserBank.");
 
 		/** Holds a value where the command sets it. */
 		template <typename TValue> void Hold(TOptional<TValue>& Held, const TOptional<TValue>& Value)

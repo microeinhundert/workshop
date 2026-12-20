@@ -90,6 +90,7 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetFixtures.Command.Fixtures[].Parameters.Shutter"), 0.0, 1.0),
 
 				Ranged(TEXT("SetLasers.Command.Lasers[].Index"), 0.0, LaserProjectorCount - 1.0),
+				Ranged(TEXT("SetLasers.Command.Lasers[].Gap"), 0.0, Backdrop::GapCount - 1.0),
 				Wrapped(TEXT("SetLasers.Command.Lasers[].Parameters.Phase")),
 				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Level"), 0.0, 1.0),
 				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.CueLevel"), 0.0, 1.0),
