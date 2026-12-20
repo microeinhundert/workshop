@@ -106,7 +106,6 @@ static TArray<FExpectedTexture> ExpectedTextures()
 		{WeaveRelief, {256, 256}, TC_Normalmap},
 		{Perforation, {128, 128}, TC_Grayscale},
 		{PerforationRelief, {128, 128}, TC_Normalmap},
-		{LedDiode, {64, 64}, TC_Grayscale},
 		{LedModule, {512, 512}, TC_Grayscale},
 	};
 }
@@ -310,10 +309,6 @@ void FSurfaceMaterialsSpec::Define()
 		}
 	});
 
-	It(TEXT("lights a quarter of each diode's pitch, so each diode shines four times the wall's luminance"), [this]() {
-		TestNearlyEqual(TEXT("The diode's fill"), Perihelion::SurfaceTextures::LedDiodeFill(), 0.25, 0.03);
-	});
-
 	It(TEXT("gives every material a base colour and metal a real material has: a metal reflects half its light or more, a dielectric between charcoal's 2% and fresh snow's 90%"), [this]() {
 		for (const FExpectedMaterial& Expected : Expected())
 		{
@@ -352,68 +347,90 @@ void FSurfaceMaterialsSpec::Define()
 		}
 	});
 
-	It(TEXT("maps every LED panel of the canvas, the wall's, the wings', the rail's and the battens', onto one picture at its cells' places in the plan, with its diodes on its own frame"), [this]() {
-		// The materials of the canvas's panels: the wall, its wings and the rail's screen share the first, the battens' ribbons the second.
-		const TCHAR* const Panels[] = {Perihelion::StageAssets::LedMaterial, Perihelion::StageAssets::RibbonMaterial};
-		TOptional<FString> CanvasCode;
-		TOptional<TArray<FString>> CanvasPlacement;
+	It(TEXT("binds every LED wall surface, the wall's, the wings', the booth's, the rail's and the battens', to one material with one set of parameters"), [this]() {
+		using namespace Perihelion;
 
-		for (const TCHAR* const Name : Panels)
+		const UMaterialInterface* const Led = Load(StageAssets::LedMaterial);
+
+		if (!TestNotNull(TEXT("The LED material"), Led))
 		{
-			const UMaterialInterface* const Panel = Load(Name);
-			const UMaterial* const Material = Panel ? Panel->GetMaterial() : nullptr;
+			return;
+		}
 
-			if (!TestNotNull(Name, Material))
-			{
-				continue;
-			}
+		TArray<FPlanMesh> Meshes = VenueMeshes::Catalogue();
+		const TCHAR* const Surfaces[] = {Perihelion::StageAssets::ScreensMesh, Perihelion::StageAssets::RailScreenMesh, Perihelion::StageAssets::BattenScreenMesh};
 
-			const UMaterialExpressionTextureSampleParameter2D* const Diode = FindSample(*Material, TEXT("Diode"));
-			const UMaterialExpressionCustom* const Content = FindCustom(*Material, TEXT("LedContent"));
-
-			if (!TestNotNull(*FString::Printf(TEXT("%s's diode sample"), Name), Diode) || !TestNotNull(*FString::Printf(TEXT("%s's content"), Name), Content))
-			{
-				continue;
-			}
-
-			const TSet<UMaterialExpression*> DiodeInputs = Upstream(Diode->Coordinates);
-			TestTrue(*FString::Printf(TEXT("%s lays its diodes on the mesh's own position"), Name), AnyOf<UMaterialExpressionLocalPosition>(DiodeInputs));
-			TestFalse(*FString::Printf(TEXT("%s does not lay its diodes on the world"), Name), AnyOf<UMaterialExpressionWorldPosition>(DiodeInputs));
-
-			const FCustomInput* const Point = Content->Inputs.FindByPredicate([](const FCustomInput& Input) {
-				return Input.InputName == TEXT("Point");
+		for (const TCHAR* const Surface : Surfaces)
+		{
+			const FPlanMesh* const Mesh = Meshes.FindByPredicate([Surface](const FPlanMesh& Candidate) {
+				return Candidate.Name == Surface;
 			});
 
-			if (!TestNotNull(*FString::Printf(TEXT("%s's content point"), Name), Point))
+			// The screens' first slot is the wall's, the wings' and the booth's panels; its others are strips, spine and canopy, other fixture classes.
+			if (!TestNotNull(Surface, Mesh) || !TestFalse(*FString::Printf(TEXT("%s has slots"), Surface), Mesh->Slots.IsEmpty()))
 			{
 				continue;
 			}
 
-			// A panel's place on the canvas is where its cell is in the world, never its own coordinates, which would repeat or mirror the picture on every panel.
-			const TSet<UMaterialExpression*> PointInputs = Upstream(Point->Input);
-			TestTrue(*FString::Printf(TEXT("%s samples the canvas where its cell is in the world"), Name), AnyOf<UMaterialExpressionWorldPosition>(PointInputs));
-			TestFalse(*FString::Printf(TEXT("%s does not place the picture by its own coordinates"), Name), AnyOf<UMaterialExpressionTextureCoordinate>(PointInputs));
+			const UMaterialInterface* const Bound = Load(Mesh->Slots[0].Material);
 
-			// Every panel computes the same picture from the same projection of its cell's place, so where two panels meet in a frontal view they show the same light.
-			TArray<FString> Placement;
-
-			for (const UMaterialExpression* const Expression : PointInputs)
+			if (!TestNotNull(*FString::Printf(TEXT("%s's LED material"), Surface), Bound))
 			{
-				Placement.Add(Expression->GetClass()->GetName());
+				continue;
 			}
-			Placement.Sort();
 
-			if (CanvasCode.IsSet())
+			TestTrue(*FString::Printf(TEXT("%s draws with the wall's material"), Surface), Bound->GetMaterial() == Led->GetMaterial());
+
+			// An instance standing in for the wall's material until the mesh binds it changes nothing of it.
+			if (const UMaterialInstance* const Instance = Cast<UMaterialInstance>(Bound))
 			{
-				TestEqual(*FString::Printf(TEXT("%s draws the canvas's picture"), Name), Content->Code, CanvasCode.GetValue());
-				TestEqual(*FString::Printf(TEXT("%s places its cells as the wall does"), Name), Placement, CanvasPlacement.GetValue());
-			}
-			else
-			{
-				CanvasCode = Content->Code;
-				CanvasPlacement = MoveTemp(Placement);
+				TestTrue(*FString::Printf(TEXT("%s's parent is the wall's material"), Surface), Instance->Parent == Led);
+				TestTrue(*FString::Printf(TEXT("%s overrides no parameter"), Surface), Instance->ScalarParameterValues.IsEmpty() && Instance->VectorParameterValues.IsEmpty() && Instance->TextureParameterValues.IsEmpty());
 			}
 		}
+	});
+
+	It(TEXT("lays the wall's diodes at the design's 43 a metre on the panel's own frame, and samples the picture where each diode sits in the plan, so the canvas runs on across every panel"), [this]() {
+		const UMaterialInterface* const Led = Load(Perihelion::StageAssets::LedMaterial);
+		const UMaterial* const Material = Led ? Led->GetMaterial() : nullptr;
+
+		if (!TestNotNull(TEXT("The LED material"), Material))
+		{
+			return;
+		}
+
+		float Pitch = 0.0f;
+		TestTrue(TEXT("The wall has a diode pitch"), Led->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("DiodePitch")), Pitch));
+		TestNearlyEqual(TEXT("The diode pitch, metres"), static_cast<double>(Pitch), 1.0 / 43.0, 1.0e-5);
+
+		const UMaterialExpressionCustom* const Diodes = FindCustom(*Material, TEXT("Diodes"));
+		const UMaterialExpressionCustom* const Content = FindCustom(*Material, TEXT("LedContent"));
+
+		if (!TestNotNull(TEXT("The diodes"), Diodes) || !TestNotNull(TEXT("The content"), Content))
+		{
+			return;
+		}
+
+		const FCustomInput* const Cell = Diodes->Inputs.FindByPredicate([](const FCustomInput& Input) {
+			return Input.InputName == TEXT("Cell");
+		});
+		const FCustomInput* const Point = Content->Inputs.FindByPredicate([](const FCustomInput& Input) {
+			return Input.InputName == TEXT("Point");
+		});
+
+		if (!TestNotNull(TEXT("The diodes' cell"), Cell) || !TestNotNull(TEXT("The content's point"), Point))
+		{
+			return;
+		}
+
+		const TSet<UMaterialExpression*> CellInputs = Upstream(Cell->Input);
+		TestTrue(TEXT("The diodes are laid on the mesh's own position"), AnyOf<UMaterialExpressionLocalPosition>(CellInputs));
+		TestFalse(TEXT("The diodes are not laid on the world"), AnyOf<UMaterialExpressionWorldPosition>(CellInputs));
+
+		// A panel's place on the canvas is where its cell is in the world, never its own coordinates, which would repeat or mirror the picture on every panel.
+		const TSet<UMaterialExpression*> PointInputs = Upstream(Point->Input);
+		TestTrue(TEXT("The picture is sampled where the cell is in the world"), AnyOf<UMaterialExpressionWorldPosition>(PointInputs));
+		TestFalse(TEXT("The picture is not placed by the panel's own coordinates"), AnyOf<UMaterialExpressionTextureCoordinate>(PointInputs));
 	});
 }
 

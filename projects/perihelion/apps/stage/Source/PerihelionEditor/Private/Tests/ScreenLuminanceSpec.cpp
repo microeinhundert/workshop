@@ -14,14 +14,14 @@ void FScreenLuminanceSpec::Define()
 {
 	using namespace Perihelion;
 
-	It(TEXT("rates the LED wall as a touring panel, 1,000 to 2,000 nits at full white"), [this]() {
-		TestTrue(TEXT("The wall's full white"), ScreenLuminance::LedWall >= 1000.0f && ScreenLuminance::LedWall <= 2000.0f);
+	It(TEXT("rates the LED wall as a coarse-pitch creative LED panel, 3,000 to 6,000 nits at full white"), [this]() {
+		TestTrue(TEXT("The wall's full white"), ScreenLuminance::LedWall >= 3000.0f && ScreenLuminance::LedWall <= 6000.0f);
 	});
 
-	It(TEXT("runs the wall indoors at 150 to 600 nits, as an arena show does"), [this]() {
+	It(TEXT("runs the wall at the show at 300 to 1,000 nits, as an arena show's video operator does against its rig"), [this]() {
 		const double Indoors = ScreenLuminance::LedWall * ShowParameters::WallLevelIndoors;
 
-		TestTrue(FString::Printf(TEXT("The wall indoors shines %.0f nits"), Indoors), Indoors >= 150.0 && Indoors <= 600.0);
+		TestTrue(FString::Printf(TEXT("The wall indoors shines %.0f nits"), Indoors), Indoors >= 300.0 && Indoors <= 1000.0);
 		TestEqual(TEXT("The collection starts at the indoor level"), ShowParameters::DefaultScalar(ShowParameters::WallLevel), static_cast<float>(ShowParameters::WallLevelIndoors));
 	});
 

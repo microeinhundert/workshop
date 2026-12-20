@@ -23,6 +23,34 @@ float StageResolvedCos(float Phase, float PhaseFootprint)
 	return cos(Phase) * PerihelionResolved(PhaseFootprint / (2.0 * PI));
 }
 
+// A coarse LED panel's diodes: each channel's light relative to the panel's mean, so a cell's light averages to 1. Each diode is a hot die imaged in its small lens, which flares out around
+// it, with the red, green and blue dies a little apart; between the diodes is the dark carrier. `Cell` is the point in pitches from the grid's origin and `Footprint` the pitches one pixel
+// spans: the dots widen to the pixel, which keeps each one's light, and merge to their mean as the pixel grows past the pitch, the light a camera's pixel gathers there. Lengths in metres.
+float3 StageDiodes(float2 Cell, float Footprint, float Pitch, float CoreRadius, float FlareRadius, float DieSpacing)
+{
+	// Most of a diode's light comes through as the die's image; the rest the lens spreads into a flare.
+	const float CoreShare = 0.72;
+	const float2 Offset = (frac(Cell) - 0.5) * Pitch;
+	const float PixelVariance = Square(Footprint * Pitch) / 12.0;
+	const float CoreVariance = Square(CoreRadius) + PixelVariance;
+	const float FlareVariance = Square(FlareRadius) + PixelVariance;
+	const float CellArea = Square(Pitch);
+
+	// The dies of a three-in-one package at the corners of a triangle: red and green below, blue above.
+	const float2 Dies[3] = {float2(-0.5, 0.289), float2(0.5, 0.289), float2(0.0, -0.577)};
+	float3 Light;
+
+	for (int Channel = 0; Channel < 3; ++Channel)
+	{
+		const float Distance = dot(Offset - Dies[Channel] * DieSpacing, Offset - Dies[Channel] * DieSpacing);
+		const float Core = exp(-0.5 * Distance / CoreVariance) / (2.0 * PI * CoreVariance);
+		const float Flare = exp(-0.5 * Distance / FlareVariance) / (2.0 * PI * FlareVariance);
+		Light[Channel] = CellArea * (CoreShare * Core + (1.0 - CoreShare) * Flare);
+	}
+
+	return lerp(Light, 1.0, smoothstep(0.35, 1.0, Footprint));
+}
+
 // The corona's measures at a point, in the look's units: its noise fields and the signed distance outside its ragged rim.
 struct FStageCorona
 {

@@ -91,12 +91,6 @@ namespace Perihelion::SurfaceTextures
 	/** The hole pitches across a perforation tile, in a staggered pattern. */
 	inline constexpr double PerforationCells = 2.0;
 
-	/** One diode, one channel: its light at each point of its pitch. */
-	inline constexpr const TCHAR* LedDiode = TEXT("T_LedDiode");
-
-	/** The share of a diode's pitch its emitter covers, the light the diode texture holds on average (`LedDiodeFill`). */
-	double LedDiodeFill();
-
 	/** One LED panel, one channel: its seams. */
 	inline constexpr const TCHAR* LedModule = TEXT("T_LedModule");
 

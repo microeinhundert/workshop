@@ -10,11 +10,11 @@
 namespace Perihelion::ScreenLuminance
 {
 	/**
-	 * The LED canvas at full white with the master at 1: the wall, its wings, the rail and the booth's screen are touring 2.8 mm black-face panels (the class of ROE Visual's Black Pearl BP2V2:
-	 * 2.84 mm pitch, 500 mm panels, 1,500 nits calibrated), and the battens' open-frame ribbons, though rated for daylight, are calibrated down to the same white, so the picture keeps its level
-	 * across them. Indoors the desk runs the canvas at `ShowParameters::WallLevelIndoors` of this.
+	 * The LED wall at full white with the master at 1, every LED wall surface alike: a coarse-pitch creative LED panel with diodes you can see (the class of outdoor-rated creative and mesh
+	 * panels at 20 to 30 mm pitch, 4,500 to 6,000 nits), 43 diodes a metre, so each diode's package puts out about 5,000 × (1/43 m)² ≈ 2.7 candela at full white. Indoors the desk runs it at
+	 * `ShowParameters::WallLevelIndoors` of this.
 	 */
-	inline constexpr float LedWall = 1500.0f;
+	inline constexpr float LedWall = 5000.0f;
 
 	/**
 	 * The edge lights and the strips at full white: RGB pixel tape in a silicone diffuser (the class of neon-flex pixel tubes, 60 pixels a metre, about 600 lumens a metre through a 16 mm face):

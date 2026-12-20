@@ -78,10 +78,10 @@ namespace Perihelion::ShowParameters
 	inline constexpr double FlameAgeWhenOut = -1.0;
 
 	/**
-	 * The wall's master level indoors: a fifth of a touring panel's rated white, about 300 nits, the level a wall runs at in a dark arena so it does not wash out the camera's blacks and the
-	 * performers in front of it.
+	 * The wall's master level at the show: 12% of its panels' outdoor-rated white, 600 nits, where a video operator sets a wall against a rig of flagship heads in haze, its picture readable and
+	 * saturated on camera while the beams still read in front of it, and dim enough not to wash out the performers.
 	 */
-	inline constexpr double WallLevelIndoors = 0.2;
+	inline constexpr double WallLevelIndoors = 0.12;
 
 	/** A field's value before the first frame: 1 for the backdrop level, `FlameAgeWhenOut` for the flame age, `WallLevelIndoors` for the wall's level, 0 for the others. */
 	PERIHELION_API float DefaultScalar(const TCHAR* Field);

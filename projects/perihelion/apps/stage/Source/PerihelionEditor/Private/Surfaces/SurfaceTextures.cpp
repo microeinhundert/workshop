@@ -374,23 +374,6 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** The light of one diode at a point of its pitch: an SMD emitter half the pitch across, square with rounded corners, the three dies of its package side by side. */
-		float DiodeLight(const FVector2D Point)
-		{
-			const FVector2D Offset = (Point - FVector2D(0.5)).GetAbs();
-			const double Corner = FVector2D(FMath::Max(Offset.X - 0.17, 0.0), FMath::Max(Offset.Y - 0.17, 0.0)).Size();
-
-			return 1.0f - Step(0.065, 0.085, Corner + FMath::Max(FMath::Min(Offset.X, Offset.Y) - 0.17, 0.0));
-		}
-
-		/** One diode. */
-		FTexturePattern LedDiodePattern()
-		{
-			return {.Name = LedDiode, .Width = 64, .Height = 64, .Content = ETextureContent::Mask, .Value = [](const FVector2D Point) {
-				return FLinearColor(DiodeLight(Point), 0.0f, 0.0f, 1.0f);
-			}};
-		}
-
 		/** One 500 mm panel: 1 over its face, falling to 0 in the 0.6 mm seam between panels. */
 		FTexturePattern LedModulePattern()
 		{
@@ -398,22 +381,6 @@ namespace Perihelion::SurfaceTextures
 				return FLinearColor(Step(0.15, 0.45, EdgeDistance(Point, FVector2D(500.0))), 0.0f, 0.0f, 1.0f);
 			}};
 		}
-	}
-
-	double LedDiodeFill()
-	{
-		constexpr int32 Points = 256;
-		double Sum = 0.0;
-
-		for (int32 Y = 0; Y < Points; ++Y)
-		{
-			for (int32 X = 0; X < Points; ++X)
-			{
-				Sum += DiodeLight(FVector2D((X + 0.5) / Points, (Y + 0.5) / Points));
-			}
-		}
-
-		return Sum / (Points * Points);
 	}
 
 	TArray<FTexturePattern> Patterns()
@@ -435,7 +402,6 @@ namespace Perihelion::SurfaceTextures
 			WeaveReliefPattern(),
 			PerforationPattern(),
 			PerforationReliefPattern(),
-			LedDiodePattern(),
 			LedModulePattern(),
 		};
 	}
