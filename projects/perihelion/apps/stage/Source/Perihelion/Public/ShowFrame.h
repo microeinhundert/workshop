@@ -232,6 +232,79 @@ namespace Perihelion
 		double Elapsed = 0.0;
 	};
 
+	// The effect devices' channels (package X's block; the stage actor's branch reconciles it with the wire). Every device is its real unit: a CO2 jet, a propane flame unit, a cold-spark
+	// fountain, each with its desk's safety channel and its fire channel. What each can do and its timing are its personality's (`EffectDevices.h`).
+
+	/** The spark machines at the flame units' places, one beside each unit. */
+	inline constexpr int32 SparkMachineCount = FlameUnitCount;
+
+	/** The last firing of an effect device's valve, as the desk fired it: the device's state is a pure function of it, so a held moment shows what a played one does. */
+	struct FDeviceShot
+	{
+		/** Whether the device has fired since the show began; while it has not, the rest is ignored. */
+		bool bHasFired = false;
+
+		/** The seconds since the valve opened, 0 or more. */
+		double SinceFiredSeconds = 0.0;
+
+		/** How long the valve stays open, seconds. */
+		double DurationSeconds = 0.0;
+	};
+
+	/** One CO2 jet's channels: its safety channel and its valve. */
+	struct FCo2JetState
+	{
+		/** Whether the safety channel enables the jet: a disabled jet ignores its valve. */
+		bool bIsArmed = false;
+
+		/** The valve's last opening. */
+		FDeviceShot Shot;
+	};
+
+	/** One flame unit's channels: its safety channel, its flame valve and its big-flame valve. */
+	struct FFlameUnitState
+	{
+		/** Whether the safety channel enables the unit: a disabled unit ignores its valves. */
+		bool bIsArmed = false;
+
+		/** The flame valve's last opening. */
+		FDeviceShot Shot;
+
+		/** Whether the big-flame valve adds the aerosol's liquid fuel to the gas, for the personality's taller flame. */
+		bool bIsBigFlame = false;
+	};
+
+	/** One cold-spark fountain's channels: its safety channel, its fire channel, its height and its granule feed. */
+	struct FSparkMachineState
+	{
+		/** Whether the safety channel enables the machine: a disabled machine ignores its fire channel. */
+		bool bIsArmed = false;
+
+		/** The fire channel's last opening. */
+		FDeviceShot Shot;
+
+		/** How high the fountain throws, metres, within the personality's range. */
+		double HeightMetres = 3.0;
+
+		/** The granule feed, 0 to 1 of the machine's fullest stream. */
+		double Density = 1.0;
+	};
+
+	/** Every effect device on the apron, in `PropsLayout`'s order of their places: the jets as `PropsLayout::Co2Nozzles`, the flame units and the spark machines as `PropsLayout::PyroJets`. */
+	struct FEffectDevicesState
+	{
+		/** The CO2 jets, the audience's left (x < 0) first, each side from the centre out. */
+		TStaticArray<FCo2JetState, JetCount> Co2Jets;
+
+		/** The flame units, the audience's left (x < 0) first, each side from the centre out. */
+		TStaticArray<FFlameUnitState, FlameUnitCount> FlameUnits;
+
+		/** The spark machines, one beside each flame unit, in the units' order. */
+		TStaticArray<FSparkMachineState, SparkMachineCount> SparkMachines;
+	};
+
+	// End of package X's block.
+
 	/** The special effects. */
 	struct FEffectsState
 	{
@@ -249,6 +322,9 @@ namespace Perihelion
 
 		/** Which jets blast, bit j for jet j: 0 to 2 on the audience's left from the centre out, 3 to 5 on the right: all six in act 4, the two nearest the centre in act 5. */
 		uint8 JetMask = 0;
+
+		/** The effect devices' channels, which the cues above program in the built-in show (`EffectDevices::Program`) and a desk sets directly (package X). */
+		FEffectDevicesState Devices;
 	};
 
 	/** The show's state beside the rig: the clock, the palette, the cue, the screens, the effects and the baffles. */

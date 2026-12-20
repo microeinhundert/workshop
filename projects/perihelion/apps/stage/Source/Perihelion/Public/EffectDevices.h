@@ -1,0 +1,267 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "ShowFrame.h"
+
+/**
+ * The effect devices on the apron, each modelled as its real unit: a CO2 jet, a propane flame unit and a cold-spark fountain. A personality holds the unit's published numbers (with their
+ * sources) and the physics the stage takes from them; the model turns a device's channels (`FCo2JetState`, `FFlameUnitState`, `FSparkMachineState`) into what it does at that moment, as a pure
+ * function of its last shot. Lengths are metres, times seconds, light in candela, lumens and kelvin.
+ */
+namespace Perihelion::EffectDevices
+{
+	/**
+	 * A CO2 jet: the class of the MagicFX CO2 Jet and PsyCO2Jet. Liquid CO2 from a dip-tube cylinder (57 bar, its vapour pressure at 20 °C) flashes through the nozzle into a dense white plume
+	 * of dry-ice snow and condensed water that shoots up, slows as it entrains the air, spreads, and sinks back as cold, heavy fog before it thins away.
+	 * - Effect height "up to 8 m (depending on humidity)", liquid CO2 "up to 0.5 kg/s" (Thomann's data for the MagicFX CO2 Jet I, thomann.co.uk/magic_fx_co2_jet_i.htm, read 2026-12-20).
+	 * - A safety DMX address that enables the jet only between 100 and 155 (MagicFX PsyCO2Jet user manual, section 1.7), modelled as `FCo2JetState::bIsArmed`.
+	 * The exit speed, the plume's growth, its extinction and how fast it thins are estimates from the physics of a turbulent jet (its width grows with distance and its concentration falls with it),
+	 * set so the plume reaches the indoor height and reads as dense as a jet seen at arena shows; no manufacturer publishes them.
+	 */
+	struct FCo2JetPersonality
+	{
+		/** How high the plume reaches indoors, metres: the published 8 m less the hall's warmth and dryness. */
+		double PlumeHeightMetres = 0.0;
+
+		/** The speed the snow and vapour leave the nozzle, metres a second. */
+		double ExitSpeed = 0.0;
+
+		/** How fast the air slows the plume, per second: the entrainment of a turbulent jet as a linear drag, so the plume reaches `ExitSpeed / Drag`. */
+		double Drag = 0.0;
+
+		/** How fast the cold, heavy fog sinks once the jet has spent its push, metres a second squared: gravity times the share by which the fog outweighs the air. */
+		double Sinking = 0.0;
+
+		/** The plume's radius at the nozzle and once it hangs, metres. */
+		double NozzleRadiusMetres = 0.0;
+		double HangingRadiusMetres = 0.0;
+
+		/** The plume's extinction at the nozzle, per metre: nearly opaque white. */
+		double NozzleExtinction = 0.0;
+
+		/** How long the fog takes to thin to a third once mixed, seconds: the snow sublimes and the droplets evaporate. */
+		double ThinningSeconds = 0.0;
+
+		/** How long a puff of fog lives from the nozzle until it has thinned away, seconds. */
+		double LingerSeconds = 0.0;
+
+		/** The nozzle's outlet over its foot, metres. */
+		double OutletHeightMetres = 0.0;
+	};
+
+	/** The CO2 jets of the design. */
+	inline constexpr FCo2JetPersonality Co2Jet = {
+		.PlumeHeightMetres = 7.0,
+		.ExitSpeed = 40.0,
+		.Drag = 40.0 / 7.0,
+		.Sinking = 1.6,
+		.NozzleRadiusMetres = 0.07,
+		.HangingRadiusMetres = 1.4,
+		.NozzleExtinction = 8.0,
+		.ThinningSeconds = 2.5,
+		.LingerSeconds = 4.5,
+		.OutletHeightMetres = 0.341,
+	};
+
+	/**
+	 * A flame unit: the class of the MagicFX Stage Flame and the Galaxis G-Flame, a propane flame projector. The flame valve fires a column of burning gas whose sooty body glows by its
+	 * temperature; a second valve adds the aerosol's liquid fuel for the big flame.
+	 * - Flame height "approximately" 4 m on the gas bottle and 6 m in big-flame mode, one DMX address as the safety channel (enabled between 40 % and 60 %), one for the flame and one for the big
+	 *   flame (MagicFX Stage Flame manual, v1.0, "DMX settings" and the flame-height table).
+	 * - The flame dies shortly after the valves close (SpecialFX Australia's G-Flame data sheet); a desk fires shots of 0.1 to 1 s (Finale 3D's G-Flame and Flamaniac firing data).
+	 * The soot's temperature and emissivity are those of a luminous hydrocarbon diffusion flame (about 1,650 K, an emissivity near one half for a column a metre thick); the column's diameter is
+	 * read from footage of the class. The light it throws is its glowing surface's: `FlameAt`.
+	 */
+	struct FFlameUnitPersonality
+	{
+		/** The flame's height on the gas alone, and with the big-flame valve open, metres. */
+		double HeightMetres = 0.0;
+		double BigFlameHeightMetres = 0.0;
+
+		/** The column's mean diameter, metres. */
+		double DiameterMetres = 0.0;
+
+		/** How fast the air slows the burning gas, per second: the gas leaves at its height times this and stands that high (`FlameSpeedFor`). */
+		double Drag = 0.0;
+
+		/** How long the flame takes to reach its height once the valve opens, seconds. */
+		double RiseSeconds = 0.0;
+
+		/** How long it takes to die once the valve closes, seconds. */
+		double DieSeconds = 0.0;
+
+		/** The shortest flame the valve gives, seconds: a shorter shot burns this long. */
+		double MinimumBurnSeconds = 0.0;
+
+		/** The glowing soot's temperature where the body burns hottest, and at the tips as the flame breaks up, kelvin. */
+		double SootKelvin = 0.0;
+		double TipKelvin = 0.0;
+
+		/** The soot's emissivity through the column. */
+		double Emissivity = 0.0;
+
+		/** The luminance of the blue, premixed foot just over the nozzle, candela per square metre. */
+		double FootLuminance = 0.0;
+
+		/** How long the heat shimmer hangs over the spent flame, seconds. */
+		double ShimmerSeconds = 0.0;
+
+		/** The burner's outlet over the unit's centre, metres. */
+		double OutletHeightMetres = 0.0;
+	};
+
+	/** The flame units of the design. */
+	inline constexpr FFlameUnitPersonality FlameUnit = {
+		.HeightMetres = 4.0,
+		.BigFlameHeightMetres = 6.0,
+		.DiameterMetres = 0.8,
+		.Drag = 3.0,
+		.RiseSeconds = 0.19,
+		.DieSeconds = 0.45,
+		.MinimumBurnSeconds = 0.1,
+		.SootKelvin = 1650.0,
+		.TipKelvin = 1250.0,
+		.Emissivity = 0.5,
+		.FootLuminance = 400.0,
+		.ShimmerSeconds = 1.2,
+		.OutletHeightMetres = 0.21,
+	};
+
+	/**
+	 * A cold-spark fountain: the class of the Showven Sparkular. A heater ignites granules of a metal alloy and a blower throws them up: thousands of tiny incandescent grains, too small to burn
+	 * what they touch, that cool from white-yellow to orange as they fly, slowed by the air, and fall back.
+	 * - Fountain height 2.0 to 5.0 m with the large granules (HC8200 LARGE), 500 W, DMX start and stop at any time, a 200 g bag lasting 10 to 20 min by height (Showven, "Sparkular
+	 *   specifications" and "Consumable HC8200").
+	 * The grains' size and temperatures are estimates (a titanium alloy powder of about 0.3 mm, burning white-hot and cooling to a dull orange over its flight); the drag is that of such a grain.
+	 */
+	struct FSparkMachinePersonality
+	{
+		/** The fountain's lowest and highest throw, metres. */
+		double MinimumHeightMetres = 0.0;
+		double MaximumHeightMetres = 0.0;
+
+		/** The granules burnt at the highest throw, grams a second: a 200 g bag in 10 minutes. */
+		double FeedGramsPerSecond = 0.0;
+
+		/** One granule's mass, grams, and diameter, metres. */
+		double GranuleGrams = 0.0;
+		double GranuleDiameterMetres = 0.0;
+
+		/** How fast the air slows a granule, per second: its terminal speed is gravity over this. */
+		double Drag = 0.0;
+
+		/** How long the longest-lived granule glows, seconds, and the share of that the shortest-lived one does: granules burn out evenly between the two. */
+		double GlowSeconds = 0.0;
+		double ShortestGlowShare = 0.0;
+
+		/** A granule's temperature as it leaves the nozzle and as it fades out, kelvin. */
+		double NozzleKelvin = 0.0;
+		double FadingKelvin = 0.0;
+
+		/** A granule's emissivity. */
+		double Emissivity = 0.0;
+
+		/** The nozzle's outlet over the unit's centre, metres. */
+		double OutletHeightMetres = 0.0;
+	};
+
+	/** The spark machines of the design. */
+	inline constexpr FSparkMachinePersonality SparkMachine = {
+		.MinimumHeightMetres = 2.0,
+		.MaximumHeightMetres = 5.0,
+		.FeedGramsPerSecond = 200.0 / 600.0,
+		.GranuleGrams = 6.4e-5,
+		.GranuleDiameterMetres = 3.0e-4,
+		.Drag = 1.6,
+		.GlowSeconds = 2.4,
+		.ShortestGlowShare = 0.65,
+		.NozzleKelvin = 2200.0,
+		.FadingKelvin = 1300.0,
+		.Emissivity = 0.8,
+		.OutletHeightMetres = 0.21,
+	};
+
+	/** The camera's shutter the effects' streaks are drawn for, seconds: the Views' 1/125 s (`ImagePart`). */
+	inline constexpr double ShutterSeconds = 1.0 / 125.0;
+
+	/** The luminance of a black body at a temperature, candela per square metre: Planck's law weighted by the eye's photopic response. */
+	PERIHELION_API double BlackBodyLuminance(double Kelvin);
+
+	/** The colour of a black body at a temperature, linear, scaled so its luminance is one candela per square metre: a material multiplies it by the luminance it emits. */
+	PERIHELION_API FLinearColor BlackBodyColor(double Kelvin);
+
+	/** Whether a shot's valve is open at its moment: not before it fired, not after it closed and never while the device is disarmed. */
+	PERIHELION_API bool IsValveOpen(const FDeviceShot& Shot, bool bIsArmed);
+
+	/** What a flame unit's flame does at a moment. */
+	struct FFlameBurn
+	{
+		/** How far the flame stands, 0 (out) to 1 (its full height). */
+		double Level = 0.0;
+
+		/** Its height above the outlet, metres. */
+		double HeightMetres = 0.0;
+
+		/** The luminous flux its glowing body throws, lumens. */
+		double LuminousFlux = 0.0;
+	};
+
+	/** A flame unit's flame at its shot's moment: it rises over `RiseSeconds`, stands while the valve is open (at least `MinimumBurnSeconds`), and dies over `DieSeconds`. */
+	PERIHELION_API FFlameBurn FlameAt(const FFlameUnitState& Unit);
+
+	/** The speed a flame unit's gas leaves the burner at for its flame to stand at a height, metres a second. */
+	PERIHELION_API double FlameSpeedFor(double HeightMetres);
+
+	/** The speed a spark machine throws its granules at to reach a height against the air's drag, metres a second. */
+	PERIHELION_API double LaunchSpeedFor(double HeightMetres);
+
+	/** How many granules a spark machine throws a second at its height and feed while it fires. */
+	PERIHELION_API double GranuleRate(const FSparkMachineState& Machine);
+
+	/** The luminous flux a spark machine's fountain throws once it is full, lumens: every granule in the air, each glowing by its temperature along its flight. */
+	PERIHELION_API double FountainFlux(const FSparkMachineState& Machine);
+
+	/** The luminous flux a spark machine's fountain throws at its shot's moment, lumens: it fills as granules join the air and fades as the last of them burn out. */
+	PERIHELION_API double FountainFluxAt(const FSparkMachineState& Machine);
+
+	/** How long after its shot a device still shows something, seconds: the valve's time and what lingers after it (the fog, the dying flame and its shimmer, the falling granules). */
+	PERIHELION_API double Co2VisibleSeconds(const FDeviceShot& Shot);
+	PERIHELION_API double FlameVisibleSeconds(const FDeviceShot& Shot);
+	PERIHELION_API double SparksVisibleSeconds(const FDeviceShot& Shot);
+
+	/**
+	 * The built-in show's program for the devices, from the score's cues: the jets of the blast (`BlastJets`, bit j for jet j) blast 2 s of every blast, every flame unit fires 0.55 s at a
+	 * flame burst (the fireball of the design, rising in .19 s and dying by 1.06 s), and every spark machine throws 0.5 s at full height with it. A device is armed while its cue runs; its
+	 * last shot stays its last shot after the cue ends, so what it threw keeps flying and fading.
+	 */
+	PERIHELION_API FEffectDevicesState Program(const FEffectsState& Cues, uint8 BlastJets);
+
+	/** The Niagara systems and materials the Generator writes for the devices. */
+	inline constexpr const TCHAR* Co2JetSystem = TEXT("NS_Co2Jet");
+	inline constexpr const TCHAR* FlameUnitSystem = TEXT("NS_FlameUnit");
+	inline constexpr const TCHAR* SparkFountainSystem = TEXT("NS_SparkFountain");
+	inline constexpr const TCHAR* Co2FogMaterial = TEXT("M_Co2Fog");
+	inline constexpr const TCHAR* FlameMaterial = TEXT("M_Flame");
+	inline constexpr const TCHAR* HeatShimmerMaterial = TEXT("M_HeatShimmer");
+	inline constexpr const TCHAR* SparkMaterial = TEXT("M_Spark");
+	inline constexpr const TCHAR* FlameNoiseTexture = TEXT("T_FlameNoise");
+	inline constexpr const TCHAR* ShimmerReliefTexture = TEXT("T_HeatShimmer");
+
+	/** The package of a generated Niagara system, `/Game/Generated/Effects/<Name>`. */
+	PERIHELION_API FString SystemPath(FStringView Name);
+
+	/** The systems' user parameters, which the stage sets from the model as a device's channels change. */
+	namespace SystemParameters
+	{
+		/** How long the shot's valve stays open, seconds. */
+		inline constexpr const TCHAR* ValveSeconds = TEXT("User.ValveSeconds");
+
+		/** A flame's rise speed, metres a second, which sets its height. */
+		inline constexpr const TCHAR* FlameSpeed = TEXT("User.FlameSpeed");
+
+		/** A fountain's launch speed, metres a second, and its granules a second. */
+		inline constexpr const TCHAR* LaunchSpeed = TEXT("User.LaunchSpeed");
+		inline constexpr const TCHAR* GranuleRate = TEXT("User.GranuleRate");
+	}
+}

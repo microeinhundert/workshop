@@ -2,102 +2,273 @@
 
 #include "Bench/PartTiming.h"
 #include "Components/PointLightComponent.h"
+#include "NiagaraComponent.h"
+#include "NiagaraSystem.h"
 
+#include "EffectDevices.h"
 #include "PropsLayout.h"
-#include "ShowFrame.h"
+#include "StageAssets.h"
 #include "StageSpace.h"
 
 namespace
 {
 	using namespace Perihelion;
 
-	/** The fireball's centre over its flame unit, metres: a column of flame about five metres tall. */
-	constexpr double FireballHeight = 2.5;
+	/** A flame's light as a source: a capsule as wide as the column, metres, glowing at the soot's temperature. */
+	constexpr double FlameLightRadius = 0.4;
 
-	/** The fireball's luminous flux at its height, lumens: a propane burst lights the front of the hall like a bank of wash lights. */
-	constexpr double FireballFlux = 60000.0;
+	/** A fountain's light: a ball in the middle of its spray, metres over the outlet, as wide as the spray. */
+	constexpr double SparkLightHeight = 1.8;
+	constexpr double SparkLightRadius = 0.7;
+	constexpr float SparkLightKelvin = 1900.0f;
 
-	/** The fireball's colour, kelvin: a propane flame's warm white. */
-	constexpr float FireballTemperature = 1900.0f;
+	/** How far the effects' lights reach, metres: a flame lights the whole hall faintly, a fountain the front of it. */
+	constexpr double FlameLightReach = 60.0;
+	constexpr double SparkLightReach = 25.0;
 
-	/** The fireball's size as a light source, metres: its radius. */
-	constexpr double FireballRadius = 1.2;
-
-	/** How far a fireball lights, metres: the front half of the hall. */
-	constexpr double FireballReach = 45.0;
-}
-
-void UPerihelionEffectsPart::Assemble()
-{
-	for (UPointLightComponent* const Fireball : Fireballs)
+	/** Creates a component of the owner, attached to the part, as the stage builds its pieces. */
+	template <typename TComponent> TComponent& NewPiece(USceneComponent& Part, const FString& Name)
 	{
-		if (Fireball)
-		{
-			Fireball->DestroyComponent();
-		}
-	}
+		AActor& Owner = *Part.GetOwner();
 
-	Fireballs.Reset();
-	AActor& Owner = *GetOwner();
-	int32 Index = 0;
-
-	for (const FVector& Jet : PropsLayout::PyroJets())
-	{
-		const FName Name(*FString::Printf(TEXT("Fireball%d"), Index++));
-
-		if (UObject* const Earlier = StaticFindObjectFast(nullptr, &Owner, Name))
+		if (UObject* const Earlier = StaticFindObjectFast(nullptr, &Owner, *Name))
 		{
 			Earlier->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
 		}
 
-		UPointLightComponent* const Fireball = NewObject<UPointLightComponent>(&Owner, Name);
-		Fireball->CreationMethod = EComponentCreationMethod::Instance;
-		Fireball->SetupAttachment(this);
-		Owner.AddInstanceComponent(Fireball);
-		Fireball->SetMobility(EComponentMobility::Movable);
-		Fireball->SetRelativeLocation(StageSpace::Position(Jet + FVector(0.0, FireballHeight, 0.0)));
-		Fireball->SetIntensityUnits(ELightUnits::Lumens);
-		Fireball->bUseInverseSquaredFalloff = true;
-		Fireball->bUseTemperature = true;
-		Fireball->Temperature = FireballTemperature;
-		Fireball->SourceRadius = static_cast<float>(FireballRadius * StageSpace::CentimetresPerMetre);
-		Fireball->AttenuationRadius = static_cast<float>(FireballReach * StageSpace::CentimetresPerMetre);
-		Fireball->bAllowMegaLights = true;
-		Fireball->CastShadows = false;
-		Fireball->bAffectTranslucentLighting = false;
-		Fireball->SetVisibility(false);
+		TComponent& Piece = *NewObject<TComponent>(&Owner, *Name);
+		Piece.CreationMethod = EComponentCreationMethod::Instance;
+		Piece.SetupAttachment(&Part);
+		Owner.AddInstanceComponent(&Piece);
+		Piece.SetMobility(EComponentMobility::Movable);
 
-		if (Owner.GetWorld())
+		return Piece;
+	}
+
+	void Register(USceneComponent& Piece)
+	{
+		if (Piece.GetOwner()->GetWorld())
 		{
-			Fireball->RegisterComponent();
+			Piece.RegisterComponent();
+		}
+	}
+
+	/** A device's Niagara system, held at the age the stage gives it, drawn from its outlet. */
+	UNiagaraComponent& NewDevice(USceneComponent& Part, const FString& Name, UNiagaraSystem* System, const FVector& Outlet, const int32 Seed)
+	{
+		UNiagaraComponent& Device = NewPiece<UNiagaraComponent>(Part, Name);
+		Device.SetRelativeLocation(StageSpace::Position(Outlet));
+		Device.SetAutoActivate(false);
+		Device.SetAsset(System);
+		Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAgeNoSeek);
+		Device.SetRandomSeedOffset(Seed);
+		Device.SetVisibility(false);
+		Register(Device);
+
+		return Device;
+	}
+
+	UPointLightComponent& NewLight(USceneComponent& Part, const FString& Name, const FVector& Where, const double RadiusMetres, const double ReachMetres)
+	{
+		UPointLightComponent& Light = NewPiece<UPointLightComponent>(Part, Name);
+		Light.SetRelativeLocation(StageSpace::Position(Where));
+		Light.SetIntensityUnits(ELightUnits::Lumens);
+		Light.bUseInverseSquaredFalloff = true;
+		Light.bUseTemperature = true;
+		Light.SourceRadius = static_cast<float>(RadiusMetres * StageSpace::CentimetresPerMetre);
+		Light.AttenuationRadius = static_cast<float>(ReachMetres * StageSpace::CentimetresPerMetre);
+		Light.bAllowMegaLights = true;
+		Light.bAffectTranslucentLighting = false;
+		Light.SetVisibility(false);
+		Register(Light);
+
+		return Light;
+	}
+
+	UNiagaraSystem* LoadSystem(const TCHAR* Name)
+	{
+		return LoadObject<UNiagaraSystem>(nullptr, *StageAssets::ObjectPath(EffectDevices::SystemPath(Name)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+
+	/** Whether a shot still shows something at its moment. */
+	bool Shows(const FDeviceShot& Shot, const double VisibleSeconds)
+	{
+		return Shot.bHasFired && Shot.SinceFiredSeconds >= 0.0 && Shot.SinceFiredSeconds < VisibleSeconds;
+	}
+}
+
+void UPerihelionEffectsPart::Assemble()
+{
+	for (const auto* Pieces : {&Co2Jets, &FlameUnits, &SparkMachines})
+	{
+		for (UNiagaraComponent* const Piece : *Pieces)
+		{
+			if (Piece)
+			{
+				Piece->DestroyComponent();
+			}
+		}
+	}
+
+	for (const auto* Pieces : {&FlameLights, &SparkLights})
+	{
+		for (UPointLightComponent* const Piece : *Pieces)
+		{
+			if (Piece)
+			{
+				Piece->DestroyComponent();
+			}
+		}
+	}
+
+	Co2Jets.Reset();
+	FlameUnits.Reset();
+	SparkMachines.Reset();
+	FlameLights.Reset();
+	SparkLights.Reset();
+	DrawnJets = {};
+	DrawnFlames = {};
+	DrawnSparks = {};
+
+	UNiagaraSystem* const Co2System = LoadSystem(EffectDevices::Co2JetSystem);
+	UNiagaraSystem* const FlameSystem = LoadSystem(EffectDevices::FlameUnitSystem);
+	UNiagaraSystem* const SparkSystem = LoadSystem(EffectDevices::SparkFountainSystem);
+	const TArray<FVector> Nozzles = PropsLayout::Co2Nozzles();
+	const TArray<FVector> Units = PropsLayout::PyroJets();
+
+	for (int32 Jet = 0; Jet < Nozzles.Num(); ++Jet)
+	{
+		Co2Jets.Add(&NewDevice(*this, FString::Printf(TEXT("Co2Jet%d"), Jet), Co2System, Nozzles[Jet] + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0), Jet));
+	}
+
+	for (int32 Unit = 0; Unit < Units.Num(); ++Unit)
+	{
+		const FVector Burner = Units[Unit] + FVector(0.0, EffectDevices::FlameUnit.OutletHeightMetres, 0.0);
+		const FVector Nozzle = Units[Unit] + FVector(0.0, EffectDevices::SparkMachine.OutletHeightMetres, 0.0);
+		Burners[Unit] = Burner;
+		FlameUnits.Add(&NewDevice(*this, FString::Printf(TEXT("FlameUnit%d"), Unit), FlameSystem, Burner, Unit));
+		SparkMachines.Add(&NewDevice(*this, FString::Printf(TEXT("SparkMachine%d"), Unit), SparkSystem, Nozzle, Unit));
+
+		// A point light's source length runs along its x axis: pitched up, the capsule stands along the flame.
+		UPointLightComponent& Flame = NewLight(*this, FString::Printf(TEXT("FlameLight%d"), Unit), Burner, FlameLightRadius, FlameLightReach);
+		Flame.SetRelativeRotation(FRotator(90.0, 0.0, 0.0));
+		Flame.Temperature = static_cast<float>(EffectDevices::FlameUnit.SootKelvin);
+		Flame.CastShadows = true;
+		FlameLights.Add(&Flame);
+
+		UPointLightComponent& Sparks = NewLight(*this, FString::Printf(TEXT("SparkLight%d"), Unit), Nozzle + FVector(0.0, SparkLightHeight, 0.0), SparkLightRadius, SparkLightReach);
+		Sparks.Temperature = SparkLightKelvin;
+		Sparks.CastShadows = false;
+		SparkLights.Add(&Sparks);
+	}
+}
+
+void UPerihelionEffectsPart::Draw(UNiagaraComponent& Component, FDrawnShot& Drawn, const bool bIsDrawn, const FDeviceShot& Shot, const float ValveSeconds, const TCHAR* SpeedParameter, const float Speed, const TCHAR* RateParameter, const float Rate)
+{
+	if (!bIsDrawn)
+	{
+		if (Drawn.bIsDrawn)
+		{
+			Component.DeactivateImmediate();
+			Component.SetVisibility(false);
+			Drawn.bIsDrawn = false;
 		}
 
-		Fireballs.Add(Fireball);
+		return;
+	}
+
+	const bool bIsNewShot = !Drawn.bIsDrawn || Drawn.ValveSeconds != ValveSeconds || Drawn.Speed != Speed || Drawn.Rate != Rate;
+
+	if (bIsNewShot)
+	{
+		Component.SetVariableFloat(FName(EffectDevices::SystemParameters::ValveSeconds), ValveSeconds);
+
+		if (SpeedParameter)
+		{
+			Component.SetVariableFloat(FName(SpeedParameter), Speed);
+		}
+
+		if (RateParameter)
+		{
+			Component.SetVariableFloat(FName(RateParameter), Rate);
+		}
+
+		Component.SetVisibility(true);
+		Component.SetDesiredAge(static_cast<float>(Shot.SinceFiredSeconds));
+		Component.Activate(true);
+		Drawn = FDrawnShot{.bIsDrawn = true, .ValveSeconds = ValveSeconds, .Speed = Speed, .Rate = Rate};
+	}
+
+	// The system follows its desired age, and starts over when the age runs backwards (a new shot, or the transport moved back).
+	Component.SetDesiredAge(static_cast<float>(Shot.SinceFiredSeconds));
+}
+
+void UPerihelionEffectsPart::Shine(UPointLightComponent& Light, const double Flux)
+{
+	const bool bShines = Flux > 0.0;
+
+	if (Light.IsVisible() != bShines)
+	{
+		Light.SetVisibility(bShines);
+	}
+
+	if (bShines && Light.Intensity != static_cast<float>(Flux))
+	{
+		Light.SetIntensity(static_cast<float>(Flux));
 	}
 }
 
 void UPerihelionEffectsPart::ApplyFrame(const Perihelion::FShowFrame& Frame)
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, Effects);
-	const double Level = Frame.Show.bIsSolo ? 0.0 : FMath::Clamp(Frame.Show.Effects.FlameLevel, 0.0, 1.0);
-	const bool bBurns = Level > 0.0;
-	const float Flux = static_cast<float>(FireballFlux * Level);
+	using namespace Perihelion;
 
-	for (UPointLightComponent* const Fireball : Fireballs)
+	const FEffectDevicesState& Devices = Frame.Show.Effects.Devices;
+	const bool bIsShown = !Frame.Show.bIsSolo;
+
+	for (int32 Jet = 0; Jet < Co2Jets.Num() && Jet < JetCount; ++Jet)
 	{
-		if (!Fireball)
-		{
-			continue;
-		}
+		const FCo2JetState& State = Devices.Co2Jets[Jet];
+		const bool bIsDrawn = bIsShown && Shows(State.Shot, EffectDevices::Co2VisibleSeconds(State.Shot));
+		Draw(*Co2Jets[Jet], DrawnJets[Jet], bIsDrawn, State.Shot, static_cast<float>(State.Shot.DurationSeconds), nullptr, -1.0f, nullptr, -1.0f);
+	}
 
-		if (Fireball->IsVisible() != bBurns)
-		{
-			Fireball->SetVisibility(bBurns);
-		}
+	for (int32 Unit = 0; Unit < FlameUnits.Num() && Unit < FlameUnitCount; ++Unit)
+	{
+		const FFlameUnitState& State = Devices.FlameUnits[Unit];
+		const EffectDevices::FFlameBurn Burn = EffectDevices::FlameAt(State);
+		const double Height = State.bIsBigFlame ? EffectDevices::FlameUnit.BigFlameHeightMetres : EffectDevices::FlameUnit.HeightMetres;
+		const float Valve = static_cast<float>(FMath::Max(State.Shot.DurationSeconds, EffectDevices::FlameUnit.MinimumBurnSeconds));
+		const bool bIsDrawn = bIsShown && State.bIsArmed && Shows(State.Shot, EffectDevices::FlameVisibleSeconds(State.Shot));
+		Draw(*FlameUnits[Unit], DrawnFlames[Unit], bIsDrawn, State.Shot, Valve, EffectDevices::SystemParameters::FlameSpeed, static_cast<float>(EffectDevices::FlameSpeedFor(Height)), nullptr, -1.0f);
 
-		if (bBurns && Fireball->Intensity != Flux)
+		UPointLightComponent& Light = *FlameLights[Unit];
+		Shine(Light, bIsShown ? Burn.LuminousFlux : 0.0);
+
+		if (Light.IsVisible())
 		{
-			Fireball->SetIntensity(Flux);
+			const FVector Middle = StageSpace::Position(Burners[Unit] + FVector(0.0, Burn.HeightMetres / 2.0, 0.0));
+			const float Length = static_cast<float>(Burn.HeightMetres * StageSpace::CentimetresPerMetre);
+
+			if (!Light.GetRelativeLocation().Equals(Middle, 0.01))
+			{
+				Light.SetRelativeLocation(Middle);
+			}
+
+			if (Light.SourceLength != Length)
+			{
+				Light.SetSourceLength(Length);
+			}
 		}
+	}
+
+	for (int32 Machine = 0; Machine < SparkMachines.Num() && Machine < SparkMachineCount; ++Machine)
+	{
+		const FSparkMachineState& State = Devices.SparkMachines[Machine];
+		const bool bIsDrawn = bIsShown && Shows(State.Shot, EffectDevices::SparksVisibleSeconds(State.Shot));
+		const float Speed = bIsDrawn ? static_cast<float>(EffectDevices::LaunchSpeedFor(FMath::Clamp(State.HeightMetres, EffectDevices::SparkMachine.MinimumHeightMetres, EffectDevices::SparkMachine.MaximumHeightMetres))) : -1.0f;
+		Draw(*SparkMachines[Machine], DrawnSparks[Machine], bIsDrawn, State.Shot, static_cast<float>(State.Shot.DurationSeconds), EffectDevices::SystemParameters::LaunchSpeed, Speed, EffectDevices::SystemParameters::GranuleRate,
+			static_cast<float>(EffectDevices::GranuleRate(State)));
+		Shine(*SparkLights[Machine], bIsShown ? EffectDevices::FountainFluxAt(State) : 0.0);
 	}
 }
