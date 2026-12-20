@@ -9,7 +9,7 @@ It needs, on an Apple silicon Mac:
 - **Unreal Engine 5.9**, installed by the Epic Games Launcher to `/Users/Shared/Epic Games/UE_5.9`, or anywhere `UNREAL_ENGINE_ROOT` names.
 - **Xcode 15.2 to 27.9** (26.3 is what the host runs), selected with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` and its license accepted with `sudo xcodebuild -license accept`.
 - **Xcode's Metal toolchain**, which Xcode 26 downloads separately: `xcodebuild -downloadComponent metalToolchain`.
-- **Homebrew's LLVM**, for `unreal:lint` alone: `brew install llvm`, whose clang-tidy must have the major version of the pinned clang-format (23).
+- **Homebrew's LLVM**, for `unreal:lint` alone: `brew install llvm`, whose clang-tidy must have the major version of the pinned clang-format (the version of `@wasm-fmt/clang-format` in this workspace's `package.json`, which is LLVM's); `unreal:lint` names it where the installed one differs.
 
 Each command checks what it needs and fails with the command that fixes it. From a fresh checkout:
 
