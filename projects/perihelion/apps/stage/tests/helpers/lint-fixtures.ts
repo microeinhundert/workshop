@@ -1,14 +1,21 @@
 import { writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, Option, Record, Ref, String, Tuple } from 'effect';
+import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
+import { Array, Effect, Number, Option, pipe, Record, Ref, String, Tuple } from 'effect';
 
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import type { TidyRequest, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
 import { ClangTidyUnusable } from '#src/shared/model/stage-failures.ts';
 
 /**
- * The version of the stand-in clang-tidy.
+ * The major version of the LLVM the workspace pins: the pinned clang-format's, read from the same package as production
+ * reads it.
  */
-export const STAND_IN_VERSION = '23.1.7';
+export const PINNED_MAJOR = Array.headNonEmpty(String.split(formatter.version, '.'));
+
+/**
+ * A version of an LLVM one major below the one the workspace pins.
+ */
+export const OLDER_VERSION = `${pipe(Number.parse(PINNED_MAJOR), Option.getOrThrow, Number.decrement)}.1.0`;
 
 /**
  * The project's own sources the stand-in compile database lists, relative to the project.
@@ -119,7 +126,7 @@ export const scriptedClangTidy = Effect.fnUntraced(function* (answer: TidyAnswer
     clangTidy: ClangTidy.of({
       find: Effect.succeed({
         run,
-        version: STAND_IN_VERSION,
+        version: formatter.version,
       }),
     }),
     requests,
@@ -132,7 +139,7 @@ export const scriptedClangTidy = Effect.fnUntraced(function* (answer: TidyAnswer
 export const MISSING_CLANG_TIDY = ClangTidy.of({
   find: Effect.fail(
     ClangTidyUnusable.make({
-      message: 'clang-tidy of LLVM 23, the LLVM of the pinned clang-format, is not installed: install it with `brew install llvm`.',
+      message: 'The stand-in clang-tidy is not installed.',
     }),
   ),
 });

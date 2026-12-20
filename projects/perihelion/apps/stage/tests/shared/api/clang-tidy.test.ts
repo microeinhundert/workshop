@@ -1,26 +1,28 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { printing, type ProcessAnswer, signalled, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
+import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Array, Context, Effect, Function, Layer, Match, Option, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
+import { OLDER_VERSION, PINNED_MAJOR } from '#tests/helpers/lint-fixtures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
- * What Homebrew's clang-tidy of LLVM 23.1.7, the version of the pinned clang-format, prints for `--version`.
+ * What Homebrew's clang-tidy of the pinned LLVM, the version of the pinned clang-format, prints for `--version`.
  */
-const LLVM_23 = 'Homebrew LLVM version 23.1.7\n  Optimized build.\n';
+const PINNED_LLVM = `Homebrew LLVM version ${formatter.version}\n  Optimized build.\n`;
 
 /**
- * What a clang-tidy of LLVM 23.1.7 built by LLVM itself prints for `--version`: the version below a heading.
+ * What a clang-tidy of the pinned LLVM built by LLVM itself prints for `--version`: the version below a heading.
  */
-const LLVM_23_UPSTREAM = 'LLVM (http://llvm.org/):\n  LLVM version 23.1.7\n  Optimized build.\n';
+const PINNED_LLVM_UPSTREAM = `LLVM (http://llvm.org/):\n  LLVM version ${formatter.version}\n  Optimized build.\n`;
 
 /**
  * What a clang-tidy of an older LLVM prints for `--version`.
  */
-const LLVM_22 = 'Homebrew LLVM version 22.1.0\n  Optimized build.\n';
+const OLDER_LLVM = `Homebrew LLVM version ${OLDER_VERSION}\n  Optimized build.\n`;
 
 /**
  * A Homebrew root with LLVM installed (keg-only, so its clang-tidy is only in the keg's `bin`).
@@ -83,6 +85,11 @@ const linesOf = (processes: readonly StartedProcess[]) => {
 const FINDING = '/stage/Source/Perihelion/Private/Score/Cues.cpp:1:1: warning: redundant void [modernize-redundant-void-arg]\n';
 
 /**
+ * What clang-tidy prints to standard error where the unit has compiler errors.
+ */
+const COMPILER_ERRORS = '1 error generated.\nError while processing /stage/Source/Perihelion/Private/Score/Cues.cpp.\n';
+
+/**
  * The source file the runs analyse.
  */
 const CUES = '/stage/Source/Perihelion/Private/Score/Cues.cpp';
@@ -107,7 +114,7 @@ const ranOnce = Effect.fnUntraced(function* (fixes: Option.Option<readonly strin
     });
   });
 
-  const { processes, result } = yield* withScriptedProcesses(ran, homebrewAnswers(brewNaming(root), LLVM_23, tidy));
+  const { processes, result } = yield* withScriptedProcesses(ran, homebrewAnswers(brewNaming(root), PINNED_LLVM, tidy));
 
   return {
     lastLine: Option.getOrThrow(Array.last(linesOf(processes))),
@@ -120,10 +127,10 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
   it.effect('finds clang-tidy in the keg of the Homebrew root brew names, not on the path, and reads its version', () => {
     return Effect.gen(function* () {
       const root = yield* homebrewWithLlvm;
-      const { processes, result } = yield* withScriptedProcesses(located([]), homebrewAnswers(brewNaming(root), LLVM_23));
+      const { processes, result } = yield* withScriptedProcesses(located([]), homebrewAnswers(brewNaming(root), PINNED_LLVM));
       const clangTidy = yield* Effect.fromResult(result);
 
-      assert.strictEqual(clangTidy.version, '23.1.7');
+      assert.strictEqual(clangTidy.version, formatter.version);
       assert.deepStrictEqual(linesOf(processes), ['brew --prefix', `${root}/opt/llvm/bin/clang-tidy --version`]);
     });
   });
@@ -131,44 +138,44 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
   it.effect("reads the version from the line that names it, below the heading of LLVM's own build", () => {
     return Effect.gen(function* () {
       const root = yield* homebrewWithLlvm;
-      const { result } = yield* withScriptedProcesses(located([]), homebrewAnswers(brewNaming(root), LLVM_23_UPSTREAM));
+      const { result } = yield* withScriptedProcesses(located([]), homebrewAnswers(brewNaming(root), PINNED_LLVM_UPSTREAM));
       const clangTidy = yield* Effect.fromResult(result);
 
-      assert.strictEqual(clangTidy.version, '23.1.7');
+      assert.strictEqual(clangTidy.version, formatter.version);
     });
   });
 
   it.effect('looks in the known Homebrew roots where brew itself does not run', () => {
     return Effect.gen(function* () {
       const root = yield* homebrewWithLlvm;
-      const { result } = yield* withScriptedProcesses(located(['/nowhere/homebrew', root]), homebrewAnswers(signalled('SIGKILL'), LLVM_23));
+      const { result } = yield* withScriptedProcesses(located(['/nowhere/homebrew', root]), homebrewAnswers(signalled('SIGKILL'), PINNED_LLVM));
       const clangTidy = yield* Effect.fromResult(result);
 
-      assert.strictEqual(clangTidy.version, '23.1.7');
+      assert.strictEqual(clangTidy.version, formatter.version);
     });
   });
 
   it.effect('fails with ClangTidyUnusable, naming `brew install llvm` and the pinned version, where no Homebrew root holds LLVM', () => {
     return Effect.gen(function* () {
       const root = yield* homebrewWithoutLlvm;
-      const { result } = yield* withScriptedProcesses(located([root]), homebrewAnswers(brewNaming(root), LLVM_23));
+      const { result } = yield* withScriptedProcesses(located([root]), homebrewAnswers(brewNaming(root), PINNED_LLVM));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'ClangTidyUnusable');
       assert.include(failure[CliError.userMessage], '`brew install llvm`');
-      assert.include(failure[CliError.userMessage], 'LLVM 23');
+      assert.include(failure[CliError.userMessage], `LLVM ${PINNED_MAJOR}`);
     });
   });
 
   it.effect('fails with ClangTidyUnusable, naming the version found and the version pinned, where the LLVM differs from the pinned clang-format', () => {
     return Effect.gen(function* () {
       const root = yield* homebrewWithLlvm;
-      const { result } = yield* withScriptedProcesses(located([]), homebrewAnswers(brewNaming(root), LLVM_22));
+      const { result } = yield* withScriptedProcesses(located([]), homebrewAnswers(brewNaming(root), OLDER_LLVM));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'ClangTidyUnusable');
-      assert.include(failure[CliError.userMessage], '22.1.0');
-      assert.include(failure[CliError.userMessage], 'LLVM 23');
+      assert.include(failure[CliError.userMessage], OLDER_VERSION);
+      assert.include(failure[CliError.userMessage], `LLVM ${PINNED_MAJOR}`);
       assert.include(failure[CliError.userMessage], '`brew install llvm`');
     });
   });
@@ -184,6 +191,23 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
       });
 
       assert.strictEqual(lastLine, `${tidy} -p ${DATABASE} --quiet ${CUES}`);
+    });
+  });
+
+  it.effect('answers the exit code clang-tidy ends with and what it printed to standard error after its findings', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* ranOnce(Option.none(), {
+        exitCode: 1,
+        stderr: COMPILER_ERRORS,
+        stdout: FINDING,
+      });
+
+      const run = yield* Effect.fromResult(result);
+
+      assert.deepStrictEqual(run, {
+        exitCode: 1,
+        output: String.concat(FINDING, COMPILER_ERRORS),
+      });
     });
   });
 
