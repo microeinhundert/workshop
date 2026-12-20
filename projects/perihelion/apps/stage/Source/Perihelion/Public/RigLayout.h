@@ -2,98 +2,159 @@
 
 #include "CoreMinimal.h"
 
+#include "ShowFrame.h"
+
 /**
- * Where the rig's moving parts and fixtures sit in the original, before any motion: the slots the score fills and the stage parts place. Positions are the original's, in metres. Implemented by
- * package D (`Private/Score/RigLayout.cpp`).
+ * The lighting plot: every moving head, rail, flown batten and laser projector of the rig and where it is mounted. Positions are metres in the stage plan's frame: x across the stage (positive to
+ * the audience's right), y up from the stage floor's datum, z from the LED wall toward the audience; `StageSpace` carries them into Unreal's world.
  */
 namespace Perihelion
 {
-	/** What a fixture hangs from, which decides the frame its local position is in. */
-	enum class EFixtureParent : uint8
+	/** A group of heads that the score programs together. */
+	enum class EFixtureGroup : uint8
 	{
-		/** The stage itself: the local position is a world position. */
-		Stage,
+		/** 55 heads standing along the stage lip, 1.2 m apart, between the pyro units. */
+		Apron,
 
-		/** One of the rails (`ParentIndex` 0 to 6). */
+		/** 65 heads hung under the truss over the back of the stage, 1.2 m apart. */
+		RearTruss,
+
+		/** Seven heads under each of the seven rails, 1.29 m apart. */
+		Rails,
+
+		/** Thirteen heads on each of the two ladders at the stage's sides, 1.067 m apart, hung under their shelves. */
+		Ladders,
+
+		/** 29 heads standing on the floor behind the riser, 1.16 m apart. */
+		BackRow,
+
+		/** Eight heads under each flown batten of the front bank, 1.09 m apart. */
+		FlownFront,
+
+		/** The second bank's. */
+		FlownSecond,
+
+		/** The third bank's. */
+		FlownThird,
+
+		/** The rear bank's. */
+		FlownRear,
+	};
+
+	/** How a head is mounted, which sets the frame its pan and tilt turn in. */
+	enum class EMounting : uint8
+	{
+		/** Standing on its base: the base's axis points up, its +x across the stage toward +x. */
+		Upright,
+
+		/** Clamped under a truss: the base's axis points down, its +x toward -x; the head turns with the truss's tilt. */
+		Hung,
+	};
+
+	/** What carries a head. */
+	enum class ECarrier : uint8
+	{
+		/** The stage or a fixed truss: the head's position is in the stage plan. */
+		Fixed,
+
+		/** One of the motorised rails (`CarrierIndex` 0 to 6): the head's position is in the rail's frame. */
 		Rail,
 
-		/** One of the flown battens (`ParentIndex` 0 to 19). */
+		/** One of the flown battens (`CarrierIndex` 0 to 19): the head's position is in the batten's frame. */
 		FlownBatten,
 	};
 
-	/** One fixture's place in the rig, as the original's `fixture(x, y, z, i, group, parent)` (line 1610) records it. */
-	struct FFixtureSlot
+	/** One moving head of the plot. */
+	struct FRigFixture
 	{
-		/** Its group, 0 to 8 (`FixtureGroupSizes`). */
-		int32 Group = 0;
+		/** Its group. */
+		EFixtureGroup Group = EFixtureGroup::Apron;
 
-		/** Its index within the row, as the score reads it: whole for most groups, halves (-3.5 to 3.5) on the flown battens. */
-		double Index = 0.0;
+		/** Its place in its group's row, counted from the row's centre: whole numbers, halves on the flown battens (-3.5 to 3.5), 0 to 12 up a ladder. The chases run along it. */
+		double Cell = 0.0;
 
-		/** Its x in the original's world at rest (its local x plus its parent's), which the score's chases read. */
-		double X = 0.0;
-
-		/** Its position in its parent's frame, metres. */
-		FVector LocalPosition = FVector::ZeroVector;
-
-		/** What it hangs from. */
-		EFixtureParent Parent = EFixtureParent::Stage;
-
-		/** Which rail or flown batten it hangs from; 0 on the stage. */
-		int32 ParentIndex = 0;
-	};
-
-	/** One flown batten (line 667): a 9 m truss over the audience that the score flies. */
-	struct FFlownBatten
-	{
-		/** Its bank, 0 to 3, from the stage back to the hall. */
-		int32 Bank = 0;
-
-		/** Its side, -1 for stage left of the centre line, +1 for stage right. */
-		int32 Side = 1;
-
-		/** Its distance from the centre line, metres. */
-		double Offset = 0.0;
-
-		/** Its position at rest, metres: `(Side · Offset, 16, 8 + 18 · Bank)`. */
+		/** Where it hangs in its carrier's frame (the stage plan for a fixed head), metres: the point its base turns about. */
 		FVector Position = FVector::ZeroVector;
+
+		/** Where it hangs in the stage plan with its carrier at rest, metres. */
+		FVector PlanPosition = FVector::ZeroVector;
+
+		/** How it is mounted. */
+		EMounting Mounting = EMounting::Upright;
+
+		/** What carries it. */
+		ECarrier Carrier = ECarrier::Fixed;
+
+		/** Which rail or flown batten carries it; 0 for a fixed head. */
+		int32 CarrierIndex = 0;
 	};
 
-	/** One rail (line 565): a 9 m truss over the stage that the score raises and rolls. */
+	/** One motorised rail: a 9 m truss over the stage that the score raises, lowers and tilts. */
 	struct FRail
 	{
-		/** Its index, 0 to 6, from stage left. */
+		/** Its index, 0 to 6, from the audience's left (-x). */
 		int32 Index = 0;
 
-		/** Its position at rest, metres: `(10 · (Index - 3), 17.6, 2.4 - 1.75 · |Index - 3|)`. */
+		/** Its centre at its rest height, metres: x = 10 · (index - 3), y 17.6, z = 2.4 - 1.75 · |index - 3|. */
 		FVector Position = FVector::ZeroVector;
 	};
 
-	/** One mirrored pair of laser projectors (line 1641). */
-	struct FLaserBank
+	/** One flown batten: a 9 m truss over the audience, carrying two ribbon screens and eight heads, that the score flies. */
+	struct FFlownBatten
 	{
-		/** Its index, 0 to 2. */
+		/** Its index, 0 to 19. */
 		int32 Index = 0;
 
-		/** The projector of side +1, metres; side -1 mirrors x. */
-		FVector Position = FVector::ZeroVector;
+		/** Its bank, 0 to 3, from the stage toward the back of the hall. */
+		int32 Bank = 0;
 
-		/** The rays each projector of the pair casts. */
-		int32 Rays = 0;
+		/** Its side: -1 left of the centre line, +1 right. */
+		int32 Side = 1;
+
+		/** Its distance from the centre line, metres: 5, 15 or 25 on banks 0 and 2, 10 or 20 on banks 1 and 3. */
+		double Offset = 0.0;
+
+		/** Its centre at its trim height, metres: x = side · offset, y 16, z = 8 + 18 · bank. */
+		FVector Position = FVector::ZeroVector;
+	};
+
+	/** One laser projector, facing the audience. */
+	struct FLaserProjector
+	{
+		/** Its index, 0 to 5: the low pair, the wing pair, the upper pair, each left before right. */
+		int32 Index = 0;
+
+		/** Its pair: 0 low on stands beside the riser, 1 on the wings' masts, 2 hung high over the stage. */
+		int32 Pair = 0;
+
+		/** Its side: -1 left of the centre line, +1 right; a pair's fans mirror each other. */
+		int32 Side = 1;
+
+		/** Where its beams leave, metres. */
+		FVector Aperture = FVector::ZeroVector;
+
+		/** How many beams its fan holds: 26 on the low pair, 9 on the others. */
+		int32 Beams = 0;
+
+		/** The index of its first beam in `FShowFrame::LaserBeams`. */
+		int32 FirstBeam = 0;
 	};
 
 	namespace RigLayout
 	{
-		/** Every fixture's slot, in the original's order of `beams` (groups 0 to 8), `FixtureCount` in all. */
-		PERIHELION_API TConstArrayView<FFixtureSlot> FixtureSlots();
-
-		/** Every flown batten, bank by bank, offset by offset, side -1 before side +1, `FlownBattenCount` in all. */
-		PERIHELION_API TConstArrayView<FFlownBatten> FlownBattens();
+		/** Every moving head, group by group in `EFixtureGroup` order, along each row from -x to +x (a ladder from the floor up, the audience's left one first), `FixtureCount` in all. */
+		PERIHELION_API TConstArrayView<FRigFixture> Fixtures();
 
 		/** Every rail, `RailCount` in all. */
 		PERIHELION_API TConstArrayView<FRail> Rails();
 
-		/** Every laser bank, `LaserBankCount` in all. */
-		PERIHELION_API TConstArrayView<FLaserBank> LaserBanks();
+		/** Every flown batten, bank by bank, offset by offset, side -1 before side +1, `FlownBattenCount` in all. */
+		PERIHELION_API TConstArrayView<FFlownBatten> FlownBattens();
+
+		/** Every laser projector, `LaserProjectorCount` in all. */
+		PERIHELION_API TConstArrayView<FLaserProjector> LaserProjectors();
+
+		/** The flown bank of a group, 0 to 3, or none for a group on the stage. */
+		PERIHELION_API TOptional<int32> FlownBank(EFixtureGroup Group);
 	}
 }

@@ -26,17 +26,17 @@ namespace Perihelion::ShowParameters
 		}
 
 		const TPair<const TCHAR*, double> Values[] = {
-			{Time, State.Seconds},
-			{Beat, State.Beat},
-			{Hit, State.Hit},
-			{Fire, State.Fire},
-			{Act, State.Act},
-			{CueMix, State.CueMix},
-			{CueLook, State.CueLook},
-			{CueDim, State.CueDim},
-			{PyroAge, State.PyroAge},
-			{AirTime, State.Seconds},
-			{Isolated, State.bIsIsolated ? 1.0 : 0.0},
+			{Time, State.Clock.Seconds},
+			{Beat, State.Clock.Beat},
+			{Hit, State.Clock.Pulse},
+			{Fire, State.Effects.FlameLevel},
+			{Act, State.bIsSolo ? 0.0 : static_cast<double>(State.Clock.Act)},
+			{CueMix, State.Cue.Level},
+			{CueLook, static_cast<double>(State.Screens.Motif) + 1.0},
+			{CueDim, State.Screens.BackdropLevel},
+			{PyroAge, State.Effects.Flames.bIsRunning ? State.Effects.Flames.Elapsed : 99.0},
+			{AirTime, State.Clock.Seconds},
+			{Isolated, State.bIsSolo ? 1.0 : 0.0},
 		};
 
 		for (const TPair<const TCHAR*, double>& Scalar : Values)
@@ -44,8 +44,8 @@ namespace Perihelion::ShowParameters
 			Instance->SetScalarParameterValue(Scalar.Key, static_cast<float>(Scalar.Value));
 		}
 
-		Instance->SetVectorParameterValue(Ice, State.Ice);
-		Instance->SetVectorParameterValue(Violet, State.Violet);
+		Instance->SetVectorParameterValue(Ice, State.Palette.Primary);
+		Instance->SetVectorParameterValue(Violet, State.Palette.Secondary);
 
 		return true;
 	}
