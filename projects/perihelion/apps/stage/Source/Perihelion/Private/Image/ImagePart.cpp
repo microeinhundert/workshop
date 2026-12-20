@@ -2,21 +2,14 @@
 
 #include "Components/PostProcessComponent.h"
 
+#include "Image/ImageExposure.h"
+#include "PerihelionStage.h"
 #include "ShowFrame.h"
 
 namespace
 {
 	/** Ahead of any post-process volume of the map's own. */
 	constexpr float ImagePriority = 100.0f;
-
-	/**
-	 * The exposure, as a camera operator holds it for an arena show: EV100 5 (f/2.8, 1/125 s, ISO 3,200), set as stops from the engine's manual exposure at EV100 0 with no physical camera, so
-	 * the Views' lenses change their depth of field and not the image's brightness. A source of about 40 nits sits at the tone curve's mid white. A flagship profile's narrow shaft seen side-on
-	 * in the haze is about 5 to 15 nits and seen toward its source hundreds, so the shafts read from mid grey to burnt white; a lens at full burns to white. The LED wall emits 14 nits at full
-	 * content (`ScreenLuminance::LedWall`, its content's mean about 1 nit), which this exposure shows at about a third of white: a touring wall runs at hundreds of nits, so a wall at real
-	 * levels clips here, as it does in a photograph of the show. Fixed, so a blackout stays black and a strobe does not pump the frame.
-	 */
-	constexpr float ExposureBias = -5.0f;
 
 	/** The bloom round every light, the engine's standard bloom at its default: the veiling glare of a real lens round each lens, laser and screen. */
 	constexpr float BloomIntensity = 1.0f;
@@ -48,7 +41,7 @@ void UPerihelionImagePart::Build()
 	Settings.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
 	Settings.AutoExposureApplyPhysicalCameraExposure = false;
 	Settings.bOverride_AutoExposureBias = true;
-	Settings.AutoExposureBias = ExposureBias;
+	Settings.AutoExposureBias = Perihelion::ImageExposure::Bias(Perihelion::ImageExposure::Ev100(EPerihelionView::Floor));
 
 	Settings.bOverride_BloomMethod = true;
 	Settings.BloomMethod = BM_SOG;
@@ -66,6 +59,29 @@ void UPerihelionImagePart::Build()
 
 	Settings.bOverride_bMegaLights = true;
 	Settings.bMegaLights = true;
+}
+
+UPerihelionImagePart::UPerihelionImagePart()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+}
+
+void UPerihelionImagePart::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* const ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	const APerihelionStage* const Stage = Cast<APerihelionStage>(GetOwner());
+
+	if (!Image || !Stage)
+	{
+		return;
+	}
+
+	const float Bias = Perihelion::ImageExposure::Bias(Perihelion::ImageExposure::Ev100(Stage->GetState().View));
+
+	if (Image->Settings.AutoExposureBias != Bias)
+	{
+		Image->Settings.AutoExposureBias = Bias;
+	}
 }
 
 void UPerihelionImagePart::ShowFrame(const Perihelion::FShowFrame& Frame)
