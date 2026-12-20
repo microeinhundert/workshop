@@ -15,7 +15,7 @@ Keep an agent in its own worktree. `main-checkout-commands` refuses a Bash comma
 
 ## What the agent reads
 
-A refusal names the command, the main checkout's folder and the same command aimed at the worktree, as `cd <worktree> && …`, or `git -C <worktree> …` for a git command that named the main checkout with `-C`.
+A refusal names the command, the main checkout's folder and the same command aimed at the matching folder of the worktree, quoted so that it runs as written: `cd <worktree>/<folder> && …`, or `git -C <worktree>/<folder> …` for a git command that named the main checkout with `-C`, its other options kept. A `NAME=value` prefix stays in front; a wrapper such as `sudo` is left out.
 
 ## Ask instead of refusing
 
@@ -25,9 +25,12 @@ Set `decision` to `ask` and the user confirms the command instead of the agent b
 <Accordion title="What counts as the main checkout">
 
 - **The folder a command runs in.** The shell parser follows `cd`, `pushd` and `popd` through the line, and `git -C` moves a git command.
+- **The folder a line ends in.** A line whose last command is a `cd` or `pushd` into the main checkout is refused too, since the agent's next call would start there; a `cd` the line goes on from is judged by the commands after it.
 - **Inside the main checkout, outside every worktree.** Worktrees usually live below the main checkout (`.claude/worktrees/`), so a folder inside any linked worktree of the repository, the agent's own or another, is not reported.
 - **Reads count too.** The Policy does not tell a read from a write: a command that starts in the main checkout can write whatever it reads.
 - **Only the folder, not the paths a command names.** A command that runs in the worktree but names a file of the main checkout, as `rm /repo/notes.txt` or `cp a.txt /repo/`, is not reported, and neither is a git command that names a folder with `--git-dir` or `--work-tree`.
+- **Only calls from a linked worktree.** The Policy knows an agent's worktree by the folder its call comes from. An agent that works in a worktree by its path, while its calls come from the main checkout, is not told apart from the session, so none of its calls is judged. Start such agents in a worktree of their own (`isolation: worktree`).
+- **Allowed when it cannot tell.** A worktree of a bare repository, which has no main checkout, a worktree whose `.git` file cannot be read and a repository git cannot list the worktrees of are allowed.
 
 </Accordion>
 </Accordions>

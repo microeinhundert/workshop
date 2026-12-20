@@ -70,6 +70,10 @@ interface MainCheckoutCommand {
    * The same command aimed at the worktree, as the fix says it.
    */
   readonly fix: string;
+  /**
+   * Whether the command is a `cd` or `pushd` that ends the line in the main checkout, rather than one that runs there.
+   */
+  readonly leaves: boolean;
   readonly mainRoot: string;
   readonly worktree: string;
 }
@@ -79,7 +83,8 @@ interface MainCheckoutCommand {
  * names the command, the main checkout and the same command aimed at the worktree.
  */
 export const mainCheckoutDecision = (decision: MainCheckoutCommandsOptions['decision'], found: MainCheckoutCommand): Decision => {
-  const reason = `\`${found.command}\` runs in the main checkout (${found.mainRoot}) from the worktree ${found.worktree}, whose files the session and other agents are working on.`;
+  const where = found.leaves ? 'leaves the shell in' : 'runs in';
+  const reason = `\`${found.command}\` ${where} the main checkout (${found.mainRoot}) from the worktree ${found.worktree}, whose files the session and other agents are working on.`;
 
   if (decision !== 'ask') {
     return DecisionSchema.cases.Deny.make({

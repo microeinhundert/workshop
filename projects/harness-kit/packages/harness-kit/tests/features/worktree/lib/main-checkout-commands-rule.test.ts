@@ -141,6 +141,33 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR', (it) => {
     });
   });
 
+  it.effect('refuses a line that ends in the main checkout, which the next call would start in, but not one that only passes through', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+
+      const ending = yield* decide(worktree, `cd ${main}/projects/site`);
+      const pushed = yield* decide(worktree, `ls && pushd ${main}`);
+      const passing = yield* decide(worktree, `cd ${main} && cd ${worktree} && ls`);
+
+      assert.strictEqual(Option.getOrThrow(denial(ending)).fix, `cd ${worktree}/projects/site`);
+      assert.include(Option.getOrThrow(denial(ending)).reason, 'leaves the shell in the main checkout');
+      assert.strictEqual(pushed._tag, 'Deny');
+      assert.strictEqual(passing._tag, 'Allow');
+    });
+  });
+
+  it.effect("keeps git's other global options and the command's variables in the fix, and moves only git's -C", () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+
+      const optioned = yield* decide(worktree, `GIT_PAGER=cat git -C ${main} -c core.pager=less log`);
+      const other = yield* decide(worktree, `cd ${main} && make -C sub all`);
+
+      assert.strictEqual(Option.getOrThrow(denial(optioned)).fix, `GIT_PAGER=cat git -C ${worktree} -c 'core.pager=less' log`);
+      assert.strictEqual(Option.getOrThrow(denial(other)).fix, `cd ${worktree} && make -C sub all`);
+    });
+  });
+
   it.effect('allows every command of a worktree of a bare repository, which has no main checkout', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;

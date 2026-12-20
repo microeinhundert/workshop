@@ -1,6 +1,6 @@
 import { gitRead } from '@microeinhundert/git';
 import { programName } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Effect, FileSystem, Function, Option, Path, Result } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 import { CommandLine } from 'effect/process';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
@@ -10,7 +10,8 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { directoriesOf } from '#src/features/worktree/api/checkout-heads.ts';
 import { worktreeList } from '#src/features/worktree/api/worktree-list.ts';
 import { type Checkouts, inMainCheckout, type MainCheckoutCommandsOptions, mainCheckoutDecision } from '#src/features/worktree/model/main-checkout-commands.ts';
-import { gitFolder } from '#src/shared/model/git-commands.ts';
+import { commandInWorktree, type FoundCommand } from '#src/features/worktree/model/main-checkout-fix.ts';
+import { gitFolder, resolvedPath } from '#src/shared/model/git-commands.ts';
 import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
 import { type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
@@ -99,53 +100,56 @@ const folderOf = (command: ScreenedCommand) => {
 };
 
 /**
- * A command that runs in the main checkout's own files, with its folder there, resolved.
+ * The folder a `cd` or `pushd` moves the shell to, against the folder it runs in: none for a bare `cd` (home), `cd -`,
+ * a `popd` and any move the parser cannot follow.
  */
-interface FoundCommand {
-  readonly command: ScreenedCommand;
-  readonly folder: string;
-}
-
-/**
- * Words as a command line a shell runs (`CommandLine.join`); as text to read (`CommandLine.display`) for the words
- * `join` cannot write, which only a NUL character makes and parsed shell words never hold.
- */
-const runnable = (words: readonly string[]) => {
-  return Result.getOrElse(CommandLine.join(words), () => {
-    return CommandLine.display(words);
-  });
-};
-
-/**
- * The command aimed at the worktree's folder that stands where its folder stands in the main checkout, its words
- * quoted so that a shell runs them as they were: `git -C <folder> …` for a git command that names a folder with `-C`,
- * else `cd <folder> && …`.
- */
-const commandInWorktree = (path: Path.Path, { command, folder }: FoundCommand, checkouts: Checkouts) => {
-  const target = path.join(checkouts.worktree, path.relative(checkouts.mainRoot, folder));
-  const invocation = gitInvocation(Array.drop(command.words, 1));
-
-  const named = Array.some(invocation.options, (option) => {
-    return option.name === '-C';
+const movedTo = (command: ScreenedCommand) => {
+  const operand = Array.findFirst(Array.drop(command.words, 1), (word) => {
+    return !pipe(word, String.startsWith('-'));
   });
 
-  if (named && Option.isSome(invocation.subcommand)) {
-    return runnable([...Array.take(command.words, 1), '-C', target, invocation.subcommand.value, ...invocation.args]);
+  const moves = Option.exists(Array.head(command.words), (program) => {
+    return program === 'cd' || program === 'pushd';
+  });
+
+  if (!moves) {
+    return Option.none<string>();
   }
 
-  return `cd ${runnable([target])} && ${runnable(command.words)}`;
+  return Option.flatMap(operand, (target) => {
+    return Option.map(command.cwd, (folder) => {
+      return resolvedPath(folder, target);
+    });
+  });
 };
 
 /**
- * The command with its folder, resolved, where the command runs in the main checkout's own files: it runs a program
- * (not a `cd`) in a folder the parser follows.
+ * The folder the Policy judges a command by: the folder it runs in for a program, the folder it moves to for a `cd` or
+ * `pushd` that ends the line (`last`), and none for a move the line goes on from.
  */
-const foundInMainCheckout = (checkouts: Checkouts) => {
+const judgedFolder = (command: ScreenedCommand, last: Option.Option<ScreenedCommand>) => {
+  if (!movesFolder(command)) {
+    return folderOf(command);
+  }
+
+  return Option.filter(movedTo(command), () => {
+    return Option.exists(last, (final) => {
+      return final === command;
+    });
+  });
+};
+
+/**
+ * The command with its folder, resolved, where that folder ({@link judgedFolder}) lies in the main checkout's own
+ * files.
+ */
+const foundInMainCheckout = (checkouts: Checkouts, last: Option.Option<ScreenedCommand>) => {
   return Effect.fnUntraced(function* (command: ScreenedCommand) {
     const path = yield* Path.Path;
-    const folder = folderOf(command);
+    const leaves = movesFolder(command);
+    const folder = judgedFolder(command, last);
 
-    if (movesFolder(command) || Option.isNone(folder)) {
+    if (Option.isNone(folder)) {
       return Option.none<FoundCommand>();
     }
 
@@ -158,6 +162,7 @@ const foundInMainCheckout = (checkouts: Checkouts) => {
     const found: FoundCommand = {
       command,
       folder: real,
+      leaves,
     };
 
     return Option.some(found);
@@ -165,10 +170,11 @@ const foundInMainCheckout = (checkouts: Checkouts) => {
 };
 
 /**
- * The first command of a line that runs in the main checkout's own files; the commands after it are not looked at.
+ * The first command of a line that runs in the main checkout's own files, or that ends the line there; the commands
+ * after it are not looked at.
  */
 const firstInMainCheckout = (commands: readonly ScreenedCommand[], checkouts: Checkouts) => {
-  const found = foundInMainCheckout(checkouts);
+  const found = foundInMainCheckout(checkouts, Array.last(commands));
 
   return Effect.findFirstFilter(commands, (command) => {
     return Effect.map(found(command), Result.fromOption(Function.constVoid));
@@ -207,6 +213,7 @@ export const mainCheckoutCommandsRule = (options: MainCheckoutCommandsOptions): 
         return mainCheckoutDecision(options.decision, {
           command: CommandLine.display(command.command.words),
           fix: commandInWorktree(path, command, checkouts.value),
+          leaves: command.leaves,
           mainRoot: checkouts.value.mainRoot,
           worktree: checkouts.value.worktree,
         });
