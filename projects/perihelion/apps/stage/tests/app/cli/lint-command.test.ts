@@ -222,12 +222,24 @@ layer(NodeServices.layer, {
   it.effect('interrupts the runs of clang-tidy under way when the lint is interrupted', () => {
     return Effect.gen(function* () {
       const started = yield* Deferred.make<void>();
+      const starts = yield* Ref.make(0);
       const stopped = yield* Ref.make(0);
+
+      /**
+       * Counts a run as started, and completes `started` once both units' runs are under way.
+       */
+      const countStart = Effect.flatMap(Ref.updateAndGet(starts, Number.increment), (count) => {
+        if (count < 2) {
+          return Effect.void;
+        }
+
+        return Deferred.succeed(started, undefined);
+      });
 
       const clangTidy = ClangTidy.of({
         find: Effect.succeed({
           run: () => {
-            return Deferred.succeed(started, undefined).pipe(
+            return countStart.pipe(
               Effect.andThen(Effect.never),
               Effect.onInterrupt(() => {
                 return Ref.update(stopped, Number.increment);

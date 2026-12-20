@@ -4,7 +4,7 @@ import { CliError } from 'effect/cli';
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import { analysisUnits } from '#src/shared/lib/analysis-database.ts';
 import { readyStage } from '#src/shared/lib/stage-readiness.ts';
-import type { FoundClangTidy } from '#src/shared/model/clang-tidy-port.ts';
+import type { FoundClangTidy, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
 import { ClangTidyFailed, type ClangTidyTimedOut, LintFindingsReported, LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
 import { findingsIn, type LintFinding, outputTail, printedFinding, sortedFindings } from '#src/shared/model/lint-finding.ts';
 import { isSafelyFixed, safeFixChecksOf } from '#src/shared/model/lint-fixes.ts';
@@ -29,12 +29,70 @@ interface UnitFindings {
 }
 
 /**
+ * A translation unit after the fix pass: what is left of its findings, and why clang-tidy refused its fixes, none where
+ * it applied them or the unit had none to apply. A refused unit keeps the findings of its analysis, which still hold.
+ */
+interface FixOutcome {
+  readonly left: UnitFindings;
+  readonly refused: Option.Option<ClangTidyFailed>;
+}
+
+/**
+ * Translation units after a pass of clang-tidy: what it found in those it had a verdict on, and why it had none on (or
+ * refused to fix) the others.
+ */
+interface UnitsOutcome {
+  readonly failed: readonly UnitFailure[];
+  readonly units: readonly UnitFindings[];
+}
+
+/**
+ * The translation units of a lint as it ends, and how many units the project has.
+ */
+interface LintOutcome extends UnitsOutcome {
+  readonly total: number;
+}
+
+/**
+ * A translation unit after the fix pass, with what is left of its findings.
+ */
+const leftUnit = (left: UnitFindings) => {
+  const outcome: FixOutcome = {
+    left,
+    refused: Option.none(),
+  };
+
+  return outcome;
+};
+
+/**
+ * A translation unit whose fixes clang-tidy refused in the given run, with the findings of its analysis and the
+ * refusal, quoting clang-tidy.
+ */
+const refusedUnit = (unit: UnitFindings, message: string, run: TidyRun) => {
+  const outcome: FixOutcome = {
+    left: unit,
+    refused: Option.some(
+      ClangTidyFailed.make({
+        file: unit.file,
+        message,
+        output: outputTail(run.output),
+      }),
+    ),
+  };
+
+  return outcome;
+};
+
+/**
  * Analyses one translation unit with clang-tidy, reading the compile database in the given folder: what it found in
- * the project's C++. Fails with `ClangTidyFailed` where clang-tidy ends with another code than 0 and reports nothing
- * (a compile error is a finding of its own, `clang-diagnostic-error`).
+ * the project's C++. Fails with `ClangTidyFailed`, naming the file relative to the project, where clang-tidy ends with
+ * another code than 0 and reports nothing (a compile error is a finding of its own, `clang-diagnostic-error`).
  */
 const findingsOfUnit = (clangTidy: FoundClangTidy, root: string, database: string) => {
   return Effect.fnUntraced(function* (file: string) {
+    const path = yield* Path.Path;
+
     const run = yield* clangTidy.run({
       database,
       file,
@@ -47,7 +105,7 @@ const findingsOfUnit = (clangTidy: FoundClangTidy, root: string, database: strin
     if (run.exitCode !== 0 && !Array.isReadonlyArrayNonEmpty(findings)) {
       return yield* ClangTidyFailed.make({
         file,
-        message: `clang-tidy ended with exit code ${run.exitCode} on ${file} without reporting a finding.`,
+        message: `clang-tidy ended with exit code ${run.exitCode} on ${path.relative(root, file)} without reporting a finding.`,
         output: outputTail(run.output),
       });
     }
@@ -63,8 +121,9 @@ const findingsOfUnit = (clangTidy: FoundClangTidy, root: string, database: strin
 
 /**
  * Applies the fixes of the safely fixed checks among a translation unit's findings, then analyses it again: what is
- * left. A unit with no such finding is left as it is. Fails with `ClangTidyFailed`, quoting clang-tidy, where it
- * refuses the fixes: it ends with another code than 0 for a unit that does not compile, and applies none.
+ * left. A unit with no such finding is left as it is. Where clang-tidy refuses the fixes (it ends with another code
+ * than 0 for a unit that does not compile, and applies none), the unit keeps its findings beside the refusal, a
+ * `ClangTidyFailed` quoting clang-tidy.
  */
 const fixedUnit = (clangTidy: FoundClangTidy, root: string, database: string) => {
   return Effect.fnUntraced(function* (unit: UnitFindings) {
@@ -72,10 +131,11 @@ const fixedUnit = (clangTidy: FoundClangTidy, root: string, database: string) =>
     const fixes = safeFixChecksOf(unit.findings);
 
     if (!Array.isReadonlyArrayNonEmpty(fixes)) {
-      return unit;
+      return leftUnit(unit);
     }
 
     const checks = Array.join(fixes, ', ');
+    const name = path.relative(root, unit.file);
 
     const fixRun = yield* clangTidy.run({
       database,
@@ -85,16 +145,38 @@ const fixedUnit = (clangTidy: FoundClangTidy, root: string, database: string) =>
     });
 
     if (fixRun.exitCode !== 0) {
-      return yield* ClangTidyFailed.make({
-        file: unit.file,
-        message: `clang-tidy refused to fix ${checks} in ${path.relative(root, unit.file)}: it ended with exit code ${fixRun.exitCode}.`,
-        output: outputTail(fixRun.output),
-      });
+      return refusedUnit(unit, `clang-tidy refused to fix ${checks} in ${name}: it ended with exit code ${fixRun.exitCode}.`, fixRun);
     }
 
-    yield* Console.log(`fixed ${checks} through ${path.relative(root, unit.file)}`);
+    return yield* Console.log(`fixed ${checks} through ${name}`).pipe(Effect.andThen(findingsOfUnit(clangTidy, root, database)(unit.file)), Effect.map(leftUnit));
+  });
+};
 
-    return yield* findingsOfUnit(clangTidy, root, database)(unit.file);
+/**
+ * Applies the fixes of the safely fixed checks to each analysed translation unit, one at a time, every unit to its end:
+ * what is left of each unit's findings, a refused unit's included, and the units clang-tidy did not finish or refused
+ * to fix.
+ */
+const fixPass = (clangTidy: FoundClangTidy, root: string, database: string) => {
+  return Effect.fnUntraced(function* (analysed: readonly UnitFindings[]) {
+    const [outcomes, unfinished] = yield* Effect.partition(analysed, fixedUnit(clangTidy, root, database), {
+      concurrency: 1,
+    });
+
+    const refused = Array.getSomes(
+      Array.map(outcomes, ({ refused: refusal }) => {
+        return refusal;
+      }),
+    );
+
+    const fixed: UnitsOutcome = {
+      failed: Array.appendAll(unfinished, refused),
+      units: Array.map(outcomes, ({ left }) => {
+        return left;
+      }),
+    };
+
+    return fixed;
   });
 };
 
@@ -136,11 +218,11 @@ const printFindings = Effect.fnUntraced(function* (units: readonly UnitFindings[
 });
 
 /**
- * The failure of a lint some of whose translation units failed: how many of all, what it found in the others, and each
- * unit's failure as a person reads it.
+ * The failure of a lint some of whose translation units failed: how many of all, what it found, and each unit's
+ * failure as a person reads it.
  */
 const unitsFailed = (failed: readonly UnitFailure[], total: number, findings: readonly LintFinding[]) => {
-  const found = Array.isReadonlyArrayNonEmpty(findings) ? `, and found ${findings.length} problems in the others, listed above` : '';
+  const found = Array.isReadonlyArrayNonEmpty(findings) ? `, and found ${findings.length} problems, listed above` : '';
 
   const reasons = Array.map(failed, (failure) => {
     return `- ${failure[CliError.userMessage]}`;
@@ -150,7 +232,7 @@ const unitsFailed = (failed: readonly UnitFailure[], total: number, findings: re
     files: Array.map(failed, ({ file }) => {
       return file;
     }),
-    message: `clang-tidy did not finish ${failed.length} of the ${total} translation units of Source/${found}:\n${Array.join(reasons, '\n')}`,
+    message: `clang-tidy did not finish or did not fix ${failed.length} of the ${total} translation units of Source/${found}:\n${Array.join(reasons, '\n')}`,
   });
 };
 
@@ -159,15 +241,15 @@ const unitsFailed = (failed: readonly UnitFailure[], total: number, findings: re
  * unit failed, with `LintFindingsReported` where there is any finding, and prints that clang-tidy found nothing
  * otherwise.
  */
-const reportUnits = Effect.fnUntraced(function* (units: readonly UnitFindings[], failed: readonly UnitFailure[], version: string) {
+const reportUnits = Effect.fnUntraced(function* ({ failed, total, units }: LintOutcome, version: string) {
   const findings = yield* printFindings(units);
 
   if (Array.isReadonlyArrayNonEmpty(failed)) {
-    return yield* unitsFailed(failed, units.length + failed.length, findings);
+    return yield* unitsFailed(failed, total, findings);
   }
 
   if (!Array.isReadonlyArrayNonEmpty(findings)) {
-    return yield* Console.log(`clang-tidy ${version} found nothing in the ${units.length} translation units of Source/`);
+    return yield* Console.log(`clang-tidy ${version} found nothing in the ${total} translation units of Source/`);
   }
 
   return yield* LintFindingsReported.make({
@@ -179,8 +261,9 @@ const reportUnits = Effect.fnUntraced(function* (units: readonly UnitFindings[],
 /**
  * Analyses the project's C++ with clang-tidy, in the checks of its `.clang-tidy`, over the compile database the build
  * tool writes, every translation unit to its end, and prints every finding; with `shouldFix`, applies the fixes of the
- * safely fixed checks first and prints what is left. Fails with `LintUnitsFailed` where a unit failed, after printing
- * the others' findings, and with `LintFindingsReported` where anything is found.
+ * safely fixed checks first and prints what is left, and the findings of a unit whose fixes clang-tidy refused. Fails
+ * with `LintUnitsFailed` where a unit failed or its fixes were refused, after printing every finding, and with
+ * `LintFindingsReported` where anything is found.
  */
 export const lintSources = Effect.fn('lintSources')(function* (shouldFix: boolean) {
   const { engine, stage } = yield* readyStage;
@@ -193,12 +276,24 @@ export const lintSources = Effect.fn('lintSources')(function* (shouldFix: boolea
   });
 
   if (!shouldFix) {
-    return yield* reportUnits(analysed, failed, found.version);
+    return yield* reportUnits(
+      {
+        failed,
+        total: files.length,
+        units: analysed,
+      },
+      found.version,
+    );
   }
 
-  const [left, unfixed] = yield* Effect.partition(analysed, fixedUnit(found, stage.root, database), {
-    concurrency: 1,
-  });
+  const fixed = yield* fixPass(found, stage.root, database)(analysed);
 
-  return yield* reportUnits(left, Array.appendAll(failed, unfixed), found.version);
+  return yield* reportUnits(
+    {
+      failed: Array.appendAll(failed, fixed.failed),
+      total: files.length,
+      units: fixed.units,
+    },
+    found.version,
+  );
 });

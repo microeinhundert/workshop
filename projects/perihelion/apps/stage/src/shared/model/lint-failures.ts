@@ -178,8 +178,9 @@ export class AnalysisDatabaseUnwritable extends Schema.TaggedError<
 }
 
 /**
- * clang-tidy did not finish some of the project's translation units, or refused to apply their fixes: the findings of
- * the others are printed above, and the message names each unit and why.
+ * clang-tidy did not finish some of the project's translation units, or refused to apply their fixes: every finding it
+ * made, a refused unit's included, is printed above, and the message names each unit, relative to the project, and
+ * why.
  */
 export class LintUnitsFailed extends Schema.TaggedError<
   LintUnitsFailed,
