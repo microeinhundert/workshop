@@ -12,11 +12,12 @@ import { mainCheckoutCommandsLoosenings, MainCheckoutCommandsOptionsSchema } fro
  * checkout of its repository: after a `cd`, `pushd` or `popd` the parser follows, or with `git -C`, and a line that
  * leaves the shell there. A folder inside another linked worktree, which usually lies below the main checkout, is not
  * reported, and one the parser cannot follow only with `unknown: "refuse"`, whose fix names a form it can follow; a
- * call from the main checkout, from outside a repository, from a worktree of a bare repository or
- * where git cannot list the worktrees is always allowed. The refusal names the command, the main checkout and the same
- * command aimed at the worktree's matching folder; with `decision: "ask"` the user confirms instead. It does not tell
- * reads from writes, since a command that starts in the main checkout can write whatever it reads. Where the gate
- * cannot read the worktree's git dir the rule decides, and the rule fails open.
+ * command that names a path in the main checkout's own files, or redirects into one, is reported only with
+ * `paths: "refuse"`, whose fix names the worktree's path. A call from the main checkout, from outside a repository,
+ * from a worktree of a bare repository or where git cannot list the worktrees is always allowed. The refusal names the
+ * command, the main checkout and the same command aimed at the worktree's matching folder; with `decision: "ask"` the
+ * user confirms instead. It does not tell reads from writes, since a command that starts in the main checkout can write
+ * whatever it reads. Where the gate cannot read the worktree's git dir the rule decides, and the rule fails open.
  */
 export const MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR = builtInConstructor({
   admits: () => {

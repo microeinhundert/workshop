@@ -1,6 +1,6 @@
 import { gitRead } from '@microeinhundert/git';
 import { programName } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
+import { Array, Effect, Function, Option, Path, Result } from 'effect';
 import { CommandLine } from 'effect/process';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
@@ -9,25 +9,13 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { directoriesOf } from '#src/features/worktree/api/checkout-heads.ts';
 import { worktreeList } from '#src/features/worktree/api/worktree-list.ts';
-import { type Checkouts, inMainCheckout, type MainCheckoutCommandsOptions, mainCheckoutDecision, Reached, Unjudged, unjudgedDecision } from '#src/features/worktree/model/main-checkout-commands.ts';
+import { pathsReaching, type Reaching } from '#src/features/worktree/lib/main-checkout-paths.ts';
+import { inMainCheckoutAt, realFolder } from '#src/features/worktree/lib/main-checkout-places.ts';
+import { type Checkouts, type MainCheckoutCommandsOptions, mainCheckoutDecision, Reached, Unjudged, unjudgedDecision } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { commandIn, moveTo, worktreeFolder } from '#src/features/worktree/model/main-checkout-fix.ts';
-import { gitFolder } from '#src/shared/model/git-commands.ts';
+import { gitCommandFolder } from '#src/shared/model/git-commands.ts';
 import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
-import { gitInvocation } from '#src/shared/model/git-invocation.ts';
 import { type ScreenedCommand, type ScreenedLine, screenedLine } from '#src/shared/model/screened-commands.ts';
-
-/**
- * The folder with its symbolic links resolved, as git names the checkouts; the folder itself where it does not exist.
- */
-const realFolder = Effect.fnUntraced(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-
-  return yield* fileSystem.realPath(folder).pipe(
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeed(folder);
-    }),
-  );
-});
 
 /**
  * The checkouts of the repository the linked worktree at `cwd` belongs to, each folder resolved: none for a folder in
@@ -84,20 +72,8 @@ const movesFolder = (command: ScreenedCommand) => {
 };
 
 /**
- * Whether a word holds an expansion or a substitution the shell replaces (`$X`, `$(…)`, a backtick, a leading `~`):
- * parsed words keep those as written.
- */
-const expands = (word: string) => {
-  if (pipe(word, String.startsWith('~'))) {
-    return true;
-  }
-
-  return pipe(word, String.includes('$')) || pipe(word, String.includes('`'));
-};
-
-/**
- * The folder a command runs in, followed through the shell's `cd`, `pushd` and `popd` and, for git, through `-C`; none
- * where the parser cannot follow it, a `-C` that names its folder with an expansion included.
+ * The folder a command runs in, followed through the shell's `cd`, `pushd` and `popd` and, for git, through `-C` read
+ * with the values the parser knows; none where the parser cannot follow it, a `-C` whose value it cannot know included.
  */
 const folderOf = (command: ScreenedCommand) => {
   const isGit = Option.exists(Array.head(command.words), (program) => {
@@ -108,21 +84,7 @@ const folderOf = (command: ScreenedCommand) => {
     return command.cwd;
   }
 
-  const invocation = gitInvocation(Array.drop(command.words, 1));
-
-  const lost = Array.some(invocation.options, (option) => {
-    if (option.name !== '-C') {
-      return false;
-    }
-
-    return Option.exists(option.value, expands);
-  });
-
-  if (lost) {
-    return Option.none<string>();
-  }
-
-  return gitFolder(command.cwd, invocation);
+  return gitCommandFolder(command);
 };
 
 /**
@@ -134,18 +96,6 @@ const isJudged = (command: ScreenedCommand) => {
 };
 
 /**
- * A folder, resolved, where it lies in the main checkout's own files.
- */
-const inMainCheckoutAt = Effect.fnUntraced(function* (checkouts: Checkouts, folder: string) {
-  const path = yield* Path.Path;
-  const real = yield* realFolder(folder);
-
-  return Option.liftPredicate(real, (resolved) => {
-    return inMainCheckout(path, resolved, checkouts);
-  });
-});
-
-/**
  * A command that runs in the main checkout, with its folder there, resolved.
  */
 interface Found {
@@ -154,10 +104,11 @@ interface Found {
 }
 
 /**
- * The first command of a line that runs in the main checkout's own files; the commands after it are not looked at.
+ * The first of the judged commands of a line that runs in the main checkout's own files; the commands after it are not
+ * looked at.
  */
 const firstInMainCheckout = (commands: readonly ScreenedCommand[], checkouts: Checkouts) => {
-  return Effect.findFirstFilter(Array.filter(commands, isJudged), (command) => {
+  return Effect.findFirstFilter(commands, (command) => {
     const folder = folderOf(command);
 
     if (Option.isNone(folder)) {
@@ -178,21 +129,15 @@ const firstInMainCheckout = (commands: readonly ScreenedCommand[], checkouts: Ch
 };
 
 /**
- * How a line reaches the main checkout, with the fix that aims it at the worktree.
- */
-interface Reaching {
-  readonly fix: string;
-  readonly reached: Reached;
-}
-
-/**
  * How a line reaches the main checkout, if it does: its first command that runs there (the fix runs it in the
- * worktree's matching folder), else the line leaving the shell there, where the next call starts (the fix moves to the
- * worktree's matching folder).
+ * worktree's matching folder), else, with `paths: "refuse"`, a path there it names or opens (the fix names the
+ * worktree's), else the line leaving the shell there, where the next call starts (the fix moves to the worktree's
+ * matching folder).
  */
-const reachingMainCheckout = Effect.fnUntraced(function* (line: ScreenedLine, checkouts: Checkouts) {
+const reachingMainCheckout = Effect.fnUntraced(function* (line: ScreenedLine, checkouts: Checkouts, options: MainCheckoutCommandsOptions) {
   const path = yield* Path.Path;
-  const inside = yield* firstInMainCheckout(line.commands, checkouts);
+  const judged = Array.filter(line.commands, isJudged);
+  const inside = yield* firstInMainCheckout(judged, checkouts);
 
   if (Option.isSome(inside)) {
     return Option.some<Reaching>({
@@ -201,6 +146,15 @@ const reachingMainCheckout = Effect.fnUntraced(function* (line: ScreenedLine, ch
         command: CommandLine.display(inside.value.command.words),
       }),
     });
+  }
+
+  const named = yield* pathsReaching(line, judged, {
+    checkouts,
+    paths: options.paths,
+  });
+
+  if (Option.isSome(named)) {
+    return named;
   }
 
   const ending = Option.isSome(line.end) ? yield* inMainCheckoutAt(checkouts, line.end.value) : Option.none<string>();
@@ -295,7 +249,7 @@ export const mainCheckoutCommandsRule = (options: MainCheckoutCommandsOptions): 
 
     const start = yield* commandStart(input.cwd);
     const screened = screenedLine(line.value, start);
-    const found = yield* reachingMainCheckout(screened, checkouts.value);
+    const found = yield* reachingMainCheckout(screened, checkouts.value, options);
 
     return Option.match(found, {
       onNone: () => {

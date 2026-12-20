@@ -94,6 +94,14 @@ export const commandIn = (command: ScreenedCommand, target: string) => {
 };
 
 /**
+ * The command with the given words in place of its own, quoted so that a shell runs it as written, with the
+ * `NAME=value` prefixes the line gave it, in the folder it ran in.
+ */
+export const commandWith = (command: ScreenedCommand, words: readonly string[]) => {
+  return Array.join([...assignments(command), runnable(words)], ' ');
+};
+
+/**
  * The `cd` that moves the shell to `target`, as the fix of a line that leaves it in the main checkout says it.
  */
 export const moveTo = (target: string) => {

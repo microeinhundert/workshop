@@ -35,6 +35,12 @@ export interface Invocation {
   readonly remote: boolean;
   readonly segment: Span;
   /**
+   * The values of the program and arguments of each command, one list per command of a pipe in order, as the command's
+   * `args` hold them but with the variables the walk knows and a leading `~` expanded (`git -C "$D"` after `D=/srv`
+   * gives `/srv`); none for a word whose value it cannot know (`$(…)`, a variable it does not know).
+   */
+  readonly values: readonly (readonly Option.Option<string>[])[];
+  /**
    * The words the line wrote for the command, every command of a pipe in order, wrappers' included, each with whether
    * it expands: the command's `args` hold their text with the quotes removed, which cannot tell `'$X'` from `$X`.
    */

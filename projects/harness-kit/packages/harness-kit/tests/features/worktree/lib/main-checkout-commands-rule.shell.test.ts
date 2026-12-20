@@ -57,12 +57,24 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shell a l
     });
   });
 
-  it.effect('refuses, with unknown set to refuse, what moves the shell out of sight: a function, a sourced script, env -C or git -C ~, a script read in part', () => {
+  it.effect('reads git -C through a variable the line sets, which places the command', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+
+      const inMain = yield* decide(worktree, `D=${main}; git -C "$D" log`, REFUSE);
+      const inWorktree = yield* decide(worktree, `D=${worktree}; git -C "$D" log`, REFUSE);
+
+      assert.include(Option.getOrThrow(denial(inMain)).reason, `in the main checkout (${main})`);
+      assert.strictEqual(inWorktree._tag, 'Allow');
+    });
+  });
+
+  it.effect('refuses, with unknown set to refuse, what moves the shell out of sight: a function, a sourced script, env -C or git -C with an unknown value, a script read in part', () => {
     return Effect.gen(function* () {
       const { worktree } = yield* repositoryWithTwoWorktrees();
 
       const decisions = yield* Effect.forEach(
-        ['go() { cd /srv; }; go; ls', 'source env.sh', 'eval "$SETUP"', 'env -C "$X" ls', 'git -C ~/repo log', "bash -c 'if true; then'"],
+        ['go() { cd /srv; }; go; ls', 'source env.sh', 'eval "$SETUP"', 'env -C "$X" ls', 'git -C "$X" log', "bash -c 'if true; then'"],
         (line) => {
           return decide(worktree, line, REFUSE);
         },

@@ -16,6 +16,12 @@ export const MainCheckoutCommandsOptionsSchema = Schema.Struct({
       description: 'What the Policy answers for a command that runs in the main checkout: `deny` refuses it, `ask` lets the user confirm it (`deny` when absent).',
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed<'deny'>('deny'))),
+  paths: Schema.Literals(['ignore', 'refuse'])
+    .annotate({
+      description:
+        "What the Policy answers for a command that runs outside the main checkout but names a path in its own files, as an argument (`cat /repo/src/a.ts`, `--outDir=/repo/dist`, `../../src`) or a redirection (`> /repo/notes.txt`): `ignore` judges only the folders commands run in, `refuse` answers as `decision` says, with the same path in the worktree as the fix. The main checkout's git dir, a worktree and any path outside the repository stay allowed (`ignore` when absent).",
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed<'ignore'>('ignore'))),
   unknown: Schema.Literals(['allow', 'refuse'])
     .annotate({
       description:
@@ -30,14 +36,15 @@ export const MainCheckoutCommandsOptionsSchema = Schema.Struct({
 export type MainCheckoutCommandsOptions = typeof MainCheckoutCommandsOptionsSchema.Type;
 
 /**
- * The ways the local options loosen the central ones: `ask` where the central ones deny, and `allow` where they refuse
- * a command they cannot judge.
+ * The ways the local options loosen the central ones: `ask` where the central ones deny, `allow` where they refuse a
+ * command they cannot judge, and `ignore` where they refuse a path in the main checkout a command names.
  */
 export const mainCheckoutCommandsLoosenings = (central: MainCheckoutCommandsOptions, local: MainCheckoutCommandsOptions) => {
   const decision = central.decision === 'deny' && local.decision === 'ask' ? ['decision: ask in place of deny'] : [];
   const unknown = central.unknown === 'refuse' && local.unknown === 'allow' ? ['unknown: allow in place of refuse'] : [];
+  const paths = central.paths === 'refuse' && local.paths === 'ignore' ? ['paths: ignore in place of refuse'] : [];
 
-  return Array.appendAll(decision, unknown);
+  return [...decision, ...unknown, ...paths];
 };
 
 /**
@@ -65,8 +72,8 @@ export const inMainCheckout = (path: Path.Path, folder: string, { mainRoot, work
 };
 
 /**
- * How a line reaches the main checkout: a command that runs there, or the line leaving the shell there, where the next
- * call starts.
+ * How a line reaches the main checkout: a command that runs there, a command that names a path there, a redirection
+ * that opens a file there, or the line leaving the shell there, where the next call starts.
  */
 export type Reached = Data.TaggedEnum<{
   readonly Leaves: {
@@ -74,6 +81,22 @@ export type Reached = Data.TaggedEnum<{
      * The folder of the main checkout the line leaves the shell in.
      */
     readonly folder: string;
+  };
+  readonly Names: {
+    /**
+     * The command, its words quoted as a shell reads them.
+     */
+    readonly command: string;
+    /**
+     * The first path in the main checkout it names, resolved.
+     */
+    readonly path: string;
+  };
+  readonly Opens: {
+    /**
+     * The file in the main checkout a redirection opens.
+     */
+    readonly path: string;
   };
   readonly Runs: {
     /**
@@ -124,6 +147,12 @@ const answered = (decision: MainCheckoutCommandsOptions['decision'], reason: str
 const reaching: (reached: Reached) => string = Reached.$match({
   Leaves: ({ folder }) => {
     return `This line leaves the shell in ${folder}, in`;
+  },
+  Names: ({ command, path }) => {
+    return `\`${command}\` names ${path}, in`;
+  },
+  Opens: ({ path }) => {
+    return `This line writes to or reads ${path}, in`;
   },
   Runs: ({ command }) => {
     return `\`${command}\` runs in`;

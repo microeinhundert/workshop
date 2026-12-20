@@ -3,7 +3,7 @@ import { ChildProcess } from 'effect/process';
 
 import { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { producedText } from '#src/features/invocation/model/produced-text.ts';
-import { makeShell, type Shell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
+import { childShell, makeShell, type Shell, variableLookup, withFunction } from '#src/features/invocation/model/shell-state.ts';
 import { type SimpleOutcome, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
 import { emit, recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { type Command, type FunctionDefinition, type Pipeline, type Script, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
@@ -58,14 +58,10 @@ const definedFunction = (definition: FunctionDefinition, shell: Shell): Shell =>
     });
   });
 
-  if (!moves) {
-    return shell;
-  }
-
-  return {
-    ...shell,
-    movers: Array.append(shell.movers, definition.name),
-  };
+  return withFunction(shell, {
+    moves,
+    name: definition.name,
+  });
 };
 
 /**
@@ -149,7 +145,7 @@ const fedStage = (pipeline: Pipeline, { index, outcome }: PipelineStep, walk: Wa
       return outcome.stage;
     },
     onSome: (text) => {
-      walkDerived(walk, outcome.shell, {
+      walkDerived(walk, childShell(outcome.shell), {
         remote: false,
         span: pipeline.span,
         text,
@@ -186,6 +182,16 @@ const pipedCommand = (pipeline: Pipeline, stages: readonly [Stage, ...Stage[]]) 
 };
 
 /**
+ * A command found on its own, with the values of its words as the one list of its command.
+ */
+const singleStage = (stage: Stage) => {
+  return {
+    ...stage,
+    values: [stage.values],
+  };
+};
+
+/**
  * Emits the stages of a pipe: one piped command when every command of the pipeline is one, or one by one otherwise.
  */
 const emitPipe = (walk: Walk, pipeline: Pipeline, stages: readonly Stage[]) => {
@@ -196,6 +202,7 @@ const emitPipe = (walk: Walk, pipeline: Pipeline, stages: readonly Stage[]) => {
       walk,
       {
         command: pipedCommand(pipeline, stages),
+        values: Array.map(stages, Struct.get('values')),
         words: Array.flatMap(stages, Struct.get('words')),
         wrappers: Array.flatMap(stages, Struct.get('wrappers')),
       },
@@ -206,7 +213,7 @@ const emitPipe = (walk: Walk, pipeline: Pipeline, stages: readonly Stage[]) => {
   }
 
   Array.forEach(stages, (stage) => {
-    emit(walk, stage, pipeline.span);
+    emit(walk, singleStage(stage), pipeline.span);
   });
 };
 
@@ -251,7 +258,7 @@ const walkPipeline = (pipeline: Pipeline, shell: Shell, walk: Walk) => {
   Option.match(outcome.stage, {
     onNone: Function.constVoid,
     onSome: (stage) => {
-      emit(walk, stage, pipeline.span);
+      emit(walk, singleStage(stage), pipeline.span);
     },
   });
 

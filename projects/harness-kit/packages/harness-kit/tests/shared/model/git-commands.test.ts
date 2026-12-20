@@ -67,6 +67,30 @@ describe('gitCommands', () => {
     ]);
   });
 
+  it('reads -C through the variables the line sets and a leading ~, and places no command whose -C it cannot know', () => {
+    assert.deepStrictEqual(foldersOf('D=/srv/app; git -C "$D" status; git -C ~/r status; git -C "$UNSET" status; git -C "$(pick)" status; cd "$X" && git -C "$X/sub" status'), ['/srv/app', '/home/agent/r', '?', '?', '?']);
+  });
+
+  it('points a command at no git dir or work tree it cannot know, and at one a variable the line sets names', () => {
+    const [unknown, known] = gitCommands('git --git-dir "$G" --work-tree="$T" status; G=/g/.git; git --git-dir "$G" status', START);
+
+    assert.deepStrictEqual(
+      [unknown?.location, known?.location],
+      [
+        Option.some({
+          folder: '/work/repository',
+          gitDir: Option.none(),
+          workTree: Option.none(),
+        }),
+        Option.some({
+          folder: '/work/repository',
+          gitDir: Option.some('/g/.git'),
+          workTree: Option.none(),
+        }),
+      ],
+    );
+  });
+
   it('points a command at the git dir and work tree of its options or its variables', () => {
     const [byOptions, byVariables] = gitCommands('git --git-dir .git --work-tree=../tree status; GIT_DIR=/tmp/x/.git GIT_WORK_TREE=/tmp/x git status', START);
 

@@ -1,10 +1,9 @@
-import { Array, Function, Option } from 'effect';
+import { Array, Function, Option, pipe, String } from 'effect';
 
-import { lostShell, type Shell } from '#src/features/invocation/model/shell-state.ts';
+import { lostShell, type Shell, withFunction } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
-import { programName } from '#src/features/invocation/model/word-value.ts';
+import { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import type { SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
-import { wordExpands } from '#src/features/syntax/model/word-expansion.ts';
 
 /**
  * The wrappers that run what they wrap in the current shell, so that a move behind them moves it.
@@ -47,23 +46,88 @@ export const builtinTaken = (unwrapped: Unwrapped) => {
 };
 
 /**
- * The shell after a script a wrapper ran, walked from `shell` to `after`: `after` for `eval` (behind `command` too),
- * which runs in the current shell, lost for an `eval` of a string the walk cannot read, else `shell`.
+ * Whether the script a wrapper runs is an `eval` in the current shell (behind `command` too), which sees the current
+ * shell's functions and moves it; any other script runs in a child shell.
  */
-export const shellAfterScript = (command: SimpleCommand, unwrapped: Unwrapped, { after, shell }: { readonly after: Shell; readonly shell: Shell }) => {
+export const evaluatesHere = (unwrapped: Unwrapped) => {
   const evaluates = Array.some(unwrapped.wrappers, ({ argv }) => {
     return Option.contains(Array.head(argv), 'eval');
   });
 
-  if (!evaluates || !inCurrentShell(unwrapped)) {
+  return evaluates && inCurrentShell(unwrapped);
+};
+
+/**
+ * The script an `eval` in the current shell runs, as bash parses it: the values of its words joined with spaces, so
+ * that `eval $X` runs the command `$X` holds; none for another wrapper's script, or where a word's value is unknown
+ * (the walk then reads the words as written, and loses the shell after them).
+ */
+export const evaluatedText = (command: SimpleCommand, unwrapped: Unwrapped, lookup: VariableLookup) => {
+  return pipe(
+    Option.liftPredicate(unwrapped, evaluatesHere),
+    Option.flatMap(({ consumed }) => {
+      return pipe(
+        command.words,
+        Array.drop(consumed),
+        Array.map((word) => {
+          return wordValue(word, lookup);
+        }),
+        Option.all,
+      );
+    }),
+    Option.map(Array.join(' ')),
+  );
+};
+
+/**
+ * What the shell after a script takes: the shell the script left, the variables the walk knows and the shell before it.
+ */
+interface ScriptEnd {
+  readonly after: Shell;
+  readonly lookup: VariableLookup;
+  readonly shell: Shell;
+}
+
+/**
+ * The shell after a script a wrapper ran, walked from `shell` to `after`: `after` for `eval` (behind `command` too),
+ * which runs in the current shell, lost for an `eval` of a word whose value the walk does not know, else `shell`.
+ */
+export const shellAfterScript = (command: SimpleCommand, unwrapped: Unwrapped, { after, lookup, shell }: ScriptEnd) => {
+  if (!evaluatesHere(unwrapped)) {
     return shell;
   }
 
-  const unread = Array.some(Array.drop(command.words, unwrapped.consumed), wordExpands);
+  const unread = Array.some(Array.drop(command.words, unwrapped.consumed), (word) => {
+    return Option.isNone(wordValue(word, lookup));
+  });
 
   if (unread) {
     return lostShell(shell);
   }
 
   return after;
+};
+
+/**
+ * The shell after an `unset -f`, which removes the functions it names, so that a name it removes no longer moves the
+ * shell; nothing for any other command.
+ */
+export const shellAfterUnset = (shell: Shell, { program, texts }: { readonly program: string; readonly texts: readonly string[] }) => {
+  return pipe(
+    Option.liftPredicate(texts, (args) => {
+      return program === 'unset' && Array.contains(args, '-f');
+    }),
+    Option.map((args) => {
+      const names = Array.filter(args, (text) => {
+        return !pipe(text, String.startsWith('-'));
+      });
+
+      return Array.reduce(names, shell, (current, name) => {
+        return withFunction(current, {
+          moves: false,
+          name,
+        });
+      });
+    }),
+  );
 };

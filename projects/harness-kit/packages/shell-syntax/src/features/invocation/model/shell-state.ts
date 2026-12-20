@@ -138,6 +138,32 @@ export const lostShell = (shell: Shell): Shell => {
 };
 
 /**
+ * The shell a child shell (`sh -c`, a script fed to a shell) starts in: the folder of its parent, without the parent's
+ * functions, so that a name the parent knows as one that moves is a program there. It reads neither `export -f`, which
+ * hands a function down, nor which variables the parent exported: the child keeps them all.
+ */
+export const childShell = (shell: Shell): Shell => {
+  return {
+    ...shell,
+    movers: [],
+  };
+};
+
+/**
+ * The shell with a function defined or removed: its name among the movers when it moves the shell, else not.
+ */
+export const withFunction = (shell: Shell, { moves, name }: { readonly moves: boolean; readonly name: string }): Shell => {
+  const others = Array.filter(shell.movers, (mover) => {
+    return mover !== name;
+  });
+
+  return {
+    ...shell,
+    movers: moves ? Array.append(others, name) : others,
+  };
+};
+
+/**
  * The shell after it moved to a folder.
  */
 const moveTo = (shell: Shell, cwd: Option.Option<string>): Shell => {

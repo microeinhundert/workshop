@@ -36,6 +36,10 @@ export interface Walk {
 export interface Stage {
   readonly argv: readonly string[];
   readonly command: ChildProcess.StandardCommand;
+  /**
+   * The values of `argv`, where the walk knows them.
+   */
+  readonly values: readonly Option.Option<string>[];
   readonly words: readonly WalkedWord[];
   readonly wrappers: readonly Wrapper[];
 }
@@ -56,6 +60,7 @@ interface Derivation {
  */
 interface Found {
   readonly command: ChildProcess.Command;
+  readonly values: readonly (readonly Option.Option<string>[])[];
   readonly words: readonly WalkedWord[];
   readonly wrappers: readonly Wrapper[];
 }
@@ -65,13 +70,14 @@ interface Found {
  * remote host: every command of a script `ssh host` or `parallel -S host` runs does, since both always hand their words
  * to a script the walk parses again.
  */
-export const emit = (walk: Walk, { command, words, wrappers }: Found, span: Span) => {
+export const emit = (walk: Walk, { command, values, words, wrappers }: Found, span: Span) => {
   MutableRef.update(
     walk.found,
     Array.append({
       command,
       remote: walk.remote,
       segment: Option.getOrElse(walk.segment, Function.constant(span)),
+      values,
       words,
       wrappers: [...walk.wrappers, ...wrappers],
     }),

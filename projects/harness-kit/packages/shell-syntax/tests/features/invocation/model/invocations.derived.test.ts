@@ -105,6 +105,25 @@ describe('commandLineWalk', () => {
     assert.deepStrictEqual(endOf('go() { cd /srv; }; again() { go; }; cd /tmp; again'), Option.none());
   });
 
+  it('forgets a function that moves once it is redefined without a move or unset', () => {
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; go() { echo; }; go'), Option.some(TEST_LOCATION.cwd));
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; unset -f go; go'), Option.some(TEST_LOCATION.cwd));
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; unset -v go; go'), Option.none());
+  });
+
+  it('keeps the folder in a child shell, which the functions of the parent shell do not reach', () => {
+    assert.deepStrictEqual(folders("go() { cd /srv; }; sh -c 'go; ls'"), [Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd)]);
+    assert.deepStrictEqual(folders("go() { cd /srv; }; echo 'go; ls' | sh"), [Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd)]);
+  });
+
+  it('follows an eval whose words it knows the values of', () => {
+    assert.deepStrictEqual(endOf('D=/srv; eval "cd $D"'), Option.some('/srv'));
+    assert.deepStrictEqual(endOf('eval "cd ~/app"'), Option.some(`${TEST_LOCATION.environment.HOME}/app`));
+    assert.deepStrictEqual(endOf('eval "cd $(pick)"'), Option.none());
+    assert.deepStrictEqual(endOf('X="cd /srv"; eval $X'), Option.some('/srv'));
+    assert.deepStrictEqual(folders('X="cd /srv"; eval "$X"; ls'), [Option.some(TEST_LOCATION.cwd), Option.some('/srv')]);
+  });
+
   it('walks nested function definitions in time that grows with their depth, not exponentially', () => {
     const nested = Array.reduce(Array.range(1, 40), ':', (body, depth) => {
       return `f${depth}() { ${body}; }`;
