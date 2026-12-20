@@ -1,0 +1,84 @@
+#pragma once
+
+// The content of the stage's smaller light sources: the ribbons, the edge lights, the spine's lenses, the canopy and the wash curtains, as linear colour relative to each one's full
+// brightness, which its material scales to nits. Points are in the stage plan's metres: across from the centre line, up from the deck and toward the audience.
+
+// A chase running out from the centre line on the beat: 1 at its crest, falling to 0 between crests.
+float StageChase(float Across, float Phase)
+{
+	return pow(0.5 + 0.5 * cos(abs(Across) * 0.36 - Phase), 3.0);
+}
+
+// The act's level for the ribbons: brighter in the darker acts, where they carry the stage.
+float StageRibbonLevel(FPerihelionShow Show)
+{
+	const int Act = (int)round(Show.Act);
+	return Act == 1 ? 0.32 : Act >= 4 ? 0.36 : 0.24;
+}
+
+// A ribbon: a bar of nine cells along its length (u from 0 to 1), each with twelve lamps, a chase running out from the centre line, and a row chase while a cue plays.
+float3 StageRibbon(float2 Coordinates, float3 Point, FPerihelionShow Show)
+{
+	const float Lane = floor((Point.z - 8.0) / 18.0 + 0.5);
+	const float Chase = StageChase(Point.x, Show.Beat * PI * 0.5 - Lane * 1.57);
+	const float Cell = frac(Coordinates.x * 9.0);
+	const float CellFrame = smoothstep(0.0, 0.03, Cell) * smoothstep(1.0, 0.97, Cell);
+	const float Lamp = frac(Coordinates.x * 108.0);
+	const float LampDot = smoothstep(0.5, 0.25, abs(Lamp - 0.5)) * smoothstep(0.5, 0.3, abs(Coordinates.y - 0.5));
+	const float Rims = smoothstep(0.12, 0.0, Coordinates.y) + smoothstep(0.88, 1.0, Coordinates.y);
+	const float Row = 0.5 + 0.5 * cos(floor(Coordinates.x * 9.0) * 0.7 - Show.Beat * PI);
+	const float CueRow = lerp(1.0, 0.09 + 1.85 * Row, Show.CueMix);
+	const float3 Colour = lerp(Show.Violet, Show.Ice, 0.4 + 0.6 * Chase);
+
+	return Colour * StageRibbonLevel(Show) * CueRow * (CellFrame * (0.45 + 0.9 * LampDot) * (0.4 + Chase) + Rims * 0.6) * (0.85 + 0.35 * Show.Hit);
+}
+
+// An edge light: half-metre segments pulsing out from the centre line in the act's first colour.
+float3 StageEdgeLight(float3 Point, FPerihelionShow Show)
+{
+	const float Segment = frac(Point.x / 0.5);
+	const float Gap = smoothstep(0.0, 0.06, Segment) * smoothstep(1.0, 0.94, Segment);
+	const float Pulse = 0.5 + 0.5 * cos(Show.Beat * PI * 0.25 - abs(Point.x) * 0.44);
+
+	return Show.Ice * Gap * (0.25 + 0.75 * Pulse * Pulse) * (0.8 + 0.4 * Show.Hit);
+}
+
+// The spine: lenses every 12 cm toward the audience, a dark joint every 2 m, and a chase running toward the audience on the beat.
+float3 StageSpineLed(float3 Point, FPerihelionShow Show)
+{
+	const float Lens = smoothstep(0.5, 0.2, abs(frac(Point.z / 0.12) - 0.5));
+	const float Joint = smoothstep(0.0, 0.04, abs(frac(Point.z / 2.0 + 0.5) - 0.5) * 2.0);
+	const float Chase = 0.5 + 0.5 * cos(Point.z * 0.35 - Show.Beat * PI * 0.25 - abs(Point.x) * 0.25);
+
+	return lerp(Show.Violet, Show.Ice, Chase) * Lens * Joint * (0.2 + 0.8 * pow(Chase, 4.0));
+}
+
+// The canopy's colour and level over the hall: dim and rising toward the back, and lit in the act's own tint in the last two acts.
+float3 StageCanopy(float3 Point, FPerihelionShow Show)
+{
+	const int Act = (int)round(Show.Act);
+
+	if (Act == 4)
+	{
+		return float3(0.38, 0.23, 0.96) * 2.4;
+	}
+	if (Act == 5)
+	{
+		return float3(1.0, 0.28, 0.73) * 2.4;
+	}
+
+	return lerp(Show.Violet, Show.Ice, 0.5) * lerp(0.05, 0.4, saturate((Point.z - 30.0) / 35.0));
+}
+
+// A wash curtain: a fan of fine lines spreading down from its top edge (v 0), fading toward the floor, in its act's tint.
+float3 StageWashCurtain(float2 Coordinates, FPerihelionShow Show)
+{
+	const int Act = (int)round(Show.Act);
+	const float3 Tint = Act == 4 ? float3(0.31, 0.123, 0.85) : float3(1.0, 0.16, 0.71);
+	const float Level = Act == 4 ? 0.072 : Act == 5 ? 0.119 : 0.006 + 0.016 * Show.Hit;
+	const float Spread = (Coordinates.x - 0.5) / max(Coordinates.y, 0.02);
+	const float Lines = pow(0.5 + 0.5 * cos(Spread * 40.0 + Show.Time * 0.4), 12.0);
+	const float Fade = (1.0 - Coordinates.y) * smoothstep(0.0, 0.08, Coordinates.y);
+
+	return Tint * Level * (0.35 + Lines) * Fade;
+}

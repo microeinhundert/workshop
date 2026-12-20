@@ -1,0 +1,170 @@
+#pragma once
+
+// The LED wall's content: one look per act and the cue's trace over it, as linear colour relative to the wall's full brightness, which the material scales to nits and lays the diodes
+// and modules over. A point of the wall is in the stage plan's metres: across from the centre line and up from the deck.
+
+// The centre of the wall's looks, metres across and up.
+static const float2 StageWallCentre = float2(0.0, 10.4);
+
+// The turbulence texture's four fields at a point of its tiling plane, read at its finest level: the screens' content moves slowly across it, so its own texels never alias.
+float4 StageTurbulence(Texture2D Turbulence, SamplerState TurbulenceSampler, float2 Point)
+{
+	return Texture2DSampleLevel(Turbulence, TurbulenceSampler, Point, 0.0);
+}
+
+// A filament from a turbulence field: thin bright lines where the field crosses its middle.
+float StageFilament(float Field, float Sharpness)
+{
+	return pow(saturate(1.0 - abs(2.0 * Field - 1.0)), Sharpness);
+}
+
+// A line's light at a distance from it in metres: a core `Width` wide and a soft halo around it.
+float StageLine(float Distance, float Width)
+{
+	const float Core = saturate(1.0 - Distance / Width);
+	return Core * Core + 0.14 * exp(-Distance * 0.6);
+}
+
+// The plasma behind every look: slow, warped filaments in the act's two colours.
+float3 StagePlasma(float2 Point, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show, float2 Stretch)
+{
+	const float Drift = Show.Time * 0.012;
+	const float4 Warp = StageTurbulence(Turbulence, TurbulenceSampler, Point * 0.021 + float2(Drift, -Drift * 0.6));
+	const float4 Field = StageTurbulence(Turbulence, TurbulenceSampler, Point * Stretch + (Warp.xy - 0.5) * 0.35 + float2(0.0, Drift));
+	const float Filaments = StageFilament(Field.z, 5.0) + 0.5 * StageFilament(Field.w, 9.0);
+	const float3 Colour = lerp(Show.Violet, Show.Ice, saturate(Field.x * 1.8 - 0.7));
+
+	// A dark field carrying bright veins, whose cores run towards white.
+	const float Veins = Filaments * Filaments;
+	return lerp(Colour, 1.0, saturate(Veins * 0.35)) * (0.025 + 0.9 * Veins) * (0.5 + 0.9 * Warp.z);
+}
+
+// An eclipse: a dark disc with a corona of filaments streaming out of it, over the plasma.
+float3 StageEclipse(float2 Point, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show, float DiscRadius)
+{
+	const float2 FromCentre = Point - StageWallCentre;
+	const float Radius = length(FromCentre);
+	const float Around = atan2(FromCentre.y, FromCentre.x) * (1.0 / (2.0 * PI)) + 0.5;
+	const float Outward = (Radius - DiscRadius) / DiscRadius;
+
+	// The corona's texture is laid round the disc: three turns of the tiling texture per circle, streaming outward over time.
+	const float4 Flow = StageTurbulence(Turbulence, TurbulenceSampler, float2(Around * 3.0, Radius * 0.05 - Show.Time * 0.035));
+	const float4 Fine = StageTurbulence(Turbulence, TurbulenceSampler, float2(Around * 6.0 + Flow.x * 0.1, Radius * 0.11 - Show.Time * 0.06));
+	const float Streams = StageFilament(Fine.y, 3.0) * (0.45 + Flow.z);
+	const float Reach = exp(-max(Outward, 0.0) * (3.2 - 1.6 * Flow.w));
+	const float Rim = exp(-abs(Outward - 0.02 * (Flow.y - 0.5)) * 38.0);
+	const float Outside = smoothstep(-0.015, 0.015, Outward);
+
+	const float3 Corona = lerp(Show.Violet, Show.Ice, saturate(Streams - 0.2)) * (Streams * Reach * 1.6) + lerp(Show.Ice, 1.0, 0.7) * Rim * 1.9;
+	const float3 Plasma = StagePlasma(Point, Turbulence, TurbulenceSampler, Show, float2(0.035, 0.035)) * smoothstep(0.2, 0.9, Outward);
+
+	return (Corona + Plasma) * Outside + Show.Violet * 0.006 * (1.0 - Outside);
+}
+
+// Act 1: aurora curtains rising off a horizon, swaying slowly.
+float3 StageAurora(float2 Point, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+{
+	const float Horizon = 7.8;
+	const float Height = Point.y - Horizon;
+	const float4 Sway = StageTurbulence(Turbulence, TurbulenceSampler, float2(Point.x * 0.012 + Show.Time * 0.01, Show.Time * 0.004));
+	const float4 Curtain = StageTurbulence(Turbulence, TurbulenceSampler, float2(Point.x * 0.03 + (Sway.x - 0.5) * 0.25, Point.y * 0.006 - Show.Time * 0.008));
+	const float Folds = StageFilament(Curtain.y, 4.0) + 0.6 * StageFilament(Curtain.z, 7.0);
+	const float Rise = Height > 0.0 ? exp(-Height / (3.5 + 4.0 * Sway.w)) : exp(Height * 1.4) * 0.25;
+	const float Glow = exp(-abs(Height) * 2.2) * 0.1;
+	const float3 Colour = lerp(Show.Ice, Show.Violet, saturate(Height / 7.0 + (Curtain.x - 0.5)));
+
+	return Colour * (Folds * Folds * Rise * 0.9 + Glow) + StagePlasma(Point, Turbulence, TurbulenceSampler, Show, float2(0.03, 0.05)) * 0.35;
+}
+
+// Act 2: the eclipse with rings rippling out of it on the beat.
+float3 StageRipples(float2 Point, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+{
+	const float2 FromCentre = Point - StageWallCentre;
+	const float Radius = length(FromCentre);
+	const float Around = atan2(FromCentre.y, FromCentre.x) * (1.0 / (2.0 * PI)) + 0.5;
+	const float4 Wobble = StageTurbulence(Turbulence, TurbulenceSampler, float2(Around * 4.0, Show.Time * 0.02));
+	const float Spacing = 2.2;
+	const float Phase = (Radius + (Wobble.x - 0.5) * 1.6 - Show.Beat * 0.55) / Spacing;
+	const float Ring = StageLine(abs(frac(Phase) - 0.5) * Spacing, 0.22) * smoothstep(3.0, 5.5, Radius) * exp(-max(Radius - 9.0, 0.0) * 0.12);
+	const float3 Flames = StagePlasma(Point, Turbulence, TurbulenceSampler, Show, float2(0.06, 0.012)) * 1.6;
+
+	return StageEclipse(Point, Turbulence, TurbulenceSampler, Show, 3.6) + lerp(Show.Violet, Show.Ice, 0.6) * Ring * 0.9 + Flames * smoothstep(7.0, 12.0, Radius);
+}
+
+// Act 3: chevrons pouring down the wall on the beat, over a warm haze.
+float3 StageChevrons(float2 Point, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+{
+	const float Depth = Point.y - StageWallCentre.y + abs(Point.x) * 0.62;
+	const float Band = 0.5 + 0.5 * cos((Depth + Show.Beat * 1.1) * 0.9);
+	const float4 Haze = StageTurbulence(Turbulence, TurbulenceSampler, Point * 0.04 + float2(0.0, Show.Time * 0.01));
+
+	return lerp(Show.Violet, Show.Ice, Band) * (pow(Band, 6.0) * 1.1 + 0.08 + 0.18 * Haze.x);
+}
+
+// Acts 4 and 5: a field of scanned columns, one per module, each rising and falling with its own level, held below the wall's top band.
+float3 StageColumns(float2 Point, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+{
+	const float Column = floor(Point.x / 0.5);
+	const float4 Level = StageTurbulence(Turbulence, TurbulenceSampler, float2(Column * (1.0 / 52.0), Show.Beat * 0.03));
+	const float Top = 1.0 + 8.0 * saturate(Level.x * 1.7 - 0.35);
+	const float Lit = smoothstep(Top + 0.25, Top - 0.25, Point.y);
+	const float Scan = 0.55 + 0.45 * cos((Point.y - Show.Beat * 2.0) * 1.4);
+	const float Held = smoothstep(10.4, 9.8, Point.y) * smoothstep(23.0, 21.0, abs(Point.x));
+
+	return lerp(Show.Violet, Show.Ice, 0.75 + 0.25 * Level.y) * (Lit * Scan * Held * 1.3 + 0.035);
+}
+
+// The act's look.
+float3 StageActLook(float2 Point, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+{
+	switch ((int)round(Show.Act))
+	{
+		case 1:
+			return StageAurora(Point, Turbulence, TurbulenceSampler, Show);
+		case 2:
+			return StageRipples(Point, Turbulence, TurbulenceSampler, Show);
+		case 3:
+			return StageChevrons(Point, Turbulence, TurbulenceSampler, Show);
+		case 4:
+		case 5:
+			return StageColumns(Point, Turbulence, TurbulenceSampler, Show);
+		default:
+			return StageEclipse(Point, Turbulence, TurbulenceSampler, Show, 5.4);
+	}
+}
+
+// The distance in metres from a point to the cue's trace, half a phrase in and out of its eighth beat: a sweeping bar, a diamond, a ring, a sine, diagonal stripes, an opening frame.
+float StageCueDistance(float2 Point, FPerihelionShow Show)
+{
+	const float Beat = fmod(Show.Beat, 16.0) - 8.0;
+	const float2 FromCentre = Point - StageWallCentre;
+
+	switch ((int)round(Show.CueLook))
+	{
+		case 1:
+			return abs(Point.x - 3.0 * Beat);
+		case 2:
+			return abs(abs(FromCentre.y) - abs(0.41 * Point.x) + 3.0 + 2.0 * cos(Beat * PI * 0.25));
+		case 3:
+			return abs(length(FromCentre) - 2.0 - 10.0 * Square(sin(Beat * PI * 0.125)));
+		case 4:
+			return abs(FromCentre.y - 4.0 * sin(Point.x * 0.28 - Beat * PI * 0.5));
+		case 5:
+			return abs(frac((Point.x + FromCentre.y * 0.41 - Beat * 2.0) / 6.0) - 0.5) * 6.0;
+		case 6:
+			return abs(max(abs(Point.x) * 0.58, abs(FromCentre.y)) - fmod(Beat + 8.0, 4.5) * 2.0);
+		default:
+			return 1.0e4;
+	}
+}
+
+// The wall's content at a point: the act's look, dimmed under the cue's trace while the cue plays, lifted on the kick.
+float3 StageLedContent(float2 Point, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+{
+	const float3 Look = StageActLook(Point, Turbulence, TurbulenceSampler, Show);
+	const float Trace = StageLine(StageCueDistance(Point, Show), 0.45);
+	const float3 Ink = lerp(Show.Ice, 1.0, 0.35) * 1.6;
+	const float3 Cued = Look * Show.CueDim + Ink * Trace;
+
+	return lerp(Look, Cued, Show.CueMix) * (0.86 + 0.4 * Show.Hit);
+}
