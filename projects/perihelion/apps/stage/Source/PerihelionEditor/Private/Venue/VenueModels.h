@@ -44,6 +44,15 @@ namespace Perihelion::VenueModels
 	/** A box truss of a kind, centred on its length along x: four round chords, zigzag diagonals in its sides, braces across its top and bottom, verticals and closed end frames with couplers. */
 	FPlanModel Truss(const VenueLayout::FTrussType& Type);
 
+	/** The fillet weld's size where a truss's brace meets its chord: the bead's thickness, metres. */
+	inline constexpr double WeldSize = 0.004;
+
+	/**
+	 * The points a fillet weld's bead runs through around a brace where it enters a chord whose axis runs along x through `OnChord`: the saddle where the two tubes meet, set out from both by
+	 * a share of the bead's size, so it sits in the corner at any angle of the brace. Closed: the last point is the first.
+	 */
+	TArray<FVector> WeldSaddle(const FVector& OnChord, const FVector& Direction, double BraceRadius, double ChordRadius);
+
 	/** A hoist cable, a round wire rope of unit length along y, centred. */
 	FPlanModel Cable();
 

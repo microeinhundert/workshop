@@ -71,6 +71,33 @@ void FVenueMeshesSpec::Define()
 			TestEqual(TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::TrussMesh({.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand})),
 				TArray<FName>{FName(StageAssets::FinishMaterial(EFinish::CoatedBody)), FName(StageAssets::FinishMaterial(EFinish::MachinedTrim))});
 		});
+
+		// The standard section's braces are 20 mm tubes on 25 mm chords; a diagonal leaves its chord at 45 degrees, a brace across at 90, a shallow one at 25.
+		for (const double Degrees : {90.0, 45.0, 25.0})
+		{
+			It(FString::Printf(TEXT("lays its welds in the corner where a brace meets its chord at %.0f degrees, out from both tubes by a third of the bead"), Degrees), [this, Degrees]() {
+				const FVector OnChord(1.0, 0.2, -0.3);
+				const FVector Direction(FMath::Cos(FMath::DegreesToRadians(Degrees)), FMath::Sin(FMath::DegreesToRadians(Degrees)), 0.0);
+				constexpr double BraceRadius = 0.01;
+				constexpr double ChordRadius = 0.0125;
+				const double Out = 0.3 * VenueModels::WeldSize;
+
+				const TArray<FVector> Saddle = VenueModels::WeldSaddle(OnChord, Direction, BraceRadius, ChordRadius);
+				int32 Astray = 0;
+
+				for (const FVector& Point : Saddle)
+				{
+					const double FromBrace = FMath::PointDistToLine(Point, Direction, OnChord);
+					const double FromChord = FMath::PointDistToLine(Point, FVector::XAxisVector, OnChord);
+					const bool bOutOfTheChord = FVector::DotProduct(Point - OnChord, Direction) > 0.0;
+					Astray += bOutOfTheChord && FMath::IsNearlyEqual(FromBrace, BraceRadius + Out, 1e-5) && FMath::IsNearlyEqual(FromChord, ChordRadius + Out, 1e-5) ? 0 : 1;
+				}
+
+				TestTrue(TEXT("Points around the brace"), Saddle.Num() >= 12);
+				TestEqual(TEXT("Closed"), Saddle[0], Saddle.Last(), 1e-6);
+				TestEqual(TEXT("Points not in the corner"), Astray, 0);
+			});
+		}
 	});
 
 	Describe(TEXT("PA cabinet"), [this]() {

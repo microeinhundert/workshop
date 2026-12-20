@@ -21,41 +21,13 @@ namespace Perihelion::VenueModels
 		/** A truss's verticals stand at every third node and at both ends. */
 		constexpr int32 VerticalEvery = 3;
 
-		/** The fillet weld where a brace meets a chord: a bead this thick laid in the corner between them. */
-		constexpr double WeldSize = 0.004;
-
 		/** The points a weld bead runs through around a brace: one every 30 degrees, closed. */
 		constexpr int32 WeldPoints = 12;
 
-		/**
-		 * Lays the fillet weld around a brace where it enters a chord: the brace runs from a point on the chord's axis (the truss's x) in a direction. The bead follows the saddle where the
-		 * two tubes meet, set out from both by a share of its size, so it sits in the corner at any angle of the brace.
-		 */
+		/** Lays the fillet weld around a brace where it enters a chord, along its `WeldSaddle`. */
 		void AddWeld(FPlanModel& Model, const FVector& OnChord, const FVector& Direction, const double BraceRadius, const double ChordRadius)
 		{
-			const FVector Along = Direction.GetSafeNormal();
-			FVector Across;
-			FVector Up;
-			Along.FindBestAxisVectors(Across, Up);
-
-			const double OnBrace = BraceRadius + 0.3 * WeldSize;
-			const double OnChordSurface = ChordRadius + 0.3 * WeldSize;
-			const double A = FMath::Square(Along.Y) + FMath::Square(Along.Z);
-			TArray<FVector> Saddle;
-
-			for (int32 Point = 0; Point <= WeldPoints; ++Point)
-			{
-				const double Angle = UE_TWO_PI * Point / WeldPoints;
-				const FVector Out = OnBrace * (FMath::Cos(Angle) * Across + FMath::Sin(Angle) * Up);
-
-				// Where the line along the brace at this angle leaves the chord's surface: the larger root of |(Along t + Out) across the chord's axis| = OnChordSurface.
-				const double B = 2.0 * (Along.Y * Out.Y + Along.Z * Out.Z);
-				const double C = FMath::Square(Out.Y) + FMath::Square(Out.Z) - FMath::Square(OnChordSurface);
-				const double Leaves = (-B + FMath::Sqrt(FMath::Max(B * B - 4.0 * A * C, 0.0))) / (2.0 * A);
-				Saddle.Add(OnChord + Along * Leaves + Out);
-			}
-
-			Model.Cable(Saddle, 0.5 * WeldSize, Coated);
+			Model.Cable(WeldSaddle(OnChord, Direction, BraceRadius, ChordRadius), 0.5 * WeldSize, Coated);
 		}
 
 		/** A conical coupler over a chord's end, its spigot pin across it along z with the pin's head on the outer face and its R-clip on the inner. */
@@ -206,6 +178,33 @@ namespace Perihelion::VenueModels
 				}
 			}
 		}
+	}
+
+	TArray<FVector> WeldSaddle(const FVector& OnChord, const FVector& Direction, const double BraceRadius, const double ChordRadius)
+	{
+		const FVector Along = Direction.GetSafeNormal();
+		FVector Across;
+		FVector Up;
+		Along.FindBestAxisVectors(Across, Up);
+
+		const double OnBrace = BraceRadius + 0.3 * WeldSize;
+		const double OnChordSurface = ChordRadius + 0.3 * WeldSize;
+		const double A = FMath::Square(Along.Y) + FMath::Square(Along.Z);
+		TArray<FVector> Saddle;
+
+		for (int32 Point = 0; Point <= WeldPoints; ++Point)
+		{
+			const double Angle = UE_TWO_PI * Point / WeldPoints;
+			const FVector Out = OnBrace * (FMath::Cos(Angle) * Across + FMath::Sin(Angle) * Up);
+
+			// Where the line along the brace at this angle leaves the chord's surface: the larger root of |(Along t + Out) across the chord's axis| = OnChordSurface.
+			const double B = 2.0 * (Along.Y * Out.Y + Along.Z * Out.Z);
+			const double C = FMath::Square(Out.Y) + FMath::Square(Out.Z) - FMath::Square(OnChordSurface);
+			const double Leaves = (-B + FMath::Sqrt(FMath::Max(B * B - 4.0 * A * C, 0.0))) / (2.0 * A);
+			Saddle.Add(OnChord + Along * Leaves + Out);
+		}
+
+		return Saddle;
 	}
 
 	FPlanModel Truss(const FTrussType& Type)
