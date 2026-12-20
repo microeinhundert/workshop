@@ -32,7 +32,7 @@ The engine's skills cover these runs in depth; read the one that fits by its pat
 
 ## Remote Control
 
-The game (`npm run unreal:game`) serves Remote Control on `127.0.0.1:30010` (HTTP) and `127.0.0.1:30020` (WebSocket); `curl http://127.0.0.1:30010/remote/info` lists its routes. A property is read and written on a component, by its object path `<map package>.<map>:PersistentLevel.<actor>.<component>`; the actor names are the Generator's (`StageMap.cpp`), and a spot light's component is `LightComponent0`:
+The game (`npm run unreal:game`) serves Remote Control on `127.0.0.1:30010` (HTTP) and `127.0.0.1:30020` (WebSocket); `curl http://127.0.0.1:30010/remote/info` lists its routes. A property is read and written on a component, by its object path `<map package>.<map>:PersistentLevel.<actor>.<component>`; the actor names are the Generator's (`Probe/ProbeMap.cpp`), and a spot light's component is `LightComponent0`:
 
 ```sh
 curl -X PUT http://127.0.0.1:30010/remote/object/property -H 'Content-Type: application/json' \

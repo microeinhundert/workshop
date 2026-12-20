@@ -1,4 +1,4 @@
-#include "StageMap.h"
+#include "Probe/ProbeMap.h"
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -11,14 +11,11 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerStart.h"
-#include "Misc/PackageName.h"
-#include "UObject/Package.h"
 
-#include "GeneratedAssets.h"
-#include "StageMapAssets.h"
+#include "PerihelionStage.h"
 #include "StageSpace.h"
 
-namespace Perihelion::StageMap
+namespace Perihelion::ProbeMap
 {
 	namespace
 	{
@@ -125,42 +122,31 @@ namespace Perihelion::StageMap
 		}
 	}
 
-	TValueOrError<void, FString> Generate(const FString& PackageName, const FStageMapAssets& Assets)
+	void Populate(UWorld& World, const FProbeMeshes& Meshes)
 	{
-		UPackage* const Package = CreatePackage(*PackageName);
-		const FWorldInitializationValues Values = FWorldInitializationValues().CreateAISystem(false).CreateNavigation(false).CreateWorldPartition(false).ShouldSimulatePhysics(false);
-		UWorld* const World = UWorld::CreateWorld(EWorldType::Inactive, false, FName(FPackageName::GetShortName(PackageName)), Package, true, ERHIFeatureLevel::Num, &Values);
-		World->SetFlags(RF_Public | RF_Standalone);
-
-		PlaceMesh(*World, TEXT("Floor"), Assets.Floor, FVector(0.0, -0.1, -5.0));
-		PlaceMesh(*World, TEXT("LedWall"), Assets.LedWall, FVector(0.0, 9.5, -16.9));
-		PlaceMesh(*World, TEXT("PillarLeft"), Assets.Pillar, FVector(-11.0, 0.0, -12.0));
-		PlaceMesh(*World, TEXT("PillarRight"), Assets.Pillar, FVector(11.0, 0.0, -12.0));
-		PlaceMesh(*World, TEXT("SpeakerLeft"), Assets.Speaker, FVector(-14.0, 0.0, -8.0));
-		PlaceMesh(*World, TEXT("SpeakerRight"), Assets.Speaker, FVector(14.0, 0.0, -8.0));
-		PlaceMesh(*World, TEXT("Truss"), Assets.Truss, FVector(0.0, 9.0, -8.0));
+		PlaceMesh(World, TEXT("Floor"), Meshes.Floor, FVector(0.0, -0.1, -5.0));
+		PlaceMesh(World, TEXT("LedWall"), Meshes.LedWall, FVector(0.0, 9.5, -16.9));
+		PlaceMesh(World, TEXT("PillarLeft"), Meshes.Pillar, FVector(-11.0, 0.0, -12.0));
+		PlaceMesh(World, TEXT("PillarRight"), Meshes.Pillar, FVector(11.0, 0.0, -12.0));
+		PlaceMesh(World, TEXT("SpeakerLeft"), Meshes.Speaker, FVector(-14.0, 0.0, -8.0));
+		PlaceMesh(World, TEXT("SpeakerRight"), Meshes.Speaker, FVector(14.0, 0.0, -8.0));
+		PlaceMesh(World, TEXT("Truss"), Meshes.Truss, FVector(0.0, 9.0, -8.0));
 
 		const FLinearColor Warm(1.0f, 0.78f, 0.55f);
 		const FLinearColor Magenta(1.0f, 0.15f, 0.6f);
 		const FLinearColor Cyan(0.15f, 0.7f, 1.0f);
 
-		HangSpot(*World, TEXT("SpotFarLeft"), {FVector(-8.0, 8.7, -8.0), FVector(-5.0, 0.0, -11.0), Cyan});
-		HangSpot(*World, TEXT("SpotLeft"), {FVector(-4.0, 8.7, -8.0), FVector(-2.5, 0.0, -4.0), Magenta});
-		HangSpot(*World, TEXT("SpotCentre"), {FVector(0.0, 8.7, -8.0), FVector(0.0, 0.0, -11.0), Warm});
-		HangSpot(*World, TEXT("SpotRight"), {FVector(4.0, 8.7, -8.0), FVector(2.5, 0.0, -4.0), Magenta});
-		HangSpot(*World, TEXT("SpotFarRight"), {FVector(8.0, 8.7, -8.0), FVector(5.0, 0.0, -11.0), Cyan});
+		HangSpot(World, TEXT("SpotFarLeft"), {FVector(-8.0, 8.7, -8.0), FVector(-5.0, 0.0, -11.0), Cyan});
+		HangSpot(World, TEXT("SpotLeft"), {FVector(-4.0, 8.7, -8.0), FVector(-2.5, 0.0, -4.0), Magenta});
+		HangSpot(World, TEXT("SpotCentre"), {FVector(0.0, 8.7, -8.0), FVector(0.0, 0.0, -11.0), Warm});
+		HangSpot(World, TEXT("SpotRight"), {FVector(4.0, 8.7, -8.0), FVector(2.5, 0.0, -4.0), Magenta});
+		HangSpot(World, TEXT("SpotFarRight"), {FVector(8.0, 8.7, -8.0), FVector(5.0, 0.0, -11.0), Cyan});
 
-		AddHaze(*World);
-		FixExposure(*World);
+		AddHaze(World);
+		FixExposure(World);
 
-		Spawn<APlayerStart>(*World, TEXT("Audience"), AudiencePosition, AudienceRotation);
-		PlaceAudienceCamera(*World);
-
-		const TValueOrError<void, FString> Saved = GeneratedAssets::Save(*World);
-
-		World->RemoveFromRoot();
-		World->DestroyWorld(false);
-
-		return Saved;
+		Spawn<APlayerStart>(World, TEXT("Audience"), AudiencePosition, AudienceRotation);
+		PlaceAudienceCamera(World);
+		Spawn<APerihelionStage>(World, TEXT("Stage"), FVector::ZeroVector);
 	}
 }

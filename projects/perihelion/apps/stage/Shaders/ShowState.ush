@@ -1,0 +1,41 @@
+#pragma once
+
+// The show's global state as every stage material reads it: the fields of the parameter collection `MPC_Show` (`Perihelion::ShowParameters`), which the Generator feeds into each custom
+// expression as inputs and gathers into `Show` before the expression's own code.
+
+struct FPerihelionShow
+{
+	float Time;
+	float Beat;
+	float Hit;
+	float Fire;
+	float Act;
+	float CueMix;
+	float CueLook;
+	float CueDim;
+	float PyroAge;
+	float AirTime;
+	float Isolated;
+	float3 Ice;
+	float3 Violet;
+};
+
+// The show from the collection's fields, in `ShowParameters`' order: the scalars, then the vectors.
+FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Hit, float Fire, float Act, float CueMix, float CueLook, float CueDim, float PyroAge, float AirTime, float Isolated, float4 Ice, float4 Violet)
+{
+	FPerihelionShow Show;
+	Show.Time = Time;
+	Show.Beat = Beat;
+	Show.Hit = Hit;
+	Show.Fire = Fire;
+	Show.Act = Act;
+	Show.CueMix = CueMix;
+	Show.CueLook = CueLook;
+	Show.CueDim = CueDim;
+	Show.PyroAge = PyroAge;
+	Show.AirTime = AirTime;
+	Show.Isolated = Isolated;
+	Show.Ice = Ice.rgb;
+	Show.Violet = Violet.rgb;
+	return Show;
+}

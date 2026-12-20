@@ -1,0 +1,53 @@
+#pragma once
+
+// The original's shared shader helpers (Perihelion.html, lines 20–24), which every stage material includes, and the pixel footprint that stands in for its `fwidth` where a pass has no
+// screen derivatives (Nanite's software raster, ray-traced reflections, Lumen's surface cache).
+
+// The original's `hash`: a value in [0, 1) per lattice point.
+float PerihelionHash(float2 P)
+{
+	float3 A = frac(P.xyx * 0.1031);
+	A += dot(A, A.yzx + 33.33);
+	return frac((A.x + A.y) * A.z);
+}
+
+// The original's `n`: value noise, smoothly interpolated between lattice points.
+float PerihelionNoise(float2 P)
+{
+	const float2 I = floor(P);
+	float2 F = frac(P);
+	F = F * F * (3.0 - 2.0 * F);
+	return lerp(lerp(PerihelionHash(I), PerihelionHash(I + float2(1.0, 0.0)), F.x), lerp(PerihelionHash(I + float2(0.0, 1.0)), PerihelionHash(I + 1.0), F.x), F.y);
+}
+
+// The original's `fb`: five octaves of value noise, each turned and shifted as the original's `mat2(1.7, -1.2, 1.2, 1.7) * p + 5.` turns and shifts it.
+float PerihelionFbm(float2 P)
+{
+	float Sum = 0.0;
+
+	for (int Octave = 0; Octave < 5; Octave++)
+	{
+		Sum += PerihelionNoise(P) * exp2(-float(Octave + 1));
+		P = float2(1.7 * P.x + 1.2 * P.y, -1.2 * P.x + 1.7 * P.y) + 5.0;
+	}
+
+	return Sum;
+}
+
+// The original's `resolved`: how much of a pattern survives when one pixel spans the given cycles of it, 1 for a sharp pattern and 0 for one the pixel averages away.
+float PerihelionResolved(float Cycles)
+{
+	return 1.0 - smoothstep(0.15, 0.64, Cycles);
+}
+
+// The width one pixel spans at a distance from the camera, in the distance's units, from the view's vertical projection: a derivative-free `fwidth` of a world position.
+float PerihelionPixelFootprint(float Distance)
+{
+	return 2.0 * Distance / (View.ViewToClip[1][1] * View.ViewSizeAndInvSize.y);
+}
+
+// The original's `filteredCos`: a cosine that fades to its average as a pixel spans more of its cycles, given the angle's change across one pixel.
+float PerihelionFilteredCos(float Angle, float AngleFootprint)
+{
+	return cos(Angle) * PerihelionResolved(AngleFootprint / 6.2831853);
+}
