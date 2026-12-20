@@ -7,48 +7,48 @@
 class UWorld;
 
 /**
- * The fields of the show's parameter collection (`MPC_Show`): the original's shared uniforms (line 16), which every material reads through the inputs the Generator gives its custom
- * expressions, and the function that writes a show state into them each frame.
+ * The fields of the show's parameter collection (`MPC_Show`): the show's global state at one moment, which every material may read, and the function that writes a show state into them each
+ * frame.
  */
 namespace Perihelion::ShowParameters
 {
-	/** The show time, seconds (`t`). */
+	/** The show time, seconds. */
 	inline constexpr const TCHAR* Time = TEXT("Time");
 
-	/** The beat (`beat`). */
+	/** The beat. */
 	inline constexpr const TCHAR* Beat = TEXT("Beat");
 
-	/** The kick (`hit`). */
+	/** The kick: 1 on each beat, decaying through it. */
 	inline constexpr const TCHAR* Hit = TEXT("Hit");
 
-	/** The pyro's fireball level (`fire`). */
+	/** The pyro's fireball level, 0 to 1. */
 	inline constexpr const TCHAR* Fire = TEXT("Fire");
 
-	/** The act, 0 to 5 (`act`). */
+	/** The act, 0 to 5. */
 	inline constexpr const TCHAR* Act = TEXT("Act");
 
-	/** The cue's mix (`cueMix`). */
+	/** How far the current cue has faded in, 0 to 1. */
 	inline constexpr const TCHAR* CueMix = TEXT("CueMix");
 
-	/** The cue's LED motif (`cueLook`). */
+	/** The motif the cue puts on the LED wall. */
 	inline constexpr const TCHAR* CueLook = TEXT("CueLook");
 
-	/** The cue's backdrop gain (`cueDim`). */
+	/** The cue's backdrop level. */
 	inline constexpr const TCHAR* CueDim = TEXT("CueDim");
 
-	/** The pyro's age, seconds (`age`). */
+	/** The time since the pyro last fired, seconds. */
 	inline constexpr const TCHAR* PyroAge = TEXT("PyroAge");
 
-	/** The dust's drift time: the show time, so the dust is deterministic (the original's `airTime` follows the wall clock). */
+	/** The air's drift time: the show time, so the air moves the same on every run. */
 	inline constexpr const TCHAR* AirTime = TEXT("AirTime");
 
 	/** 1 while the solo view isolates its set, 0 otherwise. */
 	inline constexpr const TCHAR* Isolated = TEXT("Isolated");
 
-	/** The act's first palette colour (`ice`), linear. */
+	/** The act's first palette colour, linear. */
 	inline constexpr const TCHAR* Ice = TEXT("Ice");
 
-	/** The act's second palette colour (`vio`), linear. */
+	/** The act's second palette colour, linear. */
 	inline constexpr const TCHAR* Violet = TEXT("Violet");
 
 	/** The scalar fields, in the order the collection holds them. */

@@ -3,14 +3,14 @@
 #include "Materials/Material.h"
 
 #include "Finish.h"
+#include "Kernel/DynamicMeshAssetWriter.h"
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
 #include "Kernel/MaterialAssetWriter.h"
-#include "Kernel/MeshAssembly.h"
 #include "Kernel/MeshAssetWriter.h"
-#include "Kernel/ThreePrimitives.h"
-#include "Kernel/TrussLattice.h"
+#include "Kernel/TransientDynamicMesh.h"
 #include "Probe/ProbeMap.h"
+#include "Probe/ProbeModel.h"
 #include "StageAssets.h"
 
 namespace Perihelion::Probe
@@ -25,20 +25,36 @@ namespace Perihelion::Probe
 			FMaterialInstanceSpec Spec;
 		};
 
-		/** Every finish's slot drawn with one material: the probe gives each of its meshes a single look. */
-		TArray<FMeshSlot> SingleMaterial(const TCHAR* Material)
+		/** A mesh of the probe: its name, how it is modelled and whether its fallback keeps every triangle. */
+		struct FProbeMesh
 		{
-			TArray<FMeshSlot> Slots;
+			const TCHAR* Name;
+			void (*Model)(const FTransientDynamicMesh& Mesh);
+			bool bKeepsEveryTriangle = false;
+		};
 
-			for (int32 Finish = 0; Finish < FinishCount; ++Finish)
+		/** The finishes' slots, each drawn with the probe's material for it, so the probe needs no finish materials of its own. */
+		TArray<FMeshSlot> Slots()
+		{
+			const TPair<EFinish, const TCHAR*> ProbeMaterials[] = {
+				{EFinish::BrushedAluminium, TEXT("MI_ProbeSteel")},
+				{EFinish::CoatedBody, TEXT("MI_ProbeCabinet")},
+				{EFinish::Matte, TEXT("MI_ProbeFloor")},
+				{EFinish::PerforatedGrille, TEXT("MI_ProbeGrille")},
+				{EFinish::WaveformScreen, TEXT("MI_ProbeLedWall")},
+			};
+
+			TArray<FMeshSlot> Slots = MeshAssetWriter::FinishSlots();
+
+			for (const TPair<EFinish, const TCHAR*>& Material : ProbeMaterials)
 			{
-				Slots.Add({.Slot = FinishName(static_cast<EFinish>(Finish)), .Material = Material});
+				Slots[FinishMaterialId(Material.Key)].Material = Material.Value;
 			}
 
 			return Slots;
 		}
 
-		/** The probe's surface: a lit surface whose instances set its colour, metal, roughness and glow. */
+		/** The probe's surface: a lit surface whose instances set its colour, metal and roughness. */
 		FMaterialSpec SurfaceSpec()
 		{
 			return {
@@ -46,14 +62,12 @@ namespace Perihelion::Probe
 				.Inputs =
 					{
 						MaterialInputs::VectorParameter(TEXT("BaseColor"), FLinearColor(0.5f, 0.5f, 0.5f)),
-						MaterialInputs::VectorParameter(TEXT("Emissive"), FLinearColor::Black),
 						MaterialInputs::ScalarParameter(TEXT("Metallic"), 0.0f),
 						MaterialInputs::ScalarParameter(TEXT("Roughness"), 0.5f),
 					},
 				.Outputs =
 					{
 						{MP_BaseColor, TEXT("return BaseColor.rgb;")},
-						{MP_EmissiveColor, TEXT("return Emissive.rgb;")},
 						{MP_Metallic, TEXT("return Metallic;")},
 						{MP_Roughness, TEXT("return Roughness;")},
 					},
@@ -78,17 +92,11 @@ namespace Perihelion::Probe
 					},
 			};
 		}
-
-		/** Writes a mesh, passing on the writer's failure. */
-		TValueOrError<UStaticMesh*, FString> WriteMesh(FGeneratorContext& Context, const TCHAR* Name, const FMeshAssembly& Assembly, const TCHAR* Material, const bool bKeepsEveryTriangle = false)
-		{
-			return MeshAssetWriter::WriteStaticMesh(Context, Name, Assembly.Done(), SingleMaterial(Material), {.bKeepsEveryTriangle = bKeepsEveryTriangle});
-		}
 	}
 }
 
-// The probe scene: a floor, an LED wall, pillars, speakers and a truss built through the kernel, lit by five spots, which proves the Generator, Nanite and the capture end to end until the
-// stage's own map replaces it.
+// The probe scene: a deck, an LED wall, pillars, loudspeakers and a truss modelled with Geometry Script, lit by five spots, which proves the Generator, Nanite and the capture end to end until
+// the stage's own map replaces it.
 PERIHELION_GENERATOR_STEP(Probe, Perihelion::StepOrder::Map)
 {
 	using namespace Perihelion;
@@ -107,6 +115,7 @@ PERIHELION_GENERATOR_STEP(Probe, Perihelion::StepOrder::Map)
 		{TEXT("MI_ProbeFloor"), TEXT("M_ProbeSurface"), {.Scalars = {{TEXT("Roughness"), 0.12f}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.02f, 0.02f, 0.022f)}}}},
 		{TEXT("MI_ProbeSteel"), TEXT("M_ProbeSurface"), {.Scalars = {{TEXT("Metallic"), 1.0f}, {TEXT("Roughness"), 0.35f}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.56f, 0.57f, 0.58f)}}}},
 		{TEXT("MI_ProbeCabinet"), TEXT("M_ProbeSurface"), {.Scalars = {{TEXT("Roughness"), 0.7f}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.03f, 0.03f, 0.03f)}}}},
+		{TEXT("MI_ProbeGrille"), TEXT("M_ProbeSurface"), {.Scalars = {{TEXT("Metallic"), 1.0f}, {TEXT("Roughness"), 0.6f}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.05f, 0.05f, 0.05f)}}}},
 		{TEXT("MI_ProbeLedWall"), TEXT("M_ProbeLedWall"), {.Vectors = {{TEXT("Colour"), FLinearColor(1.0f, 2.0f, 4.0f)}}}},
 	};
 
@@ -120,40 +129,33 @@ PERIHELION_GENERATOR_STEP(Probe, Perihelion::StepOrder::Map)
 		}
 	}
 
-	const FTessellation Tessellation;
-
-	FMeshAssembly Floor(Tessellation);
-	Floor.Add(ThreePrimitives::Box(60.0, 0.2, 50.0), EFinish::Matte);
-
-	FMeshAssembly LedWall(Tessellation);
-	LedWall.Add(ThreePrimitives::Box(26.0, 17.0, 0.3), EFinish::WaveformScreen);
-
-	FMeshAssembly Pillar(Tessellation);
-	Pillar.Add(ThreePrimitives::Cylinder(0.4, 0.4, 6.0, Tessellation.Radial(32)), EFinish::BrushedAluminium, FVector(0.0, 3.0, 0.0));
-
-	FMeshAssembly Speaker(Tessellation);
-	Speaker.Pad(FVector(0.0, 1.5, 0.0), FVector(1.6, 3.0, 2.0), 0.04, EFinish::CoatedBody);
-
-	FMeshAssembly Truss(Tessellation);
-	TrussLattice::Append(Truss, 24.0);
-
-	const TValueOrError<UStaticMesh*, FString> Meshes[] = {
-		Probe::WriteMesh(Context, TEXT("SM_ProbeFloor"), Floor, TEXT("MI_ProbeFloor")),
-		Probe::WriteMesh(Context, TEXT("SM_ProbeLedWall"), LedWall, TEXT("MI_ProbeLedWall")),
-		Probe::WriteMesh(Context, TEXT("SM_ProbePillar"), Pillar, TEXT("MI_ProbeSteel")),
-		Probe::WriteMesh(Context, TEXT("SM_ProbeSpeaker"), Speaker, TEXT("MI_ProbeCabinet")),
-		Probe::WriteMesh(Context, TEXT("SM_ProbeTruss"), Truss, TEXT("MI_ProbeSteel"), true),
+	const Probe::FProbeMesh Models[] = {
+		{TEXT("SM_ProbeFloor"), &ProbeModel::Deck},
+		{TEXT("SM_ProbeLedWall"), &ProbeModel::LedWall},
+		{TEXT("SM_ProbePillar"), &ProbeModel::Pillar},
+		{TEXT("SM_ProbeSpeaker"), &ProbeModel::Speaker},
+		{TEXT("SM_ProbeTruss"), &ProbeModel::Truss, true},
 	};
 
-	for (const TValueOrError<UStaticMesh*, FString>& Mesh : Meshes)
+	const TArray<FMeshSlot> Slots = Probe::Slots();
+	TArray<UStaticMesh*> Meshes;
+
+	for (const Probe::FProbeMesh& Model : Models)
 	{
-		if (Mesh.HasError())
+		const FTransientDynamicMesh Mesh;
+		Model.Model(Mesh);
+
+		const TValueOrError<UStaticMesh*, FString> Written = DynamicMeshAssetWriter::WriteStaticMesh(Context, Model.Name, Mesh, Slots, {.bKeepsEveryTriangle = Model.bKeepsEveryTriangle});
+
+		if (Written.HasError())
 		{
-			return MakeError(Mesh.GetError());
+			return MakeError(Written.GetError());
 		}
+
+		Meshes.Add(Written.GetValue());
 	}
 
-	ProbeMap::Populate(Context.NewMap(StageAssets::MapPath), {*Meshes[0].GetValue(), *Meshes[1].GetValue(), *Meshes[2].GetValue(), *Meshes[3].GetValue(), *Meshes[4].GetValue()});
+	ProbeMap::Populate(Context.NewMap(StageAssets::MapPath), {*Meshes[0], *Meshes[1], *Meshes[2], *Meshes[3], *Meshes[4]});
 
 	return MakeValue();
 }

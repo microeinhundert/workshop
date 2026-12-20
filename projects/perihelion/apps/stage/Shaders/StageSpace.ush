@@ -1,28 +1,28 @@
 #pragma once
 
-// The original's space in HLSL, the inverse of `Perihelion::StageSpace` (ADR 0035): the original's x is Unreal's y, its y Unreal's z, its z Unreal's -x, and its metres are a hundredth of
-// Unreal's centimetres. A material converts once at its entry, `PerihelionOriginalFromWorld(WorldPosition)`, and keeps the original's formulas unchanged.
+// The stage plan's frame in HLSL, both ways (`Perihelion::StageSpace`, ADR 0035): the plan's x (across the stage, to the audience's right) is Unreal's y, its y (up) Unreal's z, its z
+// (toward the audience) Unreal's -x, and its metres are a hundredth of Unreal's centimetres.
 
-// A world position in centimetres, as a position of the original in metres.
-float3 PerihelionOriginalFromWorld(float3 World)
+// A world position in centimetres, as a position on the stage plan in metres.
+float3 PerihelionStageFromWorld(float3 World)
 {
 	return float3(World.y, World.z, -World.x) / 100.0;
 }
 
-// A world direction, as a direction of the original.
-float3 PerihelionOriginalNormal(float3 World)
+// A world direction, as a direction on the stage plan.
+float3 PerihelionStageDirectionFromWorld(float3 World)
 {
 	return float3(World.y, World.z, -World.x);
 }
 
-// A position of the original in metres, as a world position in centimetres.
-float3 PerihelionWorldFromOriginal(float3 Original)
+// A position on the stage plan in metres, as a world position in centimetres.
+float3 PerihelionWorldFromStage(float3 Stage)
 {
-	return float3(-Original.z, Original.x, Original.y) * 100.0;
+	return float3(-Stage.z, Stage.x, Stage.y) * 100.0;
 }
 
-// A direction of the original, as a world direction.
-float3 PerihelionWorldDirection(float3 Original)
+// A direction on the stage plan, as a world direction.
+float3 PerihelionWorldDirectionFromStage(float3 Stage)
 {
-	return float3(-Original.z, Original.x, Original.y);
+	return float3(-Stage.z, Stage.x, Stage.y);
 }

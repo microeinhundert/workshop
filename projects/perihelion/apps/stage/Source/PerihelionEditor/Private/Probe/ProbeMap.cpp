@@ -19,7 +19,7 @@ namespace Perihelion::ProbeMap
 {
 	namespace
 	{
-		/** One of the rig's spots on the truss: where it hangs and the point on the floor it aims at, in the original's metres, and its colour. */
+		/** One of the rig's spots on the truss: where it hangs and the point on the floor it aims at, on the stage plan in metres, and its colour. */
 		struct FTrussSpot
 		{
 			FVector Position;
@@ -33,37 +33,37 @@ namespace Perihelion::ProbeMap
 		/** The exposure the show is lit for, in stops from the engine's manual exposure; fixed, so a blackout stays black. */
 		constexpr float ExposureBias = -3.0f;
 
-		/** Where the audience stands, in the original's metres: at the front of the hall, eye high. */
+		/** Where the audience stands, on the stage plan in metres: at the front of the hall, eye high. */
 		const FVector AudiencePosition(0.0, 1.8, 16.0);
 
 		/** Where the audience looks: upstage at the LED wall, slightly up at the rig. */
 		const FRotator AudienceRotation(6.0, 0.0, 0.0);
 
-		/** The horizontal field of view in degrees that the original camera's vertical 57 degrees span at 16:9. */
+		/** The horizontal field of view in degrees that a vertical 57 degrees spans at 16:9. */
 		constexpr float AudienceFieldOfView = 88.0f;
 
-		/** Spawns an actor of a type under a fixed name, so its object path is the same in every run, at a position of the original. */
-		template <typename TActor> TActor& Spawn(UWorld& World, const TCHAR* Name, const FVector& OriginalPosition, const FRotator& Rotation = FRotator::ZeroRotator)
+		/** Spawns an actor of a type under a fixed name, so its object path is the same in every run, at a position on the stage plan. */
+		template <typename TActor> TActor& Spawn(UWorld& World, const TCHAR* Name, const FVector& PlanPosition, const FRotator& Rotation = FRotator::ZeroRotator)
 		{
 			FActorSpawnParameters Parameters;
 			Parameters.Name = FName(Name);
 			Parameters.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Required_Fatal;
 			Parameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-			TActor* const Actor = World.SpawnActor<TActor>(StageSpace::Position(OriginalPosition), Rotation, Parameters);
+			TActor* const Actor = World.SpawnActor<TActor>(StageSpace::Position(PlanPosition), Rotation, Parameters);
 			check(Actor);
 			Actor->SetActorLabel(Name);
 
 			return *Actor;
 		}
 
-		/** Places a mesh at a position of the original. */
-		void PlaceMesh(UWorld& World, const TCHAR* Name, UStaticMesh& Mesh, const FVector& OriginalPosition)
+		/** Places a mesh at a position on the stage plan. */
+		void PlaceMesh(UWorld& World, const TCHAR* Name, UStaticMesh& Mesh, const FVector& PlanPosition)
 		{
-			Spawn<AStaticMeshActor>(World, Name, OriginalPosition).GetStaticMeshComponent()->SetStaticMesh(&Mesh);
+			Spawn<AStaticMeshActor>(World, Name, PlanPosition).GetStaticMeshComponent()->SetStaticMesh(&Mesh);
 		}
 
-		/** Hangs a shadow-casting spot at a position of the original, aimed at a point of the original. */
+		/** Hangs a shadow-casting spot at a position on the stage plan, aimed at a point on it. */
 		void HangSpot(UWorld& World, const TCHAR* Name, const FTrussSpot& Spot)
 		{
 			const FRotator Aim = FRotationMatrix::MakeFromX(StageSpace::Direction(Spot.Target - Spot.Position)).Rotator();
@@ -124,7 +124,7 @@ namespace Perihelion::ProbeMap
 
 	void Populate(UWorld& World, const FProbeMeshes& Meshes)
 	{
-		PlaceMesh(World, TEXT("Floor"), Meshes.Floor, FVector(0.0, -0.1, -5.0));
+		PlaceMesh(World, TEXT("Floor"), Meshes.Floor, FVector(0.0, -0.2, -5.0));
 		PlaceMesh(World, TEXT("LedWall"), Meshes.LedWall, FVector(0.0, 9.5, -16.9));
 		PlaceMesh(World, TEXT("PillarLeft"), Meshes.Pillar, FVector(-11.0, 0.0, -12.0));
 		PlaceMesh(World, TEXT("PillarRight"), Meshes.Pillar, FVector(11.0, 0.0, -12.0));

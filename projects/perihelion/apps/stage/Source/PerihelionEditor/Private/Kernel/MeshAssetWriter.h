@@ -23,7 +23,7 @@ namespace Perihelion
 	/** How a mesh asset is built. */
 	struct FMeshAssetSettings
 	{
-		/** Whether Nanite renders the mesh: every opaque mesh of the stage (the port plan's decision 1). */
+		/** Whether Nanite renders the mesh: every opaque mesh of the stage. */
 		bool bIsNanite = true;
 
 		/**
@@ -38,7 +38,7 @@ namespace Perihelion
 
 	namespace MeshAssetWriter
 	{
-		/** Every finish's slot paired with its material instance, for a mesh an `FMeshAssembly` built. */
+		/** Every finish's slot paired with its material instance, by material id (`FinishMaterialId`). */
 		TArray<FMeshSlot> FinishSlots();
 
 		/**

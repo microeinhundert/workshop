@@ -33,7 +33,7 @@ namespace Perihelion
 	/** The inputs the stage's materials read; a material may also make its own `FMaterialInput`. */
 	namespace MaterialInputs
 	{
-		/** A texture coordinate channel (`TexCoord[n]`), float2: UV0 is three.js's `uv`, UV1.x a finish mesh's finish id. */
+		/** A texture coordinate channel (`TexCoord[n]`), float2. */
 		FMaterialInput TextureCoordinate(FName Name, int32 Channel);
 
 		/** One float of the instance's custom data, float. */
@@ -45,7 +45,7 @@ namespace Perihelion
 		/** One float of the primitive's custom data, float. */
 		FMaterialInput CustomPrimitiveData(FName Name, int32 Index);
 
-		/** The world position, centimetres, float3; `StageSpace.ush`'s `PerihelionOriginalFromWorld` carries it into the original's. */
+		/** The world position, centimetres, float3. */
 		FMaterialInput WorldPosition(FName Name, EWorldPositionIncludedOffsets Offsets = WPT_Default);
 
 		/** The camera's world position, centimetres, float3. */
@@ -92,7 +92,7 @@ namespace Perihelion
 		/** How it is lit. */
 		TEnumAsByte<EMaterialShadingModel> ShadingModel = MSM_DefaultLit;
 
-		/** Whether both faces draw, as every shader material of the original does. */
+		/** Whether both faces draw. */
 		bool bIsTwoSided = false;
 
 		/** The mesh kinds it is used with, such as `MATUSAGE_Nanite` and `MATUSAGE_InstancedStaticMeshes`. */

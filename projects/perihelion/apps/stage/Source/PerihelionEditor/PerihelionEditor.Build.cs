@@ -6,6 +6,7 @@ public class PerihelionEditor : ModuleRules
 	public PerihelionEditor(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-		PrivateDependencyModuleNames.AddRange(new string[] { "AssetRegistry", "Core", "CoreUObject", "Engine", "MaterialEditor", "MeshDescription", "Perihelion", "RenderCore", "RHI", "StaticMeshDescription", "UnrealEd" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "AssetRegistry", "Core", "CoreUObject", "DynamicMesh", "Engine", "GeometryCore", "GeometryFramework", "GeometryScriptingCore", "MaterialEditor", "MeshConversion", "MeshDescription", "Perihelion",
+															 "RenderCore", "RHI", "StaticMeshDescription", "UnrealEd" });
 	}
 }

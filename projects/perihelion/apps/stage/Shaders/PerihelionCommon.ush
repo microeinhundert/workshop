@@ -1,9 +1,9 @@
 #pragma once
 
-// The original's shared shader helpers (Perihelion.html, lines 20–24), which every stage material includes, and the pixel footprint that stands in for its `fwidth` where a pass has no
-// screen derivatives (Nanite's software raster, ray-traced reflections, Lumen's surface cache).
+// The noise and filtering every stage material's custom HLSL may use for generative screen content, and the pixel footprint that filters a pattern where a pass has no screen derivatives
+// (Nanite's software raster, ray-traced reflections, Lumen's surface cache).
 
-// The original's `hash`: a value in [0, 1) per lattice point.
+// A hash of a lattice point, in [0, 1).
 float PerihelionHash(float2 P)
 {
 	float3 A = frac(P.xyx * 0.1031);
@@ -11,7 +11,7 @@ float PerihelionHash(float2 P)
 	return frac((A.x + A.y) * A.z);
 }
 
-// The original's `n`: value noise, smoothly interpolated between lattice points.
+// Value noise: the lattice's hashes, smoothly interpolated between its points.
 float PerihelionNoise(float2 P)
 {
 	const float2 I = floor(P);
@@ -20,7 +20,7 @@ float PerihelionNoise(float2 P)
 	return lerp(lerp(PerihelionHash(I), PerihelionHash(I + float2(1.0, 0.0)), F.x), lerp(PerihelionHash(I + float2(0.0, 1.0)), PerihelionHash(I + 1.0), F.x), F.y);
 }
 
-// The original's `fb`: five octaves of value noise, each turned and shifted as the original's `mat2(1.7, -1.2, 1.2, 1.7) * p + 5.` turns and shifts it.
+// Fractal noise: five octaves of value noise, each half as strong as the last, its lattice turned, scaled and shifted against the last's so the octaves do not line up.
 float PerihelionFbm(float2 P)
 {
 	float Sum = 0.0;
@@ -34,7 +34,7 @@ float PerihelionFbm(float2 P)
 	return Sum;
 }
 
-// The original's `resolved`: how much of a pattern survives when one pixel spans the given cycles of it, 1 for a sharp pattern and 0 for one the pixel averages away.
+// How much of a pattern survives when one pixel spans the given cycles of it: 1 for a sharp pattern, 0 for one the pixel averages away.
 float PerihelionResolved(float Cycles)
 {
 	return 1.0 - smoothstep(0.15, 0.64, Cycles);
@@ -46,7 +46,7 @@ float PerihelionPixelFootprint(float Distance)
 	return 2.0 * Distance / (View.ViewToClip[1][1] * View.ViewSizeAndInvSize.y);
 }
 
-// The original's `filteredCos`: a cosine that fades to its average as a pixel spans more of its cycles, given the angle's change across one pixel.
+// A cosine that fades to its average as a pixel spans more of its cycles, given the angle's change across one pixel.
 float PerihelionFilteredCos(float Angle, float AngleFootprint)
 {
 	return cos(Angle) * PerihelionResolved(AngleFootprint / 6.2831853);

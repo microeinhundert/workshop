@@ -45,8 +45,8 @@ namespace Perihelion::StageAssets
 		return FString::Printf(TEXT("SM_Dancer_%03d"), Variant);
 	}
 
-	FString TrussMesh(const double WidthMetres)
+	FString TrussMesh(const double LengthMetres)
 	{
-		return FString::Printf(TEXT("SM_Truss_%d"), FMath::RoundToInt32(WidthMetres * 100.0));
+		return FString::Printf(TEXT("SM_Truss_%d"), FMath::RoundToInt32(LengthMetres * 100.0));
 	}
 }

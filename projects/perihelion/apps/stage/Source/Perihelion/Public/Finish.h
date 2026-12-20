@@ -5,15 +5,15 @@
 namespace Perihelion
 {
 	/**
-	 * The finishes of the original's `finishMat` (lines 118–233), by the `finishId` its assemblies record per vertex: each becomes a material slot of a merged mesh and an instance of the finish
-	 * material, and its id is kept in the mesh's second texture coordinate's x.
+	 * The finishes of the stage's props and fixtures: each is a material slot of the meshes that carry it, named after it, and an instance of the finish material. A mesh's triangles pick their
+	 * finish by material id, `FinishMaterialId`.
 	 */
 	enum class EFinish : uint8
 	{
-		/** 0: the coated body, k .24, roughness .32. */
+		/** 0: the fixtures' coated body, roughness .32. */
 		CoatedBody,
 
-		/** 1: machined trim, metallic. */
+		/** 1: machined trim, bare metal. */
 		MachinedTrim,
 
 		/** 2: matte, roughness .54. */
@@ -65,6 +65,12 @@ namespace Perihelion
 	/** A finish's name in PascalCase (`CoatedBody`), which names its material slot and its material instance. */
 	PERIHELION_API const TCHAR* FinishName(EFinish Finish);
 
-	/** The finish of an id of the original, 0 to 15; empty for any other id. */
+	/** The material id of a mesh's triangles in a finish: its index, 0 to 15, at which `MeshAssetWriter::FinishSlots` holds its slot. */
+	inline constexpr int32 FinishMaterialId(const EFinish Finish)
+	{
+		return static_cast<int32>(Finish);
+	}
+
+	/** The finish of a material id, 0 to 15; empty for any other id. */
 	PERIHELION_API TOptional<EFinish> FinishFromId(int32 Id);
 }

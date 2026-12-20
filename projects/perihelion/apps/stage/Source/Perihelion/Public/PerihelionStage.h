@@ -10,7 +10,7 @@
 class UPerihelionStagePart;
 
 /**
- * The stage: the one actor of the map that owns every stage part and shows them one frame of the show each tick. Its root stands at the original's origin, so each part places its pieces
+ * The stage: the one actor of the map that owns every stage part and shows them one frame of the show each tick. Its root stands at the stage plan's origin, so each part places its pieces
  * through `Perihelion::StageSpace` alone. Package G adds the director and the functions the browser calls over Remote Control (ADR 0037).
  */
 UCLASS()

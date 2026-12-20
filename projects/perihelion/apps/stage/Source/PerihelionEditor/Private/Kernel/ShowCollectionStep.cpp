@@ -5,7 +5,7 @@
 #include "ShowParameters.h"
 #include "StageAssets.h"
 
-// The show's parameter collection, `MPC_Show`: one field per uniform the original shares between its materials, which the stage actor writes every frame.
+// The show's parameter collection, `MPC_Show`: the show's global state that every material may read, which the stage actor writes every frame.
 PERIHELION_GENERATOR_STEP(ShowCollection, Perihelion::StepOrder::ShowCollection)
 {
 	const FString PackageName = Perihelion::StageAssets::MaterialPath(Perihelion::StageAssets::ShowCollection);
