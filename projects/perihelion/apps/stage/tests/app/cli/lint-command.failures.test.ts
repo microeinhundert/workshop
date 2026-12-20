@@ -4,7 +4,7 @@ import { forkUntilSleeping, HANGING, writeFiles } from '@microeinhundert/test-ki
 import { Array, Duration, Effect, Fiber, Function, Option, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { COMPILE_DATABASE_DEADLINE } from '#src/shared/lib/source-lint.ts';
+import { COMPILE_DATABASE_DEADLINE } from '#src/shared/lib/analysis-database.ts';
 import { CUES, LASERS, LINT_FOLDER, MISSING_CLANG_TIDY, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { answering, BOTH_SOURCES, findingNothing, listing, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';
