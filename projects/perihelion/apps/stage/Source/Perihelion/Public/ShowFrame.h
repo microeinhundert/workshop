@@ -369,6 +369,16 @@ namespace Perihelion
 		double Level = 0.0;
 	};
 
+	/** The audience as the desk addresses it: the crowd follows the music unless the programmer holds its energy. */
+	struct FCrowdState
+	{
+		/** Whether the programmer holds the crowd's energy at `Energy`, in place of the energy the music gives it. */
+		bool bIsEnergyHeld = false;
+
+		/** The energy the programmer holds, 0 (everyone standing, listening) to 1 (everyone jumping, arms up in every drop). */
+		double Energy = 0.0;
+	};
+
 	/** Everything the stage shows at one moment, indexed as `RigLayout` orders the rig. */
 	struct FShowFrame
 	{
@@ -389,5 +399,8 @@ namespace Perihelion
 
 		/** The laser beams, projector by projector, beam by beam across its fan; a projector's `FLaserProjector::FirstBeam` is its first. */
 		TStaticArray<FLaserBeam, LaserBeamCount> LaserBeams;
+
+		/** The audience. */
+		FCrowdState Crowd;
 	};
 }
