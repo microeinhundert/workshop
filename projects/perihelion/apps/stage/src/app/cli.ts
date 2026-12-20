@@ -4,6 +4,7 @@ import { Command } from 'effect/cli';
 
 import { stageCommand } from '#src/app/cli/stage-command.ts';
 import { ReferenceBrowser } from '#src/features/reference/api/reference-browser.ts';
+import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
 /**
@@ -18,4 +19,4 @@ const VERSION = '0.0.0';
  */
 Command.run(stageCommand, {
   version: VERSION,
-}).pipe(Effect.provide(Layer.merge(StageProject.layerNoDeps, ReferenceBrowser.layer).pipe(Layer.provideMerge(NodeServices.layer))), NodeRuntime.runMain());
+}).pipe(Effect.provide(Layer.mergeAll(StageProject.layerNoDeps, ReferenceBrowser.layer, ClangTidy.layer).pipe(Layer.provideMerge(NodeServices.layer))), NodeRuntime.runMain());

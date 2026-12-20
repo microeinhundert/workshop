@@ -36,6 +36,10 @@ describe('Compile database', () => {
     assert.deepStrictEqual(commandWords(''), []);
   });
 
+  it('commandWords reads a whole response file: a line break, a carriage return or a tab ends a word as a space does', () => {
+    assert.deepStrictEqual(commandWords('-c\r\n-pipe\n-I"Runtime/Core/Public"\t-x objective-c++\n"/work/My Stage/Source/Cues.cpp"\n'), ['-c', '-pipe', '-IRuntime/Core/Public', '-x', 'objective-c++', '/work/My Stage/Source/Cues.cpp']);
+  });
+
   it('analysedArguments keeps what decides the parse (includes, defines, language, standard, target, SDK) and drops what only the build or Xcode’s compiler needs', () => {
     const words = [
       '-c',

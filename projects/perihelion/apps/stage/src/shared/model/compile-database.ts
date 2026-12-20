@@ -53,8 +53,7 @@ export const isProjectSource = (root: string): Predicate.Predicate<string> => {
 };
 
 /**
- * What a word of a command adds to the word being read: a space outside quotes ends it, a double quote opens or closes
- * a quoted part and is dropped, any other character is kept.
+ * The words of a command read so far: those ended, the word being read, and whether a quoted part of it is open.
  */
 interface WordsRead {
   readonly current: string;
@@ -84,11 +83,12 @@ const appendCharacter = (read: WordsRead, character: string): WordsRead => {
 };
 
 /**
- * The words read once a space is read: it ends the word being read, but inside quotes, where it belongs to the word.
+ * The words read once a space, a line break or a tab is read: it ends the word being read, but inside quotes, where it
+ * belongs to the word.
  */
-const readSpace = (read: WordsRead): WordsRead => {
+const readSpace = (read: WordsRead, space: string): WordsRead => {
   if (read.isQuoted) {
-    return appendCharacter(read, ' ');
+    return appendCharacter(read, space);
   }
 
   return {
@@ -99,7 +99,8 @@ const readSpace = (read: WordsRead): WordsRead => {
 };
 
 /**
- * The words read once one more character is read.
+ * The words read once one more character is read: a double quote opens or closes a quoted part and is dropped, a space
+ * ends the word outside quotes, any other character is kept.
  */
 const readCharacter = (read: WordsRead, character: string): WordsRead => {
   return Match.value(character).pipe(
@@ -109,8 +110,8 @@ const readCharacter = (read: WordsRead, character: string): WordsRead => {
         isQuoted: !read.isQuoted,
       };
     }),
-    Match.when(' ', () => {
-      return readSpace(read);
+    Match.whenOr(' ', '\n', '\r', '\t', (space) => {
+      return readSpace(read, space);
     }),
     Match.orElse(() => {
       return appendCharacter(read, character);
@@ -119,8 +120,8 @@ const readCharacter = (read: WordsRead, character: string): WordsRead => {
 };
 
 /**
- * The words of a command or of a line of a response file, as the build tool writes them: split at spaces outside
- * double quotes, the quotes dropped (`-I"Runtime/Core/Public"` is `-IRuntime/Core/Public`).
+ * The words of a command or of a response file, as the build tool writes them: split at spaces, line breaks and tabs
+ * outside double quotes, the quotes dropped (`-I"Runtime/Core/Public"` is `-IRuntime/Core/Public`).
  */
 export const commandWords = (text: string) => {
   const read = pipe(
