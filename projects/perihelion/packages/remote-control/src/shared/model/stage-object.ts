@@ -17,4 +17,19 @@ export const COMMAND_PARAMETER = 'Command';
 /**
  * The functions of the stage actor that Remote Control calls, by their C++ names.
  */
-export type StageFunction = 'Cue' | 'GetState' | 'SetControl' | 'SetFixtures' | 'SetLasers' | 'SetShow' | 'SetTransport' | 'SetView';
+export type StageFunction = 'GetState' | 'NextAct' | 'Release' | 'SetFixtures' | 'SetLasers' | 'SetShow' | 'SetTransport' | 'SetTrusses' | 'SetView';
+
+/**
+ * The WebSocket message of the stage's own route that starts the push of its state to the connection.
+ */
+export const SUBSCRIBE_MESSAGE = 'stage.subscribe';
+
+/**
+ * The WebSocket message of the stage's own route that ends the push of its state to the connection.
+ */
+export const UNSUBSCRIBE_MESSAGE = 'stage.unsubscribe';
+
+/**
+ * The `Type` of the message the stage pushes its state in: `{"Type": "StageStateChanged", "State": {…}}`.
+ */
+export const STATE_PUSH_TYPE = 'StageStateChanged';

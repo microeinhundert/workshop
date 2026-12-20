@@ -1,10 +1,11 @@
 import { NodeServices, NodeSocketServer } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Array, Effect, Option } from 'effect';
+import { Array, Context, Duration, Effect, Exit, Fiber, Option, Scope, Stream } from 'effect';
 import { Socket } from 'effect/socket';
 
-import { connectionTo, eachMessage, portOf, standInServer } from '#tests/helpers/stand-in-web-socket.ts';
+import { RemoteControlPushes } from '#src/shared/model/remote-control-pushes.ts';
+import { connectionTo, eachMessage, portOf, standInServer, webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
 
 layer(NodeServices.layer, {
   excludeTestServices: true,
@@ -113,6 +114,25 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(failure._tag, 'RemoteControlUnreachable');
       assert.include(failure.message, 'closed the connection');
+    });
+  });
+
+  it.effect('ends the pushed messages and fails a post at once when its layer is released under their readers', () => {
+    return Effect.gen(function* () {
+      const port = yield* standInServer;
+      const connectionScope = yield* Scope.make();
+      const services = yield* webSocketServicesTo(port).pipe(Scope.provide(connectionScope));
+      const remoteControlPushes = Context.get(services, RemoteControlPushes);
+      const messages = yield* remoteControlPushes.subscribe;
+      const listening = yield* Stream.fromSubscription(messages).pipe(Stream.runDrain, Effect.forkChild);
+
+      yield* Scope.close(connectionScope, Exit.void);
+
+      const listened = yield* Fiber.await(listening).pipe(Effect.timeout(Duration.seconds(3)));
+      const refused = yield* remoteControlPushes.post('stage.subscribe').pipe(Effect.flip, Effect.timeout(Duration.seconds(3)));
+
+      assert.isTrue(Exit.isSuccess(listened));
+      assert.strictEqual(refused.message, `Remote Control at 127.0.0.1:${port} is no longer connected: the connection was released. Is the stage running (npm run unreal:game)?`);
     });
   });
 });

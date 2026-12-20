@@ -285,6 +285,26 @@ export class CaptureIncomplete extends Schema.TaggedError<
 }
 
 /**
+ * A programmer command names nothing to program, or names it twice: no Fixture (`--id`, or `--group` with or without
+ * `--index`) or no truss (`--rail` or `--flown`), which the stage would pass over in silence.
+ */
+export class ProgrammerTargetUnnamed extends Schema.TaggedError<
+  ProgrammerTargetUnnamed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ProgrammerTargetUnnamed', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the flags to give.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A request to the running stage over Remote Control failed: nothing listened, it refused the request, its answer was
  * unreadable or the command was one the stage cannot take, as the client's message says.
  */

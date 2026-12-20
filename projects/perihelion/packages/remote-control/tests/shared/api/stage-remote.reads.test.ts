@@ -2,60 +2,49 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Predicate } from 'effect';
 
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { accepted, againstRemote, STAGE } from '#tests/helpers/stage-remote-fixtures.ts';
-
-/**
- * The spot light's component whose property the tests read and write.
- */
-const LIGHT = '/Game/Maps/Stage.Stage:PersistentLevel.SpotCentre.LightComponent0';
 
 /**
  * Whether a request reads a property.
  */
 const isRead = (body: Option.Option<unknown>) => {
   return Option.exists(body, (value) => {
-    return Predicate.hasProperty(value, 'Access') && value.Access === 'READ_ACCESS';
+    return Predicate.hasProperty(value, 'access') && value.access === 'READ_ACCESS';
   });
 };
 
 describe('Stage remote reads', () => {
-  it.effect('reads the stage’s state from the return value of GetState', () => {
+  it.effect('reads the stage’s state from the return value of GetState, as the documented session answered it', () => {
     return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+
       const { requests, result } = yield* againstRemote(
         (stageRemote) => {
           return stageRemote.state;
         },
         () => {
-          return answered(200, {
-            ReturnValue: {
-              Act: 2,
-              Beat: 70,
-              bIsPlaying: true,
-              ControlSource: 'Score',
-              Rate: 1,
-              Seconds: 32.8125,
-              View: 'FrontRow',
-            },
-          });
+          return answered(200, session.firstState);
         },
       );
 
-      assert.deepStrictEqual(bodiesOf(requests), [
-        {
-          FunctionName: 'GetState',
-          GenerateTransaction: false,
-          ObjectPath: STAGE,
-          Parameters: {},
-        },
-      ]);
+      assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('GetState', {})]);
       assert.deepStrictEqual(result, {
-        act: 2,
-        beat: 70,
-        controlSource: 'score',
+        act: 0,
+        beat: 6.652388182219608,
+        controlSource: 'playback',
+        fixturesSource: 'playback',
         isPlaying: true,
+        lasersSource: 'playback',
+        pitch: 0,
         rate: 1,
-        seconds: 32.8125,
-        view: 'front-row',
+        seconds: 3.118306960415441,
+        showSource: 'playback',
+        tempo: 128,
+        trussesSource: 'playback',
+        view: 'floor',
+        yaw: 0,
+        zoom: 1,
       });
     });
   });
@@ -83,7 +72,7 @@ describe('Stage remote reads', () => {
     return Effect.gen(function* () {
       const { result } = yield* againstRemote(
         (stageRemote) => {
-          return Effect.flip(stageRemote.cue);
+          return Effect.flip(stageRemote.nextAct);
         },
         () => {
           return answered(400, {
@@ -93,7 +82,7 @@ describe('Stage remote reads', () => {
       );
 
       assert.strictEqual(result._tag, 'RemoteCallRefused');
-      assert.include(result.message, 'refused Cue with 400: Object could not be resolved.');
+      assert.include(result.message, 'refused NextAct with 400: Object could not be resolved.');
       assert.propertyVal(result, 'status', 400);
     });
   });
@@ -102,14 +91,14 @@ describe('Stage remote reads', () => {
     return Effect.gen(function* () {
       const { result } = yield* againstRemote(
         (stageRemote) => {
-          return Effect.flip(stageRemote.cue);
+          return Effect.flip(stageRemote.nextAct);
         },
         () => {
           return answered(500);
         },
       );
 
-      assert.include(result.message, 'refused Cue with 500: no reason given');
+      assert.include(result.message, 'refused NextAct with 500: no reason given');
     });
   });
 
@@ -121,7 +110,9 @@ describe('Stage remote reads', () => {
         },
         () => {
           return answered(200, {
-            ActivePreset: {},
+            ActivePreset: {
+              Name: 'None',
+            },
             HttpRoutes: [{ Description: 'Get information about the API.', Path: '/remote/info', Verb: 'GET' }],
             IsPackaged: false,
           });
@@ -140,50 +131,54 @@ describe('Stage remote reads', () => {
     });
   });
 
-  it.effect('reads and writes a property of any object by its object path', () => {
+  it.effect('reads and writes a property of any object by its object path, as the documented session did', () => {
     return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+
       const { requests, result } = yield* againstRemote(
         (stageRemote) => {
           return Effect.gen(function* () {
-            yield* stageRemote.writeProperty({
-              objectPath: LIGHT,
-              propertyName: 'Intensity',
-              value: 0,
+            const refused = yield* Effect.flip(
+              stageRemote.writeProperty({
+                objectPath: STAGE,
+                propertyName: 'Seconds',
+                value: 0,
+              }),
+            );
+
+            const seconds = yield* stageRemote.readProperty({
+              objectPath: STAGE,
+              propertyName: 'Seconds',
             });
 
-            return yield* stageRemote.readProperty({
-              objectPath: LIGHT,
-              propertyName: 'Intensity',
-            });
+            return [refused.message, seconds];
           });
         },
         (request) => {
           if (isRead(request.body)) {
-            return answered(200, {
-              Intensity: 0,
-            });
+            return answered(200, session.readSeconds);
           }
 
-          return accepted();
+          return answered(400, session.secondsRefused);
         },
       );
 
       assert.deepStrictEqual(bodiesOf(requests), [
         {
-          Access: 'WRITE_ACCESS',
-          ObjectPath: LIGHT,
-          PropertyName: 'Intensity',
-          PropertyValue: {
-            Intensity: 0,
+          access: 'WRITE_ACCESS',
+          objectPath: STAGE,
+          propertyName: 'Seconds',
+          propertyValue: {
+            Seconds: 0,
           },
         },
         {
-          Access: 'READ_ACCESS',
-          ObjectPath: LIGHT,
-          PropertyName: 'Intensity',
+          access: 'READ_ACCESS',
+          objectPath: STAGE,
+          propertyName: 'Seconds',
         },
       ]);
-      assert.strictEqual(result, 0);
+      assert.deepStrictEqual(result, [`Remote Control refused ${STAGE}.Seconds with 400: Property is not writeable because it has the EditConst flag.`, 16.25]);
     });
   });
 
@@ -192,12 +187,12 @@ describe('Stage remote reads', () => {
       const { result } = yield* againstRemote(
         (stageRemote) => {
           return stageRemote.readProperty({
-            objectPath: LIGHT,
-            propertyName: 'Intensity',
+            objectPath: STAGE,
+            propertyName: 'Seconds',
           });
         },
         () => {
-          return answered(200, {});
+          return accepted();
         },
       );
 

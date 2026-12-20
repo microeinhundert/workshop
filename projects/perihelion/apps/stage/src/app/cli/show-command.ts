@@ -1,0 +1,188 @@
+import { ActIndex, Beat, JetMask, Level, LightColour, ScreenLook, ScreenMotif, ShowSeconds, Tempo } from '@microeinhundert/perihelion-remote-control';
+import { Array, Console, Effect, Option, Record, Schema } from 'effect';
+import { Command, Flag } from 'effect/cli';
+
+import { colourFlag } from '#src/app/cli/colour-flag.ts';
+import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+
+/**
+ * A field of the show's state as a flag gives it, none where the flag is not given.
+ */
+const given = <Value, Encoded>(schema: Schema.Codec<Value, Encoded>) => {
+  return Schema.OptionFromOptionalKey(Schema.toType(schema));
+};
+
+/**
+ * The firing of an effect at a show time.
+ */
+const Firing = Schema.Struct({
+  startSeconds: ShowSeconds,
+});
+
+/**
+ * The show's state as the flags of `set-show` give it, each field and each group none where nothing of it is given;
+ * written as the client's `ShowParameters` with only the fields given.
+ */
+const ShowFlags = Schema.Struct({
+  areBafflesFlownIn: given(Schema.Boolean),
+  clock: Schema.OptionFromOptionalKey(
+    Schema.Struct({
+      act: given(ActIndex),
+      beat: given(Beat),
+      tempo: given(Tempo),
+    }),
+  ),
+  effects: Schema.OptionFromOptionalKey(
+    Schema.Struct({
+      flameLevel: given(Level),
+      flames: given(Firing),
+      jetMask: given(JetMask),
+      jets: given(Firing),
+      sparks: given(Firing),
+    }),
+  ),
+  palette: Schema.OptionFromOptionalKey(
+    Schema.Struct({
+      primary: given(LightColour),
+      secondary: given(LightColour),
+    }),
+  ),
+  screens: Schema.OptionFromOptionalKey(
+    Schema.Struct({
+      backdropLevel: given(Level),
+      look: given(ScreenLook),
+      motif: given(ScreenMotif),
+      motifLevel: given(Level),
+    }),
+  ),
+});
+
+/**
+ * A group of fields of the show's state, each given or none.
+ */
+type GivenFields = {
+  readonly [Field in string]: Option.Option<unknown>;
+};
+
+/**
+ * A group of fields, none where none of its fields is given.
+ */
+const anyGiven = <Group extends GivenFields>(group: Group) => {
+  return Option.liftPredicate(group, (fields) => {
+    return Array.some(Record.values(fields), Option.isSome);
+  });
+};
+
+/**
+ * Writes the show's state as the client's parameters; values the flags already read always write.
+ */
+const showParameters = Schema.encodeEffect(ShowFlags);
+
+/**
+ * What `set-show` is given: a flag for each field a person sets by hand.
+ */
+interface ShowFlagValues extends ConnectionFlags {
+  readonly act: Option.Option<ActIndex>;
+  readonly backdropLevel: Option.Option<Level>;
+  readonly baffles: Option.Option<boolean>;
+  readonly beat: Option.Option<Beat>;
+  readonly flameLevel: Option.Option<Level>;
+  readonly flamesAt: Option.Option<ShowSeconds>;
+  readonly jetMask: Option.Option<typeof JetMask.Type>;
+  readonly jetsAt: Option.Option<ShowSeconds>;
+  readonly look: Option.Option<typeof ScreenLook.Type>;
+  readonly motif: Option.Option<typeof ScreenMotif.Type>;
+  readonly motifLevel: Option.Option<Level>;
+  readonly primary: Option.Option<LightColour>;
+  readonly secondary: Option.Option<LightColour>;
+  readonly sparksAt: Option.Option<ShowSeconds>;
+  readonly tempo: Option.Option<Tempo>;
+}
+
+/**
+ * The firing of an effect at a show time, none where no time is given.
+ */
+const firedAt = (seconds: Option.Option<ShowSeconds>) => {
+  return Option.map(seconds, (startSeconds) => {
+    return {
+      startSeconds,
+    };
+  });
+};
+
+/**
+ * The show's state the flags give, by group.
+ */
+const showOf = (flags: ShowFlagValues): typeof ShowFlags.Type => {
+  return {
+    areBafflesFlownIn: flags.baffles,
+    clock: anyGiven({
+      act: flags.act,
+      beat: flags.beat,
+      tempo: flags.tempo,
+    }),
+    effects: anyGiven({
+      flameLevel: flags.flameLevel,
+      flames: firedAt(flags.flamesAt),
+      jetMask: flags.jetMask,
+      jets: firedAt(flags.jetsAt),
+      sparks: firedAt(flags.sparksAt),
+    }),
+    palette: anyGiven({
+      primary: flags.primary,
+      secondary: flags.secondary,
+    }),
+    screens: anyGiven({
+      backdropLevel: flags.backdropLevel,
+      look: flags.look,
+      motif: flags.motif,
+      motifLevel: flags.motifLevel,
+    }),
+  };
+};
+
+/**
+ * Programs the show's state beside the Rig.
+ */
+const setShow = Effect.fn('setShow')(function* (flags: ShowFlagValues) {
+  const parameters = yield* showParameters(showOf(flags)).pipe(Effect.orDie);
+
+  yield* onStage(flags.webSocket, (stageRemote) => {
+    return stageRemote.setShow(parameters);
+  });
+  yield* Console.log('programmed the show');
+});
+
+/**
+ * The flag of the show time an effect fires at.
+ */
+const firedAtFlag = (name: string, effect: string) => {
+  return Flag.Finite(name).pipe(Flag.withSchema(ShowSeconds), Flag.withMetavar('seconds'), Flag.optional, Flag.withDescription(`Fire the ${effect} at this show time, seconds from 0 up to 90, for playback’s length`));
+};
+
+/**
+ * `remote set-show`: programs the show's state a person sets by hand: the Act, tempo and beat, the palette, the
+ * screens, the effects and the baffles.
+ */
+export const showCommand = Command.make(
+  'set-show',
+  {
+    act: Flag.Int('act').pipe(Flag.withSchema(ActIndex), Flag.optional, Flag.withDescription('The Act whose Looks play, 0 to 5')),
+    backdropLevel: Flag.Finite('backdrop-level').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The level the screens’ look falls to under the Cue’s graphic, 0 to 1')),
+    baffles: Flag.Boolean('baffles').pipe(Flag.optional, Flag.withDescription('Fly the baffles in over the stage, closing the space above the Rig (--no-baffles: out)')),
+    beat: Flag.Finite('beat').pipe(Flag.withSchema(Beat), Flag.optional, Flag.withDescription('The beat every chase and truss moves on, 0 up to 192')),
+    flameLevel: Flag.Finite('flame-level').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The fireballs’ brightness, 0 to 1, which lights the stage and dims the heads')),
+    flamesAt: firedAtFlag('flames-at', 'flame units'),
+    jetMask: Flag.Int('jet-mask').pipe(Flag.withSchema(JetMask), Flag.optional, Flag.withDescription('Which CO2 jets blast, bit j for jet j, 0 to 63: 0 to 2 left from the centre out, 3 to 5 right')),
+    jetsAt: firedAtFlag('jets-at', 'CO2 jets'),
+    look: Flag.Literals('look', ScreenLook.literals).pipe(Flag.optional, Flag.withDescription('The LED wall’s look')),
+    motif: Flag.Literals('motif', ScreenMotif.literals).pipe(Flag.optional, Flag.withDescription('The LED wall’s graphic over the look')),
+    motifLevel: Flag.Finite('motif-level').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('How strongly the graphic shows, 0 to 1')),
+    primary: colourFlag('primary', 'The key colour: the apron, the Rails, the screens’ highlights'),
+    secondary: colourFlag('secondary', 'The accent colour: the rear truss, the ladders, the back row, the screens’ depths'),
+    sparksAt: firedAtFlag('sparks-at', 'sparks'),
+    tempo: Flag.Finite('tempo').pipe(Flag.withSchema(Tempo), Flag.optional, Flag.withDescription('The tempo the Looks read, beats per minute, 0 or more')),
+    webSocket: webSocketFlag,
+  },
+  setShow,
+).pipe(Command.withDescription('Program the show’s state beside the Rig until released (release --channel show); a programmed Act plays its Looks'));
