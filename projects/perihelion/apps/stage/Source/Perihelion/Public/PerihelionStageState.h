@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-#include "PerihelionRelease.h"
+#include "PerihelionControlSource.h"
 #include "Views.h"
 
 #include "PerihelionStageState.generated.h"
@@ -25,15 +25,15 @@ struct PERIHELION_API FPerihelionStageState
 	UPROPERTY()
 	double Rate = 1.0;
 
-	/** The tempo the show plays at, beats per minute: the score's 128 times the rate. */
+	/** The tempo the show plays at, beats per minute: the programmed clock's, or the score's 128 times the rate. */
 	UPROPERTY()
 	double Tempo = 128.0;
 
-	/** The beat the transport stands on, from 0 up to 192. */
+	/** The beat the looks stand on, from 0 up to 192: the programmed clock's, or the transport's. */
 	UPROPERTY()
 	double Beat = 0.0;
 
-	/** The act the stage plays, 0 to 5: playback's, or the programmer's where it holds one. */
+	/** The act the stage plays, 0 to 5: the programmed clock's, or the transport's. */
 	UPROPERTY()
 	int32 Act = 0;
 
@@ -57,15 +57,19 @@ struct PERIHELION_API FPerihelionStageState
 	UPROPERTY()
 	EPerihelionControlSource ControlSource = EPerihelionControlSource::Playback;
 
-	/** `Programmer` while the programmer holds any of the show's global parameters. */
+	/** `Programmer` while the programmer holds any field of the show's state. */
 	UPROPERTY()
 	EPerihelionControlSource ShowSource = EPerihelionControlSource::Playback;
 
-	/** `Programmer` while the programmer holds any parameter of any fixture. */
+	/** `Programmer` while the programmer holds any channel of any head. */
 	UPROPERTY()
 	EPerihelionControlSource FixturesSource = EPerihelionControlSource::Playback;
 
-	/** `Programmer` while the programmer holds any parameter of any laser bank. */
+	/** `Programmer` while the programmer holds any field of any rail or flown batten. */
+	UPROPERTY()
+	EPerihelionControlSource TrussesSource = EPerihelionControlSource::Playback;
+
+	/** `Programmer` while the programmer holds any field of any laser projector. */
 	UPROPERTY()
 	EPerihelionControlSource LasersSource = EPerihelionControlSource::Playback;
 };

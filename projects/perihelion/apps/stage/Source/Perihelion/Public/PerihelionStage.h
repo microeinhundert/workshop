@@ -10,6 +10,7 @@
 #include "PerihelionShowParameters.h"
 #include "PerihelionStageState.h"
 #include "PerihelionTransport.h"
+#include "PerihelionTrusses.h"
 #include "PerihelionViewCommand.h"
 #include "ShowFrame.h"
 #include "Views.h"
@@ -26,9 +27,9 @@ namespace Perihelion
 }
 
 /**
- * The stage: the one actor of the map that owns every stage part, plays the show on them and is the Director's way in over Remote Control (ADR 0037). Each tick the desk advances, the show model
- * gives the frame at the desk's moment beneath what its programmer holds, the frame's global state goes into the show's parameter collection and every part shows the frame; the stage's cine
- * camera stands at the view. Its root stands at the stage plan's origin, so each part places its pieces through `Perihelion::StageSpace` alone. The command line's `-PerihelionTime=<seconds>`,
+ * The stage: the one actor of the map that owns every stage part, plays the show on them and is the Director's way in over Remote Control (ADR 0037). Each tick the desk advances and gives the
+ * score's frame at its moment with what its programmer holds over it, the frame's show state goes into the show's parameter collection and every part shows the frame; the stage's cine camera
+ * stands at the View. Its root stands at the stage plan's origin, so each part places its pieces through `Perihelion::StageSpace` alone. The command line's `-PerihelionTime=<seconds>`,
  * `-PerihelionView=<view>` and `-PerihelionPaused` fix the first frame, so a capture shows the same moment every time.
  *
  * Remote Control calls its functions on `ObjectPath()` with `PUT /remote/object/call`, each command as the parameter `Command`; `docs/remote-control.md` is the reference.
@@ -71,15 +72,19 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void Release(const FPerihelionRelease& Command);
 
-	/** Programs the show's global parameters the command carries. */
+	/** Programs the fields of the show's state the command sets: the clock, the palette, the cue, the screens, the effects and the baffles. */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetShow(const FPerihelionShowParameters& Command);
 
-	/** Programs the fixtures the command names. */
+	/** Programs the channels the command sets on the heads it names. */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetFixtures(const FPerihelionFixtures& Command);
 
-	/** Programs the laser banks the command names. */
+	/** Programs the fields the command sets on the rails and flown battens it names. */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void SetTrusses(const FPerihelionTrusses& Command);
+
+	/** Programs the fields the command sets on the laser projectors it names. */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetLasers(const FPerihelionLasers& Command);
 

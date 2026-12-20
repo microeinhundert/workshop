@@ -2,47 +2,46 @@
 
 #include "CoreMinimal.h"
 
+#include "PerihelionClockParameters.h"
+#include "PerihelionCueParameters.h"
+#include "PerihelionEffectsParameters.h"
+#include "PerihelionPaletteParameters.h"
+#include "PerihelionScreenParameters.h"
+
 #include "PerihelionShowParameters.generated.h"
 
 /**
- * The show's global parameters to program: the command of `APerihelionStage::SetShow`. Every field is optional: a field left out keeps what the programmer held before, and a parameter the
- * programmer never held follows playback until it does. Playback still plays every fixture, screen and laser from these parameters as it does from its own: a held act plays that act's looks. A
- * value outside its range is clamped into it.
+ * The show's state to program beside the rig: the command of `APerihelionStage::SetShow`, which mirrors the show model's `FShowState` (`ShowFrame.h`) field for field, by the same names, as each of
+ * its parts mirrors the model's. Every field is optional: a field left out keeps what the programmer held before, and a field the programmer never held follows playback until it does. A value
+ * outside its range is clamped into it. Playback builds the rig's frame from the show state as programmed, so a programmed act plays that act's looks and a programmed beat moves every chase.
+ * Whether the solo set shows is the View's (`SetView`), not the programmer's.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionShowParameters
 {
 	GENERATED_BODY()
 
-	/** The act whose looks the stage plays, 0 to 5, each with its own palette and effects. */
+	/** Where the score stands. */
 	UPROPERTY()
-	TOptional<int32> Act;
+	FPerihelionClockParameters Clock;
 
-	/** The cue each phrase answers its main look with, 0 to 11: where the fixtures aim, the LED motif, the backdrop's level, the laser pattern and the gel. */
+	/** The act's colours. */
 	UPROPERTY()
-	TOptional<int32> Cue;
+	FPerihelionPaletteParameters Palette;
 
-	/** How far the cue has taken over from the main look, 0 (the main look) to 1 (the cue). */
+	/** The phrase's answer cue. */
 	UPROPERTY()
-	TOptional<double> CueLevel;
+	FPerihelionCueParameters Cue;
 
-	/** The palette's first colour: linear RGB, each channel 0 to 1; alpha is ignored. */
+	/** The screens. */
 	UPROPERTY()
-	TOptional<FLinearColor> PrimaryColor;
+	FPerihelionScreenParameters Screens;
 
-	/** The palette's second colour: linear RGB, each channel 0 to 1; alpha is ignored. */
+	/** The special effects. */
 	UPROPERTY()
-	TOptional<FLinearColor> SecondaryColor;
+	FPerihelionEffectsParameters Effects;
 
-	/** The grand master, 0 to 1: it scales every fixture's and laser's output; 0 is a blackout of the rig. */
+	/** Whether the baffles are flown in over the stage, closing the space above the rig. */
 	UPROPERTY()
-	TOptional<double> Master;
-
-	/** Whether the pyro may fire where the score fires it; false keeps it cold. */
-	UPROPERTY()
-	TOptional<bool> bIsPyroEnabled;
-
-	/** Whether the CO2 jets may blow where the score blows them; false keeps them shut. */
-	UPROPERTY()
-	TOptional<bool> bIsCo2Enabled;
+	TOptional<bool> bAreBafflesFlownIn;
 };

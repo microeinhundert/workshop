@@ -11,7 +11,6 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 
-#include "Score.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/LaunchSwitches.h"
@@ -176,6 +175,12 @@ void APerihelionStage::SetFixtures(const FPerihelionFixtures& Command)
 	Show();
 }
 
+void APerihelionStage::SetTrusses(const FPerihelionTrusses& Command)
+{
+	Desk->SetTrusses(Command);
+	Show();
+}
+
 void APerihelionStage::SetLasers(const FPerihelionLasers& Command)
 {
 	Desk->SetLasers(Command);
@@ -202,7 +207,7 @@ FPerihelionStageState APerihelionStage::GetState() const
 
 void APerihelionStage::Show()
 {
-	Frame = Perihelion::Score::FrameAt(Desk->Seconds(), Desk->View().View == EPerihelionView::Solo);
+	Frame = Desk->Frame();
 
 	if (UWorld* const World = GetWorld())
 	{
