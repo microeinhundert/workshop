@@ -18,7 +18,7 @@ namespace Perihelion
 		/** The view the stage starts in; none keeps the Floor view. */
 		TOptional<EPerihelionView> View;
 
-		/** Whether the transport starts held. */
+		/** Whether the transport starts held, frozen as a capture holds its moment (`FDesk::Freeze`). */
 		bool bIsPaused = false;
 
 		/** The switches whose values could not be read, as they were written, so the stage can log them. */

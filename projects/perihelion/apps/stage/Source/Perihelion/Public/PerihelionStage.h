@@ -33,7 +33,7 @@ namespace Perihelion
  * else; once a tick the desk advances, and where its frame changed since the last tick the stage shows it: the frame's show state goes into the show's parameter collection, the rails and flown
  * battens move, and every part shows the frame. The stage's cine camera stands at the View. Its root stands at the stage plan's origin, so each part places its pieces through
  * `Perihelion::StageSpace` alone. The command line's `-PerihelionTime=<seconds>`, `-PerihelionView=<view>` and `-PerihelionPaused` fix the first frame, so a capture shows the same moment
- * every time, with the tick still running.
+ * every time, with the tick still running: `-PerihelionPaused` freezes the moment (`FDesk::Freeze`), the rig's devices with it, where a desk's hold over Remote Control lets them run on.
  *
  * Remote Control calls its functions on `ObjectPath()` with `PUT /remote/object/call`, each command as the parameter `Command`; `docs/remote-control.md` is the reference.
  */
