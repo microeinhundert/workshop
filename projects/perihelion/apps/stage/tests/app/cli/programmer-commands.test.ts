@@ -30,7 +30,7 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'RemoteRequestFailed');
-      assert.include(failure.message, 'index 55 is past the last head of apron, whose 55 heads are 0 to 54');
+      assert.strictEqual(failure.message, 'The stage cannot take this SetFixtures: index 55 is past the last head of apron, whose 55 heads are 0 to 54\n  at ["fixtures"][0]["index"]');
       assert.deepStrictEqual(bodies, []);
     });
   });

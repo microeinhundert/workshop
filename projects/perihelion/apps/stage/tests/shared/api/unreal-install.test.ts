@@ -46,9 +46,7 @@ layer(NodeServices.layer)('Locating the engine', (it) => {
       const failure = yield* Effect.flip(locateEngineAt(root));
 
       assert.strictEqual(failure._tag, 'EngineNotFound');
-      assert.include(failure.message, root);
-      assert.include(failure.message, 'MinorVersion');
-      assert.include(failure.message, 'UNREAL_ENGINE_ROOT');
+      assert.strictEqual(failure.message, `No Unreal Engine 5.9 in ${root} (Expected 9\n  at ["MinorVersion"]): install 5.9 with the Epic Games Launcher, or set UNREAL_ENGINE_ROOT to the folder of a 5.9 install.`);
     });
   });
 
@@ -58,7 +56,7 @@ layer(NodeServices.layer)('Locating the engine', (it) => {
       const failure = yield* Effect.flip(locateEngineAt(root));
 
       assert.strictEqual(failure._tag, 'EngineNotFound');
-      assert.include(failure.message, 'Engine/Build/Build.version');
+      assert.strictEqual(failure.message, `No Unreal Engine 5.9 in ${root} (NotFound: FileSystem.readFile (${root}/Engine/Build/Build.version)): install 5.9 with the Epic Games Launcher, or set UNREAL_ENGINE_ROOT to the folder of a 5.9 install.`);
     });
   });
 });

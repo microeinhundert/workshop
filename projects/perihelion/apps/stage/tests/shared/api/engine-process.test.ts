@@ -178,8 +178,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       const failure = yield* runEngineWithin(EDITOR_RUN, DEADLINE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
 
       assert.strictEqual(failure._tag, 'EngineRunUnfinished');
-      assert.include(failure[CliError.userMessage], 'The editor could not be run');
-      assert.include(failure[CliError.userMessage], 'NotFound');
+      assert.strictEqual(failure[CliError.userMessage], 'The editor could not be run: NotFound: ChildProcess.spawn.');
     });
   });
 
@@ -199,8 +198,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       const failure = yield* runEngineWithin(EDITOR_RUN, DEADLINE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lost), Effect.flip);
 
       assert.strictEqual(failure._tag, 'EngineRunUnfinished');
-      assert.include(failure[CliError.userMessage], 'The editor was lost');
-      assert.include(failure[CliError.userMessage], 'the child was lost');
+      assert.strictEqual(failure[CliError.userMessage], 'The editor was lost: Unknown: ChildProcess.exitCode: the child was lost.');
     });
   });
 });

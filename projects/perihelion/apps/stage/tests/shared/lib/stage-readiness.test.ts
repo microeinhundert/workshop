@@ -47,7 +47,7 @@ layer(NodeServices.layer)('Stage readiness', (it) => {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'EditorNotBuilt');
-      assert.include(failure.message, '`npm run unreal:build`');
+      assert.strictEqual(failure.message, 'The editor modules of the stage are not built yet: run `npm run unreal:build` first.');
     });
   });
 
