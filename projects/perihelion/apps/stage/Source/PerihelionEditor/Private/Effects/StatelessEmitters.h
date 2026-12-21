@@ -43,6 +43,6 @@ namespace Perihelion::StatelessEmitters
 	/** Seeds an emitter's random streams, so every run and every held moment draws the same particles, and bounds it (centimetres, about the component). */
 	void Settle(UNiagaraStatelessEmitter& Emitter, int32 Seed, const FBox& Bounds);
 
-	/** Bounds a system, compiles it and waits for its shaders. Fails, saying why, where the system does not compile. */
+	/** Bounds a system, derives the identities Niagara draws at random from its path (`FGeneratorContext::Stabilise`), compiles it and waits for its shaders. Fails, saying why, where the system does not compile. */
 	TValueOrError<void, FString> Finish(UNiagaraSystem& System, const FBox& Bounds);
 }

@@ -8,6 +8,8 @@
 #include "Stateless/NiagaraStatelessModule.h"
 #include "UObject/UnrealType.h"
 
+#include "Kernel/GeneratorContext.h"
+
 namespace Perihelion::StatelessEmitters
 {
 	namespace
@@ -126,6 +128,7 @@ namespace Perihelion::StatelessEmitters
 		System.bFixedBounds = true;
 		System.SetFixedBounds(Bounds);
 		SetHidden(System, TEXT("bDeterminism"), true);
+		FGeneratorContext::Stabilise(System);
 
 		System.RequestCompile(true);
 		System.WaitForCompilationComplete(true, false);
