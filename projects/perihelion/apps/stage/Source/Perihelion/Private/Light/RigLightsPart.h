@@ -23,7 +23,7 @@ class UTextureRenderTarget2D;
  * the same image and drawn only in a frame its image changed; its spot light projects the tile through the tile's light function, and its beam reads it. The engine's light function atlas is
  * raised to hold every tile (`r.LightFunctionAtlas.Size`, `r.LightFunctionAtlas.SlotResolution`) when the rig first draws one.
  *
- * A frame sets only what changed: a head whose channels and carrier are as before and whose shutter and animation wheel do not run on the clock sets nothing, a moved head its three instances
+ * A frame sets only what changed: a head whose channels, reported positions (wheels, prism arm, strobe clock) and carrier are as before sets nothing, a moved head its three instances
  * and its light's transform, a light's intensity only past a step the eye could see, and each mesh takes one batch of the range of instances that changed with its render state marked dirty
  * once; the caches are sized once, so no frame allocates. Game thread per frame, measured with the show playing at 2560 x 1440 (`PerihelionParts/RigLights` of a CSV profile): see
  * `RigLightsPart.cpp`.
@@ -149,6 +149,15 @@ private:
 
 	/** Whether the rig said that its images outgrew the atlas. */
 	bool bSaidFull = false;
+
+	/** The optical function `Perihelion.RigLights.Optics` put into the heads in the last frame. */
+	int32 LastShowcase = 0;
+
+	/**
+	 * Whether the atlas was drawn in the last frame, so its mips are built again in this one. The mips built right after the canvas's draw read black in a held capture (pools and shafts dark
+	 * wherever they read a mip above 0, mip 0 drawn); built a frame later, they hold the images.
+	 */
+	bool bMipsStale = false;
 
 	/** The beams' transforms and custom data of the last frame (`RigLights::BeamDataFloats` a head). */
 	TArray<FTransform> BeamTransforms;

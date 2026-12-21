@@ -88,7 +88,7 @@ namespace Perihelion::FixtureOptics
 		return Gobo <= 0 ? -1 : (bIsRotating ? 0 : 6) + Gobo - 1;
 	}
 
-	double StrobeLevel(const EShutterMode Mode, const double Rate, const int32 Head, const double Seconds)
+	double StrobeLevel(const EShutterMode Mode, const double Rate, const int32 Head, const double StrobeSeconds)
 	{
 		const double Hertz = FMath::Min(Rate, Personalities::Profile.FastestStrobe);
 
@@ -97,8 +97,8 @@ namespace Perihelion::FixtureOptics
 			return 1.0;
 		}
 
-		const double From = Seconds - ExposureSeconds;
-		const double To = Seconds;
+		const double From = StrobeSeconds - ExposureSeconds;
+		const double To = StrobeSeconds;
 		const double Flash = FMath::Min(FlashSeconds, 0.5 / Hertz);
 
 		switch (Mode)
@@ -128,22 +128,7 @@ namespace Perihelion::FixtureOptics
 		}
 	}
 
-	double DeviceSeconds(const FShowFrame& Frame)
-	{
-		return Frame.Show.Clock.Seconds;
-	}
-
-	double AnimationDegrees(const FFixtureState& State, const double Seconds)
-	{
-		return State.AnimationWheelSpeed * Seconds;
-	}
-
-	double PrismInsertion(const FFixtureState& State)
-	{
-		return State.Prism == EPrism::None ? 0.0 : 1.0;
-	}
-
-	FHeadImage ImageFor(const FFixtureState& State, const double Seconds, const FFixturePersonality& Personality)
+	FHeadImage ImageFor(const FFixtureState& State, const FFixturePersonality& Personality)
 	{
 		FHeadImage Image;
 		const double TanHalfZoom = FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(State.Zoom, Personality.NarrowestZoom, Personality.WidestZoom) / 2.0));
@@ -171,15 +156,15 @@ namespace Perihelion::FixtureOptics
 		Image.StaticGobo = StaticShare > 1.0 - SettledShare ? (StaticLeading + 1) % StaticSlots : StaticLeading;
 		Image.StaticGoboShare = StaticShare < SettledShare || StaticShare > 1.0 - SettledShare ? 0.0 : StaticShare;
 
-		// The animation wheel: in from above the gate, turning on the device clock.
+		// The animation wheel: in from above the gate, where the mechanics have turned it.
 		Image.AnimationCentre = FMath::Lerp(AnimationCentreOut, AnimationCentreIn, FMath::Clamp(State.AnimationWheel, 0.0, 1.0));
-		Image.AnimationDegrees = Wrapped(AnimationDegrees(State, Seconds));
+		Image.AnimationDegrees = Wrapped(State.AnimationWheelAngle);
 
-		// The prism.
-		const bool bHasPrism = PrismInsertion(State) >= 0.5;
-		Image.Prism = bHasPrism ? State.Prism : EPrism::None;
+		// The prism, named once its arm is half in, when it reaches the beam's edge, and covering more of the beam as the arm swings on.
+		Image.Prism = State.Prism;
 		Image.Facets = Image.Prism == EPrism::Circular ? CircularPrismFacets : Image.Prism == EPrism::Linear ? LinearPrismFacets : 1;
 		Image.PrismDegrees = Image.Prism == EPrism::None ? 0.0 : Wrapped(State.PrismAngle);
+		Image.PrismShare = Image.Prism == EPrism::None ? 0.0 : FMath::Clamp(2.0 * State.PrismInsertion - 1.0, 0.0, 1.0);
 
 		// The framing blades: each edge turns about its own middle by its angle, and the module turns them all.
 		bool bIsFramed = false;
@@ -209,7 +194,7 @@ namespace Perihelion::FixtureOptics
 		Image.FieldRadius = Image.IrisRadius + PrismReach + FrostReach + 0.02;
 
 		const bool bIsAnimated = Image.AnimationCentre < AnimationCentreOut - 1e-3;
-		Image.bIsShaped = Image.ColorShare > 0.0 || Image.RotatingGobo > 0 || Image.StaticGobo > 0 || Image.StaticGoboShare > 0.0 || bIsAnimated || Image.Facets > 1 || bIsFramed;
+		Image.bIsShaped = Image.ColorShare > 0.0 || Image.RotatingGobo > 0 || Image.StaticGobo > 0 || Image.StaticGoboShare > 0.0 || bIsAnimated || Image.PrismShare > 0.0 || bIsFramed;
 
 		// The disc: the iris's soft-edged gate, and the frosted share of it spread by a Gaussian, whose peak falls as the light spreads (a disc of radius r blurred by a deviation s keeps
 		// 1 - exp(-r^2 / 2s^2) of its peak).
@@ -241,7 +226,9 @@ namespace Perihelion::FixtureOptics
 		Vectors[4] = FLinearColor(static_cast<float>(GoboTile(false, Image.StaticGobo)), static_cast<float>(GoboTile(false, (Image.StaticGobo + 1) % StaticSlots)), Rounded(Image.StaticGoboShare, Share), 0.0f);
 		const bool bIsAnimated = Image.AnimationCentre < AnimationCentreOut - 1e-3;
 		Vectors[5] = FLinearColor(Rounded(Image.AnimationCentre, Length), bIsAnimated ? Rounded(FMath::DegreesToRadians(Image.AnimationDegrees), Radians) : 0.0f, 0.0f, 0.0f);
-		Vectors[6] = FLinearColor(static_cast<float>(Image.Facets), Rounded(FMath::DegreesToRadians(Image.PrismDegrees), Radians), static_cast<float>(Image.Prism), 0.0f);
+		const bool bHasPrism = Image.PrismShare > 0.0;
+		const float PrismShare = Rounded(Image.PrismShare, Share);
+		Vectors[6] = bHasPrism ? FLinearColor(static_cast<float>(Image.Facets), Rounded(FMath::DegreesToRadians(Image.PrismDegrees), Radians), Image.Prism == EPrism::Linear ? -PrismShare : PrismShare, 0.0f) : FLinearColor(1.0f, 0.0f, 0.0f, 0.0f);
 
 		for (int32 Blade = 0; Blade < 4; ++Blade)
 		{
@@ -271,11 +258,7 @@ namespace Perihelion::FixtureOptics
 
 	FLinearColor TransmissionAt(const FHeadImage& Image, const FVector2D& Point)
 	{
-		FLinearColor Sum = FLinearColor::Black;
-
-		for (const FVector2D& Centre : FacetCentres(Image))
-		{
-			const FVector2D InGate = Point - Centre;
+		const auto Gate = [&Image](const FVector2D& InGate) {
 			double Pass = Aperture(InGate.Size(), Image.IrisRadius);
 
 			for (const FBladeEdge& Blade : Image.Blades)
@@ -284,10 +267,18 @@ namespace Perihelion::FixtureOptics
 			}
 
 			const bool bIsFar = Image.ColorShare > 0.0 && InGate.X > 1.0 - 2.0 * Image.ColorShare;
-			Sum += (bIsFar ? Image.FarColor : Image.NearColor) * static_cast<float>(Pass);
+			return (bIsFar ? Image.FarColor : Image.NearColor) * static_cast<float>(Pass);
+		};
+
+		// The facets' images share what crosses the prism; what passes beside it makes the plain image.
+		FLinearColor Faceted = FLinearColor::Black;
+
+		for (const FVector2D& Centre : FacetCentres(Image))
+		{
+			Faceted += Gate(Point - Centre);
 		}
 
-		Sum /= static_cast<float>(Image.Facets);
+		FLinearColor Sum = Faceted * static_cast<float>(Image.PrismShare / Image.Facets) + Gate(Point) * static_cast<float>(1.0 - Image.PrismShare);
 		Sum.A = 1.0f;
 		return Sum;
 	}

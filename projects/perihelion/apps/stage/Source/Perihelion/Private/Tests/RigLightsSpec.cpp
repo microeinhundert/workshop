@@ -66,7 +66,7 @@ static Perihelion::FFixtureState Head(const double Dimmer, const double Shutter,
 	return State;
 }
 
-/** A head's light as a frame designs it, where it stands: its image at the device clock, its strobe and its throw. */
+/** A head's light as a frame designs it, where it stands: its image, its strobe on its own clock and its throw. */
 static Perihelion::RigLights::FHeadLight Design(const Perihelion::FShowFrame& Frame, const int32 Index)
 {
 	using namespace Perihelion;
@@ -74,9 +74,8 @@ static Perihelion::RigLights::FHeadLight Design(const Perihelion::FShowFrame& Fr
 	const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
 	const FFixtureState& State = Frame.Fixtures[Index];
 	const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
-	const double Seconds = FixtureOptics::DeviceSeconds(Frame);
-	const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Seconds, Personalities::Profile);
-	return RigLights::LightFor(State, Image, FixtureOptics::StrobeLevel(State.ShutterMode, State.StrobeRate, Index, Seconds), RigLights::ThrowFor(Pose));
+	const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
+	return RigLights::LightFor(State, Image, FixtureOptics::StrobeLevel(State.ShutterMode, State.StrobeRate, Index, State.StrobeSeconds), RigLights::ThrowFor(Pose));
 }
 
 /** Tests every head's light against the design of a frame: where it stands and aims, and how it shines. */
@@ -200,7 +199,7 @@ void FRigLightsSpec::Define()
 
 		It(TEXT("dims a strobing head by its strobe's level, but keeps it lit"), [this]() {
 			const FFixtureState State = Head(1.0, 1.0, 6.0);
-			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, 0.0, Personalities::Profile);
+			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
 			const RigLights::FHeadLight Closed = RigLights::LightFor(State, Image, 0.0, State.FocusDistance);
 			TestTrue(TEXT("Lit between flashes"), Closed.bIsLit);
 			TestEqual(TEXT("Candela between flashes"), Closed.Candelas, 0.0);
@@ -211,7 +210,7 @@ void FRigLightsSpec::Define()
 			FFixtureState State = Head(1.0, 1.0, 6.0);
 			State.Cyan = State.Magenta = State.Yellow = 0.0;
 			State.ColorWheel = 1.5;
-			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, 0.0, Personalities::Profile);
+			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
 			const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, 1.0, State.FocusDistance);
 			TestTrue(TEXT("Shaped"), Light.bIsShaped);
 			TestTrue(FString::Printf(TEXT("Colour %s, envelope %s"), *Light.Color.ToString(), *Image.Envelope.ToString()), Light.Color.Equals(Image.Envelope, 1e-4f));
@@ -221,7 +220,7 @@ void FRigLightsSpec::Define()
 			FFixtureState State = Head(1.0, 1.0, 10.0);
 			State.Iris = 0.0;
 			State.FocusDistance = 20.0;
-			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, 0.0, Personalities::Profile);
+			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
 			const RigLights::FHeadLight Sharp = RigLights::LightFor(State, Image, 1.0, 20.0);
 			const double TanHalf = FMath::Tan(FMath::DegreesToRadians(5.0));
 			TestEqual(TEXT("Outer half angle at the focus"), Sharp.OuterConeDegrees, FMath::RadiansToDegrees(FMath::Atan(0.1 * TanHalf)), 1e-9);
@@ -428,6 +427,31 @@ void FRigLightsSpec::Define()
 			}
 
 			TestEqual(TEXT("An open head's tile"), TileOf(FixtureGroupSizes[0]), -1);
+		});
+
+		It(TEXT("flash a strobing head on the strobe clock its mechanics report, whatever the show's moment"), [this]() {
+			FShowFrame Frame = Score::FrameAt(41.75, false);
+			FFixtureState& State = Frame.Fixtures[0];
+			State.Dimmer = 1.0;
+			State.Shutter = 1.0;
+			State.ShutterMode = EShutterMode::Strobe;
+			State.StrobeRate = 10.0;
+			// At 10 Hz a flash starts every tenth of a second on the strobe's clock: a frame exposed within one is lit, a frame between two is dark.
+			State.StrobeSeconds = 1.0 + FixtureOptics::ExposureSeconds + 0.001;
+			Show(Frame);
+			const USpotLightComponent* const Light = Find<USpotLightComponent>(TEXT("FixtureLight000"));
+
+			if (!TestNotNull(TEXT("The first head's light"), Light))
+			{
+				return;
+			}
+
+			const float InFlash = Light->Intensity;
+			State.StrobeSeconds = 1.06;
+			Show(Frame);
+
+			TestTrue(FString::Printf(TEXT("Inside a flash, %f cd"), InFlash), InFlash > 0.0f);
+			TestEqual(TEXT("Between flashes"), Light->Intensity, 0.0f);
 		});
 
 		It(TEXT("turn each head on its yoke to its beam"), [this]() {

@@ -39,6 +39,110 @@ namespace
 	TAutoConsoleVariable<int32> ShadowedHeads(TEXT("Perihelion.RigLights.ShadowedHeads"), 16,
 		TEXT("How many of the lit heads nearest the view cast ray-traced shadows (and shadow the haze); all of them where negative. MegaLights' frame time holds steady with a few shadowed lights and swings with hundreds."));
 
+	TAutoConsoleVariable<int32> OpticsShowcase(TEXT("Perihelion.RigLights.Optics"), 0,
+		TEXT("For captures and measurements only: puts one optical function into every lit head over what the show programs. 1 a rotating gobo, 2 the static wheel between two gobos, 3 the colour wheel "
+			 "split, 4 the iris closed down, 5 the heavy frost, 6 the circular prism over a rotating gobo, 7 the linear prism, 8 the framing blades, 9 the animation wheel, 10 a 10 Hz strobe, 11 the "
+			 "focus pulled to 3 m, 12 every head lit with a rotating gobo and the circular prism, 13 every head lit with an open gate (the discs the images are measured against); 0 the show as "
+			 "programmed."));
+
+	TAutoConsoleVariable<int32> ExportImages(TEXT("Perihelion.RigLights.ExportImages"), 0, TEXT("Writes the heads' images' atlas to Saved/Agent/FixtureImages.hdr each time the rig draws into it, to look at."));
+
+	/**
+	 * Puts a showcase's optical function (`Perihelion.RigLights.Optics`) into a head's state as its mechanics would report it at rest, with fixed angles: the showcase runs no clock of its own, so a
+	 * held capture shows one frame. A strobe's clock stands at the show's moment (`ShowSeconds`), as a capture's frozen hold reports it.
+	 */
+	void Showcase(FFixtureState& State, const int32 Function, const double ShowSeconds)
+	{
+		if (Function >= 12)
+		{
+			State.Dimmer = FMath::Max(State.Dimmer, 1.0);
+			State.Shutter = 1.0;
+		}
+
+		switch (Function)
+		{
+			case 1:
+				State.RotatingGobo = 3;
+				State.RotatingGoboAngle = 30.0;
+				break;
+
+			case 2:
+				State.StaticGobo = 2.5;
+				break;
+
+			case 3:
+				State.ColorWheel = 1.5;
+				break;
+
+			case 4:
+				State.Iris = 0.25;
+				break;
+
+			case 5:
+				State.HeavyFrost = 1.0;
+				break;
+
+			case 6:
+			case 12:
+				State.RotatingGobo = 2;
+				State.RotatingGoboAngle = 30.0;
+				State.Prism = EPrism::Circular;
+				State.PrismInsertion = 1.0;
+				State.PrismAngle = 25.0;
+				break;
+
+			case 7:
+				State.Prism = EPrism::Linear;
+				State.PrismInsertion = 1.0;
+				State.PrismAngle = 20.0;
+				break;
+
+			case 8:
+				State.Framing[0].Insertion = 0.35;
+				State.Framing[0].Angle = 15.0;
+				State.Framing[3].Insertion = 0.3;
+				State.FramingRotation = 20.0;
+				break;
+
+			case 9:
+				State.AnimationWheel = 1.0;
+				State.AnimationWheelAngle = 40.0;
+				break;
+
+			case 10:
+				State.ShutterMode = EShutterMode::Strobe;
+				State.StrobeRate = 10.0;
+				State.StrobeSeconds = ShowSeconds;
+				break;
+
+			case 11:
+				State.FocusDistance = 3.0;
+				State.RotatingGobo = 3;
+				break;
+
+			case 13:
+				State.RotatingGobo = 0;
+				State.StaticGobo = 0.0;
+				State.AnimationWheel = 0.0;
+				State.Prism = EPrism::None;
+				State.PrismInsertion = 0.0;
+				State.Iris = 1.0;
+				State.LightFrost = 0.0;
+				State.HeavyFrost = 0.0;
+				State.ColorWheel = 0.0;
+
+				for (FFramingBlade& Blade : State.Framing)
+				{
+					Blade.Insertion = 0.0;
+				}
+
+				break;
+
+			default:
+				break;
+		}
+	}
+
 	/**
 	 * How each group's heads shadow, the one place to choose it. Ray-traced shadows cost least, but the crowd stays out of ray tracing, so a ray-traced head casts no shadow of the crowd; a group
 	 * whose light rakes the crowd (the apron's and the flown front truss's, from the front and above) moves to virtual shadow maps where its crowd shadows are wanted, at about 1.2 to 3.8 ms a
@@ -165,8 +269,8 @@ namespace
 	{
 		bool bIsSame = A.Pan == B.Pan && A.Tilt == B.Tilt && A.Dimmer == B.Dimmer && A.Shutter == B.Shutter && A.ShutterMode == B.ShutterMode && A.StrobeRate == B.StrobeRate && A.Cyan == B.Cyan && A.Magenta == B.Magenta && A.Yellow == B.Yellow &&
 					   A.Cto == B.Cto && A.ColorWheel == B.ColorWheel && A.Zoom == B.Zoom && A.FocusDistance == B.FocusDistance && A.Iris == B.Iris && A.LightFrost == B.LightFrost && A.HeavyFrost == B.HeavyFrost && A.RotatingGobo == B.RotatingGobo &&
-					   A.RotatingGoboAngle == B.RotatingGoboAngle && A.StaticGobo == B.StaticGobo && A.AnimationWheel == B.AnimationWheel && A.AnimationWheelSpeed == B.AnimationWheelSpeed && A.Prism == B.Prism && A.PrismAngle == B.PrismAngle &&
-					   A.FramingRotation == B.FramingRotation;
+					   A.RotatingGoboAngle == B.RotatingGoboAngle && A.StaticGobo == B.StaticGobo && A.AnimationWheel == B.AnimationWheel && A.AnimationWheelAngle == B.AnimationWheelAngle && A.Prism == B.Prism && A.PrismInsertion == B.PrismInsertion &&
+					   A.PrismAngle == B.PrismAngle && A.FramingRotation == B.FramingRotation && A.StrobeSeconds == B.StrobeSeconds;
 
 		for (int32 Blade = 0; Blade < 4 && bIsSame; ++Blade)
 		{
@@ -174,12 +278,6 @@ namespace
 		}
 
 		return bIsSame;
-	}
-
-	/** Whether a head's light changes with the clock while its channels hold: a strobing or pulsing shutter, or an animation wheel turning in the beam. */
-	bool RunsOnClock(const FFixtureState& State)
-	{
-		return (State.ShutterMode != EShutterMode::Steady && State.StrobeRate > 0.0) || (State.AnimationWheel > 0.0 && State.AnimationWheelSpeed != 0.0);
 	}
 
 	/** The light function atlas the rig's tiles need: a slot for each tile, as fine as a tile. Raised from the engine's 4 x 4 slots of 128 texels, never lowered. */
@@ -364,9 +462,16 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	}
 
 	const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
-	const double Seconds = FixtureOptics::DeviceSeconds(Frame);
 	const bool bDrawsImages = PrepareImages();
 	const FFixturePersonality& Profile = Personalities::Profile;
+	const int32 Function = OpticsShowcase.GetValueOnGameThread();
+	FFixtureState Showcased;
+
+	if (Function != LastShowcase)
+	{
+		LastShowcase = Function;
+		bHasShown = false;
+	}
 
 	// The range of heads whose poses, beams' transforms and beams' data changed, each written as one batch.
 	FInt32Interval Turned(FixtureCount, -1);
@@ -380,12 +485,21 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	for (int32 Index = 0; Index < FixtureCount; ++Index)
 	{
 		const FRigFixture& Fixture = Fixtures[Index];
-		const FFixtureState& State = Frame.Fixtures[Index];
+		const FFixtureState* Programmed = &Frame.Fixtures[Index];
+
+		if (Function != 0)
+		{
+			Showcased = *Programmed;
+			Showcase(Showcased, Function, Frame.Show.Clock.Seconds);
+			Programmed = &Showcased;
+		}
+
+		const FFixtureState& State = *Programmed;
 		const FTrussState* const Carrier = RigLights::CarrierState(Frame, Fixture);
 		const FTrussState CarrierNow = Carrier ? *Carrier : FTrussState();
 		const bool bCarrierMoved = !IsSame(CarrierNow, LastCarriers[Index]);
 
-		if (bHasShown && !bCarrierMoved && !RunsOnClock(State) && IsSame(State, LastStates[Index]))
+		if (bHasShown && !bCarrierMoved && IsSame(State, LastStates[Index]))
 		{
 			continue;
 		}
@@ -409,8 +523,8 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		}
 
 		const double Throw = RigLights::ThrowFor(Pose);
-		const double Strobe = FixtureOptics::StrobeLevel(State.ShutterMode, State.StrobeRate, Index, Seconds);
-		FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Seconds, Profile);
+		const double Strobe = FixtureOptics::StrobeLevel(State.ShutterMode, State.StrobeRate, Index, State.StrobeSeconds);
+		FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Profile);
 		const bool bIsLit = RigLights::Output(State) >= RigLights::DarkOutput;
 		int32 Tile = INDEX_NONE;
 
@@ -630,8 +744,18 @@ void UPerihelionRigLightsPart::DrawTiles()
 	if (!Images || bTileStale.Find(true) == INDEX_NONE)
 	{
 		bTileStale.SetRange(0, FixtureOptics::ImageCount, false);
+
+		// The mips once more in the frame after a draw: those built in the drawing frame came out black in a held capture, whose tiles are drawn once (see `bMipsStale`).
+		if (Images && bMipsStale)
+		{
+			Images->UpdateResourceImmediate(false);
+			bMipsStale = false;
+		}
+
 		return;
 	}
+
+	bMipsStale = true;
 
 	UCanvas* Canvas = nullptr;
 	FVector2D Size;
@@ -659,6 +783,13 @@ void UPerihelionRigLightsPart::DrawTiles()
 	UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, Context);
 	// The canvas leaves the mips as they were: the shaft and the pools read them blurred.
 	Images->UpdateResourceImmediate(false);
+
+	if (ExportImages.GetValueOnGameThread() != 0)
+	{
+		UE_LOGFMT(LogPerihelionLight, Display, "The rig drew {Count} images (canvas {Canvas}) and writes its atlas to Saved/Agent/FixtureImages.", bTileStale.CountSetBits(), Canvas != nullptr);
+		UKismetRenderingLibrary::ExportRenderTarget(this, Images, FPaths::ProjectSavedDir() / TEXT("Agent"), TEXT("FixtureImages.hdr"));
+	}
+
 	bTileStale.SetRange(0, FixtureOptics::ImageCount, false);
 }
 

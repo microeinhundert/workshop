@@ -23,7 +23,10 @@
  *   point's offset on the lens and the focus pick, so a camera inside the beam at the focus sees the lens evenly lit by the image's point it stands in, and elsewhere a window onto the image.
  * - The disc needs no tile. A head whose train shows only a round gate (open, closed down by the iris, softened by the frosts or the focus) is drawn by its spot light's cones and the beams'
  *   profile, which carry the same disc, so tiles go only to images that need them.
- * - Blur by mips. The frosts and the defocus blur the image where it is read, from the tile's mips: the tile stays sharp, so a frost or a focus fade redraws nothing.
+ * - Blur by mips. The frosts and the defocus blur the image where it is read, from the tile's mips: the tile stays sharp, so a frost or a focus fade redraws nothing. The rig builds the mips
+ *   again in the frame after a draw (`UPerihelionRigLightsPart::bMipsStale`).
+ * - No clock of its own. The wheels' and the prism's angles, the prism arm's swing and the strobe's clock are what the heads' mechanics report in the frame (`FFixtureState`), so a held
+ *   moment draws one image however long it is held.
  * - Every element takes light and none adds it: a gobo passes its open share, the iris and the blades the share of the gate they leave open, a prism splits the image's flux across its facets
  *   and the frosts spread it. The image is a share of the open gate's light, 0 to 1 in each band, so the intensity on the axis is the head's (`RigLights::FullCandelas`) times the image's
  *   share there, in the pool, the shaft and the lens alike.
@@ -149,10 +152,14 @@ namespace Perihelion::FixtureOptics
 		double AnimationCentre = AnimationCentreOut;
 		double AnimationDegrees = 0.0;
 
-		/** The prism in the beam, its images (1 without a prism) and its angle, degrees. */
+		/**
+		 * The prism on the arm, its images (1 without a prism), its angle, degrees, and the share of the beam that crosses it, 0 to 1: the arm reaches the beam's edge half way through its swing
+		 * (`FFixtureState::PrismInsertion`) and covers it whole at the end, and the share it does not cover makes the plain image beside the facets'.
+		 */
 		EPrism Prism = EPrism::None;
 		int32 Facets = 1;
 		double PrismDegrees = 0.0;
+		double PrismShare = 0.0;
 
 		/** The framing blades' edges, top, right, bottom and left before the module's rotation. */
 		TStaticArray<FBladeEdge, 4> Blades = TStaticArray<FBladeEdge, 4>(InPlace, FBladeEdge());
@@ -182,27 +189,21 @@ namespace Perihelion::FixtureOptics
 
 	/**
 	 * The image material's vector parameters: the field (field radius, iris radius, colour share), the two colours, the rotating gobo (its tile in `GoboTexture` or -1, its angle in radians), the
-	 * static wheel (the leading and the next slot's tiles or -1, the share), the animation wheel (centre, radians), the prism (facets, radians, kind) and the four blades (normal, offset).
+	 * static wheel (the leading and the next slot's tiles or -1, the share), the animation wheel (centre, radians), the prism (facets, radians, the share of the beam it covers, negative for the linear prism) and the four blades (normal, offset).
 	 */
 	PERIHELION_API TConstArrayView<const TCHAR*> ImageVectorNames();
 
 	/** The tile of `GoboTexture` a gobo of the rotating wheel or the static wheel (1 to 6) draws from; -1 for the open slot 0. */
 	PERIHELION_API int32 GoboTile(bool bIsRotating, int32 Gobo);
 
-	/** The flash-and-pulse part of a shutter's level at a show time, 0 to 1, averaged over the camera's exposure: 1 for a steady shutter. `Head` seeds a random strobe, so heads flash apart. */
-	PERIHELION_API double StrobeLevel(EShutterMode Mode, double Rate, int32 Head, double Seconds);
+	/**
+	 * The flash-and-pulse part of a shutter's level at a moment of the head's strobe clock (`FFixtureState::StrobeSeconds`), 0 to 1, averaged over the camera's exposure up to it: 1 for a steady
+	 * shutter. `Head` seeds a random strobe, so heads flash apart.
+	 */
+	PERIHELION_API double StrobeLevel(EShutterMode Mode, double Rate, int32 Head, double StrobeSeconds);
 
-	/** The clock a head's strobe and its animation wheel run on, seconds: the show's (a strobe clock that runs on while the show is held is the state's to add). */
-	PERIHELION_API double DeviceSeconds(const FShowFrame& Frame);
-
-	/** The animation wheel's angle, degrees: its speed run over the device clock (the angle is the state's to carry, as the mechanics keep it). */
-	PERIHELION_API double AnimationDegrees(const FFixtureState& State, double Seconds);
-
-	/** The prism arm's insertion, 0 to 1: in while a prism is chosen (the arm's travel is the state's to carry). */
-	PERIHELION_API double PrismInsertion(const FFixtureState& State);
-
-	/** The image a head's train makes of its gate for its channels at a device time. */
-	PERIHELION_API FHeadImage ImageFor(const FFixtureState& State, double Seconds, const FFixturePersonality& Personality);
+	/** The image a head's train makes of its gate, from its channels and the positions its mechanics report (the wheels' and the prism's angles, the prism arm's swing). */
+	PERIHELION_API FHeadImage ImageFor(const FFixtureState& State, const FFixturePersonality& Personality);
 
 	/** The image's vector parameters (`ImageVectorNames`). */
 	PERIHELION_API FImageVectors ImageVectors(const FHeadImage& Image);

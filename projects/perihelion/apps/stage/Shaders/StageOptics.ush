@@ -73,7 +73,7 @@ float3 StageOpticsGate(float2 Point, float Pixel, float3 Field, float3 NearColou
 	Pass *= StageOpticsGobo(Gobos, GobosSampler, Rotating.x, StageOpticsTurn(Point, -Rotating.y), GoboMip);
 
 	// The static wheel: the leading slot's aperture and the next's, side by side across the gate as the wheel turns, the wheel's metal round them.
-	if (Static.x >= 0.0 || Static.y >= 0.0 || Static.z > 0.0)
+	if (Static.x >= 0.0 || Static.z > 0.0)
 	{
 		const float2 Leading = Point + float2(Static.z * STAGE_OPTICS_GOBO_PITCH, 0.0);
 		const float2 Next = Leading - float2(STAGE_OPTICS_GOBO_PITCH, 0.0);
@@ -113,27 +113,27 @@ float3 StageOpticsImage(float2 TileUV, float3 Field, float3 NearColour, float3 F
 {
 	const float2 Point = float2(TileUV.x * 2.0 - 1.0, 1.0 - TileUV.y * 2.0) * Field.x;
 	const float Pixel = 2.0 * Field.x / STAGE_OPTICS_TILE_TEXELS;
+	const float Share = abs(Prism.z);
+	const float3 Plain = Share < 1.0 ? StageOpticsGate(Point, Pixel, Field, NearColour, FarColour, Rotating, Static, Animation, Blades, Gobos, GobosSampler, Wheel, WheelSampler) : 0.0;
+
+	if (Share <= 0.0)
+	{
+		return Plain;
+	}
+
 	const int Facets = max(int(Prism.x + 0.5), 1);
-	float3 Sum = 0.0;
+	float3 Faceted = 0.0;
 
 	for (int Facet = 0; Facet < Facets; Facet++)
 	{
 		// A circular prism sets its images round the axis, a linear one in a row, both turned with the prism.
-		float2 Centre = 0.0;
-
-		if (Prism.z > 1.5)
-		{
-			Centre = StageOpticsTurn(float2((Facet - 0.5 * (Facets - 1)) * STAGE_OPTICS_LINEAR_PITCH, 0.0), Prism.y);
-		}
-		else if (Prism.z > 0.5)
-		{
-			Centre = StageOpticsTurn(float2(STAGE_OPTICS_CIRCULAR_SPREAD, 0.0), Prism.y + 2.0 * PI * Facet / Facets);
-		}
-
-		Sum += StageOpticsGate(Point - Centre, Pixel, Field, NearColour, FarColour, Rotating, Static, Animation, Blades, Gobos, GobosSampler, Wheel, WheelSampler);
+		const float2 Centre = Prism.z < 0.0 ? StageOpticsTurn(float2((Facet - 0.5 * (Facets - 1)) * STAGE_OPTICS_LINEAR_PITCH, 0.0), Prism.y)
+											: StageOpticsTurn(float2(STAGE_OPTICS_CIRCULAR_SPREAD, 0.0), Prism.y + 2.0 * PI * Facet / Facets);
+		Faceted += StageOpticsGate(Point - Centre, Pixel, Field, NearColour, FarColour, Rotating, Static, Animation, Blades, Gobos, GobosSampler, Wheel, WheelSampler);
 	}
 
-	return Sum / Facets;
+	// The facets share what crosses the prism; what passes beside it makes the plain image.
+	return Faceted * (Share / Facets) + Plain * (1.0 - Share);
 }
 
 // A head's image at a point of its field, read from its tile of the atlas: `Field` from (-1, -1) to (1, 1) over the field's radius, x to the head's right and y up; `Mip` blurs it.

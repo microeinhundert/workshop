@@ -103,7 +103,7 @@ namespace Perihelion::RigLights
 
 	FHeadLight LightFor(const FFixtureState& State)
 	{
-		return LightFor(State, FixtureOptics::ImageFor(State, 0.0, Personalities::Profile), 1.0, State.FocusDistance);
+		return LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), 1.0, State.FocusDistance);
 	}
 
 	const FTrussState* CarrierState(const FShowFrame& Frame, const FRigFixture& Fixture)

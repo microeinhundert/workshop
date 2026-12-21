@@ -11,10 +11,10 @@ BEGIN_DEFINE_SPEC(FFixtureOpticsSpec, "Perihelion.FixtureOptics", EAutomationTes
 /** The rig's moving head. */
 const Perihelion::FFixturePersonality& Profile = Perihelion::Personalities::Profile;
 
-/** The image of a head's train for its channels, at a show time of 0. */
+/** The image of a head's train for its channels and the positions its mechanics report. */
 Perihelion::FixtureOptics::FHeadImage Image(const Perihelion::FFixtureState& State) const
 {
-	return Perihelion::FixtureOptics::ImageFor(State, 0.0, Profile);
+	return Perihelion::FixtureOptics::ImageFor(State, Profile);
 }
 
 /** Tests that a colour is another, each channel to a 255th. */
@@ -180,6 +180,7 @@ void FFixtureOpticsSpec::Define()
 		It(TEXT("set a circular prism's three images 120 degrees apart at its spread, keeping the flux"), [this]() {
 			FFixtureState State;
 			State.Prism = EPrism::Circular;
+			State.PrismInsertion = 1.0;
 			State.PrismAngle = 30.0;
 			const FHeadImage Three = Image(State);
 			const TArray<FVector2D, TInlineAllocator<LinearPrismFacets>> Centres = FacetCentres(Three);
@@ -208,6 +209,7 @@ void FFixtureOpticsSpec::Define()
 		It(TEXT("set a linear prism's four images in a row"), [this]() {
 			FFixtureState State;
 			State.Prism = EPrism::Linear;
+			State.PrismInsertion = 1.0;
 			const TArray<FVector2D, TInlineAllocator<LinearPrismFacets>> Centres = FacetCentres(Image(State));
 
 			if (!TestEqual(TEXT("Images"), Centres.Num(), 4))
@@ -223,6 +225,27 @@ void FFixtureOpticsSpec::Define()
 
 			const FVector2D Middle = (Centres[0] + Centres[3]) / 2.0;
 			TestTrue(FString::Printf(TEXT("The row centred on the axis, %s"), *Middle.ToString()), Middle.Equals(FVector2D::ZeroVector, 1e-9));
+		});
+
+		It(TEXT("fade the facets' images in as the arm swings across the beam from half its travel, the rest making the plain image"), [this]() {
+			FFixtureState State;
+			State.Prism = EPrism::Circular;
+			State.PrismInsertion = 0.5;
+			const FHeadImage Edge = Image(State);
+			TestEqual(TEXT("At the beam's edge, the share through the prism"), Edge.PrismShare, 0.0, 1e-9);
+			TestFalse(TEXT("At the beam's edge, shaped"), Edge.bIsShaped);
+
+			State.PrismInsertion = 0.75;
+			const FHeadImage Half = Image(State);
+			const FVector2D OutAlongFirst = FacetCentres(Half)[0].GetSafeNormal() * 1.35;
+			TestEqual(TEXT("Half way across, the share through the prism"), Half.PrismShare, 0.5, 1e-9);
+			TestTrue(TEXT("Half way across, shaped"), Half.bIsShaped);
+			TestEqual(TEXT("Half way across, the flux"), FluxShare(Half), 1.0, 0.01);
+			// Past the gate's edge only the first facet's image lies: it carries a third of the half that crosses the prism.
+			TestEqual(TEXT("Half way across, past the gate on the first facet's image"), TransmissionAt(Half, OutAlongFirst).G, 0.5f / 3.0f, 1e-4f);
+
+			State.PrismInsertion = 1.0;
+			TestEqual(TEXT("All the way in, the share through the prism"), Image(State).PrismShare, 1.0, 1e-9);
 		});
 	});
 
@@ -280,15 +303,16 @@ void FFixtureOpticsSpec::Define()
 			TestFalse(TEXT("The open slot, shaped"), Image(FFixtureState()).bIsShaped);
 		});
 
-		It(TEXT("bring the animation wheel in from out of the gate, turning at its speed on the show's clock"), [this]() {
+		It(TEXT("bring the animation wheel in from out of the gate, standing where its mechanics turned it"), [this]() {
 			FFixtureState State;
 			TestEqual(TEXT("Out, the centre"), Image(State).AnimationCentre, AnimationCentreOut, 1e-9);
 
 			State.AnimationWheel = 1.0;
 			State.AnimationWheelSpeed = 90.0;
-			const FHeadImage In = ImageFor(State, 2.0, Profile);
+			State.AnimationWheelAngle = 200.0;
+			const FHeadImage In = Image(State);
 			TestEqual(TEXT("In, the centre"), In.AnimationCentre, AnimationCentreIn, 1e-9);
-			TestEqual(TEXT("Angle after 2 s at 90 degrees a second"), In.AnimationDegrees, 180.0, 1e-9);
+			TestEqual(TEXT("The reported angle, whatever the speed"), In.AnimationDegrees, 200.0, 1e-9);
 			TestTrue(TEXT("Shaped"), In.bIsShaped);
 		});
 	});
