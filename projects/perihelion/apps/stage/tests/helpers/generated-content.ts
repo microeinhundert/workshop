@@ -13,9 +13,9 @@ export const REMOVED: unique symbol = Symbol('REMOVED');
 export type GeneratedContent = { readonly [File in string]: string | typeof REMOVED };
 
 /**
- * The switch that runs the Generator's commandlet.
+ * The switch that runs the Generator's commandlet, which tells a run of the Generator from the engine's other runs.
  */
-const GENERATOR_SWITCH = '-run=PerihelionGenerate';
+export const GENERATOR_SWITCH = '-run=PerihelionGenerate';
 
 /**
  * The `Content/` folder beside the project a run of the Generator names first, none for another command.

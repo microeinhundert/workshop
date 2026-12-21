@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
-import { Array, Effect, Predicate, String } from 'effect';
+import { Array, Effect, Path, Predicate, String } from 'effect';
 
-import { type GeneratedContent, REMOVED, withGeneratedContent } from '#tests/helpers/generated-content.ts';
+import { type GeneratedContent, GENERATOR_SWITCH, REMOVED, withGeneratedContent } from '#tests/helpers/generated-content.ts';
 import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/stage-fixtures.ts';
 import { type EngineWrites, lastLine, refusalsOf, runStage } from '#tests/helpers/stage-runs.ts';
 
@@ -16,6 +16,25 @@ const generatingCleanly = (runs: readonly [GeneratedContent, ...GeneratedContent
   };
 };
 
+/**
+ * Whether a line the stand-in engine was run with is a run of the Generator.
+ */
+const isGeneratorRun = String.includes(GENERATOR_SWITCH);
+
+/**
+ * The lines of a command's engine runs that run the Generator.
+ */
+const generatorRuns = (lines: readonly string[]) => {
+  return Array.filter(lines, isGeneratorRun);
+};
+
+/**
+ * The lines of a command's other runs: the checks of Xcode and of the build.
+ */
+const otherRuns = (lines: readonly string[]) => {
+  return Array.filter(lines, Predicate.not(isGeneratorRun));
+};
+
 layer(NodeServices.layer)('Generate command', (it) => {
   it.effect('generate runs the Generator commandlet, and passes where its result file reports a clean run', () => {
     return Effect.gen(function* () {
@@ -23,7 +42,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
       assertSuccess(result, undefined);
       assert.include(lastLine(lines), 'UnrealEditor-Cmd');
-      assert.include(lastLine(lines), '-run=PerihelionGenerate');
+      assert.include(lastLine(lines), GENERATOR_SWITCH);
     });
   });
 
@@ -32,7 +51,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
       const { lines, result } = yield* runStage(['generate', '--only', 'Materials,Map'], withEngineResult(CLEAN_RESULT_TEXT));
 
       assertSuccess(result, undefined);
-      assert.include(lastLine(lines), '-run=PerihelionGenerate -Only=Materials,Map -AgentMode');
+      assert.include(lastLine(lines), `${GENERATOR_SWITCH} -Only=Materials,Map -AgentMode`);
     });
   });
 
@@ -46,7 +65,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
       const { lines, result } = yield* runStage(['generate', '--twice'], generatingCleanly([content, content]));
 
       assertSuccess(result, undefined);
-      assert.lengthOf(Array.filter(lines, String.includes('-run=PerihelionGenerate')), 2);
+      assert.lengthOf(generatorRuns(lines), 2);
     });
   });
 
@@ -123,14 +142,15 @@ layer(NodeServices.layer)('Generate command', (it) => {
     });
   });
 
-  it.effect('generate --twice fails with ContentNotSaved where the run saved nothing into Content/, which two empty listings would pass as the same', () => {
+  it.effect('generate --twice fails with ContentNotSaved, before a second run, where the first run saved nothing into Content/, which two empty listings would pass as the same', () => {
     return Effect.gen(function* () {
-      const { lines, result } = yield* runStage(['generate', '--twice'], generatingCleanly([{}]));
+      const path = yield* Path.Path;
+      const { lines, project, result } = yield* runStage(['generate', '--twice'], generatingCleanly([{}]));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'ContentNotSaved');
-      assert.match(failure.message, /^The Generator saved no file into .*\/Content to set beside a second run's: /u);
-      assert.lengthOf(Array.filter(lines, String.includes('-run=PerihelionGenerate')), 1);
+      assert.strictEqual(failure.message, `The Generator saved no file into ${path.join(project, 'Content')} to set beside a second run's: a run that saves nothing would pass as one that saves the same twice, so read the run's log for why it saved nothing.`);
+      assert.lengthOf(generatorRuns(lines), 1);
     });
   });
 
@@ -142,13 +162,11 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
       const once = yield* runStage(['generate', '--only', 'Materials,Map'], generatingCleanly([content]));
       const twice = yield* runStage(['generate', '--twice', '--only', 'Materials,Map'], generatingCleanly([content, content]));
-      const isGenerator = String.includes('-run=PerihelionGenerate');
-      const generatorRuns = Array.filter(twice.lines, isGenerator);
 
+      assertSuccess(once.result, undefined);
       assertSuccess(twice.result, undefined);
-      assert.lengthOf(generatorRuns, 2);
-      assert.isTrue(Array.every(generatorRuns, String.includes('-run=PerihelionGenerate -Only=Materials,Map -AgentMode')));
-      assert.lengthOf(Array.filter(twice.lines, Predicate.not(isGenerator)), Array.length(Array.filter(once.lines, Predicate.not(isGenerator))));
+      assert.deepStrictEqual(Array.map(generatorRuns(twice.lines), String.includes(`${GENERATOR_SWITCH} -Only=Materials,Map -AgentMode`)), [true, true]);
+      assert.lengthOf(otherRuns(twice.lines), otherRuns(once.lines).length);
     });
   });
 
