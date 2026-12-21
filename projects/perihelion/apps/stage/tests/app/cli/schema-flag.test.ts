@@ -73,7 +73,7 @@ const STAGE_REFUSALS: readonly Refusal[] = [
   {
     args: ['generate', '--only', 'Map;Crowd'],
     kind: 'steps not joined by commas',
-    printed: 'Invalid value for flag --only: "Map;Crowd". Expected step names joined by commas, such as Materials,Map',
+    printed: 'Invalid value for flag --only: "Map;Crowd". Expected step names joined by commas, such as Materials,StageMap',
   },
 ];
 

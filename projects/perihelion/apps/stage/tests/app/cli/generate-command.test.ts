@@ -9,14 +9,16 @@ import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stag
 import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { type GeneratedContent, GENERATOR_SWITCH, REMOVED, withGeneratedContent } from '#tests/helpers/generated-content.ts';
+import { withGeneratorSources } from '#tests/helpers/generator-sources.ts';
 import { type EngineWrites, flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
- * A stand-in engine whose runs of the Generator save the given files into `Content/`, run by run, and end cleanly.
+ * A stand-in engine whose runs of the Generator save the given files into `Content/`, run by run, and end cleanly, in a
+ * project holding the Generator's sources, whose steps `--only` names.
  */
 const generatingCleanly = (runs: readonly [GeneratedContent, ...GeneratedContent[]]): EngineWrites => {
   return (effect) => {
-    return withGeneratedContent(runs)(withEngineResult(CLEAN_RESULT_TEXT)(effect));
+    return withGeneratorSources()(withGeneratedContent(runs)(withEngineResult(CLEAN_RESULT_TEXT)(effect)));
   };
 };
 
@@ -52,10 +54,10 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
   it.effect('generate --only runs only the Generator steps named', () => {
     return Effect.gen(function* () {
-      const { lines, result } = yield* runStage(['generate', '--only', 'Materials,Map'], withEngineResult(CLEAN_RESULT_TEXT));
+      const { lines, result } = yield* runStage(['generate', '--only', 'Materials,StageMap'], generatingCleanly([{}]));
 
       assertSuccess(result, undefined);
-      assert.include(lastLine(lines), `${GENERATOR_SWITCH} -Only=Materials,Map -AgentMode`);
+      assert.include(lastLine(lines), `${GENERATOR_SWITCH} -Only=Materials,StageMap -AgentMode`);
     });
   });
 
@@ -188,12 +190,12 @@ layer(NodeServices.layer)('Generate command', (it) => {
         'Generated/Maps/Stage.umap': 'map',
       };
 
-      const once = yield* runStage(['generate', '--only', 'Materials,Map'], generatingCleanly([content]));
-      const twice = yield* runStage(['generate', '--twice', '--only', 'Materials,Map'], generatingCleanly([content, content]));
+      const once = yield* runStage(['generate', '--only', 'Materials,StageMap'], generatingCleanly([content]));
+      const twice = yield* runStage(['generate', '--twice', '--only', 'Materials,StageMap'], generatingCleanly([content, content]));
 
       assertSuccess(once.result, undefined);
       assertSuccess(twice.result, undefined);
-      assert.deepStrictEqual(Array.map(generatorRuns(twice.lines), String.includes(`${GENERATOR_SWITCH} -Only=Materials,Map -AgentMode`)), [true, true]);
+      assert.deepStrictEqual(Array.map(generatorRuns(twice.lines), String.includes(`${GENERATOR_SWITCH} -Only=Materials,StageMap -AgentMode`)), [true, true]);
       assert.lengthOf(otherRuns(twice.lines), otherRuns(once.lines).length);
     });
   });
@@ -255,7 +257,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
       deepStrictEqual(
         failure,
         flagRefused(['stage', 'generate'], {
-          expected: 'Expected step names joined by commas, such as Materials,Map',
+          expected: 'Expected step names joined by commas, such as Materials,StageMap',
           option: 'only',
           value: 'Map;Crowd',
         }),

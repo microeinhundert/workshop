@@ -20,6 +20,7 @@ const STAGE: StageLayout = {
   mcpRecord: '/stage/Saved/Mcp',
   project: '/stage/Perihelion.uproject',
   root: '/stage',
+  sources: '/stage/Source',
 };
 
 /**
