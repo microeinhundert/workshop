@@ -184,7 +184,30 @@ namespace Perihelion::CrowdAssets
 	/** The crowd the stage plays. */
 	inline constexpr const TCHAR* Crowd = TEXT("DA_Crowd");
 
-	/** The provider layer each motion plays on: the whole body below, the arms over it. */
-	inline constexpr int32 BodyLayer = 0;
-	inline constexpr int32 ArmsLayer = 1;
+	/**
+	 * The layers a track of the GPU animation plays, bottom to top, each overriding the ones below by its weight: the whole-body motion, the one it is changing from, the arm motion it is changing
+	 * from and the arm motion, the arm layers masked to the arms (`UPerihelionCrowd::ArmsMask`). Every weight is set per track from the show's time, so a pose is a pure function of it.
+	 */
+	enum class ELayer : uint8
+	{
+		Body,
+		PreviousBody,
+		FadingArms,
+		Arms,
+	};
+
+	/** The layers of `ELayer`. */
+	inline constexpr int32 LayerCount = static_cast<int32>(ELayer::Arms) + 1;
+
+	/** Whether a layer is masked to the arms. */
+	constexpr bool IsArmsLayer(const ELayer Layer)
+	{
+		return Layer == ELayer::FadingArms || Layer == ELayer::Arms;
+	}
+
+	/** The index of a motion's clip among the GPU animation's sequences: the repertoire in `EPerihelionCrowdMotion`'s order, then all of it again mirrored, left for right. */
+	constexpr int32 SequenceOf(const EPerihelionCrowdMotion Motion, const bool bIsMirrored)
+	{
+		return static_cast<int32>(Motion) + (bIsMirrored ? PerihelionCrowdMotionCount : 0);
+	}
 }

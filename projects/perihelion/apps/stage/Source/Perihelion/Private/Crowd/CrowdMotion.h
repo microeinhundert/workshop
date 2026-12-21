@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Containers/StaticArray.h"
 #include "CoreMinimal.h"
 
 #include "Crowd/CrowdLayout.h"
@@ -60,24 +61,34 @@ namespace Perihelion::CrowdMotion
 		double Eagerness = 0.5;
 	};
 
-	/** The pose a track plays at one moment. */
+	/** What one layer of a track plays (`CrowdAssets::ELayer`). */
+	struct FLayerPose
+	{
+		/** The motion, and where in it the layer is, beats. */
+		EPerihelionCrowdMotion Motion = EPerihelionCrowdMotion::IdleSway;
+		double Beat = 0.0;
+
+		/** How much of it shows over the layers below, 0 to 1: the body layer always 1, a layer that plays nothing 0. */
+		double Weight = 0.0;
+
+		/** Whether two layers play the same, field for field. */
+		bool operator==(const FLayerPose& Other) const = default;
+	};
+
+	/** The pose a track plays at one moment: its layers, and its phones' screens. */
 	struct FTrackPose
 	{
-		/** The whole-body motion, and where in it the track is, beats. */
-		EPerihelionCrowdMotion Body = EPerihelionCrowdMotion::IdleSway;
-		double BodyBeat = 0.0;
-
-		/** The whole-body motion it is changing from, and how far the change has gone, 0 to 1 (1 when it is not changing). */
-		EPerihelionCrowdMotion PreviousBody = EPerihelionCrowdMotion::IdleSway;
-		double BodyChange = 1.0;
-
-		/** The arm layer's motion, where in it the track is, beats, and how much of it shows over the body, 0 to 1. */
-		EPerihelionCrowdMotion Arms = EPerihelionCrowdMotion::HandsUp;
-		double ArmsBeat = 0.0;
-		double ArmsWeight = 0.0;
+		/** The layers, indexed by `CrowdAssets::ELayer`. */
+		TStaticArray<FLayerPose, CrowdAssets::LayerCount> Layers;
 
 		/** How bright a raised phone's screen is, 0 to 1. */
 		double ScreenLevel = 0.0;
+
+		/** A layer of the pose. */
+		const FLayerPose& Layer(const CrowdAssets::ELayer Which) const
+		{
+			return Layers[static_cast<int32>(Which)];
+		}
 	};
 
 	/** The band of a point of the floor, by its distance along the floor. */
@@ -92,12 +103,27 @@ namespace Perihelion::CrowdMotion
 	/** The track a person of the layout plays on: one of their band's, a phone holder's track exactly when they hold a phone, spread evenly over the band's tracks of that kind. */
 	int32 TrackOf(const CrowdLayout::FPerson& Person, int32 PersonIndex);
 
+	/** The tracks of one kind, phone holders' or not, of the whole floor: each crowd mesh, with a phone or without, plays only its own kind. */
+	constexpr int32 KindTrackCount(const bool bHoldsPhone)
+	{
+		return BandCount * (bHoldsPhone ? PhoneTracksPerBand : TracksPerBand - PhoneTracksPerBand);
+	}
+
+	/** A track's index among the tracks of its kind, 0 to `KindTrackCount - 1`, band by band: the index its kind's crowd mesh knows it by. */
+	int32 KindIndexOf(int32 Track);
+
+	/** Where in a clip a layer is, seconds, for its place in the motion, beats: the motion loops every `LoopBeats` over the clip's `PlayLength` seconds. */
+	double ClipSeconds(double Beat, double LoopBeats, double PlayLength);
+
 	/**
 	 * The energy the music gives the crowd at a beat of the score, 0 to 1: high through the driving acts and higher in every drop (the phrase's second half) and as the flames fire; low through
 	 * the quiet acts 1 and 4.
 	 */
 	double MusicEnergy(int32 Beat);
 
-	/** What a track plays at a show time: what it decided at the beat its band hears now, changing over `ChangeBeats` from what it decided at the beat before. */
+	/**
+	 * What a track plays at a show time: what it decided at the beat its band hears now, changing over `ChangeBeats` from what it decided at the beat before, the change eased in and out. A body
+	 * changing plays the motion it leaves on `PreviousBody`, fading out; arms changing from one motion to another play the one they leave on `FadingArms`, under the new one fading in.
+	 */
 	FTrackPose PoseAt(const FTrackCharacter& Track, double ShowSeconds, const FCrowdState& Desk);
 }

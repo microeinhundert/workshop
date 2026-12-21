@@ -3,6 +3,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Materials/Material.h"
 
+#include "Crowd/CrowdAnimation.h"
 #include "Crowd/CrowdMeshes.h"
 #include "Crowd/CrowdReflection.h"
 
@@ -66,6 +67,52 @@ void FCrowdGeneratorSpec::Define()
 			Material->bUsedWithNanite = false;
 
 			TestEqual(TEXT("The usages it lacks without Nanite"), CrowdMeshes::MissingUsages(*Material), FString(TEXT("bUsedWithNanite")));
+		});
+	});
+
+	Describe(TEXT("A crowd mesh's animation"), [this]() {
+		It(TEXT("weighs every layer fully in the asset, which the renderer multiplies into every track's weight"), [this]() {
+			const TArray<FAnimSequenceTransformProviderLayer> Layers = CrowdAnimation::Layers(TEXT("Arms"));
+
+			if (!TestEqual(TEXT("Layers"), Layers.Num(), CrowdAssets::LayerCount))
+			{
+				return;
+			}
+
+			for (int32 Layer = 0; Layer < Layers.Num(); ++Layer)
+			{
+				TestEqual(FString::Printf(TEXT("Layer %d's weight"), Layer), Layers[Layer].Weight, 1.0f);
+			}
+		});
+
+		It(TEXT("masks the arm layers to the arms, and nothing else"), [this]() {
+			const TArray<FAnimSequenceTransformProviderLayer> Layers = CrowdAnimation::Layers(TEXT("Arms"));
+
+			for (int32 Layer = 0; Layer < Layers.Num(); ++Layer)
+			{
+				TestEqual(FString::Printf(TEXT("Layer %d's mask"), Layer), Layers[Layer].BoneMaskProfileName, CrowdAssets::IsArmsLayer(static_cast<CrowdAssets::ELayer>(Layer)) ? FName(TEXT("Arms")) : FName(NAME_None));
+			}
+
+			TestTrue(TEXT("The body layer is the engine's default override layer"), Layers[0].BlendMode == FAnimSequenceTransformProviderLayer().BlendMode);
+		});
+
+		It(TEXT("lists each motion plain and mirrored where a track looks it up"), [this]() {
+			TArray<FPerihelionCrowdMotionClip> Repertoire;
+			Repertoire.SetNum(PerihelionCrowdMotionCount);
+			const TArray<FAnimSequenceTransformProviderSequence> Sequences = CrowdAnimation::Sequences(Repertoire);
+
+			if (!TestEqual(TEXT("Sequences"), Sequences.Num(), 2 * PerihelionCrowdMotionCount))
+			{
+				return;
+			}
+
+			for (int32 Motion = 0; Motion < PerihelionCrowdMotionCount; ++Motion)
+			{
+				for (const bool bIsMirrored : {false, true})
+				{
+					TestEqual(FString::Printf(TEXT("Motion %d %s"), Motion, bIsMirrored ? TEXT("mirrored") : TEXT("plain")), Sequences[CrowdAssets::SequenceOf(static_cast<EPerihelionCrowdMotion>(Motion), bIsMirrored)].bMirrored, bIsMirrored);
+				}
+			}
 		});
 	});
 

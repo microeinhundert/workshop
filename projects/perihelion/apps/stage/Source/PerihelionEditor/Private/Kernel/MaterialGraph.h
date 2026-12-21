@@ -190,6 +190,12 @@ namespace Perihelion
 		/** One float of the instance's custom data; `Default` for a mesh that is not instanced or an instance with fewer custom floats. */
 		FGraphValue PerInstanceCustomData(int32 Index, float Default);
 
+		/**
+		 * One float of the custom data of whatever draws the surface: an instance's own (`PerInstanceCustomData`) on an instanced mesh, the primitive's (`SetCustomPrimitiveDataFloat`) on a mesh
+		 * drawn alone, so one material dresses a thing both ways.
+		 */
+		FGraphValue CustomData(int32 Index);
+
 		/** Three floats of the instance's custom data from an index, float3; `Default` for a mesh that is not instanced or an instance that has not written them. */
 		FGraphValue PerInstanceCustomData3(int32 FirstIndex, const FLinearColor& Default);
 

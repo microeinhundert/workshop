@@ -3,19 +3,62 @@
 #include "Animation/MirrorDataTable.h"
 #include "Animation/Skeleton.h"
 #include "Engine/SkeletalMesh.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialExpression.h"
+#include "Misc/SecureHash.h"
+#include "UObject/UnrealType.h"
 
+#include "Crowd/CrowdAnimation.h"
 #include "Crowd/CrowdCast.h"
 #include "Crowd/CrowdMeshes.h"
 #include "Crowd/CrowdReflection.h"
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
 #include "Kernel/MaterialAssetWriter.h"
+#include "Performer/PerformerCast.h"
 #include "PerihelionCrowd.h"
+#include "PerihelionPerformer.h"
 
 namespace Perihelion::CrowdStep
 {
 	namespace
 	{
+		/**
+		 * Keys the crowd's material by its graph. The engine finds a material's translation and shaders in the cache by its `StateId`, which it draws anew at every edit; the material writer derives it
+		 * from the path alone, so an edited graph finds the shaders of an earlier one in the cache, and a run draws with whichever its translation and the cache's answer race to first (the people drawn
+		 * in full read no look half the time). Derived from the path and the digest of the graph's text (every saved property of the material and of each expression, an object by its path), it is the
+		 * same from run to run and changes with the graph; a key of the engine's own drawing (an identity, a lighting key) stays out, the writer having derived it already or the save deriving it.
+		 */
+		void KeyByGraph(UMaterial& Material)
+		{
+			FString Text;
+			const auto Append = [&Text](const UObject& Object) {
+				Text += Object.GetClass()->GetName();
+
+				for (TFieldIterator<FProperty> Property(Object.GetClass()); Property; ++Property)
+				{
+					const FStructProperty* const Struct = CastField<FStructProperty>(*Property);
+
+					if (Property->HasAnyPropertyFlags(CPF_Transient | CPF_DuplicateTransient) || (Struct && Struct->Struct == TBaseStructure<FGuid>::Get()))
+					{
+						continue;
+					}
+
+					Text += Property->GetName();
+					Property->ExportTextItem_InContainer(Text, &Object, nullptr, nullptr, PPF_None);
+				}
+			};
+
+			Append(Material);
+
+			for (const UMaterialExpression* const Expression : Material.GetExpressions())
+			{
+				Append(*Expression);
+			}
+
+			Material.StateId = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/Graph/%s"), *Material.GetPathName(), *FMD5::HashAnsiString(*Text)));
+		}
+
 		/** The blend profile that masks the arm layer: both clavicles and everything below them. */
 		constexpr const TCHAR* ArmsMask = TEXT("Arms");
 		constexpr const TCHAR* ArmRoots[] = {TEXT("clavicle_l"), TEXT("clavicle_r")};
@@ -25,7 +68,8 @@ namespace Perihelion::CrowdStep
 
 		/**
 		 * The material that dresses every person: the region in the mesh's second UV channel picks which of the person's look values colours it (skin, hair, top, a sleeve or bare arm, the
-		 * bottom or a bare calf, shoes, a phone), as linear albedo and a roughness per material. The look comes from the instance's custom data (`L0` to `L14`).
+		 * bottom or a bare calf, shoes, a phone), as linear albedo and a roughness per material. The look comes from the custom data (`L0` to `L14`): an instance's in the crowd's instanced meshes,
+		 * the primitive's on a person drawn in full near the lens.
 		 */
 		TValueOrError<void, FString> BuildCrowdMaterial(FMaterialGraph& Graph)
 		{
@@ -33,7 +77,7 @@ namespace Perihelion::CrowdStep
 
 			for (int32 Index = 0; Index < PerihelionCrowdLookCount; ++Index)
 			{
-				Inputs.Emplace(*FString::Printf(TEXT("L%d"), Index), Graph.PerInstanceCustomData(Index, 0.0f));
+				Inputs.Emplace(*FString::Printf(TEXT("L%d"), Index), Graph.CustomData(Index));
 			}
 
 			// The look values in `EPerihelionCrowdLook`'s order: skin 0-2, hair 3-5, top 6-8, bottom 9-11, sleeves 12, legs 13, screen 14.
@@ -77,27 +121,14 @@ return Part > 7.5 && Part < 8.5 ? %.1f * L14 * float3(0.86, 0.92, 1.0) : float3(
 			return MakeValue();
 		}
 
-		/** The GPU animation of a crowd mesh: the repertoire's clips, a whole-body layer and the arm layer over it, mirrored per track. */
+		/** The GPU animation of a crowd mesh (`CrowdAnimation`): no pose mirroring nor blend tracking of the engine's, since a track's sequences mirror it and the part sets its weights. */
 		TValueOrError<UAnimSequenceTransformProviderData*, FString> WriteAnimation(FGeneratorContext& Context, const FString& Name, USkeletalMesh& Mesh, const TArray<FPerihelionCrowdMotionClip>& Repertoire, UMirrorDataTable& MirrorTable)
 		{
 			UAnimSequenceTransformProviderData& Animation = Context.NewAsset<UAnimSequenceTransformProviderData>(CrowdAssets::Path(Name));
-			TArray<FAnimSequenceTransformProviderSequence> Sequences;
 
-			for (const FPerihelionCrowdMotionClip& Clip : Repertoire)
-			{
-				Sequences.AddDefaulted_GetRef().Sequence = Clip.Clip;
-			}
-
-			FAnimSequenceTransformProviderLayer Body;
-			FAnimSequenceTransformProviderLayer Arms;
-			Arms.Weight = 0.0f;
-			Arms.BoneMaskProfileName = ArmsMask;
-			Arms.RootMotionWeight = 0.0f;
-			const TArray<FAnimSequenceTransformProviderLayer> Layers = {Body, Arms};
-
-			for (TValueOrError<void, FString> Set :
-				{CrowdReflection::Set(Animation, TEXT("SkinnedAsset"), TObjectPtr<USkinnedAsset>(&Mesh)), CrowdReflection::Set(Animation, TEXT("Sequences"), Sequences), CrowdReflection::Set(Animation, TEXT("Layers"), Layers),
-					CrowdReflection::Set(Animation, TEXT("MirrorDataTable"), TObjectPtr<UMirrorDataTable>(&MirrorTable)), CrowdReflection::Set(Animation, TEXT("bEnablePoseMirroring"), true), CrowdReflection::Set(Animation, TEXT("bEnableBlendTracking"), true)})
+			for (TValueOrError<void, FString> Set : {CrowdReflection::Set(Animation, TEXT("SkinnedAsset"), TObjectPtr<USkinnedAsset>(&Mesh)), CrowdReflection::Set(Animation, TEXT("Sequences"), CrowdAnimation::Sequences(Repertoire)),
+					 CrowdReflection::Set(Animation, TEXT("Layers"), CrowdAnimation::Layers(ArmsMask)), CrowdReflection::Set(Animation, TEXT("MirrorDataTable"), TObjectPtr<UMirrorDataTable>(&MirrorTable)),
+					 CrowdReflection::Set(Animation, TEXT("bEnablePoseMirroring"), false), CrowdReflection::Set(Animation, TEXT("bEnableBlendTracking"), false)})
 			{
 				if (Set.HasError())
 				{
@@ -164,6 +195,8 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd)
 		return MakeError(Material.StealError());
 	}
 
+	KeyByGraph(*Material.GetValue());
+
 	if (TValueOrError<void, FString> Compiled = MaterialAssetWriter::Compile({Material.GetValue()}); Compiled.HasError())
 	{
 		return MakeError(Compiled.StealError());
@@ -213,6 +246,19 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd)
 			(bHoldsPhone ? Body.PhoneAnimation : Body.Animation) = Animation.GetValue();
 		}
 	}
+
+	// The performer at the decks, on the crowd's skeleton and in its material.
+	TValueOrError<TArray<FPerihelionPerformerClip>, FString> Moves = PerformerCast::Moves(Context, Skeleton);
+
+	if (Moves.HasError())
+	{
+		return MakeError(Moves.StealError());
+	}
+
+	UPerihelionPerformer& Performer = Context.NewAsset<UPerihelionPerformer>(CrowdAssets::Path(PerformerAssets::Performer));
+	Performer.Mesh = PerformerCast::Body(Crowd);
+	Performer.Moves = Moves.StealValue();
+	Performer.ArmsMask = ArmsMask;
 
 	return MakeValue();
 }

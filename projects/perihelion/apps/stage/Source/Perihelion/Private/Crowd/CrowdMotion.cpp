@@ -122,6 +122,12 @@ namespace Perihelion::CrowdMotion
 
 			return Heard * Score::Tempo / 60.0;
 		}
+
+		/** Where a track is in a whole-body motion, beats: a half-time bounce moves at half the beat. */
+		double BodyBeat(const FTrackCharacter& Track, const EPerihelionCrowdMotion Motion, const double Beats)
+		{
+			return Motion == EPerihelionCrowdMotion::Bounce && Track.bIsHalfTime ? 0.5 * Beats : Beats;
+		}
 	}
 
 	int32 BandOf(const double Z)
@@ -149,6 +155,20 @@ namespace Perihelion::CrowdMotion
 		return Person.bHoldsPhone ? First + PersonIndex % PhoneTracksPerBand : First + PhoneTracksPerBand + PersonIndex % (TracksPerBand - PhoneTracksPerBand);
 	}
 
+	int32 KindIndexOf(const int32 Track)
+	{
+		const FTrackCharacter& Of = Character(Track);
+		const int32 InBand = Track - Of.Band * TracksPerBand;
+
+		return Of.bHoldsPhone ? Of.Band * PhoneTracksPerBand + InBand : Of.Band * (TracksPerBand - PhoneTracksPerBand) + InBand - PhoneTracksPerBand;
+	}
+
+	double ClipSeconds(const double Beat, const double LoopBeats, const double PlayLength)
+	{
+		// Floored, so a track timed early at the show's start sits at its loop's end rather than before its start.
+		return (Beat / LoopBeats - FMath::FloorToDouble(Beat / LoopBeats)) * PlayLength;
+	}
+
 	double MusicEnergy(const int32 Beat)
 	{
 		const int32 Act = FMath::Clamp(Beat / Score::BeatsPerAct, 0, UE_ARRAY_COUNT(ActEnergy) - 1);
@@ -164,19 +184,19 @@ namespace Perihelion::CrowdMotion
 		const int32 Beat = FMath::Clamp(FMath::FloorToInt32(Beats), 0, ShowBeats - 1);
 		const FDecision Now = Decide(Track, Beat, Desk);
 		const FDecision Before = Decide(Track, (Beat + ShowBeats - 1) % ShowBeats, Desk);
-		const double Change = FMath::Clamp((Beats - Beat) / ChangeBeats, 0.0, 1.0);
-		const double Eased = FMath::InterpEaseInOut(0.0, 1.0, Change, 2.0);
-		const double Bodies = Beats + Track.PhaseBeats;
+		const double Eased = FMath::InterpEaseInOut(0.0, 1.0, FMath::Clamp((Beats - Beat) / ChangeBeats, 0.0, 1.0), 2.0);
+		const double Moves = Beats + Track.PhaseBeats;
+		const bool bIsBodyChanging = Now.Body != Before.Body && Eased < 1.0;
+		const bool bAreArmsSwapping = Now.Arms != Before.Arms && Now.ArmsWeight > 0.0 && Before.ArmsWeight > 0.0 && Eased < 1.0;
+		const EPerihelionCrowdMotion Arms = Now.ArmsWeight > 0.0 ? Now.Arms : Before.Arms;
 
 		FTrackPose Pose;
-		Pose.Body = Now.Body;
-		Pose.PreviousBody = Before.Body;
-		Pose.BodyChange = Now.Body == Before.Body ? 1.0 : Change;
-		Pose.BodyBeat = Now.Body == EPerihelionCrowdMotion::Bounce && Track.bIsHalfTime ? 0.5 * Bodies : Bodies;
-		Pose.Arms = Now.ArmsWeight > 0.0 ? Now.Arms : Before.Arms;
-		Pose.ArmsBeat = Bodies;
-		Pose.ArmsWeight = Now.ArmsWeight == Before.ArmsWeight ? Now.ArmsWeight : FMath::Lerp(Before.ArmsWeight, Now.ArmsWeight, Eased);
-		Pose.ScreenLevel = Track.bHoldsPhone && Pose.Arms == EPerihelionCrowdMotion::PhoneUp ? Pose.ArmsWeight : 0.0;
+		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Body)] = {.Motion = Now.Body, .Beat = BodyBeat(Track, Now.Body, Moves), .Weight = 1.0};
+		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::PreviousBody)] = {.Motion = Before.Body, .Beat = BodyBeat(Track, Before.Body, Moves), .Weight = bIsBodyChanging ? 1.0 - Eased : 0.0};
+		// Arms swapping one raised motion for another cross over: the new one rises over the old, which keeps its weight until the new one covers it.
+		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::FadingArms)] = {.Motion = Before.Arms, .Beat = Moves, .Weight = bAreArmsSwapping ? Before.ArmsWeight : 0.0};
+		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Arms)] = {.Motion = Arms, .Beat = Moves, .Weight = bAreArmsSwapping ? Eased * Now.ArmsWeight : FMath::Lerp(Before.ArmsWeight, Now.ArmsWeight, Eased)};
+		Pose.ScreenLevel = Track.bHoldsPhone && Arms == EPerihelionCrowdMotion::PhoneUp ? Pose.Layer(CrowdAssets::ELayer::Arms).Weight : 0.0;
 
 		return Pose;
 	}

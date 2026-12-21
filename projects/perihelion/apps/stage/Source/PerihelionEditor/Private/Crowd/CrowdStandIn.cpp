@@ -1,4 +1,3 @@
-#include "Animation/AnimData/IAnimationDataController.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
 #include "Engine/SkeletalMesh.h"
@@ -6,9 +5,10 @@
 #include "Misc/Paths.h"
 
 #include "Crowd/CrowdCast.h"
+#include "Crowd/PoseBuilder.h"
+#include "Crowd/StandInRig.h"
 #include "Kernel/GeneratorContext.h"
 #include "PerihelionCrowd.h"
-#include "Score.h"
 
 namespace Perihelion::CrowdCast
 {
@@ -24,155 +24,14 @@ namespace Perihelion::CrowdCast
 			{TEXT("Quinn"), TEXT("/AnimGenOffline/Characters/UE5_Mannequins/Meshes/SKM_Quinn.SKM_Quinn")},
 		};
 
-		/** The clips' frame rate: 15 frames to the score's beat. */
-		constexpr int32 FramesPerSecond = 32;
-
-		/** A beat of the score, seconds. */
-		constexpr double BeatSeconds = 60.0 / Score::Tempo;
-
-		/** The directions of the cast's component space, read from its reference pose: up, the way the body faces, and its left. */
-		struct FBodyAxes
-		{
-			FVector Up = FVector::UpVector;
-			FVector Forward = FVector::ForwardVector;
-			FVector Left = FVector::RightVector;
-		};
-
-		/** The bones a motion moves, by their indices in the skeleton; left side first in every pair. */
-		struct FRig
-		{
-			int32 Pelvis = INDEX_NONE;
-			int32 Spine[3] = {INDEX_NONE, INDEX_NONE, INDEX_NONE};
-			int32 Neck = INDEX_NONE;
-			int32 Head = INDEX_NONE;
-			int32 UpperArm[2] = {INDEX_NONE, INDEX_NONE};
-			int32 LowerArm[2] = {INDEX_NONE, INDEX_NONE};
-			int32 Hand[2] = {INDEX_NONE, INDEX_NONE};
-			int32 Knuckle[2] = {INDEX_NONE, INDEX_NONE};
-			int32 IndexFinger[2] = {INDEX_NONE, INDEX_NONE};
-			int32 LittleFinger[2] = {INDEX_NONE, INDEX_NONE};
-			int32 Thigh[2] = {INDEX_NONE, INDEX_NONE};
-			int32 Calf[2] = {INDEX_NONE, INDEX_NONE};
-			int32 Foot[2] = {INDEX_NONE, INDEX_NONE};
-			int32 Ball[2] = {INDEX_NONE, INDEX_NONE};
-		};
-
-		/** Where a hand goes and how it is turned: its target in component space, the elbow's pull, the direction of the fingers and of the palm. */
-		struct FHandAim
-		{
-			FVector Target = FVector::ZeroVector;
-			FVector Pole = FVector::ZeroVector;
-			FVector Fingers = FVector::ZeroVector;
-			FVector Palm = FVector::ZeroVector;
-		};
-
-		/** A pose of the skeleton as it is built: local transforms, and component transforms kept in step. */
-		class FPoseBuilder
-		{
-		public:
-			FPoseBuilder(const FReferenceSkeleton& InBones) : Bones(InBones), Local(InBones.GetRefBonePose())
-			{
-				Component.SetNum(Local.Num());
-				Refresh();
-			}
-
-			/** Recomputes every component transform from the local ones. */
-			void Refresh()
-			{
-				for (int32 Bone = 0; Bone < Local.Num(); ++Bone)
-				{
-					const int32 Parent = Bones.GetParentIndex(Bone);
-					Component[Bone] = Parent == INDEX_NONE ? Local[Bone] : Local[Bone] * Component[Parent];
-				}
-			}
-
-			/** Turns a bone in component space by a rotation, its children with it. */
-			void Turn(const int32 Bone, const FQuat& Delta)
-			{
-				SetComponentRotation(Bone, Delta * Component[Bone].GetRotation());
-			}
-
-			/** Sets a bone's rotation in component space, its children with it. */
-			void SetComponentRotation(const int32 Bone, const FQuat& Rotation)
-			{
-				const int32 Parent = Bones.GetParentIndex(Bone);
-				const FQuat ParentRotation = Parent == INDEX_NONE ? FQuat::Identity : Component[Parent].GetRotation();
-				Local[Bone].SetRotation((ParentRotation.Inverse() * Rotation).GetNormalized());
-				Refresh();
-			}
-
-			/** Moves a bone in component space, its children with it. */
-			void Move(const int32 Bone, const FVector& Offset)
-			{
-				const int32 Parent = Bones.GetParentIndex(Bone);
-				Local[Bone].AddToTranslation(Parent == INDEX_NONE ? Offset : Component[Parent].InverseTransformVectorNoScale(Offset));
-				Refresh();
-			}
-
-			/**
-			 * Bends a chain of three bones (a shoulder, an elbow, a wrist; a hip, a knee, an ankle) so its end reaches a target, the middle joint pulled toward a pole: the triangle the bones' lengths
-			 * make, laid in the plane of the root, the target and the pole.
-			 */
-			void Reach(const int32 Root, const int32 Middle, const int32 End, const FVector& Target, const FVector& Pole)
-			{
-				const FVector Start = Component[Root].GetLocation();
-				const double Upper = FVector::Distance(Start, Component[Middle].GetLocation());
-				const double Lower = FVector::Distance(Component[Middle].GetLocation(), Component[End].GetLocation());
-				const FVector Toward = Target - Start;
-				const double Distance = FMath::Clamp(Toward.Size(), FMath::Abs(Upper - Lower) + 0.01, Upper + Lower - 0.01);
-				const FVector Along = Toward.GetSafeNormal();
-				const FVector Bend = ((Pole - Start) - Along * FVector::DotProduct(Pole - Start, Along)).GetSafeNormal();
-				const double Cosine = FMath::Clamp((Upper * Upper + Distance * Distance - Lower * Lower) / (2.0 * Upper * Distance), -1.0, 1.0);
-				const FVector Joint = Start + Along * Upper * Cosine + Bend * Upper * FMath::Sqrt(1.0 - Cosine * Cosine);
-				const FVector Reached = Start + Along * Distance;
-
-				Turn(Root, FQuat::FindBetweenNormals((Component[Middle].GetLocation() - Start).GetSafeNormal(), (Joint - Start).GetSafeNormal()));
-				Turn(Middle, FQuat::FindBetweenNormals((Component[End].GetLocation() - Component[Middle].GetLocation()).GetSafeNormal(), (Reached - Joint).GetSafeNormal()));
-			}
-
-			const FReferenceSkeleton& Bones;
-			TArray<FTransform> Local;
-			TArray<FTransform> Component;
-		};
-
-		/** An orthonormal frame from a direction and a second one near its normal, as a rotation whose x is the first and z the second. */
-		FQuat Frame(const FVector& Along, const FVector& Normal)
-		{
-			const FVector X = Along.GetSafeNormal();
-			const FVector Y = FVector::CrossProduct(Normal, X).GetSafeNormal();
-			const FVector Z = FVector::CrossProduct(X, Y);
-
-			return FMatrix(X, Y, Z, FVector::ZeroVector).ToQuat();
-		}
-
-		/** A smooth bump of a phase in 0 to 1: 1 at 0, falling to 0 at the half, back to 1. */
-		double OnBeat(const double Phase)
-		{
-			return 0.5 + 0.5 * FMath::Cos(UE_TWO_PI * Phase);
-		}
-
 		/** The clip of one motion, pose by pose. */
 		class FRepertoireBaker
 		{
 		public:
-			FRepertoireBaker(const FReferenceSkeleton& InBones, const FRig& InRig) : Bones(InBones), Rig(InRig), Rest(InBones)
+			FRepertoireBaker(const FReferenceSkeleton& InBones, const FStandInRig& InRig) : Bones(InBones), Rig(InRig), Rest(InBones), Axes(FBodyAxes::Of(Rest, Rig))
 			{
-				const FVector FootToBall = Rest.Component[Rig.Ball[0]].GetLocation() - Rest.Component[Rig.Foot[0]].GetLocation();
-				const FVector Across = Rest.Component[Rig.UpperArm[0]].GetLocation() - Rest.Component[Rig.UpperArm[1]].GetLocation();
-				Axes.Forward = FVector(FootToBall.X, FootToBall.Y, 0.0).GetSafeNormal();
-				Axes.Left = FVector(Across.X, Across.Y, 0.0).GetSafeNormal();
-				ArmLength = FVector::Distance(Rest.Component[Rig.UpperArm[0]].GetLocation(), Rest.Component[Rig.LowerArm[0]].GetLocation()) + FVector::Distance(Rest.Component[Rig.LowerArm[0]].GetLocation(), Rest.Component[Rig.Hand[0]].GetLocation());
-
-				for (int32 Side = 0; Side < 2; ++Side)
-				{
-					// The hand's own frame in the reference pose: the fingers from the wrist to the knuckles, the palm the side the fingers close toward (down, in the A pose).
-					const FVector Wrist = Rest.Component[Rig.Hand[Side]].GetLocation();
-					const FVector Fingers = (Rest.Component[Rig.Knuckle[Side]].GetLocation() - Wrist).GetSafeNormal();
-					const FVector AcrossHand = (Rest.Component[Rig.IndexFinger[Side]].GetLocation() - Rest.Component[Rig.LittleFinger[Side]].GetLocation()).GetSafeNormal();
-					FVector Palm = FVector::CrossProduct(Fingers, AcrossHand).GetSafeNormal();
-					Palm = FVector::DotProduct(Palm, Axes.Up) > 0.0 ? -Palm : Palm;
-					HandRest[Side] = Frame(Fingers, Palm).Inverse() * Rest.Component[Rig.Hand[Side]].GetRotation();
-				}
+				ArmLength = FVector::Distance(Rest.Where(Rig.UpperArm[0]), Rest.Where(Rig.LowerArm[0])) + FVector::Distance(Rest.Where(Rig.LowerArm[0]), Rest.Where(Rig.Hand[0]));
+				HandFrames(Rest, Rig, Axes, HandRest);
 			}
 
 			/** The pose of a motion at a beat of its clip. */
@@ -230,7 +89,7 @@ namespace Perihelion::CrowdCast
 			/** The axis a positive turn about bends the trunk forward. */
 			FVector BendAxis() const
 			{
-				return FVector::CrossProduct(Axes.Up, Axes.Forward);
+				return Axes.BendAxis();
 			}
 
 			/** Keeps the feet where the reference pose has them, lifted by a height, the knees pointing forward. */
@@ -386,59 +245,18 @@ namespace Perihelion::CrowdCast
 			/** Brings a hand to its aim: the arm's chain reaches the target, the hand turns to the fingers' and palm's directions. */
 			void AimHand(FPoseBuilder& Pose, const int32 Side, const FHandAim& Aim) const
 			{
-				Pose.Reach(Rig.UpperArm[Side], Rig.LowerArm[Side], Rig.Hand[Side], Aim.Target, Aim.Pole);
-				Pose.SetComponentRotation(Rig.Hand[Side], Frame(Aim.Fingers, Aim.Palm) * HandRest[Side]);
+				Perihelion::AimHand(Pose, Rig, Side, Aim, HandRest[Side]);
 			}
 
 			const FReferenceSkeleton& Bones;
-			const FRig& Rig;
+			const FStandInRig& Rig;
 			const FPoseBuilder Rest;
-			FBodyAxes Axes;
+			const FBodyAxes Axes;
 			double ArmLength = 60.0;
 
 			/** Each hand's rotation in its own frame (fingers, palm) in the reference pose. */
 			FQuat HandRest[2];
 		};
-
-		/** The rig of a skeleton, by the mannequin's bone names; a failure names the first bone missing. */
-		TValueOrError<FRig, FString> FindRig(const FReferenceSkeleton& Bones, const FString& Owner)
-		{
-			FRig Rig;
-			FString Missing;
-			const auto Find = [&Bones, &Missing](int32& Index, const TCHAR* Name) {
-				Index = Bones.FindBoneIndex(Name);
-				Missing = Index == INDEX_NONE && Missing.IsEmpty() ? FString(Name) : Missing;
-			};
-			const TCHAR* const Sides[2] = {TEXT("l"), TEXT("r")};
-
-			Find(Rig.Pelvis, TEXT("pelvis"));
-			Find(Rig.Spine[0], TEXT("spine_01"));
-			Find(Rig.Spine[1], TEXT("spine_03"));
-			Find(Rig.Spine[2], TEXT("spine_05"));
-			Find(Rig.Neck, TEXT("neck_01"));
-			Find(Rig.Head, TEXT("head"));
-
-			for (int32 Side = 0; Side < 2; ++Side)
-			{
-				Find(Rig.UpperArm[Side], *FString::Printf(TEXT("upperarm_%s"), Sides[Side]));
-				Find(Rig.LowerArm[Side], *FString::Printf(TEXT("lowerarm_%s"), Sides[Side]));
-				Find(Rig.Hand[Side], *FString::Printf(TEXT("hand_%s"), Sides[Side]));
-				Find(Rig.Knuckle[Side], *FString::Printf(TEXT("middle_01_%s"), Sides[Side]));
-				Find(Rig.IndexFinger[Side], *FString::Printf(TEXT("index_01_%s"), Sides[Side]));
-				Find(Rig.LittleFinger[Side], *FString::Printf(TEXT("pinky_01_%s"), Sides[Side]));
-				Find(Rig.Thigh[Side], *FString::Printf(TEXT("thigh_%s"), Sides[Side]));
-				Find(Rig.Calf[Side], *FString::Printf(TEXT("calf_%s"), Sides[Side]));
-				Find(Rig.Foot[Side], *FString::Printf(TEXT("foot_%s"), Sides[Side]));
-				Find(Rig.Ball[Side], *FString::Printf(TEXT("ball_%s"), Sides[Side]));
-			}
-
-			if (!Missing.IsEmpty())
-			{
-				return MakeError(FString::Printf(TEXT("The skeleton %s has no bone %s, which the repertoire moves."), *Owner, *Missing));
-			}
-
-			return MakeValue(Rig);
-		}
 
 		/** How a motion's clip sits on the beat: its beats, and whether it moves only the arms. */
 		struct FClipShape
@@ -495,7 +313,7 @@ namespace Perihelion::CrowdCast
 
 	TValueOrError<TArray<FPerihelionCrowdMotionClip>, FString> Repertoire(FGeneratorContext& Context, USkeleton& Skeleton, const FReferenceSkeleton& Bones)
 	{
-		TValueOrError<FRig, FString> Rig = FindRig(Bones, Skeleton.GetPathName());
+		TValueOrError<FStandInRig, FString> Rig = FindStandInRig(Bones, Skeleton.GetPathName());
 
 		if (Rig.HasError())
 		{
@@ -507,42 +325,9 @@ namespace Perihelion::CrowdCast
 
 		for (const FClipShape& Shape : Clips)
 		{
-			const int32 Frames = FMath::RoundToInt32(Shape.Beats * BeatSeconds * FramesPerSecond);
-			TArray<TArray<FTransform>> Poses;
-
-			for (int32 Frame = 0; Frame <= Frames; ++Frame)
-			{
-				Poses.Add(Baker.PoseAt(Shape.Motion, static_cast<double>(Shape.Beats) * Frame / Frames));
-			}
-
-			UAnimSequence& Sequence = Context.NewAsset<UAnimSequence>(CrowdAssets::Path(FString::Printf(TEXT("A_Crowd_%s"), Shape.Name)));
-			Sequence.SetSkeleton(&Skeleton);
-			IAnimationDataController& Controller = Sequence.GetController();
-			Controller.InitializeModel();
-			Controller.OpenBracket(FText::FromString(TEXT("Crowd repertoire")), false);
-			Controller.SetFrameRate(FFrameRate(FramesPerSecond, 1), false);
-			Controller.SetNumberOfFrames(FFrameNumber(Frames), false);
-
-			for (int32 Bone = 0; Bone < Bones.GetNum(); ++Bone)
-			{
-				TArray<FVector3f> Positions;
-				TArray<FQuat4f> Rotations;
-				TArray<FVector3f> Scales;
-
-				for (const TArray<FTransform>& Pose : Poses)
-				{
-					Positions.Add(FVector3f(Pose[Bone].GetTranslation()));
-					Rotations.Add(FQuat4f(Pose[Bone].GetRotation()));
-					Scales.Add(FVector3f(Pose[Bone].GetScale3D()));
-				}
-
-				const FName Name = Bones.GetBoneName(Bone);
-				Controller.AddBoneCurve(Name, false);
-				Controller.SetBoneTrackKeys(Name, Positions, Rotations, Scales, false);
-			}
-
-			Controller.NotifyPopulated();
-			Controller.CloseBracket(false);
+			UAnimSequence& Sequence = WriteClip(Context, CrowdAssets::Path(FString::Printf(TEXT("A_Crowd_%s"), Shape.Name)), Skeleton, Shape.Beats, [&Baker, &Shape](const double Beat) {
+				return Baker.PoseAt(Shape.Motion, Beat);
+			});
 			Repertoire.Add({.Motion = Shape.Motion, .Clip = &Sequence, .LoopBeats = static_cast<float>(Shape.Beats), .LoopStartSeconds = 0.0f, .bIsArmsOnly = Shape.bIsArmsOnly});
 		}
 
