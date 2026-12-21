@@ -5,6 +5,7 @@
 namespace Perihelion::PropsLayout
 {
 	using StageSpace::PlanTurn;
+	using VenueLayout::DeckTop;
 
 	namespace
 	{
@@ -116,7 +117,7 @@ namespace Perihelion::PropsLayout
 		{
 			for (const double X : {3.65, 8.35, 16.3})
 			{
-				Nozzles.Add(FVector(Side * X, DeckHeight, 5.14));
+				Nozzles.Add(FVector(Side * X, DeckTop, 5.14));
 			}
 		}
 

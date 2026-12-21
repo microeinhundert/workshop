@@ -13,9 +13,6 @@
  */
 namespace Perihelion::PropsLayout
 {
-	/** The top of the stage deck, metres above the hall floor. */
-	inline constexpr double DeckHeight = VenueLayout::DeckTop;
-
 	/** The fixtures' slots along the apron: every 1.2 m from -38.4 to 38.4 m, less the slots within .8 m of a pyro jet. */
 	inline constexpr double ApronPitch = 1.2;
 
@@ -81,9 +78,6 @@ namespace Perihelion::PropsLayout
 
 	/** The centres of the base pads under the fixtures that stand on pads. */
 	PERIHELION_API TArray<FVector> BasePads();
-
-	/** The deck's top, where the ladders' and the gap columns' masts stand, metres. */
-	inline constexpr double DeckTop = 1.47;
 
 	/** How far behind a ladder head's pivot its mast's centre stands, metres. */
 	inline constexpr double LadderMastSetBack = 0.82;

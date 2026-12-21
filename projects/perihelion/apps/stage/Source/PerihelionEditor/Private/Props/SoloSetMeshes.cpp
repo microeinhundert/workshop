@@ -1,6 +1,7 @@
 #include "Props/SoloSetMeshes.h"
 
 #include "PropsLayout.h"
+#include "VenueLayout.h"
 
 namespace Perihelion::SoloSetMeshes
 {
@@ -20,7 +21,7 @@ namespace Perihelion::SoloSetMeshes
 	FPlanModel Deck()
 	{
 		FPlanModel Model = FPlanModel::ForProp();
-		Model.Plane(FVector2D(50.0, 45.0), FTransform(FQuat(FVector::XAxisVector, -UE_HALF_PI), FVector(0.0, PropsLayout::DeckHeight, 0.0)), 0, 50, 45);
+		Model.Plane(FVector2D(50.0, 45.0), FTransform(FQuat(FVector::XAxisVector, -UE_HALF_PI), FVector(0.0, VenueLayout::DeckTop, 0.0)), 0, 50, 45);
 		return Model;
 	}
 }

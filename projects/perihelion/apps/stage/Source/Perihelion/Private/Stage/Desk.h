@@ -30,25 +30,25 @@ namespace Perihelion
 		static constexpr double LongestStepSeconds = 0.5;
 
 		/** Moves the transport to a moment and sets whether and how fast it plays. */
-		void SetTransport(const FPerihelionTransport& Transport);
+		void SetTransport(const FPerihelionTransport& Command);
 
 		/** Clears what the programmer holds on channels, so playback takes them over again. */
-		void Release(const FPerihelionRelease& Release);
+		void Release(const FPerihelionRelease& Command);
 
 		/** Programs the fields of the show's state the command sets. */
-		void SetShow(const FPerihelionShowParameters& Show);
+		void SetShow(const FPerihelionShowParameters& Command);
 
 		/** Programs the heads the command names, entry by entry. */
-		void SetFixtures(const FPerihelionFixtures& Fixtures);
+		void SetFixtures(const FPerihelionFixtures& Command);
 
 		/** Programs the rails and flown battens the command names, entry by entry. */
-		void SetTrusses(const FPerihelionTrusses& Trusses);
+		void SetTrusses(const FPerihelionTrusses& Command);
 
 		/** Programs the laser projectors the command names, entry by entry. */
-		void SetLasers(const FPerihelionLasers& Lasers);
+		void SetLasers(const FPerihelionLasers& Command);
 
 		/** Changes the View. */
-		void SetView(const FPerihelionViewCommand& View);
+		void SetView(const FPerihelionViewCommand& Command);
 
 		/** Jumps to 1.25 s into the next act. */
 		void NextAct();
