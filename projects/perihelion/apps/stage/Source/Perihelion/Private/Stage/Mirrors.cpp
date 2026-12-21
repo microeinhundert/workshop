@@ -1,6 +1,7 @@
 #include "Stage/Mirrors.h"
 
 #include "Algo/AnyOf.h"
+#include "EffectDevices.h"
 #include "FixtureColor.h"
 #include "PerihelionFixtureGroup.h"
 #include "PerihelionLaserBank.h"
@@ -265,7 +266,7 @@ namespace Perihelion::Mirrors
 		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat] = State.Cue;
 		[[maybe_unused]] const auto& [Focus, CueMotif, CueBackdropLevel, Laser, Gel] = State.Cue.Cue;
 		[[maybe_unused]] const auto& [Look, Motif, MotifLevel, BackdropLevel, WallLevel] = State.Screens;
-		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask] = State.Effects;
+		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask, Devices] = State.Effects;
 
 		Lay(Held.Clock.Seconds, State.Clock.Seconds);
 		Lay(Held.Clock.Tempo, State.Clock.Tempo);
@@ -298,6 +299,22 @@ namespace Perihelion::Mirrors
 		Lay(Held.Effects.FlameLevel, State.Effects.FlameLevel);
 		LayOver(Held.Effects.Jets, State.Effects.Jets, State.Clock.Seconds);
 		Lay(Held.Effects.JetMask, State.Effects.JetMask);
+
+		// The effect devices follow the cues the desk holds: the blast's jets are the held mask while the jets run, and otherwise those the score's blast fired.
+		if (IsHeld(Held.Effects.Flames) || IsHeld(Held.Effects.Sparks) || IsHeld(Held.Effects.Jets) || Held.Effects.FlameLevel.IsSet() || Held.Effects.JetMask.IsSet())
+		{
+			uint8 BlastJets = State.Effects.JetMask;
+
+			if (!State.Effects.Jets.bIsRunning)
+			{
+				for (int32 Jet = 0; Jet < JetCount; ++Jet)
+				{
+					BlastJets |= State.Effects.Devices.Co2Jets[Jet].Shot.bHasFired ? static_cast<uint8>(1 << Jet) : 0;
+				}
+			}
+
+			State.Effects.Devices = EffectDevices::Program(State.Effects, BlastJets);
+		}
 
 		Lay(Held.bAreBafflesFlownIn, State.bAreBafflesFlownIn);
 	}
