@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "UObject/Package.h"
 
 #include "Air/AirPart.h"
 #include "PerihelionStage.h"
@@ -196,6 +197,29 @@ void FStagePartsSpec::Define()
 					Rail0.Height - 3.0 * 1.29 * FMath::Sin(FMath::DegreesToRadians(Rail0.Tilt)) - 0.83 * FMath::Cos(FMath::DegreesToRadians(Rail0.Tilt)), -2.85));
 			TestInstanceAt(TEXT("PyroJets"), 9, FVector(25.2, 1.63, 5.3));
 			TestInstanceAt(TEXT("LaserProjectors"), 0, FVector(-8.4, 4.7, 1.8));
+		});
+	});
+
+	Describe(TEXT("A stage the map loaded"), [this]() {
+		It(TEXT("builds a part again as it begins play, so a game shows what the code builds now rather than what the map saved"), [this]() {
+			UPerihelionStagePart* const Venue = Find<UPerihelionStagePart>(TEXT("PerihelionVenuePart"));
+			USceneComponent* const Saved = Find<USceneComponent>(TEXT("Rail1Truss"));
+
+			if (!TestNotNull(TEXT("The venue part"), Venue) || !TestNotNull(TEXT("Rail1Truss as built"), Saved))
+			{
+				return;
+			}
+
+			// A map saved before the piece existed: the part's last build left no such piece.
+			Saved->DestroyComponent();
+			Saved->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional | REN_DoNotDirty);
+			TestNull(TEXT("Rail1Truss before play"), Find<USceneComponent>(TEXT("Rail1Truss")));
+
+			Venue->SetFlags(RF_WasLoaded);
+			Venue->BeginPlay();
+
+			const USceneComponent* const Built = Find<USceneComponent>(TEXT("Rail1Truss"));
+			TestTrue(TEXT("Rail1Truss built again as the part begins play"), IsValid(Built));
 		});
 	});
 
