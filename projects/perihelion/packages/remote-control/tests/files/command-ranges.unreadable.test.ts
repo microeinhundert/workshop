@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
+import { layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Result, String } from 'effect';
 
 import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.ts';
@@ -173,7 +174,7 @@ layer(NodeServices.layer)('The drift check against C++ it cannot read', (it) => 
         return Result.flip(requireRangeDifferences(changed(sources, change)));
       });
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failures,
         Array.map(UNREADABLE_RANGES, ({ failure }) => {
           return Result.succeed(failure);
@@ -206,7 +207,7 @@ layer(NodeServices.layer)('The drift check against C++ it cannot read', (it) => 
         ),
       );
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         [named, unnamed],
         [
           Result.succeed(
@@ -240,7 +241,7 @@ layer(NodeServices.layer)('The drift check against C++ it cannot read', (it) => 
         return String.replace(header, /\};\s*$/u, '');
       });
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         [Result.flip(requireEnumDifferences(renamed)), Result.flip(requireEnumDifferences(unclosed))],
         [
           Result.succeed(

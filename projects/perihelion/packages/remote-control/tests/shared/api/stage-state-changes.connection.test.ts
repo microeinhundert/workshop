@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Deferred, Duration, Effect, Exit, Fiber, Layer, Schema, Scope, Stream, Struct } from 'effect';
 
 import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
@@ -114,7 +115,7 @@ layer(NodeServices.layer, {
       const exit = yield* stateChanges.pipe(Stream.runCollect, Effect.provideContext(services), Effect.exit, Effect.timeout(SETTLING));
       const failure = yield* Effect.flip(exit);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         RemoteControlUnreachable.make({
           message: `Remote Control at 127.0.0.1:${standIn.port} is no longer connected: the connection was released. Is the stage running (npm run unreal:game)?`,

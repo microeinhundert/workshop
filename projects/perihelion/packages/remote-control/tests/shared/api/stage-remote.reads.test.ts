@@ -153,14 +153,14 @@ describe('Stage remote reads', () => {
     return Effect.gen(function* () {
       const { result } = yield* againstRemote(
         (stageRemote) => {
-          return Effect.flip(stageRemote.nextAct);
+          return Effect.result(stageRemote.nextAct);
         },
         () => {
           return answered(500);
         },
       );
 
-      assert.deepStrictEqual(
+      assertFailure(
         result,
         RemoteCallRefused.make({
           message: 'Remote Control refused NextAct with 500: no reason given',

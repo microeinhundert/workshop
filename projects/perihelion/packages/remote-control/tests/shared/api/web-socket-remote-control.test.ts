@@ -1,6 +1,6 @@
 import { NodeServices, NodeSocketServer } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSome } from '@effect/vitest/utils';
+import { assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Context, Duration, Effect, Exit, Fiber, Option, Scope, Stream } from 'effect';
 import { Socket } from 'effect/socket';
 
@@ -83,7 +83,7 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(connectionTo(closedPort));
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         RemoteControlUnreachable.make({
           message: `Remote Control at 127.0.0.1:${closedPort} could not be reached: SocketOpenError. Is the stage running (npm run unreal:game)?`,
@@ -117,7 +117,7 @@ layer(NodeServices.layer, {
         }),
       );
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         RemoteControlUnreachable.make({
           message: `Remote Control at 127.0.0.1:${portOf(server.address)} closed the connection: SocketCloseError. Is the stage running (npm run unreal:game)?`,
@@ -141,7 +141,12 @@ layer(NodeServices.layer, {
       const refused = yield* remoteControlPushes.post('stage.subscribe').pipe(Effect.flip, Effect.timeout(Duration.seconds(3)));
 
       assert.isTrue(Exit.isSuccess(listened));
-      assert.strictEqual(refused.message, `Remote Control at 127.0.0.1:${port} is no longer connected: the connection was released. Is the stage running (npm run unreal:game)?`);
+      deepStrictEqual(
+        refused,
+        RemoteControlUnreachable.make({
+          message: `Remote Control at 127.0.0.1:${port} is no longer connected: the connection was released. Is the stage running (npm run unreal:game)?`,
+        }),
+      );
     });
   });
 });
