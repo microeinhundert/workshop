@@ -101,6 +101,18 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('capture --help names the stage’s own camera, PerihelionCamera, and the View it watches from where none is given', () => {
+    return Effect.gen(function* () {
+      yield* runStage(['capture', '--help']);
+
+      const printed = yield* TestConsole.logLines;
+      const help = Array.join(Array.filter(printed, Predicate.isString), '\n');
+
+      assert.include(help, 'The View the stage’s camera, PerihelionCamera, watches from (floor where none is given)');
+      assert.notInclude(help, 'AudienceCamera');
+    });
+  });
+
   it.effect('capture refuses a point that starts with a minus after a space, which the parser reads as flags and not as the value of --camera, so it must be joined with =, before anything runs', () => {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(['capture', '--camera', '-7.6,2.1,2.8', '--target', '0,1.5,0']);
