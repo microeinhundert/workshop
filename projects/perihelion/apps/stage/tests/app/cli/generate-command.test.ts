@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
+import { missingAt } from '@microeinhundert/perihelion-remote-control/testing';
 import { Array, Effect, Path, Predicate, String } from 'effect';
 
 import { ContentNotReproducible, ContentNotSaved } from '#src/shared/model/content-failures.ts';
@@ -222,7 +223,23 @@ layer(NodeServices.layer)('Generate command', (it) => {
         failure,
         asPrinted(
           EngineResultUnreadable.make({
-            message: `The engine left no readable result file UnrealEditor-Cmd-1.result.json in ${project}/Saved/Logs: NotFound: FileSystem.readFile (${project}/Saved/Logs/UnrealEditor-Cmd-1.result.json)`,
+            message: `The engine left no readable result file UnrealEditor-Cmd-1.result.json in ${project}/Saved/Logs/PerihelionEditor: NotFound: FileSystem.readFile (${project}/Saved/Logs/PerihelionEditor/UnrealEditor-Cmd-1.result.json)`,
+          }),
+        ),
+      );
+    });
+  });
+
+  it.effect('generate fails with EngineResultUnreadable where the run left a result file that is not a result, rather than taking it as clean', () => {
+    return Effect.gen(function* () {
+      const { project, result } = yield* runStage(['generate'], withEngineResult('{"schema": 1, "reason": "ok"}'));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          EngineResultUnreadable.make({
+            message: `The engine left no readable result file UnrealEditor-Cmd-1.result.json in ${project}/Saved/Logs/PerihelionEditor: ${missingAt(['log'])}`,
           }),
         ),
       );

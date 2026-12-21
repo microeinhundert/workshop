@@ -60,16 +60,15 @@ const make = Effect.gen(function* () {
 });
 
 /**
- * The layout of a stand-in project in a folder, its editor's and its game's runs logging into its `Saved/Logs`, as the
- * engine logs on platforms other than the Mac.
+ * The layout of a stand-in project in a folder, its editor's and its game's runs logging into folders of their own
+ * below its `Saved/Logs`, kept apart as on the Mac so that a test sees which folder a command reads.
  */
 const standInLayoutAt = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;
-  const logs = path.join(root, 'Saved/Logs');
 
   return yield* stageLayoutAt(root, {
-    editorLogs: logs,
-    gameLogs: logs,
+    editorLogs: path.join(root, 'Saved/Logs/PerihelionEditor'),
+    gameLogs: path.join(root, 'Saved/Logs/Perihelion'),
   });
 });
 

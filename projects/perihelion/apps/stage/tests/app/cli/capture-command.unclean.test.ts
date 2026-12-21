@@ -126,7 +126,7 @@ layer(NodeServices.layer, {
       const path = yield* Path.Path;
       const { project, result } = yield* runStage(['capture'], withCaptureFiles());
       const failure = yield* Effect.flip(Effect.fromResult(result));
-      const logs = path.join(project, 'Saved/Logs');
+      const logs = path.join(project, 'Saved/Logs/Perihelion');
 
       deepStrictEqual(
         failure,
@@ -148,7 +148,7 @@ layer(NodeServices.layer, {
       });
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
-      const logs = path.join(project, 'Saved/Logs');
+      const logs = path.join(project, 'Saved/Logs/Perihelion');
 
       deepStrictEqual(
         failure,

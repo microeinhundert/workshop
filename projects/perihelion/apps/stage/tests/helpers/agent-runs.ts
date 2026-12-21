@@ -5,10 +5,16 @@ import { ChildProcess } from 'effect/process';
 import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/stage-fixtures.ts';
 
 /**
- * The folder beside a stand-in project that stands in for the engine's log folders, where an agent-mode run writes its
- * result file and its log (the stand-in layout's `editorLogs` and `gameLogs`).
+ * The folder beside a stand-in project that stands in for the game's log folder, where an agent-mode `-game` run writes
+ * its result file and its log (the stand-in layout's `gameLogs`).
  */
-const STAND_IN_LOGS = 'Saved/Logs';
+const STAND_IN_GAME_LOGS = 'Saved/Logs/Perihelion';
+
+/**
+ * The folder beside a stand-in project that stands in for the editor's log folder, where a commandlet or the tests
+ * write their result file (the stand-in layout's `editorLogs`).
+ */
+const STAND_IN_EDITOR_LOGS = 'Saved/Logs/PerihelionEditor';
 
 /**
  * The engine's programs that write a result file in agent mode: the editor, which runs the game with `-game`, and its
@@ -42,11 +48,14 @@ const agentRunOf = (command: ChildProcess.Command) => {
 };
 
 /**
- * The log folder beside the project a run names first, where a stand-in project's runs log.
+ * The log folder beside the project a run names first where a stand-in project's runs log: the game's for a `-game`
+ * run, the editor's for any other.
  */
 const logFolderOf = (args: readonly string[]) => {
+  const logs = Array.contains(args, '-game') ? STAND_IN_GAME_LOGS : STAND_IN_EDITOR_LOGS;
+
   return Option.map(Array.head(args), (project) => {
-    return pipe(project, String.replace(/[^/]+$/u, STAND_IN_LOGS));
+    return pipe(project, String.replace(/[^/]+$/u, logs));
   });
 };
 
