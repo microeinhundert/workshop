@@ -1,9 +1,9 @@
-import { Degrees, PitchDegrees, ProgrammerChannel, Rate, ShowSeconds, StageView, type ViewCommand, ViewZoom } from '@microeinhundert/perihelion-remote-control';
+import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageView, TransportSeconds, type ViewCommand, ViewZoom } from '@microeinhundert/perihelion-remote-control';
 import { Array, Console, Effect, Function } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { programmerCommands } from '#src/app/cli/programmer-commands.ts';
-import { propertyCommands } from '#src/app/cli/property-commands.ts';
+import { getPropertyCommand } from '#src/app/cli/property-commands.ts';
 import { type ConnectionFlags, onStage, printState, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { watchCommand } from '#src/app/cli/watch-command.ts';
 
@@ -91,7 +91,7 @@ const setViewCommand = Command.make(
 interface TransportFlags extends ConnectionFlags {
   readonly playing: boolean;
   readonly rate: Rate;
-  readonly time: ShowSeconds;
+  readonly time: TransportSeconds;
 }
 
 /**
@@ -115,8 +115,8 @@ const setTransportCommand = Command.make(
   'set-transport',
   {
     playing: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Play on from the moment instead of holding it')),
-    rate: Flag.Finite('rate').pipe(Flag.withSchema(Rate), Flag.withDefault(Rate.make(1)), Flag.withDescription('How fast it plays, a multiple of real time, 0 or more; 1 plays the Score at 128 BPM')),
-    time: Flag.Finite('time').pipe(Flag.withSchema(ShowSeconds), Flag.withMetavar('seconds'), Flag.withDescription('The moment of the Score, seconds from 0 up to 90')),
+    rate: Flag.Finite('rate').pipe(Flag.withSchema(Rate), Flag.withDefault(Rate.make(1)), Flag.withDescription('How fast it plays, a multiple of real time, 0 to 8; 1 plays the Score at 128 BPM')),
+    time: Flag.Finite('time').pipe(Flag.withSchema(TransportSeconds), Flag.withMetavar('seconds'), Flag.withDescription('The moment of the Score in seconds; the stage wraps a moment outside 0 to 90 into the loop')),
     webSocket: webSocketFlag,
   },
   setTransport,
@@ -185,6 +185,6 @@ const nextActCommand = Command.make(
  * `remote`: changes and reads the running stage over Remote Control, in a lighting desk's words and units.
  */
 export const remoteCommand = Command.make('remote').pipe(
-  Command.withSubcommands([infoCommand, getStateCommand, watchCommand, setViewCommand, setTransportCommand, nextActCommand, ...programmerCommands, releaseCommand, ...propertyCommands]),
+  Command.withSubcommands([infoCommand, getStateCommand, watchCommand, setViewCommand, setTransportCommand, nextActCommand, ...programmerCommands, releaseCommand, getPropertyCommand]),
   Command.withDescription('Change and read the running stage (npm run unreal:game) over Remote Control'),
 );

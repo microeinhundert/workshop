@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { StageEndpoint } from '@microeinhundert/perihelion-remote-control';
+import { STAGE_OBJECT_PATH, StageEndpoint } from '@microeinhundert/perihelion-remote-control';
 import { sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
-import { Effect, Result } from 'effect';
+import { Array, Effect, Result } from 'effect';
 
 import { againstStage, remote } from '#tests/helpers/remote-stage.ts';
 
@@ -89,26 +89,78 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('set-property writes a property of any object, get-property prints it', () => {
+  it.effect('get-property prints a property of the stage’s state, read on the stage actor', () => {
     return Effect.gen(function* () {
-      const light = '/Game/Maps/Stage.Stage:PersistentLevel.SpotCentre.LightComponent0';
-      const written = yield* againstStage(['set-property', '--object', light, '--property', 'Intensity', '--value', '0'], 200, {});
-
-      const read = yield* againstStage(['get-property', '--object', light, '--property', 'Intensity'], 200, {
-        Intensity: 4,
+      const read = yield* againstStage(['get-property', '--property', 'View'], 200, {
+        View: 'Floor',
       });
 
-      assert.deepStrictEqual(written.bodies, [
+      assert.deepStrictEqual(read.bodies, [
         {
-          access: 'WRITE_ACCESS',
-          objectPath: light,
-          propertyName: 'Intensity',
-          propertyValue: {
-            Intensity: 0,
-          },
+          access: 'READ_ACCESS',
+          objectPath: STAGE_OBJECT_PATH,
+          propertyName: 'View',
         },
       ]);
-      assert.deepStrictEqual(read.printed, [`wrote ${light}.Intensity`, '4']);
+      assert.deepStrictEqual(read.printed, ['"Floor"']);
+    });
+  });
+
+  it.effect('get-property refuses a property the stage does not serve, and set-property is no command, both before sending anything', () => {
+    return Effect.gen(function* () {
+      const otherProperty = yield* againstStage(['get-property', '--property', 'bHidden'], 200, {});
+      const write = yield* againstStage(['set-property', '--property', 'Seconds', '--value', '0'], 200, {});
+
+      const failures = yield* Effect.forEach(
+        [otherProperty, write],
+        (run) => {
+          return Effect.flip(Effect.fromResult(run.result));
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(
+        Array.map(failures, (failure) => {
+          return failure._tag;
+        }),
+        ['ShowHelp', 'ShowHelp'],
+      );
+      assert.deepStrictEqual([...otherProperty.bodies, ...write.bodies], []);
+    });
+  });
+
+  it.effect('fails with RemoteRequestFailed naming the field where the stage refuses one with 403', () => {
+    return Effect.gen(function* () {
+      const reason = 'Command.Zoom is 0.5, outside 1 to 7.';
+
+      const { result } = yield* againstStage(['next-act'], 403, {
+        errorMessage: reason,
+      });
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure.message, `The stage refused this NextAct: ${reason}`);
+    });
+  });
+
+  it.effect('set-transport moves to any moment, the stage wrapping it into the Score, at a rate up to 8', () => {
+    return Effect.gen(function* () {
+      const moved = yield* againstStage(['set-transport', '--time', '95', '--rate', '8', '--playing'], 200, {});
+      const tooFast = yield* againstStage(['set-transport', '--time', '0', '--rate', '9'], 200, {});
+
+      assert.deepStrictEqual(moved.bodies, [
+        stageCallOf('SetTransport', {
+          Command: {
+            bIsPlaying: true,
+            Rate: 8,
+            Seconds: 95,
+          },
+        }),
+      ]);
+      assert.isTrue(Result.isFailure(tooFast.result));
+      assert.deepStrictEqual(tooFast.bodies, []);
     });
   });
 

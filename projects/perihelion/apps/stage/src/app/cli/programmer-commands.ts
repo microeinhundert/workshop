@@ -1,46 +1,110 @@
-import { BeamDegrees, Degrees, FixtureGroup, FixtureId, FixtureIndex, FlownIndex, LaserCue, LaserIndex, LaserPattern, Level, LightColour, PanDegrees, RailIndex, TiltDegrees, TrussHeight, TrussTiltDegrees } from '@microeinhundert/perihelion-remote-control';
-import { Console, Effect, Schema } from 'effect';
+import {
+  AnimationRotationSpeed,
+  BeamDegrees,
+  ColourWheelSlot,
+  Degrees,
+  FIXTURE_GROUP_SIZES,
+  FixtureGroup,
+  FixtureId,
+  FixtureIndex,
+  FlownIndex,
+  FocusDistance,
+  FramingRotation,
+  GapColumn,
+  GoboRotationSpeed,
+  GoboWheelSpeed,
+  LaserBank,
+  LaserCue,
+  LaserIndex,
+  LaserPattern,
+  Level,
+  LightColour,
+  PanDegrees,
+  Prism,
+  PrismRotationSpeed,
+  RailIndex,
+  RotatingGoboSlot,
+  ShutterMode,
+  StaticGoboSlot,
+  StrobeRate,
+  TiltDegrees,
+  TrussHeight,
+  TrussTiltDegrees,
+} from '@microeinhundert/perihelion-remote-control';
+import { Array, Console, Effect, Function, Option, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { colourFlag } from '#src/app/cli/colour-flag.ts';
 import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { showCommand } from '#src/app/cli/show-command.ts';
-import { type FixtureTarget, requireFixtureEntry, requireTrussesCommand, type TrussTarget } from '#src/shared/model/programmer-targets.ts';
+import { BladeText } from '#src/shared/model/blade-text.ts';
+import { framingOf } from '#src/shared/model/framing-blades.ts';
+import { type FixtureTarget, type LaserTarget, requireFixtureEntry, requireLaserEntry, requireTrussesCommand, type TrussTarget } from '#src/shared/model/programmer-targets.ts';
+
+/**
+ * A channel as its flag gives it, none where the flag is not given.
+ */
+const given = <Value, Encoded>(schema: Schema.Codec<Value, Encoded>) => {
+  return Schema.OptionFromOptionalKey(Schema.toType(schema));
+};
 
 /**
  * The channels of a moving head as its flags give them, each none where it is not given, written as the client's
- * parameters with only those given.
+ * parameters with only those given; the framing blades come apart, by their edge.
  */
 const FixtureChannels = Schema.Struct({
-  color: Schema.OptionFromOptionalKey(Schema.toType(LightColour)),
-  dimmer: Schema.OptionFromOptionalKey(Schema.toType(Level)),
-  pan: Schema.OptionFromOptionalKey(Schema.toType(PanDegrees)),
-  shutter: Schema.OptionFromOptionalKey(Schema.toType(Level)),
-  tilt: Schema.OptionFromOptionalKey(Schema.toType(TiltDegrees)),
-  zoom: Schema.OptionFromOptionalKey(Schema.toType(BeamDegrees)),
+  animationWheel: given(Level),
+  animationWheelSpeed: given(AnimationRotationSpeed),
+  color: given(LightColour),
+  colorWheel: given(ColourWheelSlot),
+  cto: given(Level),
+  cyan: given(Level),
+  dimmer: given(Level),
+  focusDistance: given(FocusDistance),
+  framingRotation: given(FramingRotation),
+  heavyFrost: given(Level),
+  iris: given(Level),
+  lightFrost: given(Level),
+  magenta: given(Level),
+  moveSpeed: given(Level),
+  pan: given(PanDegrees),
+  prism: given(Prism),
+  prismAngle: given(Degrees),
+  prismSpeed: given(PrismRotationSpeed),
+  rotatingGobo: given(RotatingGoboSlot),
+  rotatingGoboAngle: given(Degrees),
+  rotatingGoboSpeed: given(GoboRotationSpeed),
+  shutter: given(Level),
+  shutterMode: given(ShutterMode),
+  staticGobo: given(StaticGoboSlot),
+  staticGoboSpeed: given(GoboWheelSpeed),
+  strobeRate: given(StrobeRate),
+  tilt: given(TiltDegrees),
+  yellow: given(Level),
+  zoom: given(BeamDegrees),
 });
 
 /**
  * Where a truss hangs as its flags give it, written as the client's parameters with only the fields given.
  */
 const TrussPosition = Schema.Struct({
-  height: Schema.OptionFromOptionalKey(Schema.toType(TrussHeight)),
-  tilt: Schema.OptionFromOptionalKey(Schema.toType(TrussTiltDegrees)),
-  travel: Schema.OptionFromOptionalKey(Schema.toType(Level)),
+  height: given(TrussHeight),
+  tilt: given(TrussTiltDegrees),
+  travel: given(Level),
 });
 
 /**
  * A laser projector's look as its flags give it, written as the client's parameters with only the fields given.
  */
 const LaserLook = Schema.Struct({
-  color: Schema.OptionFromOptionalKey(Schema.toType(LightColour)),
-  cue: Schema.OptionFromOptionalKey(LaserCue),
-  cueLevel: Schema.OptionFromOptionalKey(Schema.toType(Level)),
-  cuePhase: Schema.OptionFromOptionalKey(Schema.toType(Degrees)),
-  isCued: Schema.OptionFromOptionalKey(Schema.Boolean),
-  level: Schema.OptionFromOptionalKey(Schema.toType(Level)),
-  pattern: Schema.OptionFromOptionalKey(LaserPattern),
-  phase: Schema.OptionFromOptionalKey(Schema.toType(Degrees)),
+  color: given(LightColour),
+  cue: given(LaserCue),
+  cueLevel: given(Level),
+  cuePhase: given(Degrees),
+  isCued: given(Schema.Boolean),
+  level: given(Level),
+  pattern: given(LaserPattern),
+  phase: given(Degrees),
 });
 
 /**
@@ -59,10 +123,30 @@ const trussParameters = Schema.encodeEffect(TrussPosition);
 const laserParameters = Schema.encodeEffect(LaserLook);
 
 /**
+ * The four framing blades as their flags give them, clockwise from the top as the head looks down its beam.
+ */
+interface BladeFlags {
+  readonly bladeBottom: Option.Option<BladeText>;
+  readonly bladeLeft: Option.Option<BladeText>;
+  readonly bladeRight: Option.Option<BladeText>;
+  readonly bladeTop: Option.Option<BladeText>;
+}
+
+/**
  * Programs a moving head's channels on the Fixtures the flags name.
  */
-const setFixtures = Effect.fn('setFixtures')(function* ({ group, id, index, webSocket, ...channels }: ConnectionFlags & FixtureTarget & typeof FixtureChannels.Type) {
-  const parameters = yield* fixtureParameters(channels).pipe(Effect.orDie);
+const setFixtures = Effect.fn('setFixtures')(function* ({ bladeBottom, bladeLeft, bladeRight, bladeTop, group, id, index, webSocket, ...channels }: BladeFlags & ConnectionFlags & FixtureTarget & typeof FixtureChannels.Type) {
+  const written = yield* fixtureParameters(channels).pipe(Effect.orDie);
+
+  const parameters = Option.match(framingOf([bladeTop, bladeRight, bladeBottom, bladeLeft]), {
+    onNone: Function.constant(written),
+    onSome: (framing) => {
+      return {
+        ...written,
+        framing,
+      };
+    },
+  });
 
   const target = {
     group,
@@ -81,21 +165,70 @@ const setFixtures = Effect.fn('setFixtures')(function* ({ group, id, index, webS
 });
 
 /**
+ * The flag of one framing blade, by its edge of the gate.
+ */
+const bladeFlag = (edge: string) => {
+  return Flag.String(`blade-${edge}`).pipe(
+    Flag.withSchema(BladeText),
+    Flag.withMetavar('insertion,angle'),
+    Flag.optional,
+    Flag.withDescription(`The ${edge} framing blade: how far it is in, 0 (out) to 1 (past the centre), and its angle, -30 to 30 degrees, such as 0.4,-10`),
+  );
+};
+
+/**
+ * The groups in the Rig's order with the heads each holds, as the flags' help names them.
+ */
+const GROUP_SIZES = Array.join(
+  Array.map(FixtureGroup.literals, (group) => {
+    return `${group} ${FIXTURE_GROUP_SIZES.get(group)}`;
+  }),
+  ', ',
+);
+
+/**
  * `remote set-fixtures`: programs a moving head's channels on one Fixture, one of a group or a whole group.
  */
 const setFixturesCommand = Command.make(
   'set-fixtures',
   {
-    color: colourFlag('color', 'The colour'),
+    animationWheel: Flag.Finite('animation-wheel').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('How far the animation wheel is in the beam, 0 to 1')),
+    animationWheelSpeed: Flag.Finite('animation-wheel-speed').pipe(Flag.withSchema(AnimationRotationSpeed), Flag.optional, Flag.withDescription('The animation wheel’s rotation, -360 to 360 degrees a second')),
+    bladeBottom: bladeFlag('bottom'),
+    bladeLeft: bladeFlag('left'),
+    bladeRight: bladeFlag('right'),
+    bladeTop: bladeFlag('top'),
+    color: colourFlag('color', 'The colour, which the stage turns into the cyan, magenta and yellow flags (a flag given beside it wins)'),
+    colorWheel: Flag.Finite('color-wheel').pipe(Flag.withSchema(ColourWheelSlot), Flag.optional, Flag.withDescription('The colour wheel, 0 (open) to 5 slots; a fraction splits two neighbours')),
+    cto: Flag.Finite('cto').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The colour temperature correction, 0 (the source’s white) to 1 (the warmest)')),
+    cyan: Flag.Finite('cyan').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The cyan flag, 0 (out) to 1 (fully in)')),
     dimmer: Flag.Finite('dimmer').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The dimmer, 0 (dark) to 1 (full)')),
-    group: Flag.Literals('group', FixtureGroup.literals).pipe(Flag.optional, Flag.withDescription('The group to program, all of it unless --index names one')),
-    id: Flag.Int('id').pipe(Flag.withSchema(FixtureId), Flag.optional, Flag.withDescription('The one Fixture to program by its id, 0 to 383')),
-    index: Flag.Int('index').pipe(Flag.withSchema(FixtureIndex), Flag.optional, Flag.withDescription('The Fixture of the --group to program, from 0')),
-    pan: Flag.Finite('pan').pipe(Flag.withSchema(PanDegrees), Flag.optional, Flag.withDescription('The pan, degrees from -180 to 180; 0 faces the audience')),
+    focusDistance: Flag.Finite('focus-distance').pipe(Flag.withSchema(FocusDistance), Flag.optional, Flag.withDescription('The distance the image is sharp at, 2 to 100 metres')),
+    framingRotation: Flag.Finite('framing-rotation').pipe(Flag.withSchema(FramingRotation), Flag.optional, Flag.withDescription('The whole framing module’s rotation, -60 to 60 degrees')),
+    group: Flag.Literals('group', FixtureGroup.literals).pipe(Flag.optional, Flag.withDescription(`The group to program, all of it unless --index names one; its heads: ${GROUP_SIZES}`)),
+    heavyFrost: Flag.Finite('heavy-frost').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The heavy frost, 0 (out) to 1 (fully in)')),
+    id: Flag.Int('id').pipe(Flag.withSchema(FixtureId), Flag.optional, Flag.withDescription('The one Fixture to program by its id, 0 to 497')),
+    index: Flag.Int('index').pipe(Flag.withSchema(FixtureIndex), Flag.optional, Flag.withDescription('The Fixture of the --group to program, from 0 to one less than its heads')),
+    iris: Flag.Finite('iris').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The iris, 0 (closed to its smallest) to 1 (open)')),
+    lightFrost: Flag.Finite('light-frost').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The light frost, 0 (out) to 1 (fully in)')),
+    magenta: Flag.Finite('magenta').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The magenta flag, 0 (out) to 1 (fully in)')),
+    moveSpeed: Flag.Finite('move-speed').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('How fast pan and tilt move, 0 to 1 of the head’s fastest')),
+    pan: Flag.Finite('pan').pipe(Flag.withSchema(PanDegrees), Flag.optional, Flag.withDescription('The pan, -270 to 270 degrees; 0 faces the audience (join a negative with =, as --pan=-90)')),
+    prism: Flag.Literals('prism', Prism.literals).pipe(Flag.optional, Flag.withDescription('The prism in the beam')),
+    prismAngle: Flag.Finite('prism-angle').pipe(Flag.withSchema(Degrees), Flag.optional, Flag.withDescription('The prism’s index angle, degrees, a turn is 360')),
+    prismSpeed: Flag.Finite('prism-speed').pipe(Flag.withSchema(PrismRotationSpeed), Flag.optional, Flag.withDescription('The prism’s rotation, -600 to 600 degrees a second; 0 holds the index')),
+    rotatingGobo: Flag.Int('rotating-gobo').pipe(Flag.withSchema(RotatingGoboSlot), Flag.optional, Flag.withDescription('The rotating gobo wheel’s slot, 0 (open) to 6')),
+    rotatingGoboAngle: Flag.Finite('rotating-gobo-angle').pipe(Flag.withSchema(Degrees), Flag.optional, Flag.withDescription('The rotating gobo’s index angle, degrees, a turn is 360')),
+    rotatingGoboSpeed: Flag.Finite('rotating-gobo-speed').pipe(Flag.withSchema(GoboRotationSpeed), Flag.optional, Flag.withDescription('The rotating gobo’s rotation, -600 to 600 degrees a second; 0 holds the index')),
     shutter: Flag.Finite('shutter').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The shutter, 0 (closed) to 1 (open)')),
-    tilt: Flag.Finite('tilt').pipe(Flag.withSchema(TiltDegrees), Flag.optional, Flag.withDescription('The tilt, degrees from 0 (straight out of the base) to 180; 90 is level')),
+    shutterMode: Flag.Literals('shutter-mode', ShutterMode.literals).pipe(Flag.optional, Flag.withDescription('How the shutter runs')),
+    staticGobo: Flag.Finite('static-gobo').pipe(Flag.withSchema(StaticGoboSlot), Flag.optional, Flag.withDescription('The static gobo wheel, 0 (open) to 6 slots; a fraction stands between two gobos')),
+    staticGoboSpeed: Flag.Finite('static-gobo-speed').pipe(Flag.withSchema(GoboWheelSpeed), Flag.optional, Flag.withDescription('The static gobo wheel’s rotation, -10 to 10 slots a second')),
+    strobeRate: Flag.Finite('strobe-rate').pipe(Flag.withSchema(StrobeRate), Flag.optional, Flag.withDescription('The strobe rate, 0 to 20 flashes a second, for a strobing --shutter-mode')),
+    tilt: Flag.Finite('tilt').pipe(Flag.withSchema(TiltDegrees), Flag.optional, Flag.withDescription('The tilt, degrees from 0 (straight out of the base) to 180; 90 is level, the head stops at 135')),
     webSocket: webSocketFlag,
-    zoom: Flag.Finite('zoom').pipe(Flag.withSchema(BeamDegrees), Flag.optional, Flag.withDescription('The zoom, the beam’s full angle in degrees from 0 to 90')),
+    yellow: Flag.Finite('yellow').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The yellow flag, 0 (out) to 1 (fully in)')),
+    zoom: Flag.Finite('zoom').pipe(Flag.withSchema(BeamDegrees), Flag.optional, Flag.withDescription('The zoom, the beam’s full angle, 5 to 55 degrees')),
   },
   setFixtures,
 ).pipe(Command.withDescription('Program moving heads, which hold the values given until released (release --channel fixtures)'));
@@ -129,49 +262,47 @@ const setTrussesCommand = Command.make(
     height: Flag.Finite('height').pipe(Flag.withSchema(TrussHeight), Flag.optional, Flag.withDescription('The height of its centre above the hall floor, metres from 0 to 30')),
     rail: Flag.Int('rail').pipe(Flag.withSchema(RailIndex), Flag.optional, Flag.withDescription('The Rail over the stage to program, 0 to 6 from the audience’s left')),
     tilt: Flag.Finite('tilt').pipe(Flag.withSchema(TrussTiltDegrees), Flag.optional, Flag.withDescription('The tilt, degrees from -45 to 45; positive raises the end on the audience’s right')),
-    travel: Flag.Finite('travel').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('How far a Flown batten has come down, 0 (flown out) to 1 (low trim); a Rail ignores it')),
+    travel: Flag.Finite('travel').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('How far a Flown batten has come down, 0 (flown out) to 1 (low trim); a Rail takes none')),
     webSocket: webSocketFlag,
   },
   setTrusses,
 ).pipe(Command.withDescription('Program where a truss hangs, its Fixtures moving with it, until released (release --channel trusses)'));
 
 /**
- * What `set-lasers` is given beside the look: the projector.
+ * Programs the look of the laser projectors the flags name.
  */
-interface LaserFlags extends ConnectionFlags {
-  readonly index: typeof LaserIndex.Type;
-}
-
-/**
- * Programs the look of the laser projector the flags name.
- */
-const setLasers = Effect.fn('setLasers')(function* ({ index, webSocket, ...look }: LaserFlags & typeof LaserLook.Type) {
+const setLasers = Effect.fn('setLasers')(function* ({ bank, gap, index, webSocket, ...look }: ConnectionFlags & LaserTarget & typeof LaserLook.Type) {
   const parameters = yield* laserParameters(look).pipe(Effect.orDie);
+
+  const target = {
+    bank,
+    gap,
+    index,
+  };
+
+  const entry = yield* Effect.fromResult(requireLaserEntry(target, parameters));
 
   yield* onStage(webSocket, (stageRemote) => {
     return stageRemote.setLasers({
-      lasers: [
-        {
-          index,
-          parameters,
-        },
-      ],
+      lasers: [entry],
     });
   });
-  yield* Console.log(`programmed laser ${index}`);
+  yield* Console.log('programmed the lasers');
 });
 
 /**
- * `remote set-lasers`: programs a laser projector's look.
+ * `remote set-lasers`: programs the look of one laser projector, a bank or a gap column.
  */
 const setLasersCommand = Command.make(
   'set-lasers',
   {
+    bank: Flag.Literals('bank', LaserBank.literals).pipe(Flag.optional, Flag.withDescription('Every projector of a bank: the low pair, the wing pair, the upper pair or the gap columns’ twenty')),
     color: colourFlag('color', 'The colour'),
     cue: Flag.Literals('cue', LaserCue.literals).pipe(Flag.optional, Flag.withDescription('The answer Cue’s laser look')),
     cueLevel: Flag.Finite('cue-level').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('How far the Cue’s look has taken over the beams, 0 to 1')),
     cuePhase: Flag.Finite('cue-phase').pipe(Flag.withSchema(Degrees), Flag.optional, Flag.withDescription('The Cue look’s movement, degrees')),
-    index: Flag.Int('index').pipe(Flag.withSchema(LaserIndex), Flag.withDescription('The projector, 0 to 5: the low pair, the wing pair, the upper pair, each left first')),
+    gap: Flag.Int('gap').pipe(Flag.withSchema(GapColumn), Flag.optional, Flag.withDescription('The two projectors of a gap column, 0 to 9 from the audience’s left (with --bank, only gaps)')),
+    index: Flag.Int('index').pipe(Flag.withSchema(LaserIndex), Flag.optional, Flag.withDescription('The one projector, 0 to 25: the low pair, the wing pair, the upper pair, each left first, then the gap columns’ from the left, lower first')),
     isCued: Flag.Boolean('cued').pipe(Flag.optional, Flag.withDescription('Whether the answer Cue’s look runs on it (--no-cued: not)')),
     level: Flag.Finite('level').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The output, 0 to 1')),
     pattern: Flag.Literals('pattern', LaserPattern.literals).pipe(Flag.optional, Flag.withDescription('The fan it draws')),
@@ -179,7 +310,7 @@ const setLasersCommand = Command.make(
     webSocket: webSocketFlag,
   },
   setLasers,
-).pipe(Command.withDescription('Program a laser projector’s look until released (release --channel lasers)'));
+).pipe(Command.withDescription('Program the look of a laser projector, a bank or a gap column until released (release --channel lasers)'));
 
 /**
  * The commands of the programmer: the show's state, the Fixtures, the trusses and the lasers.

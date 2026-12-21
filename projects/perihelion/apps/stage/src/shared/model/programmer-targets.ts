@@ -1,7 +1,7 @@
-import type { FixtureEntry, FixtureGroup, FixtureId, FixtureIndex, FlownIndex, RailIndex, TrussesCommand, TrussParameters } from '@microeinhundert/perihelion-remote-control';
-import { Function, Option, Result } from 'effect';
+import type { FixtureEntry, FixtureGroup, FixtureId, FixtureIndex, FlownIndex, FlownParameters, GapColumn, LaserBank, LaserEntry, LaserIndex, RailIndex, TrussesCommand } from '@microeinhundert/perihelion-remote-control';
+import { Function, Option, Predicate, Record, Result } from 'effect';
 
-import { ProgrammerTargetUnnamed } from '#src/shared/model/stage-failures.ts';
+import { ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
 
 /**
  * The flags of `set-fixtures` that name the Fixtures to program.
@@ -21,6 +21,27 @@ export interface TrussTarget {
 }
 
 /**
+ * The flags of `set-lasers` that name the projectors to program.
+ */
+export interface LaserTarget {
+  readonly bank: Option.Option<LaserBank>;
+  readonly gap: Option.Option<GapColumn>;
+  readonly index: Option.Option<LaserIndex>;
+}
+
+/**
+ * The field of an entry an option gives, none where it is none.
+ */
+const fieldOf = <const Name extends string, Value>(name: Name, value: Option.Option<Value>) => {
+  return Option.match(value, {
+    onNone: Function.constant({}),
+    onSome: (given) => {
+      return Record.singleton(name, given);
+    },
+  });
+};
+
+/**
  * The entry of `setFixtures` that programs the Fixtures the flags name with the parameters: one by its id, one of a
  * group by its index, or a whole group. Fails with `ProgrammerTargetUnnamed` where the flags name none, or name one
  * both by its id and by its group, which the stage would settle by the id in silence.
@@ -36,40 +57,80 @@ export const requireFixtureEntry = (target: FixtureTarget, parameters: FixtureEn
   if (Option.isSome(target.group) && Option.isNone(target.id)) {
     return Result.succeed({
       group: target.group.value,
-      ...Option.match(target.index, {
-        onNone: Function.constant({}),
-        onSome: (index) => {
-          return {
-            index,
-          };
-        },
-      }),
+      ...fieldOf('index', target.index),
       parameters,
     });
   }
 
   return Result.fail(
     ProgrammerTargetUnnamed.make({
-      message: 'Name the Fixtures to program: --id <0 to 383> for one, or --group <group> for a whole group, with --index <n> for one of it',
+      message: 'Name the Fixtures to program: --id <0 to 497> for one, or --group <group> for a whole group, with --index <n> for one of it',
     }),
   );
 };
 
 /**
- * The command of `setTrusses` that programs the Rail or the Flown batten the flags name with the parameters. Fails
- * with `ProgrammerTargetUnnamed` where the flags name neither or both.
+ * The entry of `setLasers` that programs the projectors the flags name with the parameters: one by its index, or every
+ * projector of a bank, a gap column or both. Fails with `ProgrammerTargetUnnamed` where the flags name none, or name
+ * one by its index beside a bank or a gap, which the stage would settle by the bank or the gap in silence.
  */
-export const requireTrussesCommand = (target: TrussTarget, parameters: TrussParameters): Result.Result<TrussesCommand, ProgrammerTargetUnnamed> => {
-  if (Option.isSome(target.rail) && Option.isNone(target.flown)) {
+export const requireLaserEntry = (target: LaserTarget, parameters: LaserEntry['parameters']): Result.Result<LaserEntry, ProgrammerTargetUnnamed> => {
+  const isGrouped = Option.isSome(target.bank) || Option.isSome(target.gap);
+
+  if (Option.isSome(target.index) && !isGrouped) {
     return Result.succeed({
-      flown: [],
-      rails: [
-        {
-          index: target.rail.value,
-          parameters,
-        },
-      ],
+      index: target.index.value,
+      parameters,
     });
+  }
+
+  if (Option.isNone(target.index) && isGrouped) {
+    return Result.succeed({
+      ...fieldOf('bank', target.bank),
+      ...fieldOf('gap', target.gap),
+      parameters,
+    });
+  }
+
+  return Result.fail(
+    ProgrammerTargetUnnamed.make({
+      message: 'Name the lasers to program: --index <0 to 25> for one projector, or --bank <bank> for a bank, --gap <0 to 9> for a gap column’s two, or both',
+    }),
+  );
+};
+
+/**
+ * The command of `setTrusses` that programs one Rail, which stands on the deck, with the parameters given. Fails with
+ * `RailTravelRefused` where they give a travel, which the stage refuses.
+ */
+const requireRailCommand = (index: RailIndex, parameters: FlownParameters): Result.Result<TrussesCommand, RailTravelRefused> => {
+  if (Predicate.isNotUndefined(parameters.travel)) {
+    return Result.fail(
+      RailTravelRefused.make({
+        message: 'A Rail stands on the deck and travels nowhere: --travel moves a Flown batten (--flown <0 to 19>)',
+      }),
+    );
+  }
+
+  return Result.succeed({
+    flown: [],
+    rails: [
+      {
+        index,
+        parameters,
+      },
+    ],
+  });
+};
+
+/**
+ * The command of `setTrusses` that programs the Rail or the Flown batten the flags name with the parameters. Fails
+ * with `ProgrammerTargetUnnamed` where the flags name neither or both, and with `RailTravelRefused` where they give a
+ * Rail a travel, which the stage refuses.
+ */
+export const requireTrussesCommand = (target: TrussTarget, parameters: FlownParameters): Result.Result<TrussesCommand, ProgrammerTargetUnnamed | RailTravelRefused> => {
+  if (Option.isSome(target.rail) && Option.isNone(target.flown)) {
+    return requireRailCommand(target.rail.value, parameters);
   }
 
   if (Option.isSome(target.flown) && Option.isNone(target.rail)) {

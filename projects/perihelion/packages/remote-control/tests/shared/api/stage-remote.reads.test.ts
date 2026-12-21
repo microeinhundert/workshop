@@ -1,6 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { assertFailure } from '@effect/vitest/utils';
 import { Array, Effect, Option, Predicate } from 'effect';
 
+import { RemoteCallRefused, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { accepted, againstRemote, STAGE } from '#tests/helpers/stage-remote-fixtures.ts';
@@ -87,6 +89,56 @@ describe('Stage remote reads', () => {
     });
   });
 
+  it.effect('fails with RemoteCommandRefused naming the field where the stage’s guard refuses a field of the command with 403', () => {
+    return Effect.gen(function* () {
+      const reason = 'Command.Fixtures[0].Parameters.Pan is 400, outside -270 to 270.';
+
+      const { result } = yield* againstRemote(
+        (stageRemote) => {
+          return Effect.result(stageRemote.nextAct);
+        },
+        () => {
+          return answered(403, {
+            errorMessage: reason,
+          });
+        },
+      );
+
+      assertFailure(
+        result,
+        RemoteCommandRefused.make({
+          field: 'Command.Fixtures[0].Parameters.Pan',
+          message: `The stage refused this NextAct: ${reason}`,
+        }),
+      );
+    });
+  });
+
+  it.effect('fails with RemoteCallRefused where the guard refuses with 403 for a reason other than a field', () => {
+    return Effect.gen(function* () {
+      const reason = `Foo on ${STAGE} is not a function of the stage actor; only the stage actor's own functions are called.`;
+
+      const { result } = yield* againstRemote(
+        (stageRemote) => {
+          return Effect.result(stageRemote.nextAct);
+        },
+        () => {
+          return answered(403, {
+            errorMessage: reason,
+          });
+        },
+      );
+
+      assertFailure(
+        result,
+        RemoteCallRefused.make({
+          message: `Remote Control refused NextAct with 403: ${reason}`,
+          status: 403,
+        }),
+      );
+    });
+  });
+
   it.effect('names no reason where a refusal gives none', () => {
     return Effect.gen(function* () {
       const { result } = yield* againstRemote(
@@ -131,54 +183,31 @@ describe('Stage remote reads', () => {
     });
   });
 
-  it.effect('reads and writes a property of any object by its object path, as the documented session did', () => {
+  it.effect('reads a property of the stage’s state on the stage actor by its name, as the documented session did', () => {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;
 
       const { requests, result } = yield* againstRemote(
         (stageRemote) => {
-          return Effect.gen(function* () {
-            const refused = yield* Effect.flip(
-              stageRemote.writeProperty({
-                objectPath: STAGE,
-                propertyName: 'Seconds',
-                value: 0,
-              }),
-            );
-
-            const seconds = yield* stageRemote.readProperty({
-              objectPath: STAGE,
-              propertyName: 'Seconds',
-            });
-
-            return [refused.message, seconds];
-          });
+          return stageRemote.readProperty('Seconds');
         },
         (request) => {
           if (isRead(request.body)) {
             return answered(200, session.readSeconds);
           }
 
-          return answered(400, session.secondsRefused);
+          return answered(403);
         },
       );
 
       assert.deepStrictEqual(bodiesOf(requests), [
-        {
-          access: 'WRITE_ACCESS',
-          objectPath: STAGE,
-          propertyName: 'Seconds',
-          propertyValue: {
-            Seconds: 0,
-          },
-        },
         {
           access: 'READ_ACCESS',
           objectPath: STAGE,
           propertyName: 'Seconds',
         },
       ]);
-      assert.deepStrictEqual(result, [`Remote Control refused ${STAGE}.Seconds with 400: Property is not writeable because it has the EditConst flag.`, 16.25]);
+      assert.strictEqual(result, 16.25);
     });
   });
 
@@ -186,10 +215,7 @@ describe('Stage remote reads', () => {
     return Effect.gen(function* () {
       const { result } = yield* againstRemote(
         (stageRemote) => {
-          return stageRemote.readProperty({
-            objectPath: STAGE,
-            propertyName: 'Seconds',
-          });
+          return stageRemote.readProperty('View');
         },
         () => {
           return accepted();

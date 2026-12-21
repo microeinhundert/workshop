@@ -1,10 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Schema } from 'effect';
 
-import { BeamDegrees, Degrees, Level, PanDegrees, PitchDegrees, TiltDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+import { Degrees, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 import { FixtureId, FixtureIndex } from '#src/shared/model/fixtures-command.ts';
+import { BeamDegrees, PanDegrees, TiltDegrees } from '#src/shared/model/head-measures.ts';
 import { LaserIndex } from '#src/shared/model/lasers-command.ts';
-import { ActIndex, Rate, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
+import { ActIndex, Rate, Seconds, ShowSeconds, TransportSeconds } from '#src/shared/model/show-measures.ts';
 import { RailIndex } from '#src/shared/model/trusses-command.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
@@ -23,7 +24,7 @@ describe('Stage remote commands', () => {
           yield* stageRemote.setTransport({
             isPlaying: false,
             rate: Rate.make(1),
-            seconds: ShowSeconds.make(16.25),
+            seconds: TransportSeconds.make(16.25),
           });
           yield* stageRemote.setView({
             pitch: PitchDegrees.make(0),
