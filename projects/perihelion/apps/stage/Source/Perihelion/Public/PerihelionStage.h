@@ -160,6 +160,13 @@ private:
 	/** Whether the carriers showed the solo view at the last frame; none before the first frame. */
 	TOptional<bool> bAreCarriersSolo;
 
+	/** The materials found drawn as the engine's default because their shaders failed to compile, each reported once, and when the stage looks again, in real seconds. */
+	TSet<FString> FallbackMaterials;
+	double NextMaterialLookSeconds = 0.0;
+
+	/** Once a second where the world renders, names every material newly found drawn as the engine's default (`Perihelion::MaterialFallbacks`) in an error and asks the run to end with 1. */
+	void ReportMaterialFallbacks();
+
 	/** The pose and the screen's aspect the camera stands at; none before it first stands. */
 	TOptional<TPair<Perihelion::FViewPose, double>> CameraPlacement;
 

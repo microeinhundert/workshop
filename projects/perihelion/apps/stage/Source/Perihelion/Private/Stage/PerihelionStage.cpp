@@ -11,10 +11,12 @@
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
+#include "Misc/RunResult.h"
 
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/LaunchSwitches.h"
+#include "Stage/MaterialFallbacks.h"
 #include "Stage/StageLog.h"
 #include "Stage/StagePartClasses.h"
 #include "Stage/StateSubscriptions.h"
@@ -196,6 +198,7 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	Desk->Advance(DeltaSeconds);
 	ShowFrame();
 	PlaceCamera();
+	ReportMaterialFallbacks();
 
 	// Counted in real time: the world's stands still while a capture holds its frame, and a command's change is still pushed then.
 	if (Subscriptions && Subscriptions->HasSubscribers())
@@ -229,6 +232,29 @@ FString APerihelionStage::ObjectPath()
 void APerihelionStage::Freeze()
 {
 	Desk->Freeze();
+}
+
+void APerihelionStage::ReportMaterialFallbacks()
+{
+	const double Now = FPlatformTime::Seconds();
+
+	if (!FApp::CanEverRender() || Now < NextMaterialLookSeconds)
+	{
+		return;
+	}
+
+	NextMaterialLookSeconds = Now + 1.0;
+	const TArray<FString> Failed = MaterialFallbacks::NewlyFailed(MaterialFallbacks::MaterialsOf(*GetWorld()), FallbackMaterials);
+
+	for (const FString& Material : Failed)
+	{
+		UE_LOGFMT(LogPerihelionStage, Error, "{Material} failed to compile, so the renderer draws the engine's default material in its place: a capture shows it grey.", Material);
+	}
+
+	if (!Failed.IsEmpty())
+	{
+		UE::RunResult::NoteExitRequest(1, TEXT("PerihelionStage: a material failed to compile"));
+	}
 }
 
 void APerihelionStage::SetTransport(const FPerihelionTransport& Command)
