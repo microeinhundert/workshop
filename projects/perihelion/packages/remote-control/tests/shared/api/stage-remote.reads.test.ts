@@ -160,7 +160,13 @@ describe('Stage remote reads', () => {
         },
       );
 
-      assert.include(result.message, 'refused NextAct with 500: no reason given');
+      assert.deepStrictEqual(
+        result,
+        RemoteCallRefused.make({
+          message: 'Remote Control refused NextAct with 500: no reason given',
+          status: 500,
+        }),
+      );
     });
   });
 

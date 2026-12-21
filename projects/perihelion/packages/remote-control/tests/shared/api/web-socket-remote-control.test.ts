@@ -4,6 +4,7 @@ import { assertSome } from '@effect/vitest/utils';
 import { Array, Context, Duration, Effect, Exit, Fiber, Option, Scope, Stream } from 'effect';
 import { Socket } from 'effect/socket';
 
+import { RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
 import { RemoteControlPushes } from '#src/shared/model/remote-control-pushes.ts';
 import { connectionTo, eachMessage, portOf, standInServer, webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
 
@@ -82,8 +83,12 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(connectionTo(closedPort));
 
-      assert.strictEqual(failure._tag, 'RemoteControlUnreachable');
-      assert.include(failure.message, `127.0.0.1:${closedPort}`);
+      assert.deepStrictEqual(
+        failure,
+        RemoteControlUnreachable.make({
+          message: `Remote Control at 127.0.0.1:${closedPort} could not be reached: SocketOpenError. Is the stage running (npm run unreal:game)?`,
+        }),
+      );
     });
   });
 
@@ -112,8 +117,12 @@ layer(NodeServices.layer, {
         }),
       );
 
-      assert.strictEqual(failure._tag, 'RemoteControlUnreachable');
-      assert.include(failure.message, 'closed the connection');
+      assert.deepStrictEqual(
+        failure,
+        RemoteControlUnreachable.make({
+          message: `Remote Control at 127.0.0.1:${portOf(server.address)} closed the connection: SocketCloseError. Is the stage running (npm run unreal:game)?`,
+        }),
+      );
     });
   });
 
