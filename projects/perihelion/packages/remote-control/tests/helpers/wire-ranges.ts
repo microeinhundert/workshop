@@ -154,6 +154,30 @@ const tightestEnd = (ends: readonly (End | undefined)[], order: Order.Order<End>
 };
 
 /**
+ * An end of the client's range as the check words it, an end the client leaves out marked so: the guard's ends are
+ * always taken, so such an end differs from the guard's at the same number.
+ */
+const endWorded = ({ exclusive, value }: End) => {
+  if (exclusive) {
+    return `${value} (left out)`;
+  }
+
+  return `${value}`;
+};
+
+/**
+ * A range of the client as the check words it beside the guard's (`0 to 1`), any number where none bounds it.
+ */
+export const rangeWorded = (range: Option.Option<Range>) => {
+  return Option.match(range, {
+    onNone: Function.constant('any number'),
+    onSome: ({ highest, lowest }) => {
+      return `${endWorded(lowest)} to ${endWorded(highest)}`;
+    },
+  });
+};
+
+/**
  * The range every check of a number bounds it within, each end the tightest any check gives (`isBetween`,
  * `isGreaterThan`, `isGreaterThanOrEqualTo`, `isLessThan`, `isLessThanOrEqualTo`, each read by its reviver); none
  * where no check bounds it.

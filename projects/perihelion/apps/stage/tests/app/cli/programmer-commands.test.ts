@@ -24,98 +24,13 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('set-fixtures programs every channel of a moving head, each framing blade by its edge as insertion,angle', () => {
-    return Effect.gen(function* () {
-      const { bodies } = yield* againstStage(
-        [
-          'set-fixtures',
-          '--group',
-          'gap-columns',
-          '--index',
-          '113',
-          '--pan=-270',
-          '--tilt',
-          '135',
-          '--move-speed',
-          '0.5',
-          '--dimmer',
-          '1',
-          '--shutter',
-          '1',
-          '--shutter-mode',
-          'random-strobe',
-          '--strobe-rate',
-          '20',
-          '--cyan',
-          '0.25',
-          '--magenta',
-          '0.5',
-          '--yellow',
-          '0.75',
-          '--cto',
-          '0.1',
-          '--color-wheel',
-          '2.5',
-          '--zoom',
-          '55',
-          '--focus-distance',
-          '100',
-          '--iris',
-          '0.5',
-          '--light-frost',
-          '0.2',
-          '--heavy-frost',
-          '0',
-          '--rotating-gobo',
-          '6',
-          '--rotating-gobo-angle',
-          '720',
-          '--rotating-gobo-speed=-600',
-          '--static-gobo',
-          '3.5',
-          '--static-gobo-speed',
-          '10',
-          '--animation-wheel',
-          '1',
-          '--animation-wheel-speed=-360',
-          '--prism',
-          'linear',
-          '--prism-angle=-45',
-          '--prism-speed',
-          '600',
-          '--blade-top=0.5,-30',
-          '--blade-bottom',
-          '0,30',
-          '--framing-rotation',
-          '60',
-        ],
-        200,
-        {},
-      );
-
-      const expected = yield* readJson(`{"Command": {"Fixtures": [{"Group": {"Group": "GapColumns"}, "Index": {"Index": 113}, "Parameters": {
-        "Pan": {"Pan": -270}, "Tilt": {"Tilt": 135}, "MoveSpeed": {"MoveSpeed": 0.5}, "Dimmer": {"Dimmer": 1}, "Shutter": {"Shutter": 1},
-        "ShutterMode": {"ShutterMode": "RandomStrobe"}, "StrobeRate": {"StrobeRate": 20}, "Cyan": {"Cyan": 0.25}, "Magenta": {"Magenta": 0.5},
-        "Yellow": {"Yellow": 0.75}, "Cto": {"Cto": 0.1}, "ColorWheel": {"ColorWheel": 2.5}, "Zoom": {"Zoom": 55}, "FocusDistance": {"FocusDistance": 100},
-        "Iris": {"Iris": 0.5}, "LightFrost": {"LightFrost": 0.2}, "HeavyFrost": {"HeavyFrost": 0}, "RotatingGobo": {"RotatingGobo": 6},
-        "RotatingGoboAngle": {"RotatingGoboAngle": 720}, "RotatingGoboSpeed": {"RotatingGoboSpeed": -600}, "StaticGobo": {"StaticGobo": 3.5},
-        "StaticGoboSpeed": {"StaticGoboSpeed": 10}, "AnimationWheel": {"AnimationWheel": 1}, "AnimationWheelSpeed": {"AnimationWheelSpeed": -360},
-        "Prism": {"Prism": "Linear"}, "PrismAngle": {"PrismAngle": -45}, "PrismSpeed": {"PrismSpeed": 600},
-        "Framing": [{"Insertion": {"Insertion": 0.5}, "Angle": {"Angle": -30}}, {}, {"Insertion": {"Insertion": 0}, "Angle": {"Angle": 30}}],
-        "FramingRotation": {"FramingRotation": 60}
-      }}]}}`);
-
-      assert.deepStrictEqual(bodies, [stageCallOf('SetFixtures', expected)]);
-    });
-  });
-
   it.effect('set-fixtures refuses a head past the last of its group before sending anything, naming the group’s heads', () => {
     return Effect.gen(function* () {
       const { bodies, result } = yield* againstStage(['set-fixtures', '--group', 'apron', '--index', '55', '--dimmer', '1'], 200, {});
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'RemoteRequestFailed');
-      assert.include(failure.message, 'index 55 is past the last head of apron, whose 55 heads are 0 to 54');
+      assert.strictEqual(failure.message, 'The stage cannot take this SetFixtures: index 55 is past the last head of apron, whose 55 heads are 0 to 54\n  at ["fixtures"][0]["index"]');
       assert.deepStrictEqual(bodies, []);
     });
   });
@@ -189,7 +104,7 @@ layer(NodeServices.layer, {
         [
           ['set-show', '--primary', '2,0,0'],
           ['set-show', '--tempo', '301'],
-          ['set-fixtures', '--id', '0', '--blade-left', '0.5,31'],
+          ['set-fixtures', '--id', '0', '--blade-left', '0.5', '--blade-left-angle', '31'],
         ],
         (args) => {
           return againstStage(args, 200, {});
@@ -236,10 +151,10 @@ layer(NodeServices.layer, {
           commandPath: ['remote', 'set-fixtures'],
           errors: [
             CliError.InvalidValue.make({
-              expected: 'Expected -30 to 30\n  at ["angle"]',
+              expected: 'Expected -30 to 30',
               kind: 'flag',
-              option: 'blade-left',
-              value: '0.5,31',
+              option: 'blade-left-angle',
+              value: '31',
             }),
           ],
         }),

@@ -1,9 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Function, Option, Scope, Stream, Struct } from 'effect';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Option, Result, Scope, Stream } from 'effect';
 
 import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 import type { StageStateFeed } from '#src/shared/api/stage-state-feed.ts';
+import { RemoteAnswerUnreadable, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
 import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
 import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
 import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
@@ -135,8 +137,12 @@ layer(NodeServices.layer, {
 
       yield* standIn.unsubscribed;
 
-      assert.strictEqual(failure._tag, 'RemoteAnswerUnreadable');
-      assert.match(failure.message, /^The stage pushed a state the client cannot read: /u);
+      deepStrictEqual(
+        failure,
+        RemoteAnswerUnreadable.make({
+          message: 'The stage pushed a state the client cannot read: Missing key\n  at ["Act"]',
+        }),
+      );
     });
   });
 
@@ -151,8 +157,12 @@ layer(NodeServices.layer, {
 
       const failure = yield* Fiber.join(reading).pipe(Effect.flip, Effect.timeout(SETTLING));
 
-      assert.strictEqual(failure._tag, 'RemoteControlUnreachable');
-      assert.match(failure.message, /closed the connection/u);
+      deepStrictEqual(
+        failure,
+        RemoteControlUnreachable.make({
+          message: `Remote Control at 127.0.0.1:${standIn.port} closed the connection: SocketCloseError. Is the stage running (npm run unreal:game)?`,
+        }),
+      );
     });
   });
 
@@ -168,12 +178,16 @@ layer(NodeServices.layer, {
 
       const failure = yield* Fiber.join(reading).pipe(Effect.flip, Effect.timeout(SETTLING));
 
-      assert.strictEqual(failure._tag, 'RemoteControlUnreachable');
-      assert.match(failure.message, /connection was released/u);
+      deepStrictEqual(
+        failure,
+        RemoteControlUnreachable.make({
+          message: `Remote Control at 127.0.0.1:${standIn.port} is no longer connected: the connection was released. Is the stage running (npm run unreal:game)?`,
+        }),
+      );
     });
   });
 
-  it.effect('settles when interrupted after its connection closed, without waiting to unsubscribe', () => {
+  it.effect('settles when interrupted after its connection closed, without waiting to unsubscribe: interrupted, or failed first by the connection it saw close or released', () => {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;
       const standIn = yield* stageStandIn(session.statePush);
@@ -186,19 +200,44 @@ layer(NodeServices.layer, {
 
       const exit = yield* Fiber.interrupt(reading).pipe(Effect.andThen(Fiber.await(reading)), Effect.timeout(SETTLING));
 
-      // The run settles either way: interrupted, or failed first because its connection closed.
+      // Each ending is right, as the race between the interruption and the run's reading of its connection goes: none
+      // where it was interrupted, otherwise its whole outcome (a success, a failure or a defect alike).
       const ending = Exit.match(exit, {
         onFailure: (cause) => {
           if (Cause.hasInterruptsOnly(cause)) {
-            return 'interrupted';
+            return Option.none();
           }
 
-          return Option.getOrElse(Option.map(Cause.findErrorOption(cause), Struct.get('_tag')), Function.constant('defect'));
+          return Option.some<unknown>(Cause.squash(cause));
         },
-        onSuccess: Function.constant('ended'),
+        onSuccess: (states) => {
+          return Option.some<unknown>(states);
+        },
       });
 
-      assert.include(['interrupted', 'RemoteControlUnreachable'], ending);
+      const endings = [
+        Option.none(),
+        Option.some(
+          RemoteControlUnreachable.make({
+            message: `Remote Control at 127.0.0.1:${standIn.port} closed the connection: SocketCloseError. Is the stage running (npm run unreal:game)?`,
+          }),
+        ),
+        Option.some(
+          RemoteControlUnreachable.make({
+            message: `Remote Control at 127.0.0.1:${standIn.port} is no longer connected: the connection was released. Is the stage running (npm run unreal:game)?`,
+          }),
+        ),
+      ];
+
+      const matched = Array.filter(endings, (expected) => {
+        return Result.isSuccess(
+          Result.try(() => {
+            deepStrictEqual(ending, expected);
+          }),
+        );
+      });
+
+      assert.lengthOf(matched, 1, `ended as ${String(ending)}`);
     });
   });
 

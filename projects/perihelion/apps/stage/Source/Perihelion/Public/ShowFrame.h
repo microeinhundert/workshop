@@ -584,10 +584,13 @@ namespace Perihelion
 		/** The pattern's movement, degrees: one turn every 16 beats. */
 		double Phase = 0.0;
 
-		/** The colour, linear. */
+		/**
+		 * The colour as a laser desk sets it: each channel the modulation of the projector's red, green or blue diode line, 0 to 1. The beam's colour is the mix of the three spectral lines
+		 * (`LaserBeams::DrawnFlux`), so a channel of 1 is the line's full power, and red and green together make the lines' yellow.
+		 */
 		FLinearColor Color = FLinearColor::Black;
 
-		/** The output, 0 to 1. */
+		/** The output, 0 to 1: the projector's master, scaling every line. */
 		double Level = 0.0;
 
 		/** Whether the answer cue's laser look runs on this projector. */
@@ -612,7 +615,10 @@ namespace Perihelion
 		/** The beam's elevation above level, degrees. */
 		double Tilt = 0.0;
 
-		/** The beam's output, 0 to 1 (its projector's level times the pattern's share). */
+		/**
+		 * The beam's output, 0 to 1 (its projector's level times the pattern's share): the modulation the controller draws the ray at. The projector's one beam is shared among the rays it draws,
+		 * so a ray's light is this times the beam's flux times the ray's share of the scan (`LaserBeams`).
+		 */
 		double Level = 0.0;
 	};
 
@@ -631,6 +637,12 @@ namespace Perihelion
 	{
 		/** The show's state beside the rig. */
 		FShowState Show;
+
+		/**
+		 * The rig's devices' own clock, seconds: the show's moment at a jump, running with the show while it plays and with the world's time while the desk holds, as a real rig's devices run
+		 * on with their timecode stopped, and still in a capture's hold (`FDesk::Freeze`). What a device does on its own while the show stands (a laser's scanners) runs on it.
+		 */
+		double DeviceSeconds = 0.0;
 
 		/** The rails, from x = -30 m (the audience's left) to x = 30 m. */
 		TStaticArray<FTrussState, RailCount> Rails;

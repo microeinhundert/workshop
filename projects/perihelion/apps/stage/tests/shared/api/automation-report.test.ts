@@ -41,7 +41,7 @@ layer(NodeServices.layer)('Automation report files', (it) => {
       const failure = yield* Effect.flip(readAutomationReport(folder));
 
       assert.strictEqual(failure._tag, 'AutomationReportUnreadable');
-      assert.include(failure.message, `The Automation tests left no readable report in ${folder}`);
+      assert.strictEqual(failure.message, `The Automation tests left no readable report in ${folder}: NotFound: FileSystem.readFile (${folder}/index.json)`);
     });
   });
 
@@ -54,6 +54,7 @@ layer(NodeServices.layer)('Automation report files', (it) => {
       const failure = yield* Effect.flip(readAutomationReport(folder));
 
       assert.strictEqual(failure._tag, 'AutomationReportUnreadable');
+      assert.strictEqual(failure.message, `The Automation tests left no readable report in ${folder}: Missing key\n  at ["failed"]`);
     });
   });
 });

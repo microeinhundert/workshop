@@ -5,12 +5,13 @@ import { WireShow } from '#src/shared/api/show-wire.ts';
 import { WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
 import { FIXTURE_COUNT, FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixtures-command.ts';
 import { GAP_COLUMN_COUNT, LASER_COUNT } from '#src/shared/model/lasers-command.ts';
+import { requireColourDifferences } from '#tests/helpers/colour-range.ts';
 import { type Declared, requireDeclaredFields } from '#tests/helpers/command-ranges.ts';
 import { requireConstant, requireDefinitions, type StageSources } from '#tests/helpers/cpp-constants.ts';
 import { requireEnumNames } from '#tests/helpers/cpp-text.ts';
 import { ENUM_FIELDS } from '#tests/helpers/stage-sources.ts';
 import { wireFields, wireNames, wireNumbers, wireUnreadable } from '#tests/helpers/wire-fields.ts';
-import type { End } from '#tests/helpers/wire-ranges.ts';
+import { rangeWorded } from '#tests/helpers/wire-ranges.ts';
 
 /**
  * A function of the stage actor and the schema the client writes its command with.
@@ -106,18 +107,6 @@ const worded = (lowest: number, highest: number) => {
 };
 
 /**
- * An end of the client's range as the check words it, an end the client leaves out marked so: the guard's ends are
- * always taken, so such an end differs from the guard's at the same number.
- */
-const endWorded = ({ exclusive, value }: End) => {
-  if (exclusive) {
-    return `${value} (left out)`;
-  }
-
-  return `${value}`;
-};
-
-/**
  * Values as the check lists them.
  */
 const listed = (values: readonly (number | string)[]) => {
@@ -141,12 +130,7 @@ const writtenAt = (path: string) => {
   return Option.match(field, {
     onNone: Function.constant('no field'),
     onSome: ({ range }) => {
-      return Option.match(range, {
-        onNone: Function.constant('any number'),
-        onSome: ({ highest, lowest }) => {
-          return `${endWorded(lowest)} to ${endWorded(highest)}`;
-        },
-      });
+      return rangeWorded(range);
     },
   });
 };
@@ -172,11 +156,12 @@ const declaredAs = (declared: Declared) => {
 };
 
 /**
- * Where the client and the stage's guard differ: a field the guard declares that the client writes otherwise, and a
- * field the client bounds that the guard does not declare, which it would refuse where the stage takes any number.
+ * Where the client and the stage's guard differ: a field the guard declares that the client writes otherwise, a field
+ * the client bounds that the guard does not declare, which it would refuse where the stage takes any number, a node of
+ * the client the check cannot read, and a channel of a colour the guard bounds otherwise than the client.
  */
 export const requireRangeDifferences = (sources: StageSources) => {
-  return Result.map(requireDeclaredFields(sources), (declared) => {
+  return Result.map(Result.all([requireDeclaredFields(sources), requireColourDifferences(sources)]), ([declared, colours]) => {
     const paths = Array.map(declared, ({ path }) => {
       return path;
     });
@@ -201,6 +186,7 @@ export const requireRangeDifferences = (sources: StageSources) => {
         ...Array.map(wireUnreadable(WIRE), ({ path, what }) => {
           return `${path}: the client writes a node the check cannot read (${what})`;
         }),
+        ...colours,
       ],
     };
   });

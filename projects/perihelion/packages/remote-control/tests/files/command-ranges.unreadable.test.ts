@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
+import { layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Result, String } from 'effect';
 
 import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.ts';
@@ -26,7 +27,8 @@ const CONSTANT_FILES = 'Score.h, Backdrop.h, ShowFrame.h, CommandRanges.cpp, Fix
 
 /**
  * Changes of the guard's ranges and the constants they name that the check cannot read, one for each way it reads
- * them: a body, the moving head, a helper's parameter, a text of a path and each way an expression fails.
+ * them: a body, the moving head, a helper's parameter, a text of a path, each way an expression fails, and the bound
+ * of a colour's channels moved out of `RefusalOfColor` or that function renamed.
  */
 const UNREADABLE_RANGES: readonly Unreadable[] = [
   {
@@ -137,6 +139,30 @@ const UNREADABLE_RANGES: readonly Unreadable[] = [
       sought: '300.0 2.0 as one arithmetic expression',
     }),
   },
+  {
+    change: {
+      file: 'guard',
+      from: '!bIsAlpha && (Number < 0.0 || Number > 1.0)',
+      to: '!bIsAlpha && !Ranges.Find(TEXT("Color")).Holds(Number)',
+    },
+    failure: cppUnreadable({
+      file: 'RemoteControlGuard.cpp',
+      found: 'TOptional<FString> RefusalOfColor(…) without it',
+      sought: 'the bound of red, green and blue, !bIsAlpha && (Number < … || Number > …)',
+    }),
+  },
+  {
+    change: {
+      file: 'guard',
+      from: 'TOptional<FString> RefusalOfColor(',
+      to: 'TOptional<FString> RefusalOfColour(',
+    },
+    failure: cppUnreadable({
+      file: 'RemoteControlGuard.cpp',
+      found: 'no TOptional<FString> RefusalOfColor(',
+      sought: 'TOptional<FString> RefusalOfColor( with its body in braces',
+    }),
+  },
 ];
 
 layer(NodeServices.layer)('The drift check against C++ it cannot read', (it) => {
@@ -148,7 +174,7 @@ layer(NodeServices.layer)('The drift check against C++ it cannot read', (it) => 
         return Result.flip(requireRangeDifferences(changed(sources, change)));
       });
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failures,
         Array.map(UNREADABLE_RANGES, ({ failure }) => {
           return Result.succeed(failure);
@@ -181,7 +207,7 @@ layer(NodeServices.layer)('The drift check against C++ it cannot read', (it) => 
         ),
       );
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         [named, unnamed],
         [
           Result.succeed(
@@ -215,7 +241,7 @@ layer(NodeServices.layer)('The drift check against C++ it cannot read', (it) => 
         return String.replace(header, /\};\s*$/u, '');
       });
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         [Result.flip(requireEnumDifferences(renamed)), Result.flip(requireEnumDifferences(unclosed))],
         [
           Result.succeed(

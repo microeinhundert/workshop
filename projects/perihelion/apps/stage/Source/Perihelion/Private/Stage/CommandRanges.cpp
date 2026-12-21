@@ -86,6 +86,17 @@ namespace Perihelion::CommandRanges
 			}
 		}
 
+		/** The channels of a colour under a path: red, green and blue each 0 to 1, and alpha, which the stage ignores, any finite number. */
+		void AddColor(TArray<FDeclared>& Table, const FString& Path)
+		{
+			for (const TCHAR* const Channel : {TEXT(".R"), TEXT(".G"), TEXT(".B")})
+			{
+				Table.Add(Ranged(Path + Channel, 0.0, 1.0));
+			}
+
+			Table.Add(Wrapped(Path + TEXT(".A")));
+		}
+
 		/** The fields of a truss entry under a path, with how many trusses its index counts and the bound of its travel. */
 		void AddTruss(TArray<FDeclared>& Table, const FString& Path, const int32 Count, FDeclared Travel)
 		{
@@ -135,6 +146,12 @@ namespace Perihelion::CommandRanges
 			for (const TCHAR* const Effect : {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets")})
 			{
 				AddEffect(Table, FString::Printf(TEXT("SetShow.Command.Effects.%s"), Effect));
+			}
+
+			for (const TCHAR* const Color :
+				{TEXT("SetShow.Command.Palette.Primary"), TEXT("SetShow.Command.Palette.Secondary"), TEXT("SetShow.Command.Cue.Cue.Gel"), TEXT("SetFixtures.Command.Fixtures[].Parameters.Color"), TEXT("SetLasers.Command.Lasers[].Parameters.Color")})
+			{
+				AddColor(Table, Color);
 			}
 
 			AddHead(Table, TEXT("SetFixtures.Command.Fixtures[]"), Personalities::Profile);

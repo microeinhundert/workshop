@@ -18,7 +18,8 @@ struct PERIHELION_API FPerihelionLaser
 
 	/**
 	 * The projector's index, 0 to 25, its place in `RigLayout::LaserProjectors()`: the low pair, the wing pair and the upper pair, each left before right, then the gap columns' from the audience's
-	 * left, lower before upper. Read only where neither the bank nor the gap is set.
+	 * left, lower before upper. Read only where neither the bank nor the gap is set; Remote Control's guard refuses an entry that gives none of the three, which would program projector 0 by
+	 * this field's default, and one that gives it beside a bank or a gap.
 	 */
 	UPROPERTY()
 	int32 Index = 0;

@@ -82,10 +82,11 @@ layer(NodeServices.layer, {
 
   it.effect('test fails with AutomationReportUnreadable where the engine wrote no report', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(['test']);
+      const { project, result } = yield* runStage(['test']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'AutomationReportUnreadable');
+      assert.strictEqual(failure.message, `The Automation tests left no readable report in ${project}/Saved/Automation/Report: NotFound: FileSystem.readFile (${project}/Saved/Automation/Report/index.json)`);
     });
   });
 
@@ -199,11 +200,11 @@ layer(NodeServices.layer, {
 
   it.effect('mcp fails with McpRecordUnreadable where the client left no record of the call', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(['mcp', '--call', 'list_toolsets']);
+      const { project, result } = yield* runStage(['mcp', '--call', 'list_toolsets']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'McpRecordUnreadable');
-      assert.include(failure.message, 'Saved/Mcp');
+      assert.strictEqual(failure.message, `The MCP client left no readable record of the call in ${project}/Saved/Mcp: NotFound: FileSystem.readFile (${project}/Saved/Mcp/mcp.json)`);
     });
   });
 

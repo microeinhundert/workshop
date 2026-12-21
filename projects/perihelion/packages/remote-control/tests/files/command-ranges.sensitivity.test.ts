@@ -7,7 +7,7 @@ import { stageSources } from '#tests/helpers/stage-sources.ts';
 
 /**
  * Changes of the guard's ranges as a change of the stage would make them: a constant, the moving head's personality, a
- * new field and a range taken away.
+ * new field, a range taken away and a colour's channels bounded otherwise.
  */
 const RANGE_CHANGES: readonly Change[] = [
   { file: 'commandRanges', from: 'FastestTempo = 300.0', to: 'FastestTempo = 400.0' },
@@ -18,6 +18,7 @@ const RANGE_CHANGES: readonly Change[] = [
     to: 'Ranged(TEXT("SetShow.Command.Clock.Pulse"), 0.0, 1.0)); Table.Add(Ranged(TEXT("SetShow.Command.Clock.Swing"), 0.0, 1.0)',
   },
   { file: 'commandRanges', from: 'Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0)', to: 'Wrapped(TEXT("SetShow.Command.Screens.WallLevel"))' },
+  { file: 'guard', from: '(Number < 0.0 || Number > 1.0)', to: '(Number < 0.0 || Number > 2.0)' },
 ];
 
 /**
@@ -30,7 +31,7 @@ const GROWN_APRON: Change = {
 };
 
 layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
-  it.effect('reads a changed constant, personality, field or range of the guard as a difference', () => {
+  it.effect('reads a changed constant, personality, field, range of the guard or bound of a colour as a difference', () => {
     return Effect.gen(function* () {
       const { sources } = yield* stageSources;
 
@@ -51,6 +52,7 @@ layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
         ['SetFixtures.Command.Fixtures[].Parameters.FramingRotation: the stage takes -50 to 50, the client -60 to 60'],
         ['SetShow.Command.Clock.Swing: the stage takes 0 to 1, the client no field'],
         ['SetShow.Command.Screens.WallLevel: the stage takes any number, the client 0 to 1'],
+        ['R of every colour: the stage takes 0 to 2, the client 0 to 1', 'G of every colour: the stage takes 0 to 2, the client 0 to 1', 'B of every colour: the stage takes 0 to 2, the client 0 to 1'],
       ]);
     });
   });

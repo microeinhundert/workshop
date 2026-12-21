@@ -79,14 +79,16 @@ void UPerihelionLasersPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	{
 		InstanceTransforms.Init(Hidden, InstanceCount);
 		InstanceData.Init(0.0f, InstanceCount * LaserBeams::InstanceDataFloats);
+		Lines.SetNum(LaserBeamCount);
 	}
 
 	bool bMoved = false;
 	bool bRelit = false;
+	LaserBeams::LinesOf(Frame, Lines);
 
 	for (int32 Index = 0; Index < LaserBeamCount; ++Index)
 	{
-		const LaserBeams::FBeamLine Line = LaserBeams::LineOf(Frame, Index);
+		const LaserBeams::FBeamLine& Line = Lines[Index];
 		const bool bShows = Line.bIsLit && !Frame.Show.bIsSolo;
 		const FVector Span = Line.End - Line.Start;
 		const FVector PlanAlong = Span.GetSafeNormal();
