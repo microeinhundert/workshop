@@ -1,9 +1,10 @@
+import { atLeast } from '@microeinhundert/perihelion-remote-control';
 import { Effect, Function, Schema, SchemaIssue, SchemaTransformation, Tuple } from 'effect';
 
 /**
  * A count of pixels along one side of a frame: a whole number above zero.
  */
-const Pixels = Schema.Int.check(Schema.isGreaterThan(0));
+const Pixels = Schema.Int.check(atLeast(1));
 
 /**
  * What a refused resolution says, whatever refuses its text ({@link ResolutionText}).

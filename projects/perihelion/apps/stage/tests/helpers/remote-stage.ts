@@ -16,7 +16,7 @@ export const remote = Command.runWith(remoteCommand, {
 
 /**
  * Runs the command line against a Remote Control over HTTP that answers every request with the status and body, and
- * gives what it sent, printed and ended with.
+ * gives what it sent, printed (to the standard output, and as errors) and ended with.
  */
 export const againstStage = Effect.fnUntraced(function* (args: readonly string[], status: number, body: Schema.Json) {
   const fetch = scriptedFetch(() => {
@@ -42,6 +42,7 @@ export const againstStage = Effect.fnUntraced(function* (args: readonly string[]
 
   return {
     bodies,
+    errored: yield* TestConsole.errorLines,
     printed: yield* TestConsole.logLines,
     result,
     urls: Array.map(requests, (request) => {

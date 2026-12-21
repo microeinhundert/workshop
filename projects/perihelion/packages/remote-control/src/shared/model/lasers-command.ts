@@ -2,6 +2,7 @@ import { Predicate, Schema } from 'effect';
 
 import { Degrees, Level } from '#src/shared/model/desk-measures.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
+import { between } from '#src/shared/model/measure-range.ts';
 
 /**
  * How many laser projectors the Rig carries, 0 to 25: the low pair, the wing pair and the upper pair, each left before
@@ -60,12 +61,7 @@ export type LaserParameters = typeof LaserParameters.Type;
  * A laser projector, 0 to 25: the low pair, the wing pair and the upper pair, each left before right, then the gap
  * columns' from the audience's left, lower before upper.
  */
-export const LaserIndex = Schema.Int.check(
-  Schema.isBetween({
-    maximum: LASER_COUNT - 1,
-    minimum: 0,
-  }),
-).pipe(Schema.brand('LaserIndex'));
+export const LaserIndex = Schema.Int.check(between(0, LASER_COUNT - 1)).pipe(Schema.brand('LaserIndex'));
 
 /**
  * A laser projector, 0 to 25.
@@ -75,12 +71,7 @@ export type LaserIndex = typeof LaserIndex.Type;
 /**
  * A gap column, 0 to 9 from the audience's left: its two projectors.
  */
-export const GapColumn = Schema.Int.check(
-  Schema.isBetween({
-    maximum: GAP_COLUMN_COUNT - 1,
-    minimum: 0,
-  }),
-).pipe(Schema.brand('GapColumn'));
+export const GapColumn = Schema.Int.check(between(0, GAP_COLUMN_COUNT - 1)).pipe(Schema.brand('GapColumn'));
 
 /**
  * A gap column, 0 to 9.
@@ -124,7 +115,10 @@ const namingRefusal = (entry: LaserNaming) => {
   const isIndexed = Predicate.isNotUndefined(entry.index);
 
   if (isIndexed && isGrouped) {
-    return 'an index names one projector, so it comes without a bank or a gap';
+    return {
+      issue: 'an index names one projector, so it comes without a bank or a gap',
+      path: ['index'],
+    };
   }
 
   if (isIndexed) {
@@ -132,7 +126,10 @@ const namingRefusal = (entry: LaserNaming) => {
   }
 
   if (!isGrouped) {
-    return 'name the projectors by an index, a bank or a gap column';
+    return {
+      issue: 'name the projectors by an index, a bank or a gap column',
+      path: ['index'],
+    };
   }
 
   return gapRefusal(entry);

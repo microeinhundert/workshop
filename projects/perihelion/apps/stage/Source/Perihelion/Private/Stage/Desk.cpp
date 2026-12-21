@@ -29,13 +29,14 @@ namespace Perihelion
 	{
 		HeadTargets.SetNum(FixtureCount);
 		TargetHeadsAt(Transport.Seconds, HeadTargets);
-		Heads.Settle(HeadTargets);
+		Heads.Settle(HeadTargets, Transport.Seconds);
 	}
 
 	void FDesk::SetTransport(const FPerihelionTransport& Command)
 	{
 		const double Seconds = Wrapped(Command.Seconds);
 		const bool bIsJump = Seconds != Transport.Seconds;
+		bIsFrozen = false;
 		Transport.Seconds = Seconds;
 		Transport.bIsPlaying = Command.bIsPlaying;
 		Transport.Rate = Command.Rate;
@@ -111,8 +112,22 @@ namespace Perihelion
 		++Changes;
 	}
 
+	void FDesk::Freeze()
+	{
+		Transport.bIsPlaying = false;
+		bIsFrozen = true;
+		PreRoll();
+		++Changes;
+	}
+
 	void FDesk::Advance(const double WorldSeconds)
 	{
+		// Frozen, nothing runs: the heads stay where the moment's pre-roll landed them, so a capture reads the same frame however long loading and shaders took.
+		if (bIsFrozen)
+		{
+			return;
+		}
+
 		const double World = FMath::Clamp(WorldSeconds, 0.0, LongestStepSeconds);
 		const bool bIsShowMoving = IsShowMoving();
 		const bool bWereHeadsMoving = bAreHeadsMoving;
@@ -235,6 +250,13 @@ namespace Perihelion
 
 	void FDesk::Retarget()
 	{
+		// Frozen, the heads land on the new targets as a jump to the moment would, which no time between commands changes.
+		if (bIsFrozen)
+		{
+			PreRoll();
+			return;
+		}
+
 		Heads.Run(HeadTargets, SinceStep);
 		SinceStep = 0.0;
 		TargetHeadsAt(Transport.Seconds, HeadTargets);
@@ -248,7 +270,8 @@ namespace Perihelion
 		const double Start = Transport.Seconds - Steps * MechanicsStepSeconds;
 
 		TargetHeadsAt(Wrapped(Start), HeadTargets);
-		Heads.Settle(HeadTargets);
+		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.
+		Heads.Settle(HeadTargets, Start);
 
 		for (int32 Step = 1; Step <= Steps; ++Step)
 		{

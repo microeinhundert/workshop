@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 
 import { Level, TrussHeight, TrussTiltDegrees } from '#src/shared/model/desk-measures.ts';
+import { between } from '#src/shared/model/measure-range.ts';
 
 /**
  * How many motorised Rails hang over the stage, 0 to 6 from the audience's left.
@@ -44,12 +45,7 @@ export type FlownParameters = typeof FlownParameters.Type;
 /**
  * A Rail, 0 to 6 from the audience's left.
  */
-export const RailIndex = Schema.Int.check(
-  Schema.isBetween({
-    maximum: RAIL_COUNT - 1,
-    minimum: 0,
-  }),
-).pipe(Schema.brand('RailIndex'));
+export const RailIndex = Schema.Int.check(between(0, RAIL_COUNT - 1)).pipe(Schema.brand('RailIndex'));
 
 /**
  * A Rail, 0 to 6.
@@ -59,12 +55,7 @@ export type RailIndex = typeof RailIndex.Type;
 /**
  * A Flown batten, 0 to 19 in the Rig's order.
  */
-export const FlownIndex = Schema.Int.check(
-  Schema.isBetween({
-    maximum: FLOWN_BATTEN_COUNT - 1,
-    minimum: 0,
-  }),
-).pipe(Schema.brand('FlownIndex'));
+export const FlownIndex = Schema.Int.check(between(0, FLOWN_BATTEN_COUNT - 1)).pipe(Schema.brand('FlownIndex'));
 
 /**
  * A Flown batten, 0 to 19.

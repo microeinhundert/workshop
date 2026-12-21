@@ -5,6 +5,7 @@ import { Command, Flag } from 'effect/cli';
 import { programmerCommands } from '#src/app/cli/programmer-commands.ts';
 import { getPropertyCommand } from '#src/app/cli/property-commands.ts';
 import { type ConnectionFlags, onStage, printState, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { watchCommand } from '#src/app/cli/watch-command.ts';
 
 /**
@@ -76,11 +77,11 @@ const setView = Effect.fn('setView')(function* ({ webSocket, ...view }: Connecti
 const setViewCommand = Command.make(
   'set-view',
   {
-    pitch: Flag.Finite('pitch').pipe(Flag.withSchema(PitchDegrees), Flag.withDefault(PitchDegrees.make(0)), Flag.withDescription('Tilt added to the View, degrees from -75 to 70; positive looks up')),
+    pitch: schemaFlag(Flag.Finite, 'pitch', PitchDegrees).pipe(Flag.withDefault(PitchDegrees.make(0)), Flag.withDescription('Tilt added to the View, degrees from -75 to 70; positive looks up')),
     view: Flag.Literals('view', StageView.literals).pipe(Flag.withDescription('The View to watch from')),
     webSocket: webSocketFlag,
-    yaw: Flag.Finite('yaw').pipe(Flag.withSchema(Degrees), Flag.withDefault(Degrees.make(0)), Flag.withDescription('Turn added to the View, degrees about the vertical; positive turns left')),
-    zoom: Flag.Finite('zoom').pipe(Flag.withSchema(ViewZoom), Flag.withDefault(ViewZoom.make(1)), Flag.withDescription('The zoom, 1 to 7: it multiplies the focal length, so 2 shows half the height')),
+    yaw: schemaFlag(Flag.Finite, 'yaw', Degrees).pipe(Flag.withDefault(Degrees.make(0)), Flag.withDescription('Turn added to the View, degrees about the vertical; positive turns left')),
+    zoom: schemaFlag(Flag.Finite, 'zoom', ViewZoom).pipe(Flag.withDefault(ViewZoom.make(1)), Flag.withDescription('The zoom, 1 to 7: it multiplies the focal length, so 2 shows half the height')),
   },
   setView,
 ).pipe(Command.withDescription('Show the stage from a View'));
@@ -115,8 +116,8 @@ const setTransportCommand = Command.make(
   'set-transport',
   {
     playing: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Play on from the moment instead of holding it')),
-    rate: Flag.Finite('rate').pipe(Flag.withSchema(Rate), Flag.withDefault(Rate.make(1)), Flag.withDescription('How fast it plays, a multiple of real time, 0 to 8; 1 plays the Score at 128 BPM')),
-    time: Flag.Finite('time').pipe(Flag.withSchema(TransportSeconds), Flag.withMetavar('seconds'), Flag.withDescription('The moment of the Score in seconds; the stage wraps a moment outside 0 to 90 into the loop')),
+    rate: schemaFlag(Flag.Finite, 'rate', Rate).pipe(Flag.withDefault(Rate.make(1)), Flag.withDescription('How fast it plays, a multiple of real time, 0 to 8; 1 plays the Score at 128 BPM')),
+    time: schemaFlag(Flag.Finite, 'time', TransportSeconds).pipe(Flag.withMetavar('seconds'), Flag.withDescription('The moment of the Score in seconds; the stage wraps a moment outside 0 to 90 into the loop')),
     webSocket: webSocketFlag,
   },
   setTransport,

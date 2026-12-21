@@ -1,5 +1,5 @@
-import { assert, describe, it } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
+import { describe, it } from '@effect/vitest';
+import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { Effect, Result, Schema } from 'effect';
 
 import { WireTrusses } from '#src/shared/api/programmer-wire.ts';
@@ -84,6 +84,11 @@ describe('The stage’s wire', () => {
       },
     });
 
-    assert.isTrue(Result.isFailure(bare));
+    assertFailure(
+      Result.mapError(bare, (error) => {
+        return error.message;
+      }),
+      'Expected object\n  at ["Command"]["Clock"]["Act"]',
+    );
   });
 });
