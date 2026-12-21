@@ -72,7 +72,7 @@ layer(NodeServices.layer, {
       const { printed } = yield* againstStage(['get-state'], 200, session.firstState);
 
       assert.deepStrictEqual(printed, [
-        '{"act":0,"beat":6.652388182219608,"controlSource":"playback","fixturesSource":"playback","isPlaying":true,"lasersSource":"playback","pitch":0,"rate":1,"seconds":3.118306960415441,"showSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
+        '{"act":0,"beat":6.619482650756836,"controlSource":"playback","fixturesSource":"playback","isPlaying":true,"lasersSource":"playback","pitch":0,"rate":1,"seconds":3.1028824925422667,"showSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
       ]);
     });
   });
@@ -89,20 +89,30 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('get-property prints a property of the stage’s state, read on the stage actor', () => {
+  it.effect('get-property prints a property of the stage’s state, read on the stage actor, as the documented session read Seconds', () => {
     return Effect.gen(function* () {
-      const read = yield* againstStage(['get-property', '--property', 'View'], 200, {
+      const session = yield* sessionQuotes;
+      const seconds = yield* againstStage(['get-property', '--property', 'Seconds'], 200, session.readSeconds);
+
+      const view = yield* againstStage(['get-property', '--property', 'View'], 200, {
         View: 'Floor',
       });
 
-      assert.deepStrictEqual(read.bodies, [
+      assert.deepStrictEqual(seconds.bodies, [
+        {
+          access: 'READ_ACCESS',
+          objectPath: STAGE_OBJECT_PATH,
+          propertyName: 'Seconds',
+        },
+      ]);
+      assert.deepStrictEqual(view.bodies, [
         {
           access: 'READ_ACCESS',
           objectPath: STAGE_OBJECT_PATH,
           propertyName: 'View',
         },
       ]);
-      assert.deepStrictEqual(read.printed, ['"Floor"']);
+      assert.deepStrictEqual(view.printed, ['31.25', '"Floor"']);
     });
   });
 
@@ -131,17 +141,13 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('fails with RemoteRequestFailed naming the field where the stage refuses one with 403', () => {
+  it.effect('fails with RemoteRequestFailed naming the field where the stage refuses one with 403, as the documented session refused one', () => {
     return Effect.gen(function* () {
-      const reason = 'Command.Zoom is 0.5, outside 1 to 7.';
-
-      const { result } = yield* againstStage(['next-act'], 403, {
-        errorMessage: reason,
-      });
-
+      const session = yield* sessionQuotes;
+      const { result } = yield* againstStage(['set-fixtures', '--id', '3', '--dimmer', '1'], 403, session.fixtureIndexRefused);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure.message, `The stage refused this NextAct: ${reason}`);
+      assert.strictEqual(`${failure._tag}: ${failure.message}`, 'RemoteRequestFailed: The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.');
     });
   });
 

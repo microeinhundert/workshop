@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
 import { Array, Effect, Option, Predicate } from 'effect';
 
+import type { StageRemote } from '#src/shared/api/stage-remote.ts';
 import { RemoteCallRefused, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
@@ -14,6 +15,13 @@ const isRead = (body: Option.Option<unknown>) => {
   return Option.exists(body, (value) => {
     return Predicate.hasProperty(value, 'access') && value.access === 'READ_ACCESS';
   });
+};
+
+/**
+ * Calls `NextAct`, keeping how it ended.
+ */
+const nextActResult = (stageRemote: StageRemote['Service']) => {
+  return Effect.result(stageRemote.nextAct);
 };
 
 describe('Stage remote reads', () => {
@@ -33,14 +41,14 @@ describe('Stage remote reads', () => {
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('GetState', {})]);
       assert.deepStrictEqual(result, {
         act: 0,
-        beat: 6.652388182219608,
+        beat: 6.619482650756836,
         controlSource: 'playback',
         fixturesSource: 'playback',
         isPlaying: true,
         lasersSource: 'playback',
         pitch: 0,
         rate: 1,
-        seconds: 3.118306960415441,
+        seconds: 3.1028824925422667,
         showSource: 'playback',
         tempo: 128,
         trussesSource: 'playback',
@@ -89,50 +97,52 @@ describe('Stage remote reads', () => {
     });
   });
 
-  it.effect('fails with RemoteCommandRefused naming the field where the stage’s guard refuses a field of the command with 403', () => {
+  it.effect('fails with RemoteCommandRefused naming the field where the stage’s guard refuses a field of the command with 403, as the documented session refused one', () => {
     return Effect.gen(function* () {
-      const reason = 'Command.Fixtures[0].Parameters.Pan is 400, outside -270 to 270.';
+      const session = yield* sessionQuotes;
 
       const { result } = yield* againstRemote(
         (stageRemote) => {
           return Effect.result(stageRemote.nextAct);
         },
         () => {
-          return answered(403, {
-            errorMessage: reason,
-          });
+          return answered(403, session.fixtureIndexRefused);
         },
       );
 
       assertFailure(
         result,
         RemoteCommandRefused.make({
-          field: 'Command.Fixtures[0].Parameters.Pan',
-          message: `The stage refused this NextAct: ${reason}`,
+          field: 'Command.Fixtures[1].Index',
+          message: 'The stage refused this NextAct: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
         }),
       );
     });
   });
 
-  it.effect('fails with RemoteCallRefused where the guard refuses with 403 for a reason other than a field', () => {
+  it.effect('fails with RemoteCallRefused where the guard refuses with 403 for a reason other than a field, as the documented session refused a function and a read', () => {
     return Effect.gen(function* () {
-      const reason = `Foo on ${STAGE} is not a function of the stage actor; only the stage actor's own functions are called.`;
+      const session = yield* sessionQuotes;
 
-      const { result } = yield* againstRemote(
-        (stageRemote) => {
-          return Effect.result(stageRemote.nextAct);
-        },
-        () => {
-          return answered(403, {
-            errorMessage: reason,
-          });
-        },
-      );
+      const destroy = yield* againstRemote(nextActResult, () => {
+        return answered(403, session.functionRefused);
+      });
+
+      const hidden = yield* againstRemote(nextActResult, () => {
+        return answered(403, session.propertyRefused);
+      });
 
       assertFailure(
-        result,
+        destroy.result,
         RemoteCallRefused.make({
-          message: `Remote Control refused NextAct with 403: ${reason}`,
+          message: `Remote Control refused NextAct with 403: K2_DestroyActor on ${STAGE} is not a function of the stage actor; only the stage actor's own functions are called.`,
+          status: 403,
+        }),
+      );
+      assertFailure(
+        hidden.result,
+        RemoteCallRefused.make({
+          message: `Remote Control refused NextAct with 403: bHidden of ${STAGE} is not the stage's state: only the stage actor's Seconds, View and ControlSource are read.`,
           status: 403,
         }),
       );
@@ -207,7 +217,7 @@ describe('Stage remote reads', () => {
           propertyName: 'Seconds',
         },
       ]);
-      assert.strictEqual(result, 16.25);
+      assert.strictEqual(result, 31.25);
     });
   });
 

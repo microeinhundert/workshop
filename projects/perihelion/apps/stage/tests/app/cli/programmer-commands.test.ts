@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { readJson, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
+import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
 import { Array, Effect } from 'effect';
 
 import { againstStage } from '#tests/helpers/remote-stage.ts';
@@ -9,17 +9,14 @@ import { againstStage } from '#tests/helpers/remote-stage.ts';
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Programmer commands', (it) => {
-  it.effect('set-fixtures programs one of a group and one by its id, each as its entry of the documented session', () => {
+  it.effect('set-fixtures programs one of a group as the documented session did, and one by its id', () => {
     return Effect.gen(function* () {
-      const ofGroup = yield* againstStage(['set-fixtures', '--group', 'rails', '--index', '3', '--pan', '30', '--tilt', '45', '--dimmer', '1', '--zoom', '12'], 200, {});
+      const session = yield* sessionQuotes;
+      const ofGroup = yield* againstStage(['set-fixtures', '--group', 'rails', '--index', '3', '--pan', '30', '--tilt', '45', '--dimmer', '1'], 200, {});
       const byId = yield* againstStage(['set-fixtures', '--id', '7', '--shutter', '0'], 200, {});
-
-      // The session's two entries of SetFixtures, one call each.
-      const railEntry = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Index": {"Index": 3}, "Parameters": {"Pan": {"Pan": 30}, "Tilt": {"Tilt": 45}, "Dimmer": {"Dimmer": 1}, "Zoom": {"Zoom": 12}}}]}}');
-
       const idEntry = yield* readJson('{"Command": {"Fixtures": [{"Id": {"Id": 7}, "Parameters": {"Shutter": {"Shutter": 0}}}]}}');
 
-      assert.deepStrictEqual(ofGroup.bodies, [stageCallOf('SetFixtures', railEntry)]);
+      assert.deepStrictEqual(ofGroup.bodies, [stageCallOf('SetFixtures', session.setFixtures)]);
       assert.deepStrictEqual(byId.bodies, [stageCallOf('SetFixtures', idEntry)]);
       assert.deepStrictEqual(byId.printed, ['programmed the Fixtures', 'programmed the Fixtures']);
     });

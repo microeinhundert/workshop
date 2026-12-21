@@ -3,9 +3,9 @@ import { Array, Effect, Schema } from 'effect';
 
 import { Degrees, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 import { FixtureId, FixtureIndex } from '#src/shared/model/fixtures-command.ts';
-import { BeamDegrees, PanDegrees, TiltDegrees } from '#src/shared/model/head-measures.ts';
+import { PanDegrees, TiltDegrees } from '#src/shared/model/head-measures.ts';
 import { LaserIndex } from '#src/shared/model/lasers-command.ts';
-import { ActIndex, Rate, Seconds, ShowSeconds, TransportSeconds } from '#src/shared/model/show-measures.ts';
+import { ActIndex, Rate, TransportSeconds } from '#src/shared/model/show-measures.ts';
 import { RailIndex } from '#src/shared/model/trusses-command.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
@@ -36,12 +36,6 @@ describe('Stage remote commands', () => {
             clock: {
               act: ActIndex.make(4),
             },
-            effects: {
-              flames: {
-                durationSeconds: Seconds.make(1.9),
-                startSeconds: ShowSeconds.make(61),
-              },
-            },
             palette: {
               primary: {
                 blue: Level.make(0.05),
@@ -59,13 +53,6 @@ describe('Stage remote commands', () => {
                   dimmer: Level.make(1),
                   pan: PanDegrees.make(30),
                   tilt: TiltDegrees.make(45),
-                  zoom: BeamDegrees.make(12),
-                },
-              },
-              {
-                id: FixtureId.make(7),
-                parameters: {
-                  shutter: Level.make(0),
                 },
               },
             ],
