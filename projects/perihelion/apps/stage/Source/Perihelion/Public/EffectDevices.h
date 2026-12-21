@@ -70,8 +70,18 @@ namespace Perihelion::EffectDevices
 	 * - Flame height "approximately" 4 m on the gas bottle and 6 m in big-flame mode, one DMX address as the safety channel (enabled between 40 % and 60 %), one for the flame and one for the big
 	 *   flame (MagicFX Stage Flame manual, v1.0, "DMX settings" and the flame-height table).
 	 * - The flame dies shortly after the valves close (SpecialFX Australia's G-Flame data sheet); a desk fires shots of 0.1 to 1 s (Finale 3D's G-Flame and Flamaniac firing data).
-	 * The soot's temperature and emissivity are those of a luminous hydrocarbon diffusion flame (about 1,650 K, an emissivity near one half for a column a metre thick); the column's diameter is
-	 * read from footage of the class. The light it throws is its glowing surface's: `FlameAt`.
+	 * The soot's temperature is that of a luminous hydrocarbon diffusion flame (about 1,650 K); the column's diameter is read from footage of the class.
+	 *
+	 * The light a flame throws is bounded by the heat it releases, which its height gives. Worked by hand for the 4 m flame:
+	 * - Heat. Heskestad's flame height, L = 0.235 Q^(2/5) − 1.02 D (L and the nozzle's D in metres, Q in kW), gives Q = ((4 + 1.02 × 0.05) / 0.235)^(5/2) ≈ 1,234 kW for a 5 cm nozzle:
+	 *   26.6 g of propane a second at its 46.35 MJ/kg. The maker's count agrees: "more than 1,000 flames" from a 5 kg bottle (Leisuretec's MagicFX Stage Flame listing) is 5 g or less a short shot,
+	 *   0.19 s at 26.6 g/s. The 6 m big flame releases about 3.4 MW.
+	 * - Radiation. A sooty propane flame radiates about a quarter of its heat (the radiant fraction of large propane fires, 0.2 to 0.3), 308 kW for the 4 m flame, nearly all of it infrared.
+	 * - Light. Soot glowing at 1,650 K turns its radiated power into light at π L(T) / σT⁴ = 0.255 lm/W (`BlackBodyLuminance`; σ is Stefan–Boltzmann's constant), so the flame throws
+	 *   308 kW × 0.255 lm/W ≈ 79,000 lm, the output of one and a half 50,000 lm moving heads; the big flame about 214,000 lm.
+	 * - Luminance. Spread over the column's surface (π × 0.8 m × 4 m), that light is a mean luminance of about 2,500 cd/m², some 32 times a white surface at the show's exposure (EV100 6,
+	 *   77 cd/m²): the column's apparent emissivity, 0.073 (`FlameEmissivity`), far below the 0.5 an opaque column a metre thick would have, since the soot is in a thin, broken sheet.
+	 * A column glowing at an emissivity of 0.5 over its whole surface would throw 538,000 lm and radiate 2.1 MW, more than the 1.2 MW its fuel releases.
 	 */
 	struct FFlameUnitPersonality
 	{
@@ -98,8 +108,14 @@ namespace Perihelion::EffectDevices
 		double SootKelvin = 0.0;
 		double TipKelvin = 0.0;
 
-		/** The soot's emissivity through the column. */
-		double Emissivity = 0.0;
+		/** The share of the flame's heat it radiates, light and infrared together. */
+		double RadiantFraction = 0.0;
+
+		/** The burner's nozzle, metres across. */
+		double NozzleDiameterMetres = 0.0;
+
+		/** The heat a gram of the fuel releases as it burns, joules: propane's lower heating value. */
+		double FuelJoulesPerGram = 0.0;
 
 		/** The luminance of the blue, premixed foot just over the nozzle, candela per square metre. */
 		double FootLuminance = 0.0;
@@ -122,7 +138,9 @@ namespace Perihelion::EffectDevices
 		.MinimumBurnSeconds = 0.1,
 		.SootKelvin = 1650.0,
 		.TipKelvin = 1250.0,
-		.Emissivity = 0.5,
+		.RadiantFraction = 0.25,
+		.NozzleDiameterMetres = 0.05,
+		.FuelJoulesPerGram = 46.35e3,
 		.FootLuminance = 400.0,
 		.ShimmerSeconds = 1.2,
 		.OutletHeightMetres = 0.21,
@@ -203,12 +221,18 @@ namespace Perihelion::EffectDevices
 		/** Its height above the outlet, metres. */
 		double HeightMetres = 0.0;
 
-		/** The luminous flux its glowing body throws, lumens. */
+		/** The luminous flux its glowing body throws, lumens: the share of its heat it radiates, as light at the soot's temperature. */
 		double LuminousFlux = 0.0;
 	};
 
 	/** A flame unit's flame at its shot's moment: it rises over `RiseSeconds`, stands while the valve is open (at least `MinimumBurnSeconds`), and dies over `DieSeconds`. */
 	PERIHELION_API FFlameBurn FlameAt(const FFlameUnitState& Unit);
+
+	/** The propane a flame unit burns a second for its flame to stand at a height, grams: Heskestad's flame height solved for the heat it releases. */
+	PERIHELION_API double FuelGramsPerSecond(double HeightMetres);
+
+	/** The apparent emissivity of a flame's column standing at a height: its radiated heat over what a black column of its size would radiate at the soot's temperature. */
+	PERIHELION_API double FlameEmissivity(double HeightMetres);
 
 	/** The speed a flame unit's gas leaves the burner at for its flame to stand at a height, metres a second. */
 	PERIHELION_API double FlameSpeedFor(double HeightMetres);

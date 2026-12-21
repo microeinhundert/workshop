@@ -10,6 +10,9 @@ namespace Perihelion::EffectDevices
 		/** Gravity, metres a second squared. */
 		constexpr double Gravity = 9.81;
 
+		/** Stefan–Boltzmann's constant, watts a square metre per kelvin to the fourth. */
+		constexpr double StefanBoltzmann = 5.670374419e-8;
+
 		/** How long a built-in show's shot keeps each valve open, seconds. */
 		constexpr double BlastSeconds = 2.0;
 		constexpr double FlameShotSeconds = 0.55;
@@ -58,6 +61,19 @@ namespace Perihelion::EffectDevices
 		{
 			const double X = FMath::Clamp(Share, 0.0, 1.0);
 			return X * X * (3.0 - 2.0 * X);
+		}
+
+		/** The heat a flame standing at a height releases, watts: Heskestad's flame height, L = 0.235 Q^(2/5) − 1.02 D (metres, Q in kilowatts), solved for Q. */
+		double HeatWatts(const double HeightMetres)
+		{
+			return 1000.0 * FMath::Pow((HeightMetres + 1.02 * FlameUnit.NozzleDiameterMetres) / 0.235, 2.5);
+		}
+
+		/** The light the soot's radiation carries, lumens a watt: a black body's luminous exitance over its radiant exitance at the soot's temperature, worked out once. */
+		double SootEfficacy()
+		{
+			static const double Efficacy = UE_DOUBLE_PI * BlackBodyLuminance(FlameUnit.SootKelvin) / (StefanBoltzmann * FMath::Pow(FlameUnit.SootKelvin, 4.0));
+			return Efficacy;
 		}
 
 		/** How long a flame unit's valve keeps its gas on: the shot, but never less than the valve's shortest flame. */
@@ -127,13 +143,21 @@ namespace Perihelion::EffectDevices
 		const double Since = Shot.SinceFiredSeconds;
 		const double Rise = Ease(FMath::Min(Since, Burn) / FlameUnit.RiseSeconds);
 		const double Level = Since <= Burn ? Rise : Rise * (1.0 - Ease((Since - Burn) / FlameUnit.DieSeconds));
-		const double Height = Level * (Unit.bIsBigFlame ? FlameUnit.BigFlameHeightMetres : FlameUnit.HeightMetres);
-		const double Surface = UE_DOUBLE_PI * FlameUnit.DiameterMetres * Height;
+		const double FullHeight = Unit.bIsBigFlame ? FlameUnit.BigFlameHeightMetres : FlameUnit.HeightMetres;
 
-		// Planck's integral costs a few hundred exponentials: the soot's luminance is worked out once.
-		static const double Luminance = FlameUnit.Emissivity * BlackBodyLuminance(FlameUnit.SootKelvin);
+		// The flame burns its full fuel while it stands; rising and dying, its light follows its height.
+		return FFlameBurn{.Level = Level, .HeightMetres = Level * FullHeight, .LuminousFlux = Level * FlameUnit.RadiantFraction * HeatWatts(FullHeight) * SootEfficacy()};
+	}
 
-		return FFlameBurn{.Level = Level, .HeightMetres = Height, .LuminousFlux = UE_DOUBLE_PI * Luminance * Surface};
+	double FuelGramsPerSecond(const double HeightMetres)
+	{
+		return HeatWatts(HeightMetres) / FlameUnit.FuelJoulesPerGram;
+	}
+
+	double FlameEmissivity(const double HeightMetres)
+	{
+		const double Surface = UE_DOUBLE_PI * FlameUnit.DiameterMetres * HeightMetres;
+		return FlameUnit.RadiantFraction * HeatWatts(HeightMetres) / (StefanBoltzmann * FMath::Pow(FlameUnit.SootKelvin, 4.0) * Surface);
 	}
 
 	double FlameSpeedFor(const double HeightMetres)
