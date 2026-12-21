@@ -82,6 +82,13 @@ void FPropsLayoutSpec::Define()
 			TestPlace(TEXT("The last jet"), PyroJets().Last(), FVector(25.2, 1.63, 5.3));
 		});
 
+		It(TEXT("stands every pyro jet on the deck"), [this]() {
+			for (const FVector& Jet : PyroJets())
+			{
+				TestEqual(FString::Printf(TEXT("The foot of the jet at x %.2f"), Jet.X), Jet.Y - PyroJetHeight / 2.0, VenueLayout::DeckTop, Millimetre);
+			}
+		});
+
 		It(TEXT("steps the risers back and up in three tiers"), [this]() {
 			const TArray<FRiserTier> Tiers = RiserTiers();
 			TestEqual(TEXT("Tiers"), Tiers.Num(), 3);
