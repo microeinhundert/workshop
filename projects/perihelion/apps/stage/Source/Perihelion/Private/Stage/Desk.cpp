@@ -1,5 +1,9 @@
 #include "Stage/Desk.h"
 
+#include "Algo/AnyOf.h"
+
+#include "LaserBeams.h"
+
 namespace Perihelion
 {
 	namespace
@@ -91,6 +95,7 @@ namespace Perihelion
 	void FDesk::SetLasers(const FPerihelionLasers& Command)
 	{
 		Programmer.Program(Command);
+		RelightLasers();
 		++Changes;
 	}
 
@@ -148,7 +153,8 @@ namespace Perihelion
 			TargetHeadsAt(bIsShowMoving ? Wrapped(Transport.Seconds - SinceStep) : Transport.Seconds, HeadTargets);
 		}
 
-		if (!bIsShowMoving && World > 0.0 && (bWereHeadsMoving || bAreHeadsMoving))
+		// Held by the desk, the devices run on: a moving or strobing head, and a lit laser's scanners, change what the stage shows.
+		if (!bIsShowMoving && World > 0.0 && (bWereHeadsMoving || bAreHeadsMoving || bAreLasersLit))
 		{
 			++Changes;
 		}
@@ -185,6 +191,7 @@ namespace Perihelion
 		}
 
 		Heads.Show(MakeArrayView(Shown.Fixtures.GetData(), FixtureCount), SinceStep);
+		Shown.DeviceSeconds = Heads.ClockAt(SinceStep);
 
 		return Shown;
 	}
@@ -262,6 +269,15 @@ namespace Perihelion
 		TargetHeadsAt(Transport.Seconds, HeadTargets);
 		// A run of no time moves nothing and says whether any head has somewhere to go.
 		bAreHeadsMoving = Heads.Run(HeadTargets, 0.0);
+		RelightLasers();
+	}
+
+	void FDesk::RelightLasers()
+	{
+		const FShowFrame Asked = Targets();
+		bAreLasersLit = Algo::AnyOf(Asked.Lasers, [](const FLaserState& Laser) {
+			return Laser.Level >= LaserBeams::DarkLevel;
+		});
 	}
 
 	void FDesk::PreRoll()
@@ -281,5 +297,6 @@ namespace Perihelion
 
 		SinceStep = 0.0;
 		bAreHeadsMoving = Heads.Run(HeadTargets, 0.0);
+		RelightLasers();
 	}
 }

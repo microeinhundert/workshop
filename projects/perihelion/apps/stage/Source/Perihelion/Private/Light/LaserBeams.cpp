@@ -168,7 +168,7 @@ namespace Perihelion::LaserBeams
 				}
 
 				const FLinearColor Peak = Drawn * static_cast<float>(Beam.Level);
-				const double Exposed = ExposedSeconds(Phase + Starts[Ray], Dwell, Scan.PassSeconds, Frame.Show.Clock.Seconds);
+				const double Exposed = ExposedSeconds(Phase + Starts[Ray], Dwell, Scan.PassSeconds, Frame.DeviceSeconds);
 				Line.Flux = Peak * static_cast<float>(Exposed / ExposureSeconds);
 				Line.MeanFlux = Peak * static_cast<float>(Scan.OnShare / Scan.Drawn);
 				Line.bIsLit = Exposed > 0.0;

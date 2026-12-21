@@ -628,6 +628,12 @@ namespace Perihelion
 		/** The show's state beside the rig. */
 		FShowState Show;
 
+		/**
+		 * The rig's devices' own clock, seconds: the show's moment at a jump, running with the show while it plays and with the world's time while the desk holds, as a real rig's devices run
+		 * on with their timecode stopped, and still in a capture's hold (`FDesk::Freeze`). What a device does on its own while the show stands (a laser's scanners) runs on it.
+		 */
+		double DeviceSeconds = 0.0;
+
 		/** The rails, from x = -30 m (the audience's left) to x = 30 m. */
 		TStaticArray<FTrussState, RailCount> Rails;
 

@@ -14,8 +14,8 @@
  *
  * Every ray is a hair-thin line from its projector's aperture to the first surface of the hall it meets (the floor and its rake, the stage deck, the side walls, the ceiling, the back wall or the
  * upstage end), seen by the light the haze scatters out of it toward the camera, with a hot spot where it lands. The projector draws only within its scan field and blanks every ray its safety
- * zone masks: one that would cross the audience less than the clearance over the floor. Positions are metres in the stage plan's frame, angles degrees, time the show's seconds: the scanners run
- * on the show's clock, so a held moment shows the same rays in every world.
+ * zone masks: one that would cross the audience less than the clearance over the floor. Positions are metres in the stage plan's frame, angles degrees, time seconds: the scanners run
+ * on the rig's devices' clock (`FShowFrame::DeviceSeconds`), so they flicker on while the desk holds and a capture's frozen moment shows the same rays in every world.
  */
 namespace Perihelion::LaserBeams
 {

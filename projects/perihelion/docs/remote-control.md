@@ -67,6 +67,8 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 | `bIsPlaying` | bool   | whether it plays on from there                                                         | true    |
 | `Rate`       | number | a multiple of real time, 0 to 8: 1 is the Score's 128 BPM, 120/128 plays it at 120 BPM | 1       |
 
+Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while the rig's devices run on in real time, as a real rig keeps strobing, spinning and scanning with its timecode stopped: a head finishes its move and keeps flashing, a gobo keeps turning, a laser's fan keeps flickering. A capture's hold (`-PerihelionPaused`, [below](#the-command-line)) is another state, which no command enters: there every device stands with the moment, so a capture of one moment is the same picture every time; `SetTransport` ends it.
+
 ### NextAct
 
 `Command`: `FPerihelionNextAct`, empty (`{}`). Jumps to 1.25 s into the next Act (after the last, the first), playing or held as before.
@@ -145,7 +147,7 @@ The parameters are a moving head's channels, the targets its mechanics move to: 
 | `Framing`             | list   | at most 4 blades, the first the top, clockwise: each `{"Insertion": {"Insertion": 0 to 1}, "Angle": {"Angle": −30 to 30}}`                   |
 | `FramingRotation`     | number | the framing module's rotation, degrees, −60 to 60                                                                                            |
 
-The stage also draws three values of each head that its mechanics report and no command sets, which `GetState` does not answer: where the animation wheel has turned (degrees, 0 up to 360), how far the prism's arm has swung in (0 to 1; `Prism` names the prism once the arm is half in) and the strobe's clock (seconds, while the shutter strobes, else 0), which runs on while the transport holds, as a real head keeps flashing.
+The stage also draws three values of each head that its mechanics report and no command sets, which `GetState` does not answer: where the animation wheel has turned (degrees, 0 up to 360), how far the prism's arm has swung in (0 to 1; `Prism` names the prism once the arm is half in) and the strobe's clock (seconds, while the shutter strobes, else 0), which runs on while the desk holds the transport, as a real head keeps flashing, and stands in a capture's hold.
 
 | `Group`       | Fixtures                                                                                                                                         | Ids        |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
@@ -244,7 +246,7 @@ A WebSocket client of `127.0.0.1:30020` subscribes to the stage's state with `{"
 
 ## Command line
 
-A run holds a View and moment from the start, so a capture shows the same picture every time: `-PerihelionView=<View>` (its name, or in kebab case, `in-crowd`), `-PerihelionTime=<seconds>` and `-PerihelionPaused`. A value the stage cannot read is logged (`LogPerihelionStage`) and ignored.
+A run holds a View and moment from the start, so a capture shows the same picture every time: `-PerihelionView=<View>` (its name, or in kebab case, `in-crowd`), `-PerihelionTime=<seconds>` and `-PerihelionPaused`. A value the stage cannot read is logged (`LogPerihelionStage`) and ignored. `-PerihelionPaused` is a capture's hold, not a desk's: it freezes the moment with every device in it (`FDesk::Freeze`), so a strobe stands at its phase at that moment, a gobo and the animation wheel at the angle they reach there and a laser's scanners on the rays they pass then, however long the engine takes to load before the frame is written; a command lands the heads as a jump to the moment would, and `SetTransport` ends the freeze.
 
 ## A session with the stage
 

@@ -22,7 +22,7 @@ class UPerihelionLasersPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	/** Reads `Lasers`, `LaserBeams`, `Show.Clock.Seconds` (the scanners' clock) and `Show.bIsSolo`. */
+	/** Reads `Lasers`, `LaserBeams`, `DeviceSeconds` (the scanners' clock) and `Show.bIsSolo`. */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 protected:

@@ -70,6 +70,12 @@ public:
 	/** The stage actor's object path, which every Remote Control call names: `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`. */
 	static FString ObjectPath();
 
+	/**
+	 * Holds the transport's moment frozen, as a capture holds it (`Perihelion::FDesk::Freeze`): the rig's devices stand with it, however long the world runs. The command line's
+	 * `-PerihelionPaused` calls it at play; it is no function of Remote Control's, whose `SetTransport` ends it.
+	 */
+	void Freeze();
+
 	/** Moves the transport to a moment and sets whether and how fast it plays. */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetTransport(const FPerihelionTransport& Command);

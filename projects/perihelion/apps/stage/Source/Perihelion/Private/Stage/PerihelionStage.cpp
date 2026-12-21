@@ -139,7 +139,7 @@ void APerihelionStage::BeginPlay()
 	// The command line's hold is a capture's: the moment frozen, every device with it, however long the engine takes to load and compile before the frame is written.
 	if (Switches.bIsPaused)
 	{
-		Desk->Freeze();
+		Freeze();
 	}
 
 	FPerihelionViewCommand ViewCommand;
@@ -224,6 +224,11 @@ FString APerihelionStage::ObjectPath()
 	const FString Map = StageAssets::MapPath;
 
 	return FString::Printf(TEXT("%s.%s:PersistentLevel.%s"), *Map, *FPackageName::GetShortName(Map), ActorName);
+}
+
+void APerihelionStage::Freeze()
+{
+	Desk->Freeze();
 }
 
 void APerihelionStage::SetTransport(const FPerihelionTransport& Command)

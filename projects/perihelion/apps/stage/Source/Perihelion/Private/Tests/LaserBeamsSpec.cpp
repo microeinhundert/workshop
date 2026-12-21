@@ -8,6 +8,7 @@
 #include "PerihelionStage.h"
 #include "RigLayout.h"
 #include "Score.h"
+#include "Stage/Desk.h"
 #include "StagePart.h"
 #include "StageSpace.h"
 #include "VenueLayout.h"
@@ -83,6 +84,7 @@ static Perihelion::FShowFrame Fan(const Perihelion::FLaserProjector& Projector, 
 
 	FShowFrame Frame;
 	Frame.Show.Clock.Seconds = 20.0;
+	Frame.DeviceSeconds = 20.0;
 	Frame.Lasers[Projector.Index].Color = FLinearColor::Green;
 	Frame.Lasers[Projector.Index].Level = 1.0;
 
@@ -304,7 +306,7 @@ void FLaserBeamsSpec::Define()
 
 			for (int32 Moment = 0; Moment < Moments; ++Moment)
 			{
-				Many.Show.Clock.Seconds = 20.0 + Moment * 0.0031;
+				Many.DeviceSeconds = 20.0 + Moment * 0.0031;
 				int32 Shown = 0;
 
 				for (int32 Ray = 0; Ray < Projector.Beams; ++Ray)
@@ -410,6 +412,47 @@ void FLaserBeamsSpec::Define()
 	});
 
 	Describe(TEXT("A held moment"), [this]() {
+		It(TEXT("runs its scanners on the devices' clock, so a fan flickers on while the desk holds the show"), [this]() {
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[0];
+			const FShowFrame Many = Fan(Projector, Projector.Beams, 1.5);
+			FShowFrame Later = Many;
+			Later.DeviceSeconds += 0.0031;
+			FShowFrame OtherShow = Many;
+			OtherShow.Show.Clock.Seconds += 0.0031;
+			int32 ChangedWithDevices = 0;
+			int32 ChangedWithShow = 0;
+
+			for (int32 Ray = 0; Ray < Projector.Beams; ++Ray)
+			{
+				const LaserBeams::FBeamLine Line = LaserBeams::LineOf(Many, Projector.FirstBeam + Ray);
+				ChangedWithDevices += Line.Flux == LaserBeams::LineOf(Later, Projector.FirstBeam + Ray).Flux ? 0 : 1;
+				ChangedWithShow += Line.Flux == LaserBeams::LineOf(OtherShow, Projector.FirstBeam + Ray).Flux ? 0 : 1;
+			}
+
+			TestTrue(TEXT("Rays the devices' clock changes"), ChangedWithDevices > 0);
+			TestEqual(TEXT("Rays the show's clock alone changes"), ChangedWithShow, 0);
+
+			// The desk holds 50.5 s, in act 3, whose lasers are lit, and every head comes to rest; the scanners still change what the stage shows.
+			FDesk Desk;
+			FPerihelionTransport Transport;
+			Transport.Seconds = 50.5;
+			Transport.bIsPlaying = false;
+			Desk.SetTransport(Transport);
+
+			for (int32 Frame = 0; Frame < 600; ++Frame)
+			{
+				Desk.Advance(1.0 / 60.0);
+			}
+
+			const double Before = Desk.Frame().DeviceSeconds;
+			const uint64 Revision = Desk.Revision();
+			Desk.Advance(1.0 / 60.0);
+
+			TestNearlyEqual(TEXT("The devices' clock ran on with the world's time"), Desk.Frame().DeviceSeconds - Before, 1.0 / 60.0, 1e-9);
+			TestTrue(TEXT("The desk shows something new while it holds lit lasers"), Desk.Revision() > Revision);
+			TestEqual(TEXT("The transport held"), Desk.Seconds(), 50.5);
+		});
+
 		It(TEXT("lays the same beams in two worlds, whatever frames led each there (#2423)"), [this]() {
 			TPair<TArray<FTransform>, TArray<float>> Runs[2];
 
@@ -433,6 +476,8 @@ void FLaserBeamsSpec::Define()
 				Transport.Seconds = 41.75;
 				Transport.bIsPlaying = false;
 				Shown->SetTransport(Transport);
+				// A capture's hold, which freezes the scanners with the moment.
+				Shown->Freeze();
 
 				for (int32 Frame = 0; Frame < (Run == 0 ? 10 : 37); ++Frame)
 				{
