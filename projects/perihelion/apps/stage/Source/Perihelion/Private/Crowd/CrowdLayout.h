@@ -28,6 +28,25 @@ namespace Perihelion::CrowdLayout
 	/** Where on the floor plan the crowd looks when it watches the show: between the booth and the LED wall, on the centre line. */
 	inline constexpr double StageFocusZ = -8.0;
 
+	/** The bounds of the albedos the crowd wears, linear sRGB: what a real person's skin and clothes reflect, so the hall's light falls on them as on people. */
+	namespace Albedo
+	{
+		/**
+		 * The ColorChecker's two skin patches, whose pigments were matched to the reflectance of real skin, dark and light (sRGB 115, 82, 68 and 194, 150, 130), and the ends of the crowd's skin
+		 * tones beyond them: the deepest about half the dark patch, the fairest a tenth over the light one. Skin reflects red the most and blue the least at every tone.
+		 */
+		inline constexpr FLinearColor DarkestSkin(0.077f, 0.038f, 0.026f);
+		inline constexpr FLinearColor DarkSkin(0.171f, 0.084f, 0.058f);
+		inline constexpr FLinearColor LightSkin(0.539f, 0.305f, 0.223f);
+		inline constexpr FLinearColor LightestSkin(0.593f, 0.336f, 0.245f);
+
+		/** The most a fabric or hair reflects in any channel: a fresh white cotton, before the wear and dust of a night on the floor. */
+		inline constexpr float ClothMaximum = 0.8f;
+
+		/** The least a dyed fabric reflects in its weakest channel, as a share of its strongest: no dye is a pure primary, and the ColorChecker's red and yellow patches keep about a twentieth. */
+		inline constexpr float MinimumChroma = 0.06f;
+	}
+
 	/** An area kept free of people, a rectangle on the floor. */
 	struct FClearing
 	{

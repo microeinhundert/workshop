@@ -90,6 +90,7 @@ void FCrowdLayoutSpec::Define()
 	});
 
 	Describe(TEXT("The crowd's structure"), [this]() {
+		// The design sheet's densities: at least 2.5 a square metre behind the barrier, at most 1.5 at the back, four fifths of the study's grid.
 		It(TEXT("packs the barrier and thins toward the back"), [this]() {
 			const double AtBarrier = DensityIn(-15.0, 15.0, 6.8, 11.0);
 			const double Middle = DensityIn(-15.0, 15.0, 30.0, 40.0);
@@ -194,8 +195,46 @@ void FCrowdLayoutSpec::Define()
 				Saturated += Hsv.G > 0.65f && Hsv.B > 0.35f ? 1 : 0;
 			}
 
+			// The design sheet's shares: at least two fifths dark, between a twentieth and a tenth vivid.
 			TestTrue(FString::Printf(TEXT("%d dark tops, at least 40%%"), Dark), Dark >= 0.4 * Crowd.Num());
-			TestTrue(FString::Printf(TEXT("%d saturated tops, at most 10%%"), Saturated), Saturated <= 0.1 * Crowd.Num());
+			TestTrue(FString::Printf(TEXT("%d saturated tops, from 5%% to 10%%"), Saturated), Saturated >= 0.05 * Crowd.Num() && Saturated <= 0.1 * Crowd.Num());
+		});
+
+		It(TEXT("gives everyone a real person's skin, from the measured darkest to the fairest, red over green over blue"), [this]() {
+			for (const FPerson& Person : Crowd)
+			{
+				const float Red = Person.Look[static_cast<int32>(EPerihelionCrowdLook::SkinRed)];
+				const float Green = Person.Look[static_cast<int32>(EPerihelionCrowdLook::SkinGreen)];
+				const float Blue = Person.Look[static_cast<int32>(EPerihelionCrowdLook::SkinBlue)];
+				const bool bIsInRange = Red >= Albedo::DarkestSkin.R - 1e-4f && Red <= Albedo::LightestSkin.R + 1e-4f && Green >= Albedo::DarkestSkin.G - 1e-4f && Green <= Albedo::LightestSkin.G + 1e-4f && Blue >= Albedo::DarkestSkin.B - 1e-4f &&
+										Blue <= Albedo::LightestSkin.B + 1e-4f;
+
+				if (!bIsInRange || Red <= Green || Green <= Blue)
+				{
+					AddError(FString::Printf(TEXT("A skin of %.3f, %.3f, %.3f"), Red, Green, Blue));
+
+					return;
+				}
+			}
+		});
+
+		It(TEXT("dresses everyone in real fabrics and hair: none brighter than white cotton, none a pure primary"), [this]() {
+			for (const FPerson& Person : Crowd)
+			{
+				for (const EPerihelionCrowdLook First : {EPerihelionCrowdLook::HairRed, EPerihelionCrowdLook::TopRed, EPerihelionCrowdLook::BottomRed})
+				{
+					const int32 Index = static_cast<int32>(First);
+					const float Strongest = FMath::Max3(Person.Look[Index], Person.Look[Index + 1], Person.Look[Index + 2]);
+					const float Weakest = FMath::Min3(Person.Look[Index], Person.Look[Index + 1], Person.Look[Index + 2]);
+
+					if (Strongest > Albedo::ClothMaximum || Weakest < Albedo::MinimumChroma * Strongest)
+					{
+						AddError(FString::Printf(TEXT("A look %d of %.3f, %.3f, %.3f"), Index, Person.Look[Index], Person.Look[Index + 1], Person.Look[Index + 2]));
+
+						return;
+					}
+				}
+			}
 		});
 	});
 

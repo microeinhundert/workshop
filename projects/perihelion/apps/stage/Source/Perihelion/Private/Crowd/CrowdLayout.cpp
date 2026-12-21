@@ -49,7 +49,7 @@ namespace Perihelion::CrowdLayout
 		constexpr double HeightDeviation = 0.068;
 		constexpr double BuildDeviation = 0.055;
 
-		/** A colour, its share of the crowd and how much its brightness varies person to person. */
+		/** A colour and its share of the crowd. */
 		struct FSwatch
 		{
 			FLinearColor Albedo;
@@ -65,7 +65,7 @@ namespace Perihelion::CrowdLayout
 			{FLinearColor(0.040, 0.041, 0.044), 0.09},
 			{FLinearColor(0.019, 0.024, 0.052), 0.07},
 			{FLinearColor(0.110, 0.110, 0.112), 0.07},
-			{FLinearColor(0.640, 0.630, 0.600), 0.07},
+			{FLinearColor(0.560, 0.550, 0.525), 0.07},
 			{FLinearColor(0.240, 0.240, 0.236), 0.05},
 			{FLinearColor(0.058, 0.062, 0.032), 0.04},
 			{FLinearColor(0.085, 0.016, 0.020), 0.04},
@@ -74,7 +74,7 @@ namespace Perihelion::CrowdLayout
 			{FLinearColor(0.420, 0.040, 0.035), 0.02},
 			{FLinearColor(0.560, 0.420, 0.040), 0.02},
 			{FLinearColor(0.035, 0.150, 0.420), 0.02},
-			{FLinearColor(0.380, 0.520, 0.030), 0.01},
+			{FLinearColor(0.380, 0.520, 0.040), 0.01},
 			{FLinearColor(0.500, 0.100, 0.260), 0.02},
 		};
 
@@ -97,11 +97,6 @@ namespace Perihelion::CrowdLayout
 			{FLinearColor(0.300, 0.290, 0.280), 0.05},
 			{FLinearColor(0.240, 0.075, 0.030), 0.03},
 		};
-
-		/** The ends of the skin tones, linear albedo, from the darkest to the lightest; a person's lies between them. */
-		const FLinearColor DarkestSkin(0.075, 0.042, 0.028);
-		const FLinearColor MiddleSkin(0.360, 0.220, 0.150);
-		const FLinearColor LightestSkin(0.700, 0.490, 0.390);
 
 		/** The grid of people placed so far, by floor cell, for the spacing checks. */
 		class FFloorGrid
@@ -188,21 +183,26 @@ namespace Perihelion::CrowdLayout
 		/** A colour drawn from a palette, a little brighter or darker and a little warmer or cooler person to person, as fabrics and their wear differ. */
 		template <int32 Count> FLinearColor Draw(const FRandomStream& Stream, const FSwatch (&Swatches)[Count])
 		{
-			const FLinearColor Albedo = Swatches[Pick(Stream, Swatches, [](const FSwatch& Swatch) {
-				return Swatch.Share;
+			const FLinearColor Swatch = Swatches[Pick(Stream, Swatches, [](const FSwatch& Each) {
+				return Each.Share;
 			})].Albedo;
 			const double Brightness = Stream.FRandRange(0.82, 1.18);
 			const double Warmth = Stream.FRandRange(-0.04, 0.04);
 
-			return FLinearColor(Albedo.R * Brightness * (1.0 + Warmth), Albedo.G * Brightness, Albedo.B * Brightness * (1.0 - Warmth));
+			return FLinearColor(Swatch.R * Brightness * (1.0 + Warmth), Swatch.G * Brightness, Swatch.B * Brightness * (1.0 - Warmth));
 		}
 
-		/** A skin tone: the crowd of a European arena show, lighter tones the most common, every tone present. */
+		/**
+		 * A skin tone: the crowd of a European arena show, lighter tones the most common, every tone present. A tone of 0 to 1 runs through the measured skin albedos (`Albedo`), darkest, dark,
+		 * light and lightest, a third of the way each.
+		 */
 		FLinearColor Skin(const FRandomStream& Stream)
 		{
-			const double Tone = FMath::Clamp(Normal(Stream, 0.68, 0.22), 0.0, 1.0);
+			constexpr FLinearColor Tones[] = {Albedo::DarkestSkin, Albedo::DarkSkin, Albedo::LightSkin, Albedo::LightestSkin};
+			const double Tone = 3.0 * FMath::Clamp(Normal(Stream, 0.68, 0.22), 0.0, 1.0);
+			const int32 Below = FMath::Min(FMath::FloorToInt32(Tone), 2);
 
-			return Tone < 0.5 ? FMath::Lerp(DarkestSkin, MiddleSkin, static_cast<float>(Tone * 2.0)) : FMath::Lerp(MiddleSkin, LightestSkin, static_cast<float>(Tone * 2.0 - 1.0));
+			return FMath::Lerp(Tones[Below], Tones[Below + 1], static_cast<float>(Tone - Below));
 		}
 
 		/** Writes a colour into three look values from the first. */
