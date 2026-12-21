@@ -2,6 +2,7 @@
 
 #include "Engine/SkeletalMesh.h"
 #include "Materials/Material.h"
+#include "UObject/Package.h"
 
 #include "Crowd/CrowdAnimation.h"
 #include "Crowd/CrowdMeshes.h"

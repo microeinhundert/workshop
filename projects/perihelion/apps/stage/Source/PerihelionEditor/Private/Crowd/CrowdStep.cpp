@@ -122,6 +122,7 @@ return Part > 7.5 && Part < 8.5 ? %.1f * L14 * float3(0.86, 0.92, 1.0) : float3(
 		}
 
 		/** The GPU animation of a crowd mesh (`CrowdAnimation`): no pose mirroring nor blend tracking of the engine's, since a track's sequences mirror it and the part sets its weights. */
+		// NOLINTNEXTLINE(misc-const-correctness): the asset keeps pointers to the mesh and the mirror table, which the engine's fields hold as mutable.
 		TValueOrError<UAnimSequenceTransformProviderData*, FString> WriteAnimation(FGeneratorContext& Context, const FString& Name, USkeletalMesh& Mesh, const TArray<FPerihelionCrowdMotionClip>& Repertoire, UMirrorDataTable& MirrorTable)
 		{
 			UAnimSequenceTransformProviderData& Animation = Context.NewAsset<UAnimSequenceTransformProviderData>(CrowdAssets::Path(Name));

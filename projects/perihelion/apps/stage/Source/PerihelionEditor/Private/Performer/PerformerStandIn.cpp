@@ -189,6 +189,7 @@ namespace Perihelion::PerformerCast
 
 		for (const FMoveShape& Shape : Shapes)
 		{
+			// NOLINTNEXTLINE(misc-const-correctness): the repertoire holds the clip as a mutable pointer, as the engine's asset fields do.
 			UAnimSequence& Sequence = WriteClip(Context, CrowdAssets::Path(FString::Printf(TEXT("A_Performer_%s"), Shape.Name)), Skeleton, Shape.Beats, [&Baker, &Shape](const double Beat) {
 				return Baker.PoseAt(Shape.Move, Beat);
 			});

@@ -2,6 +2,7 @@
 
 #include "Containers/StaticArray.h"
 #include "CoreMinimal.h"
+#include "InstanceDataTypes.h"
 
 #include "Crowd/CrowdLayout.h"
 #include "Crowd/CrowdLens.h"

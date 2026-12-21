@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Templates/ValueOrError.h"
 
+class UMaterial;
 class UMaterialInterface;
 class USkeletalMesh;
 class USkeleton;

@@ -1,6 +1,7 @@
 #include "Crowd/CrowdPart.h"
 
 #include "Algo/Count.h"
+#include "Animation/AnimSequence.h"
 #include "Animation/AnimSequenceTransformProviderBuilder.h"
 #include "Animation/AnimSequenceTransformProviderData.h"
 #include "CineCameraActor.h"
@@ -57,7 +58,7 @@ namespace
 	FAutoConsoleVariableRef CrowdCloseVariable(
 		TEXT("Perihelion.Crowd.Close"), bAreClosePeopleDrawnInFull, TEXT("1 draws the people near the lens as skeletal meshes posed on the CPU, 0 leaves them instances."), FConsoleVariableDelegate::CreateStatic(&ApplySwitches));
 
-	void ApplySwitches(IConsoleVariable*)
+	void ApplySwitches(IConsoleVariable* /*Variable*/)
 	{
 		for (TObjectIterator<UPerihelionCrowdPart> Part; Part; ++Part)
 		{
@@ -85,7 +86,7 @@ void UPerihelionCrowdPart::BeginPlay()
 
 void UPerihelionCrowdPart::EndPlay(const EEndPlayReason::Type Reason)
 {
-	if (ACineCameraActor* const Camera = Lens.Get())
+	if (const ACineCameraActor* const Camera = Lens.Get())
 	{
 		Camera->GetRootComponent()->TransformUpdated.RemoveAll(this);
 	}

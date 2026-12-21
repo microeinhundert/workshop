@@ -16,7 +16,7 @@ void UPerihelionPosedMeshComponent::ShowPose()
 	SetComponentTickEnabled(true);
 }
 
-void UPerihelionPosedMeshComponent::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* const ThisTickFunction)
+void UPerihelionPosedMeshComponent::TickComponent(const float /*DeltaTime*/, const ELevelTick /*TickType*/, FActorComponentTickFunction* const /*ThisTickFunction*/)
 {
 	// Not the skinned mesh's own tick: the pose comes only from `ShowPose`.
 	if (GFrameCounter != ShownFrame)

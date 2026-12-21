@@ -176,7 +176,7 @@ namespace Perihelion::CrowdCast
 			FHandAim Hanging(const FPoseBuilder& Pose, const int32 Side, const double Beat) const
 			{
 				const FVector From = Shoulder(Pose, Side);
-				const double Swing = 0.03 * FMath::Sin(UE_TWO_PI * Beat / 8.0 + Side * UE_PI);
+				const double Swing = 0.03 * FMath::Sin(UE_DOUBLE_TWO_PI * Beat / 8.0 + static_cast<double>(Side) * UE_DOUBLE_PI);
 
 				return {.Target = From - Axes.Up * 0.9 * ArmLength + Axes.Forward * (0.07 + Swing) * ArmLength + Out(Side) * 0.12 * ArmLength,
 					.Pole = From - Axes.Up * 0.5 * ArmLength - Axes.Forward * 0.5 * ArmLength + Out(Side) * 0.1 * ArmLength,
@@ -325,6 +325,7 @@ namespace Perihelion::CrowdCast
 
 		for (const FClipShape& Shape : Clips)
 		{
+			// NOLINTNEXTLINE(misc-const-correctness): the repertoire holds the clip as a mutable pointer, as the engine's asset fields do.
 			UAnimSequence& Sequence = WriteClip(Context, CrowdAssets::Path(FString::Printf(TEXT("A_Crowd_%s"), Shape.Name)), Skeleton, Shape.Beats, [&Baker, &Shape](const double Beat) {
 				return Baker.PoseAt(Shape.Motion, Beat);
 			});

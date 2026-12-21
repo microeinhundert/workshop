@@ -10,6 +10,7 @@ namespace Perihelion::CrowdMotion
 	namespace
 	{
 		/** The beats of the whole show, which loops. */
+		// NOLINTNEXTLINE(bugprone-incorrect-roundings): the beats are positive, where adding a half rounds to the nearest, and the engine's rounding is not constexpr.
 		constexpr int32 ShowBeats = static_cast<int32>(Score::LoopSeconds * Score::Tempo / 60.0 + 0.5);
 
 		/** The energy each act gives the crowd before its drop, and what a drop adds: the quiet acts 1 and 4 give little, and their drops less. */
@@ -94,7 +95,16 @@ namespace Perihelion::CrowdMotion
 			const int32 PhraseBeat = Beat % Score::BeatsPerPhrase;
 			const bool bIsDrop = PhraseBeat >= Score::BeatsPerPhrase / 2;
 			FDecision Decision;
-			Decision.Body = Energy >= JumpEnergy ? EPerihelionCrowdMotion::Jump : Energy >= BounceEnergy ? EPerihelionCrowdMotion::Bounce : EPerihelionCrowdMotion::IdleSway;
+			Decision.Body = EPerihelionCrowdMotion::IdleSway;
+
+			if (Energy >= JumpEnergy)
+			{
+				Decision.Body = EPerihelionCrowdMotion::Jump;
+			}
+			else if (Energy >= BounceEnergy)
+			{
+				Decision.Body = EPerihelionCrowdMotion::Bounce;
+			}
 
 			if (Track.bHoldsPhone && Energy < PhoneEnergy)
 			{
@@ -171,11 +181,11 @@ namespace Perihelion::CrowdMotion
 
 	double MusicEnergy(const int32 Beat)
 	{
-		const int32 Act = FMath::Clamp(Beat / Score::BeatsPerAct, 0, UE_ARRAY_COUNT(ActEnergy) - 1);
-		const bool bIsQuiet = ActEnergy[Act] < BounceEnergy;
+		const int32 Act = FMath::Clamp(Beat / Score::BeatsPerAct, 0, static_cast<int32>(UE_ARRAY_COUNT(ActEnergy)) - 1);
+		const double Drop = ActEnergy[Act] < BounceEnergy ? QuietDropEnergy : DropEnergy;
 		const bool bIsDrop = Beat % Score::BeatsPerPhrase >= Score::BeatsPerPhrase / 2;
 
-		return ActEnergy[Act] + (bIsDrop ? (bIsQuiet ? QuietDropEnergy : DropEnergy) : 0.0);
+		return ActEnergy[Act] + (bIsDrop ? Drop : 0.0);
 	}
 
 	FTrackPose PoseAt(const FTrackCharacter& Track, const double ShowSeconds, const FCrowdState& Desk)
