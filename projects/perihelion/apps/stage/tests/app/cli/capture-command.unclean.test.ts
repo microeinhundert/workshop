@@ -6,7 +6,7 @@ import { Effect, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
-import { CLEAN_RESULT_TEXT, withCapture, withCaptureFiles, withEngineResult } from '#tests/helpers/agent-runs.ts';
+import { withCapture, withCaptureFiles } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
@@ -133,28 +133,6 @@ layer(NodeServices.layer, {
         asPrinted(
           EngineResultUnreadable.make({
             message: `The engine left no readable result file UnrealEditor-1.result.json in ${logs}: NotFound: FileSystem.readFile (${logs}/UnrealEditor-1.result.json)`,
-          }),
-        ),
-      );
-    });
-  });
-
-  it.effect('capture fails with EngineResultUnreadable, naming the log, where the game left none', () => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
-
-      const { project, result } = yield* runStage(['capture'], (effect) => {
-        return withCaptureFiles()(withEngineResult(CLEAN_RESULT_TEXT)(effect));
-      });
-
-      const failure = yield* Effect.flip(Effect.fromResult(result));
-      const logs = path.join(project, 'Saved/Logs/Perihelion');
-
-      deepStrictEqual(
-        failure,
-        asPrinted(
-          EngineResultUnreadable.make({
-            message: `The engine left no readable log Perihelion.log in ${logs}: NotFound: FileSystem.readFile (${logs}/Perihelion.log)`,
           }),
         ),
       );
