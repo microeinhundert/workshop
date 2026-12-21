@@ -9,7 +9,8 @@ import { type Declared, requireDeclaredFields } from '#tests/helpers/command-ran
 import { requireConstant, requireDefinitions, type StageSources } from '#tests/helpers/cpp-constants.ts';
 import { requireEnumNames } from '#tests/helpers/cpp-text.ts';
 import { ENUM_FIELDS } from '#tests/helpers/stage-sources.ts';
-import { wireFields, wireNames, wireNumbers } from '#tests/helpers/wire-fields.ts';
+import { wireFields, wireNames, wireNumbers, wireUnreadable } from '#tests/helpers/wire-fields.ts';
+import type { End } from '#tests/helpers/wire-ranges.ts';
 
 /**
  * A function of the stage actor and the schema the client writes its command with.
@@ -105,6 +106,18 @@ const worded = (lowest: number, highest: number) => {
 };
 
 /**
+ * An end of the client's range as the check words it, an end the client leaves out marked so: the guard's ends are
+ * always taken, so such an end differs from the guard's at the same number.
+ */
+const endWorded = ({ exclusive, value }: End) => {
+  if (exclusive) {
+    return `${value} (left out)`;
+  }
+
+  return `${value}`;
+};
+
+/**
  * Values as the check lists them.
  */
 const listed = (values: readonly (number | string)[]) => {
@@ -131,7 +144,7 @@ const writtenAt = (path: string) => {
       return Option.match(range, {
         onNone: Function.constant('any number'),
         onSome: ({ highest, lowest }) => {
-          return worded(lowest, highest);
+          return `${endWorded(lowest)} to ${endWorded(highest)}`;
         },
       });
     },
@@ -184,6 +197,9 @@ export const requireRangeDifferences = (sources: StageSources) => {
         }),
         ...Array.map(undeclared, ({ path }) => {
           return `${path}: the stage takes any number, the client ${writtenAt(path)}`;
+        }),
+        ...Array.map(wireUnreadable(WIRE), ({ path, what }) => {
+          return `${path}: the client writes a node the check cannot read (${what})`;
         }),
       ],
     };
