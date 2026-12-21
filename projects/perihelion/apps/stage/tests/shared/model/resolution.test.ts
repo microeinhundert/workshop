@@ -15,6 +15,23 @@ const decode = Schema.decodeOption(ResolutionText);
 const encode = Schema.encodeOption(ResolutionText);
 
 /**
+ * What a refused resolution says.
+ */
+const RESOLUTION_FORM = 'Expected <width>x<height>, each a whole number above zero, such as 2560x1440';
+
+/**
+ * Decodes any input as a resolution, telling why it is refused.
+ */
+const decodeUnknown = Schema.decodeUnknownResult(ResolutionText);
+
+/**
+ * What a refusal says to a person.
+ */
+const messageOf = ({ message }: Schema.SchemaError) => {
+  return message;
+};
+
+/**
  * The resolution of the larger comparison.
  */
 const QHD = {
@@ -46,11 +63,41 @@ describe('Resolution', () => {
       text: '9007199254740993x1',
     },
   ])('refuses "$text", whose side is beyond the safe integers and which the template refuses after the check, saying how a resolution is written', ({ text }) => {
+    assertFailure(Result.mapError(decodeUnknown(text), messageOf), RESOLUTION_FORM);
+  });
+
+  it.each([
+    {
+      text: '1e3x1440',
+    },
+    {
+      text: '2560x0',
+    },
+  ])('refuses "$text", which the check refuses, with the same sentence', ({ text }) => {
+    assertFailure(Result.mapError(decodeUnknown(text), messageOf), RESOLUTION_FORM);
+  });
+
+  it.each([
+    {
+      input: 42,
+    },
+    {
+      input: undefined,
+    },
+  ])('refuses $input, which is no text, with the same sentence', ({ input }) => {
+    assertFailure(Result.mapError(decodeUnknown(input), messageOf), RESOLUTION_FORM);
+  });
+
+  it("leaves a refusal in encoding Effect's own message, naming the side", () => {
     assertFailure(
-      Result.mapError(Schema.decodeResult(ResolutionText)(text), ({ message }) => {
-        return message;
-      }),
-      'Expected <width>x<height>, each a whole number above zero, such as 2560x1440',
+      Result.mapError(
+        Schema.encodeUnknownResult(ResolutionText)({
+          height: 1440,
+          width: 0,
+        }),
+        messageOf,
+      ),
+      'Expected a value greater than 0\n  at ["width"]',
     );
   });
 

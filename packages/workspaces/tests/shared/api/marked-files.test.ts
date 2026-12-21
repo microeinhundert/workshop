@@ -44,14 +44,14 @@ const listingUnknown = (fileSystem: FileSystem.FileSystem): FileSystem.FileSyste
     );
   };
 
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     glob: FileSystem.make({
       ...fileSystem,
       readDirectoryEntries,
     }).glob,
     readDirectoryEntries,
-  };
+  });
 };
 
 layer(NodeServices.layer)('markedFiles', (it) => {

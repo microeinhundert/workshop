@@ -9,6 +9,7 @@ import { Array, Effect, FileSystem } from 'effect';
  * alone would keep `glob` on the wrapped system's own listing, and `FileSystem.make` alone would build all six again
  * and so discard the wrapped system's own override of any of them (a scripted `readFileString` failure). So `glob`
  * alone is built again, by `FileSystem.make` over the changed listing, and the other five stay the wrapped system's.
+ * The wrapped system's own override of `glob` is replaced too, since `glob` is built again over the new listing.
  */
 export const listingUnknown = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
   /**
@@ -27,12 +28,12 @@ export const listingUnknown = (fileSystem: FileSystem.FileSystem): FileSystem.Fi
     );
   };
 
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     glob: FileSystem.make({
       ...fileSystem,
       readDirectoryEntries,
     }).glob,
     readDirectoryEntries,
-  };
+  });
 };

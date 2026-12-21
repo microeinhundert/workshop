@@ -85,14 +85,14 @@ const listingUnknown = (fileSystem: FileSystem.FileSystem): FileSystem.FileSyste
     );
   };
 
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     glob: FileSystem.make({
       ...fileSystem,
       readDirectoryEntries,
     }).glob,
     readDirectoryEntries,
-  };
+  });
 };
 
 layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a build records', (it) => {
