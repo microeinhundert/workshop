@@ -630,6 +630,9 @@ bool UPerihelionRigLightsPart::PrepareImages()
 		return false;
 	}
 
+	// The canvas draws each image once, so its material is compiled before the first draw rather than drawn as the engine's fallback while it compiles, which a frozen moment would keep.
+	ImageParent->EnsureIsComplete();
+
 	// The atlas: half floats, so a filter's shares keep their steps, with mips the shaft and the pools read blurred.
 	UTextureRenderTarget2D* const Atlas = NewObject<UTextureRenderTarget2D>(this, TEXT("FixtureImages"));
 	Atlas->RenderTargetFormat = RTF_RGBA16f;

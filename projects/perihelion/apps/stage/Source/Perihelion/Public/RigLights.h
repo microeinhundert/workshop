@@ -39,6 +39,13 @@ namespace Perihelion::RigLights
 	inline constexpr double LensDistance = 0.3;
 
 	/**
+	 * The share of the beam's flux the front lens scatters into every direction it faces, evenly (a Lambertian glow): the coated glass's own haze, its dust and the light the lens barrel
+	 * reflects. It is why a lit head's lens shows as a bright disc from wherever it can be seen, not only from inside its beam: at a 5° zoom a FORTE's 2,875,000 cd out of its 14 cm lens make
+	 * about 3,600 nits off the beam, far past the white of a frame at EV100 6. An estimate (no maker publishes it; coated optics in service scatter between a tenth of a percent and a few).
+	 */
+	inline constexpr double LensScatter = 0.01;
+
+	/**
 	 * The share of the beam's half angle over which its field is flat: beyond it the light falls off softly to the cone's edge, in the pool and in the shaft alike. A profile's gate is focused a
 	 * touch soft on a show (a hard-focused edge rings on the deck), so the last fifth of the half angle is its penumbra.
 	 */

@@ -161,6 +161,21 @@ void FRigLightsSpec::Define()
 			TestEqual(TEXT("Candela with the shutter half open"), RigLights::LightFor(Head(1.0, 0.5, 5.0)).Candelas, 1437500.0, 14375.0);
 		});
 
+		It(TEXT("passes an open white head's full published intensity through its optical train at both ends of its zoom"), [this]() {
+			for (const TPair<double, double>& Published : {TPair<double, double>(5.0, 2875000.0), TPair<double, double>(55.0, 63000.0)})
+			{
+				FFixtureState Open;
+				Open.Dimmer = 1.0;
+				Open.Shutter = 1.0;
+				Open.Zoom = Published.Key;
+				const RigLights::FHeadLight Light = RigLights::LightFor(Open);
+				const FString At = FString::Printf(TEXT("Open white at %.0f degrees"), Published.Key);
+
+				TestFalse(At + TEXT(" draws a disc"), Light.bIsShaped);
+				TestEqual(At + TEXT(", candela"), Light.Candelas, Published.Value, Published.Value * 0.01);
+			}
+		});
+
 		It(TEXT("concentrates more light the narrower its zoom, passing four fifths of its widest flux a third of the way up its range"), [this]() {
 			const auto SolidAngle = [](const double Zoom) {
 				return 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(FMath::DegreesToRadians(Zoom / 2.0)));

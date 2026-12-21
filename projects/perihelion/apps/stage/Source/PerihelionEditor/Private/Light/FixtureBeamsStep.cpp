@@ -52,7 +52,7 @@ namespace Perihelion::FixtureBeamAssets
 			Image.FrostMip = FrostMip;
 			Image.LensRadius = LensRadius;
 			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, Densities, Anisotropy, BeamExtinction);
-			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image));
+			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image, LensScatter));
 		)");
 
 		/**
@@ -81,6 +81,7 @@ namespace Perihelion::FixtureBeamAssets
 				{TEXT("FrostMip"), Graph.PerInstanceCustomData(19, 0.0f)},
 				{TEXT("Images"), FGraphValue{.Graph = &Graph, .Expression = Images}},
 				{TEXT("LensRadius"), Graph.Constant(Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre)},
+				{TEXT("LensScatter"), Graph.Constant(static_cast<float>(RigLights::LensScatter))},
 				{TEXT("Point"), Graph.WorldPosition()},
 				{TEXT("SceneDepth"), FGraphValue{.Graph = &Graph, .Expression = SceneDepth}},
 				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},

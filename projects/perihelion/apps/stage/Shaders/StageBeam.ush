@@ -112,8 +112,11 @@ float3 StageBeamImageAt(Texture2D Images, SamplerState ImagesSampler, FStageBeam
 // The light leaving the front lens toward the camera where the view ray meets it, nits per candela of the beam's intensity (the caller multiplies by its colour times its candela): the lens is
 // lit evenly by each point of the image, so each of its points sends toward the camera the intensity of the image's point that leaves it in that direction, over the lens's area. A projector
 // focused at F sends from a point p of its lens in a direction θ the light of the image's point at θ + p / F, and a camera at D on that ray sees p in the direction θ_c - p / D, so p shows the image
-// at θ_c + p (1 / F - 1 / D): the camera's own point of the image, sharp across the lens at the focus. The lens hides behind anything opaque in front of it.
-float3 StageBeamLens(Texture2D Images, SamplerState ImagesSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanField, float Start, FStageBeamImage Image)
+// at θ_c + p (1 / F - 1 / D): the camera's own point of the image, sharp across the lens at the focus. Over it the lens glows evenly from wherever it is seen with the share `Scatter` of the
+// beam's flux it scatters (`RigLights::LensScatter`): the flux per candela is the field's solid angle, π tan² of its half angle, times the image's mean share, which the deepest blur of the
+// image gives, spread over the lens's area and π steradians. The lens hides behind anything opaque in front of it.
+float3 StageBeamLens(Texture2D Images, SamplerState ImagesSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanField, float Start, FStageBeamImage Image,
+	float Scatter)
 {
 	const float Facing = dot(Direction, Axis);
 
@@ -137,8 +140,9 @@ float3 StageBeamLens(Texture2D Images, SamplerState ImagesSampler, float3 Camera
 	const float2 Seen = float2(dot(Toward, Image.Right), dot(Toward, Up)) / dot(Toward, Axis);
 	const float2 Offset = float2(dot(OnLens, Image.Right), dot(OnLens, Up)) * (1.0 / Image.Focus - 1.0 / Hit);
 	const float3 Pass = StageBeamImageAt(Images, ImagesSampler, Image, (Seen + Offset) / TanField, 0.0);
+	const float3 Mean = StageBeamImageAt(Images, ImagesSampler, Image, 0.0, 4.0);
 
-	return Pass / (PI * Image.LensRadius * Image.LensRadius * 1e-4);
+	return (Pass + Scatter * TanField * TanField * Mean) / (PI * Image.LensRadius * Image.LensRadius * 1e-4);
 }
 
 // The luminance the beam sends toward the camera along a view ray, nits per candela of its intensity (the caller multiplies by its colour times its candela), red, green and blue as its image
