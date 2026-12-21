@@ -31,13 +31,6 @@ export interface CameraFlags {
 const DEFAULT_FOCAL_LENGTH = 50;
 
 /**
- * The failure of a capture that places half a camera.
- */
-const cameraUnplaced = CameraUnplaced.make({
-  message: 'A camera placed by hand needs both --camera, where it stands, and --target, what it looks at.',
-});
-
-/**
  * The camera the flags place by hand, none where they place none. Fails with `CameraUnplaced` where a place comes
  * without its target, or a target or focal length without the place, which the stage would pass over in silence.
  */
@@ -47,7 +40,11 @@ export const requireCameraPlacement = ({ camera, focalLength, target }: CameraFl
   }
 
   if (Option.isNone(camera) || Option.isNone(target)) {
-    return Result.fail(cameraUnplaced);
+    return Result.fail(
+      CameraUnplaced.make({
+        message: 'A camera placed by hand needs both --camera, where it stands, and --target, what it looks at.',
+      }),
+    );
   }
 
   return Result.succeedSome({
