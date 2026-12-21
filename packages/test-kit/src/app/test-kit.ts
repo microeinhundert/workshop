@@ -24,6 +24,8 @@ export { runGlobalSetup } from '#src/shared/lib/global-setup.ts';
 
 export { listingUnknown } from '#src/shared/lib/listing-unknown.ts';
 
+export { overridingFileSystem } from '#src/shared/lib/overriding-file-system.ts';
+
 export { exitedWith, exitStatusOf, signalledExit, type StandInExit, unobservedExit } from '#src/shared/lib/process-exits.ts';
 
 export { answerAlways, answerNext, forgetCalls, recordedCalls, scriptedEffect, type ScriptedOperation, scriptedOperation } from '#src/shared/lib/scripted-operation.ts';
