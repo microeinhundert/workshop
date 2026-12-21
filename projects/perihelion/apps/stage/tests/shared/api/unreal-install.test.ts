@@ -1,9 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { mistypedAt } from '@microeinhundert/perihelion-remote-control/testing';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Effect, Path } from 'effect';
+import { Effect, Path, Schema } from 'effect';
 
 import { locateEngine } from '#src/shared/api/unreal-install.ts';
+import { EngineNotFound } from '#src/shared/model/stage-failures.ts';
 import { ENGINE_5_9_VERSION, engineRoot } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -45,10 +48,12 @@ layer(NodeServices.layer)('Locating the engine', (it) => {
 
       const failure = yield* Effect.flip(locateEngineAt(root));
 
-      assert.strictEqual(failure._tag, 'EngineNotFound');
-      assert.include(failure.message, root);
-      assert.include(failure.message, 'MinorVersion');
-      assert.include(failure.message, 'UNREAL_ENGINE_ROOT');
+      deepStrictEqual(
+        failure,
+        EngineNotFound.make({
+          message: `No Unreal Engine 5.9 in ${root} (${mistypedAt(['MinorVersion'], Schema.Literal(9).ast)}): install 5.9 with the Epic Games Launcher, or set UNREAL_ENGINE_ROOT to the folder of a 5.9 install.`,
+        }),
+      );
     });
   });
 
@@ -57,8 +62,12 @@ layer(NodeServices.layer)('Locating the engine', (it) => {
       const root = yield* temporaryDirectory();
       const failure = yield* Effect.flip(locateEngineAt(root));
 
-      assert.strictEqual(failure._tag, 'EngineNotFound');
-      assert.include(failure.message, 'Engine/Build/Build.version');
+      deepStrictEqual(
+        failure,
+        EngineNotFound.make({
+          message: `No Unreal Engine 5.9 in ${root} (NotFound: FileSystem.readFile (${root}/Engine/Build/Build.version)): install 5.9 with the Epic Games Launcher, or set UNREAL_ENGINE_ROOT to the folder of a 5.9 install.`,
+        }),
+      );
     });
   });
 });

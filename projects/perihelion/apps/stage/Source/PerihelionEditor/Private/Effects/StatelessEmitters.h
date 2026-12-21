@@ -26,7 +26,7 @@ namespace Perihelion::StatelessEmitters
 	void Bind(FNiagaraDistributionBase& Distribution, const TCHAR* Name);
 
 	/** Makes a distribution a curve over the particle's normalised age from samples taken evenly from birth (0) to death (1), each `Channels` floats. */
-	void Curve(FNiagaraDistributionBase& Distribution, int32 Channels, int32 Samples, TFunctionRef<void(float Age, TArray<float>& Values)> Sample);
+	void Curve(FNiagaraDistributionBase& Distribution, int32 Channels, int32 Samples, const TFunctionRef<void(float Age, TArray<float>& Values)>& Sample);
 
 	/** Adds a lightweight emitter to a system, its particles drawn as sprites of a material, spawned at a rate for one loop of a length; the caller enables and sets its modules. */
 	UNiagaraStatelessEmitter& AddEmitter(UNiagaraSystem& System, FName Name, UMaterialInterface& Material, ENiagaraSpriteAlignment Alignment, const FNiagaraDistributionRangeFloat& SpawnRate, const FNiagaraDistributionRangeFloat& LoopSeconds);

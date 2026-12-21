@@ -1,6 +1,6 @@
 import { ActIndex, Beat, ClockTempo, JetMask, Level, LightColour, ScreenLook, ScreenMotif, ShowSeconds } from '@microeinhundert/perihelion-remote-control';
 import { Array, Console, Effect, Option, Record, Schema } from 'effect';
-import { Command, Flag } from 'effect/cli';
+import { Command, Flag, Primitive } from 'effect/cli';
 
 import { colourFlag } from '#src/app/cli/colour-flag.ts';
 import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
@@ -161,7 +161,7 @@ const setShow = Effect.fn('setShow')(function* (flags: ShowFlagValues) {
  * The flag of the show time an effect fires at.
  */
 const firedAtFlag = (name: string, effect: string) => {
-  return schemaFlag(Flag.Finite, name, ShowSeconds).pipe(Flag.withMetavar('seconds'), Flag.optional, Flag.withDescription(`Fire the ${effect} at this show time, 0 to 90 seconds, for playback’s length`));
+  return schemaFlag(Primitive.Finite, name, ShowSeconds).pipe(Flag.withMetavar('seconds'), Flag.optional, Flag.withDescription(`Fire the ${effect} at this show time, 0 to 90 seconds, for playback’s length`));
 };
 
 /**
@@ -171,22 +171,22 @@ const firedAtFlag = (name: string, effect: string) => {
 export const showCommand = Command.make(
   'set-show',
   {
-    act: schemaFlag(Flag.Int, 'act', ActIndex).pipe(Flag.optional, Flag.withDescription('The Act whose Looks play, 0 to 5')),
-    backdropLevel: schemaFlag(Flag.Finite, 'backdrop-level', Level).pipe(Flag.optional, Flag.withDescription('The level the screens’ look falls to under the Cue’s graphic, 0 to 1')),
+    act: schemaFlag(Primitive.Int, 'act', ActIndex).pipe(Flag.optional, Flag.withDescription('The Act whose Looks play, 0 to 5')),
+    backdropLevel: schemaFlag(Primitive.Finite, 'backdrop-level', Level).pipe(Flag.optional, Flag.withDescription('The level the screens’ look falls to under the Cue’s graphic, 0 to 1')),
     baffles: Flag.Boolean('baffles').pipe(Flag.optional, Flag.withDescription('Fly the baffles in over the stage, closing the space above the Rig (--no-baffles: out)')),
-    beat: schemaFlag(Flag.Finite, 'beat', Beat).pipe(Flag.optional, Flag.withDescription('The beat every chase and truss moves on, 0 to 192')),
-    flameLevel: schemaFlag(Flag.Finite, 'flame-level', Level).pipe(Flag.optional, Flag.withDescription('The fireballs’ brightness, 0 to 1, which lights the stage and dims the heads')),
+    beat: schemaFlag(Primitive.Finite, 'beat', Beat).pipe(Flag.optional, Flag.withDescription('The beat every chase and truss moves on, 0 to 192')),
+    flameLevel: schemaFlag(Primitive.Finite, 'flame-level', Level).pipe(Flag.optional, Flag.withDescription('The fireballs’ brightness, 0 to 1, which lights the stage and dims the heads')),
     flamesAt: firedAtFlag('flames-at', 'flame units'),
-    jetMask: schemaFlag(Flag.Int, 'jet-mask', JetMask).pipe(Flag.optional, Flag.withDescription('Which CO2 jets blast, bit j for jet j, 0 to 63: 0 to 2 left from the centre out, 3 to 5 right')),
+    jetMask: schemaFlag(Primitive.Int, 'jet-mask', JetMask).pipe(Flag.optional, Flag.withDescription('Which CO2 jets blast, bit j for jet j, 0 to 63: 0 to 2 left from the centre out, 3 to 5 right')),
     jetsAt: firedAtFlag('jets-at', 'CO2 jets'),
     look: Flag.Literals('look', ScreenLook.literals).pipe(Flag.optional, Flag.withDescription('The LED wall’s look')),
     motif: Flag.Literals('motif', ScreenMotif.literals).pipe(Flag.optional, Flag.withDescription('The LED wall’s graphic over the look')),
-    motifLevel: schemaFlag(Flag.Finite, 'motif-level', Level).pipe(Flag.optional, Flag.withDescription('How strongly the graphic shows, 0 to 1')),
+    motifLevel: schemaFlag(Primitive.Finite, 'motif-level', Level).pipe(Flag.optional, Flag.withDescription('How strongly the graphic shows, 0 to 1')),
     primary: colourFlag('primary', 'The key colour: the apron, the Rails, the screens’ highlights'),
     secondary: colourFlag('secondary', 'The accent colour: the rear truss, the ladders, the back row, the screens’ depths'),
     sparksAt: firedAtFlag('sparks-at', 'sparks'),
-    tempo: schemaFlag(Flag.Finite, 'tempo', ClockTempo).pipe(Flag.optional, Flag.withDescription('The tempo the Looks read, 0 to 300 beats per minute')),
-    wallLevel: schemaFlag(Flag.Finite, 'wall-level', Level).pipe(Flag.optional, Flag.withDescription('The LED walls’ master level, 0 to 1 of their full white; the show runs at 0.035')),
+    tempo: schemaFlag(Primitive.Finite, 'tempo', ClockTempo).pipe(Flag.optional, Flag.withDescription('The tempo the Looks read, 0 to 300 beats per minute')),
+    wallLevel: schemaFlag(Primitive.Finite, 'wall-level', Level).pipe(Flag.optional, Flag.withDescription('The LED walls’ master level, 0 to 1 of their full white; the show runs at 0.035')),
     webSocket: webSocketFlag,
   },
   setShow,

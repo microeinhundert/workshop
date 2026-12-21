@@ -9,7 +9,8 @@ import { type Declared, requireDeclaredFields } from '#tests/helpers/command-ran
 import { requireConstant, requireDefinitions, type StageSources } from '#tests/helpers/cpp-constants.ts';
 import { requireEnumNames } from '#tests/helpers/cpp-text.ts';
 import { ENUM_FIELDS } from '#tests/helpers/stage-sources.ts';
-import { wireFields, wireNames, wireNumbers } from '#tests/helpers/wire-fields.ts';
+import { wireFields, wireNames, wireNumbers, wireUnreadable } from '#tests/helpers/wire-fields.ts';
+import { rangeWorded } from '#tests/helpers/wire-ranges.ts';
 
 /**
  * A function of the stage actor and the schema the client writes its command with.
@@ -128,12 +129,7 @@ const writtenAt = (path: string) => {
   return Option.match(field, {
     onNone: Function.constant('no field'),
     onSome: ({ range }) => {
-      return Option.match(range, {
-        onNone: Function.constant('any number'),
-        onSome: ({ highest, lowest }) => {
-          return worded(lowest, highest);
-        },
-      });
+      return rangeWorded(range);
     },
   });
 };
@@ -159,8 +155,15 @@ const declaredAs = (declared: Declared) => {
 };
 
 /**
- * Where the client and the stage's guard differ: a field the guard declares that the client writes otherwise, and a
- * field the client bounds that the guard does not declare, which it would refuse where the stage takes any number.
+ * Where the client and the stage's guard differ: a field the guard declares that the client writes otherwise, a field
+ * the client bounds that the guard does not declare, which it would refuse where the stage takes any number, and a
+ * node of the client the check cannot read. A colour's channels are declared fields like any other (`R`, `G` and `B`
+ * 0 to 1, `A` any number), which the client bounds on the wire as the colour does.
+ *
+ * Not compared: what the guard bounds outside its table, in `RemoteControlGuard.cpp` itself: an integer field's type
+ * limits (a byte's 0 to 255, an `int32`'s), how many framing blades a command lists (`FramingBladeCount`), and a
+ * head's `Index` within its group's size (the check reads the index from 0 on, the group's size checked on the whole
+ * entry).
  */
 export const requireRangeDifferences = (sources: StageSources) => {
   return Result.map(requireDeclaredFields(sources), (declared) => {
@@ -185,6 +188,9 @@ export const requireRangeDifferences = (sources: StageSources) => {
         ...Array.map(undeclared, ({ path }) => {
           return `${path}: the stage takes any number, the client ${writtenAt(path)}`;
         }),
+        ...Array.map(wireUnreadable(WIRE), ({ path, what }) => {
+          return `${path}: the client writes a node the check cannot read (${what})`;
+        }),
       ],
     };
   });
@@ -195,8 +201,8 @@ export const requireRangeDifferences = (sources: StageSources) => {
  * `ENUM_FIELDS`.
  */
 export const requireEnumDifferences = (headers: readonly string[]) => {
-  const named = Array.map(Array.zip(ENUM_FIELDS, headers), ([{ name, path }, header]) => {
-    return Result.map(requireEnumNames(header, name), (names) => {
+  const named = Array.map(Array.zip(ENUM_FIELDS, headers), ([{ header: file, name, path }, header]) => {
+    return Result.map(requireEnumNames(file, header, name), (names) => {
       return {
         names,
         path,

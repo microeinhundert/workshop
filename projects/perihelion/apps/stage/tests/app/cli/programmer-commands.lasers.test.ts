@@ -1,8 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
 import { Array, Effect } from 'effect';
 
+import { ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { againstStage } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
@@ -29,7 +32,14 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(both.result));
 
       assert.deepStrictEqual(flown.bodies, [stageCallOf('SetTrusses', expected)]);
-      assert.strictEqual(failure.message, 'Name the truss to program: --rail <0 to 6> or --flown <0 to 19>');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          ProgrammerTargetUnnamed.make({
+            message: 'Name the truss to program: --rail <0 to 6> or --flown <0 to 19>',
+          }),
+        ),
+      );
       assert.deepStrictEqual(both.bodies, []);
     });
   });
@@ -39,7 +49,14 @@ layer(NodeServices.layer, {
       const { bodies, result } = yield* againstStage(['set-trusses', '--rail', '3', '--travel', '0.5'], 200, {});
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(`${failure._tag}: ${failure.message}`, 'RailTravelRefused: A Rail stands on the deck and travels nowhere: --travel moves a Flown batten (--flown <0 to 19>)');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          RailTravelRefused.make({
+            message: 'A Rail stands on the deck and travels nowhere: --travel moves a Flown batten (--flown <0 to 19>)',
+          }),
+        ),
+      );
       assert.deepStrictEqual(bodies, []);
     });
   });
@@ -87,14 +104,13 @@ layer(NodeServices.layer, {
         },
       );
 
-      const message = 'Name the lasers to program: --index <0 to 25> for one projector, or --bank <bank> for a bank, --gap <0 to 9> for a gap column’s two, or both';
-
-      assert.deepStrictEqual(
-        Array.map(failures, (failure) => {
-          return `${failure._tag}: ${failure.message}`;
+      const expected = asPrinted(
+        ProgrammerTargetUnnamed.make({
+          message: 'Name the lasers to program: --index <0 to 25> for one projector, or --bank <bank> for a bank, --gap <0 to 9> for a gap column’s two, or both',
         }),
-        [`ProgrammerTargetUnnamed: ${message}`, `ProgrammerTargetUnnamed: ${message}`],
       );
+
+      deepStrictEqual(failures, [expected, expected]);
       assert.deepStrictEqual([...unnamed.bodies, ...twice.bodies], []);
     });
   });

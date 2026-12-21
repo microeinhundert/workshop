@@ -1,11 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { failing, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { AUTOMATION_REPORT_TEXT, inStage, passingTools, withAutomationReport, withCaptureFiles, withMcpRecord } from '#tests/helpers/stage-fixtures.ts';
+import { AutomationReportUnreadable, AutomationTestsFailed, EngineRunFailed, McpRecordUnreadable } from '#src/shared/model/stage-failures.ts';
+import { withCaptureFiles } from '#tests/helpers/agent-runs.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
+import { AUTOMATION_REPORT_TEXT, inStage, passingTools, withAutomationReport, withMcpRecord } from '#tests/helpers/stage-fixtures.ts';
 import { lastLine, LEVEL_CALL_ARGUMENTS, passingReport, refusalsOf, runStage, stage } from '#tests/helpers/stage-runs.ts';
 
 // A test console per case, so each reads only what its own run printed.
@@ -75,17 +78,30 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'AutomationTestsFailed');
-      assert.strictEqual(failure.message, '1 of 2 Automation tests did not pass: Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail).');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          AutomationTestsFailed.make({
+            message: '1 of 2 Automation tests did not pass: Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail).',
+          }),
+        ),
+      );
     });
   });
 
   it.effect('test fails with AutomationReportUnreadable where the engine wrote no report', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(['test']);
+      const { project, result } = yield* runStage(['test']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'AutomationReportUnreadable');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          AutomationReportUnreadable.make({
+            message: `The Automation tests left no readable report in ${project}/Saved/Automation/Report: NotFound: FileSystem.readFile (${project}/Saved/Automation/Report/index.json)`,
+          }),
+        ),
+      );
     });
   });
 
@@ -170,7 +186,15 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
       const printed = yield* TestConsole.logLines;
 
-      assert.strictEqual(failure._tag, 'EngineRunFailed');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          EngineRunFailed.make({
+            exitCode: 1,
+            message: 'The MCP client ended with exit code 1',
+          }),
+        ),
+      );
       assert.deepStrictEqual(printed, ['Tool not found']);
     });
   });
@@ -189,21 +213,25 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(['mcp', '--call', 'call_tool', '--arguments', '[1, 2']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
-      const refusals = refusalsOf(failure);
 
-      assert.lengthOf(refusals, 1);
-      assert.match(Array.join(refusals, '\n'), /^InvalidValue: /u);
+      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --arguments: "[1, 2". Expected a JSON object, such as {"name": "Spot"}']);
       assert.deepStrictEqual(lines, []);
     });
   });
 
   it.effect('mcp fails with McpRecordUnreadable where the client left no record of the call', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(['mcp', '--call', 'list_toolsets']);
+      const { project, result } = yield* runStage(['mcp', '--call', 'list_toolsets']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'McpRecordUnreadable');
-      assert.include(failure.message, 'Saved/Mcp');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          McpRecordUnreadable.make({
+            message: `The MCP client left no readable record of the call in ${project}/Saved/Mcp: NotFound: FileSystem.readFile (${project}/Saved/Mcp/mcp.json)`,
+          }),
+        ),
+      );
     });
   });
 

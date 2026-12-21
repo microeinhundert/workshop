@@ -3,6 +3,7 @@ import { Array, Effect, Schema } from 'effect';
 
 import { ShowParameters } from '#src/shared/model/show-parameters.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
+import { unexpectedAt } from '#tests/helpers/schema-issues.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
@@ -82,7 +83,7 @@ describe('Stage remote ranges of the show and the transport', () => {
         Array.map([tempo, rate, duration], (failure) => {
           return failure.message;
         }),
-        ['Expected 0 to 300\n  at ["clock"]["tempo"]', 'Expected 0 to 8\n  at ["rate"]', 'Expected 0 to 90\n  at ["effects"]["flames"]["durationSeconds"]'],
+        [unexpectedAt(['clock', 'tempo'], '0 to 300'), unexpectedAt(['rate'], '0 to 8'), unexpectedAt(['effects', 'flames', 'durationSeconds'], '0 to 90')],
       );
     });
   });

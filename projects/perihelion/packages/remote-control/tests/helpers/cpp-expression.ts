@@ -1,12 +1,21 @@
-import { Array, Match, Number, Option, pipe, Result, String } from 'effect';
+import { Array, Function, Match, Number, Option, pipe, Result, String } from 'effect';
 
+import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.ts';
 import { groupsOf } from '#tests/helpers/cpp-text.ts';
 
 /**
- * The value of a name an expression of the C++ holds (`Score::LoopSeconds`, `Head.FurthestPan()`), failing where the
- * name is unknown.
+ * The value of a name an expression of a file of the C++ holds (`Score::LoopSeconds`, `Head.FurthestPan()`), failing,
+ * with the file it was met in, where the name is unknown.
  */
-export type Resolve = (name: string) => Result.Result<number, string>;
+export type Resolve = (name: string, file: string) => Result.Result<number, CppUnreadable>;
+
+/**
+ * An expression of the C++ and the file that holds it.
+ */
+export interface Expression {
+  readonly file: string;
+  readonly text: string;
+}
 
 /**
  * A value read from the start of a list of tokens, and the tokens after it.
@@ -21,9 +30,13 @@ interface Parsed {
  */
 interface Grammar {
   /**
+   * The expression read.
+   */
+  readonly expression: Expression;
+  /**
    * Reads the value the tokens start with from an operator level on.
    */
-  readonly parse: (tokens: readonly string[], level: number) => Result.Result<Parsed, string>;
+  readonly parse: (tokens: readonly string[], level: number) => Result.Result<Parsed, CppUnreadable>;
   /**
    * Resolves the names the expression holds.
    */
@@ -97,17 +110,29 @@ const tokensOf = (expression: string) => {
 /**
  * The value of one number or name.
  */
-const requireTerm = (token: string, resolve: Resolve) => {
+const requireTerm = (token: string, grammar: Grammar) => {
   return pipe(
     String.replace(token, /U$/u, ''),
     Number.parse,
     Option.match({
       onNone: () => {
-        return resolve(token);
+        return grammar.resolve(token, grammar.expression.file);
       },
       onSome: Result.succeed,
     }),
   );
+};
+
+/**
+ * The tokens left in an expression, as the failure of a read names what it found.
+ */
+const foundIn = (rest: readonly string[]) => {
+  return Option.match(Array.head(rest), {
+    onNone: Function.constant('its end'),
+    onSome: () => {
+      return Array.join(rest, ' ');
+    },
+  });
 };
 
 /**
@@ -116,7 +141,13 @@ const requireTerm = (token: string, resolve: Resolve) => {
 const requireBracketed = (tokens: readonly string[], grammar: Grammar) => {
   return Result.flatMap(grammar.parse(tokens, 0), (parsed) => {
     if (Option.getOrUndefined(Array.head(parsed.rest)) !== ')') {
-      return Result.fail('a bracket of the C++ is not closed');
+      return Result.fail(
+        cppUnreadable({
+          file: grammar.expression.file,
+          found: foundIn(parsed.rest),
+          sought: `the closing bracket of ${grammar.expression.text}`,
+        }),
+      );
     }
 
     return Result.succeed({
@@ -129,7 +160,7 @@ const requireBracketed = (tokens: readonly string[], grammar: Grammar) => {
 /**
  * The value of the operand the tokens start with: a negated operand, a bracketed expression, a number or a name.
  */
-const requireOperand = (token: string, rest: readonly string[], grammar: Grammar): Result.Result<Parsed, string> => {
+const requireOperand = (token: string, rest: readonly string[], grammar: Grammar): Result.Result<Parsed, CppUnreadable> => {
   return Match.value(token).pipe(
     Match.when('-', () => {
       return Result.map(grammar.parse(rest, LEVELS.length), (parsed) => {
@@ -143,7 +174,7 @@ const requireOperand = (token: string, rest: readonly string[], grammar: Grammar
       return requireBracketed(rest, grammar);
     }),
     Match.orElse(() => {
-      return Result.map(requireTerm(token, grammar.resolve), (value) => {
+      return Result.map(requireTerm(token, grammar), (value) => {
         return {
           rest,
           value,
@@ -156,7 +187,7 @@ const requireOperand = (token: string, rest: readonly string[], grammar: Grammar
 /**
  * The value of the operations at one level that follow a value already read, each operand read a level tighter.
  */
-const requireOperations = (parsed: Parsed, level: number, grammar: Grammar): Result.Result<Parsed, string> => {
+const requireOperations = (parsed: Parsed, level: number, grammar: Grammar): Result.Result<Parsed, CppUnreadable> => {
   const operator = pipe(
     Array.head(parsed.rest),
     Option.flatMap((symbol) => {
@@ -193,7 +224,13 @@ const requireLevel = (tokens: readonly string[], level: number, grammar: Grammar
   if (level === LEVELS.length) {
     return Option.match(Array.head(tokens), {
       onNone: () => {
-        return Result.fail('an expression of the C++ ends early');
+        return Result.fail(
+          cppUnreadable({
+            file: grammar.expression.file,
+            found: 'its end',
+            sought: `an operand in ${grammar.expression.text}`,
+          }),
+        );
       },
       onSome: (token) => {
         return requireOperand(token, Array.drop(tokens, 1), grammar);
@@ -210,17 +247,24 @@ const requireLevel = (tokens: readonly string[], level: number, grammar: Grammar
  * The value of an arithmetic expression of the C++ (`ActCount * Score::BeatsPerAct / Score::BeatsPerBar - 1`), its
  * names resolved, failing where a name is unknown or the expression does not parse whole.
  */
-export const requireValue = (expression: string, resolve: Resolve) => {
+export const requireValue = (expression: Expression, resolve: Resolve) => {
   const grammar: Grammar = {
+    expression,
     parse: (tokens, level) => {
       return requireLevel(tokens, level, grammar);
     },
     resolve,
   };
 
-  return Result.flatMap(grammar.parse(tokensOf(expression), 0), (parsed) => {
+  return Result.flatMap(grammar.parse(tokensOf(expression.text), 0), (parsed) => {
     if (Array.isReadonlyArrayNonEmpty(parsed.rest)) {
-      return Result.fail(`${expression} does not parse whole`);
+      return Result.fail(
+        cppUnreadable({
+          file: expression.file,
+          found: `${foundIn(parsed.rest)} after its value`,
+          sought: `${expression.text} as one arithmetic expression`,
+        }),
+      );
     }
 
     return Result.succeed(parsed.value);

@@ -1,21 +1,30 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { printedBy, readJson, temporaryDirectory } from '@microeinhundert/test-kit';
 import { png } from '@microeinhundert/test-kit/images';
-import { Array, Effect, FileSystem, Path, Record } from 'effect';
-import { Command } from 'effect/cli';
+import { Array, Effect, FileSystem, Path, pipe, Record, String } from 'effect';
 import sharp from 'sharp';
 
 import { compareCommand } from '#src/app/cli/compare-command.ts';
+import { NothingPaired, SideBySideFailed } from '#src/features/comparison/model/comparison-failures.ts';
+import { asPrinted, runsOf } from '#tests/helpers/command-runs.ts';
 import { inStage } from '#tests/helpers/stage-fixtures.ts';
 
 /**
  * The `compare` command line, run on the given arguments.
  */
-const compare = Command.runWith(compareCommand, {
-  version: '0.0.0',
-});
+const compare = runsOf(compareCommand);
+
+/**
+ * How the failure of a shot whose frames cannot be set side by side begins, before sharp's own text.
+ */
+const NOT_SIDE_BY_SIDE = 'The frames of solo_5s could not be set side by side: ';
+
+/**
+ * What the failure of a comparison that pairs no frame says, whichever side is missing.
+ */
+const NOTHING_PAIRED = 'No reference frame in Saved/Reference/frames/ has an Unreal capture of the same name in Saved/Agent/: capture the reference with `stage reference capture` and the same shots in Unreal with `stage capture --name <view>_<seconds>s`.';
 
 /**
  * A light grey reference frame of 160x90 pixels.
@@ -137,7 +146,14 @@ layer(NodeServices.layer, {
 
       const failure = yield* compare(['frames']).pipe(inStage(project), Effect.flip);
 
-      assert.strictEqual(failure._tag, 'NothingPaired');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          NothingPaired.make({
+            message: NOTHING_PAIRED,
+          }),
+        ),
+      );
     });
   });
 
@@ -146,10 +162,13 @@ layer(NodeServices.layer, {
       const project = yield* stageWith({});
       const failure = yield* compare(['frames']).pipe(inStage(project), Effect.flip);
 
-      assert.strictEqual(failure._tag, 'NothingPaired');
-      assert.strictEqual(
-        failure.message,
-        'No reference frame in Saved/Reference/frames/ has an Unreal capture of the same name in Saved/Agent/: capture the reference with `stage reference capture` and the same shots in Unreal with `stage capture --name <view>_<seconds>s`.',
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          NothingPaired.make({
+            message: NOTHING_PAIRED,
+          }),
+        ),
       );
     });
   });
@@ -185,8 +204,19 @@ layer(NodeServices.layer, {
 
       const failure = yield* compare(['frames']).pipe(inStage(project), Effect.flip);
 
-      assert.strictEqual(failure._tag, 'SideBySideFailed');
-      assert.match(failure.message, /^The frames of solo_5s could not be set side by side: /u);
+      const said = pipe(failure.message, String.slice(NOT_SIDE_BY_SIDE.length));
+
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          SideBySideFailed.make({
+            message: String.concat(NOT_SIDE_BY_SIDE, said),
+          }),
+        ),
+      );
+
+      // sharp words what follows the colon; the test holds one piece of it.
+      assert.include(said, 'unsupported image format');
     });
   });
 });

@@ -1,27 +1,26 @@
 import { type ProcessAnswer, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, type FileSystem, Function, Option, type Path, pipe, type PlatformError, Schema } from 'effect';
-import { CliError, Command } from 'effect/cli';
+import { CliError } from 'effect/cli';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { stageCommand } from '#src/app/cli/stage-command.ts';
 import { ReferenceBrowser } from '#src/features/reference/api/reference-browser.ts';
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import type { ClangTidyPort } from '#src/shared/model/clang-tidy-port.ts';
+import { runsOf } from '#tests/helpers/command-runs.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withAutomationReport, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
  * The `stage` command line as it parses arguments.
  */
-const runStageCommand = Command.runWith(stageCommand, {
-  version: '0.0.0',
-});
+const runStageCommand = runsOf(stageCommand);
 
 /**
  * A reference browser for the commands that open none: opening a page is a defect of the test.
  */
 const NO_REFERENCE_BROWSER = ReferenceBrowser.of({
   open: () => {
-    return Effect.die('a stage command test opened a reference page');
+    return Effect.die(new Error('a stage command test opened a reference page'));
   },
 });
 
@@ -29,7 +28,7 @@ const NO_REFERENCE_BROWSER = ReferenceBrowser.of({
  * A clang-tidy for the commands that lint nothing: looking for it is a defect of the test.
  */
 const NO_CLANG_TIDY = ClangTidy.of({
-  find: Effect.die('a stage command test looked for clang-tidy'),
+  find: Effect.die(new Error('a stage command test looked for clang-tidy')),
 });
 
 /**

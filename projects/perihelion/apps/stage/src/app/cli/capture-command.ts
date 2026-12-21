@@ -1,14 +1,17 @@
 import { atLeast, between, ShowSeconds, StageView, UnrealView } from '@microeinhundert/perihelion-remote-control';
 import { Console, Effect, Option, Path, Schema } from 'effect';
-import { Command, Flag } from 'effect/cli';
+import { Command, Flag, Primitive } from 'effect/cli';
 
 import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { clearCaptureFiles, verifyCaptureFiles } from '#src/shared/api/capture-files.ts';
-import { runEngine } from '#src/shared/api/engine-process.ts';
+import { readEngineLog } from '#src/shared/api/engine-log.ts';
+import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/shared/model/capture-name.ts';
 import { type CameraFlags, captureFiles, type CaptureRequest, requireCameraPlacement } from '#src/shared/model/capture-request.ts';
+import { requireCompiledMaterials } from '#src/shared/model/engine-log.ts';
+import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { captureRun } from '#src/shared/model/engine-runs.ts';
 import { PlanPointText } from '#src/shared/model/plan-point.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
@@ -17,6 +20,7 @@ import type { Resolution } from '#src/shared/model/resolution.ts';
  * The flags of `capture`: those of a camera placed by hand, and the rest.
  */
 interface CaptureFlags extends CameraFlags {
+  readonly frames: number;
   readonly name: string;
   readonly perf: Option.Option<number>;
   readonly playing: boolean;
@@ -37,6 +41,12 @@ const FocalLength = Schema.Finite.check(between(4, 1000));
 const unrealViewName = Schema.encodeEffect(UnrealView);
 
 /**
+ * How many frames a capture lets the image settle for where none are asked, the engine's own number: enough for two
+ * captures of one held moment to agree to about 0.1/255.
+ */
+const DEFAULT_CAPTURE_FRAMES = 30;
+
+/**
  * A screen percentage the engine renders at: above 0, up to four times the resolution.
  */
 const ScreenPercentage = Schema.Int.check(between(1, 400));
@@ -48,6 +58,7 @@ const ScreenPercentage = Schema.Int.check(between(1, 400));
 const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlags) {
   const request: CaptureRequest = {
     camera: yield* Effect.fromResult(requireCameraPlacement(flags)),
+    frames: flags.frames,
     isPlaying: flags.playing,
     name: flags.name,
     perfSeconds: flags.perf,
@@ -61,8 +72,22 @@ const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlag
 });
 
 /**
+ * Runs a capture of the game and passes on what it left in the log folder, since a run that exits with 0 may still
+ * have failed: fails as `generate` does with `EngineRunUnclean` where the engine does not call the run ok or it logged
+ * an error, such as the stage's for a material that did not compile, and also where the log warns that the engine drew
+ * its grey default material in place of one.
+ */
+const runCaptureCleanly = Effect.fn('runCaptureCleanly')(function* (run: EngineRun, logs: string) {
+  yield* runEngineCleanly(run, logs);
+
+  const log = yield* readEngineLog(logs);
+
+  yield* Effect.fromResult(requireCompiledMaterials(run.title, log));
+});
+
+/**
  * Captures one settled frame of the built stage and, where asked, its frame times, and prints the files written once
- * every one is there.
+ * the run is clean and every one is there.
  */
 const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const path = yield* Path.Path;
@@ -71,7 +96,7 @@ const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const files = captureFiles(request);
 
   yield* clearCaptureFiles(stage.captures, files);
-  yield* runEngine(captureRun(engine, stage, request));
+  yield* runCaptureCleanly(captureRun(engine, stage, request), stage.gameLogs);
   yield* verifyCaptureFiles(stage.captures, files);
   yield* Console.log(`captured ${path.join(stage.captures, `${flags.name}.png`)}`);
 
@@ -86,23 +111,27 @@ const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
 export const captureCommand = Command.make(
   'capture',
   {
-    camera: schemaFlag(Flag.String, 'camera', PlanPointText).pipe(
+    camera: schemaFlag(Primitive.String, 'camera', PlanPointText).pipe(
       Flag.optional,
       Flag.withMetavar('X,Y,Z'),
       Flag.withDescription("Take the frame through a camera standing here, in the stage plan's metres (across, up, toward the audience), for a close-up no View frames; needs --target. Join a point that starts with a minus with =, as --camera=-7.6,2.1,2.8"),
     ),
-    focalLength: schemaFlag(Flag.Finite, 'focal-length', FocalLength).pipe(Flag.optional, Flag.withMetavar('millimetres'), Flag.withDescription('The focal length of the camera --camera places, 4 to 1000 mm; 50 where not given')),
-    name: schemaFlag(Flag.String, 'name', CaptureName).pipe(Flag.withDefault(DEFAULT_CAPTURE_NAME), Flag.withDescription('The name the files are written under, in Saved/Agent/: letters, digits, _, . and -')),
-    perf: schemaFlag(Flag.Int, 'perf', Schema.Int.check(atLeast(1))).pipe(Flag.optional, Flag.withDescription('Also record this many seconds of frame, game, render and GPU times after the frame')),
+    focalLength: schemaFlag(Primitive.Finite, 'focal-length', FocalLength).pipe(Flag.optional, Flag.withMetavar('millimetres'), Flag.withDescription('The focal length of the camera --camera places, 4 to 1000 mm; 50 where not given')),
+    frames: schemaFlag(Primitive.Int, 'frames', Schema.Int.check(atLeast(1))).pipe(
+      Flag.withDefault(DEFAULT_CAPTURE_FRAMES),
+      Flag.withDescription('Let the image settle for this many frames before it is written: at 30, two captures of one held moment differ by about 0.1/255 from the temporal history; at 240 by 0.006 to 0.05'),
+    ),
+    name: schemaFlag(Primitive.String, 'name', CaptureName).pipe(Flag.withDefault(DEFAULT_CAPTURE_NAME), Flag.withDescription('The name the files are written under, in Saved/Agent/: letters, digits, _, . and -')),
+    perf: schemaFlag(Primitive.Int, 'perf', Schema.Int.check(atLeast(1))).pipe(Flag.optional, Flag.withDescription('Also record this many seconds of frame, game, render and GPU times after the frame')),
     playing: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Let the Score play on from --time instead of holding the moment')),
     resolution: resolutionFlag,
-    screenPercentage: schemaFlag(Flag.Int, 'screen-percentage', ScreenPercentage).pipe(Flag.optional, Flag.withDescription('Render at this percentage of the resolution, 1 to 400, as r.ScreenPercentage does')),
-    target: schemaFlag(Flag.String, 'target', PlanPointText).pipe(
+    screenPercentage: schemaFlag(Primitive.Int, 'screen-percentage', ScreenPercentage).pipe(Flag.optional, Flag.withDescription('Render at this percentage of the resolution, 1 to 400, as r.ScreenPercentage does')),
+    target: schemaFlag(Primitive.String, 'target', PlanPointText).pipe(
       Flag.optional,
       Flag.withMetavar('X,Y,Z'),
       Flag.withDescription("The point the camera --camera places looks at and focuses on, in the stage plan's metres. Join a point that starts with a minus with =, as --target=-1,1.5,0.25"),
     ),
-    time: schemaFlag(Flag.Finite, 'time', ShowSeconds).pipe(Flag.optional, Flag.withMetavar('seconds'), Flag.withDescription('Start the Score at this moment, 0 to 90 seconds, held there unless --playing')),
+    time: schemaFlag(Primitive.Finite, 'time', ShowSeconds).pipe(Flag.optional, Flag.withMetavar('seconds'), Flag.withDescription('Start the Score at this moment, 0 to 90 seconds, held there unless --playing')),
     view: Flag.Literals('view', StageView.literals).pipe(Flag.optional, Flag.withDescription('The View the stage’s camera, PerihelionCamera, watches from (floor where none is given)')),
   },
   capture,

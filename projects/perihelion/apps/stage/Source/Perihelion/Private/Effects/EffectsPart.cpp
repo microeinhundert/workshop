@@ -70,10 +70,16 @@ namespace
 UNiagaraComponent& UPerihelionEffectsPart::NewDevice(const FString& Name, UNiagaraSystem* const System, const FVector& Outlet, const int32 Seed)
 {
 	UNiagaraComponent& Device = NewPiece<UNiagaraComponent>(*Name, *this);
-	Device.SetAutoActivate(false);
+	// The piece is registered already, where `SetAutoActivate` leaves the flag as it was and only warns, so the flag is cleared directly: a device runs only while its show fires it.
+	Device.bAutoActivate = false;
 	Device.SetRelativeLocation(StageSpace::Position(Outlet));
 	Device.SetAsset(System);
-	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAgeNoSeek);
+	// The system ticks on to the shot's age however far it jumps, and shows nothing until it is there. A lightweight emitter's particles are a closed function of its age, so a held moment draws
+	// the same particles in every run. Only a solo system follows its desired age: a batched one ticks on the world's time whatever its mode (`UNiagaraComponent::TickComponent`), and
+	// `DesiredAgeNoSeek` would restart a jump of more than five seek steps at one step, drawing a held moment at whatever age the first frames left.
+	Device.SetForceSolo(true);
+	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAge);
+	Device.SetCanRenderWhileSeeking(false);
 	Device.SetRandomSeedOffset(Seed);
 	Device.SetVisibility(false);
 
@@ -268,7 +274,7 @@ void UPerihelionEffectsPart::ShowDevices()
 		UPointLightComponent& Light = *FlameLights[Unit];
 		Shine(Light, bIsShown ? Burn.LuminousFlux : 0.0);
 
-		if (Light.CastShadows != bCastsShadows)
+		if ((Light.CastShadows != 0) != bCastsShadows)
 		{
 			Light.SetCastShadows(bCastsShadows);
 		}

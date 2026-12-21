@@ -1,9 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { missingAt } from '@microeinhundert/perihelion-remote-control/testing';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { readAutomationReport } from '#src/shared/api/automation-report.ts';
+import { AutomationReportUnreadable } from '#src/shared/model/stage-failures.ts';
 import { AUTOMATION_REPORT_TEXT } from '#tests/helpers/stage-fixtures.ts';
 
 layer(NodeServices.layer)('Automation report files', (it) => {
@@ -40,8 +43,12 @@ layer(NodeServices.layer)('Automation report files', (it) => {
       const folder = yield* temporaryDirectory();
       const failure = yield* Effect.flip(readAutomationReport(folder));
 
-      assert.strictEqual(failure._tag, 'AutomationReportUnreadable');
-      assert.include(failure.message, `The Automation tests left no readable report in ${folder}`);
+      deepStrictEqual(
+        failure,
+        AutomationReportUnreadable.make({
+          message: `The Automation tests left no readable report in ${folder}: NotFound: FileSystem.readFile (${folder}/index.json)`,
+        }),
+      );
     });
   });
 
@@ -53,7 +60,12 @@ layer(NodeServices.layer)('Automation report files', (it) => {
 
       const failure = yield* Effect.flip(readAutomationReport(folder));
 
-      assert.strictEqual(failure._tag, 'AutomationReportUnreadable');
+      deepStrictEqual(
+        failure,
+        AutomationReportUnreadable.make({
+          message: `The Automation tests left no readable report in ${folder}: ${missingAt(['failed'])}`,
+        }),
+      );
     });
   });
 });

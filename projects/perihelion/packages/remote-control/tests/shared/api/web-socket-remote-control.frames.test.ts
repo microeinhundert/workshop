@@ -1,7 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Option } from 'effect';
 
+import { RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
 import type { RemoteRequest } from '#src/shared/model/remote-control.ts';
 import { binaryStandInServer, connectionTo, refusingConnectionTo, standInServer } from '#tests/helpers/stand-in-web-socket.ts';
 
@@ -54,11 +56,14 @@ layer(NodeServices.layer, {
       const first = yield* Effect.flip(remoteControl.send(LABELLED_CALL));
       const second = yield* Effect.flip(remoteControl.send(LABELLED_CALL));
 
-      assert.deepStrictEqual(
-        Array.map([first, second], ({ _tag, message }) => {
-          return [_tag, message];
-        }),
-        Array.replicate(['RemoteControlUnreachable', `Remote Control at 127.0.0.1:${port} refused the request: SocketWriteError. Is the stage running (npm run unreal:game)?`], 2),
+      deepStrictEqual(
+        [first, second],
+        Array.replicate(
+          RemoteControlUnreachable.make({
+            message: `Remote Control at 127.0.0.1:${port} refused the request: SocketWriteError. Is the stage running (npm run unreal:game)?`,
+          }),
+          2,
+        ),
       );
     });
   });

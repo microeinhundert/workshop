@@ -10,9 +10,22 @@ import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 const MAC_EDITOR_LOGS = 'Library/Logs/Unreal Engine/PerihelionEditor';
 
 /**
- * The layout of the stage's Unreal project in a folder, its editor's runs logging into the given folder.
+ * Where the game's runs of the project (`-game`) write their logs and result files on the Mac, under the home folder.
  */
-const stageLayoutAt = Effect.fnUntraced(function* (root: string, editorLogs: string) {
+const MAC_GAME_LOGS = 'Library/Logs/Perihelion';
+
+/**
+ * The folders the runs of the project log into: the editor's and the game's.
+ */
+interface LogFolders {
+  readonly editorLogs: string;
+  readonly gameLogs: string;
+}
+
+/**
+ * The layout of the stage's Unreal project in a folder, its runs logging into the given folders.
+ */
+const stageLayoutAt = Effect.fnUntraced(function* (root: string, { editorLogs, gameLogs }: LogFolders) {
   const path = yield* Path.Path;
 
   const layout: StageLayout = {
@@ -21,6 +34,7 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, editorLogs: str
     content: path.join(root, 'Content'),
     editorLogs,
     editorModules: path.join(root, 'Binaries/Mac/UnrealEditor.modules'),
+    gameLogs,
     lintDatabase: path.join(root, 'Intermediate/Lint'),
     mcpRecord: path.join(root, 'Saved/Mcp'),
     project: path.join(root, 'Perihelion.uproject'),
@@ -31,25 +45,32 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, editorLogs: str
 });
 
 /**
- * The layout of the workspace this module belongs to, which is the Unreal project, its editor's runs logging into the
- * home folder's log folder for the project.
+ * The layout of the workspace this module belongs to, which is the Unreal project, its editor's and its game's runs
+ * logging into the home folder's log folders for the project.
  */
 const make = Effect.gen(function* () {
   const path = yield* Path.Path;
   const root = yield* packageRoot(import.meta.dirname);
   const home = yield* Config.String('HOME');
 
-  return yield* stageLayoutAt(root, path.join(home, MAC_EDITOR_LOGS));
+  return yield* stageLayoutAt(root, {
+    editorLogs: path.join(home, MAC_EDITOR_LOGS),
+    gameLogs: path.join(home, MAC_GAME_LOGS),
+  });
 });
 
 /**
- * The layout of a stand-in project in a folder, its editor's runs logging into its `Saved/Logs`, as the engine logs on
- * platforms other than the Mac.
+ * The layout of a stand-in project in a folder, its editor's and its game's runs logging into its `Saved/Logs`, as the
+ * engine logs on platforms other than the Mac.
  */
 const standInLayoutAt = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;
+  const logs = path.join(root, 'Saved/Logs');
 
-  return yield* stageLayoutAt(root, path.join(root, 'Saved/Logs'));
+  return yield* stageLayoutAt(root, {
+    editorLogs: logs,
+    gameLogs: logs,
+  });
 });
 
 /**

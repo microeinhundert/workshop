@@ -58,11 +58,13 @@ export const requireCameraPlacement = ({ camera, focalLength, target }: CameraFl
  * What a capture records: its name, the resolution of its frame and, where given, how many seconds of frame times it
  * measures after the frame; where it is watched from (the View of the stage's camera, `PerihelionCamera`, by its
  * `EPerihelionView` name, `Floor` where none is given, or a camera placed by hand, which the frame is taken through
- * whatever the View), the moment
- * of the Score it starts at, held there unless it plays on, and the screen percentage it renders at.
+ * whatever the View), the moment of the Score it starts at, held there unless it plays on, the screen percentage it
+ * renders at, and how many frames the image settles for before it is written, which quiets the temporal history the
+ * more there are.
  */
 export interface CaptureRequest {
   readonly camera: Option.Option<CameraPlacement>;
+  readonly frames: number;
   readonly isPlaying: boolean;
   readonly name: string;
   readonly perfSeconds: Option.Option<number>;

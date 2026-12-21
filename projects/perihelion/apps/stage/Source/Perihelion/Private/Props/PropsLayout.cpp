@@ -134,7 +134,7 @@ namespace Perihelion::PropsLayout
 		{
 			for (const double X : RigLayout::FlameUnitOffsets)
 			{
-				Jets.Add(FVector(Side * X, 1.63, 5.3));
+				Jets.Add(FVector(Side * X, DeckTop + PyroJetHeight / 2.0, 5.3));
 			}
 		}
 
