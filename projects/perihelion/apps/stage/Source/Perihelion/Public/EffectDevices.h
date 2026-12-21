@@ -254,6 +254,41 @@ namespace Perihelion::EffectDevices
 	PERIHELION_API double FlameVisibleSeconds(const FDeviceShot& Shot);
 	PERIHELION_API double SparksVisibleSeconds(const FDeviceShot& Shot);
 
+	/** Whether a shot still shows something at its moment, as long after it as it shows (`Co2VisibleSeconds` and its siblings). */
+	PERIHELION_API bool IsShowing(const FDeviceShot& Shot, double VisibleSeconds);
+
+	/** Whether any device shows something at its shots' moment: a jet's fog, an armed unit's flame, a machine's granules. */
+	PERIHELION_API bool IsAnyShowing(const FEffectDevicesState& Devices);
+
+	/** How many shots the devices hold: one for each jet, flame unit and spark machine. */
+	inline constexpr int32 ShotCount = JetCount + FlameUnitCount + SparkMachineCount;
+
+	/**
+	 * Each device's shot, the jets first, then the flame units and the spark machines. A shot starts at a moment of the show and runs on the devices' own clock from there
+	 * (`FShowFrame::DeviceSeconds`), so a flame fired before a desk's hold burns out through it and one under a capture's hold stands still: the desk ages them through these.
+	 */
+	PERIHELION_API TStaticArray<FDeviceShot*, ShotCount> ShotsOf(FEffectDevicesState& Devices);
+	PERIHELION_API TStaticArray<const FDeviceShot*, ShotCount> ShotsOf(const FEffectDevicesState& Devices);
+
+	/** Whether two shots are one firing: fired alike, as long ago and for as long. */
+	PERIHELION_API bool IsSameShot(const FDeviceShot& Shot, const FDeviceShot& Other);
+
+	/**
+	 * A device's firings since the show's start, as the desk records them: when its latest shot fired on the devices' clock (`FShowFrame::DeviceSeconds`), and how long its valve stood
+	 * open in the shots before it. What a device can still do may hang on them (a CO2 tank's pressure, a spark machine's charge, a flame unit's cycle).
+	 */
+	struct FDeviceFirings
+	{
+		/** When the latest shot fired, on the devices' clock; nothing while the device has not fired. */
+		double LatestFiredAt = 0.0;
+
+		/** The seconds the valve stood open in the shots before the latest. */
+		double EarlierOnSeconds = 0.0;
+	};
+
+	/** The seconds a device's valve has stood open since the show's start at a reading of the devices' clock: the earlier shots' time and the latest shot's so far. */
+	PERIHELION_API double OnSeconds(const FDeviceFirings& Firings, const FDeviceShot& Latest, double DeviceSeconds);
+
 	/**
 	 * The built-in show's program for the devices, from the score's cues: the jets of the blast (`BlastJets`, bit j for jet j) blast 2 s of every blast, every flame unit fires 0.55 s at a
 	 * flame burst (the fireball of the design, rising in .19 s and dying by 1.06 s), and every spark machine throws 0.5 s at full height with it. A device is armed while its cue runs; its
