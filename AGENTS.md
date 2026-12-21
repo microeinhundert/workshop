@@ -27,12 +27,20 @@ Every change to the repository runs through issues and ends in a pull request; t
 
 1. **Before the first edit**, find the issue that covers the work or file one (one issue per independently shippable piece, with acceptance criteria as task-list boxes, labelled with its triage role and its project label, `docs/agents/triage-labels.md`). Done when every piece of the planned work has an open issue.
 2. **While working**, keep each issue current: tick an acceptance box once a passing test or check proves it; comment when the plan, scope or approach changes; file a new issue for work found along the way and link it as a sub-issue or blocker, papercuts included (below); add a blocker the moment one appears.
-3. **When the work is done** (committed on its own branch off `main`, the gates of the changed files passing, as the package's `README.md` ("Development") or `AGENTS.md` scopes them, `npm run -s test:coverage` passing in every package whose source or tests changed (it holds the 90% thresholds of CI's `Coverage` job, which `npm run check` does not apply), `npm run check` passing at the repository root, which CI runs again on the pull request, `effect-auditor` findings fixed (a subagent's Effect changes included: the session that spawned it runs the audit on the files its report names, [Agent resources](#agent-resources)); the root check can outlast a 10-minute tool call, so start it with `npm run -s check:agent` and wait for its verdict with `npm run -s check:agent -- wait` in a call with the tool's 600000 ms timeout, which exits with the check's status, or 124 while it still runs, then run it again), push the branch and open the pull request without waiting to be asked.
+3. **When the work is done**, push the branch and open the pull request without waiting to be asked. The work is done when:
+   - It is committed on its own branch off `main`.
+   - The gates of the changed files pass, as the package's `README.md` ("Development") or `AGENTS.md` scopes them, and `npm run -s test:coverage` passes in every package whose source or tests changed (it holds the 90% thresholds of CI's `Coverage` job, which `npm run check` does not apply).
+   - `npm run -s workspace:check` passes at the repository root after every commit, a subagent's included: it takes seconds, and its Checks see across packages what no package gate sees, such as an export only tests import or a document line over the limit.
+   - `npm run check` passes at the repository root, which CI runs again on the pull request. The root check can outlast a 10-minute tool call, so start it with `npm run -s check:agent` and wait for its verdict with `npm run -s check:agent -- wait` in a call with the tool's 600000 ms timeout, which exits with the check's status, or 124 while it still runs, then run it again.
+   - The `effect-auditor` findings are fixed, a subagent's Effect changes included: the session that spawned it runs the audit on the files its report names ([Agent resources](#agent-resources)).
+
+   The pull request:
    - Its body ends with `Closes #<n>` for every issue it completes (the PR body follows the `pr` skill where the session has it).
    - Comment on each touched issue with what was built, the tests that cover it and a link to the pull request.
    - CI checks every pull request, and the `main` ruleset requires its `Tasks`, `Coverage` and `Workflows` jobs to pass and every change to `main` to arrive by a pull request.
    - The owner merges into `main`; an agent may merge a pull request into any other branch ([Commands and permissions](#commands-and-permissions)).
    - Done when the pull request is open and every issue links to it.
+
 4. **Before finishing**, sweep the open issues: an issue whose work is finished closes with its pull request; one that is superseded, duplicated or abandoned closes now with a comment saying why (`wontfix` when it will not be done); every remaining open issue's labels, boxes, blockers and latest comment match the work as it stands. Done when no open issue describes work that is finished, abandoned or out of date.
 
 ### Papercuts
