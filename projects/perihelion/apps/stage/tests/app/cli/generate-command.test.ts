@@ -100,6 +100,29 @@ layer(NodeServices.layer)('Generate command', (it) => {
     });
   });
 
+  it.effect('generate --twice fails with ContentNotReproducible, naming every file only the first run saved, where the second run leaves Content/ empty', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* runStage(
+        ['generate', '--twice'],
+        generatingCleanly([
+          {
+            'Generated/Maps/Stage.umap': 'map',
+            'Generated/Meshes/SM_Truss.uasset': 'truss',
+          },
+          {
+            'Generated/Maps/Stage.umap': REMOVED,
+            'Generated/Meshes/SM_Truss.uasset': REMOVED,
+          },
+        ]),
+      );
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(failure._tag, 'ContentNotReproducible');
+      assert.strictEqual(failure.message, 'A second run of the Generator saved no file of Content/, where the first saved 2 files (ADR 0034): only the first run saved Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset');
+    });
+  });
+
   it.effect('generate --twice fails with ContentNotSaved where the run saved nothing into Content/, which two empty listings would pass as the same', () => {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(['generate', '--twice'], generatingCleanly([{}]));

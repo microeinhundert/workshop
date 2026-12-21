@@ -38,8 +38,8 @@ const generateOnce = Effect.fn('generateOnce')(function* (run: EngineRun, logs: 
 });
 
 /**
- * The digests of what the Generator saved into `Content/`: fails with `ContentUnreadable` where it cannot be read, and
- * with `ContentNotSaved` where it holds no file.
+ * The digests of what the first run of the Generator saved into `Content/`, to set beside a second run's: fails with
+ * `ContentUnreadable` where it cannot be read, and with `ContentNotSaved` where it holds no file.
  */
 const savedContent = Effect.fn('savedContent')(function* (content: string) {
   const digests = yield* contentDigests(content);
@@ -49,8 +49,9 @@ const savedContent = Effect.fn('savedContent')(function* (content: string) {
 
 /**
  * Runs the Generator of the built project, every step or only those named, and with `--twice` runs it again with the
- * same steps and compares what the two runs saved: fails with `ContentNotReproducible`, naming every file of `Content/`
- * whose bytes differ or that only one run saved.
+ * same steps and compares what the two runs saved: fails with `ContentNotSaved` where the first run saved no file, and
+ * with `ContentNotReproducible`, naming every file of `Content/` whose bytes differ or that only one run saved, where
+ * the second run saved any otherwise or none at all.
  */
 const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags) {
   const { engine, stage } = yield* builtStage;
@@ -66,7 +67,7 @@ const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags
 
   yield* generateOnce(run, stage.editorLogs);
 
-  const second = yield* savedContent(stage.content);
+  const second = yield* contentDigests(stage.content);
 
   yield* Effect.fromResult(requireSameContent(first, second));
 });

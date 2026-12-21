@@ -49,10 +49,19 @@ const changedFiles = (first: ContentDigests, second: ContentDigests): readonly s
 
 /**
  * The verdict on what two runs of the Generator saved into `Content/`: fails with `ContentNotReproducible`, naming
- * every file whose bytes differ or that only one run saved.
+ * every file whose bytes differ or that only one run saved, and, where the second run saved no file, every file of the
+ * first as only the first run's.
  */
 export const requireSameContent = (first: ContentDigests, second: ContentDigests): Result.Result<void, ContentNotReproducible> => {
   const changed = changedFiles(first, second);
+
+  if (HashMap.isEmpty(second) && Array.isReadonlyArrayNonEmpty(changed)) {
+    return Result.fail(
+      ContentNotReproducible.make({
+        message: `A second run of the Generator saved no file of Content/, where the first saved ${counted(changed.length, 'file')} (ADR 0034): only the first run saved ${Array.join(changed, ', ')}`,
+      }),
+    );
+  }
 
   if (Array.isReadonlyArrayNonEmpty(changed)) {
     return Result.fail(

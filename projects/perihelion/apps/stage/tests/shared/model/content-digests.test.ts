@@ -18,6 +18,17 @@ describe('Content digests', () => {
     );
   });
 
+  it('requireSameContent names, as only the first run saved them, every file of a first run where the second saved none', () => {
+    const first = HashMap.make(['Meshes/SM_Truss.uasset', 'a1'], ['Maps/Stage.umap', 'd1']);
+
+    assertFailure(
+      requireSameContent(first, HashMap.empty()),
+      ContentNotReproducible.make({
+        message: 'A second run of the Generator saved no file of Content/, where the first saved 2 files (ADR 0034): only the first run saved Maps/Stage.umap, Meshes/SM_Truss.uasset',
+      }),
+    );
+  });
+
   it('requireSameContent passes two runs that saved the same bytes', () => {
     const run = HashMap.make(['Maps/Stage.umap', 'd1']);
 
