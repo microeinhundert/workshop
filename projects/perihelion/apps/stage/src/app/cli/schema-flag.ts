@@ -11,27 +11,12 @@ const KIND_EXPECTED = LookupTable.make({
 });
 
 /**
- * Words a check's refusal by the `expected` annotation the check states (`0 to 1`, `a name of letters, digits, _, .
- * and - alone`). Every check a flag decodes with states one, and a text form states its own (`refusedAsForm`); a
- * check that states none keeps Effect's wording.
+ * The refusals of an issue, each as its sentence and the part of the value it is about, in Effect's own words: the
+ * `message` a check states, else `Expected <what>` by the `expected` annotation it states (`Expected 0 to 1`,
+ * `Expected a name of letters, digits, _, . and - alone`), which every check a flag decodes with states, a text form
+ * its own (`refusedAsForm`).
  */
-const checkHook: SchemaIssue.CheckHook = (issue) => {
-  return pipe(
-    Option.fromNullishOr(issue.filter.annotations?.expected),
-    Option.filter(Predicate.isString),
-    Option.map((expected) => {
-      return `Expected ${expected}`;
-    }),
-    Option.getOrUndefined,
-  );
-};
-
-/**
- * The refusals of an issue, each as its sentence and the part of the value it is about.
- */
-const formatRefusals = SchemaIssue.makeFormatterStandardSchemaV1({
-  checkHook,
-});
+const formatRefusals = SchemaIssue.makeFormatterStandardSchemaV1();
 
 /**
  * One step into a value, as a Standard Schema issue names it: a key, or a segment holding one.
@@ -69,7 +54,7 @@ const sentenceOf = (message: string, path: readonly PathSegment[]) => {
  * The sentence of the first refusal of an issue, `Expected <what>`: it starts so, whatever the check, and the command
  * line prints it as written.
  */
-const refusalOf = (issue: SchemaIssue.Issue) => {
+export const refusalOf = (issue: SchemaIssue.Issue) => {
   return pipe(
     Array.head(formatRefusals(issue).issues),
     Option.map(({ message, path }) => {
