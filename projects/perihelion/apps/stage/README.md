@@ -41,6 +41,8 @@ Every command is a script of the workspace; `npm run <script> -- --help` lists i
 
 Every `unreal:*` command but `unreal:build`, `unreal:lint`, `unreal:mcp` and `unreal:remote` needs `unreal:build` to have run, `unreal:remote` needs `unreal:game` running, `unreal:generate`, `unreal:test` and `unreal:capture` give up after an hour, or after ten minutes without progress, and `unreal:lint` gives the build tool half an hour to write the compile database and clang-tidy ten minutes per translation unit. `unreal:lint` needs no host-wide engine lock, so nothing wraps the whole run in one: it starts no `UnrealEditor`, and the build tool waits for any other with `-WaitMutex`.
 
+An engine run (`unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:game`, `unreal:editor`) takes many gigabytes, and the host has no memory to spare for a second one: run it with no other engine run, no build (`unreal:build`, `npm ci`) and no workspace's tests beside it. A run the system ended for want of memory fails with `EngineRunSignalled`, naming `SIGKILL` and that cause; run it again alone.
+
 `unreal:capture` takes the frame as its flags say, and judges the run as `unreal:generate` does:
 
 - **Where from and when.** `--view crane --time 16.25` holds that View and moment (`--playing` plays on), `--screen-percentage 50` renders at half resolution, and `--camera=-7.6,2.1,2.8 --target=-1,1.5,0.25` takes the frame through a camera standing at the first point of the stage plan, in metres (across, up, toward the audience), looking at the second, with a `--focal-length` of 4 to 1000 mm (50 by default); a point that starts with a minus is joined to its flag with `=`.

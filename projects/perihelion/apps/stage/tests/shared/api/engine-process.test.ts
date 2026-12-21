@@ -105,6 +105,21 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
     });
   });
 
+  it.effect('fails with EngineRunSignalled naming the likely cause and what to do, where SIGKILL ends the program, as the system ends one when it runs out of memory', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* withScriptedProcesses(runEngine(EDITOR_RUN), Function.constant(signalled('SIGKILL')));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        EngineRunSignalled.make({
+          message: 'The editor was ended by SIGKILL, which the system sends to the largest process when it runs out of memory: run it again with no other engine run, build or test beside it.',
+          signal: 'SIGKILL',
+        }),
+      );
+    });
+  });
+
   it.effect("fails with EngineRunUnfinished, naming the run and the platform's reason, where the program cannot be started", () => {
     return Effect.gen(function* () {
       const failure = yield* runEngine(EDITOR_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
@@ -179,14 +194,14 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
 
   it.effect('within a deadline, fails with EngineRunSignalled, naming the run and the signal, where a signal ends the program', () => {
     return Effect.gen(function* () {
-      const { result } = yield* withScriptedProcesses(runEngineWithin(EDITOR_RUN, DEADLINE), Function.constant(signalled('SIGKILL')));
+      const { result } = yield* withScriptedProcesses(runEngineWithin(EDITOR_RUN, DEADLINE), Function.constant(signalled('SIGTERM')));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       deepStrictEqual(
         failure,
         EngineRunSignalled.make({
-          message: 'The editor was ended by SIGKILL.',
-          signal: 'SIGKILL',
+          message: 'The editor was ended by SIGTERM.',
+          signal: 'SIGTERM',
         }),
       );
     });
