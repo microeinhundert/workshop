@@ -6,7 +6,7 @@ import { requireCountDifferences, requireEnumDifferences, requireRangeDifference
 import { stageSources } from '#tests/helpers/stage-sources.ts';
 
 layer(NodeServices.layer)('The client against the ranges of the stage’s guard', (it) => {
-  it.effect('writes every field the guard declares with its very range, any number or none, and bounds no other', () => {
+  it.effect('writes every field the guard declares with its very range, any number or none, bounds no other, and bounds a colour’s channels as the guard does', () => {
     return Effect.gen(function* () {
       const { sources } = yield* stageSources;
       const { count, differences } = yield* Effect.fromResult(requireRangeDifferences(sources));

@@ -26,7 +26,8 @@ const CONSTANT_FILES = 'Score.h, Backdrop.h, ShowFrame.h, CommandRanges.cpp, Fix
 
 /**
  * Changes of the guard's ranges and the constants they name that the check cannot read, one for each way it reads
- * them: a body, the moving head, a helper's parameter, a text of a path and each way an expression fails.
+ * them: a body, the moving head, a helper's parameter, a text of a path, each way an expression fails, and the bound
+ * of a colour's channels moved out of `RefusalOfColor` or that function renamed.
  */
 const UNREADABLE_RANGES: readonly Unreadable[] = [
   {
@@ -135,6 +136,30 @@ const UNREADABLE_RANGES: readonly Unreadable[] = [
       file: GUARD,
       found: '2.0 after its value',
       sought: '300.0 2.0 as one arithmetic expression',
+    }),
+  },
+  {
+    change: {
+      file: 'guard',
+      from: '!bIsAlpha && (Number < 0.0 || Number > 1.0)',
+      to: '!bIsAlpha && !Ranges.Find(TEXT("Color")).Holds(Number)',
+    },
+    failure: cppUnreadable({
+      file: 'RemoteControlGuard.cpp',
+      found: 'TOptional<FString> RefusalOfColor(…) without it',
+      sought: 'the bound of red, green and blue, !bIsAlpha && (Number < … || Number > …)',
+    }),
+  },
+  {
+    change: {
+      file: 'guard',
+      from: 'TOptional<FString> RefusalOfColor(',
+      to: 'TOptional<FString> RefusalOfColour(',
+    },
+    failure: cppUnreadable({
+      file: 'RemoteControlGuard.cpp',
+      found: 'no TOptional<FString> RefusalOfColor(',
+      sought: 'TOptional<FString> RefusalOfColor( with its body in braces',
     }),
   },
 ];
