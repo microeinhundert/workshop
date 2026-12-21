@@ -1,11 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { listingUnknown, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, HashMap, Layer, Option, Path, pipe, String } from 'effect';
 import { CliError } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
 import { contentDigests } from '#src/shared/api/content-digests.ts';
+import { ContentUnreadable } from '#src/shared/model/content-failures.ts';
 
 /**
  * The SHA-256 of the text `map`.
@@ -110,9 +112,12 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto))('Content digest
 
       const failure = yield* contentDigests('Content').pipe(Effect.provideService(FileSystem.FileSystem, unlookable), Effect.flip);
 
-      assert.strictEqual(failure._tag, 'ContentUnreadable');
-      assert.isTrue(pipe(failure.message, String.startsWith('The content in Content could not be read: ')));
-      assert.include(failure.message, 'lstat');
+      deepStrictEqual(
+        failure,
+        ContentUnreadable.make({
+          message: 'The content in Content could not be read: NotFound: FileSystem.lstat (Content/Stage.umap): No such file or directory',
+        }),
+      );
     });
   });
 

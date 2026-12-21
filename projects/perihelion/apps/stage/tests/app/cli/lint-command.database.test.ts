@@ -1,9 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { forkUntilSleeping, HANGING, writeFiles } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, Function, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { EngineRunTimedOut } from '#src/shared/model/stage-failures.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { CUES, LINT_FOLDER, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { BOTH_SOURCES, findingNothing, listing, runLint } from '#tests/helpers/lint-runs.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';
@@ -44,8 +47,15 @@ layer(NodeServices.layer, {
       const { result } = yield* Fiber.join(fiber);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'EngineRunTimedOut');
-      assert.include(failure.message, Duration.format(COMPILE_DATABASE_DEADLINE));
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          EngineRunTimedOut.make({
+            message: `The compile database had not finished after ${Duration.format(COMPILE_DATABASE_DEADLINE)}, and was stopped.`,
+          }),
+        ),
+      );
+
       const asked = yield* Ref.get(requests);
 
       assert.deepStrictEqual(asked, []);
