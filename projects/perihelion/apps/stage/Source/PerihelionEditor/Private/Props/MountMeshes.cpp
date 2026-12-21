@@ -1,13 +1,14 @@
 #include "Props/MountMeshes.h"
 
 #include "PropsLayout.h"
+#include "VenueLayout.h"
 
 namespace Perihelion::MountMeshes
 {
 	FPlanModel Rigging()
 	{
-		using PropsLayout::DeckHeight;
 		using PropsLayout::LadderMastZ;
+		using VenueLayout::DeckTop;
 
 		// A mast's chords: the standard section stood upright, its height across the stage and its depth along it.
 		const VenueLayout::FTrussSection Mast = VenueLayout::TrussSection(VenueLayout::ETrussSection::Standard);
@@ -18,11 +19,11 @@ namespace Perihelion::MountMeshes
 		for (const double Side : {-1.0, 1.0})
 		{
 			const double X = Side * RigLayout::LadderX;
-			Model.Block(FVector(X, DeckHeight + 0.14 / 2.0, LadderMastZ), FVector(1.42, 0.14, 1.48), 0.028, 0);
+			Model.Block(FVector(X, DeckTop + 0.14 / 2.0, LadderMastZ), FVector(1.42, 0.14, 1.48), 0.028, 0);
 
 			for (const double Face : {-1.0, 1.0})
 			{
-				Model.Rod(FVector(X + Face * 0.61, DeckHeight + 0.08, LadderMastZ), FVector(X + Face * ChordAcross, 3.33, LadderMastZ + ChordAlong), 0.047, 0);
+				Model.Rod(FVector(X + Face * 0.61, DeckTop + 0.08, LadderMastZ), FVector(X + Face * ChordAcross, 3.33, LadderMastZ + ChordAlong), 0.047, 0);
 			}
 		}
 
@@ -31,7 +32,7 @@ namespace Perihelion::MountMeshes
 		{
 			if (Column.Type.Section == VenueLayout::ETrussSection::Tower)
 			{
-				const FVector Foot(Column.Placement.GetTranslation().X, PropsLayout::DeckTop, Column.Placement.GetTranslation().Z);
+				const FVector Foot(Column.Placement.GetTranslation().X, DeckTop, Column.Placement.GetTranslation().Z);
 				Model.Block(Foot + FVector(0.0, 0.01, 0.0), FVector(0.6, 0.02, 0.6), 0.006, 0);
 
 				for (const double Across : {-1.0, 1.0})
@@ -85,7 +86,7 @@ namespace Perihelion::MountMeshes
 
 			if (Bank == ELaserBank::Low)
 			{
-				Model.Block(FVector(Base.X, DeckHeight + 0.133 / 2.0, Base.Z), FVector(1.02, 0.133, 0.98), 0.02, 0);
+				Model.Block(FVector(Base.X, DeckTop + 0.133 / 2.0, Base.Z), FVector(1.02, 0.133, 0.98), 0.02, 0);
 			}
 			else if (Bank == ELaserBank::Gaps)
 			{

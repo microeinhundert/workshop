@@ -1,5 +1,6 @@
 #include "Score.h"
 
+#include "EffectDevices.h"
 #include "Score/BeamLook.h"
 #include "Score/Envelope.h"
 #include "Score/ScoreColors.h"
@@ -73,6 +74,7 @@ namespace Perihelion::Score
 		FEffectsState EffectsAt(const FShowClock& Clock)
 		{
 			FEffectsState Effects;
+			uint8 BlastJets = 0;
 
 			if (IsFlameAct(Clock.Act))
 			{
@@ -90,12 +92,16 @@ namespace Perihelion::Score
 				for (int32 Jet = 0; Jet < JetCount; ++Jet)
 				{
 					// The last act keeps only the two jets nearest the centre, the first of each side.
-					if (Effects.Jets.bIsRunning && (Clock.Act == 4 || Jet % 3 == 0))
+					if (Clock.Act == 4 || Jet % 3 == 0)
 					{
-						Effects.JetMask |= static_cast<uint8>(1 << Jet);
+						BlastJets |= static_cast<uint8>(1 << Jet);
 					}
 				}
+
+				Effects.JetMask = Effects.Jets.bIsRunning ? BlastJets : 0;
 			}
+
+			Effects.Devices = EffectDevices::Program(Effects, BlastJets);
 
 			return Effects;
 		}

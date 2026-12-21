@@ -4,6 +4,8 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/LightComponentBase.h"
+#include "EdGraph/EdGraphNode.h"
+#include "EdGraph/EdGraphPin.h"
 #include "Engine/Level.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshSourceData.h"
@@ -24,6 +26,8 @@
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Misc/ScopeExit.h"
+#include "NiagaraEmitterHandle.h"
+#include "NiagaraSystem.h"
 #include "RHIGlobals.h"
 #include "RenderingThread.h"
 #include "Serialization/EditorBulkData.h"
@@ -102,72 +106,137 @@ namespace Perihelion
 			(BulkData.*PerihelionRegisterBulkData)(&Owner, TEXT("FGeneratorContext::Stabilise"), false);
 		}
 
-		/**
-		 * Replaces the identities the engine draws at random when an asset is created or edited (a material's and a texture's lighting key, an instance's parameter state, a texture's and a
-		 * mesh's source bulk data, a level's build data, an actor's and a light's identity, an instanced mesh's seed) with values derived from their paths, so two runs write the same bytes.
-		 */
-		void Stabilise(UObject& Asset)
+		/** A GUID held inside an asset, and the path that names where: the object's path and the property's. */
+		struct FGuidHolder
 		{
-			if (UStaticMesh* const Mesh = Cast<UStaticMesh>(&Asset))
+			FString Where;
+			FGuid* Guid = nullptr;
+		};
+
+		/**
+		 * Calls `Found` for every GUID a value of a property holds, through structs, arrays and the values of maps (a map's or a set's keys are left alone, since changing them would unhash
+		 * them), and `Referenced` for every object it points at.
+		 */
+		void VisitGuids(const FProperty& Property, void* const Value, const FString& Where, const TFunctionRef<void(const FString&, FGuid&)> Found, const TFunctionRef<void(UObject*)> Referenced)
+		{
+			if (const FStructProperty* const Struct = CastField<FStructProperty>(&Property))
 			{
-				for (int32 Model = 0; Model < Mesh->GetNumSourceModels(); ++Model)
+				if (Struct->Struct == TBaseStructure<FGuid>::Get())
 				{
-					if (FMeshDescriptionBulkData* const Source = Mesh->GetSourceModel(Model).GetMeshDescriptionBulkData())
+					Found(Where, *static_cast<FGuid*>(Value));
+					return;
+				}
+
+				for (TFieldIterator<FProperty> Field(Struct->Struct); Field; ++Field)
+				{
+					for (int32 Index = 0; Index < Field->ArrayDim; ++Index)
 					{
-						SetStableBulkDataId(Source->*PerihelionMeshDescriptionBulkData, *Mesh, *FString::Printf(TEXT("SourceModel%d"), Model));
+						VisitGuids(**Field, Field->ContainerPtrToValuePtr<void>(Value, Index), FString::Printf(TEXT("%s.%s[%d]"), *Where, *Field->GetName(), Index), Found, Referenced);
+					}
+				}
+			}
+			else if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Property))
+			{
+				FScriptArrayHelper Elements(Array, Value);
+
+				for (int32 Index = 0; Index < Elements.Num(); ++Index)
+				{
+					VisitGuids(*Array->Inner, Elements.GetRawPtr(Index), FString::Printf(TEXT("%s[%d]"), *Where, Index), Found, Referenced);
+				}
+			}
+			else if (const FMapProperty* const Map = CastField<FMapProperty>(&Property))
+			{
+				FScriptMapHelper Pairs(Map, Value);
+				int32 Ordinal = 0;
+
+				for (FScriptMapHelper::FIterator Pair(Pairs); Pair; ++Pair)
+				{
+					VisitGuids(*Map->ValueProp, Pairs.GetValuePtr(Pair.GetInternalIndex()), FString::Printf(TEXT("%s{%d}"), *Where, Ordinal++), Found, Referenced);
+				}
+			}
+			else if (const FObjectPropertyBase* const Reference = CastField<FObjectPropertyBase>(&Property))
+			{
+				Referenced(Reference->GetObjectPropertyValue(Value));
+			}
+		}
+
+		/** `VisitGuids` over every property of an object. */
+		void VisitGuids(UObject& Object, const FString& Where, const TFunctionRef<void(const FString&, FGuid&)> Found, const TFunctionRef<void(UObject*)> Referenced)
+		{
+			for (TFieldIterator<FProperty> Field(Object.GetClass()); Field; ++Field)
+			{
+				for (int32 Index = 0; Index < Field->ArrayDim; ++Index)
+				{
+					VisitGuids(**Field, Field->ContainerPtrToValuePtr<void>(&Object, Index), FString::Printf(TEXT("%s.%s[%d]"), *Where, *Field->GetName(), Index), Found, Referenced);
+				}
+			}
+		}
+
+		/**
+		 * Gives every GUID an asset and the objects inside it hold (their reflected properties and their graph pins' ids) a value derived from where it is first held, in the order of those
+		 * paths, and the same value wherever the old one recurs, so references between them hold. A GUID that an object outside the asset's package holds too (the version of an engine
+		 * script a node calls) belongs to that object and is kept; `Seeded` gives some GUIDs their values up front.
+		 */
+		void StabiliseGuidsWithin(UObject& Root, TMap<FGuid, FGuid> Seeded)
+		{
+			const UPackage* const Package = Root.GetPackage();
+			TArray<UObject*> Objects = {&Root};
+			GetObjectsWithOuter(&Root, Objects, true);
+			Objects.Sort([](const UObject& Left, const UObject& Right) {
+				return Left.GetPathName() < Right.GetPathName();
+			});
+
+			TArray<FGuidHolder> Holders;
+			TSet<FGuid> Foreign;
+			TSet<UObject*> ForeignObjects;
+			const auto Hold = [&Holders](const FString& Where, FGuid& Guid) {
+				Holders.Add({Where, &Guid});
+			};
+			const auto Remember = [&Foreign](const FString&, FGuid& Guid) {
+				Foreign.Add(Guid);
+			};
+			const auto Ignore = [](UObject*) {};
+			const auto Reach = [&](UObject* const Object) {
+				if (Object && Object->GetPackage() != Package && !ForeignObjects.Contains(Object))
+				{
+					ForeignObjects.Add(Object);
+					VisitGuids(*Object, Object->GetPathName(), Remember, Ignore);
+				}
+			};
+
+			for (UObject* const Object : Objects)
+			{
+				const FString Path = Object->GetPathName();
+				VisitGuids(*Object, Path, Hold, Reach);
+
+				if (UEdGraphNode* const Node = Cast<UEdGraphNode>(Object))
+				{
+					for (int32 Pin = 0; Pin < Node->Pins.Num(); ++Pin)
+					{
+						Holders.Add({FString::Printf(TEXT("%s/Pin%d"), *Path, Pin), &Node->Pins[Pin]->PinId});
 					}
 				}
 			}
 
-			if (UMaterialInterface* const Material = Cast<UMaterialInterface>(&Asset))
-			{
-				SetStableGuid(*Material, *UMaterialInterface::StaticClass(), TEXT("LightingGuid"));
-			}
+			Holders.StableSort([](const FGuidHolder& Left, const FGuidHolder& Right) {
+				return Left.Where < Right.Where;
+			});
 
-			if (UTexture* const Texture = Cast<UTexture>(&Asset))
-			{
-				Texture->SetLightingGuid(FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/LightingGuid"), *Texture->GetPathName())));
-				SetStableBulkDataId(Texture->Source.*PerihelionTextureSourceBulkData, *Texture, TEXT("Source"));
-			}
+			TMap<FGuid, FGuid> Stable = MoveTemp(Seeded);
 
-			if (UMaterialInstanceConstant* const Instance = Cast<UMaterialInstanceConstant>(&Asset))
+			for (const FGuidHolder& Holder : Holders)
 			{
-				Instance->ParameterStateId = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/ParameterStateId"), *Instance->GetPathName()));
-			}
-
-			if (const UWorld* const World = Cast<UWorld>(&Asset))
-			{
-				World->PersistentLevel->LevelBuildDataId = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/LevelBuildDataId"), *World->PersistentLevel->GetPathName()));
-
-				for (AActor* const Actor : World->PersistentLevel->Actors)
+				if (Holder.Guid->IsValid() && !Foreign.Contains(*Holder.Guid) && !Stable.Contains(*Holder.Guid))
 				{
-					if (!Actor)
-					{
-						continue;
-					}
+					Stable.Add(*Holder.Guid, FGeneratorContext::StableGuid(Holder.Where));
+				}
+			}
 
-					SetStableGuid(*Actor, *AActor::StaticClass(), TEXT("ActorGuid"));
-
-					// A material instance an actor's part makes as it is built (the haze's) is saved with the map, its lighting key drawn at random like an asset's.
-					ForEachObjectWithOuter(Actor, [](UObject* const Inner) {
-						if (UMaterialInterface* const Material = Cast<UMaterialInterface>(Inner))
-						{
-							SetStableGuid(*Material, *UMaterialInterface::StaticClass(), TEXT("LightingGuid"));
-						}
-					}, true);
-
-					for (ULightComponentBase* const Light : TInlineComponentArray<ULightComponentBase*>(Actor))
-					{
-						SetStableGuid(*Light, *ULightComponentBase::StaticClass(), TEXT("LightGuid"));
-						SetStableGuid(*Light, *ULightComponentBase::StaticClass(), TEXT("OriginalLightGuid"));
-					}
-
-					// The save draws a seed at random for a component without one, and draws again for one equal to the hash of its path, so the seed derives from the path another way.
-					for (UInstancedStaticMeshComponent* const Instances : TInlineComponentArray<UInstancedStaticMeshComponent*>(Actor))
-					{
-						const FGuid Seed = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/InstancingRandomSeed"), *Instances->GetPathName()));
-						Instances->InstancingRandomSeed = static_cast<int32>(Seed.A | 1u);
-					}
+			for (const FGuidHolder& Holder : Holders)
+			{
+				if (const FGuid* const Derived = Stable.Find(*Holder.Guid))
+				{
+					*Holder.Guid = *Derived;
 				}
 			}
 		}
@@ -186,6 +255,92 @@ namespace Perihelion
 	FGuid FGeneratorContext::StableGuid(const FStringView Key)
 	{
 		return FGuid::NewDeterministicGuid(Key);
+	}
+
+	void FGeneratorContext::Stabilise(UObject& Asset)
+	{
+		if (UStaticMesh* const Mesh = Cast<UStaticMesh>(&Asset))
+		{
+			for (int32 Model = 0; Model < Mesh->GetNumSourceModels(); ++Model)
+			{
+				if (FMeshDescriptionBulkData* const Source = Mesh->GetSourceModel(Model).GetMeshDescriptionBulkData())
+				{
+					SetStableBulkDataId(Source->*PerihelionMeshDescriptionBulkData, *Mesh, *FString::Printf(TEXT("SourceModel%d"), Model));
+				}
+			}
+		}
+
+		if (UMaterialInterface* const Material = Cast<UMaterialInterface>(&Asset))
+		{
+			SetStableGuid(*Material, *UMaterialInterface::StaticClass(), TEXT("LightingGuid"));
+		}
+
+		if (UTexture* const Texture = Cast<UTexture>(&Asset))
+		{
+			Texture->SetLightingGuid(FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/LightingGuid"), *Texture->GetPathName())));
+			SetStableBulkDataId(Texture->Source.*PerihelionTextureSourceBulkData, *Texture, TEXT("Source"));
+		}
+
+		if (UMaterialInstanceConstant* const Instance = Cast<UMaterialInstanceConstant>(&Asset))
+		{
+			Instance->ParameterStateId = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/ParameterStateId"), *Instance->GetPathName()));
+		}
+
+		// A Niagara system draws a GUID at random for each emitter handle, script version, graph node, pin and variable as it is made, and hashes them into the keys of its compiled data, so a step
+		// stabilises a system before compiling it. Each handle's id derives from the system's path and the handle's name, and its id name follows its id, as Niagara names it.
+		if (UNiagaraSystem* const System = Cast<UNiagaraSystem>(&Asset))
+		{
+			TMap<FGuid, FGuid> HandleIds;
+
+			for (const FNiagaraEmitterHandle& Handle : System->GetEmitterHandles())
+			{
+				HandleIds.Add(Handle.GetId(), StableGuid(FString::Printf(TEXT("%s/%s"), *System->GetPathName(), *Handle.GetName().ToString())));
+			}
+
+			StabiliseGuidsWithin(*System, MoveTemp(HandleIds));
+			const FNameProperty* const IdNameField = CastFieldChecked<FNameProperty>(FNiagaraEmitterHandle::StaticStruct()->FindPropertyByName(TEXT("IdName")));
+
+			for (FNiagaraEmitterHandle& Handle : System->GetEmitterHandles())
+			{
+				IdNameField->SetPropertyValue_InContainer(&Handle, FName(*Handle.GetId().ToString()));
+			}
+		}
+
+		if (const UWorld* const World = Cast<UWorld>(&Asset))
+		{
+			World->PersistentLevel->LevelBuildDataId = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/LevelBuildDataId"), *World->PersistentLevel->GetPathName()));
+
+			for (AActor* const Actor : World->PersistentLevel->Actors)
+			{
+				if (!Actor)
+				{
+					continue;
+				}
+
+				SetStableGuid(*Actor, *AActor::StaticClass(), TEXT("ActorGuid"));
+
+				// A material instance an actor's part makes as it is built (the haze's) is saved with the map, its lighting key drawn at random like an asset's.
+				ForEachObjectWithOuter(Actor, [](UObject* const Inner) {
+					if (UMaterialInterface* const Material = Cast<UMaterialInterface>(Inner))
+					{
+						SetStableGuid(*Material, *UMaterialInterface::StaticClass(), TEXT("LightingGuid"));
+					}
+				}, true);
+
+				for (ULightComponentBase* const Light : TInlineComponentArray<ULightComponentBase*>(Actor))
+				{
+					SetStableGuid(*Light, *ULightComponentBase::StaticClass(), TEXT("LightGuid"));
+					SetStableGuid(*Light, *ULightComponentBase::StaticClass(), TEXT("OriginalLightGuid"));
+				}
+
+				// The save draws a seed at random for a component without one, and draws again for one equal to the hash of its path, so the seed derives from the path another way.
+				for (UInstancedStaticMeshComponent* const Instances : TInlineComponentArray<UInstancedStaticMeshComponent*>(Actor))
+				{
+					const FGuid Seed = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/InstancingRandomSeed"), *Instances->GetPathName()));
+					Instances->InstancingRandomSeed = static_cast<int32>(Seed.A | 1u);
+				}
+			}
+		}
 	}
 
 	UObject& FGeneratorContext::NewAssetOfClass(const FString& PackageName, UClass& Class)

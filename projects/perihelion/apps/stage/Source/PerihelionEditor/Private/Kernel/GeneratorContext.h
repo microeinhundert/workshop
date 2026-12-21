@@ -67,6 +67,14 @@ namespace Perihelion
 		/** A GUID that a key always gives, for the identities the engine would otherwise draw at random (packages, parameters, materials' states), so the same run writes the same bytes. */
 		static FGuid StableGuid(FStringView Key);
 
+		/**
+		 * Replaces the identities the engine draws at random when an asset is created or edited (a material's and a texture's lighting key, an instance's parameter state, a texture's and a
+		 * mesh's source bulk data, a Niagara system's emitter handles' ids, a level's build data, an actor's and a light's identity, an instanced mesh's seed, the lighting key of a material
+		 * inside a map's actors) with values derived from their paths, so two runs write the same bytes. Every save stabilises its asset; a step stabilises one before compiling it where the
+		 * compiled data keys on those identities (a Niagara system).
+		 */
+		static void Stabilise(UObject& Asset);
+
 	private:
 		/** Creates a package at a path, giving it a GUID its path derives; an asset of the same name an earlier `Find` loaded gives way to the new one. */
 		UPackage& CreateAssetPackage(const FString& PackageName);

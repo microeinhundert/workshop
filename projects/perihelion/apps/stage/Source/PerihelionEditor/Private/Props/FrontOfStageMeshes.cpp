@@ -4,6 +4,7 @@
 
 #include "PropsLayout.h"
 #include "Venue/DisplayFrame.h"
+#include "VenueLayout.h"
 
 namespace Perihelion::FrontOfStageMeshes
 {
@@ -13,7 +14,7 @@ namespace Perihelion::FrontOfStageMeshes
 		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 
-		using PropsLayout::DeckHeight;
+		using VenueLayout::DeckTop;
 
 		/**
 		 * The fascia in front of the booth: the booth's LED panel (`VenueLayout::BoothScreen`) in the display frame every LED wall stands in, the trim posts either side of it with their
@@ -29,20 +30,20 @@ namespace Perihelion::FrontOfStageMeshes
 			for (const double Side : {-1.0, 1.0})
 			{
 				const double X = (HalfWidth + 0.07) * Side;
-				Model.Rod(FVector(X, DeckHeight + 0.01, -1.63), FVector(X, Top + 0.091, -1.63), 0.035, Trim);
+				Model.Rod(FVector(X, DeckTop + 0.01, -1.63), FVector(X, Top + 0.091, -1.63), 0.035, Trim);
 
 				for (int32 Bracket = 0; Bracket < 5; ++Bracket)
 				{
-					Model.Block(FVector(X, DeckHeight + 0.1 + 0.43 * Bracket, -1.624), FVector(0.093, 0.092, 0.057), 0.013, Body);
+					Model.Block(FVector(X, DeckTop + 0.1 + 0.43 * Bracket, -1.624), FVector(0.093, 0.092, 0.057), 0.013, Body);
 				}
 
 				for (int32 Strut = 0; Strut < 4; ++Strut)
 				{
-					Model.Rod(FVector(X, DeckHeight + 0.09 + 0.48 * Strut, -2.98), FVector(X, DeckHeight + 0.09 + 0.48 * Strut, -1.65), 0.021, Body);
+					Model.Rod(FVector(X, DeckTop + 0.09 + 0.48 * Strut, -2.98), FVector(X, DeckTop + 0.09 + 0.48 * Strut, -1.65), 0.021, Body);
 				}
 			}
 
-			for (const double Y : {DeckHeight + 0.02, Top + 0.04, Top + 0.093})
+			for (const double Y : {DeckTop + 0.02, Top + 0.04, Top + 0.093})
 			{
 				Model.Rod(FVector(-HalfWidth - 0.1, Y, -1.631), FVector(HalfWidth + 0.1, Y, -1.631), 0.019, Trim);
 			}
@@ -67,7 +68,7 @@ namespace Perihelion::FrontOfStageMeshes
 
 				for (double X = -40.0; X <= 40.0; X += 1.6)
 				{
-					Route.Add(FVector(X, DeckHeight + LoomRadius, FirstZ + Spacing * Loom + Wander.FRandRange(-0.012, 0.012)));
+					Route.Add(FVector(X, DeckTop + LoomRadius, FirstZ + Spacing * Loom + Wander.FRandRange(-0.012, 0.012)));
 				}
 
 				Model.Cable(Route, LoomRadius, Loom == 2 ? Body : Matte);
@@ -78,12 +79,12 @@ namespace Perihelion::FrontOfStageMeshes
 			for (double X = -38.4; X <= 38.4; X += 2.4)
 			{
 				// Over the looms, then down to the deck at either end.
-				Model.Block(FVector(X, DeckHeight + 2.0 * LoomRadius + 0.0005, FirstZ + 1.5 * Spacing), FVector(0.05, 0.001, Width - 0.06), 0.0004, Matte);
+				Model.Block(FVector(X, DeckTop + 2.0 * LoomRadius + 0.0005, FirstZ + 1.5 * Spacing), FVector(0.05, 0.001, Width - 0.06), 0.0004, Matte);
 
 				for (const double End : {-1.0, 1.0})
 				{
-					Model.Block(FVector(X, DeckHeight + 0.0005, FirstZ + 1.5 * Spacing + End * (Width / 2.0 - 0.015)), FVector(0.05, 0.001, 0.03), 0.0004, Matte);
-					Model.Block(FVector(X, DeckHeight + LoomRadius, FirstZ + 1.5 * Spacing + End * (Width / 2.0 - 0.03)), FVector(0.05, 2.0 * LoomRadius, 0.001), 0.0004, Matte, FPlanModel::Turn(FVector::XAxisVector, End * 35.0));
+					Model.Block(FVector(X, DeckTop + 0.0005, FirstZ + 1.5 * Spacing + End * (Width / 2.0 - 0.015)), FVector(0.05, 0.001, 0.03), 0.0004, Matte);
+					Model.Block(FVector(X, DeckTop + LoomRadius, FirstZ + 1.5 * Spacing + End * (Width / 2.0 - 0.03)), FVector(0.05, 2.0 * LoomRadius, 0.001), 0.0004, Matte, FPlanModel::Turn(FVector::XAxisVector, End * 35.0));
 				}
 			}
 		}
@@ -99,11 +100,11 @@ namespace Perihelion::FrontOfStageMeshes
 
 			for (const double Face : {-1.0, 1.0})
 			{
-				Stair.Rod(FVector(Face * 0.861, DeckHeight, -1.84), FVector(Face * 0.861, 2.356, -1.84), 0.05, Body);
-				Stair.Rod(FVector(Face * 0.861, DeckHeight, 1.22), FVector(Face * 0.861, 2.356, 1.22), 0.05, Body);
-				Stair.Rod(FVector(Face * 0.861, DeckHeight, 1.22), FVector(Face * 0.861, 2.33, -1.84), 0.027, Body);
+				Stair.Rod(FVector(Face * 0.861, DeckTop, -1.84), FVector(Face * 0.861, 2.356, -1.84), 0.05, Body);
+				Stair.Rod(FVector(Face * 0.861, DeckTop, 1.22), FVector(Face * 0.861, 2.356, 1.22), 0.05, Body);
+				Stair.Rod(FVector(Face * 0.861, DeckTop, 1.22), FVector(Face * 0.861, 2.33, -1.84), 0.027, Body);
 				Stair.Rod(FVector(0.9 * Face, 2.39, 3.12), FVector(0.9 * Face, 3.21, 1.51), 0.026, Trim);
-				Stair.Rod(FVector(Face * 0.857, DeckHeight, 3.12), FVector(Face * 0.857, 2.32, 1.34), 0.066, Body);
+				Stair.Rod(FVector(Face * 0.857, DeckTop, 3.12), FVector(Face * 0.857, 2.32, 1.34), 0.066, Body);
 			}
 
 			Stair.Rod(FVector(S * 0.9, 3.21, 1.51), FVector(S * 0.9, 3.21, -1.95), 0.026, Trim);
@@ -111,7 +112,7 @@ namespace Perihelion::FrontOfStageMeshes
 
 			for (int32 Tread = 0; Tread < 6; ++Tread)
 			{
-				const double Y = DeckHeight + 0.06 + 0.164 * Tread;
+				const double Y = DeckTop + 0.06 + 0.164 * Tread;
 				const double Z = 3.12 - 0.322 * Tread;
 				Stair.Block(FVector(0.0, Y, Z), FVector(1.85, 0.092, 0.336), 0.014, Body);
 
@@ -147,13 +148,13 @@ namespace Perihelion::FrontOfStageMeshes
 		{
 			for (const PropsLayout::FRiserTier& Tier : PropsLayout::RiserTiers())
 			{
-				const double Top = PropsLayout::DeckHeight + Tier.Height;
-				Model.Block(FVector(0.0, PropsLayout::DeckHeight + 0.5 * Tier.Height, Tier.Z), FVector(Tier.Width, Tier.Height, 2.48), 0.028, Matte);
+				const double Top = DeckTop + Tier.Height;
+				Model.Block(FVector(0.0, DeckTop + 0.5 * Tier.Height, Tier.Z), FVector(Tier.Width, Tier.Height, 2.48), 0.028, Matte);
 				Model.Rod(FVector(-0.5 * Tier.Width, Top, Tier.Z + 1.236), FVector(0.5 * Tier.Width, Top, Tier.Z + 1.236), 0.019, Trim);
 
 				for (double X = -0.5 * Tier.Width; X <= 0.5 * Tier.Width; X += 1.98)
 				{
-					Model.Block(FVector(X, PropsLayout::DeckHeight + 0.5 * Tier.Height, Tier.Z + 1.245), FVector(0.034, Tier.Height, 0.025), 0.0, Body);
+					Model.Block(FVector(X, DeckTop + 0.5 * Tier.Height, Tier.Z + 1.245), FVector(0.034, Tier.Height, 0.025), 0.0, Body);
 				}
 			}
 		}
@@ -162,7 +163,7 @@ namespace Perihelion::FrontOfStageMeshes
 		void AddDeckEdges(FPlanModel& Model)
 		{
 			// The rods lie on the deck, pressed a millimetre into its rubber-backed finish, and the markers clip over them.
-			const double EdgeRodY = DeckHeight + 0.013;
+			const double EdgeRodY = DeckTop + 0.013;
 
 			for (const double Side : {-1.0, 1.0})
 			{
@@ -233,10 +234,10 @@ namespace Perihelion::FrontOfStageMeshes
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			Model.Cable({FVector(Side * 0.36, 1.57, 5.0), FVector(Side * 0.51, 1.55, 5.0), FVector(Side * 0.55, DeckHeight + 0.013, 4.74), FVector(Side * 0.38, DeckHeight + 0.013, 4.49), FVector(Side * 0.072, DeckHeight + 0.028, 4.419)}, 0.013, Matte);
+			Model.Cable({FVector(Side * 0.36, 1.57, 5.0), FVector(Side * 0.51, 1.55, 5.0), FVector(Side * 0.55, DeckTop + 0.013, 4.74), FVector(Side * 0.38, DeckTop + 0.013, 4.49), FVector(Side * 0.072, DeckTop + 0.028, 4.419)}, 0.013, Matte);
 		}
 
-		Model.Block(FVector(0.0, DeckHeight + 0.056 / 2.0, 4.422), FVector(0.089, 0.056, 0.326), 0.012, Body);
+		Model.Block(FVector(0.0, DeckTop + 0.056 / 2.0, 4.422), FVector(0.089, 0.056, 0.326), 0.012, Body);
 		return Model;
 	}
 
@@ -262,7 +263,7 @@ namespace Perihelion::FrontOfStageMeshes
 
 		for (const PropsLayout::FRiserTier& Tier : PropsLayout::RiserTiers())
 		{
-			Model.Block(FVector(0.0, PropsLayout::DeckHeight + Tier.Height - 0.087, Tier.Z + 1.25), FVector(Tier.Width, 0.055, 0.033), 0.0, 0);
+			Model.Block(FVector(0.0, DeckTop + Tier.Height - 0.087, Tier.Z + 1.25), FVector(Tier.Width, 0.055, 0.033), 0.0, 0);
 		}
 
 		return Model;
@@ -274,7 +275,7 @@ namespace Perihelion::FrontOfStageMeshes
 
 		for (const PropsLayout::FRiserTier& Tier : PropsLayout::RiserTiers())
 		{
-			Model.Plane(FVector2D(Tier.Width, 0.035), FTransform(FVector(0.0, PropsLayout::DeckHeight + Tier.Height - 0.087, Tier.Z + 1.267)), 0, FMath::CeilToInt32(Tier.Width));
+			Model.Plane(FVector2D(Tier.Width, 0.035), FTransform(FVector(0.0, DeckTop + Tier.Height - 0.087, Tier.Z + 1.267)), 0, FMath::CeilToInt32(Tier.Width));
 		}
 
 		return Model;
