@@ -361,6 +361,12 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
 - `UHeterogeneousVolumeComponent` (`Components/HeterogeneousVolumeComponent.h`) renders a material that has `bUsedWithHeterogeneousVolumes` (`Material.h:905`).
 - Local fog volumes: `r.LocalFogVolume.GlobalStartDistance` 1000 (`LocalFogVolumeRendering.cpp:68`).
 
+**The light function atlas** (`Renderer/Private/LightFunctionAtlas.cpp`, `Engine/Private/Materials/HLSLMaterialTranslator.cpp`).
+
+- MegaLights, Lumen and the deferred lights read a light's function from one atlas, baked once a frame. Its slots are keyed by the light function material (`FLightFunctionSlotKey`), not by the light: `r.LightFunctionAtlas.Size` slots a side (4 by default, 2 to 16), `r.LightFunctionAtlas.SlotResolution` texels each (128 by default), `r.LightFunctionAtlas.Format` 0 grey or 1 colour (read-only, so only `Config/` sets it).
+- The atlas draws only a material its translator marked compatible: `bIsLightFunctionAtlasCompatible` (line 1792) is false where the material reads the world position, the scene depth or the scene textures, or may have moved its texture coordinates (`bPotentiallyManipulateTexCoords`), which a `TextureCoordinate` expression anywhere in the graph sets, and so does a texture sample parameter with its coordinates wired (`MaterialExpressions.cpp`, `SetPotentiallyManipulateTexCoords`). `UMaterial::bForceCompatibleWithLightFunctionAtlas` overrides all of it.
+- A light whose material is not compatible, or finds no free slot, gets atlas index 0, which the shaders read as no function (`LightFunctionAtlasCommon.usf`): it shines unshaped at its full level. Nothing is logged: an incompatible material is counted only in the editor's on-screen statistics, and a full atlas only in a non-shipping on-screen message (`GetOutOfSlotWarningMessage`).
+
 **Niagara fluids and MetalFX.**
 
 - `Plugins/FX/NiagaraFluids` is marked `IsBetaVersion`.
@@ -374,6 +380,7 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
   3. **A mesh stand-in only by measurement.** An unlit additive beam mesh is the fallback for a beam the fog cannot carry (too faint at distance, too costly at full resolution), used only where a capture or `--perf` shows it.
 - **(host) Shadows only where they show.** Measured (answer 3 below): MegaLights with all 384 lights shadowed renders cleanly but its frame time swings between about 25 and 65 ms; with only the 12 fixtures nearest the view casting shadows it holds 21.3 ms, steady. Let every fixture light the stage and the fog through MegaLights, and let the score turn `CastShadows` on for the 12 to 16 fixtures nearest the view or in focus.
 - **Without MegaLights** the same 384 lights cost 14 ms in the deferred lights pass alone (36 ms a frame, steady): the fallback holds, at 1.7 times the cost.
+- **Every light function forces atlas compatibility** where its coordinates are the slot's own (`bForceCompatibleWithLightFunctionAtlas`), and the spec `Perihelion.LightFunctionMaterials` compiles every generated light function and fails on one the atlas would refuse; the stage's slot budget is `FixtureOptics::LightFunctionSlots`, set in `Config/DefaultEngine.ini`, and the rig logs an error where it would run out.
 - **CO2 jets.** A Niagara system; a heterogeneous volume with a procedural noise density material is the richer option where the jets fill the frame.
 - **Pyro.** Niagara GPU sprites with emissive material, and one short-lived point light per burst through MegaLights.
 

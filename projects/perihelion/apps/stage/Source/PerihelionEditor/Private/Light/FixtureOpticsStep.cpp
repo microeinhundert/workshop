@@ -311,6 +311,8 @@ namespace Perihelion::FixtureOpticsAssets
 		TValueOrError<void, FString> BuildLightFunction(FMaterialGraph& Graph, UTexture& Blank)
 		{
 			UMaterial& Material = Graph.GetMaterial();
+			// The texture coordinate it reads makes the translator take it for one that moves its coordinates and keep it out of the light function atlas, which would light the head
+			// unshaped (`HLSLMaterialTranslator.cpp`); the coordinate is the slot's own, so it draws there as it is.
 			Material.bForceCompatibleWithLightFunctionAtlas = true;
 
 			const TPair<FName, FGraphValue> Inputs[] = {
