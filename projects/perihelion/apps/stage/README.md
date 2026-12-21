@@ -55,7 +55,7 @@ Every `unreal:*` command but `unreal:build`, `unreal:lint`, `unreal:mcp` and `un
 | `set-trusses`   | Programs where a `--rail` or `--flown` batten hangs: `--height` in metres, `--tilt` in degrees, and a Flown batten's `--travel` from 0 to 1 (a Rail takes none).                                                          |
 | `set-lasers`    | Programs projectors by `--index` (0 to 25), `--bank` or gap column (`--gap`, 0 to 9): `--pattern`, `--level`, `--color`, `--phase` and the answer Cue's `--cue`, `--cue-level`, `--cue-phase`, `--[no-]cued`.             |
 | `release`       | Releases the programmer's values on the `--channel` named (repeatable), or on every channel.                                                                                                                              |
-| `get-property`  | Prints the stage actor's `--property` (`Seconds`, `View` or `ControlSource`) as JSON, the three the stage's guard lets a client read.                                                                                     |
+| `get-property`  | Prints the stage actor's `--property` (`Seconds`, `View` or `ControlSource`) as JSON, in the words `get-state` prints it in (`"floor"`), the three the stage's guard lets a client read.                                  |
 | `info`          | Lists the routes Remote Control serves.                                                                                                                                                                                   |
 
 What the stage serves, on this machine only:

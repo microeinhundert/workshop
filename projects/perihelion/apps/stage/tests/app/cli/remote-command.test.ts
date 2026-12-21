@@ -105,13 +105,17 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('get-property prints a property of the stage’s state, read on the stage actor, as the documented session read Seconds', () => {
+  it.effect('get-property prints a property of the stage’s state, read on the stage actor as the documented session read Seconds, in the words get-state prints it in', () => {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;
       const seconds = yield* againstStage(['get-property', '--property', 'Seconds'], 200, session.readSeconds);
 
       const view = yield* againstStage(['get-property', '--property', 'View'], 200, {
         View: 'Floor',
+      });
+
+      const controlSource = yield* againstStage(['get-property', '--property', 'ControlSource'], 200, {
+        ControlSource: 'Programmer',
       });
 
       assert.deepStrictEqual(seconds.bodies, [
@@ -128,7 +132,7 @@ layer(NodeServices.layer, {
           propertyName: 'View',
         },
       ]);
-      assert.deepStrictEqual(view.printed, ['31.25', '"Floor"']);
+      assert.deepStrictEqual(controlSource.printed, ['31.25', '"floor"', '"programmer"']);
     });
   });
 

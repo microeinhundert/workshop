@@ -1,11 +1,15 @@
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Context, Effect, Layer, Option, Schema } from 'effect';
 
-import { nextActOn, releaseOn, setFixturesOn, setLasersOn, setShowOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
+import { nextAct, releaseOn, setFixturesOn, setLasersOn, setShowOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
 import { accepted, readAnswer, sendCommand, stageCall } from '#src/shared/api/stage-calls.ts';
-import { WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { UnrealView, WireControlSource, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import type { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { RemoteControl, type RemoteControlPort, type RemoteRequest } from '#src/shared/model/remote-control.ts';
+import { ShowSeconds } from '#src/shared/model/show-measures.ts';
 import { STAGE_ACTOR_NAME, STAGE_OBJECT_PATH, type StageProperty } from '#src/shared/model/stage-object.ts';
 import type { StageTransport } from '#src/shared/model/stage-transport.ts';
+import type { StageView } from '#src/shared/model/stage-view.ts';
 import type { ViewCommand } from '#src/shared/model/view-command.ts';
 
 /**
@@ -43,9 +47,54 @@ const decodeInfo = Schema.decodeUnknownEffect(
 );
 
 /**
- * A property's value as Remote Control answers a read: an object whose key is the property's name.
+ * The value of each property the stage actor's guard lets Remote Control read, as the stage's state holds it.
  */
-const decodePropertyValue = Schema.decodeUnknownEffect(Schema.JsonObject);
+interface PropertyValues {
+  readonly ControlSource: ControlSource;
+  readonly Seconds: ShowSeconds;
+  readonly View: StageView;
+}
+
+/**
+ * The reader of each property's value from the answer to its read, typed by the property.
+ */
+type PropertyDecoders = {
+  readonly [Property in StageProperty]: (body: Schema.Json) => Effect.Effect<PropertyValues[Property], Schema.SchemaError>;
+};
+
+/**
+ * Reads a property's value from the answer to its read, an object whose one key is the property's name, by the schema
+ * of the same field of the stage's state.
+ */
+const decodePropertyValue = <Value, Encoded>(property: StageProperty, schema: Schema.Codec<Value, Encoded>) => {
+  const decode = Schema.decodeUnknownEffect(
+    Schema.Struct({
+      value: schema,
+    }).pipe(
+      Schema.encodeKeys({
+        value: property,
+      }),
+    ),
+  );
+
+  return (body: Schema.Json) => {
+    return decode(body).pipe(
+      Effect.map(({ value }) => {
+        return value;
+      }),
+    );
+  };
+};
+
+/**
+ * The reader of each property's value, as `GetState` reads the same field: the View and the control source by their
+ * enumerators' names.
+ */
+const PROPERTY_DECODERS = LookupTable.make<PropertyDecoders>({
+  ControlSource: decodePropertyValue('ControlSource', WireControlSource),
+  Seconds: decodePropertyValue('Seconds', ShowSeconds),
+  View: decodePropertyValue('View', UnrealView),
+});
 
 /**
  * A read of a property of the stage actor, in the keys Remote Control documents for `/remote/object/property`.
@@ -93,7 +142,7 @@ const setViewOn = (remoteControl: RemoteControlPort) => {
 /**
  * The stage's state, read from what `GetState` returns.
  */
-const stateOn = Effect.fn('StageRemote.state')(function* (remoteControl: RemoteControlPort) {
+const state = Effect.fn('StageRemote.state')(function* (remoteControl: RemoteControlPort) {
   const body = yield* accepted(remoteControl, 'GetState', stageCall('GetState', {}));
   const answer = yield* readAnswer('GetState', decodeState, body);
 
@@ -103,7 +152,7 @@ const stateOn = Effect.fn('StageRemote.state')(function* (remoteControl: RemoteC
 /**
  * The routes Remote Control serves, from `/remote/info`.
  */
-const infoOn = Effect.fn('StageRemote.info')(function* (remoteControl: RemoteControlPort) {
+const info = Effect.fn('StageRemote.info')(function* (remoteControl: RemoteControlPort) {
   const body = yield* accepted(remoteControl, '/remote/info', {
     body: Option.none(),
     route: '/remote/info',
@@ -114,15 +163,16 @@ const infoOn = Effect.fn('StageRemote.info')(function* (remoteControl: RemoteCon
 });
 
 /**
- * Reads a property of the stage's state on the stage actor, `null` where the answer names no value for it. The stage's
- * guard reads no other property and writes none, so the client offers neither.
+ * Reads a property of the stage's state on the stage actor, as the stage's state holds it (`Seconds` a moment of the
+ * Score, `View` a View, `ControlSource` a control source), failing with `RemoteAnswerUnreadable` where the answer holds
+ * no value of it the client can read. The stage's guard reads no other property and writes none, so the client offers
+ * neither.
  */
 const readPropertyOn = (remoteControl: RemoteControlPort) => {
-  return Effect.fn('StageRemote.readProperty')(function* (property: StageProperty) {
+  return Effect.fn('StageRemote.readProperty')(function* <Property extends StageProperty>(property: Property) {
     const body = yield* accepted(remoteControl, `${STAGE_ACTOR_NAME}.${property}`, propertyRead(property));
-    const values = yield* readAnswer(property, decodePropertyValue, body);
 
-    return Option.getOrNull(Option.fromUndefinedOr(values[property]));
+    return yield* readAnswer(property, PROPERTY_DECODERS.get(property), body);
   });
 };
 
@@ -135,8 +185,8 @@ const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;
 
   return {
-    info: infoOn(remoteControl),
-    nextAct: nextActOn(remoteControl),
+    info: info(remoteControl),
+    nextAct: nextAct(remoteControl),
     readProperty: readPropertyOn(remoteControl),
     release: releaseOn(remoteControl),
     setFixtures: setFixturesOn(remoteControl),
@@ -145,7 +195,7 @@ const make = Effect.gen(function* () {
     setTransport: setTransportOn(remoteControl),
     setTrusses: setTrussesOn(remoteControl),
     setView: setViewOn(remoteControl),
-    state: stateOn(remoteControl),
+    state: state(remoteControl),
   };
 });
 
