@@ -22,7 +22,6 @@
 #include "MaterialShared.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstance.h"
-#include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "MeshDescription.h"
@@ -121,6 +120,92 @@ namespace Perihelion
 			}
 
 			return FString(Text);
+		}
+
+		/** Whether a property is content for `ContentGuid`: saved, and not a GUID, which is an identity. */
+		bool IsContent(const FProperty& Property)
+		{
+			const FStructProperty* const Struct = CastField<FStructProperty>(&Property);
+
+			return !Property.HasAnyPropertyFlags(CPF_Transient | CPF_DuplicateTransient) && !(Struct && Struct->Struct == TBaseStructure<FGuid>::Get()) && !Property.IsA<FDelegateProperty>() && !Property.IsA<FMulticastDelegateProperty>();
+		}
+
+		/** A value's text for `ContentGuid`: a struct's content fields, an array's elements in order, a map's or a set's sorted, an object of the content by its place and any other by its path. */
+		FString ContentText(const FProperty& Property, const void* const Value, const TConstArrayView<const UObject*> Content)
+		{
+			if (const FStructProperty* const Struct = CastField<FStructProperty>(&Property))
+			{
+				TStringBuilder<256> Text;
+				Text << TEXT('(');
+
+				for (TFieldIterator<FProperty> Field(Struct->Struct); Field; ++Field)
+				{
+					for (int32 Index = 0; IsContent(**Field) && Index < Field->ArrayDim; ++Index)
+					{
+						Text << Field->GetName() << TEXT('=') << ContentText(**Field, Field->ContainerPtrToValuePtr<void>(Value, Index), Content) << TEXT(',');
+					}
+				}
+
+				Text << TEXT(')');
+
+				return FString(Text.ToView());
+			}
+
+			if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Property))
+			{
+				FScriptArrayHelper Elements(Array, Value);
+				TArray<FString> Texts;
+
+				for (int32 Index = 0; Index < Elements.Num(); ++Index)
+				{
+					Texts.Add(ContentText(*Array->Inner, Elements.GetRawPtr(Index), Content));
+				}
+
+				return FString::Printf(TEXT("[%s]"), *FString::Join(Texts, TEXT(",")));
+			}
+
+			if (const FMapProperty* const Map = CastField<FMapProperty>(&Property))
+			{
+				FScriptMapHelper Pairs(Map, Value);
+				TArray<FString> Texts;
+
+				for (FScriptMapHelper::FIterator Pair(Pairs); Pair; ++Pair)
+				{
+					Texts.Add(ContentText(*Map->KeyProp, Pairs.GetKeyPtr(Pair), Content) + TEXT(":") + ContentText(*Map->ValueProp, Pairs.GetValuePtr(Pair), Content));
+				}
+
+				Texts.Sort();
+
+				return FString::Printf(TEXT("{%s}"), *FString::Join(Texts, TEXT(",")));
+			}
+
+			if (const FSetProperty* const Set = CastField<FSetProperty>(&Property))
+			{
+				FScriptSetHelper Elements(Set, Value);
+				TArray<FString> Texts;
+
+				for (FScriptSetHelper::FIterator Element(Elements); Element; ++Element)
+				{
+					Texts.Add(ContentText(*Set->ElementProp, Elements.GetElementPtr(Element), Content));
+				}
+
+				Texts.Sort();
+
+				return FString::Printf(TEXT("{%s}"), *FString::Join(Texts, TEXT(",")));
+			}
+
+			if (const FObjectProperty* const Reference = CastField<FObjectProperty>(&Property))
+			{
+				const UObject* const Object = Reference->GetObjectPropertyValue(Value);
+				const int32 Place = Content.Find(Object);
+
+				return Place == INDEX_NONE ? GetPathNameSafe(Object) : FString::Printf(TEXT("#%d"), Place);
+			}
+
+			FString Text;
+			Property.ExportTextItem_Direct(Text, Value, nullptr, nullptr, PPF_None);
+
+			return Text;
 		}
 
 		/** The engine's base of the objects that sign their state with a GUID (a movie scene, its tracks and sections), found by its path, since the editor module does not link its module. */
@@ -296,6 +381,35 @@ namespace Perihelion
 		return FGuid::NewDeterministicGuid(Key);
 	}
 
+	FGuid FGeneratorContext::ContentGuid(const FStringView Key, const TConstArrayView<const UObject*> Content)
+	{
+		TStringBuilder<16384> Text;
+		Text << Key;
+
+		for (int32 Place = 0; Place < Content.Num(); ++Place)
+		{
+			Text << TEXT("\n#") << Place;
+
+			if (!Content[Place])
+			{
+				continue;
+			}
+
+			const UObject& Object = *Content[Place];
+			Text << TEXT(' ') << Object.GetClass()->GetPathName();
+
+			for (TFieldIterator<FProperty> Field(Object.GetClass()); Field; ++Field)
+			{
+				for (int32 Index = 0; IsContent(**Field) && Index < Field->ArrayDim; ++Index)
+				{
+					Text << TEXT(' ') << Field->GetName() << TEXT('=') << ContentText(**Field, Field->ContainerPtrToValuePtr<void>(&Object, Index), Content);
+				}
+			}
+		}
+
+		return StableGuid(Text.ToView());
+	}
+
 	void FGeneratorContext::Stabilise(UObject& Asset)
 	{
 		if (UStaticMesh* const Mesh = Cast<UStaticMesh>(&Asset))
@@ -351,11 +465,6 @@ namespace Perihelion
 		{
 			Texture->SetLightingGuid(FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/LightingGuid"), *Texture->GetPathName())));
 			SetStableBulkDataId(Texture->Source.*PerihelionTextureSourceBulkData, *Texture, TEXT("Source"));
-		}
-
-		if (UMaterialInstanceConstant* const Instance = Cast<UMaterialInstanceConstant>(&Asset))
-		{
-			Instance->ParameterStateId = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/ParameterStateId"), *Instance->GetPathName()));
 		}
 
 		// A Niagara system draws a GUID at random for each emitter handle, script version, graph node, pin and variable as it is made, and hashes them into the keys of its compiled data, so a step

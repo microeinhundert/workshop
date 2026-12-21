@@ -67,17 +67,17 @@ namespace Perihelion
 		using FBuildGraph = TFunctionRef<TValueOrError<void, FString>(FMaterialGraph& Graph)>;
 
 		/**
-		 * Writes a material built as an expression graph at `StageAssets::MaterialPath(Name)`, its expressions' identities and its shader key derived from its path, and starts compiling its
-		 * shaders once. Fails, saying why, where the build fails, an expression cannot be wired or the run has no show collection.
+		 * Writes a material built as an expression graph at `StageAssets::MaterialPath(Name)`, its expressions' identities derived from its path and its shader key (its state) from its path
+		 * and its graph. Fails, saying why, where the build fails, an expression cannot be wired or the run has no show collection.
 		 */
 		TValueOrError<UMaterial*, FString> WriteGraphMaterial(FGeneratorContext& Context, FStringView Name, const FMaterialSettings& Settings, FBuildGraph Build);
 
-		/** Writes an instance at `StageAssets::MaterialPath(Name)` of the material or instance named `Parent`. Fails, saying why, where the run cannot find the parent, a texture it names, or a parameter of the parent it sets. */
+		/** Writes an instance at `StageAssets::MaterialPath(Name)` of the material or instance named `Parent`, its parameter state from its path, its parent's state and its parameters. Fails, saying why, where the run cannot find the parent, a texture it names, or a parameter of the parent it sets. */
 		TValueOrError<UMaterialInstanceConstant*, FString> WriteMaterialInstance(FGeneratorContext& Context, FStringView Name, FStringView Parent, const FMaterialInstanceSpec& Spec);
 
 		/**
 		 * Compiles every material and every instance with a static permutation of its own for `ShaderPlatform`, all at once, and waits for them: the shaders behind every switch, each under the key
-		 * its material's path gives, so a second run finds them in the cache. Fails, naming the material and the compiler's words, at the first that does not compile.
+		 * its material's state gives, so a second run finds them in the cache. Fails, naming the material and the compiler's words, at the first that does not compile.
 		 */
 		TValueOrError<void, FString> Compile(TConstArrayView<UMaterialInterface*> Materials);
 	}

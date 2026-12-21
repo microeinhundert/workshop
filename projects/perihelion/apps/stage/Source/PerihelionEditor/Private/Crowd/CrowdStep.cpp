@@ -3,9 +3,6 @@
 #include "Animation/Skeleton.h"
 #include "Engine/SkeletalMesh.h"
 #include "Materials/Material.h"
-#include "Materials/MaterialExpression.h"
-#include "Misc/SecureHash.h"
-#include "UObject/UnrealType.h"
 
 #include "Crowd/CrowdAnimation.h"
 #include "Crowd/CrowdCast.h"
@@ -23,42 +20,6 @@ namespace Perihelion::CrowdStep
 {
 	namespace
 	{
-		/**
-		 * Keys the crowd's material by its graph. The engine finds a material's translation and shaders in the cache by its `StateId`, which it draws anew at every edit; the material writer derives it
-		 * from the path alone, so an edited graph finds the shaders of an earlier one in the cache, and a run draws with whichever its translation and the cache's answer race to first (the people drawn
-		 * in full read no look half the time). Derived from the path and the digest of the graph's text (every saved property of the material and of each expression, an object by its path), it is the
-		 * same from run to run and changes with the graph; a key of the engine's own drawing (an identity, a lighting key) stays out, the writer having derived it already or the save deriving it.
-		 */
-		void KeyByGraph(UMaterial& Material)
-		{
-			FString Text;
-			const auto Append = [&Text](const UObject& Object) {
-				Text += Object.GetClass()->GetName();
-
-				for (TFieldIterator<FProperty> Property(Object.GetClass()); Property; ++Property)
-				{
-					const FStructProperty* const Struct = CastField<FStructProperty>(*Property);
-
-					if (Property->HasAnyPropertyFlags(CPF_Transient | CPF_DuplicateTransient) || (Struct && Struct->Struct == TBaseStructure<FGuid>::Get()))
-					{
-						continue;
-					}
-
-					Text += Property->GetName();
-					Property->ExportTextItem_InContainer(Text, &Object, nullptr, nullptr, PPF_None);
-				}
-			};
-
-			Append(Material);
-
-			for (const UMaterialExpression* const Expression : Material.GetExpressions())
-			{
-				Append(*Expression);
-			}
-
-			Material.StateId = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/Graph/%s"), *Material.GetPathName(), *FMD5::HashAnsiString(*Text)));
-		}
-
 		using CrowdSkeleton::ArmsMask;
 
 		/** How bright a phone's screen is, nits: a phone filming a dark hall, at about half its brightness. */
@@ -172,8 +133,6 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd)
 	{
 		return MakeError(Material.StealError());
 	}
-
-	KeyByGraph(*Material.GetValue());
 
 	if (TValueOrError<void, FString> Compiled = MaterialAssetWriter::Compile({Material.GetValue()}); Compiled.HasError())
 	{

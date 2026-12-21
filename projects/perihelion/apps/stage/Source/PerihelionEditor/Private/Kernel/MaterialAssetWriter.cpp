@@ -37,8 +37,9 @@ namespace Perihelion
 		}
 
 		/**
-		 * Gives every expression and the material's state a stable identity and compiles once: the engine draws identities at random, and a key per expression and per material keeps two runs'
-		 * bytes the same and lets the second find its shaders in the cache.
+		 * Gives every expression a stable identity and the material's state one its graph gives. The engine draws both at random, and finds a material's translation and shaders in the cache by
+		 * its state: from the path and the graph (the material, its outputs' wiring and every expression), it keeps two runs' bytes the same, lets the second find its shaders in the cache, and
+		 * changes with the graph, so an edited graph never draws with what an earlier one compiled to.
 		 */
 		void Finish(UMaterial& Material, const FString& PackageName)
 		{
@@ -56,8 +57,24 @@ namespace Perihelion
 			}
 
 			UMaterialEditingLibrary::LayoutMaterialExpressions(&Material);
-			Material.StateId = FGeneratorContext::StableGuid(PackageName);
 			Material.UpdateCachedExpressionData();
+
+			TArray<const UObject*> Graph = {&Material, Material.GetEditorOnlyData()};
+
+			for (const UMaterialExpression* const Expression : Expressions)
+			{
+				Graph.Add(Expression);
+			}
+
+			Material.StateId = FGeneratorContext::ContentGuid(FString::Printf(TEXT("%s/StateId"), *PackageName), Graph);
+		}
+
+		/** The identity of a parent's state that an instance's own derives from: a material's state, an instance's parameter state. */
+		FGuid ParentState(const UMaterialInterface& Parent)
+		{
+			const UMaterialInstanceConstant* const Instance = Cast<UMaterialInstanceConstant>(&Parent);
+
+			return Instance ? Instance->ParameterStateId : Parent.GetMaterial()->StateId;
 		}
 
 		/** The kinds of parameter an instance sets, with the names its spec sets of each. */
@@ -213,6 +230,9 @@ namespace Perihelion
 
 			// Updates the static permutation the switches and overrides ask for, without compiling it: `Compile` does, for the stage's platform.
 			Instance.PostEditChange();
+
+			// The edit drew the instance's parameter state at random; the engine keys what is built from the instance by it and its parents' states, so it follows the parent and the parameters.
+			Instance.ParameterStateId = FGeneratorContext::ContentGuid(FString::Printf(TEXT("%s/ParameterStateId/%s"), *Instance.GetPathName(), *ParentState(*ParentMaterial).ToString()), {&Instance, Instance.GetEditorOnlyData()});
 
 			return MakeValue(&Instance);
 		}

@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Animation/AnimCurveMetadata.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -138,6 +139,32 @@ void FGeneratorContextSpec::Define()
 			};
 
 			TestSameBytes(TEXT("The map"), SavedBytes(File, Write), SavedBytes(File, Write));
+		});
+	});
+
+	Describe(TEXT("ContentGuid"), [this]() {
+		/** Curve metadata with curves added in the order given: a map, filled in that order. */
+		const auto Curves = [](const TArray<FName>& Names) {
+			UAnimCurveMetaData* const Metadata = NewObject<UAnimCurveMetaData>(GetTransientPackage(), NAME_None, RF_Transient);
+			IInterface_AnimCurveMetaData& Curves = *Metadata;
+
+			for (const FName Name : Names)
+			{
+				Curves.AddCurveMetaData(Name, false);
+			}
+
+			return Metadata;
+		};
+
+		It(TEXT("is the same for the same content, however its maps were filled"), [this, Curves]() {
+			TestEqual(TEXT("The GUID"), FGeneratorContext::ContentGuid(TEXT("Key"), {Curves({TEXT("Brow"), TEXT("Jaw")})}), FGeneratorContext::ContentGuid(TEXT("Key"), {Curves({TEXT("Jaw"), TEXT("Brow")})}));
+		});
+
+		It(TEXT("differs when the content differs, and when the key does"), [this, Curves]() {
+			const FGuid Both = FGeneratorContext::ContentGuid(TEXT("Key"), {Curves({TEXT("Brow"), TEXT("Jaw")})});
+
+			TestNotEqual(TEXT("The GUID of other content"), FGeneratorContext::ContentGuid(TEXT("Key"), {Curves({TEXT("Jaw")})}), Both);
+			TestNotEqual(TEXT("The GUID of another key"), FGeneratorContext::ContentGuid(TEXT("Other"), {Curves({TEXT("Brow"), TEXT("Jaw")})}), Both);
 		});
 	});
 
