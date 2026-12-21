@@ -75,8 +75,9 @@ UNiagaraComponent& UPerihelionEffectsPart::NewDevice(const FString& Name, UNiaga
 	Device.SetRelativeLocation(StageSpace::Position(Outlet));
 	Device.SetAsset(System);
 	// The system ticks on to the shot's age however far it jumps, and shows nothing until it is there. A lightweight emitter's particles are a closed function of its age, so a held moment draws
-	// the same particles in every run. `DesiredAgeNoSeek` would instead restart a jump of more than five seek steps at one step (`UNiagaraComponent::TickComponent`), drawing a held moment
-	// at whatever age the first frames left.
+	// the same particles in every run. Only a solo system follows its desired age: a batched one ticks on the world's time whatever its mode (`UNiagaraComponent::TickComponent`), and
+	// `DesiredAgeNoSeek` would restart a jump of more than five seek steps at one step, drawing a held moment at whatever age the first frames left.
+	Device.SetForceSolo(true);
 	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAge);
 	Device.SetCanRenderWhileSeeking(false);
 	Device.SetRandomSeedOffset(Seed);
