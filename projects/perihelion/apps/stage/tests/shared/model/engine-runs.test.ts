@@ -61,9 +61,9 @@ const placementBeforeCapture = (args: readonly string[]) => {
 };
 
 describe('Engine runs', () => {
-  it('buildRun builds the editor target for the Mac with the project, in the project', () => {
+  it('buildRun builds the editor target for the Mac with the project, in the project, without the build accelerator’s server for remote helpers', () => {
     assert.deepStrictEqual(buildRun(STAND_IN_ENGINE, STAGE), {
-      args: ['PerihelionEditor', 'Mac', 'Development', '-Project=/stage/Perihelion.uproject', '-WaitMutex'],
+      args: ['PerihelionEditor', 'Mac', 'Development', '-Project=/stage/Perihelion.uproject', '-WaitMutex', '-UBADisableRemote'],
       command: STAND_IN_ENGINE.buildScript,
       cwd: '/stage',
       environment: {},
@@ -84,7 +84,7 @@ describe('Engine runs', () => {
   it('generateRun runs the Generator commandlet headless in agent mode, bounded, without the check of every platform’s SDK', () => {
     const run = generateRun(STAND_IN_ENGINE, STAGE, Option.none());
 
-    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-run=PerihelionGenerate', '-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600']);
+    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', '-run=PerihelionGenerate', '-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600']);
     assert.strictEqual(run.command, STAND_IN_ENGINE.editorCommandLine);
     assert.deepStrictEqual(run.environment, {
       UE_SKIP_UBT_SDK_SETUP: '1',
@@ -99,6 +99,7 @@ describe('Engine runs', () => {
     assert.deepStrictEqual(testRun(STAND_IN_ENGINE, STAGE).args, [
       '/stage/Perihelion.uproject',
       '-notraceserver',
+      '-culture=en',
       '-AgentMode',
       '-nullrhi',
       '-ExecCmds=Automation RunTests Perihelion; SoftQuit',
@@ -109,7 +110,7 @@ describe('Engine runs', () => {
   });
 
   it("editorRun opens the project in the editor with Epic's MCP server on the port the repository's MCP configuration names", () => {
-    assert.deepStrictEqual(editorRun(STAND_IN_ENGINE, STAGE).args, ['/stage/Perihelion.uproject', '-notraceserver', '-ModelContextProtocolStartServer', '-ModelContextProtocolPort=8111']);
+    assert.deepStrictEqual(editorRun(STAND_IN_ENGINE, STAGE).args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', '-ModelContextProtocolStartServer', '-ModelContextProtocolPort=8111']);
     assert.strictEqual(editorRun(STAND_IN_ENGINE, STAGE).command, STAND_IN_ENGINE.editor);
   });
 
@@ -137,7 +138,7 @@ describe('Engine runs', () => {
   });
 
   it('gameRun runs the game in a window of the resolution, with the Remote Control servers started', () => {
-    assert.deepStrictEqual(gameRun(STAND_IN_ENGINE, STAGE, QHD).args, ['/stage/Perihelion.uproject', '-notraceserver', '-game', '-windowed', '-ResX=2560', '-ResY=1440', '-RCWebControlEnable']);
+    assert.deepStrictEqual(gameRun(STAND_IN_ENGINE, STAGE, QHD).args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', '-game', '-windowed', '-ResX=2560', '-ResY=1440', '-RCWebControlEnable']);
   });
 
   it('captureRun captures one frame under its name in agent mode and quits', () => {
@@ -146,6 +147,7 @@ describe('Engine runs', () => {
     assert.deepStrictEqual(run.args, [
       '/stage/Perihelion.uproject',
       '-notraceserver',
+      '-culture=en',
       '-game',
       '-windowed',
       '-ResX=2560',

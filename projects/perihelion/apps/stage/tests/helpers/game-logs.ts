@@ -10,7 +10,7 @@ const FLOOR = 'Floor';
  * file repeats it: the switches after the project, with those agent mode adds.
  */
 const commandLineOf = (capture: string, view: string) => {
-  return `-notraceserver -game -windowed -PerihelionView=${view} -AgentMode -AgentCapture=${capture} -AgentCaptureFrames=30 -AgentCaptureExit -unattended -nosplash`;
+  return `-notraceserver -culture=en -game -windowed -PerihelionView=${view} -AgentMode -AgentCapture=${capture} -AgentCaptureFrames=30 -AgentCaptureExit -unattended -nosplash`;
 };
 
 /**
