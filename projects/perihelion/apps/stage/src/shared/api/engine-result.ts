@@ -1,7 +1,9 @@
 import { Effect, FileSystem, Path, Schema } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
-import { EngineResult } from '#src/shared/model/engine-result.ts';
+import { runEngine } from '#src/shared/api/engine-process.ts';
+import { EngineResult, requireCleanRun } from '#src/shared/model/engine-result.ts';
+import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { EngineResultUnreadable } from '#src/shared/model/stage-failures.ts';
 
 /**
@@ -10,36 +12,50 @@ import { EngineResultUnreadable } from '#src/shared/model/stage-failures.ts';
 const decodeResult = Schema.decodeEffect(Schema.fromJsonString(EngineResult));
 
 /**
- * The name of the result file an agent-mode run of the engine's command line writes, by its process id.
+ * The name of the result file an agent-mode run writes, after its program and process id: `UnrealEditor-Cmd-<pid>` for
+ * a commandlet or the tests, `UnrealEditor-<pid>` for the game.
  */
-const resultFileName = (pid: ChildProcessSpawner.ProcessId) => {
-  return `UnrealEditor-Cmd-${pid}.result.json`;
-};
+const resultFileName = Effect.fnUntraced(function* (run: EngineRun, pid: ChildProcessSpawner.ProcessId) {
+  const path = yield* Path.Path;
+
+  return `${path.basename(run.command)}-${pid}.result.json`;
+});
 
 /**
- * Reads the result file of a run of the engine's command line, by its process id, from the log folder.
+ * Reads and decodes a result file.
  */
-const readResultFile = Effect.fnUntraced(function* (folder: string, pid: ChildProcessSpawner.ProcessId) {
+const readResultFile = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* fileSystem.readFileString(path.join(folder, resultFileName(pid)));
+  const text = yield* fileSystem.readFileString(file);
 
   return yield* decodeResult(text);
 });
 
 /**
- * The result file an agent-mode run of the engine's command line wrote into the log folder, by the run's process id.
- * Fails with `EngineResultUnreadable`, naming the file and the cause, where there is none or it is not a result.
+ * The result file an agent-mode run of the engine wrote into the log folder, by its program and process id. Fails with
+ * `EngineResultUnreadable`, naming the file and the cause, where there is none or it is not a result.
  */
-export const readEngineResult = Effect.fn('readEngineResult')(
-  function* (folder: string, pid: ChildProcessSpawner.ProcessId) {
-    return yield* readResultFile(folder, pid);
-  },
-  (effect, folder, pid) => {
-    return Effect.mapError(effect, (cause) => {
+const readEngineResult = Effect.fnUntraced(function* (folder: string, run: EngineRun, pid: ChildProcessSpawner.ProcessId) {
+  const path = yield* Path.Path;
+  const file = yield* resultFileName(run, pid);
+
+  return yield* readResultFile(path.join(folder, file)).pipe(
+    Effect.mapError((cause) => {
       return EngineResultUnreadable.make({
-        message: `The engine left no readable result file ${resultFileName(pid)} in ${folder}: ${cause.message}`,
+        message: `The engine left no readable result file ${file} in ${folder}: ${cause.message}`,
       });
-    });
-  },
-);
+    }),
+  );
+});
+
+/**
+ * Runs an agent-mode run of the engine and passes on the result file it wrote into the log folder, since a run that
+ * exits with 0 may still have failed: fails with `EngineRunUnclean` where the engine does not call the run ok, naming
+ * the reason, or it logged an error, naming the count of each category and the first errors.
+ */
+export const runEngineCleanly = Effect.fn('runEngineCleanly')(function* (run: EngineRun, logs: string) {
+  const pid = yield* runEngine(run);
+  const result = yield* readEngineResult(logs, run, pid);
+
+  yield* Effect.fromResult(requireCleanRun(run.title, result));
+});

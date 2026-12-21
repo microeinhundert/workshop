@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
-import { Array, Effect } from 'effect';
+import { readJson, refusalAt, sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
+import { Array, Effect, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { ProgrammerTargetUnnamed, RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
@@ -35,7 +35,7 @@ layer(NodeServices.layer, {
         failure,
         asPrinted(
           RemoteRequestFailed.make({
-            message: 'The stage cannot take this SetFixtures: index 55 is past the last head of apron, whose 55 heads are 0 to 54\n  at ["fixtures"][0]["index"]',
+            message: String.concat('The stage cannot take this SetFixtures: ', refusalAt(['fixtures', 0, 'index'], 'index 55 is past the last head of apron, whose 55 heads are 0 to 54')),
           }),
         ),
       );

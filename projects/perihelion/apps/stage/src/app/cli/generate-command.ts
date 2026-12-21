@@ -4,12 +4,9 @@ import { Digest } from 'effect/crypto';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { contentDigests } from '#src/shared/api/content-digests.ts';
-import { runEngine } from '#src/shared/api/engine-process.ts';
-import { readEngineResult } from '#src/shared/api/engine-result.ts';
+import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { requireSameContent, requireSavedContent } from '#src/shared/model/content-digests.ts';
-import { requireCleanRun } from '#src/shared/model/engine-result.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { generateRun } from '#src/shared/model/engine-runs.ts';
 
 /**
@@ -31,18 +28,6 @@ interface GenerateFlags {
 }
 
 /**
- * Runs a run of the Generator headless and passes on the result file it wrote into the log folder, since a run that
- * exits with 0 may still have failed: fails with `EngineRunUnclean` where the engine does not call the run ok or it
- * logged an error.
- */
-const generateOnce = Effect.fn('generateOnce')(function* (run: EngineRun, logs: string) {
-  const pid = yield* runEngine(run);
-  const result = yield* readEngineResult(logs, pid);
-
-  yield* Effect.fromResult(requireCleanRun(run.title, result));
-});
-
-/**
  * The digests of what the first run of the Generator saved into `Content/`, to set beside a second run's: fails with
  * `ContentUnreadable` where it cannot be read, and with `ContentNotSaved` where it holds no file.
  */
@@ -62,7 +47,7 @@ const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags
   const { engine, stage } = yield* builtStage;
   const run = generateRun(engine, stage, only);
 
-  yield* generateOnce(run, stage.editorLogs);
+  yield* runEngineCleanly(run, stage.editorLogs);
 
   if (!twice) {
     return;
@@ -70,7 +55,7 @@ const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags
 
   const first = yield* savedContent(stage.content);
 
-  yield* generateOnce(run, stage.editorLogs);
+  yield* runEngineCleanly(run, stage.editorLogs);
 
   const second = yield* contentDigests(stage.content);
 

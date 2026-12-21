@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
+import { missingAt } from '@microeinhundert/perihelion-remote-control/testing';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
@@ -62,7 +63,7 @@ layer(NodeServices.layer)('Automation report files', (it) => {
       deepStrictEqual(
         failure,
         AutomationReportUnreadable.make({
-          message: `The Automation tests left no readable report in ${folder}: Missing key\n  at ["failed"]`,
+          message: `The Automation tests left no readable report in ${folder}: ${missingAt(['failed'])}`,
         }),
       );
     });

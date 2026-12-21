@@ -1,12 +1,18 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
-import { Array, Effect, Schema } from 'effect';
+import { Array, Effect, Schema, String } from 'effect';
 
 import { type LaserEntry, LaserIndex, LasersCommand } from '#src/shared/model/lasers-command.ts';
 import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
+import { refusalAt } from '#tests/helpers/schema-issues.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
+
+/**
+ * The refusal of an index beside a bank or a gap.
+ */
+const INDEX_ALONE = 'an index names one projector, so it comes without a bank or a gap';
 
 /**
  * Laser entries that name their projectors in a way the stage would not read as written: no name, an index beside a
@@ -102,10 +108,10 @@ describe('Stage remote laser commands', () => {
           return refusal.message;
         }),
         [
-          'name the projectors by an index, a bank or a gap column\n  at ["lasers"][0]["index"]',
-          'an index names one projector, so it comes without a bank or a gap\n  at ["lasers"][0]["index"]',
-          'an index names one projector, so it comes without a bank or a gap\n  at ["lasers"][0]["index"]',
-          'gap 3 names a gap column, whose projectors are in the bank gaps, not upper\n  at ["lasers"][0]["gap"]',
+          refusalAt(['lasers', 0, 'index'], 'name the projectors by an index, a bank or a gap column'),
+          refusalAt(['lasers', 0, 'index'], INDEX_ALONE),
+          refusalAt(['lasers', 0, 'index'], INDEX_ALONE),
+          refusalAt(['lasers', 0, 'gap'], 'gap 3 names a gap column, whose projectors are in the bank gaps, not upper'),
         ],
       );
     });
@@ -130,7 +136,7 @@ describe('Stage remote laser commands', () => {
       assertFailure(
         result,
         RemoteCommandInvalid.make({
-          message: 'The stage cannot take this SetLasers: an index names one projector, so it comes without a bank or a gap\n  at ["lasers"][0]["index"]',
+          message: String.concat('The stage cannot take this SetLasers: ', refusalAt(['lasers', 0, 'index'], INDEX_ALONE)),
         }),
       );
       assert.deepStrictEqual(requests, []);

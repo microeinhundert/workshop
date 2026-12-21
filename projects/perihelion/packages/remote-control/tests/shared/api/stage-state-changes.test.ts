@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Option, Result, Scope, Stream } from 'effect';
+import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Option, Result, Scope, Stream, String } from 'effect';
 
 import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 import type { StageStateFeed } from '#src/shared/api/stage-state-feed.ts';
 import { RemoteAnswerUnreadable, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
+import { missingAt } from '#tests/helpers/schema-issues.ts';
 import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
 import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
 import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
@@ -140,7 +141,7 @@ layer(NodeServices.layer, {
       deepStrictEqual(
         failure,
         RemoteAnswerUnreadable.make({
-          message: 'The stage pushed a state the client cannot read: Missing key\n  at ["Act"]',
+          message: String.concat('The stage pushed a state the client cannot read: ', missingAt(['Act'])),
         }),
       );
     });
@@ -237,7 +238,7 @@ layer(NodeServices.layer, {
         );
       });
 
-      assert.lengthOf(matched, 1, `ended as ${String(ending)}`);
+      assert.lengthOf(matched, 1, `ended as ${globalThis.String(ending)}`);
     });
   });
 

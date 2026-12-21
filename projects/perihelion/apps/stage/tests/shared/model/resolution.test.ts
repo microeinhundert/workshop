@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure, assertNone } from '@effect/vitest/utils';
+import { unexpectedAt } from '@microeinhundert/perihelion-remote-control/testing';
 import { Option, Result, Schema } from 'effect';
 
 import { resolutionSwitches, ResolutionText } from '#src/shared/model/resolution.ts';
@@ -97,7 +98,7 @@ describe('Resolution', () => {
         }),
         messageOf,
       ),
-      'Expected 1 or more\n  at ["width"]',
+      unexpectedAt(['width'], '1 or more'),
     );
   });
 

@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
+import { mistypedAt } from '@microeinhundert/perihelion-remote-control/testing';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Effect, Path } from 'effect';
+import { Effect, Path, Schema } from 'effect';
 
 import { locateEngine } from '#src/shared/api/unreal-install.ts';
 import { EngineNotFound } from '#src/shared/model/stage-failures.ts';
@@ -50,7 +51,7 @@ layer(NodeServices.layer)('Locating the engine', (it) => {
       deepStrictEqual(
         failure,
         EngineNotFound.make({
-          message: `No Unreal Engine 5.9 in ${root} (Expected 9\n  at ["MinorVersion"]): install 5.9 with the Epic Games Launcher, or set UNREAL_ENGINE_ROOT to the folder of a 5.9 install.`,
+          message: `No Unreal Engine 5.9 in ${root} (${mistypedAt(['MinorVersion'], Schema.Literal(9).ast)}): install 5.9 with the Epic Games Launcher, or set UNREAL_ENGINE_ROOT to the folder of a 5.9 install.`,
         }),
       );
     });

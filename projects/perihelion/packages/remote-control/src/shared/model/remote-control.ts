@@ -27,7 +27,7 @@ export interface RemoteControlPort {
   /**
    * Sends a request and waits for its answer. Fails with `RemoteControlUnreachable` where the server is out of reach or
    * answers nothing in time, with `RemoteAnswerUnreadable` where its answer is no JSON, and with `RemoteCallRefused`
-   * where it answers with a redirect, which is never followed.
+   * where the answer it receives is a redirect, which it does not follow.
    */
   readonly send: (request: RemoteRequest) => Effect.Effect<RemoteResponse, RemoteAnswerUnreadable | RemoteCallRefused | RemoteControlUnreachable>;
 }
