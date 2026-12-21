@@ -16,6 +16,7 @@
 #include "Kernel/MeshAssetWriter.h"
 #include "Kernel/TransientDynamicMesh.h"
 #include "StageSpace.h"
+#include "Tests/NameLists.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -130,7 +131,7 @@ void FDynamicMeshAssetWriterSpec::Define()
 				Groups.Add(Names[Group]);
 			}
 
-			TestEqual(TEXT("Polygon groups"), Groups, TArray<FName>{TEXT("MI_Finish_CoatedBody"), TEXT("MI_Finish_PerforatedGrille")});
+			Perihelion::NameLists::TestSameNames(*this, TEXT("Polygon groups"), Groups, TArray<FName>{TEXT("MI_Finish_CoatedBody"), TEXT("MI_Finish_PerforatedGrille")});
 			TestEqual(TEXT("Triangles"), Description.GetValue().Triangles().Num(), TriangleCount(Cabinet));
 		});
 
@@ -169,7 +170,7 @@ void FDynamicMeshAssetWriterSpec::Define()
 
 			const UStaticMesh& Mesh = *Written.GetValue();
 
-			TestEqual(TEXT("Slots"), SlotNames(Mesh), TArray<FName>{TEXT("MI_Finish_CoatedBody"), TEXT("MI_Finish_PerforatedGrille")});
+			Perihelion::NameLists::TestSameNames(*this, TEXT("Slots"), SlotNames(Mesh), TArray<FName>{TEXT("MI_Finish_CoatedBody"), TEXT("MI_Finish_PerforatedGrille")});
 			TestTrue(TEXT("Nanite"), Mesh.GetNaniteSettings().bEnabled);
 			TestEqual(TEXT("Triangles"), Mesh.GetMeshDescription(0)->Triangles().Num(), TriangleCount(Cabinet));
 
