@@ -10,10 +10,6 @@ import { type Dictionary, groupsOf, partsOf, requireBody } from '#tests/helpers/
 export interface StageSources {
   readonly backdrop: string;
   readonly commandRanges: string;
-  /**
-   * `RemoteControlGuard.cpp`, which bounds every colour's channels itself, outside the ranges it declares.
-   */
-  readonly guard: string;
   readonly personality: string;
   readonly score: string;
   readonly showFrame: string;

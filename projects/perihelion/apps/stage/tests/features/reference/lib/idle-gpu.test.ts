@@ -1,12 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { failing, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess, unspawnableSpawner } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, Function, Ref } from 'effect';
-import { CliError } from 'effect/cli';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { awaitIdleGpu } from '#src/features/reference/lib/idle-gpu.ts';
+import { GpuBusy, GpuUtilizationUnreadable } from '#src/features/reference/model/reference-failures.ts';
 import { gpuSamples } from '#tests/helpers/gpu-samples.ts';
 
 /**
@@ -67,8 +68,12 @@ layer(NodeServices.layer)('The wait for an idle GPU', (it) => {
 
       const failure = yield* Effect.flip(Fiber.join(fiber));
 
-      assert.strictEqual(failure._tag, 'GpuBusy');
-      assert.strictEqual(failure[CliError.userMessage], 'Another program kept the GPU busy (above 5 % for 5 minutes): close it and run the benchmark again.');
+      deepStrictEqual(
+        failure,
+        GpuBusy.make({
+          message: 'Another program kept the GPU busy (above 5 % for 5 minutes): close it and run the benchmark again.',
+        }),
+      );
     });
   });
 
@@ -77,8 +82,12 @@ layer(NodeServices.layer)('The wait for an idle GPU', (it) => {
       const { fiber } = yield* forkWait(Function.constant(printing('+-o IOAccelerator\n')));
       const failure = yield* Effect.flip(Fiber.join(fiber));
 
-      assert.strictEqual(failure._tag, 'GpuUtilizationUnreadable');
-      assert.strictEqual(failure[CliError.userMessage], 'ioreg printed no "Device Utilization %" of an Apple GPU, so the benchmark cannot tell whether the GPU is idle.');
+      deepStrictEqual(
+        failure,
+        GpuUtilizationUnreadable.make({
+          message: 'ioreg printed no "Device Utilization %" of an Apple GPU, so the benchmark cannot tell whether the GPU is idle.',
+        }),
+      );
     });
   });
 
@@ -87,8 +96,12 @@ layer(NodeServices.layer)('The wait for an idle GPU', (it) => {
       const { fiber } = yield* forkWait(Function.constant(failing('ioreg: no such class')));
       const failure = yield* Effect.flip(Fiber.join(fiber));
 
-      assert.strictEqual(failure._tag, 'GpuUtilizationUnreadable');
-      assert.strictEqual(failure.message, 'ioreg ended with exit code 1 (ioreg: no such class), so the benchmark cannot tell whether the GPU is idle.');
+      deepStrictEqual(
+        failure,
+        GpuUtilizationUnreadable.make({
+          message: 'ioreg ended with exit code 1 (ioreg: no such class), so the benchmark cannot tell whether the GPU is idle.',
+        }),
+      );
     });
   });
 
@@ -96,8 +109,12 @@ layer(NodeServices.layer)('The wait for an idle GPU', (it) => {
     return Effect.gen(function* () {
       const failure = yield* awaitIdleGpu.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
 
-      assert.strictEqual(failure._tag, 'GpuUtilizationUnreadable');
-      assert.match(failure.message, /^ioreg did not run \(.+\), so the benchmark cannot tell whether the GPU is idle\.$/u);
+      deepStrictEqual(
+        failure,
+        GpuUtilizationUnreadable.make({
+          message: 'ioreg did not run (NotFound: ChildProcess.spawn), so the benchmark cannot tell whether the GPU is idle.',
+        }),
+      );
     });
   });
 });

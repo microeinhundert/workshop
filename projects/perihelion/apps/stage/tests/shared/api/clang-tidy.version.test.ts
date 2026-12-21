@@ -1,11 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { failingFileSystem, printing, signalled } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Array, Effect, FileSystem, String } from 'effect';
-import { CliError } from 'effect/cli';
 
+import { ClangTidyNotRunnable, ClangTidyUnsearchable } from '#src/shared/model/lint-failures.ts';
 import { brewNaming, homebrewAnswers, homebrewWithLlvm, located, PINNED_LLVM, unstartableWhere } from '#tests/helpers/homebrew-fixtures.ts';
+import { PINNED_MAJOR } from '#tests/helpers/lint-fixtures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -56,10 +58,13 @@ layer(NodeServices.layer)('clang-tidy version', (it) => {
       const { result } = yield* withScriptedProcesses(located([]).pipe(unstartableWhere(String.endsWith('clang-tidy --version'))), homebrewAnswers(brewNaming(root), printing(PINNED_LLVM)));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'ClangTidyNotRunnable');
-      assert.include(failure[CliError.userMessage], `${root}/opt/llvm/bin/clang-tidy`);
-      assert.include(failure[CliError.userMessage], 'NotFound');
-      assert.notInclude(failure[CliError.userMessage], 'does not name');
+      deepStrictEqual(
+        failure,
+        ClangTidyNotRunnable.make({
+          message: `${root}/opt/llvm/bin/clang-tidy does not run: \`--version\` could not be run: NotFound: ChildProcess.spawn.`,
+          output: '',
+        }),
+      );
     });
   });
 
@@ -77,9 +82,13 @@ layer(NodeServices.layer)('clang-tidy version', (it) => {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'ClangTidyNotRunnable');
-      assert.include(failure[CliError.userMessage], 'SIGSEGV');
-      assert.include(failure[CliError.userMessage], '#0 llvm::sys::PrintStackTrace');
+      deepStrictEqual(
+        failure,
+        ClangTidyNotRunnable.make({
+          message: `${root}/opt/llvm/bin/clang-tidy does not run: \`--version\` was ended by SIGSEGV.`,
+          output: 'LLVM (http://llvm.org/):\n  Stack dump:\n  #0 llvm::sys::PrintStackTrace',
+        }),
+      );
     });
   });
 
@@ -98,11 +107,13 @@ layer(NodeServices.layer)('clang-tidy version', (it) => {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'ClangTidyNotRunnable');
-      assert.include(failure[CliError.userMessage], `${root}/opt/llvm/bin/clang-tidy`);
-      assert.include(failure[CliError.userMessage], 'exit code 134');
-      assert.include(failure[CliError.userMessage], 'Library not loaded: @rpath/libLLVM.dylib');
-      assert.notInclude(failure[CliError.userMessage], 'does not name');
+      deepStrictEqual(
+        failure,
+        ClangTidyNotRunnable.make({
+          message: `${root}/opt/llvm/bin/clang-tidy does not run: \`--version\` ended with exit code 134 without naming its LLVM.`,
+          output: 'dyld[4242]: Library not loaded: @rpath/libLLVM.dylib\n  Reason: no LC_RPATH found',
+        }),
+      );
     });
   });
 
@@ -111,9 +122,12 @@ layer(NodeServices.layer)('clang-tidy version', (it) => {
       const { result } = yield* withScriptedProcesses(located(['/opt/homebrew']).pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem('exists', 'PermissionDenied'))), homebrewAnswers(brewNaming('/opt/homebrew'), printing(PINNED_LLVM)));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'ClangTidyUnsearchable');
-      assert.include(failure[CliError.userMessage], '/opt/homebrew/opt/llvm@');
-      assert.include(failure[CliError.userMessage], 'PermissionDenied');
+      deepStrictEqual(
+        failure,
+        ClangTidyUnsearchable.make({
+          message: `The lint cannot look for clang-tidy at /opt/homebrew/opt/llvm@${PINNED_MAJOR}/bin/clang-tidy: PermissionDenied: FileSystem.exists`,
+        }),
+      );
     });
   });
 });

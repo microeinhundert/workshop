@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Path, Result } from 'effect';
 
 import { builtStage, readyStage } from '#src/shared/lib/stage-readiness.ts';
+import { EditorNotBuilt } from '#src/shared/model/stage-failures.ts';
 import { builtStageRoot, engineRoot, inStage, unbuiltStageRoot, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 layer(NodeServices.layer)('Stage readiness', (it) => {
@@ -46,8 +47,12 @@ layer(NodeServices.layer)('Stage readiness', (it) => {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'EditorNotBuilt');
-      assert.strictEqual(failure.message, 'The editor modules of the stage are not built yet: run `npm run unreal:build` first.');
+      deepStrictEqual(
+        failure,
+        EditorNotBuilt.make({
+          message: 'The editor modules of the stage are not built yet: run `npm run unreal:build` first.',
+        }),
+      );
     });
   });
 

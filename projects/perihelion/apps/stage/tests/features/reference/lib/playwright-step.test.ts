@@ -1,10 +1,11 @@
-import { assert, describe, it } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
+import { describe, it } from '@effect/vitest';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { forkUntilSleeping } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { playwrightStep } from '#src/features/reference/lib/playwright-step.ts';
+import { ReferencePageFailed, ReferencePageHung } from '#src/features/reference/model/reference-failures.ts';
 
 /**
  * How long the steps of these tests may take.
@@ -45,8 +46,12 @@ describe('A step of Playwright', () => {
         ),
       );
 
-      assert.strictEqual(failure._tag, 'ReferencePageFailed');
-      assert.strictEqual(failure.message, 'The reference page could not take a screenshot: Target page, context or browser has been closed');
+      deepStrictEqual(
+        failure,
+        ReferencePageFailed.make({
+          message: 'The reference page could not take a screenshot: Target page, context or browser has been closed',
+        }),
+      );
     });
   });
 
@@ -58,8 +63,12 @@ describe('A step of Playwright', () => {
 
       const failure = yield* Effect.flip(Fiber.join(fiber));
 
-      assert.strictEqual(failure._tag, 'ReferencePageHung');
-      assert.strictEqual(failure.message, 'The reference page did not draw view 2 at 17.109375 s within 30s: close other programs using the GPU and run it again.');
+      deepStrictEqual(
+        failure,
+        ReferencePageHung.make({
+          message: 'The reference page did not draw view 2 at 17.109375 s within 30s: close other programs using the GPU and run it again.',
+        }),
+      );
     });
   });
 });

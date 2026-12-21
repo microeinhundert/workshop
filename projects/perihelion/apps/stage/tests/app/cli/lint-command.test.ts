@@ -1,11 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { forkUntilSleeping, readJson } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Array, Duration, Effect, Exit, Fiber, Number, Option, Ref, String } from 'effect';
 
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
+import { LintFindingsReported } from '#src/shared/model/lint-failures.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { CUES, LASERS, printingTidy, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { answering, findingNothing, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 
@@ -162,10 +165,14 @@ layer(NodeServices.layer, {
       const { printed, result } = yield* runLint([], clangTidy);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'LintFindingsReported');
-      assert.strictEqual(
-        failure.message,
-        `clang-tidy ${formatter.version} found 2 problems in the C++ of Source/, listed above; \`npm run unreal:lint -- --fix\` fixes 1 of them, whose checks' fixes only rewrite in place, then \`npm run fmt:source\` lays the fixed code out.`,
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          LintFindingsReported.make({
+            count: 2,
+            message: `clang-tidy ${formatter.version} found 2 problems in the C++ of Source/, listed above; \`npm run unreal:lint -- --fix\` fixes 1 of them, whose checks' fixes only rewrite in place, then \`npm run fmt:source\` lays the fixed code out.`,
+          }),
+        ),
       );
       assert.deepStrictEqual(printed, [
         `${CUES}:40:9 bugprone-signed-bitwise use of a signed integer operand with a binary bitwise operator`,
@@ -208,8 +215,15 @@ layer(NodeServices.layer, {
       const asked = yield* Ref.get(requests);
 
       assert.deepStrictEqual(fixRequestsOf(asked), [`${CUES} modernize-use-nullptr`]);
-      assert.strictEqual(failure._tag, 'LintFindingsReported');
-      assert.strictEqual(failure.message, `clang-tidy ${formatter.version} found 2 problems in the C++ of Source/, listed above.`);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          LintFindingsReported.make({
+            count: 2,
+            message: `clang-tidy ${formatter.version} found 2 problems in the C++ of Source/, listed above.`,
+          }),
+        ),
+      );
       assert.deepStrictEqual(printed, [
         `fixed modernize-use-nullptr through ${CUES}`,
         `${CUES}:7:8 readability-identifier-naming invalid case style for variable 'beam_count'`,

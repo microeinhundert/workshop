@@ -1,9 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Path, Predicate } from 'effect';
+import { Array, Effect, FileSystem, Path, Predicate, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { CameraUnplaced, CaptureIncomplete } from '#src/shared/model/stage-failures.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withCaptureFiles, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 import { lastLine, refusalsOf, runStage, stage } from '#tests/helpers/stage-runs.ts';
 
@@ -79,12 +82,13 @@ layer(NodeServices.layer, {
         },
       );
 
-      assert.deepStrictEqual(
-        Array.map(failures, ({ _tag }) => {
-          return _tag;
+      const unplaced = asPrinted(
+        CameraUnplaced.make({
+          message: 'A camera placed by hand needs both --camera, where it stands, and --target, what it looks at.',
         }),
-        ['CameraUnplaced', 'CameraUnplaced', 'CameraUnplaced'],
       );
+
+      deepStrictEqual(failures, [unplaced, unplaced, unplaced]);
       assert.deepStrictEqual([...cameraOnly.lines, ...targetOnly.lines, ...lensOnly.lines], []);
     });
   });
@@ -118,7 +122,13 @@ layer(NodeServices.layer, {
       const { lines, result } = yield* runStage(['capture', '--camera', '-7.6,2.1,2.8', '--target', '0,1.5,0']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.match(Array.join(refusalsOf(failure), '\n'), /^InvalidValue: .*--camera/u);
+      // The parser reads each character after the minus as a short flag of its own.
+      assert.deepStrictEqual(refusalsOf(failure), [
+        'InvalidValue: Missing value for flag --camera. Expected: X,Y,Z',
+        ...Array.map(String.split('7.6,2.1,2.8', ''), (character) => {
+          return `UnrecognizedOption: Unrecognized flag: -${character} in command stage capture`;
+        }),
+      ]);
       assert.deepStrictEqual(lines, []);
     });
   });
@@ -130,19 +140,27 @@ layer(NodeServices.layer, {
       const pointFailure = yield* Effect.flip(Effect.fromResult(point.result));
       const lensFailure = yield* Effect.flip(Effect.fromResult(lens.result));
 
-      assert.match(Array.join(refusalsOf(pointFailure), '\n'), /^InvalidValue: .*--camera/u);
-      assert.match(Array.join(refusalsOf(lensFailure), '\n'), /^InvalidValue: .*--focal-length/u);
+      assert.deepStrictEqual(
+        [...refusalsOf(pointFailure), ...refusalsOf(lensFailure)],
+        ['InvalidValue: Invalid value for flag --camera: "0,2". Expected across,up,toward in metres, such as -7.6,2.1,2.8', 'InvalidValue: Invalid value for flag --focal-length: "2000". Expected 4 to 1000'],
+      );
       assert.deepStrictEqual([...point.lines, ...lens.lines], []);
     });
   });
 
   it.effect('capture fails with CaptureIncomplete, naming each file the engine did not write, though it exited 0', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(['capture', '--perf', '20'], withCaptureFiles(['.png']));
+      const { project, result } = yield* runStage(['capture', '--perf', '20'], withCaptureFiles(['.png']));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'CaptureIncomplete');
-      assert.match(failure.message, /front\.json, front\.perf\.json$/u);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          CaptureIncomplete.make({
+            message: `The capture ended without writing every file into ${project}/Saved/Agent; missing: front.json, front.perf.json`,
+          }),
+        ),
+      );
     });
   });
 
@@ -180,8 +198,14 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(run.result));
 
-      assert.strictEqual(failure._tag, 'CaptureIncomplete');
-      assert.match(failure.message, /front\.png, front\.json$/u);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          CaptureIncomplete.make({
+            message: `The capture ended without writing every file into ${project}/Saved/Agent; missing: front.png, front.json`,
+          }),
+        ),
+      );
     });
   });
 

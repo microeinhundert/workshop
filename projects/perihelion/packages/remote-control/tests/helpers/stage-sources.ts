@@ -36,15 +36,13 @@ const readModule = Effect.fn('readModule')(function* (...file: readonly string[]
 
 /**
  * The texts the check reads from the stage's C++ module: the guard's ranges with the headers whose constants they
- * name, the guard itself for the bound of a colour's channels, and the headers of the enums, in the order of
- * `ENUM_FIELDS`.
+ * name, and the headers of the enums, in the order of `ENUM_FIELDS`.
  */
 export const stageSources = Effect.gen(function* () {
   const sources = yield* Effect.all(
     {
       backdrop: readModule('Public', 'Backdrop.h'),
       commandRanges: readModule('Private', 'Stage', 'CommandRanges.cpp'),
-      guard: readModule('Private', 'Stage', 'RemoteControlGuard.cpp'),
       personality: readModule('Public', 'FixturePersonality.h'),
       score: readModule('Public', 'Score.h'),
       showFrame: readModule('Public', 'ShowFrame.h'),

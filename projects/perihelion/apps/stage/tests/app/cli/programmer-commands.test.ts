@@ -5,6 +5,8 @@ import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelio
 import { Array, Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
+import { ProgrammerTargetUnnamed, RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { againstStage } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
@@ -29,8 +31,14 @@ layer(NodeServices.layer, {
       const { bodies, result } = yield* againstStage(['set-fixtures', '--group', 'apron', '--index', '55', '--dimmer', '1'], 200, {});
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'RemoteRequestFailed');
-      assert.strictEqual(failure.message, 'The stage cannot take this SetFixtures: index 55 is past the last head of apron, whose 55 heads are 0 to 54\n  at ["fixtures"][0]["index"]');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          RemoteRequestFailed.make({
+            message: 'The stage cannot take this SetFixtures: index 55 is past the last head of apron, whose 55 heads are 0 to 54\n  at ["fixtures"][0]["index"]',
+          }),
+        ),
+      );
       assert.deepStrictEqual(bodies, []);
     });
   });
@@ -60,14 +68,13 @@ layer(NodeServices.layer, {
         },
       );
 
-      const unnamedMessage = 'Name the Fixtures to program: --id <0 to 497> for one, or --group <group> for a whole group, with --index <n> for one of it';
-
-      assert.deepStrictEqual(
-        Array.map(failures, (failure) => {
-          return `${failure._tag}: ${failure.message}`;
+      const expected = asPrinted(
+        ProgrammerTargetUnnamed.make({
+          message: 'Name the Fixtures to program: --id <0 to 497> for one, or --group <group> for a whole group, with --index <n> for one of it',
         }),
-        [`ProgrammerTargetUnnamed: ${unnamedMessage}`, `ProgrammerTargetUnnamed: ${unnamedMessage}`, `ProgrammerTargetUnnamed: ${unnamedMessage}`],
       );
+
+      deepStrictEqual(failures, [expected, expected, expected]);
       assert.deepStrictEqual([...unnamed.bodies, ...twice.bodies, ...indexAlone.bodies], []);
     });
   });
