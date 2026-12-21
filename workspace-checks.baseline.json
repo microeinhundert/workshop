@@ -1,4 +1,7 @@
 {
+  "adr-numbers": [
+    "ADR 0028"
+  ],
   "unused-exports": [
     "apps/docs/src/app/cli/assemble.ts: test-only export assemble",
     "apps/docs/src/app/cli/assemble.ts: test-only export documentedProjects",
@@ -183,6 +186,5 @@
     "projects/workspace-checks/packages/workspace-checks/src/features/workspace/lib/vite-plus-pins.ts: test-only export mismatchFinding",
     "projects/workspace-checks/packages/workspace-checks/src/features/workspace/lib/vite-plus-pins.ts: test-only export vitePlusPinMismatches",
     "projects/workspace-checks/packages/workspace-checks/tooling/reference/reference-model.ts: test-only export rootCommand"
-  ],
-  "adr-numbers": ["ADR 0028"]
+  ]
 }
