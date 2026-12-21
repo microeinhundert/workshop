@@ -70,7 +70,8 @@ namespace
 UNiagaraComponent& UPerihelionEffectsPart::NewDevice(const FString& Name, UNiagaraSystem* const System, const FVector& Outlet, const int32 Seed)
 {
 	UNiagaraComponent& Device = NewPiece<UNiagaraComponent>(*Name, *this);
-	Device.SetAutoActivate(false);
+	// The piece is registered already, where `SetAutoActivate` leaves the flag as it was and only warns, so the flag is cleared directly: a device runs only while its show fires it.
+	Device.bAutoActivate = false;
 	Device.SetRelativeLocation(StageSpace::Position(Outlet));
 	Device.SetAsset(System);
 	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAgeNoSeek);
