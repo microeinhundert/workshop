@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, pipe, String } from 'effect';
+import { Array, Option, pipe, Predicate, String } from 'effect';
 
 import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
 import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
@@ -53,9 +53,7 @@ const placementBeforeCapture = (args: readonly string[]) => {
     Array.takeWhile((arg) => {
       return arg !== '-AgentMode';
     }),
-    Array.filter((arg) => {
-      return pipe(arg, String.startsWith('-Perihelion')) || pipe(arg, String.startsWith('-ini:'));
-    }),
+    Array.filter(Predicate.or(String.startsWith('-Perihelion'), String.startsWith('-ini:'))),
   );
 };
 
