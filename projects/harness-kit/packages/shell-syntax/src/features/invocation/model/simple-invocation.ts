@@ -1,10 +1,12 @@
 import { Array, Function, Match, Option, pipe, Record, Schema, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { builtinTaken, evaluatedText, evaluatesHere, inCurrentShell, shellAfterScript, shellAfterUnset, SOURCING } from '#src/features/invocation/model/current-shell.ts';
+import { shellAfterBuiltin } from '#src/features/invocation/model/builtin-shell.ts';
+import { commandChildShell } from '#src/features/invocation/model/child-shell.ts';
+import { builtinTaken, evaluatedText, evaluatesHere, inCurrentShell, shellAfterScript, SOURCING } from '#src/features/invocation/model/current-shell.ts';
 import { Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { heldInput, scriptOutput } from '#src/features/invocation/model/produced-text.ts';
-import { assignVariables, changeDirectory, childShell, lostShell, resolveFrom, type Shell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
+import { assignVariables, lostShell, resolveFrom, type Shell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
 import { recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
@@ -224,8 +226,8 @@ const derivedScript = (command: SimpleCommand, unwrapped: Unwrapped) => {
 };
 
 /**
- * The shell after a command: moved by `cd`, `pushd` or `popd` (behind `command` or `builtin` too), lost after a script
- * it sources or a function the line defined that moves, without the functions an `unset -f` removes, or as it was.
+ * The shell after a command (behind `command` or `builtin` too): lost after a script it sources or a function the line
+ * defined that moves, changed by a builtin that changes it in place (`shellAfterBuiltin`), or as it was.
  */
 const shellAfter = (command: SimpleCommand, unwrapped: Unwrapped, { lookup, shell }: Scope) => {
   const { program, taken } = builtinTaken(unwrapped);
@@ -238,22 +240,11 @@ const shellAfter = (command: SimpleCommand, unwrapped: Unwrapped, { lookup, shel
     return lostShell(shell);
   }
 
-  const texts = Array.drop(unwrapped.argv, taken);
-
-  return pipe(
-    shellAfterUnset(shell, {
-      program,
-      texts,
-    }),
-    Option.orElse(() => {
-      return changeDirectory(shell, lookup, {
-        args: Array.drop(command.words, unwrapped.consumed + taken),
-        program,
-        texts,
-      });
-    }),
-    Option.getOrElse(Function.constant(shell)),
-  );
+  return shellAfterBuiltin(shell, lookup, {
+    args: Array.drop(command.words, unwrapped.consumed + taken),
+    program,
+    texts: Array.drop(unwrapped.argv, taken),
+  });
 };
 
 /**
@@ -280,16 +271,23 @@ interface ScriptWalk {
 }
 
 /**
- * Walks the script a wrapper of a command runs, parsed again, from the shell the walk is in (a child of it, without its
- * functions, unless an `eval` runs the script in it); gives the outcome of the command, with the shell after it
- * (`shellAfterScript`).
+ * Walks the script a wrapper of a command runs, parsed again, from the shell the walk is in (a child of it, with what
+ * the shell exported and the command's prefixes, `commandChildShell`, unless an `eval` runs the script in it); gives
+ * the outcome of the command, with the shell after it (`shellAfterScript`).
  */
 const walkedScript = (command: SimpleCommand, unwrapped: Unwrapped, { derivation, scope, walk }: ScriptWalk) => {
   const { lookup, shell } = scope;
 
   const text = Option.getOrElse(evaluatedText(command, unwrapped, lookup), Function.constant(derivation.text));
 
-  const after = walkDerived(walk, evaluatesHere(unwrapped) ? shell : childShell(shell), {
+  const start = evaluatesHere(unwrapped)
+    ? shell
+    : commandChildShell(shell, walk.location, {
+        assignments: command.assignments,
+        lookup,
+      });
+
+  const after = walkDerived(walk, start, {
     ...derivation,
     remote: unwrapped.remote,
     span: command.span,
