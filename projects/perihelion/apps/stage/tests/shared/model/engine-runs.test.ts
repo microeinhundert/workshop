@@ -97,7 +97,7 @@ describe('Engine runs', () => {
   });
 
   it("testRun runs the project's Automation tests without rendering, writes their report and quits once they ran", () => {
-    assert.deepStrictEqual(testRun(STAND_IN_ENGINE, STAGE).args, [
+    assert.deepStrictEqual(testRun(STAND_IN_ENGINE, STAGE, Option.none()).args, [
       '/stage/Perihelion.uproject',
       '-notraceserver',
       '-AgentMode',
