@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Predicate, Result, type Schema, SchemaAST, type SchemaRepresentation } from 'effect';
+import { Array, Function, Match, Option, Predicate, Result, type Schema, SchemaAST, SchemaRepresentation } from 'effect';
 
 import { checksRead, endAt, type Range } from '#tests/helpers/wire-ranges.ts';
 
@@ -56,11 +56,6 @@ const unreadableAt = (place: Place, what: string): readonly WireField[] => {
 };
 
 /**
- * The id of the representation `Schema.isPropertyNames` keeps.
- */
-const PROPERTY_NAMES = 'effect/schema/isPropertyNames';
-
-/**
  * Whether a check refuses every key of an object but one name, as `Schema.isPropertyNames(Schema.Literal(name))` does,
  * read from the representation it keeps.
  */
@@ -69,7 +64,7 @@ const refusesAllBut = (name: string) => {
     const representation: SchemaRepresentation.CheckRepresentationAnnotation<SchemaAST.AST> | undefined = check.annotations?.representation;
 
     return (
-      representation?.id === PROPERTY_NAMES &&
+      representation?.id === SchemaRepresentation.isPropertyNamesReviver.id &&
       Array.some(representation.schemas ?? [], (keys) => {
         return SchemaAST.isLiteral(keys) && keys.literal === name;
       })

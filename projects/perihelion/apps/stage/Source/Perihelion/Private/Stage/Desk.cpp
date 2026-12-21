@@ -22,6 +22,12 @@ namespace Perihelion
 			return Wrapped < 0.0 ? Wrapped + Score::LoopSeconds : Wrapped;
 		}
 
+		/** How far before a shot's start the record looks for the shot before it, seconds. */
+		constexpr double ShotGapSeconds = 1e-6;
+
+		/** The most shots before the latest the record looks back over: more than any device fires in the score's loop. */
+		constexpr int32 MostEarlierShots = 64;
+
 		/** The source a channel's values come from, by whether the programmer holds any of them. */
 		EPerihelionControlSource SourceOf(const bool bIsAnyHeld)
 		{
@@ -136,6 +142,7 @@ namespace Perihelion
 		const double World = FMath::Clamp(WorldSeconds, 0.0, LongestStepSeconds);
 		const bool bIsShowMoving = IsShowMoving();
 		const bool bWereHeadsMoving = bAreHeadsMoving;
+		const bool bWereDevicesShowing = !bIsShowMoving && EffectDevices::IsAnyShowing(AgedDevices(MomentDevices, Heads.ClockAt(SinceStep)));
 
 		if (bIsShowMoving && World > 0.0)
 		{
@@ -153,8 +160,8 @@ namespace Perihelion
 			TargetHeadsAt(bIsShowMoving ? Wrapped(Transport.Seconds - SinceStep) : Transport.Seconds, HeadTargets);
 		}
 
-		// Held by the desk, the devices run on: a moving or strobing head, and a lit laser's scanners, change what the stage shows.
-		if (!bIsShowMoving && World > 0.0 && (bWereHeadsMoving || bAreHeadsMoving || bAreLasersLit))
+		// Held by the desk, the devices run on: a moving or strobing head, a lit laser's scanners, and a shot an effect device fired, change what the stage shows.
+		if (!bIsShowMoving && World > 0.0 && (bWereHeadsMoving || bAreHeadsMoving || bAreLasersLit || bWereDevicesShowing))
 		{
 			++Changes;
 		}
@@ -192,6 +199,7 @@ namespace Perihelion
 
 		Heads.Show(MakeArrayView(Shown.Fixtures.GetData(), FixtureCount), SinceStep);
 		Shown.DeviceSeconds = Heads.ClockAt(SinceStep);
+		Shown.Show.Effects.Devices = AgedDevices(Shown.Show.Effects.Devices, Shown.DeviceSeconds);
 
 		return Shown;
 	}
@@ -270,6 +278,7 @@ namespace Perihelion
 		// A run of no time moves nothing and says whether any head has somewhere to go.
 		bAreHeadsMoving = Heads.Run(HeadTargets, 0.0);
 		RelightLasers();
+		TakeShots(!TakenSeconds.IsSet() || *TakenSeconds != Transport.Seconds);
 	}
 
 	void FDesk::RelightLasers()
@@ -278,6 +287,84 @@ namespace Perihelion
 		bAreLasersLit = Algo::AnyOf(Asked.Lasers, [](const FLaserState& Laser) {
 			return Laser.Level >= LaserBeams::DarkLevel;
 		});
+	}
+
+	void FDesk::TakeShots(const bool bIsJump)
+	{
+		using EffectDevices::FDeviceFirings;
+		using EffectDevices::ShotCount;
+
+		const FEffectDevicesState Taken = Targets().Show.Effects.Devices;
+		const double Now = Heads.ClockAt(SinceStep);
+		const TStaticArray<const FDeviceShot*, ShotCount> Shots = EffectDevices::ShotsOf(Taken);
+		const TStaticArray<const FDeviceShot*, ShotCount> Held = EffectDevices::ShotsOf(AsConst(MomentDevices));
+
+		// Rebuilt, each device's shots back to the show's start, as playing up to the moment fires them: the shot before one is the device's shot just before it started.
+		TArray<TPair<double, FEffectDevicesState>> Sampled;
+		const auto DevicesAt = [this, &Sampled](const double Seconds) -> const FEffectDevicesState& {
+			const TPair<double, FEffectDevicesState>* const Known = Sampled.FindByPredicate([Seconds](const TPair<double, FEffectDevicesState>& Sample) {
+				return Sample.Key == Seconds;
+			});
+
+			return Known ? Known->Value : Sampled.Emplace_GetRef(Seconds, ShowStateAt(Seconds).Effects.Devices).Value;
+		};
+
+		for (int32 Shot = 0; Shot < ShotCount; ++Shot)
+		{
+			const FDeviceShot& Latest = *Shots[Shot];
+			FDeviceFirings& Record = Firings[Shot];
+
+			if (bIsJump)
+			{
+				Record = FDeviceFirings{.LatestFiredAt = Latest.bHasFired ? Now - Latest.SinceFiredSeconds : 0.0};
+				double Start = Transport.Seconds - Latest.SinceFiredSeconds;
+
+				for (int32 Earlier = 0; Latest.bHasFired && Earlier < MostEarlierShots && Start - ShotGapSeconds >= 0.0; ++Earlier)
+				{
+					const FDeviceShot Before = *EffectDevices::ShotsOf(DevicesAt(Start - ShotGapSeconds))[Shot];
+					if (!Before.bHasFired)
+					{
+						break;
+					}
+
+					const double BeforeStart = Start - ShotGapSeconds - Before.SinceFiredSeconds;
+					Record.EarlierOnSeconds += FMath::Min(Before.DurationSeconds, Start - BeforeStart);
+					Start = BeforeStart;
+				}
+			}
+			else if (Latest.bHasFired && !EffectDevices::IsSameShot(Latest, *Held[Shot]))
+			{
+				// Carried on, a new shot ends the one before it: its valve stood open until then, or for its time.
+				const double FiredAt = Now - Latest.SinceFiredSeconds;
+				Record.EarlierOnSeconds += Held[Shot]->bHasFired ? FMath::Clamp(FiredAt - Record.LatestFiredAt, 0.0, Held[Shot]->DurationSeconds) : 0.0;
+				Record.LatestFiredAt = FiredAt;
+			}
+		}
+
+		MomentDevices = Taken;
+		TakenSeconds = Transport.Seconds;
+	}
+
+	FEffectDevicesState FDesk::AgedDevices(FEffectDevicesState Devices, const double DeviceSeconds) const
+	{
+		const TStaticArray<FDeviceShot*, EffectDevices::ShotCount> Shots = EffectDevices::ShotsOf(Devices);
+		const TStaticArray<const FDeviceShot*, EffectDevices::ShotCount> Held = EffectDevices::ShotsOf(MomentDevices);
+
+		// A shot the moment still holds runs on the devices' clock from when it fired; one the show or a later command changed waits for `TakeShots`.
+		for (int32 Shot = 0; Shot < EffectDevices::ShotCount; ++Shot)
+		{
+			if (Shots[Shot]->bHasFired && EffectDevices::IsSameShot(*Shots[Shot], *Held[Shot]))
+			{
+				Shots[Shot]->SinceFiredSeconds = DeviceSeconds - Firings[Shot].LatestFiredAt;
+			}
+		}
+
+		return Devices;
+	}
+
+	const TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount>& FDesk::DeviceFirings() const
+	{
+		return Firings;
 	}
 
 	void FDesk::PreRoll()
@@ -298,5 +385,6 @@ namespace Perihelion
 		SinceStep = 0.0;
 		bAreHeadsMoving = Heads.Run(HeadTargets, 0.0);
 		RelightLasers();
+		TakeShots(true);
 	}
 }

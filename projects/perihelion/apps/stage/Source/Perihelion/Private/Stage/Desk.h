@@ -1,5 +1,6 @@
 #pragma once
 
+#include "EffectDevices.h"
 #include "Fixtures/RigMechanics.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionLasers.h"
@@ -83,6 +84,9 @@ namespace Perihelion
 		/** What the desk asks of the stage now: `Frame` with every head's targets, before its mechanics. */
 		FShowFrame Targets() const;
 
+		/** Each effect device's firings since the show's start, in `EffectDevices::ShotsOf`'s order, as of the last command or jump. */
+		const TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount>& DeviceFirings() const;
+
 		/** What the stage reports of itself, computing the show's state. */
 		FPerihelionStageState State() const;
 
@@ -117,6 +121,16 @@ namespace Perihelion
 		/** Takes whether any laser projector is lit at the transport's moment. */
 		void RelightLasers();
 
+		/**
+		 * Takes the effect devices' shots at the transport's moment and records their firings on the devices' clock (`FShowFrame::DeviceSeconds`). At a jump, under a capture's hold and
+		 * once the show has moved, the record is rebuilt from the score as playing up to the moment fires the devices, so one moment has one record however it was reached; while the
+		 * moment stands it is carried on, so a cue the desk fires in its hold starts there while the shots before it burn on.
+		 */
+		void TakeShots(bool bIsJump);
+
+		/** The devices with each shot the transport's moment holds aged to a reading of the devices' clock, seconds: running on while the desk holds, standing under a capture's hold. */
+		FEffectDevicesState AgedDevices(FEffectDevicesState Devices, double DeviceSeconds) const;
+
 		/** The transport. */
 		FPerihelionTransport Transport;
 
@@ -137,6 +151,11 @@ namespace Perihelion
 
 		/** Whether any laser projector is lit at the transport's moment, so its scanners change what the stage shows while the desk holds; as of the last command or jump. */
 		bool bAreLasersLit = false;
+
+		/** The effect devices at the transport's moment and the moment they were taken at, as of the last command or jump (`TakeShots`), and their firings, in `ShotsOf`'s order. */
+		FEffectDevicesState MomentDevices;
+		TOptional<double> TakenSeconds;
+		TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount> Firings;
 
 		/** The View. */
 		FPerihelionViewCommand ViewCommand;
