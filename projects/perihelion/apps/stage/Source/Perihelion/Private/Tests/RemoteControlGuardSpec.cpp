@@ -29,28 +29,50 @@ TSharedPtr<FJsonObject> Parse(const FString& Json)
 }
 
 /** Why the guard refuses parameters for a function of the stage, none where it takes them. */
-TOptional<FString> RefusalOf(const TCHAR* Function, const FString& Parameters)
+TOptional<Perihelion::RemoteControlGuard::FRefusal> RefusalOf(const TCHAR* Function, const FString& Parameters)
 {
 	const TSharedPtr<FJsonObject> Object = Parse(Parameters);
 
-	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object) : TOptional<FString>(TEXT("unparsed"));
+	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object) : Perihelion::RemoteControlGuard::FRefusal{TEXT("unparsed"), {}};
+}
+
+/** A refusal's message, empty where there is none. */
+static FString MessageOf(const TOptional<Perihelion::RemoteControlGuard::FRefusal>& Refusal)
+{
+	return Refusal ? Refusal->Message : FString();
 }
 
 /** Tests that the guard takes a function's parameters. */
 void TestTaken(const TCHAR* Function, const FString& Parameters)
 {
-	const TOptional<FString> Refusal = RefusalOf(Function, Parameters);
-	TestFalse(FString::Printf(TEXT("%s takes %s, refused: %s"), Function, *Parameters, *Refusal.Get(FString())), Refusal.IsSet());
+	const TOptional<Perihelion::RemoteControlGuard::FRefusal> Refusal = RefusalOf(Function, Parameters);
+	TestFalse(FString::Printf(TEXT("%s takes %s, refused: %s"), Function, *Parameters, *MessageOf(Refusal)), Refusal.IsSet());
 }
 
-/** Tests that the guard refuses a function's parameters with an answer that holds a text, such as the path of the field. */
+/** Tests that the guard refuses a function's parameters with an answer that holds a text, such as the path of the field, and names the field it refuses, which the answer starts with. */
 void TestRefused(const TCHAR* Function, const FString& Parameters, const FString& Naming)
 {
-	const TOptional<FString> Refusal = RefusalOf(Function, Parameters);
+	const TOptional<Perihelion::RemoteControlGuard::FRefusal> Refusal = RefusalOf(Function, Parameters);
 
 	if (TestTrue(FString::Printf(TEXT("%s refuses %s"), Function, *Parameters), Refusal.IsSet()))
 	{
-		TestTrue(FString::Printf(TEXT("\"%s\" names %s"), **Refusal, *Naming), Refusal->Contains(Naming));
+		TestTrue(FString::Printf(TEXT("\"%s\" names %s"), *Refusal->Message, *Naming), Refusal->Message.Contains(Naming));
+
+		if (TestTrue(FString::Printf(TEXT("\"%s\" names its field"), *Refusal->Message), Refusal->Field.IsSet()))
+		{
+			TestTrue(FString::Printf(TEXT("\"%s\" starts with its field %s"), *Refusal->Message, **Refusal->Field), Refusal->Message.StartsWith(*Refusal->Field, ESearchCase::CaseSensitive));
+		}
+	}
+}
+
+/** Tests that the guard refuses a function's parameters naming exactly this field. */
+void TestRefusedField(const TCHAR* Function, const FString& Parameters, const FString& Field)
+{
+	const TOptional<Perihelion::RemoteControlGuard::FRefusal> Refusal = RefusalOf(Function, Parameters);
+
+	if (TestTrue(FString::Printf(TEXT("%s refuses %s"), Function, *Parameters), Refusal.IsSet()))
+	{
+		TestEqual(FString::Printf(TEXT("The field \"%s\" refuses"), *Refusal->Message), Refusal->Field.Get(TEXT("none")), Field);
 	}
 }
 
@@ -151,8 +173,8 @@ void FRemoteControlGuardSpec::Define()
 
 			for (const TCHAR* const State : {TEXT("Seconds"), TEXT("View"), TEXT("ControlSource"), TEXT("controlsource")})
 			{
-				const TOptional<FString> Refusal = Read(StagePath, State);
-				TestFalse(FString::Printf(TEXT("The stage's %s is read, refused: %s"), State, *Refusal.Get(FString())), Refusal.IsSet());
+				const TOptional<RemoteControlGuard::FRefusal> Refusal = Read(StagePath, State);
+				TestFalse(FString::Printf(TEXT("The stage's %s is read, refused: %s"), State, *MessageOf(Refusal)), Refusal.IsSet());
 			}
 
 			// What the stage inherits or keeps for itself, another actor's property, every property at once and an object that is not there.
@@ -168,11 +190,11 @@ void FRemoteControlGuardSpec::Define()
 
 			for (const TPair<FString, const TCHAR*>& Request : Foreign)
 			{
-				const TOptional<FString> Refusal = Read(Request.Key, Request.Value);
+				const TOptional<RemoteControlGuard::FRefusal> Refusal = Read(Request.Key, Request.Value);
 
 				if (TestTrue(FString::Printf(TEXT("A read of '%s' on %s refused"), Request.Value, *Request.Key), Refusal.IsSet()))
 				{
-					TestTrue(FString::Printf(TEXT("\"%s\" names what is read"), **Refusal), Refusal->Contains(TEXT("only the stage actor's Seconds, View and ControlSource are read")));
+					TestTrue(FString::Printf(TEXT("\"%s\" names what is read"), *Refusal->Message), Refusal->Message.Contains(TEXT("only the stage actor's Seconds, View and ControlSource are read")));
 				}
 			}
 		});
@@ -311,9 +333,59 @@ void FRemoteControlGuardSpec::Define()
 
 		It(TEXT("refuse a field the command does not have, a parameter the function does not take and an enumerator its enum does not name"), [this]() {
 			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Spin\": {\"Spin\": 1}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Spin is no field"));
-			TestRefused(TEXT("GetState"), TEXT("{\"Command\": {}}"), TEXT("GetState takes no parameter Command"));
+			TestRefused(TEXT("GetState"), TEXT("{\"Command\": {}}"), TEXT("Command is no parameter of GetState."));
 			TestRefused(TEXT("SetView"), TEXT("{\"Command\": {\"View\": \"Drone\"}}"), TEXT("Command.View is no enumerator"));
 			TestRefused(TEXT("SetView"), TEXT("{\"Command\": {\"View\": \"EPerihelionView_MAX\"}}"), TEXT("Command.View is no enumerator"));
+		});
+	});
+
+	Describe(TEXT("The answer"), [this]() {
+		It(TEXT("names the refused field by its path, the whole entry where an entry names nothing, as the request wrote it where no field matches"), [this]() {
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Pan\": 400}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"spin\": {\"spin\": 1}}}]}}"), TEXT("Command.Fixtures[0].Parameters.spin"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"command\": {\"fixtures\": [{\"parameters\": {\"pan\": {\"pan\": 400}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Pan"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Framing\": [{}, {}, {}, {}, {}]}}]}}"), TEXT("Command.Fixtures[0].Parameters.Framing"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {\"Group\": {\"Group\": \"BackRow\"}, \"Index\": {\"Index\": 1000}}]}}"), TEXT("Command.Fixtures[1].Index"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Index\": {\"Index\": 3}}]}}"), TEXT("Command.Fixtures[0].Index"));
+			TestRefusedField(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 0}, {\"Parameters\": {}}]}}"), TEXT("Command.Lasers[1]"));
+			TestRefusedField(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 3, \"Bank\": {\"Bank\": \"Wing\"}}]}}"), TEXT("Command.Lasers[0].Index"));
+			TestRefusedField(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Bank\": \"Upper\"}, \"Gap\": {\"Gap\": 3}}]}}"), TEXT("Command.Lasers[0].Gap"));
+			TestRefusedField(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"r\": 2}}}}}"), TEXT("Command.Palette.Primary.R"));
+			TestRefusedField(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"Q\": 0}}}}}"), TEXT("Command.Palette.Primary.Q"));
+			TestRefusedField(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Rails\": [{\"Index\": 2, \"Parameters\": {\"Travel\": {\"Travel\": 0.5}}}]}}"), TEXT("Command.Rails[0].Parameters.Travel"));
+			TestRefusedField(TEXT("SetView"), TEXT("{\"Command\": {\"View\": \"Drone\"}}"), TEXT("Command.View"));
+			TestRefusedField(TEXT("GetState"), TEXT("{\"Command\": {}}"), TEXT("Command"));
+		});
+
+		It(TEXT("names no field where it refuses a route, a property, a function or a body that is not an object"), [this]() {
+			const FString Destroy = FString::Printf(TEXT("{\"objectPath\": \"%s\", \"functionName\": \"K2_DestroyActor\"}"), *GetDefault<APerihelionStage>()->GetPathName());
+			const FString Write = TEXT("{\"objectPath\": \"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage\", \"propertyName\": \"bHidden\", \"propertyValue\": {\"bHidden\": true}}");
+			const FString Read = TEXT("{\"objectPath\": \"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage\", \"propertyName\": \"bHidden\", \"access\": \"READ_ACCESS\"}");
+			const FString Parameters = FString::Printf(TEXT("{\"objectPath\": \"%s\", \"functionName\": \"GetState\", \"parameters\": 4}"), *GetDefault<APerihelionStage>()->GetPathName());
+			const TPair<const TCHAR*, FString> Requests[] = {
+				{TEXT("/remote/batch"), TEXT("{}")},
+				{TEXT("/remote/object/call"), Destroy},
+				{TEXT("/remote/object/property"), Write},
+				{TEXT("/remote/object/property"), Read},
+				{TEXT("/remote/object/call"), TEXT("[1]")},
+				{TEXT("/remote/object/call"), Parameters},
+			};
+
+			for (const TPair<const TCHAR*, FString>& Request : Requests)
+			{
+				const TOptional<RemoteControlGuard::FRefusal> Refusal = RemoteControlGuard::RefusalOf(Request.Key, EHttpServerRequestVerbs::VERB_PUT, Request.Value);
+
+				if (TestTrue(FString::Printf(TEXT("%s %s refused"), Request.Key, *Request.Value), Refusal.IsSet()))
+				{
+					TestFalse(FString::Printf(TEXT("\"%s\" names no field"), *Refusal->Message), Refusal->Field.IsSet());
+				}
+			}
+		});
+
+		It(TEXT("is Remote Control's error body, with the field beside the message where one is refused"), [this]() {
+			TestEqual(TEXT("A field's"), RemoteControlGuard::BodyOf({TEXT("Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270."), FString(TEXT("Command.Fixtures[3].Parameters.Pan"))}),
+				FString(TEXT("{\"errorMessage\":\"Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.\",\"field\":\"Command.Fixtures[3].Parameters.Pan\"}")));
+			TestEqual(TEXT("A route's"), RemoteControlGuard::BodyOf({TEXT("The body is not a JSON object."), {}}), FString(TEXT("{\"errorMessage\":\"The body is not a JSON object.\"}")));
 		});
 	});
 
