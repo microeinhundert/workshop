@@ -1,15 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSome, assertSuccess } from '@effect/vitest/utils';
+import { assertSome, assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { forkUntilSleeping, printedBy, readJson } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, FileSystem, Path, Ref, Schema, String, Tuple } from 'effect';
-import { CliError } from 'effect/cli';
 import { TestClock } from 'effect/testing';
 
 import { referenceCommand } from '#src/app/cli/reference-command.ts';
+import { ReferencePageFailed, ReferenceRendererMismatch } from '#src/features/reference/model/reference-failures.ts';
 import { ReferenceManifest } from '#src/features/reference/model/reference-manifest.ts';
-import { runsOf } from '#tests/helpers/command-runs.ts';
+import { asPrinted, runsOf } from '#tests/helpers/command-runs.ts';
 import { gpuSamples } from '#tests/helpers/gpu-samples.ts';
 import { referenceStageRoot } from '#tests/helpers/reference-fixtures.ts';
 import { inStage, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
@@ -270,8 +270,15 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'ReferenceRendererMismatch');
-      assert.strictEqual(failure[CliError.userMessage], `The reference page draws with ${SOFTWARE_RENDERER}, not the Apple M2 Max the reference numbers are measured on: run the benchmark on that Mac, with no other program using the GPU.`);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          ReferenceRendererMismatch.make({
+            message: `The reference page draws with ${SOFTWARE_RENDERER}, not the Apple M2 Max the reference numbers are measured on: run the benchmark on that Mac, with no other program using the GPU.`,
+            renderer: SOFTWARE_RENDERER,
+          }),
+        ),
+      );
       assert.deepStrictEqual(processes, []);
       assert.deepStrictEqual(record.benches, []);
     });
@@ -289,8 +296,14 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
       const written = yield* fileSystem.exists(path.join(project, 'Saved/Reference/bench-16x9.json'));
 
-      assert.strictEqual(failure._tag, 'ReferencePageFailed');
-      assert.strictEqual(failure.message, 'The reference page drew fewer than two frames of view solo in 20 s.');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          ReferencePageFailed.make({
+            message: 'The reference page drew fewer than two frames of view solo in 20 s.',
+          }),
+        ),
+      );
       assert.isFalse(written);
     });
   });

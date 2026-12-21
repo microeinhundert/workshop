@@ -7,7 +7,7 @@ import { Array, Effect, FileSystem, Path, pipe, Record, String } from 'effect';
 import sharp from 'sharp';
 
 import { compareCommand } from '#src/app/cli/compare-command.ts';
-import { SideBySideFailed } from '#src/features/comparison/model/comparison-failures.ts';
+import { NothingPaired, SideBySideFailed } from '#src/features/comparison/model/comparison-failures.ts';
 import { asPrinted, runsOf } from '#tests/helpers/command-runs.ts';
 import { inStage } from '#tests/helpers/stage-fixtures.ts';
 
@@ -20,6 +20,11 @@ const compare = runsOf(compareCommand);
  * How the failure of a shot whose frames cannot be set side by side begins, before sharp's own text.
  */
 const NOT_SIDE_BY_SIDE = 'The frames of solo_5s could not be set side by side: ';
+
+/**
+ * What the failure of a comparison that pairs no frame says, whichever side is missing.
+ */
+const NOTHING_PAIRED = 'No reference frame in Saved/Reference/frames/ has an Unreal capture of the same name in Saved/Agent/: capture the reference with `stage reference capture` and the same shots in Unreal with `stage capture --name <view>_<seconds>s`.';
 
 /**
  * A light grey reference frame of 160x90 pixels.
@@ -141,7 +146,14 @@ layer(NodeServices.layer, {
 
       const failure = yield* compare(['frames']).pipe(inStage(project), Effect.flip);
 
-      assert.strictEqual(failure._tag, 'NothingPaired');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          NothingPaired.make({
+            message: NOTHING_PAIRED,
+          }),
+        ),
+      );
     });
   });
 
@@ -150,10 +162,13 @@ layer(NodeServices.layer, {
       const project = yield* stageWith({});
       const failure = yield* compare(['frames']).pipe(inStage(project), Effect.flip);
 
-      assert.strictEqual(failure._tag, 'NothingPaired');
-      assert.strictEqual(
-        failure.message,
-        'No reference frame in Saved/Reference/frames/ has an Unreal capture of the same name in Saved/Agent/: capture the reference with `stage reference capture` and the same shots in Unreal with `stage capture --name <view>_<seconds>s`.',
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          NothingPaired.make({
+            message: NOTHING_PAIRED,
+          }),
+        ),
       );
     });
   });

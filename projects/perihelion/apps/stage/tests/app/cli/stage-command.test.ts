@@ -1,10 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { failing, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { AutomationReportUnreadable, AutomationTestsFailed, EngineRunFailed, McpRecordUnreadable } from '#src/shared/model/stage-failures.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { AUTOMATION_REPORT_TEXT, inStage, passingTools, withAutomationReport, withCaptureFiles, withMcpRecord } from '#tests/helpers/stage-fixtures.ts';
 import { lastLine, LEVEL_CALL_ARGUMENTS, passingReport, refusalsOf, runStage, stage } from '#tests/helpers/stage-runs.ts';
 
@@ -75,8 +77,14 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'AutomationTestsFailed');
-      assert.strictEqual(failure.message, '1 of 2 Automation tests did not pass: Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail).');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          AutomationTestsFailed.make({
+            message: '1 of 2 Automation tests did not pass: Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail).',
+          }),
+        ),
+      );
     });
   });
 
@@ -85,8 +93,14 @@ layer(NodeServices.layer, {
       const { project, result } = yield* runStage(['test']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'AutomationReportUnreadable');
-      assert.strictEqual(failure.message, `The Automation tests left no readable report in ${project}/Saved/Automation/Report: NotFound: FileSystem.readFile (${project}/Saved/Automation/Report/index.json)`);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          AutomationReportUnreadable.make({
+            message: `The Automation tests left no readable report in ${project}/Saved/Automation/Report: NotFound: FileSystem.readFile (${project}/Saved/Automation/Report/index.json)`,
+          }),
+        ),
+      );
     });
   });
 
@@ -171,7 +185,15 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
       const printed = yield* TestConsole.logLines;
 
-      assert.strictEqual(failure._tag, 'EngineRunFailed');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          EngineRunFailed.make({
+            exitCode: 1,
+            message: 'The MCP client ended with exit code 1',
+          }),
+        ),
+      );
       assert.deepStrictEqual(printed, ['Tool not found']);
     });
   });
@@ -201,8 +223,14 @@ layer(NodeServices.layer, {
       const { project, result } = yield* runStage(['mcp', '--call', 'list_toolsets']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'McpRecordUnreadable');
-      assert.strictEqual(failure.message, `The MCP client left no readable record of the call in ${project}/Saved/Mcp: NotFound: FileSystem.readFile (${project}/Saved/Mcp/mcp.json)`);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          McpRecordUnreadable.make({
+            message: `The MCP client left no readable record of the call in ${project}/Saved/Mcp: NotFound: FileSystem.readFile (${project}/Saved/Mcp/mcp.json)`,
+          }),
+        ),
+      );
     });
   });
 
