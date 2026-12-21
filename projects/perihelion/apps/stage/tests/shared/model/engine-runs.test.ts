@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, pipe, Predicate, String } from 'effect';
 
 import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
+import { screenPercentageSetting } from '#src/shared/model/console-setting.ts';
 import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
@@ -43,8 +44,8 @@ const FRONT: CaptureRequest = {
   name: 'front',
   perfSeconds: Option.none(),
   resolution: QHD,
-  screenPercentage: Option.none(),
   seconds: Option.none(),
+  settings: [],
   viewName: Option.none(),
 };
 
@@ -179,15 +180,21 @@ describe('Engine runs', () => {
     assert.include(run.args, '-AgentPerf=20');
   });
 
-  it('captureRun places the stage at a View and a moment held still, at a screen percentage, before the capture', () => {
+  it('captureRun places the stage at a View and a moment held still, with its console variables in their order, before the capture', () => {
     const run = captureRun(STAND_IN_ENGINE, STAGE, {
       ...FRONT,
-      screenPercentage: Option.some(50),
       seconds: Option.some(16.25),
+      settings: [
+        screenPercentageSetting(50),
+        {
+          name: 'Perihelion.Air.Haze',
+          value: '0',
+        },
+      ],
       viewName: Option.some('InCrowd'),
     });
 
-    assert.deepStrictEqual(placementBeforeCapture(run.args), ['-PerihelionView=InCrowd', '-PerihelionTime=16.25', '-PerihelionPaused', '-ini:Engine:[ConsoleVariables]:r.ScreenPercentage=50']);
+    assert.deepStrictEqual(placementBeforeCapture(run.args), ['-PerihelionView=InCrowd', '-PerihelionTime=16.25', '-PerihelionPaused', '-ini:Engine:[ConsoleVariables]:r.ScreenPercentage=50', '-ini:Engine:[ConsoleVariables]:Perihelion.Air.Haze=0']);
   });
 
   it('captureRun lets the Score play on from the moment where asked', () => {

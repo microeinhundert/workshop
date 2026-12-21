@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
 import { Option, Result } from 'effect';
 
+import { CameraUnplaced } from '#src/shared/model/capture-failures.ts';
 import { type CameraFlags, requireCameraPlacement } from '#src/shared/model/capture-request.ts';
-import { CameraUnplaced } from '#src/shared/model/stage-failures.ts';
 
 /**
  * Flags that place a camera without the point it looks at.

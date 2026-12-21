@@ -1,8 +1,9 @@
 import { Array, Function, Option, Result } from 'effect';
 
+import { CameraUnplaced } from '#src/shared/model/capture-failures.ts';
+import { type ConsoleSetting, settingSwitch } from '#src/shared/model/console-setting.ts';
 import { type PlanPoint, planPointText } from '#src/shared/model/plan-point.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
-import { CameraUnplaced } from '#src/shared/model/stage-failures.ts';
 
 /**
  * A camera a capture places by hand for a close-up that no View frames: where it stands and the point it looks at and
@@ -58,9 +59,9 @@ export const requireCameraPlacement = ({ camera, focalLength, target }: CameraFl
  * What a capture records: its name, the resolution of its frame and, where given, how many seconds of frame times it
  * measures after the frame; where it is watched from (the View of the stage's camera, `PerihelionCamera`, by its
  * `EPerihelionView` name, `Floor` where none is given, or a camera placed by hand, which the frame is taken through
- * whatever the View), the moment of the Score it starts at, held there unless it plays on, the screen percentage it
- * renders at, and how many frames the image settles for before it is written, which quiets the temporal history the
- * more there are.
+ * whatever the View), the moment of the Score it starts at, held there unless it plays on, the console variables it
+ * sets for its run alone (the screen percentage it renders at among them), and how many frames the image settles for
+ * before it is written, which quiets the temporal history the more there are.
  */
 export interface CaptureRequest {
   readonly camera: Option.Option<CameraPlacement>;
@@ -69,8 +70,8 @@ export interface CaptureRequest {
   readonly name: string;
   readonly perfSeconds: Option.Option<number>;
   readonly resolution: Resolution;
-  readonly screenPercentage: Option.Option<number>;
   readonly seconds: Option.Option<number>;
+  readonly settings: readonly ConsoleSetting[];
   readonly viewName: Option.Option<string>;
 }
 
@@ -84,8 +85,8 @@ const cameraSwitches = ({ focalLength, position, target }: CameraPlacement): rea
 
 /**
  * The switches that place the stage for a capture: its View, its moment and, for a moment that does not play on, the
- * pause that holds it there (`-PerihelionView=`, `-PerihelionTime=`, `-PerihelionPaused`), the screen percentage the
- * frame renders at, and the camera placed by hand.
+ * pause that holds it there (`-PerihelionView=`, `-PerihelionTime=`, `-PerihelionPaused`), the console variables it
+ * sets in the order given, and the camera placed by hand.
  */
 export const placementSwitches = (request: CaptureRequest): readonly string[] => {
   const held = Option.filter(request.seconds, Function.constant(!request.isPlaying));
@@ -103,12 +104,9 @@ export const placementSwitches = (request: CaptureRequest): readonly string[] =>
       return `-PerihelionTime=${seconds}`;
     }),
     Option.as(held, '-PerihelionPaused'),
-    Option.map(request.screenPercentage, (percentage) => {
-      return `-ini:Engine:[ConsoleVariables]:r.ScreenPercentage=${percentage}`;
-    }),
   ]);
 
-  return Array.appendAll(stage, camera);
+  return Array.flatten([stage, Array.map(request.settings, settingSwitch), camera]);
 };
 
 /**
