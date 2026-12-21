@@ -41,7 +41,7 @@ Every change to the repository runs through issues and ends in a pull request; t
    - The owner merges into `main`; an agent may merge a pull request into any other branch ([Commands and permissions](#commands-and-permissions)).
    - Done when the pull request is open and every issue links to it.
 
-4. **Before finishing**, sweep the open issues: an issue whose work is finished closes with its pull request; one that is superseded, duplicated or abandoned closes now with a comment saying why (`wontfix` when it will not be done); every remaining open issue's labels, boxes, blockers and latest comment match the work as it stands. Done when no open issue describes work that is finished, abandoned or out of date.
+4. **Before finishing**, sweep the open issues: an issue whose work is finished closes with its pull request; one that is superseded, duplicated or abandoned closes now with a comment saying why (`wontfix` when it will not be done); every remaining open issue's labels, boxes, blockers and latest comment match the work as it stands. Once a pull request has merged, `sh scripts/pr-open-issues.sh <number>` lists the issues it names with a closing keyword that are still open, since GitHub may leave some of a long list open; close each with a comment linking the pull request. Done when no open issue describes work that is finished, abandoned or out of date.
 
 ### Papercuts
 

@@ -20,9 +20,28 @@ const INVALID_CODE = [
 ];
 
 /**
+ * The code the rule rejects for a `catchDefect` handler that ignores the defect, one report each.
+ */
+const IGNORED_DEFECT_CODE = [
+  'effect.pipe(Effect.catchDefect(Function.constant(Effect.succeed(true))));',
+  'effect.pipe(Effect.catchDefect(() => Effect.void));',
+  'effect.pipe(Effect.catchDefect((_defect) => Effect.void));',
+  'effect.pipe(Effect.catchDefect((defect) => Effect.void));',
+  'effect.pipe(Effect.catchDefect(function () { return Effect.void; }));',
+  'Effect.catchDefect(effect, () => Effect.void);',
+  "import { Effect as Fx, Function as F } from 'effect'; effect.pipe(Fx.catchDefect(F.constant(Fx.void)));",
+];
+
+/**
  * The code the rule accepts.
  */
 const VALID_CODE = [
+  'effect.pipe(Effect.catchDefect((defect) => Effect.logError(defect)));',
+  'effect.pipe(Effect.catchDefect(Effect.succeed));',
+  'effect.pipe(Effect.catchDefect(report));',
+  'effect.pipe(Effect.tapDefect(report), Effect.catchDefect(() => Effect.void));',
+  'effect.pipe(Effect.tapCause(report), Effect.catchDefect(Function.constant(Effect.void)));',
+  'effect.pipe(Effect.catchDefect((defect) => { return Effect.fail(defect); }));',
   'effect.pipe(Effect.tapCause(report), Effect.matchCause({ onFailure: (cause) => Cause.findErrorOption(cause), onSuccess: id }));',
   'effect.pipe(Effect.tapDefect(report), Effect.catchCause((cause) => Effect.succeed(Cause.findErrorOption(cause))));',
   'Effect.matchCause(Effect.tapCause(effect, report), { onFailure: (cause) => Cause.findErrorOption(cause), onSuccess: id });',
@@ -47,4 +66,18 @@ ruleTester.run('house/no-unreported-defect-cause', noUnreportedDefectCause, {
     };
   }),
   valid: VALID_CODE,
+});
+
+ruleTester.run('house/no-unreported-defect-cause (ignored defect)', noUnreportedDefectCause, {
+  invalid: Array.map(IGNORED_DEFECT_CODE, (code) => {
+    return {
+      code,
+      errors: [
+        {
+          messageId: 'ignoredDefect',
+        },
+      ],
+    };
+  }),
+  valid: [],
 });

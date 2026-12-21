@@ -16,7 +16,7 @@ import REFERENCE_HARNESS from '#tooling/reference-config/reference-harness.ts';
  * The constructors of the kit the reference configuration needs none of: the external Policy, which runs a team's own,
  * and the session-start checks of this repository's own harness.
  */
-const OUTSIDE_THE_REFERENCE = ['codegraph', 'external', 'workspace-links', 'worktree-health'];
+const OUTSIDE_THE_REFERENCE = ['codegraph', 'external', 'main-checkout-commands', 'workspace-links', 'worktree-health'];
 
 layer(SESSION_STATE_LAYER)('The reference configuration', (it) => {
   it.effect(

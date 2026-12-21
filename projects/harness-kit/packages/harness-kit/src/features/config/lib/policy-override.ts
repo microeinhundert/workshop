@@ -1,5 +1,5 @@
 import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predicate, Result, String } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -129,9 +129,9 @@ const activeSource = (policy: Pick<Policy, 'id'>, override: PolicyOverride, inpu
     }),
   ];
 
-  return Effect.all(Array.getSomes(sources), {
-    concurrency: 1,
-  }).pipe(Effect.map(Array.findFirst(Option.isSome)), Effect.map(Option.flatten));
+  return Effect.findFirstFilter(Array.getSomes(sources), (source) => {
+    return Effect.map(source, Result.fromOption(Function.constVoid));
+  });
 };
 
 /**
