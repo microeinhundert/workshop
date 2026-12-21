@@ -1,4 +1,4 @@
-import { ShowSeconds, StageView, UnrealView } from '@microeinhundert/perihelion-remote-control';
+import { atLeast, between, ShowSeconds, StageView, UnrealView } from '@microeinhundert/perihelion-remote-control';
 import { Console, Effect, Option, Path, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
@@ -28,12 +28,7 @@ interface CaptureFlags extends CameraFlags {
 /**
  * A focal length a cine lens on the stage camera's sensor has, millimetres: 4 to 1000.
  */
-const FocalLength = Schema.Finite.check(
-  Schema.isBetween({
-    maximum: 1000,
-    minimum: 4,
-  }),
-);
+const FocalLength = Schema.Finite.check(between(4, 1000));
 
 /**
  * A View by the name of its `EPerihelionView` enumerator, which the stage's command line takes.
@@ -43,12 +38,7 @@ const unrealViewName = Schema.encodeEffect(UnrealView);
 /**
  * A screen percentage the engine renders at: above 0, up to four times the resolution.
  */
-const ScreenPercentage = Schema.Int.check(
-  Schema.isBetween({
-    maximum: 400,
-    minimum: 1,
-  }),
-);
+const ScreenPercentage = Schema.Int.check(between(1, 400));
 
 /**
  * What the flags ask a capture to record, from where and when: fails with `CameraUnplaced` where they place half a
@@ -103,7 +93,7 @@ export const captureCommand = Command.make(
     ),
     focalLength: Flag.Finite('focal-length').pipe(Flag.withSchema(FocalLength), Flag.optional, Flag.withMetavar('millimetres'), Flag.withDescription('The focal length of the camera --camera places, 4 to 1000 mm; 50 where not given')),
     name: Flag.String('name').pipe(Flag.withSchema(CaptureName), Flag.withDefault(DEFAULT_CAPTURE_NAME), Flag.withDescription('The name the files are written under, in Saved/Agent/: letters, digits, _, . and -')),
-    perf: Flag.Int('perf').pipe(Flag.withSchema(Schema.Int.check(Schema.isGreaterThan(0))), Flag.optional, Flag.withDescription('Also record this many seconds of frame, game, render and GPU times after the frame')),
+    perf: Flag.Int('perf').pipe(Flag.withSchema(Schema.Int.check(atLeast(1))), Flag.optional, Flag.withDescription('Also record this many seconds of frame, game, render and GPU times after the frame')),
     playing: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Let the Score play on from --time instead of holding the moment')),
     resolution: resolutionFlag,
     screenPercentage: Flag.Int('screen-percentage').pipe(Flag.withSchema(ScreenPercentage), Flag.optional, Flag.withDescription('Render at this percentage of the resolution, 1 to 400, as r.ScreenPercentage does')),

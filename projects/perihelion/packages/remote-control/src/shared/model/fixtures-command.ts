@@ -2,6 +2,7 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Predicate, Schema } from 'effect';
 
 import { FixtureParameters } from '#src/shared/model/fixture-parameters.ts';
+import { atLeast, between } from '#src/shared/model/measure-range.ts';
 
 /**
  * How many Fixtures the Rig carries, ids 0 to 497.
@@ -40,12 +41,7 @@ export const FIXTURE_GROUP_SIZES = LookupTable.make<FixtureGroup, number>({
 /**
  * A Fixture's id, 0 to 497: its place in the Rig's layout.
  */
-export const FixtureId = Schema.Int.check(
-  Schema.isBetween({
-    maximum: FIXTURE_COUNT - 1,
-    minimum: 0,
-  }),
-).pipe(Schema.brand('FixtureId'));
+export const FixtureId = Schema.Int.check(between(0, FIXTURE_COUNT - 1)).pipe(Schema.brand('FixtureId'));
 
 /**
  * A Fixture's id.
@@ -55,7 +51,7 @@ export type FixtureId = typeof FixtureId.Type;
 /**
  * A Fixture's index within its group, from 0 to one less than the group's size, which the entry naming it checks.
  */
-export const FixtureIndex = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand('FixtureIndex'));
+export const FixtureIndex = Schema.Int.check(atLeast(0)).pipe(Schema.brand('FixtureIndex'));
 
 /**
  * A Fixture's index within its group.

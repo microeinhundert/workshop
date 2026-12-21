@@ -35,6 +35,8 @@ export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserCue, LaserEnt
 
 export { LightColour } from '#src/shared/model/light-colour.ts';
 
+export { atLeast, between } from '#src/shared/model/measure-range.ts';
+
 export { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 
 export { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';

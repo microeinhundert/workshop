@@ -1,10 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Schema } from 'effect';
 
 import { Degrees, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 import { FixtureId, FixtureIndex } from '#src/shared/model/fixtures-command.ts';
 import { PanDegrees, TiltDegrees } from '#src/shared/model/head-measures.ts';
 import { LaserIndex } from '#src/shared/model/lasers-command.ts';
+import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
 import { ActIndex, Rate, TransportSeconds } from '#src/shared/model/show-measures.ts';
 import { RailIndex } from '#src/shared/model/trusses-command.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
@@ -152,8 +154,12 @@ describe('Stage remote commands', () => {
           .pipe(Effect.flip);
       }, accepted);
 
-      assert.strictEqual(result._tag, 'RemoteCommandInvalid');
-      assert.match(result.message, /^The stage cannot take this SetFixtures: Expected a value between 0 and 1\n {2}at \["fixtures"\]\[0\]\["parameters"\]\["dimmer"\]/u);
+      deepStrictEqual(
+        result,
+        RemoteCommandInvalid.make({
+          message: 'The stage cannot take this SetFixtures: Expected 0 to 1\n  at ["fixtures"][0]["parameters"]["dimmer"]',
+        }),
+      );
       assert.deepStrictEqual(requests, []);
     });
   });

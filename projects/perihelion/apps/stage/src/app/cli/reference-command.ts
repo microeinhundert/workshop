@@ -1,4 +1,4 @@
-import { ShowSeconds, StageView } from '@microeinhundert/perihelion-remote-control';
+import { atLeast, ShowSeconds, StageView } from '@microeinhundert/perihelion-remote-control';
 import { Array, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
@@ -81,7 +81,7 @@ const referenceBenchCommand = Command.make(
   'bench',
   {
     resolution: resolutionFlag,
-    seconds: Flag.Int('seconds').pipe(Flag.withSchema(Schema.Int.check(Schema.isGreaterThan(0))), Flag.withDefault(20), Flag.withDescription('How many seconds each view is measured, after 2 s of warm-up')),
+    seconds: Flag.Int('seconds').pipe(Flag.withSchema(Schema.Int.check(atLeast(1))), Flag.withDefault(20), Flag.withDescription('How many seconds each view is measured, after 2 s of warm-up')),
     views: viewsFlag,
   },
   ({ resolution, seconds, views }: BenchFlags) => {
