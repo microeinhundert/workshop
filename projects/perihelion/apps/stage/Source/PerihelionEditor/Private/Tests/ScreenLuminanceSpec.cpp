@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "ScreenLight.h"
 #include "ShowParameters.h"
 #include "Surfaces/ScreenLuminance.h"
 
@@ -25,6 +26,10 @@ void FScreenLuminanceSpec::Define()
 
 		TestTrue(FString::Printf(TEXT("The wall indoors shines %.0f nits"), Indoors), Indoors >= 500.0 && Indoors <= 800.0);
 		TestEqual(TEXT("The collection starts at the indoor level"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::WallLevel).Default, static_cast<float>(WallLevelIndoors));
+	});
+
+	It(TEXT("lights the haze from the screens at the wall's own full white"), [this]() {
+		TestEqual(TEXT("The screens' lights in the haze"), ScreenLight::PanelWhite, static_cast<double>(ScreenLuminance::LedWall));
 	});
 
 	It(TEXT("rates diffused pixel tape and dots in the thousands of nits"), [this]() {
