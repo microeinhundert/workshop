@@ -13,7 +13,7 @@ import { runsOf } from '#tests/helpers/command-runs.ts';
 import { gpuSamples } from '#tests/helpers/gpu-samples.ts';
 import { referenceStageRoot } from '#tests/helpers/reference-fixtures.ts';
 import { inStage, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
-import { isShowHelp } from '#tests/helpers/stage-runs.ts';
+import { refusalsOf } from '#tests/helpers/stage-runs.ts';
 import { BENCH_TIMESTAMPS, M2_MAX_RENDERER, SOFTWARE_RENDERER, standInReferenceBrowser } from '#tests/helpers/stand-in-reference-browser.ts';
 
 /**
@@ -74,19 +74,6 @@ const manifestIn = Effect.fnUntraced(function* (project: string) {
 
   return yield* decodeManifest(json);
 });
-
-/**
- * The parse failures with which the command line refused its arguments.
- */
-const refusalsOf = (failure: { readonly _tag: string }) => {
-  if (!isShowHelp(failure)) {
-    return [];
-  }
-
-  return Array.map(failure.errors, ({ _tag }) => {
-    return _tag;
-  });
-};
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -219,8 +206,10 @@ layer(NodeServices.layer, {
       const viewRefused = yield* Effect.flip(Effect.fromResult(view.result));
       const timeRefused = yield* Effect.flip(Effect.fromResult(time.result));
 
-      assert.deepStrictEqual(refusalsOf(viewRefused), ['InvalidValue']);
-      assert.deepStrictEqual(refusalsOf(timeRefused), ['InvalidValue']);
+      assert.deepStrictEqual(
+        [...refusalsOf(viewRefused), ...refusalsOf(timeRefused)],
+        ['InvalidValue: Invalid value for flag --view: "sky". Expected: "floor" | "in-crowd" | "crane" | "booth" | "solo" | "stage" | "hall" | "front-row"', 'InvalidValue: Invalid value for flag --time: "90.5". Expected 0 to 90'],
+      );
     });
   });
 

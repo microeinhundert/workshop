@@ -196,7 +196,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.deepStrictEqual(lines, []);
-      assert.match(Array.join(refusalsOf(failure), '\n'), /^InvalidValue: .*--only/u);
+      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --only: "Map;Crowd". Expected step names joined by commas, such as Materials,Map']);
     });
   });
 });

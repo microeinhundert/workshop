@@ -190,10 +190,8 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(['mcp', '--call', 'call_tool', '--arguments', '[1, 2']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
-      const refusals = refusalsOf(failure);
 
-      assert.lengthOf(refusals, 1);
-      assert.match(Array.join(refusals, '\n'), /^InvalidValue: /u);
+      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --arguments: "[1, 2". Expected a JSON object, such as {"name": "Spot"}']);
       assert.deepStrictEqual(lines, []);
     });
   });
