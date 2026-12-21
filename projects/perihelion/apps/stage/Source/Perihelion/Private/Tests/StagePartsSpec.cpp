@@ -96,6 +96,19 @@ void TestInstanceAt(const TCHAR* Name, const int32 Instance, const FVector& Plan
 	}
 }
 
+/** Ticks the stage's air parts once, as the world would, so they take the haze's share; answers how many there are. */
+int32 TickAirParts() const
+{
+	const TInlineComponentArray<UPerihelionAirPart*> Parts(Stage);
+
+	for (UPerihelionAirPart* const Part : Parts)
+	{
+		Part->TickComponent(0.0f, LEVELTICK_All, nullptr);
+	}
+
+	return Parts.Num();
+}
+
 END_DEFINE_SPEC(FStagePartsSpec)
 
 void FStagePartsSpec::Define()
@@ -236,17 +249,11 @@ void FStagePartsSpec::Define()
 			Haze->Set(TEXT("0"), ECVF_SetByConsole);
 			Show(10.0);
 
-			TInlineComponentArray<UPerihelionAirPart*> Parts(Stage);
-
-			for (UPerihelionAirPart* const Part : Parts)
-			{
-				Part->TickComponent(0.0f, LEVELTICK_All, nullptr);
-			}
-
+			const int32 AirParts = TickAirParts();
 			const UExponentialHeightFogComponent* const Fog = Find<UExponentialHeightFogComponent>(TEXT("Haze"));
 			const UStaticMeshComponent* const Band = Find<UStaticMeshComponent>(TEXT("HazeBand"));
 
-			if (TestEqual(TEXT("Air parts"), Parts.Num(), 1) && TestNotNull(TEXT("The height fog"), Fog) && TestNotNull(TEXT("The haze's band (the Generator wrote its material)"), Band))
+			if (TestEqual(TEXT("Air parts"), AirParts, 1) && TestNotNull(TEXT("The height fog"), Fog) && TestNotNull(TEXT("The haze's band (the Generator wrote its material)"), Band))
 			{
 				TestTrue(TEXT("The height fog keeps a density, without which the engine leaves out the volumetric fog"), Fog->FogDensity > 0.0f);
 				TestTrue(TEXT("The volumetric fog stays on"), Fog->bEnableVolumetricFog);
