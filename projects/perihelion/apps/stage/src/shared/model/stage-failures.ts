@@ -147,8 +147,7 @@ export class EngineRunTimedOut extends Schema.TaggedError<
 }
 
 /**
- * An engine run with a deadline did not run to an exit code: the program could not be started, or its end could not
- * be observed.
+ * An engine run did not run to an exit code: the program could not be started, or its end could not be observed.
  */
 export class EngineRunUnfinished extends Schema.TaggedError<
   EngineRunUnfinished,
