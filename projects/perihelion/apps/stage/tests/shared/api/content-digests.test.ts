@@ -142,9 +142,14 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto))('Content digest
       const folder = path.join(root, 'Content');
       const failure = yield* Effect.flip(contentDigests(folder));
 
-      assert.strictEqual(failure._tag, 'ContentUnreadable');
+      // Node gives ENOTDIR for a folder read where a file stands, which Effect names BadResource.
+      deepStrictEqual(
+        failure,
+        ContentUnreadable.make({
+          message: `The content in ${folder} could not be read: BadResource: FileSystem.readDirectoryEntries (${folder})`,
+        }),
+      );
       assert.strictEqual(failure[CliError.userMessage], failure.message);
-      assert.isTrue(pipe(failure.message, String.startsWith(`The content in ${folder} could not be read: `)));
     });
   });
 });

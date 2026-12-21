@@ -1,9 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, Predicate, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
+import { CaptureIncomplete } from '#src/shared/model/stage-failures.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withCaptureFiles, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 import { lastLine, refusalsOf, runStage, stage } from '#tests/helpers/stage-runs.ts';
 
@@ -146,11 +149,17 @@ layer(NodeServices.layer, {
 
   it.effect('capture fails with CaptureIncomplete, naming each file the engine did not write, though it exited 0', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(['capture', '--perf', '20'], withCaptureFiles(['.png']));
+      const { project, result } = yield* runStage(['capture', '--perf', '20'], withCaptureFiles(['.png']));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'CaptureIncomplete');
-      assert.match(failure.message, /front\.json, front\.perf\.json$/u);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          CaptureIncomplete.make({
+            message: `The capture ended without writing every file into ${project}/Saved/Agent; missing: front.json, front.perf.json`,
+          }),
+        ),
+      );
     });
   });
 
@@ -188,8 +197,14 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(run.result));
 
-      assert.strictEqual(failure._tag, 'CaptureIncomplete');
-      assert.match(failure.message, /front\.png, front\.json$/u);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          CaptureIncomplete.make({
+            message: `The capture ended without writing every file into ${project}/Saved/Agent; missing: front.png, front.json`,
+          }),
+        ),
+      );
     });
   });
 

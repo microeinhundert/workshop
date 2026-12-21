@@ -1,8 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Effect, Path, Predicate, String } from 'effect';
 
+import { EngineResultUnreadable } from '#src/shared/model/stage-failures.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { type GeneratedContent, GENERATOR_SWITCH, REMOVED, withGeneratedContent } from '#tests/helpers/generated-content.ts';
 import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/stage-fixtures.ts';
 import { type EngineWrites, lastLine, refusalsOf, runStage } from '#tests/helpers/stage-runs.ts';
@@ -182,11 +184,17 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
   it.effect('generate fails with EngineResultUnreadable where the run left no result file', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(['generate']);
+      const { project, result } = yield* runStage(['generate']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'EngineResultUnreadable');
-      assert.match(failure.message, /^The engine left no readable result file UnrealEditor-Cmd-1\.result\.json in .*Saved\/Logs: /u);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          EngineResultUnreadable.make({
+            message: `The engine left no readable result file UnrealEditor-Cmd-1.result.json in ${project}/Saved/Logs: NotFound: FileSystem.readFile (${project}/Saved/Logs/UnrealEditor-Cmd-1.result.json)`,
+          }),
+        ),
+      );
     });
   });
 
