@@ -44,7 +44,7 @@ namespace Perihelion
 		 * Starts watching what a step of the Generator reads, until `EndStep`: every asset a step reads is one the run wrote, by the step or by a step it needs, so an asset it loads from
 		 * `Content/` is one an earlier run left there, which the step would build on as it stands.
 		 */
-		void BeginStep(const FString& Step);
+		void BeginStep(const FString& Name);
 
 		/**
 		 * Stops watching the step `BeginStep` named. Fails, naming the step and each package below `/Game` it loaded from `Content/` meanwhile, where it loaded any: the step needs the step

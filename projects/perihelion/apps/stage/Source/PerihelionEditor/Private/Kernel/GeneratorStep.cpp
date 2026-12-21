@@ -80,21 +80,9 @@ namespace Perihelion
 
 			return FString::Join(Names, TEXT(", "));
 		}
-	}
 
-	namespace GeneratorSteps
-	{
-		TConstArrayView<FGeneratorStep> Registered()
-		{
-			return Registry();
-		}
-
-		void Register(FGeneratorStep Step)
-		{
-			Registry().Add(MoveTemp(Step));
-		}
-
-		TValueOrError<TArray<FGeneratorStep>, FString> Plan(const TConstArrayView<FGeneratorStep> Steps, const TConstArrayView<FString> Only)
+		/** Fails where two steps share a name, or where `-Only=` or a step's needs name no step, naming the steps there are. */
+		TValueOrError<void, FString> CheckNames(const TConstArrayView<FGeneratorStep> Steps, const TConstArrayView<FString> Only)
 		{
 			TSet<FString> Names;
 
@@ -132,7 +120,12 @@ namespace Perihelion
 				}
 			}
 
-			// The steps the run takes: those named, then every step one of them needs, by their places in `Steps`.
+			return MakeValue();
+		}
+
+		/** The places in `Steps` of the steps a run takes: those `-Only=` names (every step where it names none), then every step one of them needs, directly or through another. */
+		TSet<int32> TakenBy(const TConstArrayView<FGeneratorStep> Steps, const TConstArrayView<FString> Only)
+		{
 			TSet<int32> Taken;
 			TArray<int32> Next;
 
@@ -156,25 +149,56 @@ namespace Perihelion
 				}
 			}
 
-			// Each step once every step it needs is placed: of those that can go next, the first by order and then by name.
+			return Taken;
+		}
+
+		/** Of the steps taken and not yet placed, the place of the first by order and then by name whose needs are all placed, or `INDEX_NONE` where none is ready. */
+		int32 NextReady(const TConstArrayView<FGeneratorStep> Steps, const TSet<int32>& Taken, const TSet<int32>& Placed)
+		{
+			int32 First = INDEX_NONE;
+
+			for (const int32 Index : Taken)
+			{
+				const bool bIsReady = !Placed.Contains(Index) && Algo::AllOf(NeedsOf(Steps, Steps[Index]), [&Placed](const int32 Need) {
+					return Placed.Contains(Need);
+				});
+
+				if (bIsReady && (First == INDEX_NONE || RunsBefore(Steps[Index], Steps[First])))
+				{
+					First = Index;
+				}
+			}
+
+			return First;
+		}
+	}
+
+	namespace GeneratorSteps
+	{
+		TConstArrayView<FGeneratorStep> Registered()
+		{
+			return Registry();
+		}
+
+		void Register(FGeneratorStep Step)
+		{
+			Registry().Add(MoveTemp(Step));
+		}
+
+		TValueOrError<TArray<FGeneratorStep>, FString> Plan(const TConstArrayView<FGeneratorStep> Steps, const TConstArrayView<FString> Only)
+		{
+			if (TValueOrError<void, FString> Checked = CheckNames(Steps, Only); Checked.HasError())
+			{
+				return MakeError(Checked.StealError());
+			}
+
+			const TSet<int32> Taken = TakenBy(Steps, Only);
 			TArray<FGeneratorStep> Planned;
 			TSet<int32> Placed;
 
 			while (Placed.Num() < Taken.Num())
 			{
-				int32 First = INDEX_NONE;
-
-				for (const int32 Index : Taken)
-				{
-					const bool bIsReady = !Placed.Contains(Index) && Algo::AllOf(NeedsOf(Steps, Steps[Index]), [&Placed](const int32 Need) {
-						return Placed.Contains(Need);
-					});
-
-					if (bIsReady && (First == INDEX_NONE || RunsBefore(Steps[Index], Steps[First])))
-					{
-						First = Index;
-					}
-				}
+				const int32 First = NextReady(Steps, Taken, Placed);
 
 				if (First == INDEX_NONE)
 				{
