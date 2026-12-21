@@ -199,7 +199,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       deepStrictEqual(
         failure,
         EngineRunUnfinished.make({
-          message: 'The editor could not be run: NotFound: ChildProcess.spawn.',
+          message: 'The editor could not be run, or its end could not be observed: ChildProcess.spawn failed with NotFound.',
         }),
       );
     });
@@ -223,7 +223,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       deepStrictEqual(
         failure,
         EngineRunUnfinished.make({
-          message: 'The editor was lost: Unknown: ChildProcess.exitCode: the child was lost.',
+          message: 'The editor could not be run, or its end could not be observed: ChildProcess.exitCode failed with Unknown (the child was lost).',
         }),
       );
     });
