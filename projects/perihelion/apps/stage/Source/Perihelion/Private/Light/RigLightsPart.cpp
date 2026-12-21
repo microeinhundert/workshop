@@ -605,9 +605,9 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 void UPerihelionRigLightsPart::GuardLightFunctionSlots()
 {
 	// The engine says nothing in the log where a light finds no slot and lights unshaped, a gobo drawn as an open disc: the rig counts its own projected tiles and the wall's share.
-	const int32 Projected = Algo::CountIf(TileUsers, [](const int32 Users) {
+	const int32 Projected = static_cast<int32>(Algo::CountIf(TileUsers, [](const int32 Users) {
 		return Users > 0;
-	});
+	}));
 	const int32 Slots = LightFunctionAtlasSlots();
 
 	if (!bSaidSlotsShort && Projected + FixtureOptics::LightFunctionSlots::WallRegions > Slots)
@@ -785,7 +785,9 @@ void UPerihelionRigLightsPart::DrawTiles()
 
 		if (Canvas)
 		{
-			const FVector2D Corner(static_cast<double>(Tile % FixtureOptics::ImageAtlasTiles), static_cast<double>(Tile / FixtureOptics::ImageAtlasTiles));
+			const int32 Column = Tile % FixtureOptics::ImageAtlasTiles;
+			const int32 Row = Tile / FixtureOptics::ImageAtlasTiles;
+			const FVector2D Corner(static_cast<double>(Column), static_cast<double>(Row));
 			Canvas->K2_DrawMaterial(&Drawn, Corner * FixtureOptics::ImageTileTexels, FVector2D(FixtureOptics::ImageTileTexels), FVector2D::ZeroVector, FVector2D::UnitVector);
 		}
 	}
