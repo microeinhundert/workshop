@@ -8,7 +8,7 @@ import { ColourText } from '#src/shared/model/colour-text.ts';
 /**
  * Reads a colour as a person types it.
  */
-const readColour = Schema.decodeUnknownResult(ColourText);
+const readColour = Schema.decodeResult(ColourText);
 
 /**
  * Reads a colour as a person types it, none where the text is no colour.
