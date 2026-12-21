@@ -54,7 +54,9 @@ export class ContentNotSaved extends Schema.TaggedError<
   message: Schema.String,
 }) {
   /**
-   * What a person reads when the command stops: the message, which names the folder.
+   * What a person reads when the command stops: the message, which names the folder by its path where the first run
+   * saved nothing (`requireSavedContent`), and as `Content/` where neither did, since `requireSameContent` compares the
+   * two runs' digests and is not given the folder.
    */
   override get [CliError.userMessage]() {
     return this.message;
