@@ -1,4 +1,4 @@
-import { Schema, SchemaTransformation, Tuple } from 'effect';
+import { Schema, SchemaGetter, SchemaTransformation, Tuple } from 'effect';
 
 /**
  * A point in the stage plan's frame, metres, along its three axes (`StageSpace.h`): `across` the stage (its x,
@@ -17,29 +17,24 @@ export const PlanPoint = Schema.Struct({
 export type PlanPoint = typeof PlanPoint.Type;
 
 /**
- * A coordinate as a command line writes it: a finite number of metres, never blank (which a number reads as 0).
+ * A point in the form `<x>,<y>,<z>` (`-7.6,2.1,0.25`), decoded into a {@link PlanPoint}. Each coordinate is a decimal
+ * number as the template reads one, so blank text, a space, `0x10` or `0b11` is no coordinate (which `Number()` would
+ * read as 0, 16 or 3), and neither is `1.`, a point with no digit after it; a sign and a leading point are, so `+1`
+ * reads 1, `.5` reads 0.5 and `-0` reads negative zero, which {@link planPointText} writes as `0`; scientific notation
+ * is a decimal number to the template, so `1e3` reads 1000. Decode-only:
+ * {@link planPointText} writes a point.
  */
-const MetresText = Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.Finite, SchemaTransformation.numberFromString));
-
-/**
- * A point in the form `<x>,<y>,<z>` (`-7.6,2.1,0.25`), decoded into a {@link PlanPoint}.
- */
-const PlanPointTemplate = Schema.TemplateLiteralParser([MetresText, ',', MetresText, ',', MetresText]).pipe(
-  Schema.decodeTo(
-    PlanPoint,
-    SchemaTransformation.transform({
-      decode: (parts) => {
-        return {
-          across: Tuple.get(parts, 0),
-          toward: Tuple.get(parts, 4),
-          up: Tuple.get(parts, 2),
-        };
-      },
-      encode: ({ across, toward, up }) => {
-        return Tuple.make<readonly [number, ',', number, ',', number]>(across, ',', up, ',', toward);
-      },
+const PlanPointTemplate = Schema.TemplateLiteralParser([Schema.Finite, ',', Schema.Finite, ',', Schema.Finite]).pipe(
+  Schema.decodeTo(PlanPoint, {
+    decode: SchemaGetter.transform((parts) => {
+      return {
+        across: Tuple.get(parts, 0),
+        toward: Tuple.get(parts, 4),
+        up: Tuple.get(parts, 2),
+      };
     }),
-  ),
+    encode: SchemaGetter.forbiddenEncoding,
+  }),
 );
 
 /**
@@ -48,7 +43,7 @@ const PlanPointTemplate = Schema.TemplateLiteralParser([MetresText, ',', MetresT
 export const PlanPointText = Schema.String.pipe(Schema.decodeTo(PlanPointTemplate, SchemaTransformation.passthroughSupertype()));
 
 /**
- * A point as the stage's switches take it, `<x>,<y>,<z>`.
+ * A point as the stage's switches take it and {@link PlanPointText} reads it back, `<x>,<y>,<z>`.
  */
 export const planPointText = ({ across, toward, up }: PlanPoint) => {
   return `${across},${up},${toward}`;

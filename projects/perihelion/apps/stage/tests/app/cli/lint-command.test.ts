@@ -46,9 +46,12 @@ const MANY_SOURCES = Array.makeBy(LINT_CONCURRENCY + 2, (index) => {
 
 /**
  * How long on the test clock a stand-in run waits, which the test never moves the clock past: a run under way that the
- * lint has to interrupt, and the timer `forkUntilSleeping` waits for before the test counts the runs started.
+ * lint has to interrupt, and the timer `forkUntilSleeping` waits for before the test counts the runs started. It is
+ * shorter than the one timer of the lint's own on its path, the compile database's 30 minutes (the stand-in clang-tidy
+ * replaces the adapter that holds the 10 per unit), and passed as `within`, so the wait counts only the stand-in's
+ * sleep.
  */
-const UNENDING_RUN = Duration.hours(1);
+const UNENDING_RUN = Duration.minutes(5);
 
 /**
  * A clang-tidy whose runs take turns with the other fibers before they answer, finding nothing, and the most runs it
@@ -249,7 +252,7 @@ layer(NodeServices.layer, {
         }),
       });
 
-      const fiber = yield* forkUntilSleeping(runLint([], clangTidy));
+      const fiber = yield* forkUntilSleeping(runLint([], clangTidy), UNENDING_RUN);
       const started = yield* Ref.get(starts);
 
       assert.strictEqual(started, 2, 'runs started before the lint was interrupted');

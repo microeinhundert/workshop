@@ -2,9 +2,11 @@ import { LightColour } from '@microeinhundert/perihelion-remote-control';
 import { Schema, SchemaTransformation, Tuple } from 'effect';
 
 /**
- * The three channels of a colour as text, apart by commas: `<red>,<green>,<blue>`.
+ * The three channels of a colour as text, apart by commas: `<red>,<green>,<blue>`. Each channel is a decimal number as
+ * the template reads one, so blank text, a space, `0x1`, `0b1` or `1.` is no channel (which `Number()` would read as 0
+ * or 1), while `+1` reads 1 and `.5` reads 0.5.
  */
-const ChannelsText = Schema.TemplateLiteralParser([Schema.FiniteFromString, ',', Schema.FiniteFromString, ',', Schema.FiniteFromString]);
+const ChannelsText = Schema.TemplateLiteralParser([Schema.Finite, ',', Schema.Finite, ',', Schema.Finite]);
 
 /**
  * A colour as a person types it on the command line, its linear red, green and blue from 0 to 1 apart by commas

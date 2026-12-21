@@ -9,6 +9,7 @@ import type { ReferencePage } from '#src/features/reference/model/reference-brow
 import { ReferencePageFailed, ReferenceRendererMismatch } from '#src/features/reference/model/reference-failures.ts';
 import { benchReportFile, type ReferenceLayout } from '#src/features/reference/model/reference-layout.ts';
 import { viewIndex } from '#src/features/reference/model/reference-views.ts';
+import { counted } from '#src/shared/model/counted.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
 
 /**
@@ -67,7 +68,7 @@ const benchView = Effect.fnUntraced(function* (page: ReferencePage, seconds: num
     });
   });
 
-  yield* Console.log(`${view}: ${statistics.frames} frames, average ${Number.round(statistics.averageMs, 2)} ms, p99 ${Number.round(statistics.p99Ms, 2)} ms, max ${Number.round(statistics.maxMs, 2)} ms`);
+  yield* Console.log(`${view}: ${counted(statistics.frames, 'frame')}, average ${Number.round(statistics.averageMs, 2)} ms, p99 ${Number.round(statistics.p99Ms, 2)} ms, max ${Number.round(statistics.maxMs, 2)} ms`);
 
   return {
     intervalsMs,

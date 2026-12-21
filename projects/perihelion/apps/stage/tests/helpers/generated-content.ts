@@ -2,14 +2,20 @@ import { Array, Effect, FileSystem, Function, Number, Option, Path, pipe, Record
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
- * The files one run of the Generator saves, by their path under `Content/` and their text.
+ * What a run of the Generator does to a file it names as {@link REMOVED}: removes it from `Content/`.
  */
-export type GeneratedContent = { readonly [File in string]: string };
+export const REMOVED: unique symbol = Symbol('REMOVED');
 
 /**
- * The switch that runs the Generator's commandlet.
+ * The files one run of the Generator saves, by their path under `Content/` and their text, and those it removes
+ * ({@link REMOVED}).
  */
-const GENERATOR_SWITCH = '-run=PerihelionGenerate';
+export type GeneratedContent = { readonly [File in string]: string | typeof REMOVED };
+
+/**
+ * The switch that runs the Generator's commandlet, which tells a run of the Generator from the engine's other runs.
+ */
+export const GENERATOR_SWITCH = '-run=PerihelionGenerate';
 
 /**
  * The `Content/` folder beside the project a run of the Generator names first, none for another command.
@@ -31,7 +37,8 @@ const generatorContentOf = (command: ChildProcess.Command, path: Path.Path) => {
 };
 
 /**
- * Saves one run's files into a Content folder, over what is there, making each file's folder first.
+ * Saves one run's files into a Content folder, over what is there, making each file's folder first, and removes the
+ * files it names as {@link REMOVED}.
  */
 const saveContent = Effect.fnUntraced(function* (content: string, files: GeneratedContent) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -40,6 +47,10 @@ const saveContent = Effect.fnUntraced(function* (content: string, files: Generat
   yield* Effect.forEach(
     Record.toEntries(files),
     Effect.fnUntraced(function* ([file, text]) {
+      if (text === REMOVED) {
+        return yield* fileSystem.remove(path.join(content, file));
+      }
+
       yield* fileSystem.makeDirectory(path.dirname(path.join(content, file)), {
         recursive: true,
       });

@@ -325,26 +325,6 @@ export class CaptureIncomplete extends Schema.TaggedError<
 }
 
 /**
- * A second run of the Generator saved files of `Content/` otherwise than the first, against ADR 0034's promise that the
- * same source saves the same assets: the files that differ.
- */
-export class ContentNotReproducible extends Schema.TaggedError<
-  ContentNotReproducible,
-  {
-    readonly brand: unique symbol;
-  }
->()('ContentNotReproducible', {
-  message: Schema.String,
-}) {
-  /**
-   * What a person reads when the command stops: the message, which names the files that differ.
-   */
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
-
-/**
  * A capture places a camera by hand with half of what it needs: a place without the target it looks at, or a target or
  * focal length without the place, which the stage would pass over in silence.
  */

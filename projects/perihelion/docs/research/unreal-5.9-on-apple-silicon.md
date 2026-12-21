@@ -662,10 +662,13 @@ RayTracingMode=Full
 
 [ConsoleVariables]
 WebControl.EnableServerOnStartup=1
+r.Lumen.TranslucencyVolume.Enable=0
 
 [HTTPServer.Listeners]
 DefaultBindAddress=127.0.0.1
 ```
+
+`r.Lumen.TranslucencyVolume.Enable=0` keeps Lumen's translucency volume out of the volumetric fog, which takes it as a two-band SH with no scale (`Engine/Shaders/Private/VolumetricFog.usf`, `LUMEN_GI`): two bands cannot hold the haze's forward phase function (Henyey-Greenstein, g 0.7), so with it on the haze throws the LED wall's light back at a camera that faces away from the wall as a flat veil (the Hall and Booth Views, measured by toggling it in a held capture). No lit translucent material of the stage needs it: the beams and lasers are unlit additive and the haze is a volume material. What is lost: the wall no longer lights the haze, so the soft forward glow round a wall seen through haze is gone.
 
 `Config/DefaultRemoteControl.ini`:
 

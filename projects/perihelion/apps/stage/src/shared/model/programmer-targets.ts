@@ -21,20 +21,6 @@ export interface TrussTarget {
 }
 
 /**
- * The failure of a `set-fixtures` that names no Fixture, or names them twice.
- */
-const fixturesUnnamed = ProgrammerTargetUnnamed.make({
-  message: 'Name the Fixtures to program: --id <0 to 383> for one, or --group <group> for a whole group, with --index <n> for one of it',
-});
-
-/**
- * The failure of a `set-trusses` that names no truss, or two.
- */
-const trussUnnamed = ProgrammerTargetUnnamed.make({
-  message: 'Name the truss to program: --rail <0 to 6> or --flown <0 to 19>',
-});
-
-/**
  * The entry of `setFixtures` that programs the Fixtures the flags name with the parameters: one by its id, one of a
  * group by its index, or a whole group. Fails with `ProgrammerTargetUnnamed` where the flags name none, or name one
  * both by its id and by its group, which the stage would settle by the id in silence.
@@ -62,7 +48,11 @@ export const requireFixtureEntry = (target: FixtureTarget, parameters: FixtureEn
     });
   }
 
-  return Result.fail(fixturesUnnamed);
+  return Result.fail(
+    ProgrammerTargetUnnamed.make({
+      message: 'Name the Fixtures to program: --id <0 to 383> for one, or --group <group> for a whole group, with --index <n> for one of it',
+    }),
+  );
 };
 
 /**
@@ -94,5 +84,9 @@ export const requireTrussesCommand = (target: TrussTarget, parameters: TrussPara
     });
   }
 
-  return Result.fail(trussUnnamed);
+  return Result.fail(
+    ProgrammerTargetUnnamed.make({
+      message: 'Name the truss to program: --rail <0 to 6> or --flown <0 to 19>',
+    }),
+  );
 };

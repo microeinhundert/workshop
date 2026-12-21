@@ -1,5 +1,5 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
-import { Array, Console, Effect, FileSystem, Function, Option, Path, Predicate, Schema } from 'effect';
+import { Array, Console, Effect, FileSystem, Function, Option, Path, Schema } from 'effect';
 
 import { writeSideBySide } from '#src/features/comparison/api/side-by-side.ts';
 import { pairedShots } from '#src/features/comparison/lib/shot-pairs.ts';
@@ -7,6 +7,7 @@ import { NothingPaired } from '#src/features/comparison/model/comparison-failure
 import { type ComparisonLayout, comparisonLayout } from '#src/features/comparison/model/comparison-layout.ts';
 import { ComparisonManifest } from '#src/features/comparison/model/comparison-manifest.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
+import { counted } from '#src/shared/model/counted.ts';
 
 /**
  * Encodes the manifest as its file's text, indented by two spaces.
@@ -44,17 +45,6 @@ const compareShot = Effect.fnUntraced(function* (layout: ComparisonLayout, shot:
 });
 
 /**
- * How many shots a count is, in words.
- */
-const shotsText = (shots: readonly string[]) => {
-  if (Predicate.isTupleOf(shots, 1)) {
-    return '1 shot';
-  }
-
-  return `${Array.length(shots)} shots`;
-};
-
-/**
  * Prints the reference frames that have no Unreal capture yet, nothing where every one has.
  */
 const reportUnpaired = (unpaired: readonly string[]) => {
@@ -62,7 +52,7 @@ const reportUnpaired = (unpaired: readonly string[]) => {
     return Effect.void;
   }
 
-  return Console.log(`no Unreal capture yet in Saved/Agent/ for ${shotsText(unpaired)}: ${Array.join(unpaired, ', ')}`);
+  return Console.log(`no Unreal capture yet in Saved/Agent/ for ${counted(unpaired.length, 'shot')}: ${Array.join(unpaired, ', ')}`);
 };
 
 /**

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Path } from 'effect';
+import { Array, Effect, FileSystem, Path, Predicate } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { builtStageRoot, engineRoot, inStage, passingTools, withCaptureFiles, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
@@ -63,15 +63,51 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('capture fails with CameraUnplaced where a camera comes without its target or a target without its camera, before anything runs', () => {
+  it.effect('capture fails with CameraUnplaced where a camera comes without its target, a target without its camera or a focal length alone, before anything runs', () => {
     return Effect.gen(function* () {
       const cameraOnly = yield* runStage(['capture', '--camera', '0,2,10']);
       const targetOnly = yield* runStage(['capture', '--target', '0,1.5,0', '--focal-length', '35']);
-      const cameraOnlyFailure = yield* Effect.flip(Effect.fromResult(cameraOnly.result));
-      const targetOnlyFailure = yield* Effect.flip(Effect.fromResult(targetOnly.result));
+      const lensOnly = yield* runStage(['capture', '--focal-length', '35']);
 
-      assert.deepStrictEqual([cameraOnlyFailure._tag, targetOnlyFailure._tag], ['CameraUnplaced', 'CameraUnplaced']);
-      assert.deepStrictEqual([...cameraOnly.lines, ...targetOnly.lines], []);
+      const failures = yield* Effect.forEach(
+        [cameraOnly, targetOnly, lensOnly],
+        ({ result }) => {
+          return Effect.flip(Effect.fromResult(result));
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(
+        Array.map(failures, ({ _tag }) => {
+          return _tag;
+        }),
+        ['CameraUnplaced', 'CameraUnplaced', 'CameraUnplaced'],
+      );
+      assert.deepStrictEqual([...cameraOnly.lines, ...targetOnly.lines, ...lensOnly.lines], []);
+    });
+  });
+
+  it.effect('capture --help tells to join a point that starts with a minus with =, for --camera and --target alike', () => {
+    return Effect.gen(function* () {
+      yield* runStage(['capture', '--help']);
+
+      const printed = yield* TestConsole.logLines;
+      const help = Array.join(Array.filter(printed, Predicate.isString), '\n');
+
+      assert.include(help, 'as --camera=-7.6,2.1,2.8');
+      assert.include(help, 'as --target=-1,1.5,0.25');
+    });
+  });
+
+  it.effect('capture refuses a point that starts with a minus after a space, which the parser reads as flags and not as the value of --camera, so it must be joined with =, before anything runs', () => {
+    return Effect.gen(function* () {
+      const { lines, result } = yield* runStage(['capture', '--camera', '-7.6,2.1,2.8', '--target', '0,1.5,0']);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.match(Array.join(refusalsOf(failure), '\n'), /^InvalidValue: .*--camera/u);
+      assert.deepStrictEqual(lines, []);
     });
   });
 

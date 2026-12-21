@@ -1,5 +1,6 @@
 import { Array, Number, Result, Schema } from 'effect';
 
+import { counted } from '#src/shared/model/counted.ts';
 import { AutomationTestsFailed } from '#src/shared/model/stage-failures.ts';
 
 /**
@@ -59,7 +60,7 @@ export const requireTestsPassed = (report: AutomationReport): Result.Result<numb
   if (unpassed > 0) {
     return Result.fail(
       AutomationTestsFailed.make({
-        message: `${unpassed} of ${passed + unpassed} Automation tests did not pass: ${Array.join(unpassedTests(report), ', ')}.`,
+        message: `${unpassed} of ${counted(passed + unpassed, 'Automation test')} did not pass: ${Array.join(unpassedTests(report), ', ')}.`,
       }),
     );
   }

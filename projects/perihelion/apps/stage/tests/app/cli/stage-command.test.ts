@@ -63,7 +63,7 @@ layer(NodeServices.layer, {
 
       const printed = yield* TestConsole.logLines;
 
-      assert.deepStrictEqual(printed, ['passed 1 Automation tests']);
+      assert.deepStrictEqual(printed, ['passed 1 Automation test']);
     });
   });
 
