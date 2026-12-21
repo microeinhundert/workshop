@@ -30,6 +30,7 @@
 #include "UObject/AssetRegistryTagsContext.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
+#include "UObject/UObjectHash.h"
 
 #include "PerihelionGenerateLog.h"
 #include "StageAssets.h"
@@ -146,6 +147,14 @@ namespace Perihelion
 					}
 
 					SetStableGuid(*Actor, *AActor::StaticClass(), TEXT("ActorGuid"));
+
+					// A material instance an actor's part makes as it is built (the haze's) is saved with the map, its lighting key drawn at random like an asset's.
+					ForEachObjectWithOuter(Actor, [](UObject* const Inner) {
+						if (UMaterialInterface* const Material = Cast<UMaterialInterface>(Inner))
+						{
+							SetStableGuid(*Material, *UMaterialInterface::StaticClass(), TEXT("LightingGuid"));
+						}
+					}, true);
 
 					for (ULightComponentBase* const Light : TInlineComponentArray<ULightComponentBase*>(Actor))
 					{
