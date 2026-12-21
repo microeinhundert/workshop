@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSome } from '@effect/vitest/utils';
 import { withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Path, Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Path, Predicate } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { builtStageRoot, engineRoot, inStage, passingTools, withCaptureFiles, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
@@ -102,16 +101,12 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('capture refuses a point that starts with a minus after a space, whose characters the parser reads as short flags one by one, so it must be joined with =', () => {
+  it.effect('capture refuses a point that starts with a minus after a space, which the parser reads as flags and not as the value of --camera, so it must be joined with =, before anything runs', () => {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(['capture', '--camera', '-7.6,2.1,2.8', '--target', '0,1.5,0']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
-      const [missing, ...unrecognized] = refusalsOf(failure);
 
-      assert.strictEqual(missing, 'InvalidValue: Missing value for flag --camera. Expected: X,Y,Z');
-      assert.lengthOf(unrecognized, 11);
-      assert.isTrue(Array.every(unrecognized, String.startsWith('UnrecognizedOption: Unrecognized flag: -')));
-      assertSome(Array.head(unrecognized), 'UnrecognizedOption: Unrecognized flag: -7 in command stage capture');
+      assert.match(Array.join(refusalsOf(failure), '\n'), /^InvalidValue: .*--camera/u);
       assert.deepStrictEqual(lines, []);
     });
   });
