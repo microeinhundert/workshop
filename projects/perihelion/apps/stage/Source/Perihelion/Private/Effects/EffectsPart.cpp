@@ -74,7 +74,11 @@ UNiagaraComponent& UPerihelionEffectsPart::NewDevice(const FString& Name, UNiaga
 	Device.bAutoActivate = false;
 	Device.SetRelativeLocation(StageSpace::Position(Outlet));
 	Device.SetAsset(System);
-	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAgeNoSeek);
+	// The system ticks on to the shot's age however far it jumps, and shows nothing until it is there. A lightweight emitter's particles are a closed function of its age, so a held moment draws
+	// the same particles in every run. `DesiredAgeNoSeek` would instead restart a jump of more than five seek steps at one step (`UNiagaraComponent::TickComponent`), drawing a held moment
+	// at whatever age the first frames left.
+	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAge);
+	Device.SetCanRenderWhileSeeking(false);
 	Device.SetRandomSeedOffset(Seed);
 	Device.SetVisibility(false);
 
@@ -269,7 +273,7 @@ void UPerihelionEffectsPart::ShowDevices()
 		UPointLightComponent& Light = *FlameLights[Unit];
 		Shine(Light, bIsShown ? Burn.LuminousFlux : 0.0);
 
-		if (Light.CastShadows != bCastsShadows)
+		if ((Light.CastShadows != 0) != bCastsShadows)
 		{
 			Light.SetCastShadows(bCastsShadows);
 		}
