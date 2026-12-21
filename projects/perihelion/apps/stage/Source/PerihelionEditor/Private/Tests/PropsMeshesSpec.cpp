@@ -3,6 +3,7 @@
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAttributeSet.h"
 
+#include "Props/DeviceMeshes.h"
 #include "Props/FixtureMeshes.h"
 #include "Props/PropsMeshes.h"
 #include "PropsLayout.h"
@@ -85,6 +86,13 @@ void FPropsMeshesSpec::Define()
 			TestEqual(TEXT("The base"), MeshFacts::TrianglesFacingAgainstNormals(FixtureMeshes::Base().Mesh()), 0);
 			TestEqual(TEXT("The yoke"), MeshFacts::TrianglesFacingAgainstNormals(FixtureMeshes::Yoke().Mesh()), 0);
 			TestEqual(TEXT("The head"), MeshFacts::TrianglesFacingAgainstNormals(FixtureMeshes::Head().Mesh()), 0);
+		});
+	});
+
+	Describe(TEXT("The pyro jet"), [this]() {
+		It(TEXT("stands its body and its side rails on the deck, which its centre is half its height above"), [this]() {
+			const FBox Box = Bounds(DeviceMeshes::PyroJet());
+			TestEqual(TEXT("The foot"), Box.Min.Y, -PropsLayout::PyroJetHeight / 2.0, 0.0005);
 		});
 	});
 
