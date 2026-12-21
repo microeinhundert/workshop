@@ -80,9 +80,9 @@ describe('Stage remote ranges of the show and the transport', () => {
 
       assert.deepStrictEqual(
         Array.map([tempo, rate, duration], (failure) => {
-          return failure._tag;
+          return failure.message;
         }),
-        ['SchemaError', 'SchemaError', 'SchemaError'],
+        ['Expected 0 to 300\n  at ["clock"]["tempo"]', 'Expected 0 to 8\n  at ["rate"]', 'Expected 0 to 90\n  at ["effects"]["flames"]["durationSeconds"]'],
       );
     });
   });

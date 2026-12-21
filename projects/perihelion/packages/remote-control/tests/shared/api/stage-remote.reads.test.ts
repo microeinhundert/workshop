@@ -3,7 +3,7 @@ import { assertFailure } from '@effect/vitest/utils';
 import { Array, Effect, Option, Predicate } from 'effect';
 
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
-import { RemoteCallRefused, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
+import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { accepted, againstRemote, STAGE } from '#tests/helpers/stage-remote-fixtures.ts';
@@ -63,7 +63,7 @@ describe('Stage remote reads', () => {
     return Effect.gen(function* () {
       const { result } = yield* againstRemote(
         (stageRemote) => {
-          return Effect.flip(stageRemote.state);
+          return Effect.result(stageRemote.state);
         },
         () => {
           return answered(200, {
@@ -74,7 +74,12 @@ describe('Stage remote reads', () => {
         },
       );
 
-      assert.strictEqual(result._tag, 'RemoteAnswerUnreadable');
+      assertFailure(
+        result,
+        RemoteAnswerUnreadable.make({
+          message: 'Remote Control answered GetState with a body the client cannot read: Missing key\n  at ["ReturnValue"]["Act"]',
+        }),
+      );
     });
   });
 
@@ -82,7 +87,7 @@ describe('Stage remote reads', () => {
     return Effect.gen(function* () {
       const { result } = yield* againstRemote(
         (stageRemote) => {
-          return Effect.flip(stageRemote.nextAct);
+          return Effect.result(stageRemote.nextAct);
         },
         () => {
           return answered(400, {
@@ -91,9 +96,13 @@ describe('Stage remote reads', () => {
         },
       );
 
-      assert.strictEqual(result._tag, 'RemoteCallRefused');
-      assert.include(result.message, 'refused NextAct with 400: Object could not be resolved.');
-      assert.propertyVal(result, 'status', 400);
+      assertFailure(
+        result,
+        RemoteCallRefused.make({
+          message: 'Remote Control refused NextAct with 400: Object could not be resolved.',
+          status: 400,
+        }),
+      );
     });
   });
 
