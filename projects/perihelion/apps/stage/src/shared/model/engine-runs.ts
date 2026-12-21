@@ -177,8 +177,9 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Re
 };
 
 /**
- * The game in agent mode, capturing one settled frame as `Saved/Agent/<name>.png` (with its `.json`) and, where asked,
- * frame times as `Saved/Agent/<name>.perf.json`, then quitting: exit 0 once the frame is written, 1 where it is not.
+ * The game in agent mode, capturing one frame settled for the frames asked (`-AgentCaptureFrames=`) as
+ * `Saved/Agent/<name>.png` (with its `.json`) and, where asked, frame times as `Saved/Agent/<name>.perf.json`, then
+ * quitting: exit 0 once the frame is written, 1 where it is not.
  */
 export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): EngineRun => {
   const perf = Option.match(request.perfSeconds, {
@@ -189,7 +190,13 @@ export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: Ca
   });
 
   return {
-    args: Array.flatten([[stage.project, NO_TRACE_SERVER, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(request), ['-AgentMode', `-AgentCapture=${request.name}`], perf, ['-AgentCaptureExit', ...UNATTENDED_BOUNDS]]),
+    args: Array.flatten([
+      [stage.project, NO_TRACE_SERVER, '-game', '-windowed', ...resolutionSwitches(request.resolution)],
+      placementSwitches(request),
+      ['-AgentMode', `-AgentCapture=${request.name}`, `-AgentCaptureFrames=${request.frames}`],
+      perf,
+      ['-AgentCaptureExit', ...UNATTENDED_BOUNDS],
+    ]),
     command: engine.editor,
     cwd: stage.root,
     environment: UNATTENDED,

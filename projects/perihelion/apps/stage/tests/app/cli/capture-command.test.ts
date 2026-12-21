@@ -20,7 +20,7 @@ layer(NodeServices.layer, {
       const path = yield* Path.Path;
       const { lines, project } = yield* runStage(['capture', '--name', 'crane', '--perf', '20'], withCapture());
 
-      assert.include(lastLine(lines), '-AgentCapture=crane -AgentPerf=20 -AgentCaptureExit');
+      assert.include(lastLine(lines), '-AgentCapture=crane -AgentCaptureFrames=30 -AgentPerf=20 -AgentCaptureExit');
 
       const printed = yield* TestConsole.logLines;
 
@@ -33,11 +33,29 @@ layer(NodeServices.layer, {
       const path = yield* Path.Path;
       const { lines, project } = yield* runStage(['capture'], withCapture());
 
-      assert.include(lastLine(lines), '-AgentCapture=front -AgentCaptureExit');
+      assert.include(lastLine(lines), '-AgentCapture=front -AgentCaptureFrames=30 -AgentCaptureExit');
 
       const printed = yield* TestConsole.logLines;
 
       assert.deepStrictEqual(printed, [`captured ${path.join(project, 'Saved/Agent/front.png')}`]);
+    });
+  });
+
+  it.effect('capture lets the frame settle for the frames asked, 30 where none are given', () => {
+    return Effect.gen(function* () {
+      const { lines } = yield* runStage(['capture', '--frames', '240'], withCapture());
+
+      assert.include(lastLine(lines), '-AgentCapture=front -AgentCaptureFrames=240 -AgentCaptureExit');
+    });
+  });
+
+  it.effect('capture refuses to settle for no frames, before anything runs', () => {
+    return Effect.gen(function* () {
+      const { lines, result } = yield* runStage(['capture', '--frames', '0']);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --frames: "0". Expected 1 or more']);
+      assert.deepStrictEqual(lines, []);
     });
   });
 

@@ -20,6 +20,7 @@ import type { Resolution } from '#src/shared/model/resolution.ts';
  * The flags of `capture`: those of a camera placed by hand, and the rest.
  */
 interface CaptureFlags extends CameraFlags {
+  readonly frames: number;
   readonly name: string;
   readonly perf: Option.Option<number>;
   readonly playing: boolean;
@@ -40,6 +41,12 @@ const FocalLength = Schema.Finite.check(between(4, 1000));
 const unrealViewName = Schema.encodeEffect(UnrealView);
 
 /**
+ * How many frames a capture lets the image settle for where none are asked, the engine's own number: enough for two
+ * captures of one held moment to agree to about 0.1/255.
+ */
+const DEFAULT_CAPTURE_FRAMES = 30;
+
+/**
  * A screen percentage the engine renders at: above 0, up to four times the resolution.
  */
 const ScreenPercentage = Schema.Int.check(between(1, 400));
@@ -51,6 +58,7 @@ const ScreenPercentage = Schema.Int.check(between(1, 400));
 const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlags) {
   const request: CaptureRequest = {
     camera: yield* Effect.fromResult(requireCameraPlacement(flags)),
+    frames: flags.frames,
     isPlaying: flags.playing,
     name: flags.name,
     perfSeconds: flags.perf,
@@ -109,6 +117,10 @@ export const captureCommand = Command.make(
       Flag.withDescription("Take the frame through a camera standing here, in the stage plan's metres (across, up, toward the audience), for a close-up no View frames; needs --target. Join a point that starts with a minus with =, as --camera=-7.6,2.1,2.8"),
     ),
     focalLength: schemaFlag(Primitive.Finite, 'focal-length', FocalLength).pipe(Flag.optional, Flag.withMetavar('millimetres'), Flag.withDescription('The focal length of the camera --camera places, 4 to 1000 mm; 50 where not given')),
+    frames: schemaFlag(Primitive.Int, 'frames', Schema.Int.check(atLeast(1))).pipe(
+      Flag.withDefault(DEFAULT_CAPTURE_FRAMES),
+      Flag.withDescription('Let the image settle for this many frames before it is written: at 30, two captures of one held moment differ by about 0.1/255 from the temporal history; at 240 by 0.006 to 0.05'),
+    ),
     name: schemaFlag(Primitive.String, 'name', CaptureName).pipe(Flag.withDefault(DEFAULT_CAPTURE_NAME), Flag.withDescription('The name the files are written under, in Saved/Agent/: letters, digits, _, . and -')),
     perf: schemaFlag(Primitive.Int, 'perf', Schema.Int.check(atLeast(1))).pipe(Flag.optional, Flag.withDescription('Also record this many seconds of frame, game, render and GPU times after the frame')),
     playing: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Let the Score play on from --time instead of holding the moment')),

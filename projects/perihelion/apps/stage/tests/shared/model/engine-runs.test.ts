@@ -31,10 +31,12 @@ const QHD = {
 };
 
 /**
- * A capture of the map's own view as the Score plays, at the larger comparison's resolution.
+ * A capture of the map's own view as the Score plays, at the larger comparison's resolution, settled for the engine's
+ * own 30 frames.
  */
 const FRONT: CaptureRequest = {
   camera: Option.none(),
+  frames: 30,
   isPlaying: false,
   name: 'front',
   perfSeconds: Option.none(),
@@ -141,7 +143,29 @@ describe('Engine runs', () => {
   it('captureRun captures one frame under its name in agent mode and quits', () => {
     const run = captureRun(STAND_IN_ENGINE, STAGE, FRONT);
 
-    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-game', '-windowed', '-ResX=2560', '-ResY=1440', '-AgentMode', '-AgentCapture=front', '-AgentCaptureExit', '-ExitTimeout=3600', '-NoProgressTimeout=600']);
+    assert.deepStrictEqual(run.args, [
+      '/stage/Perihelion.uproject',
+      '-notraceserver',
+      '-game',
+      '-windowed',
+      '-ResX=2560',
+      '-ResY=1440',
+      '-AgentMode',
+      '-AgentCapture=front',
+      '-AgentCaptureFrames=30',
+      '-AgentCaptureExit',
+      '-ExitTimeout=3600',
+      '-NoProgressTimeout=600',
+    ]);
+  });
+
+  it('captureRun lets the frame settle for the frames asked', () => {
+    const run = captureRun(STAND_IN_ENGINE, STAGE, {
+      ...FRONT,
+      frames: 240,
+    });
+
+    assert.include(run.args, '-AgentCaptureFrames=240');
   });
 
   it('captureRun also measures frame times for the seconds asked', () => {
