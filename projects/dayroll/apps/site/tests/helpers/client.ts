@@ -141,6 +141,9 @@ export const client = Effect.gen(function* () {
   });
 
   return {
+    bindings: {
+      DB: databaseFor(sqlite),
+    },
     call,
     fetch,
     sqlite,

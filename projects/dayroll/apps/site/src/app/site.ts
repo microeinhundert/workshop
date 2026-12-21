@@ -1,4 +1,4 @@
-import { Array, Function, Effect, Predicate, Result, String } from 'effect';
+import { Array, Effect, Function, Predicate, Result, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { Url } from 'effect/http';
 

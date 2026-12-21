@@ -1,6 +1,7 @@
 import { assert, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import worker from '#src/app/site.ts';
 import { client } from '#tests/helpers/client.ts';
 
 it.effect('serves the assembled brief and protects the MCP endpoint', () => {
@@ -135,21 +136,65 @@ it.effect('preserves the request ID and hides database failures', () => {
 it.effect('returns a method error for missing tool names and matches an empty parameter list', () => {
   return Effect.gen(function* () {
     const { call, fetch } = yield* client;
+
     const request = yield* fetch('/mcp', {
-      method: 'POST',
+      body: '{"method":"tools/call"}',
       headers: {
         'oai-authenticated-user-id': 'lee',
       },
-      body: '{"method":"tools/call"}',
+      method: 'POST',
     });
+
     const response = yield* Effect.promise(() => {
       return request.text();
     });
+
     assert.include(response, '-32601');
     assert.include(response, '"id":null');
+
     const list = yield* call('tools/call', {
       name: 'dayroll_profiles',
     });
+
     assert.include(list, '"profiles":[]');
+  });
+});
+
+it.effect('rejects primitive inputs and extra fields on profile listing', () => {
+  return Effect.gen(function* () {
+    const { tool } = yield* client;
+
+    const primitive = yield* tool('dayroll_profiles', 'alice');
+
+    const unexpected = yield* tool('dayroll_profiles', {
+      owner: 'bob',
+    });
+
+    assert.include(primitive, '"isError":true');
+    assert.include(unexpected, '"isError":true');
+  });
+});
+
+it.effect('returns a client error for an already consumed body', () => {
+  return Effect.gen(function* () {
+    const { bindings } = yield* client;
+
+    const request = new Request('https://example.org/mcp', {
+      body: '{}',
+      headers: {
+        'oai-authenticated-user-id': 'lee',
+      },
+      method: 'POST',
+    });
+
+    yield* Effect.promise(() => {
+      return request.text();
+    });
+
+    const response = yield* Effect.promise(() => {
+      return worker.fetch(request, bindings);
+    });
+
+    assert.strictEqual(response.status, 400);
   });
 });
