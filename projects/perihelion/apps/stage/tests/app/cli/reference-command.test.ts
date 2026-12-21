@@ -4,11 +4,12 @@ import { assertSome, assertSuccess } from '@effect/vitest/utils';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { forkUntilSleeping, printedBy, readJson } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, FileSystem, Path, Ref, Schema, String, Tuple } from 'effect';
-import { CliError, Command } from 'effect/cli';
+import { CliError } from 'effect/cli';
 import { TestClock } from 'effect/testing';
 
 import { referenceCommand } from '#src/app/cli/reference-command.ts';
 import { ReferenceManifest } from '#src/features/reference/model/reference-manifest.ts';
+import { runsOf } from '#tests/helpers/command-runs.ts';
 import { gpuSamples } from '#tests/helpers/gpu-samples.ts';
 import { referenceStageRoot } from '#tests/helpers/reference-fixtures.ts';
 import { inStage, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
@@ -18,9 +19,7 @@ import { BENCH_TIMESTAMPS, M2_MAX_RENDERER, SOFTWARE_RENDERER, standInReferenceB
 /**
  * The `reference` command line, run on the given arguments.
  */
-const reference = Command.runWith(referenceCommand, {
-  version: '0.0.0',
-});
+const reference = runsOf(referenceCommand);
 
 /**
  * How long apart the idle guard samples the GPU.
