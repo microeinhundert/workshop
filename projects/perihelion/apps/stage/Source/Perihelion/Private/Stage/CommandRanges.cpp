@@ -15,13 +15,13 @@ namespace Perihelion::CommandRanges
 		constexpr double HighestPitch = 70.0;
 		constexpr double ClosestZoom = 7.0;
 		constexpr double LastBeat = Score::BeatsPerAct * ActCount;
-		constexpr double LastBar = ActCount * Score::BeatsPerAct / Score::BeatsPerBar - 1;
-		constexpr double LastPhrase = ActCount * Score::BeatsPerAct / Score::BeatsPerPhrase - 1;
+		constexpr int32 LastBar = ActCount * Score::BeatsPerAct / Score::BeatsPerBar - 1;
+		constexpr int32 LastPhrase = ActCount * Score::BeatsPerAct / Score::BeatsPerPhrase - 1;
 		constexpr double CueBeats = Score::BeatsPerPhrase / 2.0;
 		constexpr double SteepestBlade = 30.0;
 		constexpr double HighestTruss = 30.0;
 		constexpr double SteepestTruss = 45.0;
-		constexpr double AllJets = (1 << JetCount) - 1;
+		constexpr uint32 AllJets = (1U << JetCount) - 1U;
 
 		/** A field's declaration with a range. */
 		FDeclared Ranged(const FString& Pattern, const double Lowest, const double Highest)

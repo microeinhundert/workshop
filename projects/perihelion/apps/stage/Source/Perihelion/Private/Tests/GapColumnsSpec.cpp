@@ -154,7 +154,7 @@ void FGapColumnsSpec::Define()
 
 				const FVector Centre = Mast.Placement.GetTranslation();
 				TestTrue(FString::Printf(TEXT("Mast %d on the deck"), Masts), Centre.Z - MastHalfDepth >= DeckBack);
-				TestEqual(FString::Printf(TEXT("Mast %d foot"), Masts), Centre.Y - Mast.Type.Length / 2.0, PropsLayout::DeckTop, Millimetre);
+				TestEqual(FString::Printf(TEXT("Mast %d foot"), Masts), Centre.Y - Mast.Type.Length / 2.0, VenueLayout::DeckTop, Millimetre);
 				TestTrue(FString::Printf(TEXT("Mast %d hidden behind its heads"), Masts), MastHalfDepth <= Personalities::Profile.PanSweepRadius());
 				++Masts;
 			}

@@ -244,7 +244,7 @@ namespace Perihelion
 
 	void FDesk::PreRoll()
 	{
-		constexpr int32 Steps = static_cast<int32>(PreRollSeconds / MechanicsStepSeconds + 0.5);
+		const int32 Steps = FMath::RoundToInt32(PreRollSeconds / MechanicsStepSeconds);
 		const double Start = Transport.Seconds - Steps * MechanicsStepSeconds;
 
 		TargetHeadsAt(Wrapped(Start), HeadTargets);
