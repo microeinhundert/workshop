@@ -123,7 +123,7 @@ class InstallFixture extends Context.Service<InstallFixture>()('@microeinhundert
   /**
    * The fixture made when the file's cases start, its folders removed when they end.
    */
-  static readonly layer = Layer.effect(this, this.make);
+  static readonly layerNoDeps = Layer.effect(this, this.make);
 }
 
 /**
@@ -249,7 +249,7 @@ const INSTALL_TABS = /^```npm\n(?<commands>npm install[\s\S]*?)\n```$/mu;
 
 // The fixture packs the kit once for the block, so its build gets the block's timeout: Vitest's 10 s hook default is
 // too short for `npm pack` on a loaded machine.
-layer(InstallFixture.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto))), {
+layer(InstallFixture.layerNoDeps.pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto))), {
   excludeTestServices: true,
   timeout: Duration.minutes(1),
 })('The installation page', (it) => {
