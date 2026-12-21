@@ -84,12 +84,12 @@ namespace Perihelion::Score
 			{
 				case EFixtureGroup::Apron:
 					// Up and out over the audience, fanning with the sweep.
-					Look = FBeamLook{FVector(X * 0.032 + Side * 0.23 * Sweep, 1.0, 0.34 + 0.21 * Sweep), 0.88 * 0.58 * Breath, State.Palette.Primary, 1.72, 32.0};
+					Look = FBeamLook{FVector(X * 0.032 + Side * 0.23 * Sweep, 1.0, 0.34 + 0.21 * Sweep), 0.5104 * Breath, State.Palette.Primary, 1.72, 32.0};
 					break;
 
 				case EFixtureGroup::RearTruss:
 					// Down across the stage toward the audience, crossing the centre.
-					Look = FBeamLook{FVector(-X * 0.026 + Side * 0.39 * Sweep, -0.62 + 0.15 * Sweep, 1.0), 0.88 * 0.26 * Breath, State.Palette.Secondary, 1.82, 45.0};
+					Look = FBeamLook{FVector(-X * 0.026 + Side * 0.39 * Sweep, -0.62 + 0.15 * Sweep, 1.0), 0.2288 * Breath, State.Palette.Secondary, 1.82, 45.0};
 					break;
 
 				case EFixtureGroup::Rails:
@@ -103,12 +103,12 @@ namespace Perihelion::Score
 						break;
 					}
 
-					Look = FBeamLook{FVector(Side * 0.53 * FMath::Cos(Clock.Beat * 0.196) + Cell * 0.094, -0.29 + 0.09 * Sweep, 1.0), 0.59 * 0.35 * Breath, State.Palette.Primary, 1.75, 39.0};
+					Look = FBeamLook{FVector(Side * 0.53 * FMath::Cos(Clock.Beat * 0.196) + Cell * 0.094, -0.29 + 0.09 * Sweep, 1.0), 0.2065 * Breath, State.Palette.Primary, 1.75, 39.0};
 					break;
 
 				case EFixtureGroup::Ladders:
 					// Across the stage from the sides, the ladder fanning up and down every eight beats.
-					Look = FBeamLook{FVector(-Side, 0.029 * (Cell - 6) + 0.32 * FMath::Sin(Clock.Beat * 0.393), 0.6), 0.29 * 0.54 * 0.45 * Breath, State.Palette.Secondary, 1.44, 45.0};
+					Look = FBeamLook{FVector(-Side, 0.029 * (Cell - 6) + 0.32 * FMath::Sin(Clock.Beat * 0.393), 0.6), 0.07047 * Breath, State.Palette.Secondary, 1.44, 45.0};
 					break;
 
 				case EFixtureGroup::GapColumns:
@@ -116,7 +116,7 @@ namespace Perihelion::Score
 
 				case EFixtureGroup::BackRow:
 					// Up behind the wall, rippling along the row.
-					Look = FBeamLook{FVector(0.053 * Cell + 0.33 * FMath::Sin(Clock.Beat * 0.196 + Cell * 0.23), 0.83, 0.63 + 0.24 * Sweep), 0.88 * 0.58 * Breath, State.Palette.Secondary, 1.75, 45.0};
+					Look = FBeamLook{FVector(0.053 * Cell + 0.33 * FMath::Sin(Clock.Beat * 0.196 + Cell * 0.23), 0.83, 0.63 + 0.24 * Sweep), 0.5104 * Breath, State.Palette.Secondary, 1.75, 45.0};
 					break;
 
 				default:

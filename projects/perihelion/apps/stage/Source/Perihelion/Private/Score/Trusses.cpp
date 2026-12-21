@@ -1,6 +1,7 @@
 #include "Score.h"
 
 #include "Score/Envelope.h"
+#include "Score/ScoreSteps.h"
 
 namespace Perihelion::Score
 {
@@ -27,18 +28,18 @@ namespace Perihelion::Score
 		/** The width of a bay, metres. */
 		constexpr double BayWidth = 10.0;
 
-		/** The hall floor rises .076 m per metre beyond 49 m from the wall; a batten's low trim keeps 5.3 m over it. */
+		/** The hall floor rises .076 m per metre beyond 49 m from the wall; a batten's low trim keeps 5.298 m over it. */
 		constexpr double RakeStartZ = 49.0;
 		constexpr double RakeSlope = 0.076;
-		constexpr double LowTrimClearance = 4.29 + 0.28 * 3.6;
+		constexpr double LowTrimClearance = 5.298;
 
-		/** How much of a formation's relief a batten keeps at its low trim. */
-		constexpr double LowRelief = 1.0 - 0.72;
+		/** How much of a formation's relief a batten keeps at its low trim: 28 %. */
+		constexpr double LowRelief = 0.28;
 
-		/** The rails' rest height and travel, metres, and the tilt they rock by, degrees (5.44°). */
+		/** The rails' rest height and travel, metres, and the tilt they rock by, degrees. */
 		constexpr double RailRestHeight = 17.6;
 		constexpr double RailTravel = 1.45;
-		constexpr double RailTilt = 0.095 * 180.0 / UE_DOUBLE_PI;
+		constexpr double RailTilt = 5.4431;
 
 		/** The height a formation gives a boundary of the bays, flown as the phrase's sign says. */
 		double FormationHeight(const int32 Phrase, const int32 Boundary)

@@ -11,11 +11,11 @@ PERIHELION_GENERATOR_STEP(ShowCollection, Perihelion::StepOrder::ShowCollection)
 	const FString PackageName = Perihelion::StageAssets::MaterialPath(Perihelion::StageAssets::ShowCollection);
 	UMaterialParameterCollection& Collection = Context.NewAsset<UMaterialParameterCollection>(PackageName);
 
-	for (const TCHAR* const Field : Perihelion::ShowParameters::Scalars)
+	for (const Perihelion::ShowParameters::FScalarField& Field : Perihelion::ShowParameters::Scalars)
 	{
 		FCollectionScalarParameter Parameter;
-		Parameter.ParameterName = Field;
-		Parameter.DefaultValue = Perihelion::ShowParameters::DefaultScalar(Field);
+		Parameter.ParameterName = Field.Name;
+		Parameter.DefaultValue = Field.Default;
 		Collection.ScalarParameters.Add(Parameter);
 	}
 

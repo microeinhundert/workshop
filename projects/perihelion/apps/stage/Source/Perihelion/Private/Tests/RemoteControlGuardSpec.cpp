@@ -206,7 +206,7 @@ void FRemoteControlGuardSpec::Define()
 	Describe(TEXT("The parameters"), [this]() {
 		It(TEXT("take a command whose every field is the function's, of its kind and in its range"), [this]() {
 			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 383}, \"Parameters\": {\"Pan\": {\"Pan\": -180}, \"Dimmer\": {}, \"Color\": {\"Color\": {\"R\": 1, \"G\": 0, \"B\": 0.5, \"A\": 7}}}}, "
-												"{\"Group\": {\"Group\": \"BackRow\"}, \"Index\": {\"Index\": 4}, \"Parameters\": {\"Zoom\": {\"Zoom\": 90}}}]}}"));
+												"{\"Group\": {\"Group\": \"BackRow\"}, \"Index\": {\"Index\": 4}, \"Parameters\": {\"Zoom\": {\"Zoom\": 55}}}]}}"));
 			TestTaken(TEXT("SetView"), TEXT("{\"Command\": {\"View\": \"Crane\", \"Yaw\": 4000, \"Pitch\": -75, \"Zoom\": 7}}"));
 			TestTaken(TEXT("SetTransport"), TEXT("{\"Command\": {\"Seconds\": -12.5, \"bIsPlaying\": false, \"Rate\": 0}}"));
 			TestTaken(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Rails\": [{\"Index\": 6, \"Parameters\": {\"Tilt\": {\"Tilt\": 45}}}], \"Flown\": [{\"Index\": 19, \"Parameters\": {\"Travel\": {\"Travel\": 1}}}]}}"));
@@ -235,6 +235,33 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"R\": 2, \"G\": 0, \"B\": 0}}}}}"), TEXT("Command.Palette.Primary.R is 2"));
 		});
 
+		It(TEXT("take every channel of a moving head within its reach, and refuse one past it by name"), [this]() {
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Pan\": {\"Pan\": -270}, \"Tilt\": {\"Tilt\": 180}, \"MoveSpeed\": {\"MoveSpeed\": 0}, \"Shutter\": {\"Shutter\": 0.5}, "
+												"\"ShutterMode\": {\"ShutterMode\": \"RandomStrobe\"}, \"StrobeRate\": {\"StrobeRate\": 20}, \"Cyan\": {\"Cyan\": 1}, \"Magenta\": {\"Magenta\": 0}, \"Yellow\": {\"Yellow\": 0.5}, "
+												"\"Cto\": {\"Cto\": 1}, \"ColorWheel\": {\"ColorWheel\": 5}, \"Zoom\": {\"Zoom\": 5}, \"FocusDistance\": {\"FocusDistance\": 100}, \"Iris\": {\"Iris\": 0}, \"LightFrost\": {\"LightFrost\": 1}, "
+												"\"HeavyFrost\": {\"HeavyFrost\": 0}, \"RotatingGobo\": {\"RotatingGobo\": 6}, \"RotatingGoboAngle\": {\"RotatingGoboAngle\": 900}, \"RotatingGoboSpeed\": {\"RotatingGoboSpeed\": -600}, "
+												"\"StaticGobo\": {\"StaticGobo\": 6}, \"StaticGoboSpeed\": {\"StaticGoboSpeed\": 10}, \"AnimationWheel\": {\"AnimationWheel\": 1}, \"AnimationWheelSpeed\": {\"AnimationWheelSpeed\": -360}, "
+												"\"Prism\": {\"Prism\": \"Circular\"}, \"PrismAngle\": {\"PrismAngle\": -45}, \"PrismSpeed\": {\"PrismSpeed\": 600}, \"Framing\": [{\"Insertion\": {\"Insertion\": 1}, \"Angle\": {}}, {}, {}, "
+												"{\"Angle\": {\"Angle\": -30}}], \"FramingRotation\": {\"FramingRotation\": 60}}}]}}"));
+
+			const auto Channel = [](const TCHAR* const Field, const TCHAR* const Value) {
+				return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"%s\": {\"%s\": %s}}}]}}"), Field, Field, Value);
+			};
+
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("Pan"), TEXT("271")), TEXT("Command.Fixtures[0].Parameters.Pan is 271, outside -270 to 270."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("Zoom"), TEXT("4")), TEXT("Command.Fixtures[0].Parameters.Zoom is 4, outside 5 to 55."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("StrobeRate"), TEXT("21")), TEXT("Command.Fixtures[0].Parameters.StrobeRate is 21, outside 0 to 20."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("ColorWheel"), TEXT("5.5")), TEXT("Command.Fixtures[0].Parameters.ColorWheel is 5.5, outside 0 to 5."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("FocusDistance"), TEXT("1")), TEXT("Command.Fixtures[0].Parameters.FocusDistance is 1, outside 2 to 100."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("RotatingGobo"), TEXT("7")), TEXT("Command.Fixtures[0].Parameters.RotatingGobo is 7, outside 0 to 6."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("PrismSpeed"), TEXT("-601")), TEXT("Command.Fixtures[0].Parameters.PrismSpeed is -601, outside -600 to 600."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("MoveSpeed"), TEXT("1.5")), TEXT("Command.Fixtures[0].Parameters.MoveSpeed is 1.5, outside 0 to 1."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("FramingRotation"), TEXT("61")), TEXT("Command.Fixtures[0].Parameters.FramingRotation is 61, outside -60 to 60."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("ShutterMode"), TEXT("\"Blink\"")), TEXT("Command.Fixtures[0].Parameters.ShutterMode"));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Framing\": [{}, {\"Angle\": {\"Angle\": 31}}]}}]}}"), TEXT("Command.Fixtures[0].Parameters.Framing[1].Angle is 31, outside -30 to 30."));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Framing\": [{}, {}, {}, {}, {}]}}]}}"), TEXT("Command.Fixtures[0].Parameters.Framing lists 5 blades; a head has 4."));
+		});
+
 		It(TEXT("take a group's last head by its index and refuse the index past it, naming the group and its size"), [this]() {
 			const UEnum* const Groups = StaticEnum<EPerihelionFixtureGroup>();
 
@@ -246,9 +273,22 @@ void FRemoteControlGuardSpec::Define()
 					return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {}}, {\"Group\": {\"Group\": \"%s\"}, \"Index\": {\"Index\": %d}, \"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"), *Name, Index);
 				};
 
+				TestTaken(TEXT("SetFixtures"), Entry(0));
 				TestTaken(TEXT("SetFixtures"), Entry(Size - 1));
 				TestRefused(TEXT("SetFixtures"), Entry(Size), FString::Printf(TEXT("Command.Fixtures[1].Index is %d, past the last head of %s, whose %d heads are 0 to %d."), Size, *Name, Size, Size - 1));
+				TestRefused(TEXT("SetFixtures"), Entry(1000), FString::Printf(TEXT("Command.Fixtures[1].Index is 1000, past the last head of %s, whose %d heads are 0 to %d."), *Name, Size, Size - 1));
+				TestRefused(TEXT("SetFixtures"), Entry(-1), FString::Printf(TEXT("Command.Fixtures[1].Index is -1, before the first head of %s, whose %d heads are 0 to %d."), *Name, Size, Size - 1));
 			}
+		});
+
+		It(TEXT("refuse an index without the group it counts the heads of, unless an id names the head"), [this]() {
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {\"Index\": {\"Index\": 3}, \"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"), TEXT("Command.Fixtures[1].Index counts the heads of a group, so it comes with Group."));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 7}, \"Index\": {\"Index\": 3}, \"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"));
+		});
+
+		It(TEXT("refuse a rail's travel, which only a flown batten has"), [this]() {
+			TestRefused(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Rails\": [{\"Index\": 2, \"Parameters\": {\"Travel\": {\"Travel\": 0.5}}}]}}"), TEXT("Command.Rails[0].Parameters.Travel is a flown batten's: a rail stands on the deck and travels nowhere."));
+			TestTaken(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Rails\": [{\"Index\": 2, \"Parameters\": {\"Travel\": {}}}], \"Flown\": [{\"Index\": 0, \"Parameters\": {\"Travel\": {\"Travel\": 0.5}}}]}}"));
 		});
 
 		It(TEXT("refuse a number that is not finite, a fraction for a whole number and the wrong kind of value"), [this]() {

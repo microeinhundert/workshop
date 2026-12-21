@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "Score.h"
+#include "Score/ScoreSteps.h"
 #include "Tests/DesignSample.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -48,7 +49,8 @@ namespace
 			const FFixtureState& X = A.Fixtures[Index];
 			const FFixtureState& Y = B.Fixtures[Index];
 
-			if (X.Pan != Y.Pan || X.Tilt != Y.Tilt || X.Dimmer != Y.Dimmer || X.Color != Y.Color || X.Zoom != Y.Zoom || X.Shutter != Y.Shutter)
+			// The channels the score plays.
+			if (X.Pan != Y.Pan || X.Tilt != Y.Tilt || X.Dimmer != Y.Dimmer || X.Cyan != Y.Cyan || X.Magenta != Y.Magenta || X.Yellow != Y.Yellow || X.Zoom != Y.Zoom || X.FocusDistance != Y.FocusDistance || X.Shutter != Y.Shutter)
 			{
 				return false;
 			}

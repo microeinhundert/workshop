@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "FixtureAim.h"
+#include "FixtureColor.h"
 #include "Score.h"
 #include "Tests/DesignSample.h"
 
@@ -13,7 +14,7 @@ void FFixturesSpec::Define()
 {
 	using namespace Perihelion;
 
-	It(TEXT("aims, dims, colours, zooms and chases every head as the design does at every sampled moment"), [this]() {
+	It(TEXT("aims, dims, colours, zooms and chases every head as the design does at every sampled moment, the chases and the colour's brightness on the dimmer and the hue on the flags"), [this]() {
 		const TValueOrError<DesignSample::FSample, FString>& Sample = DesignSample::Load();
 
 		if (!TestTrue(Sample.HasError() ? *Sample.GetError() : TEXT("Design sample"), Sample.HasValue()))
@@ -33,7 +34,8 @@ void FFixturesSpec::Define()
 		DesignSample::FDeviation Color(TEXT("colour"), 1.0 / 255.0);
 		// A hundredth of a degree: the narrowest beams open only 1.2°, so a tenth would hide a change of the lens.
 		DesignSample::FDeviation Zoom(TEXT("zoom (°)"), 0.01);
-		DesignSample::FDeviation Shutter(TEXT("shutter"), 0.01);
+		// The chases run on the dimmer, so the shutter stands open.
+		DesignSample::FDeviation Shutter(TEXT("shutter"), 0.0);
 
 		for (const DesignSample::FMoment& Moment : Sample.GetValue().Moments)
 		{
@@ -63,10 +65,21 @@ void FFixturesSpec::Define()
 				const bool bIsIrisOnRail = Fixture.Carrier == ECarrier::Rail && Frame.Show.Cue.Cue.Focus == ECueFocus::Iris && Frame.Show.Cue.Level > 0.0;
 				(bIsIrisOnRail ? IrisAim : Aim).Add(0.0, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Designed | Pointed, -1.0, 1.0))), Where);
 				(bIsIrisOnRail ? IrisTilt : Tilt).Add(Row.Tilt, Channels.Tilt, Where);
-				Dimmer.Add(Row.Dimmer, Channels.Dimmer, Where);
-				Color.Add(Row.Color, Channels.Color, Where);
+				// The design dimmed a head by its dimmer, its colour's brightness and its shutter's chase; the head dims all of it with its dimmer, its colour from flags that leave a band no darker
+				// than their leak.
+				const double Brightest = FMath::Max3(Row.Color.R, Row.Color.G, Row.Color.B);
+				Dimmer.Add(Row.Dimmer * FMath::Min(Brightest, 1.0) * Row.Shutter, Channels.Dimmer, Where);
+
+				if (Brightest > 0.0)
+				{
+					const float Leak = static_cast<float>(Personalities::Profile.FlagLeak);
+					const FLinearColor Hue = Row.Color / static_cast<float>(Brightest);
+					const FLinearColor Made = FixtureColor::TransmissionOf({.Cyan = Channels.Cyan, .Magenta = Channels.Magenta, .Yellow = Channels.Yellow, .Cto = Channels.Cto, .ColorWheel = Channels.ColorWheel}, Personalities::Profile);
+					Color.Add(FLinearColor(FMath::Max(Hue.R, Leak), FMath::Max(Hue.G, Leak), FMath::Max(Hue.B, Leak), 1.0f), Made, Where);
+				}
+
 				Zoom.Add(Row.Zoom, Channels.Zoom, Where);
-				Shutter.Add(Row.Shutter, Channels.Shutter, Where);
+				Shutter.Add(1.0, Channels.Shutter, Where);
 			}
 		}
 
@@ -101,17 +114,26 @@ void FFixturesSpec::Define()
 	});
 
 	It(TEXT("darkens the stage in act 4 but for every second head of the back row, every third of the apron, the rail washes, every sixth of the rear truss and every fourth of each gap column"), [this]() {
-		const FShowFrame Frame = Score::FrameAt(66.0, false);
 		const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
-		int32 Lit = 0;
+		TBitArray<> bIsLit(false, FixtureCount);
 
-		for (int32 Index = 0; Index < FixtureCount; ++Index)
+		// The circuit chases run on the dimmer, so a head counts as lit where it lights at any moment of the act without an answer cue, a second in from either end.
+		for (double Seconds = 61.0; Seconds < 74.0; Seconds += 0.05)
 		{
-			if (!RigLayout::FlownBank(Fixtures[Index].Group).IsSet() && Frame.Fixtures[Index].Dimmer > 0.0)
+			const FShowFrame Frame = Score::FrameAt(Seconds, false);
+
+			if (Frame.Show.Cue.Level > 0.0)
 			{
-				++Lit;
+				continue;
+			}
+
+			for (int32 Index = 0; Index < FixtureCount; ++Index)
+			{
+				bIsLit[Index] = bIsLit[Index] || (!RigLayout::FlownBank(Fixtures[Index].Group).IsSet() && Frame.Fixtures[Index].Dimmer > 0.0);
 			}
 		}
+
+		const int32 Lit = bIsLit.CountSetBits();
 
 		// 15 back row, 18 apron, 7 rail washes and 11 rear truss heads, and the gap columns' heads in places 2, 6, 10 and 14: four in each innermost column of 15 places, three in the others.
 		TestEqual(TEXT("Lit stage heads"), Lit, 15 + 18 + 7 + 11 + 2 * (4 + 3 + 3 + 3 + 3));

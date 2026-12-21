@@ -24,8 +24,19 @@ namespace Perihelion::ShowParameters
 				TEXT("0: Lumen refreshes them at its own pace (r.LumenScene.SurfaceCache.CardCaptureRefreshFraction), which trails the content by seconds."),
 			ECVF_Scalability);
 
+		/** The name of a scalar field, or of a vector field. */
+		const TCHAR* NameOf(const FScalarField& Field)
+		{
+			return Field.Name;
+		}
+
+		const TCHAR* NameOf(const TCHAR* const Field)
+		{
+			return Field;
+		}
+
 		/** Names for the first `Count` of a list of fields, made once. */
-		template <int32 Count, int32 Listed> TStaticArray<FName, Count> NamesOf(const TCHAR* const (&Fields)[Listed])
+		template <int32 Count, typename TField, int32 Listed> TStaticArray<FName, Count> NamesOf(const TField (&Fields)[Listed])
 		{
 			static_assert(Count <= Listed, "The names come from the list.");
 
@@ -33,10 +44,48 @@ namespace Perihelion::ShowParameters
 
 			for (int32 Field = 0; Field < Count; ++Field)
 			{
-				Names[Field] = FName(Fields[Field]);
+				Names[Field] = FName(NameOf(Fields[Field]));
 			}
 
 			return Names;
+		}
+
+		/** A scalar field's value in a show state; the wall's level is the desk's, which `SetWallLevel` writes. */
+		double ValueOf(const EShowScalar Field, const FShowState& State)
+		{
+			switch (Field)
+			{
+				case EShowScalar::Time:
+					return State.Clock.Seconds;
+				case EShowScalar::Beat:
+					return State.Clock.Beat;
+				case EShowScalar::Pulse:
+					return State.Clock.Pulse;
+				case EShowScalar::PhraseBeat:
+					return State.Clock.PhraseBeat;
+				case EShowScalar::Act:
+					return static_cast<double>(State.Clock.Act);
+				case EShowScalar::CueLevel:
+					return State.Cue.Level;
+				case EShowScalar::ScreenLook:
+					return static_cast<double>(State.Screens.Look);
+				case EShowScalar::ScreenMotif:
+					return static_cast<double>(State.Screens.Motif);
+				case EShowScalar::MotifLevel:
+					return State.Screens.MotifLevel;
+				case EShowScalar::BackdropLevel:
+					return State.Screens.BackdropLevel;
+				case EShowScalar::FlameLevel:
+					return State.Effects.FlameLevel;
+				case EShowScalar::FlameAge:
+					return State.Effects.Flames.bIsRunning ? State.Effects.Flames.Elapsed : FlameAgeWhenOut;
+				case EShowScalar::Solo:
+					return State.bIsSolo ? 1.0 : 0.0;
+				case EShowScalar::WallLevel:
+					return State.Screens.WallLevel;
+			}
+
+			return 0.0;
 		}
 
 		/** The shader name of each look and motif. */
@@ -75,21 +124,6 @@ namespace Perihelion::ShowParameters
 		}
 	}
 
-	float DefaultScalar(const TCHAR* const Field)
-	{
-		if (FCString::Strcmp(Field, BackdropLevel) == 0)
-		{
-			return 1.0f;
-		}
-
-		if (FCString::Strcmp(Field, WallLevel) == 0)
-		{
-			return static_cast<float>(WallLevelIndoors);
-		}
-
-		return FCString::Strcmp(Field, FlameAge) == 0 ? static_cast<float>(FlameAgeWhenOut) : 0.0f;
-	}
-
 	UMaterialParameterCollectionInstance* FindCollection(UWorld& World)
 	{
 		const FString Path = StageAssets::ObjectPath(StageAssets::MaterialPath(StageAssets::ShowCollection));
@@ -110,28 +144,9 @@ namespace Perihelion::ShowParameters
 		static const TStaticArray<FName, StateScalarCount> ScalarNames = NamesOf<StateScalarCount>(Scalars);
 		static const TStaticArray<FName, UE_ARRAY_COUNT(Vectors)> VectorNames = NamesOf<UE_ARRAY_COUNT(Vectors)>(Vectors);
 
-		const FEffectCue& Flames = State.Effects.Flames;
-		// In the order of `Scalars`.
-		const double Values[] = {
-			State.Clock.Seconds,
-			State.Clock.Beat,
-			State.Clock.Pulse,
-			State.Clock.PhraseBeat,
-			static_cast<double>(State.Clock.Act),
-			State.Cue.Level,
-			static_cast<double>(State.Screens.Look),
-			static_cast<double>(State.Screens.Motif),
-			State.Screens.MotifLevel,
-			State.Screens.BackdropLevel,
-			State.Effects.FlameLevel,
-			Flames.bIsRunning ? Flames.Elapsed : FlameAgeWhenOut,
-			State.bIsSolo ? 1.0 : 0.0,
-		};
-		static_assert(UE_ARRAY_COUNT(Values) == StateScalarCount, "Every scalar field of the state is written.");
-
 		for (int32 Field = 0; Field < StateScalarCount; ++Field)
 		{
-			Collection.SetScalarParameterValue(ScalarNames[Field], static_cast<float>(Values[Field]));
+			Collection.SetScalarParameterValue(ScalarNames[Field], static_cast<float>(ValueOf(Scalars[Field].Field, State)));
 		}
 
 		// In the order of `Vectors`.

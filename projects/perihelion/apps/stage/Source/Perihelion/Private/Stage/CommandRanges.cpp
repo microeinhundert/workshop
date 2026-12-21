@@ -1,7 +1,6 @@
 #include "Stage/CommandRanges.h"
 
-#include "Algo/MaxElement.h"
-
+#include "FixturePersonality.h"
 #include "Score.h"
 #include "ShowFrame.h"
 
@@ -19,40 +18,81 @@ namespace Perihelion::CommandRanges
 		constexpr double LastBar = ActCount * Score::BeatsPerAct / Score::BeatsPerBar - 1;
 		constexpr double LastPhrase = ActCount * Score::BeatsPerAct / Score::BeatsPerPhrase - 1;
 		constexpr double CueBeats = Score::BeatsPerPhrase / 2.0;
-		constexpr double WidestPan = 180.0;
-		constexpr double WidestTilt = 180.0;
-		constexpr double WidestZoom = 90.0;
+		constexpr double SteepestBlade = 30.0;
 		constexpr double HighestTruss = 30.0;
 		constexpr double SteepestTruss = 45.0;
 		constexpr double AllJets = (1 << JetCount) - 1;
 
 		/** A field's declaration with a range. */
-		FDeclared Ranged(const TCHAR* const Pattern, const double Lowest, const double Highest)
+		FDeclared Ranged(const FString& Pattern, const double Lowest, const double Highest)
 		{
-			return {Pattern, FRange{Lowest, Highest}};
+			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FRange>(), FRange{Lowest, Highest})};
 		}
 
 		/** A field's declaration that takes any finite number. */
-		FDeclared Wrapped(const TCHAR* const Pattern)
+		FDeclared Wrapped(const FString& Pattern)
 		{
-			return {Pattern, {}};
+			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FWrapped>())};
+		}
+
+		/** A head's index within the group its entry names. */
+		FDeclared GroupIndex(const FString& Pattern)
+		{
+			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FGroupIndex>())};
+		}
+
+		/** A field the stage takes no number for, and why. */
+		FDeclared Refused(const FString& Pattern, const TCHAR* const Reason)
+		{
+			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FRefused>(), FRefused{Reason})};
 		}
 
 		/** The fields of an effect cue under a path. */
 		void AddEffect(TArray<FDeclared>& Table, const FString& Path)
 		{
-			Table.Add({Path + TEXT(".StartSeconds"), FRange{0.0, Score::LoopSeconds}});
-			Table.Add({Path + TEXT(".DurationSeconds"), FRange{0.0, Score::LoopSeconds}});
-			Table.Add({Path + TEXT(".Elapsed"), FRange{0.0, Score::LoopSeconds}});
+			Table.Add(Ranged(Path + TEXT(".StartSeconds"), 0.0, Score::LoopSeconds));
+			Table.Add(Ranged(Path + TEXT(".DurationSeconds"), 0.0, Score::LoopSeconds));
+			Table.Add(Ranged(Path + TEXT(".Elapsed"), 0.0, Score::LoopSeconds));
 		}
 
-		/** The fields of a truss entry under a path, with how many trusses its index counts. */
-		void AddTruss(TArray<FDeclared>& Table, const FString& Path, const int32 Count)
+		/** The channels of a moving head under a path, each over the range the state documents (`FFixtureState`) and the head's personality reaches. */
+		void AddHead(TArray<FDeclared>& Table, const FString& Path, const FFixturePersonality& Head)
 		{
-			Table.Add({Path + TEXT(".Index"), FRange{0.0, Count - 1.0}});
-			Table.Add({Path + TEXT(".Parameters.Height"), FRange{0.0, HighestTruss}});
-			Table.Add({Path + TEXT(".Parameters.Tilt"), FRange{-SteepestTruss, SteepestTruss}});
-			Table.Add({Path + TEXT(".Parameters.Travel"), FRange{0.0, 1.0}});
+			const FFixtureSpeeds& Speeds = Head.Speeds;
+			const FString Parameters = Path + TEXT(".Parameters.");
+
+			Table.Add(Ranged(Parameters + TEXT("Pan"), -Head.FurthestPan(), Head.FurthestPan()));
+			Table.Add(Ranged(Parameters + TEXT("Tilt"), 0.0, 180.0));
+			Table.Add(Ranged(Parameters + TEXT("StrobeRate"), 0.0, Head.FastestStrobe));
+			Table.Add(Ranged(Parameters + TEXT("ColorWheel"), 0.0, Head.ColorWheel.Num()));
+			Table.Add(Ranged(Parameters + TEXT("Zoom"), Head.NarrowestZoom, Head.WidestZoom));
+			Table.Add(Ranged(Parameters + TEXT("FocusDistance"), Head.NearestFocus, Head.FurthestFocus));
+			Table.Add(Ranged(Parameters + TEXT("RotatingGobo"), 0.0, Head.RotatingGobos.Num()));
+			Table.Add(Wrapped(Parameters + TEXT("RotatingGoboAngle")));
+			Table.Add(Ranged(Parameters + TEXT("RotatingGoboSpeed"), -Speeds.GoboRotation.Speed, Speeds.GoboRotation.Speed));
+			Table.Add(Ranged(Parameters + TEXT("StaticGobo"), 0.0, Head.StaticGobos.Num()));
+			Table.Add(Ranged(Parameters + TEXT("StaticGoboSpeed"), -Speeds.GoboWheel.Speed, Speeds.GoboWheel.Speed));
+			Table.Add(Ranged(Parameters + TEXT("AnimationWheelSpeed"), -Speeds.AnimationRotation.Speed, Speeds.AnimationRotation.Speed));
+			Table.Add(Wrapped(Parameters + TEXT("PrismAngle")));
+			Table.Add(Ranged(Parameters + TEXT("PrismSpeed"), -Speeds.PrismRotation.Speed, Speeds.PrismRotation.Speed));
+			Table.Add(Ranged(Parameters + TEXT("Framing[].Angle"), -SteepestBlade, SteepestBlade));
+			Table.Add(Ranged(Parameters + TEXT("FramingRotation"), -Head.FramingTurn, Head.FramingTurn));
+
+			// The shares, each 0 to 1.
+			for (const TCHAR* const Share :
+				{TEXT("MoveSpeed"), TEXT("Dimmer"), TEXT("Shutter"), TEXT("Cyan"), TEXT("Magenta"), TEXT("Yellow"), TEXT("Cto"), TEXT("Iris"), TEXT("LightFrost"), TEXT("HeavyFrost"), TEXT("AnimationWheel"), TEXT("Framing[].Insertion")})
+			{
+				Table.Add(Ranged(Parameters + Share, 0.0, 1.0));
+			}
+		}
+
+		/** The fields of a truss entry under a path, with how many trusses its index counts and the bound of its travel. */
+		void AddTruss(TArray<FDeclared>& Table, const FString& Path, const int32 Count, FDeclared Travel)
+		{
+			Table.Add(Ranged(Path + TEXT(".Index"), 0.0, Count - 1.0));
+			Table.Add(Ranged(Path + TEXT(".Parameters.Height"), 0.0, HighestTruss));
+			Table.Add(Ranged(Path + TEXT(".Parameters.Tilt"), -SteepestTruss, SteepestTruss));
+			Table.Add(MoveTemp(Travel));
 		}
 
 		TArray<FDeclared> Declare()
@@ -83,13 +123,7 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetShow.Command.Effects.JetMask"), 0.0, AllJets),
 
 				Ranged(TEXT("SetFixtures.Command.Fixtures[].Id"), 0.0, FixtureCount - 1.0),
-				Ranged(TEXT("SetFixtures.Command.Fixtures[].Index"), 0.0, *Algo::MaxElement(FixtureGroupSizes) - 1.0),
-				Ranged(TEXT("SetFixtures.Command.Fixtures[].Parameters.Pan"), -WidestPan, WidestPan),
-				Ranged(TEXT("SetFixtures.Command.Fixtures[].Parameters.Tilt"), 0.0, WidestTilt),
-				Ranged(TEXT("SetFixtures.Command.Fixtures[].Parameters.Dimmer"), 0.0, 1.0),
-				Ranged(TEXT("SetFixtures.Command.Fixtures[].Parameters.Zoom"), 0.0, WidestZoom),
-				Ranged(TEXT("SetFixtures.Command.Fixtures[].Parameters.Shutter"), 0.0, 1.0),
-
+				GroupIndex(TEXT("SetFixtures.Command.Fixtures[].Index")),
 				Ranged(TEXT("SetLasers.Command.Lasers[].Index"), 0.0, LaserProjectorCount - 1.0),
 				Ranged(TEXT("SetLasers.Command.Lasers[].Gap"), 0.0, Backdrop::GapCount - 1.0),
 				Wrapped(TEXT("SetLasers.Command.Lasers[].Parameters.Phase")),
@@ -103,8 +137,9 @@ namespace Perihelion::CommandRanges
 				AddEffect(Table, FString::Printf(TEXT("SetShow.Command.Effects.%s"), Effect));
 			}
 
-			AddTruss(Table, TEXT("SetTrusses.Command.Rails[]"), RailCount);
-			AddTruss(Table, TEXT("SetTrusses.Command.Flown[]"), FlownBattenCount);
+			AddHead(Table, TEXT("SetFixtures.Command.Fixtures[]"), Personalities::Profile);
+			AddTruss(Table, TEXT("SetTrusses.Command.Rails[]"), RailCount, Refused(TEXT("SetTrusses.Command.Rails[].Parameters.Travel"), TEXT("a flown batten's: a rail stands on the deck and travels nowhere")));
+			AddTruss(Table, TEXT("SetTrusses.Command.Flown[]"), FlownBattenCount, Ranged(TEXT("SetTrusses.Command.Flown[].Parameters.Travel"), 0.0, 1.0));
 
 			return Table;
 		}

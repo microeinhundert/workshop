@@ -1,6 +1,8 @@
 #include "RigLights.h"
 
 #include "FixtureAim.h"
+#include "FixtureColor.h"
+#include "FixturePersonality.h"
 #include "LaserBeams.h"
 #include "StageHaze.h"
 
@@ -66,10 +68,11 @@ namespace Perihelion::RigLights
 
 		Light.bIsLit = true;
 		Light.Candelas = FullCandelas(State.Zoom) * Level;
-		Light.Color = State.Color;
+		// The beam's colour is what its flags, correction and wheel let through of the source's white.
+		Light.Color = FixtureColor::TransmissionOf({State.Cyan, State.Magenta, State.Yellow, State.Cto, State.ColorWheel}, Personalities::Profile);
 		Light.OuterConeDegrees = HalfAngle;
 		Light.InnerConeDegrees = HalfAngle * FlatShare;
-		Light.LensLight = LensLight::Luminance(State.Color, Light.Candelas, UE_DOUBLE_PI * FMath::Square(Photometrics::LensRadius)).CopyWithNewOpacity(1.0f);
+		Light.LensLight = LensLight::Luminance(Light.Color, Light.Candelas, UE_DOUBLE_PI * FMath::Square(Photometrics::LensRadius)).CopyWithNewOpacity(1.0f);
 		Light.LensBeamCosine = FMath::Cos(FMath::DegreesToRadians(HalfAngle));
 
 		return Light;
