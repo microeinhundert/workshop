@@ -1,3 +1,5 @@
+import { Schema } from 'effect';
+
 /**
  * The name of the stage actor in the map, which the Generator gives it (`APerihelionStage`, the one class whose
  * functions Remote Control may call, ADR 0037).
@@ -18,6 +20,17 @@ export const COMMAND_PARAMETER = 'Command';
  * The functions of the stage actor that Remote Control calls, by their C++ names.
  */
 export type StageFunction = 'GetState' | 'NextAct' | 'Release' | 'SetFixtures' | 'SetLasers' | 'SetShow' | 'SetTransport' | 'SetTrusses' | 'SetView';
+
+/**
+ * The properties of the stage actor Remote Control reads, by their C++ names: the stage's state, which its guard lets
+ * through (every other read, and every write, it refuses with 403).
+ */
+export const StageProperty = Schema.Literals(['Seconds', 'View', 'ControlSource']);
+
+/**
+ * A property of the stage actor Remote Control reads.
+ */
+export type StageProperty = typeof StageProperty.Type;
 
 /**
  * The WebSocket message of the stage's own route that starts the push of its state to the connection.

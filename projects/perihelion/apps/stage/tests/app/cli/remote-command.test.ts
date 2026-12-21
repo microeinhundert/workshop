@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { StageEndpoint } from '@microeinhundert/perihelion-remote-control';
+import { STAGE_OBJECT_PATH, StageEndpoint } from '@microeinhundert/perihelion-remote-control';
 import { sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
-import { Effect, Result } from 'effect';
+import { Array, Effect, Result } from 'effect';
 
 import { againstStage, remote } from '#tests/helpers/remote-stage.ts';
 
@@ -72,7 +72,7 @@ layer(NodeServices.layer, {
       const { printed } = yield* againstStage(['get-state'], 200, session.firstState);
 
       assert.deepStrictEqual(printed, [
-        '{"act":0,"beat":6.652388182219608,"controlSource":"playback","fixturesSource":"playback","isPlaying":true,"lasersSource":"playback","pitch":0,"rate":1,"seconds":3.118306960415441,"showSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
+        '{"act":0,"beat":6.619482650756836,"controlSource":"playback","fixturesSource":"playback","isPlaying":true,"lasersSource":"playback","pitch":0,"rate":1,"seconds":3.1028824925422667,"showSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
       ]);
     });
   });
@@ -89,26 +89,84 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('set-property writes a property of any object, get-property prints it', () => {
+  it.effect('get-property prints a property of the stage’s state, read on the stage actor, as the documented session read Seconds', () => {
     return Effect.gen(function* () {
-      const light = '/Game/Maps/Stage.Stage:PersistentLevel.SpotCentre.LightComponent0';
-      const written = yield* againstStage(['set-property', '--object', light, '--property', 'Intensity', '--value', '0'], 200, {});
+      const session = yield* sessionQuotes;
+      const seconds = yield* againstStage(['get-property', '--property', 'Seconds'], 200, session.readSeconds);
 
-      const read = yield* againstStage(['get-property', '--object', light, '--property', 'Intensity'], 200, {
-        Intensity: 4,
+      const view = yield* againstStage(['get-property', '--property', 'View'], 200, {
+        View: 'Floor',
       });
 
-      assert.deepStrictEqual(written.bodies, [
+      assert.deepStrictEqual(seconds.bodies, [
         {
-          access: 'WRITE_ACCESS',
-          objectPath: light,
-          propertyName: 'Intensity',
-          propertyValue: {
-            Intensity: 0,
-          },
+          access: 'READ_ACCESS',
+          objectPath: STAGE_OBJECT_PATH,
+          propertyName: 'Seconds',
         },
       ]);
-      assert.deepStrictEqual(read.printed, [`wrote ${light}.Intensity`, '4']);
+      assert.deepStrictEqual(view.bodies, [
+        {
+          access: 'READ_ACCESS',
+          objectPath: STAGE_OBJECT_PATH,
+          propertyName: 'View',
+        },
+      ]);
+      assert.deepStrictEqual(view.printed, ['31.25', '"Floor"']);
+    });
+  });
+
+  it.effect('get-property refuses a property the stage does not serve, and set-property is no command, both before sending anything', () => {
+    return Effect.gen(function* () {
+      const otherProperty = yield* againstStage(['get-property', '--property', 'bHidden'], 200, {});
+      const write = yield* againstStage(['set-property', '--property', 'Seconds', '--value', '0'], 200, {});
+
+      const failures = yield* Effect.forEach(
+        [otherProperty, write],
+        (run) => {
+          return Effect.flip(Effect.fromResult(run.result));
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(
+        Array.map(failures, (failure) => {
+          return failure._tag;
+        }),
+        ['ShowHelp', 'ShowHelp'],
+      );
+      assert.deepStrictEqual([...otherProperty.bodies, ...write.bodies], []);
+    });
+  });
+
+  it.effect('fails with RemoteRequestFailed naming the field where the stage refuses one with 403, as the documented session refused one', () => {
+    return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+      const { result } = yield* againstStage(['set-fixtures', '--id', '3', '--dimmer', '1'], 403, session.fixtureIndexRefused);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(`${failure._tag}: ${failure.message}`, 'RemoteRequestFailed: The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.');
+    });
+  });
+
+  it.effect('set-transport moves to any moment, the stage wrapping it into the Score, at a rate up to 8', () => {
+    return Effect.gen(function* () {
+      const moved = yield* againstStage(['set-transport', '--time', '95', '--rate', '8', '--playing'], 200, {});
+      const tooFast = yield* againstStage(['set-transport', '--time', '0', '--rate', '9'], 200, {});
+
+      assert.deepStrictEqual(moved.bodies, [
+        stageCallOf('SetTransport', {
+          Command: {
+            bIsPlaying: true,
+            Rate: 8,
+            Seconds: 95,
+          },
+        }),
+      ]);
+      assert.isTrue(Result.isFailure(tooFast.result));
+      assert.deepStrictEqual(tooFast.bodies, []);
     });
   });
 

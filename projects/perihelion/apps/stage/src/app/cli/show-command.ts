@@ -1,4 +1,4 @@
-import { ActIndex, Beat, JetMask, Level, LightColour, ScreenLook, ScreenMotif, ShowSeconds, Tempo } from '@microeinhundert/perihelion-remote-control';
+import { ActIndex, Beat, ClockTempo, JetMask, Level, LightColour, ScreenLook, ScreenMotif, ShowSeconds } from '@microeinhundert/perihelion-remote-control';
 import { Array, Console, Effect, Option, Record, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
@@ -29,7 +29,7 @@ const ShowFlags = Schema.Struct({
     Schema.Struct({
       act: given(ActIndex),
       beat: given(Beat),
-      tempo: given(Tempo),
+      tempo: given(ClockTempo),
     }),
   ),
   effects: Schema.OptionFromOptionalKey(
@@ -53,6 +53,7 @@ const ShowFlags = Schema.Struct({
       look: given(ScreenLook),
       motif: given(ScreenMotif),
       motifLevel: given(Level),
+      wallLevel: given(Level),
     }),
   ),
 });
@@ -96,7 +97,8 @@ interface ShowFlagValues extends ConnectionFlags {
   readonly primary: Option.Option<LightColour>;
   readonly secondary: Option.Option<LightColour>;
   readonly sparksAt: Option.Option<ShowSeconds>;
-  readonly tempo: Option.Option<Tempo>;
+  readonly tempo: Option.Option<ClockTempo>;
+  readonly wallLevel: Option.Option<Level>;
 }
 
 /**
@@ -137,6 +139,7 @@ const showOf = (flags: ShowFlagValues): typeof ShowFlags.Type => {
       look: flags.look,
       motif: flags.motif,
       motifLevel: flags.motifLevel,
+      wallLevel: flags.wallLevel,
     }),
   };
 };
@@ -157,7 +160,7 @@ const setShow = Effect.fn('setShow')(function* (flags: ShowFlagValues) {
  * The flag of the show time an effect fires at.
  */
 const firedAtFlag = (name: string, effect: string) => {
-  return Flag.Finite(name).pipe(Flag.withSchema(ShowSeconds), Flag.withMetavar('seconds'), Flag.optional, Flag.withDescription(`Fire the ${effect} at this show time, seconds from 0 up to 90, for playback’s length`));
+  return Flag.Finite(name).pipe(Flag.withSchema(ShowSeconds), Flag.withMetavar('seconds'), Flag.optional, Flag.withDescription(`Fire the ${effect} at this show time, 0 to 90 seconds, for playback’s length`));
 };
 
 /**
@@ -170,7 +173,7 @@ export const showCommand = Command.make(
     act: Flag.Int('act').pipe(Flag.withSchema(ActIndex), Flag.optional, Flag.withDescription('The Act whose Looks play, 0 to 5')),
     backdropLevel: Flag.Finite('backdrop-level').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The level the screens’ look falls to under the Cue’s graphic, 0 to 1')),
     baffles: Flag.Boolean('baffles').pipe(Flag.optional, Flag.withDescription('Fly the baffles in over the stage, closing the space above the Rig (--no-baffles: out)')),
-    beat: Flag.Finite('beat').pipe(Flag.withSchema(Beat), Flag.optional, Flag.withDescription('The beat every chase and truss moves on, 0 up to 192')),
+    beat: Flag.Finite('beat').pipe(Flag.withSchema(Beat), Flag.optional, Flag.withDescription('The beat every chase and truss moves on, 0 to 192')),
     flameLevel: Flag.Finite('flame-level').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The fireballs’ brightness, 0 to 1, which lights the stage and dims the heads')),
     flamesAt: firedAtFlag('flames-at', 'flame units'),
     jetMask: Flag.Int('jet-mask').pipe(Flag.withSchema(JetMask), Flag.optional, Flag.withDescription('Which CO2 jets blast, bit j for jet j, 0 to 63: 0 to 2 left from the centre out, 3 to 5 right')),
@@ -181,7 +184,8 @@ export const showCommand = Command.make(
     primary: colourFlag('primary', 'The key colour: the apron, the Rails, the screens’ highlights'),
     secondary: colourFlag('secondary', 'The accent colour: the rear truss, the ladders, the back row, the screens’ depths'),
     sparksAt: firedAtFlag('sparks-at', 'sparks'),
-    tempo: Flag.Finite('tempo').pipe(Flag.withSchema(Tempo), Flag.optional, Flag.withDescription('The tempo the Looks read, beats per minute, 0 or more')),
+    tempo: Flag.Finite('tempo').pipe(Flag.withSchema(ClockTempo), Flag.optional, Flag.withDescription('The tempo the Looks read, 0 to 300 beats per minute')),
+    wallLevel: Flag.Finite('wall-level').pipe(Flag.withSchema(Level), Flag.optional, Flag.withDescription('The LED walls’ master level, 0 to 1 of their full white; the show runs at 0.035')),
     webSocket: webSocketFlag,
   },
   setShow,

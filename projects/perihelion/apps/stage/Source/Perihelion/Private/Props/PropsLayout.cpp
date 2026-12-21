@@ -5,6 +5,8 @@
 namespace Perihelion::PropsLayout
 {
 	using StageSpace::PlanTurn;
+	using VenueLayout::BoothDeskTop;
+	using VenueLayout::BoothRiserTop;
 	using VenueLayout::DeckTop;
 
 	namespace
@@ -179,7 +181,7 @@ namespace Perihelion::PropsLayout
 
 		for (const double X : {-0.958, -0.476, 0.476, 0.958})
 		{
-			Players.Add(FTransform(FQuat::Identity, FVector(X, 3.459, -2.576), FVector(0.835, 1.0, 0.94)));
+			Players.Add(FTransform(FQuat::Identity, FVector(X, BoothDeskTop + 0.059, -2.576), FVector(0.835, 1.0, 0.94)));
 		}
 
 		return Players;
@@ -192,12 +194,17 @@ namespace Perihelion::PropsLayout
 
 	FVector Console()
 	{
-		return FVector(0.0, 3.47, -2.57);
+		return FVector(0.0, BoothDeskTop + 0.07, -2.57);
+	}
+
+	FVector PerformerHead()
+	{
+		return FVector(0.0, BoothRiserTop + 1.553, -2.6);
 	}
 
 	FMonitorStack MonitorStack(const int32 Side)
 	{
-		return {.Position = FVector(1.78 * Side, 2.447, -3.79), .Yaw = 107.902 * Side, .RackPosition = FVector(0.0, 0.618, 0.022), .RackTilt = 11.902};
+		return {.Position = FVector(1.78 * Side, BoothRiserTop, -3.79), .Yaw = 107.902 * Side, .RackPosition = FVector(0.0, 0.618, 0.022), .RackTilt = 11.902};
 	}
 
 	TArray<FTransform> MonitorCabinets()
@@ -221,12 +228,12 @@ namespace Perihelion::PropsLayout
 
 	FBox BoothBox()
 	{
-		return FBox::BuildAABB(FVector(0.0, 1.944, -4.13), 0.5 * FVector(9.0, 1.006, 2.21));
+		return FBox(FVector(-4.5, DeckTop, -5.235), FVector(4.5, BoothRiserTop, -3.025));
 	}
 
 	FBox Desk()
 	{
-		return FBox::BuildAABB(FVector(0.0, 3.39725, -2.352), 0.5 * FVector(8.94, 0.0195, 1.29));
+		return FBox::BuildAABB(FVector(0.0, BoothDeskTop - 0.00275, -2.352), 0.5 * FVector(8.94, 0.0195, 1.29));
 	}
 
 	TArray<FTrussPlacement> MountTrusses()

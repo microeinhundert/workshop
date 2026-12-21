@@ -3,7 +3,7 @@ import { Schema } from 'effect';
 import { JetMask, Level } from '#src/shared/model/desk-measures.ts';
 import { LaserCue } from '#src/shared/model/lasers-command.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
-import { ActIndex, BarIndex, Beat, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds, Tempo } from '#src/shared/model/show-measures.ts';
+import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
 
 /**
  * How an answer Cue refocuses the stage's heads.
@@ -33,7 +33,7 @@ export const ShowClock = Schema.Struct({
   phraseBeat: Schema.optionalKey(PhraseBeat),
   pulse: Schema.optionalKey(Level),
   seconds: Schema.optionalKey(ShowSeconds),
-  tempo: Schema.optionalKey(Tempo),
+  tempo: Schema.optionalKey(ClockTempo),
 });
 
 /**
@@ -67,14 +67,15 @@ export const CueState = Schema.Struct({
 });
 
 /**
- * What the LED wall and the screens show: the Act's look, the Cue's graphic, how strongly it shows and the level the
- * look falls to under it.
+ * What the LED wall and the screens show: the Act's look, the Cue's graphic, how strongly it shows, the level the look
+ * falls to under it, and the walls' master level, 0 to 1 of their panels' rated full white (the show runs at 0.035).
  */
 export const ScreenState = Schema.Struct({
   backdropLevel: Schema.optionalKey(Level),
   look: Schema.optionalKey(ScreenLook),
   motif: Schema.optionalKey(ScreenMotif),
   motifLevel: Schema.optionalKey(Level),
+  wallLevel: Schema.optionalKey(Level),
 });
 
 /**
