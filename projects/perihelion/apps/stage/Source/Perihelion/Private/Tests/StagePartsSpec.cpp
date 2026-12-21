@@ -1,9 +1,12 @@
 #include "Misc/AutomationTest.h"
 
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
 
+#include "Air/AirPart.h"
 #include "PerihelionStage.h"
 #include "Score.h"
 #include "StagePart.h"
@@ -193,6 +196,40 @@ void FStagePartsSpec::Define()
 					Rail0.Height - 3.0 * 1.29 * FMath::Sin(FMath::DegreesToRadians(Rail0.Tilt)) - 0.83 * FMath::Cos(FMath::DegreesToRadians(Rail0.Tilt)), -2.85));
 			TestInstanceAt(TEXT("PyroJets"), 9, FVector(25.2, 1.63, 5.3));
 			TestInstanceAt(TEXT("LaserProjectors"), 0, FVector(-8.4, 4.7, 1.8));
+		});
+	});
+
+	Describe(TEXT("The air"), [this]() {
+		It(TEXT("clears the haze at a share of 0 and keeps the volumetric fog pass, so a frame without haze is drawn by the same pipeline"), [this]() {
+			IConsoleVariable* const Haze = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Air.Haze"));
+
+			if (!TestNotNull(TEXT("Perihelion.Air.Haze"), Haze))
+			{
+				return;
+			}
+
+			const FString Before = Haze->GetString();
+			Haze->Set(TEXT("0"), ECVF_SetByConsole);
+			Show(10.0);
+
+			TInlineComponentArray<UPerihelionAirPart*> Parts(Stage);
+
+			for (UPerihelionAirPart* const Part : Parts)
+			{
+				Part->TickComponent(0.0f, LEVELTICK_All, nullptr);
+			}
+
+			const UExponentialHeightFogComponent* const Fog = Find<UExponentialHeightFogComponent>(TEXT("Haze"));
+			const UStaticMeshComponent* const Band = Find<UStaticMeshComponent>(TEXT("HazeBand"));
+
+			if (TestEqual(TEXT("Air parts"), Parts.Num(), 1) && TestNotNull(TEXT("The height fog"), Fog) && TestNotNull(TEXT("The haze's band (the Generator wrote its material)"), Band))
+			{
+				TestTrue(TEXT("The height fog keeps a density, without which the engine leaves out the volumetric fog"), Fog->FogDensity > 0.0f);
+				TestTrue(TEXT("The volumetric fog stays on"), Fog->bEnableVolumetricFog);
+				TestTrue(TEXT("The band is still drawn"), Band->IsVisible());
+			}
+
+			Haze->Set(*Before, ECVF_SetByConsole);
 		});
 	});
 }

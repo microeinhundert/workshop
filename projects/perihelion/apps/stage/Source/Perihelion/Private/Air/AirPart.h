@@ -15,6 +15,9 @@ class UStaticMeshComponent;
  * volume material over the hall (`StageHaze`) thickens it into the band the haze machines keep, drifting and layering with the show's time. The solo view's set has its own thin haze. The hall has
  * one haze: a height fog of the map's own would be drawn in its place, so the part turns any other off as the show starts.
  *
+ * A haze of 0 (`Perihelion.Air.Haze 0`) clears the air and keeps the pipeline: the height fog keeps its trace density, so the volumetric fog pass still runs and the band is still drawn, at no
+ * extinction, and a frame without haze costs what the stage's passes cost without the haze's light. Only `r.VolumetricFog 0` drops the pass.
+ *
  * Game thread per frame: one comparison of the haze cvar and one of the solo flag; nothing is set while neither changes.
  */
 UCLASS()
