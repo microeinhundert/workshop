@@ -2,6 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, String } from 'effect';
 
+import { failingFileSystem } from '#src/shared/lib/failing-file-system.ts';
 import { listingUnknown } from '#src/shared/lib/listing-unknown.ts';
 import { temporaryDirectory } from '#src/shared/lib/temporary-files.ts';
 
@@ -81,6 +82,37 @@ layer(NodeServices.layer)('Listing unknown', (it) => {
 
       assert.deepStrictEqual(Array.sort(wrongly, String.Order), ['nested', 'one.ts']);
       assert.deepStrictEqual(Array.sort(looked, String.Order), ['nested', 'nested/two.ts', 'one.ts']);
+    });
+  });
+
+  it.effect.each([
+    {
+      call: (fileSystem: FileSystem.FileSystem) => {
+        return fileSystem.exists('/any');
+      },
+      method: 'exists',
+      wrapped: failingFileSystem('exists', 'PermissionDenied'),
+    },
+    {
+      call: (fileSystem: FileSystem.FileSystem) => {
+        return fileSystem.readFileString('/any');
+      },
+      method: 'readFileString',
+      wrapped: failingFileSystem('readFileString', 'PermissionDenied'),
+    },
+    {
+      call: (fileSystem: FileSystem.FileSystem) => {
+        return fileSystem.writeFileString('/any', '');
+      },
+      method: 'writeFileString',
+      wrapped: failingFileSystem('writeFileString', 'PermissionDenied'),
+    },
+  ])("keeps the wrapped file system's own $method, which reads no listing", ({ call, method, wrapped }) => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(call(listingUnknown(wrapped)));
+
+      assert.strictEqual(failure.reason._tag, 'PermissionDenied');
+      assert.strictEqual(failure.reason.method, method);
     });
   });
 });
