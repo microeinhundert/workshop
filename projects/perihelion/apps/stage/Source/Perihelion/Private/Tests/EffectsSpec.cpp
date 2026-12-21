@@ -122,13 +122,35 @@ void FEffectsSpec::Define()
 			TestEqual(TEXT("never fired"), EffectDevices::FlameAt(FFlameUnitState{.bIsArmed = true}).LuminousFlux, 0.0);
 		});
 
-		It(TEXT("throws the light of its glowing column: pi times its luminance times its surface"), [this, Unit]() {
-			const EffectDevices::FFlameUnitPersonality& Personality = EffectDevices::FlameUnit;
-			const double Luminance = Personality.Emissivity * EffectDevices::BlackBodyLuminance(Personality.SootKelvin);
-			const double Surface = UE_DOUBLE_PI * Personality.DiameterMetres * Personality.HeightMetres;
+		It(TEXT("burns about 27 g of propane a second for its 4 m flame, so a 5 kg bottle fires the thousand short shots its maker counts"), [this]() {
+			const double Grams = EffectDevices::FuelGramsPerSecond(EffectDevices::FlameUnit.HeightMetres);
 
-			TestEqual(TEXT("flux at full height, lm"), EffectDevices::FlameAt(Unit(0.4, 0.55)).LuminousFlux, UE_DOUBLE_PI * Luminance * Surface, UE_DOUBLE_PI * Luminance * Surface * 0.01);
-			TestTrue(TEXT("a column of fire outshines a 50,000 lm moving head several times"), EffectDevices::FlameAt(Unit(0.4, 0.55)).LuminousFlux > 150000.0);
+			TestEqual(TEXT("propane, g/s"), Grams, 26.6, 1.0);
+			TestTrue(FString::Printf(TEXT("shots of .2 s from a 5 kg bottle: %.0f"), 5000.0 / (0.2 * Grams)), 5000.0 / (0.2 * Grams) > 900.0);
+			TestTrue(TEXT("the big flame burns more"), EffectDevices::FuelGramsPerSecond(EffectDevices::FlameUnit.BigFlameHeightMetres) > 2.5 * Grams);
+		});
+
+		It(TEXT("throws as light only what a quarter of its heat radiates at the soot's temperature: about 79,000 lm, the output of one and a half flagship heads"), [this, Unit]() {
+			const EffectDevices::FFlameUnitPersonality& Personality = EffectDevices::FlameUnit;
+			const double Kelvin = Personality.SootKelvin;
+			const double Efficacy = UE_DOUBLE_PI * EffectDevices::BlackBodyLuminance(Kelvin) / (5.670374e-8 * FMath::Pow(Kelvin, 4.0));
+			const double Heat = EffectDevices::FuelGramsPerSecond(Personality.HeightMetres) * 46.35e3;
+			const double Flux = EffectDevices::FlameAt(Unit(0.4, 0.55)).LuminousFlux;
+
+			TestEqual(TEXT("flux at full height, lm"), Flux, Personality.RadiantFraction * Heat * Efficacy, Personality.RadiantFraction * Heat * Efficacy * 0.01);
+			TestTrue(FString::Printf(TEXT("flux %.0f lm, between 50,000 and 120,000"), Flux), Flux > 50000.0 && Flux < 120000.0);
+			TestTrue(TEXT("it radiates less than the heat it releases"), Flux / Efficacy < Heat);
+			TestTrue(TEXT("the big flame throws more"), EffectDevices::FlameAt(Unit(0.4, 0.55, true)).LuminousFlux > 2.5 * Flux);
+		});
+
+		It(TEXT("glows over its column as brightly as its light says: pi times its luminance times its surface is its flux"), [this, Unit]() {
+			const EffectDevices::FFlameUnitPersonality& Personality = EffectDevices::FlameUnit;
+			const double Luminance = EffectDevices::FlameEmissivity(Personality.HeightMetres) * EffectDevices::BlackBodyLuminance(Personality.SootKelvin);
+			const double Surface = UE_DOUBLE_PI * Personality.DiameterMetres * Personality.HeightMetres;
+			const double Flux = EffectDevices::FlameAt(Unit(0.4, 0.55)).LuminousFlux;
+
+			TestEqual(TEXT("flux from the column's luminance, lm"), UE_DOUBLE_PI * Luminance * Surface, Flux, Flux * 0.01);
+			TestTrue(FString::Printf(TEXT("its mean luminance %.0f nits is tens of times a white surface at the show's exposure (77 nits)"), Luminance), Luminance > 1000.0 && Luminance < 10000.0);
 		});
 
 		It(TEXT("sends its gas up at the speed that makes the flame stand at its height"), [this]() {

@@ -2,6 +2,8 @@
 
 #include "NiagaraEmitterHandle.h"
 #include "NiagaraSystem.h"
+#include "Stateless/Modules/NiagaraStatelessModule_InitializeParticle.h"
+#include "Stateless/Modules/NiagaraStatelessModule_ScaleSpriteSizeBySpeed.h"
 #include "Stateless/NiagaraStatelessEmitter.h"
 #include "UObject/UnrealType.h"
 
@@ -43,6 +45,30 @@ static TArray<UNiagaraSystem*> Systems()
 	}
 
 	return Loaded;
+}
+
+/** A system's lightweight emitter of a name, or none. */
+static const UNiagaraStatelessEmitter* EmitterOf(const UNiagaraSystem& System, const TCHAR* Name)
+{
+	const FNiagaraEmitterHandle* const Handle = System.GetEmitterHandles().FindByPredicate([Name](const FNiagaraEmitterHandle& Candidate) {
+		return Candidate.GetName() == Name;
+	});
+
+	return Handle ? Handle->GetStatelessEmitter() : nullptr;
+}
+
+/** An emitter's first module of a class, or none. */
+template <typename TModule> static const TModule* ModuleOf(const UNiagaraStatelessEmitter& Emitter)
+{
+	for (const UNiagaraStatelessModule* const Module : Emitter.GetModules())
+	{
+		if (const TModule* const Found = Cast<TModule>(Module))
+		{
+			return Found;
+		}
+	}
+
+	return nullptr;
 }
 
 END_DEFINE_SPEC(FEffectSystemsSpec)
@@ -97,6 +123,34 @@ void FEffectSystemsSpec::Define()
 				TestEqual(*FString::Printf(TEXT("%s's %s id name"), *System->GetName(), *Handle.GetName().ToString()), Handle.GetIdName(), FName(*Id.ToString()));
 			}
 		}
+	});
+
+	It(TEXT("streak a spark as far as its grain flies while the show's 1/200 s shutter is open"), [this]() {
+		const UNiagaraSystem* const System = Systems()[2];
+		if (!TestNotNull(TEXT("the spark fountain's system"), System))
+		{
+			return;
+		}
+
+		const UNiagaraStatelessEmitter* const Granules = EmitterOf(*System, TEXT("Granules"));
+		if (!TestNotNull(TEXT("the fountain's granules"), Granules))
+		{
+			return;
+		}
+
+		const UNiagaraStatelessModule_InitializeParticle* const Initial = ModuleOf<UNiagaraStatelessModule_InitializeParticle>(*Granules);
+		const UNiagaraStatelessModule_ScaleSpriteSizeBySpeed* const Streak = ModuleOf<UNiagaraStatelessModule_ScaleSpriteSizeBySpeed>(*Granules);
+		if (!TestNotNull(TEXT("the granules' size"), Initial) || !TestNotNull(TEXT("the granules' streak"), Streak))
+		{
+			return;
+		}
+
+		// A grain thrown to the fountain's top crosses this many centimetres in 1/200 s; its sprite is a grain wide and stretched to that length at its fastest.
+		const double Flight = EffectDevices::LaunchSpeedFor(EffectDevices::SparkMachine.MaximumHeightMetres) * 100.0 / 200.0;
+		const double Streaked = Initial->SpriteSizeDistribution.Max.Y * Streak->MaxScaleFactor.Max.Y;
+
+		TestEqual(TEXT("the fastest grain's streak, cm"), Streaked, Flight, Flight * 0.02);
+		TestEqual(TEXT("the speed it is streaked at, cm/s"), static_cast<double>(Streak->VelocityThreshold.Max), Flight * 200.0, Flight * 200.0 * 0.02);
 	});
 }
 
