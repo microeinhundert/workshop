@@ -1,0 +1,247 @@
+#include "Fixtures/RigMechanics.h"
+
+namespace Perihelion
+{
+	namespace
+	{
+		using Mechanics::FLimits;
+		using Mechanics::FMotion;
+
+		/** The least share of the top speed a move speed leaves pan and tilt, so a head set to 0 still arrives. */
+		constexpr double SlowestMoveShare = 0.01;
+
+		/** A turn, degrees. */
+		constexpr double Turn = 360.0;
+
+		/** How far in its arm counts a prism as in the beam, the share of its insertion at which its images appear. */
+		constexpr double PrismShown = 0.5;
+
+		/** The pan a head reaches a target by, of the turns within its travel the one nearest where it is: a head at 170° sent to -170° goes on to 190°. */
+		double PanTargetOf(const double Pan, const double Position, const FFixturePersonality& Personality)
+		{
+			const double Furthest = Personality.FurthestPan();
+			double Best = FMath::Clamp(Pan, -Furthest, Furthest);
+
+			for (const double Candidate : {Pan - Turn, Pan + Turn})
+			{
+				if (FMath::Abs(Candidate) <= Furthest && FMath::Abs(Candidate - Position) < FMath::Abs(Best - Position))
+				{
+					Best = Candidate;
+				}
+			}
+
+			return Best;
+		}
+
+		/** The zoom carriage's share of its travel for a beam angle within the head's range: the angle grows by the same factor over equal travel. */
+		double ZoomShareOf(const double Zoom, const FFixturePersonality& Personality)
+		{
+			const double Angle = FMath::Clamp(Zoom, Personality.NarrowestZoom, Personality.WidestZoom);
+
+			return FMath::Loge(Angle / Personality.NarrowestZoom) / FMath::Loge(Personality.WidestZoom / Personality.NarrowestZoom);
+		}
+
+		/** The beam angle at a share of the zoom carriage's travel. */
+		double ZoomOf(const double Share, const FFixturePersonality& Personality)
+		{
+			return Personality.NarrowestZoom * FMath::Pow(Personality.WidestZoom / Personality.NarrowestZoom, Share);
+		}
+
+		/** The focus carriage's share of its travel for a sharp distance within the head's range, even in dioptres. */
+		double FocusShareOf(const double Distance, const FFixturePersonality& Personality)
+		{
+			const double Sharp = FMath::Clamp(Distance, Personality.NearestFocus, Personality.FurthestFocus);
+
+			return (1.0 / Personality.NearestFocus - 1.0 / Sharp) / (1.0 / Personality.NearestFocus - 1.0 / Personality.FurthestFocus);
+		}
+
+		/** The sharp distance at a share of the focus carriage's travel. */
+		double FocusOf(const double Share, const FFixturePersonality& Personality)
+		{
+			return 1.0 / (1.0 / Personality.NearestFocus - Share * (1.0 / Personality.NearestFocus - 1.0 / Personality.FurthestFocus));
+		}
+
+		/** The span's motion of a part heading for a target; whether it moves or is short of the target afterwards. */
+		bool Move(FMotion& Motion, const double Target, const FLimits& Limits, const double Seconds)
+		{
+			Motion = Mechanics::Advance(Motion, Target, Limits, Seconds);
+
+			return Motion.Velocity != 0.0 || Motion.Position != Target;
+		}
+
+		/**
+		 * The span's motion of a part that turns: spinning at a speed, or, at a speed of 0, braking onto the turn of its index nearest where it is. Its position stays within a turn of 0, so a part
+		 * that spins for hours keeps its precision.
+		 */
+		bool Rotate(FMotion& Motion, const double Index, const double Speed, const double Period, const FLimits& Limits, const double Seconds)
+		{
+			bool bIsMoving = false;
+
+			if (Speed != 0.0)
+			{
+				Motion = Mechanics::Spin(Motion, Speed, Limits, Seconds);
+				bIsMoving = true;
+			}
+			else
+			{
+				bIsMoving = Move(Motion, Mechanics::NearestTurn(Index, Period, Motion.Position), Limits, Seconds);
+			}
+
+			Motion.Position -= Period * FMath::RoundToDouble(Motion.Position / Period);
+
+			return bIsMoving;
+		}
+
+		/** A motion at rest on a position. */
+		FMotion RestingOn(const double Position)
+		{
+			return {.Position = Position, .Velocity = 0.0};
+		}
+
+		/** A position within a turn of a period, from 0. */
+		double WithinTurn(const double Position, const double Period)
+		{
+			const double Wrapped = FMath::Fmod(Position, Period);
+
+			return Wrapped < 0.0 ? Wrapped + Period : Wrapped;
+		}
+
+		/** The slots of a wheel with an open slot before its gobos or filters. */
+		double SlotsOf(const int32 Filled)
+		{
+			return Filled + 1.0;
+		}
+	}
+
+	FRigMechanics::FRigMechanics()
+	{
+		Heads.SetNum(FixtureCount);
+	}
+
+	void FRigMechanics::Settle(const TConstArrayView<FFixtureState> Targets)
+	{
+		const FFixturePersonality& Personality = Personalities::Profile;
+
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			const FFixtureState& Target = Targets[Id];
+			FHead& Head = Heads[Id];
+			Head = FHead();
+			Head.Pan = RestingOn(PanTargetOf(Target.Pan, 0.0, Personality));
+			Head.Prism = Target.Prism;
+			Head.PrismInsertion = RestingOn(Target.Prism == EPrism::None ? 0.0 : 1.0);
+
+			// The rest come to their targets in one long step from their default positions: a step long enough to settle them leaves each on its target, at rest or at its spin.
+			constexpr double SettlingSeconds = 3600.0;
+			Step(Head, Target, Personality, SettlingSeconds);
+		}
+	}
+
+	bool FRigMechanics::Run(const TConstArrayView<FFixtureState> Targets, const double Seconds)
+	{
+		bool bIsMoving = false;
+
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			bIsMoving |= Step(Heads[Id], Targets[Id], Personalities::Profile, Seconds);
+		}
+
+		return bIsMoving;
+	}
+
+	void FRigMechanics::Show(const TArrayView<FFixtureState> Targets, const double Seconds) const
+	{
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			FHead Head = Heads[Id];
+			Step(Head, Targets[Id], Personalities::Profile, Seconds);
+			Write(Head, Targets[Id], Personalities::Profile);
+		}
+	}
+
+	bool FRigMechanics::Step(FHead& Head, const FFixtureState& Target, const FFixturePersonality& Personality, const double Seconds)
+	{
+		const FFixtureSpeeds& Speeds = Personality.Speeds;
+		const double MoveShare = FMath::Clamp(Target.MoveSpeed, SlowestMoveShare, 1.0);
+		const FLimits Pan{.Speed = Speeds.Pan.Speed * MoveShare, .Acceleration = Speeds.Pan.Acceleration};
+		const FLimits Tilt{.Speed = Speeds.Tilt.Speed * MoveShare, .Acceleration = Speeds.Tilt.Acceleration};
+		bool bIsMoving = false;
+
+		bIsMoving |= Move(Head.Pan, PanTargetOf(Target.Pan, Head.Pan.Position, Personality), Pan, Seconds);
+		bIsMoving |= Move(Head.Tilt, FMath::Clamp(Target.Tilt, 0.0, Personality.FurthestTilt()), Tilt, Seconds);
+		bIsMoving |= Move(Head.Dimmer, FMath::Clamp(Target.Dimmer, 0.0, 1.0), Speeds.Dimmer, Seconds);
+		bIsMoving |= Move(Head.Cyan, FMath::Clamp(Target.Cyan, 0.0, 1.0), Speeds.Flags, Seconds);
+		bIsMoving |= Move(Head.Magenta, FMath::Clamp(Target.Magenta, 0.0, 1.0), Speeds.Flags, Seconds);
+		bIsMoving |= Move(Head.Yellow, FMath::Clamp(Target.Yellow, 0.0, 1.0), Speeds.Flags, Seconds);
+		bIsMoving |= Move(Head.Cto, FMath::Clamp(Target.Cto, 0.0, 1.0), Speeds.Flags, Seconds);
+		// A wheel takes the direct way, through the slots between.
+		bIsMoving |= Move(Head.ColorWheel, FMath::Clamp(Target.ColorWheel, 0.0, static_cast<double>(Personality.ColorWheel.Num())), Speeds.ColorWheel, Seconds);
+		bIsMoving |= Move(Head.Zoom, ZoomShareOf(Target.Zoom, Personality), Speeds.Zoom, Seconds);
+		bIsMoving |= Move(Head.Focus, FocusShareOf(Target.FocusDistance, Personality), Speeds.Focus, Seconds);
+		bIsMoving |= Move(Head.Iris, FMath::Clamp(Target.Iris, 0.0, 1.0), Speeds.Iris, Seconds);
+		bIsMoving |= Move(Head.LightFrost, FMath::Clamp(Target.LightFrost, 0.0, 1.0), Speeds.Frost, Seconds);
+		bIsMoving |= Move(Head.HeavyFrost, FMath::Clamp(Target.HeavyFrost, 0.0, 1.0), Speeds.Frost, Seconds);
+		bIsMoving |= Move(Head.GoboWheel, FMath::Clamp(Target.RotatingGobo, 0, Personality.RotatingGobos.Num()), Speeds.GoboWheel, Seconds);
+		bIsMoving |= Rotate(Head.GoboAngle, Target.RotatingGoboAngle, Target.RotatingGoboSpeed, Turn, Speeds.GoboRotation, Seconds);
+		bIsMoving |= Rotate(Head.StaticGobo, Target.StaticGobo, Target.StaticGoboSpeed, SlotsOf(Personality.StaticGobos.Num()), Speeds.GoboWheel, Seconds);
+		bIsMoving |= Move(Head.AnimationInsertion, FMath::Clamp(Target.AnimationWheel, 0.0, 1.0), Speeds.AnimationInsertion, Seconds);
+		// The animation wheel has no index: at a speed of 0 it coasts to a stop where it is.
+		Head.AnimationAngle = Mechanics::Spin(Head.AnimationAngle, Target.AnimationWheelSpeed, Speeds.AnimationRotation, Seconds);
+		Head.AnimationAngle.Position = WithinTurn(Head.AnimationAngle.Position, Turn);
+		bIsMoving |= Head.AnimationAngle.Velocity != 0.0;
+
+		// A change of prism draws the arm out first; the new prism goes on once the arm is out, and swings in from the next step.
+		if (Head.Prism != Target.Prism && Head.PrismInsertion.Position == 0.0 && Head.PrismInsertion.Velocity == 0.0)
+		{
+			Head.Prism = Target.Prism;
+		}
+
+		const bool bIsPrismIn = Head.Prism == Target.Prism && Target.Prism != EPrism::None;
+		bIsMoving |= Move(Head.PrismInsertion, bIsPrismIn ? 1.0 : 0.0, Speeds.PrismInsertion, Seconds) || Head.Prism != Target.Prism;
+		bIsMoving |= Rotate(Head.PrismAngle, Target.PrismAngle, Target.PrismSpeed, Turn, Speeds.PrismRotation, Seconds);
+
+		for (int32 Blade = 0; Blade < Target.Framing.Num(); ++Blade)
+		{
+			bIsMoving |= Move(Head.BladeInsertion[Blade], FMath::Clamp(Target.Framing[Blade].Insertion, 0.0, 1.0), Speeds.BladeInsertion, Seconds);
+			bIsMoving |= Move(Head.BladeAngle[Blade], FMath::Clamp(Target.Framing[Blade].Angle, -Personality.BladeTurn, Personality.BladeTurn), Speeds.BladeAngle, Seconds);
+		}
+
+		bIsMoving |= Move(Head.FramingRotation, FMath::Clamp(Target.FramingRotation, -Personality.FramingTurn, Personality.FramingTurn), Speeds.FramingRotation, Seconds);
+
+		return bIsMoving;
+	}
+
+	void FRigMechanics::Write(const FHead& Head, FFixtureState& Target, const FFixturePersonality& Personality)
+	{
+		Target.Pan = Head.Pan.Position;
+		Target.Tilt = Head.Tilt.Position;
+		Target.Dimmer = Head.Dimmer.Position;
+		Target.Cyan = Head.Cyan.Position;
+		Target.Magenta = Head.Magenta.Position;
+		Target.Yellow = Head.Yellow.Position;
+		Target.Cto = Head.Cto.Position;
+		Target.ColorWheel = Head.ColorWheel.Position;
+		Target.Zoom = ZoomOf(Head.Zoom.Position, Personality);
+		Target.FocusDistance = FocusOf(Head.Focus.Position, Personality);
+		Target.Iris = Head.Iris.Position;
+		Target.LightFrost = Head.LightFrost.Position;
+		Target.HeavyFrost = Head.HeavyFrost.Position;
+		Target.RotatingGobo = FMath::RoundToInt32(Head.GoboWheel.Position);
+		Target.RotatingGoboAngle = WithinTurn(Head.GoboAngle.Position, Turn);
+		Target.RotatingGoboSpeed = Head.GoboAngle.Velocity;
+		Target.StaticGobo = WithinTurn(Head.StaticGobo.Position, SlotsOf(Personality.StaticGobos.Num()));
+		Target.StaticGoboSpeed = Head.StaticGobo.Velocity;
+		Target.AnimationWheel = Head.AnimationInsertion.Position;
+		Target.AnimationWheelSpeed = Head.AnimationAngle.Velocity;
+		Target.Prism = Head.PrismInsertion.Position >= PrismShown ? Head.Prism : EPrism::None;
+		Target.PrismAngle = WithinTurn(Head.PrismAngle.Position, Turn);
+		Target.PrismSpeed = Head.PrismAngle.Velocity;
+
+		for (int32 Blade = 0; Blade < Target.Framing.Num(); ++Blade)
+		{
+			Target.Framing[Blade] = {.Insertion = Head.BladeInsertion[Blade].Position, .Angle = Head.BladeAngle[Blade].Position};
+		}
+
+		Target.FramingRotation = Head.FramingRotation.Position;
+	}
+}

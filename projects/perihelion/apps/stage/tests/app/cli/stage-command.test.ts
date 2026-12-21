@@ -114,6 +114,22 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('game refuses a resolution in scientific notation, with a side of zero or with a side beyond the safe integers, saying how one is written, before anything runs', () => {
+    return Effect.gen(function* () {
+      const scientific = yield* runStage(['game', '--resolution', '1e3x1440']);
+      const zero = yield* runStage(['game', '--resolution', '1920x0']);
+      const unsafe = yield* runStage(['game', '--resolution', '99999999999999999x1080']);
+      const scientificFailure = yield* Effect.flip(Effect.fromResult(scientific.result));
+      const zeroFailure = yield* Effect.flip(Effect.fromResult(zero.result));
+      const unsafeFailure = yield* Effect.flip(Effect.fromResult(unsafe.result));
+
+      assert.match(Array.join(refusalsOf(scientificFailure), '\n'), /^InvalidValue: .*--resolution.*Expected <width>x<height>, each a whole number above zero, such as 2560x1440/u);
+      assert.match(Array.join(refusalsOf(zeroFailure), '\n'), /^InvalidValue: .*--resolution.*Expected <width>x<height>, each a whole number above zero, such as 2560x1440/u);
+      assert.match(Array.join(refusalsOf(unsafeFailure), '\n'), /^InvalidValue: .*--resolution.*Expected <width>x<height>, each a whole number above zero, such as 2560x1440/u);
+      assert.deepStrictEqual([...scientific.lines, ...zero.lines, ...unsafe.lines], []);
+    });
+  });
+
   it.effect('mcp waits for the MCP server, then lists its tools and calls the one asked, with no Xcode check, and prints what the call answered', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;

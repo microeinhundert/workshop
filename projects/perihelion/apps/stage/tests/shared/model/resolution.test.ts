@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertNone } from '@effect/vitest/utils';
-import { Option, Schema } from 'effect';
+import { assertFailure, assertNone } from '@effect/vitest/utils';
+import { Option, Result, Schema } from 'effect';
 
 import { resolutionSwitches, ResolutionText } from '#src/shared/model/resolution.ts';
 
@@ -26,6 +26,32 @@ describe('Resolution', () => {
   it('decodes <width>x<height> into a width and a height, and encodes it back', () => {
     assert.deepStrictEqual(decode('2560x1440'), Option.some(QHD));
     assert.deepStrictEqual(encode(QHD), Option.some('2560x1440'));
+  });
+
+  it('reads a side written with leading zeros as its number', () => {
+    assert.deepStrictEqual(
+      decode('0010x0020'),
+      Option.some({
+        height: 20,
+        width: 10,
+      }),
+    );
+  });
+
+  it.each([
+    {
+      text: '99999999999999999x1080',
+    },
+    {
+      text: '9007199254740993x1',
+    },
+  ])('refuses "$text", whose side is beyond the safe integers and which the template refuses after the check, saying how a resolution is written', ({ text }) => {
+    assertFailure(
+      Result.mapError(Schema.decodeResult(ResolutionText)(text), ({ message }) => {
+        return message;
+      }),
+      'Expected <width>x<height>, each a whole number above zero, such as 2560x1440',
+    );
   });
 
   it.each([

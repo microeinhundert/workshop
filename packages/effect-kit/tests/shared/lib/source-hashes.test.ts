@@ -62,6 +62,39 @@ const withoutDependencyReads = Effect.gen(function* () {
   return guarded;
 });
 
+/**
+ * The file system whose listing cannot tell what an entry is, as some file systems answer: every entry is `Unknown`.
+ * The kit's `listingUnknown` of `@microeinhundert/test-kit` is out of this `config` package's reach; built as it is:
+ * `glob`, the one derived method that reads the listing, is built again by `FileSystem.make` over the changed listing,
+ * and the wrapped system's other methods are kept, where `FileSystem.make` alone would discard an override of one.
+ */
+const listingUnknown = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
+  /**
+   * The wrapped system's listing, every entry typed `Unknown`.
+   */
+  const readDirectoryEntries: FileSystem.FileSystem['readDirectoryEntries'] = (folder) => {
+    return fileSystem.readDirectoryEntries(folder).pipe(
+      Effect.map(
+        Array.map(({ name }): FileSystem.DirectoryEntry => {
+          return {
+            name,
+            type: 'Unknown',
+          };
+        }),
+      ),
+    );
+  };
+
+  return {
+    ...fileSystem,
+    glob: FileSystem.make({
+      ...fileSystem,
+      readDirectoryEntries,
+    }).glob,
+    readDirectoryEntries,
+  };
+};
+
 layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a build records', (it) => {
   it('names the first file, in path order, whose hash differs or that only one side lists, and none when they agree', () => {
     const built = 'aaa  content/a.mdx\nbbb  content/b.mdx\n';
@@ -210,28 +243,12 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a bui
       yield* fileSystem.symlink(path.join(src, 'nested'), path.join(src, 'linked-folder'));
       yield* fileSystem.symlink(path.join(src, 'missing.ts'), path.join(src, 'dangling.ts'));
 
-      const unknown: FileSystem.FileSystem = {
-        ...fileSystem,
-        readDirectoryEntries: (folder) => {
-          return fileSystem.readDirectoryEntries(folder).pipe(
-            Effect.map(
-              Array.map(({ name }): FileSystem.DirectoryEntry => {
-                return {
-                  name,
-                  type: 'Unknown',
-                };
-              }),
-            ),
-          );
-        },
-      };
-
       const hashes = yield* hashSources([
         {
           root: app,
           source: 'src',
         },
-      ]).pipe(Effect.provideService(FileSystem.FileSystem, unknown));
+      ]).pipe(Effect.provideService(FileSystem.FileSystem, listingUnknown(fileSystem)));
 
       assert.match(hashes, /^[0-9a-f]{64} {2}src\/nested\/two\.ts\n[0-9a-f]{64} {2}src\/one\.ts\n$/u);
     });

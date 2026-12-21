@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Algo/Find.h"
 #include "Internationalization/Regex.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Misc/FileHelper.h"
@@ -20,9 +21,9 @@ namespace
 	{
 		TArray<FString> Fields;
 
-		for (const TCHAR* const Field : Perihelion::ShowParameters::Scalars)
+		for (const Perihelion::ShowParameters::FScalarField& Field : Perihelion::ShowParameters::Scalars)
 		{
-			Fields.Add(Field);
+			Fields.Add(Field.Name);
 		}
 
 		for (const TCHAR* const Field : Perihelion::ShowParameters::Vectors)
@@ -81,8 +82,17 @@ void FShowParametersSpec::Define()
 
 			for (const FCollectionScalarParameter& Parameter : Collection->ScalarParameters)
 			{
-				Parameters.Add(Parameter.ParameterName.ToString());
-				TestEqual(*FString::Printf(TEXT("%s's default"), *Parameter.ParameterName.ToString()), Parameter.DefaultValue, ShowParameters::DefaultScalar(*Parameter.ParameterName.ToString()));
+				const FString Name = Parameter.ParameterName.ToString();
+				const ShowParameters::FScalarField* const Field = Algo::FindByPredicate(ShowParameters::Scalars, [&Name](const ShowParameters::FScalarField& Scalar) {
+					return Name == Scalar.Name;
+				});
+
+				Parameters.Add(Name);
+
+				if (TestNotNull(*FString::Printf(TEXT("%s is a field of ShowParameters"), *Name), Field))
+				{
+					TestEqual(*FString::Printf(TEXT("%s's default"), *Name), Parameter.DefaultValue, Field->Default);
+				}
 			}
 
 			for (const FCollectionVectorParameter& Parameter : Collection->VectorParameters)
@@ -111,11 +121,11 @@ void FShowParametersSpec::Define()
 		});
 	});
 
-	Describe(TEXT("DefaultScalar"), [this]() {
-		It(TEXT("starts the backdrop at full and the flames out"), [this]() {
-			TestEqual(TEXT("Backdrop level"), ShowParameters::DefaultScalar(ShowParameters::BackdropLevel), 1.0f);
-			TestEqual(TEXT("Flame age"), ShowParameters::DefaultScalar(ShowParameters::FlameAge), -1.0f);
-			TestEqual(TEXT("Pulse"), ShowParameters::DefaultScalar(ShowParameters::Pulse), 0.0f);
+	Describe(TEXT("The scalars' defaults"), [this]() {
+		It(TEXT("start the backdrop at full and the flames out"), [this]() {
+			TestEqual(TEXT("Backdrop level"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::BackdropLevel).Default, 1.0f);
+			TestEqual(TEXT("Flame age"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::FlameAge).Default, -1.0f);
+			TestEqual(TEXT("Pulse"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::Pulse).Default, 0.0f);
 		});
 	});
 }

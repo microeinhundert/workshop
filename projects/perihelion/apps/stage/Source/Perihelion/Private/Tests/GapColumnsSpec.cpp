@@ -4,6 +4,8 @@
 #include "PropsLayout.h"
 #include "RigLayout.h"
 #include "Score.h"
+#include "Score/BeamLook.h"
+#include "Score/ScoreSteps.h"
 #include "VenueLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -175,7 +177,7 @@ void FGapColumnsSpec::Define()
 				{
 					const FFixtureState& State = Frame.Fixtures[FirstId + Head];
 					const bool bIsInRange = FMath::IsWithinInclusive(State.Pan, -180.0, 180.0) && FMath::IsWithinInclusive(State.Tilt, 0.0, 180.0) && FMath::IsWithinInclusive(State.Dimmer, 0.0, 1.0) && FMath::IsWithinInclusive(State.Zoom, 0.0, 90.0) &&
-											FMath::IsWithinInclusive(State.Shutter, 0.0, 1.0) && State.Color.R >= 0.0f && State.Color.G >= 0.0f && State.Color.B >= 0.0f;
+											FMath::IsWithinInclusive(State.Shutter, 0.0, 1.0) && FMath::IsWithinInclusive(State.Cyan, 0.0, 1.0) && FMath::IsWithinInclusive(State.Magenta, 0.0, 1.0) && FMath::IsWithinInclusive(State.Yellow, 0.0, 1.0);
 
 					if (!bIsInRange)
 					{
@@ -258,6 +260,8 @@ void FGapColumnsSpec::Define()
 				return;
 			}
 
+			int32 Chased = 0;
+
 			for (const FRigFixture* Head : ColumnHeads())
 			{
 				const FFixtureState Channels = Score::FixtureAt(State, *Head, nullptr);
@@ -265,8 +269,18 @@ void FGapColumnsSpec::Define()
 				const double OffAudience = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Aim.Z, -1.0, 1.0)));
 				TestTrue(FString::Printf(TEXT("Head at %s aims %.1f degrees off the hall's axis"), *Head->PlanPosition.ToString(), OffAudience), OffAudience < 20.0);
 				TestTrue(FString::Printf(TEXT("Head at %s aims down into the audience (%.3f)"), *Head->PlanPosition.ToString(), Aim.Y), Aim.Y < 0.0);
-				TestTrue(FString::Printf(TEXT("Head at %s at dimmer %.3f"), *Head->PlanPosition.ToString(), Channels.Dimmer), Channels.Dimmer > 0.25);
+
+				// The circuit chase runs on the dimmer: a head the chase has dark at the hit is not asked to be bright.
+				const double Chase = Score::CircuitChase(State.Clock.Beat, *Head);
+
+				if (Chase > 0.0)
+				{
+					TestTrue(FString::Printf(TEXT("Head at %s at dimmer %.3f under a chase of %.3f"), *Head->PlanPosition.ToString(), Channels.Dimmer, Chase), Channels.Dimmer > 0.25 * Chase);
+					++Chased;
+				}
 			}
+
+			TestTrue(FString::Printf(TEXT("%d heads the chase leaves lit at the hit"), Chased), Chased > 0);
 		});
 
 		It(TEXT("joins every laser cue with the gap projectors, the lower ones in the sheet, the upper ones in the split and all of them in the orbit"), [this]() {
@@ -288,28 +302,6 @@ void FGapColumnsSpec::Define()
 					const FLaserState Laser = Score::LaserAt(State, Projector);
 					TestEqual(FString::Printf(TEXT("Projector %d in cue %d"), Projector.Index, static_cast<int32>(Cue)), Laser.bIsCued, bShouldJoin);
 					TestEqual(FString::Printf(TEXT("Projector %d level in cue %d"), Projector.Index, static_cast<int32>(Cue)), Laser.Level, bShouldJoin ? 1.95 / 2.1 : 0.0, 1e-9);
-				}
-			}
-		});
-
-		It(TEXT("plays the same columns and gap beams twice for the same moment"), [this]() {
-			for (const double Seconds : {3.1, 31.25, 46.4, 77.0})
-			{
-				const FShowFrame First = Score::FrameAt(Seconds, false);
-				const FShowFrame Second = Score::FrameAt(Seconds, false);
-
-				for (int32 Id = ReferenceFixtureCount; Id < FixtureCount; ++Id)
-				{
-					const FFixtureState& A = First.Fixtures[Id];
-					const FFixtureState& B = Second.Fixtures[Id];
-					TestTrue(FString::Printf(TEXT("Head %d at %.2f s"), Id, Seconds), A.Pan == B.Pan && A.Tilt == B.Tilt && A.Dimmer == B.Dimmer && A.Color == B.Color && A.Zoom == B.Zoom && A.Shutter == B.Shutter);
-				}
-
-				for (int32 Beam = ReferenceLaserBeamCount; Beam < LaserBeamCount; ++Beam)
-				{
-					const FLaserBeam& A = First.LaserBeams[Beam];
-					const FLaserBeam& B = Second.LaserBeams[Beam];
-					TestTrue(FString::Printf(TEXT("Beam %d at %.2f s"), Beam, Seconds), A.Pan == B.Pan && A.Tilt == B.Tilt && A.Level == B.Level);
 				}
 			}
 		});

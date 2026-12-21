@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "Score.h"
+#include "Score/ScoreSteps.h"
 #include "Tests/DesignSample.h"
 
 #if WITH_DEV_AUTOMATION_TESTS

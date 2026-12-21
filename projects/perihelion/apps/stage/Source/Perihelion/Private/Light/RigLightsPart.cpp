@@ -11,6 +11,8 @@
 #include "Logging/StructuredLog.h"
 #include "UObject/UObjectIterator.h"
 
+#include "FixtureColor.h"
+#include "FixturePersonality.h"
 #include "PropsLayout.h"
 #include "RigLayout.h"
 #include "RigLights.h"
@@ -71,7 +73,7 @@ namespace
 		Light.SetIntensityUnits(ELightUnits::Candelas);
 		Light.bUseInverseSquaredFalloff = true;
 		Light.SetAttenuationRadius(RigLights::Reach * StageSpace::CentimetresPerMetre);
-		Light.SetSourceRadius(RigLights::Photometrics::LensRadius * StageSpace::CentimetresPerMetre);
+		Light.SetSourceRadius(Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre);
 		Light.bAllowMegaLights = true;
 		Light.MegaLightsShadowMethod = ShadowMethod;
 		// The shaft in the haze is the beam's (`RigLights::BeamMaterial`), integrated at the image's resolution; the fog's froxels would add the same light again, smeared over their cells.
@@ -142,7 +144,7 @@ namespace
 	/** Whether a head's channels are the same as before, so nothing of it needs setting. */
 	bool IsSame(const FFixtureState& A, const FFixtureState& B)
 	{
-		return A.Pan == B.Pan && A.Tilt == B.Tilt && A.Dimmer == B.Dimmer && A.Color == B.Color && A.Zoom == B.Zoom && A.Shutter == B.Shutter;
+		return A.Pan == B.Pan && A.Tilt == B.Tilt && A.Dimmer == B.Dimmer && A.Cyan == B.Cyan && A.Magenta == B.Magenta && A.Yellow == B.Yellow && A.Cto == B.Cto && A.ColorWheel == B.ColorWheel && A.Zoom == B.Zoom && A.Shutter == B.Shutter;
 	}
 
 	/** Whether a rail or batten hangs as before. */
@@ -235,7 +237,10 @@ void UPerihelionRigLightsPart::Build()
 	FFixtureState Solo;
 	Solo.Dimmer = 1.0;
 	Solo.Zoom = SoloZoom;
-	Solo.Color = SoloColor;
+	const FixtureColor::FFilters SoloFilters = FixtureColor::FiltersFor(SoloColor, Personalities::Profile);
+	Solo.Cyan = SoloFilters.Cyan;
+	Solo.Magenta = SoloFilters.Magenta;
+	Solo.Yellow = SoloFilters.Yellow;
 	// The solo spot throws a few metres onto its own deck, so the haze takes next to nothing from it.
 	const RigLights::FHeadLight SoloSpot = RigLights::LightFor(Solo);
 	Shine(*SoloLight, SoloSpot, SoloSpot.Candelas);
