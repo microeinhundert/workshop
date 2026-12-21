@@ -21,7 +21,7 @@ const servedOnLoopback = Effect.fnUntraced(function* (handler: (request: HttpSer
   const { address } = Context.get(services, HttpServer.HttpServer);
 
   if (!NetAddress.isInetAddress(address)) {
-    return yield* Effect.die('the test server listens on no TCP port');
+    return yield* Effect.die(new Error('the test server listens on no TCP port'));
   }
 
   return address.port;

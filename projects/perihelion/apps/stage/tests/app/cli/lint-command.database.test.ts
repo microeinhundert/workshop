@@ -1,10 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
+import { mistypedAt } from '@microeinhundert/perihelion-remote-control/testing';
 import { forkUntilSleeping, HANGING, writeFiles } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, Function, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { CompileDatabase } from '#src/shared/model/compile-database.ts';
 import { AnalysisDatabaseUnwritable, CompileDatabaseUnreadable } from '#src/shared/model/lint-failures.ts';
 import { EngineRunTimedOut } from '#src/shared/model/stage-failures.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
@@ -224,7 +226,7 @@ layer(NodeServices.layer, {
         failure,
         asPrinted(
           CompileDatabaseUnreadable.make({
-            message: `The compile database ${project}/${DATABASE} cannot be read: Expected array`,
+            message: `The compile database ${project}/${DATABASE} cannot be read: ${mistypedAt([], CompileDatabase.ast)}`,
           }),
         ),
       );

@@ -1,13 +1,15 @@
 import { describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
-import { Effect, Result, Schema } from 'effect';
+import { Effect, Result, Schema, SchemaAST } from 'effect';
 
+import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import { WireRelease, WireTransport } from '#src/shared/api/stage-wire.ts';
 import { TrussHeight, TrussTiltDegrees } from '#src/shared/model/desk-measures.ts';
-import { Rate, TransportSeconds } from '#src/shared/model/show-measures.ts';
+import { ActIndex, Rate, TransportSeconds } from '#src/shared/model/show-measures.ts';
 import { RailIndex } from '#src/shared/model/trusses-command.ts';
+import { mistypedAt } from '#tests/helpers/schema-issues.ts';
 import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
 
 /**
@@ -88,7 +90,7 @@ describe('The stage’s wire', () => {
       Result.mapError(bare, (error) => {
         return error.message;
       }),
-      'Expected object\n  at ["Command"]["Clock"]["Act"]',
+      mistypedAt(['Command', 'Clock', 'Act'], SchemaAST.toEncoded(deskOptional('Act', ActIndex).ast)),
     );
   });
 });

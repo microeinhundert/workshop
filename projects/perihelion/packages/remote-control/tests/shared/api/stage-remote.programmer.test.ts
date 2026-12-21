@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
-import { Effect, Schema } from 'effect';
+import { Effect, Schema, String } from 'effect';
 
 import { FixtureIndex, FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
+import { refusalAt } from '#tests/helpers/schema-issues.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
@@ -133,13 +134,13 @@ describe('Stage remote programmer commands', () => {
         );
       }, accepted);
 
-      assert.strictEqual(lone.message, 'an index counts the heads of a group, so it comes with a group\n  at ["fixtures"][0]["index"]');
-      assert.strictEqual(past.message, 'index 55 is past the last head of apron, whose 55 heads are 0 to 54\n  at ["fixtures"][0]["index"]');
+      assert.strictEqual(lone.message, refusalAt(['fixtures', 0, 'index'], 'an index counts the heads of a group, so it comes with a group'));
+      assert.strictEqual(past.message, refusalAt(['fixtures', 0, 'index'], 'index 55 is past the last head of apron, whose 55 heads are 0 to 54'));
       assert.lengthOf(named.fixtures, 2);
       assertFailure(
         result,
         RemoteCommandInvalid.make({
-          message: 'The stage cannot take this SetFixtures: index 49 is past the last head of rails, whose 49 heads are 0 to 48\n  at ["fixtures"][0]["index"]',
+          message: String.concat('The stage cannot take this SetFixtures: ', refusalAt(['fixtures', 0, 'index'], 'index 49 is past the last head of rails, whose 49 heads are 0 to 48')),
         }),
       );
       assert.deepStrictEqual(requests, []);
