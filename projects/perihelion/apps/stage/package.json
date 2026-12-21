@@ -9,6 +9,7 @@
   },
   "scripts": {
     "compare:frames": "node src/app/cli.ts compare frames",
+    "compare:images": "node src/app/cli.ts compare images",
     "fmt": "vp fmt && npm run -s fmt:source",
     "fmt:check": "vp fmt --check && npm run -s fmt:source:check",
     "fmt:source": "node src/app/cli.ts format",

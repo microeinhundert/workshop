@@ -1,15 +1,17 @@
 import { atLeast, between, ShowSeconds, StageView, UnrealView } from '@microeinhundert/perihelion-remote-control';
-import { Console, Effect, Option, Path, Schema } from 'effect';
+import { Array, Console, Effect, Option, Path, pipe, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { clearCaptureFiles, verifyCaptureFiles } from '#src/shared/api/capture-files.ts';
+import { recordSettings } from '#src/shared/api/capture-record.ts';
 import { readRunLog } from '#src/shared/api/engine-log.ts';
 import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/shared/model/capture-name.ts';
 import { type CameraFlags, captureFiles, type CaptureRequest, requireCameraPlacement } from '#src/shared/model/capture-request.ts';
+import { type ConsoleSetting, ConsoleSettingText, requireDistinctSettings, screenPercentageSetting } from '#src/shared/model/console-setting.ts';
 import { runTieOf } from '#src/shared/model/engine-log.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { captureRun } from '#src/shared/model/engine-runs.ts';
@@ -27,6 +29,7 @@ interface CaptureFlags extends CameraFlags {
   readonly playing: boolean;
   readonly resolution: Resolution;
   readonly screenPercentage: Option.Option<number>;
+  readonly set: readonly ConsoleSetting[];
   readonly time: Option.Option<number>;
   readonly view: Option.Option<StageView>;
 }
@@ -53,10 +56,13 @@ const DEFAULT_CAPTURE_FRAMES = 30;
 const ScreenPercentage = Schema.Int.check(between(1, 400));
 
 /**
- * What the flags ask a capture to record, from where and when: fails with `CameraUnplaced` where they place half a
- * camera.
+ * What the flags ask a capture to record, from where, when and with which console variables (the screen percentage
+ * first, then each `--set`): fails with `CameraUnplaced` where they place half a camera, and with
+ * `CaptureSettingRepeated` where they set one variable twice.
  */
 const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlags) {
+  const settings = pipe(flags.screenPercentage, Option.map(screenPercentageSetting), Option.toArray, Array.appendAll(flags.set));
+
   const request: CaptureRequest = {
     camera: yield* Effect.fromResult(requireCameraPlacement(flags)),
     frames: flags.frames,
@@ -64,8 +70,8 @@ const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlag
     name: flags.name,
     perfSeconds: flags.perf,
     resolution: flags.resolution,
-    screenPercentage: flags.screenPercentage,
     seconds: flags.time,
+    settings: yield* Effect.fromResult(requireDistinctSettings(settings)),
     viewName: yield* Effect.transposeOption(Option.map(flags.view, unrealViewName)).pipe(Effect.orDie),
   };
 
@@ -87,8 +93,21 @@ const runCaptureCleanly = Effect.fn('runCaptureCleanly')(function* (run: EngineR
 });
 
 /**
- * Captures one settled frame of the built stage and, where asked, its frame times, and prints the files written once
- * the run is clean and every one is there.
+ * Prints the files a capture wrote into the captures folder: its frame and, where it measured them, its frame times.
+ */
+const printCaptured = Effect.fn('printCaptured')(function* (captures: string, request: CaptureRequest) {
+  const path = yield* Path.Path;
+
+  yield* Console.log(`captured ${path.join(captures, `${request.name}.png`)}`);
+
+  if (Option.isSome(request.perfSeconds)) {
+    yield* Console.log(`measured ${path.join(captures, `${request.name}.perf.json`)}`);
+  }
+});
+
+/**
+ * Captures one settled frame of the built stage and, where asked, its frame times, records in the frame's record the
+ * console variables the run set, and prints the files written once the run is clean and every one is there.
  */
 const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const path = yield* Path.Path;
@@ -99,11 +118,8 @@ const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   yield* clearCaptureFiles(stage.captures, files);
   yield* runCaptureCleanly(captureRun(engine, stage, request), stage.gameLogs, request.name);
   yield* verifyCaptureFiles(stage.captures, files);
-  yield* Console.log(`captured ${path.join(stage.captures, `${flags.name}.png`)}`);
-
-  if (Option.isSome(flags.perf)) {
-    yield* Console.log(`measured ${path.join(stage.captures, `${flags.name}.perf.json`)}`);
-  }
+  yield* recordSettings(path.join(stage.captures, `${request.name}.json`), request.settings);
+  yield* printCaptured(stage.captures, request);
 });
 
 /**
@@ -127,6 +143,13 @@ export const captureCommand = Command.make(
     playing: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Let the Score play on from --time instead of holding the moment')),
     resolution: resolutionFlag,
     screenPercentage: schemaFlag(Primitive.Int, 'screen-percentage', ScreenPercentage).pipe(Flag.optional, Flag.withDescription('Render at this percentage of the resolution, 1 to 400, as r.ScreenPercentage does')),
+    set: schemaFlag(Primitive.String, 'set', ConsoleSettingText).pipe(
+      Flag.atLeast(0),
+      Flag.withMetavar('name=number'),
+      Flag.withDescription(
+        "Set a console variable of r., sg., fx., t. or Perihelion. to a number for this run alone, as r.Lumen.Reflections.Allow=0; repeat it for more, and read them back under set_cvars in the capture's record. The engine passes over a name it does not know and a variable marked as a cheat",
+      ),
+    ),
     target: schemaFlag(Primitive.String, 'target', PlanPointText).pipe(
       Flag.optional,
       Flag.withMetavar('X,Y,Z'),

@@ -21,6 +21,44 @@ export class NothingPaired extends Schema.TaggedError<
 }
 
 /**
+ * An image to compare could not be read: no image sharp reads.
+ */
+export class ImageUnreadable extends Schema.TaggedError<
+  ImageUnreadable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ImageUnreadable', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the file and sharp's reason.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * Two images to compare are not of one size, so no pixel of one stands for a pixel of the other.
+ */
+export class ImagesUnlike extends Schema.TaggedError<
+  ImagesUnlike,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ImagesUnlike', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names both files and their sizes.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A pair of frames could not be set side by side: a frame is no image sharp reads, or the comparison could not be
  * written.
  */

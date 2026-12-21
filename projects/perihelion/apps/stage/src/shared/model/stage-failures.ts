@@ -306,46 +306,6 @@ export class SourcesUnformatted extends Schema.TaggedError<
 }
 
 /**
- * A capture ended without every file it should have written, though the engine exited 0, as a run that quit before its
- * frame or whose capture failed leaves it: the files missing from the captures folder.
- */
-export class CaptureIncomplete extends Schema.TaggedError<
-  CaptureIncomplete,
-  {
-    readonly brand: unique symbol;
-  }
->()('CaptureIncomplete', {
-  message: Schema.String,
-}) {
-  /**
-   * What a person reads when the command stops: the message, which names the files missing.
-   */
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
-
-/**
- * A capture places a camera by hand with half of what it needs: a place without the target it looks at, or a target or
- * focal length without the place, which the stage would pass over in silence.
- */
-export class CameraUnplaced extends Schema.TaggedError<
-  CameraUnplaced,
-  {
-    readonly brand: unique symbol;
-  }
->()('CameraUnplaced', {
-  message: Schema.String,
-}) {
-  /**
-   * What a person reads when the command stops: the message, which names the flag missing.
-   */
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
-
-/**
  * A programmer command names nothing to program, or names it twice: no Fixture (`--id`, or `--group` with or without
  * `--index`), no truss (`--rail` or `--flown`) or no laser projector (`--index`, or `--bank` and `--gap`), which the
  * stage would pass over or settle in silence.

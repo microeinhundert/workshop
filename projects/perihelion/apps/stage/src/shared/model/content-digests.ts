@@ -52,9 +52,10 @@ const changedFiles = (first: ContentDigests, second: ContentDigests): readonly s
  * every file whose bytes differ or that only one run saved, and, where the second run saved no file, every file of the
  * first as only the first run's; and with `ContentNotSaved` where neither run saved a file, which would otherwise pass
  * as the same content twice (the command refuses an empty first run before the second with
- * {@link requireSavedContent}, which names the folder).
+ * {@link requireSavedContent}, which names the folder). A `ContentNotReproducible` names the folder the first run's
+ * content is kept in, to set beside the second's.
  */
-export const requireSameContent = (first: ContentDigests, second: ContentDigests): Result.Result<void, ContentNotReproducible | ContentNotSaved> => {
+export const requireSameContent = (first: ContentDigests, second: ContentDigests, kept: string): Result.Result<void, ContentNotReproducible | ContentNotSaved> => {
   if (HashMap.isEmpty(first) && HashMap.isEmpty(second)) {
     return Result.fail(
       ContentNotSaved.make({
@@ -68,7 +69,7 @@ export const requireSameContent = (first: ContentDigests, second: ContentDigests
   if (HashMap.isEmpty(second) && Array.isReadonlyArrayNonEmpty(changed)) {
     return Result.fail(
       ContentNotReproducible.make({
-        message: `A second run of the Generator saved no file of Content/, where the first saved ${counted(changed.length, 'file')} (ADR 0034): only the first run saved ${Array.join(changed, ', ')}`,
+        message: `A second run of the Generator saved no file of Content/, where the first saved ${counted(changed.length, 'file')} (ADR 0034): only the first run saved ${Array.join(changed, ', ')}; the first run's Content/ is kept in ${kept}`,
       }),
     );
   }
@@ -76,7 +77,7 @@ export const requireSameContent = (first: ContentDigests, second: ContentDigests
   if (Array.isReadonlyArrayNonEmpty(changed)) {
     return Result.fail(
       ContentNotReproducible.make({
-        message: `A second run of the Generator saved ${counted(changed.length, 'file')} of Content/ otherwise than the first (ADR 0034): ${Array.join(changed, ', ')}`,
+        message: `A second run of the Generator saved ${counted(changed.length, 'file')} of Content/ otherwise than the first (ADR 0034): ${Array.join(changed, ', ')}; the first run's Content/ is kept in ${kept}`,
       }),
     );
   }

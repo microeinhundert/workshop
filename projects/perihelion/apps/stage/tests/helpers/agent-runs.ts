@@ -240,15 +240,21 @@ const captureFilesOf = (endings: readonly string[]) => {
 };
 
 /**
- * Runs an effect whose runs of the game write the files of their capture before they start, as the engine's agent
- * capture does before it ends: those of the endings given, every one by default; for an effect run under
- * `withScriptedProcesses`.
+ * The text a stand-in capture writes into each of its files: a record as the engine's agent capture writes beside a
+ * frame, in part.
  */
-export const withCaptureFiles = (endings: readonly string[] = CAPTURE_FILE_ENDINGS) => {
+export const CAPTURE_RECORD_TEXT = '{"name": "captured", "back_buffer": [1920, 1080], "cvars": {"r.ScreenPercentage": "0"}}';
+
+/**
+ * Runs an effect whose runs of the game write the files of their capture before they start, as the engine's agent
+ * capture does before it ends: those of the endings given, every one by default, each holding the text given, a
+ * capture's record by default; for an effect run under `withScriptedProcesses`.
+ */
+export const withCaptureFiles = (endings: readonly string[] = CAPTURE_FILE_ENDINGS, text = CAPTURE_RECORD_TEXT) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
     return withWrittenFiles(effect, {
       filesOf: captureFilesOf(endings),
-      text: 'captured',
+      text,
     });
   };
 };
@@ -278,19 +284,20 @@ interface CaptureLeavings {
   readonly endings?: readonly string[];
   readonly log?: string;
   readonly logs?: GameLogs;
+  readonly record?: string;
   readonly result?: string;
 }
 
 /**
  * Runs an effect whose runs of the game leave a capture as the engine does: the files of the capture (those of the
- * endings given, every one by default), the result file (a clean one by default) and the logs given by their names, or
- * else its own `Perihelion.log` under its command line (of materials that all compiled by default); for an effect run
- * under `withScriptedProcesses`.
+ * endings given, every one by default, holding the record's text given, a record of the engine's shape by default),
+ * the result file (a clean one by default) and the logs given by their names, or else its own `Perihelion.log` under
+ * its command line (of materials that all compiled by default); for an effect run under `withScriptedProcesses`.
  */
-export const withCapture = ({ endings = CAPTURE_FILE_ENDINGS, log = CLEAN_GAME_LOG, logs, result = CLEAN_RESULT_TEXT }: CaptureLeavings = {}) => {
+export const withCapture = ({ endings = CAPTURE_FILE_ENDINGS, log = CLEAN_GAME_LOG, logs, record = CAPTURE_RECORD_TEXT, result = CLEAN_RESULT_TEXT }: CaptureLeavings = {}) => {
   const logsWritten = Predicate.isUndefined(logs) ? withGameLog(log) : withGameLogs(logs);
 
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
-    return withCaptureFiles(endings)(withEngineResult(result)(logsWritten(effect)));
+    return withCaptureFiles(endings, record)(withEngineResult(result)(logsWritten(effect)));
   };
 };

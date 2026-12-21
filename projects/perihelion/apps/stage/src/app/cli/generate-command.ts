@@ -1,21 +1,27 @@
-import { Effect, type Option, Schema } from 'effect';
+import { Console, Effect, Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { contentDigests } from '#src/shared/api/content-digests.ts';
 import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
+import { generatorSteps } from '#src/shared/api/generator-steps.ts';
+import { keepContent } from '#src/shared/api/kept-content.ts';
+import { StageProject } from '#src/shared/api/stage-project.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { requireSameContent, requireSavedContent } from '#src/shared/model/content-digests.ts';
+import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { generateRun } from '#src/shared/model/engine-runs.ts';
+import { requireRegisteredSteps } from '#src/shared/model/generator-steps.ts';
+import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 
 /**
- * Steps of the Generator by name, joined by commas (`Materials,Map`): the names are registered in C++, so the command
- * line checks only their form.
+ * Steps of the Generator by name, joined by commas (`Materials,StageMap`): the flag checks their form, and the command
+ * the names against the steps the C++ registers.
  */
 const GeneratorSteps = Schema.String.check(
   Schema.isPattern(/^[A-Za-z]\w*(?:,[A-Za-z]\w*)*$/u, {
-    expected: 'step names joined by commas, such as Materials,Map',
+    expected: 'step names joined by commas, such as Materials,StageMap',
   }),
 );
 
@@ -23,9 +29,45 @@ const GeneratorSteps = Schema.String.check(
  * The flags of `generate`.
  */
 interface GenerateFlags {
+  readonly list: boolean;
   readonly only: Option.Option<string>;
   readonly twice: boolean;
 }
+
+/**
+ * Prints the steps the Generator registers, one a line, as its C++ sources name them.
+ */
+const listSteps = Effect.gen(function* () {
+  const stageProject = yield* StageProject;
+  const steps = yield* generatorSteps(stageProject.sources);
+
+  yield* Effect.forEach(
+    steps,
+    (step) => {
+      return Console.log(step);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
+ * The steps named for `--only`, once each is one the Generator's C++ sources register: fails with
+ * `GeneratorStepUnknown`, naming the steps there are, before the engine starts.
+ */
+const registeredOnly = Effect.fnUntraced(function* (only: Option.Option<string>) {
+  if (Option.isNone(only)) {
+    return only;
+  }
+
+  const stageProject = yield* StageProject;
+  const steps = yield* generatorSteps(stageProject.sources);
+  const registered = yield* Effect.fromResult(requireRegisteredSteps(only.value, steps));
+
+  return Option.some(registered);
+});
 
 /**
  * The digests of what the first run of the Generator saved into `Content/`, to set beside a second run's: fails with
@@ -38,28 +80,48 @@ const savedContent = Effect.fn('savedContent')(function* (content: string) {
 });
 
 /**
- * Runs the Generator of the built project, every step or only those named, and with `--twice` runs it again with the
- * same steps and compares what the two runs saved: fails with `ContentNotSaved` where the first run saved no file, and
- * with `ContentNotReproducible`, naming every file of `Content/` whose bytes differ or that only one run saved, where
- * the second run saved any otherwise or none at all.
+ * After a first run of the Generator, keeps a copy of what it saved below `Saved/`, runs it again and compares what the
+ * two runs saved: fails with `ContentNotSaved` where the first run saved no file, with `ContentNotKept` where its copy
+ * cannot be made, and with `ContentNotReproducible`, naming every file of `Content/` whose bytes differ or that only
+ * one run saved and where the first run's copy is, where the second run saved any otherwise or none at all.
  */
-const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags) {
-  const { engine, stage } = yield* builtStage;
-  const run = generateRun(engine, stage, only);
-
-  yield* runEngineCleanly(run, stage.editorLogs);
-
-  if (!twice) {
-    return;
-  }
-
+const runAgain = Effect.fnUntraced(function* (run: EngineRun, stage: StageLayout) {
   const first = yield* savedContent(stage.content);
 
+  yield* keepContent(stage.content, stage.firstRunContent);
   yield* runEngineCleanly(run, stage.editorLogs);
 
   const second = yield* contentDigests(stage.content);
 
-  yield* Effect.fromResult(requireSameContent(first, second));
+  yield* Effect.fromResult(requireSameContent(first, second, stage.firstRunContent));
+});
+
+/**
+ * Runs the Generator of the built project, every step or only those named, and with `--twice` again with the same
+ * steps, as {@link runAgain} does: fails with `GeneratorStepUnknown` where a step named is none the Generator
+ * registers.
+ */
+const runGenerator = Effect.fnUntraced(function* ({ only, twice }: GenerateFlags) {
+  const steps = yield* registeredOnly(only);
+  const { engine, stage } = yield* builtStage;
+  const run = generateRun(engine, stage, steps);
+
+  yield* runEngineCleanly(run, stage.editorLogs);
+
+  if (twice) {
+    yield* runAgain(run, stage);
+  }
+});
+
+/**
+ * Runs the Generator as {@link runGenerator} does, or with `--list` prints its steps instead and runs nothing.
+ */
+const generate = Effect.fn('generate')(function* (flags: GenerateFlags) {
+  if (flags.list) {
+    return yield* listSteps;
+  }
+
+  return yield* runGenerator(flags);
 });
 
 /**
@@ -68,12 +130,12 @@ const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags
 export const generateCommand = Command.make(
   'generate',
   {
-    only: schemaFlag(Primitive.String, 'only', GeneratorSteps).pipe(
-      Flag.optional,
-      Flag.withMetavar('Step,Step'),
-      Flag.withDescription('Run only these steps of the Generator, by name and joined by commas: ShowCollection, Textures, Materials, Meshes, Crowd, Map or a step a package registers'),
+    list: Flag.Boolean('list').pipe(Flag.withDefault(false), Flag.withDescription("Print the Generator's steps, as its C++ sources register them, and run nothing")),
+    only: schemaFlag(Primitive.String, 'only', GeneratorSteps).pipe(Flag.optional, Flag.withMetavar('Step,Step'), Flag.withDescription('Run only these steps of the Generator, by name and joined by commas, each one that --list prints')),
+    twice: Flag.Boolean('twice').pipe(
+      Flag.withDefault(false),
+      Flag.withDescription('Run the Generator a second time and fail, naming each file, where the second run saves any file of Content/ otherwise than the first, whose Content/ it keeps in Saved/Generator/FirstRun'),
     ),
-    twice: Flag.Boolean('twice').pipe(Flag.withDefault(false), Flag.withDescription('Run the Generator a second time and fail, naming each file, where the second run saves any file of Content/ otherwise than the first')),
   },
   generate,
 ).pipe(Command.withDescription("Run the Generator headless: it writes the stage's meshes, materials and map into Content/, and passes on the run's result file"), Command.provide(Digest.layerWebCrypto));

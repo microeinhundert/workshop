@@ -1,3 +1,5 @@
+export { commandRuns } from '#src/features/cli/lib/command-runs.ts';
+
 export { bodyText, createRequests, type FetchStub, firstRequest, formParameters, neverAnswering, type RequestsMatching, respondWith, scriptedFetch } from '#src/features/http/lib/fetch-stub.ts';
 
 export { type Fetcher, stubClient } from '#src/features/http/lib/http-client-stub.ts';
@@ -24,7 +26,11 @@ export { runGlobalSetup } from '#src/shared/lib/global-setup.ts';
 
 export { listingUnknown } from '#src/shared/lib/listing-unknown.ts';
 
+export { overridingFileSystem } from '#src/shared/lib/overriding-file-system.ts';
+
 export { exitedWith, exitStatusOf, signalledExit, type StandInExit, unobservedExit } from '#src/shared/lib/process-exits.ts';
+
+export { missingAt, mistypedAt, refusalAt, unexpectedAt } from '#src/shared/lib/schema-issues.ts';
 
 export { answerAlways, answerNext, forgetCalls, recordedCalls, scriptedEffect, type ScriptedOperation, scriptedOperation } from '#src/shared/lib/scripted-operation.ts';
 
@@ -32,6 +38,8 @@ export {
   failing,
   HANGING,
   hangingSpawner,
+  LOST,
+  lostSpawner,
   pausingSpawner,
   printing,
   printingSpawner,
@@ -44,6 +52,7 @@ export {
   standInSpawner,
   type StartedProcess,
   unspawnableSpawner,
+  UNSTARTABLE,
   withoutShell,
 } from '#src/shared/lib/scripted-processes.ts';
 

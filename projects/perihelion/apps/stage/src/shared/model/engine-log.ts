@@ -1,6 +1,7 @@
 import { Array, Function, Option, pipe, type Predicate, Schema, SchemaTransformation, String, Tuple } from 'effect';
 
 import { type EngineResult, runSeed } from '#src/shared/model/engine-result.ts';
+import { spokenList } from '#src/shared/model/spoken-list.ts';
 
 /**
  * The line in which a run logs its command line, early and with no time before it: `LogInit: Command Line:
@@ -44,20 +45,6 @@ export const runTieOf = (capture: string, result: EngineResult): RunTie => {
     commandLine: Option.fromUndefinedOr(result.commandLine),
     seed: runSeed(result),
   };
-};
-
-/**
- * Parts in words, the last joined with `and`: `a`, `a and b`, `a, b and c`.
- */
-const spokenList = (parts: readonly [string, ...string[]]) => {
-  const last = Array.lastNonEmpty(parts);
-  const rest = Array.initNonEmpty(parts);
-
-  if (Array.isReadonlyArrayEmpty(rest)) {
-    return last;
-  }
-
-  return `${Array.join(rest, ', ')} and ${last}`;
 };
 
 /**

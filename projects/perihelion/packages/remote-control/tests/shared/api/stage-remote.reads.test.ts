@@ -98,7 +98,7 @@ describe('Stage remote reads', () => {
     });
   });
 
-  it.effect('fails with RemoteCommandRefused naming the field where the stage’s guard refuses a field of the command with 403, as the documented session refused one', () => {
+  it.effect('fails with RemoteCommandRefused naming the field the stage’s guard gives as its own key where it refuses a field of the command with 403, as the documented session refused one', () => {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;
 
@@ -116,6 +116,57 @@ describe('Stage remote reads', () => {
         RemoteCommandRefused.make({
           field: 'Command.Fixtures[1].Index',
           message: 'The stage refused this NextAct: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+        }),
+      );
+    });
+  });
+
+  it.effect('takes the field from its key alone, never from the reason’s words: a 403 without the key, as the stage answered before it wrote the key, refuses no field', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* againstRemote(nextActResult, () => {
+        return answered(403, {
+          errorMessage: 'Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+        });
+      });
+
+      const reworded = yield* againstRemote(nextActResult, () => {
+        return answered(403, {
+          errorMessage: 'The head Command.Fixtures[1].Index is past the last.',
+          field: 'Command.Fixtures[1].Index',
+        });
+      });
+
+      assertFailure(
+        result,
+        RemoteCallRefused.make({
+          message: 'Remote Control refused NextAct with 403: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+          status: 403,
+        }),
+      );
+      assertFailure(
+        reworded.result,
+        RemoteCommandRefused.make({
+          field: 'Command.Fixtures[1].Index',
+          message: 'The stage refused this NextAct: The head Command.Fixtures[1].Index is past the last.',
+        }),
+      );
+    });
+  });
+
+  it.effect('fails with RemoteCallRefused where a field comes with another status than 403, which only the guard answers', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* againstRemote(nextActResult, () => {
+        return answered(400, {
+          errorMessage: 'Command.Seconds is out of range.',
+          field: 'Command.Seconds',
+        });
+      });
+
+      assertFailure(
+        result,
+        RemoteCallRefused.make({
+          message: 'Remote Control refused NextAct with 400: Command.Seconds is out of range.',
+          status: 400,
         }),
       );
     });

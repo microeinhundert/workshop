@@ -102,14 +102,27 @@ export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Opt
 };
 
 /**
- * The project's Automation tests (every test named `Perihelion.*`), headless and without rendering, writing their
- * report as `index.json` in the stage's report folder and quitting once they ran. The engine's exit code says nothing
- * about the tests on the Mac, where an exit requested with a code ends the process with 0, so the report is the
- * verdict.
+ * The tests `Automation RunTests` runs: every test named `Perihelion…`, or with a prefix only those whose names start
+ * with it (`^`, the engine's mark for a match from the start, `AutomationCommandline.cpp`).
  */
-export const testRun = (engine: UnrealEngine, stage: StageLayout): EngineRun => {
+const testsMatched = (prefix: Option.Option<string>) => {
+  return Option.match(prefix, {
+    onNone: Function.constant('Perihelion'),
+    onSome: (start) => {
+      return `^${start}`;
+    },
+  });
+};
+
+/**
+ * The project's Automation tests (every test named `Perihelion.*`, or those under a name prefix), headless and without
+ * rendering, writing their report as `index.json` in the stage's report folder and quitting once they ran. The engine's
+ * exit code says nothing about the tests on the Mac, where an exit requested with a code ends the process with 0, so
+ * the report is the verdict.
+ */
+export const testRun = (engine: UnrealEngine, stage: StageLayout, prefix: Option.Option<string>): EngineRun => {
   return {
-    args: [stage.project, ...ENGINE_SWITCHES, '-AgentMode', '-nullrhi', '-ExecCmds=Automation RunTests Perihelion; SoftQuit', `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
+    args: [stage.project, ...ENGINE_SWITCHES, '-AgentMode', '-nullrhi', `-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`, `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
     command: engine.editorCommandLine,
     cwd: stage.root,
     environment: UNATTENDED,

@@ -9,6 +9,8 @@ import {
   failing,
   HANGING,
   hangingSpawner,
+  LOST,
+  lostSpawner,
   pausingSpawner,
   printing,
   printingSpawner,
@@ -20,6 +22,7 @@ import {
   standInSpawner,
   type StartedProcess,
   unspawnableSpawner,
+  UNSTARTABLE,
   withoutShell,
 } from '#src/shared/lib/scripted-processes.ts';
 
@@ -115,6 +118,14 @@ describe('Scripted processes', () => {
       });
     });
 
+    it.effect('ends as lost for the lost spawner', () => {
+      return Effect.gen(function* () {
+        const failure = yield* failedRun(lostSpawner);
+
+        assert.instanceOf(failure.reason, ProcessLost);
+      });
+    });
+
     it.effect('lets a caller interrupt a process that pauses before it hangs', () => {
       return Effect.gen(function* () {
         const pausing = pausingSpawner(Duration.minutes(10));
@@ -161,6 +172,79 @@ describe('Scripted processes', () => {
         assert.deepStrictEqual([second.exitCode, second.stderr], [1, 'no such tool']);
         assert.deepStrictEqual(lines, ['tool --flag value', 'other']);
         assert.deepStrictEqual(recorded[1]?.cwd, Option.some('/work'));
+      });
+    });
+
+    it.effect('records the grace each command asks for once stopped, none for one that sets none', () => {
+      return Effect.gen(function* () {
+        const started = yield* Ref.make<readonly StartedProcess[]>([]);
+
+        const spawner = scriptedSpawner(started, () => {
+          return printing('');
+        });
+
+        // oxlint-disable-next-line house/require-child-process-force-kill -- the stand-in must record a command that sets no grace
+        const ungraced = ChildProcess.make('plain', [], {
+          stdin: 'ignore',
+        });
+
+        yield* plainRun(COMMAND, spawner);
+        yield* plainRun(ungraced, spawner);
+
+        const recorded = yield* Ref.get(started);
+
+        const graces = Array.map(recorded, ({ forceKillAfter }) => {
+          return forceKillAfter;
+        });
+
+        assert.deepStrictEqual(graces, [PROCESS_GRACE, undefined]);
+      });
+    });
+
+    it.effect('fails to start the command an answer says cannot be started, and still records the attempt', () => {
+      return Effect.gen(function* () {
+        const started = yield* Ref.make<readonly StartedProcess[]>([]);
+
+        const spawner = scriptedSpawner(started, (line) => {
+          if (line !== 'tool --flag value') {
+            return printing('ok');
+          }
+
+          return UNSTARTABLE;
+        });
+
+        const other = ChildProcess.make('other', [], {
+          forceKillAfter: PROCESS_GRACE,
+          stdin: 'ignore',
+        });
+
+        const failure = yield* failedRun(spawner);
+        const second = yield* plainRun(other, spawner);
+        const recorded = yield* Ref.get(started);
+
+        const lines = Array.map(recorded, ({ line }) => {
+          return line;
+        });
+
+        assert.instanceOf(failure.reason, ProcessNotStarted);
+        assert.strictEqual(second.stdout, 'ok');
+        assert.deepStrictEqual(lines, ['tool --flag value', 'other']);
+      });
+    });
+
+    it.effect('starts the command an answer says is lost, whose exit is never observed', () => {
+      return Effect.gen(function* () {
+        const started = yield* Ref.make<readonly StartedProcess[]>([]);
+
+        const spawner = scriptedSpawner(started, () => {
+          return LOST;
+        });
+
+        const failure = yield* failedRun(spawner);
+        const recorded = yield* Ref.get(started);
+
+        assert.instanceOf(failure.reason, ProcessLost);
+        assert.lengthOf(recorded, 1);
       });
     });
 
