@@ -88,7 +88,7 @@ describe('Resolution', () => {
     assertFailure(Result.mapError(decodeUnknown(input), messageOf), RESOLUTION_FORM);
   });
 
-  it("leaves a refusal in encoding Effect's own message, naming the side", () => {
+  it("leaves a refusal in encoding the side's own range, naming the side", () => {
     assertFailure(
       Result.mapError(
         Schema.encodeUnknownResult(ResolutionText)({
@@ -97,7 +97,7 @@ describe('Resolution', () => {
         }),
         messageOf,
       ),
-      'Expected a value greater than 0\n  at ["width"]',
+      'Expected 1 or more\n  at ["width"]',
     );
   });
 

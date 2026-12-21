@@ -1,8 +1,9 @@
-import { ShowSeconds, StageView } from '@microeinhundert/perihelion-remote-control';
+import { atLeast, ShowSeconds, StageView } from '@microeinhundert/perihelion-remote-control';
 import { Array, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
+import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { benchReference } from '#src/features/reference/lib/reference-bench.ts';
 import { captureReference } from '#src/features/reference/lib/reference-capture.ts';
 import { ACT_MOMENTS, referenceShots } from '#src/features/reference/model/reference-shot.ts';
@@ -62,7 +63,7 @@ const referenceCaptureCommand = Command.make(
   {
     headed: Flag.Boolean('headed').pipe(Flag.withDefault(false), Flag.withDescription("Show the browser's window while it draws")),
     resolution: resolutionFlag,
-    times: Flag.Finite('time').pipe(Flag.withSchema(ShowSeconds), Flag.atLeast(0), Flag.withMetavar('SECONDS'), Flag.withDescription('A time of the score in seconds, repeatable (default: the main look of each of the six acts)')),
+    times: schemaFlag(Flag.Finite, 'time', ShowSeconds).pipe(Flag.atLeast(0), Flag.withMetavar('SECONDS'), Flag.withDescription('A time of the score in seconds, repeatable (default: the main look of each of the six acts)')),
     views: viewsFlag,
   },
   ({ headed, resolution, times, views }: CaptureFlags) => {
@@ -81,7 +82,7 @@ const referenceBenchCommand = Command.make(
   'bench',
   {
     resolution: resolutionFlag,
-    seconds: Flag.Int('seconds').pipe(Flag.withSchema(Schema.Int.check(Schema.isGreaterThan(0))), Flag.withDefault(20), Flag.withDescription('How many seconds each view is measured, after 2 s of warm-up')),
+    seconds: schemaFlag(Flag.Int, 'seconds', Schema.Int.check(atLeast(1))).pipe(Flag.withDefault(20), Flag.withDescription('How many seconds each view is measured, after 2 s of warm-up')),
     views: viewsFlag,
   },
   ({ resolution, seconds, views }: BenchFlags) => {

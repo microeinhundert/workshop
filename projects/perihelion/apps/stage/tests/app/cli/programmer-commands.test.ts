@@ -1,7 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
 import { Array, Effect } from 'effect';
+import { CliError } from 'effect/cli';
 
 import { againstStage } from '#tests/helpers/remote-stage.ts';
 
@@ -207,18 +209,56 @@ layer(NodeServices.layer, {
         },
       );
 
-      assert.deepStrictEqual(
-        Array.map(failures, (failure) => {
-          return failure._tag;
+      deepStrictEqual(failures, [
+        CliError.ShowHelp.make({
+          commandPath: ['remote', 'set-show'],
+          errors: [
+            CliError.InvalidValue.make({
+              expected: 'Expected 0 to 1\n  at ["red"]',
+              kind: 'flag',
+              option: 'primary',
+              value: '2,0,0',
+            }),
+          ],
         }),
-        ['ShowHelp', 'ShowHelp', 'ShowHelp'],
-      );
+        CliError.ShowHelp.make({
+          commandPath: ['remote', 'set-show'],
+          errors: [
+            CliError.InvalidValue.make({
+              expected: 'Expected 0 to 300',
+              kind: 'flag',
+              option: 'tempo',
+              value: '301',
+            }),
+          ],
+        }),
+        CliError.ShowHelp.make({
+          commandPath: ['remote', 'set-fixtures'],
+          errors: [
+            CliError.InvalidValue.make({
+              expected: 'Expected -30 to 30\n  at ["angle"]',
+              kind: 'flag',
+              option: 'blade-left',
+              value: '0.5,31',
+            }),
+          ],
+        }),
+      ]);
       assert.deepStrictEqual(
         Array.flatMap(runs, (run) => {
           return run.bodies;
         }),
         [],
       );
+    });
+  });
+
+  it.effect('tells a person a value out of range by its flag, the value and the range, under the help', () => {
+    return Effect.gen(function* () {
+      const { bodies, errored } = yield* againstStage(['set-fixtures', '--id', '0', '--dimmer', '2'], 200, {});
+
+      assert.deepStrictEqual(errored, ['\nERROR\n  Invalid value for flag --dimmer: "2". Expected 0 to 1']);
+      assert.deepStrictEqual(bodies, []);
     });
   });
 });
