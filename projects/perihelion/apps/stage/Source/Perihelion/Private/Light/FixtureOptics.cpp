@@ -1,0 +1,337 @@
+#include "FixtureOptics.h"
+
+#include "Math/RandomStream.h"
+
+#include "FixtureColor.h"
+#include "RigLights.h"
+
+namespace Perihelion::FixtureOptics
+{
+	namespace
+	{
+		/** The vector parameters' names, in `ImageVectors`' order. */
+		const TCHAR* const VectorNames[ImageVectorCount] = {TEXT("Field"), TEXT("NearColour"), TEXT("FarColour"), TEXT("Rotating"), TEXT("Static"), TEXT("Animation"), TEXT("Prism"), TEXT("Blade0"), TEXT("Blade1"), TEXT("Blade2"), TEXT("Blade3")};
+
+		/** The slots of the static wheel, the open one among them. */
+		constexpr int32 StaticSlots = 7;
+
+		/** A share closer than this to 0 or 1 is taken as there: a 512th of a slot's travel. */
+		constexpr double SettledShare = 1.0 / 512.0;
+
+		/** The full width at half maximum of a Gaussian over its deviation, which turns a frost's published angle into the spread it blurs by. */
+		constexpr double HalfMaximumWidths = 2.3548;
+
+		/** The normals of the four framing blades before the module turns: top, right, bottom and left, clockwise as the head looks down its beam. */
+		const FVector2D BladeNormals[4] = {{0.0, 1.0}, {1.0, 0.0}, {0.0, -1.0}, {-1.0, 0.0}};
+
+		/** The Rec. 709 luminance of a colour. */
+		double Luminance(const FLinearColor& Color)
+		{
+			return 0.2126 * Color.R + 0.7152 * Color.G + 0.0722 * Color.B;
+		}
+
+		/** An angle in degrees wrapped to [0, 360). */
+		double Wrapped(const double Degrees)
+		{
+			const double Turned = FMath::Fmod(Degrees, 360.0);
+			return Turned < 0.0 ? Turned + 360.0 : Turned;
+		}
+
+		/** A value rounded to a step, so values a tile cannot tell apart are equal. */
+		float Rounded(const double Value, const double Step)
+		{
+			return static_cast<float>(FMath::RoundToDouble(Value / Step) * Step);
+		}
+
+		/** The colour of each band as a share of an envelope, 0 where the envelope passes none of it. */
+		FLinearColor ShareOf(const FLinearColor& Color, const FLinearColor& Envelope)
+		{
+			return FLinearColor(Envelope.R > 0.0f ? Color.R / Envelope.R : 0.0f, Envelope.G > 0.0f ? Color.G / Envelope.G : 0.0f, Envelope.B > 0.0f ? Color.B / Envelope.B : 0.0f);
+		}
+
+		/** The gate's soft edge closed down to the iris: 1 within the flat share of its radius, falling to 0 at its edge (`StageBeamProfile`). */
+		double Aperture(const double Radius, const double Iris)
+		{
+			return 1.0 - FMath::SmoothStep(Iris * RigLights::FlatShare, Iris, Radius);
+		}
+
+		/** The share of an exposure window from `From` to `To` that falls inside flashes of a length starting at the moments `Start(k)` of the cycles of a rate. */
+		template <typename FStart> double FlashOverlap(const double From, const double To, const double Rate, const double Flash, const FStart& Start)
+		{
+			double Lit = 0.0;
+
+			for (int64 Cycle = FMath::FloorToInt64(From * Rate) - 1; Cycle <= FMath::FloorToInt64(To * Rate); ++Cycle)
+			{
+				const double Begins = Start(Cycle);
+				Lit += FMath::Max(0.0, FMath::Min(To, Begins + Flash) - FMath::Max(From, Begins));
+			}
+
+			return Lit / (To - From);
+		}
+
+		/** The integral of a sawtooth that climbs from 0 to 1 over each unit of phase, from 0 to a phase. */
+		double SawtoothIntegral(const double Phase)
+		{
+			const double Whole = FMath::FloorToDouble(Phase);
+			const double Part = Phase - Whole;
+			return Whole / 2.0 + Part * Part / 2.0;
+		}
+	}
+
+	TConstArrayView<const TCHAR*> ImageVectorNames()
+	{
+		return VectorNames;
+	}
+
+	int32 GoboTile(const bool bIsRotating, const int32 Gobo)
+	{
+		return Gobo <= 0 ? -1 : (bIsRotating ? 0 : 6) + Gobo - 1;
+	}
+
+	double StrobeLevel(const EShutterMode Mode, const double Rate, const int32 Head, const double Seconds)
+	{
+		const double Hertz = FMath::Min(Rate, Personalities::Profile.FastestStrobe);
+
+		if (Mode == EShutterMode::Steady || Hertz <= 0.0)
+		{
+			return 1.0;
+		}
+
+		const double From = Seconds - ExposureSeconds;
+		const double To = Seconds;
+		const double Flash = FMath::Min(FlashSeconds, 0.5 / Hertz);
+
+		switch (Mode)
+		{
+			case EShutterMode::Strobe:
+				return FlashOverlap(From, To, Hertz, Flash, [Hertz](const int64 Cycle) {
+					return Cycle / Hertz;
+				});
+
+			case EShutterMode::RandomStrobe:
+				// Each cycle's flash at a moment of its own within it, drawn from a stream seeded by the head and the cycle, so a show time always flashes alike and heads flash apart.
+				return FlashOverlap(From, To, Hertz, Flash, [Hertz, Flash, Head](const int64 Cycle) {
+					const FRandomStream Stream(static_cast<int32>(HashCombineFast(GetTypeHash(Head), GetTypeHash(Cycle))));
+					return (Cycle + Stream.GetFraction() * (1.0 - Flash * Hertz)) / Hertz;
+				});
+
+			case EShutterMode::PulseClose:
+			case EShutterMode::PulseOpen:
+			{
+				// The mean of the sawtooth over the window: the shutter snaps open and closes over the period, or opens over it and snaps closed.
+				const double Opening = (SawtoothIntegral(To * Hertz) - SawtoothIntegral(From * Hertz)) / ((To - From) * Hertz);
+				return Mode == EShutterMode::PulseOpen ? Opening : 1.0 - Opening;
+			}
+
+			default:
+				return 1.0;
+		}
+	}
+
+	double DeviceSeconds(const FShowFrame& Frame)
+	{
+		return Frame.Show.Clock.Seconds;
+	}
+
+	double AnimationDegrees(const FFixtureState& State, const double Seconds)
+	{
+		return State.AnimationWheelSpeed * Seconds;
+	}
+
+	double PrismInsertion(const FFixtureState& State)
+	{
+		return State.Prism == EPrism::None ? 0.0 : 1.0;
+	}
+
+	FHeadImage ImageFor(const FFixtureState& State, const double Seconds, const FFixturePersonality& Personality)
+	{
+		FHeadImage Image;
+		const double TanHalfZoom = FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(State.Zoom, Personality.NarrowestZoom, Personality.WidestZoom) / 2.0));
+
+		// The colour wheel: one filter on a slot, the two either side of the boundary between slots.
+		const TPair<int32, double> Slots = FixtureColor::WheelSlots(Personality, State.ColorWheel);
+		const int32 ColorSlots = Personality.ColorWheel.Num() + 1;
+		const bool bIsNext = Slots.Value > 1.0 - SettledShare;
+		const FLinearColor Near = FixtureColor::SlotFilter(Personality, bIsNext ? (Slots.Key + 1) % ColorSlots : Slots.Key);
+		const FLinearColor Far = FixtureColor::SlotFilter(Personality, (Slots.Key + 1) % ColorSlots);
+		Image.ColorShare = Slots.Value < SettledShare || bIsNext ? 0.0 : Slots.Value;
+		Image.Envelope = Image.ColorShare > 0.0 ? FLinearColor(FMath::Max(Near.R, Far.R), FMath::Max(Near.G, Far.G), FMath::Max(Near.B, Far.B)) : Near;
+		Image.NearColor = ShareOf(Near, Image.Envelope);
+		Image.FarColor = Image.ColorShare > 0.0 ? ShareOf(Far, Image.Envelope) : Image.NearColor;
+
+		// The rotating wheel: its gobo, turned with its holder.
+		Image.RotatingGobo = FMath::Clamp(State.RotatingGobo, 0, Personality.RotatingGobos.Num());
+		Image.RotatingGoboDegrees = Image.RotatingGobo > 0 ? Wrapped(State.RotatingGoboAngle) : 0.0;
+
+		// The static wheel: the slot whose aperture leads and the next's share, the wheel turning round.
+		const double Static = FMath::Fmod(State.StaticGobo, static_cast<double>(StaticSlots));
+		const double StaticWrapped = Static < 0.0 ? Static + StaticSlots : Static;
+		const double StaticShare = StaticWrapped - FMath::FloorToDouble(StaticWrapped);
+		const int32 StaticLeading = FMath::FloorToInt32(StaticWrapped) % StaticSlots;
+		Image.StaticGobo = StaticShare > 1.0 - SettledShare ? (StaticLeading + 1) % StaticSlots : StaticLeading;
+		Image.StaticGoboShare = StaticShare < SettledShare || StaticShare > 1.0 - SettledShare ? 0.0 : StaticShare;
+
+		// The animation wheel: in from above the gate, turning on the device clock.
+		Image.AnimationCentre = FMath::Lerp(AnimationCentreOut, AnimationCentreIn, FMath::Clamp(State.AnimationWheel, 0.0, 1.0));
+		Image.AnimationDegrees = Wrapped(AnimationDegrees(State, Seconds));
+
+		// The prism.
+		const bool bHasPrism = PrismInsertion(State) >= 0.5;
+		Image.Prism = bHasPrism ? State.Prism : EPrism::None;
+		Image.Facets = Image.Prism == EPrism::Circular ? CircularPrismFacets : Image.Prism == EPrism::Linear ? LinearPrismFacets : 1;
+		Image.PrismDegrees = Image.Prism == EPrism::None ? 0.0 : Wrapped(State.PrismAngle);
+
+		// The framing blades: each edge turns about its own middle by its angle, and the module turns them all.
+		bool bIsFramed = false;
+		Image.IrisRadius = Personality.SmallestIris + (1.0 - Personality.SmallestIris) * FMath::Clamp(State.Iris, 0.0, 1.0);
+
+		for (int32 Blade = 0; Blade < 4; ++Blade)
+		{
+			const double Insertion = FMath::Clamp(State.Framing[Blade].Insertion, 0.0, 1.0);
+			const double Angle = FMath::DegreesToRadians(State.Framing[Blade].Angle);
+			const double Offset = 1.0 - 2.0 * Insertion;
+			Image.Blades[Blade].Normal = BladeNormals[Blade].GetRotated(FMath::RadiansToDegrees(Angle) + State.FramingRotation);
+			Image.Blades[Blade].Offset = Insertion > 0.0 ? Offset * FMath::Cos(Angle) : 1.0;
+			bIsFramed |= Image.Blades[Blade].Offset < Image.IrisRadius;
+		}
+
+		// The frosts: each spreads the share of the light it covers by its angle (a full width at half maximum), the two together by the mean of their spreads' squares.
+		const double Light = FMath::Clamp(State.LightFrost, 0.0, 1.0);
+		const double Heavy = FMath::Clamp(State.HeavyFrost, 0.0, 1.0);
+		const double LightBlur = FMath::Tan(FMath::DegreesToRadians(Personality.LightFrostDegrees / HalfMaximumWidths)) / TanHalfZoom;
+		const double HeavyBlur = FMath::Tan(FMath::DegreesToRadians(Personality.HeavyFrostDegrees / HalfMaximumWidths)) / TanHalfZoom;
+		Image.FrostShare = 1.0 - (1.0 - Light) * (1.0 - Heavy);
+		Image.FrostBlur = Light + Heavy > 0.0 ? FMath::Sqrt((Light * FMath::Square(LightBlur) + Heavy * FMath::Square(HeavyBlur)) / (Light + Heavy)) : 0.0;
+
+		// How far the image reaches: the iris's disc, moved out by the prism, spread by the frosts.
+		const double PrismReach = Image.Prism == EPrism::Circular ? CircularPrismSpread : Image.Prism == EPrism::Linear ? LinearPrismPitch * (LinearPrismFacets - 1) / 2.0 : 0.0;
+		const double FrostReach = Image.FrostShare > 0.0 ? 2.5 * Image.FrostBlur : 0.0;
+		Image.FieldRadius = Image.IrisRadius + PrismReach + FrostReach + 0.02;
+
+		const bool bIsAnimated = Image.AnimationCentre < AnimationCentreOut - 1e-3;
+		Image.bIsShaped = Image.ColorShare > 0.0 || Image.RotatingGobo > 0 || Image.StaticGobo > 0 || Image.StaticGoboShare > 0.0 || bIsAnimated || Image.Facets > 1 || bIsFramed;
+
+		// The disc: the iris's soft-edged gate, and the frosted share of it spread by a Gaussian, whose peak falls as the light spreads (a disc of radius r blurred by a deviation s keeps
+		// 1 - exp(-r^2 / 2s^2) of its peak).
+		const double Iris = Image.IrisRadius;
+		const double Blur = Image.FrostBlur;
+		Image.DiscInner = FMath::Lerp(Iris * RigLights::FlatShare, FMath::Max(0.0, Iris - 1.5 * Blur), Image.FrostShare);
+		Image.DiscOuter = FMath::Lerp(Iris, Iris + 2.0 * Blur, Image.FrostShare);
+		Image.DiscPeak = Blur > 0.0 ? 1.0 - Image.FrostShare * FMath::Exp(-FMath::Square(Iris) / (2.0 * FMath::Square(Blur))) : 1.0;
+
+		return Image;
+	}
+
+	FImageVectors ImageVectors(const FHeadImage& Image)
+	{
+		// Lengths to a thousandth of the gate, shares and colours to a 1024th, angles to a thousandth of a radian (0.06°): below a texel of the tile.
+		constexpr double Length = 1e-3;
+		constexpr double Share = 1.0 / 1024.0;
+		constexpr double Radians = 1e-3;
+
+		const auto Colour = [Share](const FLinearColor& Color) {
+			return FLinearColor(Rounded(Color.R, Share), Rounded(Color.G, Share), Rounded(Color.B, Share), 0.0f);
+		};
+
+		FImageVectors Vectors(InPlace, FLinearColor::Transparent);
+		Vectors[0] = FLinearColor(Rounded(Image.FieldRadius, Length), Rounded(Image.IrisRadius, Length), Rounded(Image.ColorShare, Share), 0.0f);
+		Vectors[1] = Colour(Image.NearColor);
+		Vectors[2] = Colour(Image.ColorShare > 0.0 ? Image.FarColor : Image.NearColor);
+		Vectors[3] = FLinearColor(static_cast<float>(GoboTile(true, Image.RotatingGobo)), Image.RotatingGobo > 0 ? Rounded(FMath::DegreesToRadians(Image.RotatingGoboDegrees), Radians) : 0.0f, 0.0f, 0.0f);
+		Vectors[4] = FLinearColor(static_cast<float>(GoboTile(false, Image.StaticGobo)), static_cast<float>(GoboTile(false, (Image.StaticGobo + 1) % StaticSlots)), Rounded(Image.StaticGoboShare, Share), 0.0f);
+		const bool bIsAnimated = Image.AnimationCentre < AnimationCentreOut - 1e-3;
+		Vectors[5] = FLinearColor(Rounded(Image.AnimationCentre, Length), bIsAnimated ? Rounded(FMath::DegreesToRadians(Image.AnimationDegrees), Radians) : 0.0f, 0.0f, 0.0f);
+		Vectors[6] = FLinearColor(static_cast<float>(Image.Facets), Rounded(FMath::DegreesToRadians(Image.PrismDegrees), Radians), static_cast<float>(Image.Prism), 0.0f);
+
+		for (int32 Blade = 0; Blade < 4; ++Blade)
+		{
+			const FBladeEdge& Edge = Image.Blades[Blade];
+			const bool bIsIn = Edge.Offset < Image.IrisRadius;
+			Vectors[7 + Blade] = bIsIn ? FLinearColor(Rounded(Edge.Normal.X, Length), Rounded(Edge.Normal.Y, Length), Rounded(Edge.Offset, Length), 0.0f) : FLinearColor(0.0f, 1.0f, 2.0f, 0.0f);
+		}
+
+		return Vectors;
+	}
+
+	TArray<FVector2D, TInlineAllocator<LinearPrismFacets>> FacetCentres(const FHeadImage& Image)
+	{
+		TArray<FVector2D, TInlineAllocator<LinearPrismFacets>> Centres;
+
+		for (int32 Facet = 0; Facet < Image.Facets; ++Facet)
+		{
+			// A circular prism sets its images round the axis, a linear one in a row, both turned with the prism.
+			const FVector2D Unturned = Image.Prism == EPrism::Circular ? FVector2D(CircularPrismSpread, 0.0).GetRotated(360.0 * Facet / Image.Facets)
+									   : Image.Prism == EPrism::Linear ? FVector2D((Facet - 0.5 * (Image.Facets - 1)) * LinearPrismPitch, 0.0)
+																	   : FVector2D::ZeroVector;
+			Centres.Add(Unturned.GetRotated(Image.PrismDegrees));
+		}
+
+		return Centres;
+	}
+
+	FLinearColor TransmissionAt(const FHeadImage& Image, const FVector2D& Point)
+	{
+		FLinearColor Sum = FLinearColor::Black;
+
+		for (const FVector2D& Centre : FacetCentres(Image))
+		{
+			const FVector2D InGate = Point - Centre;
+			double Pass = Aperture(InGate.Size(), Image.IrisRadius);
+
+			for (const FBladeEdge& Blade : Image.Blades)
+			{
+				Pass *= (InGate | Blade.Normal) > Blade.Offset ? 0.0 : 1.0;
+			}
+
+			const bool bIsFar = Image.ColorShare > 0.0 && InGate.X > 1.0 - 2.0 * Image.ColorShare;
+			Sum += (bIsFar ? Image.FarColor : Image.NearColor) * static_cast<float>(Pass);
+		}
+
+		Sum /= static_cast<float>(Image.Facets);
+		Sum.A = 1.0f;
+		return Sum;
+	}
+
+	double FluxShare(const FHeadImage& Image)
+	{
+		// The image over its field and the open gate over its own, each summed on a fine grid: the share is the ratio of their integrals.
+		constexpr int32 Steps = 400;
+		const double Envelope = Luminance(Image.Envelope);
+		const auto Integral = [](const double Reach, const auto& Value) {
+			const double Step = 2.0 * Reach / Steps;
+			double Sum = 0.0;
+
+			for (int32 Row = 0; Row < Steps; ++Row)
+			{
+				for (int32 Column = 0; Column < Steps; ++Column)
+				{
+					Sum += Value(FVector2D(-Reach + (Column + 0.5) * Step, -Reach + (Row + 0.5) * Step));
+				}
+			}
+
+			return Sum * Step * Step;
+		};
+
+		const double Passed = Envelope > 0.0 ? Integral(Image.FieldRadius,
+												   [&Image, Envelope](const FVector2D& Point) {
+			return Luminance(TransmissionAt(Image, Point) * Image.Envelope) / Envelope;
+		})
+											 : 0.0;
+		const double Open = Integral(1.0, [](const FVector2D& Point) {
+			return Aperture(Point.Size(), 1.0);
+		});
+
+		return Passed / Open;
+	}
+
+	double DefocusDegrees(const double ThrowMetres, const double FocusMetres, const FFixturePersonality& Personality)
+	{
+		return FMath::RadiansToDegrees(FMath::Atan(Personality.LensRadius() * FMath::Abs(1.0 / FMath::Max(ThrowMetres, 0.01) - 1.0 / FMath::Max(FocusMetres, 0.01))));
+	}
+
+	double BlurMip(const double FieldShare)
+	{
+		// A mip averages 2^mip texels, whose deviation is about 0.4 of them with the trilinear filter between mips (`StageOpticsBlurMip`).
+		return FMath::Clamp(FMath::Log2(FMath::Max(FieldShare * 0.5 * ImageTileTexels / 0.4, 1.0)), 0.0, DeepestMip);
+	}
+}

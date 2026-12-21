@@ -2,23 +2,31 @@
 
 #include "CoreMinimal.h"
 
+#include "FixtureOptics.h"
 #include "ShowFrame.h"
 #include "StagePart.h"
 
 #include "RigLightsPart.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
 class USpotLightComponent;
+class UTextureRenderTarget2D;
 
 /**
- * The rig's moving heads and their light: the rig's heads (`FixtureCount`) posed on their mounts (base, yoke turned by pan, head turned by tilt, each an instanced Nanite mesh), one movable spot light under MegaLights
- * leaving each head's lens along its beam, its shaft in the haze drawn by an instanced cone with the beams' material (`RigLights::BeamMaterial`), and each lens lit with its beam's colour and
- * output through the head's per-instance custom data. A dark head's light is hidden and its beam shrunk to nothing. Which lights cast ray-traced shadows is
- * `Perihelion.RigLights.ShadowedHeads`: the lit heads nearest the view.
+ * The rig's moving heads and their light: the rig's heads (`FixtureCount`) posed on their mounts (base, yoke turned by pan, head turned by tilt, each an instanced Nanite mesh), one movable spot
+ * light under MegaLights leaving each head's lens along its beam, and its shaft in the haze and the light leaving its lens drawn by an instanced cone with the beams' material
+ * (`RigLights::BeamMaterial`). A dark head's light is hidden and its beam shrunk to nothing. Which lights cast ray-traced shadows is `Perihelion.RigLights.ShadowedHeads`: the lit heads nearest the
+ * view.
  *
- * A frame sets only what changed: a head whose channels and carrier are as before sets nothing, a moved head its three instances and its light's transform, and each mesh takes one batch with its
- * render state marked dirty once; the caches are sized once, so no frame allocates. Game thread per frame, measured with the show playing at 2560 x 1440 (`PerihelionParts/RigLights` of a CSV
- * profile, 1,146 frames): 0.020 ms median, 0.025 ms at the 99th percentile.
+ * Each head's optical train (`FixtureOptics`) shapes its light: a head whose image is more than a disc takes a tile of the images' atlas, which the rig creates at play, shared by every head with
+ * the same image and drawn only in a frame its image changed; its spot light projects the tile through the tile's light function, and its beam reads it. The engine's light function atlas is
+ * raised to hold every tile (`r.LightFunctionAtlas.Size`, `r.LightFunctionAtlas.SlotResolution`) when the rig first draws one.
+ *
+ * A frame sets only what changed: a head whose channels and carrier are as before and whose shutter and animation wheel do not run on the clock sets nothing, a moved head its three instances
+ * and its light's transform, a light's intensity only past a step the eye could see, and each mesh takes one batch of the range of instances that changed with its render state marked dirty
+ * once; the caches are sized once, so no frame allocates. Game thread per frame, measured with the show playing at 2560 x 1440 (`PerihelionParts/RigLights` of a CSV profile): see
+ * `RigLightsPart.cpp`.
  */
 UCLASS()
 class UPerihelionRigLightsPart : public UPerihelionStagePart
@@ -53,6 +61,21 @@ private:
 
 	/** The lights' shadows: the lit heads nearest the view cast them, as many as `Perihelion.RigLights.ShadowedHeads` says (all where it is negative). */
 	void CastShadowsNearView();
+
+	/** Creates the images' atlas, its materials' instances and the beams' instance once, in a game world that renders; says whether the rig draws images. */
+	bool PrepareImages();
+
+	/**
+	 * The tile a shaped head's image takes: its own where the image is as before, another head's with the same image, or a free one, drawn this frame and its light function set from this head's
+	 * throw; -1 where every tile is taken, and the head draws a disc.
+	 */
+	int32 TakeTile(int32 Head, const Perihelion::FixtureOptics::FImageVectors& Vectors, const Perihelion::FixtureOptics::FHeadImage& Image, double PoolBlur);
+
+	/** Gives up a head's tile, if it has one. */
+	void ReleaseTile(int32 Head);
+
+	/** Draws the tiles whose images changed this frame into the atlas, and its mips. */
+	void DrawTiles();
 
 	/** Draws the shafts in the haze as `Perihelion.RigLights.FogShafts` says, where it changed: the beams, or the lights' own scattering in the volumetric fog. */
 	void DrawShafts();
@@ -89,11 +112,43 @@ private:
 	/** Whether the shafts are the volumetric fog's rather than the beams' (`Perihelion.RigLights.FogShafts`). */
 	bool bDrawsFogShafts = false;
 
-	/** The instances' transforms and the lenses' custom data of the last frame, kept so a frame allocates nothing. */
+	/** The instances' transforms of the last frame, kept so a frame allocates nothing. */
 	TArray<FTransform> BaseTransforms;
 	TArray<FTransform> YokeTransforms;
 	TArray<FTransform> HeadTransforms;
-	TArray<float> LensData;
+
+	/** Each head's image's right in the part's frame: its light's y axis. */
+	TArray<FVector> ImageRights;
+
+	/** The images' atlas, the instance of the image material that draws each tile and of the light function that projects it, and the beams' instance that reads the atlas; none until play. */
+	UPROPERTY(Transient)
+	TObjectPtr<UTextureRenderTarget2D> Images;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> ImageMaterials;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> LightFunctions;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> BeamMaterial;
+
+	/** Whether the images' atlas was tried, so a world that cannot render tries once. */
+	bool bTriedImages = false;
+
+	/** Each tile's image, its checksum, how many heads show it, and whether it holds a drawn image and is to be drawn this frame. */
+	TArray<Perihelion::FixtureOptics::FImageVectors> TileVectors;
+	TArray<uint32> TileKeys;
+	TArray<int32> TileUsers;
+	TBitArray<> bTileHeld;
+	TBitArray<> bTileStale;
+
+	/** Each head's tile (-1 for none) and the tile its light projects (-1 for none). */
+	TArray<int32> HeadTiles;
+	TArray<int32> ProjectedTiles;
+
+	/** Whether the rig said that its images outgrew the atlas. */
+	bool bSaidFull = false;
 
 	/** The beams' transforms and custom data of the last frame (`RigLights::BeamDataFloats` a head). */
 	TArray<FTransform> BeamTransforms;

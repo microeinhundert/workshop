@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "FixtureOptics.h"
 #include "LensLight.h"
 #include "RigLayout.h"
 #include "ShowFrame.h"
@@ -22,13 +23,15 @@ namespace Perihelion::RigLights
 
 	/**
 	 * The beam as the beams' instances carry it, for their material, in Unreal's world (centimetres): `BeamDataFloats` custom data floats, the apex (3), the axis (3), the tangent of the half
-	 * angle, the lens's and the end's distances from the apex along the axis, and the intensity as linear colour times candela (3).
+	 * angle its field fills, the lens's and the end's distances from the apex along the axis, the intensity on the axis as linear colour times candela (3), the image's right (3; its up is the
+	 * axis crossed with it), the image's tile in the images' atlas (-1 for a disc, `FixtureOptics`), the share of the field a disc is flat over, the focus distance, and the frosts' share and
+	 * mip (`FixtureOptics::BlurMip`).
 	 */
-	inline constexpr int32 BeamDataFloats = 12;
+	inline constexpr int32 BeamDataFloats = 20;
 
 	/**
-	 * The lens glow as the heads' instances carry it, for the lens glass's finish: `LensLight`'s custom data, the lens's luminance along its beam (its intensity over its area, linear Rec. 709
-	 * nits) and the cosine of the beam's half angle. A head that writes nothing reads as dark glass.
+	 * The heads' custom data the lens glass's finish reads (`LensLight`), which the rig leaves dark: the beams' material draws the light leaving each lens, with its image (`FixtureOptics`), where
+	 * the finish could only draw an even glow.
 	 */
 	inline constexpr int32 LensDataFloats = LensLight::CustomDataCount;
 
@@ -59,17 +62,17 @@ namespace Perihelion::RigLights
 		/** The beam's colour, linear: the head's colour as it is. */
 		FLinearColor Color = FLinearColor::Black;
 
-		/** The beam's outer half angle, degrees: half the zoom. */
+		/** The beam's outer half angle, degrees: the edge of its field, half the zoom for an open gate. */
 		double OuterConeDegrees = 0.0;
 
-		/** The half angle inside which the beam is at full, degrees. */
+		/** The half angle inside which the beam is at full, degrees: a disc's flat share; for a shaped image its outer half angle, the image itself giving its shape. */
 		double InnerConeDegrees = 0.0;
 
-		/** The light the lens gives off, linear colour times nits. */
-		FLinearColor LensLight = FLinearColor::Black;
+		/** The share of the field's radius the light is flat over: the inner cone's tangent over the outer's. */
+		double FlatShare = 0.0;
 
-		/** The cosine of the beam's half angle, at which the lens falls to half its luminance as the viewer leaves the beam (`LensLight::BeamCosineIndex`). */
-		double LensBeamCosine = 0.0;
+		/** Whether its image is shaped beyond a disc, so it needs a tile of the images' atlas (`FixtureOptics::FHeadImage::bIsShaped`). */
+		bool bIsShaped = false;
 	};
 
 	/** Where one head and its beam stand, in the stage plan. */
@@ -89,6 +92,9 @@ namespace Perihelion::RigLights
 
 		/** The beam's direction, of unit length. */
 		FVector Beam = FVector::UpVector;
+
+		/** The top of the head's gate as it looks down its beam, of unit length, square to the beam: the image's up (`FixtureOptics`). The head carries the base's back (-z) onto it. */
+		FVector Top = -FVector::ZAxisVector;
 
 		/** Where the light leaves the lens, metres. */
 		FVector Lens = FVector::ZeroVector;
@@ -117,10 +123,22 @@ namespace Perihelion::RigLights
 	/** The intensity on a head's beam axis at full for a zoom, candela: the flux the zoom passes over the solid angle it spreads it into. Zooms beyond the optics' range draw its ends. */
 	PERIHELION_API double FullCandelas(double Zoom);
 
-	/** A head's light for a state of its channels. */
+	/**
+	 * A head's light for a state of its channels, its train's image, its strobe's level (`FixtureOptics::StrobeLevel`) and how far its beam throws, metres: the field its image fills, the disc's
+	 * cones softened by the lens's defocus at the throw, the colour of its filters with the colour wheel's envelope, and the intensity on its axis.
+	 */
+	PERIHELION_API FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, double Strobe, double ThrowMetres);
+
+	/** A head's light for a state of its channels, its strobe open and its throw at its focus. */
 	PERIHELION_API FHeadLight LightFor(const FFixtureState& State);
 
-	/** The beam a head throws from where it stands with its light. */
+	/** How far a head's beam throws from its lens to the first surface of the hall its axis meets, metres. */
+	PERIHELION_API double ThrowFor(const FHeadPose& Pose);
+
+	/** The beam a head throws from where it stands with its light, the given distance. */
+	PERIHELION_API FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light, double ThrowMetres);
+
+	/** The beam a head throws from where it stands with its light, to the hall's surface its axis meets. */
 	PERIHELION_API FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light);
 
 	/** The intensity the head's spot light carries to where its beam lands, candela: the light's, less what the haze scattered out of the shaft on the way (`StageHaze::BeamExtinction`). */

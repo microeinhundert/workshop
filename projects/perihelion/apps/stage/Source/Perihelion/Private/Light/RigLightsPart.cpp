@@ -4,11 +4,18 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SpotLightComponent.h"
+#include "Engine/Canvas.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Kismet/KismetRenderingLibrary.h"
 #include "Logging/StructuredLog.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Math/Interval.h"
+#include "Misc/App.h"
+#include "Misc/Crc.h"
 #include "UObject/UObjectIterator.h"
 
 #include "FixtureColor.h"
@@ -83,31 +90,36 @@ namespace
 		Light.SetCastShadows(false);
 	}
 
-	/** Writes a head's lens glow into its instance's custom data as `LensLight` lays it out, where it changed; says whether it did. */
-	bool StoreLens(const TArrayView<float> Data, const RigLights::FHeadLight& Light)
-	{
-		static_assert(LensLight::LuminanceIndex == 0 && LensLight::BeamCosineIndex == 3 && RigLights::LensDataFloats == 4, "The heads' custom data is the lens's light alone.");
-		const float Glow[] = {Light.LensLight.R, Light.LensLight.G, Light.LensLight.B, static_cast<float>(Light.LensBeamCosine)};
-
-		if (FMemory::Memcmp(Data.GetData(), Glow, sizeof(Glow)) == 0)
-		{
-			return false;
-		}
-
-		FMemory::Memcpy(Data.GetData(), Glow, sizeof(Glow));
-		return true;
-	}
-
 	/** A hidden instance: shrunk to nothing where it stands. */
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
-	/**
-	 * Writes a head's beam into its instance as the beams' mesh and material take it (`RigLights::BeamDataFloats`), where it changed; says whether the transform and the data did. The cone runs
-	 * from the apex to the beam's end, as wide there as the beam; the data is in the world the component stands in.
-	 */
-	TPair<bool, bool> StoreBeam(FTransform& Transform, const TArrayView<float> Data, const FTransform& Component, const RigLights::FHeadLight& Light, const RigLights::FHeadBeam* const Beam)
+	/** The share by which an intensity must change before the rig sets it again: a hundredth, below the step the eye sees. */
+	constexpr double PerceptibleStep = 0.01;
+
+	/** Whether an intensity differs from another past the step the eye sees, or one of them is dark and the other not. */
+	bool IsPerceptiblyOther(const double Now, const double Before)
 	{
-		static_assert(RigLights::BeamDataFloats == 12, "A beam is its apex, axis, half angle's tangent, lens and end distances and intensity.");
+		return FMath::Abs(Now - Before) > PerceptibleStep * FMath::Max(Now, Before) || (Now == 0.0) != (Before == 0.0);
+	}
+
+	/** What the beams' material reads of a head's image: its tile, the share of its field a disc is flat over, its focus and its frosts. */
+	struct FBeamImage
+	{
+		int32 Tile = -1;
+		double FlatShare = 0.0;
+		double FocusMetres = 0.0;
+		double FrostShare = 0.0;
+		double FrostMip = 0.0;
+	};
+
+	/**
+	 * Writes a head's beam into its instance as the beams' mesh and material take it (`RigLights::BeamDataFloats`), where it changed past what the eye sees; says whether the transform and the
+	 * data did. The cone runs from the apex to the beam's end, as wide there as the beam's field; the data is in the world the component stands in.
+	 */
+	TPair<bool, bool> StoreBeam(FTransform& Transform, const TArrayView<float> Data, const FTransform& Component, const RigLights::FHeadLight& Light, const RigLights::FHeadBeam* const Beam, const FVector& Right, const FBeamImage& Image)
+	{
+		static_assert(RigLights::BeamDataFloats == 20, "A beam is its apex, axis, field's tangent, lens and end distances, intensity, image's right, tile, flat share, focus and frosts.");
+		constexpr int32 IntensityIndex = 9;
 
 		FTransform Wanted = Hidden;
 		float Values[RigLights::BeamDataFloats] = {};
@@ -119,14 +131,21 @@ namespace
 
 			const FVector Apex = Component.TransformPosition(StageSpace::Position(Beam->Apex));
 			const FVector Axis = Component.TransformVectorNoScale(StageSpace::Direction(Beam->Axis));
+			const FVector ImageRight = Component.TransformVectorNoScale(Right);
 			const FLinearColor Intensity = Light.Color * static_cast<float>(Light.Candelas);
 			const float Written[RigLights::BeamDataFloats] = {static_cast<float>(Apex.X), static_cast<float>(Apex.Y), static_cast<float>(Apex.Z), static_cast<float>(Axis.X), static_cast<float>(Axis.Y), static_cast<float>(Axis.Z),
-				static_cast<float>(Beam->TanHalfAngle), static_cast<float>(Beam->Start * StageSpace::CentimetresPerMetre), static_cast<float>(Beam->End * StageSpace::CentimetresPerMetre), Intensity.R, Intensity.G, Intensity.B};
+				static_cast<float>(Beam->TanHalfAngle), static_cast<float>(Beam->Start * StageSpace::CentimetresPerMetre), static_cast<float>(Beam->End * StageSpace::CentimetresPerMetre), Intensity.R, Intensity.G, Intensity.B, static_cast<float>(ImageRight.X),
+				static_cast<float>(ImageRight.Y), static_cast<float>(ImageRight.Z), static_cast<float>(Image.Tile), static_cast<float>(Image.FlatShare), static_cast<float>(Image.FocusMetres * StageSpace::CentimetresPerMetre),
+				static_cast<float>(Image.FrostShare), static_cast<float>(Image.FrostMip)};
 			FMemory::Memcpy(Values, Written, sizeof(Values));
 		}
 
 		const bool bMoved = !Wanted.Equals(Transform, 0.0);
-		const bool bRelit = FMemory::Memcmp(Data.GetData(), Values, sizeof(Values)) != 0;
+		// The intensity counts as changed only past what the eye sees; everything else as soon as it differs.
+		const FLinearColor Before(Data[IntensityIndex], Data[IntensityIndex + 1], Data[IntensityIndex + 2]);
+		const FLinearColor Now(Values[IntensityIndex], Values[IntensityIndex + 1], Values[IntensityIndex + 2]);
+		const bool bRelit = FMemory::Memcmp(Data.GetData(), Values, IntensityIndex * sizeof(float)) != 0 || FMemory::Memcmp(&Data[IntensityIndex + 3], &Values[IntensityIndex + 3], (RigLights::BeamDataFloats - IntensityIndex - 3) * sizeof(float)) != 0 ||
+							IsPerceptiblyOther(Now.R, Before.R) || IsPerceptiblyOther(Now.G, Before.G) || IsPerceptiblyOther(Now.B, Before.B);
 
 		if (bMoved)
 		{
@@ -144,7 +163,35 @@ namespace
 	/** Whether a head's channels are the same as before, so nothing of it needs setting. */
 	bool IsSame(const FFixtureState& A, const FFixtureState& B)
 	{
-		return A.Pan == B.Pan && A.Tilt == B.Tilt && A.Dimmer == B.Dimmer && A.Cyan == B.Cyan && A.Magenta == B.Magenta && A.Yellow == B.Yellow && A.Cto == B.Cto && A.ColorWheel == B.ColorWheel && A.Zoom == B.Zoom && A.Shutter == B.Shutter;
+		bool bIsSame = A.Pan == B.Pan && A.Tilt == B.Tilt && A.Dimmer == B.Dimmer && A.Shutter == B.Shutter && A.ShutterMode == B.ShutterMode && A.StrobeRate == B.StrobeRate && A.Cyan == B.Cyan && A.Magenta == B.Magenta && A.Yellow == B.Yellow &&
+					   A.Cto == B.Cto && A.ColorWheel == B.ColorWheel && A.Zoom == B.Zoom && A.FocusDistance == B.FocusDistance && A.Iris == B.Iris && A.LightFrost == B.LightFrost && A.HeavyFrost == B.HeavyFrost && A.RotatingGobo == B.RotatingGobo &&
+					   A.RotatingGoboAngle == B.RotatingGoboAngle && A.StaticGobo == B.StaticGobo && A.AnimationWheel == B.AnimationWheel && A.AnimationWheelSpeed == B.AnimationWheelSpeed && A.Prism == B.Prism && A.PrismAngle == B.PrismAngle &&
+					   A.FramingRotation == B.FramingRotation;
+
+		for (int32 Blade = 0; Blade < 4 && bIsSame; ++Blade)
+		{
+			bIsSame = A.Framing[Blade].Insertion == B.Framing[Blade].Insertion && A.Framing[Blade].Angle == B.Framing[Blade].Angle;
+		}
+
+		return bIsSame;
+	}
+
+	/** Whether a head's light changes with the clock while its channels hold: a strobing or pulsing shutter, or an animation wheel turning in the beam. */
+	bool RunsOnClock(const FFixtureState& State)
+	{
+		return (State.ShutterMode != EShutterMode::Steady && State.StrobeRate > 0.0) || (State.AnimationWheel > 0.0 && State.AnimationWheelSpeed != 0.0);
+	}
+
+	/** The light function atlas the rig's tiles need: a slot for each tile, as fine as a tile. Raised from the engine's 4 x 4 slots of 128 texels, never lowered. */
+	void RaiseLightFunctionAtlas()
+	{
+		for (const TPair<const TCHAR*, int32>& Setting : {TPair<const TCHAR*, int32>(TEXT("r.LightFunctionAtlas.Size"), FixtureOptics::ImageAtlasTiles), TPair<const TCHAR*, int32>(TEXT("r.LightFunctionAtlas.SlotResolution"), FixtureOptics::ImageTileTexels)})
+		{
+			if (IConsoleVariable* const Variable = IConsoleManager::Get().FindConsoleVariable(Setting.Key); Variable && Variable->GetInt() < Setting.Value)
+			{
+				Variable->Set(Setting.Value, ECVF_SetByCode);
+			}
+		}
 	}
 
 	/** Whether a rail or batten hangs as before. */
@@ -166,7 +213,7 @@ namespace
 			return;
 		}
 
-		if (Light.Intensity != static_cast<float>(PoolCandelas))
+		if (IsPerceptiblyOther(PoolCandelas, Light.Intensity))
 		{
 			Light.SetIntensity(static_cast<float>(PoolCandelas));
 		}
@@ -261,7 +308,14 @@ void UPerihelionRigLightsPart::PrepareCaches()
 	BaseTransforms.Init(FTransform::Identity, FixtureCount);
 	YokeTransforms.Init(FTransform::Identity, FixtureCount);
 	HeadTransforms.Init(FTransform::Identity, FixtureCount);
-	LensData.Init(0.0f, FixtureCount * RigLights::LensDataFloats);
+	ImageRights.Init(FVector::YAxisVector, FixtureCount);
+	TileVectors.Init(FixtureOptics::FImageVectors(InPlace, FLinearColor::Transparent), FixtureOptics::ImageCount);
+	TileKeys.Init(0, FixtureOptics::ImageCount);
+	TileUsers.Init(0, FixtureOptics::ImageCount);
+	bTileHeld.Init(false, FixtureOptics::ImageCount);
+	bTileStale.Init(false, FixtureOptics::ImageCount);
+	HeadTiles.Init(INDEX_NONE, FixtureCount);
+	ProjectedTiles.Init(INDEX_NONE, FixtureCount);
 	BeamTransforms.Init(Hidden, FixtureCount);
 	BeamData.Init(0.0f, FixtureCount * RigLights::BeamDataFloats);
 	NearestLit.Reserve(FixtureCount);
@@ -310,10 +364,18 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	}
 
 	const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
-	bool bPosesChanged = false;
-	bool bLensesChanged = false;
-	bool bBeamsMoved = false;
-	bool bBeamsRelit = false;
+	const double Seconds = FixtureOptics::DeviceSeconds(Frame);
+	const bool bDrawsImages = PrepareImages();
+	const FFixturePersonality& Profile = Personalities::Profile;
+
+	// The range of heads whose poses, beams' transforms and beams' data changed, each written as one batch.
+	FInt32Interval Turned(FixtureCount, -1);
+	FInt32Interval Moved(FixtureCount, -1);
+	FInt32Interval Relit(FixtureCount, -1);
+	const auto Widen = [](FInt32Interval& Range, const int32 Index) {
+		Range.Min = FMath::Min(Range.Min, Index);
+		Range.Max = FMath::Max(Range.Max, Index);
+	};
 
 	for (int32 Index = 0; Index < FixtureCount; ++Index)
 	{
@@ -323,7 +385,7 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		const FTrussState CarrierNow = Carrier ? *Carrier : FTrussState();
 		const bool bCarrierMoved = !IsSame(CarrierNow, LastCarriers[Index]);
 
-		if (bHasShown && !bCarrierMoved && IsSame(State, LastStates[Index]))
+		if (bHasShown && !bCarrierMoved && !RunsOnClock(State) && IsSame(State, LastStates[Index]))
 		{
 			continue;
 		}
@@ -336,57 +398,268 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 		if (bTurned)
 		{
+			// The light looks down the beam with its z axis on the gate's top, so its light function's image stands as the head's (`FixtureOptics`); its y axis is the image's right.
+			const FMatrix Axes = FRotationMatrix::MakeFromXZ(StageSpace::Direction(Pose.Beam), StageSpace::Direction(Pose.Top));
 			BaseTransforms[Index] = StageSpace::Transform(FTransform(Pose.Base, Pose.Pivot));
 			YokeTransforms[Index] = StageSpace::Transform(FTransform(Pose.Yoke, Pose.Pivot));
 			HeadTransforms[Index] = StageSpace::Transform(FTransform(Pose.Head * LensOntoAxis, Pose.Pivot));
-			Lights[Index]->SetRelativeLocationAndRotation(StageSpace::Position(Pose.Lens), StageSpace::Direction(Pose.Beam).ToOrientationQuat());
-			bPosesChanged = true;
+			ImageRights[Index] = Axes.GetUnitAxis(EAxis::Y);
+			Lights[Index]->SetRelativeLocationAndRotation(StageSpace::Position(Pose.Lens), Axes.ToQuat());
+			Widen(Turned, Index);
 		}
 
-		const RigLights::FHeadLight Light = RigLights::LightFor(State);
-		bLensesChanged |= StoreLens(TArrayView<float>(LensData).Slice(Index * RigLights::LensDataFloats, RigLights::LensDataFloats), Light);
-		const RigLights::FHeadBeam Beam = Light.bIsLit ? RigLights::BeamFor(Pose, Light) : RigLights::FHeadBeam();
+		const double Throw = RigLights::ThrowFor(Pose);
+		const double Strobe = FixtureOptics::StrobeLevel(State.ShutterMode, State.StrobeRate, Index, Seconds);
+		FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Seconds, Profile);
+		const bool bIsLit = RigLights::Output(State) >= RigLights::DarkOutput;
+		int32 Tile = INDEX_NONE;
+
+		if (bIsLit && Image.bIsShaped)
+		{
+			// The pool's defocus as a deviation (half a pillbox's radius), in shares of the field.
+			const double TanField = Image.FieldRadius * FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(State.Zoom, Profile.NarrowestZoom, Profile.WidestZoom) / 2.0));
+			const double PoolBlur = 0.5 * FMath::Tan(FMath::DegreesToRadians(FixtureOptics::DefocusDegrees(Throw, State.FocusDistance, Profile))) / TanField;
+			Tile = TakeTile(Index, FixtureOptics::ImageVectors(Image), Image, FixtureOptics::BlurMip(PoolBlur));
+			// Past the atlas's last tile the head draws the disc of its gate.
+			Image.bIsShaped = Tile != INDEX_NONE;
+		}
+		else
+		{
+			ReleaseTile(Index);
+		}
+
+		const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, Strobe, Throw);
+		const RigLights::FHeadBeam Beam = Light.bIsLit ? RigLights::BeamFor(Pose, Light, Throw) : RigLights::FHeadBeam();
 		Shine(*Lights[Index], Light, Light.bIsLit ? RigLights::PoolCandelas(Light, Beam) : 0.0);
+
+		const int32 Projected = bDrawsImages ? Tile : INDEX_NONE;
+
+		if (ProjectedTiles[Index] != Projected)
+		{
+			Lights[Index]->SetLightFunctionMaterial(Projected == INDEX_NONE ? nullptr : LightFunctions[Projected].Get());
+			ProjectedTiles[Index] = Projected;
+		}
 
 		if (Beams)
 		{
-			const TPair<bool, bool> Stored = StoreBeam(BeamTransforms[Index], TArrayView<float>(BeamData).Slice(Index * RigLights::BeamDataFloats, RigLights::BeamDataFloats), Beams->GetComponentTransform(), Light, Light.bIsLit ? &Beam : nullptr);
-			bBeamsMoved |= Stored.Key;
-			bBeamsRelit |= Stored.Value;
+			const FBeamImage BeamImage = {.Tile = Tile, .FlatShare = Light.FlatShare, .FocusMetres = State.FocusDistance, .FrostShare = Image.FrostShare, .FrostMip = FixtureOptics::BlurMip(Image.FrostBlur / Image.FieldRadius)};
+			const TPair<bool, bool> Stored =
+				StoreBeam(BeamTransforms[Index], TArrayView<float>(BeamData).Slice(Index * RigLights::BeamDataFloats, RigLights::BeamDataFloats), Beams->GetComponentTransform(), Light, Light.bIsLit ? &Beam : nullptr, ImageRights[Index], BeamImage);
+
+			if (Stored.Key)
+			{
+				Widen(Moved, Index);
+			}
+
+			if (Stored.Value)
+			{
+				Widen(Relit, Index);
+			}
 		}
 	}
 
 	bHasShown = true;
 
-	// One batch per mesh, and the heads' render state marked dirty once whether their poses, their lenses or both changed.
-	if (bPosesChanged)
+	// One batch per mesh over the range that changed, each render state marked dirty once.
+	if (Turned.IsValid())
 	{
 		for (UInstancedStaticMeshComponent* const Piece : {Bases.Get(), Yokes.Get(), Heads.Get()})
 		{
 			if (Piece)
 			{
 				const TArray<FTransform>& Transforms = Piece == Bases ? BaseTransforms : Piece == Yokes ? YokeTransforms : HeadTransforms;
-				Piece->BatchUpdateInstancesTransforms(0, Transforms, false, Piece != Heads || !bLensesChanged, true);
+				Piece->BatchUpdateInstancesTransforms(Turned.Min, MakeArrayView(Transforms).Slice(Turned.Min, Turned.Size() + 1), false, true, true);
 				Piece->UpdateBounds();
 			}
 		}
 	}
 
-	if (bLensesChanged && Heads)
+	if (Moved.IsValid() && Beams)
 	{
-		Heads->SetCustomData(0, FixtureCount - 1, LensData, true);
-	}
-
-	if (bBeamsMoved && Beams)
-	{
-		Beams->BatchUpdateInstancesTransforms(0, BeamTransforms, false, !bBeamsRelit, true);
+		Beams->BatchUpdateInstancesTransforms(Moved.Min, MakeArrayView(BeamTransforms).Slice(Moved.Min, Moved.Size() + 1), false, !Relit.IsValid(), true);
 		Beams->UpdateBounds();
 	}
 
-	if (bBeamsRelit && Beams)
+	if (Relit.IsValid() && Beams)
 	{
-		Beams->SetCustomData(0, FixtureCount - 1, BeamData, true);
+		Beams->SetCustomData(Relit.Min, Relit.Max, MakeArrayView(BeamData).Slice(Relit.Min * RigLights::BeamDataFloats, (Relit.Size() + 1) * RigLights::BeamDataFloats), true);
 	}
+
+	DrawTiles();
+}
+
+bool UPerihelionRigLightsPart::PrepareImages()
+{
+	if (Images)
+	{
+		return true;
+	}
+
+	const UWorld* const World = GetWorld();
+
+	if (bTriedImages || !World || !World->IsGameWorld() || !FApp::CanEverRender())
+	{
+		return false;
+	}
+
+	bTriedImages = true;
+	const auto Load = [](const TCHAR* Name) {
+		return LoadObject<UMaterialInterface>(nullptr, *StageAssets::ObjectPath(StageAssets::MaterialPath(Name)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	};
+	UMaterialInterface* const ImageParent = Load(FixtureOptics::ImageMaterial);
+	UMaterialInterface* const LightFunctionParent = Load(FixtureOptics::LightFunctionMaterial);
+
+	if (!ImageParent || !LightFunctionParent || !Beams)
+	{
+		UE_LOGFMT(LogPerihelionLight, Warning, "The heads draw no images: the Generator has not written {Image} and {LightFunction}.", FixtureOptics::ImageMaterial, FixtureOptics::LightFunctionMaterial);
+		return false;
+	}
+
+	// The atlas: half floats, so a filter's shares keep their steps, with mips the shaft and the pools read blurred.
+	UTextureRenderTarget2D* const Atlas = NewObject<UTextureRenderTarget2D>(this, TEXT("FixtureImages"));
+	Atlas->RenderTargetFormat = RTF_RGBA16f;
+	Atlas->ClearColor = FLinearColor::Black;
+	Atlas->bAutoGenerateMips = true;
+	Atlas->MipsSamplerFilter = TF_Trilinear;
+	Atlas->AddressX = TA_Clamp;
+	Atlas->AddressY = TA_Clamp;
+	Atlas->InitAutoFormat(FixtureOptics::ImageAtlasTiles * FixtureOptics::ImageTileTexels, FixtureOptics::ImageAtlasTiles * FixtureOptics::ImageTileTexels);
+	Atlas->UpdateResourceImmediate(true);
+	Images = Atlas;
+
+	ImageMaterials.Reset(FixtureOptics::ImageCount);
+	LightFunctions.Reset(FixtureOptics::ImageCount);
+
+	for (int32 Tile = 0; Tile < FixtureOptics::ImageCount; ++Tile)
+	{
+		ImageMaterials.Add(UMaterialInstanceDynamic::Create(ImageParent, this));
+		UMaterialInstanceDynamic* const Projection = UMaterialInstanceDynamic::Create(LightFunctionParent, this);
+		Projection->SetTextureParameterValue(FixtureOptics::ImagesParameter, Atlas);
+		Projection->SetScalarParameterValue(FixtureOptics::TileParameter, static_cast<float>(Tile));
+		LightFunctions.Add(Projection);
+	}
+
+	BeamMaterial = Beams->CreateDynamicMaterialInstance(0);
+	BeamMaterial->SetTextureParameterValue(FixtureOptics::ImagesParameter, Atlas);
+	RaiseLightFunctionAtlas();
+
+	// Every head draws its image again, now that there is an atlas to draw it into.
+	bHasShown = false;
+	bTileHeld.SetRange(0, FixtureOptics::ImageCount, false);
+	return true;
+}
+
+int32 UPerihelionRigLightsPart::TakeTile(const int32 Head, const FixtureOptics::FImageVectors& Vectors, const FixtureOptics::FHeadImage& Image, const double PoolBlur)
+{
+	const uint32 Key = FCrc::MemCrc32(Vectors.GetData(), sizeof(Vectors));
+	const auto Holds = [this, &Vectors, Key](const int32 Tile) {
+		return bTileHeld[Tile] && TileKeys[Tile] == Key && FMemory::Memcmp(TileVectors[Tile].GetData(), Vectors.GetData(), sizeof(Vectors)) == 0;
+	};
+
+	const int32 Own = HeadTiles[Head];
+
+	if (Own != INDEX_NONE && Holds(Own))
+	{
+		return Own;
+	}
+
+	ReleaseTile(Head);
+
+	// A tile that holds the image already, in use or left by heads that moved on.
+	int32 Found = INDEX_NONE;
+
+	for (int32 Tile = 0; Tile < FixtureOptics::ImageCount && Found == INDEX_NONE; ++Tile)
+	{
+		Found = Holds(Tile) ? Tile : INDEX_NONE;
+	}
+
+	if (Found == INDEX_NONE)
+	{
+		// The tile this head gave up, where no one else shows it, else the first free one that holds no image, else the first free one.
+		Found = Own != INDEX_NONE && TileUsers[Own] == 0 ? Own : INDEX_NONE;
+
+		for (int32 Pass = 0; Pass < 2 && Found == INDEX_NONE; ++Pass)
+		{
+			for (int32 Tile = 0; Tile < FixtureOptics::ImageCount && Found == INDEX_NONE; ++Tile)
+			{
+				Found = TileUsers[Tile] == 0 && (Pass == 1 || !bTileHeld[Tile]) ? Tile : INDEX_NONE;
+			}
+		}
+
+		if (Found == INDEX_NONE)
+		{
+			if (!bSaidFull)
+			{
+				UE_LOGFMT(LogPerihelionLight, Warning, "The rig shows more than {Count} images at once: the heads past them draw the disc of their gate.", FixtureOptics::ImageCount);
+				bSaidFull = true;
+			}
+
+			return INDEX_NONE;
+		}
+
+		TileVectors[Found] = Vectors;
+		TileKeys[Found] = Key;
+		bTileHeld[Found] = true;
+		bTileStale[Found] = true;
+
+		if (LightFunctions.IsValidIndex(Found))
+		{
+			UMaterialInstanceDynamic& Projection = *LightFunctions[Found];
+			Projection.SetScalarParameterValue(FixtureOptics::PoolBlurParameter, static_cast<float>(PoolBlur));
+			Projection.SetVectorParameterValue(FixtureOptics::FrostParameter, FLinearColor(static_cast<float>(Image.FrostShare), static_cast<float>(FixtureOptics::BlurMip(Image.FrostBlur / Image.FieldRadius)), 0.0f));
+			Projection.SetVectorParameterValue(FixtureOptics::EnvelopeParameter, Image.Envelope);
+		}
+	}
+
+	++TileUsers[Found];
+	HeadTiles[Head] = Found;
+	return Found;
+}
+
+void UPerihelionRigLightsPart::ReleaseTile(const int32 Head)
+{
+	if (HeadTiles[Head] != INDEX_NONE)
+	{
+		--TileUsers[HeadTiles[Head]];
+		HeadTiles[Head] = INDEX_NONE;
+	}
+}
+
+void UPerihelionRigLightsPart::DrawTiles()
+{
+	if (!Images || bTileStale.Find(true) == INDEX_NONE)
+	{
+		bTileStale.SetRange(0, FixtureOptics::ImageCount, false);
+		return;
+	}
+
+	UCanvas* Canvas = nullptr;
+	FVector2D Size;
+	FDrawToRenderTargetContext Context;
+	UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, Images, Canvas, Size, Context);
+
+	for (TConstSetBitIterator<> Stale(bTileStale); Stale; ++Stale)
+	{
+		const int32 Tile = Stale.GetIndex();
+		UMaterialInstanceDynamic& Drawn = *ImageMaterials[Tile];
+		const TConstArrayView<const TCHAR*> Names = FixtureOptics::ImageVectorNames();
+
+		for (int32 Vector = 0; Vector < Names.Num(); ++Vector)
+		{
+			Drawn.SetVectorParameterValue(Names[Vector], TileVectors[Tile][Vector]);
+		}
+
+		if (Canvas)
+		{
+			const FVector2D Corner(Tile % FixtureOptics::ImageAtlasTiles, Tile / FixtureOptics::ImageAtlasTiles);
+			Canvas->K2_DrawMaterial(&Drawn, Corner * FixtureOptics::ImageTileTexels, FVector2D(FixtureOptics::ImageTileTexels), FVector2D::ZeroVector, FVector2D::UnitVector);
+		}
+	}
+
+	UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, Context);
+	// The canvas leaves the mips as they were: the shaft and the pools read them blurred.
+	Images->UpdateResourceImmediate(false);
+	bTileStale.SetRange(0, FixtureOptics::ImageCount, false);
 }
 
 UPerihelionRigLightsPart::UPerihelionRigLightsPart()
