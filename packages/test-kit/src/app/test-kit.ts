@@ -34,6 +34,8 @@ export {
   failing,
   HANGING,
   hangingSpawner,
+  LOST,
+  lostSpawner,
   pausingSpawner,
   printing,
   printingSpawner,
@@ -46,6 +48,7 @@ export {
   standInSpawner,
   type StartedProcess,
   unspawnableSpawner,
+  UNSTARTABLE,
   withoutShell,
 } from '#src/shared/lib/scripted-processes.ts';
 

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { exitedWith, signalledExit, type StandInExit, unobservedExit } from '@microeinhundert/test-kit';
+import { exitedWith, lostSpawner, signalledExit, type StandInExit } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, Match, Option, pipe, PlatformError, Predicate, Ref, Sink, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -79,7 +79,7 @@ const unreadableStartSpawner = (stops: Ref.Ref<readonly string[]>) => {
         return spawnerOf('4242\n', exitedWith(ChildProcessSpawner.ExitCode(0))).spawn(command);
       }),
       Match.when(String.includes('lstart'), () => {
-        return spawnerOf('', unobservedExit(processFailure('Unknown', 'exitCode', new Error('ps crashed')))).spawn(command);
+        return lostSpawner.spawn(command);
       }),
       Match.orElse(() => {
         const recorded = Ref.update(stops, (scripts) => {
