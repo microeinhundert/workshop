@@ -6,7 +6,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 - **`GLOSSARY.md`** at the repo root, or
 - **`GLOSSARY-MAP.md`** at the repo root if it exists: it points at one `GLOSSARY.md` per context. Read each one relevant to the topic.
-- **`docs/adr/`**: read ADRs that touch the area you're about to work in. In multi-context repos, also check `projects/<context>/docs/adr/` for context-scoped decisions. ADR numbers are unique across the repository: a new ADR takes the next number after the highest in any `docs/adr/`.
+- **`docs/adr/`**: read ADRs that touch the area you're about to work in. In multi-context repos, also check `projects/<context>/docs/adr/` for context-scoped decisions. ADR numbers are unique across the repository: a new ADR takes the next number after the highest in any `docs/adr/`, and the `adr-numbers` Check of `npm run -s workspace:check` fails on a number two decisions take, which shows when a branch merges `main` after another session took the same number. The two decisions numbered 0028 predate the Check and keep their number, since commits, issues and pull requests cite them by it; the baseline (`workspace-checks.baseline.json`) records them.
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
