@@ -22,7 +22,7 @@ void FScreenLuminanceSpec::Define()
 		const double Indoors = ScreenLuminance::LedWall * WallLevelIndoors;
 
 		TestTrue(FString::Printf(TEXT("The wall indoors shines %.0f nits"), Indoors), Indoors >= 300.0 && Indoors <= 1000.0);
-		TestEqual(TEXT("The collection starts at the indoor level"), ShowParameters::DefaultScalar(ShowParameters::WallLevel), static_cast<float>(WallLevelIndoors));
+		TestEqual(TEXT("The collection starts at the indoor level"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::WallLevel).Default, static_cast<float>(WallLevelIndoors));
 	});
 
 	It(TEXT("rates diffused pixel tape and dots in the thousands of nits"), [this]() {

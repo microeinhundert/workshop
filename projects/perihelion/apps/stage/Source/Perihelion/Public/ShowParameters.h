@@ -65,20 +65,81 @@ namespace Perihelion::ShowParameters
 	/** The act's accent colour, linear (`FShowPalette::Secondary`). */
 	inline constexpr const TCHAR* Secondary = TEXT("Secondary");
 
-	/** The scalar fields, in the order the collection holds them. */
-	inline constexpr const TCHAR* Scalars[] = {Time, Beat, Pulse, PhraseBeat, Act, CueLevel, ScreenLook, ScreenMotif, MotifLevel, BackdropLevel, FlameLevel, FlameAge, Solo, WallLevel};
+	/** The flame age while the flames do not burn: negative, so a material tests `FlameAge >= 0` (`PerihelionFlameAgeWhenOut` in `ShowState.ush`). */
+	inline constexpr double FlameAgeWhenOut = -1.0;
+
+	/** The scalar fields, in the order the collection holds them: code names a field by its enumerator, so a misspelt one does not compile. */
+	enum class EShowScalar : uint8
+	{
+		Time,
+		Beat,
+		Pulse,
+		PhraseBeat,
+		Act,
+		CueLevel,
+		ScreenLook,
+		ScreenMotif,
+		MotifLevel,
+		BackdropLevel,
+		FlameLevel,
+		FlameAge,
+		Solo,
+		WallLevel
+	};
+
+	/** A scalar field: its enumerator, its name as the materials read it, and its value before the first frame. */
+	struct FScalarField
+	{
+		EShowScalar Field;
+		const TCHAR* Name;
+		float Default;
+	};
+
+	/** The scalar fields, each at its enumerator's place: the backdrop starts at full, the flames out and the wall at its indoor level. */
+	inline constexpr FScalarField Scalars[] = {
+		{EShowScalar::Time, Time, 0.0f},
+		{EShowScalar::Beat, Beat, 0.0f},
+		{EShowScalar::Pulse, Pulse, 0.0f},
+		{EShowScalar::PhraseBeat, PhraseBeat, 0.0f},
+		{EShowScalar::Act, Act, 0.0f},
+		{EShowScalar::CueLevel, CueLevel, 0.0f},
+		{EShowScalar::ScreenLook, ScreenLook, 0.0f},
+		{EShowScalar::ScreenMotif, ScreenMotif, 0.0f},
+		{EShowScalar::MotifLevel, MotifLevel, 0.0f},
+		{EShowScalar::BackdropLevel, BackdropLevel, 1.0f},
+		{EShowScalar::FlameLevel, FlameLevel, 0.0f},
+		{EShowScalar::FlameAge, FlameAge, static_cast<float>(FlameAgeWhenOut)},
+		{EShowScalar::Solo, Solo, 0.0f},
+		{EShowScalar::WallLevel, WallLevel, static_cast<float>(WallLevelIndoors)},
+	};
+
+	/** Whether every field of `Scalars` stands at its enumerator's place, and every enumerator has its field. */
+	constexpr bool AreScalarsInOrder()
+	{
+		for (int32 Place = 0; Place < UE_ARRAY_COUNT(Scalars); ++Place)
+		{
+			if (static_cast<int32>(Scalars[Place].Field) != Place)
+			{
+				return false;
+			}
+		}
+
+		return UE_ARRAY_COUNT(Scalars) == static_cast<int32>(EShowScalar::WallLevel) + 1;
+	}
+
+	static_assert(AreScalarsInOrder(), "Scalars holds every EShowScalar at its enumerator's place.");
+
+	/** A scalar field by its enumerator. */
+	constexpr const FScalarField& ScalarOf(const EShowScalar Field)
+	{
+		return Scalars[static_cast<int32>(Field)];
+	}
 
 	/** The scalar fields the desk sets rather than the show state: the last of `Scalars`. */
 	inline constexpr int32 DeskScalarCount = 1;
 
 	/** The vector fields, in the order the collection holds them. */
 	inline constexpr const TCHAR* Vectors[] = {Primary, Secondary};
-
-	/** The flame age while the flames do not burn: negative, so a material tests `FlameAge >= 0` (`PerihelionFlameAgeWhenOut` in `ShowState.ush`). */
-	inline constexpr double FlameAgeWhenOut = -1.0;
-
-	/** A field's value before the first frame: 1 for the backdrop level, `FlameAgeWhenOut` for the flame age, `WallLevelIndoors` for the wall's level, 0 for the others. */
-	PERIHELION_API float DefaultScalar(const TCHAR* Field);
 
 	/** The world's instance of the show's parameter collection, to find once and keep; null, with an error naming the asset, where the Generator has not written the collection. */
 	PERIHELION_API UMaterialParameterCollectionInstance* FindCollection(UWorld& World);

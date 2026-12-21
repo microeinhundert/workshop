@@ -1,6 +1,7 @@
 #include "Score.h"
 
 #include "Score/ScoreColors.h"
+#include "Score/ScoreSteps.h"
 
 namespace Perihelion::Score
 {

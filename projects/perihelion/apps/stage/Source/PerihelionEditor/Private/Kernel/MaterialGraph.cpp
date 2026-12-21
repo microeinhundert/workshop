@@ -62,7 +62,13 @@ namespace Perihelion
 		/** Every field of the show, scalars first, in `ShowParameters`' order. */
 		TArray<const TCHAR*> ShowFields()
 		{
-			TArray<const TCHAR*> Fields(ShowParameters::Scalars, UE_ARRAY_COUNT(ShowParameters::Scalars));
+			TArray<const TCHAR*> Fields;
+
+			for (const ShowParameters::FScalarField& Field : ShowParameters::Scalars)
+			{
+				Fields.Add(Field.Name);
+			}
+
 			Fields.Append(ShowParameters::Vectors, UE_ARRAY_COUNT(ShowParameters::Vectors));
 
 			return Fields;

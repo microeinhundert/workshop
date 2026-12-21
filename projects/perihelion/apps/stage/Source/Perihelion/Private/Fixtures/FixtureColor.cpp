@@ -1,0 +1,69 @@
+#include "FixtureColor.h"
+
+namespace Perihelion::FixtureColor
+{
+	namespace
+	{
+		/** The Rec. 709 luminance weights of red, green and blue. */
+		constexpr double RedWeight = 0.2126;
+		constexpr double GreenWeight = 0.7152;
+		constexpr double BlueWeight = 0.0722;
+
+		/** The share of its band a flag passes at a setting: all of it out, its leak fully in. */
+		float FlagPass(const double Flag, const double Leak)
+		{
+			return static_cast<float>(1.0 - FMath::Clamp(Flag, 0.0, 1.0) * (1.0 - Leak));
+		}
+
+		/** The filter of a wheel's slot, 0 the open slot, the wheel's slots in turn after it. */
+		FLinearColor SlotFilter(const FFixturePersonality& Personality, const int32 Slot)
+		{
+			return Slot == 0 ? FLinearColor::White : Personality.ColorWheel[Slot - 1].Transmission;
+		}
+
+		/** What a colour wheel passes at a position in slots: its slot's filter, or between two slots a split of both by the share of each in the beam. The wheel turns round, its last slot beside the open one. */
+		FLinearColor WheelPass(const FFixturePersonality& Personality, const double Position)
+		{
+			const int32 Slots = Personality.ColorWheel.Num() + 1;
+			const double Turned = FMath::Fmod(Position, static_cast<double>(Slots));
+			const double Wrapped = Turned < 0.0 ? Turned + Slots : Turned;
+			const int32 From = FMath::FloorToInt32(Wrapped) % Slots;
+			const float Into = static_cast<float>(Wrapped - FMath::FloorToDouble(Wrapped));
+
+			return FMath::Lerp(SlotFilter(Personality, From), SlotFilter(Personality, (From + 1) % Slots), Into);
+		}
+	}
+
+	FLinearColor TransmissionOf(const FFilters& Filters, const FFixturePersonality& Personality)
+	{
+		const FLinearColor Flags(FlagPass(Filters.Cyan, Personality.FlagLeak), FlagPass(Filters.Magenta, Personality.FlagLeak), FlagPass(Filters.Yellow, Personality.FlagLeak));
+		const FLinearColor Correction = FMath::Lerp(FLinearColor::White, Personality.WarmestTransmission, static_cast<float>(FMath::Clamp(Filters.Cto, 0.0, 1.0)));
+		const FLinearColor Passed = Flags * Correction * WheelPass(Personality, Filters.ColorWheel);
+
+		return FLinearColor(Passed.R, Passed.G, Passed.B, 1.0f);
+	}
+
+	double OutputOf(const FFilters& Filters, const FFixturePersonality& Personality)
+	{
+		const FLinearColor Passed = TransmissionOf(Filters, Personality);
+
+		return RedWeight * Passed.R + GreenWeight * Passed.G + BlueWeight * Passed.B;
+	}
+
+	FFilters FiltersFor(const FLinearColor& Color, const FFixturePersonality& Personality)
+	{
+		const double Brightest = FMath::Max3(Color.R, Color.G, Color.B);
+
+		if (Brightest <= 0.0)
+		{
+			return {};
+		}
+
+		// A flag passes 1 - Flag * (1 - Leak) of its band; the band wanted is its share of the brightest.
+		const auto FlagFor = [&Personality, Brightest](const float Band) {
+			return FMath::Clamp((1.0 - FMath::Max(Band, 0.0f) / Brightest) / (1.0 - Personality.FlagLeak), 0.0, 1.0);
+		};
+
+		return {.Cyan = FlagFor(Color.R), .Magenta = FlagFor(Color.G), .Yellow = FlagFor(Color.B)};
+	}
+}

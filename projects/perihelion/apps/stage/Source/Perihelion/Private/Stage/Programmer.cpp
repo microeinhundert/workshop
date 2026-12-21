@@ -4,6 +4,7 @@
 
 #include "RigLayout.h"
 #include "Score.h"
+#include "Score/ScoreSteps.h"
 #include "Stage/Mirrors.h"
 
 namespace Perihelion

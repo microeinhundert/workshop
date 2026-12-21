@@ -134,7 +134,10 @@ namespace Perihelion::RemoteControlGuard
 			return {};
 		}
 
-		/** Why a number may not stand for a numeric field: it is not finite, a fraction for an integer, outside the integer's type, outside its declared range, or declared nowhere. */
+		/**
+		 * Why a number may not stand for a numeric field: it is not finite, a fraction for an integer, outside the integer's type, outside its declared range, refused by its declaration, or declared
+		 * nowhere. A head's index within its group is bounded by `RefusalOfFixtureIndices`, which knows the group.
+		 */
 		TOptional<FString> RefusalOfNumber(const FNumericProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
 		{
 			double Number = 0.0;
@@ -168,9 +171,16 @@ namespace Perihelion::RemoteControlGuard
 				return FString::Printf(TEXT("%s has no declared range (%s), so the stage takes none of it."), *Path, *Pattern);
 			}
 
-			if (Declared->Range.IsSet() && (Number < Declared->Range->Lowest || Number > Declared->Range->Highest))
+			if (const CommandRanges::FRefused* const Refused = Declared->Bound.TryGet<CommandRanges::FRefused>())
 			{
-				return FString::Printf(TEXT("%s is %g, outside %g to %g."), *Path, Number, Declared->Range->Lowest, Declared->Range->Highest);
+				return FString::Printf(TEXT("%s is %s."), *Path, Refused->Reason);
+			}
+
+			const CommandRanges::FRange* const Range = Declared->Bound.TryGet<CommandRanges::FRange>();
+
+			if (Range && (Number < Range->Lowest || Number > Range->Highest))
+			{
+				return FString::Printf(TEXT("%s is %g, outside %g to %g."), *Path, Number, Range->Lowest, Range->Highest);
 			}
 
 			return {};
@@ -338,9 +348,12 @@ namespace Perihelion::RemoteControlGuard
 			return Held ? *Held : nullptr;
 		}
 
+		/** The framing blades of a head, as `FFixtureState::Framing` holds them. */
+		constexpr int32 FramingBladeCount = static_cast<int32>(sizeof(FFixtureState::Framing) / sizeof(FFramingBlade));
+
 		/**
-		 * Why a `SetFixtures` command may not reach the desk: an entry's index lies past the last head of its group. Checked before the field checks, so the answer names the group even where the
-		 * index is also past the largest group; an entry whose group or index is malformed is left to the field checks.
+		 * Why a `SetFixtures` command may not reach the desk: an entry lists more framing blades than a head has, or its index lies outside the heads of its group, or comes without a group to count
+		 * in and without an id that names the head. The one place that bounds a head's index (`CommandRanges::FGroupIndex`); checked after the field checks, so every group and index here is well formed.
 		 */
 		TOptional<FString> RefusalOfFixtureIndices(const FJsonObject& Parameters)
 		{
@@ -363,28 +376,47 @@ namespace Perihelion::RemoteControlGuard
 					continue;
 				}
 
+				const TSharedPtr<FJsonObject>* Channels = nullptr;
+				const TArray<TSharedPtr<FJsonValue>>* Blades = nullptr;
+
+				if ((*Fields)->TryGetObjectField(TEXT("Parameters"), Channels) && (*Channels)->TryGetArrayField(TEXT("Framing"), Blades) && Blades->Num() > FramingBladeCount)
+				{
+					return FString::Printf(TEXT("Command.Fixtures[%d].Parameters.Framing lists %d blades; a head has %d."), Entry, Blades->Num(), FramingBladeCount);
+				}
+
 				const TSharedPtr<FJsonValue> Group = HeldValueOf(**Fields, TEXT("Group"));
 				const TSharedPtr<FJsonValue> Index = HeldValueOf(**Fields, TEXT("Index"));
 				FString GroupName;
 				double Number = 0.0;
 
-				if (!Group || !Index || !Group->TryGetString(GroupName) || !Index->TryGetNumber(Number))
+				if (!Index || !Index->TryGetNumber(Number))
 				{
 					continue;
 				}
 
+				if (!Group || !Group->TryGetString(GroupName))
+				{
+					if (HeldValueOf(**Fields, TEXT("Id")))
+					{
+						continue;
+					}
+
+					return FString::Printf(TEXT("Command.Fixtures[%d].Index counts the heads of a group, so it comes with Group."), Entry);
+				}
+
+				// The field checks took the group, so it names one of the groups.
 				const int64 GroupValue = Groups->GetValueByNameString(GroupName);
-
-				if (GroupValue < 0 || GroupValue >= FixtureGroupCount)
-				{
-					continue;
-				}
-
 				const int32 Size = FixtureGroupSizes[GroupValue];
+				const FString Heads = FString::Printf(TEXT("%s, whose %d heads are 0 to %d."), *Groups->GetNameStringByValue(GroupValue), Size, Size - 1);
+
+				if (Number < 0.0)
+				{
+					return FString::Printf(TEXT("Command.Fixtures[%d].Index is %g, before the first head of %s"), Entry, Number, *Heads);
+				}
 
 				if (Number >= Size)
 				{
-					return FString::Printf(TEXT("Command.Fixtures[%d].Index is %g, past the last head of %s, whose %d heads are 0 to %d."), Entry, Number, *Groups->GetNameStringByValue(GroupValue), Size, Size - 1);
+					return FString::Printf(TEXT("Command.Fixtures[%d].Index is %g, past the last head of %s"), Entry, Number, *Heads);
 				}
 			}
 
@@ -534,14 +566,6 @@ namespace Perihelion::RemoteControlGuard
 
 	TOptional<FString> RefusalOf(const UFunction& Function, const FJsonObject& Parameters)
 	{
-		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetFixtures))
-		{
-			if (TOptional<FString> Refusal = RefusalOfFixtureIndices(Parameters))
-			{
-				return Refusal;
-			}
-		}
-
 		for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : Parameters.Values)
 		{
 			const FProperty* const Parameter = FieldOf(Function, Entry.Key);
@@ -555,6 +579,11 @@ namespace Perihelion::RemoteControlGuard
 			{
 				return Refusal;
 			}
+		}
+
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetFixtures))
+		{
+			return RefusalOfFixtureIndices(Parameters);
 		}
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetLasers))

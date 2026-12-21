@@ -345,26 +345,110 @@ namespace Perihelion
 		bool bIsSolo = false;
 	};
 
-	/** One moving head's channels, as a desk sends them. How it hangs is the rig's (`FRigFixture`), not the frame's. */
+	/** How a moving head's shutter runs. */
+	enum class EShutterMode : uint8
+	{
+		/** The shutter stands at its opening. */
+		Steady,
+		/** It flashes at the strobe rate, even flashes. */
+		Strobe,
+		/** It flashes at random intervals around the strobe rate. */
+		RandomStrobe,
+		/** It snaps open and closes slowly, at the strobe rate. */
+		PulseClose,
+		/** It opens slowly and snaps closed, at the strobe rate. */
+		PulseOpen
+	};
+
+	/** Which prism sits in a moving head's beam. */
+	enum class EPrism : uint8
+	{
+		None,
+		/** Three images around the axis. */
+		Circular,
+		/** Images in a row. */
+		Linear
+	};
+
+	/** One framing blade of a moving head. */
+	struct FFramingBlade
+	{
+		/** How far it is pushed into the beam, 0 (out) to 1 (past the centre). */
+		double Insertion = 0.0;
+
+		/** Its angle against its own edge of the gate, degrees, -30 to 30. */
+		double Angle = 0.0;
+	};
+
+	/** One moving head's channels, as a desk sends them: the targets its mechanics move to. How it hangs is the rig's (`FRigFixture`), what it is able to do its personality's (`FFixturePersonality`). */
 	struct FFixtureState
 	{
-		/** The pan, degrees about the base's axis, -180 to 180: 0 faces the audience, positive turns toward the base's +x. */
+		/** The pan, degrees about the base's axis, -270 to 270: 0 faces the audience, positive turns toward the base's +x. */
 		double Pan = 0.0;
 
 		/** The tilt, degrees from the base's axis, 0 to 180: 0 points straight out of the base (up when upright, down when hung), 90 level. */
 		double Tilt = 0.0;
 
+		/** How fast pan and tilt move to their targets, 0 to 1 of the head's fastest. */
+		double MoveSpeed = 1.0;
+
 		/** The dimmer, 0 to 1 of the head's full output. */
 		double Dimmer = 0.0;
 
-		/** The colour, linear, each channel 0 to 1. */
-		FLinearColor Color = FLinearColor::Black;
+		/** The shutter's opening, 0 (closed) to 1 (open). */
+		double Shutter = 1.0;
+
+		/** How the shutter runs. */
+		EShutterMode ShutterMode = EShutterMode::Steady;
+
+		/** The strobe rate, flashes a second, for every mode but Steady. */
+		double StrobeRate = 0.0;
+
+		/** The cyan, magenta and yellow flags, each 0 (out of the beam) to 1 (fully in). */
+		double Cyan = 0.0;
+		double Magenta = 0.0;
+		double Yellow = 0.0;
+
+		/** The colour temperature correction, 0 (the source's white) to 1 (the warmest the head reaches). */
+		double Cto = 0.0;
+
+		/** The colour wheel's position in slots: 0 is open, a whole number a filter of the personality's wheel, a fraction a split of two neighbours. */
+		double ColorWheel = 0.0;
 
 		/** The zoom: the beam's full angle, degrees. */
 		double Zoom = 6.0;
 
-		/** The shutter, 0 (closed) to 1 (open): the circuit chases run on it. */
-		double Shutter = 1.0;
+		/** The distance at which the projected image is sharp, metres. */
+		double FocusDistance = 20.0;
+
+		/** The iris, 0 (closed to its smallest) to 1 (open). */
+		double Iris = 1.0;
+
+		/** The light and the heavy frost, each 0 (out) to 1 (fully in). */
+		double LightFrost = 0.0;
+		double HeavyFrost = 0.0;
+
+		/** The rotating gobo wheel's slot, 0 open; the gobo's index angle, degrees; and its rotation, degrees a second (0 holds the index). */
+		int32 RotatingGobo = 0;
+		double RotatingGoboAngle = 0.0;
+		double RotatingGoboSpeed = 0.0;
+
+		/** The static gobo wheel's position in slots, 0 open, a fraction between two gobos; and the wheel's own rotation, slots a second. */
+		double StaticGobo = 0.0;
+		double StaticGoboSpeed = 0.0;
+
+		/** The animation wheel: how far it is in the beam, 0 to 1, and its rotation, degrees a second. */
+		double AnimationWheel = 0.0;
+		double AnimationWheelSpeed = 0.0;
+
+		/** The prism, its index angle, degrees, and its rotation, degrees a second. */
+		EPrism Prism = EPrism::None;
+		double PrismAngle = 0.0;
+		double PrismSpeed = 0.0;
+
+		/** The four framing blades, clockwise from the top as the head looks down its beam, and the whole module's rotation, degrees, -60 to 60. */
+		TStaticArray<FFramingBlade, 4> Framing;
+		double FramingRotation = 0.0;
 	};
 
 	/** Where a motorised rail or a flown batten hangs. */

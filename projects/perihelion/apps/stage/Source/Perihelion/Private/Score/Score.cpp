@@ -3,6 +3,7 @@
 #include "Score/BeamLook.h"
 #include "Score/Envelope.h"
 #include "Score/ScoreColors.h"
+#include "Score/ScoreSteps.h"
 
 namespace Perihelion::Score
 {
