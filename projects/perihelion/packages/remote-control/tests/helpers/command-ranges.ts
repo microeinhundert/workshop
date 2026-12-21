@@ -120,9 +120,10 @@ const requireCall = ({ kind }: Declaration, call: readonly string[], scope: Scop
       Match.when('ranged', () => {
         return requireRanged(paths, call, scope.resolve);
       }),
-      Match.orElse((unranged) => {
+      Match.when(Match.is('wrapped', 'group-index', 'refused'), (unranged) => {
         return Result.succeed(unrangedAt(paths, unranged));
       }),
+      Match.exhaustive,
     );
   });
 };
