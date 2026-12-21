@@ -42,8 +42,8 @@ export class ContentUnreadable extends Schema.TaggedError<
 }
 
 /**
- * The first run of the Generator left no file in `Content/` to compare with a second run's: two runs that save nothing
- * would pass as saving the same, though such a Generator is broken.
+ * The first run of the Generator, or both runs, left no file in `Content/` to compare with a second run's: two runs
+ * that save nothing would pass as saving the same, though such a Generator is broken.
  */
 export class ContentNotSaved extends Schema.TaggedError<
   ContentNotSaved,
