@@ -7,6 +7,7 @@
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
 #include "Kernel/MaterialAssetWriter.h"
+#include "Kernel/MeshAssetWriter.h"
 #include "RigLights.h"
 #include "ShowParameters.h"
 #include "StageHaze.h"
@@ -15,8 +16,14 @@ namespace Perihelion::FixtureBeamAssets
 {
 	namespace
 	{
-		/** The sides of the beam's cone: its silhouette only bounds the pixels the material integrates, so a coarse one serves. */
+		/**
+		 * The fewest sides the beam's cone is turned with: its silhouette only bounds the pixels the material integrates, so a coarse one serves. A tolerance of 0.0085 of the cone's unit radius
+		 * gives at least this many (`FPlanModel::SidesFor`); the rim is sized for this count, so any finer cone holds the true one too.
+		 */
 		constexpr int32 BeamSides = 24;
+
+		/** How far the cone's facets may stray from the true cone, as a share of its radius: about `BeamSides` sides. */
+		constexpr double BeamTolerance = 0.0085;
 
 		/**
 		 * The light the haze scatters out of the beam toward the camera, nits (`StageBeamInScattering`). The view ray runs from the camera through the pixel to the first opaque surface, whose
@@ -67,8 +74,8 @@ namespace Perihelion::FixtureBeamAssets
 			const double Rim = 1.0 / FMath::Cos(UE_DOUBLE_PI / BeamSides);
 			const FVector2D Profile[] = {{0.0, 0.0}, {Rim, 1.0}, {0.0, 1.0}};
 
-			FPlanModel Model = FPlanModel::ForStructure();
-			Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, Profile, 0, BeamSides);
+			FPlanModel Model({.Tolerance = BeamTolerance, .LeastEdgeRadius = 0.003, .SegmentLength = 0.5});
+			Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, Profile, 0);
 			Model.Reshape([](UE::Geometry::FDynamicMesh3& Editable) {
 				Editable.ReverseOrientation(true);
 			});

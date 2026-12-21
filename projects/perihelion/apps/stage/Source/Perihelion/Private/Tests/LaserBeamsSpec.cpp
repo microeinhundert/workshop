@@ -49,7 +49,7 @@ static double FromHallSurface(const FVector& Point)
 
 	if (bOverDeck)
 	{
-		Nearest = FMath::Min(Nearest, FMath::Abs(Point.Y - PlatformHeight));
+		Nearest = FMath::Min(Nearest, FMath::Abs(Point.Y - DeckTop));
 	}
 
 	return Nearest;
@@ -91,7 +91,7 @@ void FLaserBeamsSpec::Define()
 		});
 
 		It(TEXT("meets the stage deck from above it, and the floor beyond it"), [this]() {
-			TestNearlyEqual(TEXT("onto the deck, m"), LaserBeams::ReachInHall(FVector(0.0, 5.0, -6.0), FVector(0.0, -1.0, 0.0)), 5.0 - VenueLayout::PlatformHeight, Millimetre);
+			TestNearlyEqual(TEXT("onto the deck, m"), LaserBeams::ReachInHall(FVector(0.0, 5.0, -6.0), FVector(0.0, -1.0, 0.0)), 5.0 - VenueLayout::DeckTop, Millimetre);
 			TestNearlyEqual(TEXT("onto the floor, m"), LaserBeams::ReachInHall(FVector(0.0, 5.0, 20.0), FVector(0.0, -1.0, 0.0)), 5.0, Millimetre);
 		});
 	});

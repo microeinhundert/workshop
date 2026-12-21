@@ -63,7 +63,7 @@ namespace Perihelion::LaserBeams
 		}
 
 		// The stage platform's deck, for a beam leaving above it.
-		if (const TOptional<double> Deck = ToPlane(Origin.Y, Direction.Y, PlatformHeight))
+		if (const TOptional<double> Deck = ToPlane(Origin.Y, Direction.Y, DeckTop))
 		{
 			const FVector Hit = Origin + *Deck * Direction;
 

@@ -4,6 +4,7 @@
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
 #include "Kernel/MaterialAssetWriter.h"
+#include "Kernel/MeshAssetWriter.h"
 #include "LaserBeams.h"
 #include "ShowParameters.h"
 #include "StageHaze.h"
