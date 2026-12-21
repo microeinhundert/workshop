@@ -1,6 +1,6 @@
 import { Array, Effect, FileSystem, Path } from 'effect';
 
-import { CaptureIncomplete } from '#src/shared/model/stage-failures.ts';
+import { CaptureIncomplete } from '#src/shared/model/capture-failures.ts';
 
 /**
  * Removes the files of an earlier capture under the same names, so that what the next capture leaves is its own.

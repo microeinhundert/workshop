@@ -1,20 +1,9 @@
-import { Array, Effect, Function, Match, Option, Result, Schema, String } from 'effect';
+import { Effect, Function, Match, Option, Result, Schema } from 'effect';
 
+import { Refusal } from '#src/shared/api/refusal-wire.ts';
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
 import type { RemoteControlPort, RemoteRequest, RemoteResponse } from '#src/shared/model/remote-control.ts';
 import { COMMAND_PARAMETER, STAGE_OBJECT_PATH, type StageFunction } from '#src/shared/model/stage-object.ts';
-
-/**
- * The body Remote Control refuses a request with: its reason.
- */
-const Refusal = Schema.Struct({
-  errorMessage: Schema.String,
-});
-
-/**
- * The body Remote Control refuses a request with.
- */
-type Refusal = typeof Refusal.Type;
 
 /**
  * Reads a refusal's body.
@@ -36,29 +25,15 @@ const refusalIn = (body: Option.Option<Schema.Json>) => {
 };
 
 /**
- * The field of a command a refusal names, the path from `Command` its reason starts with, as the stage's guard words
- * every refusal of a field (`Command.Fixtures[0].Parameters.Pan is 400, outside -270 to 270.`). The stage is to write
- * the field as a key of its own beside the reason (#2443); until it does, the reason's sentence is the one place.
- */
-const refusedField = ({ errorMessage }: Refusal) => {
-  const field = Array.headNonEmpty(String.split(errorMessage, ' '));
-
-  if (field === COMMAND_PARAMETER || String.startsWith(field, `${COMMAND_PARAMETER}.`)) {
-    return Option.some(field);
-  }
-
-  return Option.none();
-};
-
-/**
- * The failure of a refusal: `RemoteCommandRefused` naming the field where the stage's guard refused one (403), and
- * `RemoteCallRefused` with the status and Remote Control's reason otherwise.
+ * The failure of a refusal: `RemoteCommandRefused` naming the field where the stage's guard refused one (403, with the
+ * field as its own key), and `RemoteCallRefused` with the status and Remote Control's reason otherwise. The field is
+ * read from its key alone, never from the reason's words, so a reworded reason cannot change it.
  */
 const refusalOf = (what: string, status: number, body: Option.Option<Schema.Json>) => {
   const refusal = refusalIn(body);
   const reason = refusal.errorMessage;
 
-  return Option.filter(refusedField(refusal), () => {
+  return Option.filter(Option.fromUndefinedOr(refusal.field), () => {
     return status === 403;
   }).pipe(
     Option.match({

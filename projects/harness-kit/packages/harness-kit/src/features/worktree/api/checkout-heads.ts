@@ -50,7 +50,7 @@ const headOf = Effect.fnUntraced(function* (root: string) {
  * The git directory of the checkout at `root` and the common one of its repository, absolute; they differ exactly for a
  * linked worktree, and the folder above the common directory (`<main>/.git`) is the main checkout.
  */
-const directoriesOf = Effect.fnUntraced(function* (root: string) {
+export const directoriesOf = Effect.fnUntraced(function* (root: string) {
   const lines = yield* gitLines(root, ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir']);
 
   return Option.flatMap(lines, (directories) => {

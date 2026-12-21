@@ -248,7 +248,9 @@ A WebSocket client of `127.0.0.1:30020` subscribes to the stage's state with `{"
 
 ## The client
 
-`@microeinhundert/perihelion-remote-control` ([`packages/remote-control/`](../packages/remote-control/README.md)) is the typed client of these functions, and `npm run unreal:remote -- <command>` in `apps/stage/` its command line (`-- <command> --help` lists a command's flags, one for each field above). The client checks every value against the ranges above before it sends anything and fails with `RemoteCommandInvalid` where one is outside, and it turns the guard's 403 to a command into `RemoteCommandRefused`, with the field's path and the reason. A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define) and fails where a schema of the client takes another range, so the two change together. As the guard allows, the client reads only `Seconds`, `View` and `ControlSource` and writes no property.
+`@microeinhundert/perihelion-remote-control` ([`packages/remote-control/`](../packages/remote-control/README.md)) is the typed client of these functions, and `npm run unreal:remote -- <command>` in `apps/stage/` its command line (`-- <command> --help` lists a command's flags, one for each field above). The client checks every value against the ranges above before it sends anything and fails with `RemoteCommandInvalid` where one is outside, and it turns the guard's 403 to a command into `RemoteCommandRefused`, with the field's path from the answer's `field` key and the reason.
+
+A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define) and fails where a schema of the client takes another range, and another reads the keys the guard writes into a refusal (`BodyOf` in `RemoteControlGuard.cpp`) and fails where the client's refusal has others, so the two change together. As the guard allows, the client reads only `Seconds`, `View` and `ControlSource` and writes no property.
 
 ## Command line
 
