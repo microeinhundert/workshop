@@ -1,10 +1,63 @@
-import { Duration, Effect, Layer, Option, String } from 'effect';
-import { HttpClient, HttpClientRequest } from 'effect/http';
+import { Duration, Effect, Layer, Number, Option, Predicate, String } from 'effect';
+import { FetchHttpClient, HttpClient, type HttpClientError, HttpClientRequest, type HttpClientResponse } from 'effect/http';
 
 import { answerBody } from '#src/shared/api/remote-answer.ts';
 import { unreachableAt } from '#src/shared/api/remote-unreachable.ts';
+import { RemoteCallRefused } from '#src/shared/model/remote-control-failures.ts';
 import { RemoteControl, type RemoteRequest } from '#src/shared/model/remote-control.ts';
 import { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint } from '#src/shared/model/remote-endpoint.ts';
+
+/**
+ * The `fetch` options of every request to Remote Control: a redirect is handed back as the answer, never followed, so
+ * a command's body cannot be carried to another host by whatever answers on the stage's port. `"manual"`, not
+ * `"error"`: a redirect `fetch` refuses fails as a bare transport error that cannot be told from a port nothing listens
+ * on, while one handed back fails below with its status and target.
+ */
+const NO_REDIRECTS: globalThis.RequestInit = {
+  redirect: 'manual',
+};
+
+/**
+ * Whether an answer is a redirect: a 3xx status, or the status 0 a browser gives a redirect it hands back unread
+ * (`opaqueredirect`).
+ */
+const isRedirect: Predicate.Predicate<HttpClientResponse.HttpClientResponse> = ({ status }) => {
+  return (
+    status === 0 ||
+    Number.between(status, {
+      maximum: 399,
+      minimum: 300,
+    })
+  );
+};
+
+/**
+ * The failure of an answer that redirects: `RemoteCallRefused` with its status and the target it names.
+ */
+const redirected = (response: HttpClientResponse.HttpClientResponse) => {
+  const target = Option.match(Option.fromUndefinedOr(response.headers.location), {
+    onNone: () => {
+      return `${response.status}`;
+    },
+    onSome: (location) => {
+      return `${response.status} to ${location}`;
+    },
+  });
+
+  return RemoteCallRefused.make({
+    message: `Remote Control answered ${response.request.method} ${response.request.url} with a redirect (${target}), which the client never follows.`,
+    status: response.status,
+  });
+};
+
+/**
+ * The HTTP client of the context as every request to Remote Control goes through it: a redirect is never followed, by
+ * `fetch` (whose options it sets on each request, over any the context gives) or by any other client, and fails with
+ * `RemoteCallRefused`.
+ */
+const withoutRedirects = (httpClient: HttpClient.HttpClient) => {
+  return httpClient.pipe(HttpClient.transformResponse(Effect.provideService(FetchHttpClient.RequestInit, NO_REDIRECTS)), HttpClient.filterOrFail(Predicate.not(isRedirect), redirected));
+};
 
 /**
  * The HTTP request for a request to Remote Control: its verb on the route below the server's address, with the body
@@ -26,9 +79,10 @@ const httpRequest = (origin: string, request: RemoteRequest) => {
 
 /**
  * Sends a request through the HTTP client to the origin and reads its answer, failing with `RemoteControlUnreachable`
- * where the server is out of reach or answers nothing in time.
+ * where the server is out of reach or answers nothing in time, and with the client's own `RemoteCallRefused` where it
+ * redirects.
  */
-const sendThrough = (httpClient: HttpClient.HttpClient, endpoint: RemoteEndpoint) => {
+const sendThrough = (httpClient: HttpClient.HttpClient.With<HttpClientError.HttpClientError | RemoteCallRefused>, endpoint: RemoteEndpoint) => {
   const unreachable = unreachableAt(endpoint.host, endpoint.httpPort);
   const origin = `http://${endpoint.host}:${endpoint.httpPort}`;
 
@@ -64,7 +118,7 @@ const makeHttpRemoteControl = Effect.fnUntraced(function* (endpoint: RemoteEndpo
   const httpClient = yield* HttpClient.HttpClient;
 
   return RemoteControl.of({
-    send: sendThrough(httpClient, endpoint),
+    send: sendThrough(withoutRedirects(httpClient), endpoint),
   });
 });
 

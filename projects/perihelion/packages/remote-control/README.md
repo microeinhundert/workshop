@@ -46,7 +46,7 @@ The stage plays like a lighting desk: playback plays the built-in Score from the
 | `release({ channels })`                      | Releases the channels listed, or every channel where none is, so playback plays them again.                                                    |
 | `state`                                      | Reads the transport, the tempo, beat and Act, the View, and where each channel's values come from (`playback` or `programmer`).                |
 | `stateChanges`                               | A `Stream` of the state, the latest at once and then at most ten a second while it changes; one subscription per connection (WebSocket).       |
-| `readProperty(property)`                     | Reads one property of the stage actor, `Seconds`, `View` or `ControlSource`, the three the stage lets a client read.                           |
+| `readProperty(property)`                     | Reads one property of the stage actor, `Seconds`, `View` or `ControlSource`, typed as `state` holds it (`'floor'`, `'programmer'`).            |
 | `info`                                       | Lists the routes Remote Control serves.                                                                                                        |
 
 A head's channels are its position (`pan`, `tilt`, `moveSpeed`), its light (`dimmer`, `shutter`, `shutterMode`, `strobeRate`), its colour (`color` as a shorthand, or `cyan`, `magenta`, `yellow`, `cto` and `colorWheel`), its beam (`zoom`, `focusDistance`, `iris`, `lightFrost`, `heavyFrost`), its gobos (`rotatingGobo`, `rotatingGoboAngle`, `rotatingGoboSpeed`, `staticGobo`, `staticGoboSpeed`, `animationWheel`, `animationWheelSpeed`), its prism (`prism`, `prismAngle`, `prismSpeed`) and its four framing blades (`framing`, each with `insertion` and `angle`, and `framingRotation`). The Rig's ten groups hold 498 heads (`FIXTURE_GROUP_SIZES`), the last 114 on the gap columns; an `id` wins over a `group`, and an `index` needs a `group` (or an `id`) and stays below the group's size.
@@ -58,7 +58,7 @@ Each operation fails with one of:
 - `RemoteControlUnreachable`: nothing answered at `127.0.0.1:30010` (or `30020`) within ten seconds, or the WebSocket connection closed. Start the stage with `npm run unreal:game`.
 - `RemoteCommandInvalid`: a value was out of range (a moment past 90 seconds, a dimmer of 2), or an entry named its heads or projectors in a way the stage would not read as written (an `index` past its group, a laser `index` beside a `bank`); nothing was sent.
 - `RemoteCommandRefused`: the stage's guard answered 403 to a command, naming the field (`field`, such as `Command.Fixtures[1].Index`) and its reason (`message`); a stage built from other C++ than the client knows can still refuse what the client checked.
-- `RemoteCallRefused`: Remote Control answered any other status than 200, such as 400 for a function the stage actor does not have, or 403 to a read or call the guard does not allow; its message carries the status and Unreal's reason.
+- `RemoteCallRefused`: Remote Control answered any other status than 200, such as 400 for a function the stage actor does not have, or 403 to a read or call the guard does not allow; its message carries the status and Unreal's reason. A redirect is never followed, whatever HTTP client the context gives, so a command cannot be carried to another host: it fails the same way, naming its status and target.
 - `RemoteAnswerUnreadable`: the answer, or a pushed state, was not the JSON the operation expects.
 
 ## Limits

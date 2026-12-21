@@ -1,6 +1,6 @@
 import { Context, type Effect, type Option, type Schema } from 'effect';
 
-import type { RemoteAnswerUnreadable, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
+import type { RemoteAnswerUnreadable, RemoteCallRefused, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
 
 /**
  * One request to a route of Remote Control (`/remote/object/call`, `/remote/info`, …): its verb, its path and, for a
@@ -26,9 +26,10 @@ export interface RemoteResponse {
 export interface RemoteControlPort {
   /**
    * Sends a request and waits for its answer. Fails with `RemoteControlUnreachable` where the server is out of reach or
-   * answers nothing in time, and with `RemoteAnswerUnreadable` where its answer is no JSON.
+   * answers nothing in time, with `RemoteAnswerUnreadable` where its answer is no JSON, and with `RemoteCallRefused`
+   * where it answers with a redirect, which is never followed.
    */
-  readonly send: (request: RemoteRequest) => Effect.Effect<RemoteResponse, RemoteAnswerUnreadable | RemoteControlUnreachable>;
+  readonly send: (request: RemoteRequest) => Effect.Effect<RemoteResponse, RemoteAnswerUnreadable | RemoteCallRefused | RemoteControlUnreachable>;
 }
 
 /**

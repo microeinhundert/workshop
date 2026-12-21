@@ -2,6 +2,7 @@ import { Effect, type Option, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
+import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { contentDigests } from '#src/shared/api/content-digests.ts';
 import { runEngine } from '#src/shared/api/engine-process.ts';
 import { readEngineResult } from '#src/shared/api/engine-result.ts';
@@ -78,8 +79,7 @@ const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags
 export const generateCommand = Command.make(
   'generate',
   {
-    only: Flag.String('only').pipe(
-      Flag.withSchema(GeneratorSteps),
+    only: schemaFlag(Flag.String, 'only', GeneratorSteps).pipe(
       Flag.optional,
       Flag.withMetavar('Step,Step'),
       Flag.withDescription('Run only these steps of the Generator, by name and joined by commas: ShowCollection, Textures, Materials, Meshes, Crowd, Map or a step a package registers'),

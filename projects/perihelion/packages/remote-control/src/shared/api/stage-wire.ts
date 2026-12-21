@@ -53,7 +53,7 @@ export const UnrealView = Schema.Literals(['Floor', 'InCrowd', 'Crane', 'Booth',
 /**
  * `EPerihelionControlSource` by the names Remote Control reads and writes.
  */
-const WireControlSource = Schema.Literals(['Playback', 'Programmer']).transform(ControlSource.literals);
+export const WireControlSource = Schema.Literals(['Playback', 'Programmer']).transform(ControlSource.literals);
 
 /**
  * `EPerihelionLaserCue` by the names Remote Control reads and writes, the lasers' look under an answer Cue.
