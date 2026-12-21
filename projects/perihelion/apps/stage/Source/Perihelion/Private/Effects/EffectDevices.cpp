@@ -254,7 +254,7 @@ namespace Perihelion::EffectDevices
 
 		for (int32 Jet = 0; Jet < JetCount; ++Jet)
 		{
-			const bool bIsInBlast = (BlastJets & (1 << Jet)) != 0;
+			const bool bIsInBlast = (BlastJets & (1u << Jet)) != 0u;
 			Devices.Co2Jets[Jet] = FCo2JetState{.bIsArmed = bIsInBlast && Cues.Jets.bIsRunning, .Shot = bIsInBlast ? ShotOf(Cues.Jets, BlastSeconds) : FDeviceShot()};
 		}
 

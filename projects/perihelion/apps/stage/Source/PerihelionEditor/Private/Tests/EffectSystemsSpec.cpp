@@ -47,6 +47,30 @@ static TArray<UNiagaraSystem*> Systems()
 	return Loaded;
 }
 
+/** A system's lightweight emitter of a name, or none. */
+static const UNiagaraStatelessEmitter* EmitterOf(const UNiagaraSystem& System, const TCHAR* Name)
+{
+	const FNiagaraEmitterHandle* const Handle = System.GetEmitterHandles().FindByPredicate([Name](const FNiagaraEmitterHandle& Candidate) {
+		return Candidate.GetName() == Name;
+	});
+
+	return Handle ? Handle->GetStatelessEmitter() : nullptr;
+}
+
+/** An emitter's first module of a class, or none. */
+template <typename TModule> static const TModule* ModuleOf(const UNiagaraStatelessEmitter& Emitter)
+{
+	for (const UNiagaraStatelessModule* const Module : Emitter.GetModules())
+	{
+		if (const TModule* const Found = Cast<TModule>(Module))
+		{
+			return Found;
+		}
+	}
+
+	return nullptr;
+}
+
 END_DEFINE_SPEC(FEffectSystemsSpec)
 
 void FEffectSystemsSpec::Define()
@@ -108,22 +132,14 @@ void FEffectSystemsSpec::Define()
 			return;
 		}
 
-		const FNiagaraEmitterHandle* const Handle = System->GetEmitterHandles().FindByPredicate([](const FNiagaraEmitterHandle& Candidate) {
-			return Candidate.GetName() == TEXT("Granules");
-		});
-		const UNiagaraStatelessEmitter* const Granules = Handle ? Handle->GetStatelessEmitter() : nullptr;
+		const UNiagaraStatelessEmitter* const Granules = EmitterOf(*System, TEXT("Granules"));
 		if (!TestNotNull(TEXT("the fountain's granules"), Granules))
 		{
 			return;
 		}
 
-		const UNiagaraStatelessModule_InitializeParticle* Initial = nullptr;
-		const UNiagaraStatelessModule_ScaleSpriteSizeBySpeed* Streak = nullptr;
-		for (const UNiagaraStatelessModule* const Module : Granules->GetModules())
-		{
-			Initial = Initial ? Initial : Cast<UNiagaraStatelessModule_InitializeParticle>(Module);
-			Streak = Streak ? Streak : Cast<UNiagaraStatelessModule_ScaleSpriteSizeBySpeed>(Module);
-		}
+		const UNiagaraStatelessModule_InitializeParticle* const Initial = ModuleOf<UNiagaraStatelessModule_InitializeParticle>(*Granules);
+		const UNiagaraStatelessModule_ScaleSpriteSizeBySpeed* const Streak = ModuleOf<UNiagaraStatelessModule_ScaleSpriteSizeBySpeed>(*Granules);
 		if (!TestNotNull(TEXT("the granules' size"), Initial) || !TestNotNull(TEXT("the granules' streak"), Streak))
 		{
 			return;

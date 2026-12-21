@@ -117,7 +117,7 @@ namespace Perihelion
 		 * Calls `Found` for every GUID a value of a property holds, through structs, arrays and the values of maps (a map's or a set's keys are left alone, since changing them would unhash
 		 * them), and `Referenced` for every object it points at.
 		 */
-		void VisitGuids(const FProperty& Property, void* const Value, const FString& Where, const TFunctionRef<void(const FString&, FGuid&)> Found, const TFunctionRef<void(UObject*)> Referenced)
+		void VisitGuids(const FProperty& Property, void* const Value, const FString& Where, const TFunctionRef<void(const FString&, FGuid&)>& Found, const TFunctionRef<void(UObject*)>& Referenced)
 		{
 			if (const FStructProperty* const Struct = CastField<FStructProperty>(&Property))
 			{
@@ -161,7 +161,7 @@ namespace Perihelion
 		}
 
 		/** `VisitGuids` over every property of an object. */
-		void VisitGuids(UObject& Object, const FString& Where, const TFunctionRef<void(const FString&, FGuid&)> Found, const TFunctionRef<void(UObject*)> Referenced)
+		void VisitGuids(UObject& Object, const FString& Where, const TFunctionRef<void(const FString&, FGuid&)>& Found, const TFunctionRef<void(UObject*)>& Referenced)
 		{
 			for (TFieldIterator<FProperty> Field(Object.GetClass()); Field; ++Field)
 			{
@@ -240,6 +240,28 @@ namespace Perihelion
 				}
 			}
 		}
+
+		/**
+		 * A Niagara system draws a GUID at random for each emitter handle, script version, graph node, pin and variable as it is made, and hashes them into the keys of its compiled data, so a
+		 * step stabilises a system before compiling it. Each handle's id derives from the system's path and the handle's name, and its id name follows its id, as Niagara names it.
+		 */
+		void StabiliseNiagaraSystem(UNiagaraSystem& System)
+		{
+			TMap<FGuid, FGuid> HandleIds;
+
+			for (const FNiagaraEmitterHandle& Handle : System.GetEmitterHandles())
+			{
+				HandleIds.Add(Handle.GetId(), FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/%s"), *System.GetPathName(), *Handle.GetName().ToString())));
+			}
+
+			StabiliseGuidsWithin(System, MoveTemp(HandleIds));
+			const FNameProperty* const IdNameField = CastFieldChecked<FNameProperty>(FNiagaraEmitterHandle::StaticStruct()->FindPropertyByName(TEXT("IdName")));
+
+			for (FNiagaraEmitterHandle& Handle : System.GetEmitterHandles())
+			{
+				IdNameField->SetPropertyValue_InContainer(&Handle, FName(*Handle.GetId().ToString()));
+			}
+		}
 	}
 
 	FGeneratorContext::FGeneratorContext() = default;
@@ -286,24 +308,9 @@ namespace Perihelion
 			Instance->ParameterStateId = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/ParameterStateId"), *Instance->GetPathName()));
 		}
 
-		// A Niagara system draws a GUID at random for each emitter handle, script version, graph node, pin and variable as it is made, and hashes them into the keys of its compiled data, so a step
-		// stabilises a system before compiling it. Each handle's id derives from the system's path and the handle's name, and its id name follows its id, as Niagara names it.
 		if (UNiagaraSystem* const System = Cast<UNiagaraSystem>(&Asset))
 		{
-			TMap<FGuid, FGuid> HandleIds;
-
-			for (const FNiagaraEmitterHandle& Handle : System->GetEmitterHandles())
-			{
-				HandleIds.Add(Handle.GetId(), StableGuid(FString::Printf(TEXT("%s/%s"), *System->GetPathName(), *Handle.GetName().ToString())));
-			}
-
-			StabiliseGuidsWithin(*System, MoveTemp(HandleIds));
-			const FNameProperty* const IdNameField = CastFieldChecked<FNameProperty>(FNiagaraEmitterHandle::StaticStruct()->FindPropertyByName(TEXT("IdName")));
-
-			for (FNiagaraEmitterHandle& Handle : System->GetEmitterHandles())
-			{
-				IdNameField->SetPropertyValue_InContainer(&Handle, FName(*Handle.GetId().ToString()));
-			}
+			StabiliseNiagaraSystem(*System);
 		}
 
 		if (const UWorld* const World = Cast<UWorld>(&Asset))
