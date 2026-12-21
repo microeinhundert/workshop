@@ -7,6 +7,7 @@
 #include "StageAssets.h"
 #include "StageSpace.h"
 #include "Tests/MeshFacts.h"
+#include "Tests/NameLists.h"
 #include "Venue/VenueMeshes.h"
 #include "Venue/VenueModels.h"
 #include "VenueLayout.h"
@@ -68,7 +69,7 @@ void FVenueMeshesSpec::Define()
 		});
 
 		It(TEXT("draws its chords and verticals in machined trim and its bracing in the coated body"), [this]() {
-			TestEqual(TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::TrussMesh({.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand})),
+			NameLists::TestSameNames(*this, TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::TrussMesh({.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand})),
 				TArray<FName>{FName(StageAssets::FinishMaterial(EFinish::CoatedBody)), FName(StageAssets::FinishMaterial(EFinish::MachinedTrim))});
 		});
 
@@ -121,13 +122,13 @@ void FVenueMeshesSpec::Define()
 		});
 
 		It(TEXT("draws the floor, walls, ceiling and black trim with their own materials"), [this]() {
-			TestEqual(TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::HallMesh), TArray<FName>{StageAssets::FloorMaterial, StageAssets::WallMaterial, StageAssets::CeilingMaterial, StageAssets::BlackMaterial});
+			NameLists::TestSameNames(*this, TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::HallMesh), TArray<FName>{StageAssets::FloorMaterial, StageAssets::WallMaterial, StageAssets::CeilingMaterial, StageAssets::BlackMaterial});
 		});
 	});
 
 	Describe(TEXT("Platform"), [this]() {
 		It(TEXT("draws its panels' tops as the deck, its lip's nosing as rubber and the rest black"), [this]() {
-			TestEqual(TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::PlatformMesh), TArray<FName>{StageAssets::BlackMaterial, StageAssets::DeckMaterial, StageAssets::RubberMaterial});
+			NameLists::TestSameNames(*this, TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::PlatformMesh), TArray<FName>{StageAssets::BlackMaterial, StageAssets::DeckMaterial, StageAssets::RubberMaterial});
 		});
 
 		It(TEXT("lays the deck's top 1.47 m above the floor, out to the apron's edge"), [this]() {
@@ -186,9 +187,9 @@ void FVenueMeshesSpec::Define()
 		It(TEXT("draws the screens with their own materials, one slot each, named as the materials"), [this]() {
 			const TArray<FPlanMesh> Catalogue = VenueMeshes::Catalogue();
 
-			TestEqual(TEXT("Screens"), SlotNamesOf(Catalogue, StageAssets::ScreensMesh), TArray<FName>{StageAssets::LedMaterial, StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CanopyMaterial});
-			TestEqual(TEXT("Rail screen"), SlotNamesOf(Catalogue, StageAssets::RailScreenMesh), TArray<FName>{StageAssets::LedMaterial});
-			TestEqual(TEXT("Batten screens"), SlotNamesOf(Catalogue, StageAssets::BattenScreenMesh), TArray<FName>{StageAssets::LedMaterial});
+			NameLists::TestSameNames(*this, TEXT("Screens"), SlotNamesOf(Catalogue, StageAssets::ScreensMesh), TArray<FName>{StageAssets::LedMaterial, StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CanopyMaterial});
+			NameLists::TestSameNames(*this, TEXT("Rail screen"), SlotNamesOf(Catalogue, StageAssets::RailScreenMesh), TArray<FName>{StageAssets::LedMaterial});
+			NameLists::TestSameNames(*this, TEXT("Batten screens"), SlotNamesOf(Catalogue, StageAssets::BattenScreenMesh), TArray<FName>{StageAssets::LedMaterial});
 		});
 
 		It(TEXT("names every mesh once"), [this]() {

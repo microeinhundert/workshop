@@ -93,7 +93,7 @@ namespace Perihelion::PerformerLayout
 	/** The jog wheel's radius, metres: where a hand nudges its rim. */
 	PERIHELION_API double JogRadius(int32 Player);
 
-	/** The top of a channel fader's cap, plan metres, for a channel of the console from -2 (stage left) to 2. */
+	/** The top of a channel fader's cap, plan metres, for a channel of the console from -2 (house left) to 2 (house right). */
 	PERIHELION_API FVector ChannelFader(int32 Channel);
 
 	/** The top of the crossfader's cap, plan metres. */

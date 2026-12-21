@@ -33,14 +33,14 @@ describe('Stage remote reads', () => {
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('GetState', {})]);
       assert.deepStrictEqual(result, {
         act: 0,
-        beat: 6.619482650756836,
+        beat: 6.551899979909261,
         controlSource: 'playback',
         fixturesSource: 'playback',
         isPlaying: true,
         lasersSource: 'playback',
         pitch: 0,
         rate: 1,
-        seconds: 3.1028824925422667,
+        seconds: 3.071203115582466,
         showSource: 'playback',
         tempo: 128,
         trussesSource: 'playback',
@@ -98,17 +98,16 @@ describe('Stage remote reads', () => {
     });
   });
 
-  it.effect('fails with RemoteCommandRefused naming the field the stage’s guard gives as its own key where it refuses a field of the command with 403', () => {
+  it.effect('fails with RemoteCommandRefused naming the field the stage’s guard gives as its own key where it refuses a field of the command with 403, as the documented session refused one', () => {
     return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+
       const { result } = yield* againstRemote(
         (stageRemote) => {
           return Effect.result(stageRemote.nextAct);
         },
         () => {
-          return answered(403, {
-            errorMessage: 'Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
-            field: 'Command.Fixtures[1].Index',
-          });
+          return answered(403, session.fixtureIndexRefused);
         },
       );
 
@@ -122,12 +121,12 @@ describe('Stage remote reads', () => {
     });
   });
 
-  it.effect('takes the field from its key alone, never from the reason’s words: a 403 without the key, as the session before the key quotes one, refuses no field', () => {
+  it.effect('takes the field from its key alone, never from the reason’s words: a 403 without the key, as the stage answered before it wrote the key, refuses no field', () => {
     return Effect.gen(function* () {
-      const session = yield* sessionQuotes;
-
       const { result } = yield* againstRemote(nextActResult, () => {
-        return answered(403, session.fixtureIndexRefused);
+        return answered(403, {
+          errorMessage: 'Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+        });
       });
 
       const reworded = yield* againstRemote(nextActResult, () => {

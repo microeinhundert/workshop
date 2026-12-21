@@ -5,6 +5,7 @@
 #include "Logging/StructuredLog.h"
 #include "ProfilingDebugging/CsvProfiler.h"
 
+#include "Bench/Alternation.h"
 #include "Bench/PartTiming.h"
 
 CSV_DEFINE_CATEGORY(PerihelionBench, true);
@@ -12,26 +13,20 @@ CSV_DEFINE_CATEGORY(PerihelionParts, true);
 
 namespace
 {
-	/** The run of variants under way: its steps, the seconds each holds and the step it is at. */
+	/** The run of variants under way: its variants, the rounds, the step it is at, its world and the console variables' values before the first variant. */
 	struct FAlternation
 	{
 		TArray<FString> Variants;
 		int32 Rounds = 0;
 		int32 Step = 0;
 		TWeakObjectPtr<UWorld> World;
+		Perihelion::Alternation::FStartingValues Start;
 	};
 
-	/** Runs one variant's commands (several joined by `&`) and marks the frame in the CSV profile. */
+	/** Runs one variant's commands (several joined by `&`) from the values the run began with, and marks the frame in the CSV profile. */
 	void RunVariant(FAlternation& Alternation, const int32 Variant)
 	{
-		UWorld* const World = Alternation.World.Get();
-		TArray<FString> Commands;
-		Alternation.Variants[Variant].ParseIntoArray(Commands, TEXT("&"));
-
-		for (const FString& Command : Commands)
-		{
-			GEngine->Exec(World, *Command.TrimStartAndEnd());
-		}
+		Perihelion::Alternation::Run(Alternation.Variants[Variant], Alternation.Start, Alternation.World.Get());
 
 		CSV_EVENT(PerihelionBench, TEXT("Variant %d"), Variant);
 		UE_LOGFMT(LogConsoleResponse, Display, "Perihelion.Alternate: variant {Variant} ({Commands}) in round {Round}.", Variant, Alternation.Variants[Variant], Alternation.Step / Alternation.Variants.Num());
@@ -58,6 +53,7 @@ namespace
 
 			TArray<FString> Rest(Arguments.GetData() + 2, Arguments.Num() - 2);
 			FString::Join(Rest, TEXT(" ")).ParseIntoArray(Alternation->Variants, TEXT("|"));
+			Alternation->Start = Perihelion::Alternation::FStartingValues::Of(Alternation->Variants);
 
 			RunVariant(*Alternation, 0);
 
@@ -66,6 +62,7 @@ namespace
 
 				if (Alternation->Step >= Alternation->Rounds * Alternation->Variants.Num())
 				{
+					Alternation->Start.Restore();
 					GEngine->Exec(Alternation->World.Get(), TEXT("csvprofile stop"));
 					FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Alternation](float) {
 						GEngine->Exec(Alternation->World.Get(), TEXT("quit"));

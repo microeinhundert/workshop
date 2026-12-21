@@ -32,9 +32,15 @@ class PERIHELION_API UPerihelionStagePart : public USceneComponent
 public:
 	/**
 	 * Builds the part anew: removes the pieces the last build made, then runs `Build`. The stage calls it from its construction (`OnConstruction`), which runs when the map's Generator spawns the
-	 * stage and again whenever the editor reconstructs it, and the map saves what it built, so a cooked game, which runs no construction, loads the pieces as built.
+	 * stage and again whenever the editor reconstructs it, and the map saves what it built; a game, which runs no construction, calls it again as the part begins play (`BeginPlay`).
 	 */
 	void Assemble();
+
+	/**
+	 * Builds the part again where the map loaded it: a game runs no construction, so the part would otherwise show the pieces it built when the Generator saved the map, however its code changed
+	 * since. What the Generator writes (meshes, materials, textures, the crowd) still needs `npm run unreal:generate`.
+	 */
+	virtual void BeginPlay() override;
 
 	/**
 	 * Shows a frame of the show: moves, aims, colours and dims what the part built. The stage calls it at most once a tick, and only with a frame that differs from the last it handed over, so a

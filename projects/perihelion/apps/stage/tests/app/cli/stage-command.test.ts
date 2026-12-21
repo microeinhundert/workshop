@@ -25,7 +25,7 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(lines, [
         'xcodebuild -license check',
         'xcrun --sdk macosx metal --version',
-        `${path.join(engine, 'Engine/Build/BatchFiles/Mac/Build.sh')} PerihelionEditor Mac Development -Project=${path.join(project, 'Perihelion.uproject')} -WaitMutex`,
+        `${path.join(engine, 'Engine/Build/BatchFiles/Mac/Build.sh')} PerihelionEditor Mac Development -Project=${path.join(project, 'Perihelion.uproject')} -WaitMutex -UBADisableRemote`,
       ]);
     });
   });

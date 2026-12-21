@@ -18,6 +18,10 @@ _Avoid_: Port source, spec
 The drawing every design measurement is written in: metres, across the **Stage** toward the audience's right, up, and toward the audience, from the centre line at the hall floor, 16.9 m downstage of the LED wall.
 _Avoid_: Original's space, three.js axes, world (for this frame)
 
+**House left**, **House right**:
+The two sides of the **Stage** as the audience sees them: house left is the audience's left, negative x in the **Stage plan**; house right the audience's right, positive x. The performers facing the audience see them the other way round: house left is their right, called stage right in a theatre, and house right their left, stage left.
+_Avoid_: Stage left and stage right (for the audience's sides), left and right alone
+
 **Design sheet**:
 The written record of the design: every measurement, count, colour and motion read from the **Design reference**, in the **Stage plan**, each with where in the **Original** it was read.
 _Avoid_: Inventory, golden values

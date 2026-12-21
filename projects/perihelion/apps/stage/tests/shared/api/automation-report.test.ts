@@ -26,7 +26,7 @@ layer(NodeServices.layer)('Automation report files', (it) => {
         succeededWithWarnings: 0,
         tests: [
           {
-            fullTestPath: 'Perihelion.StageSpace.Position.keeps stage right of the audience at +Y',
+            fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
             state: 'Success',
           },
           {
