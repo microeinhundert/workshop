@@ -3,10 +3,10 @@
 #include "Containers/Array.h"
 #include "Containers/StringView.h"
 #include "Containers/UnrealString.h"
-#include "Misc/Optional.h"
+#include "Misc/TVariant.h"
 
 /**
- * The range of every number the stage's Remote Control functions take, in one table: Remote Control's guard refuses a call with a number outside its field's range, and the desk takes what the
+ * The bounds of every number the stage's Remote Control functions take, in one table: Remote Control's guard refuses a call with a number outside its field's bounds, and the desk takes what the
  * guard let through as it is. A field is named by the pattern of its path, the function, its parameter and the fields down to it, an array's entries as `[]`:
  * `SetFixtures.Command.Fixtures[].Parameters.Pan`.
  */
@@ -22,14 +22,31 @@ namespace Perihelion::CommandRanges
 		double Highest = 0.0;
 	};
 
+	/** The bound of a field any finite number suits, which the desk wraps (a moment into the loop, a turn into a circle). */
+	struct FWrapped
+	{
+	};
+
+	/** The bound of a head's index within the group its entry names: 0 to the group's size less one, which the guard checks beside the entry's group, the one place that knows it. */
+	struct FGroupIndex
+	{
+	};
+
+	/** The bound of a field a command carries that the stage takes no number for, with the reason the guard answers. */
+	struct FRefused
+	{
+		/** Why the field takes no number, after the field's path in the answer: `is a flown batten's: …`. */
+		const TCHAR* Reason = TEXT("");
+	};
+
 	/** What the table declares for a field. */
 	struct FDeclared
 	{
 		/** The pattern of the field's path. */
 		FString Pattern;
 
-		/** The field's range; unset for a field any finite number suits, which the desk wraps (a moment into the loop, a turn into a circle). */
-		TOptional<FRange> Range;
+		/** The field's bound. */
+		TVariant<FRange, FWrapped, FGroupIndex, FRefused> Bound;
 	};
 
 	/** What the table declares for the field of a pattern; none for a field it does not declare, which the guard refuses as undeclared. */

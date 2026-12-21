@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Fixtures/RigMechanics.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionLasers.h"
 #include "PerihelionRelease.h"
@@ -52,10 +53,15 @@ namespace Perihelion
 		/** Jumps to 1.25 s into the next act. */
 		void NextAct();
 
-		/** Advances by a span of the world's time, seconds: the transport moves on by it times the rate, at most `LongestStepSeconds`. */
+		/**
+		 * Advances by a span of the world's time, seconds, at most `LongestStepSeconds`: the transport moves on by it times the rate, and the heads' mechanics with the show while it plays at a rate
+		 * above 0, with the world's time otherwise, in whole steps of `MechanicsStepSeconds`.
+		 */
 		void Advance(double WorldSeconds);
 
-		/** A count that changes whenever what the desk shows may have changed: with every command and every advance that moves the transport. An unchanged count means an unchanged `Frame`. */
+		/**
+		 * A count that changes whenever what the desk shows may have changed: with every command and every advance that moves the transport or a head. An unchanged count means an unchanged `Frame`.
+		 */
 		uint64 Revision() const;
 
 		/** The transport's moment, seconds, from 0 up to the score's 90. */
@@ -64,8 +70,11 @@ namespace Perihelion
 		/** The View, with the watcher's turn, tilt and zoom. */
 		const FPerihelionViewCommand& View() const;
 
-		/** What the stage shows now: the score's frame at the transport's moment, for the View's set, with the programmer over it. */
+		/** What the stage shows now: the score's frame at the transport's moment, for the View's set, with the programmer over it, and every head where its mechanics have it. */
 		FShowFrame Frame() const;
+
+		/** What the desk asks of the stage now: `Frame` with every head's targets, before its mechanics. */
+		FShowFrame Targets() const;
 
 		/** What the stage reports of itself, computing the show's state. */
 		FPerihelionStageState State() const;
@@ -73,12 +82,45 @@ namespace Perihelion
 		/** What the stage reports of itself while it shows a frame of this desk, so a tick that has the frame computes nothing again. */
 		FPerihelionStageState StateOf(const FShowFrame& Shown) const;
 
+		/** How long one step of the heads' mechanics lasts, seconds: the targets are sampled at this rate, as a desk sends DMX. */
+		static constexpr double MechanicsStepSeconds = 1.0 / 44.0;
+
+		/** How long a jump's heads run up to the moment, seconds, from where they rest at the moment this long before it. */
+		static constexpr double PreRollSeconds = 4.0;
+
+		/** Sets up the desk at the score's start, its heads at rest on their targets there. */
+		FDesk();
+
 	private:
-		/** The show state the stage plays now: the score's at the transport's moment, its tempo times the rate, with the programmer's fields over it. */
-		FShowState ShowState() const;
+		/** The show state the stage plays at a moment: the score's, its tempo times the rate, with the programmer's fields over it. */
+		FShowState ShowStateAt(double Seconds) const;
+
+		/** The heads' targets at a moment: what playback and the programmer ask of them. */
+		void TargetHeadsAt(double Seconds, TArrayView<FFixtureState> Targets) const;
+
+		/** Whether the show's moment moves with the mechanics' time: playing at a rate above 0. */
+		bool IsShowMoving() const;
+
+		/** Commits the heads' motion up to now and takes the targets as they stand, so a programmed value moves from where a head is. */
+		void Retarget();
+
+		/** Lands the heads at the transport's moment as playing up to it would: settled at the moment `PreRollSeconds` before, then run up to it. */
+		void PreRoll();
 
 		/** The transport. */
 		FPerihelionTransport Transport;
+
+		/** Where the heads really are. */
+		FRigMechanics Heads;
+
+		/** The heads' targets over the current step of the mechanics, sampled at its start; allocated once. */
+		TArray<FFixtureState> HeadTargets;
+
+		/** The mechanics' time since the current step started, seconds, under `MechanicsStepSeconds`. */
+		double SinceStep = 0.0;
+
+		/** Whether any head was moving or short of its target at the last step. */
+		bool bAreHeadsMoving = false;
 
 		/** The View. */
 		FPerihelionViewCommand ViewCommand;

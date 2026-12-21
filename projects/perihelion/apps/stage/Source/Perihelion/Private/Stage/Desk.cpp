@@ -25,11 +25,30 @@ namespace Perihelion
 		}
 	}
 
+	FDesk::FDesk()
+	{
+		HeadTargets.SetNum(FixtureCount);
+		TargetHeadsAt(Transport.Seconds, HeadTargets);
+		Heads.Settle(HeadTargets);
+	}
+
 	void FDesk::SetTransport(const FPerihelionTransport& Command)
 	{
-		Transport.Seconds = Wrapped(Command.Seconds);
+		const double Seconds = Wrapped(Command.Seconds);
+		const bool bIsJump = Seconds != Transport.Seconds;
+		Transport.Seconds = Seconds;
 		Transport.bIsPlaying = Command.bIsPlaying;
 		Transport.Rate = Command.Rate;
+
+		if (bIsJump)
+		{
+			PreRoll();
+		}
+		else
+		{
+			Retarget();
+		}
+
 		++Changes;
 	}
 
@@ -43,24 +62,28 @@ namespace Perihelion
 			}
 		}
 
+		Retarget();
 		++Changes;
 	}
 
 	void FDesk::SetShow(const FPerihelionShowParameters& Command)
 	{
 		Programmer.Program(Command);
+		Retarget();
 		++Changes;
 	}
 
 	void FDesk::SetFixtures(const FPerihelionFixtures& Command)
 	{
 		Programmer.Program(Command);
+		Retarget();
 		++Changes;
 	}
 
 	void FDesk::SetTrusses(const FPerihelionTrusses& Command)
 	{
 		Programmer.Program(Command);
+		Retarget();
 		++Changes;
 	}
 
@@ -74,6 +97,8 @@ namespace Perihelion
 	{
 		ViewCommand = Command;
 		ViewCommand.Yaw = FRotator::NormalizeAxis(Command.Yaw);
+		// The solo view's set has its own heads' looks.
+		Retarget();
 		++Changes;
 	}
 
@@ -82,16 +107,34 @@ namespace Perihelion
 		const int32 CurrentAct = FMath::FloorToInt32(Transport.Seconds / ActSeconds);
 
 		Transport.Seconds = Wrapped((CurrentAct + 1) * ActSeconds + NextActEntrySeconds);
+		PreRoll();
 		++Changes;
 	}
 
 	void FDesk::Advance(const double WorldSeconds)
 	{
-		const double Step = FMath::Min(WorldSeconds, LongestStepSeconds) * Transport.Rate;
+		const double World = FMath::Clamp(WorldSeconds, 0.0, LongestStepSeconds);
+		const bool bIsShowMoving = IsShowMoving();
+		const bool bWereHeadsMoving = bAreHeadsMoving;
 
-		if (Transport.bIsPlaying && Step > 0.0)
+		if (bIsShowMoving && World > 0.0)
 		{
-			Transport.Seconds = Wrapped(Transport.Seconds + Step);
+			Transport.Seconds = Wrapped(Transport.Seconds + World * Transport.Rate);
+			++Changes;
+		}
+
+		// The mechanics run in whole steps, each to the targets sampled at its start, so a moment's heads do not depend on the frames that led to it.
+		SinceStep += bIsShowMoving ? World * Transport.Rate : World;
+
+		while (SinceStep >= MechanicsStepSeconds)
+		{
+			bAreHeadsMoving = Heads.Run(HeadTargets, MechanicsStepSeconds);
+			SinceStep -= MechanicsStepSeconds;
+			TargetHeadsAt(bIsShowMoving ? Wrapped(Transport.Seconds - SinceStep) : Transport.Seconds, HeadTargets);
+		}
+
+		if (!bIsShowMoving && World > 0.0 && (bWereHeadsMoving || bAreHeadsMoving))
+		{
 			++Changes;
 		}
 	}
@@ -111,15 +154,30 @@ namespace Perihelion
 		return ViewCommand;
 	}
 
+	FShowFrame FDesk::Targets() const
+	{
+		return Programmer.FrameOver(ShowStateAt(Transport.Seconds));
+	}
+
 	FShowFrame FDesk::Frame() const
 	{
-		return Programmer.FrameOver(ShowState());
+		FShowFrame Shown = Targets();
+
+		// The heads move to the targets of the mechanics' current step, sampled at its start.
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			Shown.Fixtures[Id] = HeadTargets[Id];
+		}
+
+		Heads.Show(MakeArrayView(Shown.Fixtures.GetData(), FixtureCount), SinceStep);
+
+		return Shown;
 	}
 
 	FPerihelionStageState FDesk::State() const
 	{
 		FShowFrame Shown;
-		Shown.Show = ShowState();
+		Shown.Show = ShowStateAt(Transport.Seconds);
 
 		return StateOf(Shown);
 	}
@@ -152,11 +210,53 @@ namespace Perihelion
 		return State;
 	}
 
-	FShowState FDesk::ShowState() const
+	FShowState FDesk::ShowStateAt(const double Seconds) const
 	{
-		FShowState Playback = Score::StateAt(Transport.Seconds, ViewCommand.View == EPerihelionView::Solo);
+		FShowState Playback = Score::StateAt(Seconds, ViewCommand.View == EPerihelionView::Solo);
 		Playback.Clock.Tempo = Score::Tempo * Transport.Rate;
 
 		return Programmer.StateOver(Playback);
+	}
+
+	void FDesk::TargetHeadsAt(const double Seconds, const TArrayView<FFixtureState> Targets) const
+	{
+		const FShowFrame Asked = Programmer.FrameOver(ShowStateAt(Seconds));
+
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			Targets[Id] = Asked.Fixtures[Id];
+		}
+	}
+
+	bool FDesk::IsShowMoving() const
+	{
+		return Transport.bIsPlaying && Transport.Rate > 0.0;
+	}
+
+	void FDesk::Retarget()
+	{
+		Heads.Run(HeadTargets, SinceStep);
+		SinceStep = 0.0;
+		TargetHeadsAt(Transport.Seconds, HeadTargets);
+		// A run of no time moves nothing and says whether any head has somewhere to go.
+		bAreHeadsMoving = Heads.Run(HeadTargets, 0.0);
+	}
+
+	void FDesk::PreRoll()
+	{
+		constexpr int32 Steps = static_cast<int32>(PreRollSeconds / MechanicsStepSeconds + 0.5);
+		const double Start = Transport.Seconds - Steps * MechanicsStepSeconds;
+
+		TargetHeadsAt(Wrapped(Start), HeadTargets);
+		Heads.Settle(HeadTargets);
+
+		for (int32 Step = 1; Step <= Steps; ++Step)
+		{
+			Heads.Run(HeadTargets, MechanicsStepSeconds);
+			TargetHeadsAt(Step == Steps ? Transport.Seconds : Wrapped(Start + Step * MechanicsStepSeconds), HeadTargets);
+		}
+
+		SinceStep = 0.0;
+		bAreHeadsMoving = Heads.Run(HeadTargets, 0.0);
 	}
 }

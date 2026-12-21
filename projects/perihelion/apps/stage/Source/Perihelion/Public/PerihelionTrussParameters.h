@@ -21,7 +21,7 @@ struct PERIHELION_API FPerihelionTrussParameters
 	UPROPERTY()
 	TOptional<double> Tilt;
 
-	/** How far a flown batten has travelled down toward the audience, 0 (flown out) to 1 (at its low trim); a rail ignores it. */
+	/** How far a flown batten has travelled down toward the audience, 0 (flown out) to 1 (at its low trim); Remote Control refuses it for a rail, which travels nowhere. */
 	UPROPERTY()
 	TOptional<double> Travel;
 };

@@ -113,6 +113,11 @@ describe('Plan point', () => {
       up: 0,
     });
 
-    assertFailure(Result.mapError(encoded, Schema.isSchemaError), true);
+    assertFailure(
+      Result.mapError(encoded, ({ message }) => {
+        return message;
+      }),
+      'Encoding is not supported',
+    );
   });
 });

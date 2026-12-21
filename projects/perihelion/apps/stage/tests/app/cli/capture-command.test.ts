@@ -118,8 +118,8 @@ layer(NodeServices.layer, {
       const pointFailure = yield* Effect.flip(Effect.fromResult(point.result));
       const lensFailure = yield* Effect.flip(Effect.fromResult(lens.result));
 
-      assert.match(Array.join(refusalsOf(pointFailure), '\n'), /^InvalidValue: .*--camera/su);
-      assert.match(Array.join(refusalsOf(lensFailure), '\n'), /^InvalidValue: .*--focal-length/su);
+      assert.match(Array.join(refusalsOf(pointFailure), '\n'), /^InvalidValue: .*--camera/u);
+      assert.match(Array.join(refusalsOf(lensFailure), '\n'), /^InvalidValue: .*--focal-length/u);
       assert.deepStrictEqual([...point.lines, ...lens.lines], []);
     });
   });
@@ -181,7 +181,7 @@ layer(NodeServices.layer, {
       const refusals = refusalsOf(failure);
 
       assert.lengthOf(refusals, 1);
-      assert.match(Array.join(refusals, '\n'), /^InvalidValue: .*A capture name holds only letters, digits, _, \. and -/su);
+      assert.match(Array.join(refusals, '\n'), /^InvalidValue: .*A capture name holds only letters, digits, _, \. and -/u);
       assert.deepStrictEqual(lines, []);
     });
   });

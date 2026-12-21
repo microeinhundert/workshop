@@ -103,23 +103,46 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 ### SetFixtures
 
-`Command`: `FPerihelionFixtures`, `{"Fixtures": [entry, …]}`. Entries apply in order; a later entry wins where two name the same Fixture. An `Index` past its group's last Fixture is refused with the group and its size (`Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.`). An entry names Fixtures by `Id`, or by `Group` and `Index`, or a whole `Group` without `Index`, and carries the `Parameters` to program:
+`Command`: `FPerihelionFixtures`, `{"Fixtures": [entry, …]}`. Entries apply in order; a later entry wins where two name the same Fixture. An `Index` outside its group's Fixtures is refused with the group and its size (`Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.`, `… is -1, before the first head of Apron, …`), and an `Index` without `Group` or `Id` counts nothing and is refused (`Command.Fixtures[1].Index counts the heads of a group, so it comes with Group.`). An entry names Fixtures by `Id`, or by `Group` and `Index`, or a whole `Group` without `Index`, and carries the `Parameters` to program:
 
 | Entry field  | Type   | Range                                                                         |
 | ------------ | ------ | ----------------------------------------------------------------------------- |
 | `Id`         | int    | 0 to 497, the place in `RigLayout::Fixtures()`; wins over `Group` and `Index` |
 | `Group`      | enum   | `EPerihelionFixtureGroup` (`EFixtureGroup`), below                            |
-| `Index`      | int    | from 0 to the group's size less one (the table below)                         |
+| `Index`      | int    | from 0 to the group's size less one (the table below); comes with `Group`     |
 | `Parameters` | object | `FPerihelionFixtureParameters` (`FFixtureState`), below                       |
 
-| Parameter | Type   | Range and unit                                                                                                        |
-| --------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
-| `Pan`     | number | degrees about the base's axis, −180 to 180: 0 faces the audience, positive turns toward the base's +x                 |
-| `Tilt`    | number | degrees from the base's axis, 0 to 180: 0 points straight out of the base (up when upright, down when hung), 90 level |
-| `Dimmer`  | number | 0 (dark) to 1                                                                                                         |
-| `Color`   | colour | linear RGB                                                                                                            |
-| `Zoom`    | number | the beam's full angle, degrees, 0 to 90                                                                               |
-| `Shutter` | number | 0 (closed) to 1 (open)                                                                                                |
+The parameters are a moving head's channels, the targets its mechanics move to: a head turns, fades, zooms and changes wheel at its personality's speeds (`FixturePersonality.h`, the Robe FORTE's class), so a programmed value moves from where the head is, and the stage draws where the head really is. A value outside the head's reach is refused by its range below; a tilt past 135° is taken and the head stops at 135°, as the real unit does.
+
+| Parameter             | Type   | Range and unit                                                                                                                               |
+| --------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Pan`                 | number | degrees about the base's axis, −270 to 270: 0 faces the audience, positive turns toward the base's +x; the head takes the shorter way there  |
+| `Tilt`                | number | degrees from the base's axis, 0 to 180: 0 points straight out of the base (up when upright, down when hung), 90 level; the head stops at 135 |
+| `MoveSpeed`           | number | how fast pan and tilt move, 0 to 1 of the head's fastest                                                                                     |
+| `Dimmer`              | number | 0 (dark) to 1                                                                                                                                |
+| `Shutter`             | number | 0 (closed) to 1 (open)                                                                                                                       |
+| `ShutterMode`         | enum   | `EPerihelionShutterMode`: `Steady`, `Strobe`, `RandomStrobe`, `PulseClose`, `PulseOpen`                                                      |
+| `StrobeRate`          | number | flashes a second, 0 to 20                                                                                                                    |
+| `Cyan`                | number | the cyan flag, 0 (out) to 1 (fully in); `Magenta` and `Yellow` alike                                                                         |
+| `Color`               | colour | a desk's shorthand for the flags: linear RGB, each 0 to 1, held as the flags that make its hue and saturation; a flag set beside it wins     |
+| `Cto`                 | number | the colour correction, 0 (6,700 K) to 1 (3,000 K)                                                                                            |
+| `ColorWheel`          | number | slots, 0 (open) to 5: red, blue, light red, green, deep blue; a fraction splits two neighbours                                               |
+| `Zoom`                | number | the beam's full angle, degrees, 5 to 55                                                                                                      |
+| `FocusDistance`       | number | where the image is sharp, metres, 2 to 100                                                                                                   |
+| `Iris`                | number | 0 (closed to its smallest) to 1 (open)                                                                                                       |
+| `LightFrost`          | number | the 1° frost, 0 (out) to 1; `HeavyFrost`, the 5° frost, alike                                                                                |
+| `RotatingGobo`        | int    | the rotating wheel's slot, 0 (open) to 6                                                                                                     |
+| `RotatingGoboAngle`   | number | the gobo's index, degrees, any finite number                                                                                                 |
+| `RotatingGoboSpeed`   | number | the gobo's rotation, degrees a second, −600 to 600; 0 holds the index                                                                        |
+| `StaticGobo`          | number | the second wheel's slot, 0 (open) to 6, a fraction between two gobos                                                                         |
+| `StaticGoboSpeed`     | number | the second wheel's own rotation, slots a second, −10 to 10                                                                                   |
+| `AnimationWheel`      | number | how far the animation wheel is in the beam, 0 to 1                                                                                           |
+| `AnimationWheelSpeed` | number | its rotation, degrees a second, −360 to 360                                                                                                  |
+| `Prism`               | enum   | `EPerihelionPrism`: `None`, `Circular`, `Linear`                                                                                             |
+| `PrismAngle`          | number | the prism's index, degrees, any finite number                                                                                                |
+| `PrismSpeed`          | number | its rotation, degrees a second, −600 to 600                                                                                                  |
+| `Framing`             | list   | at most 4 blades, the first the top, clockwise: each `{"Insertion": {"Insertion": 0 to 1}, "Angle": {"Angle": −30 to 30}}`                   |
+| `FramingRotation`     | number | the framing module's rotation, degrees, −60 to 60                                                                                            |
 
 | `Group`       | Fixtures                                                                                                                                         | Ids        |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
@@ -138,11 +161,11 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 `Command`: `FPerihelionTrusses`, `{"Rails": [entry, …], "Flown": [entry, …]}`, each entry `{"Index": i, "Parameters": {…}}`: a Rail 0 to 6 from the audience's left, a Flown batten 0 to 19 in `RigLayout::FlownBattens()` order; an index outside the range is refused. The Fixtures a truss carries move with it.
 
-| Parameter | Type   | Range and unit                                                                                             |
-| --------- | ------ | ---------------------------------------------------------------------------------------------------------- |
-| `Height`  | number | the centre's height above the hall floor, metres, 0 to 30                                                  |
-| `Tilt`    | number | degrees about the stage plan's z axis, −45 to 45: positive raises the end on the audience's right          |
-| `Travel`  | number | how far a Flown batten has come down toward the audience, 0 (flown out) to 1 (low trim); a Rail ignores it |
+| Parameter | Type   | Range and unit                                                                                                                                                                                                                                |
+| --------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Height`  | number | the centre's height above the hall floor, metres, 0 to 30                                                                                                                                                                                     |
+| `Tilt`    | number | degrees about the stage plan's z axis, −45 to 45: positive raises the end on the audience's right                                                                                                                                             |
+| `Travel`  | number | how far a Flown batten has come down toward the audience, 0 (flown out) to 1 (low trim); refused for a Rail, which travels nowhere (`Command.Rails[0].Parameters.Travel is a flown batten's: a rail stands on the deck and travels nowhere.`) |
 
 ### SetLasers
 

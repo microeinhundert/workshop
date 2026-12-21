@@ -28,6 +28,20 @@ describe('Resolution', () => {
     assert.deepStrictEqual(encode(QHD), Option.some('2560x1440'));
   });
 
+  it('reads a side written with leading zeros as its number', () => {
+    assert.deepStrictEqual(
+      decode('0010x0020'),
+      Option.some({
+        height: 20,
+        width: 10,
+      }),
+    );
+  });
+
+  it('refuses a side beyond the safe integers, which the template refuses after the check', () => {
+    assertNone(decode('99999999999999999x1080'));
+  });
+
   it.each([
     {
       text: '2560',

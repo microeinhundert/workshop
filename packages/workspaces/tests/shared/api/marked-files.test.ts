@@ -23,9 +23,11 @@ const FILES: FileTree = {
 
 /**
  * The file system whose listing cannot tell what an entry is, as some file systems answer: every entry is `Unknown`.
+ * The kit's `listingUnknown` of `@microeinhundert/test-kit` is out of this `config` package's reach; built with
+ * `FileSystem.make` as it is, so `glob` and the other derived methods list through the changed listing too.
  */
-const listingUnknown = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
-  return {
+const listingUnknown = (fileSystem: FileSystem.FileSystem) => {
+  return FileSystem.make({
     ...fileSystem,
     readDirectoryEntries: (folder) => {
       return fileSystem.readDirectoryEntries(folder).pipe(
@@ -39,7 +41,7 @@ const listingUnknown = (fileSystem: FileSystem.FileSystem): FileSystem.FileSyste
         ),
       );
     },
-  };
+  });
 };
 
 layer(NodeServices.layer)('markedFiles', (it) => {

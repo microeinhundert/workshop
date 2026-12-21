@@ -6,6 +6,8 @@
 #include "Engine/World.h"
 
 #include "FixtureAim.h"
+#include "FixtureColor.h"
+#include "FixturePersonality.h"
 #include "LaserBeams.h"
 #include "LensLight.h"
 #include "PerihelionStage.h"
@@ -57,7 +59,10 @@ static Perihelion::FFixtureState Head(const double Dimmer, const double Shutter,
 	State.Dimmer = Dimmer;
 	State.Shutter = Shutter;
 	State.Zoom = Zoom;
-	State.Color = FLinearColor(0.2f, 0.5f, 1.0f);
+	const Perihelion::FixtureColor::FFilters Flags = Perihelion::FixtureColor::FiltersFor(FLinearColor(0.2f, 0.5f, 1.0f), Perihelion::Personalities::Profile);
+	State.Cyan = Flags.Cyan;
+	State.Magenta = Flags.Magenta;
+	State.Yellow = Flags.Yellow;
 	return State;
 }
 

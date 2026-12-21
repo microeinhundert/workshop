@@ -29,6 +29,15 @@ describe('Content digests', () => {
     );
   });
 
+  it('requireSameContent refuses two runs that both saved no file, which would pass as the same though neither saved anything', () => {
+    assertFailure(
+      requireSameContent(HashMap.empty(), HashMap.empty()),
+      ContentNotSaved.make({
+        message: "Neither run of the Generator saved a file of Content/ (ADR 0034): two runs that save nothing would pass as two that save the same, so read the runs' logs for why they saved nothing.",
+      }),
+    );
+  });
+
   it('requireSameContent passes two runs that saved the same bytes', () => {
     const run = HashMap.make(['Maps/Stage.umap', 'd1']);
 

@@ -26,12 +26,6 @@ namespace Perihelion::Score
 	/** The length of the score before it loops, seconds: 192 beats. */
 	inline constexpr double LoopSeconds = 90.0;
 
-	/** The twelve answer cues, one per phrase. */
-	PERIHELION_API TConstArrayView<FAnswerCue> AnswerCues();
-
-	/** The clock at a show time; any time is taken into the 90 s loop. */
-	PERIHELION_API FShowClock ClockAt(double Seconds);
-
 	/** The show's state at a time of the score; a solo show has the solo set's palette and no cue or effects. */
 	PERIHELION_API FShowState StateAt(double Seconds, bool bIsSolo);
 
@@ -40,19 +34,4 @@ namespace Perihelion::Score
 
 	/** The whole frame at a time of the score: `FrameFrom(StateAt(Seconds, bIsSolo))`. */
 	PERIHELION_API FShowFrame FrameAt(double Seconds, bool bIsSolo);
-
-	/** A rail's height and tilt at a beat. */
-	PERIHELION_API FTrussState RailAt(double Beat, const FRail& Rail);
-
-	/** A flown batten's height, tilt and travel at a beat. */
-	PERIHELION_API FTrussState FlownAt(double Beat, const FFlownBatten& Batten);
-
-	/** A head's channels for a show state, on its carrier as it hangs now (nullptr for a fixed head). */
-	PERIHELION_API FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* Carrier);
-
-	/** A laser projector's look for a show state. */
-	PERIHELION_API FLaserState LaserAt(const FShowState& State, const FLaserProjector& Projector);
-
-	/** One beam of a projector's fan for its look, `Beam` from 0 to `Projector.Beams - 1`. */
-	PERIHELION_API FLaserBeam LaserBeamAt(const FLaserState& Laser, const FLaserProjector& Projector, int32 Beam);
 }
