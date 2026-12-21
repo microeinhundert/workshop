@@ -30,6 +30,28 @@ describe('Automation report', () => {
     assertSuccess(requireTestsPassed(PASSED), 2);
   });
 
+  it('requireTestsPassed counts a run of one test in the singular', () => {
+    const report: AutomationReport = {
+      ...PASSED,
+      failed: 1,
+      succeeded: 0,
+      succeededWithWarnings: 0,
+      tests: [
+        {
+          fullTestPath: 'Perihelion.StageSpace.Position.keeps stage right of the audience at +Y',
+          state: 'Fail',
+        },
+      ],
+    };
+
+    assertFailure(
+      requireTestsPassed(report),
+      AutomationTestsFailed.make({
+        message: '1 of 1 Automation test did not pass: Perihelion.StageSpace.Position.keeps stage right of the audience at +Y (Fail).',
+      }),
+    );
+  });
+
   it('requireTestsPassed fails naming each test that failed, with the count that passed', () => {
     const report: AutomationReport = {
       ...PASSED,

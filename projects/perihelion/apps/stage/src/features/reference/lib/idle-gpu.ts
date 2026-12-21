@@ -2,6 +2,7 @@ import { Duration, Effect, Number, Ref, Schedule } from 'effect';
 
 import { gpuUtilization } from '#src/features/reference/api/gpu-utilization.ts';
 import { GpuBusy } from '#src/features/reference/model/reference-failures.ts';
+import { counted } from '#src/shared/model/counted.ts';
 
 /**
  * The utilization, in percent, at or below which the GPU counts as idle: what macOS's own compositor keeps it at.
@@ -61,7 +62,7 @@ export const awaitIdleGpu = Effect.gen(function* () {
     orElse: () => {
       return Effect.fail(
         GpuBusy.make({
-          message: `Another program kept the GPU busy (above ${IDLE_PERCENT} % for ${Duration.toMinutes(WAIT_LIMIT)} minutes): close it and run the benchmark again.`,
+          message: `Another program kept the GPU busy (above ${IDLE_PERCENT} % for ${counted(Duration.toMinutes(WAIT_LIMIT), 'minute')}): close it and run the benchmark again.`,
         }),
       );
     },
