@@ -1,9 +1,27 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertFailure } from '@effect/vitest/utils';
+import { assertFailure, assertSuccess } from '@effect/vitest/utils';
+import { GapColumn, LaserIndex, Level, RailIndex } from '@microeinhundert/perihelion-remote-control';
 import { Option, Result } from 'effect';
 
-import { type FixtureTarget, requireFixtureEntry, requireTrussesCommand, type TrussTarget } from '#src/shared/model/programmer-targets.ts';
-import { ProgrammerTargetUnnamed } from '#src/shared/model/stage-failures.ts';
+import { type FixtureTarget, type LaserTarget, requireFixtureEntry, requireLaserEntry, requireTrussesCommand, type TrussTarget } from '#src/shared/model/programmer-targets.ts';
+import { ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
+
+/**
+ * The flags of a `set-lasers` that names no projector.
+ */
+const NO_LASER: LaserTarget = {
+  bank: Option.none(),
+  gap: Option.none(),
+  index: Option.none(),
+};
+
+/**
+ * The flags of a `set-trusses` that name Rail 0.
+ */
+const RAIL_ZERO: TrussTarget = {
+  flown: Option.none(),
+  rail: Option.some(RailIndex.make(0)),
+};
 
 /**
  * The flags of a `set-fixtures` that names no Fixture.
@@ -27,7 +45,7 @@ describe('Programmer targets', () => {
     assertFailure(
       requireFixtureEntry(NO_FIXTURE, {}),
       ProgrammerTargetUnnamed.make({
-        message: 'Name the Fixtures to program: --id <0 to 383> for one, or --group <group> for a whole group, with --index <n> for one of it',
+        message: 'Name the Fixtures to program: --id <0 to 497> for one, or --group <group> for a whole group, with --index <n> for one of it',
       }),
     );
   });
@@ -41,13 +59,92 @@ describe('Programmer targets', () => {
     );
   });
 
-  it('requireFixtureEntry and requireTrussesCommand build a failure of their own for every call, so no failure carries the annotations of an earlier one', () => {
+  it('requireTrussesCommand fails with RailTravelRefused where the flags give a Rail a travel', () => {
+    assertFailure(
+      requireTrussesCommand(RAIL_ZERO, {
+        travel: Level.make(0.5),
+      }),
+      RailTravelRefused.make({
+        message: 'A Rail stands on the deck and travels nowhere: --travel moves a Flown batten (--flown <0 to 19>)',
+      }),
+    );
+  });
+
+  it('requireLaserEntry names one projector by its index, or a bank and a gap column together', () => {
+    assertSuccess(
+      requireLaserEntry(
+        {
+          ...NO_LASER,
+          index: Option.some(LaserIndex.make(25)),
+        },
+        {},
+      ),
+      {
+        index: LaserIndex.make(25),
+        parameters: {},
+      },
+    );
+    assertSuccess(
+      requireLaserEntry(
+        {
+          ...NO_LASER,
+          bank: Option.some('gaps'),
+          gap: Option.some(GapColumn.make(9)),
+        },
+        {},
+      ),
+      {
+        bank: 'gaps',
+        gap: GapColumn.make(9),
+        parameters: {},
+      },
+    );
+  });
+
+  it('requireLaserEntry fails with ProgrammerTargetUnnamed where the flags name no projector, or one by its index beside a bank', () => {
+    const message = 'Name the lasers to program: --index <0 to 25> for one projector, or --bank <bank> for a bank, --gap <0 to 9> for a gap column’s two, or both';
+
+    assertFailure(
+      requireLaserEntry(NO_LASER, {}),
+      ProgrammerTargetUnnamed.make({
+        message,
+      }),
+    );
+    assertFailure(
+      requireLaserEntry(
+        {
+          ...NO_LASER,
+          bank: Option.some('low'),
+          index: Option.some(LaserIndex.make(0)),
+        },
+        {},
+      ),
+      ProgrammerTargetUnnamed.make({
+        message,
+      }),
+    );
+  });
+
+  it('each requirement builds a failure of its own for every call, so no failure carries the annotations of an earlier one', () => {
     const fixtures = requireFixtureEntry(NO_FIXTURE, {}).pipe(Result.flip, Result.getOrThrow);
     const fixturesAgain = requireFixtureEntry(NO_FIXTURE, {}).pipe(Result.flip, Result.getOrThrow);
     const truss = requireTrussesCommand(NO_TRUSS, {}).pipe(Result.flip, Result.getOrThrow);
     const trussAgain = requireTrussesCommand(NO_TRUSS, {}).pipe(Result.flip, Result.getOrThrow);
 
+    const travel = requireTrussesCommand(RAIL_ZERO, {
+      travel: Level.make(1),
+    }).pipe(Result.flip, Result.getOrThrow);
+
+    const travelAgain = requireTrussesCommand(RAIL_ZERO, {
+      travel: Level.make(1),
+    }).pipe(Result.flip, Result.getOrThrow);
+
+    const laser = requireLaserEntry(NO_LASER, {}).pipe(Result.flip, Result.getOrThrow);
+    const laserAgain = requireLaserEntry(NO_LASER, {}).pipe(Result.flip, Result.getOrThrow);
+
     assert.notStrictEqual(fixtures, fixturesAgain);
     assert.notStrictEqual(truss, trussAgain);
+    assert.notStrictEqual(travel, travelAgain);
+    assert.notStrictEqual(laser, laserAgain);
   });
 });

@@ -229,7 +229,7 @@ void FGapColumnsSpec::Define()
 			}
 
 			const FShowState State = Score::StateAt(*Moment, false);
-			const FVector Booth(0.0, 4.0, -2.6);
+			const FVector Booth = PropsLayout::PerformerHead();
 
 			for (const FRigFixture* Head : ColumnHeads())
 			{

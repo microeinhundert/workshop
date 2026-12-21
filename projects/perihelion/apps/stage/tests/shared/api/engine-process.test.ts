@@ -95,6 +95,16 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
     });
   });
 
+  it.effect("fails with EngineRunUnfinished, naming the run and the platform's reason, where the program cannot be started", () => {
+    return Effect.gen(function* () {
+      const failure = yield* runEngine(EDITOR_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
+
+      assert.strictEqual(failure._tag, 'EngineRunUnfinished');
+      assert.include(failure[CliError.userMessage], 'The editor could not be run, or its end could not be observed: ');
+      assert.include(failure[CliError.userMessage], 'NotFound');
+    });
+  });
+
   it.effect('within a deadline, answers the process id of a program that ends with 0 in time', () => {
     return Effect.gen(function* () {
       const { result } = yield* withScriptedProcesses(runEngineWithin(EDITOR_RUN, DEADLINE));

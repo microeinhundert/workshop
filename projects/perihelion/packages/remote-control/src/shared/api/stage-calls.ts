@@ -1,6 +1,6 @@
-import { Effect, Function, Match, Option, Schema } from 'effect';
+import { Array, Effect, Function, Match, Option, Schema, String } from 'effect';
 
-import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
+import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
 import type { RemoteControlPort, RemoteRequest, RemoteResponse } from '#src/shared/model/remote-control.ts';
 import { COMMAND_PARAMETER, STAGE_OBJECT_PATH, type StageFunction } from '#src/shared/model/stage-object.ts';
 
@@ -28,7 +28,48 @@ const refusalReason = (body: Option.Option<Schema.Json>) => {
 };
 
 /**
- * The body of an answer, or `RemoteCallRefused` with Remote Control's reason where its status is no success.
+ * The field of a command a refusal names, the path from `Command` its reason starts with, as the stage's guard words
+ * every refusal of a field (`Command.Fixtures[0].Parameters.Pan is 400, outside -270 to 270.`).
+ */
+const refusedField = (reason: string) => {
+  const field = Array.headNonEmpty(String.split(reason, ' '));
+
+  if (field === COMMAND_PARAMETER || String.startsWith(field, `${COMMAND_PARAMETER}.`)) {
+    return Option.some(field);
+  }
+
+  return Option.none();
+};
+
+/**
+ * The failure of a refusal: `RemoteCommandRefused` naming the field where the stage's guard refused one (403), and
+ * `RemoteCallRefused` with the status and Remote Control's reason otherwise.
+ */
+const refusalOf = (what: string, status: number, body: Option.Option<Schema.Json>) => {
+  const reason = refusalReason(body);
+
+  return Option.filter(refusedField(reason), () => {
+    return status === 403;
+  }).pipe(
+    Option.match({
+      onNone: () => {
+        return RemoteCallRefused.make({
+          message: `Remote Control refused ${what} with ${status}: ${reason}`,
+          status,
+        });
+      },
+      onSome: (field) => {
+        return RemoteCommandRefused.make({
+          field,
+          message: `The stage refused this ${what}: ${reason}`,
+        });
+      },
+    }),
+  );
+};
+
+/**
+ * The body of an answer, or the failure of its refusal where its status is no success.
  */
 const requireAccepted = (what: string, response: RemoteResponse) => {
   return Match.value(response.status).pipe(
@@ -36,18 +77,14 @@ const requireAccepted = (what: string, response: RemoteResponse) => {
       return Effect.succeed(response.body);
     }),
     Match.orElse((status) => {
-      return Effect.fail(
-        RemoteCallRefused.make({
-          message: `Remote Control refused ${what} with ${status}: ${refusalReason(response.body)}`,
-          status,
-        }),
-      );
+      return Effect.fail(refusalOf(what, status, response.body));
     }),
   );
 };
 
 /**
- * Sends a request and gives the body of its answer, failing with `RemoteCallRefused` where it was refused.
+ * Sends a request and gives the body of its answer, failing with `RemoteCommandRefused` where the stage refused a field
+ * of the command and with `RemoteCallRefused` where the request was refused otherwise.
  */
 export const accepted = Effect.fnUntraced(function* (remoteControl: RemoteControlPort, what: string, request: RemoteRequest) {
   const response = yield* remoteControl.send(request);

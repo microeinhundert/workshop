@@ -137,13 +137,16 @@ namespace Perihelion::PropsLayout
 	/** The console between the players, its foot's centre. */
 	PERIHELION_API FVector Console();
 
+	/** Where the performer's head is while they play: over the booth's decks, a standing performer's 1.55 m above the riser. */
+	PERIHELION_API FVector PerformerHead();
+
 	/** One near-field monitor stack, side -1 (stage left) or +1. */
 	PERIHELION_API FMonitorStack MonitorStack(int32 Side);
 
 	/** The six near-field cabinets, three per stack from the bottom, stage left first. */
 	PERIHELION_API TArray<FTransform> MonitorCabinets();
 
-	/** The booth's box (the platform under the desk), centre and size. */
+	/** The booth's riser behind the block, from the deck up to where the performer stands (`VenueLayout::BoothRiserTop`). */
 	PERIHELION_API FBox BoothBox();
 
 	/** The desk's top, centre and size. */

@@ -1,0 +1,82 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, String } from 'effect';
+
+import { type Change, changed, requireCountDifferences, requireEnumDifferences, requireRangeDifferences } from '#tests/helpers/stage-drift.ts';
+import { stageSources } from '#tests/helpers/stage-sources.ts';
+
+/**
+ * Changes of the guard's ranges as a change of the stage would make them: a constant, the moving head's personality, a
+ * new field and a range taken away.
+ */
+const RANGE_CHANGES: readonly Change[] = [
+  { file: 'commandRanges', from: 'FastestTempo = 300.0', to: 'FastestTempo = 400.0' },
+  { file: 'personality', from: '.FramingTurn = 60.0', to: '.FramingTurn = 50.0' },
+  {
+    file: 'commandRanges',
+    from: 'Ranged(TEXT("SetShow.Command.Clock.Pulse"), 0.0, 1.0)',
+    to: 'Ranged(TEXT("SetShow.Command.Clock.Pulse"), 0.0, 1.0)); Table.Add(Ranged(TEXT("SetShow.Command.Clock.Swing"), 0.0, 1.0)',
+  },
+  { file: 'commandRanges', from: 'Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0)', to: 'Wrapped(TEXT("SetShow.Command.Screens.WallLevel"))' },
+];
+
+/**
+ * The Apron's size grown by one head.
+ */
+const GROWN_APRON: Change = {
+  file: 'showFrame',
+  from: '{55, 65,',
+  to: '{56, 65,',
+};
+
+layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
+  it.effect('reads a changed constant, personality, field or range of the guard as a difference', () => {
+    return Effect.gen(function* () {
+      const { sources } = yield* stageSources;
+
+      const differences = yield* Effect.forEach(
+        RANGE_CHANGES,
+        (change) => {
+          return Effect.map(Effect.fromResult(requireRangeDifferences(changed(sources, change))), ({ differences: found }) => {
+            return found;
+          });
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(differences, [
+        ['SetShow.Command.Clock.Tempo: the stage takes 0 to 400, the client 0 to 300'],
+        ['SetFixtures.Command.Fixtures[].Parameters.FramingRotation: the stage takes -50 to 50, the client -60 to 60'],
+        ['SetShow.Command.Clock.Swing: the stage takes 0 to 1, the client no field'],
+        ['SetShow.Command.Screens.WallLevel: the stage takes any number, the client 0 to 1'],
+      ]);
+    });
+  });
+
+  it.effect('reads a group grown by a head as a difference of its size and of the Fixtures', () => {
+    return Effect.gen(function* () {
+      const { sources } = yield* stageSources;
+      const differences = yield* Effect.fromResult(requireCountDifferences(changed(sources, GROWN_APRON)));
+
+      assert.deepStrictEqual(differences, ['FixtureGroupSizes: the stage 56, 65, 49, 26, 29, 48, 32, 48, 32, 114, the client 55, 65, 49, 26, 29, 48, 32, 48, 32, 114', 'FixtureCount: the stage 499, the client 498']);
+    });
+  });
+
+  it.effect('reads a renamed value of an enum as a difference', () => {
+    return Effect.gen(function* () {
+      const { headers } = yield* stageSources;
+
+      const renamed = Array.map(headers, (header) => {
+        return String.replace(header, 'GapColumns', 'Columns');
+      });
+
+      const differences = yield* Effect.fromResult(requireEnumDifferences(renamed));
+
+      assert.deepStrictEqual(differences, [
+        'SetFixtures.Command.Fixtures[].Group: the stage names Apron, RearTruss, Rails, Ladders, BackRow, FlownFront, FlownSecond, FlownThird, FlownRear, Columns, the client Apron, RearTruss, Rails, Ladders, BackRow, FlownFront, FlownSecond, FlownThird, FlownRear, GapColumns',
+      ]);
+    });
+  });
+});

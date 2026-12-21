@@ -39,7 +39,7 @@ layer(NodeServices.layer)('Watch command', (it) => {
 
       assert.strictEqual(
         line,
-        '{"act":1,"beat":34.666666666666664,"controlSource":"playback","fixturesSource":"playback","isPlaying":false,"lasersSource":"playback","pitch":0,"rate":1,"seconds":16.25,"showSource":"playback","tempo":128,"trussesSource":"playback","view":"crane","yaw":0,"zoom":1.5}',
+        '{"act":2,"beat":66.66666666666667,"controlSource":"playback","fixturesSource":"playback","isPlaying":false,"lasersSource":"playback","pitch":0,"rate":1,"seconds":31.25,"showSource":"playback","tempo":128,"trussesSource":"playback","view":"crane","yaw":0,"zoom":1.5}',
       );
       assert.deepStrictEqual(received, ['stage.subscribe', 'stage.unsubscribe']);
     });

@@ -4,6 +4,7 @@
 
 #include "PropsLayout.h"
 #include "StageSpace.h"
+#include "VenueLayout.h"
 
 namespace Perihelion::Views
 {
@@ -33,7 +34,7 @@ namespace Perihelion::Views
 		constexpr double OpenFieldOfView = 65.0;
 
 		/** The front of the booth's worktop, where the performer plays, metres: what every view but Solo focuses on. */
-		const FVector BoothWorktop(0.0, 3.4, 0.65);
+		const FVector BoothWorktop(0.0, VenueLayout::BoothDeskTop, 0.65);
 
 		/** The solo set's moving head, hung over its deck, relative to the set's origin, metres: what the Solo view focuses on. */
 		const FVector SoloFixture(0.0, 10.13, 4.0);

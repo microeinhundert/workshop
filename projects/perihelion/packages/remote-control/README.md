@@ -34,33 +34,37 @@ const watchTheStage = stateChanges.pipe(Stream.runForEach(Console.log));
 
 The stage plays like a lighting desk: playback plays the built-in Score from the transport's moment, and what the programmer sets on a channel (`show`, `fixtures`, `trusses`, `lasers`) holds field by field over playback until it is released.
 
-| Operation                                    | What it does                                                                                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `setTransport({ isPlaying, rate, seconds })` | Moves the transport to a moment of the Score (0 up to 90 seconds), held or playing at a rate (1 plays it at 128 BPM).                    |
-| `setView({ pitch, view, yaw, zoom })`        | Shows the stage from one of the eight Views, turned and tilted in degrees (tilt -75 to 70) and zoomed (1 to 7).                          |
-| `nextAct`                                    | Jumps the transport to the start of the next Act.                                                                                        |
-| `setShow(parameters)`                        | Programs the show's state beside the Rig: the clock (Act, tempo, beat …), the palette, the answer Cue, the screens, effects, baffles.    |
-| `setFixtures({ fixtures })`                  | Programs moving heads, each entry by `id` (0 to 383), or by `group` with or without `index`: pan, tilt, zoom in degrees, dimmer, colour. |
-| `setTrusses({ rails, flown })`               | Programs where the Rails (0 to 6) and Flown battens (0 to 19) hang: height in metres, tilt in degrees, travel 0 to 1.                    |
-| `setLasers({ lasers })`                      | Programs the projectors (0 to 5): pattern, phase, colour, level and the answer Cue's look on them.                                       |
-| `release({ channels })`                      | Releases the channels listed, or every channel where none is, so playback plays them again.                                              |
-| `state`                                      | Reads the transport, the tempo, beat and Act, the View, and where each channel's values come from (`playback` or `programmer`).          |
-| `stateChanges`                               | A `Stream` of the state, the latest at once and then at most ten a second while it changes; one subscription per connection (WebSocket). |
-| `readProperty` / `writeProperty`             | Reads or writes a property of any object by its object path, such as a light's `Intensity`.                                              |
-| `info`                                       | Lists the routes Remote Control serves.                                                                                                  |
+| Operation                                    | What it does                                                                                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setTransport({ isPlaying, rate, seconds })` | Moves the transport to a moment of the Score (0 to 90 seconds), held or playing at a rate from 0 to 8 (1 plays it at 128 BPM).                 |
+| `setView({ pitch, view, yaw, zoom })`        | Shows the stage from one of the eight Views, turned and tilted in degrees (tilt -75 to 70) and zoomed (1 to 7).                                |
+| `nextAct`                                    | Jumps the transport to the start of the next Act.                                                                                              |
+| `setShow(parameters)`                        | Programs the show's state beside the Rig: the clock (Act, tempo, beat …), the palette, the answer Cue, the screens and wall, effects, baffles. |
+| `setFixtures({ fixtures })`                  | Programs moving heads, each entry by `id` (0 to 497), or by `group` with or without `index`, with any of a head's channels (below).            |
+| `setTrusses({ rails, flown })`               | Programs where the Rails (0 to 6) and Flown battens (0 to 19) hang: height in metres and tilt in degrees; a Flown batten's travel 0 to 1.      |
+| `setLasers({ lasers })`                      | Programs the projectors by `index` (0 to 25), `bank` or gap column (`gap` 0 to 9 in the bank `gaps`): pattern, phase, colour, level, Cue.      |
+| `release({ channels })`                      | Releases the channels listed, or every channel where none is, so playback plays them again.                                                    |
+| `state`                                      | Reads the transport, the tempo, beat and Act, the View, and where each channel's values come from (`playback` or `programmer`).                |
+| `stateChanges`                               | A `Stream` of the state, the latest at once and then at most ten a second while it changes; one subscription per connection (WebSocket).       |
+| `readProperty(property)`                     | Reads one property of the stage actor, `Seconds`, `View` or `ControlSource`, the three the stage lets a client read.                           |
+| `info`                                       | Lists the routes Remote Control serves.                                                                                                        |
 
-Every field the programmer may leave out is a plain optional field; the client writes it in the form the stage reads (`{"Dimmer": {"Dimmer": 1}}`, since Remote Control ignores a bare value of an optional field without an error) and leaves out a field not given. Ranges are branded schemas (`Level`, `PanDegrees`, `FixtureId`, `ShowSeconds` …), whose `make` checks a value; colours are `{ red, green, blue }`, linear from 0 to 1. The names follow the stage's C++ structs, whose wire form the tests check against the requests and answers the project's `docs/remote-control.md` quotes from a running stage.
+A head's channels are its position (`pan`, `tilt`, `moveSpeed`), its light (`dimmer`, `shutter`, `shutterMode`, `strobeRate`), its colour (`color` as a shorthand, or `cyan`, `magenta`, `yellow`, `cto` and `colorWheel`), its beam (`zoom`, `focusDistance`, `iris`, `lightFrost`, `heavyFrost`), its gobos (`rotatingGobo`, `rotatingGoboAngle`, `rotatingGoboSpeed`, `staticGobo`, `staticGoboSpeed`, `animationWheel`, `animationWheelSpeed`), its prism (`prism`, `prismAngle`, `prismSpeed`) and its four framing blades (`framing`, each with `insertion` and `angle`, and `framingRotation`). The Rig's ten groups hold 498 heads (`FIXTURE_GROUP_SIZES`), the last 114 on the gap columns; an `id` wins over a `group`, and an `index` needs a `group` (or an `id`) and stays below the group's size.
+
+Every field the programmer may leave out is a plain optional field; the client writes it in the form the stage reads (`{"Dimmer": {"Dimmer": 1}}`, since Remote Control ignores a bare value of an optional field without an error) and leaves out a field not given. Ranges are branded schemas (`Level`, `PanDegrees`, `FixtureId`, `ShowSeconds` …), whose `make` checks a value against the range the stage's guard takes, both ends included; colours are `{ red, green, blue }`, linear from 0 to 1. The names follow the stage's C++ structs, whose wire form the tests check against the requests and answers the project's `docs/remote-control.md` quotes from a running stage, and whose ranges a test reads from the guard's C++ (`CommandRanges.cpp`) and compares with the schemas.
 
 Each operation fails with one of:
 
 - `RemoteControlUnreachable`: nothing answered at `127.0.0.1:30010` (or `30020`) within ten seconds, or the WebSocket connection closed. Start the stage with `npm run unreal:game`.
-- `RemoteCallRefused`: Remote Control answered with a status other than 200, such as 400 for a function the stage actor does not have; its message carries the status and Unreal's reason.
+- `RemoteCommandInvalid`: a value was out of range (a moment past 90 seconds, a dimmer of 2), or an entry named its heads or projectors in a way the stage would not read as written (an `index` past its group, a laser `index` beside a `bank`); nothing was sent.
+- `RemoteCommandRefused`: the stage's guard answered 403 to a command, naming the field (`field`, such as `Command.Fixtures[1].Index`) and its reason (`message`); a stage built from other C++ than the client knows can still refuse what the client checked.
+- `RemoteCallRefused`: Remote Control answered any other status than 200, such as 400 for a function the stage actor does not have, or 403 to a read or call the guard does not allow; its message carries the status and Unreal's reason.
 - `RemoteAnswerUnreadable`: the answer, or a pushed state, was not the JSON the operation expects.
-- `RemoteCommandInvalid`: a value was out of range (a moment past 90 seconds, a dimmer of 2); nothing was sent.
 
 ## Limits
 
-- The stage actor's functions (every operation but `readProperty`, `writeProperty` and `info`) answer only once the stage actor `PerihelionStage` is in the map.
+- The stage actor's functions (every operation but `readProperty` and `info`) answer only once the stage actor `PerihelionStage` is in the map.
+- The stage's guard refuses every property write and every read of another property or object, so the client offers neither.
 - `stateChanges` needs the WebSocket connection: HTTP carries no pushes.
 - Remote Control listens on the loopback address only, so the client reaches a stage on the same Mac.
 

@@ -15,7 +15,8 @@ export class RemoteControlUnreachable extends Schema.TaggedError<
 
 /**
  * Remote Control refused a request with a status other than a success, as it does for an object path that names no
- * object, a function the stage actor lacks or parameters it cannot read: the status and Remote Control's reason.
+ * object, and the stage's guard for a function other than the stage actor's own, a property write or a read of
+ * anything but the stage's state (403): the status and Remote Control's reason.
  */
 export class RemoteCallRefused extends Schema.TaggedError<
   RemoteCallRefused,
@@ -25,6 +26,21 @@ export class RemoteCallRefused extends Schema.TaggedError<
 >()('RemoteCallRefused', {
   message: Schema.String,
   status: Schema.Int,
+}) {}
+
+/**
+ * The stage's guard refused a field of a command with 403, as it refuses a number outside its range, a field the stage
+ * takes no value for or an index past the last head of its group: the field by its path from `Command`
+ * (`Command.Fixtures[0].Parameters.Pan`) and the stage's reason.
+ */
+export class RemoteCommandRefused extends Schema.TaggedError<
+  RemoteCommandRefused,
+  {
+    readonly brand: unique symbol;
+  }
+>()('RemoteCommandRefused', {
+  field: Schema.String,
+  message: Schema.String,
 }) {}
 
 /**

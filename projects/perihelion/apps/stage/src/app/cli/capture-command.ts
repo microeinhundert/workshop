@@ -114,7 +114,7 @@ export const captureCommand = Command.make(
       Flag.withDescription("The point the camera --camera places looks at and focuses on, in the stage plan's metres. Join a point that starts with a minus with =, as --target=-1,1.5,0.25"),
     ),
     time: Flag.Finite('time').pipe(Flag.withSchema(ShowSeconds), Flag.optional, Flag.withMetavar('seconds'), Flag.withDescription('Start the Score at this moment, 0 to 90 seconds, held there unless --playing')),
-    view: Flag.Literals('view', StageView.literals).pipe(Flag.optional, Flag.withDescription("Watch from this View instead of the map's AudienceCamera")),
+    view: Flag.Literals('view', StageView.literals).pipe(Flag.optional, Flag.withDescription('The View the stage’s camera, PerihelionCamera, watches from (floor where none is given)')),
   },
   capture,
 ).pipe(Command.withDescription("Capture one settled frame of the game into Saved/Agent/<name>.png, and with --perf its frame times, with the engine's agent capture; the verdict comes from the files it wrote"));

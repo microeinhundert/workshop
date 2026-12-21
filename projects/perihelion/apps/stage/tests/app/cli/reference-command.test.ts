@@ -215,7 +215,7 @@ layer(NodeServices.layer, {
   it.effect('capture refuses a view the page does not have and a time outside the 90 s score', () => {
     return Effect.gen(function* () {
       const view = yield* runReference(['capture', '--view', 'sky']);
-      const time = yield* runReference(['capture', '--time', '90']);
+      const time = yield* runReference(['capture', '--time', '90.5']);
 
       const viewRefused = yield* Effect.flip(Effect.fromResult(view.result));
       const timeRefused = yield* Effect.flip(Effect.fromResult(time.result));

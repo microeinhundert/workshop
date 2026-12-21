@@ -147,8 +147,7 @@ export class EngineRunTimedOut extends Schema.TaggedError<
 }
 
 /**
- * An engine run with a deadline did not run to an exit code: the program could not be started, or its end could not
- * be observed.
+ * An engine run did not run to an exit code: the program could not be started, or its end could not be observed.
  */
 export class EngineRunUnfinished extends Schema.TaggedError<
   EngineRunUnfinished,
@@ -346,7 +345,8 @@ export class CameraUnplaced extends Schema.TaggedError<
 
 /**
  * A programmer command names nothing to program, or names it twice: no Fixture (`--id`, or `--group` with or without
- * `--index`) or no truss (`--rail` or `--flown`), which the stage would pass over in silence.
+ * `--index`), no truss (`--rail` or `--flown`) or no laser projector (`--index`, or `--bank` and `--gap`), which the
+ * stage would pass over or settle in silence.
  */
 export class ProgrammerTargetUnnamed extends Schema.TaggedError<
   ProgrammerTargetUnnamed,
@@ -358,6 +358,26 @@ export class ProgrammerTargetUnnamed extends Schema.TaggedError<
 }) {
   /**
    * What a person reads when the command stops: the message, which names the flags to give.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * `set-trusses` gives a Rail a travel, which the stage refuses: a Rail stands on the deck and travels nowhere, only a
+ * Flown batten comes down toward the audience.
+ */
+export class RailTravelRefused extends Schema.TaggedError<
+  RailTravelRefused,
+  {
+    readonly brand: unique symbol;
+  }
+>()('RailTravelRefused', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the truss that travels.
    */
   override get [CliError.userMessage]() {
     return this.message;

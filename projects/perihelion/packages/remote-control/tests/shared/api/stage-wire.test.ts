@@ -6,7 +6,7 @@ import { WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import { WireRelease, WireTransport } from '#src/shared/api/stage-wire.ts';
 import { TrussHeight, TrussTiltDegrees } from '#src/shared/model/desk-measures.ts';
-import { Rate, ShowSeconds } from '#src/shared/model/show-measures.ts';
+import { Rate, TransportSeconds } from '#src/shared/model/show-measures.ts';
 import { RailIndex } from '#src/shared/model/trusses-command.ts';
 import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
 
@@ -55,7 +55,7 @@ describe('The stage’s wire', () => {
       assertSuccess(transportEcho(session.setTransport), {
         isPlaying: false,
         rate: Rate.make(1),
-        seconds: ShowSeconds.make(16.25),
+        seconds: TransportSeconds.make(16.25),
       });
       assertSuccess(trussesEcho(session.setTrussesAnswer), {
         flown: [],
