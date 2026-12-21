@@ -1,5 +1,5 @@
 import { type ProcessRun, type ProcessUnfinished, runBoundedProcess, runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Match } from 'effect';
+import { Duration, Effect, Function, Match, Option, type PlatformError } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
@@ -50,13 +50,67 @@ const signalledRun = (run: EngineRun) => {
 };
 
 /**
+ * The platform's reason for a failure, in words read from its fields: the operation that failed (`ChildProcess.spawn`),
+ * how (the system's tag, or that it refused its arguments), on what path, and the description it gives.
+ */
+const platformReason = ({ reason }: PlatformError.PlatformError) => {
+  const operation = `${reason.module}.${reason.method}`;
+
+  const description = Option.match(Option.fromUndefinedOr(reason.description), {
+    onNone: Function.constant(''),
+    onSome: (text) => {
+      return ` (${text})`;
+    },
+  });
+
+  return Match.value(reason).pipe(
+    Match.tag('BadArgument', () => {
+      return `${operation} refused its arguments${description}`;
+    }),
+    Match.tag('AlreadyExists', 'BadResource', 'Busy', 'DirectoryNotEmpty', 'InvalidData', 'NotFound', 'PermissionDenied', 'TimedOut', 'UnexpectedEof', 'Unknown', 'WouldBlock', 'WriteZero', (systemError) => {
+      const target = Option.match(Option.fromUndefinedOr(systemError.pathOrDescriptor), {
+        onNone: Function.constant(''),
+        onSome: (pathOrDescriptor) => {
+          return ` on ${globalThis.String(pathOrDescriptor)}`;
+        },
+      });
+
+      return `${operation} failed with ${systemError._tag}${target}${description}`;
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * The failure of an engine run the platform could not start or follow to its end, naming the run and the platform's
+ * reason.
+ */
+const unobservedRun = (run: EngineRun) => {
+  return (error: PlatformError.PlatformError) => {
+    return EngineRunUnfinished.make({
+      message: `${run.title} could not be run, or its end could not be observed: ${platformReason(error)}.`,
+    });
+  };
+};
+
+/**
  * Runs an engine program in the terminal, its output passed through, to its end. Fails with `EngineRunFailed`, which
- * carries the program's exit code, where it does not end with 0, and with `EngineRunSignalled`, naming the signal,
- * where a signal ends it; stopping the command stops the program. Answers the program's process id, which names the
- * result file of an agent-mode run.
+ * carries the program's exit code, where it does not end with 0, with `EngineRunSignalled`, naming the signal, where a
+ * signal ends it, and with `EngineRunUnfinished`, naming the platform's reason, where it cannot be started or its end
+ * cannot be observed; stopping the command stops the program. Answers the program's process id, which names the result
+ * file of an agent-mode run.
  */
 export const runEngine = Effect.fn('runEngine')(function* (run: EngineRun) {
-  const ended = yield* runProcess(engineCommand(run)).pipe(Effect.catchTag('ProcessSignalled', signalledRun(run)));
+  const ended = yield* runProcess(engineCommand(run)).pipe(
+    Effect.catchTags({
+      PlatformError: (error) => {
+        return Effect.fail(unobservedRun(run)(error));
+      },
+      ProcessSignalled: (signalled) => {
+        return Effect.fail(signalledRun(run)(signalled));
+      },
+    }),
+  );
 
   return yield* endedRun(run)(ended);
 });

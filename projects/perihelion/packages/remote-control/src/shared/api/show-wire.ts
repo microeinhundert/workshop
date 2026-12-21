@@ -3,7 +3,7 @@ import { Function, Schema, Struct } from 'effect';
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { WireColour, WireLaserCue } from '#src/shared/api/stage-wire.ts';
 import { JetMask, Level } from '#src/shared/model/desk-measures.ts';
-import { ActIndex, BarIndex, Beat, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds, Tempo } from '#src/shared/model/show-measures.ts';
+import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
 import { AnswerCue, CueFocus, CueState, EffectCue, EffectsState, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
 
 /**
@@ -33,7 +33,7 @@ const WireClock = ShowClock.mapFields(
     phraseBeat: Function.constant(deskOptional('PhraseBeat', PhraseBeat)),
     pulse: Function.constant(deskOptional('Pulse', Level)),
     seconds: Function.constant(deskOptional('Seconds', ShowSeconds)),
-    tempo: Function.constant(deskOptional('Tempo', Tempo)),
+    tempo: Function.constant(deskOptional('Tempo', ClockTempo)),
   }),
 ).pipe(
   Schema.encodeKeys({
@@ -110,6 +110,7 @@ const WireScreens = ScreenState.mapFields(
     look: Function.constant(deskOptional('Look', WireScreenLook)),
     motif: Function.constant(deskOptional('Motif', WireScreenMotif)),
     motifLevel: Function.constant(deskOptional('MotifLevel', Level)),
+    wallLevel: Function.constant(deskOptional('WallLevel', Level)),
   }),
 ).pipe(
   Schema.encodeKeys({
@@ -117,6 +118,7 @@ const WireScreens = ScreenState.mapFields(
     look: 'Look',
     motif: 'Motif',
     motifLevel: 'MotifLevel',
+    wallLevel: 'WallLevel',
   }),
 );
 

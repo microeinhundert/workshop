@@ -95,24 +95,28 @@ namespace Perihelion::FrontOfStageMeshes
 			const FVector Origin = PropsLayout::Stair(Side);
 			const double S = Side;
 			FPlanModel Stair = FPlanModel::ForProp();
-			Stair.Block(FVector(0.0, 2.384, -0.38), FVector(1.86, 0.13, 3.47), 0.038, Body);
-			Stair.Block(FVector(-S * 1.35, 2.38, -1.13), FVector(0.91, 0.13, 2.19), 0.027, Body);
+			// The landing level with the riser's top, so every height of the stair is the landing's or the deck's.
+			const double Landing = VenueLayout::BoothRiserTop;
+			constexpr int32 Treads = 6;
+			const double Rise = (Landing - DeckTop) / Treads;
+			Stair.Block(FVector(0.0, Landing - 0.063, -0.38), FVector(1.86, 0.13, 3.47), 0.038, Body);
+			Stair.Block(FVector(-S * 1.35, Landing - 0.067, -1.13), FVector(0.91, 0.13, 2.19), 0.027, Body);
 
 			for (const double Face : {-1.0, 1.0})
 			{
-				Stair.Rod(FVector(Face * 0.861, DeckTop, -1.84), FVector(Face * 0.861, 2.356, -1.84), 0.05, Body);
-				Stair.Rod(FVector(Face * 0.861, DeckTop, 1.22), FVector(Face * 0.861, 2.356, 1.22), 0.05, Body);
-				Stair.Rod(FVector(Face * 0.861, DeckTop, 1.22), FVector(Face * 0.861, 2.33, -1.84), 0.027, Body);
-				Stair.Rod(FVector(0.9 * Face, 2.39, 3.12), FVector(0.9 * Face, 3.21, 1.51), 0.026, Trim);
-				Stair.Rod(FVector(Face * 0.857, DeckTop, 3.12), FVector(Face * 0.857, 2.32, 1.34), 0.066, Body);
+				Stair.Rod(FVector(Face * 0.861, DeckTop, -1.84), FVector(Face * 0.861, Landing - 0.091, -1.84), 0.05, Body);
+				Stair.Rod(FVector(Face * 0.861, DeckTop, 1.22), FVector(Face * 0.861, Landing - 0.091, 1.22), 0.05, Body);
+				Stair.Rod(FVector(Face * 0.861, DeckTop, 1.22), FVector(Face * 0.861, Landing - 0.117, -1.84), 0.027, Body);
+				Stair.Rod(FVector(0.9 * Face, Landing - 0.057, 3.12), FVector(0.9 * Face, Landing + 0.763, 1.51), 0.026, Trim);
+				Stair.Rod(FVector(Face * 0.857, DeckTop, 3.12), FVector(Face * 0.857, Landing - 0.127, 1.34), 0.066, Body);
 			}
 
-			Stair.Rod(FVector(S * 0.9, 3.21, 1.51), FVector(S * 0.9, 3.21, -1.95), 0.026, Trim);
-			Stair.Rod(FVector(S * 0.9, 3.21, -1.95), FVector(S * 0.9, 2.4, -1.95), 0.026, Trim);
+			Stair.Rod(FVector(S * 0.9, Landing + 0.763, 1.51), FVector(S * 0.9, Landing + 0.763, -1.95), 0.026, Trim);
+			Stair.Rod(FVector(S * 0.9, Landing + 0.763, -1.95), FVector(S * 0.9, Landing - 0.047, -1.95), 0.026, Trim);
 
-			for (int32 Tread = 0; Tread < 6; ++Tread)
+			for (int32 Tread = 0; Tread < Treads; ++Tread)
 			{
-				const double Y = DeckTop + 0.06 + 0.164 * Tread;
+				const double Y = DeckTop + 0.06 + Rise * Tread;
 				const double Z = 3.12 - 0.322 * Tread;
 				Stair.Block(FVector(0.0, Y, Z), FVector(1.85, 0.092, 0.336), 0.014, Body);
 
@@ -131,7 +135,7 @@ namespace Perihelion::FrontOfStageMeshes
 
 					Stair.Block(FVector(0.857 * Face, Y - 0.08, Z), FVector(0.066, 0.213, 0.325), 0.01, Matte);
 
-					if (Tread == 0 || Tread == 5)
+					if (Tread == 0 || Tread == Treads - 1)
 					{
 						Stair.Rod(FVector(Face * 0.9, Y, Z), FVector(Face * 0.9, Y + 0.86, Z), 0.024, Body);
 					}

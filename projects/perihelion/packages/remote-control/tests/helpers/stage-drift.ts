@@ -1,0 +1,248 @@
+import { Array, Function, Match, Option, Order, pipe, Record, Result, type Schema, String, Struct } from 'effect';
+
+import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
+import { WireShow } from '#src/shared/api/show-wire.ts';
+import { WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { FIXTURE_COUNT, FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixtures-command.ts';
+import { GAP_COLUMN_COUNT, LASER_COUNT } from '#src/shared/model/lasers-command.ts';
+import { type Declared, requireDeclaredFields } from '#tests/helpers/command-ranges.ts';
+import { requireConstant, requireDefinitions, type StageSources } from '#tests/helpers/cpp-constants.ts';
+import { requireEnumNames } from '#tests/helpers/cpp-text.ts';
+import { ENUM_FIELDS } from '#tests/helpers/stage-sources.ts';
+import { wireFields, wireNames, wireNumbers } from '#tests/helpers/wire-fields.ts';
+
+/**
+ * A function of the stage actor and the schema the client writes its command with.
+ */
+interface Command {
+  readonly functionName: string;
+  readonly schema: Schema.Top;
+}
+
+/**
+ * A count the client keeps, by the name of the stage's constant that holds it.
+ */
+interface Count {
+  readonly client: readonly number[];
+  readonly name: string;
+}
+
+/**
+ * A change of one of the stage's C++ files, as a change of the stage would make it.
+ */
+export interface Change {
+  readonly file: keyof StageSources;
+  readonly from: string;
+  readonly to: string;
+}
+
+/**
+ * Every function of the stage actor that takes a command.
+ */
+const COMMANDS: readonly Command[] = [
+  {
+    functionName: 'SetTransport',
+    schema: WireTransport,
+  },
+  {
+    functionName: 'SetView',
+    schema: WireViewCommand,
+  },
+  {
+    functionName: 'SetShow',
+    schema: WireShow,
+  },
+  {
+    functionName: 'SetFixtures',
+    schema: WireFixtures,
+  },
+  {
+    functionName: 'SetTrusses',
+    schema: WireTrusses,
+  },
+  {
+    functionName: 'SetLasers',
+    schema: WireLasers,
+  },
+];
+
+/**
+ * The counts the client keeps of the stage's heads, Fixtures, projectors and gap columns.
+ */
+const COUNTS: readonly Count[] = [
+  {
+    client: Array.map(FixtureGroup.literals, (group) => {
+      return FIXTURE_GROUP_SIZES.get(group) ?? 0;
+    }),
+    name: 'FixtureGroupSizes',
+  },
+  {
+    client: [FIXTURE_COUNT],
+    name: 'FixtureCount',
+  },
+  {
+    client: [LASER_COUNT],
+    name: 'LaserProjectorCount',
+  },
+  {
+    client: [GAP_COLUMN_COUNT],
+    name: 'Backdrop::GapCount',
+  },
+];
+
+/**
+ * Every field the client writes, by its path from the function's name.
+ */
+const WIRE = Array.flatMap(COMMANDS, ({ functionName, schema }) => {
+  return wireFields(functionName, schema);
+});
+
+/**
+ * A range as the check words it.
+ */
+const worded = (lowest: number, highest: number) => {
+  return `${lowest} to ${highest}`;
+};
+
+/**
+ * Values as the check lists them.
+ */
+const listed = (values: readonly (number | string)[]) => {
+  return pipe(
+    values,
+    Array.map((value) => {
+      return `${value}`;
+    }),
+    Array.join(', '),
+  );
+};
+
+/**
+ * What the client writes at a path: a range, any number, or no field.
+ */
+const writtenAt = (path: string) => {
+  const field = Array.findFirst(wireNumbers(WIRE), (number) => {
+    return number.path === path;
+  });
+
+  return Option.match(field, {
+    onNone: Function.constant('no field'),
+    onSome: ({ range }) => {
+      return Option.match(range, {
+        onNone: Function.constant('any number'),
+        onSome: ({ highest, lowest }) => {
+          return worded(lowest, highest);
+        },
+      });
+    },
+  });
+};
+
+/**
+ * What the stage takes for a field it declares, as the client would write it: a head's index from 0 on, its group's
+ * size checked on the whole entry.
+ */
+const declaredAs = (declared: Declared) => {
+  return Match.value(declared).pipe(
+    Match.discriminators('kind')({
+      'group-index': () => {
+        return worded(0, Number.POSITIVE_INFINITY);
+      },
+      ranged: ({ highest, lowest }) => {
+        return worded(lowest, highest);
+      },
+      refused: Function.constant('no field'),
+      wrapped: Function.constant('any number'),
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * Where the client and the stage's guard differ: a field the guard declares that the client writes otherwise, and a
+ * field the client bounds that the guard does not declare, which it would refuse where the stage takes any number.
+ */
+export const requireRangeDifferences = (sources: StageSources) => {
+  return Result.map(requireDeclaredFields(sources), (declared) => {
+    const paths = Array.map(declared, ({ path }) => {
+      return path;
+    });
+
+    const differing = Array.filter(declared, (field) => {
+      return declaredAs(field) !== writtenAt(field.path);
+    });
+
+    const undeclared = Array.filter(wireNumbers(WIRE), ({ path, range }) => {
+      return Option.isSome(range) && !Array.contains(paths, path);
+    });
+
+    return {
+      count: declared.length,
+      differences: [
+        ...Array.map(differing, (field) => {
+          return `${field.path}: the stage takes ${declaredAs(field)}, the client ${writtenAt(field.path)}`;
+        }),
+        ...Array.map(undeclared, ({ path }) => {
+          return `${path}: the stage takes any number, the client ${writtenAt(path)}`;
+        }),
+      ],
+    };
+  });
+};
+
+/**
+ * Where the client names the values of an enum otherwise than the stage's header does, the headers in the order of
+ * `ENUM_FIELDS`.
+ */
+export const requireEnumDifferences = (headers: readonly string[]) => {
+  const named = Array.map(Array.zip(ENUM_FIELDS, headers), ([{ name, path }, header]) => {
+    return Result.map(requireEnumNames(header, name), (names) => {
+      return {
+        names,
+        path,
+        written: wireNames(WIRE, path),
+      };
+    });
+  });
+
+  return Result.map(Result.all(named), (enums) => {
+    const differing = Array.filter(enums, ({ names, written }) => {
+      return listed(Array.sort(written, Order.String)) !== listed(Array.sort(names, Order.String));
+    });
+
+    return Array.map(differing, ({ names, path, written }) => {
+      return `${path}: the stage names ${listed(names)}, the client ${listed(written)}`;
+    });
+  });
+};
+
+/**
+ * Where the client counts the heads of each group, the Fixtures, the projectors or the gap columns otherwise than the
+ * stage.
+ */
+export const requireCountDifferences = (sources: StageSources) => {
+  return Result.gen(function* () {
+    const definitions = yield* requireDefinitions(sources);
+
+    const stage = yield* Result.all(
+      Array.map(COUNTS, ({ name }) => {
+        return requireConstant(definitions, name);
+      }),
+    );
+
+    const differing = Array.filter(Array.zip(COUNTS, stage), ([{ client }, values]) => {
+      return listed(client) !== listed(values);
+    });
+
+    return Array.map(differing, ([{ client, name }, values]) => {
+      return `${name}: the stage ${listed(values)}, the client ${listed(client)}`;
+    });
+  });
+};
+
+/**
+ * The stage's C++ with one text changed.
+ */
+export const changed = (sources: StageSources, { file, from, to }: Change): StageSources => {
+  return Struct.assign(sources, Record.singleton(file, String.replace(sources[file], from, to)));
+};

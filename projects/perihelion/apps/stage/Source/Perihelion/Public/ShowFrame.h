@@ -526,6 +526,21 @@ namespace Perihelion
 		/** The four framing blades, clockwise from the top as the head looks down its beam, and the whole module's rotation, degrees, -60 to 60. */
 		TStaticArray<FFramingBlade, 4> Framing;
 		double FramingRotation = 0.0;
+
+		// What the head's mechanics report and no command sets (`FRigMechanics`): in a target they are ignored.
+
+		/** Where the animation wheel stands, degrees, 0 to 360: the wheel has no index, so only its speed is commanded and its angle is wherever it has turned to. */
+		double AnimationWheelAngle = 0.0;
+
+		/** How far the prism's arm has swung into the beam, 0 (out) to 1 (in); `Prism` names the prism on the arm once it is half in, `EPrism::None` before. */
+		double PrismInsertion = 0.0;
+
+		/**
+		 * The strobe generator's clock, seconds, while the shutter strobes (a mode but `Steady` at a rate above 0), and 0 while it does not. It runs on the heads' mechanics' time: with the show while
+		 * it plays and with the world's time while the transport holds, as a real head keeps flashing when the desk's playback stops; a jump sets it to the moment jumped to. It does not wrap with
+		 * the score's loop. The shutter's flash is at `FMath::Frac(StrobeSeconds * StrobeRate)` of its cycle, taken in double precision, since the clock grows without bound.
+		 */
+		double StrobeSeconds = 0.0;
 	};
 
 	/** Where a motorised rail or a flown batten hangs. */

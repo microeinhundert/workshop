@@ -136,6 +136,12 @@ void APerihelionStage::BeginPlay()
 	Transport.bIsPlaying = !Switches.bIsPaused;
 	Desk->SetTransport(Transport);
 
+	// The command line's hold is a capture's: the moment frozen, every device with it, however long the engine takes to load and compile before the frame is written.
+	if (Switches.bIsPaused)
+	{
+		Desk->Freeze();
+	}
+
 	FPerihelionViewCommand ViewCommand;
 	ViewCommand.View = Switches.View.Get(ViewCommand.View);
 	Desk->SetView(ViewCommand);

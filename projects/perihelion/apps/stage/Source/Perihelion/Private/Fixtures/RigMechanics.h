@@ -19,13 +19,16 @@ namespace Perihelion
 		/** Makes the rig's heads, each at rest on a default-constructed state. */
 		FRigMechanics();
 
-		/** Places every head at rest on its target, as a head stands after it has had time to settle. */
-		void Settle(TConstArrayView<FFixtureState> Targets);
+		/** Places every head at rest on its target, as a head stands after it has had time to settle, with the heads' clock at a moment, seconds. */
+		void Settle(TConstArrayView<FFixtureState> Targets, double Moment);
 
-		/** Runs every head toward its target for a span of seconds. Whether any head is still moving or short of its target afterwards. */
+		/**
+		 * Runs every head toward its target for a span of seconds, and the heads' clock with them. Whether any head is still moving, short of its target or strobing afterwards: a strobing head
+		 * changes what it shows while it stands still.
+		 */
 		bool Run(TConstArrayView<FFixtureState> Targets, double Seconds);
 
-		/** Writes over each target where its head is a span of seconds after the last run, without running it: the state the stage draws. */
+		/** Writes over each target where its head is a span of seconds after the last run, without running it: the state the stage draws, each strobing head's strobe clock with it. */
 		void Show(TArrayView<FFixtureState> Targets, double Seconds) const;
 
 	private:
@@ -73,5 +76,8 @@ namespace Perihelion
 
 		/** The rig's heads, in `RigLayout::Fixtures()` order. */
 		TArray<FHead> Heads;
+
+		/** The heads' clock, seconds: the time they have run since they were settled, from the moment they were settled at. Each strobe generator runs on it (`FFixtureState::StrobeSeconds`). */
+		double Clock = 0.0;
 	};
 }

@@ -54,8 +54,15 @@ namespace Perihelion
 		void NextAct();
 
 		/**
+		 * Holds the transport's moment frozen, as a capture holds it (the command line's `-PerihelionPaused`): the transport stops, and the heads stand where a jump to the moment lands them,
+		 * their mechanics and their clock still, however long the world runs; a command lands them again as a jump to the moment would. Setting the transport ends the freeze. A desk's own
+		 * hold (`SetTransport`, not playing) is another state: the rig's devices run on in the world's time there, as a real rig strobes and spins with its timecode stopped.
+		 */
+		void Freeze();
+
+		/**
 		 * Advances by a span of the world's time, seconds, at most `LongestStepSeconds`: the transport moves on by it times the rate, and the heads' mechanics with the show while it plays at a rate
-		 * above 0, with the world's time otherwise, in whole steps of `MechanicsStepSeconds`.
+		 * above 0, with the world's time otherwise, in whole steps of `MechanicsStepSeconds`. Frozen (`Freeze`), nothing moves.
 		 */
 		void Advance(double WorldSeconds);
 
@@ -121,6 +128,9 @@ namespace Perihelion
 
 		/** Whether any head was moving or short of its target at the last step. */
 		bool bAreHeadsMoving = false;
+
+		/** Whether the moment is frozen, as a capture holds it (`Freeze`). */
+		bool bIsFrozen = false;
 
 		/** The View. */
 		FPerihelionViewCommand ViewCommand;

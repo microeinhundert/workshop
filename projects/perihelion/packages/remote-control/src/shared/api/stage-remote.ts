@@ -4,23 +4,9 @@ import { nextActOn, releaseOn, setFixturesOn, setLasersOn, setShowOn, setTrusses
 import { accepted, readAnswer, sendCommand, stageCall } from '#src/shared/api/stage-calls.ts';
 import { WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
 import { RemoteControl, type RemoteControlPort, type RemoteRequest } from '#src/shared/model/remote-control.ts';
+import { STAGE_ACTOR_NAME, STAGE_OBJECT_PATH, type StageProperty } from '#src/shared/model/stage-object.ts';
 import type { StageTransport } from '#src/shared/model/stage-transport.ts';
 import type { ViewCommand } from '#src/shared/model/view-command.ts';
-
-/**
- * Where a property lives and which: the object path of an actor or its component and the property's C++ name.
- */
-export interface PropertyAddress {
-  readonly objectPath: string;
-  readonly propertyName: string;
-}
-
-/**
- * A property and the value to write to it.
- */
-export interface PropertyWrite extends PropertyAddress {
-  readonly value: Schema.Json;
-}
 
 /**
  * The answer of a call with a return value, `GetState`'s.
@@ -62,35 +48,15 @@ const decodeInfo = Schema.decodeUnknownEffect(
 const decodePropertyValue = Schema.decodeUnknownEffect(Schema.JsonObject);
 
 /**
- * A request to a property of an object, in the keys Remote Control documents for `/remote/object/property`: a read, or
- * a write where it carries a value.
+ * A read of a property of the stage actor, in the keys Remote Control documents for `/remote/object/property`.
  */
-const propertyRequest = (address: PropertyAddress, value: Option.Option<Schema.Json>): RemoteRequest => {
-  const target = {
-    objectPath: address.objectPath,
-    propertyName: address.propertyName,
-  };
-
+const propertyRead = (property: StageProperty): RemoteRequest => {
   return {
-    body: Option.some(
-      Option.match(value, {
-        onNone: () => {
-          return {
-            ...target,
-            access: 'READ_ACCESS',
-          };
-        },
-        onSome: (written) => {
-          return {
-            ...target,
-            access: 'WRITE_ACCESS',
-            propertyValue: {
-              [address.propertyName]: written,
-            },
-          };
-        },
-      }),
-    ),
+    body: Option.some({
+      access: 'READ_ACCESS',
+      objectPath: STAGE_OBJECT_PATH,
+      propertyName: property,
+    }),
     route: '/remote/object/property',
     verb: 'PUT',
   };
@@ -148,30 +114,22 @@ const infoOn = Effect.fn('StageRemote.infoOn')(function* (remoteControl: RemoteC
 });
 
 /**
- * Reads a property of any object, `null` where the answer names no value for it.
+ * Reads a property of the stage's state on the stage actor, `null` where the answer names no value for it. The stage's
+ * guard reads no other property and writes none, so the client offers neither.
  */
 const readPropertyOn = (remoteControl: RemoteControlPort) => {
-  return Effect.fn('StageRemote.readProperty')(function* (address: PropertyAddress) {
-    const body = yield* accepted(remoteControl, `${address.objectPath}.${address.propertyName}`, propertyRequest(address, Option.none()));
-    const values = yield* readAnswer(address.propertyName, decodePropertyValue, body);
+  return Effect.fn('StageRemote.readProperty')(function* (property: StageProperty) {
+    const body = yield* accepted(remoteControl, `${STAGE_ACTOR_NAME}.${property}`, propertyRead(property));
+    const values = yield* readAnswer(property, decodePropertyValue, body);
 
-    return Option.getOrNull(Option.fromUndefinedOr(values[address.propertyName]));
-  });
-};
-
-/**
- * Writes a property of any object.
- */
-const writePropertyOn = (remoteControl: RemoteControlPort) => {
-  return Effect.fn('StageRemote.writeProperty')(function* (write: PropertyWrite) {
-    yield* accepted(remoteControl, `${write.objectPath}.${write.propertyName}`, propertyRequest(write, Option.some(write.value)));
+    return Option.getOrNull(Option.fromUndefinedOr(values[property]));
   });
 };
 
 /**
  * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state, the
- * Fixtures, the trusses, the lasers) and their release, the jump to the next Act, its state read back, the routes
- * Remote Control serves, and any object's property read or written.
+ * Fixtures, the trusses, the lasers) and their release, the jump to the next Act, its state read back whole or by
+ * property, and the routes Remote Control serves.
  */
 const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;
@@ -188,7 +146,6 @@ const make = Effect.gen(function* () {
     setTrusses: setTrussesOn(remoteControl),
     setView: setViewOn(remoteControl),
     state: stateOn(remoteControl),
-    writeProperty: writePropertyOn(remoteControl),
   };
 });
 

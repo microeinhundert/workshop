@@ -1,20 +1,21 @@
-import { Schema } from 'effect';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { Predicate, Schema } from 'effect';
 
-import { BeamDegrees, Level, PanDegrees, TiltDegrees } from '#src/shared/model/desk-measures.ts';
-import { LightColour } from '#src/shared/model/light-colour.ts';
+import { FixtureParameters } from '#src/shared/model/fixture-parameters.ts';
+import { atLeast, between } from '#src/shared/model/measure-range.ts';
 
 /**
- * How many Fixtures the Rig carries, ids 0 to 383.
+ * How many Fixtures the Rig carries, ids 0 to 497.
  */
-export const FIXTURE_COUNT = 384;
+export const FIXTURE_COUNT = 498;
 
 /**
  * The Rig's Fixture groups, in the order of their Fixtures' ids: 55 on the apron (0 to 54), 65 on the rear truss (55 to
  * 119), 49 on the seven Rails (120 to 168), 26 on the two side ladders (169 to 194), 29 in the back row (195 to 223),
- * and the four banks of Flown battens, front to rear: 48 (224 to 271), 32 (272 to 303), 48 (304 to 351) and 32 (352
- * to 383).
+ * the four banks of Flown battens, front to rear: 48 (224 to 271), 32 (272 to 303), 48 (304 to 351) and 32 (352 to
+ * 383), and 114 in the backdrop's gap columns (384 to 497).
  */
-export const FixtureGroup = Schema.Literals(['apron', 'rear-truss', 'rails', 'ladders', 'back-row', 'flown-front', 'flown-second', 'flown-third', 'flown-rear']);
+export const FixtureGroup = Schema.Literals(['apron', 'rear-truss', 'rails', 'ladders', 'back-row', 'flown-front', 'flown-second', 'flown-third', 'flown-rear', 'gap-columns']);
 
 /**
  * One of the Rig's Fixture groups.
@@ -22,14 +23,25 @@ export const FixtureGroup = Schema.Literals(['apron', 'rear-truss', 'rails', 'la
 export type FixtureGroup = typeof FixtureGroup.Type;
 
 /**
- * A Fixture's id, 0 to 383: its place in the Rig's layout.
+ * How many Fixtures each group holds, the bound of an index within it.
  */
-export const FixtureId = Schema.Int.check(
-  Schema.isBetween({
-    maximum: FIXTURE_COUNT - 1,
-    minimum: 0,
-  }),
-).pipe(Schema.brand('FixtureId'));
+export const FIXTURE_GROUP_SIZES = LookupTable.make<FixtureGroup, number>({
+  apron: 55,
+  'back-row': 29,
+  'flown-front': 48,
+  'flown-rear': 32,
+  'flown-second': 32,
+  'flown-third': 48,
+  'gap-columns': 114,
+  ladders: 26,
+  rails: 49,
+  'rear-truss': 65,
+});
+
+/**
+ * A Fixture's id, 0 to 497: its place in the Rig's layout.
+ */
+export const FixtureId = Schema.Int.check(between(0, FIXTURE_COUNT - 1)).pipe(Schema.brand('FixtureId'));
 
 /**
  * A Fixture's id.
@@ -37,9 +49,9 @@ export const FixtureId = Schema.Int.check(
 export type FixtureId = typeof FixtureId.Type;
 
 /**
- * A Fixture's index within its group, from 0.
+ * A Fixture's index within its group, from 0 to one less than the group's size, which the entry naming it checks.
  */
-export const FixtureIndex = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand('FixtureIndex'));
+export const FixtureIndex = Schema.Int.check(atLeast(0)).pipe(Schema.brand('FixtureIndex'));
 
 /**
  * A Fixture's index within its group.
@@ -47,33 +59,55 @@ export const FixtureIndex = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).p
 export type FixtureIndex = typeof FixtureIndex.Type;
 
 /**
- * A moving head's channels to program, each left out where it is not programmed: pan and tilt in degrees, the dimmer
- * and the shutter from 0 to 1, the colour, and the zoom as the beam's full angle in degrees.
+ * How an entry names its Fixtures.
  */
-export const FixtureParameters = Schema.Struct({
-  color: Schema.optionalKey(LightColour),
-  dimmer: Schema.optionalKey(Level),
-  pan: Schema.optionalKey(PanDegrees),
-  shutter: Schema.optionalKey(Level),
-  tilt: Schema.optionalKey(TiltDegrees),
-  zoom: Schema.optionalKey(BeamDegrees),
-});
+interface FixtureNaming {
+  readonly group?: FixtureGroup;
+  readonly id?: FixtureId;
+  readonly index?: FixtureIndex;
+}
 
 /**
- * A moving head's channels to program.
+ * Whether an entry's index names a head, or why not: it comes without a group to count in and without an id (which
+ * wins), or lies past the last head of its group, as the stage refuses it.
  */
-export type FixtureParameters = typeof FixtureParameters.Type;
+const indexRefusal = (entry: FixtureNaming) => {
+  if (Predicate.isUndefined(entry.index)) {
+    return true;
+  }
+
+  if (Predicate.isUndefined(entry.group)) {
+    return (
+      Predicate.isNotUndefined(entry.id) || {
+        issue: 'an index counts the heads of a group, so it comes with a group',
+        path: ['index'],
+      }
+    );
+  }
+
+  const size = FIXTURE_GROUP_SIZES.get(entry.group);
+
+  if (entry.index < size) {
+    return true;
+  }
+
+  return {
+    issue: `index ${entry.index} is past the last head of ${entry.group}, whose ${size} heads are 0 to ${size - 1}`,
+    path: ['index'],
+  };
+};
 
 /**
  * Which Fixtures to program and with what: one by its id (which wins over a group), one by its group and its index
- * within it, or a whole group without an index. An entry that names no Fixture of the Rig is skipped.
+ * within it, or a whole group without an index. An index needs a group (or an id, which wins) and lies within the
+ * group; an entry that names no Fixture of the Rig is skipped.
  */
 export const FixtureEntry = Schema.Struct({
   group: Schema.optionalKey(FixtureGroup),
   id: Schema.optionalKey(FixtureId),
   index: Schema.optionalKey(FixtureIndex),
   parameters: FixtureParameters,
-});
+}).check(Schema.makeFilter(indexRefusal));
 
 /**
  * Which Fixtures to program and with what.

@@ -4,6 +4,7 @@ import {
   type RemoteAnswerUnreadable,
   type RemoteCallRefused,
   type RemoteCommandInvalid,
+  type RemoteCommandRefused,
   type RemoteControlUnreachable,
   type RemoteEndpoint,
   StageEndpoint,
@@ -36,10 +37,10 @@ export interface ConnectionFlags {
 }
 
 /**
- * A failure of the stage's client: nothing listened, a refusal, an unreadable answer or a command the stage cannot
- * take.
+ * A failure of the stage's client: nothing listened, a refusal of the call or of a field of its command, an unreadable
+ * answer or a command the stage cannot take.
  */
-type ClientFailure = RemoteAnswerUnreadable | RemoteCallRefused | RemoteCommandInvalid | RemoteControlUnreachable;
+type ClientFailure = RemoteAnswerUnreadable | RemoteCallRefused | RemoteCommandInvalid | RemoteCommandRefused | RemoteControlUnreachable;
 
 /**
  * The connection over WebSocket to the endpoint: its requests and the messages it pushes.

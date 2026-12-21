@@ -1,0 +1,192 @@
+import { Array, Function, Option, pipe, Record, Result, String, Struct } from 'effect';
+
+import { requireValue, type Resolve } from '#tests/helpers/cpp-expression.ts';
+import { type Dictionary, groupsOf, partsOf, requireBody } from '#tests/helpers/cpp-text.ts';
+
+/**
+ * The texts of the stage's C++ the check reads: the guard's ranges and the headers whose constants they name.
+ */
+export interface StageSources {
+  readonly backdrop: string;
+  readonly commandRanges: string;
+  readonly personality: string;
+  readonly score: string;
+  readonly showFrame: string;
+}
+
+/**
+ * What the C++ defines, as written.
+ */
+export interface Definitions {
+  /**
+   * Each constant array's items, by its bare name.
+   */
+  readonly arrays: Dictionary<readonly string[]>;
+  /**
+   * Each other name's expression: a constant by its bare name, the moving head's values as `Head.<field>`,
+   * `Head.<method>()`, `Head.<array>.Num()` and `Speeds.<rotation>.Speed`.
+   */
+  readonly names: Dictionary<string>;
+}
+
+/**
+ * Constants the check does not compute, each with its value: a lambda over a `constexpr` function of the C++.
+ */
+const PINNED = {
+  // A loop over `Backdrop::ColumnPlaces`, the places of each gap column's shelves.
+  ColumnHeadCount: '114',
+};
+
+/**
+ * Pairs of a name and its text, read from the named groups `name` and `value` of each match of a pattern.
+ */
+const pairsOf = (text: string, pattern: RegExp, prefix = ''): Dictionary<string> => {
+  return Record.fromEntries(
+    Array.map(groupsOf(text, pattern), ({ name = '', value = '' }) => {
+      return [String.concat(prefix, name), String.trim(value)];
+    }),
+  );
+};
+
+/**
+ * The dictionaries merged, a later one winning on a shared name.
+ */
+const merged = <Value>(dictionaries: readonly Dictionary<Value>[]): Dictionary<Value> => {
+  return Record.fromEntries(Array.flatMap(dictionaries, Record.toEntries));
+};
+
+/**
+ * The constant arrays of a C++ text by their bare names, each item as written.
+ */
+const arraysOf = (text: string) => {
+  return Record.map(pairsOf(text, /constexpr\s+[\w:*& ]+?\s(?<name>\w+)\[[^\]]*\]\s*=\s*\{(?<value>[\s\S]*?)\};/gu), partsOf);
+};
+
+/**
+ * The scalar constants of a C++ text by their bare names, a lambda left out.
+ */
+const scalarsOf = (text: string) => {
+  return pairsOf(text, /constexpr\s+(?:double|float|int32|uint32)\s+(?<name>\w+)\s*=\s*(?<value>[^;[]+);/gu);
+};
+
+/**
+ * The constants of a C++ text that a lambda sums over an array (`FixtureCount`), each as the sum of the array's items.
+ */
+const sumsOf = (text: string, arrays: Dictionary<readonly string[]>) => {
+  const summed = pairsOf(text, /constexpr\s+int32\s+(?<name>\w+)\s*=\s*\[\]\s*\{\s*int32\s+\w+\s*=\s*0;\s*for\s*\(const int32 \w+ : (?<value>\w+)\)/gu);
+
+  return Record.map(summed, (array) => {
+    return pipe(
+      arrays[array] ?? ['NaN'],
+      Array.map((item) => {
+        return `(${item})`;
+      }),
+      Array.join(' + '),
+    );
+  });
+};
+
+/**
+ * The values of `Personalities::Profile`, the moving head the guard ranges a head's channels by, from
+ * `FixturePersonality.h`: its numbers, the lengths of the arrays it names, its computed values and its speeds.
+ */
+const requireHead = (text: string, arrays: Dictionary<readonly string[]>) => {
+  return Result.map(requireBody(text, 'inline constexpr FFixturePersonality Profile'), (profile) => {
+    const fields = String.slice(profile, 0, Option.getOrElse(String.indexOf(profile, '.Speeds ='), Function.constant(profile.length)));
+
+    const lengths = Record.map(pairsOf(fields, /\.(?<name>\w+)\s*=\s*(?<value>[A-Za-z_]\w*)\s*,/gu), (array) => {
+      return `${(arrays[array] ?? []).length}`;
+    });
+
+    const methods = Record.map(pairsOf(text, /double (?<name>\w+\(\)) const\s*\{\s*return (?<value>[^;]+);\s*\}/gu, 'Head.'), (value) => {
+      return String.replace(value, /\b(?=[A-Z])/gu, 'Head.');
+    });
+
+    const speeds = pairsOf(profile, /\.(?<name>\w+)\s*=\s*\{\s*\.Speed\s*=\s*(?<value>-?[\d.]+)/gu);
+
+    return merged([
+      pairsOf(fields, /\.(?<name>\w+)\s*=\s*(?<value>-?[\d.]+)\s*,/gu, 'Head.'),
+      Record.mapKeys(lengths, (name) => {
+        return `Head.${name}.Num()`;
+      }),
+      methods,
+      Record.mapKeys(speeds, (name) => {
+        return `Speeds.${name}.Speed`;
+      }),
+    ]);
+  });
+};
+
+/**
+ * Everything the stage's C++ defines that the guard's ranges name, failing where the moving head is not found.
+ */
+export const requireDefinitions = (sources: StageSources) => {
+  const texts = [sources.score, sources.backdrop, sources.showFrame, sources.commandRanges, sources.personality];
+  const arrays = merged(Array.map(texts, arraysOf));
+
+  return Result.map(requireHead(sources.personality, arrays), (head): Definitions => {
+    const sums = Array.map(texts, (text) => {
+      return sumsOf(text, arrays);
+    });
+
+    return {
+      arrays,
+      names: merged([...Array.map(texts, scalarsOf), ...sums, PINNED, head]),
+    };
+  });
+};
+
+/**
+ * The name as the check looks it up: without the namespaces before it (`Score::LoopSeconds` is `LoopSeconds`).
+ */
+const bareName = (name: string) => {
+  return String.replace(name, /^(?:\w+::)+/u, '');
+};
+
+/**
+ * The value of a name by its definition, the names it holds resolved in turn.
+ */
+const requireResolved = (name: string, names: Dictionary<string>): Result.Result<number, string> => {
+  return pipe(
+    Result.fromNullishOr(names[name] ?? names[bareName(name)], () => {
+      return `the C++ defines no ${name}`;
+    }),
+    Result.flatMap((value) => {
+      return requireValue(value, (inner) => {
+        return requireResolved(inner, names);
+      });
+    }),
+  );
+};
+
+/**
+ * Resolves a name by its definition, the bindings of a function (a truss's `Count`) before the definitions.
+ */
+export const resolverOf = (definitions: Definitions, bindings: Dictionary<string> = {}): Resolve => {
+  const names = Struct.assign(definitions.names, bindings);
+
+  return (name) => {
+    return requireResolved(name, names);
+  };
+};
+
+/**
+ * The value of a constant of the stage's C++ by its name (`FixtureCount`, `Backdrop::GapCount`), or of each item of a
+ * constant array (`FixtureGroupSizes`).
+ */
+export const requireConstant = (definitions: Definitions, name: string) => {
+  const resolve = resolverOf(definitions);
+
+  return Option.match(Record.get(definitions.arrays, bareName(name)), {
+    onNone: () => {
+      return Result.map(resolve(name), Array.of);
+    },
+    onSome: (items) => {
+      return Result.all(
+        Array.map(items, (item) => {
+          return requireValue(item, resolve);
+        }),
+      );
+    },
+  });
+};
