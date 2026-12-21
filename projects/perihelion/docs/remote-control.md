@@ -91,7 +91,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 
 `Cue` (`FCueState`), the Phrase's answer Cue: `Cue` (`FAnswerCue`: `Focus`, one of `Open`, `Cross`, `Halo`, `Relay`, `Blade`, `Iris`; `Motif`, the LED wall's graphic, one of `Wipe`, `Diamond`, `Ripple`, `Wave`, `Diagonals`, `Box`; `BackdropLevel`, 0 to 1; `Laser`, one of `Sheet`, `Split`, `Off`, `Orbit`; `Gel`, a colour), `Level`, how far it has taken over, 0 to 1, and `Beat`, the beats since it began, −8 to 8.
 
-`Screens` (`FScreenState`): `Look`, one of `Corona`, `Horizon`, `Rings`, `Chevron`, `AmberStripes`, `MagentaStripes`; `Motif`; `MotifLevel`, 0 to 1; `BackdropLevel`, 0 to 1; `WallLevel`, the LED walls' master level, 0 to 1 of their panels' rated white (every LED surface at once; the show runs at 0.12).
+`Screens` (`FScreenState`): `Look`, one of `Corona`, `Horizon`, `Rings`, `Chevron`, `AmberStripes`, `MagentaStripes`; `Motif`; `MotifLevel`, 0 to 1; `BackdropLevel`, 0 to 1; `WallLevel`, the LED walls' master level, 0 to 1 of their panels' rated white (every LED surface at once; the show runs at 0.035, 175 nits).
 
 `Effects` (`FEffectsState`): `Flames`, `Sparks` and `Jets`, each an effect cue (`FEffectCue`: `bIsRunning`; `StartSeconds`, `DurationSeconds` and `Elapsed`, each 0 to 90 seconds); `FlameLevel`, the fireballs' brightness, 0 to 1, which lights the stage and dims the heads; `JetMask`, which CO2 jets blast, bit j for jet j, 0 to 63 (0 to 2 on the audience's left from the centre out, 3 to 5 on the right). To fire an effect, program its `StartSeconds` (and its `DurationSeconds` where playback's does not suit): from then on its `Elapsed` and `bIsRunning` follow the show time, unless they are programmed too.
 

@@ -5,6 +5,7 @@ import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import { analysisUnits } from '#src/shared/lib/analysis-database.ts';
 import { readyStage } from '#src/shared/lib/stage-readiness.ts';
 import type { FoundClangTidy, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
+import { counted } from '#src/shared/model/counted.ts';
 import { ClangTidyFailed, type ClangTidyTimedOut, LintFindingsReported, LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
 import { findingsIn, type LintFinding, outputTail, printedFinding, sortedFindings } from '#src/shared/model/lint-finding.ts';
 import { isSafelyFixed, safeFixChecksOf } from '#src/shared/model/lint-fixes.ts';
@@ -227,7 +228,7 @@ const printFindings = Effect.fnUntraced(function* (units: readonly UnitFindings[
  * failure as a person reads it.
  */
 const unitsFailed = (failed: readonly UnitFailure[], total: number, findings: readonly LintFinding[]) => {
-  const found = Array.isReadonlyArrayNonEmpty(findings) ? `, and found ${findings.length} problems, listed above` : '';
+  const found = Array.isReadonlyArrayNonEmpty(findings) ? `, and found ${counted(findings.length, 'problem')}, listed above` : '';
 
   const reasons = Array.map(failed, (failure) => {
     return `- ${failure[CliError.userMessage]}`;
@@ -237,7 +238,7 @@ const unitsFailed = (failed: readonly UnitFailure[], total: number, findings: re
     files: Array.map(failed, ({ file }) => {
       return file;
     }),
-    message: `clang-tidy did not finish or did not fix ${failed.length} of the ${total} translation units of Source/${found}:\n${Array.join(reasons, '\n')}`,
+    message: `clang-tidy did not finish or did not fix ${failed.length} of the ${counted(total, 'translation unit')} of Source/${found}:\n${Array.join(reasons, '\n')}`,
   });
 };
 
@@ -254,12 +255,12 @@ const reportUnits = Effect.fnUntraced(function* ({ failed, total, units }: LintO
   }
 
   if (!Array.isReadonlyArrayNonEmpty(findings)) {
-    return yield* Console.log(`clang-tidy ${version} found nothing in the ${total} translation units of Source/`);
+    return yield* Console.log(`clang-tidy ${version} found nothing in the ${counted(total, 'translation unit')} of Source/`);
   }
 
   return yield* LintFindingsReported.make({
     count: findings.length,
-    message: `clang-tidy ${version} found ${findings.length} problems in the C++ of Source/, listed above${fixHint(findings)}.`,
+    message: `clang-tidy ${version} found ${counted(findings.length, 'problem')} in the C++ of Source/, listed above${fixHint(findings)}.`,
   });
 });
 

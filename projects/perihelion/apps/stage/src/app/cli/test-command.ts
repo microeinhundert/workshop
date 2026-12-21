@@ -6,6 +6,7 @@ import { clearEngineOutput } from '#src/shared/api/engine-output.ts';
 import { runEngine } from '#src/shared/api/engine-process.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { requireTestsPassed } from '#src/shared/model/automation-report.ts';
+import { counted } from '#src/shared/model/counted.ts';
 import { testRun } from '#src/shared/model/engine-runs.ts';
 
 /**
@@ -21,7 +22,7 @@ const test = Effect.fn('test')(function* () {
   const report = yield* readAutomationReport(stage.automationReport);
   const passed = yield* Effect.fromResult(requireTestsPassed(report));
 
-  yield* Console.log(`passed ${passed} Automation tests`);
+  yield* Console.log(`passed ${counted(passed, 'Automation test')}`);
 });
 
 /**

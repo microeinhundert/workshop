@@ -50,7 +50,39 @@ describe('Resolution', () => {
     {
       text: '-1920x1080',
     },
-  ])('refuses $text', ({ text }) => {
+    {
+      text: ' 2560x1440',
+    },
+    {
+      text: '2560x 1440',
+    },
+    {
+      text: '0b101x1440',
+    },
+  ])('refuses "$text"', ({ text }) => {
+    assertNone(decode(text));
+  });
+
+  it.each([
+    {
+      text: '1920.0x1080',
+    },
+    {
+      text: '1920x1080.',
+    },
+    {
+      text: '.5x1080',
+    },
+    {
+      text: '+1920x1080',
+    },
+    {
+      text: '-0x1080',
+    },
+    {
+      text: '1e3x1440',
+    },
+  ])('refuses "$text", whose side is not written in digits alone, as a count of pixels is', ({ text }) => {
     assertNone(decode(text));
   });
 

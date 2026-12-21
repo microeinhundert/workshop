@@ -96,7 +96,7 @@ layer(NodeServices.layer, {
       assert.strictEqual(failure._tag, 'LintUnitsFailed');
       assert.include(failure.message, `clang-tidy refused to fix modernize-use-nullptr in ${CUES}`);
       assert.include(failure.message, 'Fixes have NOT been applied.');
-      assert.include(failure.message, 'found 1 problems, listed above');
+      assert.include(failure.message, 'found 1 problem, listed above');
       assert.deepStrictEqual(printed, [`${CUES}:20:3 modernize-use-nullptr use nullptr`]);
     });
   });
@@ -164,8 +164,42 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(failure._tag, 'LintUnitsFailed');
       assert.include(failure.message, `clang-tidy refused to fix modernize-use-nullptr in ${CUES}`);
-      assert.include(failure.message, 'found 1 problems, listed above');
+      assert.include(failure.message, 'found 1 problem, listed above');
       assert.deepStrictEqual(printed, [`fixed modernize-use-nullptr through ${LASERS}`, `${CUES}:4:10 clang-diagnostic-error 'Missing.h' file not found`]);
+    });
+  });
+
+  it.effect('with --fix reports a unit whose fixes clang-tidy refuses and whose analysis after them fails once, as unfinished, quoting the analysis', () => {
+    return Effect.gen(function* () {
+      const { clangTidy } = yield* scriptedClangTidy((request, isFixed, earlier) => {
+        if (Option.isSome(request.fixes)) {
+          return {
+            exitCode: 1,
+            output: REFUSAL,
+          };
+        }
+
+        if (Array.isReadonlyArrayNonEmpty(fixedFilesOf(earlier))) {
+          return {
+            exitCode: 1,
+            output: 'error: unable to handle compilation, expected exactly one compiler job [clang-diagnostic-error]\n',
+          };
+        }
+
+        return answering(Function.constant([NULLPTR_FINDING]))(request, isFixed);
+      });
+
+      const { printed, project, result } = yield* runLint(['--fix'], clangTidy, {
+        writeDatabase: listing([CUES]),
+      });
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.instanceOf(failure, LintUnitsFailed);
+      assert.deepStrictEqual(failure.files, [`${project}/${CUES}`]);
+      assert.include(failure.message, `1 of the 1 translation unit of Source/:\n- clang-tidy ended with exit code 1 on ${CUES} without reporting a finding.`);
+      assert.notInclude(failure.message, 'refused to fix');
+      assert.deepStrictEqual(printed, []);
     });
   });
 

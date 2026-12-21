@@ -29,7 +29,7 @@ struct PERIHELION_API FPerihelionScreenParameters
 	UPROPERTY()
 	TOptional<double> BackdropLevel;
 
-	/** The LED walls' master level, 0 to 1 of their panels' rated full white (5,000 nits); the show runs at 0.12. */
+	/** The LED walls' master level, 0 to 1 of their panels' rated full white (5,000 nits); the show runs at `WallLevelIndoors`, 0.035. */
 	UPROPERTY()
 	TOptional<double> WallLevel;
 };

@@ -212,11 +212,11 @@ void FDeskSpec::Define()
 			TestEqual(TEXT("Reported act"), Desk.State().Act, 4);
 		});
 
-		It(TEXT("runs the LED walls at 12% of their rated white, 600 nits, until the Director sets their master level"), [this]() {
+		It(TEXT("runs the LED walls at their show level until the Director sets their master level"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(Moment));
 
-			TestEqual(TEXT("Playback's level"), Desk.Targets().Show.Screens.WallLevel, 0.12, 1e-9);
+			TestEqual(TEXT("Playback's level"), Desk.Targets().Show.Screens.WallLevel, WallLevelIndoors, 1e-9);
 
 			FPerihelionShowParameters Show;
 			Show.Screens.WallLevel = 0.4;
@@ -226,7 +226,7 @@ void FDeskSpec::Define()
 
 			Desk.Release({{EPerihelionChannel::Show}});
 
-			TestEqual(TEXT("Released level"), Desk.Targets().Show.Screens.WallLevel, 0.12, 1e-9);
+			TestEqual(TEXT("Released level"), Desk.Targets().Show.Screens.WallLevel, WallLevelIndoors, 1e-9);
 		});
 
 		It(TEXT("runs an effect fired at a programmed start for as long as it lasts"), [this]() {

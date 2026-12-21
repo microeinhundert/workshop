@@ -181,10 +181,11 @@ namespace Perihelion
 	};
 
 	/**
-	 * The LED walls' master level at the show: 12% of their panels' outdoor-rated white, 600 nits of a 5,000-nit panel, where a video operator sets a wall against a rig of flagship heads in haze,
-	 * its picture readable and saturated on camera while the beams still read in front of it, and dim enough not to wash out the performers.
+	 * The LED walls' master level at the show: 3.5% of their panels' outdoor-rated white, 175 nits of a 5,000-nit panel, where a video operator pulls a wall down against a beam show until the
+	 * flagship heads' shafts read in front of it on camera, its picture (whose mean is far below a full white) still readable and saturated. A moment that belongs to the picture raises the fader
+	 * from the desk (`FScreenState::WallLevel`).
 	 */
-	inline constexpr double WallLevelIndoors = 0.12;
+	inline constexpr double WallLevelIndoors = 0.035;
 
 	/** The LED wall's look for an act. */
 	enum class EScreenLook : uint8
