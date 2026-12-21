@@ -1,17 +1,7 @@
-import { Duration, Effect, type Function, Predicate } from 'effect';
+import { Duration, Effect, type Function } from 'effect';
 
 import { ReferencePageFailed, ReferencePageHung } from '#src/features/reference/model/reference-failures.ts';
-
-/**
- * What a rejection says: an error's message, or the value as text.
- */
-const reasonOf = (cause: unknown) => {
-  if (Predicate.isError(cause)) {
-    return cause.message;
-  }
-
-  return globalThis.String(cause);
-};
+import { rejectionReason } from '#src/shared/model/rejection-reason.ts';
 
 /**
  * Runs one of Playwright's steps, `name` saying what it does; fails with `ReferencePageFailed`, naming the step and
@@ -22,7 +12,7 @@ export const playwrightStep = <Value>(name: string, run: Function.LazyArg<Promis
   return Effect.tryPromise({
     catch: (cause) => {
       return ReferencePageFailed.make({
-        message: `The reference page could not ${name}: ${reasonOf(cause)}`,
+        message: `The reference page could not ${name}: ${rejectionReason(cause)}`,
       });
     },
     try: run,
