@@ -38,12 +38,25 @@ const endedRun = (run: EngineRun) => {
 };
 
 /**
+ * What a signal that ended an engine run says of the cause, after its name: for `SIGKILL`, which no one sends an engine
+ * run by hand in the normal course, the likely cause (macOS ends the largest process when the host runs out of memory,
+ * and an engine run takes many gigabytes) and what to do; nothing for another signal.
+ */
+const signalCause = (signal: string) => {
+  if (signal !== 'SIGKILL') {
+    return '';
+  }
+
+  return ', which the system sends to the largest process when it runs out of memory: run it again with no other engine run, build or test beside it';
+};
+
+/**
  * The failure of a signal that ended an engine run.
  */
 const signalledRun = (run: EngineRun) => {
   return ({ signal }: { readonly signal: string }) => {
     return EngineRunSignalled.make({
-      message: `${run.title} was ended by ${signal}.`,
+      message: `${run.title} was ended by ${signal}${signalCause(signal)}.`,
       signal,
     });
   };

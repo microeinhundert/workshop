@@ -15,11 +15,13 @@ const STAGE: StageLayout = {
   content: '/stage/Content',
   editorLogs: '/stage/Saved/Logs',
   editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
+  firstRunContent: '/stage/Saved/Generator/FirstRun',
   gameLogs: '/stage/Saved/Logs',
   lintDatabase: '/stage/Intermediate/Lint',
   mcpRecord: '/stage/Saved/Mcp',
   project: '/stage/Perihelion.uproject',
   root: '/stage',
+  sources: '/stage/Source',
 };
 
 /**
@@ -96,7 +98,7 @@ describe('Engine runs', () => {
   });
 
   it("testRun runs the project's Automation tests without rendering, writes their report and quits once they ran", () => {
-    assert.deepStrictEqual(testRun(STAND_IN_ENGINE, STAGE).args, [
+    assert.deepStrictEqual(testRun(STAND_IN_ENGINE, STAGE, Option.none()).args, [
       '/stage/Perihelion.uproject',
       '-notraceserver',
       '-AgentMode',

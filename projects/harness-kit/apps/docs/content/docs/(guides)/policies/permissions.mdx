@@ -18,14 +18,14 @@ Name the rules in the `permissions` key of the configuration. `deny` refuses a c
 
 The presets are arrays of rules you spread in. They are listed with their rules in the [presets reference](/docs/reference/presets):
 
-| Preset              | Refuses                                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `GIT_SAFETY`        | `reset --hard`, `clean`, `restore`, a forced push, `--no-verify`, a dropped stash, a PR merge or auto-merge |
-| `KUBECTL_READ_ONLY` | the `kubectl` verbs that change a cluster                                                                   |
-| `HELM_READ_ONLY`    | the `helm` commands that install, upgrade or delete a release                                               |
-| `ARGOCD_READ_ONLY`  | the `argocd app` commands that create, change or sync an application                                        |
-| `DATABASE_RESETS`   | the commands that drop, reset or purge a database                                                           |
-| `PUBLISHING`        | `npm`, `pnpm`, `yarn` and `bun publish`                                                                     |
+| Preset              | Refuses                                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `GIT_SAFETY`        | `reset --hard`, `clean`, `restore`, a forced push, `--no-verify`, a dropped or popped stash, a PR merge or auto-merge |
+| `KUBECTL_READ_ONLY` | the `kubectl` verbs that change a cluster                                                                             |
+| `HELM_READ_ONLY`    | the `helm` commands that install, upgrade or delete a release                                                         |
+| `ARGOCD_READ_ONLY`  | the `argocd app` commands that create, change or sync an application                                                  |
+| `DATABASE_RESETS`   | the commands that drop, reset or purge a database                                                                     |
+| `PUBLISHING`        | `npm`, `pnpm`, `yarn` and `bun publish`                                                                               |
 
 ## Protect files with `Edit` and `Read`
 

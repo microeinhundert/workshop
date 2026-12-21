@@ -2,9 +2,9 @@ import { Array, Deferred, Duration, Effect, Equivalence, type Fiber, Function, L
 import { TestClock } from 'effect/testing';
 
 /**
- * How many turns of the scheduler a sleep must stay pending before the effect counts as waiting on it: enough for the
- * fibers the effect runs beside it, such as the work a timeout bounds, to settle, so a timer of finished work does not
- * count.
+ * How many turns of the scheduler `forkUntilSleeping` lets pass before it looks, once, at the effect's sleeps: enough
+ * for the fibers the effect runs beside it, such as the work a timeout bounds, to settle in most cases. It is a
+ * number of turns and no proof that the work is done, so a timer opened just before the look counts.
  */
 const SETTLING_TURNS = 16;
 
@@ -64,10 +64,12 @@ const sleepsWithin = (clock: TestClock.TestClock, within: Duration.Duration, blo
 /**
  * Forks an effect that runs on the test clock and gives its fiber once the effect waits on a timer, so a test moves the
  * clock only once the timer it moves past exists: a deadline that starts after real file-system or process work starts
- * at an unknown real time, and `TestClock.adjust` run before it moves past nothing. The effect waits on a timer once
- * one of its sleeps (no longer than `within`, when given) stays pending while the scheduler runs everything else it
- * can; a timer of work that finishes meanwhile does not count, but one of work that waits on real I/O does: where the
- * effect starts timers no longer than `within` for other work before the deadline's, a stand-in that signals when the
+ * at an unknown real time, and `TestClock.adjust` run before it moves past nothing. The check lets the scheduler take
+ * a fixed number of turns (`SETTLING_TURNS`), then looks once at the effect's sleeps: the effect counts as waiting on a
+ * timer when a fiber of it waits on a sleep (no longer than `within`, when given) at that moment, and the check runs
+ * again after another round of turns when none does. It does not tell finished work from pending work: a timer that
+ * work opened just before the look counts, and so does the timer of work that waits on real I/O. Where the effect
+ * starts timers no longer than `within` for other work before the deadline's, a stand-in that signals when the
  * deadline's work starts stays the way to wait. The fiber is given at once when the effect ends first. When no such
  * timer is pending within `limit` on the real clock, the test fails with a defect naming the timer it waited for.
  *

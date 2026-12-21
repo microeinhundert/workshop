@@ -13,4 +13,4 @@ import { Site } from '#src/shared/api/site.ts';
  * The services the command tree names, as the command line's composition root provides them (`src/app/cli.ts`), for
  * `referenceModel`; help uses none of them, and building them reads nothing that can fail.
  */
-export const REFERENCE_LAYER = Layer.mergeAll(Runner.layer, Changesets.layer, GitHub.layer, Npm.layer, Git.layer, Site.layer).pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, FetchHttpClient.layer)));
+export const REFERENCE_LAYER = Layer.mergeAll(Runner.layerNoDeps, Changesets.layerNoDeps, GitHub.layerNoDeps, Npm.layerNoDeps, Git.layerNoDeps, Site.layerNoDeps).pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, FetchHttpClient.layer)));

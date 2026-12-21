@@ -17,6 +17,22 @@ const LIMIT = String.repeat('a', 1000);
  */
 const OVER = String.repeat('a', 1001);
 
+/**
+ * A short cell padded as the formatter pads it to the width of a column whose widest cell is `OVER`, which puts its
+ * row over the limit.
+ */
+const PADDED_SHORT = String.padEnd('short', 1001, ' ');
+
+/**
+ * A header cell padded to the same column width.
+ */
+const PADDED_NAME = String.padEnd('Name', 1001, ' ');
+
+/**
+ * The separator cell of that column, as many dashes as the column is wide.
+ */
+const SEPARATOR = String.repeat('-', 1001);
+
 layer(NodeServices.layer)('Long lines', (it) => {
   it.effect('reports a line over 1000 characters of a Markdown or MDX document, and passes the limit, a changelog, a vendored skill and other files', () => {
     return Effect.gen(function* () {
@@ -55,6 +71,29 @@ layer(NodeServices.layer)('Long lines', (it) => {
           fix: 'Split the line into nested sub-items or shorter paragraphs of one idea each, keeping every rule as written.',
           message: 'Line 5 of projects/kit/apps/docs/content/docs/page.mdx is 1001 characters long, over the 1000 a document line may hold.',
           subject: 'projects/kit/apps/docs/content/docs/page.mdx:5',
+        },
+      ]);
+    });
+  });
+
+  it.effect('measures a table row by its cells without the padding the formatter adds, and says to move a long cell below the table', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryRepository({
+        'package.json': {
+          name: 'root',
+        },
+        'packages/kit/README.md': `# Kit\n\n| ${PADDED_NAME} |\n| ${SEPARATOR} |\n| ${PADDED_SHORT} |\n  | ${OVER} |\n`,
+      });
+
+      const check = yield* builtCheck(LONG_LINES_CONSTRUCTOR);
+      const run = yield* runCheck(check, root);
+
+      assert.deepStrictEqual(run.newViolations, [
+        {
+          entry: CheckIdSchema.make('long-lines'),
+          fix: 'Keep the cell to a short summary and move its detail below the table, in a paragraph or list after it: the formatter pads every row of a table to its widest cell, so one long cell makes every row long.',
+          message: 'Line 6 of packages/kit/README.md is a table row whose cells hold 1005 characters, over the 1000 a document line may hold.',
+          subject: 'packages/kit/README.md:6',
         },
       ]);
     });

@@ -139,7 +139,7 @@ describe('the npm reads contract', () => {
   });
 
   describe.runIf(live)('on the live service against the public registry, opted in with RELEASE_KIT_LIVE_CONTRACTS=1', () => {
-    layer(Layer.provideMerge(Npm.layer, LIVE_PLATFORM), {
+    layer(Layer.provideMerge(Npm.layerNoDeps, LIVE_PLATFORM), {
       excludeTestServices: true,
     })('reads only', (it) => {
       it.effect.each(npmReadContract(LIVE_FACTS))('$title', ({ check }) => {

@@ -1,6 +1,21 @@
-import { Command } from 'effect/cli';
+import { between } from '@microeinhundert/perihelion-remote-control';
+import { Schema } from 'effect';
+import { Argument, Command, Flag, Primitive } from 'effect/cli';
 
+import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { compareFrames } from '#src/features/comparison/lib/frame-comparison.ts';
+import { compareImages } from '#src/features/comparison/lib/image-comparison.ts';
+
+/**
+ * The difference of a channel, in 255ths, a pixel must pass to count as changed where none is given: well above the
+ * 0.1/255 two settled captures of one moment differ by, and below a change the eye sees.
+ */
+const DEFAULT_THRESHOLD = 8;
+
+/**
+ * The grid the regions are measured in where none is given: thirds of the width and of the height.
+ */
+const DEFAULT_GRID = 3;
 
 /**
  * `compare frames`: the reference frames beside the Unreal captures of the same shots.
@@ -10,6 +25,24 @@ const compareFramesCommand = Command.make('frames', {}, () => {
 }).pipe(Command.withDescription('Set each reference frame (Saved/Reference/frames/<shot>.png) beside the Unreal capture of the same shot (Saved/Agent/<shot>.png) into Saved/Comparison/frames/<shot>.png, listed in Saved/Comparison/manifest.json'));
 
 /**
- * `compare`: the stage set beside the Original.
+ * `compare images`: how two images of one size differ, in numbers.
  */
-export const compareCommand = Command.make('compare').pipe(Command.withDescription('Compare the stage with the Original (reference/Perihelion.html)'), Command.withSubcommands([compareFramesCommand]));
+const compareImagesCommand = Command.make(
+  'images',
+  {
+    first: Argument.File('first', {
+      mustExist: true,
+    }).pipe(Argument.withDescription('The first image, such as Saved/Agent/before.png')),
+    grid: schemaFlag(Primitive.Int, 'grid', Schema.Int.check(between(1, 16))).pipe(Flag.withDefault(DEFAULT_GRID), Flag.withDescription('Also measure each region of a grid of this many columns and rows, 1 to 16')),
+    second: Argument.File('second', {
+      mustExist: true,
+    }).pipe(Argument.withDescription('The second image, of the same size')),
+    threshold: schemaFlag(Primitive.Int, 'threshold', Schema.Int.check(between(0, 254))).pipe(Flag.withDefault(DEFAULT_THRESHOLD), Flag.withDescription('Count a pixel as changed where a channel differs by more than this many 255ths, 0 to 254')),
+  },
+  compareImages,
+).pipe(Command.withDescription('Print how two images of one size differ, as JSON: the mean difference of every channel in 255ths and the share of pixels over the threshold, for the whole image and for each region of the grid'));
+
+/**
+ * `compare`: the stage set beside the Original, and two images set beside each other.
+ */
+export const compareCommand = Command.make('compare').pipe(Command.withDescription('Compare the stage with the Original (reference/Perihelion.html), or two images with each other'), Command.withSubcommands([compareFramesCommand, compareImagesCommand]));

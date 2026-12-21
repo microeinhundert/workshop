@@ -591,6 +591,7 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
 
 - `Engine/Extras/AgentTools/` ships agent skills: `unreal-headless-run`, `unreal-build-diagnosis`, `unreal-log-triage` and `unreal-trim`.
 - It also ships a project `AGENTS.md` template, `ue_log_digest.py`, and an image comparison tool (`look/compare.py`).
+- The comparison tool does not run on this Mac: it imports numpy and Pillow (`look/compare.py:37-38`), and neither the engine's own Python (`Engine/Binaries/ThirdParty/Python3/3.13/Mac/bin/python3`) nor the host's (`/usr/bin/python3`) has numpy (`ModuleNotFoundError: No module named 'numpy'` from both, checked 2026-12-21). Nothing may be installed on the host, so the stage's command line compares two images itself: `npm run compare:images -- <first> <second>`.
 - The skills are written for Windows; the switches are the same on the Mac.
 
 ### Recommendations

@@ -1,4 +1,4 @@
-import { Array, Number, Result, Schema } from 'effect';
+import { Array, Function, Number, Option, Result, Schema } from 'effect';
 
 import { counted } from '#src/shared/model/counted.ts';
 import { AutomationTestsFailed } from '#src/shared/model/stage-failures.ts';
@@ -50,10 +50,23 @@ const unpassedTests = (report: AutomationReport) => {
 };
 
 /**
- * How many tests passed: fails with `AutomationTestsFailed`, naming each test that did not pass, where one failed, did
- * not run or did not end, and where none ran, as a test filter that matches no test leaves a run.
+ * The tests a run looked for, in words: every test named `Perihelion.*`, or those under the name prefix it was given.
  */
-export const requireTestsPassed = (report: AutomationReport): Result.Result<number, AutomationTestsFailed> => {
+const testsLookedFor = (prefix: Option.Option<string>) => {
+  return Option.match(prefix, {
+    onNone: Function.constant('named Perihelion.*'),
+    onSome: (start) => {
+      return `whose name starts with ${start}`;
+    },
+  });
+};
+
+/**
+ * How many tests passed: fails with `AutomationTestsFailed`, naming each test that did not pass, where one failed, did
+ * not run or did not end, and where none ran, as a test filter that matches no test leaves a run, naming the prefix the
+ * run was given.
+ */
+export const requireTestsPassed = (report: AutomationReport, prefix: Option.Option<string>): Result.Result<number, AutomationTestsFailed> => {
   const passed = report.succeeded + report.succeededWithWarnings;
   const unpassed = Number.sumAll([report.failed, report.notRun, report.inProcess]);
 
@@ -68,7 +81,7 @@ export const requireTestsPassed = (report: AutomationReport): Result.Result<numb
   if (passed === 0) {
     return Result.fail(
       AutomationTestsFailed.make({
-        message: 'No Automation test ran: the engine found no test named Perihelion.*.',
+        message: `No Automation test ran: the engine found no test ${testsLookedFor(prefix)}.`,
       }),
     );
   }

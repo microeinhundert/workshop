@@ -1,4 +1,7 @@
 {
+  "adr-numbers": [
+    "ADR 0028"
+  ],
   "unused-exports": [
     "apps/docs/src/app/cli/assemble.ts: test-only export assemble",
     "apps/docs/src/app/cli/assemble.ts: test-only export documentedProjects",
