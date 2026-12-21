@@ -125,11 +125,6 @@ namespace Perihelion
 		++Changes;
 	}
 
-	bool FDesk::IsFrozen() const
-	{
-		return bIsFrozen;
-	}
-
 	void FDesk::Advance(const double WorldSeconds)
 	{
 		// Frozen, nothing runs: the heads stay where the moment's pre-roll landed them, so a capture reads the same frame however long loading and shaders took.

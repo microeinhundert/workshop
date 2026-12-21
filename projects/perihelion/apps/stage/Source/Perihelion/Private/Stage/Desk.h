@@ -60,9 +60,6 @@ namespace Perihelion
 		 */
 		void Freeze();
 
-		/** Whether the moment is frozen (`Freeze`). */
-		bool IsFrozen() const;
-
 		/**
 		 * Advances by a span of the world's time, seconds, at most `LongestStepSeconds`: the transport moves on by it times the rate, and the heads' mechanics with the show while it plays at a rate
 		 * above 0, with the world's time otherwise, in whole steps of `MechanicsStepSeconds`. Frozen (`Freeze`), nothing moves.
