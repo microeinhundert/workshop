@@ -115,7 +115,10 @@ const namingRefusal = (entry: LaserNaming) => {
   const isIndexed = Predicate.isNotUndefined(entry.index);
 
   if (isIndexed && isGrouped) {
-    return 'an index names one projector, so it comes without a bank or a gap';
+    return {
+      issue: 'an index names one projector, so it comes without a bank or a gap',
+      path: ['index'],
+    };
   }
 
   if (isIndexed) {
@@ -123,7 +126,10 @@ const namingRefusal = (entry: LaserNaming) => {
   }
 
   if (!isGrouped) {
-    return 'name the projectors by an index, a bank or a gap column';
+    return {
+      issue: 'name the projectors by an index, a bank or a gap column',
+      path: ['index'],
+    };
   }
 
   return gapRefusal(entry);

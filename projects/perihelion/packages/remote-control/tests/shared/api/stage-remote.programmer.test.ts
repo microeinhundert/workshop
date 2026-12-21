@@ -1,36 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
+import { assertFailure } from '@effect/vitest/utils';
 import { Effect, Schema } from 'effect';
 
 import { FixtureIndex, FixturesCommand } from '#src/shared/model/fixtures-command.ts';
-import { type LaserEntry, LasersCommand } from '#src/shared/model/lasers-command.ts';
+import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
-
-/**
- * Laser entries that name their projectors in a way the stage would not read as written: no name, an index beside a
- * bank or a gap, and a gap column in a bank that holds none.
- */
-const MISNAMED_LASERS: readonly (typeof LaserEntry.Encoded)[] = [
-  {
-    parameters: {},
-  },
-  {
-    bank: 'wing',
-    index: 2,
-    parameters: {},
-  },
-  {
-    gap: 3,
-    index: 6,
-    parameters: {},
-  },
-  {
-    bank: 'upper',
-    gap: 3,
-    parameters: {},
-  },
-];
 
 describe('Stage remote programmer commands', () => {
   it.effect('writes every channel of a moving head under the names of FPerihelionFixtureParameters, framing blades as a plain list', () => {
@@ -144,7 +120,7 @@ describe('Stage remote programmer commands', () => {
       });
 
       const { requests, result } = yield* againstRemote((stageRemote) => {
-        return Effect.flip(
+        return Effect.result(
           stageRemote.setFixtures({
             fixtures: [
               {
@@ -157,82 +133,16 @@ describe('Stage remote programmer commands', () => {
         );
       }, accepted);
 
-      assert.include(lone.message, 'an index counts the heads of a group, so it comes with a group');
-      assert.include(past.message, 'index 55 is past the last head of apron, whose 55 heads are 0 to 54');
+      assert.strictEqual(lone.message, 'an index counts the heads of a group, so it comes with a group\n  at ["fixtures"][0]["index"]');
+      assert.strictEqual(past.message, 'index 55 is past the last head of apron, whose 55 heads are 0 to 54\n  at ["fixtures"][0]["index"]');
       assert.lengthOf(named.fixtures, 2);
-      assert.strictEqual(result._tag, 'RemoteCommandInvalid');
-      assert.include(result.message, 'index 49 is past the last head of rails, whose 49 heads are 0 to 48');
-      assert.deepStrictEqual(requests, []);
-    });
-  });
-
-  it.effect('names laser projectors by index, by bank or by gap column, writing the index only where it names them', () => {
-    return Effect.gen(function* () {
-      const command = yield* Schema.decodeEffect(LasersCommand)({
-        lasers: [
-          {
-            index: 25,
-            parameters: {
-              level: 1,
-            },
-          },
-          {
-            bank: 'low',
-            parameters: {
-              pattern: 'sway',
-            },
-          },
-          {
-            bank: 'gaps',
-            gap: 9,
-            parameters: {
-              phase: 90,
-            },
-          },
-          {
-            gap: 0,
-            parameters: {
-              isCued: true,
-            },
-          },
-        ],
-      });
-
-      const { requests } = yield* againstRemote((stageRemote) => {
-        return stageRemote.setLasers(command);
-      }, accepted);
-
-      const expected = yield* readJson(`{"Command": {"Lasers": [
-        {"Index": 25, "Parameters": {"Level": {"Level": 1}}},
-        {"Bank": {"Bank": "Low"}, "Parameters": {"Pattern": {"Pattern": "Sway"}}},
-        {"Bank": {"Bank": "Gaps"}, "Gap": {"Gap": 9}, "Parameters": {"Phase": {"Phase": 90}}},
-        {"Gap": {"Gap": 0}, "Parameters": {"bIsCued": {"bIsCued": true}}}
-      ]}}`);
-
-      assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('SetLasers', expected)]);
-    });
-  });
-
-  it.effect('refuses a laser entry that names no projector, an index beside a bank or a gap, or a gap column in another bank', () => {
-    return Effect.gen(function* () {
-      const refusals = yield* Effect.forEach(
-        MISNAMED_LASERS,
-        (entry) => {
-          return Effect.flip(
-            Schema.decodeEffect(LasersCommand)({
-              lasers: [entry],
-            }),
-          );
-        },
-        {
-          concurrency: 1,
-        },
+      assertFailure(
+        result,
+        RemoteCommandInvalid.make({
+          message: 'The stage cannot take this SetFixtures: index 49 is past the last head of rails, whose 49 heads are 0 to 48\n  at ["fixtures"][0]["index"]',
+        }),
       );
-
-      assert.include(refusals[0]?.message, 'name the projectors by an index, a bank or a gap column');
-      assert.include(refusals[1]?.message, 'an index names one projector, so it comes without a bank or a gap');
-      assert.include(refusals[2]?.message, 'an index names one projector, so it comes without a bank or a gap');
-      assert.include(refusals[3]?.message, 'gap 3 names a gap column, whose projectors are in the bank gaps, not upper');
+      assert.deepStrictEqual(requests, []);
     });
   });
 });

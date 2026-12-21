@@ -53,7 +53,7 @@ export const releaseOn = (remoteControl: RemoteControlPort) => {
 /**
  * Jumps the transport to the start of the next Act, from the last back to the first (`NextAct`).
  */
-export const nextActOn = Effect.fn('StageRemote.nextActOn')(function* (remoteControl: RemoteControlPort) {
+export const nextAct = Effect.fn('StageRemote.nextAct')(function* (remoteControl: RemoteControlPort) {
   yield* sendCommand(remoteControl, 'NextAct', encodeNextAct({}));
 });
 

@@ -384,6 +384,23 @@ namespace Perihelion
 		return Of(Expression);
 	}
 
+	FGraphValue FMaterialGraph::CustomData(const int32 Index)
+	{
+		check(Index >= 0 && Index < FCustomPrimitiveData::NumCustomPrimitiveDataFloats);
+
+		// The primitive's float reads through a scalar parameter bound to it, which stands in as the instance data's default where a mesh draws no instances.
+		UMaterialExpressionScalarParameter& Primitive = Create<UMaterialExpressionScalarParameter>();
+		Primitive.ParameterName = *FString::Printf(TEXT("CustomData%d"), Index);
+		Primitive.bUseCustomPrimitiveData = true;
+		Primitive.PrimitiveDataIndex = static_cast<uint8>(Index);
+
+		UMaterialExpressionPerInstanceCustomData& Instance = Create<UMaterialExpressionPerInstanceCustomData>();
+		Instance.DataIndex = Index;
+		Feed(Instance.DefaultValue, Of(Primitive));
+
+		return Of(Instance);
+	}
+
 	FGraphValue FMaterialGraph::PerInstanceCustomData3(const int32 FirstIndex, const FLinearColor& Default)
 	{
 		UMaterialExpressionPerInstanceCustomData3Vector& Expression = Create<UMaterialExpressionPerInstanceCustomData3Vector>();

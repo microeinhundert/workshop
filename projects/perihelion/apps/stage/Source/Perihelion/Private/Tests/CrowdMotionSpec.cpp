@@ -1,0 +1,309 @@
+#include "Misc/AutomationTest.h"
+
+#include "Crowd/CrowdLayout.h"
+#include "Crowd/CrowdMotion.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+BEGIN_DEFINE_SPEC(FCrowdMotionSpec, "Perihelion.CrowdMotion", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/** A beat of the score at 128 beats a minute, seconds. */
+static constexpr double Beat = 60.0 / 128.0;
+
+/** The first drop of the show: beat 8 of the first phrase, in act 0. */
+static constexpr double FirstDrop = 8.0 * Beat;
+
+/** A beat in the quiet act 1: beat 4 of its first phrase. */
+static constexpr double QuietMoment = (32.0 + 4.0) * Beat;
+
+/** The desk's crowd state when the programmer leaves the crowd to the music. */
+const Perihelion::FCrowdState FollowsMusic;
+
+/** A layer of a track's pose at a show time. */
+static Perihelion::CrowdMotion::FLayerPose LayerAt(const int32 Track, const double Seconds, const Perihelion::CrowdAssets::ELayer Layer, const Perihelion::FCrowdState& Desk)
+{
+	using namespace Perihelion::CrowdMotion;
+
+	return PoseAt(Character(Track), Seconds, Desk).Layer(Layer);
+}
+
+/** A track of a band whose people throw their arms up in the first drop, if the band has one. */
+int32 EagerTrack(const int32 Band) const
+{
+	using namespace Perihelion;
+	using namespace Perihelion::CrowdMotion;
+
+	for (int32 Track = Band * TracksPerBand; Track < (Band + 1) * TracksPerBand; ++Track)
+	{
+		if (LayerAt(Track, FirstDrop + 2.0, CrowdAssets::ELayer::Arms, FollowsMusic).Weight == 1.0)
+		{
+			return Track;
+		}
+	}
+
+	return INDEX_NONE;
+}
+
+END_DEFINE_SPEC(FCrowdMotionSpec)
+
+void FCrowdMotionSpec::Define()
+{
+	using namespace Perihelion;
+	using namespace Perihelion::CrowdMotion;
+	using CrowdAssets::ELayer;
+
+	Describe(TEXT("The tracks"), [this]() {
+		It(TEXT("cuts the floor into eight bands from the barrier back"), [this]() {
+			TestEqual(TEXT("The barrier's band"), BandOf(7.0), 0);
+			TestEqual(TEXT("A band 30 m back"), BandOf(36.0), 3);
+			TestEqual(TEXT("The back's band"), BandOf(70.4), 7);
+		});
+
+		It(TEXT("puts every person on a track of their band, phone holders on phone tracks, and uses every track"), [this]() {
+			const TArray<CrowdLayout::FPerson> Crowd = CrowdLayout::Lay(2026, {1.80, 1.67});
+			TArray<int32> PeoplePerTrack;
+			PeoplePerTrack.SetNumZeroed(TrackCount);
+
+			for (int32 Index = 0; Index < Crowd.Num(); ++Index)
+			{
+				const int32 Track = TrackOf(Crowd[Index], Index);
+				const FTrackCharacter& Character = CrowdMotion::Character(Track);
+
+				if (Character.Band != BandOf(Crowd[Index].Position.Z) || Character.bHoldsPhone != Crowd[Index].bHoldsPhone)
+				{
+					AddError(FString::Printf(TEXT("Person %d at %.1f m on track %d of band %d"), Index, Crowd[Index].Position.Z, Track, Character.Band));
+
+					return;
+				}
+
+				++PeoplePerTrack[Track];
+			}
+
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				TestTrue(FString::Printf(TEXT("Track %d plays for %d people"), Track, PeoplePerTrack[Track]), PeoplePerTrack[Track] > 0);
+			}
+		});
+
+		It(TEXT("numbers each kind's tracks from 0 without a gap, as its crowd mesh knows them"), [this]() {
+			for (const bool bHoldsPhone : {false, true})
+			{
+				TArray<int32> Seen;
+				Seen.SetNumZeroed(KindTrackCount(bHoldsPhone));
+
+				for (int32 Track = 0; Track < TrackCount; ++Track)
+				{
+					if (Character(Track).bHoldsPhone == bHoldsPhone)
+					{
+						const int32 Index = KindIndexOf(Track);
+
+						if (!TestTrue(FString::Printf(TEXT("Track %d's index %d among its kind"), Track, Index), Index >= 0 && Index < Seen.Num()))
+						{
+							return;
+						}
+
+						++Seen[Index];
+					}
+				}
+
+				for (int32 Index = 0; Index < Seen.Num(); ++Index)
+				{
+					TestEqual(FString::Printf(TEXT("Tracks at index %d of the %s kind"), Index, bHoldsPhone ? TEXT("phone") : TEXT("empty-handed")), Seen[Index], 1);
+				}
+			}
+		});
+
+		It(TEXT("mirrors about half the tracks and times each a little off the beat"), [this]() {
+			int32 Mirrored = 0;
+
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				Mirrored += Character(Track).bIsMirrored ? 1 : 0;
+				const double OffBeat = Character(Track).PhaseBeats - FMath::RoundToDouble(Character(Track).PhaseBeats);
+				TestTrue(FString::Printf(TEXT("Track %d is %.3f beats off"), Track, OffBeat), FMath::Abs(OffBeat) <= 0.08);
+			}
+
+			TestTrue(FString::Printf(TEXT("%d of %d mirrored"), Mirrored, TrackCount), Mirrored >= TrackCount / 3 && Mirrored <= 2 * TrackCount / 3);
+		});
+	});
+
+	Describe(TEXT("A clip"), [this]() {
+		It(TEXT("loops a motion over its clip: a beat's place in the loop, scaled to the clip's length"), [this]() {
+			TestEqual(TEXT("Beat 1 of a 4-beat loop over 2 s"), ClipSeconds(1.0, 4.0, 2.0), 0.5, 1e-9);
+			TestEqual(TEXT("Beat 9 of a 4-beat loop over 2 s"), ClipSeconds(9.0, 4.0, 2.0), 0.5, 1e-9);
+			TestEqual(TEXT("The loop's end starts it again"), ClipSeconds(8.0, 4.0, 2.0), 0.0, 1e-9);
+		});
+
+		It(TEXT("puts a track timed early at the show's start near its loop's end, never before its start"), [this]() {
+			TestEqual(TEXT("A quarter beat early in a 4-beat loop over 2 s"), ClipSeconds(-0.25, 4.0, 2.0), 1.875, 1e-9);
+		});
+	});
+
+	Describe(TEXT("The music"), [this]() {
+		It(TEXT("drives the crowd harder in a drop than before it, and lets it rest in the quiet acts"), [this]() {
+			TestTrue(TEXT("The first drop over its verse"), MusicEnergy(8) > MusicEnergy(4));
+			TestTrue(TEXT("Act 1 under act 0"), MusicEnergy(36) < MusicEnergy(4) - 0.2);
+			TestTrue(TEXT("Act 4 under act 3"), MusicEnergy(132) < MusicEnergy(100) - 0.2);
+		});
+
+		It(TEXT("keeps the quiet acts' people on their feet and raises phones there, their screens lit"), [this]() {
+			int32 PhonesUp = 0;
+
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				const FTrackPose Pose = PoseAt(Character(Track), QuietMoment + 2.0 * Beat, FollowsMusic);
+				TestTrue(FString::Printf(TEXT("Track %d's body in act 1 is not jumping"), Track), Pose.Layer(ELayer::Body).Motion != EPerihelionCrowdMotion::Jump);
+				const bool bIsPhoneUp = Pose.Layer(ELayer::Arms).Motion == EPerihelionCrowdMotion::PhoneUp && Pose.Layer(ELayer::Arms).Weight == 1.0;
+				PhonesUp += bIsPhoneUp ? 1 : 0;
+				TestEqual(FString::Printf(TEXT("Track %d's screen"), Track), Pose.ScreenLevel, bIsPhoneUp && Character(Track).bHoldsPhone ? 1.0 : 0.0);
+			}
+
+			TestEqual(TEXT("Phones up in act 1"), PhonesUp, BandCount * PhoneTracksPerBand);
+		});
+
+		It(TEXT("sets some of the floor jumping in the last act's drop"), [this]() {
+			int32 Jumping = 0;
+
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				Jumping += LayerAt(Track, (160.0 + 10.0) * Beat, ELayer::Body, FollowsMusic).Motion == EPerihelionCrowdMotion::Jump ? 1 : 0;
+			}
+
+			TestTrue(FString::Printf(TEXT("%d tracks jumping"), Jumping), Jumping >= TrackCount / 4);
+		});
+	});
+
+	Describe(TEXT("The ripple"), [this]() {
+		It(TEXT("reaches the back of the floor by the time sound takes, within half a beat"), [this]() {
+			TestEqual(TEXT("The barrier's delay"), HearingDelay(0), (6.81 + 4.0 - 5.5) / 343.0, 0.0001);
+			TestTrue(FString::Printf(TEXT("%.3f s from front to back"), HearingDelay(7) - HearingDelay(0)), HearingDelay(7) - HearingDelay(0) > 0.1 && HearingDelay(7) - HearingDelay(0) < 0.5 * Beat);
+		});
+
+		It(TEXT("raises a band's arms only once the drop has reached it, and fully within the change"), [this]() {
+			for (const int32 Band : {0, 7})
+			{
+				const int32 Track = EagerTrack(Band);
+
+				if (!TestNotEqual(FString::Printf(TEXT("An eager track of band %d"), Band), Track, int32(INDEX_NONE)))
+				{
+					return;
+				}
+
+				const double Heard = FirstDrop + HearingDelay(Band);
+				const double Before = LayerAt(Track, Heard - 0.01, ELayer::Arms, FollowsMusic).Weight;
+				const double During = LayerAt(Track, Heard + 0.5 * ChangeBeats * Beat, ELayer::Arms, FollowsMusic).Weight;
+				const double After = LayerAt(Track, Heard + ChangeBeats * Beat + 0.01, ELayer::Arms, FollowsMusic).Weight;
+				TestEqual(FString::Printf(TEXT("Band %d's arms before the drop reaches it"), Band), Before, 0.0);
+				TestTrue(FString::Printf(TEXT("Band %d's arms rising, %.2f"), Band, During), During > 0.0 && During < 1.0);
+				TestEqual(FString::Printf(TEXT("Band %d's arms after the change"), Band), After, 1.0);
+			}
+		});
+	});
+
+	Describe(TEXT("A change"), [this]() {
+		It(TEXT("fades the body it leaves out over the one it takes up, and lets it go once changed"), [this]() {
+			int32 Changes = 0;
+
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				for (int32 ShowBeat = 1; ShowBeat < 64; ++ShowBeat)
+				{
+					const double Heard = ShowBeat * Beat + HearingDelay(Character(Track).Band);
+					const FTrackPose Start = PoseAt(Character(Track), Heard + 0.001, FollowsMusic);
+
+					if (Start.Layer(ELayer::Body).Motion == Start.Layer(ELayer::PreviousBody).Motion)
+					{
+						continue;
+					}
+
+					++Changes;
+					const FTrackPose Middle = PoseAt(Character(Track), Heard + 0.5 * ChangeBeats * Beat, FollowsMusic);
+					const FTrackPose Done = PoseAt(Character(Track), Heard + ChangeBeats * Beat + 0.001, FollowsMusic);
+					TestTrue(FString::Printf(TEXT("Track %d at beat %d, the body it leaves at the start, %.3f"), Track, ShowBeat, Start.Layer(ELayer::PreviousBody).Weight), Start.Layer(ELayer::PreviousBody).Weight > 0.99);
+					TestEqual(FString::Printf(TEXT("Track %d at beat %d, halfway"), Track, ShowBeat), Middle.Layer(ELayer::PreviousBody).Weight, 0.5, 1e-6);
+					TestEqual(FString::Printf(TEXT("Track %d at beat %d, changed"), Track, ShowBeat), Done.Layer(ELayer::PreviousBody).Weight, 0.0);
+					TestEqual(FString::Printf(TEXT("Track %d at beat %d, the body it takes up"), Track, ShowBeat), Middle.Layer(ELayer::Body).Weight, 1.0);
+				}
+			}
+
+			TestTrue(FString::Printf(TEXT("%d changes of body in the first 64 beats"), Changes), Changes > 0);
+		});
+
+		It(TEXT("swaps one raised motion of the arms for another without dropping them"), [this]() {
+			int32 Swaps = 0;
+
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				for (int32 ShowBeat = 1; ShowBeat < 256; ++ShowBeat)
+				{
+					const double Heard = ShowBeat * Beat + HearingDelay(Character(Track).Band);
+					const FTrackPose Middle = PoseAt(Character(Track), Heard + 0.5 * ChangeBeats * Beat, FollowsMusic);
+					const FLayerPose& Fading = Middle.Layer(ELayer::FadingArms);
+					const FLayerPose& Rising = Middle.Layer(ELayer::Arms);
+
+					if (Fading.Weight == 0.0)
+					{
+						continue;
+					}
+
+					++Swaps;
+					// The new motion lies over the old: what the arms show of either is the old one's weight, covered by the new one's.
+					const double Shown = 1.0 - (1.0 - Fading.Weight) * (1.0 - Rising.Weight);
+					TestTrue(FString::Printf(TEXT("Track %d at beat %d swaps %d for %d"), Track, ShowBeat, static_cast<int32>(Fading.Motion), static_cast<int32>(Rising.Motion)), Fading.Motion != Rising.Motion);
+					TestEqual(FString::Printf(TEXT("Track %d at beat %d, the arms shown"), Track, ShowBeat), Shown, 1.0, 1e-9);
+					TestEqual(FString::Printf(TEXT("Track %d at beat %d, the new motion halfway"), Track, ShowBeat), Rising.Weight, 0.5, 1e-6);
+				}
+			}
+
+			TestTrue(FString::Printf(TEXT("%d swaps of raised arms in the first 256 beats"), Swaps), Swaps > 0);
+		});
+	});
+
+	Describe(TEXT("The desk"), [this]() {
+		It(TEXT("stills the floor at a held energy of 0, phones up, and jumps it at 1"), [this]() {
+			FCrowdState Still;
+			Still.bIsEnergyHeld = true;
+			Still.Energy = 0.0;
+			FCrowdState Wild = Still;
+			Wild.Energy = 1.0;
+
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				const FTrackPose StillPose = PoseAt(Character(Track), FirstDrop + 2.0, Still);
+				const FTrackPose WildPose = PoseAt(Character(Track), FirstDrop + 2.0, Wild);
+				TestTrue(FString::Printf(TEXT("Track %d held still sways"), Track), StillPose.Layer(ELayer::Body).Motion == EPerihelionCrowdMotion::IdleSway);
+				TestEqual(FString::Printf(TEXT("Track %d held still, its arms"), Track), StillPose.Layer(ELayer::Arms).Weight, Character(Track).bHoldsPhone ? 1.0 : 0.0);
+				TestTrue(FString::Printf(TEXT("Track %d held wild jumps"), Track), WildPose.Layer(ELayer::Body).Motion == EPerihelionCrowdMotion::Jump);
+			}
+		});
+	});
+
+	Describe(TEXT("A held moment"), [this]() {
+		It(TEXT("gives every track the same pose at the same time"), [this]() {
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				for (const double Seconds : {0.0, 16.25, 45.46, 89.99})
+				{
+					const FTrackPose First = PoseAt(Character(Track), Seconds, FollowsMusic);
+					const FTrackPose Second = PoseAt(Character(Track), Seconds, FollowsMusic);
+					TestTrue(FString::Printf(TEXT("Track %d at %.2f s"), Track, Seconds), First.Layers == Second.Layers && First.ScreenLevel == Second.ScreenLevel);
+				}
+			}
+		});
+
+		It(TEXT("moves a bouncing track one bounce a beat"), [this]() {
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				const FLayerPose Now = LayerAt(Track, FirstDrop + 1.0, ELayer::Body, FollowsMusic);
+				const FLayerPose Later = LayerAt(Track, FirstDrop + 1.0 + Beat, ELayer::Body, FollowsMusic);
+
+				if (Now.Motion == EPerihelionCrowdMotion::Bounce && Later.Motion == EPerihelionCrowdMotion::Bounce)
+				{
+					TestEqual(FString::Printf(TEXT("Track %d's bounce a beat later"), Track), Later.Beat - Now.Beat, Character(Track).bIsHalfTime ? 0.5 : 1.0, 1e-6);
+				}
+			}
+		});
+	});
+}
+
+#endif

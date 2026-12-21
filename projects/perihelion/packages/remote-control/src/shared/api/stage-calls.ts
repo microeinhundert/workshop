@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Match, Option, Schema, String } from 'effect';
+import { Array, Effect, Function, Match, Option, Result, Schema, String } from 'effect';
 
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
 import type { RemoteControlPort, RemoteRequest, RemoteResponse } from '#src/shared/model/remote-control.ts';
@@ -74,10 +74,10 @@ const refusalOf = (what: string, status: number, body: Option.Option<Schema.Json
 const requireAccepted = (what: string, response: RemoteResponse) => {
   return Match.value(response.status).pipe(
     Match.when(200, () => {
-      return Effect.succeed(response.body);
+      return Result.succeed(response.body);
     }),
     Match.orElse((status) => {
-      return Effect.fail(refusalOf(what, status, response.body));
+      return Result.fail(refusalOf(what, status, response.body));
     }),
   );
 };
@@ -89,7 +89,7 @@ const requireAccepted = (what: string, response: RemoteResponse) => {
 export const accepted = Effect.fnUntraced(function* (remoteControl: RemoteControlPort, what: string, request: RemoteRequest) {
   const response = yield* remoteControl.send(request);
 
-  return yield* requireAccepted(what, response);
+  return yield* Effect.fromResult(requireAccepted(what, response));
 });
 
 /**

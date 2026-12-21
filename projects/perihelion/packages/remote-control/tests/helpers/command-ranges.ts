@@ -1,7 +1,8 @@
 import { Array, Function, Match, Option, pipe, Record, Result, String, Struct } from 'effect';
 
-import { type Definitions, requireDefinitions, resolverOf, type StageSources } from '#tests/helpers/cpp-constants.ts';
+import { COMMAND_RANGES_FILE, type Definitions, requireDefinitions, resolverOf, type StageSources } from '#tests/helpers/cpp-constants.ts';
 import { requireValue, type Resolve } from '#tests/helpers/cpp-expression.ts';
+import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.ts';
 import { requirePaths, requireTexts, type Texts } from '#tests/helpers/cpp-paths.ts';
 import { bracketedAt, callsOf, type Dictionary, groupsOf, partsOf, requireBody } from '#tests/helpers/cpp-text.ts';
 
@@ -85,7 +86,20 @@ const argumentAt = (call: readonly string[], index: number) => {
  * The ranged declarations of one call of `Ranged`, its bounds evaluated.
  */
 const requireRanged = (paths: readonly string[], call: readonly string[], resolve: Resolve) => {
-  const bounds = Result.all([requireValue(argumentAt(call, 1), resolve), requireValue(argumentAt(call, 2), resolve)]);
+  /**
+   * The value of the bound the call's argument at an index names.
+   */
+  const requireBound = (index: number) => {
+    return requireValue(
+      {
+        file: COMMAND_RANGES_FILE,
+        text: argumentAt(call, index),
+      },
+      resolve,
+    );
+  };
+
+  const bounds = Result.all([requireBound(1), requireBound(2)]);
 
   return Result.map(bounds, ([lowest, highest]) => {
     return Array.map(paths, (path): Declared => {
@@ -120,9 +134,10 @@ const requireCall = ({ kind }: Declaration, call: readonly string[], scope: Scop
       Match.when('ranged', () => {
         return requireRanged(paths, call, scope.resolve);
       }),
-      Match.orElse((unranged) => {
+      Match.when(Match.is('wrapped', 'group-index', 'refused'), (unranged) => {
         return Result.succeed(unrangedAt(paths, unranged));
       }),
+      Match.exhaustive,
     );
   });
 };
@@ -152,10 +167,27 @@ const requireDeclared = (body: string, bindings: Bindings, definitions: Definiti
  */
 const requireProfile = (bindings: Bindings, { name }: Parameter, argument: string) => {
   if (argument !== 'Personalities::Profile') {
-    return Result.fail(`${name} is ${argument}, and the check reads only Personalities::Profile`);
+    return Result.fail(
+      cppUnreadable({
+        file: COMMAND_RANGES_FILE,
+        found: `${argument} as ${name}`,
+        sought: `Personalities::Profile as ${name}, the one moving head the check reads`,
+      }),
+    );
   }
 
   return Result.succeed(bindings);
+};
+
+/**
+ * The failure of a helper's parameter of a type the check does not bind.
+ */
+const unreadParameter = ({ name, type }: Parameter) => {
+  return cppUnreadable({
+    file: COMMAND_RANGES_FILE,
+    found: `${name} of type ${type}`,
+    sought: 'a helper parameter of type FString, FDeclared, FFixturePersonality or int32',
+  });
 };
 
 /**
@@ -163,7 +195,7 @@ const requireProfile = (bindings: Bindings, { name }: Parameter, argument: strin
  * (evaluated where the helper's body names it), the moving head only where it is the one the check reads, and a
  * declaration to nothing, since `Declare()`'s own body makes it.
  */
-const requireBinding = (bindings: Bindings, [parameter, argument]: readonly [Parameter, string], callerTexts: Texts): Result.Result<Bindings, string> => {
+const requireBinding = (bindings: Bindings, [parameter, argument]: readonly [Parameter, string], callerTexts: Texts): Result.Result<Bindings, CppUnreadable> => {
   return Match.value(parameter.type).pipe(
     Match.when(String.includes('FString'), () => {
       return Result.map(requirePaths(argument, callerTexts), (paths) => {
@@ -186,7 +218,7 @@ const requireBinding = (bindings: Bindings, [parameter, argument]: readonly [Par
       );
     }),
     Match.orElse(() => {
-      return Result.fail(`the check reads no parameter of type ${parameter.type}`);
+      return Result.fail(unreadParameter(parameter));
     }),
   );
 };
@@ -195,7 +227,7 @@ const requireBinding = (bindings: Bindings, [parameter, argument]: readonly [Par
  * The bindings of one call of a helper, each argument after the table bound to its parameter.
  */
 const requireBindings = (parameters: readonly Parameter[], call: readonly string[], callerTexts: Texts) => {
-  const initial: Result.Result<Bindings, string> = Result.succeed({
+  const initial: Result.Result<Bindings, CppUnreadable> = Result.succeed({
     numbers: {},
     texts: {},
   });
@@ -229,7 +261,11 @@ const requireParameters = (text: string, helper: string) => {
       });
     }),
     Result.fromOption(() => {
-      return `the C++ holds no ${header}`;
+      return cppUnreadable({
+        file: COMMAND_RANGES_FILE,
+        found: `${header} with no brackets that close after it`,
+        sought: `the parameters of ${header}…)`,
+      });
     }),
   );
 };
@@ -240,7 +276,7 @@ const requireParameters = (text: string, helper: string) => {
  */
 const requireHelper = (helper: string, commandRanges: string, caller: Caller) => {
   return Result.gen(function* () {
-    const body = yield* requireBody(commandRanges, `void ${helper}(`);
+    const body = yield* requireBody(COMMAND_RANGES_FILE, commandRanges, `void ${helper}(`);
     const parameters = yield* requireParameters(commandRanges, helper);
 
     const calls = Array.map(callsOf(caller.body, helper), (call) => {
@@ -261,7 +297,7 @@ const requireHelper = (helper: string, commandRanges: string, caller: Caller) =>
 export const requireDeclaredFields = (sources: StageSources) => {
   return Result.gen(function* () {
     const definitions = yield* requireDefinitions(sources);
-    const body = yield* requireBody(sources.commandRanges, 'TArray<FDeclared> Declare()');
+    const body = yield* requireBody(COMMAND_RANGES_FILE, sources.commandRanges, 'TArray<FDeclared> Declare()');
     const texts = yield* requireTexts(body, {});
 
     const own = yield* requireDeclared(

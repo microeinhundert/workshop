@@ -82,10 +82,11 @@ layer(NodeServices.layer, {
 
   it.effect('test fails with AutomationReportUnreadable where the engine wrote no report', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(['test']);
+      const { project, result } = yield* runStage(['test']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'AutomationReportUnreadable');
+      assert.strictEqual(failure.message, `The Automation tests left no readable report in ${project}/Saved/Automation/Report: NotFound: FileSystem.readFile (${project}/Saved/Automation/Report/index.json)`);
     });
   });
 
@@ -123,9 +124,12 @@ layer(NodeServices.layer, {
       const zeroFailure = yield* Effect.flip(Effect.fromResult(zero.result));
       const unsafeFailure = yield* Effect.flip(Effect.fromResult(unsafe.result));
 
-      assert.match(Array.join(refusalsOf(scientificFailure), '\n'), /^InvalidValue: .*--resolution.*Expected <width>x<height>, each a whole number above zero, such as 2560x1440/u);
-      assert.match(Array.join(refusalsOf(zeroFailure), '\n'), /^InvalidValue: .*--resolution.*Expected <width>x<height>, each a whole number above zero, such as 2560x1440/u);
-      assert.match(Array.join(refusalsOf(unsafeFailure), '\n'), /^InvalidValue: .*--resolution.*Expected <width>x<height>, each a whole number above zero, such as 2560x1440/u);
+      assert.deepStrictEqual(
+        [...refusalsOf(scientificFailure), ...refusalsOf(zeroFailure), ...refusalsOf(unsafeFailure)],
+        Array.map(['1e3x1440', '1920x0', '99999999999999999x1080'], (resolution) => {
+          return `InvalidValue: Invalid value for flag --resolution: "${resolution}". Expected <width>x<height>, each a whole number above zero, such as 2560x1440`;
+        }),
+      );
       assert.deepStrictEqual([...scientific.lines, ...zero.lines, ...unsafe.lines], []);
     });
   });
@@ -196,11 +200,11 @@ layer(NodeServices.layer, {
 
   it.effect('mcp fails with McpRecordUnreadable where the client left no record of the call', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(['mcp', '--call', 'list_toolsets']);
+      const { project, result } = yield* runStage(['mcp', '--call', 'list_toolsets']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'McpRecordUnreadable');
-      assert.include(failure.message, 'Saved/Mcp');
+      assert.strictEqual(failure.message, `The MCP client left no readable record of the call in ${project}/Saved/Mcp: NotFound: FileSystem.readFile (${project}/Saved/Mcp/mcp.json)`);
     });
   });
 

@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Deferred, Duration, Effect, Exit, Fiber, Layer, Schema, Scope, Stream, Struct } from 'effect';
 
 import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
+import { RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
 import type { StageState } from '#src/shared/model/stage-state.ts';
 import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
 import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
@@ -113,8 +114,12 @@ layer(NodeServices.layer, {
       const exit = yield* stateChanges.pipe(Stream.runCollect, Effect.provideContext(services), Effect.exit, Effect.timeout(SETTLING));
       const failure = yield* Effect.flip(exit);
 
-      assert.strictEqual(failure._tag, 'RemoteControlUnreachable');
-      assert.match(failure.message, /connection was released/u);
+      assert.deepStrictEqual(
+        failure,
+        RemoteControlUnreachable.make({
+          message: `Remote Control at 127.0.0.1:${standIn.port} is no longer connected: the connection was released. Is the stage running (npm run unreal:game)?`,
+        }),
+      );
     });
   });
 

@@ -4,6 +4,7 @@ import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Fu
 
 import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 import type { StageStateFeed } from '#src/shared/api/stage-state-feed.ts';
+import { RemoteAnswerUnreadable, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
 import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
 import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
 import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
@@ -135,8 +136,12 @@ layer(NodeServices.layer, {
 
       yield* standIn.unsubscribed;
 
-      assert.strictEqual(failure._tag, 'RemoteAnswerUnreadable');
-      assert.match(failure.message, /^The stage pushed a state the client cannot read: /u);
+      assert.deepStrictEqual(
+        failure,
+        RemoteAnswerUnreadable.make({
+          message: 'The stage pushed a state the client cannot read: Missing key\n  at ["Act"]',
+        }),
+      );
     });
   });
 
@@ -151,8 +156,12 @@ layer(NodeServices.layer, {
 
       const failure = yield* Fiber.join(reading).pipe(Effect.flip, Effect.timeout(SETTLING));
 
-      assert.strictEqual(failure._tag, 'RemoteControlUnreachable');
-      assert.match(failure.message, /closed the connection/u);
+      assert.deepStrictEqual(
+        failure,
+        RemoteControlUnreachable.make({
+          message: `Remote Control at 127.0.0.1:${standIn.port} closed the connection: SocketCloseError. Is the stage running (npm run unreal:game)?`,
+        }),
+      );
     });
   });
 
@@ -168,8 +177,12 @@ layer(NodeServices.layer, {
 
       const failure = yield* Fiber.join(reading).pipe(Effect.flip, Effect.timeout(SETTLING));
 
-      assert.strictEqual(failure._tag, 'RemoteControlUnreachable');
-      assert.match(failure.message, /connection was released/u);
+      assert.deepStrictEqual(
+        failure,
+        RemoteControlUnreachable.make({
+          message: `Remote Control at 127.0.0.1:${standIn.port} is no longer connected: the connection was released. Is the stage running (npm run unreal:game)?`,
+        }),
+      );
     });
   });
 

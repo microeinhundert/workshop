@@ -163,8 +163,10 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(failure._tag, 'LintFindingsReported');
-      assert.include(failure.message, 'found 2 problems');
-      assert.include(failure.message, '`npm run unreal:lint -- --fix` fixes 1 of them');
+      assert.strictEqual(
+        failure.message,
+        `clang-tidy ${formatter.version} found 2 problems in the C++ of Source/, listed above; \`npm run unreal:lint -- --fix\` fixes 1 of them, whose checks' fixes only rewrite in place, then \`npm run fmt:source\` lays the fixed code out.`,
+      );
       assert.deepStrictEqual(printed, [
         `${CUES}:40:9 bugprone-signed-bitwise use of a signed integer operand with a binary bitwise operator`,
         `${SCORE_HEADER}:12:3 modernize-use-override 'virtual' is redundant since the function is already declared 'override'`,
@@ -207,8 +209,7 @@ layer(NodeServices.layer, {
 
       assert.deepStrictEqual(fixRequestsOf(asked), [`${CUES} modernize-use-nullptr`]);
       assert.strictEqual(failure._tag, 'LintFindingsReported');
-      assert.include(failure.message, 'found 2 problems');
-      assert.notInclude(failure.message, '--fix');
+      assert.strictEqual(failure.message, `clang-tidy ${formatter.version} found 2 problems in the C++ of Source/, listed above.`);
       assert.deepStrictEqual(printed, [
         `fixed modernize-use-nullptr through ${CUES}`,
         `${CUES}:7:8 readability-identifier-naming invalid case style for variable 'beam_count'`,

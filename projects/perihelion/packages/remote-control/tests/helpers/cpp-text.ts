@@ -1,5 +1,7 @@
 import { Array, Function, Option, pipe, Result, String } from 'effect';
 
+import { cppUnreadable } from '#tests/helpers/cpp-failures.ts';
+
 /**
  * Values by their names.
  */
@@ -59,23 +61,33 @@ export const bracketedAt = (text: string, open: number) => {
 /**
  * The text between the braces that open after `header`, failing where the header or its body is not in the text.
  */
-export const requireBody = (text: string, header: string) => {
+export const requireBody = (file: string, text: string, header: string) => {
+  const sought = `${header} with its body in braces`;
+
   return pipe(
     String.indexOf(text, header),
-    Option.flatMap((start) => {
+    Result.fromOption(() => {
+      return cppUnreadable({
+        file,
+        found: `no ${header}`,
+        sought,
+      });
+    }),
+    Result.flatMap((start) => {
       return pipe(
         String.slice(text, start),
         String.indexOf('{'),
-        Option.map((offset) => {
-          return start + offset;
+        Option.flatMap((offset) => {
+          return bracketedAt(text, start + offset);
+        }),
+        Result.fromOption(() => {
+          return cppUnreadable({
+            file,
+            found: `${header} with no braces that close after it`,
+            sought,
+          });
         }),
       );
-    }),
-    Option.flatMap((open) => {
-      return bracketedAt(text, open);
-    }),
-    Result.fromOption(() => {
-      return `the C++ holds no ${header}`;
     }),
   );
 };
@@ -132,8 +144,8 @@ export const callsOf = (text: string, name: string) => {
 /**
  * The names of a `UENUM` of the stage's C++, in its order.
  */
-export const requireEnumNames = (header: string, name: string) => {
-  return Result.map(requireBody(header, `enum class ${name}`), (body) => {
+export const requireEnumNames = (file: string, header: string, name: string) => {
+  return Result.map(requireBody(file, header, `enum class ${name}`), (body) => {
     const code = pipe(body, String.replaceAll(/\/\*[\s\S]*?\*\//gu, ''), String.replaceAll(/\/\/.*$/gmu, ''));
 
     return Array.map(groupsOf(code, /^\s*(?<entry>\w+)\s*(?:UMETA\([^)]*\))?\s*(?:=\s*[^,]+)?,?\s*$/gmu), ({ entry = '' }) => {

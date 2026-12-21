@@ -1,9 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { assertFailure } from '@effect/vitest/utils';
 import { STAGE_OBJECT_PATH, StageEndpoint } from '@microeinhundert/perihelion-remote-control';
 import { sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
-import { Array, Effect, Result } from 'effect';
+import { Effect } from 'effect';
+import { CliError } from 'effect/cli';
 
+import { RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
 import { againstStage, remote } from '#tests/helpers/remote-stage.ts';
 
 /**
@@ -47,7 +50,20 @@ layer(NodeServices.layer, {
           },
         }),
       ]);
-      assert.isTrue(Result.isFailure(refused.result));
+      assertFailure(
+        refused.result,
+        CliError.ShowHelp.make({
+          commandPath: ['remote', 'set-view'],
+          errors: [
+            CliError.InvalidValue.make({
+              expected: 'Expected -75 to 70',
+              kind: 'flag',
+              option: 'pitch',
+              value: '80',
+            }),
+          ],
+        }),
+      );
       assert.deepStrictEqual(refused.bodies, []);
     });
   });
@@ -89,13 +105,17 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('get-property prints a property of the stage’s state, read on the stage actor, as the documented session read Seconds', () => {
+  it.effect('get-property prints a property of the stage’s state, read on the stage actor as the documented session read Seconds, in the words get-state prints it in', () => {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;
       const seconds = yield* againstStage(['get-property', '--property', 'Seconds'], 200, session.readSeconds);
 
       const view = yield* againstStage(['get-property', '--property', 'View'], 200, {
         View: 'Floor',
+      });
+
+      const controlSource = yield* againstStage(['get-property', '--property', 'ControlSource'], 200, {
+        ControlSource: 'Programmer',
       });
 
       assert.deepStrictEqual(seconds.bodies, [
@@ -112,7 +132,7 @@ layer(NodeServices.layer, {
           propertyName: 'View',
         },
       ]);
-      assert.deepStrictEqual(view.printed, ['31.25', '"Floor"']);
+      assert.deepStrictEqual(controlSource.printed, ['31.25', '"floor"', '"programmer"']);
     });
   });
 
@@ -121,21 +141,42 @@ layer(NodeServices.layer, {
       const otherProperty = yield* againstStage(['get-property', '--property', 'bHidden'], 200, {});
       const write = yield* againstStage(['set-property', '--property', 'Seconds', '--value', '0'], 200, {});
 
-      const failures = yield* Effect.forEach(
-        [otherProperty, write],
-        (run) => {
-          return Effect.flip(Effect.fromResult(run.result));
-        },
-        {
-          concurrency: 1,
-        },
-      );
-
-      assert.deepStrictEqual(
-        Array.map(failures, (failure) => {
-          return failure._tag;
+      assertFailure(
+        otherProperty.result,
+        CliError.ShowHelp.make({
+          commandPath: ['remote', 'get-property'],
+          errors: [
+            CliError.InvalidValue.make({
+              expected: '"Seconds" | "View" | "ControlSource"',
+              kind: 'flag',
+              option: 'property',
+              value: 'bHidden',
+            }),
+          ],
         }),
-        ['ShowHelp', 'ShowHelp'],
+      );
+      assertFailure(
+        write.result,
+        CliError.ShowHelp.make({
+          commandPath: ['remote'],
+          errors: [
+            CliError.UnknownSubcommand.make({
+              parent: ['remote'],
+              subcommand: 'set-property',
+              suggestions: ['get-property'],
+            }),
+            CliError.UnrecognizedOption.make({
+              command: ['remote'],
+              option: '--property',
+              suggestions: [],
+            }),
+            CliError.UnrecognizedOption.make({
+              command: ['remote'],
+              option: '--value',
+              suggestions: [],
+            }),
+          ],
+        }),
       );
       assert.deepStrictEqual([...otherProperty.bodies, ...write.bodies], []);
     });
@@ -147,7 +188,9 @@ layer(NodeServices.layer, {
       const { result } = yield* againstStage(['set-fixtures', '--id', '3', '--dimmer', '1'], 403, session.fixtureIndexRefused);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(`${failure._tag}: ${failure.message}`, 'RemoteRequestFailed: The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.');
+      // The command line marks the failure it stopped on as reported, so it is compared by its class and its one field.
+      assert.instanceOf(failure, RemoteRequestFailed);
+      assert.strictEqual(failure.message, 'The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.');
     });
   });
 
@@ -165,7 +208,20 @@ layer(NodeServices.layer, {
           },
         }),
       ]);
-      assert.isTrue(Result.isFailure(tooFast.result));
+      assertFailure(
+        tooFast.result,
+        CliError.ShowHelp.make({
+          commandPath: ['remote', 'set-transport'],
+          errors: [
+            CliError.InvalidValue.make({
+              expected: 'Expected 0 to 8',
+              kind: 'flag',
+              option: 'rate',
+              value: '9',
+            }),
+          ],
+        }),
+      );
       assert.deepStrictEqual(tooFast.bodies, []);
     });
   });
@@ -175,10 +231,12 @@ layer(NodeServices.layer, {
       const info = yield* remote(['info', '--websocket']).pipe(Effect.provideService(StageEndpoint, NOWHERE), Effect.flip);
       const watched = yield* remote(['watch']).pipe(Effect.provideService(StageEndpoint, NOWHERE), Effect.flip);
 
-      assert.strictEqual(info._tag, 'RemoteRequestFailed');
-      assert.include(info.message, '127.0.0.1:1 could not be reached');
-      assert.strictEqual(watched._tag, 'RemoteRequestFailed');
-      assert.include(watched.message, '127.0.0.1:1 could not be reached');
+      const unreachable = 'Remote Control at 127.0.0.1:1 could not be reached: SocketOpenError. Is the stage running (npm run unreal:game)?';
+
+      assert.instanceOf(info, RemoteRequestFailed);
+      assert.strictEqual(info.message, unreachable);
+      assert.instanceOf(watched, RemoteRequestFailed);
+      assert.strictEqual(watched.message, unreachable);
     });
   });
 });
