@@ -765,40 +765,28 @@ void UPerihelionRigLightsPart::DrawTiles()
 		return;
 	}
 
-	MipsDrawnFrame = GFrameCounter;
-
-	UCanvas* Canvas = nullptr;
-	FVector2D Size;
-	FDrawToRenderTargetContext Context;
-	UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, Images, Canvas, Size, Context);
-
-	for (TConstSetBitIterator<> Stale(bTileStale); Stale; ++Stale)
-	{
-		const int32 Tile = Stale.GetIndex();
-		UMaterialInstanceDynamic& Drawn = *ImageMaterials[Tile];
-		const TConstArrayView<const TCHAR*> Names = FixtureOptics::ImageVectorNames();
-
-		for (int32 Vector = 0; Vector < Names.Num(); ++Vector)
+	CanvasMips::Draw(*this, *Images, ImageMips, [this](UCanvas& Canvas, const FVector2D&) {
+		for (TConstSetBitIterator<> Stale(bTileStale); Stale; ++Stale)
 		{
-			Drawn.SetVectorParameterValue(Names[Vector], TileVectors[Tile][Vector]);
-		}
+			const int32 Tile = Stale.GetIndex();
+			UMaterialInstanceDynamic& Drawn = *ImageMaterials[Tile];
+			const TConstArrayView<const TCHAR*> Names = FixtureOptics::ImageVectorNames();
 
-		if (Canvas)
-		{
+			for (int32 Vector = 0; Vector < Names.Num(); ++Vector)
+			{
+				Drawn.SetVectorParameterValue(Names[Vector], TileVectors[Tile][Vector]);
+			}
+
 			const int32 Column = Tile % FixtureOptics::ImageAtlasTiles;
 			const int32 Row = Tile / FixtureOptics::ImageAtlasTiles;
 			const FVector2D Corner(static_cast<double>(Column), static_cast<double>(Row));
-			Canvas->K2_DrawMaterial(&Drawn, Corner * FixtureOptics::ImageTileTexels, FVector2D(FixtureOptics::ImageTileTexels), FVector2D::ZeroVector, FVector2D::UnitVector);
+			Canvas.K2_DrawMaterial(&Drawn, Corner * FixtureOptics::ImageTileTexels, FVector2D(FixtureOptics::ImageTileTexels), FVector2D::ZeroVector, FVector2D::UnitVector);
 		}
-	}
-
-	UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, Context);
-	// The canvas leaves the mips as they were: the shaft and the pools read them blurred.
-	Images->UpdateResourceImmediate(false);
+	});
 
 	if (ExportImages.GetValueOnGameThread() != 0)
 	{
-		UE_LOGFMT(LogPerihelionLight, Display, "The rig drew {Count} images (canvas {Canvas}) and writes its atlas to Saved/Agent/FixtureImages.", bTileStale.CountSetBits(), Canvas != nullptr);
+		UE_LOGFMT(LogPerihelionLight, Display, "The rig drew {Count} images and writes its atlas to Saved/Agent/FixtureImages.", bTileStale.CountSetBits());
 		UKismetRenderingLibrary::ExportRenderTarget(this, Images, FPaths::ProjectSavedDir() / TEXT("Agent"), TEXT("FixtureImages.hdr"));
 	}
 
@@ -822,11 +810,10 @@ void UPerihelionRigLightsPart::TickComponent(const float DeltaTime, const ELevel
 	DrawShafts();
 	CastShadowsNearView();
 
-	// The mips once more in a frame after the atlas's draw, which a frozen moment draws once (`MipsDrawnFrame`).
-	if (Images && MipsDrawnFrame.IsSet() && *MipsDrawnFrame != GFrameCounter)
+	// The mips once more in a frame after the atlas's draw, which a frozen moment draws once.
+	if (Images)
 	{
-		Images->UpdateResourceImmediate(false);
-		MipsDrawnFrame.Reset();
+		CanvasMips::BuildDue(*Images, ImageMips);
 	}
 }
 

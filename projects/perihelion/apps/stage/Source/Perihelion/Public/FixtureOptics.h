@@ -24,7 +24,7 @@
  * - The disc needs no tile. A head whose train shows only a round gate (open, closed down by the iris, softened by the frosts or the focus) is drawn by its spot light's cones and the beams'
  *   profile, which carry the same disc, so tiles go only to images that need them.
  * - Blur by mips. The frosts and the defocus blur the image where it is read, from the tile's mips: the tile stays sharp, so a frost or a focus fade redraws nothing. The rig builds the mips
- *   again in a frame after a draw (`UPerihelionRigLightsPart::MipsDrawnFrame`).
+ *   again in a frame after a draw (`CanvasMips`).
  * - No clock of its own. The wheels' and the prism's angles, the prism arm's swing and the strobe's clock are what the heads' mechanics report in the frame (`FFixtureState`), so a held
  *   moment draws one image however long it is held.
  * - Every element takes light and none adds it: a gobo passes its open share, the iris and the blades the share of the gate they leave open, a prism splits the image's flux across its facets

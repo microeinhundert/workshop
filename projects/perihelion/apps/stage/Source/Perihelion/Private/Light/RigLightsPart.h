@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "CanvasMips.h"
 #include "FixtureOptics.h"
 #include "ShowFrame.h"
 #include "StagePart.h"
@@ -160,11 +161,8 @@ private:
 	/** The optical function `Perihelion.RigLights.Optics` put into the heads in the last frame. */
 	int32 LastShowcase = 0;
 
-	/**
-	 * The frame (`GFrameCounter`) the atlas was last drawn in while its mips are not yet built again, else unset: the tick builds them in a later frame. The mips built right after the canvas's draw
-	 * read black (pools and shafts dark wherever they read a mip above 0, mip 0 drawn); built a frame later, they hold the images. The tick does it, since a frozen moment shows no further frame.
-	 */
-	TOptional<uint64> MipsDrawnFrame;
+	/** When the atlas's mips are built again after a draw: in a frame after it, from the tick (`CanvasMips`), since built in the frame of the draw they read black. */
+	Perihelion::CanvasMips::FSchedule ImageMips;
 
 	/** The beams' transforms and custom data of the last frame (`RigLights::BeamDataFloats` a head). */
 	TArray<FTransform> BeamTransforms;
