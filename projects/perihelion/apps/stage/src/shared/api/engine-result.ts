@@ -12,8 +12,9 @@ import { EngineResultUnreadable } from '#src/shared/model/stage-failures.ts';
 const decodeResult = Schema.decodeEffect(Schema.fromJsonString(EngineResult));
 
 /**
- * The name of the result file an agent-mode run writes, after its program and process id: `UnrealEditor-Cmd-<pid>` for
- * a commandlet or the tests, `UnrealEditor-<pid>` for the game.
+ * The name of the result file an agent-mode run writes, `<program>-<pid>.result.json` after the file name of the
+ * program it ran and its process id: `UnrealEditor-Cmd-<pid>.result.json` for a commandlet or the tests,
+ * `UnrealEditor-<pid>.result.json` for the game.
  */
 const resultFileName = (path: Path.Path, run: EngineRun, pid: ChildProcessSpawner.ProcessId) => {
   return `${path.basename(run.command)}-${pid}.result.json`;
