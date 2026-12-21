@@ -89,7 +89,7 @@ const runAgain = Effect.fnUntraced(function* (run: EngineRun, stage: StageLayout
   const first = yield* savedContent(stage.content);
 
   yield* keepContent(stage.content, stage.firstRunContent);
-  yield* runEngineCleanly(run, stage.editorLogs);
+  yield* runEngineCleanly(run);
 
   const second = yield* contentDigests(stage.content);
 
@@ -106,7 +106,7 @@ const runGenerator = Effect.fnUntraced(function* ({ only, twice }: GenerateFlags
   const { engine, stage } = yield* builtStage;
   const run = generateRun(engine, stage, steps);
 
-  yield* runEngineCleanly(run, stage.editorLogs);
+  yield* runEngineCleanly(run);
 
   if (twice) {
     yield* runAgain(run, stage);

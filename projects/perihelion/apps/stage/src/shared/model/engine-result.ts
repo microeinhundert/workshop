@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Record, Result, Schema, String } from 'effect';
+import { Array, Record, Result, Schema, String } from 'effect';
 
 import { counted } from '#src/shared/model/counted.ts';
 import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
@@ -18,15 +18,6 @@ const LoggedErrors = Schema.Struct({
 );
 
 /**
- * A mark a run set on its way, which it also logs as `UE_RUN <kind> <rest>`: its seed (`SEED`), its capture
- * (`CAPTURE`), its end (`DONE`), ….
- */
-const RunMarker = Schema.Struct({
-  kind: Schema.String,
-  rest: Schema.String,
-});
-
-/**
  * The times a run fell back from what it was asked to draw to a stand-in of a kind (`RunResult::NoteFallback`): how
  * many, and the first twenty as `<subject>: <reason>`.
  */
@@ -36,42 +27,20 @@ const Fallbacks = Schema.Struct({
 });
 
 /**
- * The result file an agent-mode run of the engine writes as `<program>-<pid>.result.json` into its log folder
- * (`ue_process_result` of the engine's agent tools): why it ended (`ok`, `exit_request`, `fatal_or_crash`, …), the
- * errors it logged, its fallbacks by kind (`default_material`, …) and, where it got that far, its command line as it
- * logged it and the marks it set.
+ * The result file an agent-mode run of the engine writes where `-ResultFile=` names it, or else as
+ * `<program>-<pid>.result.json` into its log folder (`ue_process_result` of the engine's agent tools): why it ended
+ * (`ok`, `exit_request`, `fatal_or_crash`, …), the errors it logged and its fallbacks by kind (`default_material`, …).
  */
 export const EngineResult = Schema.Struct({
-  commandLine: Schema.optionalKey(Schema.String),
   fallbacks: Schema.optionalKey(Schema.Record(Schema.String, Fallbacks)),
   log: LoggedErrors,
-  markers: Schema.optionalKey(Schema.Array(RunMarker)),
   reason: Schema.String,
-}).pipe(
-  Schema.encodeKeys({
-    commandLine: 'command_line',
-  }),
-);
+});
 
 /**
  * The result file of an agent-mode run.
  */
 export type EngineResult = typeof EngineResult.Type;
-
-/**
- * The seed a run drew for its random streams, new to every run where no `-AgentSeed=` names one, as its `SEED` mark
- * holds it; none where the result file holds no such mark.
- */
-export const runSeed = ({ markers = [] }: EngineResult) => {
-  return pipe(
-    Array.findFirst(markers, ({ kind }) => {
-      return kind === 'SEED';
-    }),
-    Option.map(({ rest }) => {
-      return rest;
-    }),
-  );
-};
 
 /**
  * The reason of a run that ended as it should.

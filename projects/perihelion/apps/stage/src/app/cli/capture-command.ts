@@ -12,7 +12,6 @@ import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/shared/model/capture-name.ts';
 import { type CameraFlags, captureFiles, type CaptureRequest, requireCameraPlacement } from '#src/shared/model/capture-request.ts';
 import { type ConsoleSetting, ConsoleSettingText, requireDistinctSettings, screenPercentageSetting } from '#src/shared/model/console-setting.ts';
-import { runTieOf } from '#src/shared/model/engine-log.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { captureRun } from '#src/shared/model/engine-runs.ts';
 import { requireOwnMaterials } from '#src/shared/model/material-fallbacks.ts';
@@ -79,17 +78,17 @@ const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlag
 });
 
 /**
- * Runs a capture of the game and passes on what it left in the log folder, since a run that exits with 0 may still
- * have failed: fails as `generate` does with `EngineRunUnclean` where the engine does not call the run ok or it logged
- * an error, such as the stage's for a material that did not compile, and also where the run's own log, which its
- * capture's name, command line and seed tie to it among the logs of other runs there, warns that the engine drew its
- * grey default material in place of one that did not compile or that misses a usage flag.
+ * Runs a capture of the game and passes on what it left in its own log and result file, since a run that exits with 0
+ * may still have failed: fails as `generate` does with `EngineRunUnclean` where the engine does not call the run ok or
+ * it logged an error, such as the stage's for a material that did not compile, and also where its result file records
+ * or its log warns that the engine drew its grey default material in place of one that did not compile or that misses
+ * a usage flag.
  */
-const runCaptureCleanly = Effect.fn('runCaptureCleanly')(function* (run: EngineRun, logs: string, capture: string) {
-  const result = yield* runEngineCleanly(run, logs);
-  const log = yield* readRunLog(logs, runTieOf(capture, result));
+const runCaptureCleanly = Effect.fn('runCaptureCleanly')(function* (run: EngineRun) {
+  const { log, result } = yield* runEngineCleanly(run);
+  const logged = yield* readRunLog(log);
 
-  yield* Effect.fromResult(requireOwnMaterials(run.title, log, result));
+  yield* Effect.fromResult(requireOwnMaterials(run.title, logged, result));
 });
 
 /**
@@ -116,7 +115,7 @@ const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const files = captureFiles(request);
 
   yield* clearCaptureFiles(stage.captures, files);
-  yield* runCaptureCleanly(captureRun(engine, stage, request), stage.gameLogs, request.name);
+  yield* runCaptureCleanly(captureRun(engine, stage, request));
   yield* verifyCaptureFiles(stage.captures, files);
   yield* recordSettings(path.join(stage.captures, `${request.name}.json`), request.settings);
   yield* printCaptured(stage.captures, request);

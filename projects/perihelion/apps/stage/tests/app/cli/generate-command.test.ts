@@ -6,7 +6,7 @@ import { Array, Effect, Path, Predicate, String } from 'effect';
 
 import { ContentNotReproducible, ContentNotSaved } from '#src/shared/model/content-failures.ts';
 import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
-import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
+import { CLEAN_RESULT_TEXT, runFilesStem, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { GENERATOR_SWITCH, REMOVED } from '#tests/helpers/generated-content.ts';
 import { generatingCleanly } from '#tests/helpers/generator-sources.ts';
@@ -210,12 +210,13 @@ layer(NodeServices.layer)('Generate command', (it) => {
     return Effect.gen(function* () {
       const { project, result } = yield* runStage(['generate']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
+      const stem = yield* runFilesStem(project, 'generator');
 
       deepStrictEqual(
         failure,
         asPrinted(
           EngineResultUnreadable.make({
-            message: `The engine left no readable result file UnrealEditor-Cmd-1.result.json in ${project}/Saved/Logs/PerihelionEditor: NotFound: FileSystem.readFile (${project}/Saved/Logs/PerihelionEditor/UnrealEditor-Cmd-1.result.json)`,
+            message: `The engine left no readable result file ${stem}.result.json: NotFound: FileSystem.readFile (${stem}.result.json)`,
           }),
         ),
       );
@@ -226,12 +227,13 @@ layer(NodeServices.layer)('Generate command', (it) => {
     return Effect.gen(function* () {
       const { project, result } = yield* runStage(['generate'], withEngineResult('{"schema": 1, "reason": "ok"}'));
       const failure = yield* Effect.flip(Effect.fromResult(result));
+      const stem = yield* runFilesStem(project, 'generator');
 
       deepStrictEqual(
         failure,
         asPrinted(
           EngineResultUnreadable.make({
-            message: `The engine left no readable result file UnrealEditor-Cmd-1.result.json in ${project}/Saved/Logs/PerihelionEditor: ${missingAt(['log'])}`,
+            message: `The engine left no readable result file ${stem}.result.json: ${missingAt(['log'])}`,
           }),
         ),
       );

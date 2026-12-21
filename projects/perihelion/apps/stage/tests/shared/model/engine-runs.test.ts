@@ -14,15 +14,14 @@ const STAGE: StageLayout = {
   automationReport: '/stage/Saved/Automation/Report',
   captures: '/stage/Saved/Agent',
   content: '/stage/Content',
-  editorLogs: '/stage/Saved/Logs',
   editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
   engineLine: '/stage/Saved/EngineLine',
   firstRunContent: '/stage/Saved/Generator/FirstRun',
-  gameLogs: '/stage/Saved/Logs',
   lintDatabase: '/stage/Intermediate/Lint',
   mcpRecord: '/stage/Saved/Mcp',
   project: '/stage/Perihelion.uproject',
   root: '/stage',
+  runFiles: '/stage/Saved/Logs/Runs',
   sources: '/stage/Source',
 };
 

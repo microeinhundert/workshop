@@ -1,20 +1,8 @@
-import { unindent } from '@microeinhundert/effect-kit';
-import { Array, type Effect, Function, Option, pipe, Predicate, Record, String, Tuple } from 'effect';
+import { ownProcessId, unindent } from '@microeinhundert/effect-kit';
+import { Array, Effect, Function, Option, Path, pipe, String, Tuple } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { argumentsOf, withWrittenFiles, type WrittenFile, type WrittenFilesServices } from '#tests/helpers/stage-fixtures.ts';
-
-/**
- * The folder beside a stand-in project that stands in for the game's log folder, where an agent-mode `-game` run writes
- * its result file and its log (the stand-in layout's `gameLogs`).
- */
-const STAND_IN_GAME_LOGS = 'Saved/Logs/Perihelion';
-
-/**
- * The folder beside a stand-in project that stands in for the editor's log folder, where a commandlet or the tests
- * write their result file (the stand-in layout's `editorLogs`).
- */
-const STAND_IN_EDITOR_LOGS = 'Saved/Logs/PerihelionEditor';
+import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/stage-fixtures.ts';
 
 /**
  * The engine's programs that write a result file in agent mode: the editor, which runs the game with `-game`, and its
@@ -23,14 +11,23 @@ const STAND_IN_EDITOR_LOGS = 'Saved/Logs/PerihelionEditor';
 const AGENT_PROGRAMS = ['UnrealEditor', 'UnrealEditor-Cmd'];
 
 /**
- * The name of the program a command runs, and its arguments, where it is an agent-mode run of the engine's programs;
- * none for another run.
+ * The switch that names the file a run writes its log to.
+ */
+const LOG_SWITCH = '-ABSLOG=';
+
+/**
+ * The switch that names the file an agent-mode run writes its result file to.
+ */
+const RESULT_SWITCH = '-ResultFile=';
+
+/**
+ * The arguments of a command, where it is an agent-mode run of the engine's programs; none for another run.
  */
 const agentRunOf = (command: ChildProcess.Command) => {
   const args = argumentsOf(command);
 
   if (!ChildProcess.isStandardCommand(command) || !Array.contains(args, '-AgentMode')) {
-    return Option.none();
+    return Option.none<readonly string[]>();
   }
 
   return pipe(
@@ -38,127 +35,77 @@ const agentRunOf = (command: ChildProcess.Command) => {
     Option.liftPredicate((program) => {
       return Array.contains(AGENT_PROGRAMS, program);
     }),
-    Option.map((program) => {
-      return {
-        args,
-        program,
-      };
-    }),
+    Option.as(args),
   );
 };
 
 /**
- * The log folder beside the project a run names first where a stand-in project's runs log: the game's for a `-game`
- * run, the editor's for any other.
+ * A file's path as its folder and its name.
  */
-const logFolderOf = (args: readonly string[]) => {
-  const logs = Array.contains(args, '-game') ? STAND_IN_GAME_LOGS : STAND_IN_EDITOR_LOGS;
-
-  return Option.map(Array.head(args), (project) => {
-    return pipe(project, String.replace(/[^/]+$/u, logs));
-  });
-};
-
-/**
- * The result file an agent-mode run of the engine writes into the log folder beside its project, named after its
- * program and the process id the scripted spawner gives (always 1): `UnrealEditor-Cmd-1.result.json` for a commandlet
- * or the tests, `UnrealEditor-1.result.json` for the game; none for another run.
- */
-const resultFileOf = (command: ChildProcess.Command): readonly WrittenFile[] => {
+const folderAndName = (file: string) => {
   return pipe(
-    agentRunOf(command),
-    Option.flatMap(({ args, program }) => {
-      return Option.map(logFolderOf(args), (folder) => {
-        return Tuple.make(folder, `${program}-1.result.json`);
-      });
+    file,
+    String.lastIndexOf('/'),
+    Option.map((slash) => {
+      return Tuple.make(String.slice(file, 0, slash), String.slice(file, slash + 1));
     }),
-    Option.toArray,
   );
 };
 
 /**
- * Runs an effect whose agent-mode runs of the engine write the given result file into the log folder, as the engine
- * does before it ends; for an effect run under `withScriptedProcesses`.
+ * The file an agent-mode run of the engine's programs writes where its command line names it with the switch; none for
+ * another run, and for one that names no such file.
  */
-export const withEngineResult = (result: string) => {
-  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
-    return withWrittenFiles(effect, {
-      filesOf: resultFileOf,
-      text: result,
-    });
-  };
-};
-
-/**
- * The log of the given name that an agent-mode run of the game writes into the log folder beside its project; none for
- * another run.
- */
-const gameLogOf = (file: string) => {
+const namedFileOf = (fileSwitch: string) => {
   return (command: ChildProcess.Command): readonly WrittenFile[] => {
     return pipe(
       agentRunOf(command),
-      Option.filter(({ args }) => {
-        return Array.contains(args, '-game');
+      Option.flatMap((args) => {
+        return Array.findFirst(args, String.startsWith(fileSwitch));
       }),
-      Option.flatMap(({ args }) => {
-        return logFolderOf(args);
-      }),
-      Option.map((folder) => {
-        return Tuple.make(folder, file);
-      }),
+      Option.map(String.slice(fileSwitch.length)),
+      Option.flatMap(folderAndName),
       Option.toArray,
     );
   };
 };
 
 /**
- * The log a run of the game writes: the line in which it logs its command line, the switches after the project as the
- * engine logs them, then the lines given.
+ * Runs an effect whose agent-mode runs of the engine write the given result file where their command line names it
+ * (`-ResultFile=`), as the engine does before it ends; for an effect run under `withScriptedProcesses`.
  */
-const runLogOf = (lines: string) => {
-  return (command: ChildProcess.Command) => {
-    return `LogInit: Command Line: ${Array.join(Array.drop(argumentsOf(command), 1), ' ')}\n${lines}`;
-  };
-};
-
-/**
- * Runs an effect whose agent-mode runs of the game write their log as `Perihelion.log` into the log folder, naming the
- * run's command line before the given lines, as the engine does while it runs; for an effect run under
- * `withScriptedProcesses`.
- */
-export const withGameLog = (lines: string) => {
+export const withEngineResult = (result: string) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
     return withWrittenFiles(effect, {
-      filesOf: gameLogOf('Perihelion.log'),
-      text: runLogOf(lines),
+      filesOf: namedFileOf(RESULT_SWITCH),
+      text: result,
     });
   };
 };
 
 /**
- * The logs a run of the game leaves in the log folder, each its text by its file's name.
+ * Runs an effect whose agent-mode runs of the engine write the given log where their command line names it
+ * (`-ABSLOG=`), as the engine does while it runs; for an effect run under `withScriptedProcesses`.
  */
-type GameLogs = {
-  readonly [Key in string]: string;
-};
-
-/**
- * Runs an effect whose agent-mode runs of the game leave the given logs, by their names, in the log folder, as they
- * stand: the logs of other runs beside the run's own (`Perihelion_2.log` of a second instance, a
- * `Perihelion-backup-<time>.log` the engine rotated); for an effect run under `withScriptedProcesses`.
- */
-export const withGameLogs = (logs: GameLogs) => {
+const withRunLog = (log: string) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
-    const unwritten: Effect.Effect<Value, Failure, Requirements | WrittenFilesServices> = effect;
-
-    return Array.reduce(Record.toEntries(logs), unwritten, (written, [file, log]) => {
-      return withWrittenFiles(written, {
-        filesOf: gameLogOf(file),
-        text: log,
-      });
+    return withWrittenFiles(effect, {
+      filesOf: namedFileOf(LOG_SWITCH),
+      text: log,
     });
   };
 };
+
+/**
+ * The path, without its ending, of the log and the result file an engine run of the kind gives itself in a stand-in
+ * project: in its `Saved/Logs/Runs`, after the kind, the test clock's time (the start of 1970, in UTC) and the process
+ * id of the command line, which runs in the test's own process.
+ */
+export const runFilesStem = Effect.fnUntraced(function* (project: string, kind: string) {
+  const path = yield* Path.Path;
+
+  return path.join(project, 'Saved/Logs/Runs', `${kind}-1970.01.01-00.00.00-${yield* ownProcessId}`);
+});
 
 /**
  * The log of a run of the game whose materials all compiled, as the engine writes its lines.
@@ -181,7 +128,8 @@ export const CLEAN_RESULT_TEXT = unindent`
    "agent_mode": true,
    "exe": "UnrealEditor-Cmd",
    "pid": 1,
-   "log": {"errors": 0, "warnings": 0, "errors_by_category": {}, "warnings_by_category": {}, "first_errors": []}
+   "log": {"errors": 0, "warnings": 0, "errors_by_category": {}, "warnings_by_category": {}, "first_errors": []},
+   "fallbacks": {}
   }
 `;
 
@@ -260,30 +208,11 @@ export const withCaptureFiles = (endings: readonly string[] = CAPTURE_FILE_ENDIN
 };
 
 /**
- * Runs an effect whose agent-mode runs of the game leave a folder of the given name where a log would be, which cannot
- * be read as one; for an effect run under `withScriptedProcesses`.
- */
-export const withGameLogFolder = (name: string) => {
-  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
-    return withWrittenFiles(effect, {
-      filesOf: (command) => {
-        return Array.map(gameLogOf(name)(command), ([folder, file]) => {
-          return Tuple.make(`${folder}/${file}`, 'stray');
-        });
-      },
-      text: 'stray',
-    });
-  };
-};
-
-/**
- * What a run of the game leaves for a capture: the files of the capture, the result file and its log, either its own
- * lines under its command line or whole logs by their names.
+ * What a run of the game leaves for a capture: the files of the capture, the result file and its log.
  */
 interface CaptureLeavings {
   readonly endings?: readonly string[];
   readonly log?: string;
-  readonly logs?: GameLogs;
   readonly record?: string;
   readonly result?: string;
 }
@@ -291,13 +220,11 @@ interface CaptureLeavings {
 /**
  * Runs an effect whose runs of the game leave a capture as the engine does: the files of the capture (those of the
  * endings given, every one by default, holding the record's text given, a record of the engine's shape by default),
- * the result file (a clean one by default) and the logs given by their names, or else its own `Perihelion.log` under
- * its command line (of materials that all compiled by default); for an effect run under `withScriptedProcesses`.
+ * the result file (a clean one by default) and the log (of materials that all compiled by default), each where the
+ * command line names it; for an effect run under `withScriptedProcesses`.
  */
-export const withCapture = ({ endings = CAPTURE_FILE_ENDINGS, log = CLEAN_GAME_LOG, logs, record = CAPTURE_RECORD_TEXT, result = CLEAN_RESULT_TEXT }: CaptureLeavings = {}) => {
-  const logsWritten = Predicate.isUndefined(logs) ? withGameLog(log) : withGameLogs(logs);
-
+export const withCapture = ({ endings = CAPTURE_FILE_ENDINGS, log = CLEAN_GAME_LOG, record = CAPTURE_RECORD_TEXT, result = CLEAN_RESULT_TEXT }: CaptureLeavings = {}) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
-    return withCaptureFiles(endings, record)(withEngineResult(result)(logsWritten(effect)));
+    return withCaptureFiles(endings, record)(withEngineResult(result)(withRunLog(log)(effect)));
   };
 };

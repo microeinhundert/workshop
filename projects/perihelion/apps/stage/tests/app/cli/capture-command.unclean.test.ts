@@ -2,11 +2,11 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { unindent } from '@microeinhundert/effect-kit';
-import { Effect, Path } from 'effect';
+import { Effect } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
-import { withCapture, withCaptureFiles } from '#tests/helpers/agent-runs.ts';
+import { runFilesStem, withCapture, withCaptureFiles } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
@@ -89,16 +89,15 @@ layer(NodeServices.layer, {
 
   it.effect('capture fails with EngineResultUnreadable, naming the file, where the game left no result file', () => {
     return Effect.gen(function* () {
-      const path = yield* Path.Path;
       const { project, result } = yield* runStage(['capture'], withCaptureFiles());
       const failure = yield* Effect.flip(Effect.fromResult(result));
-      const logs = path.join(project, 'Saved/Logs/Perihelion');
+      const stem = yield* runFilesStem(project, 'capture');
 
       deepStrictEqual(
         failure,
         asPrinted(
           EngineResultUnreadable.make({
-            message: `The engine left no readable result file UnrealEditor-1.result.json in ${logs}: NotFound: FileSystem.readFile (${logs}/UnrealEditor-1.result.json)`,
+            message: `The engine left no readable result file ${stem}.result.json: NotFound: FileSystem.readFile (${stem}.result.json)`,
           }),
         ),
       );
