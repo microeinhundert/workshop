@@ -7,37 +7,8 @@
 #include "ShowFrame.h"
 
 /**
- * ============================================================================================================================================================================================
- * THE HEADS' PHOTOMETRICS, from the manufacturer's published data: the one place the rig's output is written down. The moving heads' personality header (`FFixturePersonality`, on the stage
- * actor's branch) takes these numbers over at the merge, and `RigLights` then reads them there.
- *
- * Reference: Robe FORTE (HP engine), a flagship LED profile: a 1,000 W white LED engine of 82,000 lm at 6,700 K, CRI 70; 50,000 lm out of the fixture in an integrating sphere, 40,000 lm by
- * goniophotometer; zoom 5 to 55 degrees through a 180 mm front lens; a flat field. Robe's photometric report (2022-04-13), printed in the FORTE leaflet of July 2025
- * (https://www.robe.cz/res/downloads/catalogues/ROBE_FORTE_FS_leaflet_online_version.pdf): 115,000 lx at 5 m on the axis at 5 degrees (2,875,000 cd, 16,869 lm in the beam) and 2,520 lx at 5 m
- * at 55 degrees (63,000 cd, 40,607 lm). The zoom's efficiency between the ends follows Ayrton's photometry of the Domino Profile S, the same class
- * (https://www.ayrton.eu/wp-content/uploads/2021/10/Domino-Profile-S_photometry.pdf): at a third of its zoom range it already sends four fifths of its widest beam's flux.
- * ============================================================================================================================================================================================
- */
-namespace Perihelion::RigLights::Photometrics
-{
-	/** The narrowest and the widest beam the zoom draws, full angle, degrees. */
-	inline constexpr double NarrowestZoom = 5.0;
-	inline constexpr double WidestZoom = 55.0;
-
-	/** The intensity on the beam's axis at full, candela: at the narrowest zoom and at the widest. */
-	inline constexpr double NarrowestCandelas = 2875000.0;
-	inline constexpr double WidestCandelas = 63000.0;
-
-	/** How the flux in the beam climbs from the narrowest zoom to the widest: it falls short of the widest beam's by the cube of the zoom's remaining share of its range. */
-	inline constexpr double ZoomEfficiencyExponent = 3.0;
-
-	/** The front lens's radius, metres: 180 mm across. */
-	inline constexpr double LensRadius = 0.09;
-}
-
-/**
- * The rig's light: how a moving head's channels become the spot light that leaves its lens, the shaft its beam draws in the haze and the glow of the lens itself, in physical units
- * (`Photometrics` above). A narrow zoom concentrates the head's flux into a bright shaft and a wide one spreads it into a soft wash. The pool on the deck is the spot light; the shaft in the air is
+ * The rig's light: how a moving head's channels become the spot light that leaves its lens, the shaft its beam draws in the haze and the glow of the lens itself, in physical units (the
+ * head's published photometrics, `FFixturePersonality`'s intensities, zoom and lens, with their sources). A narrow zoom concentrates the head's flux into a bright shaft and a wide one spreads it into a soft wash. The pool on the deck is the spot light; the shaft in the air is
  * the beam's in-scattering, integrated along each view ray by the beams' material from the same intensity, so the two carry the same light. Positions are metres in the stage plan's frame, angles
  * degrees.
  */

@@ -24,15 +24,15 @@ namespace Perihelion::RigLights
 
 	double FullCandelas(const double Zoom)
 	{
-		using namespace Photometrics;
+		const FFixturePersonality& Head = Personalities::Profile;
 
 		// The flux each end of the zoom puts into its beam, as its published peak over its solid angle, and the share of the range left to the widest.
-		const double Narrowest = NarrowestCandelas * SolidAngle(NarrowestZoom);
-		const double Widest = WidestCandelas * SolidAngle(WidestZoom);
-		const double Drawn = FMath::Clamp(Zoom, NarrowestZoom, WidestZoom);
-		const double Remaining = (WidestZoom - Drawn) / (WidestZoom - NarrowestZoom);
+		const double Narrowest = Head.NarrowestCandelas * SolidAngle(Head.NarrowestZoom);
+		const double Widest = Head.WidestCandelas * SolidAngle(Head.WidestZoom);
+		const double Drawn = FMath::Clamp(Zoom, Head.NarrowestZoom, Head.WidestZoom);
+		const double Remaining = (Head.WidestZoom - Drawn) / (Head.WidestZoom - Head.NarrowestZoom);
 
-		return (Widest - (Widest - Narrowest) * FMath::Pow(Remaining, ZoomEfficiencyExponent)) / SolidAngle(Drawn);
+		return (Widest - (Widest - Narrowest) * FMath::Pow(Remaining, Head.ZoomEfficiencyExponent)) / SolidAngle(Drawn);
 	}
 
 	FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light)
@@ -42,7 +42,7 @@ namespace Perihelion::RigLights
 		FHeadBeam Beam;
 		Beam.Axis = Pose.Beam;
 		Beam.TanHalfAngle = FMath::Tan(FMath::DegreesToRadians(Light.OuterConeDegrees));
-		Beam.Start = Photometrics::LensRadius / Beam.TanHalfAngle;
+		Beam.Start = Personalities::Profile.LensRadius() / Beam.TanHalfAngle;
 		Beam.End = Beam.Start + LaserBeams::ReachInHall(Pose.Lens, Pose.Beam);
 		Beam.Apex = Pose.Lens - Beam.Start * Pose.Beam;
 
@@ -64,7 +64,7 @@ namespace Perihelion::RigLights
 			return Light;
 		}
 
-		const double HalfAngle = FMath::Clamp(State.Zoom, Photometrics::NarrowestZoom, Photometrics::WidestZoom) / 2.0;
+		const double HalfAngle = FMath::Clamp(State.Zoom, Personalities::Profile.NarrowestZoom, Personalities::Profile.WidestZoom) / 2.0;
 
 		Light.bIsLit = true;
 		Light.Candelas = FullCandelas(State.Zoom) * Level;
@@ -72,7 +72,7 @@ namespace Perihelion::RigLights
 		Light.Color = FixtureColor::TransmissionOf({State.Cyan, State.Magenta, State.Yellow, State.Cto, State.ColorWheel}, Personalities::Profile);
 		Light.OuterConeDegrees = HalfAngle;
 		Light.InnerConeDegrees = HalfAngle * FlatShare;
-		Light.LensLight = LensLight::Luminance(Light.Color, Light.Candelas, UE_DOUBLE_PI * FMath::Square(Photometrics::LensRadius)).CopyWithNewOpacity(1.0f);
+		Light.LensLight = LensLight::Luminance(Light.Color, Light.Candelas, UE_DOUBLE_PI * FMath::Square(Personalities::Profile.LensRadius())).CopyWithNewOpacity(1.0f);
 		Light.LensBeamCosine = FMath::Cos(FMath::DegreesToRadians(HalfAngle));
 
 		return Light;

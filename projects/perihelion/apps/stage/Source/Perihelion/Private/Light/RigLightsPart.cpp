@@ -73,7 +73,7 @@ namespace
 		Light.SetIntensityUnits(ELightUnits::Candelas);
 		Light.bUseInverseSquaredFalloff = true;
 		Light.SetAttenuationRadius(RigLights::Reach * StageSpace::CentimetresPerMetre);
-		Light.SetSourceRadius(RigLights::Photometrics::LensRadius * StageSpace::CentimetresPerMetre);
+		Light.SetSourceRadius(Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre);
 		Light.bAllowMegaLights = true;
 		Light.MegaLightsShadowMethod = ShadowMethod;
 		// The shaft in the haze is the beam's (`RigLights::BeamMaterial`), integrated at the image's resolution; the fog's froxels would add the same light again, smeared over their cells.

@@ -62,6 +62,20 @@ namespace Perihelion::LaserBeams
 			}
 		}
 
+		// The LED wall and its wings, each a face in a plane across the stage.
+		for (const FPanel& Screen : FramedScreens())
+		{
+			if (const TOptional<double> Face = ToPlane(Origin.Z, Direction.Z, Screen.Centre.Z))
+			{
+				const FVector Hit = Origin + *Face * Direction;
+
+				if (FMath::Abs(Hit.X - Screen.Centre.X) <= Screen.Width / 2.0 && FMath::Abs(Hit.Y - Screen.Centre.Y) <= Screen.Height / 2.0)
+				{
+					Nearer(Face);
+				}
+			}
+		}
+
 		// The stage platform's deck, for a beam leaving above it.
 		if (const TOptional<double> Deck = ToPlane(Origin.Y, Direction.Y, DeckTop))
 		{

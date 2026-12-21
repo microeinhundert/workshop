@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "FixturePersonality.h"
 #include "RigLights.h"
 #include "StageHaze.h"
 
@@ -41,8 +42,8 @@ void FStageHazeSpec::Define()
 
 	It(TEXT("shows a flagship head's narrow shaft side-on at tens of nits 15 m away in the rig's haze"), [this]() {
 		constexpr double Distance = 15.0;
-		const double HalfAngle = FMath::DegreesToRadians(RigLights::Photometrics::NarrowestZoom / 2.0);
-		const double Illuminance = RigLights::FullCandelas(RigLights::Photometrics::NarrowestZoom) / FMath::Square(Distance);
+		const double HalfAngle = FMath::DegreesToRadians(Personalities::Profile.NarrowestZoom / 2.0);
+		const double Illuminance = RigLights::FullCandelas(Personalities::Profile.NarrowestZoom) / FMath::Square(Distance);
 		const double Width = 2.0 * Distance * FMath::Tan(HalfAngle);
 		const double Nits = Illuminance * (StageHaze::HallExtinction + StageHaze::RigExtinction) * Phase(StageHaze::ForwardScattering, 0.0) * Width;
 

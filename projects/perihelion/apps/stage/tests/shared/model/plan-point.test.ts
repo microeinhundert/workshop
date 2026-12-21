@@ -117,7 +117,7 @@ describe('Plan point', () => {
       Result.mapError(encoded, ({ message }) => {
         return message;
       }),
-      'Encoding is not supported',
+      'A plan point is only read from text: planPointText writes one.',
     );
   });
 });

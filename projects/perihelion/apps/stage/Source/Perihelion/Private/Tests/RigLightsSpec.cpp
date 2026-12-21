@@ -177,7 +177,7 @@ void FRigLightsSpec::Define()
 			TestTrue(TEXT("Colour"), Light.Color.Equals(FLinearColor(0.2f, 0.5f, 1.0f), 1.0f / 255.0f));
 
 			// LensLight's own example: 200,000 cd through a 0.056 m² lens is about 3.6 million nits. Here half of 6 degrees' candelas through the 180 mm lens.
-			const double Nits = 0.5 * RigLights::FullCandelas(6.0) / (UE_DOUBLE_PI * FMath::Square(RigLights::Photometrics::LensRadius));
+			const double Nits = 0.5 * RigLights::FullCandelas(6.0) / (UE_DOUBLE_PI * FMath::Square(Personalities::Profile.LensRadius()));
 			TestEqual(TEXT("Lens light, red, nits"), static_cast<double>(Light.LensLight.R), 0.2 * Nits, 0.2 * Nits * 1e-3);
 			TestEqual(TEXT("Lens light, green, nits"), static_cast<double>(Light.LensLight.G), 0.5 * Nits, 0.5 * Nits * 1e-3);
 			TestEqual(TEXT("Lens light, blue, nits"), static_cast<double>(Light.LensLight.B), Nits, Nits * 1e-3);

@@ -90,6 +90,12 @@ void FLaserBeamsSpec::Define()
 			TestNearlyEqual(TEXT("reach, m"), LaserBeams::ReachInHall(FVector(3.0, 5.0, 10.0), FVector(1.0, 0.0, 0.0)), VenueLayout::SideWall - 3.0, Millimetre);
 		});
 
+		It(TEXT("meets the LED wall's face from in front of it, and passes beside it to the upstage end"), [this]() {
+			const VenueLayout::FPanel Wall = VenueLayout::LedWall();
+			TestNearlyEqual(TEXT("onto the wall, m"), LaserBeams::ReachInHall(FVector(0.0, Wall.Centre.Y, 0.0), FVector(0.0, 0.0, -1.0)), -Wall.Centre.Z, Millimetre);
+			TestNearlyEqual(TEXT("over the wall, m"), LaserBeams::ReachInHall(FVector(0.0, Wall.Centre.Y + Wall.Height, 0.0), FVector(0.0, 0.0, -1.0)), -VenueLayout::UpstageEnd, Millimetre);
+		});
+
 		It(TEXT("meets the stage deck from above it, and the floor beyond it"), [this]() {
 			TestNearlyEqual(TEXT("onto the deck, m"), LaserBeams::ReachInHall(FVector(0.0, 5.0, -6.0), FVector(0.0, -1.0, 0.0)), 5.0 - VenueLayout::DeckTop, Millimetre);
 			TestNearlyEqual(TEXT("onto the floor, m"), LaserBeams::ReachInHall(FVector(0.0, 5.0, 20.0), FVector(0.0, -1.0, 0.0)), 5.0, Millimetre);
