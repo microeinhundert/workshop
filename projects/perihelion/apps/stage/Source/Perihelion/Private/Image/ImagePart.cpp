@@ -4,7 +4,6 @@
 
 #include "Image/ImageExposure.h"
 #include "PerihelionStage.h"
-#include "ShowFrame.h"
 
 namespace
 {
@@ -15,14 +14,9 @@ namespace
 
 	/**
 	 * The bloom round every light, the engine's standard bloom at its default: the veiling glare of a real lens round
-	 * each lens, laser and screen.
+	 * each lens, laser, screen and flame, which scales with the light like the glare it stands for.
 	 */
 	constexpr float BloomIntensity = 1.0f;
-
-	/**
-	 * How much of the bloom the pyro takes away while it burns: a quarter at the fireball's height.
-	 */
-	constexpr float FlameBloomDrop = 0.25f;
 
 	/**
 	 * The vignette, the engine's scale (0 to 1): the gentle fall-off of a fast lens wide open.
@@ -30,7 +24,7 @@ namespace
 	constexpr float Vignette = 0.3f;
 
 	/**
-	 * The sensor's noise at ISO 1,600, a fine grain.
+	 * The sensor's noise at ISO 1,500, a fine grain.
 	 */
 	constexpr float Grain = 0.04f;
 
@@ -63,6 +57,11 @@ void UPerihelionImagePart::Build()
 	Settings.bOverride_BloomThreshold = true;
 	Settings.BloomThreshold = -1.0f;
 
+	// The motion blur takes the lens's shutter angle at this frame rate: the camera's own, so a streak lasts as long as
+	// the shutter the exposure meters. The engine's default of 30 would make it twice as long.
+	Settings.bOverride_MotionBlurTargetFPS = true;
+	Settings.MotionBlurTargetFPS = FMath::RoundToInt32(Perihelion::ViewCamera::FrameRate);
+
 	Settings.bOverride_VignetteIntensity = true;
 	Settings.VignetteIntensity = Vignette;
 	Settings.bOverride_FilmGrainIntensity = true;
@@ -94,20 +93,5 @@ void UPerihelionImagePart::TickComponent(const float DeltaTime, const ELevelTick
 	if (Image->Settings.AutoExposureBias != Bias)
 	{
 		Image->Settings.AutoExposureBias = Bias;
-	}
-}
-
-void UPerihelionImagePart::ShowFrame(const Perihelion::FShowFrame& Frame)
-{
-	if (!Image)
-	{
-		return;
-	}
-
-	const float Bloom = BloomIntensity * (1.0f - FlameBloomDrop * static_cast<float>(FMath::Clamp(Frame.Show.Effects.FlameLevel, 0.0, 1.0)));
-
-	if (Image->Settings.BloomIntensity != Bloom)
-	{
-		Image->Settings.BloomIntensity = Bloom;
 	}
 }

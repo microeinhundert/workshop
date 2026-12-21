@@ -101,6 +101,36 @@ namespace Perihelion
 	};
 
 	/**
+	 * The one camera every View shoots with: a concert's 60p broadcast camera, its numbers in one place for everything
+	 * that depends on them, the exposure (`ImageExposure`), the motion blur (`ImagePart`, the stage's lens) and the
+	 * effects' streaks (`EffectDevices::ShutterSeconds`).
+	 */
+	namespace ViewCamera
+	{
+		/**
+		 * The frame rate, frames a second: the 60p a show's image magnification and stream run at.
+		 */
+		inline constexpr double FrameRate = 60.0;
+
+		/**
+		 * The shutter's angle, degrees: the share of each frame's time the shutter is open, times 360. A broadcast
+		 * camera's 180.
+		 */
+		inline constexpr double ShutterAngle = 180.0;
+
+		/**
+		 * How long the shutter is open, seconds: 1/120 s, the time the exposure meters and the motion blur and the
+		 * effects' streaks smear over.
+		 */
+		inline constexpr double ShutterSeconds = ShutterAngle / 360.0 / FrameRate;
+
+		/**
+		 * The aperture, an f-number: a broadcast zoom's widest at its long end.
+		 */
+		inline constexpr double Aperture = 2.8;
+	}
+
+	/**
 	 * A cine camera's lens and sensor for a pose: what `UCineCameraComponent` takes.
 	 */
 	struct FViewLens
@@ -121,9 +151,9 @@ namespace Perihelion
 		double SensorHeight = 13.365;
 
 		/**
-		 * The aperture, an f-number.
+		 * The aperture, an f-number: the camera's.
 		 */
-		double Aperture = 2.8;
+		double Aperture = ViewCamera::Aperture;
 
 		/**
 		 * The distance the lens focuses at, centimetres, Unreal's unit.
@@ -131,10 +161,9 @@ namespace Perihelion
 		double FocusDistance = 1000.0;
 
 		/**
-		 * The shutter's angle, degrees: the share of each frame's time the shutter is open, times 360, which sets the
-		 * motion blur. A film camera's 180.
+		 * The shutter's angle, degrees, which sets the motion blur: the camera's.
 		 */
-		double ShutterAngle = 180.0;
+		double ShutterAngle = ViewCamera::ShutterAngle;
 
 		/**
 		 * The aperture's blades, which shape the out-of-focus highlights: a cinema prime's 11.

@@ -5,15 +5,22 @@
 #include "Views.h"
 
 /**
- * The exposure each View's camera holds, as an operator sets a manual exposure for an arena show and leaves it: EV100
- * (ISO 100's exposure value), so a source of 1.2 × 2^EV100 nits sits at the tone curve's white. The LED wall shows a
- * full white at 600 nits (`WallLevelIndoors`), and a moving head's narrow shaft is at about 8 nits side-on and at
- * hundreds toward its lens (`StageHaze`).
+ * The exposure each View's camera holds, as an operator sets a manual exposure for an arena show and leaves it: the one
+ * camera of `ViewCamera` (f/2.8 and a 180-degree shutter at 60 frames a second, 1/120 s) at a sensitivity per View. Its
+ * EV100 (ISO 100's exposure value) follows from the three as a light meter's, log2(N²/t) less log2(ISO/100), and a
+ * source of 1.2 × 2^EV100 nits sits at the tone curve's white. The LED wall shows a full white at 600 nits
+ * (`WallLevelIndoors`), and a moving head's narrow shaft is at about 8 nits side-on and at hundreds toward its lens
+ * (`StageHaze`).
  */
 namespace Perihelion::ImageExposure
 {
 	/**
-	 * The exposure value a View is held at.
+	 * The sensitivity a View's camera is set to, ISO.
+	 */
+	double Iso(EPerihelionView View);
+
+	/**
+	 * The exposure value a View is held at: the camera's aperture and shutter (`ViewCamera`) at the View's sensitivity.
 	 */
 	double Ev100(EPerihelionView View);
 
