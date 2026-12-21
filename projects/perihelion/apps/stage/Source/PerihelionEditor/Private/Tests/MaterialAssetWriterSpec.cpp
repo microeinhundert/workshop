@@ -1,9 +1,14 @@
 #include "Misc/AutomationTest.h"
 
+#include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionScalarParameter.h"
+#include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "UObject/Package.h"
 
+#include "Kernel/GeneratorContext.h"
 #include "Kernel/MaterialAssetWriter.h"
 #include "Kernel/MaterialGraph.h"
 #include "StageAssets.h"
@@ -33,11 +38,102 @@ static UMaterial* CustomMaterial(UMaterialParameterCollection& Collection, const
 	return Material;
 }
 
+/** The name the state Specs write their materials under; never saved. */
+static constexpr const TCHAR* SpecParent = TEXT("M_MaterialAssetWriterSpec");
+static constexpr const TCHAR* SpecInstance = TEXT("MI_MaterialAssetWriterSpec");
+
+/** A graph of one custom expression of the given HLSL scaled by a parameter `Gain`, wired to an output. */
+struct FProbeGraph
+{
+	FString Body = TEXT("return float3(0.25, 0.5, 0.75);");
+	EMaterialProperty Output = MP_BaseColor;
+};
+
+/** Writes a probe graph as `SpecParent` in a run, and an instance of it as `SpecInstance` setting its gain, and gives back the material's state and the instance's parameter state. */
+TPair<FGuid, FGuid> StatesOf(const FProbeGraph& Probe, const float Gain)
+{
+	using namespace Perihelion;
+
+	FGeneratorContext Run;
+	const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Run, SpecParent, {}, [&Probe](FMaterialGraph& Graph) -> TValueOrError<void, FString> {
+		Graph.Connect(Probe.Output, Graph.Custom(TEXT("Probe"), CMOT_Float3, Probe.Body, {}, {}) * Graph.Scalar(TEXT("Gain"), 1.0f));
+
+		return MakeValue();
+	});
+
+	if (Material.HasError())
+	{
+		AddError(Material.GetError());
+
+		return {};
+	}
+
+	const TValueOrError<UMaterialInstanceConstant*, FString> Instance = MaterialAssetWriter::WriteMaterialInstance(Run, SpecInstance, SpecParent, {.Scalars = {{TEXT("Gain"), Gain}}});
+
+	if (Instance.HasError())
+	{
+		AddError(Instance.GetError());
+
+		return {};
+	}
+
+	return {Material.GetValue()->StateId, Instance.GetValue()->ParameterStateId};
+}
+
+/** Makes what a run with another history makes before writing a material: expressions of the probe's kinds, which take names and addresses the probe's would otherwise have. */
+static void MakeOtherWork()
+{
+	UMaterial* const Other = NewObject<UMaterial>(GetTransientPackage(), NAME_None, RF_Transient);
+
+	for (int32 Index = 0; Index < 40; ++Index)
+	{
+		UMaterialEditingLibrary::CreateMaterialExpression(Other, Index % 2 == 0 ? UMaterialExpressionCustom::StaticClass() : UMaterialExpressionScalarParameter::StaticClass());
+	}
+}
+
 END_DEFINE_SPEC(FMaterialAssetWriterSpec)
 
 void FMaterialAssetWriterSpec::Define()
 {
 	using namespace Perihelion;
+
+	Describe(TEXT("A material's state, by which the engine finds its shaders in the cache"), [this]() {
+		It(TEXT("is the same for the same graph, whatever a run made before it"), [this]() {
+			const FGuid First = StatesOf({}, 1.0f).Key;
+			MakeOtherWork();
+			const FGuid Second = StatesOf({}, 1.0f).Key;
+
+			TestTrue(TEXT("The state is set"), First.IsValid());
+			TestEqual(TEXT("The state"), Second, First);
+		});
+
+		It(TEXT("differs when an expression differs"), [this]() {
+			TestNotEqual(TEXT("The state"), StatesOf({.Body = TEXT("return float3(0.25, 0.5, 0.76);")}, 1.0f).Key, StatesOf({}, 1.0f).Key);
+		});
+
+		It(TEXT("differs when an output is wired elsewhere"), [this]() {
+			TestNotEqual(TEXT("The state"), StatesOf({.Output = MP_EmissiveColor}, 1.0f).Key, StatesOf({}, 1.0f).Key);
+		});
+	});
+
+	Describe(TEXT("An instance's parameter state"), [this]() {
+		It(TEXT("is the same for the same parent and parameters, whatever a run made before it"), [this]() {
+			const FGuid First = StatesOf({}, 0.5f).Value;
+			MakeOtherWork();
+			const FGuid Second = StatesOf({}, 0.5f).Value;
+
+			TestTrue(TEXT("The state is set"), First.IsValid());
+			TestEqual(TEXT("The state"), Second, First);
+		});
+
+		It(TEXT("differs when a parameter differs"), [this]() {
+			TestNotEqual(TEXT("The state"), StatesOf({}, 0.75f).Value, StatesOf({}, 0.5f).Value);
+		});
+
+		It(TEXT("differs when the parent's graph differs"), [this]() {
+			TestNotEqual(TEXT("The state"), StatesOf({.Body = TEXT("return float3(0.25, 0.5, 0.76);")}, 0.5f).Value, StatesOf({}, 0.5f).Value);
+		});
+	});
 
 	It(TEXT("compiles a material whose HLSL is sound"), [this]() {
 		UMaterialParameterCollection* const Show = LoadShowCollection();
