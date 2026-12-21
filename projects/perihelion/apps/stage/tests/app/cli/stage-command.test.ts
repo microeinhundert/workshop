@@ -9,7 +9,7 @@ import { AutomationReportUnreadable, AutomationTestsFailed, EngineRunFailed, Mcp
 import { withCaptureFiles } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { AUTOMATION_REPORT_TEXT, inStage, passingTools, withAutomationReport, withMcpRecord } from '#tests/helpers/stage-fixtures.ts';
-import { lastLine, LEVEL_CALL_ARGUMENTS, passingReport, refusalsOf, runStage, stage } from '#tests/helpers/stage-runs.ts';
+import { flagRefused, lastLine, LEVEL_CALL_ARGUMENTS, passingReport, runStage, stage } from '#tests/helpers/stage-runs.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -139,10 +139,14 @@ layer(NodeServices.layer, {
       const zeroFailure = yield* Effect.flip(Effect.fromResult(zero.result));
       const unsafeFailure = yield* Effect.flip(Effect.fromResult(unsafe.result));
 
-      assert.deepStrictEqual(
-        [...refusalsOf(scientificFailure), ...refusalsOf(zeroFailure), ...refusalsOf(unsafeFailure)],
+      deepStrictEqual(
+        [scientificFailure, zeroFailure, unsafeFailure],
         Array.map(['1e3x1440', '1920x0', '99999999999999999x1080'], (resolution) => {
-          return `InvalidValue: Invalid value for flag --resolution: "${resolution}". Expected <width>x<height>, each a whole number above zero, such as 2560x1440`;
+          return flagRefused(['stage', 'game'], {
+            expected: 'Expected <width>x<height>, each a whole number above zero, such as 2560x1440',
+            option: 'resolution',
+            value: resolution,
+          });
         }),
       );
       assert.deepStrictEqual([...scientific.lines, ...zero.lines, ...unsafe.lines], []);
@@ -214,7 +218,14 @@ layer(NodeServices.layer, {
       const { lines, result } = yield* runStage(['mcp', '--call', 'call_tool', '--arguments', '[1, 2']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --arguments: "[1, 2". Expected a JSON object, such as {"name": "Spot"}']);
+      deepStrictEqual(
+        failure,
+        flagRefused(['stage', 'mcp'], {
+          expected: 'Expected a JSON object, such as {"name": "Spot"}',
+          option: 'arguments',
+          value: '[1, 2',
+        }),
+      );
       assert.deepStrictEqual(lines, []);
     });
   });

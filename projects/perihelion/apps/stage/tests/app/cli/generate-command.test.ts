@@ -9,7 +9,7 @@ import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stag
 import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { type GeneratedContent, GENERATOR_SWITCH, REMOVED, withGeneratedContent } from '#tests/helpers/generated-content.ts';
-import { type EngineWrites, lastLine, refusalsOf, runStage } from '#tests/helpers/stage-runs.ts';
+import { type EngineWrites, flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
  * A stand-in engine whose runs of the Generator save the given files into `Content/`, run by run, and end cleanly.
@@ -252,7 +252,14 @@ layer(NodeServices.layer)('Generate command', (it) => {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.deepStrictEqual(lines, []);
-      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --only: "Map;Crowd". Expected step names joined by commas, such as Materials,Map']);
+      deepStrictEqual(
+        failure,
+        flagRefused(['stage', 'generate'], {
+          expected: 'Expected step names joined by commas, such as Materials,Map',
+          option: 'only',
+          value: 'Map;Crowd',
+        }),
+      );
     });
   });
 });

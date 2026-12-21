@@ -3,7 +3,9 @@ import { type SchemaAST, SchemaIssue } from 'effect';
 /**
  * Words an issue as Effect words the message of a `SchemaError`, the issue's path after it (`\n  at ["Act"]`). A test
  * builds the issue it expects, by its kind, its path and the project's own words, and leaves the words around them to
- * Effect, so a change to Effect's wording changes no test.
+ * Effect, so a change to Effect's wording changes no test. A test compares a `SchemaError`'s message with these, never
+ * the error whole: it holds only its issue, whose tree records how Effect reached the refusal, which no test means to
+ * pin.
  */
 const effectWorded = SchemaIssue.makeFormatterDefault();
 
