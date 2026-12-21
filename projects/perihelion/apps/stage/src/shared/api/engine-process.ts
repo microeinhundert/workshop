@@ -1,5 +1,5 @@
 import { type ProcessRun, type ProcessUnfinished, runBoundedProcess, runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Match } from 'effect';
+import { Duration, Effect, Match, type PlatformError } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
@@ -50,13 +50,31 @@ const signalledRun = (run: EngineRun) => {
 };
 
 /**
+ * The failure of an engine run the platform could not start or follow to its end, naming the run and the platform's
+ * reason.
+ */
+const unobservedRun = (run: EngineRun) => {
+  return ({ message }: PlatformError.PlatformError) => {
+    return EngineRunUnfinished.make({
+      message: `${run.title} could not be run, or its end could not be observed: ${message}.`,
+    });
+  };
+};
+
+/**
  * Runs an engine program in the terminal, its output passed through, to its end. Fails with `EngineRunFailed`, which
- * carries the program's exit code, where it does not end with 0, and with `EngineRunSignalled`, naming the signal,
- * where a signal ends it; stopping the command stops the program. Answers the program's process id, which names the
- * result file of an agent-mode run.
+ * carries the program's exit code, where it does not end with 0, with `EngineRunSignalled`, naming the signal, where a
+ * signal ends it, and with `EngineRunUnfinished`, naming the platform's reason, where it cannot be started or its end
+ * cannot be observed; stopping the command stops the program. Answers the program's process id, which names the result
+ * file of an agent-mode run.
  */
 export const runEngine = Effect.fn('runEngine')(function* (run: EngineRun) {
-  const ended = yield* runProcess(engineCommand(run)).pipe(Effect.catchTag('ProcessSignalled', signalledRun(run)));
+  const ended = yield* runProcess(engineCommand(run)).pipe(
+    Effect.catchTags({
+      PlatformError: unobservedRun(run),
+      ProcessSignalled: signalledRun(run),
+    }),
+  );
 
   return yield* endedRun(run)(ended);
 });

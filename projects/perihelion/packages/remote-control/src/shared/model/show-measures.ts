@@ -16,9 +16,14 @@ export const ACT_COUNT = 6;
 const BEAT_COUNT = 192;
 
 /**
- * A moment of the Score in seconds, from its start up to the loop at {@link SHOW_LENGTH}.
+ * A moment of the Score in seconds, from its start to the loop at {@link SHOW_LENGTH}, both ends included.
  */
-export const ShowSeconds = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThan(Duration.toSeconds(SHOW_LENGTH))).pipe(Schema.brand('ShowSeconds'));
+export const ShowSeconds = Schema.Finite.check(
+  Schema.isBetween({
+    maximum: Duration.toSeconds(SHOW_LENGTH),
+    minimum: 0,
+  }),
+).pipe(Schema.brand('ShowSeconds'));
 
 /**
  * A moment of the Score in seconds.
@@ -26,12 +31,28 @@ export const ShowSeconds = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0),
 export type ShowSeconds = typeof ShowSeconds.Type;
 
 /**
- * A length of time in seconds, zero or more: how long an effect runs, how long since it fired.
+ * The moment the transport moves to, seconds, any finite number: the stage wraps a moment outside 0 to 90 into the
+ * Score's loop.
  */
-export const Seconds = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand('Seconds'));
+export const TransportSeconds = Schema.Finite.pipe(Schema.brand('TransportSeconds'));
 
 /**
- * A length of time in seconds.
+ * The moment the transport moves to, in seconds.
+ */
+export type TransportSeconds = typeof TransportSeconds.Type;
+
+/**
+ * A length of time within the Score, seconds, 0 to its 90: how long an effect runs, how long since it fired.
+ */
+export const Seconds = Schema.Finite.check(
+  Schema.isBetween({
+    maximum: Duration.toSeconds(SHOW_LENGTH),
+    minimum: 0,
+  }),
+).pipe(Schema.brand('Seconds'));
+
+/**
+ * A length of time within the Score, in seconds.
  */
 export type Seconds = typeof Seconds.Type;
 
@@ -51,9 +72,14 @@ export const ActIndex = Schema.Int.check(
 export type ActIndex = typeof ActIndex.Type;
 
 /**
- * A beat of the Score with its fraction, from 0 up to its 192nd.
+ * A beat of the Score with its fraction, from 0 to its 192nd, where it loops.
  */
-export const Beat = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThan(BEAT_COUNT)).pipe(Schema.brand('Beat'));
+export const Beat = Schema.Finite.check(
+  Schema.isBetween({
+    maximum: BEAT_COUNT,
+    minimum: 0,
+  }),
+).pipe(Schema.brand('Beat'));
 
 /**
  * A beat of the Score with its fraction.
@@ -101,7 +127,8 @@ export const CueBeat = Schema.Finite.check(
 ).pipe(Schema.brand('CueBeat'));
 
 /**
- * A tempo in beats per minute, zero or more.
+ * The tempo the stage plays at, beats per minute, zero or more: the Score's 128 times the transport's rate, unless the
+ * show clock is programmed.
  */
 export const Tempo = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand('Tempo'));
 
@@ -111,9 +138,29 @@ export const Tempo = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)).pipe(
 export type Tempo = typeof Tempo.Type;
 
 /**
- * How fast the transport plays, a multiple of real time, zero or more: 1 plays the Score at its 128 BPM.
+ * The tempo programmed on the show clock, the one every Look reads, 0 to 300 beats per minute.
  */
-export const Rate = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand('Rate'));
+export const ClockTempo = Schema.Finite.check(
+  Schema.isBetween({
+    maximum: 300,
+    minimum: 0,
+  }),
+).pipe(Schema.brand('ClockTempo'));
+
+/**
+ * The tempo programmed on the show clock.
+ */
+export type ClockTempo = typeof ClockTempo.Type;
+
+/**
+ * How fast the transport plays, a multiple of real time, 0 to 8: 1 plays the Score at its 128 BPM.
+ */
+export const Rate = Schema.Finite.check(
+  Schema.isBetween({
+    maximum: 8,
+    minimum: 0,
+  }),
+).pipe(Schema.brand('Rate'));
 
 /**
  * How fast the transport plays.

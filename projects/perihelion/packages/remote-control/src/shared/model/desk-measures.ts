@@ -26,38 +26,6 @@ export const Degrees = Schema.Finite.pipe(Schema.brand('Degrees'));
 export type Degrees = typeof Degrees.Type;
 
 /**
- * A Fixture's pan, degrees about its base's axis, -180 to 180: 0 faces the audience, positive turns toward the base's
- * +x.
- */
-export const PanDegrees = Schema.Finite.check(
-  Schema.isBetween({
-    maximum: 180,
-    minimum: -180,
-  }),
-).pipe(Schema.brand('PanDegrees'));
-
-/**
- * A Fixture's tilt, degrees from its base's axis, 0 to 180: 0 points straight out of the base (up when upright, down
- * when hung), 90 level.
- */
-export const TiltDegrees = Schema.Finite.check(
-  Schema.isBetween({
-    maximum: 180,
-    minimum: 0,
-  }),
-).pipe(Schema.brand('TiltDegrees'));
-
-/**
- * A beam's full angle, degrees, 0 to 90: a Fixture's zoom.
- */
-export const BeamDegrees = Schema.Finite.check(
-  Schema.isBetween({
-    maximum: 90,
-    minimum: 0,
-  }),
-).pipe(Schema.brand('BeamDegrees'));
-
-/**
  * A truss's tilt, degrees about the stage plan's z axis, -45 to 45: positive raises its end on the audience's right.
  */
 export const TrussTiltDegrees = Schema.Finite.check(
