@@ -210,7 +210,9 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a bui
       yield* fileSystem.symlink(path.join(src, 'nested'), path.join(src, 'linked-folder'));
       yield* fileSystem.symlink(path.join(src, 'missing.ts'), path.join(src, 'dangling.ts'));
 
-      const unknown: FileSystem.FileSystem = {
+      // A listing that cannot tell what an entry is, as some file systems answer. test-kit's `listingUnknown` is out of
+      // this `config` package's reach; built with `FileSystem.make` as it is, so the derived methods list through it.
+      const unknown = FileSystem.make({
         ...fileSystem,
         readDirectoryEntries: (folder) => {
           return fileSystem.readDirectoryEntries(folder).pipe(
@@ -224,7 +226,7 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a bui
             ),
           );
         },
-      };
+      });
 
       const hashes = yield* hashSources([
         {

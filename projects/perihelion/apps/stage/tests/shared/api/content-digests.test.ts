@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { listingUnknown, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, HashMap, Layer, Option, Path, pipe, String } from 'effect';
 import { CliError } from 'effect/cli';
 import { Digest } from 'effect/crypto';
@@ -17,27 +17,6 @@ const MAP_DIGEST = '60be9861750facbfad8758254a2f76c0cfe78d54459a3bc187d49b1401fc
  */
 const pathsOf = (digests: HashMap.HashMap<string, string>) => {
   return pipe(HashMap.keys(digests), Array.fromIterable, Array.sort(String.Order));
-};
-
-/**
- * The file system whose listing cannot tell what an entry is, as some file systems answer: every entry is `Unknown`.
- */
-const listingUnknown = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
-  return {
-    ...fileSystem,
-    readDirectoryEntries: (folder) => {
-      return fileSystem.readDirectoryEntries(folder).pipe(
-        Effect.map(
-          Array.map(({ name }): FileSystem.DirectoryEntry => {
-            return {
-              name,
-              type: 'Unknown',
-            };
-          }),
-        ),
-      );
-    },
-  };
 };
 
 layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto))('Content digests', (it) => {
