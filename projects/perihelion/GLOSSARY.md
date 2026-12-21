@@ -53,8 +53,16 @@ One of ten upright arrays in the gaps between the LED wall's wings, five a side:
 _Avoid_: Gap ladder, light column, pillar
 
 **Fixture**:
-One moving head on the **Rig** (a base, a yoke and a head) that a **Look** sets by its pan, tilt, dimmer, colour, zoom and strobe.
+One moving head on the **Rig** (a base, a yoke and a head) that a **Look** sets by its **Pan**, **Tilt**, **Dimmer**, colour, **Zoom** and **Shutter**.
 _Avoid_: Lamp, light, unit, beam
+
+**Mounting**:
+How a **Fixture** is fixed to its **Carrier**: upright on its base (the base's axis up) or hung under a truss (the axis down), which sets the frame its **Pan** and **Tilt** turn in.
+_Avoid_: Orientation, hang
+
+**Carrier**:
+What a **Fixture** stands or hangs on: the **Stage** or a fixed truss, a **Rail** or a **Flown batten**. A moving **Carrier** takes its **Fixtures** with it, and its tilt turns their frame.
+_Avoid_: Parent, mount, truss (for this sense)
 
 **Finish**:
 What a surface of the **Stage** is made of (coated body, machined trim, lens glass, brushed aluminium…), one look of material each.
@@ -72,7 +80,7 @@ _Avoid_: Grade, post-processing, finish
 
 **Show**:
 One performance of a **Score** on the **Stage**, from its first beat to its last.
-_Avoid_: Run, playback, session
+_Avoid_: Run, session
 
 **Score**:
 The program a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The built-in **Score** re-creates the **Original**'s choreography: six **Acts** at 128 BPM.
@@ -98,6 +106,44 @@ _Avoid_: Preset, scene, answer
 What plays a **Show**: it follows the music, chooses the **Score** and sends the **Stage** each **Cue** as it falls due. It runs in the browser, where the track is chosen.
 _Avoid_: Controller, console, operator
 
+### The desk
+
+**Desk**:
+The **Stage**'s lighting desk: what turns the **Score** and the **Director**'s commands into the **Look** the **Stage** shows, channel by channel, as a real lighting console does. Its four channels are the **Show**'s state, the **Fixtures**, the trusses and the lasers.
+_Avoid_: Console, controller, mixer
+
+**Playback**:
+The **Desk** playing the built-in **Score** from the transport's moment, on every channel the **Programmer** holds no value for.
+_Avoid_: Autopilot, show mode
+
+**Programmer**:
+The **Desk**'s store of the values the **Director** sets, which override **Playback** field by field (a **Fixture** whose **Dimmer** is programmed keeps **Playback**'s **Pan**) until they are **Released**.
+_Avoid_: Override, manual mode
+
+**Release**:
+Clearing what the **Programmer** holds on one or more channels, so **Playback** plays them again from the transport's moment.
+_Avoid_: Reset, clear
+
+**Pan**:
+How far a **Fixture**'s yoke turns about its base's axis: degrees, −270 to 270, 0 facing the audience.
+_Avoid_: Yaw, rotation
+
+**Tilt**:
+How far a **Fixture**'s head turns away from its base's axis: degrees, 0 (straight out of the base) to 180, 90 level; the head stops at 135.
+_Avoid_: Pitch, elevation
+
+**Dimmer**:
+A **Fixture**'s intensity: 0 (dark) to 1.
+_Avoid_: Brightness, level
+
+**Shutter**:
+How far a **Fixture**'s shutter is open, 0 (closed) to 1 (open), and how it moves: steady, strobing, at random or in pulses, a strobe at 0 to 20 flashes a second.
+_Avoid_: Strobe (for the shutter as a whole), blackout
+
+**Zoom**:
+The full angle of a **Fixture**'s beam: degrees, 5 to 55.
+_Avoid_: Beam angle, spread, focus
+
 ### Building it
 
 **Generator**:
@@ -109,6 +155,8 @@ _Avoid_: Importer, builder, baker
 - The **Design reference** says what the **Stage** is; the **Stage** is built with the engine's own means, never from the **Original**'s code.
 - The **Design sheet** records the **Design reference** in the **Stage plan**; a **Shot** pairs a **Reference frame** with the **Stage**'s capture.
 - A **Director** plays one **Show** at a time on one **Stage**; the **Show** follows one **Score**.
+- The **Desk** plays the **Score** as **Playback**; what the **Director** sets goes into the **Programmer**, which wins channel by channel until a **Release**.
+- A **Fixture** has one **Mounting** and one **Carrier**; its **Pan** and **Tilt** turn in the frame they set.
 - A **Score** is made of **Acts**, an **Act** of **Phrases**, and each **Phrase** opens with a main **Look** and carries one **Cue**.
 - A **Look** changes what the **Stage** shows, never where a person watches it from: a **View** is the watcher's choice, and its **Image** is the camera's.
 - The **Generator** builds the **Stage**; a **Show** only plays on what it built.
