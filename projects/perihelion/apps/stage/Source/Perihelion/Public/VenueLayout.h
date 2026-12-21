@@ -57,14 +57,6 @@ namespace Perihelion::VenueLayout
 	inline constexpr double FirstBalconyHeight = 4.0;
 	inline constexpr double BalconySpacing = 4.0;
 
-	/** The LED strip on the rail's front: its screen 8.95 by .8 m, its centre .72 m above the rail and 30 cm in front of it. */
-	inline const FVector RailScreenCentre(0.0, 0.72, 0.3);
-	inline const FVector2D RailScreenSize(8.95, 0.8);
-
-	/** The two screens on each batten, back to back: 8.96 by .98 m, 15 cm above its centre line and 56 cm either side of it. */
-	inline const FVector BattenScreenCentre(0.0, 0.15, 0.56);
-	inline const FVector2D BattenScreenSize(8.96, 0.98);
-
 	/** The back wall's balconies run 88 m across, into the side walls' balconies. */
 	inline constexpr double BackBalconyWidth = 88.0;
 
@@ -288,10 +280,10 @@ namespace Perihelion::VenueLayout
 	/** The height of a rail screen's bottom edge over its truss's axis, metres, as the design has it. */
 	inline constexpr double RailScreenBottom = 0.32;
 
-	/** A rail's LED screen in front of its truss, in the rail's frame. */
+	/** A rail's LED screen in front of its truss, in the rail's frame: its bottom `RailScreenBottom` over the truss's axis, 30 cm in front of it. */
 	PERIHELION_API FPanel RailScreen();
 
-	/** A flown batten's screen facing the audience, in the batten's frame; the other faces the stage at the mirrored depth. */
+	/** A flown batten's screen facing the audience, in the batten's frame, its centre 15 cm over the batten's axis and 56 cm in front of it; the other faces the stage at the mirrored depth. */
 	PERIHELION_API FPanel BattenScreen();
 
 	/** The hang bars: two over the stage, then the three that carry the wing baffles. */

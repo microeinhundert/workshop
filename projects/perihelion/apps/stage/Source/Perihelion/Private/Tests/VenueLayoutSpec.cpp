@@ -94,6 +94,8 @@ void FVenueLayoutSpec::Define()
 			}
 
 			TestTrue(TEXT("Rail screen over the top chords"), RailScreen().Centre.Y - RailScreen().Height / 2.0 > Standard.Height / 2.0 + Standard.ChordRadius);
+			TestEqual(TEXT("Rail screen's centre"), RailScreen().Centre, FVector(0.0, 0.82, 0.3), Millimetre);
+			TestEqual(TEXT("Batten screen's centre"), BattenScreen().Centre, FVector(0.0, 0.15, 0.56), Millimetre);
 		});
 	});
 
