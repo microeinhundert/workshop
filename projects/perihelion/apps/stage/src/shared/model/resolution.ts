@@ -6,7 +6,7 @@ import { Effect, Function, Schema, SchemaIssue, SchemaTransformation, Tuple } fr
 const Pixels = Schema.Int.check(Schema.isGreaterThan(0));
 
 /**
- * What a refused resolution says, whichever of the check on the text and the template refuses it.
+ * What a refused resolution says, whatever refuses its text ({@link ResolutionText}).
  */
 const RESOLUTION_FORM = 'Expected <width>x<height>, each a whole number above zero, such as 2560x1440';
 
@@ -27,8 +27,7 @@ export type Resolution = typeof Resolution.Type;
  * A resolution in the form `<width>x<height>` (`2560x1440`), decoded into a {@link Resolution}. Each side is a whole
  * number as the template reads one, so a space or `0b101` is no side (which `Number()` would read as a number); the
  * text is checked first to be digits alone with neither side zero ({@link ResolutionText}). The only text the check
- * passes and the template refuses has a side beyond the safe integers (`99999999999999999x1080`), which is refused with
- * the check's message rather than Effect's generic one, so a person reads the same sentence whichever refuses.
+ * passes and the template refuses has a side beyond the safe integers (`99999999999999999x1080`).
  */
 const ResolutionTemplate = Schema.TemplateLiteralParser([Pixels, 'x', Pixels]).pipe(
   Schema.decodeTo(
@@ -45,6 +44,21 @@ const ResolutionTemplate = Schema.TemplateLiteralParser([Pixels, 'x', Pixels]).p
       },
     }),
   ),
+);
+
+/**
+ * A resolution as a command line passes it, any text, which decodes only in the form `<width>x<height>` with each side
+ * a whole number above zero written in digits alone, as a count of pixels is: the template would also read a sign, a
+ * decimal point and scientific notation (`+1920`, `1920.0`, `1e3`), none of which a person writes for a number of
+ * pixels. The check refuses a side of zero too (`0010x0020` still reads 10x20); a side beyond the safe integers passes
+ * it and is refused by the template.
+ *
+ * One handler words every refusal of a resolution's text in decoding, the check's, the template's and a non-string's
+ * alike, with {@link RESOLUTION_FORM}: it is a decoding middleware (`Schema.catchDecoding`), which wraps the whole
+ * pipeline before it, so it stands last. Encoding is untouched: a refusal there keeps Effect's own message.
+ */
+export const ResolutionText = Schema.String.check(Schema.isPattern(/^0*[1-9]\d*x0*[1-9]\d*$/u)).pipe(
+  Schema.decodeTo(ResolutionTemplate, SchemaTransformation.passthroughSupertype()),
   Schema.catchDecoding(
     Function.constant(
       Effect.fail(
@@ -55,19 +69,6 @@ const ResolutionTemplate = Schema.TemplateLiteralParser([Pixels, 'x', Pixels]).p
     ),
   ),
 );
-
-/**
- * A resolution as a command line passes it, any text, which decodes only in the form `<width>x<height>` with each side
- * a whole number above zero written in digits alone, as a count of pixels is: the template would also read a sign, a
- * decimal point and scientific notation (`+1920`, `1920.0`, `1e3`), none of which a person writes for a number of
- * pixels. The check refuses a side of zero too (`0010x0020` still reads 10x20); a side beyond the safe integers passes
- * it and is refused by the template, with the same message.
- */
-export const ResolutionText = Schema.String.check(
-  Schema.isPattern(/^0*[1-9]\d*x0*[1-9]\d*$/u, {
-    message: RESOLUTION_FORM,
-  }),
-).pipe(Schema.decodeTo(ResolutionTemplate, SchemaTransformation.passthroughSupertype()));
 
 /**
  * The resolution the game runs at when the command line names none: 1080p, the smaller of the two the frame times are
