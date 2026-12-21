@@ -1,9 +1,14 @@
-import { Schema, SchemaTransformation, Tuple } from 'effect';
+import { Effect, Function, Schema, SchemaIssue, SchemaTransformation, Tuple } from 'effect';
 
 /**
  * A count of pixels along one side of a frame: a whole number above zero.
  */
 const Pixels = Schema.Int.check(Schema.isGreaterThan(0));
+
+/**
+ * What a refused resolution says, whichever of the check on the text and the template refuses it.
+ */
+const RESOLUTION_FORM = 'Expected <width>x<height>, each a whole number above zero, such as 2560x1440';
 
 /**
  * The size of a frame in pixels.
@@ -21,7 +26,9 @@ export type Resolution = typeof Resolution.Type;
 /**
  * A resolution in the form `<width>x<height>` (`2560x1440`), decoded into a {@link Resolution}. Each side is a whole
  * number as the template reads one, so a space or `0b101` is no side (which `Number()` would read as a number); the
- * text is checked first to be digits alone with neither side zero ({@link ResolutionText}).
+ * text is checked first to be digits alone with neither side zero ({@link ResolutionText}). The only text the check
+ * passes and the template refuses has a side beyond the safe integers (`99999999999999999x1080`), which is refused with
+ * the check's message rather than Effect's generic one, so a person reads the same sentence whichever refuses.
  */
 const ResolutionTemplate = Schema.TemplateLiteralParser([Pixels, 'x', Pixels]).pipe(
   Schema.decodeTo(
@@ -38,20 +45,27 @@ const ResolutionTemplate = Schema.TemplateLiteralParser([Pixels, 'x', Pixels]).p
       },
     }),
   ),
+  Schema.catchDecoding(
+    Function.constant(
+      Effect.fail(
+        new SchemaIssue.InvalidValue({
+          message: RESOLUTION_FORM,
+        }),
+      ),
+    ),
+  ),
 );
 
 /**
  * A resolution as a command line passes it, any text, which decodes only in the form `<width>x<height>` with each side
  * a whole number above zero written in digits alone, as a count of pixels is: the template would also read a sign, a
  * decimal point and scientific notation (`+1920`, `1920.0`, `1e3`), none of which a person writes for a number of
- * pixels. The check refuses a side of zero too (`0010x0020` still reads 10x20), so its message reaches every refusal
- * but one: a side beyond the safe integers passes the check and is refused by the template with Effect's generic
- * message. That case could get the message only by a bound on the digits, which would refuse safe sides of 16 digits as
- * well, and no frame is that wide.
+ * pixels. The check refuses a side of zero too (`0010x0020` still reads 10x20); a side beyond the safe integers passes
+ * it and is refused by the template, with the same message.
  */
 export const ResolutionText = Schema.String.check(
   Schema.isPattern(/^0*[1-9]\d*x0*[1-9]\d*$/u, {
-    message: 'Expected <width>x<height>, each a whole number above zero, such as 2560x1440',
+    message: RESOLUTION_FORM,
   }),
 ).pipe(Schema.decodeTo(ResolutionTemplate, SchemaTransformation.passthroughSupertype()));
 
