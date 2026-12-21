@@ -1,5 +1,7 @@
 #include "EffectDevices.h"
 
+#include "Algo/AnyOf.h"
+
 namespace Perihelion::EffectDevices
 {
 	namespace
@@ -104,6 +106,30 @@ namespace Perihelion::EffectDevices
 			}
 
 			return FDeviceShot{.bHasFired = true, .SinceFiredSeconds = Cue.Elapsed, .DurationSeconds = ValveSeconds};
+		}
+
+		/** The devices' shots in `ShotsOf`'s order, as `TShot` (`FDeviceShot`, or `const FDeviceShot` to read them). */
+		template <typename TShot, typename TDevices> TStaticArray<TShot*, ShotCount> ShotsIn(TDevices& Devices)
+		{
+			TStaticArray<TShot*, ShotCount> Shots;
+			int32 Index = 0;
+
+			for (auto& Jet : Devices.Co2Jets)
+			{
+				Shots[Index++] = &Jet.Shot;
+			}
+
+			for (auto& Unit : Devices.FlameUnits)
+			{
+				Shots[Index++] = &Unit.Shot;
+			}
+
+			for (auto& Machine : Devices.SparkMachines)
+			{
+				Shots[Index++] = &Machine.Shot;
+			}
+
+			return Shots;
 		}
 	}
 
@@ -246,6 +272,42 @@ namespace Perihelion::EffectDevices
 	double SparksVisibleSeconds(const FDeviceShot& Shot)
 	{
 		return Shot.DurationSeconds + SparkMachine.GlowSeconds;
+	}
+
+	bool IsShowing(const FDeviceShot& Shot, const double VisibleSeconds)
+	{
+		return Shot.bHasFired && Shot.SinceFiredSeconds >= 0.0 && Shot.SinceFiredSeconds < VisibleSeconds;
+	}
+
+	bool IsAnyShowing(const FEffectDevicesState& Devices)
+	{
+		return Algo::AnyOf(Devices.Co2Jets, [](const FCo2JetState& Jet) {
+			return IsShowing(Jet.Shot, Co2VisibleSeconds(Jet.Shot));
+		}) || Algo::AnyOf(Devices.FlameUnits, [](const FFlameUnitState& Unit) {
+			return Unit.bIsArmed && IsShowing(Unit.Shot, FlameVisibleSeconds(Unit.Shot));
+		}) || Algo::AnyOf(Devices.SparkMachines, [](const FSparkMachineState& Machine) {
+			return IsShowing(Machine.Shot, SparksVisibleSeconds(Machine.Shot));
+		});
+	}
+
+	TStaticArray<FDeviceShot*, ShotCount> ShotsOf(FEffectDevicesState& Devices)
+	{
+		return ShotsIn<FDeviceShot>(Devices);
+	}
+
+	TStaticArray<const FDeviceShot*, ShotCount> ShotsOf(const FEffectDevicesState& Devices)
+	{
+		return ShotsIn<const FDeviceShot>(Devices);
+	}
+
+	bool IsSameShot(const FDeviceShot& Shot, const FDeviceShot& Other)
+	{
+		return Shot.bHasFired == Other.bHasFired && Shot.SinceFiredSeconds == Other.SinceFiredSeconds && Shot.DurationSeconds == Other.DurationSeconds;
+	}
+
+	double OnSeconds(const FDeviceFirings& Firings, const FDeviceShot& Latest, const double DeviceSeconds)
+	{
+		return Firings.EarlierOnSeconds + (Latest.bHasFired ? FMath::Clamp(DeviceSeconds - Firings.LatestFiredAt, 0.0, Latest.DurationSeconds) : 0.0);
 	}
 
 	FEffectDevicesState Program(const FEffectsState& Cues, const uint8 BlastJets)

@@ -15,11 +15,9 @@ const decodeResult = Schema.decodeEffect(Schema.fromJsonString(EngineResult));
  * The name of the result file an agent-mode run writes, after its program and process id: `UnrealEditor-Cmd-<pid>` for
  * a commandlet or the tests, `UnrealEditor-<pid>` for the game.
  */
-const resultFileName = Effect.fnUntraced(function* (run: EngineRun, pid: ChildProcessSpawner.ProcessId) {
-  const path = yield* Path.Path;
-
+const resultFileName = (path: Path.Path, run: EngineRun, pid: ChildProcessSpawner.ProcessId) => {
   return `${path.basename(run.command)}-${pid}.result.json`;
-});
+};
 
 /**
  * Reads and decodes a result file.
@@ -37,7 +35,7 @@ const readResultFile = Effect.fnUntraced(function* (file: string) {
  */
 const readEngineResult = Effect.fnUntraced(function* (folder: string, run: EngineRun, pid: ChildProcessSpawner.ProcessId) {
   const path = yield* Path.Path;
-  const file = yield* resultFileName(run, pid);
+  const file = resultFileName(path, run, pid);
 
   return yield* readResultFile(path.join(folder, file)).pipe(
     Effect.mapError((cause) => {
