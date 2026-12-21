@@ -1,6 +1,7 @@
 import {
   AnimationRotationSpeed,
   BeamDegrees,
+  BladeAngle,
   ColourWheelSlot,
   Degrees,
   FIXTURE_GROUP_SIZES,
@@ -38,8 +39,7 @@ import { colourFlag } from '#src/app/cli/colour-flag.ts';
 import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { showCommand } from '#src/app/cli/show-command.ts';
-import { BladeText } from '#src/shared/model/blade-text.ts';
-import { framingOf } from '#src/shared/model/framing-blades.ts';
+import { type BladeParts, framingOf } from '#src/shared/model/framing-blades.ts';
 import { type FixtureTarget, type LaserTarget, requireFixtureEntry, requireLaserEntry, requireTrussesCommand, type TrussTarget } from '#src/shared/model/programmer-targets.ts';
 
 /**
@@ -124,22 +124,24 @@ const trussParameters = Schema.encodeEffect(TrussPosition);
 const laserParameters = Schema.encodeEffect(LaserLook);
 
 /**
- * The four framing blades as their flags give them, clockwise from the top as the head looks down its beam.
+ * The four framing blades as their flags give them, by their edge of the gate as the head looks down its beam.
  */
 interface BladeFlags {
-  readonly bladeBottom: Option.Option<BladeText>;
-  readonly bladeLeft: Option.Option<BladeText>;
-  readonly bladeRight: Option.Option<BladeText>;
-  readonly bladeTop: Option.Option<BladeText>;
+  readonly blades: {
+    readonly bottom: BladeParts;
+    readonly left: BladeParts;
+    readonly right: BladeParts;
+    readonly top: BladeParts;
+  };
 }
 
 /**
  * Programs a moving head's channels on the Fixtures the flags name.
  */
-const setFixtures = Effect.fn('setFixtures')(function* ({ bladeBottom, bladeLeft, bladeRight, bladeTop, group, id, index, webSocket, ...channels }: BladeFlags & ConnectionFlags & FixtureTarget & typeof FixtureChannels.Type) {
+const setFixtures = Effect.fn('setFixtures')(function* ({ blades, group, id, index, webSocket, ...channels }: BladeFlags & ConnectionFlags & FixtureTarget & typeof FixtureChannels.Type) {
   const written = yield* fixtureParameters(channels).pipe(Effect.orDie);
 
-  const parameters = Option.match(framingOf([bladeTop, bladeRight, bladeBottom, bladeLeft]), {
+  const parameters = Option.match(framingOf([blades.top, blades.right, blades.bottom, blades.left]), {
     onNone: Function.constant(written),
     onSome: (framing) => {
       return {
@@ -166,14 +168,14 @@ const setFixtures = Effect.fn('setFixtures')(function* ({ bladeBottom, bladeLeft
 });
 
 /**
- * The flag of one framing blade, by its edge of the gate.
+ * The two flags of one framing blade, by its edge of the gate, each settable alone as the prism's are: how far it is
+ * in (`--blade-top`) and its angle (`--blade-top-angle`).
  */
-const bladeFlag = (edge: string) => {
-  return schemaFlag(Flag.String, `blade-${edge}`, BladeText).pipe(
-    Flag.withMetavar('insertion,angle'),
-    Flag.optional,
-    Flag.withDescription(`The ${edge} framing blade: how far it is in, 0 (out) to 1 (past the centre), and its angle, -30 to 30 degrees, such as 0.4,-10`),
-  );
+const bladeFlags = (edge: string) => {
+  return {
+    angle: schemaFlag(Flag.Finite, `blade-${edge}-angle`, BladeAngle).pipe(Flag.optional, Flag.withDescription(`The ${edge} framing blade’s angle against its edge, -30 to 30 degrees`)),
+    insertion: schemaFlag(Flag.Finite, `blade-${edge}`, Level).pipe(Flag.optional, Flag.withDescription(`How far the ${edge} framing blade is in, 0 (out) to 1 (past the centre)`)),
+  };
 };
 
 /**
@@ -194,10 +196,12 @@ const setFixturesCommand = Command.make(
   {
     animationWheel: schemaFlag(Flag.Finite, 'animation-wheel', Level).pipe(Flag.optional, Flag.withDescription('How far the animation wheel is in the beam, 0 to 1')),
     animationWheelSpeed: schemaFlag(Flag.Finite, 'animation-wheel-speed', AnimationRotationSpeed).pipe(Flag.optional, Flag.withDescription('The animation wheel’s rotation, -360 to 360 degrees a second')),
-    bladeBottom: bladeFlag('bottom'),
-    bladeLeft: bladeFlag('left'),
-    bladeRight: bladeFlag('right'),
-    bladeTop: bladeFlag('top'),
+    blades: {
+      bottom: bladeFlags('bottom'),
+      left: bladeFlags('left'),
+      right: bladeFlags('right'),
+      top: bladeFlags('top'),
+    },
     color: colourFlag('color', 'The colour, which the stage turns into the cyan, magenta and yellow flags (a flag given beside it wins)'),
     colorWheel: schemaFlag(Flag.Finite, 'color-wheel', ColourWheelSlot).pipe(Flag.optional, Flag.withDescription('The colour wheel, 0 (open) to 5 slots; a fraction splits two neighbours')),
     cto: schemaFlag(Flag.Finite, 'cto', Level).pipe(Flag.optional, Flag.withDescription('The colour temperature correction, 0 (the source’s white) to 1 (the warmest)')),
