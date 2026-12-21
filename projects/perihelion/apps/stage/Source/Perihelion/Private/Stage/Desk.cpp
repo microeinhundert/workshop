@@ -36,6 +36,7 @@ namespace Perihelion
 	{
 		const double Seconds = Wrapped(Command.Seconds);
 		const bool bIsJump = Seconds != Transport.Seconds;
+		bIsFrozen = false;
 		Transport.Seconds = Seconds;
 		Transport.bIsPlaying = Command.bIsPlaying;
 		Transport.Rate = Command.Rate;
@@ -111,8 +112,22 @@ namespace Perihelion
 		++Changes;
 	}
 
+	void FDesk::Freeze()
+	{
+		Transport.bIsPlaying = false;
+		bIsFrozen = true;
+		PreRoll();
+		++Changes;
+	}
+
 	void FDesk::Advance(const double WorldSeconds)
 	{
+		// Frozen, nothing runs: the heads stay where the moment's pre-roll landed them, so a capture reads the same frame however long loading and shaders took.
+		if (bIsFrozen)
+		{
+			return;
+		}
+
 		const double World = FMath::Clamp(WorldSeconds, 0.0, LongestStepSeconds);
 		const bool bIsShowMoving = IsShowMoving();
 		const bool bWereHeadsMoving = bAreHeadsMoving;
@@ -235,6 +250,13 @@ namespace Perihelion
 
 	void FDesk::Retarget()
 	{
+		// Frozen, the heads land on the new targets as a jump to the moment would, which no time between commands changes.
+		if (bIsFrozen)
+		{
+			PreRoll();
+			return;
+		}
+
 		Heads.Run(HeadTargets, SinceStep);
 		SinceStep = 0.0;
 		TargetHeadsAt(Transport.Seconds, HeadTargets);
