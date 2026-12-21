@@ -107,8 +107,8 @@ namespace Perihelion::RemoteControlGuard
 			return {};
 		}
 
-		/** Why a colour may not be taken: each of red, green and blue is a number from 0 to 1, and alpha, which the stage ignores, a finite number. */
-		TOptional<FString> RefusalOfColor(const FJsonObject& Color, const FString& Path)
+		/** Why a colour may not be taken: each channel is R, G, B or A, a finite number within the bound its pattern declares (`CommandRanges`, `<colour's pattern>.R`). */
+		TOptional<FString> RefusalOfColor(const FJsonObject& Color, const FString& Path, const FString& Pattern)
 		{
 			for (const TPair<FString, TSharedPtr<FJsonValue>>& Channel : Color.Values)
 			{
@@ -125,9 +125,19 @@ namespace Perihelion::RemoteControlGuard
 					return FString::Printf(TEXT("%s.%s is %s, not a finite number."), *Path, *Channel.Key.ToUpper(), KindOf(*Channel.Value));
 				}
 
-				if (!bIsAlpha && (Number < 0.0 || Number > 1.0))
+				const FString ChannelPattern = Pattern + TEXT(".") + Channel.Key.ToUpper();
+				const CommandRanges::FDeclared* const Declared = CommandRanges::Find(ChannelPattern);
+
+				if (!Declared)
 				{
-					return FString::Printf(TEXT("%s.%s is %g, outside 0 to 1."), *Path, *Channel.Key.ToUpper(), Number);
+					return FString::Printf(TEXT("%s.%s has no declared range (%s), so the stage takes none of it."), *Path, *Channel.Key.ToUpper(), *ChannelPattern);
+				}
+
+				const CommandRanges::FRange* const Range = Declared->Bound.TryGet<CommandRanges::FRange>();
+
+				if (Range && (Number < Range->Lowest || Number > Range->Highest))
+				{
+					return FString::Printf(TEXT("%s.%s is %g, outside %g to %g."), *Path, *Channel.Key.ToUpper(), Number, Range->Lowest, Range->Highest);
 				}
 			}
 
@@ -242,7 +252,7 @@ namespace Perihelion::RemoteControlGuard
 					return FString::Printf(TEXT("%s is %s, not an object."), *Path, KindOf(Value));
 				}
 
-				return Struct->Struct == TBaseStructure<FLinearColor>::Get() ? RefusalOfColor(**Object, Path) : RefusalOfObject(*Struct->Struct, **Object, Path, Pattern);
+				return Struct->Struct == TBaseStructure<FLinearColor>::Get() ? RefusalOfColor(**Object, Path, Pattern) : RefusalOfObject(*Struct->Struct, **Object, Path, Pattern);
 			}
 
 			const UEnum* const Enum = Field.IsA<FEnumProperty>() ? CastField<FEnumProperty>(&Field)->GetEnum() : Field.IsA<FByteProperty>() ? CastField<FByteProperty>(&Field)->Enum.Get() : nullptr;
@@ -423,8 +433,12 @@ namespace Perihelion::RemoteControlGuard
 			return {};
 		}
 
-		/** Why a `SetLasers` command may not reach the desk: an entry names a gap column with a bank other than the gap columns', which holds no projector. Checked after the field checks. */
-		TOptional<FString> RefusalOfLaserGaps(const FJsonObject& Parameters)
+		/**
+		 * Why a `SetLasers` command may not reach the desk, checked after the field checks: an entry names no projector (no `Index`, and neither `Bank` nor `Gap` set), which the desk would read as
+		 * projector 0, the plain `Index`'s default; it gives an `Index` beside a set `Bank` or `Gap`, which the desk would pass over; or it names a gap column with a bank other than the gap
+		 * columns', which holds no projector.
+		 */
+		TOptional<FString> RefusalOfLaserEntries(const FJsonObject& Parameters)
 		{
 			const TSharedPtr<FJsonObject>* Command = nullptr;
 			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
@@ -448,6 +462,17 @@ namespace Perihelion::RemoteControlGuard
 
 				const TSharedPtr<FJsonValue> Bank = HeldValueOf(**Fields, TEXT("Bank"));
 				const TSharedPtr<FJsonValue> Gap = HeldValueOf(**Fields, TEXT("Gap"));
+				const bool bHasIndex = (*Fields)->HasField(TEXT("Index"));
+
+				if (!bHasIndex && !Bank && !Gap)
+				{
+					return FString::Printf(TEXT("Command.Lasers[%d] names no projector: it gives an Index, a Bank or a Gap."), Entry);
+				}
+
+				if (bHasIndex && (Bank || Gap))
+				{
+					return FString::Printf(TEXT("Command.Lasers[%d].Index is not read beside a Bank or a Gap: the entry names its projectors by one or the other."), Entry);
+				}
 
 				if (Bank && Gap && Bank->TryGetString(BankName) && !BankName.Equals(GapsBank, ESearchCase::IgnoreCase))
 				{
@@ -588,7 +613,7 @@ namespace Perihelion::RemoteControlGuard
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetLasers))
 		{
-			return RefusalOfLaserGaps(Parameters);
+			return RefusalOfLaserEntries(Parameters);
 		}
 
 		return {};

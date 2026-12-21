@@ -1,0 +1,89 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/**
+ * The rig's laser projectors are all one class, a 30 W RGB show laser on galvanometer scanners, modelled on Laserworld's PL-30.000RGB MK3. What the data sheet publishes (Laserworld
+ * (Switzerland) AG, "Laserworld PL-30.000RGB MK3" technical data sheet, printed 12 May 2026, leisuretec.co.uk/cdn/shop/files/Laserworld_PL-30_000RGB_MK3_DataSheet.pdf):
+ * - 30 W guaranteed at the aperture, from diodes: red 9 W at 638 nm, green 12 W at 520 nm, blue 12 W at 450 nm, mixed by analogue modulation of each line;
+ * - a beam of about 6.5 mm with a divergence of 1.0 mrad (the sheet's footnote: the divergence's full width at half maximum);
+ * - scanners of 40 kpps at 8° (the ILDA test pattern's rate at an 8° optical angle) and a largest scan angle of 50°;
+ * - safety settings stored in the projector, which apply in every mode of control.
+ * Each line's colour and luminous efficacy are the CIE 1931 2° colour-matching functions at its wavelength (CIE 015:2018; 638 nm interpolated between the 630 and 640 nm rows), so the beams'
+ * colour is the mixture of three spectral lines, a yellow red and green together.
+ *
+ * Estimates, which a high-speed photodiode trace of the projector drawing a beam fan from its controller would settle: how long the controller dwells on each beam (12 points, a beam show's
+ * usual brightness setting) and how long a jump between two beams takes, blanked (the scanner's travel time, which grows with the root of the jump's angle as for any motor at its torque, scaled so
+ * the rated 8° takes 8 points, plus 3 points of settling).
+ *
+ * The audience's clearance is the 3 m by which a show laser's beams keep above the highest surface the audience stands on wherever they cross it (the separation of the UK's HSG95 and of the US
+ * FDA's laser-light-show variances). A real controller does not refuse a cue that would cross it: the projector's safety zones mask (blank) the beams that would, in every mode, as the data sheet
+ * says of its stored settings. So the personality blanks them, and the desk takes any cue.
+ */
+namespace Perihelion
+{
+	/** One diode line of a projector. */
+	struct FLaserLine
+	{
+		/** The line's wavelength, nanometres. */
+		double Nanometres = 0.0;
+
+		/** Its optical power at the aperture at full modulation, watts. */
+		double Watts = 0.0;
+
+		/** The CIE 1931 2° colour-matching functions at its wavelength: x̄, ȳ and z̄. */
+		double X = 0.0;
+		double Y = 0.0;
+		double Z = 0.0;
+	};
+
+	/** A laser projector's published numbers and its controller's beam drawing. */
+	struct FLaserPersonality
+	{
+		/** The red, green and blue lines, in the order of a laser's colour channels. */
+		FLaserLine Lines[3];
+
+		/** The beam's diameter at the aperture, metres, and its full divergence, radians. */
+		double BeamDiameterMetres = 0.0;
+		double DivergenceRadians = 0.0;
+
+		/** The scanners' rated speed, points a second, and the optical angle it is rated at, degrees. */
+		double PointsPerSecond = 0.0;
+		double RatedStepDegrees = 0.0;
+
+		/** The largest scan angle, degrees, full: the scanners reach half of it either side of the projector's axis, across and up. */
+		double ScanDegrees = 0.0;
+
+		/** How many points the controller draws a beam for in each pass of its scan. */
+		double DwellPoints = 0.0;
+
+		/** How many points a jump of the rated step takes, and how many the scanner settles for after any jump, the beam blanked throughout. */
+		double RatedJumpPoints = 0.0;
+		double SettlePoints = 0.0;
+
+		/** How far over the floor the beams keep wherever they cross the audience, metres. */
+		double AudienceClearanceMetres = 0.0;
+	};
+
+	namespace LaserPersonalities
+	{
+		/** The 30 W RGB show laser every projector of the rig is. */
+		inline constexpr FLaserPersonality ShowLaser = {
+			.Lines =
+				{
+					{.Nanometres = 638.0, .Watts = 9.0, .X = 0.48680, .Y = 0.19300, .Z = 0.00003},
+					{.Nanometres = 520.0, .Watts = 12.0, .X = 0.06327, .Y = 0.71000, .Z = 0.07825},
+					{.Nanometres = 450.0, .Watts = 12.0, .X = 0.33620, .Y = 0.03800, .Z = 1.77211},
+				},
+			.BeamDiameterMetres = 0.0065,
+			.DivergenceRadians = 0.001,
+			.PointsPerSecond = 40000.0,
+			.RatedStepDegrees = 8.0,
+			.ScanDegrees = 50.0,
+			.DwellPoints = 12.0,
+			.RatedJumpPoints = 8.0,
+			.SettlePoints = 3.0,
+			.AudienceClearanceMetres = 3.0,
+		};
+	}
+}

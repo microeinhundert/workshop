@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "LaserBeams.h"
 #include "ShowFrame.h"
 #include "StagePart.h"
 
@@ -21,7 +22,7 @@ class UPerihelionLasersPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	/** Reads `Lasers`, `LaserBeams` and `Show.bIsSolo`. */
+	/** Reads `Lasers`, `LaserBeams`, `Show.Clock.Seconds` (the scanners' clock) and `Show.bIsSolo`. */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 protected:
@@ -39,4 +40,7 @@ private:
 	/** The instances' transforms and custom data as last set, kept so a frame allocates nothing and sets only what changed. */
 	TArray<FTransform> InstanceTransforms;
 	TArray<float> InstanceData;
+
+	/** The beams as the frame draws them, one per beam, filled anew each frame. */
+	TArray<Perihelion::LaserBeams::FBeamLine> Lines;
 };
