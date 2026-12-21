@@ -1,7 +1,7 @@
 import { describe, it } from '@effect/vitest';
-import { assertFailure, assertSuccess } from '@effect/vitest/utils';
+import { assertNone, assertSuccess } from '@effect/vitest/utils';
 import { Level } from '@microeinhundert/perihelion-remote-control';
-import { Result, Schema } from 'effect';
+import { Schema } from 'effect';
 
 import { ColourText } from '#src/shared/model/colour-text.ts';
 
@@ -9,6 +9,11 @@ import { ColourText } from '#src/shared/model/colour-text.ts';
  * Reads a colour as a person types it.
  */
 const readColour = Schema.decodeUnknownResult(ColourText);
+
+/**
+ * Reads a colour as a person types it, none where the text is no colour.
+ */
+const decodeColour = Schema.decodeOption(ColourText);
 
 /**
  * Writes a colour as a person types it.
@@ -28,8 +33,8 @@ describe('Colour text', () => {
   });
 
   it('refuses a channel outside 0 to 1, and text of another shape', () => {
-    assertFailure(Result.mapError(readColour('2,0,0'), Schema.isSchemaError), true);
-    assertFailure(Result.mapError(readColour('red'), Schema.isSchemaError), true);
+    assertNone(decodeColour('2,0,0'));
+    assertNone(decodeColour('red'));
   });
 
   it.each([
@@ -52,7 +57,7 @@ describe('Colour text', () => {
       text: '1.,0,0',
     },
   ])('refuses "$text", whose channel is no decimal number (which Number() would read as 0 or 1)', ({ text }) => {
-    assertFailure(Result.mapError(readColour(text), Schema.isSchemaError), true);
+    assertNone(decodeColour(text));
   });
 
   it('reads a leading plus as the number after it and a leading point as a fraction, +1 as 1 and .5 as 0.5', () => {
