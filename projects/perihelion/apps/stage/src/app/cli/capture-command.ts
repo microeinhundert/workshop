@@ -5,10 +5,13 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { clearCaptureFiles, verifyCaptureFiles } from '#src/shared/api/capture-files.ts';
-import { runEngine } from '#src/shared/api/engine-process.ts';
+import { readEngineLog } from '#src/shared/api/engine-log.ts';
+import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/shared/model/capture-name.ts';
 import { type CameraFlags, captureFiles, type CaptureRequest, requireCameraPlacement } from '#src/shared/model/capture-request.ts';
+import { requireCompiledMaterials } from '#src/shared/model/engine-log.ts';
+import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { captureRun } from '#src/shared/model/engine-runs.ts';
 import { PlanPointText } from '#src/shared/model/plan-point.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
@@ -61,8 +64,22 @@ const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlag
 });
 
 /**
+ * Runs a capture of the game and passes on what it left in the log folder, since a run that exits with 0 may still
+ * have failed: fails as `generate` does with `EngineRunUnclean` where the engine does not call the run ok or it logged
+ * an error, such as the stage's for a material that did not compile, and also where the log warns that the engine drew
+ * its grey default material in place of one.
+ */
+const runCaptureCleanly = Effect.fn('runCaptureCleanly')(function* (run: EngineRun, logs: string) {
+  yield* runEngineCleanly(run, logs);
+
+  const log = yield* readEngineLog(logs);
+
+  yield* Effect.fromResult(requireCompiledMaterials(run.title, log));
+});
+
+/**
  * Captures one settled frame of the built stage and, where asked, its frame times, and prints the files written once
- * every one is there.
+ * the run is clean and every one is there.
  */
 const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const path = yield* Path.Path;
@@ -71,7 +88,7 @@ const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const files = captureFiles(request);
 
   yield* clearCaptureFiles(stage.captures, files);
-  yield* runEngine(captureRun(engine, stage, request));
+  yield* runCaptureCleanly(captureRun(engine, stage, request), stage.gameLogs);
   yield* verifyCaptureFiles(stage.captures, files);
   yield* Console.log(`captured ${path.join(stage.captures, `${flags.name}.png`)}`);
 

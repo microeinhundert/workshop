@@ -5,9 +5,9 @@ import { Array, Effect, Path, Predicate, String } from 'effect';
 
 import { ContentNotReproducible, ContentNotSaved } from '#src/shared/model/content-failures.ts';
 import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
+import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { type GeneratedContent, GENERATOR_SWITCH, REMOVED, withGeneratedContent } from '#tests/helpers/generated-content.ts';
-import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/stage-fixtures.ts';
 import { type EngineWrites, lastLine, refusalsOf, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**

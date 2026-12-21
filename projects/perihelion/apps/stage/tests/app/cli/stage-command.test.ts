@@ -6,8 +6,9 @@ import { Array, Effect, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { AutomationReportUnreadable, AutomationTestsFailed, EngineRunFailed, McpRecordUnreadable } from '#src/shared/model/stage-failures.ts';
+import { withCaptureFiles } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
-import { AUTOMATION_REPORT_TEXT, inStage, passingTools, withAutomationReport, withCaptureFiles, withMcpRecord } from '#tests/helpers/stage-fixtures.ts';
+import { AUTOMATION_REPORT_TEXT, inStage, passingTools, withAutomationReport, withMcpRecord } from '#tests/helpers/stage-fixtures.ts';
 import { lastLine, LEVEL_CALL_ARGUMENTS, passingReport, refusalsOf, runStage, stage } from '#tests/helpers/stage-runs.ts';
 
 // A test console per case, so each reads only what its own run printed.
