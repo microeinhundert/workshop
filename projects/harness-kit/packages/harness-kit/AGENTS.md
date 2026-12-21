@@ -8,7 +8,7 @@ Each slice of the kit is documented in its own file under `docs/`, so changes to
 
 ## The configuration the kit is built under
 
-While the kit lives in this repository (ADR 0009), the repository's own hooks run the kit, so the package's `typecheck` also type-checks the root configuration file (`tsconfig.json`, with the file among the task's inputs in `turbo.json`, as for the tests). The kit is a peer dependency of the root `package.json`, as every workspace whose bin the root runs is ([Tooling](../../../../docs/conventions.md#tooling) says why). The configuration has no tests of its own ([Tests](../../../../docs/conventions.md#tests)): the kit's built-in Policies are tested over fixture configurations, and the startup test times a hook under it.
+While the kit lives in this repository (ADR 0009), the repository's own hooks run the kit, so the package's `typecheck` also type-checks the root configuration file (`tsconfig.json`, with the file among the task's inputs in `turbo.json`, as for the tests). The kit is a peer dependency of the root `package.json`, as every workspace whose bin the root runs is ([Tooling](../../../../docs/conventions.md#tooling) says why). The configuration has no unit tests of its own ([Tests](../../../../docs/conventions.md#tests)): the kit's built-in Policies are tested over fixture configurations, the startup test times a hook under it, and `tests/app/cli.repository-config.test.ts` runs the bundled hook under a copy of it (`repositoryConfigProject`) for what its own Policies decide.
 
 ## Testing
 

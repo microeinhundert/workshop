@@ -15,17 +15,24 @@ const MAC_EDITOR_LOGS = 'Library/Logs/Unreal Engine/PerihelionEditor';
 const MAC_GAME_LOGS = 'Library/Logs/Perihelion';
 
 /**
- * The folders the runs of the project log into: the editor's and the game's.
+ * Where the engine runs of every checkout of the host take their turn on the Mac, under the home folder: among the
+ * caches, since a line left there by a reset host holds nothing a later run needs.
  */
-interface LogFolders {
+const MAC_ENGINE_LINE = 'Library/Caches/Perihelion/EngineLine';
+
+/**
+ * The folders outside the project that its runs write to: the editor's logs, the game's and the engine line.
+ */
+interface HostFolders {
   readonly editorLogs: string;
+  readonly engineLine: string;
   readonly gameLogs: string;
 }
 
 /**
- * The layout of the stage's Unreal project in a folder, its runs logging into the given folders.
+ * The layout of the stage's Unreal project in a folder, its runs writing into the given folders outside it.
  */
-const stageLayoutAt = Effect.fnUntraced(function* (root: string, { editorLogs, gameLogs }: LogFolders) {
+const stageLayoutAt = Effect.fnUntraced(function* (root: string, { editorLogs, engineLine, gameLogs }: HostFolders) {
   const path = yield* Path.Path;
 
   const layout: StageLayout = {
@@ -34,6 +41,7 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, { editorLogs, g
     content: path.join(root, 'Content'),
     editorLogs,
     editorModules: path.join(root, 'Binaries/Mac/UnrealEditor.modules'),
+    engineLine,
     firstRunContent: path.join(root, 'Saved/Generator/FirstRun'),
     gameLogs,
     lintDatabase: path.join(root, 'Intermediate/Lint'),
@@ -48,7 +56,7 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, { editorLogs, g
 
 /**
  * The layout of the workspace this module belongs to, which is the Unreal project, its editor's and its game's runs
- * logging into the home folder's log folders for the project.
+ * logging into the home folder's log folders for the project, and taking their turn on the home folder's engine line.
  */
 const make = Effect.gen(function* () {
   const path = yield* Path.Path;
@@ -57,19 +65,22 @@ const make = Effect.gen(function* () {
 
   return yield* stageLayoutAt(root, {
     editorLogs: path.join(home, MAC_EDITOR_LOGS),
+    engineLine: path.join(home, MAC_ENGINE_LINE),
     gameLogs: path.join(home, MAC_GAME_LOGS),
   });
 });
 
 /**
  * The layout of a stand-in project in a folder, its editor's and its game's runs logging into folders of their own
- * below its `Saved/Logs`, kept apart as on the Mac so that a test sees which folder a command reads.
+ * below its `Saved/Logs`, kept apart as on the Mac so that a test sees which folder a command reads, and taking their
+ * turn on a line of its own below its `Saved`, so that no test waits for the host's engine runs.
  */
 const standInLayoutAt = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;
 
   return yield* stageLayoutAt(root, {
     editorLogs: path.join(root, 'Saved/Logs/PerihelionEditor'),
+    engineLine: path.join(root, 'Saved/EngineLine'),
     gameLogs: path.join(root, 'Saved/Logs/Perihelion'),
   });
 });

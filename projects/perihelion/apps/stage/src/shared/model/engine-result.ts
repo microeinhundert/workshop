@@ -27,12 +27,23 @@ const RunMarker = Schema.Struct({
 });
 
 /**
+ * The times a run fell back from what it was asked to draw to a stand-in of a kind (`RunResult::NoteFallback`): how
+ * many, and the first twenty as `<subject>: <reason>`.
+ */
+const Fallbacks = Schema.Struct({
+  count: Schema.Int,
+  first: Schema.Array(Schema.String),
+});
+
+/**
  * The result file an agent-mode run of the engine writes as `<program>-<pid>.result.json` into its log folder
  * (`ue_process_result` of the engine's agent tools): why it ended (`ok`, `exit_request`, `fatal_or_crash`, …), the
- * errors it logged and, where it got that far, its command line as it logged it and the marks it set.
+ * errors it logged, its fallbacks by kind (`default_material`, …) and, where it got that far, its command line as it
+ * logged it and the marks it set.
  */
 export const EngineResult = Schema.Struct({
   commandLine: Schema.optionalKey(Schema.String),
+  fallbacks: Schema.optionalKey(Schema.Record(Schema.String, Fallbacks)),
   log: LoggedErrors,
   markers: Schema.optionalKey(Schema.Array(RunMarker)),
   reason: Schema.String,

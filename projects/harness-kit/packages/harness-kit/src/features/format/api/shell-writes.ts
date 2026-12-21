@@ -297,20 +297,35 @@ const writtenAfter = (mark: ShellMark, survey: Survey) => {
 };
 
 /**
- * The files a `Bash` call added or touched once it ended, by absolute path: those changed or untracked now that the
- * mark of the call ({@link markName}) did not list, or whose modification time is later than the mark's. The mark is
- * used once. None while a merge, a rebase or a cherry-pick is in progress, and where no mark was taken.
+ * The mark of a `Bash` call ({@link markName}), removed from the session's state as it is read, so it is used once;
+ * none where no mark was taken.
  */
-export const writtenSince = Effect.fnUntraced(function* (call: SessionCall, { folder, policy, toolUse }: Omit<MarkPlace, 'time'>) {
+const usedMark = Effect.fnUntraced(function* (call: SessionCall, policy: string, toolUse: Option.Option<string>) {
   const sessionState = yield* SessionState;
   const name = markName(policy, toolUse);
   const mark = yield* Effect.map(sessionState.read(call, name), Option.flatMap(decodeMark));
 
   yield* sessionState.remove(call, name);
 
+  return mark;
+});
+
+/**
+ * The files a `Bash` call added or touched once it ended, by absolute path: those changed or untracked now that the
+ * mark of the call ({@link markName}) did not list, or whose modification time is later than the mark's. The mark is
+ * used once. None while a merge, a rebase or a cherry-pick is in progress, and where no mark was taken, which leaves
+ * git unasked.
+ */
+export const writtenSince = Effect.fnUntraced(function* (call: SessionCall, { folder, policy, toolUse }: Omit<MarkPlace, 'time'>) {
+  const mark = yield* usedMark(call, policy, toolUse);
+
+  if (Option.isNone(mark)) {
+    return Array.empty<string>();
+  }
+
   const survey = yield* surveyed(folder);
 
-  if (Option.isNone(mark) || Option.isNone(survey)) {
+  if (Option.isNone(survey)) {
     return Array.empty<string>();
   }
 

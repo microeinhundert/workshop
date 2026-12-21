@@ -89,7 +89,7 @@ const runCaptureCleanly = Effect.fn('runCaptureCleanly')(function* (run: EngineR
   const result = yield* runEngineCleanly(run, logs);
   const log = yield* readRunLog(logs, runTieOf(capture, result));
 
-  yield* Effect.fromResult(requireOwnMaterials(run.title, log));
+  yield* Effect.fromResult(requireOwnMaterials(run.title, log, result));
 });
 
 /**

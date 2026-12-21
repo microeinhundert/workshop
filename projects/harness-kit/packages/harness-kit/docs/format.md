@@ -2,7 +2,7 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
 
-**In short:** `format-on-edit` runs the project's formatter on the one file an edit changed, right after the edit. It never blocks: a missing or slow formatter only leaves a note.
+**In short:** `format-on-edit` runs the project's formatter on the one file an edit changed, right after the edit. It never blocks: a missing or slow formatter only leaves a note. `shell-edits` tells the agent which tracked files a Bash call changed through a script or a stream editor, past the edit tools.
 
 ## An edited file is formatted, and a formatter never blocks
 
@@ -25,13 +25,25 @@ With `shellWrites: true` (default `false`) the Policy also runs for `Bash`, on `
 - **After the call** (`writtenSince`): the mark is read and removed, and the files listed now that the mark lacked, or whose modification time is later than the mark's (later than the mark's time for a file it lacked), are those the call wrote. Nothing is formatted while `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `rebase-merge` or `rebase-apply` is in the git dir (`operationInProgress`).
 - **Which are formatted**: the files inside the folder the Policy works in that a formatter takes, as for an edit. When more than `shellWritesLimit` (50 when absent) remain, none is formatted and a note names the count. They are formatted four at a time, and the Policy's timeout holds three deadlines instead of one.
 
+## Edits made through the shell: `shell-edits`
+
+The constructor `shell-edits` (its rule `shell-edits-rule.ts`, listed in `BUILT_IN_CONSTRUCTORS`) tells the agent which tracked files a `Bash` call changed through code, with the step to edit them with the `Edit` and `Write` tools instead, since an edit made past them is never shown for review and the Policies that follow an edit never see it: `{ "use": "shell-edits", "id": "shell-edits", "options": { "editors": ["python3", "node", "sed", "perl"] } }`.
+
+- **The mark** is format-on-edit's (`markWorkingCopy`, `src/features/format/lib/shell-marks.ts`): taken after the `PreToolUse` Verdict of a `Bash` call that runs, under the Policy's own id, and read once by `writtenSince` after the call.
+- **The tracked files the call changed**: those `writtenSince` names that `git ls-files` lists (`trackedFiles`), so an untracked file and one git ignores, a build's outputs and an install, are never named, and none while a merge, a rebase or a cherry-pick is in progress.
+- **Through code**: where the line runs one of `editors` (by its name without a folder, as the shell parser reads the line, `screenedLine`), all of them; otherwise those a redirection of the line opens (`>`, `>>`); otherwise none. The default `editors` (`DEFAULT_EDITORS`) are interpreters, stream editors and `tee`, and leave out formatters, git, package managers and builds, whose writes are meant.
+- **The note** is a `Context` Decision of the call's `PostToolUse`, which Claude Code hands the agent: the first ten files relative to the folder the Policy works in and the count of the rest, the editor or the redirection, and the step, which `hint` replaces. It refuses nothing and fails open.
+
+What it still gets wrong: a line that runs an editor is blamed for every tracked file it changed, a formatter's writes on the same line included; an editor that another program starts (`npm run codemod`) is not seen unless its name is in `editors`; a file another process changed while the call ran counts as the call's.
+
 ## Where it lives
 
 Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 
-| What             | Where                  |
-| ---------------- | ---------------------- |
-| `format-on-edit` | `src/features/format/` |
+| What             | Where                       |
+| ---------------- | --------------------------- |
+| `format-on-edit` | `src/features/format/`      |
+| `shell-edits`    | `src/features/shell-edits/` |
 
 ### Files named on this page
 
@@ -41,3 +53,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | —                       | `src/features/format/model/formatter.ts`                |
 | `findProgram`           | `src/features/format/api/formatter-program.ts`          |
 | `takeMark`              | `src/features/format/api/shell-writes.ts`               |
+| `markWorkingCopy`       | `src/features/format/lib/shell-marks.ts`                |
+| `trackedFiles`          | `src/features/shell-edits/api/tracked-files.ts`         |
+| `DEFAULT_EDITORS`       | `src/features/shell-edits/model/shell-edits-options.ts` |
+| `screenedLine`          | `src/shared/model/screened-commands.ts`                 |
