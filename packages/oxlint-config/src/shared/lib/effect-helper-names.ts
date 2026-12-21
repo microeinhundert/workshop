@@ -6,6 +6,41 @@
  * `Option.getOrElse(f)` is its data-last form.
  */
 export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: string]: string } } = {
+  '@effect/ai-anthropic/AnthropicConfig': {
+    2: `
+      withClientTransform
+  `,
+  },
+  '@effect/ai-anthropic/AnthropicLanguageModel': {
+    2: `
+      withConfigOverride
+  `,
+  },
+  '@effect/ai-anthropic/AnthropicTelemetry': {
+    2: `
+      addGenAIAnnotations
+  `,
+  },
+  '@effect/ui/Command': {
+    2: `
+      afterRefetch as map match
+  `,
+  },
+  '@effect/ui/Component': {
+    3: `
+      provide
+  `,
+  },
+  '@effect/ui/Mount': {
+    2: `
+      map
+  `,
+  },
+  '@effect/ui/UiStruct': {
+    2: `
+      evolve
+  `,
+  },
   Arbitrary: {
     2: `
       filter filterMap flatMap map
@@ -790,6 +825,19 @@ export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: st
       request
   `,
   },
+  'http-api.HttpApiClient': {
+    3: `
+      securityEncode
+  `,
+  },
+  'http-api.HttpApiSecurity': {
+    2: `
+      annotateMerge
+  `,
+    3: `
+      annotate
+  `,
+  },
   'http.Cookies': {
     2: `
       get getValue merge remove setAll setAllCookie setAllUnsafe setCookie
@@ -874,19 +922,6 @@ export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: st
   `,
     3: `
       append set
-  `,
-  },
-  'http-api.HttpApiClient': {
-    3: `
-      securityEncode
-  `,
-  },
-  'http-api.HttpApiSecurity': {
-    2: `
-      annotateMerge
-  `,
-    3: `
-      annotate
   `,
   },
   'net.IpNetwork': {
@@ -974,6 +1009,11 @@ export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: st
       evolve
   `,
   },
+  'ui.testing.Locator': {
+    2: `
+      and inside
+  `,
+  },
   'workers.Transferable': {
     2: `
       schema
@@ -992,46 +1032,6 @@ export const DUAL_THRESHOLD_NAMES: { readonly [key: string]: { readonly [key: st
   'workflow.Workflow': {
     2: `
       withCompensation
-  `,
-  },
-  'ui.testing.Locator': {
-    2: `
-      and inside
-  `,
-  },
-  '@effect/ai-anthropic/AnthropicConfig': {
-    2: `
-      withClientTransform
-  `,
-  },
-  '@effect/ai-anthropic/AnthropicLanguageModel': {
-    2: `
-      withConfigOverride
-  `,
-  },
-  '@effect/ai-anthropic/AnthropicTelemetry': {
-    2: `
-      addGenAIAnnotations
-  `,
-  },
-  '@effect/ui/Command': {
-    2: `
-      afterRefetch as map match
-  `,
-  },
-  '@effect/ui/Component': {
-    3: `
-      provide
-  `,
-  },
-  '@effect/ui/Mount': {
-    2: `
-      map
-  `,
-  },
-  '@effect/ui/UiStruct': {
-    2: `
-      evolve
   `,
   },
 };

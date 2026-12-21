@@ -1,0 +1,20 @@
+{
+  "name": "@microeinhundert/dayroll-site",
+  "private": true,
+  "exports": "./src/site.mjs",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test"
+  },
+  "dependencies": {
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@microeinhundert/oxlint-config": "*",
+    "@vitest/coverage-v8": "5.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0"
+  }
+}

@@ -8,6 +8,9 @@ The documentation of harness-kit ([`@microeinhundert/harness-kit`](../../package
 
 ## Development
 
+On macOS, use `TMPDIR=/private/tmp/ npm test` if the permissions examples report missing output.
+The CLI prints canonical paths, so the temporary folder must also use the canonical path.
+
 Run the gates through the package scripts, not the bare tools: a bare `vp lint` stops with "needs the effecttsgo plugin".
 
 ```sh

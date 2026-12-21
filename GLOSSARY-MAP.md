@@ -4,6 +4,7 @@ The repository has one context per project, each with its glossary and decisions
 
 ## Contexts
 
+- [dayroll](projects/dayroll/GLOSSARY.md): candid photography, personal references and styling.
 - [Repository](GLOSSARY.md): the repository itself: projects, shared packages, consumption points and docs contributions. Its decisions are in [`docs/adr/`](docs/adr/).
 - [harness-kit](projects/harness-kit/GLOSSARY.md): the guardrails around coding agents, run as Claude Code hooks. Its decisions are in [`projects/harness-kit/docs/adr/`](projects/harness-kit/docs/adr/).
 - [release-kit](projects/release-kit/GLOSSARY.md): releasing a Project's targets into its lanes from GitHub Actions. Its decisions are in [`projects/release-kit/docs/adr/`](projects/release-kit/docs/adr/).

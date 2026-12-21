@@ -231,6 +231,9 @@ const renderModule = (byNumber: { readonly [key: string]: readonly string[] }): 
 const renderNumbered = (table: Numbered): string => {
   return pipe(
     Record.toEntries(table),
+    Array.sortWith(([module]) => {
+      return module;
+    }, Order.String),
     Array.map(([module, byNumber]) => {
       return `  ${key(module)}: {\n${renderModule(byNumber)}\n  },`;
     }),
