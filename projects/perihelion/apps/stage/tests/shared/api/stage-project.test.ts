@@ -28,4 +28,12 @@ layer(MAC_STAGE)('The stage project', (it) => {
       assert.deepStrictEqual([editorLogs, gameLogs], ['/Users/stand-in/Library/Logs/Unreal Engine/PerihelionEditor', '/Users/stand-in/Library/Logs/Perihelion']);
     });
   });
+
+  it.effect('keeps the engine line in the home folder’s caches, where every checkout of the host finds the same line', () => {
+    return Effect.gen(function* () {
+      const { engineLine } = yield* StageProject;
+
+      assert.strictEqual(engineLine, '/Users/stand-in/Library/Caches/Perihelion/EngineLine');
+    });
+  });
 });

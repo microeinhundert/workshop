@@ -1,7 +1,7 @@
 import { Effect, FileSystem, Path, Schema } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
-import { runEngine } from '#src/shared/api/engine-process.ts';
+import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
 import { EngineResult, requireCleanRun } from '#src/shared/model/engine-result.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { EngineResultUnreadable } from '#src/shared/model/stage-failures.ts';
@@ -54,7 +54,7 @@ const readEngineResult = Effect.fnUntraced(function* (folder: string, run: Engin
  * errors.
  */
 export const runEngineCleanly = Effect.fn('runEngineCleanly')(function* (run: EngineRun, logs: string) {
-  const pid = yield* runEngine(run);
+  const pid = yield* runEngineInTurn(run);
   const result = yield* readEngineResult(logs, run, pid);
 
   yield* Effect.fromResult(requireCleanRun(run.title, result));

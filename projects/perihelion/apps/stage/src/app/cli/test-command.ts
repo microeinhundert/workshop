@@ -3,8 +3,8 @@ import { Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { readAutomationReport } from '#src/shared/api/automation-report.ts';
+import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
 import { clearEngineOutput } from '#src/shared/api/engine-output.ts';
-import { runEngine } from '#src/shared/api/engine-process.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { requireTestsPassed } from '#src/shared/model/automation-report.ts';
 import { counted } from '#src/shared/model/counted.ts';
@@ -36,7 +36,7 @@ const test = Effect.fn('test')(function* ({ filter }: TestFlags) {
   const { engine, stage } = yield* builtStage;
 
   yield* clearEngineOutput(stage.automationReport);
-  yield* runEngine(testRun(engine, stage, filter));
+  yield* runEngineInTurn(testRun(engine, stage, filter));
 
   const report = yield* readAutomationReport(stage.automationReport);
   const passed = yield* Effect.fromResult(requireTestsPassed(report, filter));
