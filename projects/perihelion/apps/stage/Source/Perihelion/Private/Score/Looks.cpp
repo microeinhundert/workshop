@@ -1,8 +1,10 @@
 #include "Score.h"
 
+#include "PropsLayout.h"
 #include "Score/BeamLook.h"
 #include "Score/Envelope.h"
 #include "Score/ScoreColors.h"
+#include "VenueLayout.h"
 
 namespace Perihelion::Score
 {
@@ -17,8 +19,8 @@ namespace Perihelion::Score
 			return ActLevel * (0.45 + 0.42 * Clock.Pulse + 0.7 * Wave);
 		}
 
-		/** Where the gap columns pin the performer: over the booth's decks, at head height. */
-		const FVector BoothPoint(0.0, 4.0, -2.6);
+		/** Where the gap columns pin the performer: their head, over the booth's decks. */
+		const FVector BoothPoint = PropsLayout::PerformerHead();
 
 		/** The gap columns' intensity at a full hit in act 3, before the hand-off's accents scale it: enough to open every head to full under the hand-off's floor. */
 		constexpr double HitIntensity = 8.0;
@@ -32,7 +34,7 @@ namespace Perihelion::Score
 			const FShowClock& Clock = State.Clock;
 			const FVector& Position = Fixture.PlanPosition;
 			const double Side = FMath::Sign(Position.X);
-			const double Up = (Position.Y - Backdrop::ScreenCentreHeight) / (Backdrop::WallHeight / 2.0);
+			const double Up = (Position.Y - VenueLayout::ScreenCentreHeight) / (Backdrop::WallHeight / 2.0);
 			const double ActBeat = FMath::Fmod(Clock.Beat, static_cast<double>(BeatsPerAct));
 			const double Breath = RowBreath(Clock, Position.X);
 			// The chase that runs up the columns and back down every eight beats, each column a beat behind the one inside it.

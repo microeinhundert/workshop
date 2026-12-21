@@ -3,6 +3,7 @@
 #include "Algo/Find.h"
 
 #include "StageSpace.h"
+#include "VenueLayout.h"
 
 namespace Perihelion::RigLayout
 {
@@ -96,7 +97,7 @@ namespace Perihelion::RigLayout
 					const int32 Out = Side < 0 ? Backdrop::WingsPerSide - 1 - Step : Step;
 					const int32 Places = Backdrop::ColumnPlaces(Out);
 					const double Span = (Places - 1) * Backdrop::HeadPitch + Backdrop::PlaceHeight;
-					const double FirstPivot = Backdrop::ScreenCentreHeight - Span / 2.0 + Personalities::Profile.FrontReach;
+					const double FirstPivot = VenueLayout::ScreenCentreHeight - Span / 2.0 + Personalities::Profile.FrontReach;
 
 					FGapColumn& Column = Columns[Next];
 					Column.Index = Next;

@@ -18,9 +18,6 @@ namespace Perihelion::Backdrop
 	inline constexpr int32 WallTilesHigh = 34;
 	inline constexpr double WallZ = -16.9;
 
-	/** The height of the wall's and every wing's centre. */
-	inline constexpr double ScreenCentreHeight = 10.0;
-
 	/** The wings: five a side, each 5 tiles (2.5 m) wide and, from the innermost out, 34, 32, 30, 28 and 26 tiles high, each 2.35 m further downstage than the one inside it from z -16.7. */
 	inline constexpr int32 WingsPerSide = 5;
 	inline constexpr int32 WingTilesAcross = 5;

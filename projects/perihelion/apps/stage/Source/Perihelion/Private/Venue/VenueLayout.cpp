@@ -31,7 +31,7 @@ namespace Perihelion::VenueLayout
 		/** A wing screen, five per side, `Out` 0 innermost. */
 		FPanel Wing(const double Side, const int32 Out)
 		{
-			return {.Centre = FVector(Side * Backdrop::WingOffset(Out), Backdrop::ScreenCentreHeight, Backdrop::WingZ(Out)), .Width = Backdrop::WingWidth, .Height = Backdrop::WingHeight(Out)};
+			return {.Centre = FVector(Side * Backdrop::WingOffset(Out), ScreenCentreHeight, Backdrop::WingZ(Out)), .Width = Backdrop::WingWidth, .Height = Backdrop::WingHeight(Out)};
 		}
 	}
 
@@ -54,7 +54,7 @@ namespace Perihelion::VenueLayout
 
 	FPanel LedWall()
 	{
-		return {.Centre = FVector(0.0, Backdrop::ScreenCentreHeight, Backdrop::WallZ), .Width = Backdrop::WallWidth, .Height = Backdrop::WallHeight};
+		return {.Centre = FVector(0.0, ScreenCentreHeight, Backdrop::WallZ), .Width = Backdrop::WallWidth, .Height = Backdrop::WallHeight};
 	}
 
 	TConstArrayView<FPanel> Wings()
@@ -95,13 +95,12 @@ namespace Perihelion::VenueLayout
 
 	FVector2D DisplayFrameOutline(const FPanel& Face)
 	{
-		return FVector2D(Face.Width + 0.076, Face.Height + 0.085);
+		return FVector2D(Face.Width + DisplayFrameMarginAcross, Face.Height + DisplayFrameMarginUp);
 	}
 
 	FPanel BoothScreen()
 	{
-		// The block's whole face in tiles, at the block's height, its top flush with the desk.
-		return {.Centre = FVector(0.0, BoothBlockCentre.Y, -1.68), .Width = BoothBlockSize.X, .Height = BoothBlockSize.Y};
+		return {.Centre = FVector(0.0, BoothDeskTop - BoothScreenHeight / 2.0, -1.68), .Width = BoothScreenWidth, .Height = BoothScreenHeight};
 	}
 
 	FPanel RailScreen()

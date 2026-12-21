@@ -104,8 +104,8 @@ void FPropsLayoutSpec::Define()
 		It(TEXT("aims both monitor stacks' middle cabinets at the performer's head"), [this]() {
 			const TArray<FTransform> Cabinets = MonitorCabinets();
 			TestEqual(TEXT("Cabinets"), Cabinets.Num(), 6);
-			TestPlace(TEXT("The first cabinet"), Cabinets[0].GetTranslation(), FVector(-1.8337, 3.2284, -3.8073));
-			TestPlace(TEXT("The last cabinet"), Cabinets[5].GetTranslation(), FVector(1.9668, 3.8918, -3.8503));
+			TestPlace(TEXT("The first cabinet"), Cabinets[0].GetTranslation(), FVector(-1.8337, 3.3409, -3.8073));
+			TestPlace(TEXT("The last cabinet"), Cabinets[5].GetTranslation(), FVector(1.9668, 4.0043, -3.8503));
 
 			// Where each middle cabinet's axis crosses the centre line: one point for both, at a standing performer's head height above the booth's platform.
 			TArray<FVector> Crossings;
@@ -126,7 +126,7 @@ void FPropsLayoutSpec::Define()
 		It(TEXT("stands the four players on the desk, the outer pair in red rails"), [this]() {
 			const TArray<FTransform> Players = BoothPlayers();
 			TestEqual(TEXT("Players"), Players.Num(), 4);
-			TestPlace(TEXT("The first player"), Players[0].GetTranslation(), FVector(-0.958, 3.459, -2.576));
+			TestPlace(TEXT("The first player"), Players[0].GetTranslation(), FVector(-0.958, 3.5715, -2.576));
 			TestTrue(TEXT("The first is outer"), IsOuterPlayer(0));
 			TestFalse(TEXT("The second is inner"), IsOuterPlayer(1));
 			TestTrue(TEXT("The desk's top is above the booth box"), Desk().Max.Y > BoothBox().Max.Y);
