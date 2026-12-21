@@ -53,8 +53,8 @@ void FPropsLayoutSpec::Define()
 			TestPlace(TEXT("The first base pad"), BasePads()[0], FVector(-38.4, 1.457, 5.0));
 			TestPlace(TEXT("The back row's last pad"), BasePads().Last(), FVector(16.24, 2.717, -14.53));
 			const TArray<FHeadShelf> Shelves = HeadShelves();
-			TestPlace(TEXT("Stage left's top shelf"), Shelves[12].Centre, FVector(-22.96, 15.799, 0.729));
-			TestEqual(TEXT("Stage left's top shelf depth"), Shelves[12].Depth, 1.142, 0.001);
+			TestPlace(TEXT("House left's top shelf"), Shelves[12].Centre, FVector(-22.96, 15.799, 0.729));
+			TestEqual(TEXT("House left's top shelf depth"), Shelves[12].Depth, 1.142, 0.001);
 
 			const FGapColumn& Column = RigLayout::GapColumns()[0];
 			const FHeadShelf& First = Shelves[26];
@@ -147,7 +147,7 @@ void FPropsLayoutSpec::Define()
 			TestPlace(TEXT("The fixture's up"), Fixture.TransformVectorNoScale(FVector::YAxisVector), FVector(0.0, -1.0, 0.0));
 			TestEqual(TEXT("Trusses"), SoloTrusses().Num(), 3);
 			TestEqual(TEXT("The posts' length"), SoloTrusses()[1].Type.Length, 9.54, Millimetre);
-			TestPlace(TEXT("The stage left post's centre"), SoloTrusses()[1].Placement.GetTranslation(), SoloBar().TransformPosition(FVector(-12.48, -4.95, 0.0)));
+			TestPlace(TEXT("The house left post's centre"), SoloTrusses()[1].Placement.GetTranslation(), SoloBar().TransformPosition(FVector(-12.48, -4.95, 0.0)));
 		});
 	});
 }

@@ -100,9 +100,9 @@ void FVenueLayoutSpec::Define()
 	Describe(TEXT("Wings"), [this]() {
 		It(TEXT("stand five a side, 2.5 m wide with a 1 m gap between, from x 15.25 out to 29.25, the outermost edge 2.5 m inside the hall's side wall"), [this]() {
 			TestEqual(TEXT("Wings"), Wings().Num(), 10);
-			TestEqual(TEXT("Stage left innermost"), Wings()[0].Centre, FVector(-15.25, 10.0125, -16.7), Millimetre);
-			TestEqual(TEXT("Stage left outermost"), Wings()[4].Centre, FVector(-29.25, 10.0125, -7.3), Millimetre);
-			TestEqual(TEXT("Stage right innermost"), Wings()[5].Centre, FVector(15.25, 10.0125, -16.7), Millimetre);
+			TestEqual(TEXT("House left innermost"), Wings()[0].Centre, FVector(-15.25, 10.0125, -16.7), Millimetre);
+			TestEqual(TEXT("House left outermost"), Wings()[4].Centre, FVector(-29.25, 10.0125, -7.3), Millimetre);
+			TestEqual(TEXT("House right innermost"), Wings()[5].Centre, FVector(15.25, 10.0125, -16.7), Millimetre);
 			TestEqual(TEXT("Gap beside the wall"), Wings()[5].Centre.X - Wings()[5].Width / 2.0 - LedWall().Width / 2.0, 1.0, Millimetre);
 			TestEqual(TEXT("Gap between wings"), Wings()[6].Centre.X - Wings()[5].Centre.X - Wings()[5].Width, 1.0, Millimetre);
 			TestEqual(TEXT("Outermost edge"), Wings()[9].Centre.X + Wings()[9].Width / 2.0, 30.5, Millimetre);

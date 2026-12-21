@@ -120,7 +120,7 @@ void FStagePartsSpec::Define()
 				return;
 			}
 
-			// Rail 1 stands 20 m stage left, 1.75 m behind the centre rail's z of 2.4 for each step out; flown batten 13 is the third bank's stage-right 15 m one, at z 8 + 2 × 18.
+			// Rail 1 stands 20 m house left, 1.75 m behind the centre rail's z of 2.4 for each step out; flown batten 13 is the third bank's house-right 15 m one, at z 8 + 2 × 18.
 			const FVector2D Rail1(-20.0, 2.4 - 2.0 * 1.75);
 			const FVector2D Flown13(15.0, 8.0 + 2.0 * 18.0);
 			const TArray<DesignSample::FMoment> Moments = Sample.GetValue().Moments.FilterByPredicate([](const DesignSample::FMoment& Moment) {
@@ -186,7 +186,7 @@ void FStagePartsSpec::Define()
 			TestInstanceAt(TEXT("BasePads"), 0, FVector(-38.4, 2.025 - 0.568, 5.0));
 			TestInstanceAt(TEXT("StageClamps"), 0, FVector(-38.4, 18.19, -8.0));
 
-			// Rail 0's first head hangs 83 cm under the rail, 3 × 1.29 m stage left of its centre: the rail at rest, 17.6 m up, is level at the show's first frame.
+			// Rail 0's first head hangs 83 cm under the rail, 3 × 1.29 m house left of its centre: the rail at rest, 17.6 m up, is level at the show's first frame.
 			const FTrussState Rail0 = Score::FrameAt(0.0, false).Rails[0];
 			TestInstanceAt(TEXT("PropsRail0Clamps"), 0,
 				FVector(-30.0 - 3.0 * 1.29 * FMath::Cos(FMath::DegreesToRadians(Rail0.Tilt)) + 0.83 * FMath::Sin(FMath::DegreesToRadians(Rail0.Tilt)),
