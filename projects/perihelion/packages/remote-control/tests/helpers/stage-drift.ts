@@ -195,8 +195,8 @@ export const requireRangeDifferences = (sources: StageSources) => {
  * `ENUM_FIELDS`.
  */
 export const requireEnumDifferences = (headers: readonly string[]) => {
-  const named = Array.map(Array.zip(ENUM_FIELDS, headers), ([{ name, path }, header]) => {
-    return Result.map(requireEnumNames(header, name), (names) => {
+  const named = Array.map(Array.zip(ENUM_FIELDS, headers), ([{ header: file, name, path }, header]) => {
+    return Result.map(requireEnumNames(file, header, name), (names) => {
       return {
         names,
         path,

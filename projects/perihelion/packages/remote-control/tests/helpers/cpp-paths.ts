@@ -1,5 +1,7 @@
 import { Array, Option, pipe, Record, Result, String, Struct } from 'effect';
 
+import { COMMAND_RANGES_FILE } from '#tests/helpers/cpp-constants.ts';
+import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.ts';
 import { type Dictionary, groupsOf, literalsOf } from '#tests/helpers/cpp-text.ts';
 
 /**
@@ -24,7 +26,11 @@ const requirePiece = (piece: string, texts: Texts) => {
   return Option.match(Array.head(literalsOf(piece)), {
     onNone: () => {
       return Result.fromNullishOr(texts[String.trim(piece)], () => {
-        return `${String.trim(piece)} is bound to no text`;
+        return cppUnreadable({
+          file: COMMAND_RANGES_FILE,
+          found: `no text local or loop of ${String.trim(piece)} before it`,
+          sought: `the text ${String.trim(piece)} names in a path`,
+        });
       });
     },
     onSome: (literal) => {
@@ -61,7 +67,7 @@ export const requireTexts = (body: string, bound: Texts) => {
     }),
   );
 
-  const initial: Result.Result<Texts, string> = Result.succeed(Struct.assign(bound, loops));
+  const initial: Result.Result<Texts, CppUnreadable> = Result.succeed(Struct.assign(bound, loops));
 
   return Array.reduce(groupsOf(body, /const FString (?<name>\w+) = (?<value>[^;]+);/gu), initial, (result, { name = '', value = '' }) => {
     return Result.flatMap(result, (texts) => {
