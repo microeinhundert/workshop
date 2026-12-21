@@ -190,10 +190,13 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('fails with RemoteRequestFailed naming the field where the stage refuses one with 403, as the documented session refused one', () => {
+  it.effect('fails with RemoteRequestFailed naming the field where the stage refuses one with 403, the field as its own key as the guard writes it', () => {
     return Effect.gen(function* () {
-      const session = yield* sessionQuotes;
-      const { result } = yield* againstStage(['set-fixtures', '--id', '3', '--dimmer', '1'], 403, session.fixtureIndexRefused);
+      const { result } = yield* againstStage(['set-fixtures', '--id', '3', '--dimmer', '1'], 403, {
+        errorMessage: 'Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+        field: 'Command.Fixtures[1].Index',
+      });
+
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       deepStrictEqual(

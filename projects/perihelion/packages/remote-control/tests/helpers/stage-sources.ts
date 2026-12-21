@@ -35,6 +35,16 @@ const readModule = Effect.fn('readModule')(function* (...file: readonly string[]
 });
 
 /**
+ * The path of the stage's Remote Control guard in the stage's C++ module, as a refusal of the check names it.
+ */
+export const GUARD_FILE = 'Private/Stage/RemoteControlGuard.cpp';
+
+/**
+ * The text of the stage's Remote Control guard, which writes the body of every refusal (`BodyOf`).
+ */
+export const guardSource = readModule(GUARD_FILE);
+
+/**
  * The texts the check reads from the stage's C++ module: the guard's ranges with the headers whose constants they
  * name, and the headers of the enums, in the order of `ENUM_FIELDS`.
  */
