@@ -200,8 +200,8 @@ namespace Perihelion::EffectDevices
 		.OutletHeightMetres = 0.21,
 	};
 
-	/** The camera's shutter the effects' streaks are drawn for, seconds: the Views' 1/125 s (`ImagePart`). */
-	inline constexpr double ShutterSeconds = 1.0 / 125.0;
+	/** The camera's shutter the effects' streaks are drawn for, seconds: the 1/200 s the show's exposure is set for (`ImageExposure`). */
+	inline constexpr double ShutterSeconds = 1.0 / 200.0;
 
 	/** The luminance of a black body at a temperature, candela per square metre: Planck's law weighted by the eye's photopic response. */
 	PERIHELION_API double BlackBodyLuminance(double Kelvin);

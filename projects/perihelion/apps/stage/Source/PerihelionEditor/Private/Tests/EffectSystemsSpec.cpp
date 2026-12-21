@@ -2,6 +2,8 @@
 
 #include "NiagaraEmitterHandle.h"
 #include "NiagaraSystem.h"
+#include "Stateless/Modules/NiagaraStatelessModule_InitializeParticle.h"
+#include "Stateless/Modules/NiagaraStatelessModule_ScaleSpriteSizeBySpeed.h"
 #include "Stateless/NiagaraStatelessEmitter.h"
 #include "UObject/UnrealType.h"
 
@@ -97,6 +99,42 @@ void FEffectSystemsSpec::Define()
 				TestEqual(*FString::Printf(TEXT("%s's %s id name"), *System->GetName(), *Handle.GetName().ToString()), Handle.GetIdName(), FName(*Id.ToString()));
 			}
 		}
+	});
+
+	It(TEXT("streak a spark as far as its grain flies while the show's 1/200 s shutter is open"), [this]() {
+		const UNiagaraSystem* const System = Systems()[2];
+		if (!TestNotNull(TEXT("the spark fountain's system"), System))
+		{
+			return;
+		}
+
+		const FNiagaraEmitterHandle* const Handle = System->GetEmitterHandles().FindByPredicate([](const FNiagaraEmitterHandle& Candidate) {
+			return Candidate.GetName() == TEXT("Granules");
+		});
+		const UNiagaraStatelessEmitter* const Granules = Handle ? Handle->GetStatelessEmitter() : nullptr;
+		if (!TestNotNull(TEXT("the fountain's granules"), Granules))
+		{
+			return;
+		}
+
+		const UNiagaraStatelessModule_InitializeParticle* Initial = nullptr;
+		const UNiagaraStatelessModule_ScaleSpriteSizeBySpeed* Streak = nullptr;
+		for (const UNiagaraStatelessModule* const Module : Granules->GetModules())
+		{
+			Initial = Initial ? Initial : Cast<UNiagaraStatelessModule_InitializeParticle>(Module);
+			Streak = Streak ? Streak : Cast<UNiagaraStatelessModule_ScaleSpriteSizeBySpeed>(Module);
+		}
+		if (!TestNotNull(TEXT("the granules' size"), Initial) || !TestNotNull(TEXT("the granules' streak"), Streak))
+		{
+			return;
+		}
+
+		// A grain thrown to the fountain's top crosses this many centimetres in 1/200 s; its sprite is a grain wide and stretched to that length at its fastest.
+		const double Flight = EffectDevices::LaunchSpeedFor(EffectDevices::SparkMachine.MaximumHeightMetres) * 100.0 / 200.0;
+		const double Streaked = Initial->SpriteSizeDistribution.Max.Y * Streak->MaxScaleFactor.Max.Y;
+
+		TestEqual(TEXT("the fastest grain's streak, cm"), Streaked, Flight, Flight * 0.02);
+		TestEqual(TEXT("the speed it is streaked at, cm/s"), static_cast<double>(Streak->VelocityThreshold.Max), Flight * 200.0, Flight * 200.0 * 0.02);
 	});
 }
 
