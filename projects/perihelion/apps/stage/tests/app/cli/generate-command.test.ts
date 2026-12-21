@@ -8,19 +8,9 @@ import { ContentNotReproducible, ContentNotSaved } from '#src/shared/model/conte
 import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
-import { type GeneratedContent, GENERATOR_SWITCH, REMOVED, withGeneratedContent } from '#tests/helpers/generated-content.ts';
-import { withGeneratorSources } from '#tests/helpers/generator-sources.ts';
-import { type EngineWrites, flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
-
-/**
- * A stand-in engine whose runs of the Generator save the given files into `Content/`, run by run, and end cleanly, in a
- * project holding the Generator's sources, whose steps `--only` names.
- */
-const generatingCleanly = (runs: readonly [GeneratedContent, ...GeneratedContent[]]): EngineWrites => {
-  return (effect) => {
-    return withGeneratorSources()(withGeneratedContent(runs)(withEngineResult(CLEAN_RESULT_TEXT)(effect)));
-  };
-};
+import { GENERATOR_SWITCH, REMOVED } from '#tests/helpers/generated-content.ts';
+import { generatingCleanly } from '#tests/helpers/generator-sources.ts';
+import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
  * Whether a line the stand-in engine was run with is a run of the Generator.
@@ -77,7 +67,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
   it.effect('generate --twice fails with ContentNotReproducible, naming every file the second run saved otherwise or added, where the first run left the rest in place', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(
+      const { project, result } = yield* runStage(
         ['generate', '--twice'],
         generatingCleanly([
           {
@@ -101,7 +91,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
         failure,
         asPrinted(
           ContentNotReproducible.make({
-            message: 'A second run of the Generator saved 3 files of Content/ otherwise than the first (ADR 0034): Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset, Generated/Textures/T_New.uasset',
+            message: `A second run of the Generator saved 3 files of Content/ otherwise than the first (ADR 0034): Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset, Generated/Textures/T_New.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
           }),
         ),
       );
@@ -110,7 +100,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
   it.effect('generate --twice fails with ContentNotReproducible, naming the one file the second run removed', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(
+      const { project, result } = yield* runStage(
         ['generate', '--twice'],
         generatingCleanly([
           {
@@ -130,7 +120,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
         failure,
         asPrinted(
           ContentNotReproducible.make({
-            message: 'A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Textures/T_Old.uasset',
+            message: `A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Textures/T_Old.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
           }),
         ),
       );
@@ -139,7 +129,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
   it.effect('generate --twice fails with ContentNotReproducible, naming every file only the first run saved, where the second run leaves Content/ empty', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(
+      const { project, result } = yield* runStage(
         ['generate', '--twice'],
         generatingCleanly([
           {
@@ -159,7 +149,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
         failure,
         asPrinted(
           ContentNotReproducible.make({
-            message: 'A second run of the Generator saved no file of Content/, where the first saved 2 files (ADR 0034): only the first run saved Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset',
+            message: `A second run of the Generator saved no file of Content/, where the first saved 2 files (ADR 0034): only the first run saved Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
           }),
         ),
       );

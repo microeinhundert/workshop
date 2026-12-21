@@ -2,6 +2,9 @@ import { type FileTree, writeFiles } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { StageProject } from '#src/shared/api/stage-project.ts';
+import { CLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
+import { type GeneratedContent, withGeneratedContent } from '#tests/helpers/generated-content.ts';
+import type { EngineWrites } from '#tests/helpers/stage-runs.ts';
 
 /**
  * The C++ of a step of the Generator that registers it under the name, as a step's file does.
@@ -36,4 +39,14 @@ export const withGeneratorSources = (sources: FileTree = GENERATOR_SOURCES) => {
 
     return yield* effect;
   });
+};
+
+/**
+ * A stand-in engine whose runs of the Generator save the given files into `Content/`, run by run, and end cleanly, in a
+ * project holding the Generator's sources, whose steps `--only` names.
+ */
+export const generatingCleanly = (runs: readonly [GeneratedContent, ...GeneratedContent[]]): EngineWrites => {
+  return (effect) => {
+    return withGeneratorSources()(withGeneratedContent(runs)(withEngineResult(CLEAN_RESULT_TEXT)(effect)));
+  };
 };

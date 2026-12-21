@@ -42,6 +42,26 @@ export class ContentUnreadable extends Schema.TaggedError<
 }
 
 /**
+ * The first run of the Generator's `Content/` could not be copied aside for `--twice` to keep: a file in the way of the
+ * folder it goes to, or a folder the system refuses to write.
+ */
+export class ContentNotKept extends Schema.TaggedError<
+  ContentNotKept,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ContentNotKept', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the folder and the cause.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A step named for the Generator to run is none it registers: the name, and the steps there are.
  */
 export class GeneratorStepUnknown extends Schema.TaggedError<

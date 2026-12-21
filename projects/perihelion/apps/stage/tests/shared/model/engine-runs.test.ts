@@ -15,6 +15,7 @@ const STAGE: StageLayout = {
   content: '/stage/Content',
   editorLogs: '/stage/Saved/Logs',
   editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
+  firstRunContent: '/stage/Saved/Generator/FirstRun',
   gameLogs: '/stage/Saved/Logs',
   lintDatabase: '/stage/Intermediate/Lint',
   mcpRecord: '/stage/Saved/Mcp',
