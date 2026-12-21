@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
-import { Effect, Schema } from 'effect';
+import { Array, Effect, Schema } from 'effect';
 
 import { FixtureIndex, FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { type LaserEntry, LaserIndex, LasersCommand } from '#src/shared/model/lasers-command.ts';
@@ -231,10 +231,17 @@ describe('Stage remote programmer commands', () => {
         },
       );
 
-      assert.include(refusals[0]?.message, 'name the projectors by an index, a bank or a gap column');
-      assert.include(refusals[1]?.message, 'an index names one projector, so it comes without a bank or a gap');
-      assert.include(refusals[2]?.message, 'an index names one projector, so it comes without a bank or a gap');
-      assert.include(refusals[3]?.message, 'gap 3 names a gap column, whose projectors are in the bank gaps, not upper');
+      assert.deepStrictEqual(
+        Array.map(refusals, (refusal) => {
+          return refusal.message;
+        }),
+        [
+          'name the projectors by an index, a bank or a gap column\n  at ["lasers"][0]["index"]',
+          'an index names one projector, so it comes without a bank or a gap\n  at ["lasers"][0]["index"]',
+          'an index names one projector, so it comes without a bank or a gap\n  at ["lasers"][0]["index"]',
+          'gap 3 names a gap column, whose projectors are in the bank gaps, not upper\n  at ["lasers"][0]["gap"]',
+        ],
+      );
     });
   });
 
@@ -257,7 +264,7 @@ describe('Stage remote programmer commands', () => {
       assertFailure(
         result,
         RemoteCommandInvalid.make({
-          message: 'The stage cannot take this SetLasers: an index names one projector, so it comes without a bank or a gap\n  at ["lasers"][0]',
+          message: 'The stage cannot take this SetLasers: an index names one projector, so it comes without a bank or a gap\n  at ["lasers"][0]["index"]',
         }),
       );
       assert.deepStrictEqual(requests, []);
