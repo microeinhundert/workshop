@@ -59,8 +59,11 @@ export const firstRefusal = ({ issues }: StandardSchemaV1.FailureResult) => {
 };
 
 /**
- * The sentence of the first refusal of an issue, `Expected <what>`: it starts so, whatever the check, and the command
- * line prints it as written.
+ * The sentence of the first refusal of an issue, which the refusal's `InvalidValue` carries as `expected`. The command
+ * line prints that after the flag and its text unchanged where it starts with `Expected `, and with `Expected: ` before
+ * it otherwise: Effect's `Expected <what>` of a check that states `expected` reads so, as every check of the flags
+ * does, while a check that states only a `message` is printed after `Expected: `. The printed-line tests of
+ * `schema-flag.test.ts` pin each kind.
  */
 export const refusalOf = (issue: SchemaIssue.Issue) => {
   return firstRefusal(formatRefusals(issue));
