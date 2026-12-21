@@ -55,7 +55,7 @@ Every field the programmer may leave out is a plain optional field; the client w
 
 Ranges are branded schemas (`Level`, `PanDegrees`, `FixtureId`, `ShowSeconds` …), whose `make` checks a value against the range the stage's guard takes, both ends included; colours are `{ red, green, blue }`, linear from 0 to 1, written with an alpha of 1, which the stage reads and ignores.
 
-The names follow the stage's C++ structs, whose wire form the tests check against the requests and answers the project's `docs/remote-control.md` quotes from a running stage. A test reads the ranges from the guard's table (`CommandRanges.cpp`, a colour's channels included) and compares them with the schemas; what the guard bounds outside the table (an integer's type limits, how many framing blades a command lists, a head's index within its group) it does not compare.
+The names follow the stage's C++ structs, whose wire form the tests check against the requests and answers the project's [`docs/remote-control.md`](../../docs/remote-control.md) quotes from a running stage. A test reads the ranges from the guard's table (`CommandRanges.cpp`, a colour's channels included) and compares them with the schemas; what the guard bounds outside the table (an integer's type limits, how many framing blades a command lists, a head's index within its group) it does not compare.
 
 Each operation fails with one of:
 
