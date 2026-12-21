@@ -51,9 +51,10 @@ const redirected = (response: HttpClientResponse.HttpClientResponse) => {
 };
 
 /**
- * The HTTP client of the context as every request to Remote Control goes through it: a redirect is never followed, by
- * `fetch` (whose options it sets on each request, over any the context gives) or by any other client, and fails with
- * `RemoteCallRefused`.
+ * The HTTP client of the context as every request to Remote Control goes through it: it follows no redirect and fails
+ * on one with `RemoteCallRefused`, and tells `fetch` (by its options on each request, over any the context gives) not
+ * to follow one. A client of the context that follows redirects itself (`HttpClient.followRedirects`) does so before
+ * this one sees the answer, so following one is the caller's choice.
  */
 const withoutRedirects = (httpClient: HttpClient.HttpClient) => {
   return httpClient.pipe(HttpClient.transformResponse(Effect.provideService(FetchHttpClient.RequestInit, NO_REDIRECTS)), HttpClient.filterOrFail(Predicate.not(isRedirect), redirected));
