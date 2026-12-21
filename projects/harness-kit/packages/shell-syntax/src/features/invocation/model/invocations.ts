@@ -1,13 +1,12 @@
 import { Array, Function, MutableRef, Option, pipe, Predicate, Schema, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { commandChildShell } from '#src/features/invocation/model/child-shell.ts';
 import { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { producedText } from '#src/features/invocation/model/produced-text.ts';
-import { makeShell, mayNotRun, type Shell, variableLookup, withFunction } from '#src/features/invocation/model/shell-state.ts';
+import { childShell, makeShell, mayNotRun, type Shell, variableLookup, withFunction } from '#src/features/invocation/model/shell-state.ts';
 import { type SimpleOutcome, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
 import { emit, recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
-import { type Assignment, type Command, type FunctionDefinition, type Pipeline, type Script, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
+import { type Command, type FunctionDefinition, type Pipeline, type Script, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
 import { allPipelines, commandScripts, commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
@@ -133,20 +132,6 @@ const inputWrappers = (stage: Option.Option<Stage>) => {
 };
 
 /**
- * The `NAME=value` prefixes of a pipeline's command, which it hands the shell it runs.
- */
-const stageAssignments = (pipeline: Pipeline, index: number): readonly Assignment[] => {
-  return pipe(
-    Array.get(pipeline.commands, index),
-    Option.filter(Schema.is(SimpleCommand)),
-    Option.match({
-      onNone: Function.constant([]),
-      onSome: Struct.get('assignments'),
-    }),
-  );
-};
-
-/**
  * The stage of a pipeline's command, or nothing when the command is a shell the previous command's output gives a
  * script (`echo … | sh`), which is walked as a script of its own instead.
  */
@@ -167,12 +152,7 @@ const fedStage = (pipeline: Pipeline, { index, outcome }: PipelineStep, walk: Wa
       return outcome.stage;
     },
     onSome: (text) => {
-      const child = commandChildShell(outcome.shell, walk.location, {
-        assignments: stageAssignments(pipeline, index),
-        lookup: variableLookup(outcome.shell, walk.location),
-      });
-
-      walkDerived(walk, child, {
+      walkDerived(walk, childShell(outcome.shell), {
         remote: false,
         span: pipeline.span,
         text,

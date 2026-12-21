@@ -107,37 +107,4 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shell a l
       assert.deepStrictEqual(Array.map(decisions, Struct.get('_tag')), ['Deny', 'Deny']);
     });
   });
-
-  it.effect('refuses a child shell that runs in the main checkout through what the line exported to it', () => {
-    return Effect.gen(function* () {
-      const { main, worktree } = yield* repositoryWithTwoWorktrees();
-
-      const lines = [`export D=${main}; sh -c 'git -C "$D" commit -am x'`, `set -a; D=${main}; sh -c 'git -C "$D" commit -am x'`, `D=${worktree}; D=${main} sh -c 'git -C "$D" commit -am x'`];
-
-      const decisions = yield* Effect.forEach(
-        lines,
-        (line) => {
-          return decide(worktree, line);
-        },
-        {
-          concurrency: 1,
-        },
-      );
-
-      const refusedFunction = yield* decide(worktree, `go() { cd ${main}; }; export -f go; bash -c 'go && git commit -am x'`, REFUSE);
-
-      assert.deepStrictEqual(Array.map(decisions, Struct.get('_tag')), ['Deny', 'Deny', 'Deny']);
-      assert.strictEqual(refusedFunction._tag, 'Deny');
-    });
-  });
-
-  it.effect('lets a child shell run where its parent is, with a variable the line did not export', () => {
-    return Effect.gen(function* () {
-      const { main, worktree } = yield* repositoryWithTwoWorktrees();
-
-      const decision = yield* decide(worktree, `D=${main}; sh -c 'git -C "$D" log'`);
-
-      assert.strictEqual(decision._tag, 'Allow');
-    });
-  });
 });
