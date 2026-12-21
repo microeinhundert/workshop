@@ -7,7 +7,7 @@ import { Schema } from 'effect';
  */
 export const CaptureName = Schema.String.check(
   Schema.isPattern(/^[\w.-]+$/u, {
-    message: 'A capture name holds only letters, digits, _, . and -',
+    expected: 'a name of letters, digits, _, . and - alone',
   }),
 );
 

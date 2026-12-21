@@ -1,6 +1,6 @@
 import { atLeast, between, ShowSeconds, StageView, UnrealView } from '@microeinhundert/perihelion-remote-control';
 import { Console, Effect, Option, Path, Schema } from 'effect';
-import { Command, Flag } from 'effect/cli';
+import { Command, Flag, Primitive } from 'effect/cli';
 
 import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
@@ -86,23 +86,23 @@ const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
 export const captureCommand = Command.make(
   'capture',
   {
-    camera: schemaFlag(Flag.String, 'camera', PlanPointText).pipe(
+    camera: schemaFlag(Primitive.String, 'camera', PlanPointText).pipe(
       Flag.optional,
       Flag.withMetavar('X,Y,Z'),
       Flag.withDescription("Take the frame through a camera standing here, in the stage plan's metres (across, up, toward the audience), for a close-up no View frames; needs --target. Join a point that starts with a minus with =, as --camera=-7.6,2.1,2.8"),
     ),
-    focalLength: schemaFlag(Flag.Finite, 'focal-length', FocalLength).pipe(Flag.optional, Flag.withMetavar('millimetres'), Flag.withDescription('The focal length of the camera --camera places, 4 to 1000 mm; 50 where not given')),
-    name: schemaFlag(Flag.String, 'name', CaptureName).pipe(Flag.withDefault(DEFAULT_CAPTURE_NAME), Flag.withDescription('The name the files are written under, in Saved/Agent/: letters, digits, _, . and -')),
-    perf: schemaFlag(Flag.Int, 'perf', Schema.Int.check(atLeast(1))).pipe(Flag.optional, Flag.withDescription('Also record this many seconds of frame, game, render and GPU times after the frame')),
+    focalLength: schemaFlag(Primitive.Finite, 'focal-length', FocalLength).pipe(Flag.optional, Flag.withMetavar('millimetres'), Flag.withDescription('The focal length of the camera --camera places, 4 to 1000 mm; 50 where not given')),
+    name: schemaFlag(Primitive.String, 'name', CaptureName).pipe(Flag.withDefault(DEFAULT_CAPTURE_NAME), Flag.withDescription('The name the files are written under, in Saved/Agent/: letters, digits, _, . and -')),
+    perf: schemaFlag(Primitive.Int, 'perf', Schema.Int.check(atLeast(1))).pipe(Flag.optional, Flag.withDescription('Also record this many seconds of frame, game, render and GPU times after the frame')),
     playing: Flag.Boolean('playing').pipe(Flag.withDefault(false), Flag.withDescription('Let the Score play on from --time instead of holding the moment')),
     resolution: resolutionFlag,
-    screenPercentage: schemaFlag(Flag.Int, 'screen-percentage', ScreenPercentage).pipe(Flag.optional, Flag.withDescription('Render at this percentage of the resolution, 1 to 400, as r.ScreenPercentage does')),
-    target: schemaFlag(Flag.String, 'target', PlanPointText).pipe(
+    screenPercentage: schemaFlag(Primitive.Int, 'screen-percentage', ScreenPercentage).pipe(Flag.optional, Flag.withDescription('Render at this percentage of the resolution, 1 to 400, as r.ScreenPercentage does')),
+    target: schemaFlag(Primitive.String, 'target', PlanPointText).pipe(
       Flag.optional,
       Flag.withMetavar('X,Y,Z'),
       Flag.withDescription("The point the camera --camera places looks at and focuses on, in the stage plan's metres. Join a point that starts with a minus with =, as --target=-1,1.5,0.25"),
     ),
-    time: schemaFlag(Flag.Finite, 'time', ShowSeconds).pipe(Flag.optional, Flag.withMetavar('seconds'), Flag.withDescription('Start the Score at this moment, 0 to 90 seconds, held there unless --playing')),
+    time: schemaFlag(Primitive.Finite, 'time', ShowSeconds).pipe(Flag.optional, Flag.withMetavar('seconds'), Flag.withDescription('Start the Score at this moment, 0 to 90 seconds, held there unless --playing')),
     view: Flag.Literals('view', StageView.literals).pipe(Flag.optional, Flag.withDescription('The View the stage’s camera, PerihelionCamera, watches from (floor where none is given)')),
   },
   capture,

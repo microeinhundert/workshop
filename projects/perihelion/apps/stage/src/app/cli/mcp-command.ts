@@ -1,5 +1,5 @@
 import { Console, Effect, Option, Schema } from 'effect';
-import { Command, Flag } from 'effect/cli';
+import { Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { clearEngineOutput } from '#src/shared/api/engine-output.ts';
@@ -89,7 +89,7 @@ const mcp = Effect.fn('mcp')(function* ({ json, tool }: McpFlags) {
 export const mcpCommand = Command.make(
   'mcp',
   {
-    json: schemaFlag(Flag.String, 'arguments', McpArguments).pipe(Flag.withDefault({}), Flag.withMetavar('JSON'), Flag.withDescription("The call's arguments, as a JSON object")),
+    json: schemaFlag(Primitive.String, 'arguments', McpArguments).pipe(Flag.withDefault({}), Flag.withMetavar('JSON'), Flag.withDescription("The call's arguments, as a JSON object")),
     tool: Flag.String('call').pipe(Flag.optional, Flag.withDescription('A tool to call once the tools are listed, such as list_toolsets')),
   },
   mcp,

@@ -190,10 +190,7 @@ layer(NodeServices.layer, {
       const { lines, result } = yield* runStage(['capture', '--name', '../front']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      const refusals = refusalsOf(failure);
-
-      assert.lengthOf(refusals, 1);
-      assert.match(Array.join(refusals, '\n'), /^InvalidValue: .*A capture name holds only letters, digits, _, \. and -/u);
+      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --name: "../front". Expected a name of letters, digits, _, . and - alone']);
       assert.deepStrictEqual(lines, []);
     });
   });
