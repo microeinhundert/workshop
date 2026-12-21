@@ -12,7 +12,7 @@ import type { Assignment } from '#src/features/syntax/model/syntax-tree.ts';
  * when the line assigns them. A variable the child does not inherit reads from the starting environment, where the walk
  * finds no value, so a command that reads it runs where the walk cannot tell.
  */
-export const childShell = (shell: Shell, location: Location): Shell => {
+const childShell = (shell: Shell, location: Location): Shell => {
   if (shell.exportsAll) {
     return shell;
   }
