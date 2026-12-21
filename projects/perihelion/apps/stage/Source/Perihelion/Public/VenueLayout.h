@@ -92,9 +92,33 @@ namespace Perihelion::VenueLayout
 	inline constexpr double NosingFace = 0.05;
 	inline constexpr double NosingThickness = 0.004;
 
-	/** The DJ booth's block (9 by 2 by 1.33 m, its edges rounded 4.7 cm), whose front face is the booth's LED panel (`BoothScreen`). */
-	inline const FVector BoothBlockCentre(0.0, 2.4, -2.365);
-	inline const FVector BoothBlockSize(9.0, 2.0, 1.33);
+	/** How much wider and taller a display frame is than the face it holds: 7.6 cm across and 8.5 cm up, its edge 4.25 cm below the face's foot. */
+	inline constexpr double DisplayFrameMarginAcross = 0.076;
+	inline constexpr double DisplayFrameMarginUp = 0.085;
+
+	/**
+	 * The height of the LED wall's centre and every wing's (the design's 10 m): the wall's display frame stands on the deck, so the wall, the tallest of them, keeps its frame out of the deck, and
+	 * every wing shares the wall's centre line.
+	 */
+	inline constexpr double ScreenCentreHeight = DeckTop + (Backdrop::WallHeight + DisplayFrameMarginUp) / 2.0;
+
+	/** The booth's LED front panel in tiles: 18 across and 4 up, 9 by 2 m (the design's 8.9 by 1.87 m panel in whole tiles). */
+	inline constexpr int32 BoothScreenTilesAcross = 18;
+	inline constexpr int32 BoothScreenTilesHigh = 4;
+
+	/** The booth's panel's width and height, metres. */
+	inline constexpr double BoothScreenWidth = BoothScreenTilesAcross * Backdrop::TileSize;
+	inline constexpr double BoothScreenHeight = BoothScreenTilesHigh * Backdrop::TileSize;
+
+	/** The booth's desk, the top of its block (the design's 3.4 m): the panel's display frame stands on the deck and the panel's top is flush with the desk. */
+	inline constexpr double BoothDeskTop = DeckTop + DisplayFrameMarginUp / 2.0 + BoothScreenHeight;
+
+	/** The top of the booth's riser behind the block, where the performer stands: the desk is 95.3 cm above it, a standing worktop's height. */
+	inline constexpr double BoothRiserTop = BoothDeskTop - 0.953;
+
+	/** The DJ booth's block (9 m across and 1.33 m deep, its edges rounded 4.7 cm), standing on the deck up to the desk, whose front face is the booth's LED panel (`BoothScreen`). */
+	inline const FVector BoothBlockCentre(0.0, (DeckTop + BoothDeskTop) / 2.0, -2.365);
+	inline const FVector BoothBlockSize(BoothScreenWidth, BoothDeskTop - DeckTop, 1.33);
 	inline constexpr double BoothBlockEdgeRadius = 0.047;
 
 	/** The truss's section and members: the stage's standard box truss and the two slimmer sections of the wing towers and the laser stands. */
@@ -236,7 +260,7 @@ namespace Perihelion::VenueLayout
 	inline constexpr double SpineCentreZ = 49.0;
 	inline constexpr double SpineLength = 41.96;
 
-	/** The LED wall's screen, 26 by 17 m, its centre 10 m up at z -16.9. */
+	/** The LED wall's screen, 26 by 17 m, its centre `ScreenCentreHeight` up at z -16.9. */
 	PERIHELION_API FPanel LedWall();
 
 	/** The ten LED wing screens (`Backdrop.h`), five per side, each a gap and its own width further out, 2.35 m further downstage and a metre shorter than the one inside it; stage left first, inside out. */
@@ -251,10 +275,10 @@ namespace Perihelion::VenueLayout
 	/** The faces with a display frame behind them in the hall: the LED wall, then the ten wings. */
 	PERIHELION_API TConstArrayView<FPanel> FramedScreens();
 
-	/** A display frame's outline for a face: 7.6 cm wider and 8.5 cm taller than the face. */
+	/** A display frame's outline for a face: `DisplayFrameMarginAcross` wider and `DisplayFrameMarginUp` taller than the face. */
 	PERIHELION_API FVector2D DisplayFrameOutline(const FPanel& Face);
 
-	/** The booth's LED front panel: the block's front face, 18 by 4 tiles (9 by 2 m), its top flush with the desk (the design's 8.9 by 1.87 m panel in whole tiles). */
+	/** The booth's LED front panel: on the block's front face, 18 by 4 tiles (9 by 2 m), its top flush with the desk, its frame standing on the deck. */
 	PERIHELION_API FPanel BoothScreen();
 
 	/** A rail's or flown batten's LED screen, tiles across and high: 9 by 1 m (the design's 8.95 by .8 m rail strip and 8.96 by .98 m batten screens in whole tiles). */

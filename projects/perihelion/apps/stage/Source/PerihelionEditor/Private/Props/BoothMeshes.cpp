@@ -7,6 +7,7 @@
 
 #include "PropsLayout.h"
 #include "StageSpace.h"
+#include "VenueLayout.h"
 
 namespace Perihelion::BoothMeshes
 {
@@ -17,6 +18,8 @@ namespace Perihelion::BoothMeshes
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 		constexpr int32 Aluminium = FinishMaterialId(EFinish::BrushedAluminium);
 		constexpr int32 Composite = FinishMaterialId(EFinish::DarkComposite);
+
+		using VenueLayout::BoothDeskTop;
 
 		/** The console between the players, around its foot: five channels of knobs, faders and meters, a crossfader and the leads to the players. */
 		FPlanModel Console()
@@ -102,22 +105,22 @@ namespace Perihelion::BoothMeshes
 				for (int32 Lead = 0; Lead < 3; ++Lead)
 				{
 					const double X = 0.46 + 0.19 * Lead;
-					Model.Cable({FVector(Side * X, 3.456, -2.23), FVector(Side * (X + 0.04), 3.466, -2.144), FVector(Side * (1.16 + 0.05 * Lead), 3.426, -2.03 + 0.058 * Lead), FVector(Side * (1.36 + 0.05 * Lead), 3.423, -2.27),
-									FVector(Side * 1.284, 3.423, -2.44), FVector(Side * 1.168, 3.456, -2.406)},
+					Model.Cable({FVector(Side * X, BoothDeskTop + 0.056, -2.23), FVector(Side * (X + 0.04), BoothDeskTop + 0.066, -2.144), FVector(Side * (1.16 + 0.05 * Lead), BoothDeskTop + 0.026, -2.03 + 0.058 * Lead),
+									FVector(Side * (1.36 + 0.05 * Lead), BoothDeskTop + 0.023, -2.27), FVector(Side * 1.284, BoothDeskTop + 0.023, -2.44), FVector(Side * 1.168, BoothDeskTop + 0.056, -2.406)},
 						0.008, Lead == 1 ? Body : Matte);
 				}
 
-				Model.Block(FVector(Side * 1.64, 3.435, -2.452), FVector(0.392, 0.053, 0.85), 0.022, Matte);
+				Model.Block(FVector(Side * 1.64, BoothDeskTop + 0.035, -2.452), FVector(0.392, 0.053, 0.85), 0.022, Matte);
 
 				for (int32 Key = 0; Key < 5; ++Key)
 				{
-					Model.Block(FVector(Side * (1.51 + 0.063 * Key), 3.466, -2.16), FVector(0.042, 0.016, 0.055), 0.006, Body);
+					Model.Block(FVector(Side * (1.51 + 0.063 * Key), BoothDeskTop + 0.066, -2.16), FVector(0.042, 0.016, 0.055), 0.006, Body);
 				}
 			}
 
 			// The handheld mic: a tapered handle, a collar and a ball grille, on a rubber rest.
-			const FVector Mic(1.353, 3.483, -2.855);
-			Model.Block(FVector(1.353, 3.427, -2.7), FVector(0.172, 0.04, 0.289), 0.016, Matte);
+			const FVector Mic(1.353, BoothDeskTop + 0.083, -2.855);
+			Model.Block(FVector(1.353, BoothDeskTop + 0.027, -2.7), FVector(0.172, 0.04, 0.289), 0.016, Matte);
 			Model.Turned(Mic, FVector::ZAxisVector, {FVector2D(0.0, 0.0), FVector2D(0.024, 0.0), FVector2D(0.032, 0.244), FVector2D(0.0, 0.244)}, Body);
 			Model.Drum(Mic + FVector(0.0, 0.0, 0.217), FVector::ZAxisVector, 0.033, 0.016, 0.003, Trim);
 			TArray<FVector2D> Ball;
@@ -131,10 +134,10 @@ namespace Perihelion::BoothMeshes
 			Model.Turned(Mic + FVector(0.0, 0.001, 0.269), FVector::ZAxisVector, Ball, FinishMaterialId(EFinish::PerforatedGrille));
 			Model.Ring(Mic + FVector(0.0, 0.001, 0.268), FVector::ZAxisVector, 0.051, 0.003, Trim);
 
-			Model.Drum(FVector(-1.35, 3.412, -2.692), FVector::YAxisVector, 0.085, 0.01, 0.003, Matte);
-			Model.Drum(FVector(-1.35, 3.485, -2.692), FVector::YAxisVector, 0.049, 0.142, 0.006, Composite);
-			Model.Drum(FVector(-1.35, 3.559, -2.692), FVector::YAxisVector, 0.05, 0.008, 0.002, Trim);
-			Model.Drum(FVector(-1.35, 3.563, -2.692), FVector::YAxisVector, 0.045, 0.003, 0.001, Matte);
+			Model.Drum(FVector(-1.35, BoothDeskTop + 0.012, -2.692), FVector::YAxisVector, 0.085, 0.01, 0.003, Matte);
+			Model.Drum(FVector(-1.35, BoothDeskTop + 0.085, -2.692), FVector::YAxisVector, 0.049, 0.142, 0.006, Composite);
+			Model.Drum(FVector(-1.35, BoothDeskTop + 0.159, -2.692), FVector::YAxisVector, 0.05, 0.008, 0.002, Trim);
+			Model.Drum(FVector(-1.35, BoothDeskTop + 0.163, -2.692), FVector::YAxisVector, 0.045, 0.003, 0.001, Matte);
 		}
 
 		/** Sets the material id of the triangles of a mesh whose normal points up to `Worktop`. */
@@ -270,7 +273,7 @@ namespace Perihelion::BoothMeshes
 		Model.Append(Console(), FTransform(PropsLayout::Console()));
 
 		// The edge rail round the desk's front.
-		const FVector Rail(0.0, 3.403, -2.85);
+		const FVector Rail(0.0, BoothDeskTop + 0.003, -2.85);
 
 		for (const double Z : {-0.164, 1.14})
 		{
@@ -363,7 +366,7 @@ namespace Perihelion::BoothMeshes
 		});
 
 		FPlanModel Model = FPlanModel::ForProp();
-		const FTransform Hang(FPlanModel::Turn(FVector::YAxisVector, 180.0), FVector(0.0, 2.926, -3.038));
+		const FTransform Hang(FPlanModel::Turn(FVector::YAxisVector, 180.0), FVector(0.0, BoothDeskTop - Depth / 2.0, -3.038));
 		Model.Append(Drape, Hang);
 		Model.Append(Back, Hang);
 		return Model;

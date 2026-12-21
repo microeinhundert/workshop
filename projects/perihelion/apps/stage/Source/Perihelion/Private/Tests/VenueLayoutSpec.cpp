@@ -1,5 +1,7 @@
 #include "Misc/AutomationTest.h"
 
+#include "PropsLayout.h"
+#include "Score.h"
 #include "VenueLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -8,6 +10,12 @@ BEGIN_DEFINE_SPEC(FVenueLayoutSpec, "Perihelion.VenueLayout", EAutomationTestFla
 
 /** The design's tolerance: a millimetre. */
 static constexpr double Millimetre = 0.001;
+
+/** The rounding of a clearance: a micrometre, far under anything a viewer could see, so a foot that should stand on the deck stands on it. */
+static constexpr double Micrometre = 1e-6;
+
+/** The height a flown screen keeps over the floor where people walk: a tall person's raised hand, 2.4 m, with a margin. */
+static constexpr double HeadHeight = 2.5;
 
 /** The trusses a kind of carrier holds. */
 int32 TrussesOn(const Perihelion::ECarrier Carrier) const
@@ -35,8 +43,8 @@ void FVenueLayoutSpec::Define()
 	using namespace Perihelion::VenueLayout;
 
 	Describe(TEXT("LED wall"), [this]() {
-		It(TEXT("is a 26 by 17 m screen centred 10 m up at z -16.9"), [this]() {
-			TestEqual(TEXT("Centre"), LedWall().Centre, FVector(0.0, 10.0, -16.9), Millimetre);
+		It(TEXT("is a 26 by 17 m screen centred 10.01 m up at z -16.9, its frame standing on the deck"), [this]() {
+			TestEqual(TEXT("Centre"), LedWall().Centre, FVector(0.0, 10.0125, -16.9), Millimetre);
 			TestEqual(TEXT("Width"), LedWall().Width, 26.0, Millimetre);
 			TestEqual(TEXT("Height"), LedWall().Height, 17.0, Millimetre);
 		});
@@ -69,8 +77,9 @@ void FVenueLayoutSpec::Define()
 		});
 
 		It(TEXT("cover the booth's front face with 18 by 4 tiles, 9 by 2 m, 2 cm proud of it"), [this]() {
-			TestEqual(TEXT("Width"), BoothScreen().Width, BoothBlockSize.X, Millimetre);
-			TestEqual(TEXT("Height"), BoothScreen().Height, BoothBlockSize.Y, Millimetre);
+			TestEqual(TEXT("Width"), BoothScreen().Width, 9.0, Millimetre);
+			TestEqual(TEXT("Block's width"), BoothBlockSize.X, 9.0, Millimetre);
+			TestEqual(TEXT("Height"), BoothScreen().Height, 2.0, Millimetre);
 			TestEqual(TEXT("Top"), BoothScreen().Centre.Y + BoothScreen().Height / 2.0, BoothBlockCentre.Y + BoothBlockSize.Y / 2.0, Millimetre);
 			TestEqual(TEXT("Proud"), BoothScreen().Centre.Z - (BoothBlockCentre.Z + BoothBlockSize.Z / 2.0), 0.02, Millimetre);
 		});
@@ -91,9 +100,9 @@ void FVenueLayoutSpec::Define()
 	Describe(TEXT("Wings"), [this]() {
 		It(TEXT("stand five a side, 2.5 m wide with a 1 m gap between, from x 15.25 out to 29.25, the outermost edge 2.5 m inside the hall's side wall"), [this]() {
 			TestEqual(TEXT("Wings"), Wings().Num(), 10);
-			TestEqual(TEXT("Stage left innermost"), Wings()[0].Centre, FVector(-15.25, 10.0, -16.7), Millimetre);
-			TestEqual(TEXT("Stage left outermost"), Wings()[4].Centre, FVector(-29.25, 10.0, -7.3), Millimetre);
-			TestEqual(TEXT("Stage right innermost"), Wings()[5].Centre, FVector(15.25, 10.0, -16.7), Millimetre);
+			TestEqual(TEXT("Stage left innermost"), Wings()[0].Centre, FVector(-15.25, 10.0125, -16.7), Millimetre);
+			TestEqual(TEXT("Stage left outermost"), Wings()[4].Centre, FVector(-29.25, 10.0125, -7.3), Millimetre);
+			TestEqual(TEXT("Stage right innermost"), Wings()[5].Centre, FVector(15.25, 10.0125, -16.7), Millimetre);
 			TestEqual(TEXT("Gap beside the wall"), Wings()[5].Centre.X - Wings()[5].Width / 2.0 - LedWall().Width / 2.0, 1.0, Millimetre);
 			TestEqual(TEXT("Gap between wings"), Wings()[6].Centre.X - Wings()[5].Centre.X - Wings()[5].Width, 1.0, Millimetre);
 			TestEqual(TEXT("Outermost edge"), Wings()[9].Centre.X + Wings()[9].Width / 2.0, 30.5, Millimetre);
@@ -107,6 +116,54 @@ void FVenueLayoutSpec::Define()
 		It(TEXT("shorten from 17 m to 13 m outward, a metre a wing, in whole tiles"), [this]() {
 			TestEqual(TEXT("Innermost"), Wings()[0].Height, 17.0, Millimetre);
 			TestEqual(TEXT("Outermost"), Wings()[4].Height, 13.0, Millimetre);
+		});
+	});
+
+	Describe(TEXT("Clearance"), [this]() {
+		It(TEXT("stands every framed screen's frame on or over the deck, never in it"), [this]() {
+			for (const FPanel& Screen : FramedScreens())
+			{
+				const double Lowest = Screen.Centre.Y - DisplayFrameOutline(Screen).Y / 2.0;
+				TestTrue(FString::Printf(TEXT("The frame of the screen at x %.2f, its foot %.4f m over the deck"), Screen.Centre.X, Lowest - DeckTop), Lowest >= DeckTop - Micrometre);
+			}
+		});
+
+		It(TEXT("stands the booth's block, its riser and its panel's frame on the deck"), [this]() {
+			const FPanel Booth = BoothScreen();
+			const double FrameFoot = Booth.Centre.Y - DisplayFrameOutline(Booth).Y / 2.0;
+			const double BlockFoot = BoothBlockCentre.Y - BoothBlockSize.Y / 2.0;
+
+			TestEqual(TEXT("The panel's frame's foot on the deck"), FrameFoot, DeckTop, Micrometre);
+			TestEqual(TEXT("The block's foot on the deck"), BlockFoot, DeckTop, Micrometre);
+			TestEqual(TEXT("The riser's foot on the deck"), PropsLayout::BoothBox().Min.Y, DeckTop, Micrometre);
+			TestEqual(TEXT("The panel's top flush with the desk"), Booth.Centre.Y + Booth.Height / 2.0, BoothBlockCentre.Y + BoothBlockSize.Y / 2.0, Micrometre);
+		});
+
+		It(TEXT("keeps the flown battens' screens over head height wherever the score flies them over the audience"), [this]() {
+			const FPanel Face = BattenScreen();
+			double Lowest = TNumericLimits<double>::Max();
+
+			for (double Seconds = 0.0; Seconds < Score::LoopSeconds; Seconds += 60.0 / Score::Tempo / 2.0)
+			{
+				const FShowFrame Frame = Score::FrameAt(Seconds, false);
+
+				for (const FFlownBatten& Batten : RigLayout::FlownBattens())
+				{
+					const FTransform Carrier = RigLayout::CarrierTransform(ECarrier::FlownBatten, Batten.Index, Frame.Flown[Batten.Index]);
+
+					for (const double Across : {-0.5, 0.5})
+					{
+						for (const double Depth : {-1.0, 1.0})
+						{
+							const FVector Corner = Carrier.TransformPosition(FVector(Across * Face.Width, Face.Centre.Y - Face.Height / 2.0, Depth * Face.Centre.Z));
+							const double Floor = FMath::Max(0.0, Corner.Z - RakeStart) * RakeSlope;
+							Lowest = FMath::Min(Lowest, Corner.Y - Floor);
+						}
+					}
+				}
+			}
+
+			TestTrue(FString::Printf(TEXT("The lowest screen edge %.2f m over the floor under it"), Lowest), Lowest > HeadHeight);
 		});
 	});
 
@@ -143,7 +200,7 @@ void FVenueLayoutSpec::Define()
 			{
 				TestEqual(TEXT("Length"), Towers[0].Type.Length, 18.0, Millimetre);
 				TestEqual(TEXT("Roll"), Towers[0].RollDegrees, 90.0, 0.1);
-				TestEqual(TEXT("Centre"), Towers[0].Centre, FVector(-15.25, 10.0, -16.89), Millimetre);
+				TestEqual(TEXT("Centre"), Towers[0].Centre, FVector(-15.25, 10.0125, -16.89), Millimetre);
 			}
 		});
 
