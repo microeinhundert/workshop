@@ -11,9 +11,9 @@ layer(NodeServices.layer)('The client against the ranges of the stage’s guard'
       const { sources } = yield* stageSources;
       const { count, differences } = yield* Effect.fromResult(requireRangeDifferences(sources));
 
-      // Declare()'s 31 declarations, three effects' 9 fields, a head's 28 channels and two trusses' 6 fields: a
-      // reading of the C++ that misses some reads fewer.
-      assert.strictEqual(count, 74);
+      // Declare()'s 31 declarations, three effects' 9 fields, five colours' 20 channels, a head's 28 channels and two
+      // trusses' 6 fields: a reading of the C++ that misses some reads fewer.
+      assert.strictEqual(count, 94);
       assert.deepStrictEqual(differences, []);
     });
   });
