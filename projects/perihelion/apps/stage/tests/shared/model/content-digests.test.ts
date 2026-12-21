@@ -1,18 +1,21 @@
-import { assert, describe, it } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
-import { Effect, HashMap, Result } from 'effect';
+import { describe, it } from '@effect/vitest';
+import { assertFailure, assertSuccess } from '@effect/vitest/utils';
+import { HashMap } from 'effect';
 
 import { requireSameContent, requireSavedContent } from '#src/shared/model/content-digests.ts';
+import { ContentNotReproducible, ContentNotSaved } from '#src/shared/model/content-failures.ts';
 
 describe('Content digests', () => {
-  it.effect('requireSameContent names, sorted by path, the files whose digest changed and those only one run has', () => {
-    return Effect.gen(function* () {
-      const first = HashMap.make(['Meshes/SM_Truss.uasset', 'a1'], ['Meshes/SM_Steel.uasset', 'b1'], ['Textures/T_Old.uasset', 'c1']);
-      const second = HashMap.make(['Meshes/SM_Truss.uasset', 'a2'], ['Meshes/SM_Steel.uasset', 'b1'], ['Maps/Stage.umap', 'd1']);
-      const failure = yield* Effect.flip(Effect.fromResult(requireSameContent(first, second)));
+  it('requireSameContent names, sorted by path, the files whose digest changed and those only one run has', () => {
+    const first = HashMap.make(['Meshes/SM_Truss.uasset', 'a1'], ['Meshes/SM_Steel.uasset', 'b1'], ['Textures/T_Old.uasset', 'c1']);
+    const second = HashMap.make(['Meshes/SM_Truss.uasset', 'a2'], ['Meshes/SM_Steel.uasset', 'b1'], ['Maps/Stage.umap', 'd1']);
 
-      assert.strictEqual(failure.message, 'A second run of the Generator saved 3 files of Content/ otherwise than the first (ADR 0034): Maps/Stage.umap, Meshes/SM_Truss.uasset, Textures/T_Old.uasset');
-    });
+    assertFailure(
+      requireSameContent(first, second),
+      ContentNotReproducible.make({
+        message: 'A second run of the Generator saved 3 files of Content/ otherwise than the first (ADR 0034): Maps/Stage.umap, Meshes/SM_Truss.uasset, Textures/T_Old.uasset',
+      }),
+    );
   });
 
   it('requireSameContent passes two runs that saved the same bytes', () => {
@@ -21,10 +24,15 @@ describe('Content digests', () => {
     assertSuccess(requireSameContent(run, HashMap.make(['Maps/Stage.umap', 'd1'])), undefined);
   });
 
-  it('requireSavedContent refuses a run that saved no file, and passes one that saved some', () => {
+  it('requireSavedContent refuses a run that saved no file, naming the folder, and passes one that saved some', () => {
     const run = HashMap.make(['Maps/Stage.umap', 'd1']);
 
-    assert.isTrue(Result.isFailure(requireSavedContent('/stage/Content', HashMap.empty())));
+    assertFailure(
+      requireSavedContent('/stage/Content', HashMap.empty()),
+      ContentNotSaved.make({
+        message: "The Generator saved no file into /stage/Content to set beside a second run's: a run that saves nothing would pass as one that saves the same twice, so read the run's log for why it saved nothing.",
+      }),
+    );
     assertSuccess(requireSavedContent('/stage/Content', run), run);
   });
 });

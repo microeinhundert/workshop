@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertNone, assertTrue } from '@effect/vitest/utils';
+import { assertFailure, assertNone } from '@effect/vitest/utils';
 import { Option, Result, Schema } from 'effect';
 
 import { PlanPointText, planPointText } from '#src/shared/model/plan-point.ts';
@@ -107,14 +107,12 @@ describe('Plan point', () => {
   });
 
   it('only decodes, so that one function writes a point', () => {
-    assertTrue(
-      Result.isFailure(
-        Schema.encodeResult(PlanPointText)({
-          across: 0,
-          toward: 0,
-          up: 0,
-        }),
-      ),
-    );
+    const encoded = Schema.encodeResult(PlanPointText)({
+      across: 0,
+      toward: 0,
+      up: 0,
+    });
+
+    assertFailure(Result.mapError(encoded, Schema.isSchemaError), true);
   });
 });
