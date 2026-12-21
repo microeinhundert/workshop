@@ -123,9 +123,12 @@ layer(NodeServices.layer, {
       const zeroFailure = yield* Effect.flip(Effect.fromResult(zero.result));
       const unsafeFailure = yield* Effect.flip(Effect.fromResult(unsafe.result));
 
-      assert.match(Array.join(refusalsOf(scientificFailure), '\n'), /^InvalidValue: .*--resolution.*Expected <width>x<height>, each a whole number above zero, such as 2560x1440/u);
-      assert.match(Array.join(refusalsOf(zeroFailure), '\n'), /^InvalidValue: .*--resolution.*Expected <width>x<height>, each a whole number above zero, such as 2560x1440/u);
-      assert.match(Array.join(refusalsOf(unsafeFailure), '\n'), /^InvalidValue: .*--resolution.*Expected <width>x<height>, each a whole number above zero, such as 2560x1440/u);
+      assert.deepStrictEqual(
+        [...refusalsOf(scientificFailure), ...refusalsOf(zeroFailure), ...refusalsOf(unsafeFailure)],
+        Array.map(['1e3x1440', '1920x0', '99999999999999999x1080'], (resolution) => {
+          return `InvalidValue: Invalid value for flag --resolution: "${resolution}". Expected <width>x<height>, each a whole number above zero, such as 2560x1440`;
+        }),
+      );
       assert.deepStrictEqual([...scientific.lines, ...zero.lines, ...unsafe.lines], []);
     });
   });

@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Animation/AnimCurveMetadata.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -7,7 +8,6 @@
 #include "GeometryScript/MeshPrimitiveFunctions.h"
 #include "HAL/FileManager.h"
 #include "Materials/Material.h"
-#include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "UDynamicMesh.h"
 #include "UObject/Package.h"
@@ -18,6 +18,7 @@
 #include "Kernel/MeshAssetWriter.h"
 #include "Kernel/TransientDynamicMesh.h"
 #include "StageAssets.h"
+#include "Tests/TwoRuns.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -26,59 +27,22 @@ BEGIN_DEFINE_SPEC(FGeneratorContextSpec, "Perihelion.GeneratorContext", EAutomat
 /** The folder the Specs save stray packages in, which no step of the Generator writes. */
 static constexpr const TCHAR* SpecFolder = TEXT("/Game/GeneratorContextSpec");
 
-/** The file a package is saved to. */
-static FString FileOf(const FString& PackageName)
-{
-	return FPackageName::LongPackageNameToFilename(PackageName, FPackageName::GetAssetPackageExtension());
-}
-
 /** Deletes the files the Specs saved. */
 static void DeleteSpecFiles()
 {
 	IFileManager::Get().DeleteDirectory(*FPackageName::LongPackageNameToFilename(FString(SpecFolder) + TEXT("/"), TEXT("")), false, true);
 }
 
-/** The bytes of a file, empty where there is none. */
-static TArray<uint8> BytesOf(const FString& File)
+/** The bytes one run saves of one file. */
+TArray<uint8> SavedBytes(const FString& File, const TFunctionRef<void(Perihelion::FGeneratorContext&)> Write)
 {
-	TArray<uint8> Bytes;
-	FFileHelper::LoadFileToArray(Bytes, *File, FILEREAD_Silent);
-
-	return Bytes;
-}
-
-/** Saves what one run writes, in a run of its own, and gives back the bytes of the file it saved. */
-TArray<uint8> SavedBytes(const FString& File, TFunctionRef<void(Perihelion::FGeneratorContext&)> Write)
-{
-	Perihelion::FGeneratorContext Run;
-	Write(Run);
-	const TValueOrError<void, FString> Saved = Run.SaveAll();
-
-	if (Saved.HasError())
-	{
-		AddError(Saved.GetError());
-	}
-
-	return BytesOf(File);
+	return Perihelion::TwoRuns::SavedBytes(*this, {File}, Write)[0];
 }
 
 /** Checks that two runs saved the same bytes, naming the first that differs. */
 void TestSameBytes(const TCHAR* What, const TArray<uint8>& First, const TArray<uint8>& Second)
 {
-	if (!TestTrue(FString::Printf(TEXT("%s was saved"), What), !First.IsEmpty()))
-	{
-		return;
-	}
-
-	int32 Differs = INDEX_NONE;
-
-	for (int32 Byte = 0; Byte < FMath::Min(First.Num(), Second.Num()) && Differs == INDEX_NONE; ++Byte)
-	{
-		Differs = First[Byte] == Second[Byte] ? INDEX_NONE : Byte;
-	}
-
-	TestEqual(FString::Printf(TEXT("%s's size"), What), Second.Num(), First.Num());
-	TestEqual(FString::Printf(TEXT("%s's first byte that differs"), What), Differs, static_cast<int32>(INDEX_NONE));
+	Perihelion::TwoRuns::TestSameBytes(*this, What, First, Second);
 }
 
 END_DEFINE_SPEC(FGeneratorContextSpec)
@@ -86,6 +50,7 @@ END_DEFINE_SPEC(FGeneratorContextSpec)
 void FGeneratorContextSpec::Define()
 {
 	using Perihelion::FGeneratorContext;
+	using Perihelion::TwoRuns::FileOf;
 
 	AfterEach([]() {
 		DeleteSpecFiles();
@@ -174,6 +139,32 @@ void FGeneratorContextSpec::Define()
 			};
 
 			TestSameBytes(TEXT("The map"), SavedBytes(File, Write), SavedBytes(File, Write));
+		});
+	});
+
+	Describe(TEXT("ContentGuid"), [this]() {
+		/** Curve metadata with curves added in the order given: a map, filled in that order. */
+		const auto Curves = [](const TArray<FName>& Names) {
+			UAnimCurveMetaData* const Metadata = NewObject<UAnimCurveMetaData>(GetTransientPackage(), NAME_None, RF_Transient);
+			IInterface_AnimCurveMetaData& Curves = *Metadata;
+
+			for (const FName Name : Names)
+			{
+				Curves.AddCurveMetaData(Name, false);
+			}
+
+			return Metadata;
+		};
+
+		It(TEXT("is the same for the same content, however its maps were filled"), [this, Curves]() {
+			TestEqual(TEXT("The GUID"), FGeneratorContext::ContentGuid(TEXT("Key"), {Curves({TEXT("Brow"), TEXT("Jaw")})}), FGeneratorContext::ContentGuid(TEXT("Key"), {Curves({TEXT("Jaw"), TEXT("Brow")})}));
+		});
+
+		It(TEXT("differs when the content differs, and when the key does"), [this, Curves]() {
+			const FGuid Both = FGeneratorContext::ContentGuid(TEXT("Key"), {Curves({TEXT("Brow"), TEXT("Jaw")})});
+
+			TestNotEqual(TEXT("The GUID of other content"), FGeneratorContext::ContentGuid(TEXT("Key"), {Curves({TEXT("Jaw")})}), Both);
+			TestNotEqual(TEXT("The GUID of another key"), FGeneratorContext::ContentGuid(TEXT("Other"), {Curves({TEXT("Brow"), TEXT("Jaw")})}), Both);
 		});
 	});
 

@@ -7,8 +7,8 @@ public class PerihelionEditor : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PrivateDependencyModuleNames.AddRange(
-			new string[] { "AssetRegistry", "Core",          "CoreUObject", "DynamicMesh", "Engine", "GeometryCore",          "GeometryFramework", "GeometryScriptingCore", "MaterialEditor", "MeshConversion", "MeshDescription", "Niagara", "NiagaraCore",
-						   "NiagaraEditor", "NiagaraShader", "Perihelion",  "RenderCore",  "RHI",    "StaticMeshDescription", "UnrealEd" });
+			new string[] { "AnimationCore", "AssetRegistry", "Core",          "CoreUObject", "DynamicMesh", "Engine", "GeometryCore",          "GeometryFramework", "GeometryScriptingCore", "MaterialEditor", "MeshConversion", "MeshDescription", "Niagara",
+						   "NiagaraCore",   "NiagaraEditor", "NiagaraShader", "Perihelion",  "RenderCore",  "RHI",    "StaticMeshDescription", "UnrealEd" });
 
 		// The effects' lightweight (stateless) Niagara emitters are declared only in Niagara's Internal headers (their modules' shader parameters in NiagaraShader's), which UnrealBuildTool
 		// shares with engine modules alone.

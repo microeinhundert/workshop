@@ -1,0 +1,168 @@
+#include "Misc/AutomationTest.h"
+
+#include "Animation/AnimSequence.h"
+#include "Engine/SkeletalMesh.h"
+
+#include "Crowd/LayeredPose.h"
+#include "Performer/PerformerMotion.h"
+#include "PerihelionCrowd.h"
+#include "PerihelionPerformer.h"
+#include "StageSpace.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+BEGIN_DEFINE_SPEC(FPerformerPoseSpec, "Perihelion.PerformerPose", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/** A beat of the score at 128 beats a minute, seconds. */
+static constexpr double Beat = 60.0 / 128.0;
+
+/** The desk's crowd state when the programmer leaves the crowd to the music. */
+const Perihelion::FCrowdState FollowsMusic;
+
+/** The generated performer. */
+UPerihelionPerformer* Performer = nullptr;
+
+/** Every bone's place in the world at a show time, centimetres. */
+TArray<FVector> WorldBones(const double Seconds) const
+{
+	using namespace Perihelion;
+
+	TArray<FPoseClip> Clips;
+
+	for (const FPerihelionPerformerClip& Move : Performer->Moves)
+	{
+		Clips.Add({.Sequence = Move.Clip, .LoopBeats = Move.LoopBeats});
+	}
+
+	FLayeredPose Pose(MoveTemp(Clips), nullptr, Performer->ArmsMask, *Performer->Mesh);
+	const FReferenceSkeleton& Skeleton = Performer->Mesh->GetRefSkeleton();
+	TArray<FTransform> Bones;
+	Bones.SetNum(Skeleton.GetNum());
+	const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> Layers = PerformerMotion::PoseAt(Seconds, FollowsMusic);
+	Pose.Evaluate(MakeArrayView(Layers.GetData(), Layers.Num()), false, Bones);
+
+	for (int32 Bone = 1; Bone < Bones.Num(); ++Bone)
+	{
+		Bones[Bone] = Bones[Bone] * Bones[Skeleton.GetParentIndex(Bone)];
+	}
+
+	TArray<FVector> World;
+
+	for (const FTransform& Bone : Bones)
+	{
+		World.Add(PerformerLayout::Root().TransformPosition(Bone.GetLocation()));
+	}
+
+	return World;
+}
+
+/** Where a bone is in the world. */
+FVector Where(const TArray<FVector>& World, const TCHAR* Bone) const
+{
+	const int32 Index = Performer->Mesh->GetRefSkeleton().FindBoneIndex(Bone);
+	check(Index != INDEX_NONE);
+
+	return World[Index];
+}
+
+END_DEFINE_SPEC(FPerformerPoseSpec)
+
+void FPerformerPoseSpec::Define()
+{
+	using namespace Perihelion;
+
+	Describe(TEXT("The moves"), [this]() {
+		It(TEXT("ride a fader into each drop, nudge the jog wheel otherwise, and look up as the drop lands"), [this]() {
+			TestTrue(TEXT("Beat 2 nudges the jog"), PerformerMotion::Decide(2.5, FollowsMusic).Hands == EPerihelionPerformerMove::NudgeJog);
+			TestTrue(TEXT("Beat 5 rides a fader"), PerformerMotion::Decide(5.5, FollowsMusic).Hands == EPerihelionPerformerMove::RideFader);
+			TestTrue(TEXT("Beat 8, the drop, looks up"), PerformerMotion::Decide(8.5, FollowsMusic).bLooksUp);
+			TestFalse(TEXT("Beat 2 looks down at the decks"), PerformerMotion::Decide(2.5, FollowsMusic).bLooksUp);
+		});
+
+		It(TEXT("throw a hand up through the act's cheer, from beat 12.4 to 22.3, but not in act 1 nor with the energy held low"), [this]() {
+			FCrowdState Still;
+			Still.bIsEnergyHeld = true;
+			Still.Energy = 0.0;
+			TestTrue(TEXT("Act 0, beat 12.3"), PerformerMotion::Decide(12.3, FollowsMusic).Hands != EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 0, beat 12.5"), PerformerMotion::Decide(12.5, FollowsMusic).Hands == EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 0, beat 22.2"), PerformerMotion::Decide(22.2, FollowsMusic).Hands == EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 0, beat 22.4"), PerformerMotion::Decide(22.4, FollowsMusic).Hands != EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 1, beat 16"), PerformerMotion::Decide(32.0 + 16.0, FollowsMusic).Hands != EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 3, beat 16"), PerformerMotion::Decide(96.0 + 16.0, FollowsMusic).Hands == EPerihelionPerformerMove::HandUp);
+			TestTrue(TEXT("Act 0, beat 16, held still"), PerformerMotion::Decide(16.0, Still).Hands != EPerihelionPerformerMove::HandUp);
+		});
+
+		It(TEXT("hold the same pose at the same time"), [this]() {
+			for (const double Seconds : {0.0, 5.7, 18.5, 45.46})
+			{
+				const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> First = PerformerMotion::PoseAt(Seconds, FollowsMusic);
+				const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> Second = PerformerMotion::PoseAt(Seconds, FollowsMusic);
+
+				for (int32 Layer = 0; Layer < PerformerMotion::LayerCount; ++Layer)
+				{
+					TestTrue(FString::Printf(TEXT("Layer %d at %.2f s"), Layer, Seconds), First[Layer].Clip == Second[Layer].Clip && First[Layer].Beat == Second[Layer].Beat && First[Layer].Weight == Second[Layer].Weight);
+				}
+			}
+		});
+	});
+
+	Describe(TEXT("The performer at the decks"), [this]() {
+		BeforeEach([this]() {
+			const FString Path = FString::Printf(TEXT("%s.%s"), *CrowdAssets::Path(PerformerAssets::Performer), PerformerAssets::Performer);
+			Performer = LoadObject<UPerihelionPerformer>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+			TestTrue(*FString::Printf(TEXT("The performer %s with its body and moves (run `npm run unreal:generate`)"), *Path), Performer && Performer->Mesh && Performer->Moves.Num() == PerihelionPerformerMoveCount);
+		});
+
+		It(TEXT("stands on the booth's platform, a hand's breadth behind the desk"), [this]() {
+			const FVector Stand = PerformerLayout::Stand();
+			TestEqual(TEXT("Across"), Stand.X, 0.0, 0.01);
+			TestEqual(TEXT("Along, the design sheet's"), Stand.Z, -3.215, 0.01);
+		});
+
+		It(TEXT("rides the fader with the right hand's fingers on its cap, within reach"), [this]() {
+			if (!Performer || !Performer->Mesh)
+			{
+				return;
+			}
+
+			const TArray<FVector> World = WorldBones(5.5 * Beat);
+			const FVector Cap = StageSpace::Position(PerformerLayout::ChannelFader(PerformerLayout::RiddenChannel));
+			const double Off = FVector::Distance(Where(World, TEXT("middle_01_r")), Cap);
+			TestTrue(FString::Printf(TEXT("The right knuckles %.1f cm from the fader's cap"), Off), Off < 8.0);
+
+			const double Reach = FVector::Distance(Where(World, TEXT("upperarm_r")), Where(World, TEXT("hand_r")));
+			const double Arm = FVector::Distance(Where(World, TEXT("upperarm_r")), Where(World, TEXT("lowerarm_r"))) + FVector::Distance(Where(World, TEXT("lowerarm_r")), Where(World, TEXT("hand_r")));
+			TestTrue(FString::Printf(TEXT("A reach of %.1f cm within the arm's %.1f"), Reach, Arm), Reach < Arm - 0.5);
+		});
+
+		It(TEXT("keeps the left hand on the jog wheel"), [this]() {
+			if (!Performer || !Performer->Mesh)
+			{
+				return;
+			}
+
+			for (const double Seconds : {2.5 * Beat, 5.5 * Beat, 16.0 * Beat})
+			{
+				const TArray<FVector> World = WorldBones(Seconds);
+				const FVector Jog = StageSpace::Position(PerformerLayout::JogWheel(PerformerLayout::WorkedPlayer));
+				const FVector Knuckles = Where(World, TEXT("middle_01_l"));
+				const double Across = FVector::Dist2D(Knuckles, Jog);
+				const double Above = Knuckles.Z - Jog.Z;
+				TestTrue(FString::Printf(TEXT("At %.2f s the left knuckles %.1f cm across the jog's centre, within its radius"), Seconds, Across), Across < PerformerLayout::JogRadius(PerformerLayout::WorkedPlayer) * 100.0);
+				TestTrue(FString::Printf(TEXT("At %.2f s the left knuckles %.1f cm above the jog"), Seconds, Above), Above > 0.0 && Above < 8.0);
+			}
+		});
+
+		It(TEXT("throws the right hand over the head in the cheer"), [this]() {
+			if (!Performer || !Performer->Mesh)
+			{
+				return;
+			}
+
+			const TArray<FVector> World = WorldBones(16.0 * Beat);
+			TestTrue(FString::Printf(TEXT("The right hand %.0f cm over the head"), Where(World, TEXT("hand_r")).Z - Where(World, TEXT("head")).Z), Where(World, TEXT("hand_r")).Z > Where(World, TEXT("head")).Z);
+		});
+	});
+}
+
+#endif
