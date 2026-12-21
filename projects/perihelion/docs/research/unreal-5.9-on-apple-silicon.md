@@ -256,6 +256,14 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
   - the interface: `Inputs`, `AdditionalOutputs` and `AdditionalDefines`;
   - shared code and clipping: `IncludeFilePaths`, `Preamble` and `ContainsClipInstruction`.
 - A project shader folder is mapped with `AddShaderSourceDirectoryMapping` (`Source/Runtime/RenderCore/Public/ShaderCore.h:1744`), called from a module's `StartupModule` in the `PostConfigInit` loading phase. `IncludeFilePaths` then points at `/Project/...` files.
+- **(host)** A material's translated HLSL is cached in the shared Zen cache (bucket `MaterialTranslation`). Its key is the shader map id (`GetMaterialShaderMapKeyString(…, false)`, `MaterialShared.cpp`), built from these parts and not from the graph:
+  - the material's `StateId`;
+  - `ExpressionIncludesHash`, which hashes the content of each include file;
+  - the static parameters, the usage and the referenced collections' states.
+
+  `FMaterialCachedExpressionData::Validate` drops an include it cannot find from the hashed list ("Expression include file path … is invalid"), while the translator still writes the custom node's own `#include`. A failed shader job is never cached, so the same broken HLSL is compiled, and fails, on every run.
+
+  So a stale graph run after one of its includes was deleted cached HLSL under today's key, as long as the `StateId` came from the path alone. That is the `M_LaserBeam` case of #2437, where every game in every worktree drew the default material. The Generator therefore derives each `StateId` from the graph (`MaterialAssetWriter`'s `Finish`), and `MaterialAssetWriterSpec` checks the translator's own key for that case.
 
 **Per-object and per-instance data.**
 

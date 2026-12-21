@@ -1,21 +1,18 @@
 #include "Misc/AutomationTest.h"
 
 #include "Engine/Texture2D.h"
-#include "MaterialShared.h"
-#include "MaterialStatsCommon.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionCustom.h"
 #include "Materials/MaterialExpressionLocalPosition.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionTextureSampleParameter2D.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
-#include "Materials/MaterialInstance.h"
 #include "Materials/MaterialInterface.h"
-#include "RHIShaderPlatform.h"
 
 #include "Algo/AnyOf.h"
 #include "Finish.h"
 #include "Kernel/DynamicMeshAssetWriter.h"
+#include "Kernel/MaterialAssetWriter.h"
 #include "Kernel/MeshAssetWriter.h"
 #include "Props/PropsMeshes.h"
 #include "StageAssets.h"
@@ -201,30 +198,15 @@ static UMaterialInterface* Load(const FString& Name)
 }
 
 /**
- * The errors of a material's or a static permutation's shaders for Metal SM6, the stage's one shader platform, compiled here and now as the material editor's platform statistics compile them:
- * the tests run without a renderer, so the material holds no resource of its own, and only a statistics resource keeps its shader map off the render thread, which a plain one releases there
- * once too often.
+ * Why a material's or a static permutation's shaders do not compile for Metal SM6, the stage's one shader platform, compiled here and now by the Generator's own compile; none where they do (an
+ * instance without a permutation of its own has its parent's). The compile releases its resource on the render thread, always: deleted here once its compile finished, it would still hold the
+ * render thread's side of the compile, which only the render thread clears.
  */
-static TArray<FString> MetalErrors(UMaterialInterface& Material)
+static TOptional<FString> MetalError(UMaterialInterface& Material)
 {
-	FMaterialResourceStats* const Resource = new FMaterialResourceStats();
-	Resource->SetMaterial(Material.GetMaterial(), Cast<UMaterialInstance>(&Material), SP_METAL_SM6);
-	Resource->CacheShaders(EMaterialShaderPrecompileMode::Synchronous);
-	Resource->FinishCompilation();
+	const TValueOrError<void, FString> Compiled = Perihelion::MaterialAssetWriter::Compile({&Material});
 
-	const TArray<FString> Errors = Resource->GetCompileErrors();
-
-	if (Resource->PrepareDestroy_GameThread())
-	{
-		TArray<TRefCountPtr<FMaterial>> Released = {TRefCountPtr<FMaterial>(Resource)};
-		FMaterial::DeleteMaterialsOnRenderThread(Released);
-	}
-	else
-	{
-		delete Resource;
-	}
-
-	return Errors;
+	return Compiled.HasError() ? TOptional<FString>(Compiled.GetError()) : TOptional<FString>();
 }
 
 END_DEFINE_SPEC(FSurfaceMaterialsSpec)
@@ -260,8 +242,8 @@ void FSurfaceMaterialsSpec::Define()
 					return;
 				}
 
-				const TArray<FString> Errors = MetalErrors(*Loaded);
-				TestTrue(FString::Printf(TEXT("%s compiles: %s"), *Material.Name, *FString::Join(Errors, TEXT("\n"))), Errors.IsEmpty());
+				const TOptional<FString> Error = MetalError(*Loaded);
+				TestFalse(Error.Get(FString::Printf(TEXT("%s compiles"), *Material.Name)), Error.IsSet());
 			});
 		});
 	}
