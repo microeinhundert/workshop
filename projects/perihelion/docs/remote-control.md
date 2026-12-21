@@ -71,7 +71,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 | `bIsPlaying` | bool   | whether it plays on from there                                                         | true    |
 | `Rate`       | number | a multiple of real time, 0 to 8: 1 is the Score's 128 BPM, 120/128 plays it at 120 BPM | 1       |
 
-Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while the rig's devices run on in real time, as a real rig keeps strobing, spinning and scanning with its timecode stopped: a head finishes its move and keeps flashing, a gobo keeps turning, a laser's fan keeps flickering. A capture's hold (`-PerihelionPaused`, [below](#the-command-line)) is another state, which no command enters: there every device stands with the moment, so a capture of one moment is the same picture every time; `SetTransport` ends it.
+Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while the rig's devices run on in real time, as a real rig keeps strobing, spinning and scanning with its timecode stopped: a head finishes its move and keeps flashing, a gobo keeps turning, a laser's fan keeps flickering. A capture's hold (`-PerihelionPaused`, [below](#command-line)) is another state, which no command enters: there every device stands with the moment, so a capture of one moment is the same picture every time; `SetTransport` ends it.
 
 ### NextAct
 
