@@ -60,6 +60,9 @@ namespace Perihelion
 		 */
 		void Freeze();
 
+		/** Whether the moment is frozen (`Freeze`). */
+		bool IsFrozen() const;
+
 		/**
 		 * Advances by a span of the world's time, seconds, at most `LongestStepSeconds`: the transport moves on by it times the rate, and the heads' mechanics with the show while it plays at a rate
 		 * above 0, with the world's time otherwise, in whole steps of `MechanicsStepSeconds`. Frozen (`Freeze`), nothing moves.
@@ -114,6 +117,9 @@ namespace Perihelion
 		/** Lands the heads at the transport's moment as playing up to it would: settled at the moment `PreRollSeconds` before, then run up to it. */
 		void PreRoll();
 
+		/** Takes whether any laser projector is lit at the transport's moment. */
+		void RelightLasers();
+
 		/** The transport. */
 		FPerihelionTransport Transport;
 
@@ -131,6 +137,9 @@ namespace Perihelion
 
 		/** Whether the moment is frozen, as a capture holds it (`Freeze`). */
 		bool bIsFrozen = false;
+
+		/** Whether any laser projector is lit at the transport's moment, so its scanners change what the stage shows while the desk holds; as of the last command or jump. */
+		bool bAreLasersLit = false;
 
 		/** The View. */
 		FPerihelionViewCommand ViewCommand;

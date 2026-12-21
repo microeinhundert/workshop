@@ -24,7 +24,7 @@ struct PERIHELION_API FPerihelionLaserParameters
 	UPROPERTY()
 	TOptional<double> Phase;
 
-	/** The colour, linear, each channel 0 to 1; alpha is ignored. */
+	/** The colour: each channel the modulation of the projector's red, green or blue diode line, 0 to 1; alpha is ignored. */
 	UPROPERTY()
 	TOptional<FLinearColor> Color;
 
