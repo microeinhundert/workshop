@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { unspawnableSpawner } from '@microeinhundert/test-kit';
 import { Array, Effect } from 'effect';
-import { CliError } from 'effect/cli';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { verifyToolchain } from '#src/shared/api/xcode-toolchain.ts';
+import { MetalToolchainMissing, XcodeUnusable } from '#src/shared/model/stage-failures.ts';
 import { failingTool, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -46,8 +46,12 @@ layer(NodeServices.layer)('Checking Xcode', (it) => {
       const { processes, result } = yield* withScriptedProcesses(verifyToolchain, failingTool('xcodebuild', LICENSE_PENDING));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'XcodeUnusable');
-      assert.strictEqual(failure[CliError.userMessage], `Xcode cannot build yet (${LICENSE_PENDING}): ${XCODE_FIX}`);
+      deepStrictEqual(
+        failure,
+        XcodeUnusable.make({
+          message: `Xcode cannot build yet (${LICENSE_PENDING}): ${XCODE_FIX}`,
+        }),
+      );
       assert.lengthOf(processes, 1);
     });
   });
@@ -57,8 +61,12 @@ layer(NodeServices.layer)('Checking Xcode', (it) => {
       const { result } = yield* withScriptedProcesses(verifyToolchain, failingTool('xcrun', TOOLCHAIN_MISSING));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'MetalToolchainMissing');
-      assert.strictEqual(failure[CliError.userMessage], `Xcode's Metal toolchain does not run (${TOOLCHAIN_MISSING}): install it with \`xcodebuild -downloadComponent metalToolchain\`.`);
+      deepStrictEqual(
+        failure,
+        MetalToolchainMissing.make({
+          message: `Xcode's Metal toolchain does not run (${TOOLCHAIN_MISSING}): install it with \`xcodebuild -downloadComponent metalToolchain\`.`,
+        }),
+      );
     });
   });
 
@@ -66,8 +74,12 @@ layer(NodeServices.layer)('Checking Xcode', (it) => {
     return Effect.gen(function* () {
       const failure = yield* verifyToolchain.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
 
-      assert.strictEqual(failure._tag, 'XcodeUnusable');
-      assert.strictEqual(failure.message, `Xcode cannot build yet (xcodebuild did not run: NotFound: ChildProcess.spawn): ${XCODE_FIX}`);
+      deepStrictEqual(
+        failure,
+        XcodeUnusable.make({
+          message: `Xcode cannot build yet (xcodebuild did not run: NotFound: ChildProcess.spawn): ${XCODE_FIX}`,
+        }),
+      );
     });
   });
 });

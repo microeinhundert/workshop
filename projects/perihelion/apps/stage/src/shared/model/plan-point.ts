@@ -1,5 +1,7 @@
 import { Function, Schema, SchemaGetter, SchemaTransformation, Tuple } from 'effect';
 
+import { refusedAsForm } from '#src/shared/model/text-form.ts';
+
 /**
  * A point in the stage plan's frame, metres, along its three axes (`StageSpace.h`): `across` the stage (its x,
  * positive to the audience's right), `up` from the hall's floor (its y), and `toward` the audience from the stage's
@@ -38,9 +40,10 @@ const PlanPointTemplate = Schema.TemplateLiteralParser([Schema.Finite, ',', Sche
 );
 
 /**
- * A point as a command line passes it, any text, which decodes only in the form `<x>,<y>,<z>`.
+ * A point as a command line passes it, any text, which decodes only in the form `<x>,<y>,<z>` and is otherwise refused
+ * as such.
  */
-export const PlanPointText = Schema.String.pipe(Schema.decodeTo(PlanPointTemplate, SchemaTransformation.passthroughSupertype()));
+export const PlanPointText = Schema.String.pipe(Schema.decodeTo(PlanPointTemplate, SchemaTransformation.passthroughSupertype()), refusedAsForm('across,up,toward in metres, such as -7.6,2.1,2.8'));
 
 /**
  * A point as the stage's switches take it and {@link PlanPointText} reads it back, `<x>,<y>,<z>`.

@@ -1,19 +1,19 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSome, assertSuccess } from '@effect/vitest/utils';
+import { assertSome, assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { forkUntilSleeping, printedBy, readJson } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, FileSystem, Path, Ref, Schema, String, Tuple } from 'effect';
-import { CliError } from 'effect/cli';
 import { TestClock } from 'effect/testing';
 
 import { referenceCommand } from '#src/app/cli/reference-command.ts';
+import { ReferencePageFailed, ReferenceRendererMismatch } from '#src/features/reference/model/reference-failures.ts';
 import { ReferenceManifest } from '#src/features/reference/model/reference-manifest.ts';
-import { runsOf } from '#tests/helpers/command-runs.ts';
+import { asPrinted, runsOf } from '#tests/helpers/command-runs.ts';
 import { gpuSamples } from '#tests/helpers/gpu-samples.ts';
 import { referenceStageRoot } from '#tests/helpers/reference-fixtures.ts';
 import { inStage, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
-import { isShowHelp } from '#tests/helpers/stage-runs.ts';
+import { refusalsOf } from '#tests/helpers/stage-runs.ts';
 import { BENCH_TIMESTAMPS, M2_MAX_RENDERER, SOFTWARE_RENDERER, standInReferenceBrowser } from '#tests/helpers/stand-in-reference-browser.ts';
 
 /**
@@ -74,19 +74,6 @@ const manifestIn = Effect.fnUntraced(function* (project: string) {
 
   return yield* decodeManifest(json);
 });
-
-/**
- * The parse failures with which the command line refused its arguments.
- */
-const refusalsOf = (failure: { readonly _tag: string }) => {
-  if (!isShowHelp(failure)) {
-    return [];
-  }
-
-  return Array.map(failure.errors, ({ _tag }) => {
-    return _tag;
-  });
-};
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -219,8 +206,10 @@ layer(NodeServices.layer, {
       const viewRefused = yield* Effect.flip(Effect.fromResult(view.result));
       const timeRefused = yield* Effect.flip(Effect.fromResult(time.result));
 
-      assert.deepStrictEqual(refusalsOf(viewRefused), ['InvalidValue']);
-      assert.deepStrictEqual(refusalsOf(timeRefused), ['InvalidValue']);
+      assert.deepStrictEqual(
+        [...refusalsOf(viewRefused), ...refusalsOf(timeRefused)],
+        ['InvalidValue: Invalid value for flag --view: "sky". Expected: "floor" | "in-crowd" | "crane" | "booth" | "solo" | "stage" | "hall" | "front-row"', 'InvalidValue: Invalid value for flag --time: "90.5". Expected 0 to 90'],
+      );
     });
   });
 
@@ -281,8 +270,15 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'ReferenceRendererMismatch');
-      assert.strictEqual(failure[CliError.userMessage], `The reference page draws with ${SOFTWARE_RENDERER}, not the Apple M2 Max the reference numbers are measured on: run the benchmark on that Mac, with no other program using the GPU.`);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          ReferenceRendererMismatch.make({
+            message: `The reference page draws with ${SOFTWARE_RENDERER}, not the Apple M2 Max the reference numbers are measured on: run the benchmark on that Mac, with no other program using the GPU.`,
+            renderer: SOFTWARE_RENDERER,
+          }),
+        ),
+      );
       assert.deepStrictEqual(processes, []);
       assert.deepStrictEqual(record.benches, []);
     });
@@ -300,8 +296,14 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
       const written = yield* fileSystem.exists(path.join(project, 'Saved/Reference/bench-16x9.json'));
 
-      assert.strictEqual(failure._tag, 'ReferencePageFailed');
-      assert.strictEqual(failure.message, 'The reference page drew fewer than two frames of view solo in 20 s.');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          ReferencePageFailed.make({
+            message: 'The reference page drew fewer than two frames of view solo in 20 s.',
+          }),
+        ),
+      );
       assert.isFalse(written);
     });
   });

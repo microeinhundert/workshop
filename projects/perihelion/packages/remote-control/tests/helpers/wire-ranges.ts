@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Order, pipe, Predicate, Schema, type SchemaAST, SchemaRepresentation } from 'effect';
+import { Array, Function, Match, Option, Order, pipe, Predicate, Result, Schema, type SchemaAST, SchemaRepresentation } from 'effect';
 
 /**
  * One end of the range a number is checked within, and whether the end itself is left out (`isGreaterThan`).
@@ -35,19 +35,32 @@ export const endAt = (value: number, exclusive: boolean | undefined): End => {
 };
 
 /**
+ * What one check of a number gives: the ends it bounds the number by, or what about it the check cannot read.
+ */
+type Reading = Result.Result<Bounds, string>;
+
+/**
  * Reads the ends one kind of Effect's checks bounds a number by, from the representation it keeps, by the reviver that
- * restores it: its id and the schema of its payload.
+ * restores it: its id and the schema of its payload. None where the representation is another check's; a payload under
+ * the check's id that does not decode is named, since the check could bound the number in a way not read.
  */
 const boundsBy = <Payload>(reviver: SchemaRepresentation.FilterReviver<Payload>, boundsOf: (payload: Payload) => Bounds) => {
   const decode = Schema.decodeUnknownOption(reviver.payloadSchema);
 
-  return ({ id, payload }: SchemaRepresentation.RepresentationAnnotation) => {
+  return ({ id, payload }: SchemaRepresentation.RepresentationAnnotation): Option.Option<Reading> => {
     return pipe(
       Option.liftPredicate(payload, () => {
         return id === reviver.id;
       }),
-      Option.flatMap(decode),
-      Option.map(boundsOf),
+      Option.map((written) => {
+        return pipe(
+          decode(written),
+          Option.map(boundsOf),
+          Result.fromOption(() => {
+            return `a check ${id} whose representation does not decode`;
+          }),
+        );
+      }),
     );
   };
 };
@@ -85,16 +98,23 @@ const BOUNDING_CHECKS = [
 ];
 
 /**
- * The bounds every check of a number gives, a group's checks each read in turn.
+ * What a check of a number that keeps no representation gives: it could bound the number in a way the check cannot
+ * read.
  */
-const boundsOfCheck = (check: SchemaAST.Check<unknown>): readonly Bounds[] => {
+const UNREPRESENTED: readonly Reading[] = [Result.fail('a check of a number with no representation')];
+
+/**
+ * What every check of a number gives, a group's checks each read in turn: a check whose representation is no bounding
+ * check's (`isFinite`, `isInt`) gives nothing.
+ */
+const readingsOf = (check: SchemaAST.Check<unknown>): readonly Reading[] => {
   return Match.value(check).pipe(
     Match.tag('FilterGroup', (group) => {
-      return Array.flatMap(group.checks, boundsOfCheck);
+      return Array.flatMap(group.checks, readingsOf);
     }),
     Match.tag('Filter', (filter) => {
       return Option.match(Option.fromNullishOr(filter.annotations?.representation), {
-        onNone: Function.constant([]),
+        onNone: Function.constant(UNREPRESENTED),
         onSome: (representation) => {
           return Array.getSomes(
             Array.map(BOUNDING_CHECKS, (read) => {
@@ -178,25 +198,23 @@ export const rangeWorded = (range: Option.Option<Range>) => {
 };
 
 /**
- * The range every check of a number bounds it within, each end the tightest any check gives (`isBetween`,
- * `isGreaterThan`, `isGreaterThanOrEqualTo`, `isLessThan`, `isLessThanOrEqualTo`, each read by its reviver); none
- * where no check bounds it.
+ * The range bounds give, each end the tightest any of them gives; none where none bounds the number.
  */
-export const rangeOf = (checks: readonly SchemaAST.Check<unknown>[]): Option.Option<Range> => {
+const rangeOf = (bounds: readonly Bounds[]): Option.Option<Range> => {
   return pipe(
-    Array.flatMap(checks, boundsOfCheck),
+    bounds,
     Option.liftPredicate(Array.isReadonlyArrayNonEmpty),
-    Option.map((bounds) => {
+    Option.map((given) => {
       return {
         highest: tightestEnd(
-          Array.map(bounds, ({ highest }) => {
+          Array.map(given, ({ highest }) => {
             return highest;
           }),
           HIGHEST_BY_TIGHTNESS,
           Number.POSITIVE_INFINITY,
         ),
         lowest: tightestEnd(
-          Array.map(bounds, ({ lowest }) => {
+          Array.map(given, ({ lowest }) => {
             return lowest;
           }),
           LOWEST_BY_TIGHTNESS,
@@ -205,4 +223,18 @@ export const rangeOf = (checks: readonly SchemaAST.Check<unknown>[]): Option.Opt
       };
     }),
   );
+};
+
+/**
+ * What the checks of a number give: the range they bound it within (`isBetween`, `isGreaterThan`,
+ * `isGreaterThanOrEqualTo`, `isLessThan`, `isLessThanOrEqualTo`, each read by its reviver), none where none bounds it,
+ * and what about any of them the check cannot read.
+ */
+export const checksRead = (checks: readonly SchemaAST.Check<unknown>[]) => {
+  const readings = Array.flatMap(checks, readingsOf);
+
+  return {
+    range: rangeOf(Array.getSuccesses(readings)),
+    unread: Array.getFailures(readings),
+  };
 };

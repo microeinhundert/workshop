@@ -59,21 +59,21 @@ namespace
 	{
 		return LoadObject<UNiagaraSystem>(nullptr, *StageAssets::ObjectPath(EffectDevices::SystemPath(Name)), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
-
-	/** Whether a shot still shows something at its moment. */
-	bool Shows(const FDeviceShot& Shot, const double VisibleSeconds)
-	{
-		return Shot.bHasFired && Shot.SinceFiredSeconds >= 0.0 && Shot.SinceFiredSeconds < VisibleSeconds;
-	}
 }
 
 UNiagaraComponent& UPerihelionEffectsPart::NewDevice(const FString& Name, UNiagaraSystem* const System, const FVector& Outlet, const int32 Seed)
 {
 	UNiagaraComponent& Device = NewPiece<UNiagaraComponent>(*Name, *this);
-	Device.SetAutoActivate(false);
+	// The piece is registered already, where `SetAutoActivate` leaves the flag as it was and only warns, so the flag is cleared directly: a device runs only while its show fires it.
+	Device.bAutoActivate = false;
 	Device.SetRelativeLocation(StageSpace::Position(Outlet));
 	Device.SetAsset(System);
-	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAgeNoSeek);
+	// The system ticks on to the shot's age however far it jumps, and shows nothing until it is there. A lightweight emitter's particles are a closed function of its age, so a held moment draws
+	// the same particles in every run. Only a solo system follows its desired age: a batched one ticks on the world's time whatever its mode (`UNiagaraComponent::TickComponent`), and
+	// `DesiredAgeNoSeek` would restart a jump of more than five seek steps at one step, drawing a held moment at whatever age the first frames left.
+	Device.SetForceSolo(true);
+	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAge);
+	Device.SetCanRenderWhileSeeking(false);
 	Device.SetRandomSeedOffset(Seed);
 	Device.SetVisibility(false);
 
@@ -252,7 +252,7 @@ void UPerihelionEffectsPart::ShowDevices()
 	for (int32 Jet = 0; Jet < Co2Jets.Num() && Jet < JetCount; ++Jet)
 	{
 		const FCo2JetState& State = Devices.Co2Jets[Jet];
-		const bool bIsDrawn = bIsShown && Shows(State.Shot, EffectDevices::Co2VisibleSeconds(State.Shot));
+		const bool bIsDrawn = bIsShown && EffectDevices::IsShowing(State.Shot, EffectDevices::Co2VisibleSeconds(State.Shot));
 		Draw(*Co2Jets[Jet], DrawnJets[Jet], bIsDrawn, State.Shot, static_cast<float>(State.Shot.DurationSeconds), nullptr, -1.0f, nullptr, -1.0f);
 	}
 
@@ -262,13 +262,13 @@ void UPerihelionEffectsPart::ShowDevices()
 		const EffectDevices::FFlameBurn Burn = EffectDevices::FlameAt(State);
 		const double Height = State.bIsBigFlame ? EffectDevices::FlameUnit.BigFlameHeightMetres : EffectDevices::FlameUnit.HeightMetres;
 		const float Valve = static_cast<float>(FMath::Max(State.Shot.DurationSeconds, EffectDevices::FlameUnit.MinimumBurnSeconds));
-		const bool bIsDrawn = bIsShown && State.bIsArmed && Shows(State.Shot, EffectDevices::FlameVisibleSeconds(State.Shot));
+		const bool bIsDrawn = bIsShown && State.bIsArmed && EffectDevices::IsShowing(State.Shot, EffectDevices::FlameVisibleSeconds(State.Shot));
 		Draw(*FlameUnits[Unit], DrawnFlames[Unit], bIsDrawn, State.Shot, Valve, EffectDevices::SystemParameters::FlameSpeed, static_cast<float>(EffectDevices::FlameSpeedFor(Height)), nullptr, -1.0f);
 
 		UPointLightComponent& Light = *FlameLights[Unit];
 		Shine(Light, bIsShown ? Burn.LuminousFlux : 0.0);
 
-		if (Light.CastShadows != bCastsShadows)
+		if ((Light.CastShadows != 0) != bCastsShadows)
 		{
 			Light.SetCastShadows(bCastsShadows);
 		}
@@ -293,7 +293,7 @@ void UPerihelionEffectsPart::ShowDevices()
 	for (int32 Machine = 0; Machine < SparkMachines.Num() && Machine < SparkMachineCount; ++Machine)
 	{
 		const FSparkMachineState& State = Devices.SparkMachines[Machine];
-		const bool bIsDrawn = bIsShown && Shows(State.Shot, EffectDevices::SparksVisibleSeconds(State.Shot));
+		const bool bIsDrawn = bIsShown && EffectDevices::IsShowing(State.Shot, EffectDevices::SparksVisibleSeconds(State.Shot));
 		const float Speed = bIsDrawn ? static_cast<float>(EffectDevices::LaunchSpeedFor(FMath::Clamp(State.HeightMetres, EffectDevices::SparkMachine.MinimumHeightMetres, EffectDevices::SparkMachine.MaximumHeightMetres))) : -1.0f;
 		Draw(*SparkMachines[Machine], DrawnSparks[Machine], bIsDrawn, State.Shot, static_cast<float>(State.Shot.DurationSeconds), EffectDevices::SystemParameters::LaunchSpeed, Speed, EffectDevices::SystemParameters::GranuleRate,
 			static_cast<float>(EffectDevices::GranuleRate(State)));

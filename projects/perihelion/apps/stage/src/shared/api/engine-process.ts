@@ -1,5 +1,5 @@
-import { type ProcessRun, type ProcessUnfinished, runBoundedProcess, runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Duration, Effect, Function, Match, Option, type PlatformError } from 'effect';
+import { type ProcessLost, type ProcessNotStarted, type ProcessRun, type ProcessUnfinished, runBoundedProcess, runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { Duration, Effect, Function, Match, Option, pipe, PlatformError } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
@@ -86,9 +86,9 @@ const platformReason = ({ reason }: PlatformError.PlatformError) => {
  * reason.
  */
 const unobservedRun = (run: EngineRun) => {
-  return (error: PlatformError.PlatformError) => {
+  return (reason: string) => {
     return EngineRunUnfinished.make({
-      message: `${run.title} could not be run, or its end could not be observed: ${platformReason(error)}.`,
+      message: `${run.title} could not be run, or its end could not be observed: ${reason}.`,
     });
   };
 };
@@ -104,7 +104,7 @@ export const runEngine = Effect.fn('runEngine')(function* (run: EngineRun) {
   const ended = yield* runProcess(engineCommand(run)).pipe(
     Effect.catchTags({
       PlatformError: (error) => {
-        return Effect.fail(unobservedRun(run)(error));
+        return Effect.fail(unobservedRun(run)(platformReason(error)));
       },
       ProcessSignalled: (signalled) => {
         return Effect.fail(signalledRun(run)(signalled));
@@ -116,12 +116,28 @@ export const runEngine = Effect.fn('runEngine')(function* (run: EngineRun) {
 });
 
 /**
+ * The platform's reason a run could not be started or followed to its end, worded as {@link platformReason} words it.
+ * The kit keeps the platform's failure only as the untyped `cause` of `ProcessNotStarted` and `ProcessLost`, so it is
+ * read back through `PlatformError.isPlatformError`; a reason that kept none is told in the kit's own words.
+ */
+const unfinishedReason = ({ cause, message }: ProcessLost | ProcessNotStarted) => {
+  return pipe(
+    Option.fromUndefinedOr(cause),
+    Option.filter(PlatformError.isPlatformError),
+    Option.match({
+      onNone: Function.constant(message),
+      onSome: platformReason,
+    }),
+  );
+};
+
+/**
  * The failure of an engine run that did not run to an exit code within its deadline: `EngineRunSignalled` where a
  * signal ended it, `EngineRunTimedOut` where the deadline passed, `EngineRunUnfinished` where it could not be started
- * or its end could not be observed.
+ * or its end could not be observed, worded as {@link runEngine} words it.
  */
 const unfinishedRun = (run: EngineRun) => {
-  return ({ message, reason }: ProcessUnfinished) => {
+  return ({ reason }: ProcessUnfinished) => {
     return Match.value(reason).pipe(
       Match.tag('ProcessSignalled', signalledRun(run)),
       Match.tag('ProcessTimedOut', ({ after }) => {
@@ -129,10 +145,8 @@ const unfinishedRun = (run: EngineRun) => {
           message: `${run.title} had not finished after ${Duration.format(after)}, and was stopped.`,
         });
       }),
-      Match.tag('ProcessLost', 'ProcessNotStarted', () => {
-        return EngineRunUnfinished.make({
-          message: `${run.title} ${message}.`,
-        });
+      Match.tag('ProcessLost', 'ProcessNotStarted', (unstarted) => {
+        return unobservedRun(run)(unfinishedReason(unstarted));
       }),
       Match.exhaustive,
     );

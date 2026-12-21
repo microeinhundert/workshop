@@ -9,14 +9,15 @@ import { StageView } from '#src/shared/model/stage-view.ts';
 import { ViewCommand } from '#src/shared/model/view-command.ts';
 
 /**
- * An `FLinearColor` as Remote Control writes it, opaque: the stage ignores alpha, so the client writes 1 and reads
- * none.
+ * An `FLinearColor` as Remote Control writes it, opaque, each of red, green and blue bounded on the wire as the colour
+ * bounds it (0 to 1, the bound the stage declares for `R`, `G` and `B`): the stage reads alpha and ignores it, so the
+ * client writes 1 and reads none.
  */
 export const WireColour = Schema.Struct({
   alpha: Schema.Finite,
-  blue: Schema.Finite,
-  green: Schema.Finite,
-  red: Schema.Finite,
+  blue: LightColour.fields.blue,
+  green: LightColour.fields.green,
+  red: LightColour.fields.red,
 }).pipe(
   Schema.encodeKeys({
     alpha: 'A',
@@ -25,7 +26,7 @@ export const WireColour = Schema.Struct({
     red: 'R',
   }),
   Schema.decodeTo(
-    LightColour,
+    Schema.toType(LightColour),
     SchemaTransformation.transform({
       decode: (wire) => {
         return {

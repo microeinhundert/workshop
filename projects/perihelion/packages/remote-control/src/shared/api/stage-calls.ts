@@ -5,34 +5,43 @@ import type { RemoteControlPort, RemoteRequest, RemoteResponse } from '#src/shar
 import { COMMAND_PARAMETER, STAGE_OBJECT_PATH, type StageFunction } from '#src/shared/model/stage-object.ts';
 
 /**
- * The reason Remote Control gives for refusing a request.
+ * The body Remote Control refuses a request with: its reason.
  */
-const decodeRefusal = Schema.decodeUnknownOption(
-  Schema.Struct({
-    errorMessage: Schema.String,
-  }),
-);
+const Refusal = Schema.Struct({
+  errorMessage: Schema.String,
+});
 
 /**
- * The reason in a refusal's body, or a note that it gave none.
+ * The body Remote Control refuses a request with.
  */
-const refusalReason = (body: Option.Option<Schema.Json>) => {
-  return Option.flatMap(body, decodeRefusal).pipe(
-    Option.match({
-      onNone: Function.constant('no reason given'),
-      onSome: (refusal) => {
-        return refusal.errorMessage;
-      },
-    }),
-  );
+type Refusal = typeof Refusal.Type;
+
+/**
+ * Reads a refusal's body.
+ */
+const decodeRefusal = Schema.decodeUnknownOption(Refusal);
+
+/**
+ * A refusal whose body gives no reason.
+ */
+const UNEXPLAINED: Refusal = {
+  errorMessage: 'no reason given',
+};
+
+/**
+ * The refusal in a body, or one that gives no reason.
+ */
+const refusalIn = (body: Option.Option<Schema.Json>) => {
+  return Option.getOrElse(Option.flatMap(body, decodeRefusal), Function.constant(UNEXPLAINED));
 };
 
 /**
  * The field of a command a refusal names, the path from `Command` its reason starts with, as the stage's guard words
- * every refusal of a field (`Command.Fixtures[0].Parameters.Pan is 400, outside -270 to 270.`).
+ * every refusal of a field (`Command.Fixtures[0].Parameters.Pan is 400, outside -270 to 270.`). The stage is to write
+ * the field as a key of its own beside the reason (#2443); until it does, the reason's sentence is the one place.
  */
-const refusedField = (reason: string) => {
-  const field = Array.headNonEmpty(String.split(reason, ' '));
+const refusedField = ({ errorMessage }: Refusal) => {
+  const field = Array.headNonEmpty(String.split(errorMessage, ' '));
 
   if (field === COMMAND_PARAMETER || String.startsWith(field, `${COMMAND_PARAMETER}.`)) {
     return Option.some(field);
@@ -46,9 +55,10 @@ const refusedField = (reason: string) => {
  * `RemoteCallRefused` with the status and Remote Control's reason otherwise.
  */
 const refusalOf = (what: string, status: number, body: Option.Option<Schema.Json>) => {
-  const reason = refusalReason(body);
+  const refusal = refusalIn(body);
+  const reason = refusal.errorMessage;
 
-  return Option.filter(refusedField(reason), () => {
+  return Option.filter(refusedField(refusal), () => {
     return status === 403;
   }).pipe(
     Option.match({

@@ -50,7 +50,7 @@ namespace Perihelion::StatelessEmitters
 		Distribution.ParameterBinding = UserFloat(Name);
 	}
 
-	void Curve(FNiagaraDistributionBase& Distribution, const int32 Channels, const int32 Samples, const TFunctionRef<void(float Age, TArray<float>& Values)> Sample)
+	void Curve(FNiagaraDistributionBase& Distribution, const int32 Channels, const int32 Samples, const TFunctionRef<void(float Age, TArray<float>& Values)>& Sample)
 	{
 		Distribution.Mode = Channels == 1 ? ENiagaraDistributionMode::UniformCurve : ENiagaraDistributionMode::NonUniformCurve;
 		Distribution.LookupValueMode = uint8(ENiagaraDistributionLookupValueMode::ParticlesNormalizedAge);

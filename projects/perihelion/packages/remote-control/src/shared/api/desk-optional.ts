@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Record, Schema, SchemaTransformation } from 'effect';
+import { Option, Record, Schema, SchemaTransformation } from 'effect';
 
 /**
  * The object an optional field is written in, its one key renamed to the field's name on the wire.
@@ -6,29 +6,6 @@ import { Array, Function, Option, pipe, Record, Schema, SchemaTransformation } f
 interface Repeated<Value> {
   readonly value?: Value;
 }
-
-/**
- * Whether the object an optional field is written in holds no key but the field's name, or which other key it holds.
- */
-const onlyKeyRefusal = (name: string) => {
-  return (written: Schema.JsonObject) => {
-    return pipe(
-      Record.keys<string, Schema.Json>(written),
-      Array.findFirst((key) => {
-        return key !== name;
-      }),
-      Option.match({
-        onNone: Function.constTrue,
-        onSome: (key) => {
-          return {
-            issue: `the stage reads only ${name} here, so it would take the field as left out`,
-            path: [key],
-          };
-        },
-      }),
-    );
-  };
-};
 
 /**
  * The object an optional field is written in, its value under the field's name, refused where it holds another key
@@ -48,7 +25,11 @@ const writtenUnder = <Value, Encoded>(name: string, schema: Schema.Codec<Value, 
   );
 
   return Schema.StructWithRest(Schema.Struct(Record.singleton(name, Schema.optionalKey(Schema.toEncoded(schema)))), [Schema.JsonObject])
-    .check(Schema.makeFilter(onlyKeyRefusal(name)))
+    .check(
+      Schema.isPropertyNames(Schema.Literal(name), {
+        message: `the stage reads only ${name} here, so it would take the field as left out`,
+      }),
+    )
     .pipe(
       Schema.decodeTo(
         repeated,

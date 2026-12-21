@@ -25,6 +25,9 @@ namespace Perihelion::PropsLayout
 	/** How far a standing fixture's pivot stands above its base pad's centre: its feet on the pad's top. */
 	inline constexpr double PadDrop = FixtureFootDepth + BasePadThickness / 2.0;
 
+	/** How tall a pyro jet's body is (the props step's `PyroJet` model), which stands on the deck. */
+	inline constexpr double PyroJetHeight = 0.32;
+
 	/** Where the solo view's set stands: 300 m upstage of the stage, behind the LED wall, at the stage's height, where nothing of the hall reaches into its view. */
 	inline const FVector SoloSetOrigin(0.0, 0.0, -300.0);
 

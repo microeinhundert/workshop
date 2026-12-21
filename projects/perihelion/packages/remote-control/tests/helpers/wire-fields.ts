@@ -1,6 +1,6 @@
-import { Array, Function, Match, Option, Predicate, type Schema, SchemaAST } from 'effect';
+import { Array, Function, Match, Option, Predicate, Result, type Schema, SchemaAST, SchemaRepresentation } from 'effect';
 
-import { endAt, type Range, rangeOf } from '#tests/helpers/wire-ranges.ts';
+import { checksRead, endAt, type Range } from '#tests/helpers/wire-ranges.ts';
 
 /**
  * A field of a command as the client writes it, by its path from the function's name, an optional field's repeated
@@ -56,14 +56,34 @@ const unreadableAt = (place: Place, what: string): readonly WireField[] => {
 };
 
 /**
- * The fields of an object, an object whose one field repeats the name it is written under taken as that field (the
- * `TOptional` of Remote Control, whose rest record holds only keys its check refuses). Any other object with an index
- * signature could hold a number under a key the check cannot name, and is named as unreadable.
+ * Whether a check refuses every key of an object but one name, as `Schema.isPropertyNames(Schema.Literal(name))` does,
+ * read from the representation it keeps.
+ */
+const refusesAllBut = (name: string) => {
+  return (check: SchemaAST.Check<unknown>) => {
+    const representation: SchemaRepresentation.CheckRepresentationAnnotation<SchemaAST.AST> | undefined = check.annotations?.representation;
+
+    return (
+      representation?.id === SchemaRepresentation.isPropertyNamesReviver.id &&
+      Array.some(representation.schemas ?? [], (keys) => {
+        return SchemaAST.isLiteral(keys) && keys.literal === name;
+      })
+    );
+  };
+};
+
+/**
+ * The fields of an object, an object of one field that repeats the name it is written under, and that a check keeps to
+ * that one key, taken as that field (the `TOptional` of Remote Control, whose rest record holds only keys its check
+ * refuses). Any other object with an index signature could hold a number under a key the check cannot name, and is
+ * named as unreadable.
  */
 const objectFields = (ast: SchemaAST.Objects, place: Place, fieldsAt: Walk): readonly WireField[] => {
+  const keptToOneKey = ast.propertySignatures.length === 1 && Array.some(ast.checks ?? [], refusesAllBut(place.name));
+
   const repeated = Array.findFirst(ast.propertySignatures, (property) => {
-    return ast.propertySignatures.length === 1 && property.name === place.name;
-  });
+    return property.name === place.name;
+  }).pipe(Option.filter(Function.constant(keptToOneKey)));
 
   return Option.match(repeated, {
     onNone: () => {
@@ -129,39 +149,52 @@ const literalField = (ast: SchemaAST.Literal, place: Place): readonly WireField[
 };
 
 /**
- * A number as a field, with the range its checks bound it within.
+ * A number as a field, with the range its checks bound it within, and each of its checks the check cannot read.
  */
 const numberField = (ast: SchemaAST.Number, place: Place): readonly WireField[] => {
+  const { range, unread } = checksRead(ast.checks ?? []);
+
   return [
     {
       kind: 'number',
       path: place.path,
-      range: rangeOf(ast.checks ?? []),
+      range,
     },
+    ...Array.flatMap(unread, (what) => {
+      return unreadableAt(place, what);
+    }),
   ];
 };
 
 /**
- * The fields of a union: one of a set of names where every member is a literal, otherwise each member's fields.
+ * The fields of a union: its names as one set of names, and every other member's fields (a number literal the one
+ * value it takes).
  */
 const unionFields = (ast: SchemaAST.Union, place: Place, fieldsAt: Walk): readonly WireField[] => {
-  const literals = Array.filter(ast.types, SchemaAST.isLiteral);
+  const [names, others] = Array.partition(ast.types, (member) => {
+    if (SchemaAST.isLiteral(member) && Predicate.isString(member.literal)) {
+      return Result.succeed(member.literal);
+    }
 
-  if (literals.length === ast.types.length) {
-    return [
-      {
-        kind: 'literals',
-        literals: Array.map(literals, ({ literal }) => {
-          return String(literal);
-        }),
-        path: place.path,
-      },
-    ];
-  }
-
-  return Array.flatMap(ast.types, (member) => {
-    return fieldsAt(member, place);
+    return Result.fail(member);
   });
+
+  const named: readonly WireField[] = Array.isReadonlyArrayNonEmpty(names)
+    ? [
+        {
+          kind: 'literals',
+          literals: names,
+          path: place.path,
+        },
+      ]
+    : [];
+
+  return [
+    ...named,
+    ...Array.flatMap(others, (member) => {
+      return fieldsAt(member, place);
+    }),
+  ];
 };
 
 /**

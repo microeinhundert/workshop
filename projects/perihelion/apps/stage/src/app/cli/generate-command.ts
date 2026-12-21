@@ -1,22 +1,23 @@
 import { Effect, type Option, Schema } from 'effect';
-import { Command, Flag } from 'effect/cli';
+import { Command, Flag, Primitive } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { contentDigests } from '#src/shared/api/content-digests.ts';
-import { runEngine } from '#src/shared/api/engine-process.ts';
-import { readEngineResult } from '#src/shared/api/engine-result.ts';
+import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { requireSameContent, requireSavedContent } from '#src/shared/model/content-digests.ts';
-import { requireCleanRun } from '#src/shared/model/engine-result.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { generateRun } from '#src/shared/model/engine-runs.ts';
 
 /**
  * Steps of the Generator by name, joined by commas (`Materials,Map`): the names are registered in C++, so the command
  * line checks only their form.
  */
-const GeneratorSteps = Schema.String.check(Schema.isPattern(/^[A-Za-z]\w*(?:,[A-Za-z]\w*)*$/u));
+const GeneratorSteps = Schema.String.check(
+  Schema.isPattern(/^[A-Za-z]\w*(?:,[A-Za-z]\w*)*$/u, {
+    expected: 'step names joined by commas, such as Materials,Map',
+  }),
+);
 
 /**
  * The flags of `generate`.
@@ -25,18 +26,6 @@ interface GenerateFlags {
   readonly only: Option.Option<string>;
   readonly twice: boolean;
 }
-
-/**
- * Runs a run of the Generator headless and passes on the result file it wrote into the log folder, since a run that
- * exits with 0 may still have failed: fails with `EngineRunUnclean` where the engine does not call the run ok or it
- * logged an error.
- */
-const generateOnce = Effect.fn('generateOnce')(function* (run: EngineRun, logs: string) {
-  const pid = yield* runEngine(run);
-  const result = yield* readEngineResult(logs, pid);
-
-  yield* Effect.fromResult(requireCleanRun(run.title, result));
-});
 
 /**
  * The digests of what the first run of the Generator saved into `Content/`, to set beside a second run's: fails with
@@ -58,7 +47,7 @@ const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags
   const { engine, stage } = yield* builtStage;
   const run = generateRun(engine, stage, only);
 
-  yield* generateOnce(run, stage.editorLogs);
+  yield* runEngineCleanly(run, stage.editorLogs);
 
   if (!twice) {
     return;
@@ -66,7 +55,7 @@ const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags
 
   const first = yield* savedContent(stage.content);
 
-  yield* generateOnce(run, stage.editorLogs);
+  yield* runEngineCleanly(run, stage.editorLogs);
 
   const second = yield* contentDigests(stage.content);
 
@@ -79,7 +68,7 @@ const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags
 export const generateCommand = Command.make(
   'generate',
   {
-    only: schemaFlag(Flag.String, 'only', GeneratorSteps).pipe(
+    only: schemaFlag(Primitive.String, 'only', GeneratorSteps).pipe(
       Flag.optional,
       Flag.withMetavar('Step,Step'),
       Flag.withDescription('Run only these steps of the Generator, by name and joined by commas: ShowCollection, Textures, Materials, Meshes, Crowd, Map or a step a package registers'),

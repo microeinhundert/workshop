@@ -1,14 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { PROCESS_GRACE, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { forkUntilSleeping, HANGING, printing, type ProcessAnswer, signalled, temporaryDirectory } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Array, Duration, Effect, Fiber, Function, Option, Ref, String, Tuple } from 'effect';
-import { CliError } from 'effect/cli';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { ClangTidyFailed } from '#src/shared/model/lint-failures.ts';
+import { ClangTidyFailed, ClangTidyTimedOut, ClangTidyUnusable } from '#src/shared/model/lint-failures.ts';
 import { brewNaming, homebrewAnswers, homebrewWithLlvm, lineOf, linesOf, located, lostWhere, PINNED_LLVM, unstartableWhere } from '#tests/helpers/homebrew-fixtures.ts';
 import { OLDER_VERSION, PINNED_MAJOR } from '#tests/helpers/lint-fixtures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
@@ -78,7 +78,31 @@ const NULLPTR_FIX = Option.some(['modernize-use-nullptr']);
 /**
  * What the failure of a run that applied fixes says where it may have stopped part way through writing the file.
  */
-const PARTLY_FIXED = 'review it with `git diff`';
+const PARTLY_FIXED = ` It was applying fixes, so ${CUES_IN_PROJECT} may be partly fixed: review it with \`git diff\` before \`npm run fmt:source\` lays it out.`;
+
+/**
+ * How a failure says the unit was not finished.
+ */
+const NOT_FINISHED = `clang-tidy did not finish ${CUES_IN_PROJECT}`;
+
+/**
+ * How a failure says to install the clang-tidy of the pinned LLVM.
+ */
+const INSTALL = `install it with \`brew install llvm\` (\`brew install llvm@${PINNED_MAJOR}\` once Homebrew's llvm has moved past LLVM ${PINNED_MAJOR}).`;
+
+/**
+ * The last 20 lines of {@link CRASH_REPORT}, which a failure quotes.
+ */
+const CRASH_TAIL = Array.join(
+  [
+    ...Array.makeBy(18, (line) => {
+      return `#${18 - line} clang::Frame${line + 12}`;
+    }),
+    '#1 clang::Sema::ActOnFinishFunctionBody',
+    '#0 llvm::sys::PrintStackTrace',
+  ],
+  '\n',
+);
 
 /**
  * Runs an effect with its spawner wrapped to record, for each command, its line and the grace it gets to end once
@@ -164,9 +188,12 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
       const { result } = yield* withScriptedProcesses(located([root]), homebrewAnswers(brewNaming(root), printing(PINNED_LLVM)));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'ClangTidyUnusable');
-      assert.include(failure[CliError.userMessage], '`brew install llvm`');
-      assert.include(failure[CliError.userMessage], `LLVM ${PINNED_MAJOR}`);
+      deepStrictEqual(
+        failure,
+        ClangTidyUnusable.make({
+          message: `clang-tidy of LLVM ${PINNED_MAJOR}, the LLVM of the pinned clang-format, is not installed: ${INSTALL}`,
+        }),
+      );
     });
   });
 
@@ -176,10 +203,12 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
       const { result } = yield* withScriptedProcesses(located([]), homebrewAnswers(brewNaming(root), printing(OLDER_LLVM)));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'ClangTidyUnusable');
-      assert.include(failure[CliError.userMessage], OLDER_VERSION);
-      assert.include(failure[CliError.userMessage], `LLVM ${PINNED_MAJOR}`);
-      assert.include(failure[CliError.userMessage], '`brew install llvm`');
+      deepStrictEqual(
+        failure,
+        ClangTidyUnusable.make({
+          message: `${root}/opt/llvm/bin/clang-tidy is LLVM ${OLDER_VERSION}, and the lint needs LLVM ${PINNED_MAJOR}, the LLVM of the pinned clang-format: ${INSTALL}`,
+        }),
+      );
     });
   });
 
@@ -232,14 +261,14 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.instanceOf(failure, ClangTidyFailed);
-      assert.strictEqual(failure.file, CUES);
-      assert.include(failure[CliError.userMessage], `did not finish ${CUES_IN_PROJECT}`);
-      assert.notInclude(failure[CliError.userMessage], CUES);
-      assert.include(failure[CliError.userMessage], 'SIGSEGV');
-      assert.include(failure[CliError.userMessage], '#1 clang::Sema::ActOnFinishFunctionBody');
-      assert.notInclude(failure[CliError.userMessage], 'Stack dump:');
-      assert.notInclude(failure[CliError.userMessage], PARTLY_FIXED);
+      deepStrictEqual(
+        failure,
+        ClangTidyFailed.make({
+          file: CUES,
+          message: `${NOT_FINISHED}: it was ended by SIGSEGV.`,
+          output: CRASH_TAIL,
+        }),
+      );
     });
   });
 
@@ -248,10 +277,14 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
       const { result } = yield* ranOnce(NULLPTR_FIX, printing(''), unstartableWhere(String.endsWith(CUES)));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'ClangTidyFailed');
-      assert.include(failure[CliError.userMessage], `did not finish ${CUES_IN_PROJECT}`);
-      assert.include(failure[CliError.userMessage], 'NotFound');
-      assert.notInclude(failure[CliError.userMessage], PARTLY_FIXED);
+      deepStrictEqual(
+        failure,
+        ClangTidyFailed.make({
+          file: CUES,
+          message: `${NOT_FINISHED}: it could not be run: NotFound: ChildProcess.spawn.`,
+          output: '',
+        }),
+      );
     });
   });
 
@@ -259,10 +292,13 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
     return Effect.gen(function* () {
       const failure = yield* timedOutOnce(Option.none());
 
-      assert.strictEqual(failure._tag, 'ClangTidyTimedOut');
-      assert.include(failure[CliError.userMessage], `did not finish ${CUES_IN_PROJECT}`);
-      assert.include(failure[CliError.userMessage], `The lint stops a translation unit after ${Duration.format(TIDY_DEADLINE)}.`);
-      assert.notInclude(failure[CliError.userMessage], PARTLY_FIXED);
+      deepStrictEqual(
+        failure,
+        ClangTidyTimedOut.make({
+          file: CUES,
+          message: `${NOT_FINISHED}: it had not finished after ${Duration.format(TIDY_DEADLINE)}. The lint stops a translation unit after ${Duration.format(TIDY_DEADLINE)}.`,
+        }),
+      );
     });
   });
 
@@ -273,16 +309,22 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
       const timedOut = yield* timedOutOnce(NULLPTR_FIX);
       const failures = [yield* Effect.flip(Effect.fromResult(signalledRun)), yield* Effect.flip(Effect.fromResult(lostRun)), timedOut];
 
-      assert.deepStrictEqual(
-        Array.map(failures, (failure) => {
-          return [failure._tag, String.includes(failure.message, `so ${CUES_IN_PROJECT} may be partly fixed`), String.includes(failure.message, PARTLY_FIXED), String.includes(failure.message, '`npm run fmt:source`')];
+      deepStrictEqual(failures, [
+        ClangTidyFailed.make({
+          file: CUES,
+          message: `${NOT_FINISHED}: it was ended by SIGKILL.${PARTLY_FIXED}`,
+          output: '',
         }),
-        [
-          ['ClangTidyFailed', true, true, true],
-          ['ClangTidyFailed', true, true, true],
-          ['ClangTidyTimedOut', true, true, true],
-        ],
-      );
+        ClangTidyFailed.make({
+          file: CUES,
+          message: `${NOT_FINISHED}: it was lost: Unknown: ChildProcess.exitCode: the child was lost.${PARTLY_FIXED}`,
+          output: '',
+        }),
+        ClangTidyTimedOut.make({
+          file: CUES,
+          message: `${NOT_FINISHED}: it had not finished after ${Duration.format(TIDY_DEADLINE)}. The lint stops a translation unit after ${Duration.format(TIDY_DEADLINE)}.${PARTLY_FIXED}`,
+        }),
+      ]);
     });
   });
 

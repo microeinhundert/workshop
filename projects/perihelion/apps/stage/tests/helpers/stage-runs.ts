@@ -20,7 +20,7 @@ const runStageCommand = runsOf(stageCommand);
  */
 const NO_REFERENCE_BROWSER = ReferenceBrowser.of({
   open: () => {
-    return Effect.die('a stage command test opened a reference page');
+    return Effect.die(new Error('a stage command test opened a reference page'));
   },
 });
 
@@ -28,7 +28,7 @@ const NO_REFERENCE_BROWSER = ReferenceBrowser.of({
  * A clang-tidy for the commands that lint nothing: looking for it is a defect of the test.
  */
 const NO_CLANG_TIDY = ClangTidy.of({
-  find: Effect.die('a stage command test looked for clang-tidy'),
+  find: Effect.die(new Error('a stage command test looked for clang-tidy')),
 });
 
 /**

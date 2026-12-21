@@ -222,7 +222,7 @@ namespace Perihelion::EffectSystems
 			Paint(Body, [](const float Age) {
 				const double Kelvin = FMath::Lerp(FlameUnit.SootKelvin, FlameUnit.TipKelvin, Smooth(0.35f, 1.0f, Age));
 				const double Soot = FMath::Lerp(0.15, 1.0, Smooth(0.0f, 0.12f, Age));
-				const double Nits = FlameUnit.Emissivity * BlackBodyLuminance(Kelvin) * Soot / SpritesThroughFlame;
+				const double Nits = FlameEmissivity(FlameUnit.HeightMetres) * BlackBodyLuminance(Kelvin) * Soot / SpritesThroughFlame;
 				FLinearColor Color = BlackBodyColor(Kelvin) * static_cast<float>(Nits);
 				Color.A = 1.0f - Smooth(0.3f, 1.0f, Age);
 				return Color;

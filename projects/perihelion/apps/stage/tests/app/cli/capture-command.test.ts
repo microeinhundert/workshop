@@ -1,10 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Path, Predicate } from 'effect';
+import { Array, Effect, FileSystem, Path, Predicate, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { builtStageRoot, engineRoot, inStage, passingTools, withCaptureFiles, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
+import { CameraUnplaced, CaptureIncomplete } from '#src/shared/model/stage-failures.ts';
+import { withCapture } from '#tests/helpers/agent-runs.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
+import { builtStageRoot, engineRoot, inStage, passingTools, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 import { lastLine, refusalsOf, runStage, stage } from '#tests/helpers/stage-runs.ts';
 
 // A test console per case, so each reads only what its own run printed.
@@ -14,9 +18,9 @@ layer(NodeServices.layer, {
   it.effect('capture captures a frame and its frame times, and prints where they are', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
-      const { lines, project } = yield* runStage(['capture', '--name', 'crane', '--perf', '20'], withCaptureFiles());
+      const { lines, project } = yield* runStage(['capture', '--name', 'crane', '--perf', '20'], withCapture());
 
-      assert.include(lastLine(lines), '-AgentCapture=crane -AgentPerf=20 -AgentCaptureExit');
+      assert.include(lastLine(lines), '-AgentCapture=crane -AgentCaptureFrames=30 -AgentPerf=20 -AgentCaptureExit');
 
       const printed = yield* TestConsole.logLines;
 
@@ -27,9 +31,9 @@ layer(NodeServices.layer, {
   it.effect('capture prints only the frame where no frame times are asked', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
-      const { lines, project } = yield* runStage(['capture'], withCaptureFiles());
+      const { lines, project } = yield* runStage(['capture'], withCapture());
 
-      assert.include(lastLine(lines), '-AgentCapture=front -AgentCaptureExit');
+      assert.include(lastLine(lines), '-AgentCapture=front -AgentCaptureFrames=30 -AgentCaptureExit');
 
       const printed = yield* TestConsole.logLines;
 
@@ -37,9 +41,27 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('capture lets the frame settle for the frames asked, 30 where none are given', () => {
+    return Effect.gen(function* () {
+      const { lines } = yield* runStage(['capture', '--frames', '240'], withCapture());
+
+      assert.include(lastLine(lines), '-AgentCapture=front -AgentCaptureFrames=240 -AgentCaptureExit');
+    });
+  });
+
+  it.effect('capture refuses to settle for no frames, before anything runs', () => {
+    return Effect.gen(function* () {
+      const { lines, result } = yield* runStage(['capture', '--frames', '0']);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --frames: "0". Expected 1 or more']);
+      assert.deepStrictEqual(lines, []);
+    });
+  });
+
   it.effect('capture places the stage at a View and a held moment at a screen percentage', () => {
     return Effect.gen(function* () {
-      const { lines } = yield* runStage(['capture', '--view', 'front-row', '--time', '16.25', '--screen-percentage', '50'], withCaptureFiles());
+      const { lines } = yield* runStage(['capture', '--view', 'front-row', '--time', '16.25', '--screen-percentage', '50'], withCapture());
 
       assert.include(lastLine(lines), '-PerihelionView=FrontRow -PerihelionTime=16.25 -PerihelionPaused -ini:Engine:[ConsoleVariables]:r.ScreenPercentage=50 -AgentMode');
     });
@@ -47,7 +69,7 @@ layer(NodeServices.layer, {
 
   it.effect('capture lets the Score play on from the moment with --playing', () => {
     return Effect.gen(function* () {
-      const { lines } = yield* runStage(['capture', '--time', '46.25', '--playing'], withCaptureFiles());
+      const { lines } = yield* runStage(['capture', '--time', '46.25', '--playing'], withCapture());
 
       assert.include(lastLine(lines), '-PerihelionTime=46.25 -AgentMode');
     });
@@ -55,8 +77,8 @@ layer(NodeServices.layer, {
 
   it.effect('capture places the camera by hand for a close-up, at a point of the stage plan looking at a target (a negative one after =), with a 50 mm lens unless told', () => {
     return Effect.gen(function* () {
-      const close = yield* runStage(['capture', '--camera', '7.6,2.1,2.8', '--target=-1,1.5,0.25', '--focal-length', '85'], withCaptureFiles());
-      const unnamedLens = yield* runStage(['capture', '--camera', '0,2,10', '--target', '0,1.5,0'], withCaptureFiles());
+      const close = yield* runStage(['capture', '--camera', '7.6,2.1,2.8', '--target=-1,1.5,0.25', '--focal-length', '85'], withCapture());
+      const unnamedLens = yield* runStage(['capture', '--camera', '0,2,10', '--target', '0,1.5,0'], withCapture());
 
       assert.include(lastLine(close.lines), '-PerihelionCamera=7.6,2.1,2.8 -PerihelionTarget=-1,1.5,0.25 -PerihelionFocalLength=85 -AgentMode');
       assert.include(lastLine(unnamedLens.lines), '-PerihelionCamera=0,2,10 -PerihelionTarget=0,1.5,0 -PerihelionFocalLength=50 -AgentMode');
@@ -79,12 +101,13 @@ layer(NodeServices.layer, {
         },
       );
 
-      assert.deepStrictEqual(
-        Array.map(failures, ({ _tag }) => {
-          return _tag;
+      const unplaced = asPrinted(
+        CameraUnplaced.make({
+          message: 'A camera placed by hand needs both --camera, where it stands, and --target, what it looks at.',
         }),
-        ['CameraUnplaced', 'CameraUnplaced', 'CameraUnplaced'],
       );
+
+      deepStrictEqual(failures, [unplaced, unplaced, unplaced]);
       assert.deepStrictEqual([...cameraOnly.lines, ...targetOnly.lines, ...lensOnly.lines], []);
     });
   });
@@ -118,7 +141,13 @@ layer(NodeServices.layer, {
       const { lines, result } = yield* runStage(['capture', '--camera', '-7.6,2.1,2.8', '--target', '0,1.5,0']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.match(Array.join(refusalsOf(failure), '\n'), /^InvalidValue: .*--camera/u);
+      // The parser reads each character after the minus as a short flag of its own.
+      assert.deepStrictEqual(refusalsOf(failure), [
+        'InvalidValue: Missing value for flag --camera. Expected: X,Y,Z',
+        ...Array.map(String.split('7.6,2.1,2.8', ''), (character) => {
+          return `UnrecognizedOption: Unrecognized flag: -${character} in command stage capture`;
+        }),
+      ]);
       assert.deepStrictEqual(lines, []);
     });
   });
@@ -130,19 +159,33 @@ layer(NodeServices.layer, {
       const pointFailure = yield* Effect.flip(Effect.fromResult(point.result));
       const lensFailure = yield* Effect.flip(Effect.fromResult(lens.result));
 
-      assert.match(Array.join(refusalsOf(pointFailure), '\n'), /^InvalidValue: .*--camera/u);
-      assert.match(Array.join(refusalsOf(lensFailure), '\n'), /^InvalidValue: .*--focal-length/u);
+      assert.deepStrictEqual(
+        [...refusalsOf(pointFailure), ...refusalsOf(lensFailure)],
+        ['InvalidValue: Invalid value for flag --camera: "0,2". Expected across,up,toward in metres, such as -7.6,2.1,2.8', 'InvalidValue: Invalid value for flag --focal-length: "2000". Expected 4 to 1000'],
+      );
       assert.deepStrictEqual([...point.lines, ...lens.lines], []);
     });
   });
 
   it.effect('capture fails with CaptureIncomplete, naming each file the engine did not write, though it exited 0', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(['capture', '--perf', '20'], withCaptureFiles(['.png']));
+      const { project, result } = yield* runStage(
+        ['capture', '--perf', '20'],
+        withCapture({
+          endings: ['.png'],
+        }),
+      );
+
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'CaptureIncomplete');
-      assert.match(failure.message, /front\.json, front\.perf\.json$/u);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          CaptureIncomplete.make({
+            message: `The capture ended without writing every file into ${project}/Saved/Agent; missing: front.json, front.perf.json`,
+          }),
+        ),
+      );
     });
   });
 
@@ -170,6 +213,9 @@ layer(NodeServices.layer, {
 
       const run = yield* withScriptedProcesses(
         stage(['capture']).pipe(
+          withCapture({
+            endings: [],
+          }),
           inStage(project),
           withEnvironment({
             UNREAL_ENGINE_ROOT: engine,
@@ -180,8 +226,14 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(run.result));
 
-      assert.strictEqual(failure._tag, 'CaptureIncomplete');
-      assert.match(failure.message, /front\.png, front\.json$/u);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          CaptureIncomplete.make({
+            message: `The capture ended without writing every file into ${project}/Saved/Agent; missing: front.png, front.json`,
+          }),
+        ),
+      );
     });
   });
 
@@ -190,10 +242,7 @@ layer(NodeServices.layer, {
       const { lines, result } = yield* runStage(['capture', '--name', '../front']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      const refusals = refusalsOf(failure);
-
-      assert.lengthOf(refusals, 1);
-      assert.match(Array.join(refusals, '\n'), /^InvalidValue: .*A capture name holds only letters, digits, _, \. and -/u);
+      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --name: "../front". Expected a name of letters, digits, _, . and - alone']);
       assert.deepStrictEqual(lines, []);
     });
   });

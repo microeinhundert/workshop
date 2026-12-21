@@ -9,6 +9,7 @@
 #include "PerihelionStage.h"
 #include "PropsLayout.h"
 #include "Score.h"
+#include "Stage/Desk.h"
 #include "Stage/Mirrors.h"
 #include "StagePart.h"
 #include "StageSpace.h"
@@ -122,13 +123,35 @@ void FEffectsSpec::Define()
 			TestEqual(TEXT("never fired"), EffectDevices::FlameAt(FFlameUnitState{.bIsArmed = true}).LuminousFlux, 0.0);
 		});
 
-		It(TEXT("throws the light of its glowing column: pi times its luminance times its surface"), [this, Unit]() {
-			const EffectDevices::FFlameUnitPersonality& Personality = EffectDevices::FlameUnit;
-			const double Luminance = Personality.Emissivity * EffectDevices::BlackBodyLuminance(Personality.SootKelvin);
-			const double Surface = UE_DOUBLE_PI * Personality.DiameterMetres * Personality.HeightMetres;
+		It(TEXT("burns about 27 g of propane a second for its 4 m flame, so a 5 kg bottle fires the thousand short shots its maker counts"), [this]() {
+			const double Grams = EffectDevices::FuelGramsPerSecond(EffectDevices::FlameUnit.HeightMetres);
 
-			TestEqual(TEXT("flux at full height, lm"), EffectDevices::FlameAt(Unit(0.4, 0.55)).LuminousFlux, UE_DOUBLE_PI * Luminance * Surface, UE_DOUBLE_PI * Luminance * Surface * 0.01);
-			TestTrue(TEXT("a column of fire outshines a 50,000 lm moving head several times"), EffectDevices::FlameAt(Unit(0.4, 0.55)).LuminousFlux > 150000.0);
+			TestEqual(TEXT("propane, g/s"), Grams, 26.6, 1.0);
+			TestTrue(FString::Printf(TEXT("shots of .2 s from a 5 kg bottle: %.0f"), 5000.0 / (0.2 * Grams)), 5000.0 / (0.2 * Grams) > 900.0);
+			TestTrue(TEXT("the big flame burns more"), EffectDevices::FuelGramsPerSecond(EffectDevices::FlameUnit.BigFlameHeightMetres) > 2.5 * Grams);
+		});
+
+		It(TEXT("throws as light only what a quarter of its heat radiates at the soot's temperature: about 79,000 lm, the output of one and a half flagship heads"), [this, Unit]() {
+			const EffectDevices::FFlameUnitPersonality& Personality = EffectDevices::FlameUnit;
+			const double Kelvin = Personality.SootKelvin;
+			const double Efficacy = UE_DOUBLE_PI * EffectDevices::BlackBodyLuminance(Kelvin) / (5.670374e-8 * FMath::Pow(Kelvin, 4.0));
+			const double Heat = EffectDevices::FuelGramsPerSecond(Personality.HeightMetres) * 46.35e3;
+			const double Flux = EffectDevices::FlameAt(Unit(0.4, 0.55)).LuminousFlux;
+
+			TestEqual(TEXT("flux at full height, lm"), Flux, Personality.RadiantFraction * Heat * Efficacy, Personality.RadiantFraction * Heat * Efficacy * 0.01);
+			TestTrue(FString::Printf(TEXT("flux %.0f lm, between 50,000 and 120,000"), Flux), Flux > 50000.0 && Flux < 120000.0);
+			TestTrue(TEXT("it radiates less than the heat it releases"), Flux / Efficacy < Heat);
+			TestTrue(TEXT("the big flame throws more"), EffectDevices::FlameAt(Unit(0.4, 0.55, true)).LuminousFlux > 2.5 * Flux);
+		});
+
+		It(TEXT("glows over its column as brightly as its light says: pi times its luminance times its surface is its flux"), [this, Unit]() {
+			const EffectDevices::FFlameUnitPersonality& Personality = EffectDevices::FlameUnit;
+			const double Luminance = EffectDevices::FlameEmissivity(Personality.HeightMetres) * EffectDevices::BlackBodyLuminance(Personality.SootKelvin);
+			const double Surface = UE_DOUBLE_PI * Personality.DiameterMetres * Personality.HeightMetres;
+			const double Flux = EffectDevices::FlameAt(Unit(0.4, 0.55)).LuminousFlux;
+
+			TestEqual(TEXT("flux from the column's luminance, lm"), UE_DOUBLE_PI * Luminance * Surface, Flux, Flux * 0.01);
+			TestTrue(FString::Printf(TEXT("its mean luminance %.0f nits is tens of times a white surface at the show's exposure (77 nits)"), Luminance), Luminance > 1000.0 && Luminance < 10000.0);
 		});
 
 		It(TEXT("sends its gas up at the speed that makes the flame stand at its height"), [this]() {
@@ -243,6 +266,136 @@ void FEffectsSpec::Define()
 				TestTrue(TEXT("a flame unit burns as the desk fired it"), Unit.bIsArmed && Unit.Shot.bHasFired);
 				TestEqual(TEXT("its shot's age, s"), Unit.Shot.SinceFiredSeconds, 0.2, 1e-6);
 			}
+		});
+	});
+
+	Describe(TEXT("The devices' clock"), [this]() {
+		// The score fires the flames at 7.5 s; at 7.6 s they are rising.
+		const auto HeldAt = [](FDesk& Desk, const double Seconds, const bool bIsPlaying) {
+			FPerihelionTransport Transport;
+			Transport.Seconds = Seconds;
+			Transport.bIsPlaying = bIsPlaying;
+			Desk.SetTransport(Transport);
+		};
+
+		const auto FlameShot = [](const FDesk& Desk) {
+			return Desk.Frame().Show.Effects.Devices.FlameUnits[0].Shot;
+		};
+
+		const auto Run = [](FDesk& Desk, const int32 Frames) {
+			for (int32 Frame = 0; Frame < Frames; ++Frame)
+			{
+				Desk.Advance(1.0 / 60.0);
+			}
+		};
+
+		It(TEXT("burns a flame fired before a desk's hold on through it, with a new frame each moment, until every device is out"), [this, HeldAt, FlameShot, Run]() {
+			FDesk Desk;
+			HeldAt(Desk, 7.6, false);
+			const FDeviceShot Before = FlameShot(Desk);
+			if (!TestTrue(TEXT("the flames fired before 7.6 s"), Before.bHasFired && Before.SinceFiredSeconds >= 0.0))
+			{
+				return;
+			}
+
+			TestTrue(TEXT("a device shows at 7.6 s"), EffectDevices::IsAnyShowing(Desk.Frame().Show.Effects.Devices));
+
+			int32 Unchanged = 0;
+			for (int32 Frame = 0; Frame < 30; ++Frame)
+			{
+				const uint64 Revision = Desk.Revision();
+				Desk.Advance(1.0 / 60.0);
+				Unchanged += Desk.Revision() == Revision ? 1 : 0;
+			}
+
+			TestNearlyEqual(TEXT("the flame's age ran on with the world's time, s"), FlameShot(Desk).SinceFiredSeconds - Before.SinceFiredSeconds, 0.5, 1e-9);
+			TestEqual(TEXT("frames of the hold the desk showed nothing new in"), Unchanged, 0);
+			TestEqual(TEXT("the transport held"), Desk.Seconds(), 7.6);
+
+			Run(Desk, 20 * 60);
+			TestFalse(TEXT("a device still shows 20 s into the hold"), EffectDevices::IsAnyShowing(Desk.Frame().Show.Effects.Devices));
+		});
+
+		It(TEXT("stands a fired flame still under a capture's hold, however long the world runs"), [this, HeldAt, FlameShot, Run]() {
+			FDesk Desk;
+			HeldAt(Desk, 7.6, false);
+			Desk.Freeze();
+			const double Before = FlameShot(Desk).SinceFiredSeconds;
+
+			Run(Desk, 60);
+			TestEqual(TEXT("the flame's age, s"), FlameShot(Desk).SinceFiredSeconds, Before);
+		});
+
+		It(TEXT("fires what the desk cues in its hold from that moment, while the shots it fired before burn on"), [this, HeldAt, FlameShot, Run]() {
+			// At 20 s the score fires nothing; the desk, holding there, fires the flames and a quarter of a second later the sparks.
+			FDesk Desk;
+			HeldAt(Desk, 20.0, false);
+			FPerihelionShowParameters Show;
+			Show.Effects.Flames.StartSeconds = 20.0;
+			Show.Effects.Flames.DurationSeconds = 1.0;
+			Desk.SetShow(Show);
+			Run(Desk, 15);
+
+			Show.Effects.Sparks.StartSeconds = 20.0;
+			Show.Effects.Sparks.DurationSeconds = 0.5;
+			Desk.SetShow(Show);
+			Run(Desk, 15);
+
+			TestNearlyEqual(TEXT("the flames' age, s"), FlameShot(Desk).SinceFiredSeconds, 0.5, 1e-9);
+			TestNearlyEqual(TEXT("the sparks' age, s"), Desk.Frame().Show.Effects.Devices.SparkMachines[0].Shot.SinceFiredSeconds, 0.25, 1e-9);
+		});
+
+		It(TEXT("records each device's firings since the show's start, the same for a captured moment whatever route led there"), [this, HeldAt, Run]() {
+			// Straight to 7.6 s; played from 5 s, jumped to 7.6 s and held 2 s; and by way of 30 s, held a second.
+			FDesk Straight;
+			HeldAt(Straight, 7.6, false);
+
+			FDesk Played;
+			HeldAt(Played, 5.0, true);
+			Run(Played, 90);
+			HeldAt(Played, 7.6, false);
+			Run(Played, 120);
+
+			FDesk Detoured;
+			HeldAt(Detoured, 30.0, false);
+			HeldAt(Detoured, 7.6, false);
+			Run(Detoured, 60);
+
+			// The flames fired at 0 s and at 7.5 s: by 7.6 s their valves stood open for the first shot and a tenth of a second of the second.
+			const FDeviceShot First = Score::FrameAt(7.4, false).Show.Effects.Devices.FlameUnits[0].Shot;
+			const FShowFrame Shown = Straight.Frame();
+			const int32 FirstUnit = JetCount;
+			TestTrue(TEXT("the flames fired before 7.5 s"), First.bHasFired);
+			TestNearlyEqual(
+				TEXT("the first flame unit's valve time since the show's start, s"), EffectDevices::OnSeconds(Straight.DeviceFirings()[FirstUnit], Shown.Show.Effects.Devices.FlameUnits[0].Shot, Shown.DeviceSeconds), First.DurationSeconds + 0.1, 1e-9);
+
+			for (FDesk* const Desk : {&Straight, &Played, &Detoured})
+			{
+				Desk->Freeze();
+			}
+
+			for (int32 Shot = 0; Shot < EffectDevices::ShotCount; ++Shot)
+			{
+				for (const FDesk* const Other : {&Played, &Detoured})
+				{
+					const EffectDevices::FDeviceFirings& Record = Other->DeviceFirings()[Shot];
+					TestEqual(FString::Printf(TEXT("shot %d's latest firing, on the devices' clock"), Shot), Record.LatestFiredAt, Straight.DeviceFirings()[Shot].LatestFiredAt);
+					TestEqual(FString::Printf(TEXT("shot %d's earlier valve time, s"), Shot), Record.EarlierOnSeconds, Straight.DeviceFirings()[Shot].EarlierOnSeconds);
+				}
+			}
+		});
+
+		It(TEXT("ages a shot with the show while it plays, at the show's rate, as the score fired it"), [this, FlameShot, Run]() {
+			FDesk Desk;
+			FPerihelionTransport Transport;
+			Transport.Seconds = 7.55;
+			Transport.bIsPlaying = true;
+			Transport.Rate = 0.5;
+			Desk.SetTransport(Transport);
+			Run(Desk, 15);
+
+			const double Scored = Score::FrameAt(Desk.Seconds(), false).Show.Effects.Devices.FlameUnits[0].Shot.SinceFiredSeconds;
+			TestNearlyEqual(TEXT("the flame's age against the score's at the moment, s"), FlameShot(Desk).SinceFiredSeconds, Scored, 1e-9);
 		});
 	});
 

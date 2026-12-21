@@ -5,7 +5,6 @@ import { WireShow } from '#src/shared/api/show-wire.ts';
 import { WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
 import { FIXTURE_COUNT, FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixtures-command.ts';
 import { GAP_COLUMN_COUNT, LASER_COUNT } from '#src/shared/model/lasers-command.ts';
-import { requireColourDifferences } from '#tests/helpers/colour-range.ts';
 import { type Declared, requireDeclaredFields } from '#tests/helpers/command-ranges.ts';
 import { requireConstant, requireDefinitions, type StageSources } from '#tests/helpers/cpp-constants.ts';
 import { requireEnumNames } from '#tests/helpers/cpp-text.ts';
@@ -157,11 +156,17 @@ const declaredAs = (declared: Declared) => {
 
 /**
  * Where the client and the stage's guard differ: a field the guard declares that the client writes otherwise, a field
- * the client bounds that the guard does not declare, which it would refuse where the stage takes any number, a node of
- * the client the check cannot read, and a channel of a colour the guard bounds otherwise than the client.
+ * the client bounds that the guard does not declare, which it would refuse where the stage takes any number, and a
+ * node of the client the check cannot read. A colour's channels are declared fields like any other (`R`, `G` and `B`
+ * 0 to 1, `A` any number), which the client bounds on the wire as the colour does.
+ *
+ * Not compared: what the guard bounds outside its table, in `RemoteControlGuard.cpp` itself: an integer field's type
+ * limits (a byte's 0 to 255, an `int32`'s), how many framing blades a command lists (`FramingBladeCount`), and a
+ * head's `Index` within its group's size (the check reads the index from 0 on, the group's size checked on the whole
+ * entry).
  */
 export const requireRangeDifferences = (sources: StageSources) => {
-  return Result.map(Result.all([requireDeclaredFields(sources), requireColourDifferences(sources)]), ([declared, colours]) => {
+  return Result.map(requireDeclaredFields(sources), (declared) => {
     const paths = Array.map(declared, ({ path }) => {
       return path;
     });
@@ -186,7 +191,6 @@ export const requireRangeDifferences = (sources: StageSources) => {
         ...Array.map(wireUnreadable(WIRE), ({ path, what }) => {
           return `${path}: the client writes a node the check cannot read (${what})`;
         }),
-        ...colours,
       ],
     };
   });

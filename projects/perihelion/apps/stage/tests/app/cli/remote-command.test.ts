@@ -1,12 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertFailure } from '@effect/vitest/utils';
+import { assertFailure, deepStrictEqual } from '@effect/vitest/utils';
 import { STAGE_OBJECT_PATH, StageEndpoint } from '@microeinhundert/perihelion-remote-control';
 import { sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
 import { Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { againstStage, remote } from '#tests/helpers/remote-stage.ts';
 
 /**
@@ -101,7 +102,14 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure.message, 'Remote Control refused NextAct with 400: Function NextAct was not found.');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          RemoteRequestFailed.make({
+            message: 'Remote Control refused NextAct with 400: Function NextAct was not found.',
+          }),
+        ),
+      );
     });
   });
 
@@ -188,9 +196,14 @@ layer(NodeServices.layer, {
       const { result } = yield* againstStage(['set-fixtures', '--id', '3', '--dimmer', '1'], 403, session.fixtureIndexRefused);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      // The command line marks the failure it stopped on as reported, so it is compared by its class and its one field.
-      assert.instanceOf(failure, RemoteRequestFailed);
-      assert.strictEqual(failure.message, 'The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          RemoteRequestFailed.make({
+            message: 'The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+          }),
+        ),
+      );
     });
   });
 
@@ -231,12 +244,11 @@ layer(NodeServices.layer, {
       const info = yield* remote(['info', '--websocket']).pipe(Effect.provideService(StageEndpoint, NOWHERE), Effect.flip);
       const watched = yield* remote(['watch']).pipe(Effect.provideService(StageEndpoint, NOWHERE), Effect.flip);
 
-      const unreachable = 'Remote Control at 127.0.0.1:1 could not be reached: SocketOpenError. Is the stage running (npm run unreal:game)?';
+      const unreachable = RemoteRequestFailed.make({
+        message: 'Remote Control at 127.0.0.1:1 could not be reached: SocketOpenError. Is the stage running (npm run unreal:game)?',
+      });
 
-      assert.instanceOf(info, RemoteRequestFailed);
-      assert.strictEqual(info.message, unreachable);
-      assert.instanceOf(watched, RemoteRequestFailed);
-      assert.strictEqual(watched.message, unreachable);
+      deepStrictEqual([info, watched], [asPrinted(unreachable), asPrinted(unreachable)]);
     });
   });
 });

@@ -3,11 +3,10 @@ import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { type ProcessAnswer, signalled, standInSpawner, unobservedExit, unspawnableSpawner } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Function, Option, PlatformError, Runtime } from 'effect';
-import { CliError } from 'effect/cli';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { runEngine, runEngineWithin } from '#src/shared/api/engine-process.ts';
-import { EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
+import { EngineRunFailed, EngineRunSignalled, EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -79,8 +78,13 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       const { result } = yield* withScriptedProcesses(runEngine(EDITOR_RUN), endingWith(3));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'EngineRunFailed');
-      assert.strictEqual(failure.message, 'The editor ended with exit code 3');
+      deepStrictEqual(
+        failure,
+        EngineRunFailed.make({
+          exitCode: 3,
+          message: 'The editor ended with exit code 3',
+        }),
+      );
       assert.strictEqual(failure[Runtime.errorExitCode], 3);
       assert.isFalse(failure[Runtime.errorReported]);
     });
@@ -91,8 +95,13 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       const { result } = yield* withScriptedProcesses(runEngine(EDITOR_RUN), Function.constant(signalled('SIGTERM')));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'EngineRunSignalled');
-      assert.strictEqual(failure[CliError.userMessage], 'The editor was ended by SIGTERM.');
+      deepStrictEqual(
+        failure,
+        EngineRunSignalled.make({
+          message: 'The editor was ended by SIGTERM.',
+          signal: 'SIGTERM',
+        }),
+      );
     });
   });
 
@@ -158,8 +167,13 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       const { result } = yield* withScriptedProcesses(runEngineWithin(EDITOR_RUN, DEADLINE), endingWith(6));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'EngineRunFailed');
-      assert.strictEqual(failure.message, 'The editor ended with exit code 6');
+      deepStrictEqual(
+        failure,
+        EngineRunFailed.make({
+          exitCode: 6,
+          message: 'The editor ended with exit code 6',
+        }),
+      );
     });
   });
 
@@ -168,8 +182,13 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       const { result } = yield* withScriptedProcesses(runEngineWithin(EDITOR_RUN, DEADLINE), Function.constant(signalled('SIGKILL')));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'EngineRunSignalled');
-      assert.strictEqual(failure[CliError.userMessage], 'The editor was ended by SIGKILL.');
+      deepStrictEqual(
+        failure,
+        EngineRunSignalled.make({
+          message: 'The editor was ended by SIGKILL.',
+          signal: 'SIGKILL',
+        }),
+      );
     });
   });
 
@@ -177,8 +196,12 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
     return Effect.gen(function* () {
       const failure = yield* runEngineWithin(EDITOR_RUN, DEADLINE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
 
-      assert.strictEqual(failure._tag, 'EngineRunUnfinished');
-      assert.strictEqual(failure[CliError.userMessage], 'The editor could not be run: NotFound: ChildProcess.spawn.');
+      deepStrictEqual(
+        failure,
+        EngineRunUnfinished.make({
+          message: 'The editor could not be run, or its end could not be observed: ChildProcess.spawn failed with NotFound.',
+        }),
+      );
     });
   });
 
@@ -197,8 +220,12 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
 
       const failure = yield* runEngineWithin(EDITOR_RUN, DEADLINE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lost), Effect.flip);
 
-      assert.strictEqual(failure._tag, 'EngineRunUnfinished');
-      assert.strictEqual(failure[CliError.userMessage], 'The editor was lost: Unknown: ChildProcess.exitCode: the child was lost.');
+      deepStrictEqual(
+        failure,
+        EngineRunUnfinished.make({
+          message: 'The editor could not be run, or its end could not be observed: ChildProcess.exitCode failed with Unknown (the child was lost).',
+        }),
+      );
     });
   });
 });

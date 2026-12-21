@@ -1,16 +1,22 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import { BROWSER_CASE_TIMEOUT, scopedBrowser } from '@microeinhundert/test-kit/browsers';
-import { Array, Effect, Layer, Tuple } from 'effect';
-import { CliError } from 'effect/cli';
+import { Array, Effect, Layer, pipe, String, Tuple } from 'effect';
 import sharp from 'sharp';
 
 import { ReferenceBrowser } from '#src/features/reference/api/reference-browser.ts';
 import { frameIntervals } from '#src/features/reference/lib/frame-times.ts';
 import { openedReferencePage } from '#src/features/reference/lib/patched-page.ts';
+import { ReferencePageFailed } from '#src/features/reference/model/reference-failures.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { FAILING_PAGE, referenceStageRoot } from '#tests/helpers/reference-fixtures.ts';
+
+/**
+ * How the failure of a page that fails before its hook runs begins, before the browser's own text.
+ */
+const FAILED_BEFORE_HOOK = 'The reference page failed before its hook ran: ';
 
 /**
  * A small viewport, enough for a screenshot to show the page's colour.
@@ -122,8 +128,17 @@ layer(NodeServices.layer, {
       return Effect.gen(function* () {
         const failure = yield* Effect.flip(openedPage(FAILING_PAGE));
 
-        assert.strictEqual(failure._tag, 'ReferencePageFailed');
-        assert.include(failure[CliError.userMessage], 'the scene could not be built');
+        const said = pipe(failure.message, String.slice(FAILED_BEFORE_HOOK.length));
+
+        deepStrictEqual(
+          failure,
+          ReferencePageFailed.make({
+            message: String.concat(FAILED_BEFORE_HOOK, said),
+          }),
+        );
+
+        // Chromium words what follows the colon, the thrown error as it reports it; the test holds the page's message.
+        assert.include(said, 'the scene could not be built');
       });
     },
     BROWSER_CASE_TIMEOUT,

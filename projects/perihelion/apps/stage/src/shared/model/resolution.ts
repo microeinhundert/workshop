@@ -1,5 +1,7 @@
 import { atLeast } from '@microeinhundert/perihelion-remote-control';
-import { Effect, Function, Schema, SchemaIssue, SchemaTransformation, Tuple } from 'effect';
+import { Schema, SchemaTransformation, Tuple } from 'effect';
+
+import { refusedAsForm } from '#src/shared/model/text-form.ts';
 
 /**
  * A count of pixels along one side of a frame: a whole number above zero.
@@ -7,9 +9,9 @@ import { Effect, Function, Schema, SchemaIssue, SchemaTransformation, Tuple } fr
 const Pixels = Schema.Int.check(atLeast(1));
 
 /**
- * What a refused resolution says, whatever refuses its text ({@link ResolutionText}).
+ * The form a refused resolution is asked for, whatever refuses its text ({@link ResolutionText}).
  */
-const RESOLUTION_FORM = 'Expected <width>x<height>, each a whole number above zero, such as 2560x1440';
+const RESOLUTION_FORM = '<width>x<height>, each a whole number above zero, such as 2560x1440';
 
 /**
  * The size of a frame in pixels.
@@ -55,21 +57,10 @@ const ResolutionTemplate = Schema.TemplateLiteralParser([Pixels, 'x', Pixels]).p
  * it and is refused by the template.
  *
  * One handler words every refusal of a resolution's text in decoding, the check's, the template's and a non-string's
- * alike, with {@link RESOLUTION_FORM}: it is a decoding middleware (`Schema.catchDecoding`), which wraps the whole
- * pipeline before it, so it stands last. Encoding is untouched: a refusal there keeps Effect's own message.
+ * alike, as the form {@link RESOLUTION_FORM}: it is a decoding middleware ({@link refusedAsForm}), which wraps the
+ * whole pipeline before it, so it stands last. Encoding is untouched: a refusal there keeps Effect's own message.
  */
-export const ResolutionText = Schema.String.check(Schema.isPattern(/^0*[1-9]\d*x0*[1-9]\d*$/u)).pipe(
-  Schema.decodeTo(ResolutionTemplate, SchemaTransformation.passthroughSupertype()),
-  Schema.catchDecoding(
-    Function.constant(
-      Effect.fail(
-        new SchemaIssue.InvalidValue({
-          message: RESOLUTION_FORM,
-        }),
-      ),
-    ),
-  ),
-);
+export const ResolutionText = Schema.String.check(Schema.isPattern(/^0*[1-9]\d*x0*[1-9]\d*$/u)).pipe(Schema.decodeTo(ResolutionTemplate, SchemaTransformation.passthroughSupertype()), refusedAsForm(RESOLUTION_FORM));
 
 /**
  * The resolution the game runs at when the command line names none: 1080p, the smaller of the two the frame times are

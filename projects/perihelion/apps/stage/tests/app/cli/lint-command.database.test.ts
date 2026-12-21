@@ -1,9 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { mistypedAt } from '@microeinhundert/perihelion-remote-control/testing';
 import { forkUntilSleeping, HANGING, writeFiles } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, Function, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { CompileDatabase } from '#src/shared/model/compile-database.ts';
+import { AnalysisDatabaseUnwritable, CompileDatabaseUnreadable } from '#src/shared/model/lint-failures.ts';
+import { EngineRunTimedOut } from '#src/shared/model/stage-failures.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { CUES, LINT_FOLDER, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { BOTH_SOURCES, findingNothing, listing, runLint } from '#tests/helpers/lint-runs.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';
@@ -12,6 +18,16 @@ import { passingTools } from '#tests/helpers/stage-fixtures.ts';
  * How long the lint gives the build tool to write the compile database, as the stage's README says.
  */
 const COMPILE_DATABASE_DEADLINE = Duration.minutes(30);
+
+/**
+ * The compile database the build tool writes, relative to the project.
+ */
+const DATABASE = `${LINT_FOLDER}/compile_commands.json`;
+
+/**
+ * The folder of the analysis's compile database, relative to the project.
+ */
+const ANALYSIS = `${LINT_FOLDER}/Analysis`;
 
 /**
  * How the stand-in processes answer where the build tool never ends: every other program passes.
@@ -44,8 +60,15 @@ layer(NodeServices.layer, {
       const { result } = yield* Fiber.join(fiber);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'EngineRunTimedOut');
-      assert.include(failure.message, Duration.format(COMPILE_DATABASE_DEADLINE));
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          EngineRunTimedOut.make({
+            message: `The compile database had not finished after ${Duration.format(COMPILE_DATABASE_DEADLINE)}, and was stopped.`,
+          }),
+        ),
+      );
+
       const asked = yield* Ref.get(requests);
 
       assert.deepStrictEqual(asked, []);
@@ -62,8 +85,14 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'CompileDatabaseUnreadable');
-      assert.include(failure.message, `${project}/${LINT_FOLDER}/compile_commands.json cannot be read`);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          CompileDatabaseUnreadable.make({
+            message: `The compile database ${project}/${DATABASE} cannot be read: NotFound: FileSystem.readFile (${project}/${DATABASE})`,
+          }),
+        ),
+      );
     });
   });
 
@@ -87,8 +116,14 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'CompileDatabaseUnreadable');
-      assert.include(failure.message, `${project}/${LINT_FOLDER}/Cues.cpp.o.rsp`);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          CompileDatabaseUnreadable.make({
+            message: `The response file ${project}/${LINT_FOLDER}/Cues.cpp.o.rsp, which the compile database names, cannot be read: NotFound: FileSystem.readFile (${project}/${LINT_FOLDER}/Cues.cpp.o.rsp)`,
+          }),
+        ),
+      );
     });
   });
 
@@ -109,8 +144,15 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'AnalysisDatabaseUnwritable');
-      assert.include(failure.message, `${project}/${LINT_FOLDER}/Analysis`);
+      // Node gives EEXIST for a folder made where a file stands, which Effect names AlreadyExists.
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          AnalysisDatabaseUnwritable.make({
+            message: `The analysis's compile database cannot be written into ${project}/${ANALYSIS}: AlreadyExists: FileSystem.makeDirectory (${project}/${ANALYSIS})`,
+          }),
+        ),
+      );
     });
   });
 
@@ -132,8 +174,15 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
       const asked = yield* Ref.get(requests);
 
-      assert.strictEqual(failure._tag, 'AnalysisDatabaseUnwritable');
-      assert.include(failure.message, `${project}/${LINT_FOLDER}/Analysis`);
+      // Node gives EISDIR for a file written where a folder stands, which Effect names BadResource.
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          AnalysisDatabaseUnwritable.make({
+            message: `The analysis's compile database cannot be written into ${project}/${ANALYSIS}: BadResource: FileSystem.writeFile (${project}/${ANALYSIS}/compile_commands.json)`,
+          }),
+        ),
+      );
       assert.deepStrictEqual(asked, []);
     });
   });
@@ -142,13 +191,20 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const { clangTidy } = yield* scriptedClangTidy(findingNothing);
 
-      const { result } = yield* runLint([], clangTidy, {
+      const { project, result } = yield* runLint([], clangTidy, {
         writeDatabase: listing([]),
       });
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'CompileDatabaseUnreadable');
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          CompileDatabaseUnreadable.make({
+            message: `The compile database ${project}/${DATABASE} holds no translation unit below ${project}/Source: the build tool wrote it for another project.`,
+          }),
+        ),
+      );
     });
   });
 
@@ -166,8 +222,14 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.strictEqual(failure._tag, 'CompileDatabaseUnreadable');
-      assert.include(failure.message, `${project}/${LINT_FOLDER}/compile_commands.json cannot be read`);
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          CompileDatabaseUnreadable.make({
+            message: `The compile database ${project}/${DATABASE} cannot be read: ${mistypedAt([], CompileDatabase.ast)}`,
+          }),
+        ),
+      );
     });
   });
 });

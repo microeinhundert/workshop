@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Effect, Schema, SchemaAST } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
+import { mistypedAt, refusalAt } from '#tests/helpers/schema-issues.ts';
 
 /**
  * A command with one optional field as the stage reads it, its dimmer, under the field's name on the wire.
@@ -72,7 +73,7 @@ describe('deskOptional', () => {
           dimmer: 1,
         },
       },
-      message: 'the stage reads only Dimmer here, so it would take the field as left out\n  at ["Dimmer"]["dimmer"]',
+      key: 'dimmer',
       written: 'a key other than its name',
     },
     {
@@ -82,21 +83,26 @@ describe('deskOptional', () => {
           Shutter: 1,
         },
       },
-      message: 'the stage reads only Dimmer here, so it would take the field as left out\n  at ["Dimmer"]["Shutter"]',
+      key: 'Shutter',
       written: 'a second key beside its name',
     },
-    {
-      input: {
-        Dimmer: 1,
-      },
-      message: 'Expected object\n  at ["Dimmer"]',
-      written: 'a bare value',
-    },
-  ])('refuses a field written with $written, which the stage reads as nothing', ({ input, message }) => {
+  ])('refuses a field written with $written, which the stage reads as nothing', ({ input, key }) => {
     return Effect.gen(function* () {
       const refusal = yield* Effect.flip(decodeDimmer(input));
 
-      assert.strictEqual(refusal.message, message);
+      assert.strictEqual(refusal.message, refusalAt(['Dimmer', key], 'the stage reads only Dimmer here, so it would take the field as left out'));
+    });
+  });
+
+  it.effect('refuses a bare value, which is not the object an optional field is written in', () => {
+    return Effect.gen(function* () {
+      const refusal = yield* Effect.flip(
+        decodeDimmer({
+          Dimmer: 1,
+        }),
+      );
+
+      assert.strictEqual(refusal.message, mistypedAt(['Dimmer'], SchemaAST.toEncoded(deskOptional('Dimmer', Schema.Finite).ast)));
     });
   });
 });
