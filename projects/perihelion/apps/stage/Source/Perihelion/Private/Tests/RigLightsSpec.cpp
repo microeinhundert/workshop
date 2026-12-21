@@ -88,6 +88,9 @@ void TestLightsShow(const double Seconds)
 
 	int32 Lit = 0;
 	int32 Wrong = 0;
+	const auto Count = [&Wrong](const bool bHolds) {
+		Wrong += bHolds ? 0 : 1;
+	};
 
 	for (int32 Index = 0; Index < FixtureCount; ++Index)
 	{
@@ -105,7 +108,7 @@ void TestLightsShow(const double Seconds)
 
 		if (!Designed.bIsLit)
 		{
-			Wrong += !TestFalse(At + TEXT(" is dark and hidden"), Light->IsVisible());
+			Count(TestFalse(At + TEXT(" is dark and hidden"), Light->IsVisible()));
 			continue;
 		}
 
@@ -117,16 +120,16 @@ void TestLightsShow(const double Seconds)
 		const FVector Lens = StageSpace::Position(Pose.Lens);
 		const double Pool = RigLights::PoolCandelas(Designed, RigLights::BeamFor(Pose, Designed));
 
-		Wrong += !TestTrue(At + TEXT(" shines"), Light->IsVisible());
-		Wrong += !TestTrue(FString::Printf(TEXT("%s aims %.3f degrees off its channels"), *At, Off), Off <= 0.1);
-		Wrong += !TestTrue(At + TEXT(" leaves its lens"), Light->GetComponentLocation().Equals(Lens, Millimetre));
+		Count(TestTrue(At + TEXT(" shines"), Light->IsVisible()));
+		Count(TestTrue(FString::Printf(TEXT("%s aims %.3f degrees off its channels"), *At, Off), Off <= 0.1));
+		Count(TestTrue(At + TEXT(" leaves its lens"), Light->GetComponentLocation().Equals(Lens, Millimetre)));
 		// The rig sets an intensity again only past a hundredth of it, the step the eye sees.
-		Wrong += !TestEqual(At + TEXT("'s intensity at its pool, candela"), static_cast<double>(Light->Intensity), Pool, FMath::Max(Pool * 0.01, 1e-3));
-		Wrong += !TestEqual(At + TEXT("'s outer cone"), static_cast<double>(Light->OuterConeAngle), Designed.OuterConeDegrees, 1e-3);
+		Count(TestEqual(At + TEXT("'s intensity at its pool, candela"), static_cast<double>(Light->Intensity), Pool, FMath::Max(Pool * 0.01, 1e-3)));
+		Count(TestEqual(At + TEXT("'s outer cone"), static_cast<double>(Light->OuterConeAngle), Designed.OuterConeDegrees, 1e-3));
 		// A light keeps its colour as 8-bit sRGB: within one step of it.
 		const FColor Color = Designed.Color.ToFColor(true);
 		const bool bIsColor = FMath::Abs(Light->LightColor.R - Color.R) <= 1 && FMath::Abs(Light->LightColor.G - Color.G) <= 1 && FMath::Abs(Light->LightColor.B - Color.B) <= 1;
-		Wrong += !TestTrue(FString::Printf(TEXT("%s's colour %s, designed %s"), *At, *Light->LightColor.ToString(), *Color.ToString()), bIsColor);
+		Count(TestTrue(FString::Printf(TEXT("%s's colour %s, designed %s"), *At, *Light->LightColor.ToString(), *Color.ToString()), bIsColor));
 
 		if (Wrong > 8)
 		{
@@ -167,9 +170,9 @@ void FRigLightsSpec::Define()
 			const double ThirdShare = RigLights::FullCandelas(ThirdZoom) * SolidAngle(ThirdZoom) / WidestFlux;
 			TestTrue(FString::Printf(TEXT("Flux a third up the range, %.3f of the widest's"), ThirdShare), ThirdShare > 0.75 && ThirdShare < 0.85);
 
-			for (double Zoom = 6.0; Zoom <= 55.0; Zoom += 1.0)
+			for (int32 Zoom = 6; Zoom <= 55; ++Zoom)
 			{
-				TestTrue(FString::Printf(TEXT("%.0f degrees is dimmer on its axis than %.0f"), Zoom, Zoom - 1.0), RigLights::FullCandelas(Zoom) < RigLights::FullCandelas(Zoom - 1.0));
+				TestTrue(FString::Printf(TEXT("%d degrees is dimmer on its axis than %d"), Zoom, Zoom - 1), RigLights::FullCandelas(Zoom) < RigLights::FullCandelas(Zoom - 1));
 			}
 		});
 

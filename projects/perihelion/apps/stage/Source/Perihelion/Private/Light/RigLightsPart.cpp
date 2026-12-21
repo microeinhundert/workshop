@@ -577,12 +577,13 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	// One batch per mesh over the range that changed, each render state marked dirty once.
 	if (Turned.IsValid())
 	{
-		for (UInstancedStaticMeshComponent* const Piece : {Bases.Get(), Yokes.Get(), Heads.Get()})
+		const TPair<UInstancedStaticMeshComponent*, const TArray<FTransform>*> Pieces[] = {{Bases.Get(), &BaseTransforms}, {Yokes.Get(), &YokeTransforms}, {Heads.Get(), &HeadTransforms}};
+
+		for (const auto& [Piece, Transforms] : Pieces)
 		{
 			if (Piece)
 			{
-				const TArray<FTransform>& Transforms = Piece == Bases ? BaseTransforms : Piece == Yokes ? YokeTransforms : HeadTransforms;
-				Piece->BatchUpdateInstancesTransforms(Turned.Min, MakeArrayView(Transforms).Slice(Turned.Min, Turned.Size() + 1), false, true, true);
+				Piece->BatchUpdateInstancesTransforms(Turned.Min, MakeArrayView(*Transforms).Slice(Turned.Min, Turned.Size() + 1), false, true, true);
 				Piece->UpdateBounds();
 			}
 		}
@@ -744,18 +745,10 @@ void UPerihelionRigLightsPart::DrawTiles()
 	if (!Images || bTileStale.Find(true) == INDEX_NONE)
 	{
 		bTileStale.SetRange(0, FixtureOptics::ImageCount, false);
-
-		// The mips once more in the frame after a draw: those built in the drawing frame came out black in a held capture, whose tiles are drawn once (see `bMipsStale`).
-		if (Images && bMipsStale)
-		{
-			Images->UpdateResourceImmediate(false);
-			bMipsStale = false;
-		}
-
 		return;
 	}
 
-	bMipsStale = true;
+	MipsDrawnFrame = GFrameCounter;
 
 	UCanvas* Canvas = nullptr;
 	FVector2D Size;
@@ -775,7 +768,7 @@ void UPerihelionRigLightsPart::DrawTiles()
 
 		if (Canvas)
 		{
-			const FVector2D Corner(Tile % FixtureOptics::ImageAtlasTiles, Tile / FixtureOptics::ImageAtlasTiles);
+			const FVector2D Corner(static_cast<double>(Tile % FixtureOptics::ImageAtlasTiles), static_cast<double>(Tile / FixtureOptics::ImageAtlasTiles));
 			Canvas->K2_DrawMaterial(&Drawn, Corner * FixtureOptics::ImageTileTexels, FVector2D(FixtureOptics::ImageTileTexels), FVector2D::ZeroVector, FVector2D::UnitVector);
 		}
 	}
@@ -809,6 +802,13 @@ void UPerihelionRigLightsPart::TickComponent(const float DeltaTime, const ELevel
 
 	DrawShafts();
 	CastShadowsNearView();
+
+	// The mips once more in a frame after the atlas's draw, which a frozen moment draws once (`MipsDrawnFrame`).
+	if (Images && MipsDrawnFrame.IsSet() && *MipsDrawnFrame != GFrameCounter)
+	{
+		Images->UpdateResourceImmediate(false);
+		MipsDrawnFrame.Reset();
+	}
 }
 
 void UPerihelionRigLightsPart::DrawShafts()

@@ -76,6 +76,54 @@ namespace Perihelion::FixtureOptics
 			const double Part = Phase - Whole;
 			return Whole / 2.0 + Part * Part / 2.0;
 		}
+
+		/** The images a prism makes: one where there is none. */
+		int32 FacetsOf(const EPrism Prism)
+		{
+			switch (Prism)
+			{
+				case EPrism::Circular:
+					return CircularPrismFacets;
+
+				case EPrism::Linear:
+					return LinearPrismFacets;
+
+				default:
+					return 1;
+			}
+		}
+
+		/** How far a prism sets its outermost image's centre from the axis, gate radii. */
+		double PrismReachOf(const EPrism Prism)
+		{
+			switch (Prism)
+			{
+				case EPrism::Circular:
+					return CircularPrismSpread;
+
+				case EPrism::Linear:
+					return LinearPrismPitch * (LinearPrismFacets - 1) / 2.0;
+
+				default:
+					return 0.0;
+			}
+		}
+
+		/** A facet's image's centre before the prism turns, gate radii: a circular prism's round the axis, a linear one's in a row. */
+		FVector2D UnturnedFacet(const EPrism Prism, const int32 Facet, const int32 Facets)
+		{
+			switch (Prism)
+			{
+				case EPrism::Circular:
+					return FVector2D(CircularPrismSpread, 0.0).GetRotated(360.0 * Facet / Facets);
+
+				case EPrism::Linear:
+					return FVector2D((Facet - 0.5 * (Facets - 1)) * LinearPrismPitch, 0.0);
+
+				default:
+					return FVector2D::ZeroVector;
+			}
+		}
 	}
 
 	TConstArrayView<const TCHAR*> ImageVectorNames()
@@ -105,14 +153,14 @@ namespace Perihelion::FixtureOptics
 		{
 			case EShutterMode::Strobe:
 				return FlashOverlap(From, To, Hertz, Flash, [Hertz](const int64 Cycle) {
-					return Cycle / Hertz;
+					return static_cast<double>(Cycle) / Hertz;
 				});
 
 			case EShutterMode::RandomStrobe:
 				// Each cycle's flash at a moment of its own within it, drawn from a stream seeded by the head and the cycle, so a show time always flashes alike and heads flash apart.
 				return FlashOverlap(From, To, Hertz, Flash, [Hertz, Flash, Head](const int64 Cycle) {
 					const FRandomStream Stream(static_cast<int32>(HashCombineFast(GetTypeHash(Head), GetTypeHash(Cycle))));
-					return (Cycle + Stream.GetFraction() * (1.0 - Flash * Hertz)) / Hertz;
+					return (static_cast<double>(Cycle) + Stream.GetFraction() * (1.0 - Flash * Hertz)) / Hertz;
 				});
 
 			case EShutterMode::PulseClose:
@@ -162,7 +210,7 @@ namespace Perihelion::FixtureOptics
 
 		// The prism, named once its arm is half in, when it reaches the beam's edge, and covering more of the beam as the arm swings on.
 		Image.Prism = State.Prism;
-		Image.Facets = Image.Prism == EPrism::Circular ? CircularPrismFacets : Image.Prism == EPrism::Linear ? LinearPrismFacets : 1;
+		Image.Facets = FacetsOf(Image.Prism);
 		Image.PrismDegrees = Image.Prism == EPrism::None ? 0.0 : Wrapped(State.PrismAngle);
 		Image.PrismShare = Image.Prism == EPrism::None ? 0.0 : FMath::Clamp(2.0 * State.PrismInsertion - 1.0, 0.0, 1.0);
 
@@ -189,7 +237,7 @@ namespace Perihelion::FixtureOptics
 		Image.FrostBlur = Light + Heavy > 0.0 ? FMath::Sqrt((Light * FMath::Square(LightBlur) + Heavy * FMath::Square(HeavyBlur)) / (Light + Heavy)) : 0.0;
 
 		// How far the image reaches: the iris's disc, moved out by the prism, spread by the frosts.
-		const double PrismReach = Image.Prism == EPrism::Circular ? CircularPrismSpread : Image.Prism == EPrism::Linear ? LinearPrismPitch * (LinearPrismFacets - 1) / 2.0 : 0.0;
+		const double PrismReach = PrismReachOf(Image.Prism);
 		const double FrostReach = Image.FrostShare > 0.0 ? 2.5 * Image.FrostBlur : 0.0;
 		Image.FieldRadius = Image.IrisRadius + PrismReach + FrostReach + 0.02;
 
@@ -246,11 +294,7 @@ namespace Perihelion::FixtureOptics
 
 		for (int32 Facet = 0; Facet < Image.Facets; ++Facet)
 		{
-			// A circular prism sets its images round the axis, a linear one in a row, both turned with the prism.
-			const FVector2D Unturned = Image.Prism == EPrism::Circular ? FVector2D(CircularPrismSpread, 0.0).GetRotated(360.0 * Facet / Image.Facets)
-									   : Image.Prism == EPrism::Linear ? FVector2D((Facet - 0.5 * (Image.Facets - 1)) * LinearPrismPitch, 0.0)
-																	   : FVector2D::ZeroVector;
-			Centres.Add(Unturned.GetRotated(Image.PrismDegrees));
+			Centres.Add(UnturnedFacet(Image.Prism, Facet, Image.Facets).GetRotated(Image.PrismDegrees));
 		}
 
 		return Centres;

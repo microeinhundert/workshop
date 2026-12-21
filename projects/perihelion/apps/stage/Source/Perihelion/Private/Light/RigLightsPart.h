@@ -154,10 +154,10 @@ private:
 	int32 LastShowcase = 0;
 
 	/**
-	 * Whether the atlas was drawn in the last frame, so its mips are built again in this one. The mips built right after the canvas's draw read black in a held capture (pools and shafts dark
-	 * wherever they read a mip above 0, mip 0 drawn); built a frame later, they hold the images.
+	 * The frame (`GFrameCounter`) the atlas was last drawn in while its mips are not yet built again, else unset: the tick builds them in a later frame. The mips built right after the canvas's draw
+	 * read black (pools and shafts dark wherever they read a mip above 0, mip 0 drawn); built a frame later, they hold the images. The tick does it, since a frozen moment shows no further frame.
 	 */
-	bool bMipsStale = false;
+	TOptional<uint64> MipsDrawnFrame;
 
 	/** The beams' transforms and custom data of the last frame (`RigLights::BeamDataFloats` a head). */
 	TArray<FTransform> BeamTransforms;

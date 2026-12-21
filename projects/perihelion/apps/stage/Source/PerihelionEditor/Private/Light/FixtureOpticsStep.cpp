@@ -1,3 +1,4 @@
+#include "Engine/Texture2D.h"
 #include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
@@ -50,7 +51,7 @@ namespace Perihelion::FixtureOpticsAssets
 		/** A hash of a lattice point and a seed, in [0, 1). */
 		double Hash(const int32 X, const int32 Y, const int32 Seed)
 		{
-			return (HashCombineFast(HashCombineFast(GetTypeHash(X), GetTypeHash(Y)), GetTypeHash(Seed)) & 0xFFFFFF) / static_cast<double>(0x1000000);
+			return (HashCombineFast(HashCombineFast(GetTypeHash(X), GetTypeHash(Y)), GetTypeHash(Seed)) & 0xFFFFFFu) / static_cast<double>(0x1000000u);
 		}
 
 		/** Value noise on a lattice of a pitch: the lattice's hashes, smoothly interpolated, in [0, 1). */
@@ -82,7 +83,7 @@ namespace Perihelion::FixtureOpticsAssets
 		public:
 			FGobos() : Tangle(4101, 9, 3.0, 7.0), Water(4106, 12, 2.0, 6.0)
 			{
-				FRandomStream LeafStream(4103);
+				const FRandomStream LeafStream(4103);
 
 				for (int32 Leaf = 0; Leaf < 38; ++Leaf)
 				{
@@ -91,14 +92,14 @@ namespace Perihelion::FixtureOpticsAssets
 					Leaves.Add({FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * Radius, FVector2D(LeafStream.FRandRange(0.09, 0.2), LeafStream.FRandRange(0.035, 0.065)), LeafStream.FRandRange(0.0, UE_DOUBLE_PI)});
 				}
 
-				FRandomStream ShardStream(4105);
+				const FRandomStream ShardStream(4105);
 
 				for (int32 Shard = 0; Shard < 26; ++Shard)
 				{
 					Shards.Add(FVector2D(ShardStream.FRandRange(-1.1, 1.1), ShardStream.FRandRange(-1.1, 1.1)));
 				}
 
-				FRandomStream StarStream(4111);
+				const FRandomStream StarStream(4111);
 
 				for (int32 Star = 0; Star < 22; ++Star)
 				{
@@ -142,17 +143,10 @@ namespace Perihelion::FixtureOpticsAssets
 
 					case 2:
 						// Leaves: open leaves strewn over the gate.
-						for (const FEllipse& Leaf : Leaves)
-						{
+						return Open(Leaves.ContainsByPredicate([&Point](const FEllipse& Leaf) {
 							const FVector2D Local = (Point - Leaf.Centre).GetRotated(-FMath::RadiansToDegrees(Leaf.Radians));
-
-							if (FMath::Square(Local.X / Leaf.Axes.X) + FMath::Square(Local.Y / Leaf.Axes.Y) < 1.0)
-							{
-								return 1.0;
-							}
-						}
-
-						return 0.0;
+							return FMath::Square(Local.X / Leaf.Axes.X) + FMath::Square(Local.Y / Leaf.Axes.Y) < 1.0;
+						}));
 
 					case 3:
 						// Grain: a fine speckle of open flecks.
@@ -203,18 +197,11 @@ namespace Perihelion::FixtureOpticsAssets
 
 					case 10:
 						// Stars: five-pointed stars strewn over the gate.
-						for (const FEllipse& Star : Stars)
-						{
+						return Open(Stars.ContainsByPredicate([&Point](const FEllipse& Star) {
 							const FVector2D Local = Point - Star.Centre;
 							const double Arm = FMath::Pow(FMath::Abs(FMath::Cos(2.5 * (FMath::Atan2(Local.Y, Local.X) - Star.Radians))), 4.0);
-
-							if (Local.Size() < Star.Axes.X * (0.4 + 0.6 * Arm))
-							{
-								return 1.0;
-							}
-						}
-
-						return 0.0;
+							return Local.Size() < Star.Axes.X * (0.4 + 0.6 * Arm);
+						}));
 
 					case 11:
 						// Gravel: coarse open blobs.

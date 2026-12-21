@@ -30,7 +30,7 @@ static double OpenShare(const Perihelion::EShutterMode Mode, const double Rate, 
 
 	for (int32 Millisecond = 0; Millisecond < 1000; ++Millisecond)
 	{
-		Open += Perihelion::FixtureOptics::StrobeLevel(Mode, Rate, Head, From + Millisecond / 1000.0) > 0.5;
+		Open += Perihelion::FixtureOptics::StrobeLevel(Mode, Rate, Head, From + Millisecond / 1000.0) > 0.5 ? 1 : 0;
 	}
 
 	return Open / 1000.0;
