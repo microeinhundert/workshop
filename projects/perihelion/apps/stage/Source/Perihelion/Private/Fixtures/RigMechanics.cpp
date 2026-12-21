@@ -111,6 +111,12 @@ namespace Perihelion
 		{
 			return Filled + 1.0;
 		}
+
+		/** Whether a head's shutter strobes: a mode but steady, at a rate above 0. */
+		bool IsStrobing(const FFixtureState& Target)
+		{
+			return Target.ShutterMode != EShutterMode::Steady && Target.StrobeRate > 0.0;
+		}
 	}
 
 	FRigMechanics::FRigMechanics()
@@ -118,9 +124,10 @@ namespace Perihelion
 		Heads.SetNum(FixtureCount);
 	}
 
-	void FRigMechanics::Settle(const TConstArrayView<FFixtureState> Targets)
+	void FRigMechanics::Settle(const TConstArrayView<FFixtureState> Targets, const double Moment)
 	{
 		const FFixturePersonality& Personality = Personalities::Profile;
+		Clock = Moment;
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
@@ -140,10 +147,11 @@ namespace Perihelion
 	bool FRigMechanics::Run(const TConstArrayView<FFixtureState> Targets, const double Seconds)
 	{
 		bool bIsMoving = false;
+		Clock += Seconds;
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			bIsMoving |= Step(Heads[Id], Targets[Id], Personalities::Profile, Seconds);
+			bIsMoving |= Step(Heads[Id], Targets[Id], Personalities::Profile, Seconds) || IsStrobing(Targets[Id]);
 		}
 
 		return bIsMoving;
@@ -156,6 +164,7 @@ namespace Perihelion
 			FHead Head = Heads[Id];
 			Step(Head, Targets[Id], Personalities::Profile, Seconds);
 			Write(Head, Targets[Id], Personalities::Profile);
+			Targets[Id].StrobeSeconds = IsStrobing(Targets[Id]) ? Clock + Seconds : 0.0;
 		}
 	}
 
@@ -233,7 +242,9 @@ namespace Perihelion
 		Target.StaticGoboSpeed = Head.StaticGobo.Velocity;
 		Target.AnimationWheel = Head.AnimationInsertion.Position;
 		Target.AnimationWheelSpeed = Head.AnimationAngle.Velocity;
+		Target.AnimationWheelAngle = Head.AnimationAngle.Position;
 		Target.Prism = Head.PrismInsertion.Position >= PrismShown ? Head.Prism : EPrism::None;
+		Target.PrismInsertion = Head.PrismInsertion.Position;
 		Target.PrismAngle = WithinTurn(Head.PrismAngle.Position, Turn);
 		Target.PrismSpeed = Head.PrismAngle.Velocity;
 

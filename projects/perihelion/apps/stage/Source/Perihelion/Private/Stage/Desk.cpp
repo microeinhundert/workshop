@@ -29,7 +29,7 @@ namespace Perihelion
 	{
 		HeadTargets.SetNum(FixtureCount);
 		TargetHeadsAt(Transport.Seconds, HeadTargets);
-		Heads.Settle(HeadTargets);
+		Heads.Settle(HeadTargets, Transport.Seconds);
 	}
 
 	void FDesk::SetTransport(const FPerihelionTransport& Command)
@@ -248,7 +248,8 @@ namespace Perihelion
 		const double Start = Transport.Seconds - Steps * MechanicsStepSeconds;
 
 		TargetHeadsAt(Wrapped(Start), HeadTargets);
-		Heads.Settle(HeadTargets);
+		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.
+		Heads.Settle(HeadTargets, Start);
 
 		for (int32 Step = 1; Step <= Steps; ++Step)
 		{

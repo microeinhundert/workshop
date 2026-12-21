@@ -322,7 +322,8 @@ namespace Perihelion::Mirrors
 	void LayOver(const FPerihelionFixtureParameters& Held, FFixtureState& Fixture)
 	{
 		[[maybe_unused]] const auto& [Pan, Tilt, MoveSpeed, Dimmer, Shutter, ShutterMode, StrobeRate, Cyan, Magenta, Yellow, Cto, ColorWheel, Zoom, FocusDistance, Iris, LightFrost, HeavyFrost, RotatingGobo, RotatingGoboAngle, RotatingGoboSpeed, StaticGobo,
-			StaticGoboSpeed, AnimationWheel, AnimationWheelSpeed, Prism, PrismAngle, PrismSpeed, Framing, FramingRotation] = Fixture;
+			StaticGoboSpeed, AnimationWheel, AnimationWheelSpeed, Prism, PrismAngle, PrismSpeed, Framing, FramingRotation, AnimationWheelAngle, PrismInsertion, StrobeSeconds] = Fixture;
+		// The last three are what the head's mechanics report, which no command sets.
 		Lay(Held.Pan, Fixture.Pan);
 		Lay(Held.Tilt, Fixture.Tilt);
 		Lay(Held.MoveSpeed, Fixture.MoveSpeed);
