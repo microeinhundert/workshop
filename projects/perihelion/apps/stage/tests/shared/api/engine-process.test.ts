@@ -1,12 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { type ProcessAnswer, signalled, standInSpawner, unobservedExit, unspawnableSpawner } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Function, Option, PlatformError, Runtime } from 'effect';
 import { CliError } from 'effect/cli';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { runEngine, runEngineWithin } from '#src/shared/api/engine-process.ts';
+import { EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -99,9 +100,48 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
     return Effect.gen(function* () {
       const failure = yield* runEngine(EDITOR_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
 
-      assert.strictEqual(failure._tag, 'EngineRunUnfinished');
-      assert.include(failure[CliError.userMessage], 'The editor could not be run, or its end could not be observed: ');
-      assert.include(failure[CliError.userMessage], 'NotFound');
+      deepStrictEqual(
+        failure,
+        EngineRunUnfinished.make({
+          message: 'The editor could not be run, or its end could not be observed: ChildProcess.spawn failed with NotFound.',
+        }),
+      );
+    });
+  });
+
+  it.effect.each([
+    {
+      error: PlatformError.systemError({
+        _tag: 'PermissionDenied',
+        description: 'the program is not executable',
+        method: 'spawn',
+        module: 'ChildProcess',
+        pathOrDescriptor: '/engine/UnrealEditor',
+      }),
+      message: 'The editor could not be run, or its end could not be observed: ChildProcess.spawn failed with PermissionDenied on /engine/UnrealEditor (the program is not executable).',
+    },
+    {
+      error: PlatformError.badArgument({
+        description: 'the working folder is no folder',
+        method: 'spawn',
+        module: 'ChildProcess',
+      }),
+      message: 'The editor could not be run, or its end could not be observed: ChildProcess.spawn refused its arguments (the working folder is no folder).',
+    },
+  ])("words the platform's reason from its own fields, $message", ({ error, message }) => {
+    return Effect.gen(function* () {
+      const refusing = ChildProcessSpawner.make(() => {
+        return Effect.fail(error);
+      });
+
+      const failure = yield* runEngine(EDITOR_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, refusing), Effect.flip);
+
+      deepStrictEqual(
+        failure,
+        EngineRunUnfinished.make({
+          message,
+        }),
+      );
     });
   });
 
