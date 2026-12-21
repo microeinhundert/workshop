@@ -46,6 +46,19 @@ Filled once the stage plays the Score from `unreal:capture -- --playing`, from o
 | hall      |                   |                   |                |                |
 | front-row |                   |                   |                |                |
 
+### The parts' game-thread steps
+
+Each part's step of a frame is a timer of the CSV profile, `PerihelionParts/GameThread/<part>`, written by a `-game` run with `-csvGpuStats` (`AGENTS.md`, "Alternate in one run"). Four runs of Floor at 40 s, 20 s each at 1920×1080, alternated in one sitting (22 December 2026, #2422), the show playing and held (`-PerihelionPaused`); medians over the frames after the first 60, in milliseconds:
+
+| Run       | RigLights | Lasers | Effects | Air   | Game thread |
+| --------- | --------- | ------ | ------- | ----- | ----------- |
+| Playing 1 | 0.479     | 0.064  | 0.005   | 0.000 | 5.84        |
+| Held 1    | none      | none   | none    | none  | 1.06        |
+| Playing 2 | 0.447     | 0.060  | 0.004   | 0.000 | 4.55        |
+| Held 2    | none      | none   | none    | none  | 1.18        |
+
+Held, no part's step runs at all: the stage hands its parts a frame only when the desk's revision has changed since the last (`APerihelionStage::ShowFrame`), so a held moment writes nothing. Playing, the rig's lights take about half a millisecond, a tenth of the game thread's time over a held frame; nearly every head changes every frame while the show plays (chases on the dimmers, moving looks, the pools' reach).
+
 ## What the numbers do not cover
 
 - The original's frame times are Chrome's animation-frame intervals; the stage's are the engine's frame times. Both include the whole frame, not the GPU alone.
