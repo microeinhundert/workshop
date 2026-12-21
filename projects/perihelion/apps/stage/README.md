@@ -43,28 +43,28 @@ Every `unreal:*` command but `unreal:build`, `unreal:lint`, `unreal:mcp` and `un
 
 `unreal:remote` drives the stage as a lighting desk does: playback plays the built-in Score, and what the programmer sets holds on its channel (show, fixtures, trusses, lasers) until it is released. Each subcommand takes `--websocket` to go over port 30020 instead of 30010, and `-- <subcommand> --help` lists its flags with their units and ranges:
 
-| Subcommand                      | What it does                                                                                                                                                                |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get-state`                     | Prints the stage's state as JSON: the transport, the tempo, beat and Act, the View, and whether each channel plays back or holds the programmer's.                          |
-| `watch`                         | Prints the state as JSON each time it changes, at most ten lines a second, until Ctrl-C; always over WebSocket.                                                             |
-| `set-view`                      | Shows the stage from a View (`--view crane`), turned (`--yaw`) and tilted (`--pitch`) in degrees, and zoomed (`--zoom`, 1 to 7).                                            |
-| `set-transport`                 | Moves the transport to a moment (`--time 16.25`, 0 up to 90 seconds), held unless `--playing`, at a `--rate`.                                                               |
-| `next-act`                      | Jumps the transport to the start of the next Act.                                                                                                                           |
-| `set-show`                      | Programs the show's state: `--act`, `--tempo`, `--beat`, `--primary 1,0.1,0.05`, the screens, the effects (`--flames-at 61`) and `--baffles`.                               |
-| `set-fixtures`                  | Programs moving heads by `--id`, or by `--group` with or without `--index`: `--pan`, `--tilt`, `--zoom` in degrees, `--dimmer`, `--shutter`, `--color`.                     |
-| `set-trusses`                   | Programs where a `--rail` or `--flown` batten hangs: `--height` in metres, `--tilt` in degrees, `--travel` from 0 to 1.                                                     |
-| `set-lasers`                    | Programs a projector's look by `--index`: `--pattern`, `--level`, `--color`, `--phase` and the answer Cue's `--cue`, `--cue-level`, `--[no-]cued`.                          |
-| `release`                       | Releases the programmer's values on the `--channel` named (repeatable), or on every channel.                                                                                |
-| `get-property` / `set-property` | Reads a property by its object path (`--object`, `--property`): the stage's guard answers only the stage actor's state and refuses every write (`--value <json>`) with 403. |
-| `info`                          | Lists the routes Remote Control serves.                                                                                                                                     |
+| Subcommand      | What it does                                                                                                                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get-state`     | Prints the stage's state as JSON: the transport, the tempo, beat and Act, the View, and whether each channel plays back or holds the programmer's.                                                                        |
+| `watch`         | Prints the state as JSON each time it changes, at most ten lines a second, until Ctrl-C; always over WebSocket.                                                                                                           |
+| `set-view`      | Shows the stage from a View (`--view crane`), turned (`--yaw`) and tilted (`--pitch`) in degrees, and zoomed (`--zoom`, 1 to 7).                                                                                          |
+| `set-transport` | Moves the transport to a moment (`--time 16.25`, 0 to 90 seconds), held unless `--playing`, at a `--rate` from 0 to 8.                                                                                                    |
+| `next-act`      | Jumps the transport to the start of the next Act.                                                                                                                                                                         |
+| `set-show`      | Programs the show's state: `--act`, `--tempo`, `--beat`, `--primary 1,0.1,0.05`, the screens and `--wall-level`, the effects (`--flames-at 61`) and `--baffles`.                                                          |
+| `set-fixtures`  | Programs moving heads by `--id` (0 to 497), or by `--group` with or without `--index`, with a flag for each of a head's channels: `--pan`, `--dimmer`, `--color`, `--rotating-gobo 2`, `--prism`, `--blade-top 0.4,-10` … |
+| `set-trusses`   | Programs where a `--rail` or `--flown` batten hangs: `--height` in metres, `--tilt` in degrees, and a Flown batten's `--travel` from 0 to 1 (a Rail takes none).                                                          |
+| `set-lasers`    | Programs projectors by `--index` (0 to 25), `--bank` or gap column (`--gap`, 0 to 9): `--pattern`, `--level`, `--color`, `--phase` and the answer Cue's `--cue`, `--cue-level`, `--cue-phase`, `--[no-]cued`.             |
+| `release`       | Releases the programmer's values on the `--channel` named (repeatable), or on every channel.                                                                                                                              |
+| `get-property`  | Prints the stage actor's `--property` (`Seconds`, `View` or `ControlSource`) as JSON, the three the stage's guard lets a client read.                                                                                     |
+| `info`          | Lists the routes Remote Control serves.                                                                                                                                                                                   |
 
 What the stage serves, on this machine only:
 
-| Port  | Server                                                                                                                                        |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 30010 | Remote Control over HTTP: property reads and writes, and calls of the stage actor's functions only ([its API](../../docs/remote-control.md)). |
-| 30020 | Remote Control over WebSocket, as above, and the stage's state push.                                                                          |
-| 8111  | The editor's MCP server at `/mcp`, while `unreal:editor` runs.                                                                                |
+| Port  | Server                                                                                                                                |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 30010 | Remote Control over HTTP: reads of the stage actor's state and calls of its functions only ([its API](../../docs/remote-control.md)). |
+| 30020 | Remote Control over WebSocket, as above, and the stage's state push.                                                                  |
+| 8111  | The editor's MCP server at `/mcp`, while `unreal:editor` runs.                                                                        |
 
 ## Limits
 
