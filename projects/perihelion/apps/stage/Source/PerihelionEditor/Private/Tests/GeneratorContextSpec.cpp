@@ -13,6 +13,7 @@
 #include "Misc/Paths.h"
 #include "UDynamicMesh.h"
 #include "UObject/Package.h"
+#include "UObject/UObjectHash.h"
 
 #include "Finish.h"
 #include "Kernel/DynamicMeshAssetWriter.h"
@@ -35,6 +36,34 @@ static constexpr const TCHAR* SpecFolder = TEXT("/Game/GeneratorContextSpec");
 static void DeleteSpecFiles()
 {
 	IFileManager::Get().DeleteDirectory(*FPackageName::LongPackageNameToFilename(FString(SpecFolder) + TEXT("/"), TEXT("")), false, true);
+}
+
+/** Saves a material at a package path in a run of its own, then drops it from memory, so that the next to ask for it loads it from `Content/` as an earlier run left it. */
+void SaveAndUnload(const FString& PackageName)
+{
+	{
+		Perihelion::FGeneratorContext Run;
+		Run.NewAsset<UMaterial>(PackageName);
+
+		if (const TValueOrError<void, FString> Saved = Run.SaveAll(); Saved.HasError())
+		{
+			AddError(Saved.GetError());
+		}
+	}
+
+	if (UPackage* const Package = FindPackage(nullptr, *PackageName))
+	{
+		ForEachObjectWithPackage(Package, [](UObject* const Object) {
+			Object->ClearFlags(RF_Standalone);
+
+			return true;
+		});
+		Package->ClearFlags(RF_Standalone);
+		Package->MarkAsGarbage();
+	}
+
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+	TestNull(TEXT("The saved material, still in memory"), FindObject<UMaterial>(nullptr, *Perihelion::StageAssets::ObjectPath(PackageName)));
 }
 
 /** The bytes one run saves of one file. */
@@ -208,6 +237,45 @@ void FGeneratorContextSpec::Define()
 
 			TestNotEqual(TEXT("The GUID of other content"), FGeneratorContext::ContentGuid(TEXT("Key"), {Curves({TEXT("Jaw")})}), Both);
 			TestNotEqual(TEXT("The GUID of another key"), FGeneratorContext::ContentGuid(TEXT("Other"), {Curves({TEXT("Brow"), TEXT("Jaw")})}), Both);
+		});
+	});
+
+	Describe(TEXT("EndStep"), [this]() {
+		It(TEXT("fails, naming the step and each package, where the step loaded an asset from Content/ that no step of the run wrote"), [this]() {
+			const FString Earlier = FString(SpecFolder) + TEXT("/M_Earlier");
+			SaveAndUnload(Earlier);
+
+			FGeneratorContext Run;
+			Run.BeginStep(TEXT("Reader"));
+			const UObject* const Loaded = LoadObject<UMaterial>(nullptr, *Perihelion::StageAssets::ObjectPath(Earlier), nullptr, LOAD_NoWarn | LOAD_Quiet);
+			const TValueOrError<void, FString> Ended = Run.EndStep();
+
+			TestNotNull(TEXT("The earlier run's material, loaded"), Loaded);
+			TestEqual(
+				TEXT("The failure"), Ended.HasError() ? Ended.GetError() : FString(), FString::Printf(TEXT("The step Reader read %s, which no step of this run wrote: name the step that writes it among Reader's needs (PERIHELION_GENERATOR_STEP)."), *Earlier));
+		});
+
+		It(TEXT("passes where the step read only what the run wrote, and checks no load after it ends"), [this]() {
+			const FString Earlier = FString(SpecFolder) + TEXT("/M_Earlier");
+			const FString Own = FString(SpecFolder) + TEXT("/M_Own");
+			SaveAndUnload(Earlier);
+
+			FGeneratorContext Run;
+			Run.BeginStep(TEXT("Writer"));
+			Run.NewAsset<UMaterial>(Own);
+			const TValueOrError<void, FString> Written = Run.EndStep();
+			Run.BeginStep(TEXT("Reader"));
+			const UMaterial* const Found = Run.Find<UMaterial>(Own);
+			const TValueOrError<void, FString> Read = Run.EndStep();
+			const UObject* const Between = LoadObject<UMaterial>(nullptr, *Perihelion::StageAssets::ObjectPath(Earlier), nullptr, LOAD_NoWarn | LOAD_Quiet);
+			Run.BeginStep(TEXT("Later"));
+			const TValueOrError<void, FString> Later = Run.EndStep();
+
+			TestNotNull(TEXT("The run's own material, found"), Found);
+			TestNotNull(TEXT("The earlier run's material, loaded between the steps"), Between);
+			TestFalse(Written.HasError() ? Written.GetError() : FString(TEXT("The writer fails")), Written.HasError());
+			TestFalse(Read.HasError() ? Read.GetError() : FString(TEXT("The reader fails")), Read.HasError());
+			TestFalse(Later.HasError() ? Later.GetError() : FString(TEXT("The step after the load fails")), Later.HasError());
 		});
 	});
 

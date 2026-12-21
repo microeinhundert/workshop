@@ -132,7 +132,7 @@ namespace Perihelion::EffectMaterials
 }
 
 // The effects' textures and materials: the CO2 fog, the flames, their shimmer and the sparks.
-PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials)
+PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection)
 {
 	using namespace Perihelion;
 

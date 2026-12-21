@@ -358,6 +358,8 @@ namespace Perihelion
 
 	FGeneratorContext::~FGeneratorContext()
 	{
+		FCoreUObjectDelegates::OnEndLoadPackage.Remove(PackageLoads);
+
 		for (const TStrongObjectPtr<UWorld>& Map : Maps)
 		{
 			Map->DestroyWorld(false);
@@ -519,6 +521,42 @@ namespace Perihelion
 		Maps.Emplace(World);
 
 		return *World;
+	}
+
+	void FGeneratorContext::BeginStep(const FString& Name)
+	{
+		Step = Name;
+		LoadedFromContent.Reset();
+
+		// The run keeps every asset it writes in memory until it ends (`Assets`), so what a step reads of the run's own is found there: a load is of a file an earlier run left.
+		PackageLoads = FCoreUObjectDelegates::OnEndLoadPackage.AddLambda([this](const FEndLoadPackageContext& Loaded) {
+			for (const UPackage* const Package : Loaded.LoadedPackages)
+			{
+				if (const FString PackageName = Package->GetName(); PackageName.StartsWith(TEXT("/Game/")))
+				{
+					LoadedFromContent.AddUnique(PackageName);
+				}
+			}
+		});
+	}
+
+	TValueOrError<void, FString> FGeneratorContext::EndStep()
+	{
+		FCoreUObjectDelegates::OnEndLoadPackage.Remove(PackageLoads);
+		PackageLoads.Reset();
+		const FString Ended = MoveTemp(Step);
+		Step.Reset();
+
+		if (LoadedFromContent.IsEmpty())
+		{
+			return MakeValue();
+		}
+
+		const FString Packages = FString::Join(LoadedFromContent, TEXT(", "));
+		const TCHAR* const Them = LoadedFromContent.Num() == 1 ? TEXT("it") : TEXT("them");
+		const TCHAR* const Steps = LoadedFromContent.Num() == 1 ? TEXT("the step that writes") : TEXT("the steps that write");
+
+		return MakeError(FString::Printf(TEXT("The step %s read %s, which no step of this run wrote: name %s %s among %s's needs (PERIHELION_GENERATOR_STEP)."), *Ended, *Packages, Steps, Them, *Ended));
 	}
 
 	UObject* FGeneratorContext::FindOfClass(const FString& PackageName, UClass& Class)

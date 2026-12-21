@@ -40,6 +40,18 @@ namespace Perihelion
 		/** Creates an empty, non-partitioned map at a package path such as `/Game/Maps/Stage`, to be saved with the run. */
 		UWorld& NewMap(const FString& PackageName);
 
+		/**
+		 * Starts watching what a step of the Generator reads, until `EndStep`: every asset a step reads is one the run wrote, by the step or by a step it needs, so an asset it loads from
+		 * `Content/` is one an earlier run left there, which the step would build on as it stands.
+		 */
+		void BeginStep(const FString& Step);
+
+		/**
+		 * Stops watching the step `BeginStep` named. Fails, naming the step and each package below `/Game` it loaded from `Content/` meanwhile, where it loaded any: the step needs the step
+		 * that writes it (`FGeneratorStep::Needs`), which then runs before it in every run that runs it.
+		 */
+		TValueOrError<void, FString> EndStep();
+
 		/** The asset of a class at a package path: the run's own, else the one saved under `Content/`; null where there is neither. */
 		template <typename TAsset> TAsset* Find(const FString& PackageName)
 		{
@@ -135,5 +147,14 @@ namespace Perihelion
 
 		/** The full paths of the files the run has saved, which `RemoveUnsaved` keeps. */
 		TSet<FString> SavedFiles;
+
+		/** The step `BeginStep` named, empty outside a step. */
+		FString Step;
+
+		/** The packages below `/Game` the step has loaded from `Content/`, in the order it loaded them. */
+		TArray<FString> LoadedFromContent;
+
+		/** The engine's notice of each package load, which fills `LoadedFromContent` during a step. */
+		FDelegateHandle PackageLoads;
 	};
 }

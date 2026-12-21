@@ -17,7 +17,7 @@ namespace
 
 UPerihelionGenerateCommandlet::UPerihelionGenerateCommandlet()
 {
-	HelpDescription = TEXT("Builds the stage's meshes, materials, textures and map from code; -Only=<Step>[,<Step>…] writes only those steps, -SavedList=<file> lists the files the run saved.");
+	HelpDescription = TEXT("Builds the stage's meshes, materials, textures and map from code; -Only=<Step>[,<Step>…] writes only those steps and the steps they need, -SavedList=<file> lists the files the run saved.");
 	IsClient = false;
 	IsEditor = true;
 	IsServer = false;
@@ -44,17 +44,42 @@ int32 UPerihelionGenerateCommandlet::Main(const FString& Params)
 		return 1;
 	}
 
+	// A run of some steps also runs the steps they need (`FGeneratorStep::Needs`), and says which.
+	const TArray<Perihelion::FGeneratorStep> Needed = Plan.GetValue().FilterByPredicate([&Only](const Perihelion::FGeneratorStep& Step) {
+		return !Only.IsEmpty() && !Only.ContainsByPredicate([&Step](const FString& Name) {
+			return Name.Equals(Step.Name, ESearchCase::IgnoreCase);
+		});
+	});
+
+	if (!Needed.IsEmpty())
+	{
+		const FString Steps = FString::JoinBy(Needed, TEXT(", "), [](const Perihelion::FGeneratorStep& Step) {
+			return Step.Name;
+		});
+
+		UE_LOGFMT(LogPerihelionGenerate, Display, "The steps named need {Steps}, which the run takes first", Steps);
+	}
+
 	Perihelion::FGeneratorContext Context;
 
 	for (const Perihelion::FGeneratorStep& Step : Plan.GetValue())
 	{
 		UE_LOGFMT(LogPerihelionGenerate, Display, "Running the step {Step}", Step.Name);
 
+		Context.BeginStep(Step.Name);
 		const TValueOrError<void, FString> Ran = Step.Run(Context);
+		const TValueOrError<void, FString> Read = Context.EndStep();
 
 		if (Ran.HasError())
 		{
 			UE_LOGFMT(LogPerihelionGenerate, Error, "The step {Step} failed: {Reason}", Step.Name, Ran.GetError());
+
+			return 1;
+		}
+
+		if (Read.HasError())
+		{
+			UE_LOGFMT(LogPerihelionGenerate, Error, "{Reason}", Read.GetError());
 
 			return 1;
 		}
