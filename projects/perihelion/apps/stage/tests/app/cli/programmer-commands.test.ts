@@ -129,7 +129,7 @@ layer(NodeServices.layer, {
           commandPath: ['remote', 'set-show'],
           errors: [
             CliError.InvalidValue.make({
-              expected: 'Expected 0 to 1\n  at ["red"]',
+              expected: 'Expected 0 to 1 for red',
               kind: 'flag',
               option: 'primary',
               value: '2,0,0',

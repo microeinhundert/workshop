@@ -164,8 +164,13 @@ namespace Perihelion
 			FHead Head = Heads[Id];
 			Step(Head, Targets[Id], Personalities::Profile, Seconds);
 			Write(Head, Targets[Id], Personalities::Profile);
-			Targets[Id].StrobeSeconds = IsStrobing(Targets[Id]) ? Clock + Seconds : 0.0;
+			Targets[Id].StrobeSeconds = IsStrobing(Targets[Id]) ? ClockAt(Seconds) : 0.0;
 		}
+	}
+
+	double FRigMechanics::ClockAt(const double Seconds) const
+	{
+		return Clock + Seconds;
 	}
 
 	bool FRigMechanics::Step(FHead& Head, const FFixtureState& Target, const FFixturePersonality& Personality, const double Seconds)

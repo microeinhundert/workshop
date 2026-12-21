@@ -74,7 +74,7 @@ static bool IsCallable(const UObject& Object, const TCHAR* Function)
 	return false;
 }
 
-/** The patterns of every number a function's parameters hold, as `CommandRanges` names them; a colour's channels are the guard's own rule. */
+/** The patterns of every number a function's parameters hold, as `CommandRanges` names them, a colour's channels among them (`…Color.R`). */
 static void CollectNumbers(const FProperty& Field, const FString& Pattern, TSet<FString>& Patterns)
 {
 	if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
@@ -87,12 +87,9 @@ static void CollectNumbers(const FProperty& Field, const FString& Pattern, TSet<
 	}
 	else if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field))
 	{
-		if (Struct->Struct != TBaseStructure<FLinearColor>::Get())
+		for (TFieldIterator<FProperty> Inner(Struct->Struct); Inner; ++Inner)
 		{
-			for (TFieldIterator<FProperty> Inner(Struct->Struct); Inner; ++Inner)
-			{
-				CollectNumbers(**Inner, Pattern + TEXT(".") + Inner->GetName(), Patterns);
-			}
+			CollectNumbers(**Inner, Pattern + TEXT(".") + Inner->GetName(), Patterns);
 		}
 	}
 	else if (const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field); Numeric && !Numeric->IsEnum())
@@ -220,13 +217,27 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Clock\": {\"Act\": {\"Bar\": 4}}}}"), TEXT("Command.Clock.Act is optional"));
 		});
 
+		It(TEXT("refuse an optional field holding its value under another name than its own, which Remote Control would read all the same"), [this]() {
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": {\"Value\": 1}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {\"Dimmer\": <value>}, not {\"Value\": ...}."));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Gap\": \"Low\"}}]}}"), TEXT("Command.Lasers[0].Bank is optional"));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": {\"dimmer\": 1}}}]}}"));
+		});
+
+		It(TEXT("refuse a laser entry that names no projector, and an index beside a bank or a gap, which would be passed over"), [this]() {
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Parameters\": {\"Level\": {\"Level\": 1}}}]}}"), TEXT("Command.Lasers[0] names no projector"));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 3}, {\"Bank\": {}, \"Gap\": {}}]}}"), TEXT("Command.Lasers[1] names no projector"));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 3, \"Bank\": {\"Bank\": \"Wing\"}}]}}"), TEXT("Command.Lasers[0].Index is not read beside a Bank or a Gap"));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Bank\": \"Gaps\"}}, {\"Index\": 0, \"Gap\": {\"Gap\": 2}}]}}"), TEXT("Command.Lasers[1].Index is not read beside a Bank or a Gap"));
+			TestTaken(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 0}, {\"Index\": 1, \"Bank\": {}}, {\"Gap\": {\"Gap\": 2}}, {\"Bank\": {\"Bank\": \"Low\"}}]}}"));
+		});
+
 		It(TEXT("refuse a number outside its field's range, naming the field"), [this]() {
 			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Pan\": 400}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan is 400"));
 			TestRefused(TEXT("SetFixtures"), FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": %d}}]}}"), FixtureCount), FString::Printf(TEXT("Command.Fixtures[0].Id is %d"), FixtureCount));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Gap\": {\"Gap\": 10}}]}}"), TEXT("Command.Lasers[0].Gap is 10"));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 26}]}}"), TEXT("Command.Lasers[0].Index is 26"));
 			TestTaken(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 25}, {\"Bank\": {\"Bank\": \"Gaps\"}, \"Gap\": {\"Gap\": 9}}, {\"Bank\": {\"Bank\": \"Wing\"}}]}}"));
-			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{}, {\"Bank\": {\"Bank\": \"Upper\"}, \"Gap\": {\"Gap\": 3}}]}}"), TEXT("Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper."));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 0}, {\"Bank\": {\"Bank\": \"Upper\"}, \"Gap\": {\"Gap\": 3}}]}}"), TEXT("Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper."));
 			TestRefused(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Rails\": [{\"Index\": 7}]}}"), TEXT("Command.Rails[0].Index is 7"));
 			TestRefused(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Flown\": [{\"Index\": 19, \"Parameters\": {\"Height\": {\"Height\": -1}}}]}}"), TEXT("Command.Flown[0].Parameters.Height is -1"));
 			TestRefused(TEXT("SetView"), TEXT("{\"Command\": {\"Zoom\": 0.5}}"), TEXT("Command.Zoom is 0.5"));

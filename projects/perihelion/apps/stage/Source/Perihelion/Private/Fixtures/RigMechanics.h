@@ -31,6 +31,9 @@ namespace Perihelion
 		/** Writes over each target where its head is a span of seconds after the last run, without running it: the state the stage draws, each strobing head's strobe clock with it. */
 		void Show(TArrayView<FFixtureState> Targets, double Seconds) const;
 
+		/** The heads' clock a span of seconds after the last run, seconds: the rig's devices' clock (`FShowFrame::DeviceSeconds`). */
+		double ClockAt(double Seconds) const;
+
 	private:
 		/** Every moving part of one head, each in its own unit: degrees, a share of its travel, slots. */
 		struct FHead

@@ -4,18 +4,16 @@ import { assertSuccess } from '@effect/vitest/utils';
 import { printedBy, readJson, temporaryDirectory } from '@microeinhundert/test-kit';
 import { png } from '@microeinhundert/test-kit/images';
 import { Array, Effect, FileSystem, Path, Record } from 'effect';
-import { Command } from 'effect/cli';
 import sharp from 'sharp';
 
 import { compareCommand } from '#src/app/cli/compare-command.ts';
+import { runsOf } from '#tests/helpers/command-runs.ts';
 import { inStage } from '#tests/helpers/stage-fixtures.ts';
 
 /**
  * The `compare` command line, run on the given arguments.
  */
-const compare = Command.runWith(compareCommand, {
-  version: '0.0.0',
-});
+const compare = runsOf(compareCommand);
 
 /**
  * A light grey reference frame of 160x90 pixels.

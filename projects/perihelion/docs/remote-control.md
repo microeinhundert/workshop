@@ -13,7 +13,7 @@ What reaches the stage (ADR 0037):
 
 - **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own nine functions, and reads of the stage actor's state (`PUT /remote/object/property` with `READ_ACCESS` and one of `Seconds`, `View` and `ControlSource` as `propertyName`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so do a property write and a read of any other property or object.
 - **Functions.** `Config/DefaultRemoteControl.ini` names the nine one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
-- **Values.** A command with a field its struct does not have, an optional field as a bare value, a value of the wrong kind, an enumerator its enum does not name, a fraction for a whole number, a number that is not finite or one outside its field's range answers 403 with `{"errorMessage": "<why>"}`, which names the field by its path (`Command.Fixtures[3].Parameters.Pan is 400, outside -180 to 180.`). Nothing of a refused command is taken. No value is clamped: a value is in its range or refused; the moment (`SetTransport`'s `Seconds`), the watcher's turn (`SetView`'s `Yaw`) and the lasers' phases take any finite number and are wrapped into a loop or a circle.
+- **Values.** A command with a field its struct does not have, an optional field as a bare value, a value of the wrong kind, an enumerator its enum does not name, a fraction for a whole number, a number that is not finite or one outside its field's range answers 403 with `{"errorMessage": "<why>"}`, which names the field by its path (`Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.`). Nothing of a refused command is taken. No value is clamped: a value is in its range or refused; the moment (`SetTransport`'s `Seconds`), the watcher's turn (`SetView`'s `Yaw`) and the lasers' phases take any finite number and are wrapped into a loop or a circle.
 - **Browsers.** A request from a browser passes only from the Director's page, `http://127.0.0.1:5173` (`AllowedOrigin`); any other page's request and CORS preflight answer 401, so a website open in the browser cannot drive the stage. A request without an origin (curl, Node) passes.
 - **WebSocket.** Only the `http` message (which passes the same guard), `batch`, `compression.change` and the stage's `stage.subscribe` and `stage.unsubscribe`; the messages that reach objects past the guard (`object.call`, `preset.property.modify`, the presets' and actors' subscriptions, the transactions) are unbound.
 
@@ -34,7 +34,12 @@ Every call names the stage actor's object path and passes its struct as the para
 
 ### Optional fields
 
-Every field of the programmer's commands is optional (a `TOptional` in C++), and Remote Control reads an optional only as an object that repeats the field's name: `{"Dimmer": {"Dimmer": 1}}` programs the dimmer, `{"Dimmer": {}}` or no `Dimmer` leaves it out. A bare value (`{"Dimmer": 1}`), which Remote Control itself would drop without a word, answers 403 naming the field (`Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {"Dimmer": <value>}; a bare value is not read.`). The fields of `SetTransport`, `SetView` and `Release`, the entries' `Index` of `SetTrusses` and `SetLasers`, and the groups of fields (`Clock`, `Palette`, `Cue`, `Screens`, `Effects`, `Parameters`) are plain.
+Every field of the programmer's commands is optional (a `TOptional` in C++), and Remote Control reads an optional only as an object that repeats the field's name: `{"Dimmer": {"Dimmer": 1}}` programs the dimmer, `{"Dimmer": {}}` or no `Dimmer` leaves it out. A bare value (`{"Dimmer": 1}`), which Remote Control itself would drop without a word, answers 403 naming the field (`Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {"Dimmer": <value>}; a bare value is not read.`). The engine's 5.9 source decides this form:
+`FStructDeserializer::Deserialize` (`Engine/Source/Runtime/Serialization/Private/StructDeserializer.cpp`) hands a bare value for an optional to the JSON backend's `ReadProperty` (`Backends/JsonStructDeserializerBackend.cpp`, and Remote Control's `FRCJsonStructDeserializerBackend::ReadProperty`), which has no case for an optional, fails and logs only at the `Verbose` level, so the value is dropped silently.
+
+An object opens the optional (lines 436 to 441, which mark it unset) and reads its one value into it whatever that value is named (lines 288 to 298), so the guard holds the strictest reading of the one form the engine takes and refuses any other inner name (`Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {"Dimmer": <value>}, not {"Value": ...}.`); the case of the name is free.
+
+A request preprocessor sees the request as `const`, so no stage code can rewrite a bare value before Remote Control reads it. The fields of `SetTransport`, `SetView` and `Release`, the entries' `Index` of `SetTrusses` and `SetLasers`, and the groups of fields (`Clock`, `Palette`, `Cue`, `Screens`, `Effects`, `Parameters`) are plain.
 
 ## Units
 
@@ -65,6 +70,8 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 | `Seconds`    | number | the moment, seconds, 0 up to 90; wrapped into the timeline                             | 2.8     |
 | `bIsPlaying` | bool   | whether it plays on from there                                                         | true    |
 | `Rate`       | number | a multiple of real time, 0 to 8: 1 is the Score's 128 BPM, 120/128 plays it at 120 BPM | 1       |
+
+Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while the rig's devices run on in real time, as a real rig keeps strobing, spinning and scanning with its timecode stopped: a head finishes its move and keeps flashing, a gobo keeps turning, a laser's fan keeps flickering. A capture's hold (`-PerihelionPaused`, [below](#the-command-line)) is another state, which no command enters: there every device stands with the moment, so a capture of one moment is the same picture every time; `SetTransport` ends it.
 
 ### NextAct
 
@@ -144,6 +151,8 @@ The parameters are a moving head's channels, the targets its mechanics move to: 
 | `Framing`             | list   | at most 4 blades, the first the top, clockwise: each `{"Insertion": {"Insertion": 0 to 1}, "Angle": {"Angle": −30 to 30}}`                   |
 | `FramingRotation`     | number | the framing module's rotation, degrees, −60 to 60                                                                                            |
 
+The stage also draws three values of each head that its mechanics report and no command sets, which `GetState` does not answer: where the animation wheel has turned (degrees, 0 up to 360), how far the prism's arm has swung in (0 to 1; `Prism` names the prism once the arm is half in) and the strobe's clock (seconds, while the shutter strobes, else 0), which runs on while the desk holds the transport, as a real head keeps flashing, and stands in a capture's hold.
+
 | `Group`       | Fixtures                                                                                                                                         | Ids        |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
 | `Apron`       | 55 along the front edge of the stage                                                                                                             | 0 to 54    |
@@ -169,25 +178,27 @@ The parameters are a moving head's channels, the targets its mechanics move to: 
 
 ### SetLasers
 
-`Command`: `FPerihelionLasers`, `{"Lasers": [entry, …]}`. Entries apply in order; a later entry wins where two name the same projector. An entry names one projector by `Index` (plain, `{"Index": 1}`), or, where the optional `Bank` or `Gap` is set, in their place a whole `Bank`, one gap column's two projectors by `Gap`, or one bank's projectors in one gap by both; a `Gap` with a bank other than `Gaps` is refused (`Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper.`). The projectors' beams follow their look.
+`Command`: `FPerihelionLasers`, `{"Lasers": [entry, …]}`. Entries apply in order; a later entry wins where two name the same projector. An entry names one projector by `Index` (plain, `{"Index": 1}`), or, where the optional `Bank` or `Gap` is set, in their place a whole `Bank`, one gap column's two projectors by `Gap`, or one bank's projectors in one gap by both; a `Gap` with a bank other than `Gaps` is refused (`Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper.`). An entry that names no projector is refused, since its plain `Index` would default to projector 0 (`Command.Lasers[0] names no projector: it gives an Index, a Bank or a Gap.`), and so is an `Index` beside a `Bank` or a `Gap`, which would be passed over (`Command.Lasers[0].Index is not read beside a Bank or a Gap: the entry names its projectors by one or the other.`). The projectors' beams follow their look.
 
-| Entry field  | Type   | Range                                                                                                                                                                                                               |
-| ------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Index`      | int    | 0 to 25, the place in `RigLayout::LaserProjectors()`: the low pair, the wing pair, the upper pair, each left before right, then the gap columns', lower before upper; read only where `Bank` and `Gap` are left out |
-| `Bank`       | enum   | `EPerihelionLaserBank` (`ELaserBank`): `Low` (0 and 1), `Wing` (2 and 3), `Upper` (4 and 5), `Gaps` (6 to 25)                                                                                                       |
-| `Gap`        | int    | the gap column, 0 to 9 from the audience's left: its projectors are 6 + 2 `Gap` and 7 + 2 `Gap`                                                                                                                     |
-| `Parameters` | object | `FPerihelionLaserParameters` (`FLaserState`), below                                                                                                                                                                 |
+Every projector is a 30 W RGB show laser (`LaserPersonality.h`, Laserworld's PL-30.000RGB MK3): it draws its fan as one beam its scanners carry from ray to ray, so the rays share the projector's light, and a fan of many rays flickers on camera, a frame showing only the rays the scanners passed in its exposure of 1/200 s. A ray outside the projector's scan field (50°, about its bank's aim) is not drawn, and a ray that would cross the audience less than 3 m over the floor is blanked by the projector's safety zone, as a real projector's stored zones do in every mode: the desk takes any look, and the stage shows what the projector would.
 
-| Parameter  | Type   | Range and unit                                                                  |
-| ---------- | ------ | ------------------------------------------------------------------------------- |
-| `Pattern`  | enum   | the fan, `Sway`, `Comb`, `Tunnel` or `Ladder`, each bank drawing it its own way |
-| `Phase`    | number | the pattern's movement, degrees (playback turns it once every 16 beats)         |
-| `Color`    | colour | linear RGB                                                                      |
-| `Level`    | number | the output, 0 to 1                                                              |
-| `bIsCued`  | bool   | whether the answer Cue's laser look runs on this projector                      |
-| `CueLevel` | number | how far the Cue's look has taken over the beams, 0 to 1                         |
-| `Cue`      | enum   | the Cue's look, `Sheet`, `Split`, `Off` or `Orbit`                              |
-| `CuePhase` | number | the Cue look's movement, degrees (playback turns it once every 8 beats)         |
+| Entry field  | Type   | Range                                                                                                                                                                                                                   |
+| ------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Index`      | int    | 0 to 25, the place in `RigLayout::LaserProjectors()`: the low pair, the wing pair, the upper pair, each left before right, then the gap columns', lower before upper; given exactly where `Bank` and `Gap` are left out |
+| `Bank`       | enum   | `EPerihelionLaserBank` (`ELaserBank`): `Low` (0 and 1), `Wing` (2 and 3), `Upper` (4 and 5), `Gaps` (6 to 25)                                                                                                           |
+| `Gap`        | int    | the gap column, 0 to 9 from the audience's left: its projectors are 6 + 2 `Gap` and 7 + 2 `Gap`                                                                                                                         |
+| `Parameters` | object | `FPerihelionLaserParameters` (`FLaserState`), below                                                                                                                                                                     |
+
+| Parameter  | Type   | Range and unit                                                                                      |
+| ---------- | ------ | --------------------------------------------------------------------------------------------------- |
+| `Pattern`  | enum   | the fan, `Sway`, `Comb`, `Tunnel` or `Ladder`, each bank drawing it its own way                     |
+| `Phase`    | number | the pattern's movement, degrees (playback turns it once every 16 beats)                             |
+| `Color`    | colour | each channel the modulation of the red (638 nm), green (520 nm) or blue (450 nm) diode line, 0 to 1 |
+| `Level`    | number | the output, 0 to 1, scaling every line                                                              |
+| `bIsCued`  | bool   | whether the answer Cue's laser look runs on this projector                                          |
+| `CueLevel` | number | how far the Cue's look has taken over the beams, 0 to 1                                             |
+| `Cue`      | enum   | the Cue's look, `Sheet`, `Split`, `Off` or `Orbit`                                                  |
+| `CuePhase` | number | the Cue look's movement, degrees (playback turns it once every 8 beats)                             |
 
 ### Release
 
@@ -240,6 +251,10 @@ A WebSocket client of `127.0.0.1:30020` subscribes to the stage's state with `{"
 ## Command line
 
 A run holds a View and moment from the start, so a capture shows the same picture every time: `-PerihelionView=<View>` (its name, or in kebab case, `in-crowd`), `-PerihelionTime=<seconds>` and `-PerihelionPaused`. A value the stage cannot read is logged (`LogPerihelionStage`) and ignored.
+
+`-PerihelionPaused` is a capture's hold, not a desk's: it freezes the moment with every device in it (`FDesk::Freeze`), so a strobe stands at its phase at that moment, a gobo and the animation wheel at the angle they reach there and a laser's scanners on the rays they pass then, however long the engine takes to load before the frame is written; a command lands the heads as a jump to the moment would, and `SetTransport` ends the freeze.
+
+While the moment is frozen, each tick waits until the renderer's pipeline states have compiled (at most 120 s in all), since the engine draws nothing whose pipeline is still compiling and the agent capture's barrier does not wait for them: without the wait two captures of one moment differed by 4.2/255 on the LED wall, 30 frames after the barrier. A stage that runs out of the time logs an error and asks the run to end with 1.
 
 ## A session with the stage
 

@@ -1,5 +1,5 @@
 import { Effect, type Option, Schema } from 'effect';
-import { Command, Flag } from 'effect/cli';
+import { Command, Flag, Primitive } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
@@ -16,7 +16,11 @@ import { generateRun } from '#src/shared/model/engine-runs.ts';
  * Steps of the Generator by name, joined by commas (`Materials,Map`): the names are registered in C++, so the command
  * line checks only their form.
  */
-const GeneratorSteps = Schema.String.check(Schema.isPattern(/^[A-Za-z]\w*(?:,[A-Za-z]\w*)*$/u));
+const GeneratorSteps = Schema.String.check(
+  Schema.isPattern(/^[A-Za-z]\w*(?:,[A-Za-z]\w*)*$/u, {
+    expected: 'step names joined by commas, such as Materials,Map',
+  }),
+);
 
 /**
  * The flags of `generate`.
@@ -79,7 +83,7 @@ const generate = Effect.fn('generate')(function* ({ only, twice }: GenerateFlags
 export const generateCommand = Command.make(
   'generate',
   {
-    only: schemaFlag(Flag.String, 'only', GeneratorSteps).pipe(
+    only: schemaFlag(Primitive.String, 'only', GeneratorSteps).pipe(
       Flag.optional,
       Flag.withMetavar('Step,Step'),
       Flag.withDescription('Run only these steps of the Generator, by name and joined by commas: ShowCollection, Textures, Materials, Meshes, Crowd, Map or a step a package registers'),
