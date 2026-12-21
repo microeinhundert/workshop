@@ -93,7 +93,7 @@ const setViewOn = (remoteControl: RemoteControlPort) => {
 /**
  * The stage's state, read from what `GetState` returns.
  */
-const stateOn = Effect.fn('StageRemote.stateOn')(function* (remoteControl: RemoteControlPort) {
+const stateOn = Effect.fn('StageRemote.state')(function* (remoteControl: RemoteControlPort) {
   const body = yield* accepted(remoteControl, 'GetState', stageCall('GetState', {}));
   const answer = yield* readAnswer('GetState', decodeState, body);
 
@@ -103,7 +103,7 @@ const stateOn = Effect.fn('StageRemote.stateOn')(function* (remoteControl: Remot
 /**
  * The routes Remote Control serves, from `/remote/info`.
  */
-const infoOn = Effect.fn('StageRemote.infoOn')(function* (remoteControl: RemoteControlPort) {
+const infoOn = Effect.fn('StageRemote.info')(function* (remoteControl: RemoteControlPort) {
   const body = yield* accepted(remoteControl, '/remote/info', {
     body: Option.none(),
     route: '/remote/info',
