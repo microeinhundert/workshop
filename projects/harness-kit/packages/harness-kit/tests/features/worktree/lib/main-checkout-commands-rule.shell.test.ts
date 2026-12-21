@@ -89,4 +89,22 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shell a l
       assert.include(pipe(Array.head(refusals), Option.map(Struct.get('reason')), Option.getOrThrow), '`ls` runs in a folder');
     });
   });
+
+  it.effect('refuses, with unknown set to refuse, a call of a function that moves after a branch that may not run removed or redefined it', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+
+      const decisions = yield* Effect.forEach(
+        [`go() { cd ${main}; }; true || go() { :; }; go; git commit -am x`, `go() { cd ${main}; }; if false; then unset -f go; fi; go; git commit -am x`],
+        (line) => {
+          return decide(worktree, line, REFUSE);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(Array.map(decisions, Struct.get('_tag')), ['Deny', 'Deny']);
+    });
+  });
 });

@@ -164,6 +164,19 @@ export const withFunction = (shell: Shell, { moves, name }: { readonly moves: bo
 };
 
 /**
+ * The shell after a part of the line that may not run (a pipeline after `&&` or `||`, a branch of an `if` or a `case`,
+ * the body of a loop): the shell the part left, with every function that moved the shell before it still among the
+ * movers, since the walk cannot tell whether a removal or a redefinition there ran. A name stays a mover where any
+ * branch leaves it one: a call of it then loses the shell, which only ever judges more of the line as unknown.
+ */
+export const mayNotRun = (before: Shell, after: Shell): Shell => {
+  return {
+    ...after,
+    movers: Array.union(before.movers, after.movers),
+  };
+};
+
+/**
  * The shell after it moved to a folder.
  */
 const moveTo = (shell: Shell, cwd: Option.Option<string>): Shell => {

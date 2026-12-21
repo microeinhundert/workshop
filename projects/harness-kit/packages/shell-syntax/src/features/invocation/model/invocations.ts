@@ -3,7 +3,7 @@ import { ChildProcess } from 'effect/process';
 
 import { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { producedText } from '#src/features/invocation/model/produced-text.ts';
-import { childShell, makeShell, type Shell, variableLookup, withFunction } from '#src/features/invocation/model/shell-state.ts';
+import { childShell, makeShell, mayNotRun, type Shell, variableLookup, withFunction } from '#src/features/invocation/model/shell-state.ts';
 import { type SimpleOutcome, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
 import { emit, recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { type Command, type FunctionDefinition, type Pipeline, type Script, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
@@ -66,7 +66,8 @@ const definedFunction = (definition: FunctionDefinition, shell: Shell): Shell =>
 
 /**
  * Records the file redirections of a compound command, then walks the scripts it runs one after another, through the
- * same shell (a `cd` in a condition moves the body), or apart from it for a subshell and a function body.
+ * same shell (a `cd` in a condition moves the body), or apart from it for a subshell and a function body. Outside a
+ * `{ … }` group, a script may not run, so a function it removes or redefines stays a mover (`mayNotRun`).
  */
 const walkCompound = (command: Exclude<Command, SimpleCommand>, shell: Shell, walk: Walk) => {
   walkApart(walk, Array.flatMap(commandWords(command), wordScripts), shell);
@@ -90,7 +91,13 @@ const walkCompound = (command: Exclude<Command, SimpleCommand>, shell: Shell, wa
   }
 
   return Array.reduce(scripts, shell, (current, script) => {
-    return walk.walkScript(script, current, walk);
+    const after = walk.walkScript(script, current, walk);
+
+    if (Predicate.isTagged(command, 'Group')) {
+      return after;
+    }
+
+    return mayNotRun(current, after);
   });
 };
 
@@ -266,12 +273,19 @@ const walkPipeline = (pipeline: Pipeline, shell: Shell, walk: Walk) => {
 };
 
 /**
- * Walks a script statement by statement; a statement sent to the background runs in a subshell of its own.
+ * Walks a script statement by statement; a statement sent to the background runs in a subshell of its own, and a
+ * pipeline after `&&` or `||` may not run, so a function it removes or redefines stays a mover (`mayNotRun`).
  */
 const walkScript = (script: Script, shell: Shell, walk: Walk): Shell => {
   return Array.reduce(script.statements, shell, (current, statement) => {
-    const after = Array.reduce(statement.body.pipelines, current, (inner, pipeline) => {
-      return walkPipeline(pipeline, inner, walk);
+    const after = Array.reduce(statement.body.pipelines, current, (inner, pipeline, index) => {
+      const walked = walkPipeline(pipeline, inner, walk);
+
+      if (index === 0) {
+        return walked;
+      }
+
+      return mayNotRun(inner, walked);
     });
 
     if (statement.background) {
