@@ -8,13 +8,17 @@
 #include "GeometryScript/MeshPrimitiveFunctions.h"
 #include "HAL/FileManager.h"
 #include "Materials/Material.h"
+#include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
+#include "Misc/Paths.h"
 #include "UDynamicMesh.h"
 #include "UObject/Package.h"
 
 #include "Finish.h"
 #include "Kernel/DynamicMeshAssetWriter.h"
 #include "Kernel/GeneratorContext.h"
+#include "Kernel/MaterialAssetWriter.h"
+#include "Kernel/MaterialGraph.h"
 #include "Kernel/MeshAssetWriter.h"
 #include "Kernel/TransientDynamicMesh.h"
 #include "StageAssets.h"
@@ -87,6 +91,45 @@ void FGeneratorContextSpec::Define()
 
 			TestEqual(TEXT("The package's GUID"), FirstGuid, SecondGuid);
 			TestEqual(TEXT("The key's GUID"), FGeneratorContext::StableGuid(Package), FirstGuid);
+		});
+
+		It(TEXT("fails, naming the material, the platform and the compiler's words, and saves nothing, where a material's graph does not compile"), [this]() {
+			using namespace Perihelion;
+
+			const FString Texture = FString(SpecFolder) + TEXT("/T_Unsaved");
+			FGeneratorContext Run;
+			TArray<uint8> Texels;
+			Texels.Init(0x80, 4 * 4 * 4);
+			Run.NewAsset<UTexture2D>(Texture).Source.Init(4, 4, 1, 1, TSF_BGRA8, Texels.GetData());
+
+			// A colour with a number appended has four channels, and a second number would make five, which no shader type holds: the graph wires it without complaint, and only the
+			// compiler refuses it ("Can't append float4 to float").
+			const TValueOrError<UMaterial*, FString> Broken = MaterialAssetWriter::WriteGraphMaterial(Run, TEXT("M_GeneratorContextSpecBroken"), {}, [](FMaterialGraph& Graph) -> TValueOrError<void, FString> {
+				Graph.Connect(MP_EmissiveColor, Graph.Append(Graph.Append(Graph.Constant(FLinearColor::White), Graph.Constant(1.0)), Graph.Constant(1.0)));
+
+				return MakeValue();
+			});
+
+			if (!TestFalse(Broken.HasError() ? Broken.GetError() : FString(TEXT("The graph is not written")), Broken.HasError()))
+			{
+				return;
+			}
+
+			AddExpectedErrorPlain(TEXT("M_GeneratorContextSpecBroken"), EAutomationExpectedErrorFlags::Contains, 0);
+			const TValueOrError<void, FString> Saved = Run.SaveAll();
+
+			if (TestTrue(TEXT("The run fails"), Saved.HasError()))
+			{
+				TestTrue(TEXT("It names the material"), Saved.GetError().Contains(TEXT("M_GeneratorContextSpecBroken")));
+				TestTrue(TEXT("It names the platform"), Saved.GetError().Contains(TEXT("METAL_SM6")));
+				TestTrue(TEXT("It quotes the compiler"), Saved.GetError().Contains(TEXT("append"), ESearchCase::IgnoreCase));
+			}
+
+			// The material's file is under the Generator's own folder: a run that saved it anyway leaves no stray asset behind.
+			const FString MaterialFile = FileOf(StageAssets::MaterialPath(TEXT("M_GeneratorContextSpecBroken")));
+			TestFalse(TEXT("The run saved the texture written before the material"), IFileManager::Get().FileExists(*FileOf(Texture)));
+			TestFalse(TEXT("The run saved the material"), IFileManager::Get().FileExists(*MaterialFile));
+			IFileManager::Get().Delete(*MaterialFile, false, true, true);
 		});
 	});
 
@@ -168,8 +211,26 @@ void FGeneratorContextSpec::Define()
 		});
 	});
 
+	Describe(TEXT("WriteSavedList"), [this]() {
+		It(TEXT("lists the files the run saved, by their paths below Content/, sorted"), [this]() {
+			const FString List = FPaths::ProjectSavedDir() / TEXT("GeneratorContextSpec/Saved.txt");
+			FGeneratorContext Run;
+			Run.NewAsset<UMaterial>(FString(SpecFolder) + TEXT("/SM_Listed"));
+			Run.NewAsset<UMaterial>(FString(SpecFolder) + TEXT("/Meshes/SM_Also"));
+			TestFalse(TEXT("The run fails to save"), Run.SaveAll().HasError());
+
+			const TValueOrError<void, FString> Written = Run.WriteSavedList(List);
+			FString Text;
+			FFileHelper::LoadFileToString(Text, *List);
+			IFileManager::Get().DeleteDirectory(*FPaths::GetPath(List), false, true);
+
+			TestFalse(Written.HasError() ? Written.GetError() : FString(TEXT("Fails")), Written.HasError());
+			TestEqual(TEXT("The list"), Text, FString(TEXT("GeneratorContextSpec/Meshes/SM_Also.uasset\nGeneratorContextSpec/SM_Listed.uasset\n")));
+		});
+	});
+
 	Describe(TEXT("RemoveUnsaved"), [this]() {
-		It(TEXT("deletes the files under a folder that the run did not save, and keeps those it did"), [this]() {
+		It(TEXT("deletes a file an earlier run saved and recorded that the run did not save, and keeps those it did"), [this]() {
 			const FString Stale = FString(SpecFolder) + TEXT("/SM_Stale");
 			const FString Saved = FString(SpecFolder) + TEXT("/SM_Saved");
 
@@ -177,17 +238,81 @@ void FGeneratorContextSpec::Define()
 				FGeneratorContext Earlier;
 				Earlier.NewAsset<UMaterial>(Stale);
 				TestFalse(TEXT("The earlier run fails to save"), Earlier.SaveAll().HasError());
+				TestFalse(TEXT("The earlier run fails to record"), Earlier.RecordSaved(SpecFolder).HasError());
 			}
 
 			FGeneratorContext Run;
 			Run.NewAsset<UMaterial>(Saved);
 			TestFalse(TEXT("The run fails to save"), Run.SaveAll().HasError());
 
-			const TValueOrError<void, FString> Removed = Run.RemoveUnsaved({SpecFolder});
+			const TValueOrError<void, FString> Removed = Run.RemoveUnsaved(SpecFolder);
 
-			TestFalse(TEXT("Fails"), Removed.HasError());
+			TestFalse(Removed.HasError() ? Removed.GetError() : FString(TEXT("Fails")), Removed.HasError());
 			TestFalse(TEXT("The stale file is there"), IFileManager::Get().FileExists(*FileOf(Stale)));
 			TestTrue(TEXT("The saved file is there"), IFileManager::Get().FileExists(*FileOf(Saved)));
+		});
+
+		It(TEXT("keeps a file under the folder that no run recorded, such as one put there by hand"), [this]() {
+			const FString Planted = FPackageName::LongPackageNameToFilename(FString(SpecFolder) + TEXT("/SM_Planted"), FPackageName::GetAssetPackageExtension());
+			FFileHelper::SaveStringToFile(TEXT("planted"), *Planted);
+
+			FGeneratorContext Run;
+			Run.NewAsset<UMaterial>(FString(SpecFolder) + TEXT("/SM_Saved"));
+			TestFalse(TEXT("The run fails to save"), Run.SaveAll().HasError());
+			TestFalse(TEXT("Fails"), Run.RemoveUnsaved(SpecFolder).HasError());
+
+			TestTrue(TEXT("The planted file is there"), IFileManager::Get().FileExists(*Planted));
+		});
+
+		It(TEXT("keeps a file the manifest names outside the folder"), [this]() {
+			const FString Outside = FPackageName::LongPackageNameToFilename(FString(SpecFolder) + TEXT("Outside/SM_Outside"), FPackageName::GetAssetPackageExtension());
+			FFileHelper::SaveStringToFile(TEXT("outside"), *Outside);
+			const FString Sibling = FPaths::GetPathLeaf(FPaths::GetPath(Outside));
+			FFileHelper::SaveStringToFile(FString::Printf(TEXT("../%s/SM_Outside.uasset\n%s\n"), *Sibling, *Outside), *FGeneratorContext::ManifestOf(SpecFolder));
+
+			FGeneratorContext Run;
+			Run.NewAsset<UMaterial>(FString(SpecFolder) + TEXT("/SM_Saved"));
+			TestFalse(TEXT("The run fails to save"), Run.SaveAll().HasError());
+			TestFalse(TEXT("Fails"), Run.RemoveUnsaved(SpecFolder).HasError());
+
+			TestTrue(TEXT("The file outside is there"), IFileManager::Get().FileExists(*Outside));
+			IFileManager::Get().DeleteDirectory(*FPaths::GetPath(Outside), false, true);
+		});
+
+		It(TEXT("deletes what any earlier run recorded, a run of some steps adding to the record"), [this]() {
+			const FString First = FString(SpecFolder) + TEXT("/SM_First");
+			const FString Second = FString(SpecFolder) + TEXT("/Meshes/SM_Second");
+
+			for (const FString& Package : {First, Second})
+			{
+				FGeneratorContext Earlier;
+				Earlier.NewAsset<UMaterial>(Package);
+				TestFalse(TEXT("The earlier run fails to save"), Earlier.SaveAll().HasError());
+				TestFalse(TEXT("The earlier run fails to record"), Earlier.RecordSaved(SpecFolder).HasError());
+			}
+
+			const FGeneratorContext Run;
+			TestFalse(TEXT("Fails"), Run.RemoveUnsaved(SpecFolder).HasError());
+
+			TestFalse(TEXT("The first run's file is there"), IFileManager::Get().FileExists(*FileOf(First)));
+			TestFalse(TEXT("The second run's file is there"), IFileManager::Get().FileExists(*FileOf(Second)));
+		});
+
+		It(TEXT("leaves the manifest naming the files the run saved, by their paths below the folder"), [this]() {
+			FGeneratorContext Earlier;
+			Earlier.NewAsset<UMaterial>(FString(SpecFolder) + TEXT("/SM_Gone"));
+			TestFalse(TEXT("The earlier run fails to save"), Earlier.SaveAll().HasError());
+			TestFalse(TEXT("The earlier run fails to record"), Earlier.RecordSaved(SpecFolder).HasError());
+
+			FGeneratorContext Run;
+			Run.NewAsset<UMaterial>(FString(SpecFolder) + TEXT("/Meshes/SM_Kept"));
+			Run.NewAsset<UMaterial>(FString(SpecFolder) + TEXT("/SM_Also"));
+			TestFalse(TEXT("The run fails to save"), Run.SaveAll().HasError());
+			TestFalse(TEXT("Fails"), Run.RemoveUnsaved(SpecFolder).HasError());
+
+			FString Manifest;
+			FFileHelper::LoadFileToString(Manifest, *FGeneratorContext::ManifestOf(SpecFolder));
+			TestEqual(TEXT("The manifest"), Manifest, FString(TEXT("Meshes/SM_Kept.uasset\nSM_Also.uasset\n")));
 		});
 	});
 }

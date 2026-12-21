@@ -19,27 +19,25 @@
 #include "GameFramework/Actor.h"
 #include "HAL/FileManager.h"
 #include "Logging/StructuredLog.h"
-#include "MaterialShared.h"
 #include "Materials/Material.h"
-#include "Materials/MaterialInstance.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "MeshDescription.h"
 #include "Misc/DateTime.h"
 #include "Misc/DefinePrivateMemberPtr.h"
+#include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Misc/ScopeExit.h"
 #include "NiagaraEmitterHandle.h"
 #include "NiagaraSystem.h"
-#include "RHIGlobals.h"
-#include "RenderingThread.h"
 #include "Serialization/EditorBulkData.h"
 #include "UObject/AssetRegistryTagsContext.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
 #include "UObject/UObjectHash.h"
 
+#include "Kernel/MaterialAssetWriter.h"
 #include "PerihelionGenerateLog.h"
 #include "StageAssets.h"
 
@@ -62,38 +60,6 @@ namespace Perihelion
 	{
 		/** The flags of an asset that lives in its own package and is saved with it. */
 		constexpr EObjectFlags AssetFlags = RF_Public | RF_Standalone;
-
-		/**
-		 * The errors of compiling a material's shaders for this machine, if any. A commandlet renders nothing, so the engine compiles no material while the Generator runs: each is compiled
-		 * here, to completion, in a resource of its own. An instance with its own static permutation (a switch, a shading model) is compiled as itself; one without draws with its parent's
-		 * shaders, which are checked as the parent.
-		 */
-		TOptional<FString> CompileError(UMaterialInterface& Material)
-		{
-			UMaterialInstance* const Instance = Cast<UMaterialInstance>(&Material);
-
-			if (Instance && !Instance->bHasStaticPermutationResource)
-			{
-				return {};
-			}
-
-			FMaterialResource* const Resource = new FMaterialResource();
-			Resource->SetMaterial(Material.GetMaterial(), Instance, GMaxRHIShaderPlatform);
-			Resource->CacheShaders(GMaxRHIShaderPlatform, EMaterialShaderPrecompileMode::Synchronous);
-
-			// The compiled shader map reaches the resource by a command to the rendering thread, which must have run before the resource can go.
-			FlushRenderingCommands();
-			const TArray<FString> Errors = Resource->GetCompileErrors();
-			FMaterial::DeferredDelete(Resource);
-			FlushRenderingCommands();
-
-			if (Errors.IsEmpty())
-			{
-				return {};
-			}
-
-			return FString::Join(Errors, TEXT("\n"));
-		}
 
 		/** Sets a GUID property of an object, whatever its access. */
 		void SetGuid(UObject& Object, const UClass& Owner, const TCHAR* Property, const FGuid& Value)
@@ -305,7 +271,7 @@ namespace Perihelion
 		{
 			const UPackage* const Package = Root.GetPackage();
 			TArray<UObject*> Objects = {&Root};
-			GetObjectsWithOuter(&Root, Objects, true);
+			GetObjectsWithOuter(&Root, Objects, EGetObjectsFlags::IncludeNestedObjects);
 			Objects.Sort([](const UObject& Left, const UObject& Right) {
 				return Left.GetPathName() < Right.GetPathName();
 			});
@@ -475,7 +441,7 @@ namespace Perihelion
 				{
 					SetGuid(*Inner, Signed, TEXT("Signature"), StableGuid(FString::Printf(TEXT("%s/Signature/%s"), *Inner->GetPathName(), *Keys)));
 				}
-			}, true);
+			}, EGetObjectsFlags::IncludeNestedObjects);
 		}
 
 		if (UMaterialInterface* const Material = Cast<UMaterialInterface>(&Asset))
@@ -513,7 +479,7 @@ namespace Perihelion
 					{
 						SetStableGuid(*Material, *UMaterialInterface::StaticClass(), TEXT("LightingGuid"));
 					}
-				}, true);
+				}, EGetObjectsFlags::IncludeNestedObjects);
 
 				for (ULightComponentBase* const Light : TInlineComponentArray<ULightComponentBase*>(Actor))
 				{
@@ -584,16 +550,21 @@ namespace Perihelion
 
 		const TArrayView<const TStrongObjectPtr<UObject>> Unsaved = MakeArrayView(Assets).RightChop(SavedAssets);
 
-		// Every material is checked before any asset is saved, so a step that fails leaves `Content/` as the earlier run wrote it.
+		// A commandlet renders nothing, so the engine compiles no material while the Generator runs: every material is compiled here, for the stage's platform, before any asset is saved, so
+		// a step that fails leaves `Content/` as the earlier run wrote it.
+		TArray<UMaterialInterface*> Materials;
+
 		for (const TStrongObjectPtr<UObject>& Asset : Unsaved)
 		{
 			if (UMaterialInterface* const Material = Cast<UMaterialInterface>(Asset.Get()))
 			{
-				if (const TOptional<FString> Error = CompileError(*Material))
-				{
-					return MakeError(FString::Printf(TEXT("The material %s does not compile: %s"), *Material->GetPathName(), **Error));
-				}
+				Materials.Add(Material);
 			}
+		}
+
+		if (TValueOrError<void, FString> Compiled = MaterialAssetWriter::Compile(Materials); Compiled.HasError())
+		{
+			return Compiled;
 		}
 
 		for (const TStrongObjectPtr<UObject>& Asset : Unsaved)
@@ -626,28 +597,111 @@ namespace Perihelion
 		return MakeValue();
 	}
 
-	TValueOrError<void, FString> FGeneratorContext::RemoveUnsaved(const TConstArrayView<const TCHAR*> Folders) const
+	TValueOrError<void, FString> FGeneratorContext::RecordSaved(const TCHAR* const Folder) const
 	{
-		for (const TCHAR* const Folder : Folders)
+		TSet<FString> Recorded = ReadManifest(Folder);
+		Recorded.Append(SavedBelow(Folder));
+
+		return WriteList(ManifestOf(Folder), Recorded);
+	}
+
+	TValueOrError<void, FString> FGeneratorContext::WriteSavedList(const FString& File) const
+	{
+		return WriteList(File, SavedBelow(TEXT("/Game")));
+	}
+
+	FString FGeneratorContext::ManifestOf(const TCHAR* const Folder)
+	{
+		return DiskFolderOf(Folder) + TEXT(".manifest");
+	}
+
+	TValueOrError<void, FString> FGeneratorContext::RemoveUnsaved(const TCHAR* const Folder) const
+	{
+		const TSet<FString> Saved = SavedBelow(Folder);
+		TArray<FString> Stale = ReadManifest(Folder).Difference(Saved).Array();
+		Stale.Sort();
+
+		for (const FString& Path : Stale)
 		{
-			TArray<FString> Files;
-			IFileManager::Get().FindFilesRecursive(Files, *FPackageName::LongPackageNameToFilename(FString(Folder) + TEXT("/")), TEXT("*.*"), true, false);
-			Files.Sort();
+			const FString File = DiskFolderOf(Folder) + Path;
 
-			for (const FString& File : Files)
+			if (!IFileManager::Get().FileExists(*File))
 			{
-				if (SavedFiles.Contains(FPaths::ConvertRelativePathToFull(File)))
-				{
-					continue;
-				}
-
-				if (!IFileManager::Get().Delete(*File, false, true, true))
-				{
-					return MakeError(FString::Printf(TEXT("The run could not delete %s, which an earlier run wrote and this one does not."), *File));
-				}
-
-				UE_LOGFMT(LogPerihelionGenerate, Display, "Deleted {File}, which this run does not write", File);
+				continue;
 			}
+
+			if (!IFileManager::Get().Delete(*File, false, true, true))
+			{
+				return MakeError(FString::Printf(TEXT("The run could not delete %s, which an earlier run wrote and this one does not."), *File));
+			}
+
+			UE_LOGFMT(LogPerihelionGenerate, Display, "Deleted {File}, which an earlier run wrote and this run does not", File);
+		}
+
+		return WriteList(ManifestOf(Folder), Saved);
+	}
+
+	FString FGeneratorContext::DiskFolderOf(const TCHAR* const Folder)
+	{
+		return FPaths::ConvertRelativePathToFull(FPackageName::LongPackageNameToFilename(FString(Folder) + TEXT("/")));
+	}
+
+	TSet<FString> FGeneratorContext::SavedBelow(const TCHAR* const Folder) const
+	{
+		const FString DiskFolder = DiskFolderOf(Folder);
+		TSet<FString> Below;
+
+		for (const FString& File : SavedFiles)
+		{
+			if (File.StartsWith(DiskFolder))
+			{
+				Below.Add(File.RightChop(DiskFolder.Len()));
+			}
+		}
+
+		return Below;
+	}
+
+	TSet<FString> FGeneratorContext::ReadManifest(const TCHAR* const Folder)
+	{
+		TArray<FString> Lines;
+		FFileHelper::LoadFileToStringArray(Lines, *ManifestOf(Folder));
+		TSet<FString> Recorded;
+
+		// A line names a file below the folder or nothing: one that starts at the root, climbs out of the folder or is not a path at all is passed over, so no edit of the manifest can
+		// reach past the folder.
+		for (const FString& Line : Lines)
+		{
+			TArray<FString> Parts;
+			Line.ParseIntoArray(Parts, TEXT("/"), false);
+
+			const bool bIsBelow = !Parts.IsEmpty() && !Line.Contains(TEXT("\\")) && !Line.Contains(TEXT(":")) && !Parts.ContainsByPredicate([](const FString& Part) {
+				return Part.IsEmpty() || Part == TEXT(".") || Part == TEXT("..");
+			});
+
+			if (bIsBelow)
+			{
+				Recorded.Add(Line);
+			}
+		}
+
+		return Recorded;
+	}
+
+	TValueOrError<void, FString> FGeneratorContext::WriteList(const FString& File, const TSet<FString>& Paths)
+	{
+		TArray<FString> Lines = Paths.Array();
+		Lines.Sort();
+		FString Text;
+
+		for (const FString& Line : Lines)
+		{
+			Text += Line + TEXT("\n");
+		}
+
+		if (!FFileHelper::SaveStringToFile(Text, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+		{
+			return MakeError(FString::Printf(TEXT("The run could not write %s, which lists the files it saved."), *File));
 		}
 
 		return MakeValue();
