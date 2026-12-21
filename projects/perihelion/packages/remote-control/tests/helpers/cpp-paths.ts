@@ -13,11 +13,7 @@ export type Texts = Dictionary<readonly string[]>;
  */
 const joined = (choices: readonly (readonly string[])[]) => {
   return Array.reduce(choices, Array.of(''), (prefixes: readonly string[], options) => {
-    return Array.flatMap(prefixes, (prefix) => {
-      return Array.map(options, (option) => {
-        return String.concat(prefix, option);
-      });
-    });
+    return Array.cartesianWith(prefixes, options, String.concat);
   });
 };
 
