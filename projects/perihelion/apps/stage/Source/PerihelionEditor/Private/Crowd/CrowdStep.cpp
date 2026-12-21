@@ -1,5 +1,4 @@
 #include "Animation/AnimSequenceTransformProviderData.h"
-#include "Animation/BlendProfile.h"
 #include "Animation/MirrorDataTable.h"
 #include "Animation/Skeleton.h"
 #include "Engine/SkeletalMesh.h"
@@ -12,6 +11,7 @@
 #include "Crowd/CrowdCast.h"
 #include "Crowd/CrowdMeshes.h"
 #include "Crowd/CrowdReflection.h"
+#include "Crowd/CrowdSkeleton.h"
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
 #include "Kernel/MaterialAssetWriter.h"
@@ -59,9 +59,7 @@ namespace Perihelion::CrowdStep
 			Material.StateId = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/Graph/%s"), *Material.GetPathName(), *FMD5::HashAnsiString(*Text)));
 		}
 
-		/** The blend profile that masks the arm layer: both clavicles and everything below them. */
-		constexpr const TCHAR* ArmsMask = TEXT("Arms");
-		constexpr const TCHAR* ArmRoots[] = {TEXT("clavicle_l"), TEXT("clavicle_r")};
+		using CrowdSkeleton::ArmsMask;
 
 		/** How bright a phone's screen is, nits: a phone filming a dark hall, at about half its brightness. */
 		constexpr float ScreenNits = 350.0f;
@@ -156,37 +154,16 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd)
 		return MakeError(Cast.StealError());
 	}
 
-	// The crowd's own skeleton, the bones of every body, with the arm layer's mask.
-	USkeleton& Skeleton = Context.NewAsset<USkeleton>(CrowdAssets::Path(TEXT("SK_Crowd")));
+	// The crowd's own skeleton, the bones of every body, with the arm layer's mask and the mirror table.
+	TValueOrError<CrowdSkeleton::FWritten, FString> Written = CrowdSkeleton::Write(Context, TEXT("Crowd"), Cast.GetValue());
 
-	for (const CrowdCast::FBody& Body : Cast.GetValue())
+	if (Written.HasError())
 	{
-		if (!Skeleton.MergeAllBonesToBoneTree(Body.Mesh))
-		{
-			return MakeError(FString::Printf(TEXT("The body %s's bones do not fit the crowd's skeleton."), *Body.Mesh->GetPathName()));
-		}
+		return MakeError(Written.StealError());
 	}
 
-	UBlendProfile* const Arms = Skeleton.CreateNewBlendProfile(ArmsMask);
-	Arms->Mode = EBlendProfileMode::BlendMask;
-
-	for (const TCHAR* const Root : ArmRoots)
-	{
-		if (Skeleton.GetReferenceSkeleton().FindBoneIndex(Root) == INDEX_NONE)
-		{
-			return MakeError(FString::Printf(TEXT("The crowd's skeleton %s has no bone %s, the root of an arm."), *Skeleton.GetPathName(), Root));
-		}
-
-		Arms->SetBoneBlendScale(FName(Root), 1.0f, true, true);
-	}
-
-	UMirrorDataTable& MirrorTable = Context.NewAsset<UMirrorDataTable>(CrowdAssets::Path(TEXT("MDT_Crowd")));
-	MirrorTable.RowStruct = FMirrorTableRow::StaticStruct();
-	MirrorTable.Skeleton = &Skeleton;
-	// Left for right by the bones' suffixes; a bone on the centre line (the spine, the head) is its own mirror, said so rather than left to the engine's fallback, which warns per bone.
-	MirrorTable.MirrorFindReplaceExpressions = {FMirrorFindReplaceExpression(TEXT("_l"), TEXT("_r"), EMirrorFindReplaceMethod::Suffix), FMirrorFindReplaceExpression(TEXT("_r"), TEXT("_l"), EMirrorFindReplaceMethod::Suffix),
-		FMirrorFindReplaceExpression(TEXT("^(.*)$"), TEXT("$1"), EMirrorFindReplaceMethod::RegularExpression)};
-	MirrorTable.UpdateFromFindReplaceExpressions(UMirrorDataTable::FFindReplaceOptions::Sync());
+	USkeleton& Skeleton = *Written.GetValue().Skeleton;
+	UMirrorDataTable& MirrorTable = *Written.GetValue().MirrorTable;
 
 	const FMaterialSettings Settings = {.Usages = {MATUSAGE_SkeletalMesh, MATUSAGE_InstancedSkinnedMesh, MATUSAGE_Nanite}};
 	TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, TEXT("M_Crowd"), Settings, BuildCrowdMaterial);

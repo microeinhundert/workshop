@@ -1,5 +1,8 @@
 #include "Kernel/GeneratorContext.h"
 
+#include "Animation/AnimData/IAnimationDataModel.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/Skeleton.h"
 #include "AssetCompilingManager.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -7,6 +10,8 @@
 #include "EdGraph/EdGraphNode.h"
 #include "EdGraph/EdGraphPin.h"
 #include "Engine/Level.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/SkeletalMeshSourceModel.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshSourceData.h"
 #include "Engine/Texture.h"
@@ -46,6 +51,11 @@ UE_DEFINE_PRIVATE_MEMBER_PTR(void(), PerihelionUnregisterBulkData, UE::Serializa
 UE_DEFINE_PRIVATE_MEMBER_PTR(void(UObject*, const TCHAR*, bool), PerihelionRegisterBulkData, UE::Serialization::FEditorBulkData, Register);
 UE_DEFINE_PRIVATE_MEMBER_PTR(UE::Serialization::FEditorBulkData, PerihelionTextureSourceBulkData, FTextureSource, BulkData);
 UE_DEFINE_PRIVATE_MEMBER_PTR(UE::Serialization::FEditorBulkData, PerihelionMeshDescriptionBulkData, FMeshDescriptionBulkData, BulkData);
+UE_DEFINE_PRIVATE_MEMBER_PTR(TObjectPtr<USkeletalMeshDescriptionBulkData>, PerihelionSkeletalMeshSourceBulkData, FSkeletalMeshSourceModel, MeshDescriptionBulkData);
+
+// A skeleton's GUID, which keys the compatibility of the animations and mirror tables made on it and the derived data of its animations, is drawn at random as the skeleton is made and has
+// no setter: it is reached past its access the same way.
+UE_DEFINE_PRIVATE_MEMBER_PTR(FGuid, PerihelionSkeletonGuid, USkeleton, Guid);
 
 namespace Perihelion
 {
@@ -86,11 +96,40 @@ namespace Perihelion
 			return FString::Join(Errors, TEXT("\n"));
 		}
 
+		/** Sets a GUID property of an object, whatever its access. */
+		void SetGuid(UObject& Object, const UClass& Owner, const TCHAR* Property, const FGuid& Value)
+		{
+			const FStructProperty* const Field = CastFieldChecked<FStructProperty>(Owner.FindPropertyByName(Property));
+			*Field->ContainerPtrToValuePtr<FGuid>(&Object) = Value;
+		}
+
 		/** Sets a GUID property of an object, whatever its access, to a value derived from the object's path and the property's name. */
 		void SetStableGuid(UObject& Object, const UClass& Owner, const TCHAR* Property)
 		{
-			const FStructProperty* const Field = CastFieldChecked<FStructProperty>(Owner.FindPropertyByName(Property));
-			*Field->ContainerPtrToValuePtr<FGuid>(&Object) = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/%s"), *Object.GetPathName(), Property));
+			SetGuid(Object, Owner, Property, FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/%s"), *Object.GetPathName(), Property)));
+		}
+
+		/** A skeleton's bones as text, each its name, its parent and its reference pose: what the skeleton's GUID stands for. */
+		FString BoneHierarchy(const FReferenceSkeleton& Bones)
+		{
+			TStringBuilder<8192> Text;
+
+			for (int32 Bone = 0; Bone < Bones.GetRawBoneNum(); ++Bone)
+			{
+				const FMeshBoneInfo& Info = Bones.GetRawRefBoneInfo()[Bone];
+				Text.Appendf(TEXT("%s<%d:%s;"), *Info.Name.ToString(), Info.ParentIndex, *Bones.GetRawRefBonePose()[Bone].ToString());
+			}
+
+			return FString(Text);
+		}
+
+		/** The engine's base of the objects that sign their state with a GUID (a movie scene, its tracks and sections), found by its path, since the editor module does not link its module. */
+		const UClass& SignedObjectClass()
+		{
+			const UClass* const Class = FindObject<UClass>(nullptr, TEXT("/Script/MovieScene.MovieSceneSignedObject"));
+			checkf(Class, TEXT("The engine has no class /Script/MovieScene.MovieSceneSignedObject, whose signatures an animation sequence's keys carry."));
+
+			return *Class;
 		}
 
 		/** Gives an asset's bulk data an identifier its owner's path and a name derive, re-registered under it; bulk data without a payload has none to give. */
@@ -268,6 +307,39 @@ namespace Perihelion
 					SetStableBulkDataId(Source->*PerihelionMeshDescriptionBulkData, *Mesh, *FString::Printf(TEXT("SourceModel%d"), Model));
 				}
 			}
+		}
+
+		// A skeletal mesh's source bulk data, as a static mesh's: an identity in the editor's bulk data registry, while the mesh's derived data keys on the payload's hash.
+		if (USkeletalMesh* const Mesh = Cast<USkeletalMesh>(&Asset))
+		{
+			for (int32 Model = 0; Model < Mesh->GetNumSourceModels(); ++Model)
+			{
+				if (USkeletalMeshDescriptionBulkData* const Source = Mesh->GetSourceModel(Model).*PerihelionSkeletalMeshSourceBulkData)
+				{
+					SetStableBulkDataId(Source->GetBulkData().*PerihelionMeshDescriptionBulkData, *Mesh, *FString::Printf(TEXT("SourceModel%d"), Model));
+				}
+			}
+		}
+
+		// A skeleton's GUID keys its animations' derived data and tells them and its mirror tables whether its bones changed since they were made: it derives from the path and the bones.
+		if (USkeleton* const Skeleton = Cast<USkeleton>(&Asset))
+		{
+			Skeleton->*PerihelionSkeletonGuid = StableGuid(FString::Printf(TEXT("%s/Guid/%s"), *Skeleton->GetPathName(), *BoneHierarchy(Skeleton->GetReferenceSkeleton())));
+		}
+
+		// An animation sequence keeps its keys in a movie scene whose objects each sign their state with a GUID drawn at random at every change. A signature stands for the state it signs (the
+		// engine can be set to key a sequence's derived data by it), so each derives from its object's path and the content GUID the engine hashes from the keys.
+		if (const UAnimSequence* const Sequence = Cast<UAnimSequence>(&Asset))
+		{
+			const FString Keys = Sequence->GetDataModel()->GenerateGuid().ToString();
+			const UClass& Signed = SignedObjectClass();
+
+			ForEachObjectWithOuter(Sequence, [&Keys, &Signed](UObject* const Inner) {
+				if (Inner->IsA(&Signed))
+				{
+					SetGuid(*Inner, Signed, TEXT("Signature"), StableGuid(FString::Printf(TEXT("%s/Signature/%s"), *Inner->GetPathName(), *Keys)));
+				}
+			}, true);
 		}
 
 		if (UMaterialInterface* const Material = Cast<UMaterialInterface>(&Asset))

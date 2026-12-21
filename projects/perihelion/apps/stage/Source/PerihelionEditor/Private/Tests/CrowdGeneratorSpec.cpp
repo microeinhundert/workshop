@@ -1,12 +1,18 @@
 #include "Misc/AutomationTest.h"
 
+#include "Animation/Skeleton.h"
 #include "Engine/SkeletalMesh.h"
+#include "HAL/FileManager.h"
 #include "Materials/Material.h"
 #include "UObject/Package.h"
 
 #include "Crowd/CrowdAnimation.h"
 #include "Crowd/CrowdMeshes.h"
 #include "Crowd/CrowdReflection.h"
+#include "Crowd/CrowdSkeleton.h"
+#include "Crowd/StandInRig.h"
+#include "Kernel/GeneratorContext.h"
+#include "Tests/TwoRuns.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -21,11 +27,120 @@ static USkeletalMesh& TransientMesh(const TCHAR* Name, const bool bIsOptimizedFo
 	return *Mesh;
 }
 
+/** The name the two-run Specs write their assets under, in the crowd's folder, which the `Crowd` step's own never take. */
+static constexpr const TCHAR* SpecName = TEXT("CrowdGeneratorSpec");
+
+/** The file of a crowd asset of a kind (`SK`, `MDT`, `SKM`, `A`) the Specs write. */
+static FString SpecFile(const TCHAR* Kind)
+{
+	return Perihelion::TwoRuns::FileOf(Perihelion::CrowdAssets::Path(FString::Printf(TEXT("%s_%s"), Kind, SpecName)));
+}
+
+/** The cast, a failure being the test's error. */
+TArray<Perihelion::CrowdCast::FBody> CastBodies()
+{
+	TValueOrError<TArray<Perihelion::CrowdCast::FBody>, FString> Bodies = Perihelion::CrowdCast::Bodies();
+
+	if (Bodies.HasError())
+	{
+		AddError(Bodies.GetError());
+
+		return {};
+	}
+
+	return Bodies.StealValue();
+}
+
+/** Writes the crowd's skeleton of the cast under the Specs' name, as the `Crowd` step writes its own; null where it fails, the failure being the test's error. */
+USkeleton* WriteSkeleton(Perihelion::FGeneratorContext& Run, const TConstArrayView<Perihelion::CrowdCast::FBody> Bodies)
+{
+	const TValueOrError<Perihelion::CrowdSkeleton::FWritten, FString> Written = Perihelion::CrowdSkeleton::Write(Run, SpecName, Bodies);
+
+	if (Written.HasError())
+	{
+		AddError(Written.GetError());
+
+		return nullptr;
+	}
+
+	return Written.GetValue().Skeleton;
+}
+
 END_DEFINE_SPEC(FCrowdGeneratorSpec)
 
 void FCrowdGeneratorSpec::Define()
 {
 	using namespace Perihelion;
+
+	Describe(TEXT("A crowd asset saved in two runs"), [this]() {
+		AfterEach([]() {
+			for (const TCHAR* const Kind : {TEXT("SK"), TEXT("MDT"), TEXT("SKM"), TEXT("A")})
+			{
+				IFileManager::Get().Delete(*SpecFile(Kind), false, true, true);
+			}
+		});
+
+		It(TEXT("is the same skeleton and mirror table byte for byte"), [this]() {
+			const TArray<CrowdCast::FBody> Bodies = CastBodies();
+			const TArray<FString> Files = {SpecFile(TEXT("SK")), SpecFile(TEXT("MDT"))};
+			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
+				WriteSkeleton(Run, Bodies);
+			};
+
+			const TArray<TArray<uint8>> First = TwoRuns::SavedBytes(*this, Files, Write);
+			const TArray<TArray<uint8>> Second = TwoRuns::SavedBytes(*this, Files, Write);
+
+			TwoRuns::TestSameBytes(*this, TEXT("The skeleton"), First[0], Second[0]);
+			TwoRuns::TestSameBytes(*this, TEXT("The mirror table"), First[1], Second[1]);
+		});
+
+		It(TEXT("is the same crowd mesh byte for byte"), [this]() {
+			const TArray<CrowdCast::FBody> Bodies = CastBodies();
+			const TArray<FString> Files = {SpecFile(TEXT("SKM"))};
+			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
+				USkeleton* const Skeleton = WriteSkeleton(Run, Bodies);
+				UMaterialInterface* const Material = Run.FindMaterial(TEXT("M_Crowd"));
+
+				if (!TestNotNull(TEXT("The crowd's material"), Material) || !Skeleton || Bodies.IsEmpty())
+				{
+					return;
+				}
+
+				const TValueOrError<USkeletalMesh*, FString> Mesh = CrowdMeshes::Write(Run, FString::Printf(TEXT("SKM_%s"), SpecName), *Bodies[0].Mesh, *Skeleton, *Material, true);
+
+				if (Mesh.HasError())
+				{
+					AddError(Mesh.GetError());
+				}
+			};
+
+			TwoRuns::TestSameBytes(*this, TEXT("The mesh"), TwoRuns::SavedBytes(*this, Files, Write)[0], TwoRuns::SavedBytes(*this, Files, Write)[0]);
+		});
+
+		It(TEXT("is the same clip byte for byte"), [this]() {
+			const TArray<CrowdCast::FBody> Bodies = CastBodies();
+			const TArray<FString> Files = {SpecFile(TEXT("A"))};
+			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
+				USkeleton* const Skeleton = WriteSkeleton(Run, Bodies);
+
+				if (!Skeleton)
+				{
+					return;
+				}
+
+				// A bob of the root over one beat: any motion does, the clip's identities are what is checked.
+				const FReferenceSkeleton& Bones = Skeleton->GetReferenceSkeleton();
+				WriteClip(Run, CrowdAssets::Path(FString::Printf(TEXT("A_%s"), SpecName)), *Skeleton, 1, [&Bones](const double Beat) {
+					TArray<FTransform> Pose = Bones.GetRefBonePose();
+					Pose[0].AddToTranslation(FVector(0.0, 0.0, 5.0 * OnBeat(Beat)));
+
+					return Pose;
+				});
+			};
+
+			TwoRuns::TestSameBytes(*this, TEXT("The clip"), TwoRuns::SavedBytes(*this, Files, Write)[0], TwoRuns::SavedBytes(*this, Files, Write)[0]);
+		});
+	});
 
 	Describe(TEXT("A crowd mesh"), [this]() {
 		It(TEXT("fails without instancing, naming the mesh and the setting"), [this]() {
