@@ -11,7 +11,11 @@
  * The rig's heads are all one class, the flagship LED profile with framing shutters, modelled on Robe's FORTE with the TE 1,000 W HP White LED engine. The sources, read December 2026:
  * - the datasheet, robe.cz/api/robe/pdfs/en/product/4220 (dated 16 April 2026): the mechanics' height, width and depth, the source, the optics, the effect inventory, the ranges and the strobe and
  *   iris rates;
- * - the dimension drawing "Robin Forte – Dimensions", robe.cz/res/downloads/exterior_dimensions/Robin_Forte-dimensions.pdf (14 July 2020), for the head and the yoke.
+ * - the dimension drawing "Robin Forte – Dimensions", robe.cz/res/downloads/exterior_dimensions/Robin_Forte-dimensions.pdf (14 July 2020), for the head and the yoke;
+ * - Robe's photometric report (2022-04-13), printed in the FORTE leaflet of July 2025 (robe.cz/res/downloads/catalogues/ROBE_FORTE_FS_leaflet_online_version.pdf), for the beam's intensity:
+ *   115,000 lx at 5 m on the axis at 5° (2,875,000 cd, 16,869 lm in the beam) and 2,520 lx at 5 m at 55° (63,000 cd, 40,607 lm); the 2026 datasheet rounds the first to 113,000 lx;
+ * - Ayrton's photometry of the Domino Profile S, a head of the same class (ayrton.eu/wp-content/uploads/2021/10/Domino-Profile-S_photometry.pdf), for how the zoom's efficiency climbs between its
+ *   ends: at a third of its range it already sends four fifths of its widest beam's flux.
  *
  * Robe publishes no speeds: every speed and acceleration below is an estimate for a head of this class and weight (41 kg), each marked so, until a measurement of the real unit replaces it. The
  * colour wheel's filters are read from the datasheet's swatches, so they too are estimates.
@@ -111,14 +115,15 @@ namespace Perihelion
 		/** The front lens's diameter: 180 mm. */
 		double LensDiameter = 0.0;
 
-		/** The source's light out of the fixture, lumens, in an integrating sphere: 50,000 lm (40,000 lm on a goniophotometer). */
+		/** The source's light out of the fixture, lumens, in an integrating sphere: 50,000 lm (40,000 lm on a goniophotometer) of the engine's 82,000 lm. */
 		double Lumens = 0.0;
 
-		/** The illuminance on axis at 5 m at the narrowest zoom, lux: 113,000 lx, so 2.8 Mcd. */
-		double IlluminanceAtFiveMetres = 0.0;
+		/** The intensity on the beam's axis at full, candela, at the narrowest zoom and at the widest: 2,875,000 cd and 63,000 cd (the photometric report). */
+		double NarrowestCandelas = 0.0;
+		double WidestCandelas = 0.0;
 
-		/** How much brighter the narrowest beam is than the lens alone would make it, Robe's narrow-zoom output boost: over 15 %. */
-		double NarrowZoomBoost = 1.0;
+		/** How the flux in the beam climbs from the narrowest zoom to the widest: it falls short of the widest beam's by this power of the zoom's remaining share of its range (Ayrton's curve). */
+		double ZoomEfficiencyExponent = 1.0;
 
 		/** The source's colour temperature, kelvin: 6,700 K, CRI 70. */
 		double SourceKelvin = 0.0;
@@ -203,6 +208,12 @@ namespace Perihelion
 		{
 			return PanTravel / 2.0;
 		}
+
+		/** The front lens's radius, metres. */
+		double LensRadius() const
+		{
+			return LensDiameter / 2.0;
+		}
 	};
 
 	namespace Personalities
@@ -247,8 +258,9 @@ namespace Perihelion
 			.YokeWidth = 0.455,
 			.LensDiameter = 0.18,
 			.Lumens = 50000.0,
-			.IlluminanceAtFiveMetres = 113000.0,
-			.NarrowZoomBoost = 1.15,
+			.NarrowestCandelas = 2875000.0,
+			.WidestCandelas = 63000.0,
+			.ZoomEfficiencyExponent = 3.0,
 			.SourceKelvin = 6700.0,
 			.WarmestKelvin = 3000.0,
 			.WarmestTransmission = FLinearColor(1.0f, 0.5040f, 0.1488f),
