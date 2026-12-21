@@ -11,8 +11,11 @@
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
+#include "Misc/RunResult.h"
+#include "PipelineStateCache.h"
 
 #include "ShowParameters.h"
+#include "Stage/CaptureReadiness.h"
 #include "Stage/Desk.h"
 #include "Stage/LaunchSwitches.h"
 #include "Stage/StageLog.h"
@@ -196,6 +199,7 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	Desk->Advance(DeltaSeconds);
 	ShowFrame();
 	PlaceCamera();
+	WaitForPipelines();
 
 	// Counted in real time: the world's stands still while a capture holds its frame, and a command's change is still pushed then.
 	if (Subscriptions && Subscriptions->HasSubscribers())
@@ -229,6 +233,40 @@ FString APerihelionStage::ObjectPath()
 void APerihelionStage::Freeze()
 {
 	Desk->Freeze();
+	ReadinessLeftSeconds = CaptureReadiness::LongestWaitSeconds;
+	ReadinessWaitedSeconds = 0.0;
+	// Nobody plays a frozen stage, so the pipelines may take every worker they can use.
+	PipelineStateCache::PrecachePSOsBoostToHighestPriority(true);
+}
+
+void APerihelionStage::WaitForPipelines()
+{
+	if (!Desk->IsFrozen() || ReadinessLeftSeconds <= 0.0 || !PipelineStateCache::IsPSOPrecachingEnabled())
+	{
+		return;
+	}
+
+	const CaptureReadiness::FWait Wait = CaptureReadiness::WaitWhile([]() {
+		return PipelineStateCache::IsPrecaching();
+	}, ReadinessLeftSeconds, []() {
+		return FPlatformTime::Seconds();
+	}, [](const double Seconds) {
+		FPlatformProcess::SleepNoStats(static_cast<float>(Seconds));
+	});
+
+	ReadinessLeftSeconds -= Wait.Seconds;
+	ReadinessWaitedSeconds += Wait.Seconds;
+
+	if (!Wait.bIsReady)
+	{
+		ReadinessLeftSeconds = 0.0;
+		UE_LOGFMT(LogPerihelionStage, Error, "The renderer's pipelines were still compiling after {Seconds} s of the frozen moment: a capture taken now may leave out what they draw.", ReadinessWaitedSeconds);
+		UE::RunResult::NoteExitRequest(1, TEXT("PerihelionStage: pipelines not ready"));
+	}
+	else if (Wait.Seconds > 0.0)
+	{
+		UE_LOGFMT(LogPerihelionStage, Display, "Waited {Seconds} s for the renderer's pipelines in the frozen moment ({Waited} s in all).", Wait.Seconds, ReadinessWaitedSeconds);
+	}
 }
 
 void APerihelionStage::SetTransport(const FPerihelionTransport& Command)

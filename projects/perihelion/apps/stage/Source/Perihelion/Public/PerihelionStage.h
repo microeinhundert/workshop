@@ -33,7 +33,8 @@ namespace Perihelion
  * else; once a tick the desk advances, and where its frame changed since the last tick the stage shows it: the frame's show state goes into the show's parameter collection, the rails and flown
  * battens move, and every part shows the frame. The stage's cine camera stands at the View. Its root stands at the stage plan's origin, so each part places its pieces through
  * `Perihelion::StageSpace` alone. The command line's `-PerihelionTime=<seconds>`, `-PerihelionView=<view>` and `-PerihelionPaused` fix the first frame, so a capture shows the same moment
- * every time, with the tick still running: `-PerihelionPaused` freezes the moment (`FDesk::Freeze`), the rig's devices with it, where a desk's hold over Remote Control lets them run on.
+ * every time, with the tick still running: `-PerihelionPaused` freezes the moment (`FDesk::Freeze`), the rig's devices with it, where a desk's hold over Remote Control lets them run on, and while it is frozen each tick
+ * waits until the renderer's pipeline states have compiled (`Perihelion::CaptureReadiness`), so a capture's settle frames start from a scene drawn whole.
  *
  * Remote Control calls its functions on `ObjectPath()` with `PUT /remote/object/call`, each command as the parameter `Command`; `docs/remote-control.md` is the reference.
  */
@@ -159,6 +160,13 @@ private:
 
 	/** Whether the carriers showed the solo view at the last frame; none before the first frame. */
 	TOptional<bool> bAreCarriersSolo;
+
+	/** The seconds a frozen stage may still wait for the renderer's pipelines (`Perihelion::CaptureReadiness`), and the seconds it waited so far. */
+	double ReadinessLeftSeconds = 0.0;
+	double ReadinessWaitedSeconds = 0.0;
+
+	/** Waits, while the moment is frozen, until no pipeline state is compiling, so the capture's settle frames start from a scene the renderer draws whole. */
+	void WaitForPipelines();
 
 	/** The pose and the screen's aspect the camera stands at; none before it first stands. */
 	TOptional<TPair<Perihelion::FViewPose, double>> CameraPlacement;
