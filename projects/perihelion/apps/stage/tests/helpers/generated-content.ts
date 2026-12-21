@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Number, Option, Path, pipe, Record, Ref } from 'effect';
+import { Array, Effect, FileSystem, Function, Number, Option, Path, pipe, Record, Ref, Result, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -18,6 +18,11 @@ export type GeneratedContent = { readonly [File in string]: string | typeof REMO
 export const GENERATOR_SWITCH = '-run=PerihelionGenerate';
 
 /**
+ * The switch that names the file a run of the Generator lists the files it saved in.
+ */
+const SAVED_LIST_SWITCH = '-SavedList=';
+
+/**
  * The `Content/` folder beside the project a run of the Generator names first, none for another command.
  */
 const generatorContentOf = (command: ChildProcess.Command, path: Path.Path) => {
@@ -35,6 +40,44 @@ const generatorContentOf = (command: ChildProcess.Command, path: Path.Path) => {
     }),
   );
 };
+
+/**
+ * The file a run of the Generator lists the files it saved in, as its `-SavedList=` names it; none where the run names
+ * none.
+ */
+const savedListOf = (command: ChildProcess.Command) => {
+  if (!ChildProcess.isStandardCommand(command)) {
+    return Option.none<string>();
+  }
+
+  return pipe(Array.map(command.args, globalThis.String), Array.findFirst(String.startsWith(SAVED_LIST_SWITCH)), Option.map(String.slice(SAVED_LIST_SWITCH.length)));
+};
+
+/**
+ * Lists the files one run saved, as the Generator does: by their paths below `Content/`, sorted, one on each line; a
+ * file the run removes is not among them.
+ */
+const listSaved = Effect.fnUntraced(function* (list: string, files: GeneratedContent) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const saved = pipe(
+    Record.toEntries(files),
+    Array.filterMap(([file, text]) => {
+      if (text === REMOVED) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(file);
+    }),
+    Array.sort(String.Order),
+  );
+
+  yield* fileSystem.makeDirectory(path.dirname(list), {
+    recursive: true,
+  });
+  yield* fileSystem.writeFileString(list, Array.join(Array.map(saved, String.concat('\n')), ''));
+});
 
 /**
  * Saves one run's files into a Content folder, over what is there, making each file's folder first, and removes the
@@ -84,6 +127,12 @@ export const withGeneratedContent = (runs: readonly [GeneratedContent, ...Genera
             const files = Option.getOrElse(Array.get(runs, index), Function.constant(Array.lastNonEmpty(runs)));
 
             yield* saveContent(content.value, files).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem), Effect.provideService(Path.Path, path));
+
+            const list = savedListOf(command);
+
+            if (Option.isSome(list)) {
+              yield* listSaved(list.value, files).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem), Effect.provideService(Path.Path, path));
+            }
           }
 
           return yield* spawner.spawn(command);

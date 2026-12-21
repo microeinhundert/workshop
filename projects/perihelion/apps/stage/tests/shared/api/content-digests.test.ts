@@ -1,12 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { deepStrictEqual } from '@effect/vitest/utils';
-import { listingUnknown, temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, HashMap, Layer, Option, Path, pipe, String } from 'effect';
 import { CliError } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
-import { contentDigests } from '#src/shared/api/content-digests.ts';
+import { forgetSavedList, savedDigests } from '#src/shared/api/content-digests.ts';
 import { ContentUnreadable } from '#src/shared/model/content-failures.ts';
 
 /**
@@ -22,134 +21,100 @@ const pathsOf = (digests: HashMap.HashMap<string, string>) => {
 };
 
 layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto))('Content digests', (it) => {
-  it.effect('contentDigests digests every file below the folder by its path, with / between its parts', () => {
+  it.effect('savedDigests digests the files the list names, by their paths below Content/, and no other file there', () => {
     return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
       const root = yield* temporaryDirectory({
+        'Content/.DS_Store': 'finder',
         'Content/Generated/Maps/Stage.umap': 'map',
         'Content/Generated/Meshes/SM_Truss.uasset': 'truss',
+        'Content/Generated/Textures/T_Old.uasset': 'an earlier run left it',
+        'Saved/Generated.txt': 'Generated/Maps/Stage.umap\nGenerated/Meshes/SM_Truss.uasset\n',
       });
 
-      const path = yield* Path.Path;
-      const digests = yield* contentDigests(path.join(root, 'Content'));
+      const digests = yield* savedDigests(path.join(root, 'Content'), path.join(root, 'Saved/Generated.txt'));
 
       assert.deepStrictEqual(pathsOf(digests), ['Generated/Maps/Stage.umap', 'Generated/Meshes/SM_Truss.uasset']);
       assert.deepStrictEqual(HashMap.get(digests, 'Generated/Maps/Stage.umap'), Option.some(MAP_DIGEST));
     });
   });
 
-  it.effect("contentDigests passes over dot files and dot folders, which the Generator does not write (Finder's .DS_Store)", () => {
+  it.effect('savedDigests digests nothing where the list is empty, as a run that saved nothing leaves it', () => {
     return Effect.gen(function* () {
-      const root = yield* temporaryDirectory({
-        'Content/.DS_Store': 'finder',
-        'Content/.hidden/Leftover.uasset': 'leftover',
-        'Content/Generated/.DS_Store': 'finder',
-        'Content/Generated/Maps/Stage.umap': 'map',
-      });
-
-      const path = yield* Path.Path;
-      const digests = yield* contentDigests(path.join(root, 'Content'));
-
-      assert.deepStrictEqual(pathsOf(digests), ['Generated/Maps/Stage.umap']);
-    });
-  });
-
-  it.effect('contentDigests follows no symbolic link out of the folder, and passes over a dangling one', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
 
       const root = yield* temporaryDirectory({
         'Content/Generated/Maps/Stage.umap': 'map',
-        'Outside/Secret.uasset': 'outside',
+        'Saved/Generated.txt': '',
       });
 
-      yield* fileSystem.symlink(path.join(root, 'Outside/Secret.uasset'), path.join(root, 'Content/Generated/Linked.uasset'));
-      yield* fileSystem.symlink(path.join(root, 'Outside'), path.join(root, 'Content/LinkedFolder'));
-      yield* fileSystem.symlink(path.join(root, 'Nowhere'), path.join(root, 'Content/Dangling.uasset'));
-
-      const digests = yield* contentDigests(path.join(root, 'Content'));
-
-      assert.deepStrictEqual(pathsOf(digests), ['Generated/Maps/Stage.umap']);
-    });
-  });
-
-  it.effect('contentDigests learns the own type of an entry the listing types Unknown: a file is digested, a folder walked, a link passed over', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-
-      const root = yield* temporaryDirectory({
-        'Content/Generated/Maps/Stage.umap': 'map',
-        'Content/Generated/Meshes/SM_Truss.uasset': 'truss',
-        'Outside/Secret.uasset': 'outside',
-      });
-
-      yield* fileSystem.symlink(path.join(root, 'Outside/Secret.uasset'), path.join(root, 'Content/Generated/Linked.uasset'));
-      yield* fileSystem.symlink(path.join(root, 'Outside'), path.join(root, 'Content/LinkedFolder'));
-
-      const digests = yield* contentDigests(path.join(root, 'Content')).pipe(Effect.provideService(FileSystem.FileSystem, listingUnknown(fileSystem)));
-
-      assert.deepStrictEqual(pathsOf(digests), ['Generated/Maps/Stage.umap', 'Generated/Meshes/SM_Truss.uasset']);
-      assert.deepStrictEqual(HashMap.get(digests, 'Generated/Maps/Stage.umap'), Option.some(MAP_DIGEST));
-    });
-  });
-
-  it.effect('contentDigests fails with ContentUnreadable, naming the folder and the cause, where an entry the listing types Unknown cannot be looked at', () => {
-    return Effect.gen(function* () {
-      const unlookable = FileSystem.makeNoop({
-        exists: () => {
-          return Effect.succeed(true);
-        },
-        readDirectoryEntries: () => {
-          return Effect.succeed([
-            {
-              name: 'Stage.umap',
-              type: 'Unknown',
-            },
-          ]);
-        },
-      });
-
-      const failure = yield* contentDigests('Content').pipe(Effect.provideService(FileSystem.FileSystem, unlookable), Effect.flip);
-
-      deepStrictEqual(
-        failure,
-        ContentUnreadable.make({
-          message: 'The content in Content could not be read: NotFound: FileSystem.lstat (Content/Stage.umap): No such file or directory',
-        }),
-      );
-    });
-  });
-
-  it.effect('contentDigests digests nothing where the folder is missing, as before a first run', () => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
-      const root = yield* temporaryDirectory();
-      const digests = yield* contentDigests(path.join(root, 'Content'));
+      const digests = yield* savedDigests(path.join(root, 'Content'), path.join(root, 'Saved/Generated.txt'));
 
       assert.isTrue(HashMap.isEmpty(digests));
     });
   });
 
-  it.effect('contentDigests fails with ContentUnreadable, naming the folder and the cause, where the folder cannot be read', () => {
+  it.effect('savedDigests fails with ContentUnreadable, naming the list and the cause, where the run wrote no list', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory();
+      const list = path.join(root, 'Saved/Generated.txt');
+      const failure = yield* Effect.flip(savedDigests(path.join(root, 'Content'), list));
+
+      assert.instanceOf(failure, ContentUnreadable);
+      assert.match(failure.message, new RegExp(`^The Generator's list of the files it saved, ${RegExp.escape(list)}, could not be read: NotFound: `, 'u'));
+      assert.strictEqual(failure[CliError.userMessage], failure.message);
+    });
+  });
+
+  it.effect('savedDigests fails with ContentUnreadable, naming the folder and the cause, where a file the list names is not there', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
 
       const root = yield* temporaryDirectory({
-        Content: 'a file where the folder should be',
+        'Saved/Generated.txt': 'Generated/Maps/Stage.umap\n',
       });
 
-      const folder = path.join(root, 'Content');
-      const failure = yield* Effect.flip(contentDigests(folder));
+      const content = path.join(root, 'Content');
+      const failure = yield* Effect.flip(savedDigests(content, path.join(root, 'Saved/Generated.txt')));
 
-      // Node gives ENOTDIR for a folder read where a file stands, which Effect names BadResource.
-      deepStrictEqual(
-        failure,
-        ContentUnreadable.make({
-          message: `The content in ${folder} could not be read: BadResource: FileSystem.readDirectoryEntries (${folder})`,
-        }),
-      );
-      assert.strictEqual(failure[CliError.userMessage], failure.message);
+      assert.instanceOf(failure, ContentUnreadable);
+      assert.match(failure.message, new RegExp(`^The content in ${RegExp.escape(content)} could not be read: NotFound: .*Generated/Maps/Stage\\.umap`, 'u'));
+    });
+  });
+
+  it.effect("forgetSavedList removes an earlier run's list, and passes where there is none", () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'Saved/Generated.txt': 'Generated/Maps/Stage.umap\n',
+      });
+
+      const list = path.join(root, 'Saved/Generated.txt');
+      yield* forgetSavedList(list);
+      yield* forgetSavedList(list);
+      const isThere = yield* fileSystem.exists(list);
+
+      assert.isFalse(isThere);
+    });
+  });
+
+  it.effect('forgetSavedList fails with ContentUnreadable, naming the list and the cause, where the list cannot be removed', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'Saved/Generated.txt/Stuck.txt': 'a folder stands where the list goes',
+      });
+
+      const list = path.join(root, 'Saved/Generated.txt');
+      const failure = yield* Effect.flip(forgetSavedList(list));
+
+      assert.instanceOf(failure, ContentUnreadable);
+      assert.include(failure.message, `An earlier run's list of the files it saved, ${list}, could not be removed before the run: `);
     });
   });
 });

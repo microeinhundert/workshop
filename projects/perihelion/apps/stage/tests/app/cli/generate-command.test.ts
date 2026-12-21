@@ -65,7 +65,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
     });
   });
 
-  it.effect('generate --twice fails with ContentNotReproducible, naming every file the second run saved otherwise or added, where the first run left the rest in place', () => {
+  it.effect('generate --twice fails with ContentNotReproducible, naming every file the second run saved otherwise, added or did not save', () => {
     return Effect.gen(function* () {
       const { project, result } = yield* runStage(
         ['generate', '--twice'],
@@ -91,7 +91,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
         failure,
         asPrinted(
           ContentNotReproducible.make({
-            message: `A second run of the Generator saved 3 files of Content/ otherwise than the first (ADR 0034): Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset, Generated/Textures/T_New.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
+            message: `A second run of the Generator saved 4 files of Content/ otherwise than the first (ADR 0034): Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset, Generated/Textures/T_New.uasset, Generated/Textures/T_Old.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
           }),
         ),
       );
@@ -121,6 +121,34 @@ layer(NodeServices.layer)('Generate command', (it) => {
         asPrinted(
           ContentNotReproducible.make({
             message: `A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Textures/T_Old.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
+          }),
+        ),
+      );
+    });
+  });
+
+  it.effect("generate --twice fails with ContentNotReproducible, naming a file only the first run saved, though the second leaves the first run's copy in Content/", () => {
+    return Effect.gen(function* () {
+      const { project, result } = yield* runStage(
+        ['generate', '--twice', '--only', 'Materials'],
+        generatingCleanly([
+          {
+            'Generated/Materials/M_Brass.uasset': 'brass',
+            'Generated/Materials/M_Steel.uasset': 'steel',
+          },
+          {
+            'Generated/Materials/M_Steel.uasset': 'steel',
+          },
+        ]),
+      );
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          ContentNotReproducible.make({
+            message: `A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Materials/M_Brass.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
           }),
         ),
       );

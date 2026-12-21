@@ -40,6 +40,7 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, { editorLogs, g
     mcpRecord: path.join(root, 'Saved/Mcp'),
     project: path.join(root, 'Perihelion.uproject'),
     root,
+    savedList: path.join(root, 'Saved/Generated.txt'),
     sources: path.join(root, 'Source'),
   };
 

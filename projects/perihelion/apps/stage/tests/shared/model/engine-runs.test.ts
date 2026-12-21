@@ -21,6 +21,7 @@ const STAGE: StageLayout = {
   mcpRecord: '/stage/Saved/Mcp',
   project: '/stage/Perihelion.uproject',
   root: '/stage',
+  savedList: '/stage/Saved/Generated.txt',
   sources: '/stage/Source',
 };
 
@@ -83,10 +84,10 @@ describe('Engine runs', () => {
     });
   });
 
-  it('generateRun runs the Generator commandlet headless in agent mode, bounded, without the check of every platform’s SDK', () => {
+  it('generateRun runs the Generator commandlet headless in agent mode, bounded, without the check of every platform’s SDK, listing the files it saves', () => {
     const run = generateRun(STAND_IN_ENGINE, STAGE, Option.none());
 
-    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-run=PerihelionGenerate', '-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600']);
+    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-run=PerihelionGenerate', '-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600', '-SavedList=/stage/Saved/Generated.txt']);
     assert.strictEqual(run.command, STAND_IN_ENGINE.editorCommandLine);
     assert.deepStrictEqual(run.environment, {
       UE_SKIP_UBT_SDK_SETUP: '1',
