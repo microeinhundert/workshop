@@ -1,4 +1,4 @@
-import { Schema, SchemaGetter, SchemaTransformation, Tuple } from 'effect';
+import { Function, Schema, SchemaGetter, SchemaTransformation, Tuple } from 'effect';
 
 /**
  * A point in the stage plan's frame, metres, along its three axes (`StageSpace.h`): `across` the stage (its x,
@@ -33,7 +33,7 @@ const PlanPointTemplate = Schema.TemplateLiteralParser([Schema.Finite, ',', Sche
         up: Tuple.get(parts, 2),
       };
     }),
-    encode: SchemaGetter.forbiddenEncoding,
+    encode: SchemaGetter.forbidden(Function.constant('A plan point is only read from text: planPointText writes one.')),
   }),
 );
 
