@@ -1,6 +1,7 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Effect, Function, Option, pipe, Predicate, Schema, SchemaIssue } from 'effect';
 import { CliError, Flag, Primitive } from 'effect/cli';
+import type { StandardSchemaV1 } from 'effect/StandardSchema';
 
 /**
  * What a person is asked for where the text of a flag is not of its kind, by the kind's type name.
@@ -19,18 +20,10 @@ const KIND_EXPECTED = LookupTable.make({
 const formatRefusals = SchemaIssue.makeFormatterStandardSchemaV1();
 
 /**
- * One step into a value, as a Standard Schema issue names it: a key, or a segment holding one.
+ * The name of one step into a value, a field's key (`red`): a Standard Schema issue names it by the key, or by a
+ * segment holding the key.
  */
-type PathSegment =
-  | PropertyKey
-  | {
-      readonly key: PropertyKey;
-    };
-
-/**
- * The name of one step into a value, a field's key (`red`).
- */
-const partName = (segment: PathSegment) => {
+const partName = (segment: PropertyKey | StandardSchemaV1.PathSegment) => {
   if (Predicate.isObject(segment)) {
     return globalThis.String(segment.key);
   }
@@ -42,7 +35,7 @@ const partName = (segment: PathSegment) => {
  * One refusal as a person reads it: its sentence, with the part of the value it is about named in words after it
  * (`Expected 0 to 1 for red`), never as a path.
  */
-const sentenceOf = (message: string, path: readonly PathSegment[]) => {
+const sentenceOf = (message: string, path: readonly (PropertyKey | StandardSchemaV1.PathSegment)[]) => {
   if (Array.isReadonlyArrayEmpty(path)) {
     return message;
   }
@@ -51,17 +44,26 @@ const sentenceOf = (message: string, path: readonly PathSegment[]) => {
 };
 
 /**
- * The sentence of the first refusal of an issue, `Expected <what>`: it starts so, whatever the check, and the command
- * line prints it as written.
+ * The sentence of the first refusal a Standard Schema failure reports, with the part of the value it is about. Effect's
+ * formatter reports at least one refusal, each at a path of keys; the contract also allows none, which reads as
+ * `Expected a valid value`, and segments that hold their key.
  */
-export const refusalOf = (issue: SchemaIssue.Issue) => {
+export const firstRefusal = ({ issues }: StandardSchemaV1.FailureResult) => {
   return pipe(
-    Array.head(formatRefusals(issue).issues),
+    Array.head(issues),
     Option.map(({ message, path }) => {
       return sentenceOf(message, path ?? []);
     }),
     Option.getOrElse(Function.constant('Expected a valid value')),
   );
+};
+
+/**
+ * The sentence of the first refusal of an issue, `Expected <what>`: it starts so, whatever the check, and the command
+ * line prints it as written.
+ */
+export const refusalOf = (issue: SchemaIssue.Issue) => {
+  return firstRefusal(formatRefusals(issue));
 };
 
 /**

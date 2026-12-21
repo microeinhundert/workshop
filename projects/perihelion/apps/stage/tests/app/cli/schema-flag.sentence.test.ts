@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Result, Schema, String } from 'effect';
 
-import { refusalOf } from '#src/app/cli/schema-flag.ts';
+import { firstRefusal, refusalOf } from '#src/app/cli/schema-flag.ts';
 
 /**
  * A name whose check states only the message a person reads, no `expected`.
@@ -21,6 +21,45 @@ describe('The sentence of a flag’s refusal', () => {
         return refusalOf(issue);
       }),
       Result.succeed('a name, never nothing'),
+    );
+  });
+
+  it('names the part of the value by the key a path segment holds, as by a bare key', () => {
+    const refusal = firstRefusal({
+      issues: [
+        {
+          message: 'Expected 0 to 1',
+          path: [
+            {
+              key: 'secondary',
+            },
+            'red',
+          ],
+        },
+      ],
+    });
+
+    assert.strictEqual(refusal, 'Expected 0 to 1 for secondary red');
+  });
+
+  it('is the refusal’s message alone where it names no path, which the Standard Schema contract allows', () => {
+    const refusal = firstRefusal({
+      issues: [
+        {
+          message: 'Expected a number',
+        },
+      ],
+    });
+
+    assert.strictEqual(refusal, 'Expected a number');
+  });
+
+  it('asks for a valid value where a failure reports no refusal, which the Standard Schema contract allows', () => {
+    assert.strictEqual(
+      firstRefusal({
+        issues: [],
+      }),
+      'Expected a valid value',
     );
   });
 });
