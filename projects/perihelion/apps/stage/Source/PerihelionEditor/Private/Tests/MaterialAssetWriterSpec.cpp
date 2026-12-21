@@ -1,6 +1,9 @@
 #include "Misc/AutomationTest.h"
 
 #include "MaterialEditingLibrary.h"
+#include "MaterialShaderType.h"
+#include "MaterialShared.h"
+#include "MaterialStatsCommon.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionCustom.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
@@ -42,21 +45,21 @@ static UMaterial* CustomMaterial(UMaterialParameterCollection& Collection, const
 static constexpr const TCHAR* SpecParent = TEXT("M_MaterialAssetWriterSpec");
 static constexpr const TCHAR* SpecInstance = TEXT("MI_MaterialAssetWriterSpec");
 
-/** A graph of one custom expression of the given HLSL scaled by a parameter `Gain`, wired to an output. */
+/** A graph of one custom expression of the given HLSL and the stage's HLSL files it includes besides the shared ones, scaled by a parameter `Gain`, wired to an output. */
 struct FProbeGraph
 {
 	FString Body = TEXT("return float3(0.25, 0.5, 0.75);");
+	TArray<FString> Include;
 	EMaterialProperty Output = MP_BaseColor;
 };
 
-/** Writes a probe graph as `SpecParent` in a run, and an instance of it as `SpecInstance` setting its gain, and gives back the material's state and the instance's parameter state. */
-TPair<FGuid, FGuid> StatesOf(const FProbeGraph& Probe, const float Gain)
+/** Writes a probe graph as `SpecParent` in a run; null, with the error added, where it cannot. */
+UMaterial* WriteProbe(Perihelion::FGeneratorContext& Run, const FProbeGraph& Probe)
 {
 	using namespace Perihelion;
 
-	FGeneratorContext Run;
 	const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Run, SpecParent, {}, [&Probe](FMaterialGraph& Graph) -> TValueOrError<void, FString> {
-		Graph.Connect(Probe.Output, Graph.Custom(TEXT("Probe"), CMOT_Float3, Probe.Body, {}, {}) * Graph.Scalar(TEXT("Gain"), 1.0f));
+		Graph.Connect(Probe.Output, Graph.Custom(TEXT("Probe"), CMOT_Float3, Probe.Body, {}, Probe.Include) * Graph.Scalar(TEXT("Gain"), 1.0f));
 
 		return MakeValue();
 	});
@@ -65,6 +68,51 @@ TPair<FGuid, FGuid> StatesOf(const FProbeGraph& Probe, const float Gain)
 	{
 		AddError(Material.GetError());
 
+		return nullptr;
+	}
+
+	return Material.GetValue();
+}
+
+/**
+ * The key the engine finds a probe graph's translated HLSL under in the cache, which every checkout of the machine shares: the shader map id of the material for the stage's platform, as the
+ * translator keys it.
+ */
+FString TranslationKeyOf(const FProbeGraph& Probe)
+{
+	using namespace Perihelion;
+
+	FGeneratorContext Run;
+	UMaterial* const Material = WriteProbe(Run, Probe);
+
+	if (!Material)
+	{
+		return {};
+	}
+
+	FMaterialResourceStats* const Resource = new FMaterialResourceStats();
+	Resource->SetMaterial(Material, nullptr, MaterialAssetWriter::ShaderPlatform);
+	FMaterialShaderMapId Id;
+	Resource->BuildShaderMapId(Id, nullptr);
+	FString Key = GetMaterialShaderMapKeyString(Id, FConservativeShaderParameters(Resource), MaterialAssetWriter::ShaderPlatform, false);
+
+	Resource->PrepareDestroy_GameThread();
+	TArray<TRefCountPtr<FMaterial>> Released = {TRefCountPtr<FMaterial>(Resource)};
+	FMaterial::DeleteMaterialsOnRenderThread(Released);
+
+	return Key;
+}
+
+/** Writes a probe graph as `SpecParent` in a run, and an instance of it as `SpecInstance` setting its gain, and gives back the material's state and the instance's parameter state. */
+TPair<FGuid, FGuid> StatesOf(const FProbeGraph& Probe, const float Gain)
+{
+	using namespace Perihelion;
+
+	FGeneratorContext Run;
+	UMaterial* const Material = WriteProbe(Run, Probe);
+
+	if (!Material)
+	{
 		return {};
 	}
 
@@ -77,7 +125,7 @@ TPair<FGuid, FGuid> StatesOf(const FProbeGraph& Probe, const float Gain)
 		return {};
 	}
 
-	return {Material.GetValue()->StateId, Instance.GetValue()->ParameterStateId};
+	return {Material->StateId, Instance.GetValue()->ParameterStateId};
 }
 
 /** Makes what a run with another history makes before writing a material: expressions of the probe's kinds, which take names and addresses the probe's would otherwise have. */
@@ -113,6 +161,32 @@ void FMaterialAssetWriterSpec::Define()
 
 		It(TEXT("differs when an output is wired elsewhere"), [this]() {
 			TestNotEqual(TEXT("The state"), StatesOf({.Output = MP_EmissiveColor}, 1.0f).Key, StatesOf({}, 1.0f).Key);
+		});
+
+		It(TEXT("differs when a custom expression includes another file"), [this]() {
+			TestNotEqual(TEXT("The state"), StatesOf({.Include = {TEXT("StageHaze.ush")}}, 1.0f).Key, StatesOf({}, 1.0f).Key);
+		});
+	});
+
+	Describe(TEXT("The engine's key for a material's translated HLSL, which every checkout of the machine finds in the shared cache"), [this]() {
+		It(TEXT("is the same for the same graph, whatever a run made before it"), [this]() {
+			const FString First = TranslationKeyOf({});
+			MakeOtherWork();
+			const FString Second = TranslationKeyOf({});
+
+			TestFalse(TEXT("The key is built"), First.IsEmpty());
+			TestEqual(TEXT("The key"), Second, First);
+		});
+
+		// The laser beam's case: a stale build of its graph at the same path, whose code included a file since removed, translated to HLSL that includes it. The engine leaves an include it
+		// cannot find out of the include hash in this key, so only the state tells that graph from today's.
+		It(TEXT("differs from the key of an earlier graph at the same path whose code differs and whose include is gone"), [this]() {
+			AddExpectedMessagePlain(TEXT("/Project/Perihelion/Gone.ush' is invalid"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 0);
+			const FString Earlier = TranslationKeyOf({.Body = TEXT("return PerihelionGone();"), .Include = {TEXT("Gone.ush")}});
+			const FString Today = TranslationKeyOf({});
+
+			TestFalse(TEXT("The key is built"), Today.IsEmpty());
+			TestNotEqual(TEXT("The key"), Today, Earlier);
 		});
 	});
 

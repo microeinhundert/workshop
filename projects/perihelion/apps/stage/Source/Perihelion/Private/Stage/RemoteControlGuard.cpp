@@ -7,6 +7,7 @@
 #include "IWebRemoteControlModule.h"
 #include "Logging/StructuredLog.h"
 #include "Modules/ModuleManager.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
 #include "RemoteControlSettings.h"
 #include "RemoteControlWebsocketRoute.h"
 #include "Serialization/JsonReader.h"
@@ -84,10 +85,22 @@ namespace Perihelion::RemoteControlGuard
 			return nullptr;
 		}
 
-		TOptional<FString> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern);
+		/** A refusal of one field: the message starts with the field's path, and the rest says why (` is 400, outside -270 to 270.`). */
+		FRefusal Refused(const FString& Field, const FString& Why)
+		{
+			return {Field + Why, Field};
+		}
+
+		/** A refusal of the request as a whole, of no one field. */
+		FRefusal Refused(FString Message)
+		{
+			return {MoveTemp(Message), {}};
+		}
+
+		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern);
 
 		/** Why an object may not stand for a struct: a key that names no field, or a field's value that may not stand for it. */
-		TOptional<FString> RefusalOfObject(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern)
+		TOptional<FRefusal> RefusalOfObject(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern)
 		{
 			for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : Object.Values)
 			{
@@ -95,10 +108,10 @@ namespace Perihelion::RemoteControlGuard
 
 				if (!Field)
 				{
-					return FString::Printf(TEXT("%s.%s is no field of %s."), *Path, *Entry.Key, *Struct.GetName());
+					return Refused(Path + TEXT(".") + Entry.Key, FString::Printf(TEXT(" is no field of %s."), *Struct.GetName()));
 				}
 
-				if (TOptional<FString> Refusal = RefusalOfValue(*Field, *Entry.Value, Path + TEXT(".") + Field->GetName(), Pattern + TEXT(".") + Field->GetName()))
+				if (TOptional<FRefusal> Refusal = RefusalOfValue(*Field, *Entry.Value, Path + TEXT(".") + Field->GetName(), Pattern + TEXT(".") + Field->GetName()))
 				{
 					return Refusal;
 				}
@@ -108,7 +121,7 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/** Why a colour may not be taken: each channel is R, G, B or A, a finite number within the bound its pattern declares (`CommandRanges`, `<colour's pattern>.R`). */
-		TOptional<FString> RefusalOfColor(const FJsonObject& Color, const FString& Path, const FString& Pattern)
+		TOptional<FRefusal> RefusalOfColor(const FJsonObject& Color, const FString& Path, const FString& Pattern)
 		{
 			for (const TPair<FString, TSharedPtr<FJsonValue>>& Channel : Color.Values)
 			{
@@ -117,12 +130,14 @@ namespace Perihelion::RemoteControlGuard
 
 				if (!bIsAlpha && !Channel.Key.Equals(TEXT("R"), ESearchCase::IgnoreCase) && !Channel.Key.Equals(TEXT("G"), ESearchCase::IgnoreCase) && !Channel.Key.Equals(TEXT("B"), ESearchCase::IgnoreCase))
 				{
-					return FString::Printf(TEXT("%s.%s is no channel of a colour: R, G, B and A are."), *Path, *Channel.Key);
+					return Refused(Path + TEXT(".") + Channel.Key, TEXT(" is no channel of a colour: R, G, B and A are."));
 				}
+
+				const FString ChannelPath = Path + TEXT(".") + Channel.Key.ToUpper();
 
 				if (Channel.Value->Type != EJson::Number || !Channel.Value->TryGetNumber(Number) || !FMath::IsFinite(Number))
 				{
-					return FString::Printf(TEXT("%s.%s is %s, not a finite number."), *Path, *Channel.Key.ToUpper(), KindOf(*Channel.Value));
+					return Refused(ChannelPath, FString::Printf(TEXT(" is %s, not a finite number."), KindOf(*Channel.Value)));
 				}
 
 				const FString ChannelPattern = Pattern + TEXT(".") + Channel.Key.ToUpper();
@@ -130,14 +145,14 @@ namespace Perihelion::RemoteControlGuard
 
 				if (!Declared)
 				{
-					return FString::Printf(TEXT("%s.%s has no declared range (%s), so the stage takes none of it."), *Path, *Channel.Key.ToUpper(), *ChannelPattern);
+					return Refused(ChannelPath, FString::Printf(TEXT(" has no declared range (%s), so the stage takes none of it."), *ChannelPattern));
 				}
 
 				const CommandRanges::FRange* const Range = Declared->Bound.TryGet<CommandRanges::FRange>();
 
 				if (Range && (Number < Range->Lowest || Number > Range->Highest))
 				{
-					return FString::Printf(TEXT("%s.%s is %g, outside %g to %g."), *Path, *Channel.Key.ToUpper(), Number, Range->Lowest, Range->Highest);
+					return Refused(ChannelPath, FString::Printf(TEXT(" is %g, outside %g to %g."), Number, Range->Lowest, Range->Highest));
 				}
 			}
 
@@ -148,18 +163,18 @@ namespace Perihelion::RemoteControlGuard
 		 * Why a number may not stand for a numeric field: it is not finite, a fraction for an integer, outside the integer's type, outside its declared range, refused by its declaration, or declared
 		 * nowhere. A head's index within its group is bounded by `RefusalOfFixtureIndices`, which knows the group.
 		 */
-		TOptional<FString> RefusalOfNumber(const FNumericProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		TOptional<FRefusal> RefusalOfNumber(const FNumericProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
 		{
 			double Number = 0.0;
 
 			if (Value.Type != EJson::Number || !Value.TryGetNumber(Number))
 			{
-				return FString::Printf(TEXT("%s is %s, not a number."), *Path, KindOf(Value));
+				return Refused(Path, FString::Printf(TEXT(" is %s, not a number."), KindOf(Value)));
 			}
 
 			if (!FMath::IsFinite(Number))
 			{
-				return FString::Printf(TEXT("%s is not a finite number."), *Path);
+				return Refused(Path, TEXT(" is not a finite number."));
 			}
 
 			if (Field.IsInteger())
@@ -170,7 +185,7 @@ namespace Perihelion::RemoteControlGuard
 
 				if (FMath::Frac(Number) != 0.0 || Number < Lowest || Number > Highest)
 				{
-					return FString::Printf(TEXT("%s is %g, not a whole number from %g to %g."), *Path, Number, Lowest, Highest);
+					return Refused(Path, FString::Printf(TEXT(" is %g, not a whole number from %g to %g."), Number, Lowest, Highest));
 				}
 			}
 
@@ -178,26 +193,26 @@ namespace Perihelion::RemoteControlGuard
 
 			if (!Declared)
 			{
-				return FString::Printf(TEXT("%s has no declared range (%s), so the stage takes none of it."), *Path, *Pattern);
+				return Refused(Path, FString::Printf(TEXT(" has no declared range (%s), so the stage takes none of it."), *Pattern));
 			}
 
-			if (const CommandRanges::FRefused* const Refused = Declared->Bound.TryGet<CommandRanges::FRefused>())
+			if (const CommandRanges::FRefused* const Refusal = Declared->Bound.TryGet<CommandRanges::FRefused>())
 			{
-				return FString::Printf(TEXT("%s is %s."), *Path, Refused->Reason);
+				return Refused(Path, FString::Printf(TEXT(" is %s."), Refusal->Reason));
 			}
 
 			const CommandRanges::FRange* const Range = Declared->Bound.TryGet<CommandRanges::FRange>();
 
 			if (Range && (Number < Range->Lowest || Number > Range->Highest))
 			{
-				return FString::Printf(TEXT("%s is %g, outside %g to %g."), *Path, Number, Range->Lowest, Range->Highest);
+				return Refused(Path, FString::Printf(TEXT(" is %g, outside %g to %g."), Number, Range->Lowest, Range->Highest));
 			}
 
 			return {};
 		}
 
 		/** Why a JSON value may not stand for a field, naming the field by its path. */
-		TOptional<FString> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
 		{
 			if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
 			{
@@ -205,7 +220,7 @@ namespace Perihelion::RemoteControlGuard
 
 				if (Value.Type != EJson::Object || !Value.TryGetObject(Wrapper) || (*Wrapper)->Values.Num() > 1)
 				{
-					return FString::Printf(TEXT("%s is optional, so it is {} or {\"%s\": <value>}; a bare value is not read."), *Path, *Field.GetName());
+					return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}; a bare value is not read."), *Field.GetName()));
 				}
 
 				if ((*Wrapper)->Values.IsEmpty())
@@ -217,7 +232,7 @@ namespace Perihelion::RemoteControlGuard
 
 				if (!Held.Key.Equals(Field.GetName(), ESearchCase::IgnoreCase))
 				{
-					return FString::Printf(TEXT("%s is optional, so it is {} or {\"%s\": <value>}, not {\"%s\": ...}."), *Path, *Field.GetName(), *Held.Key);
+					return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}, not {\"%s\": ...}."), *Field.GetName(), *Held.Key));
 				}
 
 				return RefusalOfValue(*Optional->GetValueProperty(), *Held.Value, Path, Pattern);
@@ -229,12 +244,12 @@ namespace Perihelion::RemoteControlGuard
 
 				if (Value.Type != EJson::Array || !Value.TryGetArray(Entries))
 				{
-					return FString::Printf(TEXT("%s is %s, not an array."), *Path, KindOf(Value));
+					return Refused(Path, FString::Printf(TEXT(" is %s, not an array."), KindOf(Value)));
 				}
 
 				for (int32 Index = 0; Index < Entries->Num(); ++Index)
 				{
-					if (TOptional<FString> Refusal = RefusalOfValue(*Array->Inner, *(*Entries)[Index], FString::Printf(TEXT("%s[%d]"), *Path, Index), Pattern + TEXT("[]")))
+					if (TOptional<FRefusal> Refusal = RefusalOfValue(*Array->Inner, *(*Entries)[Index], FString::Printf(TEXT("%s[%d]"), *Path, Index), Pattern + TEXT("[]")))
 					{
 						return Refusal;
 					}
@@ -249,7 +264,7 @@ namespace Perihelion::RemoteControlGuard
 
 				if (Value.Type != EJson::Object || !Value.TryGetObject(Object))
 				{
-					return FString::Printf(TEXT("%s is %s, not an object."), *Path, KindOf(Value));
+					return Refused(Path, FString::Printf(TEXT(" is %s, not an object."), KindOf(Value)));
 				}
 
 				return Struct->Struct == TBaseStructure<FLinearColor>::Get() ? RefusalOfColor(**Object, Path, Pattern) : RefusalOfObject(*Struct->Struct, **Object, Path, Pattern);
@@ -264,7 +279,7 @@ namespace Perihelion::RemoteControlGuard
 
 				if (Index == INDEX_NONE || (Enum->ContainsExistingMax() && Index == Enum->NumEnums() - 1))
 				{
-					return FString::Printf(TEXT("%s is no enumerator of %s."), *Path, *Enum->GetName());
+					return Refused(Path, FString::Printf(TEXT(" is no enumerator of %s."), *Enum->GetName()));
 				}
 
 				return {};
@@ -272,7 +287,7 @@ namespace Perihelion::RemoteControlGuard
 
 			if (Field.IsA<FBoolProperty>())
 			{
-				return Value.Type == EJson::Boolean ? TOptional<FString>() : FString::Printf(TEXT("%s is %s, not a boolean."), *Path, KindOf(Value));
+				return Value.Type == EJson::Boolean ? TOptional<FRefusal>() : Refused(Path, FString::Printf(TEXT(" is %s, not a boolean."), KindOf(Value)));
 			}
 
 			if (const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field))
@@ -280,7 +295,7 @@ namespace Perihelion::RemoteControlGuard
 				return RefusalOfNumber(*Numeric, Value, Path, Pattern);
 			}
 
-			return FString::Printf(TEXT("%s is a field the stage takes no value for."), *Path);
+			return Refused(Path, TEXT(" is a field the stage takes no value for."));
 		}
 
 		/** A request's body as a JSON object, none where it is not one. */
@@ -317,14 +332,14 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/** Why a property request may not go on: it writes, or it reads anything but the stage actor's own state. */
-		TOptional<FString> RefusalOfProperty(const FJsonObject& Request)
+		TOptional<FRefusal> RefusalOfProperty(const FJsonObject& Request)
 		{
 			FString Access;
 			bool bIsReset = false;
 
 			if (Request.HasField(TEXT("propertyValue")) || (Request.TryGetStringField(TEXT("access"), Access) && Access != TEXT("READ_ACCESS") && Access != TEXT("NO_ACCESS")) || (Request.TryGetBoolField(TEXT("resetToDefault"), bIsReset) && bIsReset))
 			{
-				return FString(TEXT("A property is only read through Remote Control: the stage is driven by its functions."));
+				return Refused(TEXT("A property is only read through Remote Control: the stage is driven by its functions."));
 			}
 
 			FString ObjectPath;
@@ -337,7 +352,7 @@ namespace Perihelion::RemoteControlGuard
 
 			if (!Property || !IsStageState(*Property))
 			{
-				return FString::Printf(TEXT("%s of %s is not the stage's state: only the stage actor's %s are read."), PropertyName.IsEmpty() ? TEXT("Every property") : *PropertyName, *ObjectPath, *StageStateNames());
+				return Refused(FString::Printf(TEXT("%s of %s is not the stage's state: only the stage actor's %s are read."), PropertyName.IsEmpty() ? TEXT("Every property") : *PropertyName, *ObjectPath, *StageStateNames()));
 			}
 
 			return {};
@@ -365,7 +380,7 @@ namespace Perihelion::RemoteControlGuard
 		 * Why a `SetFixtures` command may not reach the desk: an entry lists more framing blades than a head has, or its index lies outside the heads of its group, or comes without a group to count
 		 * in and without an id that names the head. The one place that bounds a head's index (`CommandRanges::FGroupIndex`); checked after the field checks, so every group and index here is well formed.
 		 */
-		TOptional<FString> RefusalOfFixtureIndices(const FJsonObject& Parameters)
+		TOptional<FRefusal> RefusalOfFixtureIndices(const FJsonObject& Parameters)
 		{
 			const TSharedPtr<FJsonObject>* Command = nullptr;
 			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
@@ -391,11 +406,12 @@ namespace Perihelion::RemoteControlGuard
 
 				if ((*Fields)->TryGetObjectField(TEXT("Parameters"), Channels) && (*Channels)->TryGetArrayField(TEXT("Framing"), Blades) && Blades->Num() > FramingBladeCount)
 				{
-					return FString::Printf(TEXT("Command.Fixtures[%d].Parameters.Framing lists %d blades; a head has %d."), Entry, Blades->Num(), FramingBladeCount);
+					return Refused(FString::Printf(TEXT("Command.Fixtures[%d].Parameters.Framing"), Entry), FString::Printf(TEXT(" lists %d blades; a head has %d."), Blades->Num(), FramingBladeCount));
 				}
 
 				const TSharedPtr<FJsonValue> Group = HeldValueOf(**Fields, TEXT("Group"));
 				const TSharedPtr<FJsonValue> Index = HeldValueOf(**Fields, TEXT("Index"));
+				const FString IndexPath = FString::Printf(TEXT("Command.Fixtures[%d].Index"), Entry);
 				FString GroupName;
 				double Number = 0.0;
 
@@ -411,7 +427,7 @@ namespace Perihelion::RemoteControlGuard
 						continue;
 					}
 
-					return FString::Printf(TEXT("Command.Fixtures[%d].Index counts the heads of a group, so it comes with Group."), Entry);
+					return Refused(IndexPath, TEXT(" counts the heads of a group, so it comes with Group."));
 				}
 
 				// The field checks took the group, so it names one of the groups.
@@ -421,12 +437,12 @@ namespace Perihelion::RemoteControlGuard
 
 				if (Number < 0.0)
 				{
-					return FString::Printf(TEXT("Command.Fixtures[%d].Index is %g, before the first head of %s"), Entry, Number, *Heads);
+					return Refused(IndexPath, FString::Printf(TEXT(" is %g, before the first head of %s"), Number, *Heads));
 				}
 
 				if (Number >= Size)
 				{
-					return FString::Printf(TEXT("Command.Fixtures[%d].Index is %g, past the last head of %s"), Entry, Number, *Heads);
+					return Refused(IndexPath, FString::Printf(TEXT(" is %g, past the last head of %s"), Number, *Heads));
 				}
 			}
 
@@ -438,7 +454,7 @@ namespace Perihelion::RemoteControlGuard
 		 * projector 0, the plain `Index`'s default; it gives an `Index` beside a set `Bank` or `Gap`, which the desk would pass over; or it names a gap column with a bank other than the gap
 		 * columns', which holds no projector.
 		 */
-		TOptional<FString> RefusalOfLaserEntries(const FJsonObject& Parameters)
+		TOptional<FRefusal> RefusalOfLaserEntries(const FJsonObject& Parameters)
 		{
 			const TSharedPtr<FJsonObject>* Command = nullptr;
 			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
@@ -463,20 +479,21 @@ namespace Perihelion::RemoteControlGuard
 				const TSharedPtr<FJsonValue> Bank = HeldValueOf(**Fields, TEXT("Bank"));
 				const TSharedPtr<FJsonValue> Gap = HeldValueOf(**Fields, TEXT("Gap"));
 				const bool bHasIndex = (*Fields)->HasField(TEXT("Index"));
+				const FString EntryPath = FString::Printf(TEXT("Command.Lasers[%d]"), Entry);
 
 				if (!bHasIndex && !Bank && !Gap)
 				{
-					return FString::Printf(TEXT("Command.Lasers[%d] names no projector: it gives an Index, a Bank or a Gap."), Entry);
+					return Refused(EntryPath, TEXT(" names no projector: it gives an Index, a Bank or a Gap."));
 				}
 
 				if (bHasIndex && (Bank || Gap))
 				{
-					return FString::Printf(TEXT("Command.Lasers[%d].Index is not read beside a Bank or a Gap: the entry names its projectors by one or the other."), Entry);
+					return Refused(EntryPath + TEXT(".Index"), TEXT(" is not read beside a Bank or a Gap: the entry names its projectors by one or the other."));
 				}
 
 				if (Bank && Gap && Bank->TryGetString(BankName) && !BankName.Equals(GapsBank, ESearchCase::IgnoreCase))
 				{
-					return FString::Printf(TEXT("Command.Lasers[%d].Gap names a gap column, whose projectors are in the bank %s, not %s."), Entry, *GapsBank, *BankName);
+					return Refused(EntryPath + TEXT(".Gap"), FString::Printf(TEXT(" names a gap column, whose projectors are in the bank %s, not %s."), *GapsBank, *BankName));
 				}
 			}
 
@@ -484,7 +501,7 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/** Why a call may not go on: it is not one of the stage actor's own functions on the stage actor, or its parameters may not reach it. */
-		TOptional<FString> RefusalOfCall(const FJsonObject& Request)
+		TOptional<FRefusal> RefusalOfCall(const FJsonObject& Request)
 		{
 			FString ObjectPath;
 			FString FunctionName;
@@ -495,7 +512,7 @@ namespace Perihelion::RemoteControlGuard
 
 			if (!Function || Function->GetOuterUClass() != APerihelionStage::StaticClass())
 			{
-				return FString::Printf(TEXT("%s on %s is not a function of the stage actor; only the stage actor's own functions are called."), *FunctionName, *ObjectPath);
+				return Refused(FString::Printf(TEXT("%s on %s is not a function of the stage actor; only the stage actor's own functions are called."), *FunctionName, *ObjectPath));
 			}
 
 			const TSharedPtr<FJsonObject>* Parameters = nullptr;
@@ -507,22 +524,16 @@ namespace Perihelion::RemoteControlGuard
 
 			if (!Request.TryGetObjectField(TEXT("parameters"), Parameters))
 			{
-				return FString(TEXT("parameters is not an object."));
+				return Refused(TEXT("parameters is not an object."));
 			}
 
 			return RefusalOf(*Function, **Parameters);
 		}
 
 		/** The answer to a refused request: 403 with Remote Control's error body. */
-		TUniquePtr<FHttpServerResponse> RefusalAnswer(const FString& Refusal)
+		TUniquePtr<FHttpServerResponse> RefusalAnswer(const FRefusal& Refusal)
 		{
-			const TSharedRef<FJsonObject> Error = MakeShared<FJsonObject>();
-			Error->SetStringField(TEXT("errorMessage"), Refusal);
-
-			FString Json;
-			FJsonSerializer::Serialize(Error, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json));
-
-			TUniquePtr<FHttpServerResponse> Answer = FHttpServerResponse::Create(Json, TEXT("application/json"));
+			TUniquePtr<FHttpServerResponse> Answer = FHttpServerResponse::Create(BodyOf(Refusal), TEXT("application/json"));
 			Answer->Code = EHttpServerResponseCodes::Forbidden;
 
 			return Answer;
@@ -531,7 +542,7 @@ namespace Perihelion::RemoteControlGuard
 		/** Answers a request the guard refuses, and lets every other one go on to the engine. */
 		bool Preprocess(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete)
 		{
-			TOptional<FString> Refusal;
+			TOptional<FRefusal> Refusal;
 
 			// A request a WebSocket message or a batch wraps carries its body as the engine's own characters, every other request as UTF-8 (WebRemoteControlInternalUtils.h, DeserializeRequest).
 			if (Request.Headers.Contains(WrappedRequestHeader))
@@ -550,14 +561,30 @@ namespace Perihelion::RemoteControlGuard
 				return false;
 			}
 
-			UE_LOGFMT(LogPerihelionStage, Warning, "Remote Control refused {Route}: {Refusal}", Request.RelativePath.GetPath(), *Refusal);
+			UE_LOGFMT(LogPerihelionStage, Warning, "Remote Control refused {Route}: {Refusal}", Request.RelativePath.GetPath(), Refusal->Message);
 			OnComplete(RefusalAnswer(*Refusal));
 
 			return true;
 		}
 	}
 
-	TOptional<FString> RefusalOf(FStringView Route, const EHttpServerRequestVerbs Verb, const FStringView Body)
+	FString BodyOf(const FRefusal& Refusal)
+	{
+		const TSharedRef<FJsonObject> Error = MakeShared<FJsonObject>();
+		Error->SetStringField(TEXT("errorMessage"), Refusal.Message);
+
+		if (Refusal.Field)
+		{
+			Error->SetStringField(TEXT("field"), *Refusal.Field);
+		}
+
+		FString Json;
+		FJsonSerializer::Serialize(Error, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json));
+
+		return Json;
+	}
+
+	TOptional<FRefusal> RefusalOf(FStringView Route, const EHttpServerRequestVerbs Verb, const FStringView Body)
 	{
 		// The engine's own handler answers a preflight with the CORS headers only, after its origin check refused a foreign origin.
 		if (Verb == EHttpServerRequestVerbs::VERB_OPTIONS)
@@ -576,20 +603,20 @@ namespace Perihelion::RemoteControlGuard
 
 		if (!bIsCall && !Route.Equals(PropertyRoute, ESearchCase::IgnoreCase))
 		{
-			return FString::Printf(TEXT("%.*s is not served: the stage answers /remote/info, /remote/object/call and reads of /remote/object/property."), Route.Len(), Route.GetData());
+			return Refused(FString::Printf(TEXT("%.*s is not served: the stage answers /remote/info, /remote/object/call and reads of /remote/object/property."), Route.Len(), Route.GetData()));
 		}
 
 		const TSharedPtr<FJsonObject> Request = ObjectOf(Body);
 
 		if (!Request)
 		{
-			return FString(TEXT("The body is not a JSON object."));
+			return Refused(TEXT("The body is not a JSON object."));
 		}
 
 		return bIsCall ? RefusalOfCall(*Request) : RefusalOfProperty(*Request);
 	}
 
-	TOptional<FString> RefusalOf(const UFunction& Function, const FJsonObject& Parameters)
+	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Parameters)
 	{
 		for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : Parameters.Values)
 		{
@@ -597,10 +624,10 @@ namespace Perihelion::RemoteControlGuard
 
 			if (!Parameter || !Parameter->HasAnyPropertyFlags(CPF_Parm) || Parameter->HasAnyPropertyFlags(CPF_ReturnParm) || (Parameter->HasAnyPropertyFlags(CPF_OutParm) && !Parameter->HasAnyPropertyFlags(CPF_ConstParm)))
 			{
-				return FString::Printf(TEXT("%s takes no parameter %s."), *Function.GetName(), *Entry.Key);
+				return Refused(Entry.Key, FString::Printf(TEXT(" is no parameter of %s."), *Function.GetName()));
 			}
 
-			if (TOptional<FString> Refusal = RefusalOfValue(*Parameter, *Entry.Value, Parameter->GetName(), Function.GetName() + TEXT(".") + Parameter->GetName()))
+			if (TOptional<FRefusal> Refusal = RefusalOfValue(*Parameter, *Entry.Value, Parameter->GetName(), Function.GetName() + TEXT(".") + Parameter->GetName()))
 			{
 				return Refusal;
 			}

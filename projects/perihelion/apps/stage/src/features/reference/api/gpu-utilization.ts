@@ -1,14 +1,20 @@
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Effect, Number, Option, pipe, Result, String } from 'effect';
+import { Array, Effect, Option, pipe, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GpuUtilizationUnreadable } from '#src/features/reference/model/reference-failures.ts';
 
 /**
- * The device utilization of an Apple GPU in the performance statistics `ioreg` prints for its accelerator, in percent:
- * the share of time any of its units (tiler, renderer, compute) was busy.
+ * The line of the performance statistics `ioreg` prints for an Apple GPU's accelerator, one dictionary among whose keys
+ * stands the device utilization in percent (`"PerformanceStatistics" = {…,"Device Utilization %"=<percent>,…}`): the
+ * share of time any of its units (tiler, renderer, compute) was busy.
  */
-const DEVICE_UTILIZATION = /"Device Utilization %"=(\d+)/u;
+const StatisticsLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralParser([Schema.String, '"Device Utilization %"=', Schema.Int, Schema.String]), SchemaTransformation.passthroughSupertype()));
+
+/**
+ * Reads a line as the line of the performance statistics, none where it is not that line.
+ */
+const decodeStatisticsLine = Schema.decodeOption(StatisticsLine);
 
 /**
  * What a failure to read the utilization adds to its reason.
@@ -21,9 +27,11 @@ const UNREADABLE_CONSEQUENCE = 'so the benchmark cannot tell whether the GPU is 
  */
 const requireDeviceUtilization = (printed: string): Result.Result<number, GpuUtilizationUnreadable> => {
   return pipe(
-    String.match(printed, DEVICE_UTILIZATION),
-    Option.flatMap((match) => {
-      return Number.parse(match[1] ?? String.empty);
+    Array.findFirst(String.split(printed, '\n'), (line) => {
+      return decodeStatisticsLine(line);
+    }),
+    Option.map((parts) => {
+      return Tuple.get(parts, 2);
     }),
     Result.fromOption(() => {
       return GpuUtilizationUnreadable.make({

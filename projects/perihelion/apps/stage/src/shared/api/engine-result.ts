@@ -12,8 +12,9 @@ import { EngineResultUnreadable } from '#src/shared/model/stage-failures.ts';
 const decodeResult = Schema.decodeEffect(Schema.fromJsonString(EngineResult));
 
 /**
- * The name of the result file an agent-mode run writes, after its program and process id: `UnrealEditor-Cmd-<pid>` for
- * a commandlet or the tests, `UnrealEditor-<pid>` for the game.
+ * The name of the result file an agent-mode run writes, `<program>-<pid>.result.json` after the file name of the
+ * program it ran and its process id: `UnrealEditor-Cmd-<pid>.result.json` for a commandlet or the tests,
+ * `UnrealEditor-<pid>.result.json` for the game.
  */
 const resultFileName = (path: Path.Path, run: EngineRun, pid: ChildProcessSpawner.ProcessId) => {
   return `${path.basename(run.command)}-${pid}.result.json`;
@@ -48,12 +49,15 @@ const readEngineResult = Effect.fnUntraced(function* (folder: string, run: Engin
 
 /**
  * Runs an agent-mode run of the engine and passes on the result file it wrote into the log folder, since a run that
- * exits with 0 may still have failed: fails with `EngineRunUnclean` where the engine does not call the run ok, naming
- * the reason, or it logged an error, naming the count of each category and the first errors.
+ * exits with 0 may still have failed: succeeds with the result, and fails with `EngineRunUnclean` where the engine does
+ * not call the run ok, naming the reason, or it logged an error, naming the count of each category and the first
+ * errors.
  */
 export const runEngineCleanly = Effect.fn('runEngineCleanly')(function* (run: EngineRun, logs: string) {
   const pid = yield* runEngine(run);
   const result = yield* readEngineResult(logs, run, pid);
 
   yield* Effect.fromResult(requireCleanRun(run.title, result));
+
+  return result;
 });

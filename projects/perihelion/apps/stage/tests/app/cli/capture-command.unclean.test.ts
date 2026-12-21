@@ -6,7 +6,7 @@ import { Effect, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
-import { CLEAN_RESULT_TEXT, withCapture, withCaptureFiles, withEngineResult } from '#tests/helpers/agent-runs.ts';
+import { withCapture, withCaptureFiles } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
@@ -33,18 +33,6 @@ const EXIT_REQUESTED_RESULT = unindent`
    "pid": 1,
    "log": {"errors": 0, "warnings": 0, "errors_by_category": {}, "warnings_by_category": {}, "first_errors": []}
   }
-`;
-
-/**
- * The log of a capture whose engine fell back to its default material for two materials that failed to compile, the
- * one for two platforms, as the engine warns of it.
- */
-const ENGINE_FALLBACK_LOG = unindent`
-  [2026.12.21-09.14.02:118][  0]LogInit: Display: Running engine for game: Perihelion
-  [2026.12.21-09.14.09:204][  0]LogShaderCompilers: Warning: Failed to compile Material /Game/Generated/Materials/Laser.Laser for platform METAL_SM6, Default Material will be used in game.
-  [2026.12.21-09.14.09:205][  0]LogShaderCompilers: Warning: Failed to compile Material /Game/Generated/Materials/Laser.Laser for platform METAL_SM5, Default Material will be used in game.
-  [2026.12.21-09.14.09:311][  0]LogShaderCompilers: Warning: Failed to compile Material /Game/Generated/Materials/Haze.Haze for platform METAL_SM6, Default Material will be used in game.
-  [2026.12.21-09.14.31:540][412]LogAgentCapture: Display: Wrote /stage/Saved/Agent/front.png
 `;
 
 // A test console per case, so each reads only what its own run printed.
@@ -77,28 +65,6 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('capture fails with EngineRunUnclean, naming each material once, where the engine warns that it drew its default material in place of one', () => {
-    return Effect.gen(function* () {
-      const { result } = yield* runStage(
-        ['capture'],
-        withCapture({
-          log: ENGINE_FALLBACK_LOG,
-        }),
-      );
-
-      const failure = yield* Effect.flip(Effect.fromResult(result));
-
-      deepStrictEqual(
-        failure,
-        asPrinted(
-          EngineRunUnclean.make({
-            message: "The capture drew the engine's grey default material in place of 2 materials that did not compile: /Game/Generated/Materials/Laser.Laser, /Game/Generated/Materials/Haze.Haze.",
-          }),
-        ),
-      );
-    });
-  });
-
   it.effect('capture fails with EngineRunUnclean, naming the reason, where the engine does not call the run ok', () => {
     return Effect.gen(function* () {
       const { result } = yield* runStage(
@@ -126,35 +92,13 @@ layer(NodeServices.layer, {
       const path = yield* Path.Path;
       const { project, result } = yield* runStage(['capture'], withCaptureFiles());
       const failure = yield* Effect.flip(Effect.fromResult(result));
-      const logs = path.join(project, 'Saved/Logs');
+      const logs = path.join(project, 'Saved/Logs/Perihelion');
 
       deepStrictEqual(
         failure,
         asPrinted(
           EngineResultUnreadable.make({
             message: `The engine left no readable result file UnrealEditor-1.result.json in ${logs}: NotFound: FileSystem.readFile (${logs}/UnrealEditor-1.result.json)`,
-          }),
-        ),
-      );
-    });
-  });
-
-  it.effect('capture fails with EngineResultUnreadable, naming the log, where the game left none', () => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
-
-      const { project, result } = yield* runStage(['capture'], (effect) => {
-        return withCaptureFiles()(withEngineResult(CLEAN_RESULT_TEXT)(effect));
-      });
-
-      const failure = yield* Effect.flip(Effect.fromResult(result));
-      const logs = path.join(project, 'Saved/Logs');
-
-      deepStrictEqual(
-        failure,
-        asPrinted(
-          EngineResultUnreadable.make({
-            message: `The engine left no readable log Perihelion.log in ${logs}: NotFound: FileSystem.readFile (${logs}/Perihelion.log)`,
           }),
         ),
       );

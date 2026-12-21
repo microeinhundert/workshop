@@ -1,6 +1,7 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Effect, Function, Option, pipe, Predicate, Schema, SchemaIssue } from 'effect';
+import { Array, Effect, Function, Option, Predicate, Schema, SchemaIssue } from 'effect';
 import { CliError, Flag, Primitive } from 'effect/cli';
+import type { StandardSchemaV1 } from 'effect/StandardSchema';
 
 /**
  * What a person is asked for where the text of a flag is not of its kind, by the kind's type name.
@@ -11,72 +12,42 @@ const KIND_EXPECTED = LookupTable.make({
 });
 
 /**
- * Words a check's refusal by the `expected` annotation the check states (`0 to 1`, `a name of letters, digits, _, .
- * and - alone`). Every check a flag decodes with states one, and a text form states its own (`refusedAsForm`); a
- * check that states none keeps Effect's wording.
+ * The refusals of an issue, each as its sentence and the part of the value it is about, in Effect's own words: the
+ * `message` a check states, else `Expected <what>` by the `expected` annotation it states (`Expected 0 to 1`,
+ * `Expected a name of letters, digits, _, . and - alone`), which every check a flag decodes with states, a text form
+ * its own (`refusedAsForm`). It reports at least one refusal, each at a path of the value's keys.
  */
-const checkHook: SchemaIssue.CheckHook = (issue) => {
-  return pipe(
-    Option.fromNullishOr(issue.filter.annotations?.expected),
-    Option.filter(Predicate.isString),
-    Option.map((expected) => {
-      return `Expected ${expected}`;
-    }),
-    Option.getOrUndefined,
-  );
-};
-
-/**
- * The refusals of an issue, each as its sentence and the part of the value it is about.
- */
-const formatRefusals = SchemaIssue.makeFormatterStandardSchemaV1({
-  checkHook,
-});
-
-/**
- * One step into a value, as a Standard Schema issue names it: a key, or a segment holding one.
- */
-type PathSegment =
-  | PropertyKey
-  | {
-      readonly key: PropertyKey;
-    };
-
-/**
- * The name of one step into a value, a field's key (`red`).
- */
-const partName = (segment: PathSegment) => {
-  if (Predicate.isObject(segment)) {
-    return globalThis.String(segment.key);
-  }
-
-  return globalThis.String(segment);
-};
+const formatRefusals = SchemaIssue.makeFormatterStandardSchemaV1();
 
 /**
  * One refusal as a person reads it: its sentence, with the part of the value it is about named in words after it
- * (`Expected 0 to 1 for red`), never as a path.
+ * (`Expected 0 to 1 for red`), never as a path. The keys are the path's property keys, all of it as Effect's
+ * formatter reports it (the Standard Schema type also allows a refusal without a path and segments that hold their key,
+ * which the formatter never reports).
  */
-const sentenceOf = (message: string, path: readonly PathSegment[]) => {
-  if (Array.isReadonlyArrayEmpty(path)) {
+const sentenceOf = ({ message, path = [] }: StandardSchemaV1.Issue) => {
+  const keys = Array.filter(path, Predicate.isPropertyKey);
+
+  if (Array.isReadonlyArrayEmpty(keys)) {
     return message;
   }
 
-  return `${message} for ${Array.join(Array.map(path, partName), ' ')}`;
+  const named = Array.map(keys, (key) => {
+    return globalThis.String(key);
+  });
+
+  return `${message} for ${Array.join(named, ' ')}`;
 };
 
 /**
- * The sentence of the first refusal of an issue, `Expected <what>`: it starts so, whatever the check, and the command
- * line prints it as written.
+ * The sentences of the refusals of an issue, which the refusal's `InvalidValue` carries as `expected`: one, as a
+ * flag's decoding stops at the first. The command line prints it after the flag and its text unchanged where it starts
+ * with `Expected `, and with `Expected: ` before it otherwise: Effect's `Expected <what>` of a check that states
+ * `expected` reads so, as every check of the flags does, while a check that states only a `message` is printed after
+ * `Expected: `. The printed-line tests of `schema-flag.test.ts` and `schema-flag.sentence.test.ts` pin each kind.
  */
 const refusalOf = (issue: SchemaIssue.Issue) => {
-  return pipe(
-    Array.head(formatRefusals(issue).issues),
-    Option.map(({ message, path }) => {
-      return sentenceOf(message, path ?? []);
-    }),
-    Option.getOrElse(Function.constant('Expected a valid value')),
-  );
+  return Array.join(Array.map(formatRefusals(issue).issues, sentenceOf), '; ');
 };
 
 /**

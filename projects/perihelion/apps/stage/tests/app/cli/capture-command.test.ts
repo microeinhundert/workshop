@@ -3,13 +3,19 @@ import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Path, Predicate, String } from 'effect';
+import { CliError } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { CameraUnplaced, CaptureIncomplete } from '#src/shared/model/stage-failures.ts';
 import { withCapture } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
-import { lastLine, refusalsOf, runStage, stage } from '#tests/helpers/stage-runs.ts';
+import { flagRefused, lastLine, runStage, stage } from '#tests/helpers/stage-runs.ts';
+
+/**
+ * The path of the capture command, as its help is shown for.
+ */
+const CAPTURE = ['stage', 'capture'];
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -54,7 +60,14 @@ layer(NodeServices.layer, {
       const { lines, result } = yield* runStage(['capture', '--frames', '0']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --frames: "0". Expected 1 or more']);
+      deepStrictEqual(
+        failure,
+        flagRefused(CAPTURE, {
+          expected: 'Expected 1 or more',
+          option: 'frames',
+          value: '0',
+        }),
+      );
       assert.deepStrictEqual(lines, []);
     });
   });
@@ -142,12 +155,27 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       // The parser reads each character after the minus as a short flag of its own.
-      assert.deepStrictEqual(refusalsOf(failure), [
-        'InvalidValue: Missing value for flag --camera. Expected: X,Y,Z',
-        ...Array.map(String.split('7.6,2.1,2.8', ''), (character) => {
-          return `UnrecognizedOption: Unrecognized flag: -${character} in command stage capture`;
+      deepStrictEqual(
+        failure,
+        CliError.ShowHelp.make({
+          commandPath: CAPTURE,
+          errors: [
+            CliError.InvalidValue.make({
+              expected: 'X,Y,Z',
+              kind: 'flag',
+              option: 'camera',
+              value: '',
+            }),
+            ...Array.map(String.split('7.6,2.1,2.8', ''), (character) => {
+              return CliError.UnrecognizedOption.make({
+                command: CAPTURE,
+                option: `-${character}`,
+                suggestions: [],
+              });
+            }),
+          ],
         }),
-      ]);
+      );
       assert.deepStrictEqual(lines, []);
     });
   });
@@ -159,9 +187,20 @@ layer(NodeServices.layer, {
       const pointFailure = yield* Effect.flip(Effect.fromResult(point.result));
       const lensFailure = yield* Effect.flip(Effect.fromResult(lens.result));
 
-      assert.deepStrictEqual(
-        [...refusalsOf(pointFailure), ...refusalsOf(lensFailure)],
-        ['InvalidValue: Invalid value for flag --camera: "0,2". Expected across,up,toward in metres, such as -7.6,2.1,2.8', 'InvalidValue: Invalid value for flag --focal-length: "2000". Expected 4 to 1000'],
+      deepStrictEqual(
+        [pointFailure, lensFailure],
+        [
+          flagRefused(CAPTURE, {
+            expected: 'Expected across,up,toward in metres, such as -7.6,2.1,2.8',
+            option: 'camera',
+            value: '0,2',
+          }),
+          flagRefused(CAPTURE, {
+            expected: 'Expected 4 to 1000',
+            option: 'focal-length',
+            value: '2000',
+          }),
+        ],
       );
       assert.deepStrictEqual([...point.lines, ...lens.lines], []);
     });
@@ -242,7 +281,14 @@ layer(NodeServices.layer, {
       const { lines, result } = yield* runStage(['capture', '--name', '../front']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --name: "../front". Expected a name of letters, digits, _, . and - alone']);
+      deepStrictEqual(
+        failure,
+        flagRefused(CAPTURE, {
+          expected: 'Expected a name of letters, digits, _, . and - alone',
+          option: 'name',
+          value: '../front',
+        }),
+      );
       assert.deepStrictEqual(lines, []);
     });
   });

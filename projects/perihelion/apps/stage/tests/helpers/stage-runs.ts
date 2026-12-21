@@ -1,5 +1,5 @@
 import { type ProcessAnswer, withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, type FileSystem, Function, Option, type Path, pipe, type PlatformError, Schema } from 'effect';
+import { Array, Effect, type FileSystem, Function, Option, type Path, pipe, type PlatformError } from 'effect';
 import { CliError } from 'effect/cli';
 import type { ChildProcessSpawner } from 'effect/process';
 
@@ -90,21 +90,29 @@ export const runStage = Effect.fnUntraced(function* (args: readonly string[], en
 export const LEVEL_CALL_ARGUMENTS = '{"toolset_name":"EditorToolset.LevelToolset","tool_name":"GetCurrentLevel","arguments":{}}';
 
 /**
- * Whether a failure is the CLI's refusal that prints the help.
+ * A flag's value a command line refuses: the flag, the text as typed and the sentence a person reads after them.
  */
-export const isShowHelp = Schema.is(CliError.ShowHelp);
+interface FlagRefusal {
+  readonly expected: string;
+  readonly option: string;
+  readonly value: string;
+}
 
 /**
- * The parse failures with which the command line refused its arguments, shown with its help: each failure's tag and
- * message, none for a failure of another kind.
+ * The failure of a command line that refuses one flag's value before anything runs, whole: its help, shown for the
+ * command's path, with the `InvalidValue` that names the flag, the text and the sentence.
  */
-export const refusalsOf = (failure: { readonly _tag: string }) => {
-  if (!isShowHelp(failure)) {
-    return [];
-  }
-
-  return Array.map(failure.errors, ({ _tag, message }) => {
-    return `${_tag}: ${message}`;
+export const flagRefused = (commandPath: readonly string[], { expected, option, value }: FlagRefusal) => {
+  return CliError.ShowHelp.make({
+    commandPath,
+    errors: [
+      CliError.InvalidValue.make({
+        expected,
+        kind: 'flag',
+        option,
+        value,
+      }),
+    ],
   });
 };
 

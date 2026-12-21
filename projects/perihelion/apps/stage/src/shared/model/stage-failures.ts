@@ -245,7 +245,9 @@ export class EngineRunUnclean extends Schema.TaggedError<
 }
 
 /**
- * An agent-mode run of the engine ended without a readable result file: it wrote none, or one that is not a result.
+ * An agent-mode run of the engine left nothing the stage can judge it by: no result file or one that is not a result,
+ * or, for a capture, no log in its log folder that is its own run's alone (none whose command line and seed are the
+ * run's, more than one, or a log that cannot be read).
  */
 export class EngineResultUnreadable extends Schema.TaggedError<
   EngineResultUnreadable,

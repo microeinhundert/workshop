@@ -35,7 +35,8 @@ const startedCount = Effect.fnUntraced(function* (started: Ref.Ref<readonly Star
 layer(NodeServices.layer)('The wait for an idle GPU', (it) => {
   it.effect('reads the device utilization of the accelerators with ioreg, every 500 ms, until four samples in a row are at most 5 %', () => {
     return Effect.gen(function* () {
-      const { fiber, started } = yield* forkWait(gpuSamples([80, 3, 5, 40, 1, 0, 2, 2]));
+      // 8 is busy for the device, though its tiler (2) and renderer (4) are idle.
+      const { fiber, started } = yield* forkWait(gpuSamples([80, 3, 5, 8, 1, 0, 2, 2]));
 
       yield* TestClock.adjust(Duration.seconds(2.5));
 

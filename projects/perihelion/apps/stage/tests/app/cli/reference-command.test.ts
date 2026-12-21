@@ -1,70 +1,25 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSome, assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { provideBuilt } from '@microeinhundert/effect-kit';
-import { forkUntilSleeping, printedBy, readJson } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, Fiber, FileSystem, Path, Ref, Schema, String, Tuple } from 'effect';
-import { TestClock } from 'effect/testing';
+import { readJson } from '@microeinhundert/test-kit';
+import { Array, Effect, FileSystem, Path, Schema, String, Tuple } from 'effect';
 
-import { referenceCommand } from '#src/app/cli/reference-command.ts';
 import { ReferencePageFailed, ReferenceRendererMismatch } from '#src/features/reference/model/reference-failures.ts';
 import { ReferenceManifest } from '#src/features/reference/model/reference-manifest.ts';
-import { asPrinted, runsOf } from '#tests/helpers/command-runs.ts';
-import { gpuSamples } from '#tests/helpers/gpu-samples.ts';
-import { referenceStageRoot } from '#tests/helpers/reference-fixtures.ts';
-import { inStage, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
-import { refusalsOf } from '#tests/helpers/stage-runs.ts';
-import { BENCH_TIMESTAMPS, M2_MAX_RENDERER, SOFTWARE_RENDERER, standInReferenceBrowser } from '#tests/helpers/stand-in-reference-browser.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
+import { runReference } from '#tests/helpers/reference-runs.ts';
+import { flagRefused } from '#tests/helpers/stage-runs.ts';
+import { M2_MAX_RENDERER, SOFTWARE_RENDERER } from '#tests/helpers/stand-in-reference-browser.ts';
 
 /**
- * The `reference` command line, run on the given arguments.
+ * The path of the reference capture, as its help is shown for.
  */
-const reference = runsOf(referenceCommand);
-
-/**
- * How long apart the idle guard samples the GPU.
- */
-const SAMPLE_SPACING = Duration.millis(500);
+const REFERENCE_CAPTURE = ['reference', 'capture'];
 
 /**
  * Decodes the manifest a capture wrote.
  */
 const decodeManifest = Schema.decodeUnknownEffect(ReferenceManifest);
-
-/**
- * What a run stands in: the renderer the page reports (the M2 Max's by default), the stage project (a new one by
- * default) and the timestamps every benchmark run answers ({@link BENCH_TIMESTAMPS} by default).
- */
-interface StandIns {
-  readonly renderer?: string;
-  readonly root?: string;
-  readonly timestamps?: readonly number[];
-}
-
-/**
- * Runs the command line on the arguments in a stand-in stage project, with a stand-in browser and a GPU idle from the
- * first sample: what the page was asked, the processes started, the lines printed and how the run ended.
- */
-const runReference = Effect.fnUntraced(function* (args: readonly string[], { renderer = M2_MAX_RENDERER, root, timestamps = BENCH_TIMESTAMPS }: StandIns = {}) {
-  const project = root ?? (yield* referenceStageRoot());
-  const browser = yield* standInReferenceBrowser(renderer, timestamps);
-
-  // The idle guard samples the GPU four times, 500 ms apart: past its first sample, the clock moves on past the rest.
-  const fiber = yield* forkUntilSleeping(printedBy(withScriptedProcesses(reference(args).pipe(provideBuilt(browser.layer), inStage(project)), gpuSamples([0]))), SAMPLE_SPACING);
-
-  yield* TestClock.adjust(Duration.seconds(2));
-
-  const { logLines, value } = yield* Fiber.join(fiber);
-  const record = yield* Ref.get(browser.record);
-
-  return {
-    lines: logLines,
-    processes: value.processes,
-    project,
-    record,
-    result: value.result,
-  };
-});
 
 /**
  * The manifest of the reference frames in a stand-in project.
@@ -206,9 +161,20 @@ layer(NodeServices.layer, {
       const viewRefused = yield* Effect.flip(Effect.fromResult(view.result));
       const timeRefused = yield* Effect.flip(Effect.fromResult(time.result));
 
-      assert.deepStrictEqual(
-        [...refusalsOf(viewRefused), ...refusalsOf(timeRefused)],
-        ['InvalidValue: Invalid value for flag --view: "sky". Expected: "floor" | "in-crowd" | "crane" | "booth" | "solo" | "stage" | "hall" | "front-row"', 'InvalidValue: Invalid value for flag --time: "90.5". Expected 0 to 90'],
+      deepStrictEqual(
+        [viewRefused, timeRefused],
+        [
+          flagRefused(REFERENCE_CAPTURE, {
+            expected: '"floor" | "in-crowd" | "crane" | "booth" | "solo" | "stage" | "hall" | "front-row"',
+            option: 'view',
+            value: 'sky',
+          }),
+          flagRefused(REFERENCE_CAPTURE, {
+            expected: 'Expected 0 to 90',
+            option: 'time',
+            value: '90.5',
+          }),
+        ],
       );
     });
   });

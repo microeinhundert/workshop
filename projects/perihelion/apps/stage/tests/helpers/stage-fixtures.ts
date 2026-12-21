@@ -1,6 +1,6 @@
 import { provideBuilt, unindent } from '@microeinhundert/effect-kit';
 import { failing, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Ref, String, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Ref, String, Tuple } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { StageProject } from '#src/shared/api/stage-project.ts';
@@ -185,11 +185,17 @@ const mcpRecordFolderOf = (command: ChildProcess.Command) => {
 export type WrittenFile = readonly [folder: string, file: string];
 
 /**
- * The files a stand-in engine program writes before it starts, read from its command line, and their text.
+ * What an effect run under {@link withWrittenFiles} needs besides its own: the files, their paths and the processes.
+ */
+export type WrittenFilesServices = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path;
+
+/**
+ * The files a stand-in engine program writes before it starts, read from its command line, and their text: the same
+ * for every program, or read from the program's command line as well.
  */
 interface WrittenFiles {
   readonly filesOf: (command: ChildProcess.Command) => readonly WrittenFile[];
-  readonly text: string;
+  readonly text: ((command: ChildProcess.Command) => string) | string;
 }
 
 /**
@@ -212,21 +218,24 @@ const fileInFolder = (folderOf: (command: ChildProcess.Command) => Option.Option
 export const withWrittenFiles = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>, { filesOf, text }: WrittenFiles) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const textOf = Predicate.isString(text) ? Function.constant(text) : text;
 
   /**
-   * Writes a file into its folder, which it creates first.
+   * Writes a file of the program's into its folder, which it creates first.
    */
-  const write = Effect.fnUntraced(function* ([folder, file]: WrittenFile) {
-    yield* fileSystem.makeDirectory(folder, {
-      recursive: true,
+  const write = (command: ChildProcess.Command) => {
+    return Effect.fnUntraced(function* ([folder, file]: WrittenFile) {
+      yield* fileSystem.makeDirectory(folder, {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(path.join(folder, file), textOf(command));
     });
-    yield* fileSystem.writeFileString(path.join(folder, file), text);
-  });
+  };
 
   return yield* Effect.updateService(effect, ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
     return ChildProcessSpawner.make(
       Effect.fnUntraced(function* (command) {
-        yield* Effect.forEach(filesOf(command), write, {
+        yield* Effect.forEach(filesOf(command), write(command), {
           concurrency: 1,
           discard: true,
         });

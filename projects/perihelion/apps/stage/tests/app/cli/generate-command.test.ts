@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
+import { missingAt } from '@microeinhundert/perihelion-remote-control/testing';
 import { Array, Effect, Path, Predicate, String } from 'effect';
 
 import { ContentNotReproducible, ContentNotSaved } from '#src/shared/model/content-failures.ts';
@@ -8,7 +9,7 @@ import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stag
 import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
 import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { type GeneratedContent, GENERATOR_SWITCH, REMOVED, withGeneratedContent } from '#tests/helpers/generated-content.ts';
-import { type EngineWrites, lastLine, refusalsOf, runStage } from '#tests/helpers/stage-runs.ts';
+import { type EngineWrites, flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
  * A stand-in engine whose runs of the Generator save the given files into `Content/`, run by run, and end cleanly.
@@ -222,7 +223,23 @@ layer(NodeServices.layer)('Generate command', (it) => {
         failure,
         asPrinted(
           EngineResultUnreadable.make({
-            message: `The engine left no readable result file UnrealEditor-Cmd-1.result.json in ${project}/Saved/Logs: NotFound: FileSystem.readFile (${project}/Saved/Logs/UnrealEditor-Cmd-1.result.json)`,
+            message: `The engine left no readable result file UnrealEditor-Cmd-1.result.json in ${project}/Saved/Logs/PerihelionEditor: NotFound: FileSystem.readFile (${project}/Saved/Logs/PerihelionEditor/UnrealEditor-Cmd-1.result.json)`,
+          }),
+        ),
+      );
+    });
+  });
+
+  it.effect('generate fails with EngineResultUnreadable where the run left a result file that is not a result, rather than taking it as clean', () => {
+    return Effect.gen(function* () {
+      const { project, result } = yield* runStage(['generate'], withEngineResult('{"schema": 1, "reason": "ok"}'));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        asPrinted(
+          EngineResultUnreadable.make({
+            message: `The engine left no readable result file UnrealEditor-Cmd-1.result.json in ${project}/Saved/Logs/PerihelionEditor: ${missingAt(['log'])}`,
           }),
         ),
       );
@@ -235,7 +252,14 @@ layer(NodeServices.layer)('Generate command', (it) => {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.deepStrictEqual(lines, []);
-      assert.deepStrictEqual(refusalsOf(failure), ['InvalidValue: Invalid value for flag --only: "Map;Crowd". Expected step names joined by commas, such as Materials,Map']);
+      deepStrictEqual(
+        failure,
+        flagRefused(['stage', 'generate'], {
+          expected: 'Expected step names joined by commas, such as Materials,Map',
+          option: 'only',
+          value: 'Map;Crowd',
+        }),
+      );
     });
   });
 });

@@ -11,7 +11,7 @@ class UFunction;
 
 /**
  * What Remote Control lets through to the stage, decided before the engine reads a request: a request preprocessor on Remote Control's router, which every HTTP request, every request a
- * WebSocket `http` message wraps and every entry of a batch passes. It answers 403 with `{"errorMessage": "<why>"}` to:
+ * WebSocket `http` message wraps and every entry of a batch passes. It answers 403 with `{"errorMessage": "<why>", "field": "<path>"}` (`field` only where one field is refused) to:
  *
  * - every route but `/remote/info`, `/remote/object/call` and `/remote/object/property`, and the CORS preflight of those (the engine's origin check answers that one);
  * - a property request that writes (sends `propertyValue`, asks for `WRITE_ACCESS` or `WRITE_TRANSACTION_ACCESS`, or resets to the default), and a read of anything but the stage actor's own
@@ -27,11 +27,21 @@ class UFunction;
  */
 namespace Perihelion::RemoteControlGuard
 {
+	/** Why a request may not go on, and the field it refuses by its path where it refuses one (`Command.Fixtures[3].Parameters.Pan`), which the message then starts with. */
+	struct FRefusal
+	{
+		FString Message;
+		TOptional<FString> Field;
+	};
+
 	/** Why a request to a route of Remote Control may not go on, none where it may; the body is the request's JSON text, decoded as the engine decodes it. */
-	TOptional<FString> RefusalOf(FStringView Route, EHttpServerRequestVerbs Verb, FStringView Body);
+	TOptional<FRefusal> RefusalOf(FStringView Route, EHttpServerRequestVerbs Verb, FStringView Body);
 
 	/** Why the parameters of a call of a function of the stage actor may not reach it, naming the field; none where they may. */
-	TOptional<FString> RefusalOf(const UFunction& Function, const FJsonObject& Parameters);
+	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Parameters);
+
+	/** The body of the 403 a refusal answers with: Remote Control's own `errorMessage`, and `field` where the refusal names one. */
+	FString BodyOf(const FRefusal& Refusal);
 
 	/** Starts guarding Remote Control, where its web module serves. */
 	void Start();

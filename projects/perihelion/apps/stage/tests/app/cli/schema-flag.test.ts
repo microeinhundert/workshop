@@ -66,6 +66,11 @@ const STAGE_REFUSALS: readonly Refusal[] = [
     printed: 'Invalid value for flag --arguments: "[1, 2". Expected a JSON object, such as {"name": "Spot"}',
   },
   {
+    args: ['capture', '--view', 'balcony'],
+    kind: 'a name none of a literal flag’s choices is, in the words of Effect’s choice flags',
+    printed: 'Invalid value for flag --view: "balcony". Expected: "floor" | "in-crowd" | "crane" | "booth" | "solo" | "stage" | "hall" | "front-row"',
+  },
+  {
     args: ['generate', '--only', 'Map;Crowd'],
     kind: 'steps not joined by commas',
     printed: 'Invalid value for flag --only: "Map;Crowd". Expected step names joined by commas, such as Materials,Map',
