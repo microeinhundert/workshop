@@ -244,6 +244,85 @@ void FHeadMechanicsSpec::Define()
 			TestEqual(TEXT("The wheel is on slot 5"), Desk.Frame().Fixtures[ApronHead].ColorWheel, 5.0, 1e-6);
 		});
 
+		It(TEXT("reports where its animation wheel has turned, at the speed it spins"), [this, Speeds]() {
+			FDesk Desk;
+			Desk.SetTransport(TransportAt(1.0, false));
+			const double Speed = Speeds.AnimationRotation.Speed / 2.0;
+			FPerihelionFixtureParameters Spinning;
+			Spinning.AnimationWheel = 1.0;
+			Spinning.AnimationWheelSpeed = Speed;
+			Desk.SetFixtures(Programming(ApronHead, Spinning));
+			Play(Desk, 5.0, 1.0 / 60.0);
+
+			constexpr double Seconds = 0.35;
+			const double Before = Desk.Frame().Fixtures[ApronHead].AnimationWheelAngle;
+			Play(Desk, Seconds, 1.0 / 60.0);
+			const double After = Desk.Frame().Fixtures[ApronHead].AnimationWheelAngle;
+
+			TestTrue(FString::Printf(TEXT("The angle %.3f° within a turn"), After), After >= 0.0 && After < 360.0);
+			TestEqual(TEXT("It turned its speed times the time"), FMath::Fmod(After - Before + 360.0, 360.0), FMath::Fmod(Speed * Seconds, 360.0), 1e-6);
+		});
+
+		It(TEXT("reports its prism's arm swinging in, and names the prism once the arm is half in"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(TransportAt(1.0, false));
+			FPerihelionFixtureParameters Out;
+			Out.Prism = EPerihelionPrism::None;
+			Desk.SetFixtures(Programming(ApronHead, Out));
+			Play(Desk, 5.0, 1.0 / 60.0);
+
+			TestEqual(TEXT("The arm out"), Desk.Frame().Fixtures[ApronHead].PrismInsertion, 0.0);
+
+			FPerihelionFixtureParameters In;
+			In.Prism = EPerihelionPrism::Circular;
+			Desk.SetFixtures(Programming(ApronHead, In));
+			bool bSawSwingingUnnamed = false;
+			bool bSawSwingingNamed = false;
+
+			for (int32 Frame = 0; Frame < 120; ++Frame)
+			{
+				Desk.Advance(1.0 / 120.0);
+				const FFixtureState& Head = Desk.Frame().Fixtures[ApronHead];
+				bSawSwingingUnnamed |= Head.PrismInsertion > 0.0 && Head.PrismInsertion < 0.5 && Head.Prism == EPrism::None;
+				bSawSwingingNamed |= Head.PrismInsertion >= 0.5 && Head.PrismInsertion < 1.0 && Head.Prism == EPrism::Circular;
+			}
+
+			TestTrue(TEXT("The arm on its way in before it is half in, the prism not yet named"), bSawSwingingUnnamed);
+			TestTrue(TEXT("The arm on its way in past half, the prism named"), bSawSwingingNamed);
+			TestEqual(TEXT("The arm in"), Desk.Frame().Fixtures[ApronHead].PrismInsertion, 1.0);
+		});
+
+		It(TEXT("keeps its strobe's clock running while the transport holds, runs it with the show while it plays, and sets it at a jump"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(TransportAt(10.0, false));
+			FPerihelionFixtureParameters Strobing;
+			Strobing.ShutterMode = EPerihelionShutterMode::Strobe;
+			Strobing.StrobeRate = 10.0;
+			Desk.SetFixtures(Programming(ApronHead, Strobing));
+
+			const uint64 Before = Desk.Revision();
+			Play(Desk, 1.5, 1.0 / 60.0);
+
+			TestEqual(TEXT("The transport held"), Desk.Seconds(), 10.0);
+			TestEqual(TEXT("The clock ran on with the world's time"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 11.5, 1e-6);
+			TestTrue(TEXT("The desk shows something new while a held head strobes"), Desk.Revision() > Before);
+
+			Desk.SetTransport(TransportAt(10.0, true));
+			Play(Desk, 2.0, 1.0 / 60.0);
+
+			TestEqual(TEXT("The clock ran on with the show"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 13.5, 1e-6);
+
+			Desk.SetTransport(TransportAt(30.0, false));
+
+			TestEqual(TEXT("A jump sets the clock to the moment"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 30.0, 1e-9);
+
+			FPerihelionFixtureParameters Steady;
+			Steady.ShutterMode = EPerihelionShutterMode::Steady;
+			Desk.SetFixtures(Programming(ApronHead, Steady));
+
+			TestEqual(TEXT("A steady shutter's clock"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 0.0);
+		});
+
 		It(TEXT("comes to rest, after which the desk shows nothing new while it is held"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(1.0, false));
