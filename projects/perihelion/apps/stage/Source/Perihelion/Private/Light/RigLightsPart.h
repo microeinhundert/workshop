@@ -20,8 +20,8 @@ class UTextureRenderTarget2D;
  * view.
  *
  * Each head's optical train (`FixtureOptics`) shapes its light: a head whose image is more than a disc takes a tile of the images' atlas, which the rig creates at play, shared by every head with
- * the same image and drawn only in a frame its image changed; its spot light projects the tile through the tile's light function, and its beam reads it. The engine's light function atlas is
- * raised to hold every tile (`r.LightFunctionAtlas.Size`, `r.LightFunctionAtlas.SlotResolution`) when the rig first draws one.
+ * the same image and drawn only in a frame its image changed; its spot light projects the tile through the tile's light function, and its beam reads it. The engine's light function atlas
+ * holds a slot for every tile beside the wall's (`FixtureOptics::LightFunctionSlots`, in `Config/DefaultEngine.ini`), and the rig logs an error in a frame it would not.
  *
  * A frame sets only what changed: a head whose channels, reported positions (wheels, prism arm, strobe clock) and carrier are as before sets nothing, a moved head its three instances
  * and its light's transform, a light's intensity only past a step the eye could see, and each mesh takes one batch of the range of instances that changed with its render state marked dirty
@@ -76,6 +76,12 @@ private:
 
 	/** Draws the tiles whose images changed this frame into the atlas, and its mips. */
 	void DrawTiles();
+
+	/**
+	 * Logs an error, once, in a frame whose projected tiles and the wall's share (`FixtureOptics::LightFunctionSlots::WallRegions`) outnumber the engine's light function atlas's slots: the
+	 * engine then lights the lights past its last slot unshaped, and says so nowhere in the log.
+	 */
+	void GuardLightFunctionSlots();
 
 	/** Draws the shafts in the haze as `Perihelion.RigLights.FogShafts` says, where it changed: the beams, or the lights' own scattering in the volumetric fog. */
 	void DrawShafts();
@@ -147,8 +153,9 @@ private:
 	TArray<int32> HeadTiles;
 	TArray<int32> ProjectedTiles;
 
-	/** Whether the rig said that its images outgrew the atlas. */
+	/** Whether the rig said that its images outgrew the atlas, and that the engine's light function atlas has too few slots. */
 	bool bSaidFull = false;
+	bool bSaidSlotsShort = false;
 
 	/** The optical function `Perihelion.RigLights.Optics` put into the heads in the last frame. */
 	int32 LastShowcase = 0;

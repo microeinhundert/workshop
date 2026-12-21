@@ -15,8 +15,8 @@
  *   only in a frame its image changed (`ImageVectors` is the image as the material's parameters, rounded, and two heads with the same vectors share).
  * - On surfaces: the head's spot light carries a light function (`LightFunctionMaterial`, one dynamic instance per tile) that reads its tile. The engine bakes each light function material into
  *   its light function atlas once a frame and MegaLights, Lumen and the deferred lights sample it (`r.MegaLights.LightFunctions`); its slots are per light function material, not per light, 16
- *   by default and 256 at most, so an instance per head (498) cannot fit and one per tile (at most `ImageCount`) does, with the atlas raised to `ImageAtlasTiles` slots a side of
- *   `ImageTileTexels` (`RigLightsPart`). An IES profile cannot carry a gobo: the engine reads it by the angle off the axis alone, over ±90° in a few hundred texels (`ComputeLightProfileMultiplier`),
+ *   by default and 256 at most, so an instance per head (498) cannot fit and one per tile (at most `ImageCount`) does, in an atlas of colour slots as fine as a tile with room for the
+ *   wall's lights beside them (`LightFunctionSlots`, set in `Config/DefaultEngine.ini`). The engine drops a light's function unsaid where its slots run out, so the rig says it (`RigLightsPart`). An IES profile cannot carry a gobo: the engine reads it by the angle off the axis alone, over ±90° in a few hundred texels (`ComputeLightProfileMultiplier`),
  *   a handful across a narrow beam; a rect light's source texture shapes its emitter, not its projection.
  * - In the shaft: the beams' material (`Shaders/StageBeam.ush`) reads the same tile at each point it integrates, at the mip the lens's defocus at that point's throw asks for.
  * - On the lens: the same material draws the light leaving the front lens where a view ray meets it, each point of the lens showing the point of the image that the camera's direction, the
@@ -24,7 +24,7 @@
  * - The disc needs no tile. A head whose train shows only a round gate (open, closed down by the iris, softened by the frosts or the focus) is drawn by its spot light's cones and the beams'
  *   profile, which carry the same disc, so tiles go only to images that need them.
  * - Blur by mips. The frosts and the defocus blur the image where it is read, from the tile's mips: the tile stays sharp, so a frost or a focus fade redraws nothing. The rig builds the mips
- *   again in the frame after a draw (`UPerihelionRigLightsPart::bMipsStale`).
+ *   again in a frame after a draw (`UPerihelionRigLightsPart::MipsDrawnFrame`).
  * - No clock of its own. The wheels' and the prism's angles, the prism arm's swing and the strobe's clock are what the heads' mechanics report in the frame (`FFixtureState`), so a held
  *   moment draws one image however long it is held.
  * - Every element takes light and none adds it: a gobo passes its open share, the iris and the blades the share of the gate they leave open, a prism splits the image's flux across its facets
@@ -57,7 +57,8 @@ namespace Perihelion::FixtureOptics
 
 	/**
 	 * The light function's parameters: its tile, the mip the pool's defocus asks for, the frost's share and mip, and the colour of the light the tile's transmission is relative to
-	 * (`FHeadImage::Envelope`), which weighs its bands into the one the engine's atlas keeps.
+	 * (`FHeadImage::Envelope`), which divides each of its bands, so the atlas's colour slot holds the image's colours as shares of the light's own: a colour wheel's split and a dichroic gobo
+	 * fall on a surface in their colours.
 	 */
 	inline constexpr const TCHAR* TileParameter = TEXT("Tile");
 	inline constexpr const TCHAR* PoolBlurParameter = TEXT("PoolBlur");
@@ -72,6 +73,22 @@ namespace Perihelion::FixtureOptics
 
 	/** The images the atlas holds at once: the distinct images of the rig in one frame. */
 	inline constexpr int32 ImageCount = ImageAtlasTiles * ImageAtlasTiles;
+
+	/**
+	 * The slots of the engine's light function atlas the stage takes at most in one frame, which `Config/DefaultEngine.ini` gives it (`r.LightFunctionAtlas.Size` slots a side, colour slots of
+	 * `ImageTileTexels`): the engine keys a slot by the light function material, and past the last slot it drops a light's function unsaid.
+	 */
+	namespace LightFunctionSlots
+	{
+		/** The heads' share: one slot for each tile a lit head projects, at most every tile. */
+		inline constexpr int32 Heads = ImageCount;
+
+		/** The wall's share: the regions of the LED wall whose light falls on the haze, a rect light each whose colour its own light function reads off the wall. */
+		inline constexpr int32 WallRegions = 18;
+
+		/** Every slot the stage may take at once. */
+		inline constexpr int32 Total = Heads + WallRegions;
+	}
 
 	/** The deepest mip a tile is read at: 8 texels across, below which its neighbours bleed in. */
 	inline constexpr double DeepestMip = 5.0;

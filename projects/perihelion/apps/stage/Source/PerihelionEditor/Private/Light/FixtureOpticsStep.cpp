@@ -304,7 +304,8 @@ namespace Perihelion::FixtureOpticsAssets
 		}
 
 		/**
-		 * The light function: the head's tile read at the pool's defocus, mixed with its frosted read, weighed by the light's colour into the one band the engine's light function atlas keeps. The
+		 * The light function: the head's tile read at the pool's defocus, mixed with its frosted read, each band a share of the light's own colour (`EnvelopeParameter`), which the light carries:
+		 * the engine's colour atlas (`r.LightFunctionAtlas.Format=1`) holds shares from 0 to 1, and an element of the train only ever takes light, so no band of the image passes its light's. The
 		 * atlas hands a spot light's function its position in the cone as its texture coordinate, up the light's z axis (the gate's top) across and its y axis (the image's right) down.
 		 */
 		TValueOrError<void, FString> BuildLightFunction(FMaterialGraph& Graph, UTexture& Blank)
@@ -324,10 +325,9 @@ namespace Perihelion::FixtureOpticsAssets
 				const float2 Field = float2(UV.y, UV.x) * 2.0 - 1.0;
 				const float3 Sharp = StageOpticsTile(Images, ImagesSampler, Tile, Field, PoolBlur);
 				const float3 Seen = Frost.x > 0.0 ? lerp(Sharp, StageOpticsTile(Images, ImagesSampler, Tile, Field, max(PoolBlur, Frost.y)), Frost.x) : Sharp;
-				const float3 Weights = float3(0.2126, 0.7152, 0.0722);
-				return dot(Seen * Envelope, Weights) / max(dot(Envelope, Weights), 1e-4);
+				return saturate(Seen / max(Envelope, 1e-4));
 			)");
-			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Projection"), CMOT_Float1, Body, Inputs, {TEXT("StageOptics.ush")}));
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Projection"), CMOT_Float3, Body, Inputs, {TEXT("StageOptics.ush")}));
 			return MakeValue();
 		}
 

@@ -1,5 +1,6 @@
 #include "Light/RigLightsPart.h"
 
+#include "Algo/Count.h"
 #include "Bench/PartTiming.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -42,8 +43,8 @@ namespace
 	TAutoConsoleVariable<int32> OpticsShowcase(TEXT("Perihelion.RigLights.Optics"), 0,
 		TEXT("For captures and measurements only: puts one optical function into every lit head over what the show programs. 1 a rotating gobo, 2 the static wheel between two gobos, 3 the colour wheel "
 			 "split, 4 the iris closed down, 5 the heavy frost, 6 the circular prism over a rotating gobo, 7 the linear prism, 8 the framing blades, 9 the animation wheel, 10 a 10 Hz strobe, 11 the "
-			 "focus pulled to 3 m, 12 every head lit with a rotating gobo and the circular prism, 13 every head lit with an open gate (the discs the images are measured against); 0 the show as "
-			 "programmed."));
+			 "focus pulled to 3 m, 12 every head lit with a rotating gobo and the circular prism, 13 every head lit with an open gate (the discs the images are measured against), 14 as 12 with the gobo turned "
+			 "to as many angles as the atlas has tiles (every slot of the light function atlas the heads may take); 0 the show as programmed."));
 
 	TAutoConsoleVariable<int32> ExportImages(TEXT("Perihelion.RigLights.ExportImages"), 0, TEXT("Writes the heads' images' atlas to Saved/Agent/FixtureImages.hdr each time the rig draws into it, to look at."));
 
@@ -51,7 +52,7 @@ namespace
 	 * Puts a showcase's optical function (`Perihelion.RigLights.Optics`) into a head's state as its mechanics would report it at rest, with fixed angles: the showcase runs no clock of its own, so a
 	 * held capture shows one frame. A strobe's clock stands at the show's moment (`ShowSeconds`), as a capture's frozen hold reports it.
 	 */
-	void Showcase(FFixtureState& State, const int32 Function, const double ShowSeconds)
+	void Showcase(FFixtureState& State, const int32 Function, const double ShowSeconds, const int32 Index)
 	{
 		if (Function >= 12)
 		{
@@ -84,8 +85,10 @@ namespace
 
 			case 6:
 			case 12:
+			case 14:
 				State.RotatingGobo = 2;
-				State.RotatingGoboAngle = 30.0;
+				// 14 turns the gobo to one of as many angles as the atlas has tiles: as many images as it holds, each a slot of the engine's light function atlas.
+				State.RotatingGoboAngle = Function == 14 ? 360.0 * (Index % FixtureOptics::ImageCount) / FixtureOptics::ImageCount : 30.0;
 				State.Prism = EPrism::Circular;
 				State.PrismInsertion = 1.0;
 				State.PrismAngle = 25.0;
@@ -280,16 +283,11 @@ namespace
 		return bIsSame;
 	}
 
-	/** The light function atlas the rig's tiles need: a slot for each tile, as fine as a tile. Raised from the engine's 4 x 4 slots of 128 texels, never lowered. */
-	void RaiseLightFunctionAtlas()
+	/** The slots of the engine's light function atlas, as many as it takes from `r.LightFunctionAtlas.Size` (2 to 16 a side, `LightFunctionAtlas.cpp`). */
+	int32 LightFunctionAtlasSlots()
 	{
-		for (const TPair<const TCHAR*, int32>& Setting : {TPair<const TCHAR*, int32>(TEXT("r.LightFunctionAtlas.Size"), FixtureOptics::ImageAtlasTiles), TPair<const TCHAR*, int32>(TEXT("r.LightFunctionAtlas.SlotResolution"), FixtureOptics::ImageTileTexels)})
-		{
-			if (IConsoleVariable* const Variable = IConsoleManager::Get().FindConsoleVariable(Setting.Key); Variable && Variable->GetInt() < Setting.Value)
-			{
-				Variable->Set(Setting.Value, ECVF_SetByCode);
-			}
-		}
+		const IConsoleVariable* const Size = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LightFunctionAtlas.Size"));
+		return Size ? FMath::Square(FMath::Clamp(Size->GetInt(), 2, 16)) : 0;
 	}
 
 	/** Whether a rail or batten hangs as before. */
@@ -490,7 +488,7 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		if (Function != 0)
 		{
 			Showcased = *Programmed;
-			Showcase(Showcased, Function, Frame.Show.Clock.Seconds);
+			Showcase(Showcased, Function, Frame.Show.Clock.Seconds, Index);
 			Programmed = &Showcased;
 		}
 
@@ -600,7 +598,24 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		Beams->SetCustomData(Relit.Min, Relit.Max, MakeArrayView(BeamData).Slice(Relit.Min * RigLights::BeamDataFloats, (Relit.Size() + 1) * RigLights::BeamDataFloats), true);
 	}
 
+	GuardLightFunctionSlots();
 	DrawTiles();
+}
+
+void UPerihelionRigLightsPart::GuardLightFunctionSlots()
+{
+	// The engine says nothing in the log where a light finds no slot and lights unshaped, a gobo drawn as an open disc: the rig counts its own projected tiles and the wall's share.
+	const int32 Projected = Algo::CountIf(TileUsers, [](const int32 Users) {
+		return Users > 0;
+	});
+	const int32 Slots = LightFunctionAtlasSlots();
+
+	if (!bSaidSlotsShort && Projected + FixtureOptics::LightFunctionSlots::WallRegions > Slots)
+	{
+		UE_LOGFMT(LogPerihelionLight, Error, "The light function atlas has {Slots} slots for the heads' {Projected} projected images and the wall's {Wall} regions: the lights past them draw unshaped (r.LightFunctionAtlas.Size).", Slots, Projected,
+			FixtureOptics::LightFunctionSlots::WallRegions);
+		bSaidSlotsShort = true;
+	}
 }
 
 bool UPerihelionRigLightsPart::PrepareImages()
@@ -659,7 +674,6 @@ bool UPerihelionRigLightsPart::PrepareImages()
 
 	BeamMaterial = Beams->CreateDynamicMaterialInstance(0);
 	BeamMaterial->SetTextureParameterValue(FixtureOptics::ImagesParameter, Atlas);
-	RaiseLightFunctionAtlas();
 
 	// Every head draws its image again, now that there is an atlas to draw it into.
 	bHasShown = false;
@@ -708,7 +722,7 @@ int32 UPerihelionRigLightsPart::TakeTile(const int32 Head, const FixtureOptics::
 		{
 			if (!bSaidFull)
 			{
-				UE_LOGFMT(LogPerihelionLight, Warning, "The rig shows more than {Count} images at once: the heads past them draw the disc of their gate.", FixtureOptics::ImageCount);
+				UE_LOGFMT(LogPerihelionLight, Error, "The rig shows more than {Count} images at once: the heads past them draw the disc of their gate.", FixtureOptics::ImageCount);
 				bSaidFull = true;
 			}
 

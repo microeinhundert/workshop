@@ -1,5 +1,7 @@
 #include "Misc/AutomationTest.h"
 
+#include "HAL/IConsoleManager.h"
+
 #include "FixtureColor.h"
 #include "FixtureOptics.h"
 #include "FixturePersonality.h"
@@ -314,6 +316,20 @@ void FFixtureOpticsSpec::Define()
 			TestEqual(TEXT("In, the centre"), In.AnimationCentre, AnimationCentreIn, 1e-9);
 			TestEqual(TEXT("The reported angle, whatever the speed"), In.AnimationDegrees, 200.0, 1e-9);
 			TestTrue(TEXT("Shaped"), In.bIsShaped);
+		});
+	});
+
+	Describe(TEXT("The engine's light function atlas"), [this]() {
+		It(TEXT("has a colour slot as fine as a tile for every tile of the heads' images and every region of the wall at once"), [this]() {
+			const auto Read = [this](const TCHAR* Name) {
+				const IConsoleVariable* const Variable = IConsoleManager::Get().FindConsoleVariable(Name);
+				TestNotNull(FString(Name), Variable);
+				return Variable ? Variable->GetInt() : 0;
+			};
+
+			TestTrue(TEXT("Slots for the heads' tiles and the wall's regions"), FMath::Square(Read(TEXT("r.LightFunctionAtlas.Size"))) >= LightFunctionSlots::Total);
+			TestTrue(TEXT("A slot's texels, at least a tile's"), Read(TEXT("r.LightFunctionAtlas.SlotResolution")) >= ImageTileTexels);
+			TestEqual(TEXT("The atlas's format, colour"), Read(TEXT("r.LightFunctionAtlas.Format")), 1);
 		});
 	});
 }
