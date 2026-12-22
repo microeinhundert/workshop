@@ -4,6 +4,7 @@ import type { CommentBlock } from '#src/features/comments/model/comment-block.ts
 import { type CommentedSource, commentedSource } from '#src/features/comments/model/commented-source.ts';
 import { canBeDoc, canBeWrapped, docText, wideLines, wrappedText } from '#src/features/comments/model/doc-layout.ts';
 import { misformedDocs } from '#src/features/comments/model/doc-rules.ts';
+import { hasFixer } from '#src/features/comments/model/source-language.ts';
 import type { SourceText } from '#src/features/comments/model/source-text.ts';
 
 /**
@@ -40,9 +41,14 @@ const replacement = (block: CommentBlock, toWrite: HashSet.HashSet<number>): Opt
 /**
  * A file's text with its comments laid out: every comment that documents something as a block of its own, and every
  * wide paragraph wrapped at the width. Nothing but comments and the breaks and indentation inside them changes. A
- * comment that is not to be laid out stays as it is.
+ * comment that is not to be laid out stays as it is, and so does a file in a language whose comments are written by
+ * hand.
  */
 export const fixedText = (source: SourceText, shouldLayOut: Predicate.Predicate<CommentBlock> = Function.constTrue): string => {
+  if (!hasFixer(source.language)) {
+    return source.text;
+  }
+
   const commented = commentedSource(source);
   const toWrite = docsToWrite(commented);
 

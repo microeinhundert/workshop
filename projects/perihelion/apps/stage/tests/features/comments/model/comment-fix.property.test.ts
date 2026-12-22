@@ -128,14 +128,19 @@ const joined = (lines: readonly (string | typeof Line.Type)[]) => {
 const Lines = Schema.NonEmptyArray(Schema.Union([Line, Snippet]));
 
 /**
- * A file in each of the languages, and one that implements what a header declares.
+ * A file in each language the fixer writes, and one that implements what a header declares.
  */
-const File = Schema.Literals(['Plume.h', 'Plume.cpp', 'StagePuff.ush', 'Stage.Build.cs']);
+const FixedFile = Schema.Literals(['Plume.h', 'Plume.cpp', 'StagePuff.ush']);
+
+/**
+ * A file in any language the check reads.
+ */
+const CheckedFile = Schema.Literals([...FixedFile.literals, 'Stage.Build.cs']);
 
 describe('Comment fixer over any text', () => {
   it.prop(
     'changes nothing on a second run, leaves the code, the directives and the words of every comment as they are, and leaves nothing it says it fixes',
-    [Lines, File, Schema.Literals(['\n', '\r\n'])],
+    [Lines, FixedFile, Schema.Literals(['\n', '\r\n'])],
     ([lines, file, lineBreak]) => {
       const text = pipe(joined(lines), String.replaceAll('\n', lineBreak));
       const once = fixed(file, text);
@@ -145,7 +150,7 @@ describe('Comment fixer over any text', () => {
       });
 
       assert.strictEqual(fixed(file, once), once);
-      assert.deepStrictEqual(plainCode(file, once), plainCode(file, text));
+      assert.deepStrictEqual(plainCode(once), plainCode(text));
       assert.deepStrictEqual(left, []);
     },
     {
@@ -155,7 +160,7 @@ describe('Comment fixer over any text', () => {
     },
   );
 
-  it.prop('finds and writes the same in a file whichever way its lines end', [Lines, File], ([lines, file]) => {
+  it.prop('finds and writes the same in a file whichever way its lines end', [Lines, CheckedFile], ([lines, file]) => {
     const text = `${joined(lines)}\n`;
     const windows = String.replaceAll(text, '\n', '\r\n');
 

@@ -7,6 +7,7 @@ import { idleComments } from '#src/features/comments/model/inline-comment-rule.t
 import { membersInTypeDocs } from '#src/features/comments/model/member-doc-rule.ts';
 import { prohibitedProse } from '#src/features/comments/model/prose-rules.ts';
 import { DEEPEST_BLOCK } from '#src/features/comments/model/source-declarations.ts';
+import { hasFixer } from '#src/features/comments/model/source-language.ts';
 import { type SourceText, unpairedBracket } from '#src/features/comments/model/source-text.ts';
 import { labelledSpecs } from '#src/features/comments/model/spec-name-rule.ts';
 
@@ -57,15 +58,24 @@ export const BY_LINE = Order.mapInput(Number.Order, ({ line }: CommentFinding) =
 });
 
 /**
+ * A finding that `--fix` does not settle, in a language whose comments are written by hand.
+ */
+const byHand = (finding: CommentFinding): CommentFinding => {
+  return {
+    ...finding,
+    fixable: Option.none(),
+  };
+};
+
+/**
  * What the rules find wrong with the comments of a file, in the order of its lines.
  */
 export const findingsOf = (source: SourceText): readonly CommentFinding[] => {
   const commented = commentedSource(source);
 
-  return Array.sort(
-    Array.flatMap(RULES, (rule) => {
-      return rule(commented);
-    }),
-    BY_LINE,
-  );
+  const findings = Array.flatMap(RULES, (rule) => {
+    return rule(commented);
+  });
+
+  return Array.sort(hasFixer(source.language) ? findings : Array.map(findings, byHand), BY_LINE);
 };

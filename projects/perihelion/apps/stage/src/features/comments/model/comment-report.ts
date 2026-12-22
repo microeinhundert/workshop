@@ -99,5 +99,9 @@ export const summaryLines = (files: readonly CheckedFile[]): readonly string[] =
     Array.sort(String.Order),
   );
 
-  return [`comments: ${counted(Array.length(findings), 'problem')} in ${carelessAmong(files)} of the ${counted(Array.length(files), 'file')} of Source/ and Shaders/, counted and not failed on; \`npm run -s comments -- Source Shaders\` lists them:`, ...rules];
+  return [
+    `comments: ${counted(Array.length(findings), 'problem')} in ${carelessAmong(files)} of the ${counted(Array.length(files), 'file')} of Source/ and Shaders/, counted and not failed on; \`npm run -s comments -- Source Shaders\` lists them:`,
+    ...rules,
+    '  --fix writes no C#: the comments of a .cs file are written by hand',
+  ];
 };

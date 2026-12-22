@@ -23,7 +23,12 @@ layer(NodeServices.layer, {
       const printed = yield* TestConsole.logLines;
 
       assertSuccess(result, undefined);
-      assert.deepStrictEqual(printed, ['comments: 4 problems in 2 of the 4 files of Source/ and Shaders/, counted and not failed on; `npm run -s comments -- Source Shaders` lists them:', '  doc-form: 2, 2 of them settled by --fix', '  missing-doc: 2']);
+      assert.deepStrictEqual(printed, [
+        'comments: 4 problems in 2 of the 4 files of Source/ and Shaders/, counted and not failed on; `npm run -s comments -- Source Shaders` lists them:',
+        '  doc-form: 2, 2 of them settled by --fix',
+        '  missing-doc: 2',
+        '  --fix writes no C#: the comments of a .cs file are written by hand',
+      ]);
     });
   });
 

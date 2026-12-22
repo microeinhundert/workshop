@@ -47,7 +47,10 @@ export const commentsCommand = Command.make(
       ),
       Argument.variadic(),
     ),
-    shouldFix: Flag.Boolean('fix').pipe(Flag.withDefault(false), Flag.withDescription('First lay out the comments of the files named, or changed with --since: doc comments as blocks and lines wrapped at the width; the rest is reported')),
+    shouldFix: Flag.Boolean('fix').pipe(
+      Flag.withDefault(false),
+      Flag.withDescription('First lay out the comments of the files named, or changed with --since: doc comments as blocks and lines wrapped at the width; the rest is reported, and so is every comment of C#, which is written by hand'),
+    ),
     since: Flag.String('since').pipe(Flag.optional, Flag.withDescription('Check only the lines changed since this commit, committed or not, and with --fix lay out only the comments that lie wholly on them: what to run before a commit')),
   },
   comments,

@@ -1,7 +1,6 @@
 import { Array, Function, Option, pipe, String, Tuple } from 'effect';
 
 import type { LineRange } from '#src/features/comments/model/changed-lines.ts';
-import type { SourceLanguage } from '#src/features/comments/model/source-language.ts';
 import { LINE_BREAK, type SourceText } from '#src/features/comments/model/source-text.ts';
 import type { SourceToken } from '#src/features/comments/model/source-tokens.ts';
 
@@ -103,11 +102,6 @@ const BLOCK_ENDS = /^\/\*\*?|\*\/$/gu;
 const SLASHES_FRAME = /^\/{2,3} ?/u;
 
 /**
- * The tags around the summary of a C# doc comment, which a block has no use for.
- */
-const SUMMARY_TAG = /<\/?summary>/gu;
-
-/**
  * Whether a line says something.
  */
 export const isSaying = (text: string) => {
@@ -140,12 +134,8 @@ interface FormedComment {
 /**
  * What a comment in slashes says, line by line: one, and any that a backslash carries it over.
  */
-const slashesTexts = (language: SourceLanguage, { form, token }: FormedComment): readonly string[] => {
-  const isTagged = language === 'csharp' && form === 'tripleSlashes';
-  const said = String.replace(token.text, SLASHES_FRAME, '');
-  const untagged = isTagged ? String.replaceAll(said, SUMMARY_TAG, '') : said;
-
-  return pipe(untagged, String.split(LINE_BREAK), Array.map(String.trimEnd));
+const slashesTexts = ({ token }: FormedComment): readonly string[] => {
+  return pipe(token.text, String.replace(SLASHES_FRAME, ''), String.split(LINE_BREAK), Array.map(String.trimEnd));
 };
 
 /**
@@ -195,9 +185,7 @@ const blockOf = (source: SourceText, comments: readonly [FormedComment, ...Forme
   const { end } = Array.lastNonEmpty(comments).token;
   const written = String.slice(source.text, token.start, end);
 
-  const inSlashes = Array.flatMap(comments, (comment) => {
-    return slashesTexts(source.language, comment);
-  });
+  const inSlashes = Array.flatMap(comments, slashesTexts);
 
   return {
     end,

@@ -1,11 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { Array, String } from 'effect';
+import { String } from 'effect';
 
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
 import { sourceOf } from '#src/features/comments/model/source-text.ts';
 import { reportedRules } from '#tests/helpers/comment-reports.ts';
-import { plainCode } from '#tests/helpers/plain-code.ts';
 
 /**
  * A text after the fixer has gone over it.
@@ -13,11 +12,6 @@ import { plainCode } from '#tests/helpers/plain-code.ts';
 const fixed = (file: string, text: string) => {
   return fixedText(sourceOf(file, text));
 };
-
-/**
- * Words that run past the width of a comment line.
- */
-const WIDE = String.repeat('the light that falls on the haze and ', 5);
 
 describe('Comment fixer', () => {
   it('writes each doc comment as a block of its own under its indentation, its text wrapped at the width', () => {
@@ -81,8 +75,7 @@ describe('Comment fixer', () => {
     );
   });
 
-  it('writes the summary of a C# doc comment without its tags, and the description of a shader as a block', () => {
-    assert.strictEqual(fixed('Stage.Build.cs', '/// <summary>The runtime module.</summary>\npublic class Stage : ModuleRules\n{\n}\n'), '/**\n * The runtime module.\n */\npublic class Stage : ModuleRules\n{\n}\n');
+  it('writes the description of a shader as a block', () => {
     assert.strictEqual(fixed('StagePuff.ush', '#pragma once\n\n// A puff\n// of fog.\n\nfloat Puff;\n'), '#pragma once\n\n/**\n * A puff\n * of fog.\n */\n\nfloat Puff;\n');
   });
 
@@ -142,36 +135,6 @@ describe('Comment fixer', () => {
     assert.deepStrictEqual(reportedRules('Plume.cpp', spliced), ['3 comment-width']);
   });
 
-  it('leaves the code below a C# comment that ends in a backslash as it is, since C# carries no line over', () => {
-    const text = unindent`
-      public class Stage
-      {
-      \t// The root of the build, C:\\
-      \tpublic string Root;
-      \tpublic string Other;
-      }
-    `;
-
-    assert.strictEqual(plainCode('Stage.Build.cs', fixed('Stage.Build.cs', text)).code, plainCode('Stage.Build.cs', text).code);
-    assert.deepStrictEqual(reportedRules('Stage.Build.cs', text), ['1 missing-doc', '3 doc-form', '5 missing-doc']);
-  });
-
-  it('leaves the text of a C# string as it is where it reads as a comment: a raw one, a verbatim one and one inside the braces of another', () => {
-    const raw = `string Shader = """\n\t// ${WIDE}\n\t""";\n`;
-    const verbatim = `string Path = @"C:\\\n// ${WIDE}\n";\n`;
-    const nested = 'string Link = $"{Name("a")}: {Name("// b")}"; // The link.\n';
-
-    assert.strictEqual(fixed('Stage.Build.cs', raw), raw);
-    assert.strictEqual(fixed('Stage.Build.cs', verbatim), verbatim);
-    assert.deepStrictEqual(plainCode('Stage.Build.cs', fixed('Stage.Build.cs', nested)), plainCode('Stage.Build.cs', nested));
-    assert.deepStrictEqual(
-      Array.map(sourceOf('Stage.Build.cs', nested).comments, ({ text }) => {
-        return text;
-      }),
-      ['// The link.'],
-    );
-  });
-
   it('leaves the code a C++ comment takes along by a backslash where it is, white space behind the backslash or not', () => {
     const text = unindent`
       // The path C:\\
@@ -192,7 +155,7 @@ describe('Comment fixer', () => {
     assert.deepStrictEqual(reportedRules('Plume.h', text), ['1 missing-doc', '2 doc-form', '3 missing-doc']);
   });
 
-  it('keeps every word of a comment it lays out, a tag that only C# doc comments are written with included', () => {
+  it('keeps every word of a comment it lays out, a tag in it included', () => {
     assert.strictEqual(fixed('Plume.h', '// Reads the <summary> tag.\nconstexpr int32 Tags = 1;\n'), '/**\n * Reads the <summary> tag.\n */\nconstexpr int32 Tags = 1;\n');
     assert.strictEqual(fixed('Plume.h', '//<beats> a bar.\nconstexpr int32 Beats = 4;\n'), '/**\n * <beats> a bar.\n */\nconstexpr int32 Beats = 4;\n');
   });

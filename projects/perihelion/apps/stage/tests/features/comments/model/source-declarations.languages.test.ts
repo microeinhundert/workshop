@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { String } from 'effect';
+import { Array, String } from 'effect';
 
+import { sourceOf } from '#src/features/comments/model/source-text.ts';
 import { declaredNames } from '#tests/helpers/declared-names.ts';
 
 describe('Source declarations of shaders, build files and text that reads as code', () => {
@@ -76,6 +77,36 @@ describe('Source declarations of shaders, build files and text that reads as cod
     );
 
     assert.deepStrictEqual(names, ['2 Extinction', '6 Grouped', '7 Quote']);
+  });
+
+  it.each([
+    {
+      text: '// The root, C:\\\npublic string Root;\n',
+      told: ['// The root, C:\\'],
+      written: 'a comment that ends in a backslash, which carries no line over',
+    },
+    {
+      text: 'string Shader = """\n// no comment\n""";\n',
+      told: [],
+      written: 'a raw string that holds a line in slashes',
+    },
+    {
+      text: 'string Path = @"C:\\\n// no ""comment""\n";\n',
+      told: [],
+      written: 'a verbatim string that holds one behind a backslash',
+    },
+    {
+      text: 'string Link = $"{Name("a")}: {Name("// b")}"; // The link.\n',
+      told: ['// The link.'],
+      written: 'a string that holds another in its braces',
+    },
+  ])('tells the comments of C# from $written', ({ text, told }) => {
+    assert.deepStrictEqual(
+      Array.map(sourceOf('Stage.Build.cs', text).comments, (comment) => {
+        return comment.text;
+      }),
+      told,
+    );
   });
 
   it('reads a statement of many thousands of tokens', () => {

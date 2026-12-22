@@ -1,6 +1,8 @@
 using UnrealBuildTool;
 
-/// <summary>The standalone game: the stage as it runs for a show, without the editor.</summary>
+/**
+ * The standalone game: the stage as it runs for a show, without the editor.
+ */
 public class PerihelionTarget : TargetRules
 {
 	public PerihelionTarget(TargetInfo Target) : base(Target)
