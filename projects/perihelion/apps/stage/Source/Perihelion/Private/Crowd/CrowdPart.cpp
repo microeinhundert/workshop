@@ -24,30 +24,43 @@ namespace
 {
 	using namespace Perihelion;
 
-	/** The seed the crowd is laid from. */
+	/**
+	 * The seed the crowd is laid from.
+	 */
 	constexpr int32 CrowdSeed = 2026;
 
-	/** The turn, degrees about Unreal's up axis, that faces a body of the cast (which looks along its mesh's +y) along the stage plan's -z, toward the stage. */
+	/**
+	 * The turn, degrees about Unreal's up axis, that faces a body of the cast (which looks along its mesh's +y) along
+	 * the stage plan's -z, toward the stage.
+	 */
 	constexpr double FacingStageYaw = -90.0;
 
-	/** The draw a person's body and phone put them in: by body, then empty-handed and with a phone. */
+	/**
+	 * The draw a person's body and phone put them in: by body, then empty-handed and with a phone.
+	 */
 	int32 DrawOf(const CrowdLayout::FPerson& Person)
 	{
 		return Person.Body * 2 + (Person.bHoldsPhone ? 1 : 0);
 	}
 
-	/** A point or direction of Unreal's world in the stage plan's frame, `StageSpace::Direction` undone: the crowd stands in the world as the plan lays it, as the stage's every part does. */
+	/**
+	 * A point or direction of Unreal's world in the stage plan's frame, `StageSpace::Direction` undone: the crowd
+	 * stands in the world as the plan lays it, as the stage's every part does.
+	 */
 	FVector PlanDirection(const FVector& Unreal)
 	{
 		return FVector(Unreal.Y, Unreal.Z, -Unreal.X);
 	}
 
-	/** Applies the crowd's switches (shown, in ray tracing, drawn in full near the lens) to every crowd in play. */
+	/**
+	 * Applies the crowd's switches (shown, in ray tracing, drawn in full near the lens) to every crowd in play.
+	 */
 	void ApplySwitches(IConsoleVariable* /*Changed*/);
 
 	/**
-	 * Whether the crowd is drawn, whether ray tracing sees it, and whether the people near the lens are drawn in full: switches to measure what the crowd costs against the floor without it,
-	 * against the crowd in ray tracing, and the people drawn in full against their instances.
+	 * Whether the crowd is drawn, whether ray tracing sees it, and whether the people near the lens are drawn in full:
+	 * switches to measure what the crowd costs against the floor without it, against the crowd in ray tracing, and the
+	 * people drawn in full against their instances.
 	 */
 	int32 bIsCrowdShown = 1;
 	int32 bIsCrowdRayTraced = 0;
@@ -221,7 +234,8 @@ bool UPerihelionCrowdPart::Lay()
 		}
 	}
 
-	// The pool of meshes for the people near the lens: hidden, posed only when the show or the lens moves, ticking only the frame after a pose.
+	// The pool of meshes for the people near the lens: hidden, posed only when the show or the lens moves, ticking only
+	// the frame after a pose.
 	for (int32 Slot = 0; Slot < CrowdLens::MaximumPeople; ++Slot)
 	{
 		UPerihelionPosedMeshComponent& Close = NewPiece<UPerihelionPosedMeshComponent>(*FString::Printf(TEXT("ClosePerson%02d"), Slot), *this);
@@ -299,7 +313,8 @@ void UPerihelionCrowdPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 					continue;
 				}
 
-				// A layer that shows nothing keeps its clip, so it costs no change of sequence; the body layer always shows, at the weight every track starts with.
+				// A layer that shows nothing keeps its clip, so it costs no change of sequence; the body layer always
+				// shows, at the weight every track starts with.
 				if (bIsBody || Weight > 0.0f)
 				{
 					if (Sequence != LayerShown.Sequence)
