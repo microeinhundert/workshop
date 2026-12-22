@@ -3,12 +3,10 @@
 #include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionDepthFade.h"
-#include "Materials/MaterialExpressionNoise.h"
 #include "Materials/MaterialExpressionParticleColor.h"
-#include "Materials/MaterialExpressionParticlePositionWS.h"
-#include "Materials/MaterialExpressionParticleRadius.h"
 #include "Materials/MaterialExpressionParticleRandom.h"
 #include "Materials/MaterialExpressionParticleSize.h"
+#include "Materials/MaterialExpressionParticleSpeed.h"
 
 namespace Perihelion::ParticleExpressions
 {
@@ -35,19 +33,14 @@ namespace Perihelion::ParticleExpressions
 		return Read<UMaterialExpressionParticleColor>(Graph);
 	}
 
-	FGraphValue Position(FMaterialGraph& Graph)
-	{
-		return Read<UMaterialExpressionParticlePositionWS>(Graph);
-	}
-
-	FGraphValue Radius(FMaterialGraph& Graph)
-	{
-		return Read<UMaterialExpressionParticleRadius>(Graph);
-	}
-
 	FGraphValue Size(FMaterialGraph& Graph)
 	{
 		return Read<UMaterialExpressionParticleSize>(Graph);
+	}
+
+	FGraphValue Speed(FMaterialGraph& Graph)
+	{
+		return Read<UMaterialExpressionParticleSpeed>(Graph);
 	}
 
 	FGraphValue Random(FMaterialGraph& Graph)
@@ -60,18 +53,6 @@ namespace Perihelion::ParticleExpressions
 		UMaterialExpressionDepthFade& Expression = Create<UMaterialExpressionDepthFade>(Graph);
 		Feed(Expression.InOpacity, Opacity);
 		Expression.FadeDistanceDefault = DistanceCentimetres;
-
-		return {&Graph, &Expression};
-	}
-
-	FGraphValue Noise(FMaterialGraph& Graph, const FGraphValue& Point, const float Scale, const int32 Octaves)
-	{
-		UMaterialExpressionNoise& Expression = Create<UMaterialExpressionNoise>(Graph);
-		Feed(Expression.Position, Point);
-		Expression.Scale = Scale;
-		Expression.Levels = Octaves;
-		Expression.OutputMin = 0.0f;
-		Expression.OutputMax = 1.0f;
 
 		return {&Graph, &Expression};
 	}
