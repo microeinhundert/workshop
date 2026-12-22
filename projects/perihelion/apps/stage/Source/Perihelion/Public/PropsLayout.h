@@ -113,7 +113,15 @@ namespace Perihelion::PropsLayout
 	/** The 54 barricade sections in front of the pit, their feet's centres. */
 	PERIHELION_API TArray<FVector> Barricades();
 
-	/** The six CO2 nozzles on the apron's front edge, their feet's centres, house left first. */
+	/**
+	 * The CO2 nozzles' places along each half of the apron, in slots from the centre line: midway between two, so that
+	 * the head on either side turns clear of the jet.
+	 */
+	inline constexpr double Co2NozzleSlots[] = {3.5, 7.5, 13.5};
+
+	/**
+	 * The six CO2 nozzles on the apron's front edge, their feet's centres, house left first.
+	 */
 	PERIHELION_API TArray<FVector> Co2Nozzles();
 
 	/** The ten pyro jets on the apron (the plot's flame units, `RigLayout::FlameUnitOffsets`), their centres, house left first. */

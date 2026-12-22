@@ -179,18 +179,18 @@ void FEffectSystemsSpec::Define()
 
 			TestEqual(*FString::Printf(TEXT("%s: puffs a second"), Named.Key), static_cast<double>(Spawns[0].Rate.Min), Stream.PuffsPerSecond, 1e-3);
 			TestEqual(*FString::Printf(TEXT("%s: a puff's life, s"), Named.Key), static_cast<double>(Initial->LifetimeDistribution.Max), Stream.LifeSeconds, 1e-4);
-			TestEqual(*FString::Printf(TEXT("%s: its mean size at the nozzle, cm"), Named.Key), static_cast<double>(Initial->SpriteSizeDistribution.Min.X + Initial->SpriteSizeDistribution.Max.X) / 2.0, 12.0, 1e-3);
+			TestEqual(*FString::Printf(TEXT("%s: its mean size at the nozzle, cm"), Named.Key), static_cast<double>(Initial->SpriteSizeDistribution.Min.X + Initial->SpriteSizeDistribution.Max.X) / 2.0, 10.0, 1e-3);
 			TestEqual(*FString::Printf(TEXT("%s: its slowest launch, cm/s for each m/s"), Named.Key), static_cast<double>(Launch->ConeVelocityScale.Min), Stream.SpeedShares.Low * 100.0, 1e-3);
 			TestEqual(*FString::Printf(TEXT("%s: its fastest"), Named.Key), static_cast<double>(Launch->ConeVelocityScale.Max), Stream.SpeedShares.High * 100.0, 1e-3);
-			TestEqual(*FString::Printf(TEXT("%s: its drag, per s"), Named.Key), static_cast<double>(Drag->DragDistribution.Max), 4.0, 1e-4);
-			TestEqual(*FString::Printf(TEXT("%s: the speed its weight sinks it at against its drag, cm/s"), Named.Key), static_cast<double>(Weight->GravityDistribution.Min.Z) / 4.0, -70.0, 1e-2);
+			TestEqual(*FString::Printf(TEXT("%s: its drag, per s"), Named.Key), static_cast<double>(Drag->DragDistribution.Max), 6.0, 1e-4);
+			TestEqual(*FString::Printf(TEXT("%s: the speed its weight sinks it at against its drag, cm/s"), Named.Key), static_cast<double>(Weight->GravityDistribution.Min.Z) / 6.0, -60.0, 1e-2);
 
 			for (int32 Sample = 1; Sample < 32; ++Sample)
 			{
 				const float Age = static_cast<float>(Sample) / 32.0f;
 				const Co2Plume::FPuff Puff = Co2Plume::PuffAt(Stream, Age * Stream.LifeSeconds);
-				const double Width = 12.0 * Growth->ScaleDistribution.ChannelCurves[0].Eval(Age);
-				const double Length = 12.0 * Growth->ScaleDistribution.ChannelCurves[1].Eval(Age);
+				const double Width = 10.0 * Growth->ScaleDistribution.ChannelCurves[0].Eval(Age);
+				const double Length = 10.0 * Growth->ScaleDistribution.ChannelCurves[1].Eval(Age);
 
 				TestEqual(*FString::Printf(TEXT("%s: a puff's width at %.2f of its life, cm"), Named.Key, Age), Width, 200.0 * Puff.RadiusMetres, 0.5);
 				TestEqual(*FString::Printf(TEXT("%s: its length, cm"), Named.Key), Length, 200.0 * Puff.RadiusMetres * Puff.Stretch, 1.0);
