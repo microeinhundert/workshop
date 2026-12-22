@@ -84,7 +84,16 @@ void FFrontOfHouseSpec::Define()
 			TestTrue(TEXT("Inside the barriers"), FrontOfHouse::Footprint().IsInsideOrOn(Person.Position));
 			TestEqual(TEXT("Their feet's height"), Person.Position.Y, Person.Position.Z > FrontOfHouse::RiserZ ? FrontOfHouse::RiserHeight : 0.0, 1e-9);
 			TestFalse(TEXT("A phone up"), Person.bHoldsPhone);
-			TestTrue(TEXT("Calmer than anyone else in the band's empty-handed tracks: a tenth of the way up the crowd's eagerness, or little more"), CrowdMotion::Character(CrowdMotion::TrackOf(Person, 0)).Eagerness < 0.35);
+			const double Eagerness = CrowdMotion::Character(CrowdMotion::TrackOf(Person, 0)).Eagerness;
+			CrowdLayout::FPerson Dancer = Person;
+			Dancer.bIsWorking = false;
+
+			for (int32 Index = 0; Index < CrowdMotion::TracksPerBand; ++Index)
+			{
+				const double Other = CrowdMotion::Character(CrowdMotion::TrackOf(Dancer, Index)).Eagerness;
+				TestTrue(FString::Printf(TEXT("As calm as anyone empty-handed round them, %.2f against %.2f"), Eagerness, Other), Eagerness <= Other);
+			}
+
 			TestTrue(TEXT("In black"), Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopRed)] < 0.03f);
 		}
 	});
