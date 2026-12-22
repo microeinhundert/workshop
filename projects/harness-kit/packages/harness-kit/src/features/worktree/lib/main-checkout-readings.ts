@@ -174,21 +174,15 @@ const unreachedRefusal = Effect.fnUntraced(function* (placed: PlacedLine, readin
 
 /**
  * The refusal of a line one reading of it gives, if it does. What a reading found before it reached a bound of the
- * meter is not judged: it is a part of the line, in which nothing may show what the rest does. A line that exceeds
- * what the engine holds (`engineLimit`) is refused as one past a bound, whether it did so while it was walked or while
- * it was judged, the fix of a command already found in the main checkout included, which reads the command's words
- * again; a line that did so while it was parsed is judged by what the parser read of it first
- * ({@link unreachedRefusal}). Any other defect stays one.
+ * meter shows nothing, since placing it takes from the same meter, which gives no more: such a line is refused as one
+ * past the bound ({@link unreachedRefusal}). So is a line that exceeds what the engine holds (`engineLimit`) while it
+ * is walked or judged, the fix of a command already found in the main checkout included, which reads the command's
+ * words again; one that did so while it was parsed is judged by what the parser read of it first. Any other defect
+ * stays one.
  */
 const refusalOf = Effect.fnUntraced(
   function* (reading: LineReading, judging: Judging) {
     const placed = yield* placedLine(reading, judging);
-    const whileRead = meterLimit(judging.meter);
-
-    if (Option.isSome(whileRead)) {
-      return yield* limitRefusal(reading, whileRead.value, judging);
-    }
-
     const refusal = yield* reachingRefusal(placed, judging);
 
     if (Option.isSome(refusal)) {
