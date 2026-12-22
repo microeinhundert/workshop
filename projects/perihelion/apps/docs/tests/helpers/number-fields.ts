@@ -1,54 +1,59 @@
-import { STAGE_FUNCTIONS, type StageFunctionReference } from '@microeinhundert/perihelion-remote-control/stage-reference';
-import { Array, Function, Number, Option, Predicate, Schema, SchemaAST, String } from 'effect';
+import { placedFields, requireStageFields, type StageFunctionReference, type StageStruct, StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { Array, Function, Number, Option, Predicate, Result, Schema, SchemaAST, String } from 'effect';
 
 /**
- * A field of the client that takes a number: its name in a request, and whether its schema takes a number.
+ * A field of the client that takes a number: its path in a request or an answer (`.Rails[].Index`), and whether its
+ * schema takes a number.
  */
 export interface NumberField {
+  readonly path: string;
   readonly takes: Predicate.Predicate<number>;
-  readonly wireName: string;
 }
 
 /**
- * The fields of an object of a schema with their names, none for a colour, whose channels its cell says in words.
+ * A node of a schema at its path in a request or an answer.
  */
-const heldIn = (ast: SchemaAST.Objects) => {
-  const named = Array.map(ast.propertySignatures, ({ name, type }) => {
-    return Option.map(Option.liftPredicate(name, Predicate.isString), (key) => {
-      return {
-        key,
-        type,
-      };
-    });
+interface PlacedAst {
+  readonly ast: SchemaAST.AST;
+  readonly path: string;
+}
+
+/**
+ * The nodes of the fields of an object of a schema.
+ */
+const heldIn = (ast: SchemaAST.Objects, path: string) => {
+  return Array.map(ast.propertySignatures, ({ name, type }): PlacedAst => {
+    return {
+      ast: type,
+      path: `${path}.${String.capitalize(String.String(name))}`,
+    };
   });
-
-  const held = Array.getSomes(named);
-
-  const isColour = Array.some(held, ({ key }) => {
-    return key === 'green';
-  });
-
-  if (isColour) {
-    return [];
-  }
-
-  return held;
 };
 
 /**
- * The fields below a node of a schema that take a number, found by walking the schema itself, so what they take is
- * asked of their checks and of no document made from them.
+ * The fields at a node of a schema and below it that take a number, found by walking the schema itself, so what they
+ * take is asked of their checks and of no document made from them. The walk stops at the colours, whose channels their
+ * cells say in words.
  */
-const fieldsIn = (ast: SchemaAST.AST, name: string): readonly NumberField[] => {
+const fieldsIn = ({ ast, path }: PlacedAst, colours: readonly string[]): readonly NumberField[] => {
+  if (Array.contains(colours, path)) {
+    return [];
+  }
+
   if (SchemaAST.isArrays(ast)) {
     return Array.flatMap(ast.rest, (element) => {
-      return fieldsIn(element, name);
+      const elements: PlacedAst = {
+        ast: element,
+        path: String.concat(path, '[]'),
+      };
+
+      return fieldsIn(elements, colours);
     });
   }
 
   if (SchemaAST.isObjects(ast)) {
-    return Array.flatMap(heldIn(ast), ({ key, type }) => {
-      return fieldsIn(type, key);
+    return Array.flatMap(heldIn(ast, path), (held) => {
+      return fieldsIn(held, colours);
     });
   }
 
@@ -58,30 +63,43 @@ const fieldsIn = (ast: SchemaAST.AST, name: string): readonly NumberField[] => {
 
   return [
     {
+      path,
       takes: Schema.is(Schema.make<Schema.Schema<unknown>>(ast)),
-      wireName: String.capitalize(name),
     },
   ];
 };
 
 /**
- * Every field of a function's command and answer that takes a number.
+ * The fields of a command or an answer that take a number, its colours known as the client's reader knows them.
  */
-const numberFieldsOf = ({ answers, takes }: StageFunctionReference) => {
-  return Array.flatMap([...Option.toArray(takes), ...Option.toArray(answers)], ({ client }) => {
-    return fieldsIn(SchemaAST.toType(client.ast), '');
+const requireStructNumbers = (struct: StageStruct) => {
+  return Result.map(requireStageFields(struct), (fields) => {
+    const colours = Array.filter(placedFields(fields, ''), ({ field }) => {
+      return StageValue.$is('Colour')(field.value);
+    });
+
+    const root: PlacedAst = {
+      ast: SchemaAST.toType(struct.client.ast),
+      path: '',
+    };
+
+    return fieldsIn(
+      root,
+      Array.map(colours, ({ path }) => {
+        return path;
+      }),
+    );
   });
 };
 
 /**
- * Every function of the stage with the fields of its command and its answer that take a number.
+ * Every field of a function's command and answer that takes a number.
  */
-export const NUMBER_FIELDS = Array.map(STAGE_FUNCTIONS, (stageFunction) => {
-  return {
-    fields: numberFieldsOf(stageFunction),
-    name: stageFunction.name,
-  };
-});
+export const requireNumberFields = ({ answers, takes }: StageFunctionReference) => {
+  const numbers = Array.map([...Option.toArray(takes), ...Option.toArray(answers)], requireStructNumbers);
+
+  return Result.map(Result.all(numbers), Array.flatten);
+};
 
 /**
  * A range a cell of the reference prints: its ends, none where it is open, and whether it takes whole numbers alone.

@@ -48,6 +48,21 @@ const recordedForms = ({ file, json, text }: JsonExample) => {
 };
 
 /**
+ * The requests of an example the session does not record, each with the example's file.
+ */
+const unrecordedForms = Effect.fnUntraced(function* (session: string, example: JsonExample) {
+  const forms = yield* recordedForms(example);
+
+  const unrecorded = Array.filter(forms, (form) => {
+    return !pipe(session, String.includes(form));
+  });
+
+  return Array.map(unrecorded, (form) => {
+    return `${example.file}: ${form}`;
+  });
+});
+
+/**
  * What is wrong with the channels a picture of a head is captioned with, sent to one head.
  */
 const captionProblem = Effect.fnUntraced(function* (fields: string) {
@@ -168,16 +183,18 @@ layer(NodeServices.layer)('The examples the pages show', (it) => {
         return !pipe(file, String.startsWith('answers/'));
       });
 
-      const forms = yield* Effect.forEach(requests, recordedForms, {
-        concurrency: 1,
-      });
-
-      const unrecorded = Array.filter(Array.flatten(forms), (form) => {
-        return !pipe(session, String.includes(form));
-      });
+      const unrecorded = yield* Effect.forEach(
+        requests,
+        (example) => {
+          return unrecordedForms(session, example);
+        },
+        {
+          concurrency: 1,
+        },
+      );
 
       assert.isAbove(requests.length, 25);
-      assert.deepStrictEqual(unrecorded, []);
+      assert.deepStrictEqual(Array.flatten(unrecorded), []);
     });
   });
 

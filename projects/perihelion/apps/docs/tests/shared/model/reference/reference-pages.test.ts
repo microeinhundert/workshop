@@ -1,12 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import type { GeneratedPage } from '@microeinhundert/docs/generators';
 import { PRINT_TIMEOUT } from '@microeinhundert/docs/testing';
-import { placedFields, requireStageFields, STAGE_FUNCTIONS, type StageField, type StageFunctionReference } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { type PlacedField, placedFields, requireStageFields, STAGE_FUNCTIONS, type StageFunctionReference } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Effect, Option, pipe, Result, String } from 'effect';
 
 import { functionSlug } from '#src/shared/model/reference/function-page.ts';
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
-import { isExactly, NUMBER_FIELDS, printedRange } from '#tests/helpers/number-fields.ts';
+import { isExactly, type NumberField, printedRange, requireNumberFields } from '#tests/helpers/number-fields.ts';
+import { rowAt } from '#tests/helpers/page-rows.ts';
 import { PrintedCommandLine } from '#tests/helpers/printed-reference.ts';
 
 /**
@@ -26,41 +27,28 @@ const textOf = (pages: readonly GeneratedPage[], file: string) => {
 };
 
 /**
- * The rows of a page's tables that name a field, by the field: a line that starts with the field in code.
- */
-const rowsOf = (text: string, field: string) => {
-  return Array.filter(String.split(text, '\n'), (line) => {
-    return pipe(line, String.startsWith(`| \`${field}\` |`));
-  });
-};
-
-/**
- * Every field of a function's command and answer, the channels of a colour not among them.
+ * Every field of a function's command and answer by its path, the channels of a colour not among them.
  */
 const requireFields = ({ answers, takes }: StageFunctionReference) => {
   const structs = Array.map([...Option.toArray(takes), ...Option.toArray(answers)], requireStageFields);
 
   return Result.map(Result.all(structs), (fields) => {
-    return Array.map(placedFields(Array.flatten(fields), ''), ({ field }) => {
-      return field;
-    });
+    return placedFields(Array.flatten(fields), '');
   });
 };
 
 /**
- * Whether a page has a row that says what the field is. The first sentence of its description stands in for the whole,
- * since a cell escapes some characters.
+ * Whether a page has a row at the field's place that says what it is. The first sentence of its description stands in
+ * for the whole, since a cell escapes some characters.
  */
-const hasRowFor = (text: string, { description, wireName }: StageField) => {
-  const sentence = Array.headNonEmpty(String.split(description, /[.:<{|]/u));
+const hasRowFor = (text: string, { field, path }: PlacedField) => {
+  const sentence = Array.headNonEmpty(String.split(field.description, /[.:<{|]/u));
 
-  return Array.some(rowsOf(text, wireName), (row) => {
-    return pipe(row, String.includes(sentence));
-  });
+  return Option.exists(rowAt(text, path), String.includes(sentence));
 };
 
 /**
- * Every field of a function its page has no row for, as `<function>: <field>`.
+ * Every field of a function its page has no row for, as `<function>: <path>`.
  */
 const unwrittenFields = Effect.fnUntraced(function* (pages: readonly GeneratedPage[], stageFunction: StageFunctionReference) {
   const fields = yield* Effect.fromResult(requireFields(stageFunction));
@@ -72,37 +60,39 @@ const unwrittenFields = Effect.fnUntraced(function* (pages: readonly GeneratedPa
       return [];
     }
 
-    return [`${stageFunction.name}: ${field.wireName}`];
+    return [`${stageFunction.name}: ${field.path}`];
   });
 });
 
 /**
- * The ranges a page prints for the fields of a name, one a row, each read from its cell.
+ * Whether the row a page has at a field's place prints the range the field's schema takes, asked of its own checks.
  */
-const printedRanges = (text: string, wireName: string) => {
-  return Array.getSomes(
-    Array.map(rowsOf(text, wireName), (row) => {
-      return pipe(row, String.split(' | '), Array.get(1), Option.flatMap(printedRange));
-    }),
-  );
+const isPrinted = (text: string, field: NumberField) => {
+  const cell = pipe(rowAt(text, field.path), Option.map(String.split(' | ')), Option.flatMap(Array.get(1)));
+
+  return Option.exists(Option.flatMap(cell, printedRange), (range) => {
+    return isExactly(field, range);
+  });
 };
 
 /**
- * Every field that takes a number for which its function's page prints no range its schema's own checks bear out, as
- * `<function>: <field>`.
+ * The fields of a function that take a number, and those of them whose row on its page prints another range than their
+ * schema takes, as `<function>: <path>`.
  */
-const misprintedRanges = Effect.fnUntraced(function* (pages: readonly GeneratedPage[], { fields, name }: (typeof NUMBER_FIELDS)[number]) {
-  const text = yield* textOf(pages, `${functionSlug(name)}.mdx`);
+const checkedRanges = Effect.fnUntraced(function* (pages: readonly GeneratedPage[], stageFunction: StageFunctionReference) {
+  const fields = yield* Effect.fromResult(requireNumberFields(stageFunction));
+  const text = yield* textOf(pages, `${functionSlug(stageFunction.name)}.mdx`);
 
   const misprinted = Array.filter(fields, (field) => {
-    return !Array.some(printedRanges(text, field.wireName), (range) => {
-      return isExactly(field, range);
-    });
+    return !isPrinted(text, field);
   });
 
-  return Array.map(misprinted, ({ wireName }) => {
-    return `${name}: ${wireName}`;
-  });
+  return {
+    fields,
+    misprinted: Array.map(misprinted, ({ path }) => {
+      return `${stageFunction.name}: ${path}`;
+    }),
+  };
 });
 
 layer(PrintedCommandLine.layer, {
@@ -178,22 +168,26 @@ layer(PrintedCommandLine.layer, {
       const printedCommandLine = yield* PrintedCommandLine;
       const pages = yield* referencePages(printedCommandLine);
 
-      const misprinted = yield* Effect.forEach(
-        NUMBER_FIELDS,
-        (numberFields) => {
-          return misprintedRanges(pages, numberFields);
+      const checked = yield* Effect.forEach(
+        STAGE_FUNCTIONS,
+        (stageFunction) => {
+          return checkedRanges(pages, stageFunction);
         },
         {
           concurrency: 1,
         },
       );
 
-      const fields = Array.flatMap(NUMBER_FIELDS, (numberFields) => {
-        return numberFields.fields;
+      const fields = Array.flatMap(checked, (ranges) => {
+        return ranges.fields;
+      });
+
+      const misprinted = Array.flatMap(checked, (ranges) => {
+        return ranges.misprinted;
       });
 
       assert.isAbove(fields.length, 70);
-      assert.deepStrictEqual(Array.flatten(misprinted), []);
+      assert.deepStrictEqual(misprinted, []);
     });
   });
 
