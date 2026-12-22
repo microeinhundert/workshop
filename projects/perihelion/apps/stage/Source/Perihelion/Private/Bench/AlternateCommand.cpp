@@ -13,7 +13,10 @@ CSV_DEFINE_CATEGORY(PerihelionParts, true);
 
 namespace
 {
-	/** The run of variants under way: its variants, the rounds, the step it is at, its world and the console variables' values before the first variant. */
+	/**
+	 * The run of variants under way: its variants, the rounds, the step it is at, its world and the console variables'
+	 * values before the first variant.
+	 */
 	struct FAlternation
 	{
 		TArray<FString> Variants;
@@ -23,7 +26,10 @@ namespace
 		Perihelion::Alternation::FStartingValues Start;
 	};
 
-	/** Runs one variant's commands (several joined by `&`) from the values the run began with, and marks the frame in the CSV profile. */
+	/**
+	 * Runs one variant's commands (several joined by `&`) from the values the run began with, and marks the frame in
+	 * the CSV profile.
+	 */
 	void RunVariant(FAlternation& Alternation, const int32 Variant)
 	{
 		Perihelion::Alternation::Run(Alternation.Variants[Variant], Alternation.Start, Alternation.World.Get());
@@ -33,8 +39,10 @@ namespace
 	}
 
 	/**
-	 * Alternates settings inside one run, so their frame costs compare without the swings between runs: every few seconds it runs the next variant's console commands and marks the frame in the CSV
-	 * profile (`Variant <n>`), round after round, then stops the CSV profile and quits. Start it with `-csvGpuStats` and `csvprofile start` in `-ExecCmds`.
+	 * Alternates settings inside one run, so their frame costs compare without the swings between runs: every few
+	 * seconds it runs the next variant's console commands and marks the frame in the CSV profile (`Variant <n>`), round
+	 * after round, then stops the CSV profile and quits. Start it with `-csvGpuStats` and `csvprofile start` in
+	 * `-ExecCmds`.
 	 */
 	FAutoConsoleCommandWithWorldAndArgs AlternateCommand(TEXT("Perihelion.Alternate"),
 		TEXT("Perihelion.Alternate <seconds> <rounds> <commands> | <commands> | …: runs each variant's commands (joined by &) for the seconds, round after round, marking each in the CSV profile, then quits."),
