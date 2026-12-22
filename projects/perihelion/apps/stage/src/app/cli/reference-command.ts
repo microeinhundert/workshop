@@ -4,6 +4,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 
 import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { benchReference } from '#src/features/reference/lib/reference-bench.ts';
 import { captureReference } from '#src/features/reference/lib/reference-capture.ts';
 import { ACT_MOMENTS, referenceShots } from '#src/features/reference/model/reference-shot.ts';
@@ -12,7 +13,7 @@ import type { Resolution } from '#src/shared/model/resolution.ts';
 /**
  * `--view <view>`, repeatable: the views to shoot or measure, all eight where none is given.
  */
-const viewsFlag = Flag.Literals('view', StageView.literals).pipe(Flag.atLeast(0), Flag.withDescription('A view, repeatable: floor, in-crowd, crane, booth, solo, stage, hall or front-row (default: all eight)'));
+const viewsFlag = wordFlag('view', StageView.literals).pipe(Flag.atLeast(0), Flag.withDescription('A view, repeatable: floor, in-crowd, crane, booth, solo, stage, hall or front-row (default: all eight)'));
 
 /**
  * The views a command line names, every view where it names none.

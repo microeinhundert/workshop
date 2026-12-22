@@ -67,8 +67,8 @@ const STAGE_REFUSALS: readonly Refusal[] = [
   },
   {
     args: ['capture', '--view', 'balcony'],
-    kind: 'a name none of a literal flag’s choices is, in the words of Effect’s choice flags',
-    printed: 'Invalid value for flag --view: "balcony". Expected: "floor" | "in-crowd" | "crane" | "booth" | "solo" | "stage" | "hall" | "front-row"',
+    kind: 'a word that is none of the few the flag takes, which are listed',
+    printed: 'Invalid value for flag --view: "balcony". Expected floor, in-crowd, crane, booth, solo, stage, hall or front-row',
   },
   {
     args: ['generate', '--only', 'Map;Crowd'],

@@ -165,7 +165,7 @@ layer(NodeServices.layer, {
         [viewRefused, timeRefused],
         [
           flagRefused(REFERENCE_CAPTURE, {
-            expected: '"floor" | "in-crowd" | "crane" | "booth" | "solo" | "stage" | "hall" | "front-row"',
+            expected: 'Expected floor, in-crowd, crane, booth, solo, stage, hall or front-row',
             option: 'view',
             value: 'sky',
           }),

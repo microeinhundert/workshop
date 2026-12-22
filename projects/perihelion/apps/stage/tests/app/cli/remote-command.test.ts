@@ -155,7 +155,7 @@ layer(NodeServices.layer, {
           commandPath: ['remote', 'get-property'],
           errors: [
             CliError.InvalidValue.make({
-              expected: '"Seconds" | "View" | "ControlSource"',
+              expected: 'Expected Seconds, View or ControlSource',
               kind: 'flag',
               option: 'property',
               value: 'bHidden',
