@@ -167,6 +167,17 @@ describe('A thrown error', () => {
     ]);
   });
 
+  it('is told by every defect of a cause, each once', () => {
+    const defect = new TypeError('left is not a function');
+    const causes = [Cause.combine(Cause.die(defect), Cause.die('no left side')), Cause.combine(Cause.die(because(defect)), Cause.die(new TypeError(defect.message))), Cause.combine(Cause.die(cyclic()), Cause.die(defect))];
+
+    assert.deepStrictEqual(Array.map(causes, Function.flow(because, thrownProblem)), [
+      'TypeError: left is not a function; "no left side" (thrown as Error: a check stopped)',
+      'TypeError: left is not a function (thrown as Error: a check stopped)',
+      'Error: a defect that names itself; TypeError: left is not a function (thrown as Error: a check stopped)',
+    ]);
+  });
+
   it("tells a Schema's issue by what was expected and where, not by the Schema's tree, and cuts a long one", () => {
     const invalid = Result.try(() => {
       return Schema.NonEmptyString.make('');
@@ -238,11 +249,26 @@ describe('A thrown error', () => {
     assert.deepStrictEqual(Array.map([because(new Error('another')), flags, 'RangeError', undefined, 5], engineLimit), Array.replicate(Option.none(), 5));
   });
 
-  it('ends on an error that is its own cause, and on one that stands twice behind itself', () => {
+  it('finds a limit four calls of a Schema below a defect that is its own cause', () => {
+    const inCall = Function.flow(Cause.die, because);
+    const below = pipe(new RangeError('Maximum call stack size exceeded'), inCall, inCall, inCall, inCall);
+
+    assert.deepStrictEqual(engineLimit(because(Cause.combine(Cause.die(cyclic()), Cause.die(below)))), Option.some('RangeError: Maximum call stack size exceeded'));
+  });
+
+  it('ends on an error that is its own cause, on one that stands twice behind itself and on causes without end', () => {
     const twice = cyclic((error) => {
       return Cause.combine(Cause.die(error), Cause.die(because(error)));
     });
 
-    assert.deepStrictEqual(Array.map([cyclic(), because(cyclic()), twice], engineLimit), Array.replicate(Option.none(), 3));
+    const endless = cyclic((error) => {
+      return Object.defineProperty(new Error('a defect with another behind it'), 'cause', {
+        get: () => {
+          return error.cause;
+        },
+      });
+    });
+
+    assert.deepStrictEqual(Array.map([cyclic(), because(cyclic()), twice, endless], engineLimit), Array.replicate(Option.none(), 4));
   });
 });

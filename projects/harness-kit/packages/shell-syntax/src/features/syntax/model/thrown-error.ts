@@ -33,8 +33,9 @@ const errorText = (cause: unknown) => {
 const PATTERN_ERROR = 'Invalid regular expression: ';
 
 /**
- * The most values looked at behind one thrown, itself included: far more than errors name one another through, so that
- * one that names itself ends the search.
+ * The most values looked at behind one thrown, itself included, each once, so that causes without end end the search. A
+ * call of a Schema takes two of them, its error and the `Cause` in it: a limit is found below seven such calls inside
+ * one another, or among the first fourteen defects of one.
  */
 const MOST_CAUSES = 16;
 
@@ -55,18 +56,29 @@ const behind = (cause: unknown): readonly unknown[] => {
 };
 
 /**
- * A thrown value and what stands behind it, the nearest first, so that a value that names itself does not keep the
- * search from those beside it.
+ * Values without those that are one seen before them.
+ */
+const eachOnce = (values: readonly unknown[]) => {
+  return Array.dedupeWith(values, (self, that) => {
+    return self === that;
+  });
+};
+
+/**
+ * A thrown value and what stands behind it, the nearest first and each once, so that one that names itself takes a
+ * single place of the {@link MOST_CAUSES}.
  */
 const causesOf = (cause: unknown) => {
-  return Array.unfold<readonly [readonly unknown[], number], unknown>([[cause], MOST_CAUSES], ([waiting, left]) => {
-    if (left === 0 || !Array.isReadonlyArrayNonEmpty(waiting)) {
-      return Option.none();
-    }
-
-    const current = Array.headNonEmpty(waiting);
-
-    return Option.some([current, [[...Array.tailNonEmpty(waiting), ...behind(current)], left - 1]]);
+  return Array.unfold<readonly [readonly unknown[], number], unknown>([[cause], 0], ([found, place]) => {
+    return pipe(
+      Array.get(found, place),
+      Option.filter(() => {
+        return place < MOST_CAUSES;
+      }),
+      Option.map((current) => {
+        return [current, [eachOnce([...found, ...behind(current)]), place + 1]];
+      }),
+    );
   });
 };
 
@@ -108,25 +120,27 @@ const wordsOf = (cause: unknown) => {
 };
 
 /**
- * What was thrown, for a person who looks for its reason: what stands at the bottom of its causes, and the error it was
+ * What was thrown, for a person who looks for its reason: every value at the bottom of its causes, and the error it was
  * thrown as where that is another. A Schema's call names itself alone ("Constructor adapter can only throw schema
  * issues") where a check or the engine threw inside it.
  */
 export const thrownProblem = (cause: unknown) => {
-  const words = Array.getSomes(Array.map(causesOf(cause), wordsOf));
+  const causes = causesOf(cause);
+  const thrown = pipe(Array.findFirst(causes, wordsOf), Option.getOrElse(Function.constant('a value that says nothing')));
 
-  if (!Array.isReadonlyArrayNonEmpty(words)) {
-    return 'a value that says nothing';
-  }
+  const bottom = Array.filter(causes, (value) => {
+    return Array.every(behind(value), (held) => {
+      return held === value;
+    });
+  });
 
-  const thrown = Array.headNonEmpty(words);
-  const bottom = Array.lastNonEmpty(words);
+  const reasons = pipe(bottom, Array.map(wordsOf), Array.getSomes, Array.dedupe);
 
-  if (bottom === thrown) {
+  if (Array.isReadonlyArrayEmpty(reasons) || Array.contains(reasons, thrown)) {
     return thrown;
   }
 
-  return `${bottom} (thrown as ${thrown})`;
+  return `${Array.join(reasons, '; ')} (thrown as ${thrown})`;
 };
 
 /**
