@@ -82,6 +82,11 @@ namespace Perihelion::VenueModels
 		 * The LED canopies on the washes' beams.
 		 */
 		Canopy,
+
+		/**
+		 * The exit signs on the wall columns.
+		 */
+		ExitSign,
 	};
 
 	/**
@@ -163,8 +168,8 @@ namespace Perihelion::VenueModels
 	FPlanModel RoofBrace();
 
 	/**
-	 * One house-right wall column at z 0, with its corbel under the roof, its base and its lit exit sign; mirrored for
-	 * house left.
+	 * One house-right wall column at z 0, with its corbel under the roof, its base and the housing of its exit sign,
+	 * whose lit face is one of the `Screens`; mirrored for house left.
 	 */
 	FPlanModel WallColumn();
 
@@ -175,9 +180,9 @@ namespace Perihelion::VenueModels
 	FPlanModel Baffle();
 
 	/**
-	 * The hall's emissive faces: LED wall, wings, booth panel, balcony strips, roof spines and wash canopies, drawn by
-	 * `EScreen` and without Nanite. Each face is laid out from its top left corner, u across and v down: the LED panels
-	 * in metres, the others from 0 to 1.
+	 * The hall's emissive faces: LED wall, wings, booth panel, balcony strips, roof spines, wash canopies and exit
+	 * signs, drawn by `EScreen` and without Nanite. Each face is laid out from its top left corner, u across and v
+	 * down: the LED panels in metres, the others from 0 to 1.
 	 */
 	FPlanModel Screens();
 

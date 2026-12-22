@@ -118,7 +118,7 @@ float ReadField(const TCHAR* const Field) const
 {
 	float Value = -1.0f;
 
-	if (UMaterialParameterCollection* const Collection = Perihelion::ShowParameters::FindCollection())
+	if (const UMaterialParameterCollection* const Collection = Perihelion::ShowParameters::FindCollection())
 	{
 		World->GetParameterCollectionInstance(Collection)->GetScalarParameterValue(Field, Value);
 	}

@@ -239,6 +239,24 @@ namespace Perihelion::ScreenMaterials
 		}
 
 		/**
+		 * The exit signs: the escape pictogram and its arrow in white on green, lit from inside at one level whatever
+		 * the show does.
+		 */
+		TValueOrError<void, FString> BuildExitSign(FMaterialGraph& Graph)
+		{
+			const TPair<FName, FGraphValue> Inputs[] = {{TEXT("Face"), Graph.TextureCoordinate(SurfaceGraph::MetresChannel)}};
+			const FGraphValue White = Graph.Custom(TEXT("ExitSign"), CMOT_Float1, TEXT("return StageExitSign(Face);"), Inputs, {TEXT("StageExitSign.ush")});
+			// The safety green of ISO 3864 (sRGB 0, 132, 80) as light of one nit.
+			const FGraphValue Green = Graph.Colour(TEXT("Green"), FLinearColor(0.0f, 1.351f, 0.469f)) * Graph.Scalar(TEXT("GreenNits"), ScreenLuminance::ExitSignGreen);
+			const FGraphValue Lit = Graph.Constant(FLinearColor::White) * Graph.Scalar(TEXT("WhiteNits"), ScreenLuminance::ExitSignWhite);
+
+			ConnectFace(Graph, 0.25f);
+			Graph.Connect(MP_EmissiveColor, Graph.Lerp(Green, Lit, White));
+
+			return MakeValue();
+		}
+
+		/**
 		 * A light source drawn as a screen.
 		 */
 		struct FScreen
@@ -274,6 +292,7 @@ namespace Perihelion::ScreenMaterials
 		}},
 			{StageAssets::CanopyMaterial, &BuildCanopy},
 			{StageAssets::StripMaterial, &BuildStrip},
+			{StageAssets::ExitSignMaterial, &BuildExitSign},
 		};
 
 		for (const FScreen& Screen : Screens)

@@ -38,7 +38,7 @@ namespace Perihelion::VenueMeshes
 			{.Name = StageAssets::WallColumnMesh, .Slots = Finishes, .Settings = Solid, .Model = &VenueModels::WallColumn},
 			{.Name = StageAssets::BaffleMesh, .Slots = {MaterialSlot(StageAssets::BaffleMaterial)}, .Settings = Thin, .Model = &VenueModels::Baffle},
 			{.Name = StageAssets::ScreensMesh,
-				.Slots = {MaterialSlot(StageAssets::LedMaterial), MaterialSlot(StageAssets::StripMaterial), MaterialSlot(StageAssets::SpineLedMaterial), MaterialSlot(StageAssets::CanopyMaterial)},
+				.Slots = {MaterialSlot(StageAssets::LedMaterial), MaterialSlot(StageAssets::StripMaterial), MaterialSlot(StageAssets::SpineLedMaterial), MaterialSlot(StageAssets::CanopyMaterial), MaterialSlot(StageAssets::ExitSignMaterial)},
 				.Settings = NotNanite,
 				.Model = &VenueModels::Screens},
 			{.Name = StageAssets::RailScreenMesh, .Slots = {MaterialSlot(StageAssets::LedMaterial)}, .Settings = NotNanite, .Model = &VenueModels::RailScreen},

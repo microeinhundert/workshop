@@ -151,7 +151,6 @@ namespace Perihelion::VenueModels
 		Column.Block(FVector(32.34, 2.4, 0.0), FVector(0.64, 3.8, 0.26), 0.008, Matte);
 		Column.Block(FVector(32.11, 4.35, 0.0), FVector(0.51, 0.31, 0.74), 0.008, Matte);
 		Column.Block(FVector(32.06, 2.4, 0.0), FVector(0.15, 3.8, 2.44), 0.006, Matte);
-		Column.Block(FVector(31.95, 4.41, 0.0), FVector(0.082, 0.23, 0.69), 0.0, FinishMaterialId(EFinish::LitControlGreen));
 
 		return Column;
 	}

@@ -63,6 +63,15 @@ namespace Perihelion::VenueModels
 			Face(Screens, EScreen::Canopy, FVector(0.0, Wash.Height, Wash.Z - 0.31), Wash.Length, 0.148, Backward);
 		}
 
+		// Every wall column carries an exit sign that looks across the hall.
+		for (const double Side : {-1.0, 1.0})
+		{
+			for (const double Z : WallColumns())
+			{
+				Face(Screens, EScreen::ExitSign, FVector(Side * ExitSignFace, ExitSignHeight, Z), ExitSignWidth, ExitSignTall, FPlanModel::Turn(FVector::YAxisVector, -90.0 * Side));
+			}
+		}
+
 		return Screens;
 	}
 

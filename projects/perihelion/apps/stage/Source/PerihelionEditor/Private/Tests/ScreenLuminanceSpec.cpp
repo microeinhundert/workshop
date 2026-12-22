@@ -41,6 +41,11 @@ void FScreenLuminanceSpec::Define()
 		}
 	});
 
+	It(TEXT("lights an exit sign's white at 500 nits or more, 5 to 15 times its green"), [this]() {
+		TestTrue(TEXT("The white"), ScreenLuminance::ExitSignWhite >= 500.0f);
+		TestTrue(TEXT("The white over the green"), ScreenLuminance::ExitSignWhite >= 5.0f * ScreenLuminance::ExitSignGreen && ScreenLuminance::ExitSignWhite <= 15.0f * ScreenLuminance::ExitSignGreen);
+	});
+
 	It(TEXT("gives a dark black-face panel the 2 to 5% albedo of black packages on a black mask"), [this]() {
 		TestTrue(TEXT("The black face"), ScreenLuminance::BlackFaceAlbedo >= 0.02f && ScreenLuminance::BlackFaceAlbedo <= 0.05f);
 	});
