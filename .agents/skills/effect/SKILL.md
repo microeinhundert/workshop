@@ -541,7 +541,7 @@ The mechanically detectable ones are enforced by house lint rules
 - **No background fiber in the shared runtime**
   - Effect documentation: `HttpRouter.toWebHandler` Gotchas: prefer request-local work over indefinite background execution
   - A method of a service that a layer makes may fork with `Effect.forkChild`, whose fiber ends with the caller's fiber, or with `Effect.forkScoped`, whose fiber ends with the scope the caller runs the method in and may outlive the call (`house/no-fork-in-layer` lets both, whether the method is written in the service's object or named there, `Jobs.of({ start })`)
-  - It may not where the method provides the layer's scope or its captured context, or where the layer calls the method itself: the fiber then lives as long as the runtime, as one of `forkDetach`, of `forkIn` into the layer's scope or of a run of a fiber collection does there too
+  - It may not where the method provides the layer's scope or its captured context or a scope it makes and never closes, or where the layer calls the method itself: the fiber then lives as long as the runtime, as one of `forkDetach`, of `forkIn` into the layer's scope or of a run of a fiber collection does there too
 - **Bound waits on shared work**
   - Effect documentation: `HttpRouter.toWebHandler` Gotchas: bound waits for shared work with request-local timeouts
 - **`provide` keeps a dependency private, `provideMerge` exposes it**

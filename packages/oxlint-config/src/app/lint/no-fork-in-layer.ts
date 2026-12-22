@@ -1,9 +1,9 @@
-import { Array, Option, pipe } from 'effect';
+import { Array, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isInLayer } from '../../shared/lib/layer-constructions.ts';
-import { parentOfType } from '../../shared/lib/node-types.ts';
-import { comesFromOutside, providesOuterScope } from '../../shared/lib/outer-scopes.ts';
+import { isNodeOfType, parentOfType } from '../../shared/lib/node-types.ts';
+import { isLastingScope, providesLastingScope, readIdentifier } from '../../shared/lib/outer-scopes.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { callersFunctionAround } from '../../shared/lib/service-methods.ts';
 
@@ -38,20 +38,32 @@ const isFork = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a fork of `Effect.forkIn` names a scope that the given function declares, as a parameter or in its body.
+ * The scope a call of `Effect.forkIn` names: the argument before its options, or the last one without them.
  */
-const forksIntoOwnScope = (references: References, fork: ESTree.Node, fn: ESTree.Node): boolean => {
+const scopeOfFork = ({ arguments: args }: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  if (Predicate.isTupleOfAtLeast(args, 3)) {
+    return Array.get(args, 1);
+  }
+
+  const isBeforeOptions = Option.exists(Array.last(args), isNodeOfType('ObjectExpression'));
+
+  return Array.get(args, isBeforeOptions ? 0 : args.length - 1);
+};
+
+/**
+ * Whether a fork of `Effect.forkIn` names a scope that ends with the caller or the call of the given function
+ * ({@link isLastingScope}). The scope is a name or a member of one; any other expression is not told.
+ */
+const forksIntoPassingScope = (references: References, fork: ESTree.Node, fn: ESTree.Node): boolean => {
   if (!isReferenceTo(references, fork, ['Effect.forkIn'])) {
     return false;
   }
 
   return pipe(
     parentOfType(fork, 'CallExpression'),
-    Option.flatMap((call) => {
-      return Array.last(call.arguments);
-    }),
+    Option.flatMap(scopeOfFork),
     Option.exists((scope) => {
-      return scope.type === 'Identifier' && !comesFromOutside(references, fn, scope);
+      return Option.isSome(readIdentifier(scope)) && !isLastingScope(references, fn, scope);
     }),
   );
 };
@@ -59,16 +71,16 @@ const forksIntoOwnScope = (references: References, fork: ESTree.Node, fn: ESTree
 /**
  * Whether the fiber of a fork is its caller's, not the layer's, since a function that the callers of the service run
  * makes it: one of `Effect.forkChild` ends with the fiber that calls the function, one of `Effect.forkScoped` with the
- * scope that fiber runs in, unless the function provides another ({@link providesOuterScope}), and one of
- * `Effect.forkIn` with the scope it names.
+ * scope that fiber runs in, unless the function provides one that lasts ({@link providesLastingScope}), and one of
+ * `Effect.forkIn` with the scope it names ({@link forksIntoPassingScope}).
  */
 const belongsToItsCaller = (references: References, fork: ESTree.Node): boolean => {
   return Option.exists(callersFunctionAround(references, fork), (fn) => {
-    if (isReferenceTo(references, fork, ['Effect.forkChild']) || forksIntoOwnScope(references, fork, fn)) {
+    if (isReferenceTo(references, fork, ['Effect.forkChild']) || forksIntoPassingScope(references, fork, fn)) {
       return true;
     }
 
-    return isReferenceTo(references, fork, ['Effect.forkScoped']) && !providesOuterScope(references, fn);
+    return isReferenceTo(references, fork, ['Effect.forkScoped']) && !providesLastingScope(references, fn);
   });
 };
 
@@ -83,13 +95,15 @@ const belongsToItsCaller = (references: References, fork: ESTree.Node): boolean 
  *
  * A method of the service the layer makes runs in the request that calls it, so it may fork with `Effect.forkChild`,
  * whose fiber ends with the caller's, with `Effect.forkScoped`, whose fiber ends with the scope the caller runs it in,
- * and with `Effect.forkIn` into a scope it is given or opens. The method is written in the object of the service or
- * named there (`Jobs.of({ start })`), and a function of the layer that only its methods call is as good as one. It may
- * not where the method provides the layer's scope or its captured context, or where the layer calls the method itself.
+ * and with `Effect.forkIn` into a scope its caller passes or one it opens and closes. The method is written in the
+ * object of the service or named there (`Jobs.of({ start })`), and a function of the layer that only its methods call
+ * is as good as one. It may not where the scope is the layer's, also under a name of the method or in the captured
+ * context, where it is one the method makes and never closes, or where the layer calls the method itself.
  * `Effect.forkDetach` and a run of a fiber collection leave the fiber in the runtime there too.
  *
- * Not followed, on purpose: a function taken out of its object (`const { onChange } = …`), and a step that provides
- * the scope under a name of its own (`const lasting = Scope.provide(scope)`).
+ * Not followed, on purpose: a function taken out of its object (`const { onChange } = …`), a step that provides the
+ * scope under a name of its own (`const lasting = Scope.provide(scope)`), and what becomes of a scope that the method
+ * opens and hands to another function.
  */
 export const noForkInLayer = defineRule({
   create: (context) => {
