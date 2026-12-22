@@ -91,11 +91,23 @@ namespace Perihelion
 		int32 DiaphragmBladeCount = 11;
 	};
 
+	/**
+	 * Where the views' cameras stand at one moment, metres, in `EPerihelionView`'s order, and none where no stage has
+	 * placed them.
+	 */
+	using FCameraPlaces = TArray<FVector, TFixedAllocator<ViewCount>>;
+
 	/** The views' cameras: the design sheet of the eight positions and how each moves, zooms and focuses. Implemented in `Private/Stage/Views.cpp`. */
 	namespace Views
 	{
 		/** A view's camera at a moment of the show, in an act, with the watcher's zoom and the turn and tilt they added, degrees. */
 		PERIHELION_API FViewPose At(EPerihelionView View, int32 Act, double Seconds, double Zoom, double Yaw, double Pitch);
+
+		/**
+		 * Where every view's camera stands at a moment of the show, in an act: whichever is watched, the lasers keep
+		 * out of them all.
+		 */
+		PERIHELION_API FCameraPlaces Places(int32 Act, double Seconds);
 
 		/** Where a pose places the camera in Unreal's world: its location in centimetres and its rotation, not rolled. */
 		PERIHELION_API FTransform Placement(const FViewPose& Pose);

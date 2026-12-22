@@ -113,6 +113,8 @@ It takes any captures of one place, the open one first, then as many through oth
 | `get-property`  | Prints the stage actor's `--property` (`Seconds`, `View` or `ControlSource`) as JSON, in the words `get-state` prints it in (`"floor"`), the three the stage's guard lets a client read.                                                    |
 | `info`          | Lists the routes Remote Control serves.                                                                                                                                                                                                     |
 
+A laser shows what a real projector would, whatever `set-lasers` asks for: light that would cross the audience under 3 m is blanked, and so is light into the camera of any View. A camera's zone is counted in cells of the projector's attenuation map, 64 by 64 over its scan field, the grain a real one has. That half a cell each way and 10 cm round the lens lie dark is this stage's own choice (decision 14 of the [rebuild plan](../../docs/rebuild-plan.md)), and takes 0.46 % of the show's laser light. So a sheet that sweeps across a View's lens dims over its last metre there, where the light of an unguarded one would flood the picture and be gone: it shows a projector that keeps out of the camera, not what a camera would record of one that does not.
+
 What the stage serves, on this machine only:
 
 | Port  | Server                                                                                                                                |

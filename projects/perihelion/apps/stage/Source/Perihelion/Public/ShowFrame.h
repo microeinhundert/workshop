@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 
 #include "Backdrop.h"
+#include "Views.h"
 
 /**
  * The show model: everything the stage shows at one moment, in a lighting desk's vocabulary. The score (`Score.h`) or Remote Control fills it, and every stage part reads its share. Positions are
@@ -675,5 +676,12 @@ namespace Perihelion
 
 		/** The audience. */
 		FCrowdState Crowd;
+
+		/**
+		 * Where the views' cameras stand, which the stage fills in as it takes the frame from the desk: it puts its own
+		 * camera at the watched view's place, and the lasers keep out of them all. The one place both read, so neither
+		 * can move without the other.
+		 */
+		FCameraPlaces Cameras;
 	};
 }
