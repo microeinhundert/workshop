@@ -11,11 +11,12 @@ import { swallowedFileSystemCall } from '../../shared/lib/swallowed-file-system-
  * Reported where the recovery is the first step of a `pipe` of the call (also `yield*` of one in `Effect.gen`), or is
  * called data-first on it:
  * - `Effect.orElseSucceed`, `Effect.option`, `Effect.ignore`, `Effect.ignoreCause`.
- * - `Effect.catch` (`catchEager`) with an inline function none of whose returned branches fails again (`Effect.fail`,
- *   `failSync`, `failCause`, `failCauseSync`, `die`).
- * - `Effect.match`, `matchEffect` and `matchEager` whose `onFailure` is an inline function without a parameter or a
+ * - `Effect.catch` (`catchEager`) with a function none of whose returned branches fails again (`Effect.fail`,
+ *   `failSync`, `failCause`, `failCauseSync`, `die`, a failure built there), or a `Function.constant(…)` of an effect
+ *   that does not fail.
+ * - `Effect.match`, `matchEffect` and `matchEager` whose `onFailure` is a function that reads no parameter or a
  *   constant function (`Function.constFalse`, `Function.constant(…)`).
- * - `Effect.catchTag('PlatformError', …)` and `Effect.catchTags({ PlatformError: … })` with such an inline handler.
+ * - `Effect.catchTag('PlatformError', …)` and `Effect.catchTags({ PlatformError: … })` with such a handler.
  * - `Effect.catchReason('PlatformError', 'Unknown', …)` and `Effect.catchReasons('PlatformError', { Unknown: … })` with
  *   such a handler.
  * - A recovering `orElse` (the last argument) of those four that is handed a `PlatformError` or some of its reasons.
@@ -23,8 +24,10 @@ import { swallowedFileSystemCall } from '../../shared/lib/swallowed-file-system-
  * After `exists`, which answers `false` for a missing file itself, such a recovery has its own message: all it can
  * still recover is a failure that is no answer (a permission failure, an `EIO`), which it turns into "not there".
  *
- * Not judged: a handler that is not an inline function (a name, `failedWith(…)`), a recovery behind another step, a
- * function of the module that reaches the file system, `Effect.exit` and `Effect.result`.
+ * A handler, a table of handlers and a whole recovery may be written in place or bound to a name of the file. What the
+ * file does not show is not judged: an imported handler, one that is a parameter, one a call builds (`failedWith(…)`)
+ * and a generator. Neither is a recovery behind another step, a function of the module that reaches the file system,
+ * `Effect.exit` and `Effect.result`.
  *
  * Recover the reasons that are meant instead, `Effect.catchReason('PlatformError', 'NotFound', …)`
  * (`Effect.catchReasons` for several), or map the failure to a typed one (`Effect.mapError`), the one fix after
