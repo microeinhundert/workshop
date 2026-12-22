@@ -39,16 +39,23 @@ namespace Perihelion
 		int32 InUse() const;
 
 		/**
-		 * A tile's image and blur.
+		 * A tile's image, as the image material's parameters.
 		 */
 		const FixtureOptics::FImageVectors& VectorsOf(int32 Tile) const;
+
+		/**
+		 * How the light function blurs a tile where it lands.
+		 */
 		const FixtureOptics::FPoolBlur& BlurOf(int32 Tile) const;
 
 		/**
-		 * The tiles that took another image and those that took another blur since the last `Settle`: what the atlas
-		 * and the light functions are short of.
+		 * The tiles that took another image since the last `Settle`, a bit each: what the atlas is short of.
 		 */
 		const TBitArray<>& Redrawn() const;
+
+		/**
+		 * The tiles that took another blur since the last `Settle`, a bit each: what the light functions are short of.
+		 */
 		const TBitArray<>& Reblurred() const;
 
 		/**
@@ -67,17 +74,24 @@ namespace Perihelion
 			 */
 			AsItIs,
 			/**
-			 * It holds the image and no head shows it: its blur is set. The head's own first, so a focus pull stays
-			 * where it is.
+			 * The head's own holds the image and no other shows it: its blur is set, so a focus pull stays where it is.
 			 */
 			OwnReblurred,
+			/**
+			 * Another holds the image and no head shows it: its blur is set.
+			 */
 			Reblurred,
 			/**
-			 * No head shows it: the image is drawn into it. The head's own first, then one that keeps no image another
-			 * head may come back to.
+			 * The head's own, which no other shows: the image is drawn into it.
 			 */
 			OwnRedrawn,
+			/**
+			 * No head shows it and it keeps no image another head may come back to: the image is drawn into it.
+			 */
 			Empty,
+			/**
+			 * No head shows it, but it keeps an image: the image asked for is drawn over that one.
+			 */
 			Redrawn,
 			/**
 			 * Other heads show the image, blurred otherwise.
@@ -90,18 +104,28 @@ namespace Perihelion
 		};
 
 		/**
-		 * What a head asks a tile for: its image with a checksum of it, and its blur.
+		 * What a head asks a tile for, for as long as the call that asks lasts.
 		 */
 		struct FImage
 		{
+			/**
+			 * Its image, as the image material's parameters.
+			 */
 			const FixtureOptics::FImageVectors& Vectors;
+
+			/**
+			 * The image's checksum, which tells most other images apart without comparing them.
+			 */
 			uint32 Key = 0;
+
+			/**
+			 * How its pool blurs the image.
+			 */
 			const FixtureOptics::FPoolBlur& Blur;
 		};
 
 		/**
-		 * One tile: its image with a checksum of it, its blur, and how many heads show it. A tile no image was drawn in
-		 * holds none.
+		 * One tile of the atlas.
 		 */
 		struct FTile
 		{
@@ -115,10 +139,29 @@ namespace Perihelion
 			 */
 			ESuits Suits(const FImage& Image, bool bIsOwn) const;
 
+			/**
+			 * The image drawn in it, as the image material's parameters.
+			 */
 			FixtureOptics::FImageVectors Vectors = FixtureOptics::FImageVectors(InPlace, FLinearColor::Transparent);
+
+			/**
+			 * That image's checksum.
+			 */
 			uint32 Key = 0;
+
+			/**
+			 * The blur its light function is set to.
+			 */
 			FixtureOptics::FPoolBlur Blur;
+
+			/**
+			 * How many heads show it.
+			 */
 			int32 Users = 0;
+
+			/**
+			 * Whether an image was ever drawn in it.
+			 */
 			bool bIsHeld = false;
 		};
 
@@ -128,6 +171,9 @@ namespace Perihelion
 		 */
 		int32 BestFor(const FImage& Image, int32 Own) const;
 
+		/**
+		 * The atlas's tiles, row by row from its first corner.
+		 */
 		TArray<FTile> Tiles;
 
 		/**
@@ -135,7 +181,14 @@ namespace Perihelion
 		 */
 		TArray<int32> HeadTiles;
 
+		/**
+		 * Which tiles took another image since the last `Settle`.
+		 */
 		TBitArray<> bRedrawn;
+
+		/**
+		 * Which tiles took another blur since the last `Settle`.
+		 */
 		TBitArray<> bReblurred;
 	};
 }

@@ -31,8 +31,8 @@ class UTextureRenderTarget2D;
  * A frame sets only what changed: a head whose channels, reported positions (wheels, prism arm, strobe clock) and
  * carrier are as before sets nothing, a moved head its three instances and its light's transform, a light's intensity
  * only past a step the eye could see, and each mesh takes one batch of the range of instances that changed with its
- * render state marked dirty once; the caches are sized once, so no frame allocates. Game thread per frame, measured
- * with the show playing at 2560 x 1440 (`PerihelionParts/RigLights` of a CSV profile): see `RigLightsPart.cpp`.
+ * render state marked dirty once; the caches are sized once, so no frame allocates. What a frame takes on the game
+ * thread is `PerihelionParts/RigLights` of a CSV profile.
  */
 UCLASS()
 class UPerihelionRigLightsPart : public UPerihelionStagePart
@@ -40,10 +40,14 @@ class UPerihelionRigLightsPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
+	/**
+	 * Lets the part tick, for what follows the view and the console.
+	 */
 	UPerihelionRigLightsPart();
 
 	/**
-	 * Reads `Fixtures`, `Rails`, `Flown` and `Show.bIsSolo`.
+	 * Poses and lights the heads whose channels or carriers changed (`Fixtures`, `Rails`, `Flown`), and shows the solo
+	 * set's spot alone where the show is solo (`Show.bIsSolo`).
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
@@ -116,14 +120,20 @@ private:
 	void DrawShafts();
 
 	/**
-	 * The bases, yokes and heads, one instance per head in `RigLayout::Fixtures()` order.
+	 * The heads' bases, one instance per head in `RigLayout::Fixtures()` order.
 	 */
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Bases;
 
+	/**
+	 * The heads' yokes, which the pan turns, in the same order.
+	 */
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Yokes;
 
+	/**
+	 * The heads themselves, which the tilt turns in their yokes, in the same order.
+	 */
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Heads;
 
@@ -147,9 +157,13 @@ private:
 	TObjectPtr<USpotLightComponent> SoloLight;
 
 	/**
-	 * Each head's channels and carrier as last shown, so a head whose state did not change sets nothing.
+	 * Each head's channels as last shown, so a head whose state did not change sets nothing.
 	 */
 	TArray<Perihelion::FFixtureState> LastStates;
+
+	/**
+	 * How the carrier of each head hung as last shown; at its default for a fixed head.
+	 */
 	TArray<Perihelion::FTrussState> LastCarriers;
 
 	/**
@@ -163,10 +177,18 @@ private:
 	bool bDrawsFogShafts = false;
 
 	/**
-	 * The instances' transforms of the last frame, kept so a frame allocates nothing.
+	 * The bases' transforms of the last frame, kept so a frame allocates nothing.
 	 */
 	TArray<FTransform> BaseTransforms;
+
+	/**
+	 * The yokes' transforms of the last frame.
+	 */
 	TArray<FTransform> YokeTransforms;
+
+	/**
+	 * The heads' transforms of the last frame.
+	 */
 	TArray<FTransform> HeadTransforms;
 
 	/**
@@ -175,18 +197,26 @@ private:
 	TArray<FVector> ImageRights;
 
 	/**
-	 * The images' atlas, the instance of the image material that draws each tile and of the light function that
-	 * projects it, and the beams' instance that reads the atlas; none until play.
+	 * The images' atlas; none until play, nor in a world that cannot render.
 	 */
 	UPROPERTY(Transient)
 	TObjectPtr<UTextureRenderTarget2D> Images;
 
+	/**
+	 * The instance of the image material that draws each tile of the atlas.
+	 */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> ImageMaterials;
 
+	/**
+	 * The instance of the light function that projects each tile of the atlas.
+	 */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> LightFunctions;
 
+	/**
+	 * The beams' instance of their material, which reads the atlas.
+	 */
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> BeamMaterial;
 
@@ -206,10 +236,13 @@ private:
 	TArray<int32> ProjectedTiles;
 
 	/**
-	 * Whether the rig said that its images outgrew the atlas, and that the engine's light function atlas has too few
-	 * slots.
+	 * Whether the rig has logged that its images outgrew the atlas, which it does once.
 	 */
 	bool bSaidFull = false;
+
+	/**
+	 * Whether the rig has logged that the engine's light function atlas has too few slots, which it does once.
+	 */
 	bool bSaidSlotsShort = false;
 
 	/**
@@ -224,9 +257,13 @@ private:
 	Perihelion::CanvasMips::FSchedule ImageMips;
 
 	/**
-	 * The beams' transforms and custom data of the last frame (`RigLights::BeamDataFloats` a head).
+	 * The beams' transforms of the last frame.
 	 */
 	TArray<FTransform> BeamTransforms;
+
+	/**
+	 * The beams' custom data of the last frame (`RigLights::BeamDataFloats` a head).
+	 */
 	TArray<float> BeamData;
 
 	/**
@@ -240,10 +277,13 @@ private:
 	TArray<TPair<double, int32>> NearestLit;
 
 	/**
-	 * Whether each light cast shadows in the last frame and should in this one, so a frame changes only what the view
-	 * changed.
+	 * Whether each head's light cast shadows in the last frame, so a frame changes only what the view changed.
 	 */
 	TBitArray<> bWereShadowed;
+
+	/**
+	 * Whether each head's light is to cast shadows in this frame, worked out anew each tick.
+	 */
 	TBitArray<> bShadowedNow;
 
 	/**

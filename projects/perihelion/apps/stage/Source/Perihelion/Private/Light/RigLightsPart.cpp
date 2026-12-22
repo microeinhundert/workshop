@@ -26,18 +26,31 @@
 #include "StageAssets.h"
 #include "StageSpace.h"
 
+/**
+ * What the rig's light says of itself: what the Generator has not written, and what of the heads' images the atlases
+ * have no room for.
+ */
 DEFINE_LOG_CATEGORY_STATIC(LogPerihelionLight, Log, All);
 
 namespace
 {
 	using namespace Perihelion;
 
+	/**
+	 * Whether the volumetric fog draws the heads' shafts in place of their beams, to measure the one against the other.
+	 */
 	TAutoConsoleVariable<int32> FogShafts(
 		TEXT("Perihelion.RigLights.FogShafts"), 0, TEXT("Draw the heads' shafts in the haze with the engine's volumetric fog instead of their beams: the cheaper design the beams were measured against, coarser by the fog's froxels and blind to gobos."));
 
+	/**
+	 * How many of the lit heads nearest the view cast shadows, all of them where negative.
+	 */
 	TAutoConsoleVariable<int32> ShadowedHeads(TEXT("Perihelion.RigLights.ShadowedHeads"), 16,
 		TEXT("How many of the lit heads nearest the view cast ray-traced shadows (and shadow the haze); all of them where negative. MegaLights' frame time holds steady with a few shadowed lights and swings with hundreds."));
 
+	/**
+	 * The optical function put into every head over what the show programs (`Showcase`), 0 for none.
+	 */
 	TAutoConsoleVariable<int32> OpticsShowcase(TEXT("Perihelion.RigLights.Optics"), 0,
 		TEXT("For captures and measurements only: puts one optical function into every lit head over what the show programs. 1 a rotating gobo, 2 the static wheel between two gobos, 3 the colour wheel "
 			 "split, 4 the iris closed down, 5 the heavy frost, 6 the circular prism over a rotating gobo, 7 the linear prism, 8 the framing blades, 9 the animation wheel, 10 a 10 Hz strobe, 11 the "
@@ -46,13 +59,23 @@ namespace
 			 "the circular prism (the pair `npm run compare:shafts` measures); 0, the default, the show as programmed."));
 
 	/**
-	 * The showcases of one head alone, whatever the show plays, and that head: the apron's middle one, whose beam rises
-	 * before the dark sides of the hall.
+	 * The showcase of one head alone, open, whatever the show plays.
 	 */
 	constexpr int32 LoneShaftOpen = 15;
+
+	/**
+	 * The showcase of the same head through a rotating gobo and the circular prism, to set beside the open one.
+	 */
 	constexpr int32 LoneShaftThroughImages = 16;
+
+	/**
+	 * That head: the apron's middle one, whose beam rises before the dark sides of the hall.
+	 */
 	constexpr int32 LoneShaftHead = 27;
 
+	/**
+	 * Whether the heads' images' atlas is written to a file each time the rig draws into it, to look at.
+	 */
 	TAutoConsoleVariable<int32> ExportImages(TEXT("Perihelion.RigLights.ExportImages"), 0, TEXT("Writes the heads' images' atlas to Saved/Agent/FixtureImages.hdr each time the rig draws into it, to look at."));
 
 	/**
@@ -177,7 +200,7 @@ namespace
 	 * How each group's heads shadow, the one place to choose it. Ray-traced shadows cost least, but the crowd stays out
 	 * of ray tracing, so a ray-traced head casts no shadow of the crowd; a group whose light rakes the crowd (the
 	 * apron's and the flown front truss's, from the front and above) moves to virtual shadow maps where its crowd
-	 * shadows are wanted, at about 1.2 to 3.8 ms a light in the spike's measure.
+	 * shadows are wanted, which was measured at about 1.2 to 3.8 ms a light.
 	 */
 	EMegaLightsShadowMethod::Type ShadowMethodFor(const EFixtureGroup Group)
 	{
@@ -256,15 +279,33 @@ namespace
 	}
 
 	/**
-	 * What the beams' material reads of a head's image: its tile, the share of its field a disc is flat over, its focus
-	 * and its frosts.
+	 * What the beams' material reads of a head's image.
 	 */
 	struct FBeamImage
 	{
+		/**
+		 * Its tile in the images' atlas, -1 for a disc.
+		 */
 		int32 Tile = -1;
+
+		/**
+		 * The share of its field's radius a disc is flat over.
+		 */
 		double FlatShare = 0.0;
+
+		/**
+		 * The distance the head is focused at, metres.
+		 */
 		double FocusMetres = 0.0;
+
+		/**
+		 * The share of the light that crosses a frost.
+		 */
 		double FrostShare = 0.0;
+
+		/**
+		 * How far the frosts spread that light, a Gaussian's deviation over the field's radius.
+		 */
 		double FrostSpread = 0.0;
 	};
 
@@ -564,6 +605,10 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	FInt32Interval Glowing(FixtureCount, -1);
 	FInt32Interval Moved(FixtureCount, -1);
 	FInt32Interval Relit(FixtureCount, -1);
+
+	/**
+	 * Takes a head into a range, which starts out empty: its first after its last.
+	 */
 	const auto Widen = [](FInt32Interval& Range, const int32 Index) {
 		Range.Min = FMath::Min(Range.Min, Index);
 		Range.Max = FMath::Max(Range.Max, Index);
@@ -735,6 +780,10 @@ bool UPerihelionRigLightsPart::PrepareImages()
 	}
 
 	bTriedImages = true;
+
+	/**
+	 * A material the Generator wrote; null, without a word in the log, where it has not.
+	 */
 	const auto Load = [](const TCHAR* Name) {
 		return LoadObject<UMaterialInterface>(nullptr, *StageAssets::ObjectPath(StageAssets::MaterialPath(Name)), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	};

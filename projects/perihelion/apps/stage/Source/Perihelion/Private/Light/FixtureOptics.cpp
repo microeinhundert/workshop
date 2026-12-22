@@ -323,6 +323,9 @@ namespace Perihelion::FixtureOptics
 		constexpr double Share = 1.0 / 1024.0;
 		constexpr double Radians = 1e-3;
 
+		/**
+		 * A colour as a parameter, each band rounded as a share.
+		 */
 		const auto Colour = [Share](const FLinearColor& Color) {
 			return FLinearColor(Rounded(Color.R, Share), Rounded(Color.G, Share), Rounded(Color.B, Share), 0.0f);
 		};
@@ -363,6 +366,9 @@ namespace Perihelion::FixtureOptics
 
 	FLinearColor TransmissionAt(const FHeadImage& Image, const FVector2D& Point)
 	{
+		/**
+		 * What the gate itself passes at a point of it, before the prism: the iris, the blades and the colour split.
+		 */
 		const auto Gate = [&Image](const FVector2D& InGate) {
 			double Pass = Aperture(InGate.Size(), Image.IrisRadius);
 
@@ -390,10 +396,13 @@ namespace Perihelion::FixtureOptics
 
 	double FluxShare(const FHeadImage& Image)
 	{
-		// The image over its field and the open gate over its own, each summed on a fine grid: the share is the ratio
-		// of their integrals.
+		// The share is the ratio of two integrals: the image's over its field and the open gate's over its own.
 		constexpr int32 Steps = 400;
 		const double Envelope = Luminance(Image.Envelope);
+
+		/**
+		 * The integral of a value over the square that reaches `Reach` gate radii from the axis, summed on a fine grid.
+		 */
 		const auto Integral = [](const double Reach, const auto& Value) {
 			const double Step = 2.0 * Reach / Steps;
 			double Sum = 0.0;
