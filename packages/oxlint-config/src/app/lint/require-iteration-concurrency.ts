@@ -1,5 +1,5 @@
-import { Array, Function, Option, Predicate } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Function, Option, pipe, Predicate } from 'effect';
+import { defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
 
 import { mayHoldOption } from '../../shared/lib/child-process-options.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
@@ -33,6 +33,24 @@ const saysConcurrency = (call: ESTree.CallExpression): boolean => {
 };
 
 /**
+ * The fix that writes the default out after the last argument; none for a call that has options.
+ */
+const defaultWritten = (call: ESTree.CallExpression) => {
+  return (fixer: Fixer) => {
+    return pipe(
+      Array.last(call.arguments),
+      Option.filter(Predicate.not(isNodeOfType('ObjectExpression'))),
+      Option.match({
+        onNone: Function.constNull,
+        onSome: (last) => {
+          return fixer.insertTextAfter(last, ', {\n  concurrency: 1,\n}');
+        },
+      }),
+    );
+  };
+};
+
+/**
  * Requires a `concurrency` in the options of the functions of `Effect` that run an effect per element, as
  * `effecttsgo/missing-concurrency-option` does for `Effect.forEach` and `Effect.all`: without it the effects run one
  * after another, and a reader cannot tell a choice from an oversight. The fix writes the default out, one at a time, so
@@ -56,14 +74,7 @@ export const requireIterationConcurrency = defineRule({
           data: {
             iteration: iteration.value,
           },
-          fix: (fixer) => {
-            return Option.match(Option.filter(Array.last(node.arguments), Predicate.not(isNodeOfType('ObjectExpression'))), {
-              onNone: Function.constNull,
-              onSome: (last) => {
-                return fixer.insertTextAfter(last, ', {\n  concurrency: 1,\n}');
-              },
-            });
-          },
+          fix: defaultWritten(node),
           messageId: 'missingConcurrency',
           node,
         });
