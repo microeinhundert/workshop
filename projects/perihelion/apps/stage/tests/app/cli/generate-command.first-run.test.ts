@@ -6,7 +6,6 @@ import { Array, Effect, FileSystem, Path, String } from 'effect';
 
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { ContentNotKept, ContentNotReproducible } from '#src/shared/model/content-failures.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { GENERATOR_SWITCH } from '#tests/helpers/generated-content.ts';
 import { generatingCleanly } from '#tests/helpers/generator-sources.ts';
 import { type EngineWrites, runStage } from '#tests/helpers/stage-runs.ts';
@@ -83,11 +82,9 @@ layer(NodeServices.layer)('Generate command first run', (it) => {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ContentNotReproducible.make({
-            message: `A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Maps/Stage.umap; the first run's Content/ is kept in ${path.join(project, FIRST_RUN)}`,
-          }),
-        ),
+        ContentNotReproducible.make({
+          message: `A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Maps/Stage.umap; the first run's Content/ is kept in ${path.join(project, FIRST_RUN)}`,
+        }),
       );
 
       const kept = yield* fileSystem.readFileString(path.join(project, FIRST_RUN, 'Generated/Maps/Stage.umap'));

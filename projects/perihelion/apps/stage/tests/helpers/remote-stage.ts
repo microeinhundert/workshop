@@ -1,16 +1,15 @@
 import { readJson } from '@microeinhundert/perihelion-remote-control/testing';
-import { bodyText, createRequests, scriptedFetch } from '@microeinhundert/test-kit';
+import { bodyText, commandRuns, createRequests, scriptedFetch } from '@microeinhundert/test-kit';
 import { Array, Effect, type Schema } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { TestConsole } from 'effect/testing';
 
 import { remoteCommand } from '#src/app/cli/remote-command.ts';
-import { runsOf } from '#tests/helpers/command-runs.ts';
 
 /**
  * The `remote` command line, run on the given arguments.
  */
-export const remote = runsOf(remoteCommand);
+export const remote = commandRuns(remoteCommand);
 
 /**
  * Runs the command line against a Remote Control over HTTP that answers every request with the status and body, and

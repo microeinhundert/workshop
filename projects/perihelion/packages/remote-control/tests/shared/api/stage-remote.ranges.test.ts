@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { unexpectedAt } from '@microeinhundert/test-kit';
 import { Array, Effect, Schema } from 'effect';
 
 import { ShowParameters } from '#src/shared/model/show-parameters.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
-import { unexpectedAt } from '#tests/helpers/schema-issues.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';

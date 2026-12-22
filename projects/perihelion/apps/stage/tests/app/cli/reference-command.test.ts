@@ -6,7 +6,6 @@ import { Array, Effect, FileSystem, Path, Schema, String, Tuple } from 'effect';
 
 import { ReferencePageFailed, ReferenceRendererMismatch } from '#src/features/reference/model/reference-failures.ts';
 import { ReferenceManifest } from '#src/features/reference/model/reference-manifest.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { runReference } from '#tests/helpers/reference-runs.ts';
 import { flagRefused } from '#tests/helpers/stage-runs.ts';
 import { M2_MAX_RENDERER, SOFTWARE_RENDERER } from '#tests/helpers/stand-in-reference-browser.ts';
@@ -238,12 +237,10 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ReferenceRendererMismatch.make({
-            message: `The reference page draws with ${SOFTWARE_RENDERER}, not the Apple M2 Max the reference numbers are measured on: run the benchmark on that Mac, with no other program using the GPU.`,
-            renderer: SOFTWARE_RENDERER,
-          }),
-        ),
+        ReferenceRendererMismatch.make({
+          message: `The reference page draws with ${SOFTWARE_RENDERER}, not the Apple M2 Max the reference numbers are measured on: run the benchmark on that Mac, with no other program using the GPU.`,
+          renderer: SOFTWARE_RENDERER,
+        }),
       );
       assert.deepStrictEqual(processes, []);
       assert.deepStrictEqual(record.benches, []);
@@ -264,11 +261,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ReferencePageFailed.make({
-            message: 'The reference page drew fewer than two frames of view solo in 20 s.',
-          }),
-        ),
+        ReferencePageFailed.make({
+          message: 'The reference page drew fewer than two frames of view solo in 20 s.',
+        }),
       );
       assert.isFalse(written);
     });

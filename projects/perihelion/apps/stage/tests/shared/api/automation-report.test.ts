@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { missingAt } from '@microeinhundert/perihelion-remote-control/testing';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { missingAt, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 
 import { readAutomationReport } from '#src/shared/api/automation-report.ts';

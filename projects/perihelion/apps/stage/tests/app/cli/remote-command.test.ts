@@ -7,7 +7,6 @@ import { Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { againstStage, remote } from '#tests/helpers/remote-stage.ts';
 
 /**
@@ -104,11 +103,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          RemoteRequestFailed.make({
-            message: 'Remote Control refused NextAct with 400: Function NextAct was not found.',
-          }),
-        ),
+        RemoteRequestFailed.make({
+          message: 'Remote Control refused NextAct with 400: Function NextAct was not found.',
+        }),
       );
     });
   });
@@ -201,11 +198,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          RemoteRequestFailed.make({
-            message: 'The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
-          }),
-        ),
+        RemoteRequestFailed.make({
+          message: 'The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+        }),
       );
     });
   });
@@ -251,7 +246,7 @@ layer(NodeServices.layer, {
         message: 'Remote Control at 127.0.0.1:1 could not be reached: SocketOpenError. Is the stage running (npm run unreal:game)?',
       });
 
-      deepStrictEqual([info, watched], [asPrinted(unreachable), asPrinted(unreachable)]);
+      deepStrictEqual([info, watched], [unreachable, unreachable]);
     });
   });
 });

@@ -7,7 +7,6 @@ import { TestConsole } from 'effect/testing';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { CaptureIncomplete, CaptureSequenceRefused } from '#src/shared/model/capture-failures.ts';
 import { withCapture } from '#tests/helpers/agent-runs.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
@@ -76,11 +75,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          CaptureIncomplete.make({
-            message: `The capture wrote 58 of the 60 frames of its sequence into ${project}/Saved/Agent/front.frames.`,
-          }),
-        ),
+        CaptureIncomplete.make({
+          message: `The capture wrote 58 of the 60 frames of its sequence into ${project}/Saved/Agent/front.frames.`,
+        }),
       );
     });
   });
@@ -111,16 +108,12 @@ layer(NodeServices.layer, {
       deepStrictEqual(
         [measuredFailure, ratedFailure],
         [
-          asPrinted(
-            CaptureSequenceRefused.make({
-              message: 'A sequence writes every frame to disk as it renders it, so its frame times are not the show’s: measure them with --perf in a capture without --sequence.',
-            }),
-          ),
-          asPrinted(
-            CaptureSequenceRefused.make({
-              message: 'A --frame-rate is the rate of a sequence: give --sequence, how many frames to write, too.',
-            }),
-          ),
+          CaptureSequenceRefused.make({
+            message: 'A sequence writes every frame to disk as it renders it, so its frame times are not the show’s: measure them with --perf in a capture without --sequence.',
+          }),
+          CaptureSequenceRefused.make({
+            message: 'A --frame-rate is the rate of a sequence: give --sequence, how many frames to write, too.',
+          }),
         ],
       );
       assert.deepStrictEqual([...measured.lines, ...rated.lines], []);

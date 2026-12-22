@@ -7,7 +7,6 @@ import { TestConsole } from 'effect/testing';
 
 import { AutomationReportUnreadable, AutomationTestsFailed, EngineRunFailed, McpRecordUnreadable } from '#src/shared/model/stage-failures.ts';
 import { withCaptureFiles } from '#tests/helpers/agent-runs.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { AUTOMATION_REPORT_TEXT, inStage, passingTools, withAutomationReport, withMcpRecord } from '#tests/helpers/stage-fixtures.ts';
 import { flagRefused, lastLine, LEVEL_CALL_ARGUMENTS, passingReport, runStage, stage } from '#tests/helpers/stage-runs.ts';
 
@@ -80,11 +79,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          AutomationTestsFailed.make({
-            message: '1 of 2 Automation tests did not pass: Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail).',
-          }),
-        ),
+        AutomationTestsFailed.make({
+          message: '1 of 2 Automation tests did not pass: Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail).',
+        }),
       );
     });
   });
@@ -96,11 +93,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          AutomationReportUnreadable.make({
-            message: `The Automation tests left no readable report in ${project}/Saved/Automation/Report: NotFound: FileSystem.readFile (${project}/Saved/Automation/Report/index.json)`,
-          }),
-        ),
+        AutomationReportUnreadable.make({
+          message: `The Automation tests left no readable report in ${project}/Saved/Automation/Report: NotFound: FileSystem.readFile (${project}/Saved/Automation/Report/index.json)`,
+        }),
       );
     });
   });
@@ -192,12 +187,10 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineRunFailed.make({
-            exitCode: 1,
-            message: 'The MCP client ended with exit code 1',
-          }),
-        ),
+        EngineRunFailed.make({
+          exitCode: 1,
+          message: 'The MCP client ended with exit code 1',
+        }),
       );
       assert.deepStrictEqual(printed, ['Tool not found']);
     });
@@ -237,11 +230,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          McpRecordUnreadable.make({
-            message: `The MCP client left no readable record of the call in ${project}/Saved/Mcp: NotFound: FileSystem.readFile (${project}/Saved/Mcp/mcp.json)`,
-          }),
-        ),
+        McpRecordUnreadable.make({
+          message: `The MCP client left no readable record of the call in ${project}/Saved/Mcp: NotFound: FileSystem.readFile (${project}/Saved/Mcp/mcp.json)`,
+        }),
       );
     });
   });

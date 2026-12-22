@@ -1,4 +1,4 @@
-import { type ProcessAnswer, withEnvironment } from '@microeinhundert/test-kit';
+import { commandRuns, type ProcessAnswer, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, type FileSystem, Function, Option, type Path, pipe, type PlatformError } from 'effect';
 import { CliError } from 'effect/cli';
 import type { ChildProcessSpawner } from 'effect/process';
@@ -8,13 +8,12 @@ import { ReferenceBrowser } from '#src/features/reference/api/reference-browser.
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import type { StageProject } from '#src/shared/api/stage-project.ts';
 import type { ClangTidyPort } from '#src/shared/model/clang-tidy-port.ts';
-import { runsOf } from '#tests/helpers/command-runs.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withAutomationReport, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
  * The `stage` command line as it parses arguments.
  */
-const runStageCommand = runsOf(stageCommand);
+const runStageCommand = commandRuns(stageCommand);
 
 /**
  * A reference browser for the commands that open none: opening a page is a defect of the test.
