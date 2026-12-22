@@ -5,6 +5,7 @@ import { fixesUnsettled, type FixState, settledPasses } from '../src/shared/lib/
 import { unknownPackages } from '../src/shared/lib/lint-fix-request.ts';
 import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
 import { refuseUnparsable } from '../src/shared/lib/package-lint.ts';
+import { ProblemsLeft } from './lint-fix-failures.ts';
 import { PackageNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
@@ -72,10 +73,10 @@ export const fixAndFormat = <Left, Failure, Context>(fix: Effect.Effect<Left, Fa
 };
 
 /**
- * Says on standard error where the last pass of the last round still changed a package. A round before it does not
- * count: the one after it goes on from what it left.
+ * Whether the last round of fixes settled, said on standard error where its last pass still changed the package. A
+ * round before it does not count: the one after it goes on from what it left.
  */
-const reportUnsettled = Effect.fnUntraced(function* (name: string, rounds: readonly FixState[]) {
+const reportSettled = Effect.fnUntraced(function* (name: string, rounds: readonly FixState[]) {
   const unsettled = Option.filter(Array.last(rounds), ({ settled }) => {
     return !settled;
   });
@@ -83,6 +84,8 @@ const reportUnsettled = Effect.fnUntraced(function* (name: string, rounds: reado
   if (Option.isSome(unsettled)) {
     yield* Console.error(`${name}: ${fixesUnsettled(Option.some(unsettled.value.problems.length))}`);
   }
+
+  return Option.isNone(unsettled);
 });
 
 /**
@@ -90,7 +93,7 @@ const reportUnsettled = Effect.fnUntraced(function* (name: string, rounds: reado
  * it settles, then the formatter over the result, then the fixes and the formatter once more (`fixAndFormat`), so the
  * output has no stray line breaks and no fix is left that the formatting made possible, then one lint run with every
  * rule on. Returns what that run still reports, the rules whose fixes are left to hand included, when it reports
- * anything.
+ * anything, and whether the fixes settled.
  */
 const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name }: LintedPackage) {
   yield* Console.error(`fixing ${name}...`);
@@ -108,8 +111,7 @@ const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name 
     }),
   );
 
-  yield* reportUnsettled(name, rounds);
-
+  const settled = yield* reportSettled(name, rounds);
   const { exitCode, stdout } = yield* runLint(directory, name, ['.']);
 
   yield* checkExit(name, 'the lint run', exitCode);
@@ -119,6 +121,7 @@ const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name 
   return {
     name,
     remaining: exitCode === 1 ? Option.some(stdout) : Option.none<string>(),
+    settled,
   };
 });
 
@@ -148,8 +151,37 @@ const chosenPackages = Effect.fn('chosenPackages')(function* (only: readonly str
 });
 
 /**
+ * What the fixes of one package left.
+ */
+interface FixedPackage {
+  readonly name: string;
+  readonly remaining: Option.Option<string>;
+  readonly settled: boolean;
+}
+
+/**
+ * Fails when a package still has problems or its fixes did not settle, naming each.
+ */
+const checkFinished = Effect.fnUntraced(function* (fixed: readonly FixedPackage[]) {
+  const unfinished = Array.flatMap(fixed, ({ name, remaining, settled }) => {
+    if (Option.isNone(remaining) && settled) {
+      return [];
+    }
+
+    return [name];
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(unfinished)) {
+    return yield* ProblemsLeft.make({
+      message: `The fixes left something to repair by hand, printed above, in ${Array.join(unfinished, ', ')}.`,
+    });
+  }
+});
+
+/**
  * Applies every lint fix and formats the result, in one run, over the packages of the workspace the command line names
- * (all of them without one), then prints what no fix could repair, for the person to edit by hand.
+ * (all of them without one), then prints what no fix could repair, for the person to edit by hand, and fails when it
+ * printed anything or the fixes of a package did not settle, so that the exit code tells a clean run from another.
  */
 const lintFix = Effect.fn('lintFix')(function* (only: readonly string[]) {
   const chosen = yield* chosenPackages(only);
@@ -175,6 +207,8 @@ const lintFix = Effect.fn('lintFix')(function* (only: readonly string[]) {
       discard: true,
     },
   );
+
+  yield* checkFinished(fixed);
 });
 
 /**
@@ -190,7 +224,7 @@ export const lintFixCommand = Command.make(
     return lintFix(packages);
   },
 ).pipe(
-  Command.withDescription('Applies every lint fix and formats the result, in one run, over the workspace packages it names (all of them without a name), then prints what no fix could repair.'),
+  Command.withDescription('Applies every lint fix and formats the result, in one run, over the workspace packages it names (all of them without a name), then prints what no fix could repair and fails if there is any.'),
   Command.withExamples([
     {
       command: 'npm run lint:fix -- @microeinhundert/effect-kit',

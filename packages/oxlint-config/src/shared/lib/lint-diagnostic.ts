@@ -1,11 +1,10 @@
 import { Schema } from 'effect';
 
 /**
- * Where a diagnostic points, and how much text it spans.
+ * Where a diagnostic points.
  */
 const SpanSchema = Schema.Struct({
   column: Schema.Finite,
-  length: Schema.optionalKey(Schema.Finite),
   line: Schema.Finite,
 });
 

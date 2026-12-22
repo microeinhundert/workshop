@@ -1,4 +1,4 @@
-import { Array, Effect, Equal, Function, Option, pipe, String } from 'effect';
+import { Array, Effect, Equal, Function, Option, String } from 'effect';
 
 import type { Diagnostic } from './lint-diagnostic.ts';
 import { decodeReport } from './lint-report.ts';
@@ -17,27 +17,12 @@ export const placeOf = ({ filename, labels }: Diagnostic): string => {
 };
 
 /**
- * How many characters a diagnostic spans, 0 for one without a label.
- */
-const lengthOf = ({ labels }: Diagnostic): number => {
-  return pipe(
-    Array.head(labels),
-    Option.flatMap(({ span }) => {
-      return Option.fromUndefinedOr(span.length);
-    }),
-    Option.getOrElse(Function.constant(0)),
-  );
-};
-
-/**
- * The problems of a report as one line each, in one order whatever order Oxlint's threads finished the files in. How
- * much each spans is part of it, since a fix may uncover the same problem at the same place, as the outer of two pairs
- * of needless parentheses does.
+ * The problems of a report as one line each, in one order whatever order Oxlint's threads finished the files in.
  */
 export const problemLines = (diagnostics: readonly Diagnostic[]): readonly string[] => {
   return Array.sort(
     Array.map(diagnostics, (diagnostic) => {
-      return `${placeOf(diagnostic)}+${lengthOf(diagnostic)} ${diagnostic.message}`;
+      return `${placeOf(diagnostic)} ${diagnostic.message}`;
     }),
     String.Order,
   );
@@ -95,30 +80,43 @@ const lintedProblems = <Failure, Requirements>({ describe, lint }: FixPasses<Fai
 };
 
 /**
- * Applies the fixes once, from the problems of the lint before, and lints again: the state is settled when the pass
- * left that lint's report. The report of the pass itself does not tell, since it leaves out what the pass fixed and
- * cannot show what its fixes made possible; it is read only to know that the pass ran.
+ * The state a lint that fixes nothing leaves, given its problems: settled where it finds none, since there is nothing
+ * to fix.
+ */
+const linted = (problems: readonly string[]): FixState => {
+  return {
+    problems,
+    settled: Array.isReadonlyArrayEmpty(problems),
+  };
+};
+
+/**
+ * Applies the fixes once, from the problems of the lint before. Oxlint leaves out of the report of a fixing pass what
+ * the pass fixed, and nothing else, so a pass whose report is that of the lint before it fixed nothing, and the fixes
+ * have settled. After any other pass a lint that fixes nothing says what is left, since the pass does not report what
+ * its fixes made possible, which may read like what it fixed.
  */
 const fixOnce = Effect.fnUntraced(function* <Failure, Requirements>(passes: FixPasses<Failure, Requirements>, before: readonly string[]) {
   const fixed = yield* passes.fix;
+  const unfixed = yield* reportedProblems(fixed, passes.describe);
 
-  yield* reportedProblems(fixed, passes.describe);
+  if (Equal.equals(before, unfixed)) {
+    const settled: FixState = {
+      problems: before,
+      settled: true,
+    };
 
-  const problems = yield* lintedProblems(passes);
+    return settled;
+  }
 
-  const state: FixState = {
-    problems,
-    settled: Equal.equals(before, problems),
-  };
-
-  return state;
+  return yield* Effect.map(lintedProblems(passes), linted);
 });
 
 /**
- * Repeats a fix pass, up to {@link MAX_FIX_PASSES} times, until one changes nothing ({@link fixOnce}), starting from
- * the problems of the lint before the first; without them it lints first. It is how both `house-lint --fix` and
- * `lint:fix` tell that the fixes have settled. A pass or a lint that cannot run, or that prints no report, fails at
- * once.
+ * Repeats a fix pass, up to {@link MAX_FIX_PASSES} times, until one fixes nothing ({@link fixOnce}) or a lint finds
+ * nothing to fix, starting from the problems of the lint before the first; without them it lints first. It is how both
+ * `house-lint --fix` and `lint:fix` tell that the fixes have settled. A pass or a lint that cannot run, or that prints
+ * no report, fails at once.
  */
 export const settledPasses = Effect.fnUntraced(function* <Failure, Requirements>(passes: FixPasses<Failure, Requirements>, known: Option.Option<readonly string[]>) {
   const before = yield* Option.match(known, {
@@ -128,12 +126,7 @@ export const settledPasses = Effect.fnUntraced(function* <Failure, Requirements>
     onSome: Effect.succeed<readonly string[]>,
   });
 
-  const initial: FixState = {
-    problems: before,
-    settled: false,
-  };
-
-  return yield* Effect.reduce(Array.range(1, MAX_FIX_PASSES), Function.constant(initial), (state) => {
+  return yield* Effect.reduce(Array.range(1, MAX_FIX_PASSES), Function.constant(linted(before)), (state) => {
     if (state.settled) {
       return Effect.succeed(state);
     }

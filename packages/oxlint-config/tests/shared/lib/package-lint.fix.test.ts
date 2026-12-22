@@ -9,9 +9,9 @@ import { capturingStdio, spawnerFailingAfter } from '#tests/helpers/lint-spawner
 import { CLEAN_REPORT, commandLine, lintEndingWith, lintPrinting } from '#tests/helpers/package-lint-runs.ts';
 
 /**
- * A problem of a package at a line, spanning the given number of characters.
+ * A problem of a package at a line.
  */
-const problemAt = (line: number, length = 1): Diagnostic => {
+const problemAt = (line: number): Diagnostic => {
   return {
     code: 'house(no-loops)',
     filename: 'src/a.ts',
@@ -19,7 +19,6 @@ const problemAt = (line: number, length = 1): Diagnostic => {
       {
         span: {
           column: 3,
-          length,
           line,
         },
       },
@@ -63,25 +62,28 @@ const RELAYED_REPORT_OF_TWO = `${RELAYED_REPORT_OF_ONE}src/b c.ts:4:1: warning e
 const MOST_PASSES = 6;
 
 /**
- * A fix pass and the lint that fixes nothing after it, given the report of that lint. The pass itself reports nothing:
- * the report of a pass that fixed leaves out what it fixed and cannot show what its fixes made possible.
+ * A fix pass that fixed every problem it met, and the lint that fixes nothing after it, given the report of that lint.
+ * The pass itself reports nothing: Oxlint leaves out of the report of a fixing pass what the pass fixed, and does not
+ * show there what the fixes made possible.
  */
 const passLeaving = (report: string): readonly string[] => {
   return [CLEAN_REPORT, report];
 };
 
 /**
- * The reports of the lint before the passes and of every pass where two fixes keep undoing each other, so that no pass
- * leaves the report of the lint before it.
+ * The reports of the lint before the passes and of every pass where two fixes keep undoing each other, so that every
+ * pass fixes something.
  */
 const ALTERNATING_REPORTS = [REPORT_OF_THREE, ...pipe([REPORT_OF_ONE, REPORT_OF_THREE], Array.replicate(MOST_PASSES), Array.flatten, Array.take(MOST_PASSES), Array.flatMap(passLeaving))];
 
 describe('runPackageLint that fixes', () => {
-  it.effect('lints before the first fix pass, after every pass and once more to relay its report, never fixing', () => {
+  it.effect('lints before the first fix pass, after one that fixed something and once more to relay its report, never fixing', () => {
     return Effect.gen(function* () {
-      const { commands, outcome } = yield* lintEndingWith(0, ['--fix', 'src/a.ts'], CLEAN_REPORT);
+      const { commands } = yield* lintPrinting(0, ['--fix', 'src/a.ts'], {
+        outputs: [REPORT_OF_ONE, ...passLeaving(CLEAN_REPORT), ''],
+        terminal: false,
+      });
 
-      assert.strictEqual(outcome._tag, 'Success');
       assert.deepStrictEqual(Array.map(commands, commandLine), [
         ['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '-f', 'json', 'src/a.ts'],
         ['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '-f', 'json', '--fix', 'src/a.ts'],
@@ -91,10 +93,19 @@ describe('runPackageLint that fixes', () => {
     });
   });
 
+  it.effect('makes no fix pass where the lint before it finds nothing to fix', () => {
+    return Effect.gen(function* () {
+      const { commands, outcome } = yield* lintEndingWith(0, ['--fix', 'src/a.ts'], CLEAN_REPORT);
+
+      assert.strictEqual(outcome._tag, 'Success');
+      assert.strictEqual(commands.length, 2);
+    });
+  });
+
   it.effect('says how many problems the fixes removed and how many remain, counted in the report it relays', () => {
     return Effect.gen(function* () {
       const { lines } = yield* lintPrinting(1, ['--fix', 'src/a.ts'], {
-        outputs: [REPORT_OF_THREE, ...passLeaving(REPORT_OF_ONE), ...passLeaving(REPORT_OF_ONE), RELAYED_REPORT_OF_TWO],
+        outputs: [REPORT_OF_THREE, ...passLeaving(REPORT_OF_ONE), REPORT_OF_ONE, RELAYED_REPORT_OF_TWO],
         terminal: false,
       });
 
@@ -105,7 +116,7 @@ describe('runPackageLint that fixes', () => {
   it.effect('prints no count for a report it cannot count', () => {
     return Effect.gen(function* () {
       const { lines } = yield* lintPrinting(1, ['--fix', 'src/a.ts'], {
-        outputs: [REPORT_OF_THREE, ...passLeaving(REPORT_OF_THREE), 'Failed to load configuration file'],
+        outputs: [REPORT_OF_THREE, REPORT_OF_THREE, 'Failed to load configuration file'],
         terminal: false,
       });
 
@@ -113,29 +124,32 @@ describe('runPackageLint that fixes', () => {
     });
   });
 
-  it.effect('repeats the fix until a pass changes nothing, though every pass reports that nothing is left', () => {
+  it.effect('repeats the fix until a pass fixes nothing, and lints no more after that one', () => {
     return Effect.gen(function* () {
-      const { commands, lines } = yield* lintPrinting(0, ['--fix', '--fix-suggestions', 'src/a.ts'], {
-        outputs: [reportOf(problemAt(1)), ...passLeaving(reportOf(problemAt(2))), ...passLeaving(reportOf(problemAt(3))), ...passLeaving(CLEAN_REPORT), ...passLeaving(CLEAN_REPORT), ''],
+      const { commands } = yield* lintPrinting(1, ['--fix', '--fix-suggestions', 'src/a.ts'], {
+        outputs: [REPORT_OF_THREE, ...passLeaving(reportOf(problemAt(2), problemAt(3))), ...passLeaving(REPORT_OF_ONE), REPORT_OF_ONE, RELAYED_REPORT_OF_ONE],
         terminal: false,
       });
 
       const lint = ['-f', 'json', 'src/a.ts'];
       const fix = ['-f', 'json', '--fix', '--fix-suggestions', 'src/a.ts'];
 
-      assert.deepStrictEqual(Array.map(Array.map(commands, commandLine), Array.drop(5)), [lint, fix, lint, fix, lint, fix, lint, fix, lint, ['src/a.ts']]);
-      assert.include(lines, 'Lint fixed 1 problem(s); 0 remain.');
+      assert.deepStrictEqual(Array.map(Array.map(commands, commandLine), Array.drop(5)), [lint, fix, lint, fix, lint, fix, ['src/a.ts']]);
     });
   });
 
-  it.effect('tells a problem that a pass left at its place from the one it uncovered there, by how much of the line each spans', () => {
+  it.effect('goes on where a pass uncovered a problem that reads like the one it fixed, at the same place and as long', () => {
     return Effect.gen(function* () {
-      const { commands } = yield* lintPrinting(1, ['--fix', 'src/a.ts'], {
-        outputs: [reportOf(problemAt(1, 9)), ...passLeaving(reportOf(problemAt(1, 7))), ...passLeaving(CLEAN_REPORT), ...passLeaving(CLEAN_REPORT), ''],
+      const { commands, lines } = yield* lintPrinting(0, ['--fix', 'src/a.ts'], {
+        outputs: [REPORT_OF_ONE, ...passLeaving(REPORT_OF_ONE), ...passLeaving(REPORT_OF_ONE), ...passLeaving(CLEAN_REPORT), ''],
         terminal: false,
       });
 
+      const errorLines = yield* TestConsole.errorLines;
+
       assert.strictEqual(commands.length, 8);
+      assert.include(lines, 'Lint fixed 1 problem(s); 0 remain.');
+      assert.deepStrictEqual(errorLines, []);
     });
   });
 
