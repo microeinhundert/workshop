@@ -710,7 +710,7 @@ void FEffectsSpec::Define()
 		});
 
 		It(TEXT("light the haze with four samples a cell while its history is dropped, and give the count back on every way out"), [this]() {
-			IConsoleVariable* const Samples = IConsoleManager::Get().FindConsoleVariable(TEXT("r.MegaLights.Volume.NumSamplesPerVoxel"));
+			const IConsoleVariable* const Samples = IConsoleManager::Get().FindConsoleVariable(TEXT("r.MegaLights.Volume.NumSamplesPerVoxel"));
 			IConsoleVariable* const Follows = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Effects.FogFollows"));
 			UActorComponent* const Part = Stage->FindComponentByClass<UPerihelionEffectsPart>();
 
@@ -720,7 +720,7 @@ void FEffectsSpec::Define()
 			}
 
 			TestEqual(TEXT("the engine's own count, which no earlier world has left raised"), Samples->GetInt(), 2);
-			TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter);
+			const TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter);
 			double Since = 0.02;
 			ShowPastTheStart(Since);
 
@@ -760,7 +760,7 @@ void FEffectsSpec::Define()
 				return;
 			}
 
-			TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter);
+			const TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter);
 			double Since = 0.02;
 			ShowPastTheStart(Since);
 			ShowRisingFlame(Since);
@@ -793,7 +793,7 @@ void FEffectsSpec::Define()
 				return;
 			}
 
-			TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter);
+			const TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter);
 			const FShowFrame Lit = FrameWith(FEffectDevicesState());
 			FShowFrame Dark = Lit;
 

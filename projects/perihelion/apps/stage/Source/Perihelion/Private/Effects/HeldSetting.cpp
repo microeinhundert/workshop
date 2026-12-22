@@ -74,7 +74,7 @@ IConsoleVariable* FHeldSetting::Variable() const
 bool FHeldSetting::IsChosenForRun() const
 {
 	const IConsoleVariable* const Held = Variable();
-	const bool bIsConsole = Held && PriorityOf(*Held) == static_cast<uint32>(ECVF_SetByConsole);
+	const bool bIsConsole = Held != nullptr && PriorityOf(*Held) == static_cast<uint32>(ECVF_SetByConsole);
 
 	return bIsConsole || FCString::Stristr(FCommandLine::Get(), Name) != nullptr;
 }
