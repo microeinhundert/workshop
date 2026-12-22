@@ -14,10 +14,11 @@ export interface LineRange {
 const FILE_START = 'diff --git ';
 
 /**
- * The head of a file in a difference: the path it has now, behind the prefix the difference is asked for with. A path
- * git quotes, for a quote or a control character in it, matches none, and the file's changes are nobody's.
+ * The head of a file in a difference: the path it has now, behind the prefix the difference is asked for with. A name
+ * git quotes, for a quote, a backslash or a control character in it, is taken as git writes it, prefix and quotes
+ * included, so it is never the path of a file.
  */
-const FILE_HEAD = /^\+\+\+ b\/([^\t]*)/u;
+const FILE_HEAD = /^\+\+\+ (?:b\/|(?="))([^\t]*)/u;
 
 /**
  * The head of a change: how many lines it takes away, where the lines it leaves start, and how many they are; a count
@@ -147,7 +148,8 @@ const readLine = (reading: Reading, line: string): readonly [Reading, Option.Opt
 
 /**
  * The lines each file of a difference has gained or changed, by the file's path: a difference without context
- * (`git diff --unified=0`) whose new side is prefixed `b/`.
+ * (`git diff --unified=0`) whose new side is prefixed `b/`. A file whose name git quotes stands under the quoted name,
+ * which starts with a quote.
  */
 export const changedLinesIn = (diff: string): HashMap.HashMap<string, readonly LineRange[]> => {
   const start: Reading = {

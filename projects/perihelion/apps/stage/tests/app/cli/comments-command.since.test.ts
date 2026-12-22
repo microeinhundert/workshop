@@ -132,4 +132,25 @@ layer(NodeServices.layer, {
       assert.include(unknown.message, NEXT_STEP);
     });
   });
+
+  it.effect('fails where the name of a changed file is one git quotes, whose lines it cannot tell', () => {
+    return Effect.gen(function* () {
+      const root = yield* stageRepository({
+        'Shaders/Beats.ush': DOCUMENTED,
+        'Source/A"B.h': CARELESS,
+        'Source/Bars.h': CARELESS,
+      });
+
+      yield* writeFiles(root, {
+        'Source/A"B.h': CHANGED,
+        'Source/Bars.h': CHANGED,
+      });
+
+      const answer = yield* runComments(root, ['--since', 'HEAD']);
+      const refused = yield* Effect.flip(Effect.fromResult(answer));
+
+      assert.instanceOf(refused, CommentGitUnanswered);
+      assert.strictEqual(refused.message, 'comments: git quotes the name of a changed file, `+++ "b/Source/A\\"B.h"`, so which of its lines have changed cannot be told. Give it a name without quotes, backslashes and control characters.');
+    });
+  });
 });

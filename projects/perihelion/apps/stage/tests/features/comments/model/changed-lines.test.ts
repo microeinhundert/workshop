@@ -90,7 +90,7 @@ describe('Changed lines', () => {
     );
   });
 
-  it('gives the lines of a file whose name git quotes to no other file', () => {
+  it('gives the lines of a file whose name git quotes to that name as git quotes it, and to no other file', () => {
     const diff = unindent`
       diff --git a/Source/Bars.h b/Source/Bars.h
       --- a/Source/Bars.h
@@ -107,15 +107,26 @@ describe('Changed lines', () => {
 
     assert.deepStrictEqual(
       changedLinesIn(diff),
-      HashMap.make([
-        'Source/Bars.h',
+      HashMap.make(
         [
-          {
-            first: 3,
-            last: 3,
-          },
+          'Source/Bars.h',
+          [
+            {
+              first: 3,
+              last: 3,
+            },
+          ],
         ],
-      ]),
+        [
+          '"b/Source/A\\"B.h"',
+          [
+            {
+              first: 10,
+              last: 10,
+            },
+          ],
+        ],
+      ),
     );
   });
 });

@@ -83,11 +83,11 @@ layer(NodeServices.layer, {
       const path = yield* Path.Path;
 
       const root = yield* stageRepository({
-        '.gitignore': '/Intermediate/\nLocal.h\n',
+        '.gitignore': '/Intermediate/\nLocal.h\nLocal*Quoted.h\n',
         'Source/Bars.h': CARELESS,
       });
 
-      const written = ['Intermediate/Build/Bars.h', 'Source/Bars.generated.h', 'Source/Bars.gen.cpp', 'Source/Local.h', 'tests/Bars.h'];
+      const written = ['Intermediate/Build/Bars.h', 'Source/Bars.generated.h', 'Source/Bars.gen.cpp', 'Source/Local.h', 'Source/Local"Quoted.h', 'tests/Bars.h'];
 
       yield* Effect.forEach(
         written,
@@ -119,7 +119,7 @@ layer(NodeServices.layer, {
 
       assertSuccess(named, undefined);
       assert.deepStrictEqual(printed, ['fixed Source/Bars.h', `Source/Bars.h:6 ${UNDOCUMENTED}`, 'comments: none of the files is C++, C# or HLSL of Source/ or Shaders/']);
-      assert.deepStrictEqual(texts, [CARELESS, CARELESS, CARELESS, CARELESS, CARELESS]);
+      assert.deepStrictEqual(texts, [CARELESS, CARELESS, CARELESS, CARELESS, CARELESS, CARELESS]);
     });
   });
 

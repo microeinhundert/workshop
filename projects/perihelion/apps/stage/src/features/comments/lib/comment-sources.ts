@@ -1,7 +1,7 @@
-import { gitFind } from '@microeinhundert/git';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
+import { gitStdout } from '@microeinhundert/git';
+import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
-import { askGit, GIT_DEADLINE, NEEDS_CHECKOUT, repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
+import { askGit, GIT_DEADLINE, repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
 import { CommentSourcesMissing, CommentSourcesOutside } from '#src/features/comments/model/comment-failures.ts';
 import { languageOf } from '#src/features/comments/model/source-language.ts';
 
@@ -165,21 +165,17 @@ const sourcesAt = Effect.fnUntraced(function* (place: string) {
 });
 
 /**
- * The files git does not ignore among some, which are none of the project's sources where it does.
+ * The files git does not ignore among some, which are none of the project's sources where it does. It is asked for a
+ * list that it ends each name of with a NUL, since it would quote a name such as one with a quote in it otherwise.
  */
 const withoutIgnored = Effect.fnUntraced(function* (root: string, files: readonly string[]) {
   if (Array.isReadonlyArrayEmpty(files)) {
     return files;
   }
 
-  const listed = yield* gitFind(root, ['-c', 'core.quotePath=false', 'check-ignore', '--', ...files], GIT_DEADLINE).pipe(askGit(NEEDS_CHECKOUT));
+  const ignored = yield* gitStdout(root, ['--literal-pathspecs', 'ls-files', '--others', '--ignored', '--exclude-standard', '-z', '--', ...files], GIT_DEADLINE).pipe(askGit());
 
-  return Option.match(listed, {
-    onNone: Function.constant(files),
-    onSome: (ignored) => {
-      return Array.difference(files, String.split(ignored, '\n'));
-    },
-  });
+  return Array.difference(files, String.split(ignored, '\0'));
 });
 
 /**
