@@ -16,7 +16,9 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** Creates the material asset with its settings, ready for its expressions. */
+		/**
+		 * Creates the material asset with its settings, ready for its expressions.
+		 */
 		UMaterial& NewMaterial(FGeneratorContext& Context, const FString& PackageName, const FMaterialSettings& Settings)
 		{
 			UMaterial& Material = Context.NewAsset<UMaterial>(PackageName);
@@ -27,7 +29,8 @@ namespace Perihelion
 			Material.TwoSided = Settings.bIsTwoSided;
 			Material.bTangentSpaceNormal = Settings.bHasTangentSpaceNormal;
 
-			// The usages are set as flags before the one compile: the editor's way of setting one compiles the material again under a key drawn at random.
+			// The usages are set as flags before the one compile: the editor's way of setting one compiles the material
+			// again under a key drawn at random.
 			for (const EMaterialUsage Usage : Settings.Usages)
 			{
 				Material.SetUsageByFlag(Usage, true);
@@ -37,9 +40,11 @@ namespace Perihelion
 		}
 
 		/**
-		 * Gives every expression a stable identity and the material's state one its graph gives. The engine draws both at random, and finds a material's translation and shaders in the cache by
-		 * its state: from the path and the graph (the material, its outputs' wiring and every expression), it keeps two runs' bytes the same, lets the second find its shaders in the cache, and
-		 * changes with the graph, so an edited graph never draws with what an earlier one compiled to.
+		 * Gives every expression a stable identity and the material's state one its graph gives. The engine draws both
+		 * at random, and finds a material's translation and shaders in the cache by its state: from the path and the
+		 * graph (the material, its outputs' wiring and every expression), it keeps two runs' bytes the same, lets the
+		 * second find its shaders in the cache, and changes with the graph, so an edited graph never draws with what an
+		 * earlier one compiled to.
 		 */
 		void Finish(UMaterial& Material, const FString& PackageName)
 		{
@@ -69,7 +74,10 @@ namespace Perihelion
 			Material.StateId = FGeneratorContext::ContentGuid(FString::Printf(TEXT("%s/StateId"), *PackageName), Graph);
 		}
 
-		/** The identity of a parent's state that an instance's own derives from: a material's state, an instance's parameter state. */
+		/**
+		 * The identity of a parent's state that an instance's own derives from: a material's state, an instance's
+		 * parameter state.
+		 */
 		FGuid ParentState(const UMaterialInterface& Parent)
 		{
 			const UMaterialInstanceConstant* const Instance = Cast<UMaterialInstanceConstant>(&Parent);
@@ -77,7 +85,9 @@ namespace Perihelion
 			return Instance ? Instance->ParameterStateId : Parent.GetMaterial()->StateId;
 		}
 
-		/** The kinds of parameter an instance sets, with the names its spec sets of each. */
+		/**
+		 * The kinds of parameter an instance sets, with the names its spec sets of each.
+		 */
 		struct FParameterKind
 		{
 			EMaterialParameterType Type;
@@ -85,7 +95,9 @@ namespace Perihelion
 			TArray<FName> Names;
 		};
 
-		/** The first parameter the spec sets that the parent does not have, by kind and name. */
+		/**
+		 * The first parameter the spec sets that the parent does not have, by kind and name.
+		 */
 		TOptional<FString> MissingParameter(const UMaterialInterface& Parent, const FMaterialInstanceSpec& Spec)
 		{
 			FParameterKind Kinds[] = {
@@ -119,7 +131,10 @@ namespace Perihelion
 			return {};
 		}
 
-		/** The shaders of one material or static permutation for `ShaderPlatform`, compiling through the statistics resource, which needs no renderer and keeps its shader map off the render thread. */
+		/**
+		 * The shaders of one material or static permutation for `ShaderPlatform`, compiling through the statistics
+		 * resource, which needs no renderer and keeps its shader map off the render thread.
+		 */
 		struct FPlatformCompile
 		{
 			UMaterialInterface* Material;
@@ -127,8 +142,9 @@ namespace Perihelion
 		};
 
 		/**
-		 * Releases a statistics resource on the render thread, always: a compile started asynchronously leaves its shader map's id on the render thread's side of the resource, which only the
-		 * render thread clears before the resource may be deleted.
+		 * Releases a statistics resource on the render thread, always: a compile started asynchronously leaves its
+		 * shader map's id on the render thread's side of the resource, which only the render thread clears before the
+		 * resource may be deleted.
 		 */
 		void Release(FMaterialResourceStats& Resource)
 		{
@@ -138,7 +154,10 @@ namespace Perihelion
 			FMaterial::DeleteMaterialsOnRenderThread(Released);
 		}
 
-		/** Whether a material has shaders of its own: a material, or an instance whose switches or overrides make its own permutation. */
+		/**
+		 * Whether a material has shaders of its own: a material, or an instance whose switches or overrides make its
+		 * own permutation.
+		 */
 		bool HasOwnShaders(const UMaterialInterface& Material)
 		{
 			const UMaterialInstance* const Instance = Cast<UMaterialInstance>(&Material);
@@ -228,10 +247,12 @@ namespace Perihelion
 				Instance.BasePropertyOverrides.ShadingModel = *Spec.ShadingModel;
 			}
 
-			// Updates the static permutation the switches and overrides ask for, without compiling it: `Compile` does, for the stage's platform.
+			// Updates the static permutation the switches and overrides ask for, without compiling it: `Compile` does,
+			// for the stage's platform.
 			Instance.PostEditChange();
 
-			// The edit drew the instance's parameter state at random; the engine keys what is built from the instance by it and its parents' states, so it follows the parent and the parameters.
+			// The edit drew the instance's parameter state at random; the engine keys what is built from the instance
+			// by it and its parents' states, so it follows the parent and the parameters.
 			Instance.ParameterStateId = FGeneratorContext::ContentGuid(FString::Printf(TEXT("%s/ParameterStateId/%s"), *Instance.GetPathName(), *ParentState(*ParentMaterial).ToString()), {&Instance, Instance.GetEditorOnlyData()});
 
 			return MakeValue(&Instance);

@@ -25,7 +25,8 @@ namespace Perihelion::MeshAssetWriter
 
 	FMeshSlot MaterialSlot(const FString& Material)
 	{
-		// The LED wall lays its 0.5 m tiles in metres from each face's corner, so every wall starts and ends on a whole tile.
+		// The LED wall lays its 0.5 m tiles in metres from each face's corner, so every wall starts and ends on a whole
+		// tile.
 		const ETextureLayout OnFace = Material == StageAssets::LedMaterial ? ETextureLayout::FaceMetres : ETextureLayout::Face;
 
 		return {.Slot = FName(Material), .Material = Material, .Layout = StageAssets::IsLaidOutOnFace(Material) ? OnFace : ETextureLayout::Metres};
@@ -108,7 +109,8 @@ namespace Perihelion::MeshAssetWriter
 		Mesh.SetNegativeBoundsExtension(FVector(Settings.MaxWorldPositionOffset));
 		Mesh.SetLightingGuid(FGeneratorContext::StableGuid(PackageName));
 
-		// Every mesh arrives with its normals, and nothing is baked, so the build neither recomputes normals nor lays out light map UVs.
+		// Every mesh arrives with its normals, and nothing is baked, so the build neither recomputes normals nor lays
+		// out light map UVs.
 		Mesh.SetNumSourceModels(1);
 		FMeshBuildSettings& BuildSettings = Mesh.GetSourceModel(0).BuildSettings;
 		BuildSettings.bGenerateLightmapUVs = false;

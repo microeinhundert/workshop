@@ -8,19 +8,30 @@
 
 namespace Perihelion
 {
-	/** One mesh of a catalogue the Generator writes: its name, the material each of its material ids is drawn with, how it is built and the model it is made from. */
+	/**
+	 * One mesh of a catalogue the Generator writes: its name, the material each of its material ids is drawn with, how
+	 * it is built and the model it is made from.
+	 */
 	struct FPlanMesh
 	{
-		/** Its name, as `StageAssets` names it. */
+		/**
+		 * Its name, as `StageAssets` names it.
+		 */
 		FString Name;
 
-		/** Its slots, indexed by the model's material ids. */
+		/**
+		 * Its slots, indexed by the model's material ids.
+		 */
 		TArray<FMeshSlot> Slots;
 
-		/** How it is built: `MeshAssetWriter::Solid`, `Thin` or `NotNanite`. */
+		/**
+		 * How it is built: `MeshAssetWriter::Solid`, `Thin` or `NotNanite`.
+		 */
 		FMeshAssetSettings Settings;
 
-		/** Models it. */
+		/**
+		 * Models it.
+		 */
 		TFunction<FPlanModel()> Model;
 	};
 }

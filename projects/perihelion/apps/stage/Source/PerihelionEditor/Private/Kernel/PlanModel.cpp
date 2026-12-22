@@ -19,16 +19,27 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** The model's unit: the plan's metres are modelled as centimetres, the unit Geometry Script's tolerances are made for. */
+		/**
+		 * The model's unit: the plan's metres are modelled as centimetres, the unit Geometry Script's tolerances are
+		 * made for.
+		 */
 		constexpr double Unit = StageSpace::CentimetresPerMetre;
 
-		/** The angle beyond which a modelled edge is hard: its faces keep normals of their own, and a turned piece keeps it. */
+		/**
+		 * The angle beyond which a modelled edge is hard: its faces keep normals of their own, and a turned piece keeps
+		 * it.
+		 */
 		constexpr float HardEdgeDegrees = 40.0f;
 
-		/** The fewest faces a rounded edge turns through: a quarter turn in three keeps each step (30°) below the hard edge angle, so the round shades smooth. */
+		/**
+		 * The fewest faces a rounded edge turns through: a quarter turn in three keeps each step (30°) below the hard
+		 * edge angle, so the round shades smooth.
+		 */
 		constexpr int32 LeastRoundFaces = 3;
 
-		/** The deepest a curve's span is halved while it is sampled: a span is never cut into more than 2^12 chords. */
+		/**
+		 * The deepest a curve's span is halved while it is sampled: a span is never cut into more than 2^12 chords.
+		 */
 		constexpr int32 MostHalvings = 12;
 
 		FGeometryScriptPrimitiveOptions PrimitiveOptions(const int32 Material, const EGeometryScriptPrimitivePolygroupMode Polygroups = EGeometryScriptPrimitivePolygroupMode::PerFace)
@@ -40,21 +51,26 @@ namespace Perihelion
 			return Options;
 		}
 
-		/** A placement in the model's unit, its z axis along a direction. */
+		/**
+		 * A placement in the model's unit, its z axis along a direction.
+		 */
 		FTransform AlongAxis(const FVector& Origin, const FVector& Axis)
 		{
 			return FTransform(FQuat::FindBetweenNormals(FVector::ZAxisVector, Axis.GetSafeNormal()), Origin * Unit);
 		}
 
-		/** A placement given in metres, carried into the model's unit. */
+		/**
+		 * A placement given in metres, carried into the model's unit.
+		 */
 		FTransform InUnit(const FTransform& Placement)
 		{
 			return FTransform(Placement.GetRotation(), Placement.GetTranslation() * Unit, Placement.GetScale3D());
 		}
 
 		/**
-		 * The size in metres of the face a triangle lies on, across (u) and down (v), read from how far the model moves along each axis of the piece layout, which runs from 0 to 1 over the face:
-		 * the lengths of the two columns of the map from the layout to the model's centimetres.
+		 * The size in metres of the face a triangle lies on, across (u) and down (v), read from how far the model moves
+		 * along each axis of the piece layout, which runs from 0 to 1 over the face: the lengths of the two columns of
+		 * the map from the layout to the model's centimetres.
 		 */
 		FVector2f FaceSize(const UE::Geometry::FDynamicMesh3& Mesh, const UE::Geometry::FDynamicMeshUVOverlay& PieceLayout, const int32 Triangle)
 		{
@@ -80,7 +96,9 @@ namespace Perihelion
 			return FVector2f(static_cast<float>(PerU.Size() / Unit), static_cast<float>(PerV.Size() / Unit));
 		}
 
-		/** Gives every triangle of a mesh a material id: the revolve keeps none of its options'. */
+		/**
+		 * Gives every triangle of a mesh a material id: the revolve keeps none of its options'.
+		 */
 		void SetMaterialId(UE::Geometry::FDynamicMesh3& Mesh, const int32 Material)
 		{
 			if (!Mesh.Attributes()->HasMaterialID())
@@ -94,7 +112,9 @@ namespace Perihelion
 			}
 		}
 
-		/** How far a point lies from the segment between two others. */
+		/**
+		 * How far a point lies from the segment between two others.
+		 */
 		template <typename TVector> double DistanceToSegment(const TVector& Point, const TVector& From, const TVector& To)
 		{
 			const TVector Span = To - From;
@@ -105,8 +125,9 @@ namespace Perihelion
 		}
 
 		/**
-		 * A smooth curve through control points, the engine's automatic (Catmull-Rom) curve: each span halved until every chord keeps within a tolerance of the curve (checked at its middle and
-		 * quarters, so an S-bend is not mistaken for straight) and no longer than a step, every control point kept.
+		 * A smooth curve through control points, the engine's automatic (Catmull-Rom) curve: each span halved until
+		 * every chord keeps within a tolerance of the curve (checked at its middle and quarters, so an S-bend is not
+		 * mistaken for straight) and no longer than a step, every control point kept.
 		 */
 		template <typename TCurve, typename TPoint, typename TVector> TArray<TVector> SmoothThrough(const TConstArrayView<TVector> Points, const double Tolerance, const double Step)
 		{
@@ -158,7 +179,10 @@ namespace Perihelion
 			return Smooth;
 		}
 
-		/** A cylinder's profile (centimetres) of a radius and a length up from 0, cut every step along it, its rims rounded with a radius in faces. */
+		/**
+		 * A cylinder's profile (centimetres) of a radius and a length up from 0, cut every step along it, its rims
+		 * rounded with a radius in faces.
+		 */
 		TArray<FVector2D> RoundedCylinder(const double Radius, const double Length, const double EdgeRadius, const int32 RimFaces, const double Step)
 		{
 			const double Round = FMath::Min(EdgeRadius, 0.45 * FMath::Min(Length, Radius));
@@ -214,7 +238,8 @@ namespace Perihelion
 
 	int32 FPlanModel::FacesFor(const double Radius, const double Angle) const
 	{
-		// A chord across an arc of a radius strays from it by r (1 - cos(θ / 2)), so the widest arc a face may span is 2 acos(1 - tolerance / r).
+		// A chord across an arc of a radius strays from it by r (1 - cos(θ / 2)), so the widest arc a face may span is
+		// 2 acos(1 - tolerance / r).
 		const double Widest = 2.0 * FMath::Acos(FMath::Max(1.0 - Detail.Tolerance / FMath::Max(Radius, Detail.Tolerance), -1.0));
 
 		return FMath::Max(1, FMath::CeilToInt32(Angle / Widest));
@@ -263,8 +288,8 @@ namespace Perihelion
 
 			UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendBox(Box, PrimitiveOptions(Material), FTransform::Identity, Dimensions.X, Dimensions.Y, Dimensions.Z, 0, 0, 0, EGeometryScriptPrimitiveOriginMode::Center, Target->Debug());
 
-			// The box's faces are its polygroups, so the bevel rounds every edge; it infers the new faces' material id from their neighbours and falls back to the one it is given where three
-			// faces meet.
+			// The box's faces are its polygroups, so the bevel rounds every edge; it infers the new faces' material id
+			// from their neighbours and falls back to the one it is given where three faces meet.
 			FGeometryScriptMeshBevelOptions Bevel;
 			Bevel.BevelDistance = Radius * Unit;
 			Bevel.Subdivisions = RoundFaces(Radius) - 1;
@@ -373,7 +398,8 @@ namespace Perihelion
 		const UE::Geometry::FDynamicMeshUVOverlay* const PieceLayout = World.Attributes()->GetUVLayer(SurfaceLayout::PieceLayer);
 		TMap<int32, int32> Laid;
 
-		// A material laid out on faces reads the piece layout in the first layer, where every material reads; one laid out in metres on its faces reads it scaled by the face's size.
+		// A material laid out on faces reads the piece layout in the first layer, where every material reads; one laid
+		// out in metres on its faces reads it scaled by the face's size.
 		for (const int32 Triangle : World.TriangleIndicesItr())
 		{
 			const int32 MaterialId = MaterialIds->GetValue(Triangle);
@@ -402,7 +428,8 @@ namespace Perihelion
 			return FVector3f(StageSpace::Direction(FVector(Normal)));
 		});
 
-		// The carry into Unreal's axes mirrors the space, which turns every triangle inside out; the normals were carried already.
+		// The carry into Unreal's axes mirrors the space, which turns every triangle inside out; the normals were
+		// carried already.
 		World.ReverseOrientation(false);
 
 		return World;
