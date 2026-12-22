@@ -318,6 +318,9 @@ const unquotingPages = Effect.fn('unquotingPages')(function* (message: Repositor
 
       return !pipe(pageText, String.includes(message.text));
     }),
+    {
+      concurrency: 1,
+    },
   );
 });
 

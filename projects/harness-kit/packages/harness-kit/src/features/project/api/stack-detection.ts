@@ -58,7 +58,9 @@ const subfolders = Effect.fnUntraced(function* (folder: string) {
     });
   });
 
-  return yield* Effect.filter(candidates, isDirectory);
+  return yield* Effect.filter(candidates, isDirectory, {
+    concurrency: 1,
+  });
 });
 
 /**

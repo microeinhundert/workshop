@@ -59,13 +59,10 @@ const readInventory = Effect.fn('readInventory')(function* (directory: string) {
 });
 
 /**
- * The titles each test file the matrix maps to declares; a file that does not exist is left out.
+ * The test files the matrix maps its rows to, each once.
  */
-const readDeclaredTests = Effect.fn('readDeclaredTests')(function* (packageRoot: string, matrix: CoverageMatrix) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const files = Array.dedupe(
+const mappedTestFiles = (matrix: CoverageMatrix) => {
+  return Array.dedupe(
     Array.flatMap(matrixRows(matrix), (row) => {
       if (!isTestsCoverage(row.coverage)) {
         return [];
@@ -74,10 +71,24 @@ const readDeclaredTests = Effect.fn('readDeclaredTests')(function* (packageRoot:
       return Array.map(row.coverage.tests, testFileOf);
     }),
   );
+};
 
-  const existing = yield* Effect.filter(files, (file) => {
-    return fileSystem.exists(path.join(packageRoot, file));
-  });
+/**
+ * The titles each test file the matrix maps to declares; a file that does not exist is left out.
+ */
+const readDeclaredTests = Effect.fn('readDeclaredTests')(function* (packageRoot: string, matrix: CoverageMatrix) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const existing = yield* Effect.filter(
+    mappedTestFiles(matrix),
+    (file) => {
+      return fileSystem.exists(path.join(packageRoot, file));
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
   const declared = yield* Effect.forEach(
     existing,

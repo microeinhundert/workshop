@@ -478,7 +478,7 @@ Lint-clean forms for new Effect code (each form was linted once as a real file; 
 
   `Match.discriminator('type')` needs a union of object types, one member per tag; a single interface with a literal-union field is a type error. A result that is a constant is `Function.constant(x)`, not `() => x` (`house/prefer-function-constant`).
 
-- **`Effect.filter` and `Effect.forEach`** each take an explicit `concurrency`. `effecttsgo/missing-concurrency-option` checks only `Effect.forEach` and `Effect.all`; for `Effect.filter` no rule checks it yet, so give it by hand:
+- **`Effect.filter` and `Effect.forEach`** each take an explicit `concurrency`. `effecttsgo/missing-concurrency-option` checks `Effect.forEach` and `Effect.all`, and `house/require-iteration-concurrency` checks `Effect.filter`, `filterMapEffect`, `partition` and `validate` (its fix writes the default out, one at a time):
 
   ```ts
   Effect.gen(function* () {

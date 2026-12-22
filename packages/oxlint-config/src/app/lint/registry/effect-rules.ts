@@ -10,6 +10,7 @@ import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessExtendEnv } from '../require-child-process-extend-env.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
 import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
+import { requireIterationConcurrency } from '../require-iteration-concurrency.ts';
 import { requireProcessGraceConstant } from '../require-process-grace-constant.ts';
 import { requirePubsubShutdown } from '../require-pubsub-shutdown.ts';
 import { requireServiceOf } from '../require-service-of.ts';
@@ -66,6 +67,10 @@ export const effectRules: RuleTable = {
   'require-child-process-stdin': {
     level: 'error',
     rule: requireChildProcessStdin,
+  },
+  'require-iteration-concurrency': {
+    level: 'error',
+    rule: requireIterationConcurrency,
   },
   'require-process-grace-constant': {
     level: 'off',

@@ -10,9 +10,15 @@ export const siteHashes = Effect.fn('siteHashes')(function* (sources: readonly s
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const present = yield* Effect.filter(sources, (source) => {
-    return fileSystem.exists(source);
-  });
+  const present = yield* Effect.filter(
+    sources,
+    (source) => {
+      return fileSystem.exists(source);
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
   const inputs = Array.map(present, (source) => {
     return {
