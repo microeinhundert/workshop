@@ -1,6 +1,6 @@
 import { Array, Function, HashMap, Match, Number, Option, pipe, String, Tuple } from 'effect';
 
-import { type SourceText, tokenAt } from '#src/features/comments/model/source-text.ts';
+import { type CodeToken, type SourceText, tokenAt } from '#src/features/comments/model/source-text.ts';
 
 /**
  * A part of a declaration before its body or value: a name (a keyword, a type, the declared name, an operator's name),
@@ -208,6 +208,58 @@ const colonPart = (source: SourceText, index: number, hasParameters: boolean): H
 };
 
 /**
+ * The marks that make what stands after them in brackets a pointer or a reference.
+ */
+const POINTER_MARKS = ['*', '&', '&&'];
+
+/**
+ * The tokens between two indexes.
+ */
+const tokensBetween = (source: SourceText, from: number, to: number): readonly CodeToken[] => {
+  return Array.unfold(from, (index) => {
+    return Option.liftPredicate(Tuple.make(tokenAt(source, index), index + 1), () => {
+      return index < to;
+    });
+  });
+};
+
+/**
+ * The name inside the brackets of a pointer to a function, `(*OnBeat)(…)`, or to a method, `(FDesk::*Reader)(…)`, as
+ * the part the brackets make; none for any other group.
+ */
+const pointerPart = (source: SourceText, index: number): Option.Option<HeadPart> => {
+  const next = afterGroup(source, index);
+
+  if (tokenAt(source, index).text !== '(' || tokenAt(source, next).text !== '(') {
+    return Option.none();
+  }
+
+  const [owner, pointer] = Array.span(tokensBetween(source, index + 1, next - 1), ({ kind, text }) => {
+    return kind === 'word' || text === '::';
+  });
+
+  return pipe(
+    Array.head(pointer),
+    Option.filter(({ text }) => {
+      return Array.contains(POINTER_MARKS, text);
+    }),
+    Option.flatMap(() => {
+      return Array.findFirst(pointer, ({ kind, text }) => {
+        return kind === 'word' && text !== 'const';
+      });
+    }),
+    Option.map(({ text }) => {
+      return {
+        index: index + 1 + Array.length(owner),
+        kind: 'name',
+        next,
+        text,
+      };
+    }),
+  );
+};
+
+/**
  * The part of a head that starts at an index.
  */
 const partAt = (source: SourceText, index: number, hasParameters: boolean): HeadPart => {
@@ -216,7 +268,9 @@ const partAt = (source: SourceText, index: number, hasParameters: boolean): Head
       return operatorPart(source, index);
     }),
     Match.whenOr('(', '[', () => {
-      return groupPart(source, index, afterGroup(source, index));
+      return Option.getOrElse(pointerPart(source, index), () => {
+        return groupPart(source, index, afterGroup(source, index));
+      });
     }),
     Match.when('<', () => {
       return Option.match(afterAngle(source, index), {

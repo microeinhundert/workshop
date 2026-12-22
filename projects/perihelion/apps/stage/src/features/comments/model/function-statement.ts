@@ -1,11 +1,11 @@
-import { Array, Option, pipe } from 'effect';
+import { Array, Function, Option, pipe } from 'effect';
 
 import { afterGroup, afterStatement, parametersOf } from '#src/features/comments/model/declaration-head.ts';
 import { type DeclaredName, namesOf } from '#src/features/comments/model/declaration-parts.ts';
 import type { Found, Reading, Statement, Walk } from '#src/features/comments/model/declaration.ts';
 import { piecesOf } from '#src/features/comments/model/list-pieces.ts';
 import { localsBetween, variableFound } from '#src/features/comments/model/local-declarations.ts';
-import type { SourceText } from '#src/features/comments/model/source-text.ts';
+import { type SourceText, tokenAt } from '#src/features/comments/model/source-text.ts';
 import { foundAt, opensBlock, rangeOf } from '#src/features/comments/model/statement-reading.ts';
 
 /**
@@ -86,7 +86,53 @@ export const functionStatement = (walk: Walk, reading: Reading, declared: Declar
 };
 
 /**
- * A variable with its value, a C# property with its accessors, or an alias of a type.
+ * The names after the first of a declaration of several (`float Left, Right;`), each from its own first token on.
+ */
+const furtherNames = (source: SourceText, { head, scope }: Reading, next: number): readonly Found[] => {
+  const from = Option.match(Array.head(head.parts), {
+    onNone: Function.constant(next),
+    onSome: ({ index }) => {
+      return index;
+    },
+  });
+
+  return Array.flatMap(Array.drop(piecesOf(source, from, next - 1), 1), (piece) => {
+    return pipe(
+      Array.map(piece, (index) => {
+        return tokenAt(source, index);
+      }),
+      Array.findFirst(({ kind, text }) => {
+        return kind === 'word' && text !== 'const';
+      }),
+      Option.map((last) => {
+        const place = {
+          first: tokenAt(source, Array.headNonEmpty(piece)),
+          last,
+          scope,
+        };
+
+        return foundAt(place, last.text);
+      }),
+      Option.toArray,
+    );
+  });
+};
+
+/**
+ * Every variable of a declaration, none where it declares none or defines one declared elsewhere.
+ */
+const variablesFound = (source: SourceText, reading: Reading, next: number): readonly Found[] => {
+  const first = variableFound(reading);
+
+  if (Array.isReadonlyArrayEmpty(first)) {
+    return [];
+  }
+
+  return [...first, ...furtherNames(source, reading, next)];
+};
+
+/**
+ * A variable with its value, or several, a C# property with its accessors, or an alias of a type.
  */
 export const variableStatement = (walk: Walk, reading: Reading): Statement => {
   const { source } = walk;
@@ -98,7 +144,7 @@ export const variableStatement = (walk: Walk, reading: Reading): Statement => {
 
   return {
     bodies: [rangeOf(source, end, next)],
-    found: [...variableFound(reading), ...locals.found],
+    found: [...variablesFound(source, reading, next), ...locals.found],
     next,
     unread: locals.unread,
   };

@@ -33,8 +33,47 @@ export const namesOf = ({ parts }: Head): readonly string[] => {
 };
 
 /**
- * The name of the type a head opens, none where it opens none: a function or a variable of a type spelled with its
- * keyword is no type.
+ * A name in capitals, as a macro between a type's keyword and its name is written.
+ */
+const MACRO_NAME = /^[A-Z][A-Z\d_]+$/u;
+
+/**
+ * The names after a type's keyword that may be its own, up to its base class or its template arguments and without what
+ * qualifies them: a macro is one only where nothing else is.
+ */
+const typeNames = (parts: readonly HeadPart[]): readonly string[] => {
+  const names = pipe(
+    parts,
+    Array.takeWhile(({ text }) => {
+      return text !== ':' && text !== '<';
+    }),
+    Array.filterMap((part, position) => {
+      const isQualifier = Option.exists(Array.get(parts, position + 1), ({ text }) => {
+        return text === '::';
+      });
+
+      if (!isName(part) || isQualifier || TYPE_MODIFIERS.test(part.text)) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(part.text);
+    }),
+  );
+
+  const unlikeMacros = Array.filter(names, (name) => {
+    return !MACRO_NAME.test(name);
+  });
+
+  if (Array.isReadonlyArrayEmpty(unlikeMacros)) {
+    return names;
+  }
+
+  return unlikeMacros;
+};
+
+/**
+ * The name of the type a head opens or declares ahead, empty for one without a name; none where it does neither: a
+ * function, or a variable of a type spelled with its keyword (`struct FShot Last;`), which gives a second name.
  */
 export const typeNameOf = (head: Head): Option.Option<string> => {
   if (Option.isSome(parametersPosition(head))) {
@@ -46,23 +85,12 @@ export const typeNameOf = (head: Head): Option.Option<string> => {
       return Array.contains(TYPE_WORDS, text);
     }),
     Option.map((position) => {
-      return pipe(
-        Array.drop(head.parts, position + 1),
-        Array.takeWhile(({ text }) => {
-          return text !== ':' && text !== '<';
-        }),
-        Array.filter(isName),
-        Array.findLast(({ text }) => {
-          return !TYPE_MODIFIERS.test(text);
-        }),
-        Option.match({
-          onNone: Function.constant(''),
-          onSome: ({ text }) => {
-            return text;
-          },
-        }),
-      );
+      return typeNames(Array.drop(head.parts, position + 1));
     }),
+    Option.filter((names) => {
+      return !Predicate.isTupleOfAtLeast(names, 2);
+    }),
+    Option.map(Array.join('')),
   );
 };
 
