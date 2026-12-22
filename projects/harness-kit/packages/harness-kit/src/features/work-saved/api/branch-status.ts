@@ -1,6 +1,6 @@
 import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { commitCount, gitFind, gitText } from '@microeinhundert/git';
-import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Result, String } from 'effect';
 
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -71,9 +71,18 @@ const changedFiles = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
+ * What is asked of a branch beside its name: whether its unpushed commits are counted, and the git dir entries that
+ * show an operation in progress, which spares it.
+ */
+interface StatusRead {
+  readonly counted: boolean;
+  readonly markers: readonly string[];
+}
+
+/**
  * What git says about a touched branch of a working copy that is found.
  */
-const statusIn = Effect.fnUntraced(function* (touch: Touch, checkout: Checkout, markers: readonly string[]) {
+const statusIn = Effect.fnUntraced(function* (touch: Touch, checkout: Checkout, { counted, markers }: StatusRead) {
   const ref = `refs/heads/${touch.branch}`;
   const checkedOut = Option.contains(checkout.branch, touch.branch);
 
@@ -90,7 +99,7 @@ const statusIn = Effect.fnUntraced(function* (touch: Touch, checkout: Checkout, 
   const upstream = yield* upstreamOf(touch.root, ref);
 
   return Option.some<BranchStatus>({
-    ahead: yield* commitsAhead(touch.root, ref, upstream),
+    ahead: counted ? yield* commitsAhead(touch.root, ref, upstream) : Result.succeed(0),
     branch: touch.branch,
     changed: checkedOut ? yield* changedFiles(touch.root) : [],
     checkedOut,
@@ -103,10 +112,10 @@ const statusIn = Effect.fnUntraced(function* (touch: Touch, checkout: Checkout, 
 /**
  * What git says about a branch the session touched, read with git in its working copy; none when the working copy or
  * the branch is gone, or when the branch is checked out while one of the operations the given git dir entries show is
- * in progress. Fails with `GitFailed` when git cannot read the working copy; a count of its commits that git does not
- * give is part of the status.
+ * in progress. Its unpushed commits are counted only where they are asked for. Fails with `GitFailed` when git cannot
+ * read the working copy; a count that git does not give is part of the status.
  */
-export const branchStatus = Effect.fn('branchStatus')(function* (touch: Touch, markers: readonly string[]) {
+export const branchStatus = Effect.fn('branchStatus')(function* (touch: Touch, read: StatusRead) {
   const sessionState = yield* SessionState;
   const checkout = yield* sessionState.checkout(touch.root);
 
@@ -114,5 +123,5 @@ export const branchStatus = Effect.fn('branchStatus')(function* (touch: Touch, m
     return Option.none<BranchStatus>();
   }
 
-  return yield* statusIn(touch, checkout.value, markers);
+  return yield* statusIn(touch, checkout.value, read);
 });

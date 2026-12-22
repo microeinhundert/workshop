@@ -46,7 +46,10 @@ const aheadPrinted = Effect.fnUntraced(function* (count: string, upstream: strin
       branch: 'feature',
       root,
     },
-    [],
+    {
+      counted: true,
+      markers: [],
+    },
   ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, gitAnswering(count, upstream))));
 
   return Option.map(status, Struct.get('ahead'));

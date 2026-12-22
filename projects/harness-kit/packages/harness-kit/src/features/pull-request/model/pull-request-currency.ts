@@ -8,7 +8,8 @@ import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts
 
 /**
  * A touched branch with its open pull request and what git says of it: the branch's tip, whether it is checked out in
- * its working copy, and how many of its commits the pull request's head lacks, or why git gives no count of them.
+ * its working copy, and how many of its commits the pull request's head lacks, or why git gives no count of them; 0
+ * where the checks ask for none.
  */
 export interface BranchRequest {
   readonly ahead: Result.Result<number, GitReadFailed>;
@@ -30,11 +31,10 @@ interface OwedThread {
 }
 
 /**
- * What a pull request owes its branch: the commits to push, or why git gives no count of them, a stale body, threads
- * and a ready mark.
+ * What a pull request owes its branch beside the commits to push, which are its request's: a stale body, threads and a
+ * ready mark.
  */
 interface OwedCurrency {
-  readonly ahead: Result.Result<number, GitReadFailed>;
   readonly request: BranchRequest;
   readonly staleBody: boolean;
   readonly threads: readonly OwedThread[];
@@ -243,8 +243,8 @@ const isFinished = (pullRequest: PullRequest, options: PrCurrentOptions) => {
 /**
  * Whether the pull request lacks no commit of its branch, as far as git counted them.
  */
-const carriesAll = ({ ahead }: OwedCurrency) => {
-  return Option.contains(Result.getSuccess(ahead), 0);
+const carriesAll = ({ request }: OwedCurrency) => {
+  return Option.contains(Result.getSuccess(request.ahead), 0);
 };
 
 /**
@@ -262,7 +262,6 @@ export const owedCurrency = (request: BranchRequest, options: PrCurrentOptions):
   const { pullRequest } = request;
 
   const owed: OwedCurrency = {
-    ahead: Array.contains(checks, 'ahead') ? request.ahead : Result.succeed(0),
     request,
     staleBody: Array.contains(checks, 'stale_body') && isStale(pullRequest),
     threads: Array.contains(checks, 'open_threads') ? owedThreads(pullRequest, options) : [],
@@ -277,16 +276,16 @@ export const owedCurrency = (request: BranchRequest, options: PrCurrentOptions):
  * the push that brings them, from `HEAD` when the branch is checked out.
  */
 const pushSection = (owed: OwedCurrency, remote: string) => {
-  const { branch, checkedOut, pullRequest } = owed.request;
+  const { ahead, branch, checkedOut, pullRequest } = owed.request;
   const copy = branch === pullRequest.head ? '' : ` (${branch} is a worktree copy of it)`;
   const push = `git push ${remote} ${checkedOut ? 'HEAD' : branch}:${pullRequest.head}`;
 
-  const section = Result.match(owed.ahead, {
+  const section = Result.match(ahead, {
     onFailure: ({ message }) => {
       return `Cannot tell whether ${codeSpan(branch)}'s commits are pushed to pull request #${pullRequest.number}${copy}: ${printedLine(message)}\nPush them: ${push}`;
     },
-    onSuccess: (ahead) => {
-      return `${ahead} commit(s) ahead of pull request #${pullRequest.number}${copy}: ${push}`;
+    onSuccess: (count) => {
+      return `${count} commit(s) ahead of pull request #${pullRequest.number}${copy}: ${push}`;
     },
   });
 
@@ -355,7 +354,7 @@ export const currencyState = (owed: readonly OwedCurrency[]) => {
       return `${thread.kind} ${thread.place}`;
     });
 
-    const ahead = Result.match(one.ahead, {
+    const ahead = Result.match(request.ahead, {
       onFailure: ({ message }) => {
         return printedLine(message);
       },

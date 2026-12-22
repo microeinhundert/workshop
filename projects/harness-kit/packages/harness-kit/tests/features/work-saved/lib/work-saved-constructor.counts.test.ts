@@ -7,7 +7,7 @@ import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { clonedRepository } from '#tests/helpers/git-repositories.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
-import { BANNER, FLOOD, FLOOD_LIMIT, FLOOD_ORDER, withHangingCount, withUnreadCount } from '#tests/helpers/unread-counts.ts';
+import { BANNER, FLOOD, FLOOD_LIMIT, FLOOD_ORDER, withHangingCount, withoutCount, withUnreadCount } from '#tests/helpers/unread-counts.ts';
 import { stopOutside, touchedFeatureBranch, workSavedAnswer } from '#tests/helpers/work-saved-world.ts';
 
 layer(SESSION_STATE_LAYER)('work-saved where git gives no count of the unpushed commits', (it) => {
@@ -109,13 +109,13 @@ layer(SESSION_STATE_LAYER)('work-saved where git gives no count of the unpushed 
     }).pipe(withEnvironment({}));
   });
 
-  it.effect('says nothing of it where the commits may stay local', () => {
+  it.effect('asks for no count, and says nothing of it, where the commits may stay local', () => {
     return Effect.gen(function* () {
       const { root } = yield* touchedFeatureBranch;
 
       const decision = yield* workSavedAnswer(root, {
         require: ['committed'],
-      }).pipe(withUnreadCount());
+      }).pipe(withoutCount);
 
       assert.strictEqual(decision._tag, 'Allow');
     }).pipe(withEnvironment({}));

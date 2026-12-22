@@ -44,11 +44,12 @@ const aheadOf = Effect.fnUntraced(function* ({ tip, touch }: TouchedTip, pullReq
 });
 
 /**
- * A touched branch with its open pull request, as git reads it.
+ * A touched branch with its open pull request, as git reads it. Its commits are counted only where the checks ask for
+ * them.
  */
 const readRequest = Effect.fnUntraced(function* (touched: TouchedTip, pullRequest: PullRequest, options: PrCurrentOptions) {
   const { tip, touch } = touched;
-  const ahead = yield* aheadOf(touched, pullRequest, options);
+  const ahead = Array.contains(options.checks, 'ahead') ? yield* aheadOf(touched, pullRequest, options) : Result.succeed(0);
   const checkedOut = yield* checkedOutBranch(touch.root);
 
   const request: BranchRequest = {

@@ -58,6 +58,13 @@ export const WorkSavedOptionsSchema = Schema.Struct({
 export type WorkSavedOptions = typeof WorkSavedOptionsSchema.Type;
 
 /**
+ * Whether the options require something of a branch; everything where they name nothing.
+ */
+export const isRequired = (options: WorkSavedOptions, requirement: typeof RequirementSchema.Type) => {
+  return Array.contains(options.require ?? RequirementSchema.literals, requirement);
+};
+
+/**
  * The entries of a git dir that show each operation in progress.
  */
 const SKIP_STATE_MARKERS = LookupTable.make<SkipState, readonly string[]>({
@@ -81,7 +88,8 @@ export const skipMarkers = (options: WorkSavedOptions) => {
  */
 export interface BranchStatus {
   /**
-   * The commits its upstream lacks, or, with no upstream, that no remote has; the failure where git gives no count.
+   * The commits its upstream lacks, or, with no upstream, that no remote has; the failure where git gives no count, and
+   * 0 where nobody asked for one.
    */
   readonly ahead: Result.Result<number, GitFailed>;
   /**
@@ -126,14 +134,11 @@ export interface OwedWork {
  * they may be unpushed.
  */
 export const owedWork = (status: BranchStatus, options: WorkSavedOptions): Option.Option<OwedWork> => {
-  const required = options.require ?? RequirementSchema.literals;
-  const ahead = Array.contains(required, 'pushed') ? status.ahead : Result.succeed(0);
-
   const owed: OwedWork = {
     status,
-    uncommitted: Array.contains(required, 'committed') ? status.changed.length : 0,
-    uncounted: Result.getFailure(ahead),
-    unpushed: Result.getOrElse(ahead, Function.constant(0)),
+    uncommitted: isRequired(options, 'committed') ? status.changed.length : 0,
+    uncounted: Result.getFailure(status.ahead),
+    unpushed: Result.getOrElse(status.ahead, Function.constant(0)),
   };
 
   return Option.liftPredicate(owed, () => {
