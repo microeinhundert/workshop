@@ -4,8 +4,8 @@
   "tags": ["app"],
   "tasks": {
     "fmt:check": {
-      "description": "Fails when a file of the package is not formatted, and checks the comments of the C++, C# and HLSL, whose width and wrapping are the lint configuration's: a change to those reruns it.",
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/oxlint-config/src/app/comment-wrap.ts", "$TURBO_ROOT$/packages/oxlint-config/src/shared/lib/comment-*.ts"]
+      "description": "Fails when a file of the package is not formatted, and checks the comments of the C++, C# and HLSL, whose width and wrapping are the lint configuration's and which cite the project's documents: a change to those reruns it.",
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/oxlint-config/src/app/comment-wrap.ts", "$TURBO_ROOT$/packages/oxlint-config/src/shared/lib/comment-*.ts", "$TURBO_ROOT$/projects/perihelion/docs/**/*.md"]
     },
     "test:models": {
       "description": "Model-checks the engine line's TLA+ model with everystate; reruns only when the model, its test or the line changed.",
