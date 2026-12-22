@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertFailure, deepStrictEqual } from '@effect/vitest/utils';
 import { STAGE_API_VERSION, STAGE_OBJECT_PATH, StageEndpoint } from '@microeinhundert/perihelion-remote-control';
 import { sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
-import { Effect } from 'effect';
+import { Effect, Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
@@ -22,6 +22,11 @@ const NOWHERE = StageEndpoint.of({
  * The version of the stage's API after the client's.
  */
 const NEWER = STAGE_API_VERSION + 1;
+
+/**
+ * Writes a value as one line of JSON.
+ */
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -100,10 +105,15 @@ layer(NodeServices.layer, {
 
   it.effect('get-api prints the API the stage answered to GetApi, its version, another than the client’s too, and its WebSocket messages, as one line of JSON in the client’s words', () => {
     return Effect.gen(function* () {
-      const { printed, sent } = yield* againstOtherVersion(99, ['get-api']);
+      const { printed, sent } = yield* againstOtherVersion(NEWER, ['get-api']);
+
+      const api = yield* encodeJson({
+        version: NEWER,
+        webSocketMessages: ['stage.subscribe', 'stage.unsubscribe'],
+      });
 
       assert.strictEqual(sent, 1);
-      assert.deepStrictEqual(printed, ['{"version":99,"webSocketMessages":["stage.subscribe","stage.unsubscribe"]}']);
+      assert.deepStrictEqual(printed, [api]);
     });
   });
 

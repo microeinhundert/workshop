@@ -40,11 +40,11 @@ namespace Perihelion::SurfaceMaterials
 		};
 
 		/**
-		 * The surface master, on the mesh's first texture coordinate in metres: a colour, roughness and metal weathered
+		 * The surface master, on the mesh's first texture coordinate in metres: a colour and a roughness weathered
 		 * (`SurfaceGraph::Weathered`), and where an instance turns them on, a pattern of seams (red) and inlays (green)
 		 * with its relief, a fine detail relief (a weave, a coat's orange peel), and a deck's life: the coating worn
-		 * through, soles' scuffs and tape. Cloth draws its fuzz from `FuzzColor` where an instance draws with the cloth
-		 * model.
+		 * through, soles' scuffs and tape. No surface of it is metal. Cloth draws its fuzz from `FuzzColor` where an
+		 * instance draws with the cloth model.
 		 */
 		TValueOrError<void, FString> BuildSurface(FGeneratorContext& Context, FMaterialGraph& Graph)
 		{
@@ -75,7 +75,6 @@ namespace Perihelion::SurfaceMaterials
 				{
 					.BaseColor = Graph.Colour(TEXT("BaseColor"), FLinearColor(0.035f, 0.035f, 0.035f)),
 					.Roughness = Graph.Scalar(TEXT("Roughness"), 0.5f),
-					.Metallic = Graph.Scalar(TEXT("Metallic"), 0.0f),
 				});
 
 			const FGraphValue Lived = Graph.Lerp(Graph.Lerp(Graph.Lerp(Weathered.BaseColor, Graph.Colour(TEXT("WornColor"), FLinearColor(0.2f, 0.15f, 0.1f)), Worn), Graph.Constant(FLinearColor(0.02f, 0.02f, 0.02f)), Scuff),
@@ -88,7 +87,6 @@ namespace Perihelion::SurfaceMaterials
 			const FGraphValue SeamRough = Graph.Lerp(LivedRough, Graph.Scalar(TEXT("SeamRoughness"), 0.7f), Seam);
 			Graph.Connect(MP_Roughness, Graph.Saturate(Graph.Lerp(SeamRough, Graph.Scalar(TEXT("InlayRoughness"), 0.35f), Inlay)));
 
-			Graph.Connect(MP_Metallic, Graph.Lerp(Weathered.Metallic * (1.0 - Tape), Graph.Scalar(TEXT("InlayMetallic"), 0.0f), Inlay));
 			Graph.Connect(MP_Specular, Graph.Scalar(TEXT("Specular"), 0.5f));
 
 			const FGraphValue Base = Graph.Switch(TEXT("UsesRelief"), false, Relief, Graph.Constant(FLinearColor(0.0f, 0.0f, 1.0f)));

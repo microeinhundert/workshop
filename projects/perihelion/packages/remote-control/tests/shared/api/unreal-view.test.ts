@@ -10,6 +10,7 @@ describe('The Views’ names on the wire', () => {
       const views = yield* Schema.decodeEffect(Schema.Array(UnrealView))(['Floor', 'InCrowd', 'Crane', 'Booth', 'Stage', 'Hall', 'FrontRow']);
 
       assert.deepStrictEqual(views, StageView.literals);
+      assert.deepStrictEqual(StageView.literals, ['floor', 'in-crowd', 'crane', 'booth', 'stage', 'hall', 'front-row']);
     });
   });
 });

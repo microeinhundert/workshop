@@ -2,6 +2,7 @@
 
 #include "Algo/AnyOf.h"
 
+#include "FixtureOptics.h"
 #include "FixturePersonality.h"
 #include "PropsLayout.h"
 #include "RigLayout.h"
@@ -473,8 +474,9 @@ namespace
 		for (int32 Head = 0; Head < FixtureCount; ++Head)
 		{
 			const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
-			const RigLights::FHeadLight Light = RigLights::LightFor(Frame.Fixtures[Head]);
-			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], RigLights::CarrierState(Frame, Fixture));
+			const FFixtureState& State = Frame.Fixtures[Head];
+			const RigLights::FHeadLight Light = RigLights::LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), 1.0, State.FocusDistance);
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
 			const FVector ToCamera = Camera - Pose.Pivot;
 			const double OffAxis = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ToCamera.GetSafeNormal() | Pose.Beam, -1.0, 1.0)));
 			Lux += Light.bIsLit && OffAxis < Light.OuterConeDegrees + 1.5 ? Light.Candelas / ToCamera.SizeSquared() : 0.0;

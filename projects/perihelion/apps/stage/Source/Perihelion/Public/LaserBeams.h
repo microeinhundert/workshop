@@ -172,8 +172,8 @@ namespace Perihelion::LaserBeams
 
 	/**
 	 * Every stretch of light the lasers draw in a frame, projector by projector, among the cameras that stand in the
-	 * hall, metres; what a safety zone blanks is left out and what it dims carries less. The lines replace what the array
-	 * held, whose room is kept.
+	 * hall, metres; what a safety zone blanks is left out and what it dims carries less. The lines replace what the
+	 * array held, whose room is kept.
 	 */
 	PERIHELION_API void LinesOf(const FShowFrame& Frame, TConstArrayView<FVector> Cameras, TArray<FBeamLine>& Lines);
 
