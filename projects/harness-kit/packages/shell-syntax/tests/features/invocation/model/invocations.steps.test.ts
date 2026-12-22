@@ -119,6 +119,20 @@ const longestStep = (line: string) => {
   return Array.reduce(steps, 0, Number.max) / (PLENTY - MutableRef.get(meter.left));
 };
 
+/**
+ * The work the walk of a line as it is written takes, without its parse.
+ */
+const walkCost = (line: string) => {
+  const meter = makeMeter({
+    isTimeUp: Function.constFalse,
+    work: PLENTY,
+  });
+
+  commandLineWalk(parse(line).script, TEST_LOCATION, meter);
+
+  return PLENTY - MutableRef.get(meter.left);
+};
+
 describe('The steps of a reading', () => {
   it.each(LONG_COMMANDS)('takes what each shell reads of a command, part by part: $kind', ({ line }) => {
     const oneShell = meteredReading(line(1000), PLENTY).spent;
@@ -127,6 +141,26 @@ describe('The steps of a reading', () => {
     // A part takes a shell about two microseconds, fifty units and more; the parse and the line as it is written take
     // what they take from one shell.
     assert.isAbove((sixteenShells - oneShell) / 1000, 15 * 50);
+  });
+
+  it.each([
+    {
+      kind: 'the items of a for',
+      line: (word: string) => {
+        return `for i in ${word}; do ls; done`;
+      },
+    },
+    {
+      kind: 'the word of a case',
+      line: (word: string) => {
+        return `case ${word} in a) ls;; esac`;
+      },
+    },
+  ])('takes the parts of the words a compound command holds itself: $kind', ({ line }) => {
+    const one = walkCost(line(`"${pipe('$q', String.repeat(1000))}"`));
+    const two = walkCost(line(`"${pipe('$q', String.repeat(2000))}"`));
+
+    assert.isAtLeast((two - one) / 1000, 50);
   });
 
   it('takes what a shell reads of a command once more, for the script the command gives the shell it is piped into', () => {

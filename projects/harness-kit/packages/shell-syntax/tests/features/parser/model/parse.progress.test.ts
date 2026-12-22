@@ -1,15 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, Option, pipe, Result, Schema, String } from 'effect';
+import { Array, Function, Option, pipe, Result, Schema, String, Struct } from 'effect';
 
 import { parse } from '#src/features/parser/model/parse.ts';
-import { limitReached, makeMeter } from '#src/features/syntax/model/work-meter.ts';
-import { simpleCommandTexts } from '#tests/helpers/script-nodes.ts';
-
-/**
- * The work a text of a few characters may take to parse: a thousand times what it takes, so that only a parser that
- * stands still spends it.
- */
-const FEW_CHARACTERS = 1_000_000;
+import { Heredoc, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
+import { parseShort } from '#tests/helpers/metered-walks.ts';
+import { commandsOf, simpleCommandTexts } from '#tests/helpers/script-nodes.ts';
 
 /**
  * The last code point of Unicode.
@@ -86,35 +81,29 @@ const PIECES = Schema.Literals([
   'case a in ',
 ]);
 
-/**
- * Whether the parser gets to the end of a text within the work a short one may take.
- */
-const isReadThrough = (source: string) => {
-  const meter = makeMeter({
-    isTimeUp: Function.constFalse,
-    work: FEW_CHARACTERS,
-  });
-
-  parse(source, {
-    backticks: 'substitution',
-    meter,
-  });
-
-  return Option.isNone(limitReached(meter));
-};
-
 describe('parse: it reads on, whatever character it stands at', () => {
   it('reads every Unicode blank and control character between two words as bash does: as a part of one word', () => {
     const stuck = Array.filter(UNSEEN_CHARACTERS, (character) => {
-      return !isReadThrough(`ls a${character}b`);
+      return !parseShort(`ls a${character}b`).reachedEnd;
     });
 
-    const split = Array.filter(Array.difference(UNSEEN_CHARACTERS, stuck), (character) => {
-      return Array.join(Array.flatten(simpleCommandTexts(parse(`ls a${character}b`).script)), ',') !== `ls,a${character}b`;
+    const split = Array.filter(UNSEEN_CHARACTERS, (character) => {
+      return Array.join(Array.flatten(simpleCommandTexts(parseShort(`ls a${character}b`).result.script)), ',') !== `ls,a${character}b`;
     });
 
     assert.isAbove(UNSEEN_CHARACTERS.length, 200);
     assert.deepStrictEqual([stuck, split], [[], []]);
+  });
+
+  it('finds no body for a heredoc whose line is the last of the text, though its delimiter is empty', () => {
+    const bodies = Array.map(["cat <<''", "cat <<''\n"], (source) => {
+      const commands = Array.filter(commandsOf(parseShort(source).result.script), Schema.is(SimpleCommand));
+      const heredocs = Array.filter(Array.flatMap(commands, Struct.get('redirections')), Schema.is(Heredoc));
+
+      return Array.map(heredocs, Struct.get('body'));
+    });
+
+    assert.deepStrictEqual(bodies, [[Option.none()], [Option.some('')]]);
   });
 
   it('parts words at a carriage return, which bash would keep, so that a line of a text with them is judged by its words', () => {
@@ -141,14 +130,15 @@ describe('parse: it reads on, whatever character it stands at', () => {
   it.prop(
     'gets to the end of any text',
     {
-      pieces: Schema.Array(PIECES),
+      pieces: Schema.NonEmptyArray(PIECES),
     },
     ({ pieces }) => {
-      assert.isTrue(isReadThrough(Array.join(pieces, '')));
+      assert.isTrue(parseShort(Array.join(pieces, '')).reachedEnd);
     },
     {
       arbitrary: {
         runs: 2000,
+        size: 16,
       },
     },
   );

@@ -4,6 +4,7 @@ import { Array, Option, pipe, Schema, String, Struct } from 'effect';
 import { parse } from '#src/features/parser/model/parse.ts';
 import { ArrayValue, For, SimpleCommand, type Word } from '#src/features/syntax/model/syntax-tree.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
+import { parseShort } from '#tests/helpers/metered-walks.ts';
 import { commandsOf, simpleCommandTexts, textsOf } from '#tests/helpers/script-nodes.ts';
 
 /**
@@ -55,7 +56,8 @@ describe('parse: array values and select', () => {
   });
 
   it('parts the elements of an array value at the blanks bash parts them at, a no-break space not among them', () => {
-    const declared = Array.filter(commandsOf(parse('declare x=(a\u00A0b c \u00A0\td\r\ne)').script), Schema.is(SimpleCommand));
+    const { result } = parseShort('declare x=(a\u00A0b c \u00A0\td\r\ne)');
+    const declared = Array.filter(commandsOf(result.script), Schema.is(SimpleCommand));
     const words = Array.flatMap(declared, Struct.get('words'));
 
     assert.deepStrictEqual(Array.flatMap(words, elementTexts), ['a\u00A0b', 'c', '\u00A0', 'd', 'e']);
