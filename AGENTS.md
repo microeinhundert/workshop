@@ -116,7 +116,10 @@ The agent harness lives here, at the repository root, for agents started anywher
 
   An agent file is the only place that names a model by its ID, since the Agent tool takes only a family's alias, and a session lists a new agent file from its next turn on, not in the turn that wrote it. Every change that writes or changes Effect code, in any package and whoever wrote it (the main session, `builder`, `worker` or a person), is reviewed by [`effect-auditor`](.agents/agents/effect-auditor.md) scoped to that change before it is committed; its findings that do not hold or hold partially are fixed in the same change.
 
-  The audit runs at most twice on one change, the second time on the fixes of the first. After the second, a finding that is wrong for code the workspace has is still fixed before the merge; a finding about a case no code of the workspace reaches is filed as an issue, and the change merges.
+  The audit runs at most twice on one change, which bounds its cost and not the code's quality:
+  - **Scope.** Brief it with the diff and the files it names, never the package, and resume the same auditor for the second round (it keeps what it read), on the fixes of the first alone.
+  - **Fix the kind, not the case.** Where a finding is one of a kind (a second input the same rule lets through), the fix changes the design that lets the kind through, such as a list of what is allowed in place of a list of what is refused, so the next round has nothing of that kind left to find.
+  - **After the second round.** A finding that is wrong for code the workspace has is still fixed before the merge. A finding about a case no code of the workspace reaches is filed as an issue and fixed as a papercut ([Papercuts](#papercuts)), and the change merges.
 
   A subagent has no tool to start another agent, so one that writes or changes Effect code (`builder`, `worker`, or any agent the main session briefs) names the changed Effect files in its report, and the session that spawned it runs `effect-auditor` scoped to that change and fixes the findings before pushing.
 
