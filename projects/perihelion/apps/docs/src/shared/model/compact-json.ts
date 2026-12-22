@@ -1,9 +1,10 @@
 import { Array, Function, Match, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 
 /**
- * How long an object or a list may be before it takes more than a line.
+ * How long a line may be, with its indent and what stands before its value: as much as a phone shows of the page's
+ * monospaced text.
  */
-const LINE_WIDTH = 40;
+const LINE_WIDTH = 39;
 
 /**
  * Writes a plain value as JSON.
@@ -107,30 +108,68 @@ const holdsOne = ({ members }: Container) => {
 };
 
 /**
- * A JSON value as a page shows it where room is short: an object or a list on one line where it fits. A longer one
- * gives each of its members a line of its own, and one that holds a single member opens on the member's line.
+ * Whether every member of an object or a list is a plain value.
  */
-export const compactJson = (value: Schema.Json, indent = ''): string => {
+const holdsPlain = ({ members }: Container) => {
+  return Array.every(members, ({ value }) => {
+    return Option.isNone(containerOf(value));
+  });
+};
+
+/**
+ * Where a value stands: the indent of its line, and how much of that line is taken before it.
+ */
+interface Place {
+  readonly indent: string;
+  readonly taken: number;
+}
+
+/**
+ * A JSON value from its place on.
+ */
+const jsonAt = (value: Schema.Json, { indent, taken }: Place): string => {
   const line = inlineJson(value);
 
-  if (String.length(line) <= LINE_WIDTH) {
+  if (taken + String.length(line) < LINE_WIDTH) {
     return line;
   }
 
   return Option.match(containerOf(value), {
     onNone: Function.constant(line),
     onSome: (container) => {
-      const inner = holdsOne(container) ? indent : String.concat(indent, '  ');
+      const isOne = holdsOne(container);
+      const inner = isOne ? indent : String.concat(indent, '  ');
 
       const texts = Array.map(container.members, (member) => {
-        return String.concat(member.label, compactJson(member.value, inner));
+        return String.concat(
+          member.label,
+          jsonAt(member.value, {
+            indent: inner,
+            taken: String.length(member.label) + (isOne ? taken + 1 : String.length(inner)),
+          }),
+        );
       });
 
-      if (holdsOne(container)) {
+      if (isOne) {
         return bracketed(container, Array.join(texts, ''));
       }
 
-      return bracketed(container, `\n${inner}${Array.join(texts, `,\n${inner}`)}\n${indent}`);
+      const shared = Array.join(texts, ', ');
+      const isShared = holdsPlain(container) && String.length(inner) + String.length(shared) < LINE_WIDTH;
+
+      return bracketed(container, `\n${inner}${isShared ? shared : Array.join(texts, `,\n${inner}`)}\n${indent}`);
     },
+  });
+};
+
+/**
+ * A JSON value as a page shows it where room is short: an object or a list on one line where it fits. A longer one
+ * gives each of its members a line of its own, keeps plain ones together on one where they fit it, and opens on the
+ * line of its member where it holds a single one.
+ */
+export const compactJson = (value: Schema.Json): string => {
+  return jsonAt(value, {
+    indent: '',
+    taken: 0,
   });
 };

@@ -1,9 +1,23 @@
 import { String } from 'effect';
 import { useStaticSearch } from 'fumadocs-core/search/client';
-import { SearchDialog, SearchDialogClose, SearchDialogContent, SearchDialogHeader, SearchDialogIcon, SearchDialogInput, SearchDialogList, SearchDialogOverlay, type SharedProps } from 'fumadocs-ui/components/dialog/search';
+import { SearchDialog, SearchDialogClose, SearchDialogContent, SearchDialogHeader, SearchDialogIcon, SearchDialogInput, SearchDialogList, SearchDialogOverlay, type SharedProps, useSearch } from 'fumadocs-ui/components/dialog/search';
 import type { ReactElement } from 'react';
 
 import { SEARCH_INDEX_PATH } from '#src/shared/model/site-paths.ts';
+
+/**
+ * What the dialog says of a search without a result: what it looked for, and what to try.
+ */
+const NothingFound = (): ReactElement => {
+  const { search } = useSearch();
+
+  return (
+    <div className="flex flex-col gap-1 px-6 py-12 text-center text-sm text-balance" role="status">
+      <p className="wrap-anywhere text-fd-foreground">Nothing matches “{search}”.</p>
+      <p className="text-fd-muted-foreground">Try a single word, or the first letters of a name.</p>
+    </div>
+  );
+};
 
 /**
  * The search dialog: it downloads the index the build exported, once, and searches it in the browser, so search works
@@ -23,7 +37,11 @@ export const StaticSearchDialog = (props: SharedProps): ReactElement => {
           <SearchDialogInput />
           <SearchDialogClose />
         </SearchDialogHeader>
-        <SearchDialogList />
+        <SearchDialogList
+          Empty={() => {
+            return <NothingFound />;
+          }}
+        />
       </SearchDialogContent>
     </SearchDialog>
   );

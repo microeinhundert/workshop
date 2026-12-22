@@ -67,6 +67,7 @@ layer(NodeServices.layer, {
       return Effect.gen(function* () {
         const browser = yield* scopedBrowser;
 
+        // Opened and closed by hand, not for the scope: the page the case checks is a closed one.
         const page = yield* Effect.promise(() => {
           return browser.newPage();
         });
