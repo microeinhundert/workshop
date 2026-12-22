@@ -136,6 +136,25 @@ export class OpenShaftDark extends Schema.TaggedError<
 }
 
 /**
+ * A run that was to compare how far the lights' rays reach lost some of its moments.
+ */
+export class ReachesIncomplete extends Schema.TaggedError<
+  ReachesIncomplete,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ReachesIncomplete', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which says how many moments of how many were compared.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A run that was to compare how far the lights' rays reach compared none.
  */
 export class ReachesUncompared extends Schema.TaggedError<

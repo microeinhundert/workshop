@@ -11,13 +11,24 @@ import { UNCLEAN_RESULT_TEXT, withBench } from '#tests/helpers/agent-runs.ts';
 import { lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
- * The log of a run that compared two moments, one of them with every laser dark, as the engine writes its lines.
+ * The line of a moment with every laser dark, as the engine writes it.
  */
-const COMPARED_LOG = unindent`
-  [2026.12.22-15.52.11:903][ 40]LogConsoleResponse: Display: Perihelion.Alternate: variant 0 (Perihelion.LightReach.Compare Floor ) in round 0.
-  [2026.12.22-15.52.12:118][ 46]LogPerihelionStage: Display: The lights' reaches at Floor, 6.42 s: of 18704 rays 18703 end where the stage's triangles have it, 1 graze an edge and 0 are apart.
-  [2026.12.22-15.52.13:731][ 78]LogPerihelionStage: Display: The lights' reaches at Crane, 7.94 s: of 0 rays 0 end where the stage's triangles have it, 0 graze an edge and 0 are apart.
-`;
+const DARK_LINE = "[2026.12.22-15.52.13:731][ 78]LogPerihelionStage: Display: The lights' reaches at Crane, 7.94 s: of 0 rays 0 end where the stage's triangles have it, 0 graze an edge and 0 are apart.";
+
+/**
+ * The log of a run that compared its 30 moments, all but the first with every laser dark, as the engine writes its
+ * lines.
+ */
+const COMPARED_LOG = Array.join(
+  [
+    unindent`
+      [2026.12.22-15.52.11:903][ 40]LogConsoleResponse: Display: Perihelion.Alternate: variant 0 (Perihelion.LightReach.Compare Floor ) in round 0.
+      [2026.12.22-15.52.12:118][ 46]LogPerihelionStage: Display: The lights' reaches at Floor, 6.42 s: of 18704 rays 18703 end where the stage's triangles have it, 1 graze an edge and 0 are apart.
+    `,
+    ...Array.replicate(DARK_LINE, 29),
+  ],
+  '\n',
+);
 
 /**
  * Reads the JSON the run printed.
@@ -65,13 +76,16 @@ layer(NodeServices.layer, {
             rays: 18_704,
             same: 18_703,
           },
-          {
-            apart: 0,
-            grazing: 0,
-            moment: 'Crane, 7.94 s',
-            rays: 0,
-            same: 0,
-          },
+          ...Array.replicate(
+            {
+              apart: 0,
+              grazing: 0,
+              moment: 'Crane, 7.94 s',
+              rays: 0,
+              same: 0,
+            },
+            29,
+          ),
         ],
         rays: 18_704,
       });
@@ -83,7 +97,7 @@ layer(NodeServices.layer, {
       const { result } = yield* runStage(
         ['compare', 'reaches'],
         withBench({
-          log: "[2026.12.22-15.52.13:731][ 78]LogPerihelionStage: Display: The lights' reaches at Crane, 7.94 s: of 0 rays 0 end where the stage's triangles have it, 0 graze an edge and 0 are apart.",
+          log: Array.join(Array.replicate(DARK_LINE, 30), '\n'),
         }),
       );
 
@@ -92,13 +106,13 @@ layer(NodeServices.layer, {
       deepStrictEqual(
         failure,
         ReachesUncompared.make({
-          message: 'The run compared none of the lights\' rays: its log holds 1 comparison ("The lights\' reaches at …") and no ray in any. Either no light asks for rays, or the renderer built no ray-traced scene.',
+          message: 'The run compared none of the lights\' rays: its log holds 30 comparisons ("The lights\' reaches at …") and no ray in any. No light asks for rays.',
         }),
       );
     });
   });
 
-  it.effect('compare reaches fails with EngineRunUnclean where the stage logged a ray that ends apart', () => {
+  it.effect('compare reaches fails with EngineRunUnclean, and prints nothing, where the run logged an error, here the Generator’s', () => {
     return Effect.gen(function* () {
       const { result } = yield* runStage(
         ['compare', 'reaches'],
@@ -110,7 +124,15 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.instanceOf(failure, EngineRunUnclean);
+      const printed = yield* TestConsole.logLines;
+
+      deepStrictEqual(
+        failure,
+        EngineRunUnclean.make({
+          message: 'The comparison logged 1 error (LogPerihelionGenerate 1), though it ended with 0: LogPerihelionGenerate: The Generator failed: The engine could not save /Game/Generated/Materials/Surface.',
+        }),
+      );
+      assert.deepStrictEqual(printed, []);
     });
   });
 });

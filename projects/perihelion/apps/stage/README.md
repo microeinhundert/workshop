@@ -91,7 +91,7 @@ It takes any captures of one place, the open one first, then as many through oth
 - **Grazing:** they lie apart, and a ray that passes this one within 2 cm ends by the triangles where the graphics card has it: the ray passes an edge on one side in the one and on the other in the other.
 - **Apart:** nothing explains it. The stage logs an error with the ray, both ends and the piece, and the command fails with `EngineRunUnclean`: a piece is missing from the ray-traced scene (`bVisibleInRayTracing`, `r.RayTracing.Culling`), or the rays start or stand elsewhere than the stage does.
 
-It fails with `ReachesUncompared` where no ray was compared. Where the renderer builds no ray-traced scene, every light runs to the hall's own surfaces, and the stage says so in one error, on which a capture fails.
+It fails with `ReachesIncomplete` where one of those moments left no line in the run's log, and with `ReachesUncompared` where no ray was compared. Where the renderer builds no ray-traced scene, every light runs to the hall's own surfaces, and the stage says so in one error, on which a capture fails.
 
 A head's image is drawn into the rig's atlas only when it changes, so on a held moment once, and the engine draws a texture that is still compiling as black. The rig therefore waits for the images' material and the textures it reads before its first draw (`CanvasMips::MakeReady`), and logs an error naming a texture that still compiles after the wait, on which a capture fails. It waits once per run: the game starts to compile the textures as it loads them, they never stream, and nothing changes an asset while the game runs. A texture changed by hand in the editor while the stage plays there is not covered.
 

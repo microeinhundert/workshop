@@ -88,9 +88,7 @@ const compareShaftsCommand = Command.make(
 /**
  * `compare reaches`: where the graphics card ends the lights' rays, beside where the stage's own triangles do.
  */
-const compareReachesCommand = Command.make('reaches', {}, () => {
-  return compareReaches;
-}).pipe(
+const compareReachesCommand = Command.make('reaches', {}, compareReaches).pipe(
   Command.withDescription(
     "Play the show in the built game and set where the graphics card ends each of the lights' rays beside where the stage's own triangles do, from three Views in turn: prints as JSON what each moment's rays did, and fails, naming the ray and the piece, where one runs through something or ends in the air",
   ),

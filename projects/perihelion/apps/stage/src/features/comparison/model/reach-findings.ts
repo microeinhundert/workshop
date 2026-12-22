@@ -1,13 +1,14 @@
-import { Array, Duration, Number, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
+import type { UnrealView } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { Array, Duration, Number, pipe, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
 
-import { ReachesUncompared } from '#src/features/comparison/model/comparison-failures.ts';
+import { ReachesIncomplete, ReachesUncompared } from '#src/features/comparison/model/comparison-failures.ts';
 import { counted } from '#src/shared/model/counted.ts';
 
 /**
  * The Views a comparison is made from in turn: the rays are traced from each camera's own origin, and what the renderer
  * drops from its scene depends on the camera, so one View could hide a fault another shows.
  */
-const VIEWS = ['Floor', 'Crane', 'Hall'];
+const VIEWS: readonly (typeof UnrealView.Encoded)[] = ['Floor', 'Crane', 'Hall'];
 
 /**
  * The moment of the show the comparison starts at, seconds: the lasers are lit and the heads move from here on.
@@ -63,7 +64,7 @@ const FindingsLine = Schema.String.pipe(
 /**
  * Reads a line as the stage's line for one comparison.
  */
-const decodeFindingsLine = Schema.decodeResult(FindingsLine);
+const decodeFindingsLine = Schema.decodeOption(FindingsLine);
 
 /**
  * What the comparisons of a run found: the rays compared in all and, for each moment, how many ended in the same place
@@ -88,12 +89,16 @@ export const ReachReport = Schema.Struct({
 type ReachReport = typeof ReachReport.Type;
 
 /**
- * What a run's log says its comparisons found. Fails with `ReachesUncompared` where they compared no ray at all, which
- * would read as agreement.
+ * What each moment's line of a run's log says its comparison found.
  */
-export const requireReachReport = (log: string): Result.Result<ReachReport, ReachesUncompared> => {
-  const moments = Array.filterMap(String.split(log, '\n'), (line) => {
-    return Result.map(decodeFindingsLine(line), (parts) => {
+const comparedMoments = (log: string) => {
+  return pipe(
+    String.split(log, '\n'),
+    Array.map((line) => {
+      return decodeFindingsLine(line);
+    }),
+    Array.getSomes,
+    Array.map((parts) => {
       return {
         apart: Tuple.get(parts, 10),
         grazing: Tuple.get(parts, 8),
@@ -101,8 +106,25 @@ export const requireReachReport = (log: string): Result.Result<ReachReport, Reac
         rays: Tuple.get(parts, 4),
         same: Tuple.get(parts, 6),
       };
-    });
-  });
+    }),
+  );
+};
+
+/**
+ * What a run's log says its comparisons found. Fails with `ReachesIncomplete` where a moment of the run left no line,
+ * and with `ReachesUncompared` where they compared no ray at all: both would read as agreement.
+ */
+export const requireReachReport = (log: string): Result.Result<ReachReport, ReachesIncomplete | ReachesUncompared> => {
+  const moments = comparedMoments(log);
+  const asked = VIEWS.length * ROUNDS;
+
+  if (moments.length !== asked) {
+    return Result.fail(
+      ReachesIncomplete.make({
+        message: `The run compared ${moments.length} of its ${asked} moments: its log holds no line ("The lights' reaches at …") for the rest. The game ended early, or an answer never came back from the graphics card. Run it again.`,
+      }),
+    );
+  }
 
   const rays = Number.sumAll(
     Array.map(moments, (found) => {
@@ -113,7 +135,7 @@ export const requireReachReport = (log: string): Result.Result<ReachReport, Reac
   if (rays === 0) {
     return Result.fail(
       ReachesUncompared.make({
-        message: `The run compared none of the lights' rays: its log holds ${counted(moments.length, 'comparison', 'comparisons')} ("The lights' reaches at …") and no ray in any. Either no light asks for rays, or the renderer built no ray-traced scene.`,
+        message: `The run compared none of the lights' rays: its log holds ${counted(moments.length, 'comparison')} ("The lights' reaches at …") and no ray in any. No light asks for rays.`,
       }),
     );
   }
