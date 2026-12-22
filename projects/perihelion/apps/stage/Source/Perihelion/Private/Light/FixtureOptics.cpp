@@ -9,41 +9,61 @@ namespace Perihelion::FixtureOptics
 {
 	namespace
 	{
-		/** The vector parameters' names, in `ImageVectors`' order. */
+		/**
+		 * The vector parameters' names, in `ImageVectors`' order.
+		 */
 		const TCHAR* const VectorNames[ImageVectorCount] = {TEXT("Field"), TEXT("NearColour"), TEXT("FarColour"), TEXT("Rotating"), TEXT("Static"), TEXT("Animation"), TEXT("Prism"), TEXT("Blade0"), TEXT("Blade1"), TEXT("Blade2"), TEXT("Blade3")};
 
-		/** The slots of the static wheel, the open one among them. */
+		/**
+		 * The slots of the static wheel, the open one among them.
+		 */
 		constexpr int32 StaticSlots = 7;
 
-		/** A share closer than this to 0 or 1 is taken as there: a 512th of a slot's travel. */
+		/**
+		 * A share closer than this to 0 or 1 is taken as there: a 512th of a slot's travel.
+		 */
 		constexpr double SettledShare = 1.0 / 512.0;
 
-		/** The full width at half maximum of a Gaussian over its deviation, which turns a frost's published angle into the spread it blurs by. */
+		/**
+		 * The full width at half maximum of a Gaussian over its deviation, which turns a frost's published angle into
+		 * the spread it blurs by.
+		 */
 		constexpr double HalfMaximumWidths = 2.3548;
 
-		/** The normals of the four framing blades before the module turns: top, right, bottom and left, clockwise as the head looks down its beam. */
+		/**
+		 * The normals of the four framing blades before the module turns: top, right, bottom and left, clockwise as the
+		 * head looks down its beam.
+		 */
 		const FVector2D BladeNormals[4] = {{0.0, 1.0}, {1.0, 0.0}, {0.0, -1.0}, {-1.0, 0.0}};
 
-		/** The Rec. 709 luminance of a colour. */
+		/**
+		 * The Rec. 709 luminance of a colour.
+		 */
 		double Luminance(const FLinearColor& Color)
 		{
 			return 0.2126 * Color.R + 0.7152 * Color.G + 0.0722 * Color.B;
 		}
 
-		/** An angle in degrees wrapped to [0, 360). */
+		/**
+		 * An angle in degrees wrapped to [0, 360).
+		 */
 		double Wrapped(const double Degrees)
 		{
 			const double Turned = FMath::Fmod(Degrees, 360.0);
 			return Turned < 0.0 ? Turned + 360.0 : Turned;
 		}
 
-		/** A value rounded to a step, so values a tile cannot tell apart are equal. */
+		/**
+		 * A value rounded to a step, so values a tile cannot tell apart are equal.
+		 */
 		float Rounded(const double Value, const double Step)
 		{
 			return static_cast<float>(FMath::RoundToDouble(Value / Step) * Step);
 		}
 
-		/** A blur's spread over the field's radius, 0 within half a texel of the tile, which shows none of it. */
+		/**
+		 * A blur's spread over the field's radius, 0 within half a texel of the tile, which shows none of it.
+		 */
 		float VisibleSpread(const double Spread)
 		{
 			constexpr double HalfTexel = 1.0 / ImageTileTexels;
@@ -51,7 +71,10 @@ namespace Perihelion::FixtureOptics
 			return Spread < HalfTexel ? 0.0f : static_cast<float>(Spread);
 		}
 
-		/** Whether two spreads look the same side by side: within a quarter of each other, and neither none where the other is some. */
+		/**
+		 * Whether two spreads look the same side by side: within a quarter of each other, and neither none where the
+		 * other is some.
+		 */
 		bool IsLikeSpread(const float A, const float B)
 		{
 			constexpr float Alike = 1.25f;
@@ -59,19 +82,27 @@ namespace Perihelion::FixtureOptics
 			return FMath::Max(A, B) <= Alike * FMath::Min(A, B);
 		}
 
-		/** The colour of each band as a share of an envelope, 0 where the envelope passes none of it. */
+		/**
+		 * The colour of each band as a share of an envelope, 0 where the envelope passes none of it.
+		 */
 		FLinearColor ShareOf(const FLinearColor& Color, const FLinearColor& Envelope)
 		{
 			return FLinearColor(Envelope.R > 0.0f ? Color.R / Envelope.R : 0.0f, Envelope.G > 0.0f ? Color.G / Envelope.G : 0.0f, Envelope.B > 0.0f ? Color.B / Envelope.B : 0.0f);
 		}
 
-		/** The gate's soft edge closed down to the iris: 1 within the flat share of its radius, falling to 0 at its edge (`StageBeamProfile`). */
+		/**
+		 * The gate's soft edge closed down to the iris: 1 within the flat share of its radius, falling to 0 at its edge
+		 * (`StageBeamProfile`).
+		 */
 		double Aperture(const double Radius, const double Iris)
 		{
 			return 1.0 - FMath::SmoothStep(Iris * RigLights::FlatShare, Iris, Radius);
 		}
 
-		/** The share of an exposure window from `From` to `To` that falls inside flashes of a length starting at the moments `Start(k)` of the cycles of a rate. */
+		/**
+		 * The share of an exposure window from `From` to `To` that falls inside flashes of a length starting at the
+		 * moments `Start(k)` of the cycles of a rate.
+		 */
 		template <typename FStart> double FlashOverlap(const double From, const double To, const double Rate, const double Flash, const FStart& Start)
 		{
 			double Lit = 0.0;
@@ -85,7 +116,9 @@ namespace Perihelion::FixtureOptics
 			return Lit / (To - From);
 		}
 
-		/** The integral of a sawtooth that climbs from 0 to 1 over each unit of phase, from 0 to a phase. */
+		/**
+		 * The integral of a sawtooth that climbs from 0 to 1 over each unit of phase, from 0 to a phase.
+		 */
 		double SawtoothIntegral(const double Phase)
 		{
 			const double Whole = FMath::FloorToDouble(Phase);
@@ -93,7 +126,9 @@ namespace Perihelion::FixtureOptics
 			return Whole / 2.0 + Part * Part / 2.0;
 		}
 
-		/** The images a prism makes: one where there is none. */
+		/**
+		 * The images a prism makes: one where there is none.
+		 */
 		int32 FacetsOf(const EPrism Prism)
 		{
 			switch (Prism)
@@ -109,7 +144,9 @@ namespace Perihelion::FixtureOptics
 			}
 		}
 
-		/** How far a prism sets its outermost image's centre from the axis, gate radii. */
+		/**
+		 * How far a prism sets its outermost image's centre from the axis, gate radii.
+		 */
 		double PrismReachOf(const EPrism Prism)
 		{
 			switch (Prism)
@@ -125,7 +162,10 @@ namespace Perihelion::FixtureOptics
 			}
 		}
 
-		/** A facet's image's centre before the prism turns, gate radii: a circular prism's round the axis, a linear one's in a row. */
+		/**
+		 * A facet's image's centre before the prism turns, gate radii: a circular prism's round the axis, a linear
+		 * one's in a row.
+		 */
 		FVector2D UnturnedFacet(const EPrism Prism, const int32 Facet, const int32 Facets)
 		{
 			switch (Prism)
@@ -173,7 +213,8 @@ namespace Perihelion::FixtureOptics
 				});
 
 			case EShutterMode::RandomStrobe:
-				// Each cycle's flash at a moment of its own within it, drawn from a stream seeded by the head and the cycle, so a show time always flashes alike and heads flash apart.
+				// Each cycle's flash at a moment of its own within it, drawn from a stream seeded by the head and the
+				// cycle, so a show time always flashes alike and heads flash apart.
 				return FlashOverlap(From, To, Hertz, Flash, [Hertz, Flash, Head](const int64 Cycle) {
 					const FRandomStream Stream(static_cast<int32>(HashCombineFast(GetTypeHash(Head), GetTypeHash(Cycle))));
 					return (static_cast<double>(Cycle) + Stream.GetFraction() * (1.0 - Flash * Hertz)) / Hertz;
@@ -182,7 +223,8 @@ namespace Perihelion::FixtureOptics
 			case EShutterMode::PulseClose:
 			case EShutterMode::PulseOpen:
 			{
-				// The mean of the sawtooth over the window: the shutter snaps open and closes over the period, or opens over it and snaps closed.
+				// The mean of the sawtooth over the window: the shutter snaps open and closes over the period, or opens
+				// over it and snaps closed.
 				const double Opening = (SawtoothIntegral(To * Hertz) - SawtoothIntegral(From * Hertz)) / ((To - From) * Hertz);
 				return Mode == EShutterMode::PulseOpen ? Opening : 1.0 - Opening;
 			}
@@ -224,7 +266,8 @@ namespace Perihelion::FixtureOptics
 		Image.AnimationCentre = FMath::Lerp(AnimationCentreOut, AnimationCentreIn, FMath::Clamp(State.AnimationWheel, 0.0, 1.0));
 		Image.AnimationDegrees = Wrapped(State.AnimationWheelAngle);
 
-		// The prism, named once its arm is half in, when it reaches the beam's edge, and covering more of the beam as the arm swings on.
+		// The prism, named once its arm is half in, when it reaches the beam's edge, and covering more of the beam as
+		// the arm swings on.
 		Image.Prism = State.Prism;
 		Image.Facets = FacetsOf(Image.Prism);
 		Image.PrismDegrees = Image.Prism == EPrism::None ? 0.0 : Wrapped(State.PrismAngle);
@@ -244,7 +287,8 @@ namespace Perihelion::FixtureOptics
 			bIsFramed |= Image.Blades[Blade].Offset < Image.IrisRadius;
 		}
 
-		// The frosts: each spreads the share of the light it covers by its angle (a full width at half maximum), the two together by the mean of their spreads' squares.
+		// The frosts: each spreads the share of the light it covers by its angle (a full width at half maximum), the
+		// two together by the mean of their spreads' squares.
 		const double Light = FMath::Clamp(State.LightFrost, 0.0, 1.0);
 		const double Heavy = FMath::Clamp(State.HeavyFrost, 0.0, 1.0);
 		const double LightBlur = FMath::Tan(FMath::DegreesToRadians(Personality.LightFrostDegrees / HalfMaximumWidths)) / TanHalfZoom;
@@ -260,8 +304,8 @@ namespace Perihelion::FixtureOptics
 		const bool bIsAnimated = Image.AnimationCentre < AnimationCentreOut - 1e-3;
 		Image.bIsShaped = Image.ColorShare > 0.0 || Image.RotatingGobo > 0 || Image.StaticGobo > 0 || Image.StaticGoboShare > 0.0 || bIsAnimated || Image.PrismShare > 0.0 || bIsFramed;
 
-		// The disc: the iris's soft-edged gate, and the frosted share of it spread by a Gaussian, whose peak falls as the light spreads (a disc of radius r blurred by a deviation s keeps
-		// 1 - exp(-r^2 / 2s^2) of its peak).
+		// The disc: the iris's soft-edged gate, and the frosted share of it spread by a Gaussian, whose peak falls as
+		// the light spreads (a disc of radius r blurred by a deviation s keeps 1 - exp(-r^2 / 2s^2) of its peak).
 		const double Iris = Image.IrisRadius;
 		const double Blur = Image.FrostBlur;
 		Image.DiscInner = FMath::Lerp(Iris * RigLights::FlatShare, FMath::Max(0.0, Iris - 1.5 * Blur), Image.FrostShare);
@@ -273,11 +317,15 @@ namespace Perihelion::FixtureOptics
 
 	FImageVectors ImageVectors(const FHeadImage& Image)
 	{
-		// Lengths to a thousandth of the gate, shares and colours to a 1024th, angles to a thousandth of a radian (0.06°): below a texel of the tile.
+		// Lengths to a thousandth of the gate, shares and colours to a 1024th, angles to a thousandth of a radian
+		// (0.06°): below a texel of the tile.
 		constexpr double Length = 1e-3;
 		constexpr double Share = 1.0 / 1024.0;
 		constexpr double Radians = 1e-3;
 
+		/**
+		 * A colour as a parameter, each band rounded as a share.
+		 */
 		const auto Colour = [Share](const FLinearColor& Color) {
 			return FLinearColor(Rounded(Color.R, Share), Rounded(Color.G, Share), Rounded(Color.B, Share), 0.0f);
 		};
@@ -318,6 +366,9 @@ namespace Perihelion::FixtureOptics
 
 	FLinearColor TransmissionAt(const FHeadImage& Image, const FVector2D& Point)
 	{
+		/**
+		 * What the gate itself passes at a point of it, before the prism: the iris, the blades and the colour split.
+		 */
 		const auto Gate = [&Image](const FVector2D& InGate) {
 			double Pass = Aperture(InGate.Size(), Image.IrisRadius);
 
@@ -345,9 +396,13 @@ namespace Perihelion::FixtureOptics
 
 	double FluxShare(const FHeadImage& Image)
 	{
-		// The image over its field and the open gate over its own, each summed on a fine grid: the share is the ratio of their integrals.
+		// The share is the ratio of two integrals: the image's over its field and the open gate's over its own.
 		constexpr int32 Steps = 400;
 		const double Envelope = Luminance(Image.Envelope);
+
+		/**
+		 * The integral of a value over the square that reaches `Reach` gate radii from the axis, summed on a fine grid.
+		 */
 		const auto Integral = [](const double Reach, const auto& Value) {
 			const double Step = 2.0 * Reach / Steps;
 			double Sum = 0.0;
@@ -383,7 +438,8 @@ namespace Perihelion::FixtureOptics
 	FPoolBlur PoolBlurFor(const FHeadImage& Image, const FFixtureState& State, const double ThrowMetres, const FFixturePersonality& Personality)
 	{
 		const double TanHalfZoom = FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(State.Zoom, Personality.NarrowestZoom, Personality.WidestZoom) / 2.0));
-		// Out of focus the lens lands each point of the image as an even disc of its own light, whose deviation is half its radius.
+		// Out of focus the lens lands each point of the image as an even disc of its own light, whose deviation is half
+		// its radius.
 		const double Defocus = 0.5 * FMath::Tan(FMath::DegreesToRadians(DefocusDegrees(ThrowMetres, State.FocusDistance, Personality))) / (TanHalfZoom * Image.FieldRadius);
 
 		return {.Defocus = VisibleSpread(Defocus), .FrostShare = static_cast<float>(Image.FrostShare), .FrostSpread = Image.FrostShare > 0.0 ? VisibleSpread(Image.FrostBlur / Image.FieldRadius) : 0.0f};

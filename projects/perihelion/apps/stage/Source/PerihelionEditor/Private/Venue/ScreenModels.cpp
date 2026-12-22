@@ -6,13 +6,19 @@ namespace Perihelion::VenueModels
 	{
 		using namespace VenueLayout;
 
-		/** A face turned to look the other way, toward the stage. */
+		/**
+		 * A face turned to look the other way, toward the stage.
+		 */
 		const FQuat Backward = FPlanModel::Turn(FVector::YAxisVector, 180.0);
 
-		/** A face turned to look down. */
+		/**
+		 * A face turned to look down.
+		 */
 		const FQuat Downward = FPlanModel::Turn(FVector::XAxisVector, 90.0);
 
-		/** A screen's face of a width and a height on a centre, turned. */
+		/**
+		 * A screen's face of a width and a height on a centre, turned.
+		 */
 		void Face(FPlanModel& Model, const EScreen Screen, const FVector& Centre, const double Width, const double Height, const FQuat& Rotation = FQuat::Identity)
 		{
 			Model.Plane(FVector2D(Width, Height), FTransform(Rotation, Centre), static_cast<int32>(Screen));

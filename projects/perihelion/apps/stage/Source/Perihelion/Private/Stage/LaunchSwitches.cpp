@@ -6,13 +6,19 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** The switch that fixes the moment. */
+		/**
+		 * The switch that fixes the moment.
+		 */
 		constexpr const TCHAR* TimeSwitch = TEXT("PerihelionTime=");
 
-		/** The switch that fixes the view. */
+		/**
+		 * The switch that fixes the view.
+		 */
 		constexpr const TCHAR* ViewSwitch = TEXT("PerihelionView=");
 
-		/** The switch that holds the transport. */
+		/**
+		 * The switch that holds the transport.
+		 */
 		constexpr const TCHAR* PausedSwitch = TEXT("PerihelionPaused");
 	}
 

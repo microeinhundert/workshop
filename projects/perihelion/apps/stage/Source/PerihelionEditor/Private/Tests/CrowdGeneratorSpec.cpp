@@ -16,9 +16,16 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What the `Crowd` step writes: the same bytes in every run, meshes the engine can draw instanced, and the GPU
+ * animation the crowd's part drives. Its two-run cases read the crowd's material `npm run unreal:generate` saved under
+ * `Content/`.
+ */
 BEGIN_DEFINE_SPEC(FCrowdGeneratorSpec, "Perihelion.CrowdGenerator", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A mesh with one LOD, outside every package, built for instancing or not. */
+/**
+ * A mesh with one LOD, outside every package, built for instancing or not.
+ */
 static USkeletalMesh& TransientMesh(const TCHAR* Name, const bool bIsOptimizedForInstancing)
 {
 	USkeletalMesh* const Mesh = NewObject<USkeletalMesh>(GetTransientPackage(), Name);
@@ -27,16 +34,22 @@ static USkeletalMesh& TransientMesh(const TCHAR* Name, const bool bIsOptimizedFo
 	return *Mesh;
 }
 
-/** The name the two-run Specs write their assets under, in the crowd's folder, which the `Crowd` step's own never take. */
+/**
+ * The name the two-run Specs write their assets under, in the crowd's folder, which the `Crowd` step's own never take.
+ */
 static constexpr const TCHAR* SpecName = TEXT("CrowdGeneratorSpec");
 
-/** The file of a crowd asset of a kind (`SK`, `MDT`, `SKM`, `A`) the Specs write. */
+/**
+ * The file of a crowd asset of a kind (`SK`, `MDT`, `SKM`, `A`) the Specs write.
+ */
 static FString SpecFile(const TCHAR* Kind)
 {
 	return Perihelion::TwoRuns::FileOf(Perihelion::CrowdAssets::Path(FString::Printf(TEXT("%s_%s"), Kind, SpecName)));
 }
 
-/** The cast, a failure being the test's error. */
+/**
+ * The cast, a failure being the test's error.
+ */
 TArray<Perihelion::CrowdCast::FBody> CastBodies()
 {
 	TValueOrError<TArray<Perihelion::CrowdCast::FBody>, FString> Bodies = Perihelion::CrowdCast::Bodies();
@@ -51,7 +64,10 @@ TArray<Perihelion::CrowdCast::FBody> CastBodies()
 	return Bodies.StealValue();
 }
 
-/** Writes the crowd's skeleton of the cast under the Specs' name, as the `Crowd` step writes its own; null where it fails, the failure being the test's error. */
+/**
+ * Writes the crowd's skeleton of the cast under the Specs' name, as the `Crowd` step writes its own; null where it
+ * fails, the failure being the test's error.
+ */
 USkeleton* WriteSkeleton(Perihelion::FGeneratorContext& Run, const TConstArrayView<Perihelion::CrowdCast::FBody> Bodies)
 {
 	const TValueOrError<Perihelion::CrowdSkeleton::FWritten, FString> Written = Perihelion::CrowdSkeleton::Write(Run, SpecName, Bodies);
@@ -83,6 +99,10 @@ void FCrowdGeneratorSpec::Define()
 		It(TEXT("is the same skeleton and mirror table byte for byte"), [this]() {
 			const TArray<CrowdCast::FBody> Bodies = CastBodies();
 			const TArray<FString> Files = {SpecFile(TEXT("SK")), SpecFile(TEXT("MDT"))};
+
+			/**
+			 * Writes the skeleton and its mirror table in a run.
+			 */
 			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
 				WriteSkeleton(Run, Bodies);
 			};
@@ -97,6 +117,10 @@ void FCrowdGeneratorSpec::Define()
 		It(TEXT("is the same crowd mesh byte for byte"), [this]() {
 			const TArray<CrowdCast::FBody> Bodies = CastBodies();
 			const TArray<FString> Files = {SpecFile(TEXT("SKM"))};
+
+			/**
+			 * Writes the cast's first body as a crowd mesh with a phone in a run, a failure being the test's error.
+			 */
 			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
 				USkeleton* const Skeleton = WriteSkeleton(Run, Bodies);
 				UMaterialInterface* const Material = Run.FindMaterial(TEXT("M_Crowd"));
@@ -120,6 +144,10 @@ void FCrowdGeneratorSpec::Define()
 		It(TEXT("is the same clip byte for byte"), [this]() {
 			const TArray<CrowdCast::FBody> Bodies = CastBodies();
 			const TArray<FString> Files = {SpecFile(TEXT("A"))};
+
+			/**
+			 * Writes a clip on the cast's skeleton in a run.
+			 */
 			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
 				USkeleton* const Skeleton = WriteSkeleton(Run, Bodies);
 

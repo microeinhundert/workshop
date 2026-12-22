@@ -21,19 +21,19 @@ enum class ETeleportType : uint8;
 enum class EUpdateTransformFlags : int32;
 
 /**
- * The audience: the design's 7,198 people on the floor, each a body of the cast in their own build and clothes, moving to the show on the GPU. One instanced skinned mesh per body and per phone
- * (four in all) draws them, each animated by its kind's share of the crowd's pool of tracks (`CrowdMotion`); the part decides each track's layers from the show's time and the desk's crowd block.
+ * The audience: the 7,198 people on the floor (`CrowdLayout`), each a body of the cast in their own build and clothes,
+ * moving to the show on the GPU. One instanced skinned mesh per body and per phone (four in all) draws them, each
+ * animated by its kind's share of the crowd's pool of tracks (`CrowdMotion`); the part decides each track's layers from
+ * the show's time and the desk's crowd block.
  *
- * Near the lens (`CrowdLens`), up to 24 people step out of their instances into skeletal meshes of the same body, posed on the CPU by the same layers (`FCrowdPose`), so a close View sees people
- * drawn in full where a lens can tell: the swap follows the camera's moves, and nothing ticks.
+ * Near the lens (`CrowdLens`), up to 24 people step out of their instances into skeletal meshes of the same body, posed
+ * on the CPU by the same layers (`FCrowdPose`), so a close View sees people drawn in full where a lens can tell: the
+ * swap follows the camera's moves, and nothing ticks.
  *
- * The crowd is laid when play begins, from the layout's fixed seed, rather than saved with the map: the layout is a pure function, and seven thousand instances with their GPU animation would
- * otherwise be written into the map and rebuilt on load. It is kept out of ray tracing (the owner's decision): its shadows come from the virtual shadow maps of the lights that cast them, and
- * Lumen sees it only on screen.
- *
- * Per frame (`ShowFrame`): for each of the 96 tracks, one pose (`CrowdMotion::PoseAt`, a few dozen flops) and, on the two meshes of its kind, one position per layer that shows, a sequence only
- * where a layer's motion changes and a weight only where it changes; a phone's screen level is written only on a frame where its track's level changes. With people drawn in full, their poses
- * too: one to four clip samples each. Nothing allocates.
+ * The crowd is laid when play begins, from the layout's fixed seed, rather than saved with the map: the layout is a
+ * pure function, and seven thousand instances with their GPU animation would otherwise be written into the map and
+ * rebuilt on load. It is kept out of ray tracing (the owner's decision): its shadows come from the virtual shadow maps
+ * of the lights that cast them, and Lumen sees it only on screen.
  */
 UCLASS()
 class UPerihelionCrowdPart : public UPerihelionStagePart
@@ -41,112 +41,225 @@ class UPerihelionCrowdPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
+	/**
+	 * Moves the crowd to a frame of the show: for each of the 96 tracks, one pose (`CrowdMotion::PoseAt`, a few dozen
+	 * flops) and, on the two meshes of its kind, one position per layer that shows, a sequence only where a layer's
+	 * motion changes and a weight only where it changes; a phone's screen level is written only on a frame where its
+	 * track's level changes. With people drawn in full, their poses too: one to four clip samples each. Nothing
+	 * allocates.
+	 */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
-	/** Applies the crowd's console switches (`Perihelion.Crowd.Show`, `.RayTracing`, `.Close`) to what the part drew. */
+	/**
+	 * Applies the crowd's console switches (`Perihelion.Crowd.Show`, `.RayTracing`, `.Close`) to what the part drew.
+	 */
 	void ApplySwitches();
 
 protected:
+	/**
+	 * Lays the crowd on the floor.
+	 */
 	virtual void BeginPlay() override;
 
+	/**
+	 * Stops following the stage's camera.
+	 */
 	virtual void EndPlay(EEndPlayReason::Type Reason) override;
 
-	/** Builds nothing into the map: the crowd is laid when play begins. */
+	/**
+	 * Builds nothing into the map: the crowd is laid when play begins.
+	 */
 	virtual void Build() override;
 
 private:
-	/** One instanced mesh of the crowd: a body, empty-handed or with a phone, its animation, and the pose of its people drawn in full. */
+	/**
+	 * One instanced mesh of the crowd: a body, empty-handed or with a phone. Everything in it is null where the crowd
+	 * asset lacks the mesh or its animation does not build.
+	 */
 	struct FBodyDraw
 	{
+		/**
+		 * The mesh; `Components` keeps it from the garbage collector.
+		 */
 		UInstancedSkinnedMeshComponent* Component = nullptr;
+
+		/**
+		 * Its GPU animation; `Animations` keeps it from the garbage collector.
+		 */
 		UAnimSequenceTransformProviderDataInstance* Animation = nullptr;
+
+		/**
+		 * The pose on the CPU of its people drawn in full.
+		 */
 		TUniquePtr<Perihelion::FCrowdPose> Pose;
 	};
 
-	/** Where a person is drawn: their body's mesh, and their instance in it while they are not drawn in full. */
+	/**
+	 * Where a person is drawn.
+	 */
 	struct FPersonDraw
 	{
+		/**
+		 * Their body's mesh, an index into `Draws`.
+		 */
 		int32 Draw = INDEX_NONE;
+
+		/**
+		 * Their instance in it, invalid while they are drawn in full.
+		 */
 		FPrimitiveInstanceId Instance;
 	};
 
-	/** What one layer of a track showed last, so the renderer is told only what changed. */
+	/**
+	 * What one layer of a track showed last, so the renderer is told only what changed.
+	 */
 	struct FLayerShown
 	{
+		/**
+		 * The clip it played, by its index in the GPU animation (`CrowdAssets::SequenceOf`); `INDEX_NONE` before the
+		 * first.
+		 */
 		int32 Sequence = INDEX_NONE;
+
+		/**
+		 * The weight it showed at.
+		 */
 		float Weight = 0.0f;
 	};
 
-	/** What a track showed last. */
+	/**
+	 * What a track showed last.
+	 */
 	struct FTrackShown
 	{
+		/**
+		 * Its layers, indexed by `CrowdAssets::ELayer`.
+		 */
 		TStaticArray<FLayerShown, Perihelion::CrowdAssets::LayerCount> Layers;
+
+		/**
+		 * How bright its phones' screens were, 0 to 1; negative before the first frame, so that frame writes them.
+		 */
 		float ScreenLevel = -1.0f;
 	};
 
-	/** Lays the crowd and starts its animation; false, with a warning, where the Generator has not written the crowd. */
+	/**
+	 * Lays the crowd and starts its animation; false, with a warning, where the Generator has not written the crowd.
+	 */
 	bool Lay();
 
-	/** Finds the stage's camera and follows it from now on. */
+	/**
+	 * Finds the stage's camera and follows it from now on.
+	 */
 	void FindLens();
 
-	/** Draws in full the people the lens now sees close, and returns the others to their instances. */
+	/**
+	 * Draws in full the people the lens now sees close, and returns the others to their instances.
+	 */
 	void Reselect();
 
-	/** Follows the lens: called whenever the camera moves. */
+	/**
+	 * Follows the lens: called whenever the camera moves.
+	 */
 	void LensMoved(USceneComponent* Moved, EUpdateTransformFlags Flags, ETeleportType Teleport);
 
-	/** Draws a person in full in a pooled mesh, and hides their instance. */
+	/**
+	 * Draws a person in full in a pooled mesh, and hides their instance.
+	 */
 	void StepOut(int32 Slot, int32 Person);
 
-	/** Returns the person a pooled mesh draws to their instance, and hides the mesh. */
+	/**
+	 * Returns the person a pooled mesh draws to their instance, and hides the mesh.
+	 */
 	void StepBack(int32 Slot);
 
-	/** Poses a pooled mesh as its person's track plays now, and lights their phone's screen. */
+	/**
+	 * Poses a pooled mesh as its person's track plays now, and lights their phone's screen.
+	 */
 	void Pose(int32 Slot);
 
-	/** A person's transform in the world: on their feet, turned their way, scaled to their height and build from their body's. */
+	/**
+	 * A person's transform in the world: on their feet, turned their way, scaled to their height and build from their
+	 * body's.
+	 */
 	FTransform PersonTransform(int32 Person) const;
 
-	/** The crowd's assets. */
+	/**
+	 * The crowd's assets.
+	 */
 	UPROPERTY(Transient)
 	TObjectPtr<UPerihelionCrowd> Crowd;
 
-	/** The instanced meshes and their animations, kept from the garbage collector. */
+	/**
+	 * The instanced meshes of `Draws`, kept from the garbage collector.
+	 */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UInstancedSkinnedMeshComponent>> Components;
 
+	/**
+	 * The animations of `Draws`, kept from the garbage collector.
+	 */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UAnimSequenceTransformProviderDataInstance>> Animations;
 
-	/** The skeletal meshes people near the lens are drawn in, `CrowdLens::MaximumPeople` of them. */
+	/**
+	 * The skeletal meshes people near the lens are drawn in, `CrowdLens::MaximumPeople` of them.
+	 */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UPerihelionPosedMeshComponent>> ClosePeople;
 
-	/** The camera the close people are chosen for, once the stage has placed it. */
+	/**
+	 * The camera the close people are chosen for, once the stage has placed it.
+	 */
 	TWeakObjectPtr<ACineCameraActor> Lens;
 
-	/** The instanced meshes, by body and then empty-handed and with a phone. */
+	/**
+	 * The instanced meshes, by body and then empty-handed and with a phone.
+	 */
 	TArray<FBodyDraw> Draws;
 
-	/** The people on the floor, and where each is drawn. */
+	/**
+	 * The people on the floor.
+	 */
 	TArray<Perihelion::CrowdLayout::FPerson> People;
+
+	/**
+	 * Where each of `People` is drawn.
+	 */
 	TArray<FPersonDraw> PersonDraws;
 
-	/** Each phone track's phone holders, by person. */
+	/**
+	 * Each phone track's phone holders, by person.
+	 */
 	TArray<TArray<int32>> PhonesByTrack;
 
-	/** What each track showed last, and what it plays now. */
+	/**
+	 * What each track showed last.
+	 */
 	TStaticArray<FTrackShown, Perihelion::CrowdMotion::TrackCount> Shown;
+
+	/**
+	 * What each track plays now, which the people drawn in full are posed by.
+	 */
 	TStaticArray<Perihelion::CrowdMotion::FTrackPose, Perihelion::CrowdMotion::TrackCount> Poses;
 
-	/** The person each pooled mesh draws, or `INDEX_NONE`. */
+	/**
+	 * The person each pooled mesh draws, or `INDEX_NONE`.
+	 */
 	TStaticArray<int32, Perihelion::CrowdLens::MaximumPeople> Standing;
 
-	/** Each motion's clip length, seconds, and its beats. */
+	/**
+	 * How long each motion's clip plays, seconds, by `EPerihelionCrowdMotion`.
+	 */
 	TStaticArray<double, PerihelionCrowdMotionCount> ClipSeconds;
+
+	/**
+	 * How many beats each motion's clip loops over, by `EPerihelionCrowdMotion`.
+	 */
 	TStaticArray<double, PerihelionCrowdMotionCount> ClipBeats;
 
-	/** Whether a frame has been shown, so the tracks' poses are known. */
+	/**
+	 * Whether a frame has been shown, so the tracks' poses are known.
+	 */
 	bool bHasPoses = false;
 };

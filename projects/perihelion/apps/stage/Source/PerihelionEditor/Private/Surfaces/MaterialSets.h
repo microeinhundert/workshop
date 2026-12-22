@@ -9,24 +9,33 @@ namespace Perihelion
 {
 	class FGeneratorContext;
 
-	/** The written materials of one run, which the Materials step compiles together once they are all written. */
+	/**
+	 * The written materials of one run, which the Materials step compiles together once they are all written.
+	 */
 	using FWrittenMaterials = TArray<UMaterialInterface*>;
 
 	namespace FinishMaterials
 	{
-		/** Writes the finish master and an instance per finish (`EFinish`), the equipment's materials. */
+		/**
+		 * Writes the finish master and an instance per finish (`EFinish`), the equipment's materials.
+		 */
 		TValueOrError<void, FString> Write(FGeneratorContext& Context, FWrittenMaterials& Written);
 	}
 
 	namespace SurfaceMaterials
 	{
-		/** Writes the surface master and an instance per surface of the stage and the hall. */
+		/**
+		 * Writes the surface master and an instance per surface of the stage and the hall.
+		 */
 		TValueOrError<void, FString> Write(FGeneratorContext& Context, FWrittenMaterials& Written);
 	}
 
 	namespace ScreenMaterials
 	{
-		/** Writes the stage's light sources drawn as screens: the LED wall, the ribbons, the edge lights, the spine, the canopy and the strips. */
+		/**
+		 * Writes the stage's light sources drawn as screens: the LED wall, the ribbons, the edge lights, the spine, the
+		 * canopy and the strips.
+		 */
 		TValueOrError<void, FString> Write(FGeneratorContext& Context, FWrittenMaterials& Written);
 	}
 }

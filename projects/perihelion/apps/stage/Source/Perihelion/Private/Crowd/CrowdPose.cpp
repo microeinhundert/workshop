@@ -8,7 +8,9 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** The crowd's repertoire as the layered pose's clips, in `EPerihelionCrowdMotion`'s order. */
+		/**
+		 * The crowd's repertoire as the layered pose's clips, in `EPerihelionCrowdMotion`'s order.
+		 */
 		TArray<FPoseClip> ClipsOf(const UPerihelionCrowd& Crowd)
 		{
 			TArray<FPoseClip> Clips;

@@ -8,57 +8,123 @@ namespace Perihelion::CrowdLayout
 {
 	namespace
 	{
-		/** How the crowd thins with distance from the barrier: the crush in the first metres, the steady middle and the loose back, relative to the back's density. */
+		/**
+		 * The density the crowd thins to far from the barrier, relative like the crush's: `DensityScale` makes people a
+		 * square metre of both.
+		 */
 		constexpr double BackDensity = 0.85;
+
+		/**
+		 * How much denser than that the crowd stands in the crush right at the barrier.
+		 */
 		constexpr double CrushDensity = 2.5;
+
+		/**
+		 * The distance from the barrier over which the crush falls to 1/e, metres.
+		 */
 		constexpr double CrushDepth = 24.0;
 
-		/** How the crowd thins toward the side walls: from this far off the centre line to the edge, down to `1 - SideThinning` of the centre's density. */
+		/**
+		 * How far off the centre line the crowd begins to thin toward the side walls, metres.
+		 */
 		constexpr double SideThinningStart = 19.0;
+
+		/**
+		 * How much of the centre's density is gone at the edge of the standing area, a share.
+		 */
 		constexpr double SideThinning = 0.45;
 
-		/** The size of a cell of the grid the layout keeps its people in, metres: wider than any spacing it checks. */
+		/**
+		 * The size of a cell of the grid the layout keeps its people in, metres: wider than any spacing it checks.
+		 */
 		constexpr double CellSize = 1.0;
+
+		/**
+		 * The grid's cells across the floor.
+		 */
 		constexpr int32 CellColumns = static_cast<int32>(2.0 * HalfWidth / CellSize) + 1;
+
+		/**
+		 * The grid's cells along the floor, from the barrier to the back.
+		 */
 		constexpr int32 CellRows = static_cast<int32>((BackEdge - FrontEdge) / CellSize) + 1;
 
-		/** How far apart strangers stand at the density of one person a square metre, metres; friends of one group come as close as `MinimumSpacing`. */
+		/**
+		 * How far apart strangers stand at the density of one person a square metre, metres; friends of one group come
+		 * as close as `MinimumSpacing`.
+		 */
 		constexpr double StrangerSpacing = 0.62;
 
-		/** How far a group member stands from the one beside them, metres. */
+		/**
+		 * The closest a group member stands to the one beside them, metres.
+		 */
 		constexpr double MemberSpacingMinimum = 0.44;
+
+		/**
+		 * The farthest a group member stands from the one beside them, metres.
+		 */
 		constexpr double MemberSpacingMaximum = 0.66;
 
-		/** The farthest a group member stands from the group's first, metres. */
+		/**
+		 * The farthest a group member stands from the group's first, metres.
+		 */
 		constexpr double GroupReach = 1.5;
 
-		/** The share of groups of 1 to 5 people, in that order: friends come in twos and threes, a few alone, a few in fours and fives. */
+		/**
+		 * The share of groups of 1 to 5 people, in that order: friends come in twos and threes, a few alone, a few in
+		 * fours and fives.
+		 */
 		constexpr double GroupSizeShares[] = {0.26, 0.36, 0.21, 0.11, 0.06};
 
-		/** The share of groups of two or more that turn to each other, and of everyone who looks around the hall rather than at the stage. */
+		/**
+		 * The share of groups of two or more that turn to each other.
+		 */
 		constexpr double TalkingGroupShare = 0.14;
+
+		/**
+		 * The share of everyone who looks around the hall rather than at the stage.
+		 */
 		constexpr double LookingAroundShare = 0.025;
 
-		/** How far, degrees, a watching person's facing strays from the stage's focus. */
+		/**
+		 * How far, degrees, a watching person's facing strays from the stage's focus.
+		 */
 		constexpr double WatchingSpread = 9.0;
 
-		/** The share of the crowd holding a phone. */
+		/**
+		 * The share of the crowd holding a phone.
+		 */
 		constexpr double PhoneShare = 0.21;
 
-		/** The adult spread of standing heights about a body's own, and of builds about 1. */
+		/**
+		 * The adult spread of standing heights about a body's own, a normal distribution's deviation, metres.
+		 */
 		constexpr double HeightDeviation = 0.068;
+
+		/**
+		 * The spread of builds about 1, a normal distribution's deviation.
+		 */
 		constexpr double BuildDeviation = 0.055;
 
-		/** A colour and its share of the crowd. */
+		/**
+		 * One colour of a palette the crowd is dressed from.
+		 */
 		struct FSwatch
 		{
+			/**
+			 * The colour, linear albedo.
+			 */
 			FLinearColor Albedo;
+
+			/**
+			 * The share of the crowd that wears it, 0 to 1; a palette's shares sum to 1.
+			 */
 			double Share = 0.0;
 		};
 
 		/**
-		 * What people wear to an arena show, linear albedo: black tees and hoodies above all, dark greys and navies, faded denim, a few white and heather tees, earth tones, and a few saturated
-		 * tops.
+		 * What people wear to an arena show, linear albedo: black tees and hoodies above all, dark greys and navies,
+		 * faded denim, a few white and heather tees, earth tones, and a few saturated tops.
 		 */
 		constexpr FSwatch Tops[] = {
 			{FLinearColor(0.022, 0.022, 0.024), 0.40},
@@ -78,7 +144,9 @@ namespace Perihelion::CrowdLayout
 			{FLinearColor(0.500, 0.100, 0.260), 0.02},
 		};
 
-		/** What people wear below: denim in its washes above all, black, then a few greys and khakis. */
+		/**
+		 * What people wear below: denim in its washes above all, black, then a few greys and khakis.
+		 */
 		constexpr FSwatch Bottoms[] = {
 			{FLinearColor(0.045, 0.062, 0.105), 0.26},
 			{FLinearColor(0.090, 0.120, 0.180), 0.14},
@@ -88,7 +156,9 @@ namespace Perihelion::CrowdLayout
 			{FLinearColor(0.035, 0.045, 0.028), 0.08},
 		};
 
-		/** Hair: black and the browns, blonde, grey, a few red. */
+		/**
+		 * Hair: black and the browns, blonde, grey, a few red.
+		 */
 		constexpr FSwatch Hairs[] = {
 			{FLinearColor(0.012, 0.010, 0.009), 0.34},
 			{FLinearColor(0.035, 0.022, 0.014), 0.30},
@@ -98,16 +168,24 @@ namespace Perihelion::CrowdLayout
 			{FLinearColor(0.240, 0.075, 0.030), 0.03},
 		};
 
-		/** The grid of people placed so far, by floor cell, for the spacing checks. */
+		/**
+		 * The grid of people placed so far, by floor cell, for the spacing checks.
+		 */
 		class FFloorGrid
 		{
 		public:
+			/**
+			 * An empty floor.
+			 */
 			FFloorGrid()
 			{
 				Cells.SetNum(CellColumns * CellRows);
 			}
 
-			/** Whether a person may stand at a point: nobody closer than `Spacing`, or than `MinimumSpacing` for a member of the same group. */
+			/**
+			 * Whether a person may stand at a point: nobody closer than `Spacing`, or than `MinimumSpacing` for a
+			 * member of the same group.
+			 */
 			bool IsFree(const TArray<FPerson>& People, const FVector2D Point, const double Spacing, const int32 Group) const
 			{
 				const int32 Column = ColumnOf(Point.X);
@@ -133,27 +211,40 @@ namespace Perihelion::CrowdLayout
 				return true;
 			}
 
-			/** Keeps a placed person in their cell. */
+			/**
+			 * Keeps a placed person in their cell.
+			 */
 			void Add(const FPerson& Person, const int32 Index)
 			{
 				Cells[RowOf(Person.Position.Z) * CellColumns + ColumnOf(Person.Position.X)].Add(Index);
 			}
 
 		private:
+			/**
+			 * The column of cells a point across the floor lies in; one off the floor counts to the edge's.
+			 */
 			static int32 ColumnOf(const double X)
 			{
 				return FMath::Clamp(static_cast<int32>((X + HalfWidth) / CellSize), 0, CellColumns - 1);
 			}
 
+			/**
+			 * The row of cells a point along the floor lies in; one off the floor counts to the edge's.
+			 */
 			static int32 RowOf(const double Z)
 			{
 				return FMath::Clamp(static_cast<int32>((Z - FrontEdge) / CellSize), 0, CellRows - 1);
 			}
 
+			/**
+			 * The people in each cell, by their index, row by row from the barrier.
+			 */
 			TArray<TArray<int32, TInlineAllocator<8>>> Cells;
 		};
 
-		/** A draw from the normal distribution, by the Box-Muller transform of two of the stream's draws. */
+		/**
+		 * A draw from the normal distribution, by the Box-Muller transform of two of the stream's draws.
+		 */
 		double Normal(const FRandomStream& Stream, const double Mean, const double Deviation)
 		{
 			const double First = FMath::Max(Stream.GetFraction(), UE_SMALL_NUMBER);
@@ -162,7 +253,9 @@ namespace Perihelion::CrowdLayout
 			return Mean + Deviation * FMath::Sqrt(-2.0 * FMath::Loge(First)) * FMath::Cos(UE_TWO_PI * Second);
 		}
 
-		/** The index a draw picks from shares that sum to 1. */
+		/**
+		 * The index a draw picks from shares that sum to 1.
+		 */
 		template <typename TShares, typename TShareOf> int32 Pick(const FRandomStream& Stream, const TShares& Shares, TShareOf ShareOf)
 		{
 			double Draw = Stream.GetFraction();
@@ -180,7 +273,10 @@ namespace Perihelion::CrowdLayout
 			return UE_ARRAY_COUNT(Shares) - 1;
 		}
 
-		/** A colour drawn from a palette, a little brighter or darker and a little warmer or cooler person to person, as fabrics and their wear differ. */
+		/**
+		 * A colour drawn from a palette, a little brighter or darker and a little warmer or cooler person to person, as
+		 * fabrics and their wear differ.
+		 */
 		template <int32 Count> FLinearColor Draw(const FRandomStream& Stream, const FSwatch (&Swatches)[Count])
 		{
 			const FLinearColor Swatch = Swatches[Pick(Stream, Swatches, [](const FSwatch& Each) {
@@ -193,8 +289,9 @@ namespace Perihelion::CrowdLayout
 		}
 
 		/**
-		 * A skin tone: the crowd of a European arena show, lighter tones the most common, every tone present. A tone of 0 to 1 runs through the measured skin albedos (`Albedo`), darkest, dark,
-		 * light and lightest, a third of the way each.
+		 * A skin tone: the crowd of a European arena show, lighter tones the most common, every tone present. A tone of
+		 * 0 to 1 runs through the measured skin albedos (`Albedo`), darkest, dark, light and lightest, a third of the
+		 * way each.
 		 */
 		FLinearColor Skin(const FRandomStream& Stream)
 		{
@@ -205,7 +302,9 @@ namespace Perihelion::CrowdLayout
 			return FMath::Lerp(Tones[Below], Tones[Below + 1], static_cast<float>(Tone - Below));
 		}
 
-		/** Writes a colour into three look values from the first. */
+		/**
+		 * Writes a colour into three look values from the first.
+		 */
 		void SetColour(FPerson& Person, const EPerihelionCrowdLook First, const FLinearColor& Colour)
 		{
 			const int32 Index = static_cast<int32>(First);
@@ -214,7 +313,9 @@ namespace Perihelion::CrowdLayout
 			Person.Look[Index + 2] = Colour.B;
 		}
 
-		/** Dresses a person: skin, hair, top, bottom, and how far sleeves and legs reach. */
+		/**
+		 * Dresses a person: skin, hair, top, bottom, and how far sleeves and legs reach.
+		 */
 		void Dress(const FRandomStream& Stream, FPerson& Person)
 		{
 			for (float& Value : Person.Look)
@@ -232,7 +333,9 @@ namespace Perihelion::CrowdLayout
 			Person.Look[static_cast<int32>(EPerihelionCrowdLook::LegLength)] = Stream.GetFraction() < 0.18 ? 0.0f : 1.0f;
 		}
 
-		/** Whether a point of the floor is where people may stand. */
+		/**
+		 * Whether a point of the floor is where people may stand.
+		 */
 		bool IsStandingArea(const FVector2D Point)
 		{
 			if (FMath::Abs(Point.X) > HalfWidth || Point.Y < FrontEdge || Point.Y > BackEdge)
@@ -251,7 +354,9 @@ namespace Perihelion::CrowdLayout
 			return true;
 		}
 
-		/** The density relative to the back's, before it is scaled to the crowd's count. */
+		/**
+		 * The density relative to the back's, before it is scaled to the crowd's count.
+		 */
 		double RelativeDensity(const double X, const double Z)
 		{
 			const double Depth = BackDensity + CrushDensity * FMath::Exp(-(Z - FrontEdge) / CrushDepth);
@@ -260,7 +365,10 @@ namespace Perihelion::CrowdLayout
 			return Depth * Side;
 		}
 
-		/** The scale that makes the relative density, integrated over the standing area, the crowd's count: summed once over a 10 cm grid. */
+		/**
+		 * The scale that makes the relative density, integrated over the standing area, the crowd's count: summed once
+		 * over a 10 cm grid.
+		 */
 		double DensityScale()
 		{
 			constexpr double Step = 0.1;
@@ -277,7 +385,9 @@ namespace Perihelion::CrowdLayout
 			return PeopleCount / People;
 		}
 
-		/** The highest relative density anywhere: against the barrier on the centre line. */
+		/**
+		 * The highest relative density anywhere: against the barrier on the centre line.
+		 */
 		const double HighestRelativeDensity = RelativeDensity(0.0, FrontEdge);
 	}
 
@@ -315,7 +425,8 @@ namespace Perihelion::CrowdLayout
 
 		while (People.Num() < PeopleCount)
 		{
-			// A group's first member stands where the density draws them: a point of the floor kept by the density's share of its highest value.
+			// A group's first member stands where the density draws them: a point of the floor kept by the density's
+			// share of its highest value.
 			const FVector2D Anchor(Stream.FRandRange(-HalfWidth, HalfWidth), Stream.FRandRange(FrontEdge, BackEdge));
 
 			if (!IsStandingArea(Anchor) || Stream.GetFraction() * HighestRelativeDensity > RelativeDensity(Anchor.X, Anchor.Y))
@@ -334,7 +445,8 @@ namespace Perihelion::CrowdLayout
 
 			for (int32 Member = 0; Member < Size; ++Member)
 			{
-				// Each further member stands beside one already placed, at a friend's distance, on whichever side is free.
+				// Each further member stands beside one already placed, at a friend's distance, on whichever side is
+				// free.
 				FVector2D Point = Anchor;
 				bool bIsPlaced = Member == 0 && Grid.IsFree(People, Anchor, Spacing, Group);
 

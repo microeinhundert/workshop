@@ -12,13 +12,15 @@ namespace Perihelion::Score
 	namespace
 	{
 		/**
-		 * The acts that fill the stage: the opening, the breakdown, the build and the drop. The last two leave it nearly dark, with a few heads picked out.
+		 * The acts that fill the stage: the opening, the breakdown, the build and the drop. The last two leave it
+		 * nearly dark, with a few heads picked out.
 		 */
 		constexpr int32 FullActCount = 4;
 
 		/**
-		 * How bright each stage row rests in each full act, 0 to 1 of full output, its rows in `EFixtureGroup`'s order: the apron, the rear truss, the rails, the ladders and the back row.
-		 * The ladders wait for their cues, and the breakdown leaves the floor out too.
+		 * How bright each stage row rests in each full act, 0 to 1 of full output, its rows in `EFixtureGroup`'s order:
+		 * the apron, the rear truss, the rails, the ladders and the back row. The ladders wait for their cues, and the
+		 * breakdown leaves the floor out too.
 		 */
 		constexpr double RowLevels[][FullActCount] = {
 			{0.14, 0.0, 0.14, 0.22},
@@ -33,11 +35,14 @@ namespace Perihelion::Score
 		 */
 		constexpr double WashLevels[ActCount] = {0.1, 0.18, 0.09, 0.11, 0.04, 0.0};
 
-		/** Where the gap columns pin the performer: their head, over the booth's decks. */
+		/**
+		 * Where the gap columns pin the performer: their head, over the booth's decks.
+		 */
 		const FVector BoothPoint = PropsLayout::PerformerHead();
 
 		/**
-		 * The beats into an act of the clock's moment: the end of the act the score leaves, and the start of the one it enters.
+		 * The beats into an act of the clock's moment: the end of the act the score leaves, and the start of the one it
+		 * enters.
 		 */
 		double ActBeatOf(const FShowClock& Clock, const int32 Act)
 		{
@@ -50,7 +55,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * How an act's light swells over its 32 beats, a share of its levels: the opening opens up, the build climbs from half to full by its last bar, and the last act lets go.
+		 * How an act's light swells over its 32 beats, a share of its levels: the opening opens up, the build climbs
+		 * from half to full by its last bar, and the last act lets go.
 		 */
 		double ActSwell(const int32 Act, const double ActBeat)
 		{
@@ -71,7 +77,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * What every stage row has in common: its act's level on the circuits that are open, with a slow swell of a seventh that runs out along the row once a phrase.
+		 * What every stage row has in common: its act's level on the circuits that are open, with a slow swell of a
+		 * seventh that runs out along the row once a phrase.
 		 */
 		double RowLevel(const FShowClock& Clock, const int32 Act, const FRigFixture& Fixture)
 		{
@@ -81,7 +88,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * Whether a gap column's head is one of every second that its looks light, so each column stands as beams with dark between them; the hits and the finale take their own.
+		 * Whether a gap column's head is one of every second that its looks light, so each column stands as beams with
+		 * dark between them; the hits and the finale take their own.
 		 */
 		double AlternateShare(const FRigFixture& Fixture)
 		{
@@ -89,8 +97,10 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * The gap columns' look, a wall of light behind the performer: act 0 opens each column's fan over the act, act 1 runs a slow crest up the columns once a phrase, act 2 pins the booth with a
-		 * crest running up, act 3 fans over the audience between its hits, and in the finale the heads in every fourth place, from the third up, hold the booth in a narrow beam.
+		 * The gap columns' look, a wall of light behind the performer: act 0 opens each column's fan over the act, act
+		 * 1 runs a slow crest up the columns once a phrase, act 2 pins the booth with a crest running up, act 3 fans
+		 * over the audience between its hits, and in the finale the heads in every fourth place, from the third up,
+		 * hold the booth in a narrow beam.
 		 */
 		FBeamLook ColumnLook(const FShowState& State, const int32 Act, const FRigFixture& Fixture)
 		{
@@ -133,14 +143,17 @@ namespace Perihelion::Score
 			}
 		}
 
-		/** The stage rows' look in the full acts: each group sweeps on its own figure in its colour. */
+		/**
+		 * The stage rows' look in the full acts: each group sweeps on its own figure in its colour.
+		 */
 		FBeamLook StageLook(const FShowState& State, const int32 Act, const FRigFixture& Fixture)
 		{
 			const FShowClock& Clock = State.Clock;
 			const double X = Fixture.PlanPosition.X;
 			const double Side = FMath::Sign(X);
 			const double Cell = Fixture.Cell;
-			// The sweep every row but the rails and ladders rides: a sine that runs out along the row, one cycle a phrase; the slower one takes an act.
+			// The sweep every row but the rails and ladders rides: a sine that runs out along the row, one cycle a
+			// phrase; the slower one takes an act.
 			const double Sweep = FMath::Sin(Envelope::TurnAt(Clock.Beat, BeatsPerPhrase) + FMath::Abs(X) * 0.099);
 			const double Drift = Envelope::TurnAt(Clock.Beat, BeatsPerAct);
 			const bool bIsFullAct = Act < FullActCount;
@@ -157,7 +170,8 @@ namespace Perihelion::Score
 					return FBeamLook{.Focus = FVector(-X * 0.026 + Side * 0.39 * Sweep, -0.62 + 0.15 * Sweep, 1.0), .Level = Level, .Color = State.Palette.Secondary, .Spread = 1.82, .Throw = 45.0};
 
 				case EFixtureGroup::Rails:
-					// Every rail swings its seven as one fan; its centre head is a wide wash onto the stage, kept off the line straight down, about which a hung head's yoke would spin.
+					// Every rail swings its seven as one fan; its centre head is a wide wash onto the stage, kept off
+					// the line straight down, about which a hung head's yoke would spin.
 					if (Cell == 0.0)
 					{
 						const FLinearColor Color = Act <= 1 ? ScoreColors::FromHex(ScoreColors::WashViolet) : State.Palette.Primary;
@@ -181,7 +195,9 @@ namespace Perihelion::Score
 			}
 		}
 
-		/** The stage rows' look in acts 4 and 5: nearly dark, with a few heads picked out, which hold for the whole act. */
+		/**
+		 * The stage rows' look in acts 4 and 5: nearly dark, with a few heads picked out, which hold for the whole act.
+		 */
 		FBeamLook FinaleLook(const FShowState& State, const int32 Act, const FRigFixture& Fixture)
 		{
 			const int32 Cell = FMath::RoundToInt32(Fixture.Cell);
@@ -241,15 +257,19 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * The home pan of a head of the two rear flown banks by its place across the stage, degrees. Their beams swing to and fro across straight upstage, half a turn from where the heads face: a
-		 * home to the side keeps a head from going the whole way round at each crossing.
+		 * The home pan of a head of the two rear flown banks by its place across the stage, degrees. Their beams swing
+		 * to and fro across straight upstage, half a turn from where the heads face: a home to the side keeps a head
+		 * from going the whole way round at each crossing.
 		 */
 		double RearBankHome(const double X)
 		{
 			return X < 0.0 ? -FixtureAim::FurthestPanHome : FixtureAim::FurthestPanHome;
 		}
 
-		/** A flown bank's look: beams thrown out over the audience (the rear banks back toward the stage), or a wash down onto it in acts 1, 4 and 5, fanning up into the air as the batten travels down. */
+		/**
+		 * A flown bank's look: beams thrown out over the audience (the rear banks back toward the stage), or a wash
+		 * down onto it in acts 1, 4 and 5, fanning up into the air as the batten travels down.
+		 */
 		FBeamLook FlownLook(const FShowState& State, const int32 Act, const FRigFixture& Fixture, const int32 Bank, const double Travel)
 		{
 			const FShowClock& Clock = State.Clock;

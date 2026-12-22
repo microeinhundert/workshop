@@ -8,22 +8,35 @@
 
 namespace
 {
-	/** Ahead of any post-process volume of the map's own. */
+	/**
+	 * Ahead of any post-process volume of the map's own.
+	 */
 	constexpr float ImagePriority = 100.0f;
 
-	/** The bloom round every light, the engine's standard bloom at its default: the veiling glare of a real lens round each lens, laser and screen. */
+	/**
+	 * The bloom round every light, the engine's standard bloom at its default: the veiling glare of a real lens round
+	 * each lens, laser and screen.
+	 */
 	constexpr float BloomIntensity = 1.0f;
 
-	/** How much of the bloom the pyro takes away while it burns: a quarter at the fireball's height. */
+	/**
+	 * How much of the bloom the pyro takes away while it burns: a quarter at the fireball's height.
+	 */
 	constexpr float FlameBloomDrop = 0.25f;
 
-	/** The vignette, the engine's scale (0 to 1): the gentle fall-off of a fast lens wide open. */
+	/**
+	 * The vignette, the engine's scale (0 to 1): the gentle fall-off of a fast lens wide open.
+	 */
 	constexpr float Vignette = 0.3f;
 
-	/** The sensor's noise at ISO 1,600, a fine grain. */
+	/**
+	 * The sensor's noise at ISO 1,600, a fine grain.
+	 */
 	constexpr float Grain = 0.04f;
 
-	/** The lens flares the brightest lights leave, soft and faint. */
+	/**
+	 * The lens flares the brightest lights leave, soft and faint.
+	 */
 	constexpr float LensFlares = 0.12f;
 }
 

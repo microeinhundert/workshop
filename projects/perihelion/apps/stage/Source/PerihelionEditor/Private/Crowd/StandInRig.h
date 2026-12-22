@@ -13,66 +13,174 @@ namespace Perihelion
 {
 	class FGeneratorContext;
 
-	/** The bones the stand-ins' motions move, by their indices in the mannequins' skeleton; left side first in every pair. */
+	/**
+	 * The bones the stand-ins' motions move, by their indices in the mannequins' skeleton; left side first in every
+	 * pair.
+	 */
 	struct FStandInRig
 	{
+		/**
+		 * The pelvis, which carries the whole body.
+		 */
 		int32 Pelvis = INDEX_NONE;
+
+		/**
+		 * The three spine bones a bend of the trunk is spread over, from the hips up.
+		 */
 		int32 Spine[3] = {INDEX_NONE, INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The neck.
+		 */
 		int32 Neck = INDEX_NONE;
+
+		/**
+		 * The head.
+		 */
 		int32 Head = INDEX_NONE;
+
+		/**
+		 * The upper arms, each at its shoulder.
+		 */
 		int32 UpperArm[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The forearms, each at its elbow.
+		 */
 		int32 LowerArm[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The hands, each at its wrist.
+		 */
 		int32 Hand[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The middle fingers' first bones: the fingers point from the wrist to them.
+		 */
 		int32 Knuckle[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The index fingers' first bones, which with the little fingers' say how the palm lies.
+		 */
 		int32 IndexFinger[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The little fingers' first bones.
+		 */
 		int32 LittleFinger[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The thighs, each at its hip.
+		 */
 		int32 Thigh[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The calves, each at its knee.
+		 */
 		int32 Calf[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The feet, each at its ankle.
+		 */
 		int32 Foot[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The balls of the feet: the body faces from the ankle to them.
+		 */
 		int32 Ball[2] = {INDEX_NONE, INDEX_NONE};
 	};
 
-	/** The rig of a skeleton, by the mannequin's bone names; a failure names the skeleton and the first bone missing. */
+	/**
+	 * The rig of a skeleton, by the mannequin's bone names; a failure names the skeleton and the first bone missing.
+	 */
 	TValueOrError<FStandInRig, FString> FindStandInRig(const FReferenceSkeleton& Bones, const FString& Owner);
 
-	/** The directions of a stand-in's component space, read from its reference pose: up, the way the body faces, and its left. */
+	/**
+	 * The directions of a stand-in's component space, read from its reference pose, each of length 1.
+	 */
 	struct FBodyAxes
 	{
+		/**
+		 * From the feet to the head.
+		 */
 		FVector Up = FVector::UpVector;
+
+		/**
+		 * The way the body faces, level.
+		 */
 		FVector Forward = FVector::ForwardVector;
+
+		/**
+		 * Toward the body's own left hand.
+		 */
 		FVector Left = FVector::RightVector;
 
-		/** The axes of a rig's reference pose: forward from the heel to the ball of the foot, left from the right shoulder to the left. */
+		/**
+		 * The axes of a rig's reference pose: forward from the heel to the ball of the foot, left from the right
+		 * shoulder to the left.
+		 */
 		static FBodyAxes Of(const FPoseBuilder& Rest, const FStandInRig& Rig);
 
-		/** The axis a positive turn about bends the trunk forward. */
+		/**
+		 * The axis a positive turn about bends the trunk forward.
+		 */
 		FVector BendAxis() const
 		{
 			return FVector::CrossProduct(Up, Forward);
 		}
 	};
 
-	/** Each hand's rotation in its own frame (fingers, palm) in the reference pose, left first, so a hand can be turned to point its fingers and palm. */
+	/**
+	 * Each hand's rotation in its own frame (fingers, palm) in the reference pose, left first, so a hand can be turned
+	 * to point its fingers and palm.
+	 */
 	void HandFrames(const FPoseBuilder& Rest, const FStandInRig& Rig, const FBodyAxes& Axes, FQuat (&Out)[2]);
 
-	/** Where a hand goes and how it is turned: its target in component space, the elbow's pull, the direction of the fingers and of the palm. */
+	/**
+	 * Where a hand goes and how it is turned, in component space, centimetres.
+	 */
 	struct FHandAim
 	{
+		/**
+		 * Where the wrist goes.
+		 */
 		FVector Target = FVector::ZeroVector;
+
+		/**
+		 * The point the elbow is pulled toward.
+		 */
 		FVector Pole = FVector::ZeroVector;
+
+		/**
+		 * The direction the fingers point in, of any length.
+		 */
 		FVector Fingers = FVector::ZeroVector;
+
+		/**
+		 * The direction the palm faces, of any length; what of it runs along the fingers is left out.
+		 */
 		FVector Palm = FVector::ZeroVector;
 	};
 
-	/** Brings a hand to its aim: the arm's chain reaches the target by the engine's two-bone IK, the hand turns to the fingers' and palm's directions from its frame at rest (`HandFrames`). */
+	/**
+	 * Brings a hand to its aim: the arm's chain reaches the target by the engine's two-bone IK, the hand turns to the
+	 * fingers' and palm's directions from its frame at rest (`HandFrames`).
+	 */
 	void AimHand(FPoseBuilder& Pose, const FStandInRig& Rig, int32 Side, const FHandAim& Aim, const FQuat& HandRest);
 
-	/** A smooth bump of a phase in 0 to 1: 1 at 0, falling to 0 at the half, back to 1. */
+	/**
+	 * A smooth bump of a phase in 0 to 1: 1 at 0, falling to 0 at the half, back to 1.
+	 */
 	double OnBeat(double Phase);
 
-	/** The stand-ins' clips' frame rate: 15 frames to the score's beat. */
+	/**
+	 * The stand-ins' clips' frame rate: 15 frames to the score's beat.
+	 */
 	inline constexpr int32 ClipFramesPerSecond = 32;
 
-	/** Records a clip of a number of the score's beats on a skeleton, a pose (local transforms) per frame from the function given each frame's beat, as an asset at a path. */
+	/**
+	 * Records a clip of a number of the score's beats on a skeleton, a pose (local transforms) per frame from the
+	 * function given each frame's beat, as an asset at a path.
+	 */
 	UAnimSequence& WriteClip(FGeneratorContext& Context, const FString& Path, USkeleton& Skeleton, int32 Beats, TFunctionRef<TArray<FTransform>(double Beat)> PoseAt);
 }

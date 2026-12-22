@@ -33,17 +33,26 @@ const firstCodeAt = ({ code, directives }: SourceText) => {
 };
 
 /**
- * The comment in slashes that describes a file: its first comment, above everything it declares, with an empty line
- * below it.
+ * The comment that describes a file, in whichever form: its first comment, above everything it declares, with an empty
+ * line below it.
  */
-export const fileDescription = ({ blocks, source }: CommentedSource): Option.Option<CommentBlock> => {
+export const headDescription = ({ blocks, source }: CommentedSource): Option.Option<CommentBlock> => {
   return pipe(
     Array.head(blocks),
-    Option.filter(({ form, start }) => {
-      return form === 'slashes' && start < firstCodeAt(source);
+    Option.filter(({ start }) => {
+      return start < firstCodeAt(source);
     }),
     Option.filter(({ end }) => {
       return STANDS_APART.test(String.slice(source.text, end));
     }),
   );
+};
+
+/**
+ * The comment in slashes that describes a file, which a block should.
+ */
+export const fileDescription = (commented: CommentedSource): Option.Option<CommentBlock> => {
+  return Option.filter(headDescription(commented), ({ form }) => {
+    return form === 'slashes';
+  });
 };

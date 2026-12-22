@@ -8,36 +8,59 @@ namespace Perihelion::VenueModels
 	{
 		using namespace VenueLayout;
 
+		/**
+		 * The material id of the coated steel: braces, welds, clamps and housings.
+		 */
 		constexpr int32 Coated = FinishMaterialId(EFinish::CoatedBody);
+
+		/**
+		 * The material id of the machined metal: chords, couplers, pins and chains.
+		 */
 		constexpr int32 Machined = FinishMaterialId(EFinish::MachinedTrim);
+
+		/**
+		 * The material id of the matte parts: the carriers' webs, the hoists' bodies and the cabinets' sides.
+		 */
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 
-		/** A truss's bays: about a metre each, so a 9 m truss has nine. */
+		/**
+		 * A truss's bays: about a metre each, so a 9 m truss has nine.
+		 */
 		int32 TrussBays(const double Length)
 		{
 			return FMath::Max(1, FMath::CeilToInt32(Length - 0.001));
 		}
 
-		/** A truss's verticals stand at every third node and at both ends. */
+		/**
+		 * A truss's verticals stand at every third node and at both ends.
+		 */
 		constexpr int32 VerticalEvery = 3;
 
-		/** The points a weld bead runs through around a brace: one every 30 degrees, closed. */
+		/**
+		 * The points a weld bead runs through around a brace: one every 30 degrees, closed.
+		 */
 		constexpr int32 WeldPoints = 12;
 
-		/** Lays the fillet weld around a brace where it enters a chord, along its `WeldSaddle`. */
+		/**
+		 * Lays the fillet weld around a brace where it enters a chord, along its `WeldSaddle`.
+		 */
 		void AddWeld(FPlanModel& Model, const FVector& OnChord, const FVector& Direction, const double BraceRadius, const double ChordRadius)
 		{
 			Model.Cable(WeldSaddle(OnChord, Direction, BraceRadius, ChordRadius), 0.5 * WeldSize, Coated);
 		}
 
-		/** A conical coupler over a chord's end, its spigot pin across it along z with the pin's head on the outer face and its R-clip on the inner. */
+		/**
+		 * A conical coupler over a chord's end, its spigot pin across it along z with the pin's head on the outer face
+		 * and its R-clip on the inner.
+		 */
 		void AddCoupler(FPlanModel& Model, const FVector& End, const double Inward, const double ChordRadius, const double OuterSide)
 		{
 			const double Radius = ChordRadius * TrussCouplerWidening;
 			const double Taper = 0.25 * TrussCouplerLength;
 			const double Round = 0.004;
 
-			// The sleeve's profile from its taper on the chord to its flat mating face at the truss's end, (radius, distance in from the end).
+			// The sleeve's profile from its taper on the chord to its flat mating face at the truss's end, (radius,
+			// distance in from the end).
 			const TArray<FVector2D> Profile = {{0.0, 0.0}, {Radius - Round, 0.0}, {Radius - 0.3 * Round, 0.3 * Round}, {Radius, Round}, {Radius, TrussCouplerLength - Taper}, {ChordRadius * 1.02, TrussCouplerLength}};
 			Model.Turned(End, FVector(Inward, 0.0, 0.0), Profile, Machined);
 
@@ -48,12 +71,24 @@ namespace Perihelion::VenueModels
 			Model.Ring(PinCentre - FVector(0.0, 1.4 * TrussPinRadius, OuterSide * (HalfPin - 0.004)), FVector::XAxisVector, 1.6 * TrussPinRadius, 0.0012, Machined);
 		}
 
-		/** A carrier's flanges: 42 cm wide and 46 mm thick, 19 cm above and below its centre line. */
+		/**
+		 * How far above and below a carrier's centre line its flanges' middles lie, metres.
+		 */
 		constexpr double FlangeOffset = 0.19;
+
+		/**
+		 * How thick a carrier's flange is, metres.
+		 */
 		constexpr double FlangeThickness = 0.046;
+
+		/**
+		 * How wide a carrier's flange is, metres.
+		 */
 		constexpr double FlangeWidth = 0.42;
 
-		/** A carrier beam across the hall under the roof: an I-beam 83 m long, its web 36 cm deep. */
+		/**
+		 * A carrier beam across the hall under the roof: an I-beam 83 m long, its web 36 cm deep.
+		 */
 		void Carrier(FPlanModel& Steel, const double Z)
 		{
 			Steel.Block(FVector(0.0, RoofHeight, Z), FVector(83.0, 0.36, 0.105), 0.006, Matte);
@@ -64,12 +99,15 @@ namespace Perihelion::VenueModels
 			}
 		}
 
-		/** A chain hoist's body: 32 cm tall, its chain leaving its underside at the anchor's height. */
+		/**
+		 * A chain hoist's body: 32 cm tall, its chain leaving its underside at the anchor's height.
+		 */
 		constexpr double HoistBodyHeight = 0.32;
 
 		/**
-		 * A chain hoist under a carrier: a beam clamp gripping the bottom flange's edges with its spindle and handle across, a shackle down to the hoist's top hook, and the hoist (its motor
-		 * drum, its gearbox, its control box and its chain bag), the chain leaving it at the anchor's height.
+		 * A chain hoist under a carrier: a beam clamp gripping the bottom flange's edges with its spindle and handle
+		 * across, a shackle down to the hoist's top hook, and the hoist (its motor drum, its gearbox, its control box
+		 * and its chain bag), the chain leaving it at the anchor's height.
 		 */
 		void Pick(FPlanModel& Steel, const double X, const double Z)
 		{
@@ -92,7 +130,8 @@ namespace Perihelion::VenueModels
 			Steel.Ring(FVector(X, (ClampBody + BodyTop) / 2.0 - 0.01, Z), FVector::ZAxisVector, 0.03, 0.008, Machined);
 			Steel.Ring(FVector(X, BodyTop + 0.02, Z), FVector::XAxisVector, 0.024, 0.009, Machined);
 
-			// The hoist: the motor's drum along the beam with its two cooling ribs, the gearbox at one end, the control box at the other, the bag of slack chain hung on its side.
+			// The hoist: the motor's drum along the beam with its two cooling ribs, the gearbox at one end, the control
+			// box at the other, the bag of slack chain hung on its side.
 			const double Axis = AnchorHeight + 0.17;
 			Steel.Drum(FVector(X, Axis, Z), FVector::XAxisVector, 0.12, 0.3, 0.02, Matte);
 
@@ -110,7 +149,10 @@ namespace Perihelion::VenueModels
 			Steel.Rod(FVector(X + 0.02, Axis - 0.03, Z + 0.21), FVector(X + 0.02, Axis, Z + 0.12), 0.006, Machined);
 		}
 
-		/** A hang bar's seven drops, 1.5 m in from its ends: a pick, a chain down to the bar and a bridle onto its top chords. */
+		/**
+		 * A hang bar's seven drops, 1.5 m in from its ends: a pick, a chain down to the bar and a bridle onto its top
+		 * chords.
+		 */
 		void HangBarDrops(FPlanModel& Steel, const FHangBar& Bar)
 		{
 			for (int32 Drop = -3; Drop <= 3; ++Drop)
@@ -128,7 +170,10 @@ namespace Perihelion::VenueModels
 			}
 		}
 
-		/** A wing's steel: its tower's foot, four brackets from the tower to the screen's back, and the riser that lifts the screen off the deck to 2.4 cm under its bottom edge, taller further out. */
+		/**
+		 * A wing's steel: its tower's foot, four brackets from the tower to the screen's back, and the riser that lifts
+		 * the screen off the deck to 2.4 cm under its bottom edge, taller further out.
+		 */
 		void WingSteel(FPlanModel& Steel, const FPanel& Wing)
 		{
 			const FVector Tower = WingTower(Wing);
@@ -147,7 +192,9 @@ namespace Perihelion::VenueModels
 			}
 		}
 
-		/** A wash's beam under its canopies and its two mounts with their rods up to the roof. */
+		/**
+		 * A wash's beam under its canopies and its two mounts with their rods up to the roof.
+		 */
 		void WashSteel(FPlanModel& Steel, const FWash& Wash)
 		{
 			Steel.Block(FVector(0.0, Wash.Height, Wash.Z), FVector(Wash.Length, 0.154, 0.619), 0.006, Matte);
@@ -161,7 +208,10 @@ namespace Perihelion::VenueModels
 			}
 		}
 
-		/** The hoist pins on a moving root's top, 4 m either side of its centre: a crosspiece over both top chords, a post up to `Top` behind the root and an eye on it; a taller post is braced by five clamps. */
+		/**
+		 * The hoist pins on a moving root's top, 4 m either side of its centre: a crosspiece over both top chords, a
+		 * post up to `Top` behind the root and an eye on it; a taller post is braced by five clamps.
+		 */
 		void Suspension(FPlanModel& Mount, const double Top)
 		{
 			for (const double X : {-4.0, 4.0})
@@ -198,7 +248,8 @@ namespace Perihelion::VenueModels
 			const double Angle = UE_TWO_PI * Point / WeldPoints;
 			const FVector Out = OnBrace * (FMath::Cos(Angle) * Across + FMath::Sin(Angle) * Up);
 
-			// Where the line along the brace at this angle leaves the chord's surface: the larger root of |(Along t + Out) across the chord's axis| = OnChordSurface.
+			// Where the line along the brace at this angle leaves the chord's surface: the larger root of |(Along t +
+			// Out) across the chord's axis| = OnChordSurface.
 			const double B = 2.0 * (Along.Y * Out.Y + Along.Z * Out.Z);
 			const double C = FMath::Square(Out.Y) + FMath::Square(Out.Z) - FMath::Square(OnChordSurface);
 			const double Leaves = (-B + FMath::Sqrt(FMath::Max(B * B - 4.0 * A * C, 0.0))) / (2.0 * A);
@@ -218,8 +269,13 @@ namespace Perihelion::VenueModels
 		const double Bay = Type.Length / Bays;
 		FPlanModel Model = FPlanModel::ForStructure();
 
-		// The end nodes sit just inside the couplers, so the end frames are welded to the chords and two trusses meet flush, coupler to coupler.
+		// The end nodes sit just inside the couplers, so the end frames are welded to the chords and two trusses meet
+		// flush, coupler to coupler.
 		const double EndNode = HalfLength - TrussCouplerLength - Section.VerticalRadius - WeldSize;
+
+		/**
+		 * Where a node of the lattice lies along the truss, metres from its middle.
+		 */
 		const auto NodeX = [&](const int32 Node) {
 			return FMath::Clamp(-HalfLength + Bay * Node, -EndNode, EndNode);
 		};
@@ -320,7 +376,7 @@ namespace Perihelion::VenueModels
 
 	FPlanModel RailStrip()
 	{
-		// The suspension's posts reach 10 cm over the screen's top, as the design has them over its strip.
+		// The suspension's posts reach 10 cm over the screen's top, clear of its frame.
 		const FPanel Screen = VenueLayout::RailScreen();
 		FPlanModel Model = FPlanModel::ForStructure();
 		Model.Append(DisplayFrame(Screen.Width, Screen.Height), FTransform(Screen.Centre));
@@ -335,7 +391,8 @@ namespace Perihelion::VenueModels
 		FPlanModel Model = FPlanModel::ForStructure();
 		const FPlanModel Frame = DisplayFrame(Screen.Width, Screen.Height);
 
-		// The two cabinets stand back to back, each screen facing out of the lattice, each frame a centimetre behind its screen.
+		// The two cabinets stand back to back, each screen facing out of the lattice, each frame a centimetre behind
+		// its screen.
 		Model.Append(Frame, FTransform(FVector(Screen.Centre.X, Screen.Centre.Y, Screen.Centre.Z - 0.01)));
 		Model.Append(Frame, FTransform(FPlanModel::Turn(FVector::YAxisVector, 180.0), FVector(Screen.Centre.X, Screen.Centre.Y, 0.01 - Screen.Centre.Z)));
 		Suspension(Model, 0.78);
@@ -411,7 +468,6 @@ namespace Perihelion::VenueModels
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			// The grille's trim.
 			Cabinet.Rod(FVector(-0.73, 0.237 * Side, 0.54), FVector(0.73, 0.237 * Side, 0.54), 0.009, Machined);
 			Cabinet.Rod(FVector(0.712 * Side, -0.236, 0.54), FVector(0.712 * Side, 0.236, 0.54), 0.009, Machined);
 
@@ -453,6 +509,9 @@ namespace Perihelion::VenueModels
 		const TConstArrayView<FPaCabinet> Array = PaCabinets().Left(15);
 		const double ArrayX = Array[0].Centre.X;
 
+		/**
+		 * A point of a cabinet, turned as the cabinet hangs, in the array's frame, metres.
+		 */
 		const auto OnCabinet = [ArrayX](const FPaCabinet& Cabinet, const FVector& Local) {
 			return FVector(-ArrayX, 0.0, 0.0) + Cabinet.Centre + FPlanModel::Turn(FVector::XAxisVector, Cabinet.TiltDegrees).RotateVector(Local);
 		};

@@ -9,47 +9,106 @@ namespace Perihelion::CrowdMotion
 {
 	namespace
 	{
-		/** The beats of the whole show, which loops. */
+		/**
+		 * The beats of the whole show, which loops.
+		 */
 		// NOLINTNEXTLINE(bugprone-incorrect-roundings): the beats are positive, where adding a half rounds to the nearest, and the engine's rounding is not constexpr.
 		constexpr int32 ShowBeats = static_cast<int32>(Score::LoopSeconds * Score::Tempo / 60.0 + 0.5);
 
-		/** The energy each act gives the crowd before its drop, and what a drop adds: the quiet acts 1 and 4 give little, and their drops less. */
+		/**
+		 * The energy each act gives the crowd before its drop, 0 to 1: the quiet acts 1 and 4 give little.
+		 */
 		constexpr double ActEnergy[] = {0.6, 0.3, 0.62, 0.66, 0.32, 0.75};
+
+		/**
+		 * The energy a drop adds.
+		 */
 		constexpr double DropEnergy = 0.2;
+
+		/**
+		 * The energy a drop of a quiet act adds, one whose own energy moves nobody to bounce.
+		 */
 		constexpr double QuietDropEnergy = 0.1;
 
-		/** The acts whose phrases open with the flames, which the crowd cheers. */
+		/**
+		 * The acts whose phrases open with the flames, which the crowd cheers.
+		 */
 		constexpr bool bActOpensWithFlames[] = {true, false, false, true, false, false};
 
-		/** How much a track's eagerness moves the energy its people feel, either way. */
+		/**
+		 * How much a track's eagerness moves the energy its people feel, either way.
+		 */
 		constexpr double EagernessReach = 0.2;
 
-		/** The energy a person must feel to bounce, to jump, to raise their arms in a drop, to cheer the flames; below `PhoneEnergy` a phone holder films. */
+		/**
+		 * The energy a person must feel to bounce.
+		 */
 		constexpr double BounceEnergy = 0.45;
+
+		/**
+		 * The energy a person must feel to jump.
+		 */
 		constexpr double JumpEnergy = 0.8;
+
+		/**
+		 * The energy a person must feel to raise their arms in a drop.
+		 */
 		constexpr double ArmsEnergy = 0.7;
+
+		/**
+		 * The energy a person must feel to cheer the flames.
+		 */
 		constexpr double CheerEnergy = 0.5;
+
+		/**
+		 * The energy below which a phone holder films.
+		 */
 		constexpr double PhoneEnergy = 0.5;
 
-		/** The phrase beats the flames are cheered for, from the phrase's first. */
+		/**
+		 * The phrase beats the flames are cheered for, from the phrase's first.
+		 */
 		constexpr int32 CheerBeats = 3;
 
-		/** The share of tracks that bounce at half time, and that clap rather than throw their hands up. */
+		/**
+		 * The share of tracks that bounce at half time.
+		 */
 		constexpr double HalfTimeShare = 0.25;
+
+		/**
+		 * The share of tracks that clap in a drop rather than throw their hands up.
+		 */
 		constexpr double ClapShare = 0.3;
 
-		/** How far a track's timing strays from the beat, beats either way. */
+		/**
+		 * How far a track's timing strays from the beat, beats either way.
+		 */
 		constexpr double TimingSpread = 0.06;
 
-		/** What a track decides to do on one beat. */
+		/**
+		 * What a track decides to do on one beat.
+		 */
 		struct FDecision
 		{
+			/**
+			 * The whole-body motion.
+			 */
 			EPerihelionCrowdMotion Body = EPerihelionCrowdMotion::IdleSway;
+
+			/**
+			 * The arm motion, which counts only where the arms are raised.
+			 */
 			EPerihelionCrowdMotion Arms = EPerihelionCrowdMotion::HandsUp;
+
+			/**
+			 * Whether the arms are raised, 1 or 0, as the weight the arm layer moves to.
+			 */
 			double ArmsWeight = 0.0;
 		};
 
-		/** The tracks' characters, drawn once from a fixed seed. */
+		/**
+		 * The tracks' characters, drawn once from a fixed seed.
+		 */
 		TStaticArray<FTrackCharacter, TrackCount> DrawCharacters()
 		{
 			const FRandomStream Stream(1279);
@@ -87,7 +146,9 @@ namespace Perihelion::CrowdMotion
 			return Characters;
 		}
 
-		/** What a track decides on a beat of the show, 0 to `ShowBeats - 1`. */
+		/**
+		 * What a track decides on a beat of the show, 0 to `ShowBeats - 1`.
+		 */
 		FDecision Decide(const FTrackCharacter& Track, const int32 Beat, const FCrowdState& Desk)
 		{
 			const double Energy = FMath::Clamp((Desk.bIsEnergyHeld ? Desk.Energy : MusicEnergy(Beat)) + EagernessReach * (2.0 * Track.Eagerness - 1.0), 0.0, 1.0);
@@ -125,7 +186,9 @@ namespace Perihelion::CrowdMotion
 			return Decision;
 		}
 
-		/** The beat a track's band hears at a show time, from the show's start, within the loop. */
+		/**
+		 * The beat a track's band hears at a show time, from the show's start, within the loop.
+		 */
 		double HeardBeats(const FTrackCharacter& Track, const double ShowSeconds)
 		{
 			const double Heard = FMath::Fmod(ShowSeconds - HearingDelay(Track.Band) + Score::LoopSeconds, Score::LoopSeconds);
@@ -133,7 +196,9 @@ namespace Perihelion::CrowdMotion
 			return Heard * Score::Tempo / 60.0;
 		}
 
-		/** Where a track is in a whole-body motion, beats: a half-time bounce moves at half the beat. */
+		/**
+		 * Where a track is in a whole-body motion, beats: a half-time bounce moves at half the beat.
+		 */
 		double BodyBeat(const FTrackCharacter& Track, const EPerihelionCrowdMotion Motion, const double Beats)
 		{
 			return Motion == EPerihelionCrowdMotion::Bounce && Track.bIsHalfTime ? 0.5 * Beats : Beats;
@@ -203,7 +268,8 @@ namespace Perihelion::CrowdMotion
 		FTrackPose Pose;
 		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Body)] = {.Motion = Now.Body, .Beat = BodyBeat(Track, Now.Body, Moves), .Weight = 1.0};
 		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::PreviousBody)] = {.Motion = Before.Body, .Beat = BodyBeat(Track, Before.Body, Moves), .Weight = bIsBodyChanging ? 1.0 - Eased : 0.0};
-		// Arms swapping one raised motion for another cross over: the new one rises over the old, which keeps its weight until the new one covers it.
+		// Arms swapping one raised motion for another cross over: the new one rises over the old, which keeps its
+		// weight until the new one covers it.
 		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::FadingArms)] = {.Motion = Before.Arms, .Beat = Moves, .Weight = bAreArmsSwapping ? Before.ArmsWeight : 0.0};
 		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Arms)] = {.Motion = Arms, .Beat = Moves, .Weight = bAreArmsSwapping ? Eased * Now.ArmsWeight : FMath::Lerp(Before.ArmsWeight, Now.ArmsWeight, Eased)};
 		Pose.ScreenLevel = Track.bHoldsPhone && Arms == EPerihelionCrowdMotion::PhoneUp ? Pose.Layer(CrowdAssets::ELayer::Arms).Weight : 0.0;

@@ -7,18 +7,19 @@
 #include "VenueLayout.h"
 
 /**
- * The lasers' programme, as a laser operator would run this music: a few strong figures at a time, each from a bank or two at full power,
- * rather than every projector at once. Beams and fans stand on the beat and cross over the audience, sheets and tunnels run toward it, since
- * haze throws a laser's light forward and a figure that comes at the watcher is the one that burns. Everything that passes over the audience
- * keeps the projectors' clearance (`FLaserPersonality::AudienceClearanceMetres`) by how it is aimed, so no safety zone has to blank it.
+ * The lasers' programme, as a laser operator would run this music: a few strong figures at a time, each from a bank or
+ * two at full power, rather than every projector at once. Beams and fans stand on the beat and cross over the audience,
+ * sheets and tunnels run toward it, since haze throws a laser's light forward and a figure that comes at the watcher is
+ * the one that burns. Everything that passes over the audience keeps the projectors' clearance
+ * (`FLaserPersonality::AudienceClearanceMetres`) by how it is aimed, so no safety zone has to blank it.
  */
 namespace Perihelion::Score
 {
 	namespace
 	{
 		/**
-		 * How much higher than the clearance a figure's lowest light passes over the back of the hall, metres: room for its breathing and
-		 * for its plane's slope across the hall.
+		 * How much higher than the clearance a figure's lowest light passes over the back of the hall, metres: room for
+		 * its breathing and for its plane's slope across the hall.
 		 */
 		constexpr double Headroom = 0.5;
 
@@ -28,7 +29,8 @@ namespace Perihelion::Score
 		constexpr double RiseBeats = 0.5;
 
 		/**
-		 * The middle of an answer cue, beats after it began: before it a cue at part of its level is coming, after it going.
+		 * The middle of an answer cue, beats after it began: before it a cue at part of its level is coming, after it
+		 * going.
 		 */
 		constexpr double AnswerMiddleBeat = 4.0;
 
@@ -57,8 +59,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * The lowest elevation at which a projector's light still clears the audience everywhere, degrees: aimed at the clearance over the
-		 * back of the raked stalls, which every line from the stage crosses last.
+		 * The lowest elevation at which a projector's light still clears the audience everywhere, degrees: aimed at the
+		 * clearance over the back of the raked stalls, which every line from the stage crosses last.
 		 */
 		double GrazingElevation(const FLaserProjector& Projector)
 		{
@@ -70,8 +72,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * A look with its figure's centre aimed into the hall: the bearing off the line toward the audience, degrees, negative toward the
-		 * centre line on either side of the stage, and the elevation.
+		 * A look with its figure's centre aimed into the hall: the bearing off the line toward the audience, degrees,
+		 * negative toward the centre line on either side of the stage, and the elevation.
 		 */
 		FLaserState Aimed(const FLaserProjector& Projector, const double Bearing, const double Elevation, FLaserState Look)
 		{
@@ -85,8 +87,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * Act 0's opening: the low pair's fans swing up over the audience through the wing pair's, and one beam from every column's upper
-		 * projector sways across them.
+		 * Act 0's opening: the low pair's fans swing up over the audience through the wing pair's, and one beam from
+		 * every column's upper projector sways across them.
 		 */
 		TOptional<FLaserState> Rise(const FLaserProjector& Projector, const double Beat)
 		{
@@ -106,8 +108,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * Act 0's second look: the low pair's tunnels breathe toward the audience, their floors grazing over it, and the wing pair's fans
-		 * turn beside them.
+		 * Act 0's second look: the low pair's tunnels breathe toward the audience, their floors grazing over it, and
+		 * the wing pair's fans turn beside them.
 		 */
 		TOptional<FLaserState> Tunnels(const FLaserProjector& Projector, const double Beat)
 		{
@@ -129,7 +131,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * Act 2's opening: waves roll over the audience, from the low pair and from the lower projectors of every other column.
+		 * Act 2's opening: waves roll over the audience, from the low pair and from the lower projectors of every other
+		 * column.
 		 */
 		TOptional<FLaserState> Waves(const FLaserProjector& Projector, const double Beat)
 		{
@@ -147,7 +150,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * Act 2's second look: beams step along the low pair's fans and up the columns' upright ones, a step on every beat.
+		 * Act 2's second look: beams step along the low pair's fans and up the columns' upright ones, a step on every
+		 * beat.
 		 */
 		TOptional<FLaserState> Chase(const FLaserProjector& Projector, const double Beat)
 		{
@@ -240,7 +244,8 @@ namespace Perihelion::Score
 
 					if (bIsColumn && !IsUpper(Projector) && GapOf(Projector) % 2 == 0)
 					{
-						// Each a little above the one inside it, with air between them for the lower ones to be seen against.
+						// Each a little above the one inside it, with air between them for the lower ones to be seen
+						// against.
 						const double Above = 0.8 + 0.8 * GapOf(Projector) + 0.4 * Swing(Beat, 8.0, 0.2 * GapOf(Projector));
 						return Aimed(Projector, -6.0, GrazingElevation(Projector) + Above, {.Beams = 0, .Width = 34.0, .Level = 1.0});
 					}
@@ -305,13 +310,15 @@ namespace Perihelion::Score
 		const bool bIsCued = Cue.Level > 0.5;
 		FLaserState Look = (bIsCued ? CueLook(Cue.Cue.Laser, Projector, Cue.Beat) : ActLook(State.Clock, Projector)).Get(FLaserState());
 
-		// The act's look comes up on the downbeat and fades out over the first half of the cue's rise, and the cue's fades in over the second, so one figure never turns into the other in sight. As the cue
-		// goes, its look fades out and nothing follows it: the lasers stay dark until the next downbeat.
+		// The act's look comes up on the downbeat and fades out over the first half of the cue's rise, and the cue's
+		// fades in over the second, so one figure never turns into the other in sight. As the cue goes, its look fades
+		// out and nothing follows it: the lasers stay dark until the next downbeat.
 		const bool bIsOver = !bIsCued && Cue.Level > 0.0 && Cue.Beat > AnswerMiddleBeat;
 		const double Rising = bIsCued ? 1.0 : Envelope::Fade(State.Clock.PhraseBeat, 0.0, RiseBeats);
 		Look.Level *= bIsOver ? 0.0 : Rising * FMath::Abs(2.0 * Cue.Level - 1.0);
 
-		// Two colours at a time: the act's laser colour beside its key colour, and under a cue the gel beside the act's accent.
+		// Two colours at a time: the act's laser colour beside its key colour, and under a cue the gel beside the act's
+		// accent.
 		const bool bIsKey = Projector.Bank == ELaserBank::Wing || Projector.Bank == ELaserBank::Upper;
 		const FLinearColor InAct = bIsKey ? State.Palette.Primary : ScoreColors::FromHex(ActColor(State.Clock.Act));
 		const FLinearColor InCue = Projector.Bank == ELaserBank::Gaps ? State.Palette.Secondary : Cue.Cue.Gel;

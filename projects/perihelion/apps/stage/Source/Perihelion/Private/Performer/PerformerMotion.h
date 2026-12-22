@@ -8,46 +8,89 @@
 #include "ShowFrame.h"
 
 /**
- * What the performer does at a show time, decided beat by beat from the score and the energy the crowd feels: the hands nudge the jog wheel, ride a fader into each drop and go up through the
- * act's cheer (the design sheet's beats 12.4 to 22.3 of each act but the quiet act 1, when the crowd's energy allows), and the head comes up to the crowd as the drop lands. A pure function of
- * the time and the desk, so a held moment holds the same pose.
+ * What the performer does at a show time, decided beat by beat from the score and the energy the crowd feels: the hands
+ * nudge the jog wheel, ride a fader into each drop and go up through the act's cheer (the design sheet's beats 12.4 to
+ * 22.3 of each act but the quiet act 1, when the crowd's energy allows), and the head comes up to the crowd as the drop
+ * lands. A pure function of the time and the desk, so a held moment holds the same pose.
  */
 namespace Perihelion::PerformerMotion
 {
-	/** The layers the performer's pose lays, bottom to top: the groove, the look up over it, the hands' move they leave and the one they take up, both only on the arms. */
+	/**
+	 * The layers the performer's pose lays, bottom to top.
+	 */
 	enum class ELayer : uint8
 	{
+		/**
+		 * The body's groove, which always shows.
+		 */
 		Groove,
+
+		/**
+		 * The head raised to the crowd.
+		 */
 		LookUp,
+
+		/**
+		 * The move the hands leave, on the arms alone.
+		 */
 		FadingHands,
+
+		/**
+		 * The move the hands take up or hold, on the arms alone.
+		 */
 		Hands,
 	};
 
-	/** The layers of `ELayer`. */
+	/**
+	 * The layers of `ELayer`.
+	 */
 	inline constexpr int32 LayerCount = static_cast<int32>(ELayer::Hands) + 1;
 
-	/** How long the performer takes to change from one move to another, beats. */
+	/**
+	 * How long the performer takes to change from one move to another, beats.
+	 */
 	inline constexpr double ChangeBeats = 0.5;
 
-	/** Where in each act the cheer starts and ends, beats: the design sheet's. */
+	/**
+	 * The beat of an act its cheer starts on, the design sheet's.
+	 */
 	inline constexpr double CheerStart = 12.4;
+
+	/**
+	 * The beat of an act its cheer ends on, the design sheet's.
+	 */
 	inline constexpr double CheerEnd = 22.3;
 
-	/** What the performer decides at a moment. */
+	/**
+	 * What the performer decides at a moment.
+	 */
 	struct FDecision
 	{
-		/** What the hands do. */
+		/**
+		 * What the hands do.
+		 */
 		EPerihelionPerformerMove Hands = EPerihelionPerformerMove::NudgeJog;
 
-		/** Whether the head is up to the crowd. */
+		/**
+		 * Whether the head is up to the crowd.
+		 */
 		bool bLooksUp = false;
 
+		/**
+		 * Whether two decisions are the same.
+		 */
 		bool operator==(const FDecision& Other) const = default;
 	};
 
-	/** What the performer decides at a beat of the show, counted from its start (fractional, since the cheer starts and ends between beats). */
+	/**
+	 * What the performer decides at a beat of the show, counted from its start (fractional, since the cheer starts and
+	 * ends between beats).
+	 */
 	FDecision Decide(double ShowBeat, const FCrowdState& Desk);
 
-	/** The performer's layers at a show time, each a clip of `EPerihelionPerformerMove` (by its index), its beat and weight. */
+	/**
+	 * The performer's layers at a show time, each a clip of `EPerihelionPerformerMove` (by its index), its beat and
+	 * weight.
+	 */
 	TStaticArray<FPoseLayer, LayerCount> PoseAt(double ShowSeconds, const FCrowdState& Desk);
 }

@@ -8,9 +8,19 @@ namespace Perihelion::Score
 {
 	namespace
 	{
-		/** The beats the cue takes to fade up, the beat it starts fading out on and the beat it ends. */
+		/**
+		 * The beats a cue takes to fade up.
+		 */
 		constexpr double CueFadeUpBeats = 1.35;
+
+		/**
+		 * The beat of a cue it starts fading out on.
+		 */
 		constexpr double CueFadeOutBeat = 6.85;
+
+		/**
+		 * The beats a cue lasts, by the end of which it has faded out.
+		 */
 		constexpr double CueBeats = BeatsPerPhrase / 2.0;
 
 		/**
@@ -19,9 +29,13 @@ namespace Perihelion::Score
 		constexpr double MarkBeats = 6.0;
 
 		/**
-		 * The beats from before a cue until just into it that the rows it does not take leave the stage over.
+		 * The beat the rows a cue does not take start leaving the stage on, counted from the cue's first.
 		 */
 		constexpr double ClearStart = -2.5;
+
+		/**
+		 * The beat of a cue those rows have left the stage by.
+		 */
 		constexpr double ClearEnd = 0.5;
 
 		/**
@@ -30,30 +44,58 @@ namespace Perihelion::Score
 		constexpr double LeaveBeats = 2.0 * BeatsPerBar;
 
 		/**
-		 * The beats the light crosses over before an act's end, and the beats the heads take after it.
+		 * The last beats of an act, which the light crosses into the next one's over.
 		 */
 		constexpr double ActCrossBeats = BeatsPerBar;
+
+		/**
+		 * The first beats of an act, which the heads take to their new positions over.
+		 */
 		constexpr double ActAimBeats = 2.0 * BeatsPerBar;
 
 		/**
-		 * The act of the hits, the drop, and the beat it falls on.
+		 * The act of the hits, which the drop opens.
 		 */
 		constexpr int32 DropAct = 3;
+
+		/**
+		 * The beat of the show the drop falls on.
+		 */
 		constexpr double DropBeat = DropAct * BeatsPerAct;
 
 		/**
-		 * The beats between two hits, the beats a hit holds and the beat it has rung out by.
+		 * The beats from one hit to the next.
 		 */
 		constexpr double HitSpacing = BeatsPerPhrase / 2.0;
+
+		/**
+		 * The beats a hit holds at its full level.
+		 */
 		constexpr double HitHoldBeats = 0.32;
+
+		/**
+		 * The beats after its strike a hit has rung out by.
+		 */
 		constexpr double HitEndBeat = 1.6;
 
 		/**
-		 * The breath before the drop: the light it leaves, the beats before the drop it sinks between, and the beats after it that the rig takes to come back.
+		 * The share of its light the breath before the drop leaves the rig, 0 to 1.
 		 */
 		constexpr double BreathLevel = 0.35;
+
+		/**
+		 * How many beats before the drop the rig starts sinking into the breath.
+		 */
 		constexpr double BreathStart = 3.0;
+
+		/**
+		 * How many beats before the drop the rig has sunk to its lowest, where it waits.
+		 */
 		constexpr double BreathLowest = 0.5;
+
+		/**
+		 * The beats from the drop on that the rig takes to come back.
+		 */
 		constexpr double BreathBack = 1.0;
 	}
 
@@ -73,7 +115,8 @@ namespace Perihelion::Score
 
 		const TConstArrayView<FAnswerCue> Answers = AnswerCues();
 		const int32 Phrase = State.Clock.Phrase;
-		// Under the cue's full light, the heads it took come back onto their look's level and the next one's go off theirs.
+		// Under the cue's full light, the heads it took come back onto their look's level and the next one's go off
+		// theirs.
 		const double Handover = Envelope::SoftFade(Cue.Beat, BeatsPerBar, CueFadeOutBeat);
 
 		return FCueTiming{

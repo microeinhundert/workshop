@@ -8,8 +8,12 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// The textures a head's image is drawn from, read back from what `npm run unreal:generate` saved. The rig draws an image once, through a canvas, in the frame it changes, and the engine's texture
-// streamer knows only of what the scene's meshes show: a streamed gobo stands there at the coarse mips it loaded with, and the image keeps their blur for as long as the head holds its gobo.
+/**
+ * The textures a head's image is drawn from, read back from what `npm run unreal:generate` saved. The rig draws an
+ * image once, through a canvas, in the frame it changes, and the engine's texture streamer knows only of what the
+ * scene's meshes show: a streamed gobo stands there at the coarse mips it loaded with, and the image keeps their blur
+ * for as long as the head holds its gobo.
+ */
 BEGIN_DEFINE_SPEC(FFixtureImageTexturesSpec, "Perihelion.FixtureImageTextures", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FFixtureImageTexturesSpec)
 

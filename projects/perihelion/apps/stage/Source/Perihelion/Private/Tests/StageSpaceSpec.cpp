@@ -4,6 +4,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The stage plan's places and directions carried into Unreal's world: other axes, the other handedness, centimetres.
+ */
 BEGIN_DEFINE_SPEC(FStageSpaceSpec, "Perihelion.StageSpace", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FStageSpaceSpec)
 
@@ -42,7 +45,8 @@ void FStageSpaceSpec::Define()
 
 	Describe(TEXT("Rotation"), [this]() {
 		It(TEXT("turns the audience's right a quarter about up onto upstage"), [this]() {
-			// A quarter turn about the plan's up axis carries +x (the audience's right) onto -z (upstage), which Unreal calls +X.
+			// A quarter turn about the plan's up axis carries +x (the audience's right) onto -z (upstage), which Unreal
+			// calls +X.
 			const FQuat QuarterAboutUp(FVector::YAxisVector, UE_DOUBLE_HALF_PI);
 
 			const FVector Turned = Perihelion::StageSpace::Rotation(QuarterAboutUp).RotateVector(Perihelion::StageSpace::Direction(FVector::XAxisVector));
@@ -51,7 +55,8 @@ void FStageSpaceSpec::Define()
 		});
 
 		It(TEXT("turns up a quarter about the audience's right onto toward the audience"), [this]() {
-			// A quarter turn about the plan's x axis carries +y (up) onto +z (toward the audience), which Unreal calls -X.
+			// A quarter turn about the plan's x axis carries +y (up) onto +z (toward the audience), which Unreal calls
+			// -X.
 			const FQuat QuarterAboutRight(FVector::XAxisVector, UE_DOUBLE_HALF_PI);
 
 			const FVector Turned = Perihelion::StageSpace::Rotation(QuarterAboutRight).RotateVector(Perihelion::StageSpace::Direction(FVector::YAxisVector));
@@ -83,7 +88,8 @@ void FStageSpaceSpec::Define()
 
 	Describe(TEXT("Transform"), [this]() {
 		It(TEXT("places a converted position where the plan's transform places the plan's position"), [this]() {
-			// Scaling (1, 0, 0) by (2, 1, 1) gives (2, 0, 0), a quarter turn about +y gives (0, 0, -2), and moving by (1, 2, 3) gives (1, 2, 1) m on the plan.
+			// Scaling (1, 0, 0) by (2, 1, 1) gives (2, 0, 0), a quarter turn about +y gives (0, 0, -2), and moving by
+			// (1, 2, 3) gives (1, 2, 1) m on the plan.
 			const FTransform Plan(FQuat(FVector::YAxisVector, UE_DOUBLE_HALF_PI), FVector(1.0, 2.0, 3.0), FVector(2.0, 1.0, 1.0));
 
 			const FVector Placed = Perihelion::StageSpace::Transform(Plan).TransformPosition(Perihelion::StageSpace::Position(FVector(1.0, 0.0, 0.0)));

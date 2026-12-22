@@ -8,8 +8,19 @@ namespace Perihelion::FixtureMeshes
 {
 	namespace
 	{
+		/**
+		 * The material id of the coated housings.
+		 */
 		constexpr int32 Body = FinishMaterialId(EFinish::CoatedBody);
+
+		/**
+		 * The material id of the machined metal parts: bearings, hubs and screws.
+		 */
 		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
+
+		/**
+		 * The material id of the matte parts: vents, fins, ribs and the lens's baffle.
+		 */
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 
 		/**
@@ -65,24 +76,57 @@ namespace Perihelion::FixtureMeshes
 			Model.Turned(FVector(0.0, 0.0, Seat), FVector::ZAxisVector, Dome, FinishMaterialId(EFinish::LensGlass));
 		}
 
-		/** A disc of the motor cover on a yoke arm: its radius, how far out along the tilt axis it sits (metres) and its finish. */
+		/**
+		 * A disc of the motor cover on a yoke arm.
+		 */
 		struct FCoverDisc
 		{
+			/**
+			 * Its radius, metres.
+			 */
 			double Radius = 0.0;
+
+			/**
+			 * How far out from the pan axis along the tilt axis it sits, metres.
+			 */
 			double Offset = 0.0;
+
+			/**
+			 * What it is finished in.
+			 */
 			EFinish Finish = EFinish::Matte;
 		};
 
-		/** A ring around the head's barrel: its depth along the axis, its radius and its tube's (metres) and its finish. */
+		/**
+		 * A ring around the head's barrel, there to accent its outline.
+		 */
 		struct FAccentRing
 		{
+			/**
+			 * Where it sits along the head's axis, metres in front of the tilt axis.
+			 */
 			double Depth = 0.0;
+
+			/**
+			 * Its radius, metres.
+			 */
 			double Radius = 0.0;
+
+			/**
+			 * The radius of its tube, metres.
+			 */
 			double TubeRadius = 0.0;
+
+			/**
+			 * What it is finished in.
+			 */
 			EFinish Finish = EFinish::Matte;
 		};
 
-		/** A thin annular fin around the head's axis at a depth, from inside the barrel out to a radius, its rim rounded. */
+		/**
+		 * A thin annular fin around the head's axis at a depth, from inside the barrel out to a radius, its rim
+		 * rounded.
+		 */
 		void AddFin(FPlanModel& Model, const double Z, const double OuterRadius, const double Thickness, const int32 Material)
 		{
 			const double Half = 0.5 * Thickness;
@@ -106,7 +150,6 @@ namespace Perihelion::FixtureMeshes
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			// The rubber skids.
 			Model.Block(FVector(0.248 * Side, -0.534, 0.0), FVector(0.122, 0.043, 0.301), 0.015, Matte);
 
 			// The control panel on each long face: a recessed plate, a display and four buttons, the last one lit.
@@ -212,7 +255,6 @@ namespace Perihelion::FixtureMeshes
 			Model.Block(FVector(-0.161 * FMath::Sin(Angle), 0.161 * FMath::Cos(Angle), 0.146), FVector(0.016, 0.006, 0.107), 0.0025, Matte, FQuat(FVector::ZAxisVector, Angle));
 		}
 
-		// The accent rings.
 		const FAccentRing Rings[] = {{-0.227, 0.175, 0.004, EFinish::CoatedBody}, {-0.061, 0.193, 0.003, EFinish::MachinedTrim}, {0.056, 0.174, 0.003, EFinish::Matte}, {0.09, 0.161, 0.006, EFinish::CoatedBody}, {0.208, 0.166, 0.005, EFinish::CoatedBody},
 			{0.249, 0.182, 0.003, EFinish::MachinedTrim}, {0.277, 0.18, 0.004, EFinish::Matte}, {0.298, 0.162, 0.003, EFinish::MachinedTrim}, {0.296, 0.142, 0.004, EFinish::Matte}};
 
@@ -269,7 +311,8 @@ namespace Perihelion::FixtureMeshes
 				Model.Ring(Jaw, FVector::XAxisVector, 0.045, 0.012, Trim);
 				Model.Rod(FVector(0.22 * Side, -0.516, 0.0), FVector(0.22 * Side, -0.576, 0.265 * Chord), 0.014, Body);
 
-				// The coupler's bolt down through the bar, its hex head on top, and the wing bolt that closes the jaw on the chord's outer side.
+				// The coupler's bolt down through the bar, its hex head on top, and the wing bolt that closes the jaw
+				// on the chord's outer side.
 				Model.Rod(Jaw + FVector(0.0, 0.03, 0.0), Jaw + FVector(0.0, 0.07, 0.0), 0.006, Trim);
 				Model.Drum(Jaw + FVector(0.0, 0.0675, 0.0), FVector::YAxisVector, 0.012, 0.008, 0.0015, Trim);
 				Model.Rod(Jaw + FVector(0.0, -0.035, Chord * 0.03), Jaw + FVector(0.0, -0.035, Chord * 0.085), 0.006, Trim);

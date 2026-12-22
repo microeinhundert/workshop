@@ -12,7 +12,9 @@ namespace Perihelion::CrowdSkeleton
 {
 	namespace
 	{
-		/** The roots of the arm layer's mask. */
+		/**
+		 * The roots of the arm layer's mask.
+		 */
 		constexpr const TCHAR* ArmRoots[] = {TEXT("clavicle_l"), TEXT("clavicle_r")};
 	}
 
@@ -28,7 +30,8 @@ namespace Perihelion::CrowdSkeleton
 			}
 		}
 
-		// The bones are complete: the skeleton's GUID derives from them now, before the mirror table and the clips copy it.
+		// The bones are complete: the skeleton's GUID derives from them now, before the mirror table and the clips copy
+		// it.
 		FGeneratorContext::Stabilise(Skeleton);
 
 		UBlendProfile* const Arms = Skeleton.CreateNewBlendProfile(ArmsMask);
@@ -47,7 +50,8 @@ namespace Perihelion::CrowdSkeleton
 		UMirrorDataTable& MirrorTable = Context.NewAsset<UMirrorDataTable>(CrowdAssets::Path(FString::Printf(TEXT("MDT_%.*s"), Name.Len(), Name.GetData())));
 		MirrorTable.RowStruct = FMirrorTableRow::StaticStruct();
 		MirrorTable.Skeleton = &Skeleton;
-		// Left for right by the bones' suffixes; a bone on the centre line (the spine, the head) is its own mirror, said so rather than left to the engine's fallback, which warns per bone.
+		// Left for right by the bones' suffixes; a bone on the centre line (the spine, the head) is its own mirror,
+		// said so rather than left to the engine's fallback, which warns per bone.
 		MirrorTable.MirrorFindReplaceExpressions = {FMirrorFindReplaceExpression(TEXT("_l"), TEXT("_r"), EMirrorFindReplaceMethod::Suffix), FMirrorFindReplaceExpression(TEXT("_r"), TEXT("_l"), EMirrorFindReplaceMethod::Suffix),
 			FMirrorFindReplaceExpression(TEXT("^(.*)$"), TEXT("$1"), EMirrorFindReplaceMethod::RegularExpression)};
 		MirrorTable.UpdateFromFindReplaceExpressions(UMirrorDataTable::FFindReplaceOptions::Sync());

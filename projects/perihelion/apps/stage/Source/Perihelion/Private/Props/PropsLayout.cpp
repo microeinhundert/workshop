@@ -11,11 +11,19 @@ namespace Perihelion::PropsLayout
 
 	namespace
 	{
-		/** A gap column's mast: the slim tower section, which hides behind the heads' sweep. */
+		/**
+		 * A gap column's mast: the slim tower section, which hides behind the heads' sweep.
+		 */
 		constexpr VenueLayout::ETrussSection ColumnMastSection = VenueLayout::ETrussSection::Tower;
 
-		/** A head's shelf reaches 2.2 cm behind its mast's centre line and 30 cm in front of the head's pivot. */
+		/**
+		 * How far behind its mast's centre line a head's shelf reaches, metres.
+		 */
 		constexpr double ShelfBehindMast = 0.022;
+
+		/**
+		 * How far in front of the head's pivot the shelf reaches, metres.
+		 */
 		constexpr double ShelfAheadOfHead = 0.3;
 	}
 
@@ -248,7 +256,8 @@ namespace Perihelion::PropsLayout
 			Trusses.Add({.Type = {.Length = LadderMastLength}, .Placement = FTransform(Upright, FVector(Side * RigLayout::LadderX, DeckTop + LadderMastLength / 2.0, RigLayout::LadderZ - LadderMastSetBack))});
 		}
 
-		// The low pair's lasers stand on them, so each stand rises under its projector's housing to 2.94 m at its centre.
+		// The low pair's lasers stand on them, so each stand rises under its projector's housing to 2.94 m at its
+		// centre.
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
 			if (Projector.Bank == ELaserBank::Low)

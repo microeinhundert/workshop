@@ -3,46 +3,66 @@
 #include "CoreMinimal.h"
 
 /**
- * The luminance of the stage's light sources at full output, in nits (candela per square metre), the unit the engine's emission is in: each is a real product class's, read from its data sheet
- * or derived from its flux and its emitting area where the sheet gives none. The camera's exposure is the only scale between these and the image, set once per View in `ImageExposure` (the
- * runtime's `Private/Image/ImageExposure.h`): a source of 1.2 × 2^EV100 nits sits at the tone curve's white, so this header states no exposure of its own.
+ * The luminance of the stage's light sources at full output, in nits (candela per square metre), the unit the engine's
+ * emission is in: each is a real product class's, read from its data sheet or derived from its flux and its emitting
+ * area where the sheet gives none. The camera's exposure is the only scale between these and the image, set once per
+ * View in `ImageExposure` (the runtime's `Private/Image/ImageExposure.h`): a source of 1.2 × 2^EV100 nits sits at the
+ * tone curve's white, so this header states no exposure of its own.
  */
 namespace Perihelion::ScreenLuminance
 {
 	/**
-	 * The LED wall at full white with the master at 1, every LED wall surface alike: a coarse-pitch creative LED panel with diodes you can see (the class of outdoor-rated creative and mesh
-	 * panels at 20 to 30 mm pitch, 4,500 to 6,000 nits), 22 diodes a 0.5 m tile, so each diode's package puts out about 5,000 × (0.5/22 m)² ≈ 2.6 candela at full white. Indoors the desk
-	 * runs it at `WallLevelIndoors` (`FScreenState::WallLevel`) of this.
+	 * The LED wall at full white with the master at 1, every LED wall surface alike: a coarse-pitch creative LED panel
+	 * with diodes you can see (the class of outdoor-rated creative and mesh panels at 20 to 30 mm pitch, 4,500 to 6,000
+	 * nits), 22 diodes a 0.5 m tile, so each diode's package puts out about 5,000 × (0.5/22 m)² ≈ 2.6 candela at full
+	 * white. Indoors the desk runs it at `WallLevelIndoors` (`FScreenState::WallLevel`) of this.
 	 */
 	inline constexpr float LedWall = 5000.0f;
 
 	/**
-	 * The edge lights and the strips at full white: RGB pixel tape in a silicone diffuser (the class of neon-flex pixel tubes, 60 pixels a metre, about 600 lumens a metre through a 16 mm face):
-	 * 600 / (π × 0.016) ≈ 12,000 nits on the face, a third of it through the opal silicone.
+	 * The edge lights and the strips at full white: RGB pixel tape in a silicone diffuser (the class of neon-flex pixel
+	 * tubes, 60 pixels a metre, about 600 lumens a metre through a 16 mm face): 600 / (π × 0.016) ≈ 12,000 nits on the
+	 * face, a third of it through the opal silicone.
 	 */
 	inline constexpr float EdgeLight = 4000.0f;
 
-	/** The strips: the same pixel tape as the edge lights. */
+	/**
+	 * The strips: the same pixel tape as the edge lights.
+	 */
 	inline constexpr float Strip = EdgeLight;
 
 	/**
-	 * The spine's lensed pixels at full white, seen off their beam: a lensed RGBW pixel batten (the class of GLP's impression X4 Bar) whose lens shines about 10^6 nits inside its beam and a few
-	 * percent of that from the side, where the hall sees it.
+	 * The spine's lensed pixels at full white, seen off their beam: a lensed RGBW pixel batten (the class of GLP's
+	 * impression X4 Bar) whose lens shines about 10^6 nits inside its beam and a few percent of that from the side,
+	 * where the hall sees it.
 	 */
 	inline constexpr float SpineLed = 20000.0f;
 
-	/** The canopy's dots over the hall at full white: diffused 1 W pixel dots (about 40 lumens through a 30 mm dome): 40 / (π × 7.1e-4 m²) ≈ 18,000 nits. */
+	/**
+	 * The canopy's dots over the hall at full white: diffused 1 W pixel dots (about 40 lumens through a 30 mm dome): 40
+	 * / (π × 7.1e-4 m²) ≈ 18,000 nits.
+	 */
 	inline constexpr float Canopy = 18000.0f;
 
-	/** A backlit control on a console or a player: an RGB-backlit rubber or acrylic key, about 300 nits. */
+	/**
+	 * A backlit control on a console or a player: an RGB-backlit rubber or acrylic key, about 300 nits.
+	 */
 	inline constexpr float LitControl = 300.0f;
 
-	/** The small screens among the finishes, a player's waveform and the meter bars: a player's IPS display, about 450 nits. */
+	/**
+	 * The small screens among the finishes, a player's waveform and the meter bars: a player's IPS display, about 450
+	 * nits.
+	 */
 	inline constexpr float SmallScreen = 450.0f;
 
-	/** The markers tinted with the act's colours: a low LED step light behind an opal lens, about 150 nits. */
+	/**
+	 * The markers tinted with the act's colours: a low LED step light behind an opal lens, about 150 nits.
+	 */
 	inline constexpr float Marker = 150.0f;
 
-	/** The reflectance of a black-face LED panel when dark: black SMD packages on a black louvred mask, a diffuse albedo of about 0.03. */
+	/**
+	 * The reflectance of a black-face LED panel when dark: black SMD packages on a black louvred mask, a diffuse albedo
+	 * of about 0.03.
+	 */
 	inline constexpr float BlackFaceAlbedo = 0.03f;
 }

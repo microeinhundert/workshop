@@ -14,7 +14,10 @@ namespace Perihelion::StatelessEmitters
 {
 	namespace
 	{
-		/** Writes a property the engine keeps from code (its editor sets it through the details panel): found by name, so a rename in the engine fails the Generator rather than the show. */
+		/**
+		 * Writes a property the engine keeps from code (its editor sets it through the details panel): found by name,
+		 * so a rename in the engine fails the Generator rather than the show.
+		 */
 		template <typename TValue> void SetHidden(UObject& Object, const TCHAR* Name, const TValue& Value)
 		{
 			const FProperty* Property = FindFProperty<FProperty>(Object.GetClass(), Name);
@@ -86,8 +89,8 @@ namespace Perihelion::StatelessEmitters
 		Spawn.Type = ENiagaraStatelessSpawnInfoType::Rate;
 		Spawn.Rate = SpawnRate;
 
-		// The engine drops an emitter's spawning where the rate's own range is zero, without a word and without looking whether a parameter gives the rate, so a bound rate holds a range as well,
-		// which nothing reads.
+		// The engine drops an emitter's spawning where the rate's own range is zero, without a word and without looking
+		// whether a parameter gives the rate, so a bound rate holds a range as well, which nothing reads.
 		if (SpawnRate.IsBinding())
 		{
 			Spawn.Rate.Min = 1.0f;

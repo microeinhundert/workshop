@@ -6,8 +6,19 @@ namespace Perihelion::DeviceMeshes
 {
 	namespace
 	{
+		/**
+		 * The material id of the coated housings.
+		 */
 		constexpr int32 Body = FinishMaterialId(EFinish::CoatedBody);
+
+		/**
+		 * The material id of the machined metal parts: fins, nozzles and screws.
+		 */
 		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
+
+		/**
+		 * The material id of the matte parts: vents, feet and the mouths of the nozzles.
+		 */
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 	}
 

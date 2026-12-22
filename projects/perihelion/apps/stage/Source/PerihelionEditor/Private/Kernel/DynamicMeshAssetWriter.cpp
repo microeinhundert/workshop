@@ -19,7 +19,9 @@ namespace Perihelion::DynamicMeshAssetWriter
 {
 	namespace
 	{
-		/** The material ids a mesh's triangles use, ascending; a mesh without material ids uses id 0. */
+		/**
+		 * The material ids a mesh's triangles use, ascending; a mesh without material ids uses id 0.
+		 */
 		TArray<int32> UsedMaterialIds(const UE::Geometry::FDynamicMesh3& Mesh)
 		{
 			const UE::Geometry::FDynamicMeshMaterialAttribute* const MaterialIds = Mesh.HasAttributes() ? Mesh.Attributes()->GetMaterialID() : nullptr;
@@ -57,7 +59,8 @@ namespace Perihelion::DynamicMeshAssetWriter
 		FStaticMeshAttributes Attributes(Description);
 		Attributes.Register();
 
-		// The converter makes a polygon group for every id up to the highest; the map gives the used ids groups 0, 1, 2… instead, so a mesh has a slot for each finish it uses and no other.
+		// The converter makes a polygon group for every id up to the highest; the map gives the used ids groups 0, 1,
+		// 2… instead, so a mesh has a slot for each finish it uses and no other.
 		FDynamicMeshToMeshDescription Converter;
 		Converter.SetMaterialIDMapFromInverseMap(Used);
 		Converter.Convert(&Mesh, Description);

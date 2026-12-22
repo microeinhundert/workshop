@@ -6,7 +6,9 @@ namespace Perihelion::NameLists
 {
 	namespace
 	{
-		/** A list as a reader writes it: `[A, B]`, `[]` for none. */
+		/**
+		 * A list as a reader writes it: `[A, B]`, `[]` for none.
+		 */
 		FString Written(const TArray<FName>& Names)
 		{
 			return FString::Printf(TEXT("[%s]"), *FString::JoinBy(Names, TEXT(", "), [](const FName Name) {

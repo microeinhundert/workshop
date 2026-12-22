@@ -9,23 +9,38 @@ namespace Perihelion::SurfaceLayout
 {
 	namespace
 	{
-		/** The cosine of 45°, the steepest a triangle of a round piece may face along its axis and still be laid out as its side: beyond it, it is a cap's. */
+		/**
+		 * The cosine of 45°, the steepest a triangle of a round piece may face along its axis and still be laid out as
+		 * its side: beyond it, it is a cap's.
+		 */
 		constexpr double CapCosine = 0.70710678118654752;
 
-		/** A triangle's coordinates in both layers. */
+		/**
+		 * A triangle's coordinates in both layers.
+		 */
 		struct FCorners
 		{
+			/**
+			 * Each corner's in the metres layer: metres along the surface.
+			 */
 			FVector2f Metres[3];
+
+			/**
+			 * Each corner's in the piece layer: 0 to 1 over the face or the piece.
+			 */
 			FVector2f Piece[3];
 		};
 
 		/**
-		 * Writes both layers of a mesh, triangle by triangle: a corner of a chart shares its element with every corner of the same vertex in the same chart, so a chart is seamless and a seam
-		 * falls only between charts.
+		 * Writes both layers of a mesh, triangle by triangle: a corner of a chart shares its element with every corner
+		 * of the same vertex in the same chart, so a chart is seamless and a seam falls only between charts.
 		 */
 		class FLayoutWriter
 		{
 		public:
+			/**
+			 * Empties both layers of a mesh, adding them where it has none; the mesh has to outlive the writer.
+			 */
 			explicit FLayoutWriter(UE::Geometry::FDynamicMesh3& Mesh) : Mesh(Mesh)
 			{
 				Mesh.EnableAttributes();
@@ -40,7 +55,9 @@ namespace Perihelion::SurfaceLayout
 				Charts.Init(0, Mesh.MaxTriangleID());
 			}
 
-			/** Lays a triangle out in a chart. */
+			/**
+			 * Lays a triangle out in a chart.
+			 */
 			void Set(const int32 Triangle, const int32 Chart, const FCorners& Corners)
 			{
 				const UE::Geometry::FIndex3i Vertices = Mesh.GetTriangle(Triangle);
@@ -62,7 +79,9 @@ namespace Perihelion::SurfaceLayout
 				Charts[Triangle] = Chart;
 			}
 
-			/** Turns over v on the charts that came out mirrored, in both layers. */
+			/**
+			 * Turns over v on the charts that came out mirrored, in both layers.
+			 */
 			void Unmirror()
 			{
 				SurfaceLayout::Unmirror(Mesh, MetresLayer, Charts);
@@ -70,16 +89,25 @@ namespace Perihelion::SurfaceLayout
 			}
 
 		private:
+			/**
+			 * The mesh laid out.
+			 */
 			UE::Geometry::FDynamicMesh3& Mesh;
 
-			/** Each (vertex, chart)'s elements in the metres and the piece layer. */
+			/**
+			 * Each (vertex, chart)'s elements in the metres and the piece layer.
+			 */
 			TMap<TPair<int32, int32>, TPair<int32, int32>> Elements;
 
-			/** Each triangle's chart. */
+			/**
+			 * Each triangle's chart.
+			 */
 			TArray<int32> Charts;
 		};
 
-		/** The unit axis of an index and a sign. */
+		/**
+		 * The unit axis of an index and a sign.
+		 */
 		FVector3d Axis(const int32 Index, const double Sign)
 		{
 			FVector3d Direction = FVector3d::ZeroVector;
@@ -89,7 +117,8 @@ namespace Perihelion::SurfaceLayout
 		}
 
 		/**
-		 * The angle of a point about the z axis, from 0 to 2π, on the branch past 2π where a triangle's corners straddle the seam at 0 (`bPastSeam`), so a triangle's angles never jump by a turn.
+		 * The angle of a point about the z axis, from 0 to 2π, on the branch past 2π where a triangle's corners
+		 * straddle the seam at 0 (`bPastSeam`), so a triangle's angles never jump by a turn.
 		 */
 		double AngleAbout(const double Angle, const bool bPastSeam)
 		{
@@ -98,9 +127,14 @@ namespace Perihelion::SurfaceLayout
 			return bPastSeam && Wrapped < UE_DOUBLE_PI ? Wrapped + UE_DOUBLE_TWO_PI : Wrapped;
 		}
 
-		/** Whether angles (0 to 2π) straddle the seam at 0. */
+		/**
+		 * Whether three angles straddle the seam at 0 once each is taken from 0 to 2π.
+		 */
 		bool StraddlesSeam(const double A, const double B, const double C)
 		{
+			/**
+			 * An angle of -π to π as the same one of 0 to 2π.
+			 */
 			const auto Wrapped = [](const double Angle) {
 				return Angle < 0.0 ? Angle + UE_DOUBLE_TWO_PI : Angle;
 			};
@@ -108,7 +142,9 @@ namespace Perihelion::SurfaceLayout
 			return FMath::Max3(Wrapped(A), Wrapped(B), Wrapped(C)) - FMath::Min3(Wrapped(A), Wrapped(B), Wrapped(C)) > UE_DOUBLE_PI;
 		}
 
-		/** A flat face's corners: metres along a u axis and v = u × n, and 0 to 1 over the face's extent along each. */
+		/**
+		 * A flat face's corners: metres along a u axis and v = u × n, and 0 to 1 over the face's extent along each.
+		 */
 		FCorners Flat(const FVector3d (&Points)[3], const FVector3d& U, const FVector3d& Normal, const FVector2d& Extent)
 		{
 			const FVector3d V = U.Cross(Normal);
@@ -124,7 +160,9 @@ namespace Perihelion::SurfaceLayout
 			return Corners;
 		}
 
-		/** A triangle's corners. */
+		/**
+		 * A triangle's corners.
+		 */
 		void CornersOf(const UE::Geometry::FDynamicMesh3& Mesh, const int32 Triangle, FVector3d (&Points)[3])
 		{
 			const UE::Geometry::FIndex3i Vertices = Mesh.GetTriangle(Triangle);
@@ -135,7 +173,9 @@ namespace Perihelion::SurfaceLayout
 			}
 		}
 
-		/** The length along a profile at each of its points. */
+		/**
+		 * The length along a profile at each of its points.
+		 */
 		TArray<double> LengthsAlong(const TConstArrayView<FVector2d> Profile)
 		{
 			TArray<double> Lengths;
@@ -149,7 +189,9 @@ namespace Perihelion::SurfaceLayout
 			return Lengths;
 		}
 
-		/** The length along a profile at the profile point closest to a point of a piece revolved from it. */
+		/**
+		 * The length along a profile at the profile point closest to a point of a piece revolved from it.
+		 */
 		double LengthAt(const FVector3d& Point, const TConstArrayView<FVector2d> Profile, const TConstArrayView<double> Lengths)
 		{
 			const FVector2d Section(FVector2d(Point.X, Point.Y).Size(), Point.Z);
@@ -177,7 +219,8 @@ namespace Perihelion::SurfaceLayout
 			const int32 Second = (Facing + 2) % 3;
 			const int32 Long = Size[Second] > Size[First] ? Second : First;
 
-			// A face's piece layout runs u across and v down, as a screen reads: across the plan's x on the top and bottom, else along the horizontal (y × n), with v = u × n then pointing down.
+			// A face's piece layout runs u across and v down, as a screen reads: across the plan's x on the top and
+			// bottom, else along the horizontal (y × n), with v = u × n then pointing down.
 			const FVector3d Across = Facing == 1 ? FVector3d::UnitX() : FVector3d::UnitY().Cross(Face);
 			const FVector3d Down = Across.Cross(Face);
 			const FVector3d Along = Axis(Long, 1.0);
@@ -287,8 +330,9 @@ namespace Perihelion::SurfaceLayout
 		FVector2f Uv[3];
 		Uvs->GetTriElements(Triangle, Uv[0], Uv[1], Uv[2]);
 
-		// The engine's tools wind a triangle so that its second edge crossed with its first faces out (`GetTriNormal`); in the plan's right-handed frame, a layout read the right way round from
-		// outside then winds its texture coordinates the same way round, so their signed area is positive.
+		// The engine's tools wind a triangle so that its second edge crossed with its first faces out (`GetTriNormal`);
+		// in the plan's right-handed frame, a layout read the right way round from outside then winds its texture
+		// coordinates the same way round, so their signed area is positive.
 		const double Area = (static_cast<double>(Uv[1].X) - Uv[0].X) * (static_cast<double>(Uv[2].Y) - Uv[0].Y) - (static_cast<double>(Uv[1].Y) - Uv[0].Y) * (static_cast<double>(Uv[2].X) - Uv[0].X);
 
 		return Area < 0.0;

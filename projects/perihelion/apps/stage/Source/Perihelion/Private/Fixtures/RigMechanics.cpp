@@ -8,16 +8,25 @@ namespace Perihelion
 		using Mechanics::FMotion;
 		using Mechanics::FSmoothedMotion;
 
-		/** The least share of the top speed a move speed leaves pan and tilt, so a head set to 0 still arrives. */
+		/**
+		 * The least share of the top speed a move speed leaves pan and tilt, so a head set to 0 still arrives.
+		 */
 		constexpr double SlowestMoveShare = 0.01;
 
-		/** A turn, degrees. */
+		/**
+		 * A turn, degrees.
+		 */
 		constexpr double Turn = 360.0;
 
-		/** How far in its arm counts a prism as in the beam, the share of its insertion at which its images appear. */
+		/**
+		 * How far in its arm counts a prism as in the beam, the share of its insertion at which its images appear.
+		 */
 		constexpr double PrismShown = 0.5;
 
-		/** The zoom carriage's share of its travel for a beam angle within the head's range: the angle grows by the same factor over equal travel. */
+		/**
+		 * The zoom carriage's share of its travel for a beam angle within the head's range: the angle grows by the same
+		 * factor over equal travel.
+		 */
 		double ZoomShareOf(const double Zoom, const FFixturePersonality& Personality)
 		{
 			const double Angle = FMath::Clamp(Zoom, Personality.NarrowestZoom, Personality.WidestZoom);
@@ -25,13 +34,17 @@ namespace Perihelion
 			return FMath::Loge(Angle / Personality.NarrowestZoom) / FMath::Loge(Personality.WidestZoom / Personality.NarrowestZoom);
 		}
 
-		/** The beam angle at a share of the zoom carriage's travel. */
+		/**
+		 * The beam angle at a share of the zoom carriage's travel.
+		 */
 		double ZoomOf(const double Share, const FFixturePersonality& Personality)
 		{
 			return Personality.NarrowestZoom * FMath::Pow(Personality.WidestZoom / Personality.NarrowestZoom, Share);
 		}
 
-		/** The focus carriage's share of its travel for a sharp distance within the head's range, even in dioptres. */
+		/**
+		 * The focus carriage's share of its travel for a sharp distance within the head's range, even in dioptres.
+		 */
 		double FocusShareOf(const double Distance, const FFixturePersonality& Personality)
 		{
 			const double Sharp = FMath::Clamp(Distance, Personality.NearestFocus, Personality.FurthestFocus);
@@ -39,13 +52,17 @@ namespace Perihelion
 			return (1.0 / Personality.NearestFocus - 1.0 / Sharp) / (1.0 / Personality.NearestFocus - 1.0 / Personality.FurthestFocus);
 		}
 
-		/** The sharp distance at a share of the focus carriage's travel. */
+		/**
+		 * The sharp distance at a share of the focus carriage's travel.
+		 */
 		double FocusOf(const double Share, const FFixturePersonality& Personality)
 		{
 			return 1.0 / (1.0 / Personality.NearestFocus - Share * (1.0 / Personality.NearestFocus - 1.0 / Personality.FurthestFocus));
 		}
 
-		/** The span's motion of a part heading for a target; whether it moves or is short of the target afterwards. */
+		/**
+		 * The span's motion of a part heading for a target; whether it moves or is short of the target afterwards.
+		 */
 		bool Move(FMotion& Motion, const double Target, const FLimits& Limits, const double Seconds)
 		{
 			Motion = Mechanics::Advance(Motion, Target, Limits, Seconds);
@@ -54,8 +71,9 @@ namespace Perihelion
 		}
 
 		/**
-		 * The span's motion of a part that turns: spinning at a speed, or, at a speed of 0, braking onto the turn of its index nearest where it is. Its position stays within a turn of 0, so a part
-		 * that spins for hours keeps its precision.
+		 * The span's motion of a part that turns: spinning at a speed, or, at a speed of 0, braking onto the turn of
+		 * its index nearest where it is. Its position stays within a turn of 0, so a part that spins for hours keeps
+		 * its precision.
 		 */
 		bool Rotate(FMotion& Motion, const double Index, const double Speed, const double Period, const FLimits& Limits, const double Seconds)
 		{
@@ -76,13 +94,17 @@ namespace Perihelion
 			return bIsMoving;
 		}
 
-		/** A motion at rest on a position. */
+		/**
+		 * A motion at rest on a position.
+		 */
 		FMotion RestingOn(const double Position)
 		{
 			return {.Position = Position, .Velocity = 0.0};
 		}
 
-		/** A position within a turn of a period, from 0. */
+		/**
+		 * A position within a turn of a period, from 0.
+		 */
 		double WithinTurn(const double Position, const double Period)
 		{
 			const double Wrapped = FMath::Fmod(Position, Period);
@@ -90,26 +112,57 @@ namespace Perihelion
 			return Wrapped < 0.0 ? Wrapped + Period : Wrapped;
 		}
 
-		/** The slots of a wheel with an open slot before its gobos or filters. */
+		/**
+		 * The slots of a wheel with an open slot before its gobos or filters.
+		 */
 		double SlotsOf(const int32 Filled)
 		{
 			return Filled + 1.0;
 		}
 
-		/** Whether a head's shutter strobes: a mode but steady, at a rate above 0. */
+		/**
+		 * Whether a head's shutter strobes: a mode but steady, at a rate above 0.
+		 */
 		bool IsStrobing(const FFixtureState& Target)
 		{
 			return Target.ShutterMode != EShutterMode::Steady && Target.StrobeRate > 0.0;
 		}
 	}
 
+	/**
+	 * What a head's smoothed motors head for, each in its motor's own unit (`FMotors`), and how fast pan and tilt may
+	 * go there.
+	 */
 	struct FRigMechanics::FMotorTargets
 	{
+		/**
+		 * The pan, degrees, within the head's travel.
+		 */
 		double Pan = 0.0;
+
+		/**
+		 * The tilt, degrees, within the head's travel.
+		 */
 		double Tilt = 0.0;
+
+		/**
+		 * The share of the zoom carriage's travel.
+		 */
 		double Zoom = 0.0;
+
+		/**
+		 * The share of the focus carriage's travel.
+		 */
 		double Focus = 0.0;
+
+		/**
+		 * The pan's limits at the state's move speed.
+		 */
 		FLimits PanLimits;
+
+		/**
+		 * The tilt's limits at the state's move speed.
+		 */
 		FLimits TiltLimits;
 	};
 
@@ -132,7 +185,8 @@ namespace Perihelion
 			Head.Parts.Prism = Target.Prism;
 			Head.Parts.PrismInsertion = RestingOn(Target.Prism == EPrism::None ? 0.0 : 1.0);
 
-			// The light parts come to their targets in one long span from their default positions: one long enough to settle them leaves each on its target, at rest or at its spin.
+			// The light parts come to their targets in one long span from their default positions: one long enough to
+			// settle them leaves each on its target, at rest or at its spin.
 			constexpr double SettlingSeconds = 3600.0;
 			RunParts(Head.Parts, Target, Personality, SettlingSeconds);
 		}
@@ -214,7 +268,8 @@ namespace Perihelion
 		Head.AnimationAngle.Position = WithinTurn(Head.AnimationAngle.Position, Turn);
 		bIsMoving |= Head.AnimationAngle.Velocity != 0.0;
 
-		// A change of prism draws the arm out first; the new prism goes on once the arm is out, and swings in from the next step.
+		// A change of prism draws the arm out first; the new prism goes on once the arm is out, and swings in from the
+		// next step.
 		if (Head.Prism != Target.Prism && Head.PrismInsertion.Position == 0.0 && Head.PrismInsertion.Velocity == 0.0)
 		{
 			Head.Prism = Target.Prism;

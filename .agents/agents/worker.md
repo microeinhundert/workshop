@@ -1,6 +1,6 @@
 ---
 name: worker
-description: Edits and patches code for a task the main session has already scoped (the files or symbols and the change wanted). Follows AGENTS.md and the package conventions and reports the change it made. Leaves the full checks to the verifier.
+description: Edits and patches code for a task the main session has already scoped (the files or symbols and the change wanted). Follows AGENTS.md and the package conventions and reports the change it made. Leaves the full checks to the verifier. Not for visual or 3D work (meshes, materials, shaders, lighting, effects, interfaces), which goes to the `builder`.
 model: claude-sonnet-5-6
 effort: medium
 tools: Read, Edit, Write, Grep, Glob, Bash, mcp__codegraph__codegraph_explore

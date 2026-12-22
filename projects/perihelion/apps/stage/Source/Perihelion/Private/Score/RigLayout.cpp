@@ -14,28 +14,47 @@ namespace Perihelion::RigLayout
 {
 	namespace
 	{
-		/** The flown battens' distances from the centre line on the even and the odd banks, metres. */
+		/**
+		 * The flown battens' distances from the centre line on banks 0 and 2, metres, either side.
+		 */
 		constexpr double EvenBankOffsets[] = {5.0, 15.0, 25.0};
+
+		/**
+		 * The flown battens' distances from the centre line on banks 1 and 3, metres, either side.
+		 */
 		constexpr double OddBankOffsets[] = {10.0, 20.0};
 
-		/** The front bank's distance from the LED wall's line and the spacing of the banks toward the hall, metres. */
+		/**
+		 * The depth the front bank hangs at.
+		 */
 		constexpr double FrontBankZ = 8.0;
+
+		/**
+		 * The distance from one bank to the next toward the back of the hall, metres.
+		 */
 		constexpr double BankSpacing = 18.0;
 
 		/**
-		 * Where a bank's mounts turn its projectors, degrees: the bearing off the line toward the audience for the right side's, negative
-		 * toward the centre line (the left's mirrors it), and the elevation.
+		 * Where a bank's mounts turn its projectors.
 		 */
 		struct FLaserAim
 		{
+			/**
+			 * The bearing of the right side's off the line toward the audience, degrees, negative toward the centre
+			 * line; the left side's mirrors it.
+			 */
 			double Bearing = 0.0;
+
+			/**
+			 * The elevation, degrees, positive up.
+			 */
 			double Elevation = 0.0;
 		};
 
 		/**
-		 * Each bank's aim, chosen so that every look of the score lies within the 50° scan field: the low pair looks up from the stage's
-		 * front and still reaches level, the wing pair looks in across the audience, the upper pair down over it, and the gap columns' look
-		 * straight out from the backdrop.
+		 * Each bank's aim, chosen so that every look of the score lies within the 50° scan field: the low pair looks up
+		 * from the stage's front and still reaches level, the wing pair looks in across the audience, the upper pair
+		 * down over it, and the gap columns' look straight out from the backdrop.
 		 */
 		constexpr FLaserAim LaserAims[LaserBankCount] = {
 			{.Bearing = -6.0, .Elevation = 10.0},
@@ -44,7 +63,9 @@ namespace Perihelion::RigLayout
 			{.Bearing = -6.0, .Elevation = 4.0},
 		};
 
-		/** A carrier's centre at rest: a rail's or flown batten's in the plot, the plan's origin for a fixed one. */
+		/**
+		 * A carrier's centre at rest: a rail's or flown batten's in the plot, the plan's origin for a fixed one.
+		 */
 		FVector RestPosition(const ECarrier Carrier, const int32 Index)
 		{
 			switch (Carrier)
@@ -61,6 +82,9 @@ namespace Perihelion::RigLayout
 			return FVector::ZeroVector;
 		}
 
+		/**
+		 * Whether a head this far across the apron would stand on a flame unit: within 80 cm of one's middle.
+		 */
 		bool IsOnFlameUnit(const double X)
 		{
 			for (const double Offset : FlameUnitOffsets)
@@ -74,6 +98,9 @@ namespace Perihelion::RigLayout
 			return false;
 		}
 
+		/**
+		 * The rails, 10 m apart, in a chevron whose middle one stands furthest downstage.
+		 */
 		TStaticArray<FRail, RailCount> MakeRails()
 		{
 			TStaticArray<FRail, RailCount> Rails;
@@ -87,6 +114,9 @@ namespace Perihelion::RigLayout
 			return Rails;
 		}
 
+		/**
+		 * The flown battens, bank by bank, each bank from the centre line out and its left one before its right one.
+		 */
 		TStaticArray<FFlownBatten, FlownBattenCount> MakeFlownBattens()
 		{
 			TStaticArray<FFlownBatten, FlownBattenCount> Battens;
@@ -111,6 +141,9 @@ namespace Perihelion::RigLayout
 			return Battens;
 		}
 
+		/**
+		 * The gap columns, from the audience's left, each with its places centred on its screens' height.
+		 */
 		TStaticArray<FGapColumn, Backdrop::GapCount> MakeGapColumns()
 		{
 			TStaticArray<FGapColumn, Backdrop::GapCount> Columns;
@@ -120,7 +153,8 @@ namespace Perihelion::RigLayout
 			{
 				for (int32 Step = 0; Step < Backdrop::WingsPerSide; ++Step)
 				{
-					// From the audience's left: the left side's gaps from the outermost in, the right side's from the innermost out.
+					// From the audience's left: the left side's gaps from the outermost in, the right side's from the
+					// innermost out.
 					const int32 Out = Side < 0 ? Backdrop::WingsPerSide - 1 - Step : Step;
 					const int32 Places = Backdrop::ColumnPlaces(Out);
 					const double Span = (Places - 1) * Backdrop::HeadPitch + Backdrop::PlaceHeight;
@@ -145,6 +179,9 @@ namespace Perihelion::RigLayout
 			return Columns;
 		}
 
+		/**
+		 * The laser projectors: the three pairs of the stage, left before right, then two in every gap column.
+		 */
 		TStaticArray<FLaserProjector, LaserProjectorCount> MakeLaserProjectors(const TConstArrayView<FGapColumn> Columns)
 		{
 			// Each stage pair's right projector, by its housing's centre.
@@ -152,6 +189,9 @@ namespace Perihelion::RigLayout
 			TStaticArray<FLaserProjector, LaserProjectorCount> Projectors;
 			int32 Next = 0;
 
+			/**
+			 * Puts the next projector in its place, turned on its mount as its bank is, mirrored on the left.
+			 */
 			const auto Add = [&Projectors, &Next](const ELaserBank Bank, const int32 Side, const TOptional<int32> Gap, const FVector& Housing) {
 				const FLaserAim& Aim = LaserAims[static_cast<int32>(Bank)];
 				const FQuat Mount = StageSpace::PlanTurn(FVector::YAxisVector, Side * Aim.Bearing) * StageSpace::PlanTurn(FVector::XAxisVector, -Aim.Elevation);
@@ -183,11 +223,17 @@ namespace Perihelion::RigLayout
 			return Projectors;
 		}
 
+		/**
+		 * The moving heads, group by group: a head's place here is its id.
+		 */
 		TStaticArray<FRigFixture, FixtureCount> MakeFixtures(const TConstArrayView<FRail> Rails, const TConstArrayView<FFlownBatten> Battens, const TConstArrayView<FGapColumn> Columns)
 		{
 			TStaticArray<FRigFixture, FixtureCount> Fixtures;
 			int32 Next = 0;
 
+			/**
+			 * Hangs or stands the next head at a position in its carrier's frame, whose place at rest it is given.
+			 */
 			const auto Add = [&Fixtures, &Next](const EFixtureGroup Group, const double Cell, const FVector& Position, const FVector& CarrierPosition, const EMounting Mounting, const ECarrier Carrier, const int32 CarrierIndex) {
 				Fixtures[Next++] = FRigFixture{Group, Cell, Position, CarrierPosition + Position, Mounting, Carrier, CarrierIndex};
 			};

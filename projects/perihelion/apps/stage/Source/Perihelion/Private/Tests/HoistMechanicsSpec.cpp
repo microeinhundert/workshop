@@ -7,11 +7,19 @@
 namespace
 {
 	/**
-	 * What a variable-speed chain hoist of a touring show lifts a truss at: a CyberHoist II CH0500S by its product sheet (Ampco Flashlight), at most 0.467 m/s and 0.933 m/s², pinned 4 m out
-	 * on either side of a rail's or flown batten's middle.
+	 * The fastest a variable-speed chain hoist of a touring show lifts a truss, metres a second: a CyberHoist II
+	 * CH0500S by its product sheet (Ampco Flashlight).
 	 */
 	constexpr double HoistSpeed = 0.467;
+
+	/**
+	 * The hardest that hoist starts and stops, metres a second squared.
+	 */
 	constexpr double HoistAcceleration = 0.933;
+
+	/**
+	 * How far out from the middle of a rail or flown batten each of its two hoists is pinned, metres.
+	 */
 	constexpr double HoistReach = 4.0;
 
 	/**
@@ -56,7 +64,8 @@ namespace
 	}
 
 	/**
-	 * How fast and how hard one of the batten's hoists moved at most over a run of frames, metres a second and a second squared.
+	 * How fast and how hard one of the batten's hoists moved at most over a run of frames, metres a second and a second
+	 * squared.
 	 */
 	struct FRide
 	{
@@ -72,7 +81,8 @@ namespace
 	};
 
 	/**
-	 * Gives a desk a command and runs it for a span, watching the batten's two hoists from before the command on, so a batten that jumps with it shows.
+	 * Gives a desk a command and runs it for a span, watching the batten's two hoists from before the command on, so a
+	 * batten that jumps with it shows.
 	 */
 	FRide Watch(Perihelion::FDesk& Desk, const double Seconds, const TFunctionRef<void()>& Command)
 	{
@@ -108,11 +118,15 @@ namespace
 		return Watch(Desk, Seconds, [] {});
 	}
 
+	/**
+	 * The trusses and the baffles on their hoists, watched through the desk: how they follow the Director and the
+	 * score, and how a jump lands them.
+	 */
 	BEGIN_DEFINE_SPEC(FHoistMechanicsSpec, "Perihelion.HoistMechanics", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 	/**
- * Tests that a ride stayed within what a hoist lifts at, to the rounding of a difference of heights over a step.
- */
+	 * Tests that a ride stayed within what a hoist lifts at, to the rounding of a difference of heights over a step.
+	 */
 	void TestLifted(const TCHAR* const What, const FRide& Ride)
 	{
 		TestTrue(FString::Printf(TEXT("%s at %.4f m/s at most"), What, Ride.Speed), Ride.Speed <= HoistSpeed + 1e-6);

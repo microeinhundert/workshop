@@ -12,8 +12,9 @@ namespace Perihelion::MaterialFallbacks
 	namespace
 	{
 		/**
-		 * Where a material resource's shaders stand: a failed compile leaves the resource finished and holding its errors (`FShaderCompilingManager::ProcessCompiledShaderMaps`). Whether the game thread's
-		 * shader map is finalized says nothing here: in a `-game` run of the editor's binary a map that draws stays unfinalized.
+		 * Where a material resource's shaders stand: a failed compile leaves the resource finished and holding its
+		 * errors (`FShaderCompilingManager::ProcessCompiledShaderMaps`). Whether the game thread's shader map is
+		 * finalized says nothing here: in a `-game` run of the editor's binary a map that draws stays unfinalized.
 		 */
 		ECompile CompileOf(const FMaterialResource& Resource)
 		{

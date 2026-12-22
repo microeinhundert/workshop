@@ -5,8 +5,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// The luminance of the stage's light sources, held against what their real product classes put out: the screens shine in real nits, so the camera's exposure is the only scale between them
-// and the lights.
+/**
+ * The luminance of the stage's light sources, held against what their real product classes put out: the screens shine
+ * in real nits, so the camera's exposure is the only scale between them and the lights.
+ */
 BEGIN_DEFINE_SPEC(FScreenLuminanceSpec, "Perihelion.ScreenLuminance", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FScreenLuminanceSpec)
 

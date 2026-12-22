@@ -8,29 +8,41 @@
 
 #include "PerihelionAnswerCueParameters.generated.h"
 
-/** One answer cue, what a phrase's second half turns to: `FAnswerCue`. */
+/**
+ * One answer cue, what a phrase's second half turns to: `FAnswerCue`.
+ */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionAnswerCueParameters
 {
 	GENERATED_BODY()
 
-	/** How the heads refocus. */
+	/**
+	 * How the heads refocus.
+	 */
 	UPROPERTY()
 	TOptional<EPerihelionCueFocus> Focus;
 
-	/** The LED wall's graphic. */
+	/**
+	 * The LED wall's graphic.
+	 */
 	UPROPERTY()
 	TOptional<EPerihelionScreenMotif> Motif;
 
-	/** The level the act's screen look falls to under the motif, 0 to 1. */
+	/**
+	 * The level the act's screen look falls to under the motif, 0 to 1.
+	 */
 	UPROPERTY()
 	TOptional<double> BackdropLevel;
 
-	/** The laser look. */
+	/**
+	 * The laser look.
+	 */
 	UPROPERTY()
 	TOptional<EPerihelionLaserCue> Laser;
 
-	/** The gel the heads take on, linear, each channel 0 to 1. */
+	/**
+	 * The gel the heads take on, linear, each channel 0 to 1.
+	 */
 	UPROPERTY()
 	TOptional<FLinearColor> Gel;
 };
