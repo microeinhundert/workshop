@@ -40,18 +40,55 @@ const INVALID_CODE = [
   'effect.pipe(Effect.catch(() => { if (isOptional) { return Effect.void; } else { return Failed.make({ reason }); } }));',
 ];
 
+/**
+ * The code that drops what `Result.try` caught in a match of its result, one report each.
+ */
+const DROPPED_THROWS = [
+  'const folders = Result.match(Result.try(walk), { onFailure: () => { mark(); return [Option.none()]; }, onSuccess: foldersOf });',
+  'const folders = Result.try(walk).pipe(Result.match({ onFailure: () => [], onSuccess: foldersOf }));',
+  'const folders = pipe(walk, Result.try, Result.match({ onFailure: () => [], onSuccess: foldersOf }));',
+  'const walked = Result.try(walk); const folders = Result.match(walked, { onFailure: () => [], onSuccess: foldersOf });',
+  'const folders = Result.match(Result.try(walk), { onFailure: Function.constant([]), onSuccess: foldersOf });',
+];
+
 ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
-  invalid: Array.map(INVALID_CODE, (code) => {
-    return {
-      code,
+  invalid: [
+    ...Array.map(INVALID_CODE, (code) => {
+      return {
+        code,
+        errors: [
+          {
+            messageId: 'discardedCause',
+          },
+        ],
+      };
+    }),
+    ...Array.map(DROPPED_THROWS, (code) => {
+      return {
+        code,
+        errors: [
+          {
+            messageId: 'droppedThrow',
+          },
+        ],
+      };
+    }),
+    {
+      code: 'const text = Result.match(Result.try(read), { onFailure: () => "", onSuccess: trimmed });',
       errors: [
         {
-          messageId: 'discardedCause',
+          message:
+            'This handler takes no parameter, so whatever `Result.try` caught is dropped, a bug’s throw included. Take the thrown value as a parameter and act on it: name it in what the handler returns, or answer only the error it expects. Where every throw means that there is no value, `Option.liftThrowable` says so.',
         },
       ],
-    };
-  }),
+      name: 'the message names the two ways out',
+    },
+  ],
   valid: [
+    'const folders = Result.match(Result.try(walk), { onFailure: (thrown) => failed(thrown), onSuccess: foldersOf });',
+    'const folders = Result.match(requireFolders(walk), { onFailure: () => [], onSuccess: foldersOf });',
+    'const read = Option.liftThrowable(walk);',
+    'const folders = Result.match(Result.try(walk), { onFailure: failed, onSuccess: () => [] });',
     'Effect.tryPromise({ try: () => fetch(url), catch: (cause) => Failed.make({ cause }) });',
     'Effect.try({ try: () => parse(text), catch: (cause) => new Failed({ cause }) });',
     'Effect.tryPromise({ try: () => fetch(url), catch: () => failure });',

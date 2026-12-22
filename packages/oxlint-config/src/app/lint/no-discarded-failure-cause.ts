@@ -2,10 +2,11 @@ import { Array, Function, HashSet, Match, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { calledDefinition } from '../../shared/lib/called-definition.ts';
+import { droppedThrow } from '../../shared/lib/dropped-throws.ts';
 import { type FunctionLike, isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { previousStep } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { returnedExpressions } from '../../shared/lib/result-functions.ts';
 import { type Keyed, staticKeyName } from '../../shared/lib/static-name.ts';
@@ -122,33 +123,6 @@ const isMissingValueEffect = (references: References, node: ESTree.Node): boolea
  */
 const isMissingValueStep = (references: References, node: ESTree.Node): boolean => {
   return isMissingValueEffect(references, node) || isReferenceTo(references, unwrapSyntax(node), MISSING_VALUE_CONSTRUCTORS);
-};
-
-/**
- * The step a pipe runs right before a handler call: the step before it, or the value piped when the handler is the
- * first step. None when the handler is not a step of a `pipe` call.
- */
-const previousStep = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
-  return pipe(
-    Option.liftPredicate(call.parent, isNodeOfType('CallExpression')),
-    Option.flatMap((parent) => {
-      return pipeCall(references, parent);
-    }),
-    Option.flatMap(({ steps, value }) => {
-      return Option.flatMap(
-        Array.findFirstIndex(steps, (step) => {
-          return step === call;
-        }),
-        (index): Option.Option<ESTree.Node> => {
-          if (index === 0) {
-            return Option.some(value);
-          }
-
-          return Array.get(steps, index - 1);
-        },
-      );
-    }),
-  );
 };
 
 /**
@@ -321,7 +295,9 @@ const discardsFailure = (references: References, handler: FunctionLike): boolean
  * imported function or from a handler that takes the failure, is left alone, as are the handlers of failures that
  * carry nothing (`catchTag` and `catchTags` of `NoSuchElementError` or `TimeoutError`, and a handler mapping the
  * failure of an effect built directly with `Effect.fromNullishOr`, `fromNullOr`, `fromUndefinedOr` or `fromOption`,
- * called or passed as the pipe step before it).
+ * called or passed as the pipe step before it). It also rejects an `onFailure` of a `Result.match` over a `Result.try`
+ * that takes no parameter, whatever it returns ({@link droppedThrow}): `Result.try` catches everything the call throws,
+ * a bug's throw too, and the match drops it unseen.
  */
 export const noDiscardedFailureCause = defineRule({
   create: (context) => {
@@ -329,6 +305,15 @@ export const noDiscardedFailureCause = defineRule({
 
     return {
       CallExpression: (node) => {
+        const dropped = droppedThrow(references, node);
+
+        if (Option.isSome(dropped)) {
+          context.report({
+            messageId: 'droppedThrow',
+            node: dropped.value,
+          });
+        }
+
         const isHandlerCall = isReferenceTo(references, node.callee, [...FAILURE_HANDLERS, ...HANDLER_OBJECTS]);
 
         if (!isHandlerCall || catchesEmptyFailure(node) || mapsMissingValue(references, node)) {
@@ -352,6 +337,8 @@ export const noDiscardedFailureCause = defineRule({
     },
     messages: {
       discardedCause: 'This failure handler takes no parameter, so the failure it maps is discarded. Take the failure as a parameter and name it in the new failure, as its `cause` or in its message.',
+      droppedThrow:
+        'This handler takes no parameter, so whatever `Result.try` caught is dropped, a bug’s throw included. Take the thrown value as a parameter and act on it: name it in what the handler returns, or answer only the error it expects. Where every throw means that there is no value, `Option.liftThrowable` says so.',
     },
     type: 'problem',
   },
