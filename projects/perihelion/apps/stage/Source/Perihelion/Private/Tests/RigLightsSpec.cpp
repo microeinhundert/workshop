@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Algo/Count.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/Engine.h"
@@ -120,6 +121,38 @@ static Perihelion::FShowFrame ApronGoboFrame()
 	}
 
 	return Frame;
+}
+
+/** Tests that the apron's heads read one tile of the images' atlas, and the first head past them, which is open, none. */
+void TestApronShares(const UInstancedStaticMeshComponent& Beams)
+{
+	constexpr int32 TileIndex = 15;
+	const auto TileOf = [&Beams](const int32 Index) {
+		return FMath::RoundToInt32(Beams.PerInstanceSMCustomData[Index * Perihelion::RigLights::BeamDataFloats + TileIndex]);
+	};
+
+	TestTrue(FString::Printf(TEXT("The first apron head's tile, %d"), TileOf(0)), TileOf(0) >= 0);
+
+	for (int32 Index = 1; Index < Perihelion::FixtureGroupSizes[0]; ++Index)
+	{
+		TestEqual(FString::Printf(TEXT("Apron head %d's tile"), Index), TileOf(Index), TileOf(0));
+	}
+
+	TestEqual(TEXT("An open head's tile"), TileOf(Perihelion::FixtureGroupSizes[0]), -1);
+}
+
+/** Tests an open white head's intensity at a zoom, degrees, against the published one, candela, through the whole optical train. */
+void TestOpenWhite(const double Zoom, const double Published)
+{
+	Perihelion::FFixtureState Open;
+	Open.Dimmer = 1.0;
+	Open.Shutter = 1.0;
+	Open.Zoom = Zoom;
+	const Perihelion::RigLights::FHeadLight Light = Perihelion::RigLights::LightFor(Open);
+	const FString At = FString::Printf(TEXT("Open white at %.0f degrees"), Zoom);
+
+	TestFalse(At + TEXT(" draws a disc"), Light.bIsShaped);
+	TestEqual(At + TEXT(", candela"), Light.Candelas, Published, Published * 0.01);
 }
 
 /** Tests every head's beam against the design of a frame: a lit head's instance with its light's colour and intensity from its apex to where it lands, a dark head's hidden. */
@@ -265,18 +298,8 @@ void FRigLightsSpec::Define()
 		});
 
 		It(TEXT("passes an open white head's full published intensity through its optical train at both ends of its zoom"), [this]() {
-			for (const TPair<double, double>& Published : {TPair<double, double>(5.0, 2875000.0), TPair<double, double>(55.0, 63000.0)})
-			{
-				FFixtureState Open;
-				Open.Dimmer = 1.0;
-				Open.Shutter = 1.0;
-				Open.Zoom = Published.Key;
-				const RigLights::FHeadLight Light = RigLights::LightFor(Open);
-				const FString At = FString::Printf(TEXT("Open white at %.0f degrees"), Published.Key);
-
-				TestFalse(At + TEXT(" draws a disc"), Light.bIsShaped);
-				TestEqual(At + TEXT(", candela"), Light.Candelas, Published.Value, Published.Value * 0.01);
-			}
+			TestOpenWhite(5.0, 2875000.0);
+			TestOpenWhite(55.0, 63000.0);
 		});
 
 		It(TEXT("concentrates more light the narrower its zoom, passing four fifths of its widest flux a third of the way up its range"), [this]() {
@@ -451,44 +474,22 @@ void FRigLightsSpec::Define()
 
 			const UInstancedStaticMeshComponent* const Heads = Find<UInstancedStaticMeshComponent>(TEXT("FixtureHeads"));
 
-			if (!TestNotNull(TEXT("The heads (the Generator wrote their mesh)"), Heads) || !TestEqual(TEXT("Heads"), Heads->GetInstanceCount(), FixtureCount))
+			if (TestNotNull(TEXT("The heads (the Generator wrote their mesh)"), Heads) && TestEqual(TEXT("Heads"), Heads->GetInstanceCount(), FixtureCount))
 			{
-				return;
+				const TArray<float>& Lenses = Heads->PerInstanceSMCustomData;
+				TestEqual(TEXT("The heads carry the lens's custom data"), Heads->NumCustomDataFloats, LensLight::CustomDataCount);
+				TestEqual(TEXT("Lens values written"), Lenses.Num() - static_cast<int32>(Algo::Count(Lenses, 0.0f)), 0);
 			}
-
-			TestEqual(TEXT("The heads carry the lens's custom data"), Heads->NumCustomDataFloats, LensLight::CustomDataCount);
-			int32 Glowing = 0;
-
-			for (const float Value : Heads->PerInstanceSMCustomData)
-			{
-				Glowing += Value != 0.0f;
-			}
-
-			TestEqual(TEXT("Lens values written"), Glowing, 0);
 		});
 
 		It(TEXT("give heads with the same image, each in focus where it lands, one tile of the images' atlas, and a disc none"), [this]() {
 			Show(ApronGoboFrame());
 			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
 
-			if (!TestNotNull(TEXT("The beams"), Beams))
+			if (TestNotNull(TEXT("The beams"), Beams))
 			{
-				return;
+				TestApronShares(*Beams);
 			}
-
-			constexpr int32 TileIndex = 15;
-			const auto TileOf = [Beams](const int32 Index) {
-				return FMath::RoundToInt32(Beams->PerInstanceSMCustomData[Index * RigLights::BeamDataFloats + TileIndex]);
-			};
-
-			TestTrue(FString::Printf(TEXT("The first apron head's tile, %d"), TileOf(0)), TileOf(0) >= 0);
-
-			for (int32 Index = 1; Index < FixtureGroupSizes[0]; ++Index)
-			{
-				TestEqual(FString::Printf(TEXT("Apron head %d's tile"), Index), TileOf(Index), TileOf(0));
-			}
-
-			TestEqual(TEXT("An open head's tile"), TileOf(FixtureGroupSizes[0]), -1);
 		});
 
 		It(TEXT("flash a strobing head on the strobe clock its mechanics report, whatever the show's moment"), [this]() {
