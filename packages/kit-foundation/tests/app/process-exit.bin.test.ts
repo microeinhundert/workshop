@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess, unindent, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Path } from 'effect';
+import { Effect, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
@@ -25,6 +25,34 @@ const binModule = (processExit: string) => {
   `;
 };
 
+/**
+ * Runs a shell script in a folder of its own, with the path of a failing program that writes much to each stream in
+ * `PROGRAM`: what it printed.
+ */
+const runScript = Effect.fnUntraced(function* (script: string) {
+  const path = yield* Path.Path;
+  const folder = yield* temporaryDirectory();
+
+  return yield* runProcess(
+    ChildProcess.make('sh', ['-c', script], {
+      cwd: folder,
+      env: {
+        PROGRAM: path.resolve(import.meta.dirname, '../helpers/long-failing-program.ts'),
+      },
+      extendEnv: true,
+      forceKillAfter: WRITE_GRACE,
+      stdin: 'ignore',
+    }),
+  );
+});
+
+/**
+ * The words of a text.
+ */
+const words = (text: string) => {
+  return pipe(text, String.trim, String.split(/\s+/u));
+};
+
 layer(NodeServices.layer)('Process exit', (it) => {
   it.effect('ends the process with its code once standard output has flushed, though a timer still runs', () => {
     return Effect.gen(function* () {
@@ -43,6 +71,33 @@ layer(NodeServices.layer)('Process exit', (it) => {
       );
 
       assert.deepStrictEqual([run.exitCode, run.stdout.length], [3, OUTPUT_LENGTH]);
+    });
+  });
+
+  it.effect('gives a slow reader of each stream all of what a failing program wrote, then ends with its code', () => {
+    return Effect.gen(function* () {
+      const run = yield* runScript(unindent`
+        {
+          { node "$PROGRAM" 2>&3; echo $? > code; } | { sleep 1; wc -c > out; }
+        } 3>&1 | { sleep 1; wc -c > err; }
+        cat code out err
+      `);
+
+      assert.deepStrictEqual(words(run.stdout), ['1', `${OUTPUT_LENGTH}`, `${OUTPUT_LENGTH}`]);
+    });
+  });
+
+  it.effect('ends a failing program with its code and no word of the pipe where the reader of a stream has gone', () => {
+    return Effect.gen(function* () {
+      const run = yield* runScript(unindent`
+        { node "$PROGRAM" 2> err; echo $? > code; } | head -c 1 > /dev/null
+        { node "$PROGRAM" 2>&1 > out; echo $? >> code; } | head -c 1 > /dev/null
+        cat code
+        tr -d 'x\\n' < err
+        wc -c < out
+      `);
+
+      assert.deepStrictEqual(words(run.stdout), ['1', '1', `${OUTPUT_LENGTH}`]);
     });
   });
 });
