@@ -1,11 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { Array, pipe, Schema, String } from 'effect';
+import { Array, pipe, Predicate, Schema, String } from 'effect';
 
 import { findingsOf } from '#src/features/comments/model/comment-findings.ts';
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
 import { sourceOf } from '#src/features/comments/model/source-text.ts';
 import { reportedRules } from '#tests/helpers/comment-reports.ts';
+import { plainCode } from '#tests/helpers/plain-code.ts';
 
 /**
  * A text after the fixer has gone over it.
@@ -15,22 +16,45 @@ const fixed = (file: string, text: string) => {
 };
 
 /**
- * The code of a text: its words and marks without the comments and the white space between them.
+ * Words that run past the width of a comment line.
  */
-const codeOf = (file: string, text: string) => {
-  return pipe(
-    sourceOf(file, text).code,
-    Array.map((token) => {
-      return token.text;
-    }),
-  );
-};
+const WIDE = String.repeat('the light that falls on the haze and ', 5);
 
 /**
  * What a line opens with: the frames of every form of comment, whole and broken, and code that a comment documents or
  * stands beside.
  */
-const Opening = Schema.Literals(['/** ', '/**', ' * ', ' *', '* ', ' */', '*/', '// ', '//', '/// ', '/* ', '', 'int32 Count = 0; ', 'void Rise() ', 'struct FPlume ', 'namespace Show ', '#define X 1 ', 'TEXT("']);
+const Opening = Schema.Literals([
+  '/** ',
+  '/**',
+  ' * ',
+  ' *',
+  '* ',
+  ' */',
+  '*/',
+  '// ',
+  '//',
+  '/// ',
+  '/* ',
+  '',
+  'int32 Count = 0; ',
+  'void Rise() ',
+  'struct FPlume ',
+  'namespace Show ',
+  '#define X 1 ',
+  'TEXT("',
+  '#if X ',
+  '#else',
+  '#endif ',
+  'UPROPERTY() ',
+  'R"(',
+  ')"; ',
+  '"""',
+  '@"',
+  '/// <summary>',
+  '///< ',
+  '//<',
+]);
 
 /**
  * What a line goes on with: words of each length, the marks a wrapped line may start with, and pieces of code.
@@ -55,6 +79,22 @@ const Word = Schema.Literals([
   '/*',
   '//',
   '\\',
+  '<summary>',
+  'größer als 2 µm',
+  'left\tright',
+]);
+
+/**
+ * Lines that belong together: a literal over several lines, one of which reads as a wide comment, a comment that a
+ * backslash carries over the code below it, and a doc comment above a macro.
+ */
+const Snippet = Schema.Literals([
+  `const TCHAR* Shader = TEXT(R"(\n\t// ${WIDE}\n)");`,
+  `string Shader = """\n\t// ${WIDE}\n\t""";`,
+  `string Path = @"C:\\\n// ${WIDE}\n";`,
+  '\t// The root of the build, C:\\\n\tpublic string Root;',
+  `/** ${WIDE} */\nUPROPERTY()\nint32 Count = 0;`,
+  '#if X\nvoid Rise() {\n#else\nvoid Fall() {\n#endif\n}',
 ]);
 
 /**
@@ -65,6 +105,17 @@ const Line = Schema.Struct({
   opening: Opening,
   words: Schema.Array(Word),
 });
+
+/**
+ * A line, or lines that belong together, as text.
+ */
+const lineText = (line: string | typeof Line.Type) => {
+  if (Predicate.isString(line)) {
+    return line;
+  }
+
+  return pipe(line.indent, String.concat(line.opening), String.concat(Array.join(line.words, ' ')));
+};
 
 describe('Comment fixer', () => {
   it('writes each doc comment as a block of its own under its indentation, its text wrapped at the width', () => {
@@ -189,24 +240,50 @@ describe('Comment fixer', () => {
     assert.deepStrictEqual(reportedRules('Plume.cpp', spliced), ['3 comment-width']);
   });
 
-  it.prop('changes nothing on a second run, leaves the code as it is, and leaves nothing it says it fixes', [Schema.NonEmptyArray(Line), Schema.Literals(['Plume.h', 'Plume.cpp', 'StagePuff.ush', 'Stage.Build.cs'])], ([lines, file]) => {
-    const text = pipe(
-      lines,
-      Array.map(({ indent, opening, words }) => {
-        return pipe(indent, String.concat(opening), String.concat(Array.join(words, ' ')));
-      }),
-      Array.join('\n'),
-    );
+  it('leaves the code below a C# comment that ends in a backslash as it is, since C# carries no line over', () => {
+    const text = unindent`
+      public class Stage
+      {
+      \t// The root of the build, C:\\
+      \tpublic string Root;
+      \tpublic string Other;
+      }
+    `;
 
-    const once = fixed(file, text);
-
-    assert.strictEqual(fixed(file, once), once);
-    assert.deepStrictEqual(codeOf(file, once), codeOf(file, text));
-
-    const left = Array.filter(findingsOf(sourceOf(file, once)), ({ isFixable }) => {
-      return isFixable;
-    });
-
-    assert.deepStrictEqual(left, []);
+    assert.strictEqual(plainCode('Stage.Build.cs', fixed('Stage.Build.cs', text)).code, plainCode('Stage.Build.cs', text).code);
+    assert.deepStrictEqual(reportedRules('Stage.Build.cs', text), ['1 missing-doc', '3 doc-form', '5 missing-doc']);
   });
+
+  it('leaves the text of a C# raw string as it is, a line that reads as a comment included', () => {
+    const text = `string Shader = """\n\t// ${WIDE}\n\t""";\n`;
+
+    assert.strictEqual(fixed('Stage.Build.cs', text), text);
+  });
+
+  it('keeps every word of a comment it lays out, a tag that only C# doc comments are written with included', () => {
+    assert.strictEqual(fixed('Plume.h', '// Reads the <summary> tag.\nconstexpr int32 Tags = 1;\n'), '/**\n * Reads the <summary> tag.\n */\nconstexpr int32 Tags = 1;\n');
+    assert.strictEqual(fixed('Plume.h', '//<beats> a bar.\nconstexpr int32 Beats = 4;\n'), '/**\n * <beats> a bar.\n */\nconstexpr int32 Beats = 4;\n');
+  });
+
+  it.prop(
+    'changes nothing on a second run, leaves the code, the directives and the words of every comment as they are, and leaves nothing it says it fixes',
+    [Schema.NonEmptyArray(Schema.Union([Line, Snippet])), Schema.Literals(['Plume.h', 'Plume.cpp', 'StagePuff.ush', 'Stage.Build.cs']), Schema.Literals(['\n', '\r\n'])],
+    ([lines, file, lineBreak]) => {
+      const text = pipe(lines, Array.map(lineText), Array.join('\n'), String.replaceAll('\n', lineBreak));
+      const once = fixed(file, text);
+
+      const left = Array.filter(findingsOf(sourceOf(file, once)), ({ isFixable }) => {
+        return isFixable;
+      });
+
+      assert.strictEqual(fixed(file, once), once);
+      assert.deepStrictEqual(plainCode(file, once), plainCode(file, text));
+      assert.deepStrictEqual(left, []);
+    },
+    {
+      arbitrary: {
+        runs: 1000,
+      },
+    },
+  );
 });
