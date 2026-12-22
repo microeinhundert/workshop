@@ -2,7 +2,8 @@ import { Array, Function, Option, Order, pipe } from 'effect';
 
 /**
  * The value below which the given percent of the sorted values lie, by nearest rank: the value at rank
- * ⌈percent · count / 100⌉, so the 99th percentile of 100 values is the 99th smallest; none for no values.
+ * ⌈percent · count / 100⌉, so the 99th percentile of 100 values is the 99th smallest; none for no values, and for a
+ * percent that is not above 0 and at most 100.
  */
 export const percentile = (sorted: readonly number[], percent: number) => {
   return Array.get(sorted, Math.ceil((percent * sorted.length) / 100) - 1);
