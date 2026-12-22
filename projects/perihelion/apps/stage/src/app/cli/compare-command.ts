@@ -4,6 +4,7 @@ import { Argument, Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { compareImages } from '#src/features/comparison/lib/image-comparison.ts';
+import { compareReaches } from '#src/features/comparison/lib/reach-comparison.ts';
 import { compareSequence } from '#src/features/comparison/lib/sequence-comparison.ts';
 import { compareShafts } from '#src/features/comparison/lib/shaft-comparison.ts';
 
@@ -85,9 +86,19 @@ const compareShaftsCommand = Command.make(
 );
 
 /**
- * `compare`: the stage's captures measured against each other: two images, a sequence of frames, and the heads' shafts.
+ * `compare reaches`: where the graphics card ends the lights' rays, beside where the stage's own triangles do.
+ */
+const compareReachesCommand = Command.make('reaches', {}, compareReaches).pipe(
+  Command.withDescription(
+    "Play the show in the built game and set where the graphics card ends each of the lights' rays beside where the stage's own triangles do, from three Views in turn: prints as JSON what each moment's rays did, and fails, naming the ray and the piece, where one runs through something or ends in the air",
+  ),
+);
+
+/**
+ * `compare`: the stage's captures measured against each other (two images, a sequence of frames, the heads' shafts),
+ * and the lights' reaches against the stage's triangles.
  */
 export const compareCommand = Command.make('compare').pipe(
-  Command.withDescription("Compare the stage's captures: two images with each other, each frame of a sequence with the next, or shaped shafts with an open one"),
-  Command.withSubcommands([compareImagesCommand, compareSequenceCommand, compareShaftsCommand]),
+  Command.withDescription("Compare the stage's captures (two images with each other, each frame of a sequence with the next, shaped shafts with an open one), or where its lights end with the stage's triangles"),
+  Command.withSubcommands([compareImagesCommand, compareReachesCommand, compareSequenceCommand, compareShaftsCommand]),
 );

@@ -1,3 +1,4 @@
+using System.IO;
 using UnrealBuildTool;
 
 /**
@@ -11,5 +12,13 @@ public class Perihelion : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PrivateDependencyModuleNames.AddRange(new string[] { "CinematicCamera", "HTTPServer", "Json", "JsonUtilities", "Niagara", "RemoteControlCommon", "RenderCore", "Renderer", "RHI", "WebRemoteControl" });
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
+		// The layout the shaders and the C++ share (`LightReachLayout.ush`).
+		PublicIncludePaths.Add(Path.Combine(ModuleDirectory, "..", "..", "Shaders"));
+
+		if (Target.bBuildEditor)
+		{
+			// The meshes' collision, which the check of the lights' reaches asks (`FLightStops`).
+			PrivateDependencyModuleNames.Add("Chaos");
+		}
 	}
 }

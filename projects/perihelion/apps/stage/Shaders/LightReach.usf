@@ -1,0 +1,150 @@
+#include "/Engine/Private/Common.ush"
+#include "/Engine/Private/SceneData.ush"
+#include "/Engine/Private/RayTracing/RayTracingCommon.ush"
+#include "/Engine/Private/RayTracing/TraceRayInline.ush"
+
+#include "LightReachLayout.ush"
+
+/**
+ * The rays of one light, as `Perihelion::FLightReachPatch` lays them out: in Unreal's world, centimetres.
+ */
+struct FLightReachPatch
+{
+	/**
+	 * Where the rays start.
+	 */
+	float3 Origin;
+
+	/**
+	 * The first texel of the light's rectangle, its column in the low half and its row in the high.
+	 */
+	uint Texel;
+
+	/**
+	 * The direction of the first ray.
+	 */
+	float3 Corner;
+
+	/**
+	 * The rectangle's size, its width in the low half and its height in the high.
+	 */
+	uint Size;
+
+	/**
+	 * What takes the first ray's direction to the last's of the same row.
+	 */
+	float3 Across;
+
+	/**
+	 * The component whose instance the light passes over, by its identity in the scene; 0 where it passes over none.
+	 */
+	uint PassedComponent;
+
+	/**
+	 * What takes the first ray's direction to the last's of the same column.
+	 */
+	float3 Up;
+
+	/**
+	 * Which instance of that component it passes over.
+	 */
+	uint PassedInstance;
+};
+
+/**
+ * The lights.
+ */
+StructuredBuffer<FLightReachPatch> Patches;
+
+/**
+ * What each group traces: which light, and from which of its rays on.
+ */
+StructuredBuffer<uint2> Groups;
+
+/**
+ * The scene's solid things as this frame has them.
+ */
+RaytracingAccelerationStructure Solids;
+
+/**
+ * The stage's reach texture.
+ */
+RWTexture2D<float> Reaches;
+
+/**
+ * How many surfaces of a light's own body one ray may pass on its way out.
+ */
+static const int MostPassed = 8;
+
+/**
+ * Whether a hit lies on the piece a light passes over.
+ */
+bool IsPassedOver(FLightReachPatch Patch, uint InstanceId)
+{
+	if (Patch.PassedComponent == 0)
+	{
+		return false;
+	}
+
+	uint PrimitiveId = 0;
+	uint Flags = 0;
+	LoadInstancePrimitiveIdAndFlags(InstanceId, PrimitiveId, Flags);
+	const FPrimitiveSceneData Met = GetPrimitiveData(PrimitiveId);
+
+	return Met.PrimitiveComponentId == Patch.PassedComponent && InstanceId - Met.InstanceSceneDataOffset == Patch.PassedInstance;
+}
+
+/**
+ * Traces each light's rays to the first solid thing in their way.
+ *
+ * `FRayDesc::GetNativeDesc` moves a ray's start from the view's origin to the scene's, and reads both from the view's
+ * data (`View`): a pass that leaves that data unbound traces every ray from a few centimetres beside its start, the
+ * same few from every View. The engine names an unbound buffer in one error of the run that compiles the shader, and in
+ * no run after it.
+ */
+[numthreads(LIGHT_REACH_GROUP, 1, 1)]
+void Trace(uint3 Group : SV_GroupID, uint Thread : SV_GroupIndex)
+{
+	const uint2 Traced = Groups[Group.x];
+	const FLightReachPatch Patch = Patches[Traced.x];
+	const uint2 Size = uint2(Patch.Size & 0xffff, Patch.Size >> 16);
+	const uint Index = Traced.y + Thread;
+
+	if (Index >= Size.x * Size.y)
+	{
+		return;
+	}
+
+	const uint2 At = uint2(Index % Size.x, Index / Size.x);
+	const float2 Along = At / max(float2(Size) - 1.0, 1.0);
+
+	FRayDesc Ray;
+	Ray.Origin = DFFastAddDemote(Patch.Origin, PrimaryView.PreViewTranslation);
+	Ray.Direction = normalize(Patch.Corner + Along.x * Patch.Across + Along.y * Patch.Up);
+	Ray.TMin = 0.0;
+	Ray.TMax = NothingMet;
+
+	float Reach = NothingMet;
+
+	for (int Passed = 0; Passed < MostPassed; ++Passed)
+	{
+		FTraceRayInlineContext Context = CreateTraceRayInlineContext();
+		const FTraceRayInlineResult Hit = TraceRayInline(Solids, RAY_FLAG_FORCE_OPAQUE, RAY_TRACING_MASK_OPAQUE, Ray.GetNativeDesc(), Context);
+
+		if (Hit.IsMiss())
+		{
+			break;
+		}
+
+		if (!IsPassedOver(Patch, DecodeRayTracingInstanceId(Hit.InstanceID).GPUSceneInstanceId))
+		{
+			Reach = Hit.HitT;
+			break;
+		}
+
+		// A tenth of a millimetre on, past the surface just met.
+		Ray.TMin = Hit.HitT + 0.01;
+	}
+
+	Reaches[uint2(Patch.Texel & 0xffff, Patch.Texel >> 16) + At] = Reach;
+}

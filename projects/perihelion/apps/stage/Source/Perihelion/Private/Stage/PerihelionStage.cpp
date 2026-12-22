@@ -16,6 +16,7 @@
 #include "SceneViewExtension.h"
 
 #include "Capture/RenderedSize.h"
+#include "LightReach.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/LaunchSwitches.h"
@@ -106,6 +107,8 @@ APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 	{
 		Flown.Add(NewCarrier(ECarrier::FlownBatten, Batten, TEXT("Flown")));
 	}
+
+	LightReach = CreateDefaultSubobject<UPerihelionLightReach>(TEXT("LightReach"));
 
 	for (UClass* const PartClass : StagePartClasses::Discover())
 	{
@@ -359,6 +362,15 @@ void APerihelionStage::ShowFrame()
 	{
 		Part->ShowFrame(Frame);
 	}
+
+	LightReach->Forget();
+
+	for (UPerihelionStagePart* const Part : Parts)
+	{
+		Part->ShowLight(Frame, *LightReach);
+	}
+
+	LightReach->Trace();
 
 	const FPerihelionStageState State = Desk->StateOf(Frame);
 	Seconds = State.Seconds;

@@ -3,12 +3,16 @@
 #include "Bench/PartTiming.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Math/RotationMatrix.h"
 #include "UObject/UObjectIterator.h"
 
 #include "LaserBeams.h"
+#include "LightReach.h"
+#include "PropsLayout.h"
 #include "ShowFrame.h"
 #include "StageSpace.h"
 
@@ -94,10 +98,12 @@ namespace
 	}
 
 	/**
-	 * A stretch of light as its instance's custom data, in the world the component stands in (`LaserBeams::InstanceDataFloats`).
+	 * A stretch of light, by its place among the frame's, as its instance's custom data in the world the component
+	 * stands in (`LaserBeams::InstanceDataFloats`).
 	 */
-	TStaticArray<float, LaserBeams::InstanceDataFloats> DataOf(const LaserBeams::FBeamLine& Line, const FTransform& Component)
+	TStaticArray<float, LaserBeams::InstanceDataFloats> DataOf(const LaserBeams::FBeamLine& Line, const int32 Place, const FTransform& Component)
 	{
+		const FIntPoint Run = LaserBeams::RaysOf(Line, Place).Texel;
 		const FVector Aperture = Component.TransformPosition(StageSpace::Position(Line.Start));
 		const FVector From = Component.TransformVectorNoScale(StageSpace::Direction(Line.FromEnd - Line.Start)) * StageSpace::CentimetresPerMetre;
 		const FVector To = Component.TransformVectorNoScale(StageSpace::Direction(Line.ToEnd - Line.Start)) * StageSpace::CentimetresPerMetre;
@@ -105,7 +111,7 @@ namespace
 		const FVector3f ToAlong(To.GetSafeNormal());
 
 		return {static_cast<float>(Aperture.X), static_cast<float>(Aperture.Y), static_cast<float>(Aperture.Z), FromAlong.X, FromAlong.Y, FromAlong.Z, ToAlong.X, ToAlong.Y, ToAlong.Z, static_cast<float>(From.Size()), static_cast<float>(To.Size()), Line.Flux.R,
-			Line.Flux.G, Line.Flux.B, static_cast<float>(Line.FirstPoint), static_cast<float>(Line.LastPoint)};
+			Line.Flux.G, Line.Flux.B, static_cast<float>(Line.FirstPoint), static_cast<float>(Line.LastPoint), static_cast<float>(Run.X), static_cast<float>(Run.Y)};
 	}
 }
 
@@ -113,6 +119,7 @@ void UPerihelionLasersPart::Build()
 {
 	InstanceTransforms.Reset();
 	InstanceData.Reset();
+	Material = nullptr;
 
 	TArray<FTransform> AllHidden;
 	AllHidden.Init(Hidden, InstanceCount);
@@ -161,8 +168,7 @@ void UPerihelionLasersPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		ShownCount = 0;
 	}
 
-	Solids.Pose(Frame);
-	LaserBeams::LinesOf(Frame, Solids, bAreCamerasSpared != 0 ? TConstArrayView<FVector>(Frame.Cameras) : TConstArrayView<FVector>(), Lines);
+	LaserBeams::LinesOf(Frame, bAreCamerasSpared != 0 ? TConstArrayView<FVector>(Frame.Cameras) : TConstArrayView<FVector>(), Lines);
 
 	const FTransform& Component = Beams->GetComponentTransform();
 	const int32 Shown = FMath::Min(Lines.Num(), InstanceCount);
@@ -173,7 +179,7 @@ void UPerihelionLasersPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	for (int32 Index = 0; Index < Shown; ++Index)
 	{
 		bMoved |= Store(InstanceTransforms[Index], StageSpace::Transform(BoxAround(Lines[Index])));
-		bRelit |= Store(TArrayView<float>(InstanceData).Slice(Index * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats), DataOf(Lines[Index], Component));
+		bRelit |= Store(TArrayView<float>(InstanceData).Slice(Index * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats), DataOf(Lines[Index], Index, Component));
 	}
 
 	for (int32 Index = Shown; Index < Touched; ++Index)
@@ -193,5 +199,28 @@ void UPerihelionLasersPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	if (bRelit)
 	{
 		Beams->SetCustomData(0, Shown - 1, TConstArrayView<float>(InstanceData).Left(Shown * LaserBeams::InstanceDataFloats), true);
+	}
+}
+
+void UPerihelionLasersPart::ShowLight(const Perihelion::FShowFrame& /*Frame*/, UPerihelionLightReach& Reach)
+{
+	if (!Beams)
+	{
+		return;
+	}
+
+	if (!Material)
+	{
+		Material = Beams->CreateDynamicMaterialInstance(0);
+		Material->SetTextureParameterValue(LaserBeams::ReachesParameter, &Reach.Texture());
+	}
+
+	const UInstancedStaticMeshComponent* const Housings = FindObjectFast<UInstancedStaticMeshComponent>(GetOwner(), PropsLayout::LaserProjectorsPiece);
+
+	for (int32 Index = 0; Index < ShownCount; ++Index)
+	{
+		FLightRays Rays = LaserBeams::RaysOf(Lines[Index], Index);
+		Rays.PassedOver = {.Component = Housings, .Instance = Lines[Index].Projector};
+		Reach.Ask(Rays);
 	}
 }

@@ -22,8 +22,8 @@ describe('Stage command subcommands', () => {
     assert.deepStrictEqual(subcommandNames(stageCommand), ['build', 'generate', 'test', 'editor', 'mcp', 'game', 'capture', 'bench', 'compare', 'profile', 'format', 'comments', 'lint']);
   });
 
-  it('compare measures two images, a sequence of frames and the heads’ shafts', () => {
-    assert.deepStrictEqual(subcommandNames(compareCommand), ['images', 'sequence', 'shafts']);
+  it('compare measures two images, the lights’ reaches, a sequence of frames and the heads’ shafts', () => {
+    assert.deepStrictEqual(subcommandNames(compareCommand), ['images', 'reaches', 'sequence', 'shafts']);
   });
 
   it('profile reads the GPU’s profile', () => {

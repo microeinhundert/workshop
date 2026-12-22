@@ -256,22 +256,45 @@ export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: Ca
 };
 
 /**
- * What a bench's run is made from: where it places the stage, the size of its window and the console commands that
- * profile it, alternate its variants and end it.
+ * What a run of the game by console commands is made from: the commands, which end it too, where it places the stage,
+ * the size of its window and what it is called.
  */
-interface BenchedRun {
+interface CommandedRun {
   readonly commands: readonly string[];
   readonly placement: StagePlacement;
   readonly resolution: Resolution;
+  readonly title: string;
 }
 
 /**
- * The game in agent mode, running console commands that profile it into the project's profiles folder with the time of
- * every GPU pass (`-csvGpuStats`) and quit once they are done.
+ * The arguments of a run of the game in agent mode by console commands that quit once they are done, with switches of
+ * the engine's beside them.
  */
-export const benchRun = (engine: UnrealEngine, stage: StageLayout, { commands, placement, resolution }: BenchedRun): EngineRun => {
+const commandedArgs = (stage: StageLayout, { commands, placement, resolution }: Omit<CommandedRun, 'title'>, switches: readonly string[]) => {
+  return Array.flatten([[stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', ...switches, `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]);
+};
+
+/**
+ * The game in agent mode, running console commands that quit once they are done.
+ */
+export const commandedRun = (engine: UnrealEngine, stage: StageLayout, run: CommandedRun): EngineRun => {
   return {
-    args: Array.flatten([[stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', '-csvGpuStats', `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]),
+    args: commandedArgs(stage, run, []),
+    command: engine.editor,
+    cwd: stage.root,
+    deadline: UNATTENDED_DEADLINE,
+    environment: NO_SDK_CHECK,
+    title: run.title,
+  };
+};
+
+/**
+ * The game in agent mode, running console commands that profile it into the project's profiles folder with the time of
+ * every GPU pass (`-csvGpuStats`), alternate its variants and quit once they are done.
+ */
+export const benchRun = (engine: UnrealEngine, stage: StageLayout, run: Omit<CommandedRun, 'title'>): EngineRun => {
+  return {
+    args: commandedArgs(stage, run, ['-csvGpuStats']),
     command: engine.editor,
     cwd: stage.root,
     deadline: UNATTENDED_DEADLINE,
