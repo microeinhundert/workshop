@@ -91,9 +91,9 @@ const COSTLY: readonly {
     line: `A='ls;'; ${parts(40, Function.constant('A=$A$A'))}; sh -c "$A"`,
   },
   {
-    kind: 'thousands of arms',
-    line: `${forks(0)}; case $X in ${pipe(
-      Array.range(1, 8000),
+    kind: 'thousands of arms, whose shells together hold thousands of variables',
+    line: `case $X in ${pipe(
+      Array.range(1, 4000),
       Array.map((index) => {
         return `a${index}) V${index}=1;;`;
       }),
@@ -110,6 +110,14 @@ describe('possibleWalk and its budget', () => {
     },
     PATIENCE,
   );
+
+  it('leaves a script unparsed whose text alone costs more than the budget has left', () => {
+    const doubled = parts(16, Function.constant('A=$A$A'));
+    const { derived, partial } = walked(`A='ls;'; ${doubled}; sh -c "$A"`);
+
+    assert.strictEqual(derived.length, 0);
+    assert.isTrue(partial);
+  });
 
   it('reads whole what a line an agent writes costs: a long script, a few parts that may not run, scripts in scripts', () => {
     const script = parts(400, (index) => {
