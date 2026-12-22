@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import { noSwallowedFileSystemError } from '#src/app/lint/no-swallowed-file-system-error.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
@@ -70,8 +72,61 @@ ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemErro
       errors: [ERROR],
       name: 'a blind onFailure of a match, which cannot fail whatever it calls',
     },
+    ...Array.map(
+      [
+        'const read = (fallback) => fileSystem.readFileString(file).pipe(Effect.catch(() => fallback));',
+        'const read = (fallback) => fileSystem.readFileString(file).pipe(Effect.catch(Function.constant(fallback)));',
+        'const text = fileSystem.readFileString(file).pipe(Effect.catch(() => EMPTY));',
+        'const text = fileSystem.readFileString(file).pipe(Effect.catch(() => readDefault(file)));',
+        "const text = fileSystem.readFileString(file).pipe(Effect.catchTag('PlatformError', () => readDefault(file)));",
+        'const text = fileSystem.readFileString(file).pipe(Effect.matchEffect({ onFailure: () => readDefault(file), onSuccess: parse }));',
+      ],
+      (code) => {
+        return {
+          code: `import { EMPTY, readDefault } from './defaults.ts'; ${code}`,
+          errors: [ERROR],
+          name: `a handler that never looks at the error, whatever it returns: ${code}`,
+        };
+      },
+    ),
+    ...Array.map(
+      [
+        "const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => report(error).pipe(Effect.as(''))));",
+        "const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => report(error).pipe(Effect.ignore, Effect.as(''))));",
+        "const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => Effect.as(report(error), '')));",
+        "const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => Effect.gen(function* () { yield* audit.record(error); return ''; })));",
+        "const read = (services) => services.fileSystem.readFileString(file).pipe(Effect.catch((error) => services.logger.warn(error).pipe(Effect.as(''))));",
+        'const read = (services) => services.fileSystem.readFileString(file).pipe(Effect.catch((error) => Effect.andThen(report(error), services.fallback)));',
+        'const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => Effect.andThen(report(error), EMPTY)));',
+      ],
+      (code) => {
+        return {
+          code: `import { audit, EMPTY, report } from './audit.ts'; ${code}`,
+          errors: [ERROR],
+          name: `a handler that hands the error on and ends with something else: ${code}`,
+        };
+      },
+    ),
   ],
   valid: [
+    ...Array.map(
+      [
+        "(error) => Effect.gen(function* () { if (isMissing(error)) { return ''; } return yield* error; })",
+        "(error) => Effect.gen(function* () { if (!isMissing(error)) { yield* error; } return ''; })",
+        "(error) => (isMissing(error) ? Effect.succeed('') : refuse(error))",
+        "(error) => refuse(error).pipe(Effect.withSpan('refuse'))",
+        '(error) => pipe(error, refuse)',
+        '(error) => Effect.tap(refuse(error), count)',
+        '(error) => Effect.gen(function* () { const refused = yield* refuse(error); return refused; })',
+        '(error) => Effect.flatMap(Effect.logError(error), () => refuse(error))',
+      ],
+      (handler) => {
+        return {
+          code: `import { count, refuse } from './refuse.ts'; const text = fileSystem.readFileString(file).pipe(Effect.catch(${handler}));`,
+          name: `a handler that ends with the error or with what an imported function makes: ${handler}`,
+        };
+      },
+    ),
     {
       code: 'const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => Effect.gen(function* () { yield* Effect.logError(error); return yield* error; })));',
       name: 'a handler that logs and yields the error again',
@@ -79,10 +134,6 @@ ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemErro
     {
       code: 'const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => (isMissing(error) ? Effect.succeed("") : error)));',
       name: 'a handler that returns the error itself, which is an effect that fails',
-    },
-    {
-      code: "import { refuse } from './refuse.ts'; const text = fileSystem.readFileString(file).pipe(Effect.matchEffect({ onFailure: () => refuse(file), onSuccess: parse }));",
-      name: 'a blind onFailure of a matchEffect that runs what an imported function makes',
     },
     {
       code: "import { refuse } from './refuse.ts'; const text = fileSystem.readFileString(file).pipe(Effect.catch((error) => refuse(file, error)));",

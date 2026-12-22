@@ -18,7 +18,7 @@ const NAME_LIMIT = 4;
 /**
  * The identifier an expression reads its value from: itself, or the owner of a member (`state` of `state.scope`).
  */
-const readIdentifier = (expression: ESTree.Node): Option.Option<IdentifierNode> => {
+export const readIdentifier = (expression: ESTree.Node): Option.Option<IdentifierNode> => {
   return Match.value(unwrapSyntax(expression)).pipe(
     Match.discriminator('type')('Identifier', (identifier) => {
       return Option.some<IdentifierNode>(identifier);

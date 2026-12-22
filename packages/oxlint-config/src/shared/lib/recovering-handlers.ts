@@ -4,10 +4,10 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 import { calledDefinition, writtenValue } from './called-definition.ts';
 import { holdsNode } from './child-nodes.ts';
 import { givesFailure, isConstruction, isReadForField } from './failure-constructions.ts';
+import { endsUnseen } from './final-effects.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
-import { effectsRunBy, isUnseenEffect } from './run-effects.ts';
 import { readsNoParameter } from './unread-parameters.ts';
 
 /**
@@ -42,26 +42,6 @@ const returnedByCallee = ({ sourceCode }: References, node: ESTree.Node): readon
 };
 
 /**
- * Whether a returned expression runs an effect the file does not show ({@link isUnseenEffect}), itself or through a
- * function of the file: the error a handler is given (`return yield* error`), or what an imported function makes.
- */
-const runsUnseenEffect = (references: References, returned: ESTree.Node, helpers = 0): boolean => {
-  return Array.some(effectsRunBy(references, returned), (effect) => {
-    if (isUnseenEffect(references, effect)) {
-      return true;
-    }
-
-    if (helpers >= HELPER_LIMIT) {
-      return false;
-    }
-
-    return Array.some(returnedByCallee(references, effect), (value) => {
-      return runsUnseenEffect(references, value, helpers + 1);
-    });
-  });
-};
-
-/**
  * Whether a returned expression holds what fails: a failing constructor (`Effect.fail`, `Effect.failSync`,
  * `Effect.failCause`, `Effect.die`, …), a failure built there, or a call of a function of the file that returns either.
  */
@@ -88,15 +68,6 @@ const holdsFailing = (references: References, returned: ESTree.Node, helpers = 0
 };
 
 /**
- * Whether a returned expression may fail again: it holds what fails ({@link holdsFailing}) or runs an effect the file
- * does not show ({@link runsUnseenEffect}). So `(error) => isMissing(error) ? Effect.succeed(fallback) :
- * Effect.fail(error)` recovers only some reasons.
- */
-const mayFailAgain = (references: References, returned: ESTree.Node): boolean => {
-  return holdsFailing(references, returned) || runsUnseenEffect(references, returned);
-};
-
-/**
  * The value a call of `Function.constant(value)` gives whatever it is given.
  */
 const constantValue = (references: References, handler: ESTree.Node): Option.Option<ESTree.Node> => {
@@ -112,9 +83,14 @@ const constantValue = (references: References, handler: ESTree.Node): Option.Opt
 };
 
 /**
- * Whether a handler recovers: nothing it returns can fail again ({@link mayFailAgain}). It is a function or a
- * `Function.constant(…)`, written in place or named in the file. Anything else is not judged: an imported handler or a
- * parameter, which the file does not show, a call that builds the handler and a generator.
+ * Whether a handler recovers: nothing it returns can fail again. A returned expression may where it holds what fails
+ * ({@link holdsFailing}), so `(error) => isMissing(error) ? Effect.succeed(fallback) : Effect.fail(error)` recovers
+ * only some reasons, or where it ends with an effect the file does not show ({@link endsUnseen}), unless the handler
+ * never looks at the error: what was never given the error is not the failure.
+ *
+ * The handler is a function or a `Function.constant(…)`, written in place or named in the file. Anything else is not
+ * judged: an imported handler or a parameter, which the file does not show, a call that builds the handler and a
+ * generator.
  */
 export const recovers = (references: References, handler: ESTree.Node): boolean => {
   const { sourceCode } = references;
@@ -122,15 +98,28 @@ export const recovers = (references: References, handler: ESTree.Node): boolean 
   const constant = constantValue(references, written);
 
   if (Option.isSome(constant)) {
-    return !mayFailAgain(references, constant.value);
+    return !holdsFailing(references, constant.value);
   }
 
   if (!isRuntimeFunction(written) || written.generator) {
     return false;
   }
 
+  const isBlindHandler = readsNoParameter(sourceCode, written);
+
   return !Array.some(returnedExpressions(sourceCode, written), (returned) => {
-    return mayFailAgain(references, returned);
+    if (holdsFailing(references, returned)) {
+      return true;
+    }
+
+    if (isBlindHandler) {
+      return false;
+    }
+
+    return endsUnseen(references, {
+      handler: written,
+      returned,
+    });
   });
 };
 
