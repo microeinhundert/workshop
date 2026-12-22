@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Duration, Effect } from 'effect';
 
 import { leftProgram } from '#tests/helpers/left-program.ts';
 
@@ -21,6 +21,23 @@ layer(NodeServices.layer, {
       );
 
       assert.strictEqual(defect, 'The stand-in engine program ended before it started, by no signal');
+    });
+  });
+
+  it.effect('fails the test where it has not started in time, saying so', () => {
+    return Effect.gen(function* () {
+      const defect = yield* leftProgram({
+        before: 'sleep 30;',
+        startLimit: Duration.millis(300),
+        switches: [],
+      }).pipe(
+        Effect.as(''),
+        Effect.catchDefect((cause) => {
+          return Effect.succeed(globalThis.String(cause));
+        }),
+      );
+
+      assert.strictEqual(defect, 'The start of the stand-in engine program did not end within 300ms of real time');
     });
   });
 

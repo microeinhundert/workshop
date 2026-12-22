@@ -1,4 +1,4 @@
-import { Array, Context, type Duration, Effect, Option, Predicate, Ref } from 'effect';
+import { Array, Context, type Duration, Effect, Number, Option, Predicate, Ref } from 'effect';
 
 import { leaveLine, type OtherRequest, otherRequests, type Place, placeOf, raisePermit, type RequestLine, withdrawPermit, writeTicket } from '#src/shared/api/permit-requests.ts';
 
@@ -20,11 +20,12 @@ export interface PermitLine extends RequestLine {
 
 /**
  * The turn work runs in: the name of its request, which the work marks the programs it starts with, so that they can be
- * told to be its own once the request has ended, and whether one of them is out, started without its end seen.
+ * told to be its own once the request has ended, and how many of them are out, started without their end seen: a count,
+ * so that the end of one never stands for that of another.
  */
 interface Turn {
-  readonly isProgramOut: Ref.Ref<boolean>;
   readonly name: string;
+  readonly programsOut: Ref.Ref<number>;
 }
 
 /**
@@ -35,7 +36,7 @@ export const CurrentTurn = Context.Reference<Option.Option<Turn>>('@microeinhund
 });
 
 /**
- * Notes that the work is about to start a program (`true`) or saw it end (`false`). A turn that ends with a program
+ * Notes that the work is about to start a program (`true`) or saw one end (`false`). A turn that ends with a program
  * out, as one does whose end the system does not tell or whose work was stopped, keeps its place on the line while that
  * program still runs, so that no other request runs beside it.
  */
@@ -43,7 +44,7 @@ export const noteProgram = Effect.fnUntraced(function* (isOut: boolean) {
   const currentTurn = yield* CurrentTurn;
 
   if (Option.isSome(currentTurn)) {
-    yield* Ref.set(currentTurn.value.isProgramOut, isOut);
+    yield* Ref.update(currentTurn.value.programsOut, isOut ? Number.increment : Number.decrement);
   }
 });
 
@@ -184,9 +185,9 @@ interface PlacedTurn {
  * Ends a request and its turn ({@link leaveLine}). What keeps it from doing so is left to a later request.
  */
 const leaveTurn = Effect.fnUntraced(function* (line: PermitLine, { place, turn }: PlacedTurn) {
-  const isProgramOut = yield* Ref.get(turn.isProgramOut);
+  const programsOut = yield* Ref.get(turn.programsOut);
 
-  yield* Effect.ignore(leaveLine(line, place, isProgramOut));
+  yield* Effect.ignore(leaveLine(line, place, programsOut > 0));
 });
 
 /**
@@ -198,8 +199,8 @@ const requestTurn = Effect.fnUntraced(function* (holder: string) {
   const placedTurn: PlacedTurn = {
     place,
     turn: {
-      isProgramOut: yield* Ref.make(false),
       name: place.name,
+      programsOut: yield* Ref.make(0),
     },
   };
 
