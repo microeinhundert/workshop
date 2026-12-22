@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
+import { unexpectedAt } from '@microeinhundert/test-kit';
 import { Effect, String } from 'effect';
 
 import { RemoteAnswerUnreadable } from '#src/shared/model/remote-control-failures.ts';
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
 import { SUBSCRIBE_MESSAGE, UNSUBSCRIBE_MESSAGE } from '#src/shared/model/stage-object.ts';
-import { unexpectedAt } from '#tests/helpers/schema-issues.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
