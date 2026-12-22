@@ -20,7 +20,7 @@ namespace Perihelion::PerformerCast
 		struct FMoveShape
 		{
 			/**
-			 * The move.
+			 * The move at the decks it records.
 			 */
 			EPerihelionPerformerMove Move;
 

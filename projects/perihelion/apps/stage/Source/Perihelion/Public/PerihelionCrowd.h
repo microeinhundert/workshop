@@ -279,7 +279,7 @@ public:
 	FName ArmsMask;
 
 	/**
-	 * The motion clip of a motion.
+	 * A motion's entry of the repertoire, which has to hold every motion in its enumerator's place.
 	 */
 	const FPerihelionCrowdMotionClip& Clip(EPerihelionCrowdMotion Motion) const;
 };

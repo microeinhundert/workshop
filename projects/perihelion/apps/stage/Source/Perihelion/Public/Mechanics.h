@@ -33,7 +33,7 @@ namespace Perihelion::Mechanics
 	struct FMotion
 	{
 		/**
-		 * Its position.
+		 * Where it is, such as degrees of a pan, slots of a wheel or the share of its way an arm has swung in.
 		 */
 		double Position = 0.0;
 

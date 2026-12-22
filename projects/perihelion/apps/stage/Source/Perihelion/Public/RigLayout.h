@@ -111,7 +111,7 @@ namespace Perihelion
 	struct FRigFixture
 	{
 		/**
-		 * Its group.
+		 * The row of the plot it is one of, by which the desk and a client name it.
 		 */
 		EFixtureGroup Group = EFixtureGroup::Apron;
 
@@ -172,7 +172,7 @@ namespace Perihelion
 	struct FFlownBatten
 	{
 		/**
-		 * Its index, 0 to 19.
+		 * Its index, 0 to 19: bank by bank, and in each by pairs from the centre line out, the left one first.
 		 */
 		int32 Index = 0;
 

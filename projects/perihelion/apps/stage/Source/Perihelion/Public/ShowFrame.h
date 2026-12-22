@@ -352,7 +352,7 @@ namespace Perihelion
 	struct FCueState
 	{
 		/**
-		 * The cue.
+		 * What the cue does: how it aims the heads, in what gel, and its graphic and laser look.
 		 */
 		FAnswerCue Cue;
 

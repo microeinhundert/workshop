@@ -242,7 +242,7 @@ namespace
 	struct FWorst
 	{
 		/**
-		 * The value.
+		 * The largest value so far, in the unit of what is swept; 0 where none was above it.
 		 */
 		double Value = 0.0;
 
@@ -433,7 +433,7 @@ namespace
 	struct FAimingCue
 	{
 		/**
-		 * The phrase, 0 to 11.
+		 * The phrase it answers, 0 to 11 over the loop.
 		 */
 		int32 Phrase = 0;
 

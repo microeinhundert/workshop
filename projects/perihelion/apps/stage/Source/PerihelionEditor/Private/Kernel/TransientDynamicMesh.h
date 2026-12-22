@@ -53,7 +53,7 @@ namespace Perihelion
 
 	private:
 		/**
-		 * The mesh.
+		 * The mesh, held against the garbage collector.
 		 */
 		TStrongObjectPtr<UDynamicMesh> Mesh;
 

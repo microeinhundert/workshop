@@ -108,7 +108,7 @@ namespace Perihelion
 		FBoneContainer Bones;
 
 		/**
-		 * The clips.
+		 * The clips it was given, which a layer names by their place here.
 		 */
 		TArray<FPoseClip> Clips;
 

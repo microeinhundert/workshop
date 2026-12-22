@@ -338,7 +338,7 @@ namespace Perihelion::CrowdCast
 		struct FClipShape
 		{
 			/**
-			 * The motion.
+			 * The motion of the repertoire it records.
 			 */
 			EPerihelionCrowdMotion Motion;
 

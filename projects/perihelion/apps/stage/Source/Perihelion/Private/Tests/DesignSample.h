@@ -75,7 +75,7 @@ namespace Perihelion::DesignSample
 		double Beat = 0.0;
 
 		/**
-		 * The act.
+		 * The act, 0 to 5.
 		 */
 		int32 Act = 0;
 

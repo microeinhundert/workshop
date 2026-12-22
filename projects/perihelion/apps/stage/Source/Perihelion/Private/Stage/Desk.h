@@ -260,7 +260,7 @@ namespace Perihelion
 		TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount> Firings;
 
 		/**
-		 * The View.
+		 * The View last commanded with the watcher's zoom, turn and tilt, the turn within half a circle either way.
 		 */
 		FPerihelionViewCommand ViewCommand;
 

@@ -377,17 +377,17 @@ namespace Perihelion::VenueLayout
 	struct FHangBar
 	{
 		/**
-		 * The height of its axis.
+		 * The height of its axis, metres.
 		 */
 		double Height = 0.0;
 
 		/**
-		 * The depth it hangs at.
+		 * The depth it hangs at, metres toward the audience.
 		 */
 		double Z = 0.0;
 
 		/**
-		 * Its length.
+		 * How long it is across the stage, metres.
 		 */
 		double Length = 0.0;
 	};
@@ -429,12 +429,12 @@ namespace Perihelion::VenueLayout
 		FVector Centre = FVector::ZeroVector;
 
 		/**
-		 * Its width.
+		 * How wide it is, metres.
 		 */
 		double Width = 0.0;
 
 		/**
-		 * Its height.
+		 * How high it is, metres.
 		 */
 		double Height = 0.0;
 	};

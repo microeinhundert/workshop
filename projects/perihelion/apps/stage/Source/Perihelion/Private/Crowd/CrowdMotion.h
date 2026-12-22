@@ -108,7 +108,7 @@ namespace Perihelion::CrowdMotion
 	struct FLayerPose
 	{
 		/**
-		 * The motion.
+		 * The motion it plays, of the crowd's repertoire.
 		 */
 		EPerihelionCrowdMotion Motion = EPerihelionCrowdMotion::IdleSway;
 
@@ -144,7 +144,7 @@ namespace Perihelion::CrowdMotion
 		double ScreenLevel = 0.0;
 
 		/**
-		 * A layer of the pose.
+		 * What the track plays on one of its layers.
 		 */
 		const FLayerPose& Layer(const CrowdAssets::ELayer Which) const
 		{
