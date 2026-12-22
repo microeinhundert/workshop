@@ -27,7 +27,7 @@ void FRigLayoutSpec::Define()
 			}
 
 			TestEqual(TEXT("Heads"), Fixtures.Num(), 498);
-			TestEqual(TEXT("Heads of the design reference"), ReferenceFixtureCount, 384);
+			TestEqual(TEXT("Heads outside the gap columns"), ReferenceFixtureCount, 384);
 
 			for (int32 Group = 0; Group < FixtureGroupCount; ++Group)
 			{
@@ -46,7 +46,7 @@ void FRigLayoutSpec::Define()
 			const TArray<DesignSample::FRigRow>& Rig = Sample.GetValue().Rig;
 			const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
 
-			if (!TestEqual(TEXT("Heads of the design reference"), ReferenceFixtureCount, Rig.Num()))
+			if (!TestEqual(TEXT("Heads outside the gap columns"), ReferenceFixtureCount, Rig.Num()))
 			{
 				return;
 			}
@@ -138,7 +138,7 @@ void FRigLayoutSpec::Define()
 				return;
 			}
 
-			TestEqual(TEXT("Projectors of the design reference"), ReferenceLaserProjectorCount, 6);
+			TestEqual(TEXT("Projectors outside the gap columns"), ReferenceLaserProjectorCount, 6);
 
 			for (const FLaserProjector& Projector : Projectors)
 			{

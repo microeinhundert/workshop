@@ -40,12 +40,6 @@ const LOCKED_SKILLS: { readonly [key: string]: unknown } = JSON.parse(readFileSy
 const VENDORED_AGENT_FILES = ['.agents/rules/cloudflare-workers.md', ...Object.keys(LOCKED_SKILLS).map((skill) => `.agents/skills/${skill}/**`)];
 
 /**
- * The originals a project's workspace ports, kept in its `reference/` folder byte for byte as their authors published
- * them, third-party code and license notices included: no tool lays them out.
- */
-const VENDORED_REFERENCES = ['projects/*/*/*/reference/**'];
-
-/**
  * Build output, generated typings, local state, license notices kept as their authors wrote them, and the files a tool
  * writes in its own layout: the lockfile, and the baseline the checks' `baseline sync` writes one list item per
  * line, where the formatter would collapse a short list and fail the check of a file the tool just wrote.
@@ -58,7 +52,7 @@ const GENERATED_FILES = ['**/.wrangler/**', '**/*.module.css.d.ts', '**/dist/**'
  */
 export default defineConfig({
   fmt: {
-    ignorePatterns: [...GENERATED_FILES, ...VENDORED_AGENT_FILES, ...VENDORED_REFERENCES],
+    ignorePatterns: [...GENERATED_FILES, ...VENDORED_AGENT_FILES],
     // A `.jsonc` file is an example of a protocol message, which the kit reads as JSON: comments are taken out, but a
     // trailing comma would not parse.
     overrides: [

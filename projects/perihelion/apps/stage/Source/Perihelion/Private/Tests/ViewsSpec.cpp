@@ -114,7 +114,7 @@ void FViewsSpec::Define()
 			TestEqual(TEXT("Down"), Views::At(EPerihelionView::Floor, 0, 0.0, 1.0, 0.0, -300.0).Pitch, -89.0, TenthOfDegree);
 		});
 
-		It(TEXT("frames the stage from the crane as the reference's crane does at act 0 beat 4.5 and act 2 beat 68.5"), [this]() {
+		It(TEXT("frames the stage from where the crane has swayed to at act 0 beat 4.5 and act 2 beat 68.5"), [this]() {
 			/**
 			 * Where the design has the crane's camera at one of those moments, in the stage plan.
 			 */
@@ -148,8 +148,8 @@ void FViewsSpec::Define()
 				const FVector Expected = StageSpace::Direction(Reference.Forward.GetSafeNormal());
 				const double OffDegrees = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Forward | Expected, -1.0, 1.0)));
 
-				TestTrue(FString::Printf(TEXT("At %.3f s the crane stands within a centimetre of the reference's"), Reference.Seconds), Placement.GetLocation().Equals(StageSpace::Position(Reference.Position), 1.0));
-				TestTrue(FString::Printf(TEXT("At %.3f s the crane looks %.3f degrees off the reference's aim"), Reference.Seconds, OffDegrees), OffDegrees <= TenthOfDegree);
+				TestTrue(FString::Printf(TEXT("At %.3f s the crane stands within a centimetre of its path"), Reference.Seconds), Placement.GetLocation().Equals(StageSpace::Position(Reference.Position), 1.0));
+				TestTrue(FString::Printf(TEXT("At %.3f s the crane looks %.3f degrees off its aim"), Reference.Seconds, OffDegrees), OffDegrees <= TenthOfDegree);
 				TestEqual(FString::Printf(TEXT("At %.3f s the crane is level"), Reference.Seconds), Placement.Rotator().Roll, 0.0, TenthOfDegree);
 			}
 		});

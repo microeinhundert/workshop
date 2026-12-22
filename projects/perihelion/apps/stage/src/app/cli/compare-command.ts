@@ -3,7 +3,6 @@ import { Schema } from 'effect';
 import { Argument, Command, Flag, Primitive } from 'effect/cli';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { compareFrames } from '#src/features/comparison/lib/frame-comparison.ts';
 import { compareImages } from '#src/features/comparison/lib/image-comparison.ts';
 import { compareSequence } from '#src/features/comparison/lib/sequence-comparison.ts';
 import { compareShafts } from '#src/features/comparison/lib/shaft-comparison.ts';
@@ -23,13 +22,6 @@ const DEFAULT_GRID = 3;
  * `--grid <n>`: the regions a comparison is measured in beside the whole, thirds where it is not given.
  */
 const gridFlag = schemaFlag(Primitive.Int, 'grid', Schema.Int.check(between(1, 16))).pipe(Flag.withDefault(DEFAULT_GRID), Flag.withDescription('Also measure each region of a grid of this many columns and rows, 1 to 16'));
-
-/**
- * `compare frames`: the reference frames beside the Unreal captures of the same shots.
- */
-const compareFramesCommand = Command.make('frames', {}, () => {
-  return compareFrames;
-}).pipe(Command.withDescription('Set each reference frame (Saved/Reference/frames/<shot>.png) beside the Unreal capture of the same shot (Saved/Agent/<shot>.png) into Saved/Comparison/frames/<shot>.png, listed in Saved/Comparison/manifest.json'));
 
 /**
  * `compare images`: how two images of one size differ, in numbers.
@@ -93,10 +85,9 @@ const compareShaftsCommand = Command.make(
 );
 
 /**
- * `compare`: the stage set beside the Original, two images set beside each other, a sequence of frames, and the heads'
- * shafts.
+ * `compare`: the stage's captures measured against each other: two images, a sequence of frames, and the heads' shafts.
  */
 export const compareCommand = Command.make('compare').pipe(
-  Command.withDescription('Compare the stage with the Original (reference/Perihelion.html), two images with each other, each frame of a sequence with the next, or shaped shafts with an open one'),
-  Command.withSubcommands([compareFramesCommand, compareImagesCommand, compareSequenceCommand, compareShaftsCommand]),
+  Command.withDescription("Compare the stage's captures: two images with each other, each frame of a sequence with the next, or shaped shafts with an open one"),
+  Command.withSubcommands([compareImagesCommand, compareSequenceCommand, compareShaftsCommand]),
 );
