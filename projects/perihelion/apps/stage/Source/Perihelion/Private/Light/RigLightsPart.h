@@ -158,6 +158,9 @@ private:
 	TArray<FTransform> BeamTransforms;
 	TArray<float> BeamData;
 
+	/** The heads' lenses' custom data of the last frame (`RigLights::LensDataFloats` a head). */
+	TArray<float> LensData;
+
 	/** The lit heads by their squared distance from the view, refilled each frame in its reserved space. */
 	TArray<TPair<double, int32>> NearestLit;
 
