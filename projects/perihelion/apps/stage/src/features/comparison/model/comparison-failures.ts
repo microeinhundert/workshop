@@ -78,7 +78,26 @@ export class SequenceTooShort extends Schema.TaggedError<
 }
 
 /**
- * The picture of the open shaft shows none, so no shaped one can be measured against it.
+ * The open shaft does not stand out in the middle of its picture, so what is measured there is not it alone.
+ */
+export class OpenShaftOffCentre extends Schema.TaggedError<
+  OpenShaftOffCentre,
+  {
+    readonly brand: unique symbol;
+  }
+>()('OpenShaftOffCentre', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the file, the place and how to aim the camera.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * The picture of the open shaft shows too little light in its middle to measure a shaft through an image against it.
  */
 export class OpenShaftDark extends Schema.TaggedError<
   OpenShaftDark,

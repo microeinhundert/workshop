@@ -12,26 +12,28 @@ interface GreyImage {
 }
 
 /**
- * A square PNG to write: its file and the grey of each of its rows of pixels, from the top.
+ * A PNG nine pixels wide to write, of a shaft in its middle column: its file, the grey of the shaft in each row from
+ * the top, and the greys of the four columns to its left and the four to its right, black where none are given.
  */
-interface GreyRows {
+interface GreyShaft {
+  readonly beside?: readonly number[];
   readonly file: string;
   readonly rows: readonly number[];
 }
 
 /**
- * Writes a PNG whose rows of pixels, from the top, are of one grey each.
+ * Writes a PNG from the greys of its pixels, row by row from the top left.
  */
-const writeRows = (file: string, rows: readonly number[], width: number) => {
-  const pixels = Array.flatMap(rows, (grey) => {
-    return Array.replicate(grey, width * 3);
+const writeGreys = (file: string, greys: readonly number[], width: number) => {
+  const pixels = Array.flatMap(greys, (grey) => {
+    return Array.replicate(grey, 3);
   });
 
   return Effect.promise(() => {
     return sharp(Uint8Array.from(pixels), {
       raw: {
         channels: 3,
-        height: rows.length,
+        height: greys.length / width,
         width,
       },
     })
@@ -44,12 +46,16 @@ const writeRows = (file: string, rows: readonly number[], width: number) => {
  * Writes a PNG of the given size whose pixels are all of one grey.
  */
 export const writeGrey = Effect.fnUntraced(function* ({ file, grey, height, width }: GreyImage) {
-  yield* writeRows(file, Array.replicate(grey, height), width);
+  yield* writeGreys(file, Array.replicate(grey, width * height), width);
 });
 
 /**
- * Writes a square PNG whose rows of pixels, from the top, are of the greys given.
+ * Writes a PNG of a shaft standing in the middle one of nine columns.
  */
-export const writeGreyRows = Effect.fnUntraced(function* ({ file, rows }: GreyRows) {
-  yield* writeRows(file, rows, rows.length);
+export const writeGreyShaft = Effect.fnUntraced(function* ({ beside = Array.replicate(0, 8), file, rows }: GreyShaft) {
+  const greys = Array.flatMap(rows, (grey) => {
+    return [...Array.take(beside, 4), grey, ...Array.drop(beside, 4)];
+  });
+
+  yield* writeGreys(file, greys, 9);
 });

@@ -79,7 +79,11 @@ npm run unreal:capture -- --camera=-4,3.5,5 --target=0,3.5,5 --focal-length 24 -
 npm run compare:shafts -- Saved/Agent/shafts_open.png Saved/Agent/shafts_images.png
 ```
 
-An image takes the same share of its beam's light at every distance, so that share stays even along the shaft. The command fails with `ShaftsDark`, naming the picture and its darkest place, where the share falls under a half of the shaft's own largest or under 5 %, and with `OpenShaftDark` where the open picture shows no shaft to measure against. It takes any captures of one place: the open one first, then as many through other images as there are.
+It takes any captures of one place, the open one first, then as many through other images as there are, and measures the shaft in the middle ninth of the picture's width, less the hall behind it (the median of the other eight). An image takes the same share of its beam's light at every distance, so that share stays even along the shaft. The JSON holds the verdict on each shaft, and the command fails:
+
+- with `ShaftsDark`, naming the picture, its darkest place and what should show there, where a shaft's share falls under a half of its own median, or under 8 %, where the darkest gobo of the heads' wheels leaves 10 % (a closed iris leaves 2 %, so the check does not take one);
+- with `OpenShaftDark` where the open shaft shows less than 5/255 at a place, and with `OpenShaftOffCentre` where something beside it is more than half as bright: either way the picture shows no shaft to measure against;
+- with `ImagesUnlike` where the pictures are not of one size.
 
 `unreal:bench` places the stage by the same flags and judges the run the same way, but writes no picture. The GPU's times drift by up to two times between runs minutes apart, so it compares within one run:
 

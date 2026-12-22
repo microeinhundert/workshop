@@ -1,8 +1,8 @@
-import { Array, Console, Effect, Number, Schema } from 'effect';
+import { Console, Effect, Path, Schema } from 'effect';
 
-import { readRawImage } from '#src/features/comparison/api/raw-image.ts';
+import { readImage } from '#src/features/comparison/api/raw-image.ts';
 import { type ReadImage, requireImagePair } from '#src/features/comparison/model/image-difference.ts';
-import { requireShaftReport, requireShaftsShown, shaftBrightness, type ShaftPicture, ShaftReport } from '#src/features/comparison/model/shaft-brightness.ts';
+import { requireShaftReport, requireShaftsShown, shaftPicture, ShaftReport } from '#src/features/comparison/model/shaft-brightness.ts';
 
 /**
  * Encodes a report as its JSON text, indented by two spaces.
@@ -14,42 +14,6 @@ const encodeReport = Schema.encodeEffect(
 );
 
 /**
- * The decimals a brightness and a share are printed to.
- */
-const DECIMALS = 4;
-
-/**
- * Each of a list of numbers rounded for print.
- */
-const rounded = (values: readonly number[]) => {
-  return Array.map(values, (value) => {
-    return Number.round(value, DECIMALS);
-  });
-};
-
-/**
- * How bright a picture's shaft is along the beam.
- */
-const shaftIn = ({ file, image }: ReadImage): ShaftPicture => {
-  return {
-    brightness: shaftBrightness(image),
-    file,
-  };
-};
-
-/**
- * A picture's file and its pixels.
- */
-const readPicture = Effect.fnUntraced(function* (file: string) {
-  const read: ReadImage = {
-    file,
-    image: yield* readRawImage(file),
-  };
-
-  return read;
-});
-
-/**
  * The picture of the open shaft, and those of the same shaft through an image of its head each.
  */
 interface ShaftPictures {
@@ -58,40 +22,43 @@ interface ShaftPictures {
 }
 
 /**
- * Measures how bright the shaft through each image is against the open one, in nine places from the top of the picture
- * to its foot, and prints it as JSON. Fails with `ShaftsDark` once it has printed them where the haze does not show a
- * shaft in one of its places, with `OpenShaftDark` where the open picture shows none there, with `ImageUnreadable`
- * where a file is no image, and with `ImagesUnlike` where they are not of one size.
+ * Measures how bright the shaft through each image is against the open one, at nine stations from the top of the
+ * picture to its foot, and prints it as JSON with the verdict on each. Fails with `ShaftsDark` once it has printed them
+ * where the haze does not show a shaft all along, with `OpenShaftDark` or `OpenShaftOffCentre` where the open picture
+ * shows none to measure against, with `ImageUnreadable` where a file is no image, and with `ImagesUnlike` where they
+ * are not of one size.
  */
 export const compareShafts = Effect.fn('compareShafts')(function* (files: ShaftPictures) {
-  const open = yield* readPicture(files.open);
+  const path = yield* Path.Path;
+
+  /**
+   * The shaft a picture shows, by the picture's name.
+   */
+  const measured = ({ file, image }: ReadImage) => {
+    return shaftPicture({
+      file: path.basename(file),
+      image,
+    });
+  };
+
+  const open = yield* readImage(files.open);
 
   const throughImages = yield* Effect.forEach(
     files.throughImages,
     Effect.fnUntraced(function* (file) {
-      const picture = yield* readPicture(file);
+      const picture = yield* readImage(file);
       yield* Effect.fromResult(requireImagePair(open, picture));
 
-      return shaftIn(picture);
+      return measured(picture);
     }),
     {
       concurrency: 1,
     },
   );
 
-  const report = yield* Effect.fromResult(requireShaftReport(shaftIn(open), throughImages));
-
-  const text = yield* encodeReport({
-    open: rounded(report.open),
-    shafts: Array.map(report.shafts, ({ file, least, shares }) => {
-      return {
-        file,
-        least: Number.round(least, DECIMALS),
-        shares: rounded(shares),
-      };
-    }),
-  });
+  const report = yield* Effect.fromResult(requireShaftReport(measured(open), throughImages));
+  const text = yield* encodeReport(report);
 
   yield* Console.log(text);
-  yield* Effect.fromResult(requireShaftsShown(open.file, report));
+  yield* Effect.fromResult(requireShaftsShown(report));
 });
