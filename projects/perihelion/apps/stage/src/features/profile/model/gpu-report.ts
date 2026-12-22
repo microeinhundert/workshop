@@ -1,4 +1,4 @@
-import { Array, Function, Number, Option, Order, pipe, Record, Result, Schema, String, Tuple } from 'effect';
+import { Array, Function, Number, Option, Order, pipe, Predicate, Record, Result, Schema, String, Tuple } from 'effect';
 
 import type { CsvProfile, ProfiledFrame } from '#src/features/profile/model/csv-profile.ts';
 import { percentile } from '#src/shared/model/percentile.ts';
@@ -22,7 +22,7 @@ const Spread = Schema.Struct({
  * number and what the medians of its rounds lie between, which says how far a difference between two variants can be
  * trusted.
  */
-const VariantReport = Schema.Struct({
+export const VariantReport = Schema.Struct({
   frameMs: Schema.Finite,
   frames: Schema.Int,
   gpuMs: Schema.Finite,
@@ -96,6 +96,31 @@ interface Round {
  */
 const variantBeforeMarks = (frames: readonly ProfiledFrame[]) => {
   return pipe(Array.findFirst(frames, variantAt), Option.filter(Number.isGreaterThan(0)), Option.as(0));
+};
+
+/**
+ * Whether a frame switches to a variant after variant 0.
+ */
+const switchesOnward = (frame: ProfiledFrame) => {
+  return Option.exists(variantAt(frame), Number.isGreaterThan(0));
+};
+
+/**
+ * Whether a frame switches to variant 0.
+ */
+const switchesToFirst = (frame: ProfiledFrame) => {
+  return Option.contains(variantAt(frame), 0);
+};
+
+/**
+ * A profile of an alternated run without its first round, from the frame that switches back to variant 0 on: the game
+ * starts in that round, and its frames say nothing of the variants. Without a frame where the run ended before.
+ */
+export const afterFirstRound = ({ frames, passes }: CsvProfile): CsvProfile => {
+  return {
+    frames: pipe(frames, Array.dropWhile(Predicate.not(switchesOnward)), Array.dropWhile(Predicate.not(switchesToFirst))),
+    passes,
+  };
 };
 
 /**

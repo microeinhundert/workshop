@@ -19,6 +19,7 @@ const STAGE: StageLayout = {
   firstRunContent: '/stage/Saved/Generator/FirstRun',
   lintDatabase: '/stage/Intermediate/Lint',
   mcpRecord: '/stage/Saved/Mcp',
+  profiles: '/stage/Saved/Profiling/CSV',
   project: '/stage/Perihelion.uproject',
   root: '/stage',
   runFiles: '/stage/Saved/Logs/Runs',

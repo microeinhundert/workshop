@@ -1,11 +1,12 @@
 import { Array, Duration, Function, Option } from 'effect';
 
-import { type CaptureRequest, captureSwitches, placementSwitches } from '#src/shared/model/capture-request.ts';
+import { capturePlacement, type CaptureRequest, captureSwitches } from '#src/shared/model/capture-request.ts';
 import { EDITOR_MCP_PORT, EDITOR_MCP_SWITCHES, EDITOR_MCP_WAIT } from '#src/shared/model/editor-mcp.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import type { McpCall } from '#src/shared/model/mcp-call.ts';
 import { type Resolution, resolutionSwitches } from '#src/shared/model/resolution.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import { placementSwitches, type StagePlacement } from '#src/shared/model/stage-placement.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -204,10 +205,34 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Re
  */
 export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): EngineRun => {
   return {
-    args: Array.flatten([[stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(request), ['-AgentMode'], captureSwitches(request, stage.captures), UNATTENDED_BOUNDS]),
+    args: Array.flatten([[stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(capturePlacement(request)), ['-AgentMode'], captureSwitches(request, stage.captures), UNATTENDED_BOUNDS]),
     command: engine.editor,
     cwd: stage.root,
     environment: UNATTENDED,
     title: 'The capture',
+  };
+};
+
+/**
+ * What a bench's run is made from: where it places the stage, the size of its window and the console commands that
+ * profile it, alternate its variants and end it.
+ */
+interface BenchedRun {
+  readonly commands: readonly string[];
+  readonly placement: StagePlacement;
+  readonly resolution: Resolution;
+}
+
+/**
+ * The game in agent mode, running console commands that profile it into the project's profiles folder with the time of
+ * every GPU pass (`-csvGpuStats`) and quit once they are done.
+ */
+export const benchRun = (engine: UnrealEngine, stage: StageLayout, { commands, placement, resolution }: BenchedRun): EngineRun => {
+  return {
+    args: Array.flatten([[stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', '-csvGpuStats', `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]),
+    command: engine.editor,
+    cwd: stage.root,
+    environment: UNATTENDED,
+    title: 'The bench',
   };
 };

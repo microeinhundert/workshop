@@ -23,6 +23,7 @@
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "test:models": "vp test run --config model-checks.config.ts",
     "typecheck": "effect-tsgo tsc -p tsconfig.json",
+    "unreal:bench": "node src/app/cli.ts bench",
     "unreal:build": "node src/app/cli.ts build",
     "unreal:capture": "node src/app/cli.ts capture",
     "unreal:editor": "node src/app/cli.ts editor",

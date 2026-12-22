@@ -1,5 +1,5 @@
 import { ownProcessId, unindent } from '@microeinhundert/effect-kit';
-import { Array, Effect, Function, Number, Option, Path, pipe, String, Tuple } from 'effect';
+import { Array, Effect, Function, Number, Option, Path, pipe, Predicate, String, Tuple } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/stage-fixtures.ts';
@@ -161,6 +161,11 @@ const CAPTURE_NAMED = /-AgentCapture=(\S+)|Agent\.Capture (\S+)/u;
 const SEQUENCE_WRITTEN = /GameScreenshotSaveDirectory=\(Path="([^"]+)"\).*r\.DumpingMovie (\d+)/u;
 
 /**
+ * The file name a command line gives the CSV profile of its run.
+ */
+const PROFILE_NAMED = /csvprofile STARTFILE=([^\s,]+)/u;
+
+/**
  * What the engine's agent capture writes for a capture of the name, by the end of each file's name: the frame, its
  * record and, where frame times are asked, their record.
  */
@@ -266,6 +271,45 @@ export const withCapture = ({ endings = CAPTURE_FILE_ENDINGS, frames = Infinity,
     return withWrittenFiles(withCaptureFiles(endings, record)(withEngineResult(result)(withRunLog(log)(effect))), {
       filesOf: sequenceFilesOf(frames),
       text: '',
+    });
+  };
+};
+
+/**
+ * The profile a bench's command line names, in the profiles folder beside its project; none for another run.
+ */
+const benchProfileOf = (command: ChildProcess.Command): readonly WrittenFile[] => {
+  const args = argumentsOf(command);
+  const named = pipe(args, Array.join(' '), String.match(PROFILE_NAMED), Option.flatMap(Array.get(1)));
+
+  return pipe(
+    Option.all([Array.head(args), named]),
+    Option.map(([project, file]) => {
+      return Tuple.make(pipe(project, String.replace(/[^/]+$/u, 'Saved/Profiling/CSV')), file);
+    }),
+    Option.toArray,
+  );
+};
+
+/**
+ * What a bench of the game leaves: its profile, its log and its result file.
+ */
+interface BenchLeavings {
+  readonly log: string;
+  readonly profile?: string;
+  readonly result?: string;
+}
+
+/**
+ * Runs an effect whose bench of the game leaves the given log, the result file (a clean one by default) and the
+ * profile, each where its command line names it, and no profile where none is given; for an effect run under
+ * `withScriptedProcesses`.
+ */
+export const withBench = ({ log, profile, result = CLEAN_RESULT_TEXT }: BenchLeavings) => {
+  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
+    return withWrittenFiles(withEngineResult(result)(withRunLog(log)(effect)), {
+      filesOf: Predicate.isUndefined(profile) ? Function.constant([]) : benchProfileOf,
+      text: profile ?? '',
     });
   };
 };

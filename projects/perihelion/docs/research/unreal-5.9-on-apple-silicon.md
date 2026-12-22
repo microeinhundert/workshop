@@ -581,7 +581,9 @@ The stage's runtime guard (`Perihelion::MaterialFallbacks`) adds what no compile
 
 **Other tools.**
 
-- `HighResShot` is handled in `GameViewportClient.cpp:3574`.
+- `HighResShot` is a command of the game's viewport client (`GameViewportClient.cpp:3574`), which only a local player's `Exec` reaches (`LocalPlayer.cpp:1595`), not `GEngine->Exec`.
+  - From `-ExecCmds` it works in agent mode: `HighResShot 2560x1440 filename=<path>.png` on a held `-game -AgentMode` run at 1920×1080 wrote the picture at that size at frame 5, and the log said `LogClient: High resolution screenshot saved as <path>.png` (22 December 2026, #2427). `UEngine::TickDeferredCommands` hands such commands to the local player.
+  - As a command of a variant of `Perihelion.Alternate` it writes nothing and logs nothing, tried with a file name, without one and with `r.HighResScreenshotDelay 8` in the same sitting: the alternation runs its commands through `GEngine->Exec` (`Alternation.cpp`), which passes over a command it does not know. That is the silence #2427 reported.
 - The CSV profiler writes to `Saved/Profiling/CSV/` (`CsvProfiler.cpp:4747`), with `-csvCaptureFrames=` (line 5055) and `-csvGpuStats` (line 5104).
 
 **Off-screen rendering.**

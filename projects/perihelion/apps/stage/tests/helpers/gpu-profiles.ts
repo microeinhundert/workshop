@@ -53,3 +53,23 @@ export const profileText = (rows: readonly ProfiledRow[]) => {
 export const cutProfileText = (rows: readonly ProfiledRow[]) => {
   return Array.join([lineOf(FIRST_COLUMNS), ...rowLines(rows), ',0.0'], '\n');
 };
+
+/**
+ * The mark `Perihelion.Alternate` leaves in the profile as it switches to a variant, after the variant's own command.
+ */
+export const switchTo = (variant: number) => {
+  return `Cmd: r.MegaLights ${variant}##1.5;PerihelionBench/Variant ${variant}##1.5`;
+};
+
+/**
+ * A frame of the GPU total given, its frame time 5 ms over it and all but 10 ms of it in the first pass, with an event
+ * where one is given.
+ */
+export const frameOf = (gpu: number, event = ''): ProfiledRow => {
+  return {
+    event,
+    frame: gpu + 5,
+    gpu,
+    passes: [gpu - 10, 10],
+  };
+};
