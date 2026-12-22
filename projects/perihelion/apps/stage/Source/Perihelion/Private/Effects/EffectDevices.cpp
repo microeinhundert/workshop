@@ -22,10 +22,18 @@ namespace Perihelion::EffectDevices
 		constexpr double StefanBoltzmann = 5.670374419e-8;
 
 		/**
-		 * How long a built-in show's shot keeps each valve open, seconds.
+		 * How long a shot of the built-in show keeps a CO2 jet's valve open, seconds.
 		 */
 		constexpr double BlastSeconds = 2.0;
+
+		/**
+		 * How long a shot of the built-in show keeps a flame unit's valve open, seconds.
+		 */
 		constexpr double FlameShotSeconds = 0.55;
+
+		/**
+		 * How long a shot of the built-in show keeps a spark machine throwing, seconds.
+		 */
 		constexpr double SparkShotSeconds = 0.5;
 
 		/**
