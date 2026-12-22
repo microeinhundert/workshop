@@ -1,9 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { assertFailure } from '@effect/vitest/utils';
 import { failing } from '@microeinhundert/test-kit';
-import { Duration, Effect, Function } from 'effect';
+import { Duration, Effect, Function, pipe, String } from 'effect';
 
 import { isEngineLeftBy } from '#src/shared/api/left-engine.ts';
+import { ProcessListUnanswered } from '#src/shared/model/engine-line-failures.ts';
 import { leftProgram } from '#tests/helpers/left-program.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
@@ -18,14 +20,13 @@ layer(NodeServices.layer, {
 })('An engine program a killed command line left', (it) => {
   it.effect('is there while it runs, and ended where it runs in agent mode, which nobody attends', () => {
     return Effect.gen(function* () {
-      const program = yield* leftProgram({
+      const { ended, turn } = yield* leftProgram({
         switches: ['-AgentMode'],
-        turn: 'left',
       });
 
-      const isLeft = yield* isEngineLeftBy('left');
-      const signal = yield* program.ended;
-      const isLeftAfter = yield* isEngineLeftBy('left');
+      const isLeft = yield* isEngineLeftBy(turn);
+      const signal = yield* ended;
+      const isLeftAfter = yield* isEngineLeftBy(turn);
 
       assert.deepStrictEqual([isLeft, signal, isLeftAfter], [true, 'SIGTERM', false]);
     });
@@ -35,15 +36,14 @@ layer(NodeServices.layer, {
     'is killed where it does not end when asked, as one that hangs while it crashes',
     () => {
       return Effect.gen(function* () {
-        const program = yield* leftProgram({
+        const { ended, turn } = yield* leftProgram({
           before: "trap '' TERM;",
           switches: ['-AgentMode'],
-          turn: 'hung',
         });
 
-        yield* isEngineLeftBy('hung');
+        yield* isEngineLeftBy(turn);
 
-        const signal = yield* program.ended;
+        const signal = yield* ended;
 
         assert.strictEqual(signal, 'SIGKILL');
       });
@@ -53,38 +53,40 @@ layer(NodeServices.layer, {
 
   it.effect('is left to run where a person may attend it, an editor or a game', () => {
     return Effect.gen(function* () {
-      const program = yield* leftProgram({
+      const { isRunning, turn } = yield* leftProgram({
         switches: ['-game'],
-        turn: 'attended',
       });
 
-      const isLeft = yield* isEngineLeftBy('attended');
-      const runs = yield* program.isRunning;
+      const isLeft = yield* isEngineLeftBy(turn);
+      const runs = yield* isRunning;
 
       assert.deepStrictEqual([isLeft, runs], [true, true]);
     });
   });
 
-  it.effect('is none of another turn', () => {
+  it.effect('is none of another turn, though its name begins the same', () => {
     return Effect.gen(function* () {
-      const program = yield* leftProgram({
+      const { isRunning, turn } = yield* leftProgram({
         switches: ['-AgentMode'],
-        turn: 'mine',
       });
 
-      const isLeft = yield* isEngineLeftBy('mi');
-      const runs = yield* program.isRunning;
+      const isLeft = yield* isEngineLeftBy(pipe(turn, String.slice(0, -1)));
+      const runs = yield* isRunning;
 
       assert.deepStrictEqual([isLeft, runs], [false, true]);
     });
   });
 
-  it.effect('counts as running where the system’s process list does not answer', () => {
+  it.effect('is not known, with the reason, where the system’s process list does not answer', () => {
     return Effect.gen(function* () {
       const { result } = yield* withScriptedProcesses(isEngineLeftBy('any'), Function.constant(failing('')));
-      const isLeft = yield* Effect.fromResult(result);
 
-      assert.isTrue(isLeft);
+      assertFailure(
+        result,
+        ProcessListUnanswered.make({
+          message: 'it ended with exit code 1',
+        }),
+      );
     });
   });
 });

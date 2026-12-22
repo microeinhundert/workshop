@@ -125,9 +125,15 @@ export const resolveGates = Effect.fn('resolveGates')(function* (flag: Option.Op
   const { derived, project, root } = yield* resolvedProject(flag);
   const own = yield* projectGates(project);
 
-  const matching = yield* Effect.filter(derived, (gate) => {
-    return applies(root, gate);
-  });
+  const matching = yield* Effect.filter(
+    derived,
+    (gate) => {
+      return applies(root, gate);
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
   return withDerived(
     own,

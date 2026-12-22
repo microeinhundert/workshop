@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { forkUntilSleeping, overridingFileSystem, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, Fiber, FileSystem, Function, Path, pipe, PlatformError, Ref, String } from 'effect';
+import { Array, Effect, Fiber, FileSystem, Function, Path, pipe, PlatformError, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { withPermit } from '#src/shared/api/permit-line.ts';
@@ -42,15 +42,15 @@ const slowClearing = Effect.gen(function* () {
 });
 
 /**
- * How the system refuses to remove a file.
+ * How the system refuses to remove a file, with a failure of its own for each removal.
  */
-const REMOVAL_REFUSED = Effect.fail(
-  PlatformError.systemError({
+const REMOVAL_REFUSED = Effect.failSync(() => {
+  return PlatformError.systemError({
     _tag: 'PermissionDenied',
     method: 'remove',
     module: 'FileSystem',
-  }),
-);
+  });
+});
 
 /**
  * Runs a request on the line in a folder on which another process left a request: what it answered, and the files left
@@ -193,7 +193,7 @@ layer(NodeServices.layer)('A permit line another process left its files on', (it
       assert.strictEqual(ran, 'ran');
       assert.include(kept, LEFT_PERMIT);
       assert.deepStrictEqual(Array.dedupe(names), [pipe(LEFT_PERMIT, String.replace('.permit', ''))]);
-      assert.deepStrictEqual(told, ['the capture (killed, but its program still runs)']);
+      assert.deepStrictEqual(told, ['the capture (its command line has ended, but its program still runs)']);
       assert.deepStrictEqual(left, []);
     });
   });
@@ -241,7 +241,7 @@ layer(NodeServices.layer)('A permit line another process left its files on', (it
       )(slow.work).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         (request) => {
-          return forkUntilSleeping(request, line.checkInterval, Duration.seconds(3));
+          return forkUntilSleeping(request, line.checkInterval);
         },
         Effect.forkChild,
       );

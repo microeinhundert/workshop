@@ -35,7 +35,12 @@ namespace Perihelion::RigLights
 		return (Widest - (Widest - Narrowest) * FMath::Pow(Remaining, Head.ZoomEfficiencyExponent)) / SolidAngle(Drawn);
 	}
 
-	FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light)
+	double ThrowFor(const FHeadPose& Pose)
+	{
+		return LaserBeams::ReachInHall(Pose.Lens, Pose.Beam);
+	}
+
+	FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light, const double ThrowMetres)
 	{
 		checkf(Light.bIsLit, TEXT("A dark head throws no beam."));
 
@@ -43,10 +48,15 @@ namespace Perihelion::RigLights
 		Beam.Axis = Pose.Beam;
 		Beam.TanHalfAngle = FMath::Tan(FMath::DegreesToRadians(Light.OuterConeDegrees));
 		Beam.Start = Personalities::Profile.LensRadius() / Beam.TanHalfAngle;
-		Beam.End = Beam.Start + LaserBeams::ReachInHall(Pose.Lens, Pose.Beam);
+		Beam.End = Beam.Start + ThrowMetres;
 		Beam.Apex = Pose.Lens - Beam.Start * Pose.Beam;
 
 		return Beam;
+	}
+
+	FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light)
+	{
+		return BeamFor(Pose, Light, ThrowFor(Pose));
 	}
 
 	double PoolCandelas(const FHeadLight& Light, const FHeadBeam& Beam)
@@ -54,8 +64,9 @@ namespace Perihelion::RigLights
 		return Light.Candelas * FMath::Exp(-StageHaze::BeamExtinction * (Beam.End - Beam.Start));
 	}
 
-	FHeadLight LightFor(const FFixtureState& State)
+	FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, const double Strobe, const double ThrowMetres)
 	{
+		const FFixturePersonality& Head = Personalities::Profile;
 		const double Level = Output(State);
 		FHeadLight Light;
 
@@ -64,18 +75,35 @@ namespace Perihelion::RigLights
 			return Light;
 		}
 
-		const double HalfAngle = FMath::Clamp(State.Zoom, Personalities::Profile.NarrowestZoom, Personalities::Profile.WidestZoom) / 2.0;
+		const double TanHalfZoom = FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(State.Zoom, Head.NarrowestZoom, Head.WidestZoom) / 2.0));
+		double Inner = Image.FieldRadius;
+		double Outer = Image.FieldRadius;
+		double Peak = 1.0;
+
+		if (!Image.bIsShaped)
+		{
+			// The disc, its edge spread by the lens's defocus at the throw: a pillbox of the defocus's radius, which lowers the peak once it is wider than the disc.
+			const double Defocus = FMath::Tan(FMath::DegreesToRadians(FixtureOptics::DefocusDegrees(ThrowMetres, State.FocusDistance, Head))) / TanHalfZoom;
+			Inner = FMath::Max(Image.DiscInner - Defocus, 0.0);
+			Outer = Image.DiscOuter + Defocus;
+			Peak = Image.DiscPeak * (Defocus > Image.IrisRadius ? FMath::Square(Image.IrisRadius / Defocus) : 1.0);
+		}
 
 		Light.bIsLit = true;
-		Light.Candelas = FullCandelas(State.Zoom) * Level;
-		// The beam's colour is what its flags, correction and wheel let through of the source's white.
-		Light.Color = FixtureColor::TransmissionOf({State.Cyan, State.Magenta, State.Yellow, State.Cto, State.ColorWheel}, Personalities::Profile);
-		Light.OuterConeDegrees = HalfAngle;
-		Light.InnerConeDegrees = HalfAngle * FlatShare;
-		Light.LensLight = LensLight::Luminance(Light.Color, Light.Candelas, UE_DOUBLE_PI * FMath::Square(Personalities::Profile.LensRadius())).CopyWithNewOpacity(1.0f);
-		Light.LensBeamCosine = FMath::Cos(FMath::DegreesToRadians(HalfAngle));
+		Light.bIsShaped = Image.bIsShaped;
+		Light.Candelas = FullCandelas(State.Zoom) * Level * Strobe * Peak;
+		// The beam's colour is what its flags and correction let through of the source's white, and the colour wheel's filters in the gate, the brighter of each band where the wheel is split.
+		Light.Color = FixtureColor::TransmissionOf({State.Cyan, State.Magenta, State.Yellow, State.Cto, 0.0}, Head) * Image.Envelope;
+		Light.OuterConeDegrees = FMath::RadiansToDegrees(FMath::Atan(Outer * TanHalfZoom));
+		Light.InnerConeDegrees = FMath::RadiansToDegrees(FMath::Atan(Inner * TanHalfZoom));
+		Light.FlatShare = Inner / Outer;
 
 		return Light;
+	}
+
+	FHeadLight LightFor(const FFixtureState& State)
+	{
+		return LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), 1.0, State.FocusDistance);
 	}
 
 	const FTrussState* CarrierState(const FShowFrame& Frame, const FRigFixture& Fixture)
@@ -104,6 +132,7 @@ namespace Perihelion::RigLights
 		Pose.Yoke = FixtureAim::YokeRotation(Fixture.Mounting, CarrierTilt, State.Pan);
 		Pose.Head = FixtureAim::HeadRotation(Fixture.Mounting, CarrierTilt, PanTilt);
 		Pose.Beam = FixtureAim::Direction(Fixture.Mounting, CarrierTilt, PanTilt);
+		Pose.Top = Pose.Head.RotateVector(-FVector::ZAxisVector);
 		Pose.Lens = Pose.Pivot + LensDistance * Pose.Beam;
 
 		return Pose;

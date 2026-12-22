@@ -3,7 +3,7 @@ import { Duration, Effect, Function, Match, Option, pipe, PlatformError } from '
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { turnSwitch } from '#src/shared/api/left-engine.ts';
-import { CurrentTurn } from '#src/shared/api/permit-line.ts';
+import { CurrentTurn, noteProgram } from '#src/shared/api/permit-line.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { EngineRunFailed, EngineRunSignalled, EngineRunTimedOut, EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
 
@@ -11,8 +11,15 @@ import { EngineRunFailed, EngineRunSignalled, EngineRunTimedOut, EngineRunUnfini
  * The command of an engine run, its output passed through to the terminal, marked with the turn on the engine line it
  * runs in, where it does ({@link turnSwitch}).
  */
-const engineCommand = (run: EngineRun, turn: Option.Option<string>) => {
-  const mark = Option.map(turn, turnSwitch);
+const engineCommand = (
+  run: EngineRun,
+  turn: Option.Option<{
+    readonly name: string;
+  }>,
+) => {
+  const mark = Option.map(turn, ({ name }) => {
+    return turnSwitch(name);
+  });
 
   return ChildProcess.make(run.command, [...run.args, ...Option.toArray(mark)], {
     cwd: run.cwd,
@@ -145,16 +152,36 @@ const unfinishedRun = (run: EngineRun) => {
 };
 
 /**
- * Runs an engine program in the terminal, its output passed through, to its end. Fails with `EngineRunFailed`, which
- * carries the program's exit code, where it does not end with 0, with `EngineRunSignalled`, naming the signal, where a
- * signal ends it, with `EngineRunTimedOut` where it still runs at the run's deadline and is stopped, and with
- * `EngineRunUnfinished`, naming the platform's reason, where it cannot be started or its end cannot be observed;
- * stopping the command stops the program. Answers the program's process id, which names the result file of an
- * agent-mode run.
+ * Notes that an engine run did not end as it should: whether its program is known not to run any more, as one that
+ * never started or that a signal ended. One whose end could not be observed may run still, and so may one that was
+ * stopped at its deadline, since the spawner passes over a signal the system refuses.
+ */
+const noteUnfinished = ({ reason }: ProcessUnfinished) => {
+  return Match.value(reason).pipe(
+    Match.tag('ProcessSignalled', 'ProcessNotStarted', () => {
+      return noteProgram(false);
+    }),
+    Match.tag('ProcessLost', 'ProcessTimedOut', Function.constant(Effect.void)),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * Runs an engine program in the terminal, its output passed through, to its end, noting to the turn it runs in whether
+ * it saw that end (`noteProgram`). Fails with `EngineRunFailed`, which carries the program's exit code, where it does
+ * not end with 0, with `EngineRunSignalled`, naming the signal, where a signal ends it, with `EngineRunTimedOut` where
+ * it still runs at the run's deadline and is stopped, and with `EngineRunUnfinished`, naming the platform's reason,
+ * where it cannot be started or its end cannot be observed; stopping the command stops the program. Answers the
+ * program's process id, which names the result file of an agent-mode run.
  */
 export const runEngine = Effect.fn('runEngine')(function* (run: EngineRun) {
   const currentTurn = yield* CurrentTurn;
-  const ended = yield* runBoundedProcess(engineCommand(run, currentTurn), run.deadline).pipe(Effect.mapError(unfinishedRun(run)));
+
+  yield* noteProgram(true);
+
+  const ended = yield* runBoundedProcess(engineCommand(run, currentTurn), run.deadline).pipe(Effect.tapError(noteUnfinished), Effect.mapError(unfinishedRun(run)));
+
+  yield* noteProgram(false);
 
   return yield* endedRun(run)(ended);
 });

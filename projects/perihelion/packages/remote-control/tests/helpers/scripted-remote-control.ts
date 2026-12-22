@@ -3,7 +3,8 @@ import { Array, Effect, Layer, Option, Ref, type Schema } from 'effect';
 import { RemoteControl, type RemoteRequest, type RemoteResponse } from '#src/shared/model/remote-control.ts';
 
 /**
- * A stand-in for Remote Control that records every request and answers each with the response the script gives it.
+ * A stand-in for Remote Control that records every request and answers each with the response the script gives it. It
+ * lets the other fibers take a turn before it answers, as a real server does, so requests that start together overlap.
  */
 export const scriptedRemoteControl = Effect.fnUntraced(function* (answer: (request: RemoteRequest) => RemoteResponse) {
   const requests = yield* Ref.make<readonly RemoteRequest[]>([]);
@@ -12,7 +13,7 @@ export const scriptedRemoteControl = Effect.fnUntraced(function* (answer: (reque
     RemoteControl,
     RemoteControl.of({
       send: (request) => {
-        return Ref.update(requests, Array.append(request)).pipe(Effect.as(answer(request)));
+        return Ref.update(requests, Array.append(request)).pipe(Effect.andThen(Effect.yieldNow), Effect.as(answer(request)));
       },
     }),
   );

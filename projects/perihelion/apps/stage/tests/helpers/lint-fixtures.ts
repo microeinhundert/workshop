@@ -138,9 +138,9 @@ export const scriptedClangTidy = Effect.fnUntraced(function* (answer: TidyAnswer
  * A clang-tidy that is not installed.
  */
 export const MISSING_CLANG_TIDY = ClangTidy.of({
-  find: Effect.fail(
-    ClangTidyUnusable.make({
+  find: Effect.failSync(() => {
+    return ClangTidyUnusable.make({
       message: 'The stand-in clang-tidy is not installed.',
-    }),
-  ),
+    });
+  }),
 });

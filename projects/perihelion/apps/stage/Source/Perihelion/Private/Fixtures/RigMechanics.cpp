@@ -6,6 +6,7 @@ namespace Perihelion
 	{
 		using Mechanics::FLimits;
 		using Mechanics::FMotion;
+		using Mechanics::FSmoothedMotion;
 
 		/** The least share of the top speed a move speed leaves pan and tilt, so a head set to 0 still arrives. */
 		constexpr double SlowestMoveShare = 0.01;
@@ -15,23 +16,6 @@ namespace Perihelion
 
 		/** How far in its arm counts a prism as in the beam, the share of its insertion at which its images appear. */
 		constexpr double PrismShown = 0.5;
-
-		/** The pan a head reaches a target by, of the turns within its travel the one nearest where it is: a head at 170° sent to -170° goes on to 190°. */
-		double PanTargetOf(const double Pan, const double Position, const FFixturePersonality& Personality)
-		{
-			const double Furthest = Personality.FurthestPan();
-			double Best = FMath::Clamp(Pan, -Furthest, Furthest);
-
-			for (const double Candidate : {Pan - Turn, Pan + Turn})
-			{
-				if (FMath::Abs(Candidate) <= Furthest && FMath::Abs(Candidate - Position) < FMath::Abs(Best - Position))
-				{
-					Best = Candidate;
-				}
-			}
-
-			return Best;
-		}
 
 		/** The zoom carriage's share of its travel for a beam angle within the head's range: the angle grows by the same factor over equal travel. */
 		double ZoomShareOf(const double Zoom, const FFixturePersonality& Personality)
@@ -119,6 +103,16 @@ namespace Perihelion
 		}
 	}
 
+	struct FRigMechanics::FMotorTargets
+	{
+		double Pan = 0.0;
+		double Tilt = 0.0;
+		double Zoom = 0.0;
+		double Focus = 0.0;
+		FLimits PanLimits;
+		FLimits TiltLimits;
+	};
+
 	FRigMechanics::FRigMechanics()
 	{
 		Heads.SetNum(FixtureCount);
@@ -133,25 +127,34 @@ namespace Perihelion
 		{
 			const FFixtureState& Target = Targets[Id];
 			FHead& Head = Heads[Id];
-			Head = FHead();
-			Head.Pan = RestingOn(PanTargetOf(Target.Pan, 0.0, Personality));
-			Head.Prism = Target.Prism;
-			Head.PrismInsertion = RestingOn(Target.Prism == EPrism::None ? 0.0 : 1.0);
+			const FMotorTargets Asked = MotorTargetsOf(Target, Personality);
+			Head = {.Motors = {.Pan = FSmoothedMotion(Asked.Pan), .Tilt = FSmoothedMotion(Asked.Tilt), .Zoom = FSmoothedMotion(Asked.Zoom), .Focus = FSmoothedMotion(Asked.Focus)}, .Parts = FParts()};
+			Head.Parts.Prism = Target.Prism;
+			Head.Parts.PrismInsertion = RestingOn(Target.Prism == EPrism::None ? 0.0 : 1.0);
 
-			// The rest come to their targets in one long step from their default positions: a step long enough to settle them leaves each on its target, at rest or at its spin.
+			// The light parts come to their targets in one long span from their default positions: one long enough to settle them leaves each on its target, at rest or at its spin.
 			constexpr double SettlingSeconds = 3600.0;
-			Step(Head, Target, Personality, SettlingSeconds);
+			RunParts(Head.Parts, Target, Personality, SettlingSeconds);
 		}
 	}
 
-	bool FRigMechanics::Run(const TConstArrayView<FFixtureState> Targets, const double Seconds)
+	bool FRigMechanics::Run(const TConstArrayView<FFixtureState> Targets)
 	{
+		const FFixturePersonality& Personality = Personalities::Profile;
 		bool bIsMoving = false;
-		Clock += Seconds;
+		Clock += StepSeconds;
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			bIsMoving |= Step(Heads[Id], Targets[Id], Personalities::Profile, Seconds) || IsStrobing(Targets[Id]);
+			FMotors& Motors = Heads[Id].Motors;
+			const FMotorTargets Asked = MotorTargetsOf(Targets[Id], Personality);
+			Motors.Pan.Step(Asked.Pan, Asked.PanLimits);
+			Motors.Tilt.Step(Asked.Tilt, Asked.TiltLimits);
+			Motors.Zoom.Step(Asked.Zoom, Personality.Speeds.Zoom);
+			Motors.Focus.Step(Asked.Focus, Personality.Speeds.Focus);
+
+			const bool bAreMotorsResting = Motors.Pan.IsRestingOn(Asked.Pan) && Motors.Tilt.IsRestingOn(Asked.Tilt) && Motors.Zoom.IsRestingOn(Asked.Zoom) && Motors.Focus.IsRestingOn(Asked.Focus);
+			bIsMoving |= RunParts(Heads[Id].Parts, Targets[Id], Personality, StepSeconds) || !bAreMotorsResting || IsStrobing(Targets[Id]);
 		}
 
 		return bIsMoving;
@@ -161,9 +164,10 @@ namespace Perihelion
 	{
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			FHead Head = Heads[Id];
-			Step(Head, Targets[Id], Personalities::Profile, Seconds);
-			Write(Head, Targets[Id], Personalities::Profile);
+			FParts Parts = Heads[Id].Parts;
+			RunParts(Parts, Targets[Id], Personalities::Profile, Seconds);
+			Write(Heads[Id].Motors, Targets[Id], Personalities::Profile, Seconds);
+			Write(Parts, Targets[Id], Personalities::Profile);
 			Targets[Id].StrobeSeconds = IsStrobing(Targets[Id]) ? ClockAt(Seconds) : 0.0;
 		}
 	}
@@ -173,16 +177,24 @@ namespace Perihelion
 		return Clock + Seconds;
 	}
 
-	bool FRigMechanics::Step(FHead& Head, const FFixtureState& Target, const FFixturePersonality& Personality, const double Seconds)
+	FRigMechanics::FMotorTargets FRigMechanics::MotorTargetsOf(const FFixtureState& Target, const FFixturePersonality& Personality)
 	{
 		const FFixtureSpeeds& Speeds = Personality.Speeds;
 		const double MoveShare = FMath::Clamp(Target.MoveSpeed, SlowestMoveShare, 1.0);
-		const FLimits Pan{.Speed = Speeds.Pan.Speed * MoveShare, .Acceleration = Speeds.Pan.Acceleration};
-		const FLimits Tilt{.Speed = Speeds.Tilt.Speed * MoveShare, .Acceleration = Speeds.Tilt.Acceleration};
+
+		return {.Pan = FMath::Clamp(Target.Pan, -Personality.FurthestPan(), Personality.FurthestPan()),
+			.Tilt = FMath::Clamp(Target.Tilt, 0.0, Personality.FurthestTilt()),
+			.Zoom = ZoomShareOf(Target.Zoom, Personality),
+			.Focus = FocusShareOf(Target.FocusDistance, Personality),
+			.PanLimits = {.Speed = Speeds.Pan.Speed * MoveShare, .Acceleration = Speeds.Pan.Acceleration},
+			.TiltLimits = {.Speed = Speeds.Tilt.Speed * MoveShare, .Acceleration = Speeds.Tilt.Acceleration}};
+	}
+
+	bool FRigMechanics::RunParts(FParts& Head, const FFixtureState& Target, const FFixturePersonality& Personality, const double Seconds)
+	{
+		const FFixtureSpeeds& Speeds = Personality.Speeds;
 		bool bIsMoving = false;
 
-		bIsMoving |= Move(Head.Pan, PanTargetOf(Target.Pan, Head.Pan.Position, Personality), Pan, Seconds);
-		bIsMoving |= Move(Head.Tilt, FMath::Clamp(Target.Tilt, 0.0, Personality.FurthestTilt()), Tilt, Seconds);
 		bIsMoving |= Move(Head.Dimmer, FMath::Clamp(Target.Dimmer, 0.0, 1.0), Speeds.Dimmer, Seconds);
 		bIsMoving |= Move(Head.Cyan, FMath::Clamp(Target.Cyan, 0.0, 1.0), Speeds.Flags, Seconds);
 		bIsMoving |= Move(Head.Magenta, FMath::Clamp(Target.Magenta, 0.0, 1.0), Speeds.Flags, Seconds);
@@ -190,8 +202,6 @@ namespace Perihelion
 		bIsMoving |= Move(Head.Cto, FMath::Clamp(Target.Cto, 0.0, 1.0), Speeds.Flags, Seconds);
 		// A wheel takes the direct way, through the slots between.
 		bIsMoving |= Move(Head.ColorWheel, FMath::Clamp(Target.ColorWheel, 0.0, static_cast<double>(Personality.ColorWheel.Num())), Speeds.ColorWheel, Seconds);
-		bIsMoving |= Move(Head.Zoom, ZoomShareOf(Target.Zoom, Personality), Speeds.Zoom, Seconds);
-		bIsMoving |= Move(Head.Focus, FocusShareOf(Target.FocusDistance, Personality), Speeds.Focus, Seconds);
 		bIsMoving |= Move(Head.Iris, FMath::Clamp(Target.Iris, 0.0, 1.0), Speeds.Iris, Seconds);
 		bIsMoving |= Move(Head.LightFrost, FMath::Clamp(Target.LightFrost, 0.0, 1.0), Speeds.Frost, Seconds);
 		bIsMoving |= Move(Head.HeavyFrost, FMath::Clamp(Target.HeavyFrost, 0.0, 1.0), Speeds.Frost, Seconds);
@@ -225,18 +235,24 @@ namespace Perihelion
 		return bIsMoving;
 	}
 
-	void FRigMechanics::Write(const FHead& Head, FFixtureState& Target, const FFixturePersonality& Personality)
+	void FRigMechanics::Write(const FMotors& Motors, FFixtureState& Target, const FFixturePersonality& Personality, const double Seconds)
 	{
-		Target.Pan = Head.Pan.Position;
-		Target.Tilt = Head.Tilt.Position;
+		const FMotorTargets Asked = MotorTargetsOf(Target, Personality);
+
+		Target.Pan = Motors.Pan.After(Asked.Pan, Asked.PanLimits, Seconds).Position;
+		Target.Tilt = Motors.Tilt.After(Asked.Tilt, Asked.TiltLimits, Seconds).Position;
+		Target.Zoom = ZoomOf(Motors.Zoom.After(Asked.Zoom, Personality.Speeds.Zoom, Seconds).Position, Personality);
+		Target.FocusDistance = FocusOf(Motors.Focus.After(Asked.Focus, Personality.Speeds.Focus, Seconds).Position, Personality);
+	}
+
+	void FRigMechanics::Write(const FParts& Head, FFixtureState& Target, const FFixturePersonality& Personality)
+	{
 		Target.Dimmer = Head.Dimmer.Position;
 		Target.Cyan = Head.Cyan.Position;
 		Target.Magenta = Head.Magenta.Position;
 		Target.Yellow = Head.Yellow.Position;
 		Target.Cto = Head.Cto.Position;
 		Target.ColorWheel = Head.ColorWheel.Position;
-		Target.Zoom = ZoomOf(Head.Zoom.Position, Personality);
-		Target.FocusDistance = FocusOf(Head.Focus.Position, Personality);
 		Target.Iris = Head.Iris.Position;
 		Target.LightFrost = Head.LightFrost.Position;
 		Target.HeavyFrost = Head.HeavyFrost.Position;

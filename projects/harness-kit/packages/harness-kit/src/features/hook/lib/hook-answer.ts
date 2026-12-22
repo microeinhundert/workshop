@@ -40,8 +40,8 @@ export const payloadText = hookInput.pipe(
  */
 export const payloadEnvelope = (text: string) => {
   return decodeHookEnvelope(text).pipe(
-    Effect.catchTag('SchemaError', () => {
-      return Effect.fail(invalidInput('its input is not JSON with a known hook_event_name'));
+    Effect.catchTag('SchemaError', (error) => {
+      return Effect.fail(invalidInput(`its input is not JSON with a known hook_event_name (${error.message})`));
     }),
   );
 };

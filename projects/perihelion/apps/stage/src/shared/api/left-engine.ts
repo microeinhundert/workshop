@@ -1,11 +1,7 @@
-import { PROCESS_GRACE, runBoundedProcess, signalProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { signalProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, Function, Number, Option, pipe, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-/**
- * How long the system's process list is waited for before a program counts as running still.
- */
-const LIST_DEADLINE = Duration.seconds(10);
+import { processList } from '#src/shared/api/process-list.ts';
 
 /**
  * How often a program that was asked to end is looked for, until its grace is over.
@@ -53,35 +49,20 @@ const runningEngine = (line: string): Option.Option<RunningEngine> => {
 };
 
 /**
- * The programs marked with a turn; none where the system's process list does not answer.
+ * The programs marked with a turn, as the system's process list names them.
  */
-const enginesOf = Effect.fnUntraced(
-  function* (turn: string) {
-    const { exitCode, stdout } = yield* runBoundedProcess(
-      ChildProcess.make('ps', ['-axww', '-o', 'pid=,command='], {
-        forceKillAfter: PROCESS_GRACE,
-        stdin: 'ignore',
-      }),
-      LIST_DEADLINE,
-    );
+const enginesOf = Effect.fnUntraced(function* (turn: string) {
+  const printed = yield* processList(['-axww', '-o', 'pid=,command=']);
 
-    if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
-      return Option.none<readonly RunningEngine[]>();
-    }
-
-    return Option.some(
-      pipe(
-        String.split(stdout, '\n'),
-        Array.map(runningEngine),
-        Array.getSomes,
-        Array.filter(({ words }) => {
-          return Array.contains(words, turnSwitch(turn));
-        }),
-      ),
-    );
-  },
-  Effect.orElseSucceed(Option.none<readonly RunningEngine[]>),
-);
+  return pipe(
+    String.split(printed, '\n'),
+    Array.map(runningEngine),
+    Array.getSomes,
+    Array.filter(({ words }) => {
+      return Array.contains(words, turnSwitch(turn));
+    }),
+  );
+});
 
 /**
  * Sends a signal to the group of a program, itself and what it started, and says whether the group is gone.
@@ -125,21 +106,18 @@ const endUnattended = Effect.fnUntraced(function* (engine: RunningEngine) {
 });
 
 /**
- * Whether an engine program of a turn still ran, asked of a turn whose command line was killed: such a program goes on
- * without it, with the GPU, the memory and the ports it holds. Ends the ones that nobody attends on the way
- * ({@link endUnattended}). A program counts as running where the system's process list does not answer.
+ * Whether an engine program of a turn still ran, asked of a turn whose command line was killed or did not see its
+ * program end: such a program goes on without it, with the GPU, the memory and the ports it holds. Ends the ones that
+ * nobody attends on the way ({@link endUnattended}). Fails with `ProcessListUnanswered` where the system's process list
+ * does not answer; the caller counts the program as running then.
  */
 export const isEngineLeftBy = Effect.fn('isEngineLeftBy')(function* (turn: string) {
   const engines = yield* enginesOf(turn);
 
-  if (Option.isNone(engines)) {
-    return true;
-  }
-
-  yield* Effect.forEach(engines.value, endUnattended, {
+  yield* Effect.forEach(engines, endUnattended, {
     concurrency: 'unbounded',
     discard: true,
   });
 
-  return Array.isReadonlyArrayNonEmpty(engines.value);
+  return Array.isReadonlyArrayNonEmpty(engines);
 });

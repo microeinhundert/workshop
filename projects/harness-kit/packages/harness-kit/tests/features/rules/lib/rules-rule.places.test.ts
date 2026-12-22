@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
 
-import { filesBelow, rulesStart } from '#tests/helpers/rules-world.ts';
+import { fileTextsBelow, rulesStart } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -28,6 +28,32 @@ const alwaysFrom = (harness: string): Schema.Json => {
 };
 
 layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR where the session runs', (it) => {
+  it.effect('a rule linked into the harness is copied as the rule it names, and a linked folder is no rule', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const harness = yield* harnessFolder;
+
+      const elsewhere = yield* temporaryDirectory({
+        'notes/shared.md': '# Shared\n',
+      });
+
+      const plain = yield* temporaryDirectory();
+
+      yield* fileSystem.symlink(path.join(elsewhere, 'notes', 'shared.md'), path.join(harness, 'rules', 'shared.md'));
+      yield* fileSystem.symlink(path.join(elsewhere, 'notes'), path.join(harness, 'rules', 'notes.md'));
+
+      yield* rulesStart(alwaysFrom(harness), {
+        cwd: plain,
+      });
+
+      const written = yield* fileTextsBelow(path.join(plain, '.claude', 'rules', 'harness'));
+
+      assert.lengthOf(written, 3);
+      assert.include(written, 'shared.md: # Shared');
+    });
+  });
+
   it.effect('a folder outside git gets the rules without a warning', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
@@ -38,7 +64,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR where the session runs', (it) => {
         cwd: plain,
       });
 
-      const written = yield* filesBelow(path.join(plain, '.claude', 'rules', 'harness'));
+      const written = yield* fileTextsBelow(path.join(plain, '.claude', 'rules', 'harness'));
 
       assert.include(context, 'Wrote the new or changed rules ');
       assert.lengthOf(written, 2);
@@ -76,7 +102,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR where the session runs', (it) => {
         env,
       });
 
-      const written = yield* filesBelow(home);
+      const written = yield* fileTextsBelow(home);
 
       assert.strictEqual(inHome, `${home} is the home folder, so no rules were written.`);
       assert.strictEqual(inConfig, `${config} is the Claude Code configuration folder or lies inside it, so no rules were written.`);
@@ -145,7 +171,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR where the session runs', (it) => {
         },
       });
 
-      const written = yield* filesBelow(path.join(project, '.claude', 'rules', 'harness'));
+      const written = yield* fileTextsBelow(path.join(project, '.claude', 'rules', 'harness'));
 
       assert.include(context, 'Wrote the new or changed rules ');
       assert.lengthOf(written, 2);
@@ -163,7 +189,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR where the session runs', (it) => {
         cwd: missing,
       });
 
-      const written = yield* filesBelow(parent);
+      const written = yield* fileTextsBelow(parent);
 
       assert.strictEqual(context, `${missing} is not a directory, so no rules were written.`);
       assert.deepStrictEqual(written, []);

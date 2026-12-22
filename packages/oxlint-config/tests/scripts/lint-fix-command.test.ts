@@ -1,10 +1,29 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Predicate, Ref, String } from 'effect';
+import { Array, Effect, Inspectable, Predicate, Ref, String } from 'effect';
 import { CliError, CliOutput, Command } from 'effect/cli';
+import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
 import { fixAndFormat, lintFixCommand } from '#scripts/lint-fix-command.ts';
+import { spawnerFailingAfter } from '#tests/helpers/lint-spawner.ts';
+
+/**
+ * The report of a lint that found one problem in each of the given files, in their order.
+ */
+const reportOf = (...files: readonly string[]) => {
+  return Inspectable.toStringUnknown({
+    diagnostics: Array.map(files, (filename) => {
+      return {
+        code: 'house(no-loops)',
+        filename,
+        labels: [],
+        message: 'No loops.',
+        severity: 'error',
+      };
+    }),
+  });
+};
 
 /**
  * Runs the actual command with test arguments and platform services, with a formatter that never colors, so what it
@@ -56,6 +75,33 @@ layer(NodeServices.layer, {
     },
     60_000,
   );
+
+  it.effect('stops the passes once one leaves the problems of the pass before, in whatever order Oxlint lists the files', () => {
+    return Effect.gen(function* () {
+      const turns = yield* Ref.make(0);
+      const passes = [reportOf('src/a.ts', 'src/b.ts'), reportOf('src/b.ts', 'src/a.ts')];
+      // The lint before the fixes, two rounds of the passes and the formatter, and the lint after them: any further
+      // process fails to start, and the command with it.
+      const outputs = [reportOf(), ...passes, 'formatted', ...passes, 'formatted', ''];
+
+      yield* runLintFix(['@microeinhundert/effect-kit']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerFailingAfter(turns, outputs)));
+
+      const started = yield* Ref.get(turns);
+
+      assert.strictEqual(started, outputs.length);
+    });
+  });
+
+  it.effect('fails with a pass that could not run, instead of formatting what it left', () => {
+    return Effect.gen(function* () {
+      const turns = yield* Ref.make(0);
+      const failure = yield* runLintFix(['@microeinhundert/effect-kit']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerFailingAfter(turns, [reportOf()])), Effect.flip);
+      const started = yield* Ref.get(turns);
+
+      assert.include(failure.message, 'the tool could not be started');
+      assert.strictEqual(started, 2);
+    });
+  });
 
   it.effect('formats after the fix passes and fixes again, so a fix that formatting made possible is applied', () => {
     return Effect.gen(function* () {

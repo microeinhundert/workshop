@@ -1,4 +1,5 @@
 import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
+import { preferArrayCartesian } from '../prefer-array-cartesian.ts';
 import { preferArrayDifference } from '../prefer-array-difference.ts';
 import { preferArraySeparate } from '../prefer-array-separate.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
@@ -23,12 +24,17 @@ import { preferStreamFromEffectDrain } from '../prefer-stream-from-effect-drain.
 import { preferStringMatch } from '../prefer-string-match.ts';
 import { preferStringReplaceAll } from '../prefer-string-replace-all.ts';
 import { preferTaggedEnum } from '../prefer-tagged-enum.ts';
+import { preferTapError } from '../prefer-tap-error.ts';
 import { preferUnionMatchDataFirst } from '../prefer-union-match-data-first.ts';
 
 /**
  * Rules that prefer an Effect combinator or module to a hand-written form.
  */
 export const effectPreferRules: RuleTable = {
+  'prefer-array-cartesian': {
+    level: 'error',
+    rule: preferArrayCartesian,
+  },
   'prefer-array-difference': {
     level: 'error',
     rule: preferArrayDifference,
@@ -124,6 +130,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-tagged-enum': {
     level: 'error',
     rule: preferTaggedEnum,
+  },
+  'prefer-tap-error': {
+    level: 'error',
+    rule: preferTapError,
   },
   'prefer-union-match-data-first': {
     level: 'error',

@@ -1,8 +1,8 @@
 import { Array, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { propertyValue } from '../../shared/lib/property-value.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -14,19 +14,6 @@ const CONST_TRUE = ['Function.constTrue'];
  * The constant `false` of Effect's `Function` module.
  */
 const CONST_FALSE = ['Function.constFalse'];
-
-/**
- * The value of one handler of a handlers object, none when it has no such property.
- */
-const handler = (handlers: ESTree.ObjectExpression, name: string): Option.Option<ESTree.Node> => {
-  return Array.findFirst(handlers.properties, (property) => {
-    if (property.type !== 'Property' || !Option.contains(staticKeyName(property), name)) {
-      return Option.none();
-    }
-
-    return Option.some(property.value);
-  });
-};
 
 /**
  * Whether a handler is one of the given references, such as `Function.constTrue`.
@@ -61,8 +48,8 @@ const booleanFold = (references: References, argument: ESTree.Node): Option.Opti
     return Option.none();
   }
 
-  const onSuccess = handler(handlers, 'onSuccess');
-  const onFailure = handler(handlers, 'onFailure');
+  const onSuccess = propertyValue(handlers, 'onSuccess');
+  const onFailure = propertyValue(handlers, 'onFailure');
 
   if (isHandler(references, onSuccess, CONST_TRUE) && isHandler(references, onFailure, CONST_FALSE)) {
     return Option.some('isSuccess');

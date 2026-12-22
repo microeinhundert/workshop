@@ -1,5 +1,5 @@
+import { commandRuns } from '@microeinhundert/test-kit';
 import { Effect, Function, Stdio } from 'effect';
-import { Command } from 'effect/cli';
 
 import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';
 import { PolicySource } from '#src/features/config/lib/policy-source.ts';
@@ -11,9 +11,7 @@ import { hookStdio } from '#src/shared/lib/hook-stdio.ts';
 /**
  * The command line, run on the given arguments.
  */
-const harnessKit = Command.runWith(harnessKitCommand, {
-  version: '0.0.0',
-});
+const harnessKit = commandRuns(harnessKitCommand);
 
 /**
  * Where a test's command line gets its Policies.

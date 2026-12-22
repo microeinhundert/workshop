@@ -56,6 +56,21 @@ export class RemoteAnswerUnreadable extends Schema.TaggedError<
 }) {}
 
 /**
+ * The stage speaks another version of its Remote Control API than the client is built for, newer or older, so what the
+ * client would send or read may mean something else there: both versions, and what to do.
+ */
+export class StageVersionUnsupported extends Schema.TaggedError<
+  StageVersionUnsupported,
+  {
+    readonly brand: unique symbol;
+  }
+>()('StageVersionUnsupported', {
+  clientVersion: Schema.Int,
+  message: Schema.String,
+  stageVersion: Schema.Int,
+}) {}
+
+/**
  * A command the stage cannot take, such as a zoom outside 1 to 7 or a Fixture index past the Rig's last, refused before
  * anything is sent.
  */

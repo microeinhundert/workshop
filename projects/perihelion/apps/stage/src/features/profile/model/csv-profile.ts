@@ -1,4 +1,4 @@
-import { Array, Function, Number, Option, pipe, Result, String, Tuple } from 'effect';
+import { Array, Option, pipe, Result, Schema, SchemaTransformation, String } from 'effect';
 
 import { ProfileUnreadable } from '#src/features/profile/model/profile-failures.ts';
 
@@ -32,79 +32,125 @@ export interface CsvProfile {
 }
 
 /**
- * Where a profile's columns are.
+ * A column of a profile: its name and where it is in a line.
  */
-interface Columns {
-  readonly frame: Option.Option<number>;
-  readonly gpu: Option.Option<number>;
-  readonly passes: readonly (readonly [name: string, index: number])[];
+interface Column {
+  readonly index: number;
+  readonly name: string;
 }
 
 /**
- * The columns of a header, by their names.
+ * The columns of a profile that are read.
  */
-const columnsOf = (header: string): Columns => {
-  const names = String.split(header, ',');
+interface Columns {
+  readonly frame: Column;
+  readonly gpu: Column;
+  readonly passes: readonly Column[];
+}
 
-  /**
-   * Where the column of a name is, none where there is none.
-   */
-  const indexOf = (name: string) => {
-    return Array.findFirstIndex(names, (column) => {
-      return column === name;
-    });
-  };
+/**
+ * The cells of a line, split at each comma: the engine quotes none (`FCsvWriterHelper`, `CsvProfiler.cpp`). It writes a
+ * comma or a semicolon in an event as a full stop, and a quote as it is, and takes every other character than letters,
+ * digits and ` /_-[]()#.:` out of a column's name (`csv.StatNameValidation`, 2 by default), so a reader of quoted CSV
+ * (RFC 4180, as `effect/encoding/Csv`) would read an event that begins with a quote wrongly, with every cell after it.
+ * Only the closing line quotes a value, the command line's, and no value of it is read.
+ */
+const cellsOf = (line: string) => {
+  return String.split(line, ',');
+};
 
-  const passes = Array.filterMap(names, (name, index) => {
-    if (!String.startsWith(name, PASS_COLUMN)) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(Tuple.make(String.slice(name, PASS_COLUMN.length), index));
+/**
+ * The columns of a header, or what it lacks: the two totals are in every profile, and the passes where the run was
+ * started with `-csvGpuStats`.
+ */
+const requireColumns = (header: string): Result.Result<Columns, string> => {
+  const columns = Array.map(cellsOf(header), (name, index): Column => {
+    return {
+      index,
+      name,
+    };
   });
 
-  return {
-    frame: indexOf('FrameTime'),
-    gpu: indexOf('GPUTime'),
-    passes,
+  /**
+   * The column of a name.
+   */
+  const requireColumn = (name: string) => {
+    return Result.fromOption(
+      Array.findFirst(columns, (column) => {
+        return column.name === name;
+      }),
+      () => {
+        return `has no column ${name}`;
+      },
+    );
+  };
+
+  const passes = Array.filter(columns, ({ name }) => {
+    return pipe(name, String.startsWith(PASS_COLUMN));
+  });
+
+  if (Array.isReadonlyArrayEmpty(passes)) {
+    return Result.fail(`has no column of a GPU pass (${PASS_COLUMN}…)`);
+  }
+
+  return Result.all({
+    frame: requireColumn('FrameTime'),
+    gpu: requireColumn('GPUTime'),
+    passes: Result.succeed(passes),
+  });
+};
+
+/**
+ * Reads a time as the engine writes one, a whole number or a decimal fraction (`WriteValue`, `CsvProfiler.cpp`), none
+ * for any other text: `nan`, `inf`, a negative number, and what a reader of numbers would take besides, such as `0x10`.
+ */
+const decodeTime = Schema.decodeOption(Schema.String.check(Schema.isPattern(/^\d+(?:\.\d+)?$/u)).pipe(Schema.decodeTo(Schema.Finite, SchemaTransformation.numberFromString)));
+
+/**
+ * The time in a column of a line, 0 where the line ends before it: a line has no cell for a pass that first ran after
+ * its frame. A cell that is no time, such as the `nan` or `inf` the engine prints for a time that is none, is
+ * no 0 either: the profile is not to be read then, or every median it goes into would be too low, without a word.
+ */
+const requireTime = (cells: readonly string[], line: number) => {
+  return ({ index, name }: Column): Result.Result<number, string> => {
+    return Option.match(Array.get(cells, index), {
+      onNone: () => {
+        return Result.succeed(0);
+      },
+      onSome: (cell) => {
+        return Result.fromOption(decodeTime(cell), () => {
+          return `holds "${cell}" for ${name} in line ${line}, where the engine writes a time`;
+        });
+      },
+    });
   };
 };
 
 /**
- * The number in a cell of a line, 0 where the line ends before it: a line has no cell for a pass that first ran after
- * its frame.
+ * The frame of a line, given how many frames are before it; the first frame's line comes after the first header.
  */
-const numberAt = (cells: readonly string[], index: number) => {
-  return pipe(Array.get(cells, index), Option.flatMap(Number.parse), Option.getOrElse(Function.constant(0)));
+const requireFrame = ({ frame, gpu, passes }: Columns) => {
+  return (text: string, before: number): Result.Result<ProfiledFrame, string> => {
+    const cells = cellsOf(text);
+    const timeIn = requireTime(cells, before + 2);
+
+    return Result.all({
+      events: Result.succeed(Array.headNonEmpty(cells)),
+      frameMs: timeIn(frame),
+      gpuMs: timeIn(gpu),
+      passesMs: Result.all(Array.map(passes, timeIn)),
+    });
+  };
 };
 
 /**
- * The frame of a line.
+ * The failure of a profile's file that is not to be read, for a reason, with what to do.
  */
-const frameOf = (columns: Columns) => {
-  return (line: string): ProfiledFrame => {
-    const cells = String.split(line, ',');
-
-    /**
-     * The number in a column the header may lack.
-     */
-    const timeIn = (column: Option.Option<number>) => {
-      return Option.match(column, {
-        onNone: Function.constant(0),
-        onSome: (index) => {
-          return numberAt(cells, index);
-        },
-      });
-    };
-
-    return {
-      events: Array.headNonEmpty(cells),
-      frameMs: timeIn(columns.frame),
-      gpuMs: timeIn(columns.gpu),
-      passesMs: Array.map(columns.passes, ([, index]) => {
-        return numberAt(cells, index);
-      }),
-    };
+const unreadable = (file: string, remedy: string) => {
+  return (reason: string) => {
+    return ProfileUnreadable.make({
+      message: `${file} ${reason}: ${remedy}.`,
+    });
   };
 };
 
@@ -112,8 +158,8 @@ const frameOf = (columns: Columns) => {
  * The profile in the text of a CSV file the engine wrote with `-csvGpuStats`, the file named for a message. A column is
  * added as its pass first runs, so only the header the engine writes at the end, before the line of metadata it closes
  * the file with, names every one; the first line lacks those that came later. Fails with `ProfileUnreadable` where the
- * file ends without them, as a run that quit or crashed before the profile closed leaves it, and where no column is a
- * pass of the GPU.
+ * file ends without them, as a run that quit or crashed before the profile closed leaves it, where it has no column of
+ * a pass of the GPU or of a total, and where a time in it is no number.
  */
 export const requireCsvProfile = (file: string, text: string): Result.Result<CsvProfile, ProfileUnreadable> => {
   const lines = Array.filter(String.split(text, /\r?\n/u), String.isNonEmpty);
@@ -128,18 +174,15 @@ export const requireCsvProfile = (file: string, text: string): Result.Result<Csv
     );
   }
 
-  const columns = columnsOf(header.value);
+  return Result.gen(function* () {
+    const columns = yield* Result.mapError(requireColumns(header.value), unreadable(file, 'record the profile with -csvGpuStats'));
+    const frames = yield* pipe(lines, Array.drop(1), Array.dropRight(2), Array.map(requireFrame(columns)), Result.all, Result.mapError(unreadable(file, 'profile again')));
 
-  if (Array.isReadonlyArrayEmpty(columns.passes)) {
-    return Result.fail(
-      ProfileUnreadable.make({
-        message: `${file} has no column of a GPU pass (GPU/…): record the profile with -csvGpuStats.`,
+    return {
+      frames,
+      passes: Array.map(columns.passes, ({ name }) => {
+        return pipe(name, String.slice(PASS_COLUMN.length));
       }),
-    );
-  }
-
-  return Result.succeed({
-    frames: pipe(lines, Array.drop(1), Array.dropRight(2), Array.map(frameOf(columns))),
-    passes: Array.map(columns.passes, Tuple.get(0)),
+    };
   });
 };

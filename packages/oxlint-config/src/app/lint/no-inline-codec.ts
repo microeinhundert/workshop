@@ -6,9 +6,10 @@ import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
- * The `Schema` functions that build a decoder or an encoder from a schema, such as `Schema.decodeUnknownEffect`.
+ * The `Schema` functions that build a decoder, an encoder or a guard from a schema, such as
+ * `Schema.decodeUnknownEffect` and `Schema.is`.
  */
-const CODEC_CONSTRUCTOR = /^Schema\.(?:decode|encode)(?:Unknown)?(?:Effect|Exit|Option|Promise|Result|Sync)$/u;
+const CODEC_CONSTRUCTOR = /^Schema\.(?:is|(?:decode|encode)(?:Unknown)?(?:Effect|Exit|Option|Promise|Result|Sync))$/u;
 
 /**
  * The HTTP functions that build a parser or encoder from a schema when called and return what applies it (a function or
@@ -130,7 +131,8 @@ const reportConstructor = (context: Context, messageId: 'inlineCodec' | 'inlineH
 };
 
 /**
- * Bans building a codec and applying it in one expression (`Schema.decodeEffect(schema)(value)`) or as a step of
+ * Bans building a codec or a guard and applying it in one expression (`Schema.decodeEffect(schema)(value)`,
+ * `Schema.is(schema)(value)`) or as a step of
  * `pipe`, `.pipe` or `Effect.flatMap` inside a function, which rebuilds the codec on every call, and calling a curried
  * HTTP schema function (`HttpServerResponse.schemaJson(schema)`) inside a function or handing it to `pipe`, which
  * rebuilds it on every call too. A Schema codec is built once, at module scope or in a factory that runs once per
@@ -158,7 +160,7 @@ export const noInlineCodec = defineRule({
       description: 'Disallow building a Schema codec and applying it in the same expression, or an HTTP schema codec inside a function.',
     },
     messages: {
-      inlineCodec: '`{{constructor}}(…)` allocates a decoder per call, and recompiles any schema built inline. Build it once, as a module-scope constant or in a factory that runs once per schema, and call that.',
+      inlineCodec: '`{{constructor}}(…)` builds its parser on every call, and compiles any schema built inline again. Build it once, as a module-scope constant or in a factory that runs once per schema, and call that.',
       inlineHttpCodec: '`{{constructor}}` builds its codec when it is called, so inside a function it rebuilds it on every call. Build it once as a module-scope constant and use that.',
     },
     type: 'problem',

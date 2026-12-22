@@ -37,7 +37,7 @@ export { atLeast, between } from '#src/shared/model/measure-range.ts';
 
 export { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 
-export { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
+export { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused, RemoteControlUnreachable, StageVersionUnsupported } from '#src/shared/model/remote-control-failures.ts';
 
 export { RemoteControlPushes, type RemoteControlPushesPort } from '#src/shared/model/remote-control-pushes.ts';
 

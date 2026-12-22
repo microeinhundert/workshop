@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { forkUntilSleeping, scriptedSpawner, type StartedProcess, untilSleeping } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, inRealTime, scriptedSpawner, type StartedProcess, untilSleeping } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, FileSystem, pipe, Ref, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock, TestConsole } from 'effect/testing';
@@ -9,7 +9,7 @@ import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { editorRun } from '#src/shared/model/engine-runs.ts';
 import { leftProgram } from '#tests/helpers/left-program.ts';
-import { GONE_PROCESS, leavePermit, LEFT_PERMIT } from '#tests/helpers/permit-files.ts';
+import { GONE_PROCESS, leavePermit } from '#tests/helpers/permit-files.ts';
 import { builtStageRoot, inStage, passingTools, STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -108,14 +108,14 @@ layer(NodeServices.layer, {
       const { engineLine } = yield* StageProject.pipe(inStage(project));
       const { spawner } = yield* engineSpawner(engineLine);
 
-      yield* leavePermit(engineLine, {
-        holder: 'the capture in /elsewhere',
-        process: GONE_PROCESS,
+      const { ended, turn } = yield* leftProgram({
+        switches: ['-AgentMode'],
       });
 
-      const { ended } = yield* leftProgram({
-        switches: ['-AgentMode'],
-        turn: nameOf(LEFT_PERMIT),
+      yield* leavePermit(engineLine, {
+        holder: 'the capture in /elsewhere',
+        name: turn,
+        process: GONE_PROCESS,
       });
 
       const editor = yield* editorInTurn.pipe(inStage(project), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner), (run) => {
@@ -127,12 +127,15 @@ layer(NodeServices.layer, {
       yield* TestClock.adjust(END_CHECK_INTERVAL);
       yield* untilSleeping(editor, CHECK_INTERVAL);
       yield* TestClock.adjust(CHECK_INTERVAL);
-      yield* Fiber.join(editor);
+      yield* Fiber.join(editor).pipe(inRealTime('The editor’s turn, which asks the process list'));
 
       const told = yield* TestConsole.errorLines;
 
       assert.strictEqual(signal, 'SIGTERM');
-      assert.deepStrictEqual(told, ['Waiting for the engine line, which lets one engine run of the host go at a time: ahead of the editor is the capture in /elsewhere (killed, but its program still runs).', 'The editor took its turn after 2s.']);
+      assert.deepStrictEqual(told, [
+        'Waiting for the engine line, which lets one engine run of the host go at a time: ahead of the editor is the capture in /elsewhere (its command line has ended, but its program still runs).',
+        'The editor took its turn after 2s.',
+      ]);
     });
   });
 });

@@ -86,13 +86,13 @@ const withFault = (fault: Fault) => {
  * A commondir probe that fails with a denied permission.
  */
 const DENIED_PROBE = probeFault(
-  Effect.fail(
-    PlatformError.systemError({
+  Effect.failSync(() => {
+    return PlatformError.systemError({
       _tag: 'PermissionDenied',
       method: 'exists',
       module: 'FileSystem',
-    }),
-  ),
+    });
+  }),
 );
 
 /**
@@ -104,13 +104,13 @@ const DYING_PROBE = probeFault(Effect.die('the disk crashed'));
  * A write of the stand-in's mark that fails for a reason other than the mark's being there.
  */
 const FAILING_WRITE = markWriteFault(
-  Effect.fail(
-    PlatformError.systemError({
+  Effect.failSync(() => {
+    return PlatformError.systemError({
       _tag: 'Unknown',
       method: 'writeFileString',
       module: 'FileSystem',
-    }),
-  ),
+    });
+  }),
 );
 
 /**

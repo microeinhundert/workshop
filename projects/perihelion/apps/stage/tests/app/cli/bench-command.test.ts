@@ -169,6 +169,7 @@ layer(NodeServices.layer, {
 
   it.effect('bench fails with ProfileUnreadable where the run left no profile, though an earlier one of the name was there, or one the engine did not close', () => {
     return Effect.gen(function* () {
+      const path = yield* Path.Path;
       const none = yield* runStage(HAZE_BENCH, afterEarlierBench);
 
       const cut = yield* runStage(
@@ -182,8 +183,20 @@ layer(NodeServices.layer, {
       const noneFailure = yield* Effect.flip(Effect.fromResult(none.result));
       const cutFailure = yield* Effect.flip(Effect.fromResult(cut.result));
 
-      assert.instanceOf(noneFailure, ProfileUnreadable);
-      assert.instanceOf(cutFailure, ProfileUnreadable);
+      const noneFile = path.join(none.project, 'Saved/Profiling/CSV/haze.csv');
+
+      deepStrictEqual(
+        noneFailure,
+        ProfileUnreadable.make({
+          message: `${noneFile} could not be read: NotFound: FileSystem.readFile (${noneFile})`,
+        }),
+      );
+      deepStrictEqual(
+        cutFailure,
+        ProfileUnreadable.make({
+          message: `${path.join(cut.project, 'Saved/Profiling/CSV/haze.csv')} ends without the header of all its columns, which the engine writes as it closes a profile: the run ended before that, by a crash or before the frames it was to profile were over, and its last frames are lost. Profile again, and let the run end only once its log says "Capture Ended".`,
+        }),
+      );
     });
   });
 
@@ -222,7 +235,12 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
       const printed = yield* TestConsole.logLines;
 
-      assert.instanceOf(failure, EngineRunUnclean);
+      deepStrictEqual(
+        failure,
+        EngineRunUnclean.make({
+          message: 'The bench logged 1 error (LogPerihelionGenerate 1), though it ended with 0: LogPerihelionGenerate: The Generator failed: The engine could not save /Game/Generated/Materials/Surface.',
+        }),
+      );
       assert.deepStrictEqual(printed, []);
     });
   });
@@ -256,8 +274,16 @@ layer(NodeServices.layer, {
   it.effect('bench needs two variants at least, since one alone is compared with nothing', () => {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(['bench', '--variant', 'base']);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      yield* Effect.flip(Effect.fromResult(result));
+      deepStrictEqual(
+        failure,
+        flagRefused(['stage', 'bench'], {
+          expected: 'at least 2 values',
+          option: 'variant',
+          value: '1 occurrences',
+        }),
+      );
       assert.deepStrictEqual(lines, []);
     });
   });

@@ -32,16 +32,22 @@ const configFiles = Effect.fn('configFiles')(function* (root: string, workspaces
     }),
   ]);
 
-  return yield* Effect.filter(candidates, (file) => {
-    return fileSystem.exists(file).pipe(
-      Effect.mapError((error) => {
-        return WorkspaceNotFound.make({
-          fix: "Make the repository's workspace folders readable by the user running release-kit.",
-          message: `The repository's release configurations could not be listed: ${error.message}.`,
-        });
-      }),
-    );
-  });
+  return yield* Effect.filter(
+    candidates,
+    (file) => {
+      return fileSystem.exists(file).pipe(
+        Effect.mapError((error) => {
+          return WorkspaceNotFound.make({
+            fix: "Make the repository's workspace folders readable by the user running release-kit.",
+            message: `The repository's release configurations could not be listed: ${error.message}.`,
+          });
+        }),
+      );
+    },
+    {
+      concurrency: 1,
+    },
+  );
 });
 
 /**

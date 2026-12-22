@@ -85,12 +85,12 @@ export const HOUSE_PRESET: OxlintConfig = {
     'eslint/complexity': ['error', 10],
     'eslint/func-names': 'off',
     'eslint/func-style': ['error', 'expression'],
-    // `x` and `y` are the coordinate names image APIs use, such as purejsimage's crop offsets; `h` and `$` are the view
-    // helper and update builder Effect UI hands every view and update function.
+    // `x`, `y` and `z` are the names of coordinates, in image APIs such as purejsimage's crop offsets and in 3D scenes;
+    // `h` and `$` are the view helper and update builder Effect UI hands every view and update function.
     'eslint/id-length': [
       'error',
       {
-        exceptions: ['$', '_', 'h', 'x', 'y'],
+        exceptions: ['$', '_', 'h', 'x', 'y', 'z'],
         min: 2,
       },
     ],

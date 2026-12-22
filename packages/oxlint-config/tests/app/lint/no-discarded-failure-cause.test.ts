@@ -33,20 +33,62 @@ const INVALID_CODE = [
   'Result.try({ try: () => parse(text), catch: () => Failed.make({ reason }) });',
   'Stream.fromReadableStream({ evaluate: () => body, onError: () => Failed.make({ reason }) });',
   'Stream.fromAsyncIterable(iterable, () => new Failed({ reason }));',
+  'const notFound = (root) => Failed.make({ reason: root }); const read = (root) => effect.pipe(Effect.catch(() => notFound(root)));',
+  'const notFound = (root) => { const reason = describe(root); return new Failed({ reason }); }; effect.pipe(Effect.mapError(() => notFound(root)));',
+  'const notFound = (root) => Effect.fail(Failed.make({ reason: root })); effect.pipe(Effect.catchTag("NotFound", () => notFound(root)));',
+  'const notFound = (root) => Failed.make({ reason: root }); effect.pipe(Effect.catch(() => Effect.fail(notFound(root))));',
+  'effect.pipe(Effect.catch(() => { if (isOptional) { return Effect.void; } else { return Failed.make({ reason }); } }));',
+];
+
+/**
+ * The code that drops what `Result.try` caught in a match of its result, one report each.
+ */
+const DROPPED_THROWS = [
+  'const folders = Result.match(Result.try(walk), { onFailure: () => { mark(); return [Option.none()]; }, onSuccess: foldersOf });',
+  'const folders = Result.try(walk).pipe(Result.match({ onFailure: () => [], onSuccess: foldersOf }));',
+  'const folders = pipe(walk, Result.try, Result.match({ onFailure: () => [], onSuccess: foldersOf }));',
+  'const walked = Result.try(walk); const folders = Result.match(walked, { onFailure: () => [], onSuccess: foldersOf });',
+  'const folders = Result.match(Result.try(walk), { onFailure: Function.constant([]), onSuccess: foldersOf });',
 ];
 
 ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
-  invalid: Array.map(INVALID_CODE, (code) => {
-    return {
-      code,
+  invalid: [
+    ...Array.map(INVALID_CODE, (code) => {
+      return {
+        code,
+        errors: [
+          {
+            messageId: 'discardedCause',
+          },
+        ],
+      };
+    }),
+    ...Array.map(DROPPED_THROWS, (code) => {
+      return {
+        code,
+        errors: [
+          {
+            messageId: 'droppedThrow',
+          },
+        ],
+      };
+    }),
+    {
+      code: 'const text = Result.match(Result.try(read), { onFailure: () => "", onSuccess: trimmed });',
       errors: [
         {
-          messageId: 'discardedCause',
+          message:
+            'This handler takes no parameter, so whatever `Result.try` caught is dropped, a bug’s throw included. Take the thrown value as a parameter and act on it: name it in what the handler returns, or answer only the error it expects. Where every throw means that there is no value, `Option.liftThrowable` says so.',
         },
       ],
-    };
-  }),
+      name: 'the message names the two ways out',
+    },
+  ],
   valid: [
+    'const folders = Result.match(Result.try(walk), { onFailure: (thrown) => failed(thrown), onSuccess: foldersOf });',
+    'const folders = Result.match(requireFolders(walk), { onFailure: () => [], onSuccess: foldersOf });',
+    'const read = Option.liftThrowable(walk);',
+    'const folders = Result.match(Result.try(walk), { onFailure: failed, onSuccess: () => [] });',
     'Effect.tryPromise({ try: () => fetch(url), catch: (cause) => Failed.make({ cause }) });',
     'Effect.try({ try: () => parse(text), catch: (cause) => new Failed({ cause }) });',
     'Effect.tryPromise({ try: () => fetch(url), catch: () => failure });',
@@ -84,6 +126,11 @@ ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
     'effect.pipe(Effect.mapError(() => build(() => Failed.make({ reason }))));',
     'effect.pipe(Effect.mapBoth({ onFailure: (cause) => Failed.make({ cause }), onSuccess: () => Done.make({ value }) }));',
     'effect.pipe(Effect.catchTags({ NotFound: (cause) => Effect.fail(Failed.make({ cause })) }));',
+    'const notFound = (cause) => Failed.make({ cause }); effect.pipe(Effect.catch((cause) => notFound(cause)));',
+    'const fallback = (root) => Effect.succeed(root); effect.pipe(Effect.catch(() => fallback(root)));',
+    'const fallback = (root) => { if (root.isHome) { return Effect.succeed(root); } return Failed.make({ root }); }; effect.pipe(Effect.catch(() => fallback(root)));',
+    "import { notFound } from './failures.ts'; effect.pipe(Effect.catch(() => notFound(root)));",
+    'const absent = (root) => Failed.make({ root }); effect.pipe(Effect.catchTag("NoSuchElementError", () => absent(root)));',
     'effect.pipe(Effect.map(() => Done.make({ value })));',
     'effect.pipe(Effect.flatMap(() => Effect.fail(Failed.make({ reason }))));',
     "import { Effect } from './local'; effect.pipe(Effect.mapError(() => Failed.make({ reason })));",

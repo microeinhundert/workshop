@@ -110,9 +110,15 @@ layer(NodeServices.layer)('referencePages', (it) => {
 
       assert.includeMembers(names, ['external', 'keep-awake', 'stop-command', 'rules']);
 
-      const unpaged = yield* Effect.filter(names, (name) => {
-        return Effect.map(Effect.option(pageText(pages, `reference/policies/${name}.mdx`)), Option.isNone);
-      });
+      const unpaged = yield* Effect.filter(
+        names,
+        (name) => {
+          return Effect.map(Effect.option(pageText(pages, `reference/policies/${name}.mdx`)), Option.isNone);
+        },
+        {
+          concurrency: 1,
+        },
+      );
 
       assert.deepStrictEqual(unpaged, []);
       assert.include(index, '[`stop-command`](/docs/reference/policies/stop-command)');
