@@ -2,7 +2,7 @@ import { gitRead } from '@microeinhundert/git';
 import { Array, Context, Duration, Effect, FileSystem, Layer, Option, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
+import { gitReadFailed } from '#src/features/git/model/git-failures.ts';
 import type { GitLocation } from '#src/shared/model/git-commands.ts';
 
 /**
@@ -33,8 +33,10 @@ const locationOptions = (location: GitLocation) => {
  */
 const noAnswer = (location: GitLocation, args: readonly string[]) => {
   return (problem: { readonly message: string }) => {
-    return GitReadFailed.make({
-      message: `git ${Array.join(args, ' ')} in ${location.folder} gave no answer: ${problem.message}`,
+    return gitReadFailed({
+      args,
+      folder: location.folder,
+      problem: problem.message,
     });
   };
 };

@@ -76,7 +76,7 @@ ruleTester.run('house/no-variadic-callback', noVariadicCallback, {
     "import { Console } from 'effect';\nconst program = printLines(lines, (line) => Console.log(line));",
     "import { Console } from 'effect';\nconst program = Console.log(lines);",
     "import { Effect } from 'effect';\nconst program = Effect.forEach(lines, print);",
-    'const steps = lines.map(Console.log);',
+    "import { Console } from 'other';\nconst steps = lines.map(Console.log);",
     "import { Console } from 'effect';\nconst Local = { log: (line: string) => line };\nconst steps = lines.map(Local.log);",
   ],
 });

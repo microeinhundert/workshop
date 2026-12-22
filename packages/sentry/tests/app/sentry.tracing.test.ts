@@ -178,6 +178,32 @@ describe('sentry tracing', () => {
       });
     });
 
+    it.effect('samples a deferred trace by the draw its baggage names, and by a draw of its own where that is no decimal number', () => {
+      return Effect.gen(function* () {
+        const counts = yield* Effect.forEach(
+          ['0.000000001', '1e-9', '0x0', '0b0', '1.5', ''],
+          Effect.fnUntraced(function* (sampleRand) {
+            const incoming = Headers.fromInput({
+              baggage: `sentry-trace_id=${INCOMING_TRACE},sentry-public_key=upstream,sentry-sample_rand=${sampleRand}`,
+              'sentry-trace': `${INCOMING_TRACE}-${INCOMING_SPAN}`,
+            });
+
+            // A rate no draw of its own falls below, but for one in a hundred million.
+            const { sent } = yield* runWithSentry(checkout.pipe(continueTrace(incoming)), {
+              tracesSampleRate: 1e-8,
+            });
+
+            return sent.length;
+          }),
+          {
+            concurrency: 1,
+          },
+        );
+
+        assert.deepStrictEqual(counts, [1, 1, 0, 0, 0, 0]);
+      });
+    });
+
     it.effect('drops the trace the incoming headers did not sample', () => {
       return Effect.gen(function* () {
         const incoming = Headers.fromInput({
@@ -273,7 +299,9 @@ describe('sentry tracing', () => {
   describe('the transactions', () => {
     it.effect('keeps at most 1000 child spans of a transaction', () => {
       return Effect.gen(function* () {
-        const steps = Effect.replicateEffect(Effect.withSpan(Effect.void, 'step'), 1001);
+        const steps = Effect.replicateEffect(Effect.withSpan(Effect.void, 'step'), 1001, {
+          concurrency: 1,
+        });
 
         const { sent } = yield* runWithSentry(Effect.withSpan(steps, 'import'), {
           tracesSampleRate: 1,

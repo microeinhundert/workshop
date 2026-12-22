@@ -1,0 +1,174 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Function, Option, Result } from 'effect';
+
+import { requirePackageManager } from '#src/features/package-manager/model/package-manager.ts';
+import { driftMessage } from '#src/features/settings/lib/settings-sync.ts';
+import { editedNote } from '#src/features/shell-edits/model/shell-edits.ts';
+import { owedStatusReason } from '#src/features/status-sync/model/status-sync.ts';
+import { failedObjection, interruptedObjection, missingFileObjection } from '#src/features/stop-command/model/check-report.ts';
+import { gapFixes } from '#src/features/tracker-fields/model/gap-fixes.ts';
+import { issueReport } from '#src/features/tracker/model/issue-report.ts';
+import { SprintIdSchema } from '#src/features/tracker/model/tracker-records.ts';
+import { callFailureFields } from '#src/shared/model/protocol-failures.ts';
+import { issueOf, pullRequestOf } from '#tests/helpers/hand-off-checks.ts';
+import { assertNameShown, HOSTILE_FOLDER, HOSTILE_NAME } from '#tests/helpers/hostile-name.ts';
+
+/**
+ * A run of a stop command in the hostile folder.
+ */
+const RUN = {
+  command: 'npm test',
+  log: `${HOSTILE_FOLDER}/test.log`,
+  logName: 'test.log',
+  root: HOSTILE_FOLDER,
+};
+
+/**
+ * What the kit says of the package manager of the hostile folder, whose `package.json` and lockfiles name the given.
+ */
+const managerRefusal = (field: Option.Option<string>, lockfiles: readonly string[]) => {
+  const facts = {
+    field,
+    folder: HOSTILE_FOLDER,
+    lockfiles,
+  };
+
+  return Option.match(Result.getFailure(requirePackageManager(Option.some(facts), Option.none())), {
+    onNone: Function.constant(''),
+    onSome: ({ fix, message }) => {
+      return `${message} ${fix}`;
+    },
+  });
+};
+
+/**
+ * An issue whose key, title, status and parent are the hostile name.
+ */
+const ISSUE = issueOf(HOSTILE_NAME, {
+  parent: Option.some(HOSTILE_NAME),
+  status: {
+    category: 'in_progress',
+    name: HOSTILE_NAME,
+  },
+  title: HOSTILE_NAME,
+});
+
+/**
+ * The objection to a changed workspace of the hostile folder without its manifest.
+ */
+const MISSING_FILE = missingFileObjection(RUN, {
+  file: 'package.json',
+  hint: 'npm ci',
+});
+
+describe('the messages of the kit that name a path, a branch or an issue', () => {
+  it.each([
+    {
+      says: `${MISSING_FILE.reason} ${MISSING_FILE.fix}`,
+      what: 'missingFileObjection',
+    },
+    {
+      says: interruptedObjection(RUN, 130).fix,
+      what: 'interruptedObjection',
+    },
+    {
+      says: failedObjection(
+        RUN,
+        {
+          exitCode: 1,
+          output: 'boom',
+        },
+        {
+          dedupe: 'none',
+          maxLineChars: 80,
+          maxLines: 5,
+        },
+      ).fix,
+      what: 'failedObjection',
+    },
+    {
+      says: editedNote(
+        {
+          files: [HOSTILE_FOLDER],
+          through: 'python',
+        },
+        Option.none(),
+      ),
+      what: 'editedNote',
+    },
+    {
+      says: managerRefusal(Option.some(`${HOSTILE_NAME}@1`), []),
+      what: 'the refusal of a package manager',
+    },
+    {
+      says: managerRefusal(Option.none(), ['package-lock.json', 'pnpm-lock.yaml']),
+      what: 'the refusal of several lockfiles',
+    },
+    {
+      says: owedStatusReason({
+        expected: {
+          rank: 1,
+          role: 'done',
+          status: 'Done',
+        },
+        key: HOSTILE_NAME,
+        pullRequest: {
+          ...pullRequestOf(HOSTILE_NAME),
+          base: HOSTILE_NAME,
+        },
+        stage: 'merged_into_default',
+        status: ISSUE.status,
+      }),
+      what: 'owedStatusReason',
+    },
+    {
+      says: driftMessage(
+        {
+          configFile: `${HOSTILE_FOLDER}/a`,
+          file: `${HOSTILE_FOLDER}/b`,
+        },
+        ['a rule'],
+      ),
+      what: 'driftMessage',
+    },
+    {
+      says: gapFixes([
+        {
+          activeSprint: Option.some({
+            id: SprintIdSchema.make(7),
+            name: HOSTILE_NAME,
+            state: 'active',
+          }),
+          gaps: ['owner', 'sprint'],
+          issue: ISSUE,
+        },
+      ]).text,
+      what: 'gapFixes',
+    },
+    {
+      says: issueReport(ISSUE, Option.none(), Option.none()),
+      what: 'issueReport',
+    },
+  ])('$what shows it on one line, with nothing that turns the line', ({ says }) => {
+    assertNameShown(says);
+  });
+
+  it('issueReport keeps the lines of a description and marks what it cannot show', () => {
+    const report = issueReport(
+      {
+        ...ISSUE,
+        descriptionMd: 'First\r\n\u001B[2Jsecond',
+      },
+      Option.none(),
+      Option.none(),
+    );
+
+    assert.include(report, 'First\r\n\uFFFD[2Jsecond');
+  });
+
+  it('the failure of a call of the forge or the tracker marks what its text cannot show, and keeps its lines', () => {
+    const { message } = callFailureFields('gh', 'pr_get', 'refused: a\r\n\tb\u001B[2J\u202E\rc');
+
+    assert.strictEqual(message, 'gh pr_get: refused: a\r\n\tb\uFFFD[2J\uFFFD\uFFFDc');
+  });
+});

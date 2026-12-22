@@ -1,27 +1,20 @@
-import { Array, Function, Match, Option, pipe, Predicate, Record } from 'effect';
+import { Array, Option, pipe, Predicate, Record } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { isBlind } from './blind-functions.ts';
+import { writtenValue } from './called-definition.ts';
 import { fileSystemCallee } from './file-system-calls.ts';
 import { isNodeOfType } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
+import { propertyValue } from './property-value.ts';
+import { recovers, recoversBlind } from './recovering-handlers.ts';
 import { isReferenceTo, type References } from './references.ts';
-import { staticKeyName, staticString } from './static-name.ts';
-import { unwrapSyntax } from './typed-wrappers.ts';
+import { staticString } from './static-name.ts';
 
 /**
  * The handlers that turn every failure into a value without looking at it.
  */
 const ALWAYS_SWALLOWING = ['Effect.ignore', 'Effect.ignoreCause', 'Effect.option', 'Effect.orElseSucceed'];
-
-/**
- * The functions that return a constant whatever they are given.
- */
-const CONSTANT_FUNCTIONS = ['Function.constFalse', 'Function.constNull', 'Function.constTrue', 'Function.constUndefined', 'Function.constVoid', 'Function.constant'];
-
-/**
- * The constructors of an effect that fails, which a handler returns to fail again.
- */
-const FAILING_CONSTRUCTORS = ['Effect.die', 'Effect.fail', 'Effect.failCause', 'Effect.failCauseSync', 'Effect.failSync'];
 
 /**
  * The tag of the error every `FileSystem` failure is.
@@ -39,136 +32,28 @@ const UNKNOWN_REASON = 'Unknown';
 const valueNamed = (options: ESTree.Node | undefined, name: string): ESTree.Node | undefined => {
   return pipe(
     Option.fromNullishOr(options),
-    Option.map(unwrapSyntax),
     Option.filter(isNodeOfType('ObjectExpression')),
     Option.flatMap((object) => {
-      return Array.findFirst(object.properties, (property) => {
-        return property.type === 'Property' && Option.contains(staticKeyName(property), name);
-      });
-    }),
-    Option.filter(isNodeOfType('Property')),
-    Option.map((property) => {
-      return property.value;
+      return propertyValue(object, name);
     }),
     Option.getOrUndefined,
   );
 };
 
 /**
- * Whether a node is a function literal.
+ * Whether a handler, where there is one, recovers ({@link recovers}).
  */
-const isInlineFunction = (node: ESTree.Node): node is ESTree.ArrowFunctionExpression | ESTree.Function => {
-  return node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression';
-};
-
-/**
- * The expressions a statement returns: those of its `return`, and of the `return`s in the blocks and `if` branches it
- * holds. A `return` inside a loop, a `switch`, a `try` or a nested function is not followed.
- */
-const returnedFrom = (statement: ESTree.Node): readonly ESTree.Node[] => {
-  return Match.value(statement).pipe(
-    Match.discriminator('type')('ReturnStatement', ({ argument }) => {
-      return Array.fromNullishOr(argument);
-    }),
-    Match.discriminator('type')('BlockStatement', ({ body }) => {
-      return Array.flatMap(body, returnedFrom);
-    }),
-    Match.discriminator('type')('IfStatement', ({ alternate, consequent }) => {
-      return Array.flatMap([consequent, ...Array.fromNullishOr(alternate)], returnedFrom);
-    }),
-    Match.orElse(Array.empty<ESTree.Node>),
-  );
-};
-
-/**
- * The expressions an inline handler returns: its expression body, or every `return` of its block (`returnedFrom`).
- */
-const returnedBy = (handler: ESTree.ArrowFunctionExpression | ESTree.Function): readonly ESTree.Node[] => {
-  if (handler.body?.type !== 'BlockStatement') {
-    return Array.fromNullishOr(handler.body);
-  }
-
-  return returnedFrom(handler.body);
-};
-
-/**
- * Whether a returned expression may fail again: a call of a failing constructor (`Effect.fail`, `Effect.failSync`,
- * `Effect.failCause`, `Effect.die`, …), or a conditional or logical expression one of whose branches is one, as
- * `(error) => isMissing(error) ? Effect.succeed(fallback) : Effect.fail(error)` recovers only some reasons.
- */
-const mayFailAgain = (references: References, returned: ESTree.Node): boolean => {
-  return Match.value(unwrapSyntax(returned)).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return isReferenceTo(references, callee, FAILING_CONSTRUCTORS);
-    }),
-    Match.discriminator('type')('ConditionalExpression', ({ alternate, consequent }) => {
-      return mayFailAgain(references, consequent) || mayFailAgain(references, alternate);
-    }),
-    Match.discriminator('type')('LogicalExpression', ({ left, right }) => {
-      return mayFailAgain(references, left) || mayFailAgain(references, right);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * Whether a handler is an inline function that recovers: what it returns cannot fail again (`mayFailAgain`) and, for
- * `blind`, it takes no parameter. Anything else (a name, a call that builds the handler, a generator) is not judged.
- */
-const recovers = (references: References, handler: ESTree.Node | undefined, blind = false): boolean => {
-  return pipe(
-    Option.fromNullishOr(handler),
-    Option.map(unwrapSyntax),
-    Option.filter(isInlineFunction),
-    Option.exists((inline) => {
-      const refails = Array.some(returnedBy(inline), (returned) => {
-        return mayFailAgain(references, returned);
-      });
-
-      if (inline.generator || refails) {
-        return false;
-      }
-
-      return !blind || inline.params.length === 0;
-    }),
-  );
-};
-
-/**
- * Whether the `onFailure` handler of a `match` never looks at the error: a recovering function without a parameter, or
- * a constant function (`Function.constFalse`, `Function.constant(…)`).
- */
-const isBlind = (references: References, handler: ESTree.Node | undefined): boolean => {
-  if (recovers(references, handler, true)) {
-    return true;
-  }
-
-  return pipe(
-    Option.fromNullishOr(handler),
-    Option.map(unwrapSyntax),
-    Option.map((constant) => {
-      return Match.value(constant).pipe(
-        Match.discriminator('type')('CallExpression', ({ callee }) => {
-          return callee;
-        }),
-        Match.orElse((other) => {
-          return other;
-        }),
-      );
-    }),
-    Option.exists((constant) => {
-      return isReferenceTo(references, constant, CONSTANT_FUNCTIONS);
-    }),
-  );
+const isRecovering = (references: References, handler: ESTree.Node | undefined): boolean => {
+  return Option.exists(Option.fromNullishOr(handler), (present) => {
+    return recovers(references, present);
+  });
 };
 
 /**
  * The string an argument writes out, if it is a string literal.
  */
 const stringOf = (node: ESTree.Node | undefined): Option.Option<string> => {
-  return Option.flatMap(Option.fromNullishOr(node), (argument) => {
-    return staticString(unwrapSyntax(argument));
-  });
+  return Option.flatMap(Option.fromNullishOr(node), staticString);
 };
 
 /**
@@ -184,7 +69,6 @@ const isString = (node: ESTree.Node | undefined, value: string): boolean => {
 const isPlainTable = (node: ESTree.Node | undefined): boolean => {
   return pipe(
     Option.fromNullishOr(node),
-    Option.map(unwrapSyntax),
     Option.filter(isNodeOfType('ObjectExpression')),
     Option.exists(({ properties }) => {
       return Array.every(properties, isNodeOfType('Property'));
@@ -208,18 +92,29 @@ type Judges = {
  * Whether a `catch` (or `catchEager`) recovers with its handler.
  */
 const judgeCatch: Judge = (references, [handler]) => {
-  return recovers(references, handler);
+  return isRecovering(references, handler);
 };
 
 /**
- * Whether a `match` (or `matchEffect`, `matchEager`) has a blind `onFailure`.
+ * Whether a `match` (or `matchEager`) has a blind `onFailure`, which gives a value and cannot fail.
  */
 const judgeMatch: Judge = (references, [options]) => {
-  return isBlind(references, valueNamed(options, 'onFailure'));
+  return Option.exists(Option.fromNullishOr(valueNamed(options, 'onFailure')), (handler) => {
+    return isBlind(references, handler);
+  });
 };
 
 /**
- * The handlers judged by their arguments, by the path of the function: a `catch` with a recovering inline handler, a
+ * Whether a `matchEffect` has a blind `onFailure` that does not fail again.
+ */
+const judgeMatchEffect: Judge = (references, [options]) => {
+  return Option.exists(Option.fromNullishOr(valueNamed(options, 'onFailure')), (handler) => {
+    return recoversBlind(references, handler);
+  });
+};
+
+/**
+ * The handlers judged by their arguments, by the path of the function: a `catch` with a recovering handler, a
  * `match` with a blind `onFailure`, a `catchTag` or `catchTags` that recovers `'PlatformError'` (or whose recovering
  * `orElse`, the last argument, is handed it), and a `catchReason` or `catchReasons` of `'PlatformError'` that recovers
  * its `Unknown` reason or has a recovering `orElse`, which is handed the reasons it does not name, permission failures
@@ -233,47 +128,52 @@ const JUDGES = {
       return false;
     }
 
-    if (recovers(references, orElse)) {
+    if (isRecovering(references, orElse)) {
       return true;
     }
 
-    return isString(reason, UNKNOWN_REASON) && recovers(references, handler);
+    return isString(reason, UNKNOWN_REASON) && isRecovering(references, handler);
   },
   'Effect.catchReasons': (references, [tag, handlers, orElse]) => {
     if (!isString(tag, PLATFORM_ERROR_TAG)) {
       return false;
     }
 
-    return recovers(references, valueNamed(handlers, UNKNOWN_REASON)) || recovers(references, orElse);
+    return isRecovering(references, valueNamed(handlers, UNKNOWN_REASON)) || isRecovering(references, orElse);
   },
   'Effect.catchTag': (references, [tag, handler, orElse]) => {
     if (isString(tag, PLATFORM_ERROR_TAG)) {
-      return recovers(references, handler);
+      return isRecovering(references, handler);
     }
 
-    return Option.isSome(stringOf(tag)) && recovers(references, orElse);
+    return Option.isSome(stringOf(tag)) && isRecovering(references, orElse);
   },
   'Effect.catchTags': (references, [handlers, orElse]) => {
     const platformError = valueNamed(handlers, PLATFORM_ERROR_TAG);
 
     if (Predicate.isNotUndefined(platformError)) {
-      return recovers(references, platformError);
+      return isRecovering(references, platformError);
     }
 
-    return isPlainTable(handlers) && recovers(references, orElse);
+    return isPlainTable(handlers) && isRecovering(references, orElse);
   },
   'Effect.match': judgeMatch,
   'Effect.matchEager': judgeMatch,
-  'Effect.matchEffect': judgeMatch,
+  'Effect.matchEffect': judgeMatchEffect,
 } as const satisfies Judges;
 
 /**
- * Whether a handler named `callee`, with the arguments after the effect, recovers every `PlatformError`.
+ * Whether a handler named `callee`, with the arguments after the effect, recovers every `PlatformError`. An argument
+ * that names a `const` or a function of the file is judged as what it names.
  */
 const recoversWhole = (references: References, callee: ESTree.Node, args: readonly ESTree.Node[]): boolean => {
   if (isReferenceTo(references, callee, ALWAYS_SWALLOWING)) {
     return true;
   }
+
+  const written = Array.map(args, (argument) => {
+    return writtenValue(references.sourceCode, argument);
+  });
 
   return pipe(
     Record.toEntries(JUDGES),
@@ -281,16 +181,16 @@ const recoversWhole = (references: References, callee: ESTree.Node, args: readon
       return isReferenceTo(references, callee, [name]);
     }),
     Option.exists(([, judge]) => {
-      return judge(references, args);
+      return judge(references, written);
     }),
   );
 };
 
 /**
- * Whether a step of a `pipe` swallows: a bare handler (`Effect.option`), or a call of one.
+ * Whether a step of a `pipe` swallows: a bare handler (`Effect.option`), or a call of one, also held by a `const`.
  */
 const swallowingStep = (references: References, node: ESTree.Node): boolean => {
-  const step = unwrapSyntax(node);
+  const step = writtenValue(references.sourceCode, node);
 
   if (step.type !== 'CallExpression') {
     return recoversWhole(references, step, []);

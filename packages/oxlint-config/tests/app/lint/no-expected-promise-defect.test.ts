@@ -40,6 +40,6 @@ ruleTester.run('house/no-expected-promise-defect', noExpectedPromiseDefect, {
     "import { Effect } from 'effect'; const answer = Effect.exit(Effect.fail('missing'));",
     "import { Effect } from 'effect'; const response = Effect.promise(() => { return handler(request); }).pipe(Effect.map(read));",
     "import { Effect } from 'effect'; const response = Effect.promise(() => { return handler(request); });",
-    'const answer = Effect.exit(Effect.promise(read));',
+    "import { Effect } from 'other'; const answer = Effect.exit(Effect.promise(read));",
   ],
 });

@@ -15,6 +15,7 @@ import { checkedDrift, printedReports, printProjectOnly, settingsDrift } from '#
 import { DEFAULT_RUNTIME, type HookBin, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
 import { placedPermissions, projectOnlyNotes, protectionRules } from '#src/features/settings/model/permission-settings.ts';
 import { SettingsConfigBroken, SettingsDrifted, SettingsScopeConflict } from '#src/features/settings/model/settings-failures.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * Which settings file to sync: the `.claude/settings.json` of a project, in the folder `--root` names or else at the
@@ -42,7 +43,7 @@ export const settingsScope = (plugin: Option.Option<string>, root: Option.Option
   if (Option.isSome(plugin) && Option.isSome(root)) {
     return Effect.fail(
       SettingsScopeConflict.make({
-        message: `Give either \`--root\` or \`--plugin\`, not both: \`--root ${root.value}\` names a project's folder and its .claude/settings.json, \`--plugin ${plugin.value}\` a plugin's folder and its hooks/hooks.json.`,
+        message: `Give either \`--root\` or \`--plugin\`, not both: \`--root ${shownName(root.value)}\` names a project's folder and its .claude/settings.json, \`--plugin ${shownName(plugin.value)}\` a plugin's folder and its hooks/hooks.json.`,
       }),
     );
   }
@@ -310,7 +311,7 @@ const listed = (lines: readonly string[]) => {
  * The rules a sync dropped from a settings file because its configuration does not write them, and how to keep one.
  */
 const droppedMessage = (place: Pick<SettingsPlace, 'configFile' | 'file'>, dropped: readonly string[]) => {
-  return `Dropped the permission rules ${place.configFile} does not write from ${place.file}:\n${listed(dropped)}\nTo keep one, add it to \`permissions\` of ${place.configFile}, or to .claude/settings.local.json for yourself, and sync again.`;
+  return `Dropped the permission rules ${shownName(place.configFile)} does not write from ${shownName(place.file)}:\n${listed(dropped)}\nTo keep one, add it to \`permissions\` of ${shownName(place.configFile)}, or to .claude/settings.local.json for yourself, and sync again.`;
 };
 
 /**
@@ -336,14 +337,14 @@ export const syncSettings = Effect.fn('syncSettings')(function* (scope: Settings
   const { current, foreign, kit, place, projectOnly, read, synced } = yield* settingsOf(scope, flag);
 
   if (!kit.installed) {
-    yield* Console.log(`${place.root} has no ${kit.bin.path} yet, which the hook entries run: run \`${kit.manager.install}\` there before the hooks run.`);
+    yield* Console.log(`${shownName(place.root)} has no ${kit.bin.path} yet, which the hook entries run: run \`${kit.manager.install}\` there before the hooks run.`);
   }
 
   if (Array.isReadonlyArrayEmpty(settingsDrift(current, synced))) {
-    yield* Console.log(`${place.file} already has the settings ${place.configFile} needs.`);
+    yield* Console.log(`${shownName(place.file)} already has the settings ${shownName(place.configFile)} needs.`);
   } else {
     yield* writeSettings(place.file, synced, read);
-    yield* Console.log(`Wrote the settings ${place.configFile} needs into ${place.file}.`);
+    yield* Console.log(`Wrote the settings ${shownName(place.configFile)} needs into ${shownName(place.file)}.`);
   }
 
   yield* printLeftOut(place, foreign, projectOnly);
@@ -357,7 +358,7 @@ export const syncSettings = Effect.fn('syncSettings')(function* (scope: Settings
 export const driftMessage = (place: Pick<SettingsPlace, 'configFile' | 'file'>, drift: readonly string[]) => {
   const lines = listed(drift);
 
-  return `${place.file} does not match the harness configuration ${place.configFile}:\n${lines}\nFix: run \`harness-kit settings sync\` with the same options, then commit the file.`;
+  return `${shownName(place.file)} does not match the harness configuration ${shownName(place.configFile)}:\n${lines}\nFix: run \`harness-kit settings sync\` with the same options, then commit the file.`;
 };
 
 /**
@@ -376,5 +377,5 @@ export const checkSettings = Effect.fn('checkSettings')(function* (scope: Settin
     });
   }
 
-  return yield* Console.log(`${place.file} matches the harness configuration ${place.configFile}.`);
+  return yield* Console.log(`${shownName(place.file)} matches the harness configuration ${shownName(place.configFile)}.`);
 });

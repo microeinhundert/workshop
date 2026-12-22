@@ -5,6 +5,7 @@ import { ProjectCatalogInvalid, ProjectSourceFailed } from '#src/features/projec
 import { RESOLVE_PROJECT_OPERATION } from '#src/features/project/model/project-operations.ts';
 import type { Stacks } from '#src/features/project/model/stacks.ts';
 import { callExternal } from '#src/shared/api/external-call.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 
 /**
@@ -17,8 +18,8 @@ const parseJson = Schema.decodeEffect(Schema.fromJsonString(Schema.Json));
  */
 const fileFailed = (file: string, problem: string) => {
   return ProjectSourceFailed.make({
-    fix: `Make ${file} a JSON project catalog, an object of groups, kinds and projects, or name another file in the configuration's projects.source.file.`,
-    message: `The project catalog ${file} ${problem}.`,
+    fix: `Make ${shownName(file)} a JSON project catalog, an object of groups, kinds and projects, or name another file in the configuration's projects.source.file.`,
+    message: `The project catalog ${shownName(file)} ${problem}.`,
     source: file,
   });
 };
@@ -71,7 +72,7 @@ export const commandProject = Effect.fn('commandProject')(function* (external: E
     Effect.mapError((error) => {
       return ProjectSourceFailed.make({
         fix: `Make ${external.executable} answer resolve_project as the executable protocol describes (\`harness-kit protocol schema\`), or fix what it reports.`,
-        message: `The project source command could not resolve ${name}: ${error.message}`,
+        message: `The project source command could not resolve ${shownName(name)}: ${error.message}`,
         source: external.executable,
       });
     }),

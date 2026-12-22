@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { writeFiles } from '@microeinhundert/test-kit';
-import { Array, ConfigProvider, Effect, FileSystem, Path } from 'effect';
+import { Array, ConfigProvider, Effect, FileSystem, Path, Predicate } from 'effect';
 
 import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
 import { assemble, assembleDeployment, documentedProjects } from '#src/app/cli/assemble.ts';
@@ -155,6 +155,7 @@ layer(NodeServices.layer)('The docs assembler', (it) => {
 
       assert.instanceOf(failure, ProjectMetadataMissing);
       assert.include(failure.message, 'project.json');
+      assert.isTrue(Predicate.isTagged(failure.cause, 'NotFound'));
     });
   });
 });

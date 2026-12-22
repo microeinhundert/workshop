@@ -9,6 +9,7 @@ import { requireSeconds } from '#src/features/gate/model/gate-request.ts';
 import { pidOf, runIdOfRecord } from '#src/features/gate/model/gate-run-id.ts';
 import { exitWith } from '#src/shared/lib/command-exit.ts';
 import type { CommandExited } from '#src/shared/model/command-failures.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * The exit code of `gate await` when its limit passed while the run goes on, as `sysexits.h` names a temporary failure:
@@ -60,7 +61,7 @@ const answerRecord = (run: AwaitedRun, record: string) => {
     onSome: outcomeExitCode,
   });
 
-  return answer(line, exitCode, `The gate run ended: ${line}. Its output is in ${run.files.log}.`);
+  return answer(line, exitCode, `The gate run ended: ${line}. Its output is in ${shownName(run.files.log)}.`);
 };
 
 /**
@@ -137,7 +138,7 @@ const watch = Effect.fnUntraced(function* (run: AwaitedRun): Effect.fn.Return<vo
  * The failure for a target that names no run that was started.
  */
 const noRun = (target: string) => {
-  return exitWith(NO_RUN, `harness-kit gate: no run started as ${target}. Pass the record path or run id a \`gate run\` printed.`);
+  return exitWith(NO_RUN, `harness-kit gate: no run started as ${shownName(target)}. Pass the record path or run id a \`gate run\` printed.`);
 };
 
 /**

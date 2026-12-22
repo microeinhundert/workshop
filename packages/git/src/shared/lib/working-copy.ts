@@ -1,5 +1,5 @@
-import { PROCESS_GRACE, type ProcessRun, type ProcessUnfinished, runBoundedProcess, unfinishedReport } from '@microeinhundert/effect-kit';
-import { Array, type Duration, Effect, Function, Option, pipe, Stream, String, Struct } from 'effect';
+import { DigitsNumberSchema, PROCESS_GRACE, type ProcessRun, type ProcessUnfinished, runBoundedProcess, unfinishedReport } from '@microeinhundert/effect-kit';
+import { Array, type Duration, Effect, Function, Option, pipe, Schema, Stream, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
@@ -210,6 +210,41 @@ export const gitRead = Effect.fn('gitRead')(function* (root: string, args: reado
   }
 
   return Option.some(String.trimEnd(ran.stdout));
+});
+
+/**
+ * Reads the count `git rev-list --count` prints.
+ */
+const decodeCount = Schema.decodeOption(DigitsNumberSchema);
+
+/**
+ * How many commits a range of revisions has (`['main..topic']`, `['topic', '--not', '--remotes']`). A git that exits 0
+ * and prints anything but a count, as a wrapper of that name might, fails with `GitFailed` as one that refuses does:
+ * read as 0, it would say that nothing is there.
+ */
+export const commitCount = Effect.fn('commitCount')(function* (root: string, range: readonly string[], deadline: Duration.Duration) {
+  const args = ['rev-list', '--count', ...range];
+  const printed = yield* gitText(root, args, deadline);
+  const count = decodeCount(printed);
+
+  if (Option.isSome(count)) {
+    return count.value;
+  }
+
+  const why = `exit 0, but it printed no count: "${printed}"`;
+
+  return yield* failed(
+    {
+      args,
+      folder: root,
+    },
+    GitRefused.make({
+      exitCode: 0,
+      message: why,
+      stderr: '',
+    }),
+    why,
+  );
 });
 
 /**

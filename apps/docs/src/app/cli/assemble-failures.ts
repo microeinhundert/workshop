@@ -1,8 +1,11 @@
+import { ServerOnlyCause } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * A project's docs app has built pages but no metadata beside them: its build did not finish, or is an older one.
+ * A project's docs app has built pages but no metadata beside them: its build did not finish, or is an older one. It is
+ * made for the reason `NotFound` alone, which the message says by naming the file that is missing, so the `cause` holds
+ * nothing more for the person who reads the message; any other reason fails as the `PlatformError` it is.
  */
 export class ProjectMetadataMissing extends Schema.TaggedError<
   ProjectMetadataMissing,
@@ -10,6 +13,7 @@ export class ProjectMetadataMissing extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('ProjectMetadataMissing', {
+  cause: ServerOnlyCause,
   message: Schema.String,
 }) {
   /**

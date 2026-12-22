@@ -4,6 +4,7 @@ import { Array, Duration, Function, Option, Schema } from 'effect';
 
 import { endLine } from '#src/features/codegraph/model/codegraph-build.ts';
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
+import { commandSpan, shellWord, shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * The options of the codegraph Policy, as a configuration writes them. Each option's meaning and default are on the
@@ -120,8 +121,8 @@ const howToAsk = (root: string, exec: Option.Option<string>) => {
   return Array.join(
     [
       'For structural questions (how something works, what calls a function, what a change would break), ask CodeGraph before grepping or reading files:',
-      `the codegraph_explore MCP tool, or, where that tool is not loaded, \`${codegraph} explore "<question>"\` run in ${root}.`,
-      `Its MCP server answers for the checkout it was started in, which for an agent in a git worktree is another one: pass \`projectPath: "${root}"\` to codegraph_explore so it reads this checkout's index.`,
+      `the codegraph_explore MCP tool, or, where that tool is not loaded, \`${codegraph} explore "<question>"\` run in ${shownName(root)}.`,
+      `Its MCP server answers for the checkout it was started in, which for an agent in a git worktree is another one: pass \`projectPath: "${shownName(root)}"\` to codegraph_explore so it reads this checkout's index.`,
       `Without the MCP server no file watcher keeps the index current: after editing files, run \`${codegraph} sync\` there before the next CLI query.`,
     ],
     ' ',
@@ -132,7 +133,7 @@ const howToAsk = (root: string, exec: Option.Option<string>) => {
  * The session context once the index of the repository at `root` is synced; `exec` runs the project's programs.
  */
 export const syncedContext = (root: string, exec: string) => {
-  return `CodeGraph indexes ${root} and its index was synced at session start. ${howToAsk(root, Option.some(exec))}`;
+  return `CodeGraph indexes ${shownName(root)} and its index was synced at session start. ${howToAsk(root, Option.some(exec))}`;
 };
 
 /**
@@ -156,7 +157,7 @@ interface UnsyncedWording {
 export const unsyncedContext = (root: string, reason: string, { ask, exec }: UnsyncedWording) => {
   const codegraph = codegraphCommand(exec);
   const runner = Option.isNone(exec) ? " with the project's program runner (`npx`, `pnpm exec` or `bunx`)" : '';
-  const steps = [`CodeGraph could not sync its index of ${root} at session start (${reason}).`, `Run \`${codegraph} sync\` in ${root}, or \`${codegraph} init --yes\` when it has no index${runner}, before relying on it.`];
+  const steps = [`CodeGraph could not sync its index of ${shownName(root)} at session start (${reason}).`, `Run \`${codegraph} sync\` in ${shownName(root)}, or \`${codegraph} init --yes\` when it has no index${runner}, before relying on it.`];
 
   return Array.join(ask ? [...steps, howToAsk(root, exec)] : steps, ' ');
 };
@@ -171,12 +172,22 @@ export const heldBy = (pid: number) => {
 
 /**
  * How the notes say that the lock of a process that is gone remains although the kit removed it once: the holder is
- * known to be gone, so `codegraph unlock` is the way to clear it, and the sync follows.
+ * known to be gone, so `codegraph unlock` is the way to clear it, and the sync follows. Both take the folder they run
+ * in where they name none, for a checkout whose path cannot be printed.
  */
 const staleLockAdvice = (root: string, exec: Option.Option<string>) => {
   const codegraph = codegraphCommand(exec);
 
-  return `The lock of a process that is gone remains: run \`${codegraph} unlock ${root}\`, then \`${codegraph} sync ${root}\`.`;
+  const steps = Option.match(shellWord(root), {
+    onNone: () => {
+      return `in that checkout, run ${commandSpan(`${codegraph} unlock`)}, then ${commandSpan(`${codegraph} sync`)}`;
+    },
+    onSome: (word) => {
+      return `run ${commandSpan(`${codegraph} unlock ${word}`)}, then ${commandSpan(`${codegraph} sync ${word}`)}`;
+    },
+  });
+
+  return `The lock of a process that is gone remains: ${steps}.`;
 };
 
 /**
@@ -184,7 +195,7 @@ const staleLockAdvice = (root: string, exec: Option.Option<string>) => {
  * remains after the one `codegraph unlock` of the kit, for the given reason, worded as `wording` says.
  */
 export const staleLockContext = (root: string, reason: string, { ask, exec }: UnsyncedWording) => {
-  const steps = [`CodeGraph could not sync its index of ${root} at session start (${reason}).`, staleLockAdvice(root, exec), 'Do this before relying on it.'];
+  const steps = [`CodeGraph could not sync its index of ${shownName(root)} at session start (${reason}).`, staleLockAdvice(root, exec), 'Do this before relying on it.'];
 
   return Array.join(ask ? [...steps, howToAsk(root, exec)] : steps, ' ');
 };
@@ -194,7 +205,7 @@ export const staleLockContext = (root: string, reason: string, { ask, exec }: Un
  * turned away by a lock whose process is gone and that remains after the one `codegraph unlock` of the kit.
  */
 export const staleLockIndexContext = (root: string, reason: string, exec: string) => {
-  return `CodeGraph could not sync its index of ${root} (${reason}). codegraph_explore answers from the index as its last sync left it. ${staleLockAdvice(root, Option.some(exec))}`;
+  return `CodeGraph could not sync its index of ${shownName(root)} (${reason}). codegraph_explore answers from the index as its last sync left it. ${staleLockAdvice(root, Option.some(exec))}`;
 };
 
 /**
@@ -203,7 +214,7 @@ export const staleLockIndexContext = (root: string, reason: string, exec: string
  * the next call syncs again.
  */
 export const lockedIndexContext = (root: string, pid: number) => {
-  return `CodeGraph did not sync its index of ${root}: it is ${heldBy(pid)}. codegraph_explore answers from the index as its last sync left it; the lock is not for you to remove, and the next call syncs again.`;
+  return `CodeGraph did not sync its index of ${shownName(root)}: it is ${heldBy(pid)}. codegraph_explore answers from the index as its last sync left it; the lock is not for you to remove, and the next call syncs again.`;
 };
 
 /**
@@ -213,7 +224,7 @@ export const lockedIndexContext = (root: string, pid: number) => {
  * its holder lives), and the sync runs again at the next session start.
  */
 export const lockedContext = (root: string, pid: number, { ask, exec }: UnsyncedWording) => {
-  const steps = [`CodeGraph did not sync its index of ${root} at session start: it is ${heldBy(pid)}.`, 'The sync runs again at the next session start.'];
+  const steps = [`CodeGraph did not sync its index of ${shownName(root)} at session start: it is ${heldBy(pid)}.`, 'The sync runs again at the next session start.'];
 
   return Array.join(ask ? [...steps, howToAsk(root, exec)] : steps, ' ');
 };
@@ -244,10 +255,10 @@ export const buildingContext = (root: string, log: string, { ask, exec, started 
   const codegraph = codegraphCommand(Option.some(exec));
 
   const opening = started
-    ? `CodeGraph has no index of ${root} yet, so harness-kit started \`${codegraph} init --yes\` there in the background, without waiting for it`
-    : `CodeGraph is still building its index of ${root} in the background, started by an earlier hook call`;
+    ? `CodeGraph has no index of ${shownName(root)} yet, so harness-kit started \`${codegraph} init --yes\` there in the background, without waiting for it`
+    : `CodeGraph is still building its index of ${shownName(root)} in the background, started by an earlier hook call`;
 
-  const steps = [`${opening}; its output goes to ${log}.`, `Until the log's last line reads "${endLine('0')}", CodeGraph cannot answer here: search the code without it.`];
+  const steps = [`${opening}; its output goes to ${shownName(log)}.`, `Until the log's last line reads "${endLine('0')}", CodeGraph cannot answer here: search the code without it.`];
 
   return Array.join(ask ? [...steps, howToAsk(root, Option.some(exec))] : steps, ' ');
 };
@@ -269,7 +280,7 @@ export interface ExploreRefusal {
  * The step that ends with a call of `codegraph_explore` that reads the index of the checkout at `root`.
  */
 const askAgain = (root: string) => {
-  return `call codegraph_explore again with \`projectPath: "${root}"\``;
+  return `call codegraph_explore again with \`projectPath: "${shownName(root)}"\``;
 };
 
 /**
@@ -278,8 +289,8 @@ const askAgain = (root: string) => {
  */
 export const otherCheckoutRefusal = (served: string, root: string): ExploreRefusal => {
   return {
-    fix: `Call codegraph_explore again with \`projectPath: "${root}"\`.`,
-    reason: `codegraph_explore answers from the index of ${served}, the checkout its MCP server was started in, not of ${root}, the checkout this agent works in.`,
+    fix: `Call codegraph_explore again with \`projectPath: "${shownName(root)}"\`.`,
+    reason: `codegraph_explore answers from the index of ${shownName(served)}, the checkout its MCP server was started in, not of ${shownName(root)}, the checkout this agent works in.`,
   };
 };
 
@@ -304,7 +315,7 @@ export interface PendingBuild {
  */
 export const unindexedRefusal = (root: string, pending: PendingBuild, exec: string): ExploreRefusal => {
   return {
-    fix: pending.failed ? `Build the index by hand with \`${exec} codegraph init --yes\` in ${root}, then ${askAgain(root)}.` : `Search the code without CodeGraph until the build ends, then ${askAgain(root)}.`,
+    fix: pending.failed ? `Build the index by hand with \`${exec} codegraph init --yes\` in ${shownName(root)}, then ${askAgain(root)}.` : `Search the code without CodeGraph until the build ends, then ${askAgain(root)}.`,
     reason: pending.context,
   };
 };
@@ -315,8 +326,8 @@ export const unindexedRefusal = (root: string, pending: PendingBuild, exec: stri
  */
 export const uncheckedRefusal = (root: string, reason: string): ExploreRefusal => {
   return {
-    fix: `Run \`codegraph init --yes\` in ${root} with the project's program runner (\`npx\`, \`pnpm exec\` or \`bunx\`), then ${askAgain(root)}.`,
-    reason: `CodeGraph could not check its index of ${root} (${reason}) and cannot tell that it has one, so codegraph_explore would answer from another checkout's index.`,
+    fix: `Run \`codegraph init --yes\` in ${shownName(root)} with the project's program runner (\`npx\`, \`pnpm exec\` or \`bunx\`), then ${askAgain(root)}.`,
+    reason: `CodeGraph could not check its index of ${shownName(root)} (${reason}) and cannot tell that it has one, so codegraph_explore would answer from another checkout's index.`,
   };
 };
 
@@ -326,8 +337,8 @@ export const uncheckedRefusal = (root: string, reason: string): ExploreRefusal =
  */
 export const uninstalledRefusal = (root: string, bin: string, manager: { readonly exec: string; readonly install: string }): ExploreRefusal => {
   return {
-    fix: `Run \`${manager.install}\` in ${root}, then \`${manager.exec} codegraph init --yes\` there.`,
-    reason: `${root} has no ${bin} to build its own CodeGraph index with, so codegraph_explore would answer from another checkout's index.`,
+    fix: `Run \`${manager.install}\` in ${shownName(root)}, then \`${manager.exec} codegraph init --yes\` there.`,
+    reason: `${shownName(root)} has no ${bin} to build its own CodeGraph index with, so codegraph_explore would answer from another checkout's index.`,
   };
 };
 
@@ -336,7 +347,7 @@ export const uninstalledRefusal = (root: string, bin: string, manager: { readonl
  * synced, for the given reason; `exec` runs the project's programs, where the check got as far as naming it.
  */
 export const staleIndexContext = (root: string, reason: string, exec: Option.Option<string>) => {
-  return `CodeGraph could not sync its index of ${root} (${reason}). codegraph_explore answers from the index as its last sync left it: run \`${codegraphCommand(exec)} sync\` in ${root} to bring it up to date.`;
+  return `CodeGraph could not sync its index of ${shownName(root)} (${reason}). codegraph_explore answers from the index as its last sync left it: run \`${codegraphCommand(exec)} sync\` in ${shownName(root)} to bring it up to date.`;
 };
 
 /**
@@ -344,5 +355,5 @@ export const staleIndexContext = (root: string, reason: string, exec: Option.Opt
  * own `node_modules`: the sync is skipped. `install` and `exec` are the project's install command and program runner.
  */
 export const skippedContext = (root: string, bin: string, manager: { readonly exec: string; readonly install: string }) => {
-  return `CodeGraph sync skipped: ${root} has no ${bin}. Run \`${manager.install}\` in ${root}, then \`${manager.exec} codegraph sync\`.`;
+  return `CodeGraph sync skipped: ${shownName(root)} has no ${bin}. Run \`${manager.install}\` in ${shownName(root)}, then \`${manager.exec} codegraph sync\`.`;
 };

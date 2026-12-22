@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, DateTime, Function, Number, Option, pipe, Schema, String } from 'effect';
+import { Array, DateTime, Function, Option, pipe, Schema, SchemaTransformation, String } from 'effect';
 
 /**
  * The attributes of an Atlassian Document Format node that the Markdown reads; Jira sends more, which decoding ignores.
@@ -232,10 +232,15 @@ const table: Renderer = (node, render) => {
 };
 
 /**
- * A date node, whose timestamp is milliseconds since the epoch, as `YYYY-MM-DD`.
+ * Reads the timestamp of a date node: a whole number of milliseconds since the epoch, below 0 for a date before it.
+ */
+const decodeTimestamp = Schema.decodeOption(Schema.String.check(Schema.isPattern(/^-?\d+$/u)).pipe(Schema.decodeTo(Schema.Int, SchemaTransformation.numberFromString)));
+
+/**
+ * A date node, whose timestamp is milliseconds since the epoch, as `YYYY-MM-DD`; nothing for one that names no time.
  */
 const date: Renderer = (node) => {
-  return pipe(Number.parse(node.attrs?.timestamp ?? ''), Option.flatMap(DateTime.make), Option.map(DateTime.formatIsoDateUtc), Option.getOrElse(Function.constant('')));
+  return pipe(decodeTimestamp(node.attrs?.timestamp ?? ''), Option.flatMap(DateTime.make), Option.map(DateTime.formatIsoDateUtc), Option.getOrElse(Function.constant('')));
 };
 
 /**

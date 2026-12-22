@@ -4,6 +4,7 @@ import type { AddLinkSchema } from '#src/features/tracker/model/tracker-board-op
 import { trackerCallFailed } from '#src/features/tracker/model/tracker-command-failures.ts';
 import type { TRANSITION_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * `tracker link FROM TO TYPE`: links two issues, the issue `from` standing in the relation `type` to the issue `to`,
@@ -50,5 +51,5 @@ export const transitionIssue = Effect.fn('transitionIssue')(function* (move: (ty
     return trackerCallFailed(failure, 'Nothing was moved: check the key, and the status as the tracker names it.');
   });
 
-  yield* Console.log(`moved: ${move.key} to "${moved.status.name}" (${moved.status.category})`);
+  yield* Console.log(`moved: ${move.key} to "${shownName(moved.status.name)}" (${moved.status.category})`);
 });

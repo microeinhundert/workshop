@@ -4,7 +4,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('house/service-binding-name', serviceBindingName, {
   invalid: [
     {
-      code: 'const run = Pool.use((item) => { return item.read(); });',
+      code: "import { Pool } from './pool.ts'; const run = Pool.use((item) => { return item.read(); });",
       errors: [
         {
           data: {

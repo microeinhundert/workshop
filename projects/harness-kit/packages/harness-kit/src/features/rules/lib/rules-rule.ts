@@ -10,6 +10,7 @@ import { type RefilledTarget, refillTarget, type RuleFile, ruleFilesIn, skipReas
 import { type AppliedSource, appliedSources, type RepositoryTraits, type RulesOptions, type RulesSettings, rulesSettings } from '#src/features/rules/model/rules-options.ts';
 import { checkWithin, sessionCheckoutRoot, sessionStartDecision } from '#src/features/session/lib/session-start-check.ts';
 import { DryRun, reportedDrift } from '#src/shared/lib/dry-run.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * What the sync knows of the repository: its traits, and the problem that left them unknown, if any.
@@ -25,7 +26,7 @@ interface KnownTraits {
 const unresolvedTraits = (root: string) => {
   return (failure: ProjectUnresolved) => {
     return Effect.succeed<KnownTraits>({
-      problems: [`The stack and group rules were not written, since the project of ${root} cannot be resolved: ${failure.message} ${failure.fix}`],
+      problems: [`The stack and group rules were not written, since the project of ${shownName(root)} cannot be resolved: ${failure.message} ${failure.fix}`],
       traits: {
         group: Option.none(),
         stack: Option.none(),
@@ -180,7 +181,7 @@ const namedLine = (names: readonly string[], line: (joined: string) => string): 
     return [];
   }
 
-  return [line(Array.join(names, ', '))];
+  return [line(Array.join(Array.map(names, shownName), ', '))];
 };
 
 /**
@@ -256,7 +257,7 @@ const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookInput, se
  * The context when the sync could not finish, with the reason.
  */
 const unsyncedRules = (root: string, reason: string): string => {
-  return `The rules of ${root} were not synced: ${reason}.`;
+  return `The rules of ${shownName(root)} were not synced: ${reason}.`;
 };
 
 /**

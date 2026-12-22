@@ -1,7 +1,7 @@
 import { Array, Effect, Function, Option, pipe, Record, Ref } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
-import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
+import { gitReadFailed } from '#src/features/git/model/git-failures.ts';
 import type { GitLocation } from '#src/shared/model/git-commands.ts';
 
 /**
@@ -85,8 +85,10 @@ export const onBranch = (branch: string, root = '/work/repository') => {
 export const silentGit = GitReads.of({
   read: (location: GitLocation, args: readonly string[]) => {
     return Effect.fail(
-      GitReadFailed.make({
-        message: `git ${Array.join(args, ' ')} in ${location.folder} gave no answer: timed out`,
+      gitReadFailed({
+        args,
+        folder: location.folder,
+        problem: 'timed out',
       }),
     );
   },

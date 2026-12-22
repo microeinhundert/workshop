@@ -72,7 +72,11 @@ const readSource = Effect.fnUntraced(function* (root: string, file: string) {
 
 /**
  * Records the SHA-256 of each file in path order, reading at most eight files at once. A build that uses only
- * part of a file supplies the bytes it uses through the reader. A missing input fails the build.
+ * part of a file supplies the bytes it uses through the reader.
+ *
+ * A missing source fails the build, and so does a file that was listed and is gone when it is read. A folder below a
+ * source that is gone since its parent was listed counts as empty ({@link filesBelow}): its files are recorded as
+ * gone, as they would be by a build that started a moment later.
  */
 export const hashSources = Effect.fn('hashSources')(function* (sources: readonly HashSource[], read: typeof readSource = readSource) {
   const digest = yield* Digest.Digest;

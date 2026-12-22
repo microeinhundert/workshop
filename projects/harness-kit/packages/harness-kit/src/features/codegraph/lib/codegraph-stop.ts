@@ -1,3 +1,4 @@
+import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
 import { Array, Clock, Duration, Effect, Function, Option, Result, Schema } from 'effect';
 
 import { hasIndex } from '#src/features/codegraph/api/codegraph-build.ts';
@@ -12,7 +13,6 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 import { checkWithin, sessionCheckoutRoot } from '#src/features/session/lib/session-start-check.ts';
 import { sessionTouches } from '#src/features/session/lib/touches.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
-import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
 
 /**
  * The folder of the session state that holds each codegraph entry's record of its last sync at a stop.

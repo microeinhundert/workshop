@@ -134,4 +134,30 @@ layer(NodeServices.layer)('writeChangedPages', (it) => {
       assert.isTrue(bThere);
     });
   });
+
+  it.effect('removes a symbolic link of a generated folder that is no page, whatever it names, and leaves what it names', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const content = yield* fileSystem.makeTempDirectoryScoped();
+      const reference = path.join(content, 'reference');
+      const guides = path.join(content, '(guides)');
+      const guide = path.join(guides, 'x.mdx');
+
+      yield* fileSystem.makeDirectory(guides);
+      yield* fileSystem.makeDirectory(reference);
+      yield* fileSystem.writeFileString(guide, 'guide');
+      yield* fileSystem.symlink(guide, path.join(reference, 'linked.mdx'));
+      yield* fileSystem.symlink(guides, path.join(reference, 'linked-folder'));
+      yield* fileSystem.symlink(path.join(content, 'gone.mdx'), path.join(reference, 'dangling.mdx'));
+
+      yield* writeChangedPages(content, GENERATED, [{ file: 'reference/b.mdx', text: 'b' }]);
+
+      const left = yield* fileSystem.readDirectory(reference);
+      const text = yield* fileSystem.readFileString(guide);
+
+      assert.deepStrictEqual(left, ['b.mdx']);
+      assert.strictEqual(text, 'guide');
+    });
+  });
 });

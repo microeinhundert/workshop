@@ -122,7 +122,9 @@ describe('the logger', () => {
 
   it.effect('sends a full batch of logs before the layer closes', () => {
     return Effect.gen(function* () {
-      const lines = Effect.replicateEffect(Effect.logInfo('stock_reserved'), 101);
+      const lines = Effect.replicateEffect(Effect.logInfo('stock_reserved'), 101, {
+        concurrency: 1,
+      });
 
       const { sent } = yield* runWithSentry(lines, {
         enableLogs: true,

@@ -1,0 +1,116 @@
+import { Array, Option, pipe } from 'effect';
+import type { ESTree } from 'vite-plus/lint/plugins';
+
+import { constantValue, isBlind, isConstantFunction } from './blind-functions.ts';
+import { calledDefinition, writtenValue } from './called-definition.ts';
+import { holdsNode } from './child-nodes.ts';
+import { givesFailure, isConstruction, isReadForField } from './failure-constructions.ts';
+import { endsUnseen } from './final-effects.ts';
+import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
+import { isReferenceTo, type References } from './references.ts';
+import { returnedExpressions } from './result-functions.ts';
+import { readsNoParameter } from './unread-parameters.ts';
+
+/**
+ * The constructors of an effect that fails, which a handler returns to fail again.
+ */
+const FAILING_CONSTRUCTORS = ['Effect.die', 'Effect.fail', 'Effect.failCause', 'Effect.failCauseSync', 'Effect.failSync'];
+
+/**
+ * How many helpers of the file a returned call is followed through, which ends one that calls itself.
+ */
+const HELPER_LIMIT = 4;
+
+/**
+ * What the function of the file that a call calls returns; nothing for any other node.
+ */
+const returnedByCallee = ({ sourceCode }: References, node: ESTree.Node): readonly ESTree.Node[] => {
+  return pipe(
+    Option.liftPredicate(node, isNodeOfType('CallExpression')),
+    Option.flatMap((call) => {
+      return calledDefinition(sourceCode, call);
+    }),
+    Option.toArray,
+    Array.flatMap((definition) => {
+      return returnedExpressions(sourceCode, definition);
+    }),
+  );
+};
+
+/**
+ * Whether a returned expression holds what fails: a failing constructor (`Effect.fail`, `Effect.failSync`,
+ * `Effect.failCause`, `Effect.die`, …), a failure built there, or a call of a function of the file that returns either.
+ */
+const holdsFailing = (references: References, returned: ESTree.Node, helpers = 0): boolean => {
+  const { sourceCode } = references;
+
+  return holdsNode(writtenValue(sourceCode, returned), sourceCode.visitorKeys, (node) => {
+    if (isReferenceTo(references, node, FAILING_CONSTRUCTORS)) {
+      return true;
+    }
+
+    if (isConstruction(node) && !isReadForField(node) && givesFailure(references, node)) {
+      return true;
+    }
+
+    if (helpers >= HELPER_LIMIT) {
+      return false;
+    }
+
+    return Array.some(returnedByCallee(references, node), (value) => {
+      return holdsFailing(references, value, helpers + 1);
+    });
+  });
+};
+
+/**
+ * Whether a handler recovers: nothing it returns can fail again. A returned expression may where it holds what fails
+ * ({@link holdsFailing}), so `(error) => isMissing(error) ? Effect.succeed(fallback) : Effect.fail(error)` recovers
+ * only some reasons, or where it ends with an effect the file does not show ({@link endsUnseen}), unless the handler
+ * never looks at the error: what was never given the error is not the failure.
+ *
+ * The handler is a function or a `Function.constant(…)`, written in place or named in the file. Anything else is not
+ * judged: an imported handler or a parameter, which the file does not show, a call that builds the handler and a
+ * generator.
+ */
+export const recovers = (references: References, handler: ESTree.Node): boolean => {
+  const { sourceCode } = references;
+  const written = writtenValue(sourceCode, handler);
+  const constant = constantValue(references, written);
+
+  if (Option.isSome(constant)) {
+    return !holdsFailing(references, constant.value);
+  }
+
+  if (!isRuntimeFunction(written) || written.generator) {
+    return false;
+  }
+
+  const isBlindHandler = readsNoParameter(sourceCode, written);
+
+  return !Array.some(returnedExpressions(sourceCode, written), (returned) => {
+    if (holdsFailing(references, returned)) {
+      return true;
+    }
+
+    if (isBlindHandler) {
+      return false;
+    }
+
+    return endsUnseen(references, {
+      handler: written,
+      returned,
+    });
+  });
+};
+
+/**
+ * Whether a handler recovers ({@link recovers}) without ever looking at the error ({@link isBlind}).
+ */
+export const recoversBlind = (references: References, handler: ESTree.Node): boolean => {
+  if (isConstantFunction(references, handler)) {
+    return true;
+  }
+
+  return isBlind(references, handler) && recovers(references, handler);
+};
