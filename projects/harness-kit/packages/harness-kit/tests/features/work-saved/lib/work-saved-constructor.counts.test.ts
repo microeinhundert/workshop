@@ -1,10 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
 import { failing, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
-import { Duration, Effect } from 'effect';
+import { Duration, Effect, String } from 'effect';
 
 import { recordTouch } from '#src/features/session/lib/touches.ts';
-import { clonedRepository } from '#tests/helpers/git-repositories.ts';
+import { clonedRepository, commitAll } from '#tests/helpers/git-repositories.ts';
+import { touchedBranch } from '#tests/helpers/hostile-branches.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
 import { BANNER, FLOOD, FLOOD_LIMIT, FLOOD_ORDER, withHangingCount, withoutCount, withUnreadCount } from '#tests/helpers/unread-counts.ts';
@@ -106,6 +107,22 @@ layer(SESSION_STATE_LAYER)('work-saved where git gives no count of the unpushed 
       const again = yield* workSavedAnswer(root).pipe(withUnreadCount(failing('fatal: bad object')));
 
       assert.deepStrictEqual([first._tag, other._tag, again._tag], ['BlockStop', 'BlockStop', 'Allow']);
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('gives git’s words, and objects again to others, where the name of the branch alone fills a line', () => {
+    return Effect.gen(function* () {
+      const { root } = yield* clonedRepository();
+      const stop = yield* stopOutside(root);
+      const segment = String.repeat('x', 200);
+      yield* touchedBranch(root, `${segment}/${segment}/${segment}`, stop);
+      yield* commitAll(root, 'Add the login form', '2026-01-02T10:00:00Z');
+
+      const first = yield* workSavedAnswer(root).pipe(withUnreadCount(failing('fatal: bad object')));
+      const other = yield* workSavedAnswer(root).pipe(withUnreadCount(failing('fatal: out of memory')));
+
+      assert.include(blockText(first), 'fatal: bad object');
+      assert.include(blockText(other), 'fatal: out of memory');
     }).pipe(withEnvironment({}));
   });
 

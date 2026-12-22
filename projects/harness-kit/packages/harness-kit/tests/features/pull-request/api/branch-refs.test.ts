@@ -68,7 +68,9 @@ describe('the commits a tip has beyond a base', () => {
       deepStrictEqual(
         failure,
         GitReadFailed.make({
+          asked: 'git rev-list --count main..feature -- in /work/repository',
           message: `git rev-list --count main..feature -- in /work/repository gave no answer: it printed no count: "${printed}"`,
+          problem: `it printed no count: "${printed}"`,
         }),
       );
     });
@@ -81,7 +83,9 @@ describe('the commits a tip has beyond a base', () => {
       deepStrictEqual(
         failure,
         GitReadFailed.make({
+          asked: 'git rev-list --count main..feature -- in /work/repository',
           message: 'git rev-list --count main..feature -- in /work/repository gave no answer: it ended with an error',
+          problem: 'it ended with an error',
         }),
       );
     });

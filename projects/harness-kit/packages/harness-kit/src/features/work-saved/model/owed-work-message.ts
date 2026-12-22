@@ -1,8 +1,9 @@
 import { Array, Function, Option, pipe, Result } from 'effect';
 
+import { printedReadFailure } from '#src/features/git/model/git-failures.ts';
 import type { OwedWork } from '#src/features/work-saved/model/work-saved.ts';
 import { printedPush } from '#src/shared/model/printed-push.ts';
-import { codeSpan, commandSpan, printedLine, UNNAMABLE } from '#src/shared/model/printed-text.ts';
+import { codeSpan, commandSpan, shownName, UNNAMABLE } from '#src/shared/model/printed-text.ts';
 
 /**
  * What to do where no command can name the branch: push it as `HEAD` once it is checked out.
@@ -51,18 +52,18 @@ const pushStep = ({ status }: OwedWork, remote: string) => {
 
 /**
  * The lines that name what a branch holds that is only on this machine, and that git gives no count of its commits,
- * with one line of git's words ({@link printedLine}).
+ * with one line of what git was asked and said ({@link printedReadFailure}).
  */
 const owedLines = (owed: OwedWork): readonly string[] => {
   const { branch, root } = owed.status;
   const parts = Array.appendAll(owed.uncommitted > 0 ? [`${owed.uncommitted} changed file(s) not committed`] : [], owed.unpushed > 0 ? [`${owed.unpushed} commit(s) not pushed`] : []);
 
-  const held = Option.liftPredicate(`${codeSpan(branch)} in ${root} holds work that is only on this machine: ${Array.join(parts, ', ')}.`, () => {
+  const held = Option.liftPredicate(`${codeSpan(branch)} in ${shownName(root)} holds work that is only on this machine: ${Array.join(parts, ', ')}.`, () => {
     return Array.isReadonlyArrayNonEmpty(parts);
   });
 
-  const uncounted = Option.map(owed.uncounted, ({ message }) => {
-    return `Cannot tell whether ${codeSpan(branch)}'s commits are pushed: ${printedLine(message)}`;
+  const uncounted = Option.map(owed.uncounted, (failure) => {
+    return `Cannot tell whether ${codeSpan(branch)}'s commits are pushed: ${printedReadFailure(failure)}`;
   });
 
   return Array.getSomes([held, uncounted]);
@@ -72,7 +73,7 @@ const owedLines = (owed: OwedWork): readonly string[] => {
  * The steps that save a branch's work: its commit, when files changed, and its push, when pushing is required.
  */
 const owedSteps = (owed: OwedWork, remote: string, pushRequired: boolean) => {
-  const commit = owed.uncommitted > 0 ? [`Commit the ${owed.uncommitted} changed file(s) in ${owed.status.root}: the subject says what the commit does; leave out files that are not this session's work.`] : [];
+  const commit = owed.uncommitted > 0 ? [`Commit the ${owed.uncommitted} changed file(s) in ${shownName(owed.status.root)}: the subject says what the commit does; leave out files that are not this session's work.`] : [];
   const push = pushRequired ? [`Push: ${pushStep(owed, remote)}`] : [];
 
   return Array.appendAll(commit, push);
@@ -98,9 +99,7 @@ export const owedWorkObjection = (owed: readonly [OwedWork, ...OwedWork[]], remo
         const { status } = work;
 
         const ahead = Result.match(status.ahead, {
-          onFailure: ({ message }) => {
-            return printedLine(message);
-          },
+          onFailure: printedReadFailure,
           onSuccess: globalThis.String,
         });
 

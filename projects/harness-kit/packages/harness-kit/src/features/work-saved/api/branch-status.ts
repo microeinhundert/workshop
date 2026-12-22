@@ -2,6 +2,7 @@ import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { commitCount, gitFind, gitText } from '@microeinhundert/git';
 import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Result, String } from 'effect';
 
+import { unansweredCommand } from '#src/features/git/model/git-failures.ts';
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
@@ -58,7 +59,7 @@ const commitsAhead = (root: string, ref: string, upstream: Option.Option<string>
     },
   });
 
-  return commitCount(root, range, GIT_READ_DEADLINE).pipe(Effect.result);
+  return commitCount(root, range, GIT_READ_DEADLINE).pipe(Effect.mapError(unansweredCommand), Effect.result);
 };
 
 /**

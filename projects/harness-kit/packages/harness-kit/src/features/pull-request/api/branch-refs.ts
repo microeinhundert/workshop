@@ -4,7 +4,7 @@ import { Array, Effect, Function, Option, pipe, Schema, String } from 'effect';
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { defaultBranch, sharedBranches } from '#src/features/git/lib/git-facts.ts';
-import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
+import { gitReadFailed } from '#src/features/git/model/git-failures.ts';
 
 /**
  * The output of a git read in a working copy; none when git refused it (an unknown revision, a ref that is missing).
@@ -90,8 +90,10 @@ export const countBeyond = Effect.fnUntraced(function* (root: string, base: stri
     },
   });
 
-  return yield* GitReadFailed.make({
-    message: `git ${Array.join(args, ' ')} in ${root} gave no answer: ${problem}`,
+  return yield* gitReadFailed({
+    args,
+    folder: root,
+    problem,
   });
 });
 

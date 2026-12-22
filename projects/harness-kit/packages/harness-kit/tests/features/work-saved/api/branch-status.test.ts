@@ -91,7 +91,7 @@ layer(SESSION_STATE_LAYER)('the commits of a branch its upstream lacks', (it) =>
       const counted = yield* aheadPrinted(printed, 'refs/remotes/origin/feature');
       const { _tag, message } = yield* counted.pipe(Option.flatMap(Result.getFailure), Effect.fromOption);
 
-      assert.strictEqual(_tag, 'GitFailed');
+      assert.strictEqual(_tag, 'GitReadFailed');
       assert.include(message, 'git rev-list --count refs/remotes/origin/feature..refs/heads/feature in ');
       assert.include(message, `it printed no count: "${printed}"`);
     });

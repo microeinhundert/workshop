@@ -1,8 +1,9 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
 import { LookupTable } from '@microeinhundert/effect-kit';
-import type { GitFailed } from '@microeinhundert/git';
 import { Array, Function, Option, Result, Schema } from 'effect';
+
+import type { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 
 /**
  * What a branch must be at turn end: `committed` (no changed or untracked file in its working copy) and `pushed` (no
@@ -91,7 +92,7 @@ export interface BranchStatus {
    * The commits its upstream lacks, or, with no upstream, that no remote has; the failure where git gives no count, and
    * 0 where nobody asked for one.
    */
-  readonly ahead: Result.Result<number, GitFailed>;
+  readonly ahead: Result.Result<number, GitReadFailed>;
   /**
    * The branch.
    */
@@ -125,7 +126,7 @@ export interface BranchStatus {
 export interface OwedWork {
   readonly status: BranchStatus;
   readonly uncommitted: number;
-  readonly uncounted: Option.Option<GitFailed>;
+  readonly uncounted: Option.Option<GitReadFailed>;
   readonly unpushed: number;
 }
 

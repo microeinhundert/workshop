@@ -1,10 +1,10 @@
 import { Array, Boolean, DateTime, Function, Option, pipe, Record, Result, String } from 'effect';
 
 import type { PullRequest, ReviewThread } from '#src/features/forge/model/forge-records.ts';
-import type { GitReadFailed } from '#src/features/git/model/git-failures.ts';
+import { type GitReadFailed, printedReadFailure } from '#src/features/git/model/git-failures.ts';
 import { AUTHOR_TOKEN, type PrCurrentOptions } from '#src/features/pull-request/model/pull-request-options.ts';
 import { requestPush } from '#src/features/pull-request/model/request-push.ts';
-import { codeSpan, isPrintableName, printedLine, shownName } from '#src/shared/model/printed-text.ts';
+import { codeSpan, isPrintableName, shownName } from '#src/shared/model/printed-text.ts';
 import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -282,8 +282,8 @@ const pushSection = (owed: OwedCurrency, remote: string) => {
   const push = requestPush(owed.request, remote);
 
   const section = Result.match(ahead, {
-    onFailure: ({ message }) => {
-      return `Cannot tell whether ${codeSpan(branch)}'s commits are pushed to pull request #${pullRequest.number}${copy}: ${printedLine(message)}\nPush them: ${push}`;
+    onFailure: (failure) => {
+      return `Cannot tell whether ${codeSpan(branch)}'s commits are pushed to pull request #${pullRequest.number}${copy}: ${printedReadFailure(failure)}\nPush them: ${push}`;
     },
     onSuccess: (count) => {
       return `${count} commit(s) ahead of pull request #${pullRequest.number}${copy}: ${push}`;
@@ -356,9 +356,7 @@ export const currencyState = (owed: readonly OwedCurrency[]) => {
     });
 
     const ahead = Result.match(request.ahead, {
-      onFailure: ({ message }) => {
-        return printedLine(message);
-      },
+      onFailure: printedReadFailure,
       onSuccess: globalThis.String,
     });
 
