@@ -68,10 +68,10 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H 'Content-Type: applicat
   --data '{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"GetState","parameters":{}}'
 ```
 
-Remote Control calls the stage actor's own nine functions and reads its state, and answers 403 to anything else, to a property write and to a command with a field it does not take or a number outside its range, naming the field (ADR 0037, `Source/Perihelion/Private/Stage/RemoteControlGuard.h`).
+Remote Control calls the stage actor's own ten functions (`GetApi` names the API's version) and reads its state, and answers 403 to anything else, to a property write and to a command with a field it does not take or a number outside its range, naming the field (ADR 0037, `Source/Perihelion/Private/Stage/RemoteControlGuard.h`).
 
 - **Through the client.** `npm run unreal:remote -- <command>` (`-- <command> --help` lists a flag for every field):
-  - `get-state` prints the stage's state as JSON, and `watch` prints it each time the stage pushes it;
+  - `get-api` prints the API's version and the stage's own WebSocket messages, `get-state` prints the stage's state as JSON, and `watch` prints it each time the stage pushes it;
   - `set-view --view crane`, `set-transport --time 16.25` and `next-act` move the View and the transport;
   - `set-show`, `set-fixtures --group rails --dimmer 1 --rotating-gobo 2`, `set-trusses` and `set-lasers` program the desk, and `release` hands a channel back to playback;
   - `get-property --property Seconds` reads the stage actor's state (`Seconds`, `View`, `ControlSource`, the only reads the guard allows; there is no property write), and `info` lists the routes.

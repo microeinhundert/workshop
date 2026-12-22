@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 
+#include "PerihelionApi.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionLasers.h"
 #include "PerihelionNextAct.h"
@@ -45,6 +46,9 @@ class PERIHELION_API APerihelionStage : public AActor
 public:
 	/** The stage actor's name in the stage map. */
 	static constexpr const TCHAR* ActorName = TEXT("PerihelionStage");
+
+	/** The version of the stage's Remote Control API, which `GetApi` answers: raised by every change a client would see (`FPerihelionApi::Version`). */
+	static constexpr int32 ApiVersion = 1;
 
 	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
 	APerihelionStage();
@@ -111,6 +115,10 @@ public:
 	/** What the stage reports of itself. */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	FPerihelionStageState GetState() const;
+
+	/** What the stage's Remote Control API is: its version and the stage's own WebSocket messages. */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	FPerihelionApi GetApi() const;
 
 private:
 	/** Shows the desk's frame where it changed: the collection, the carriers, every part and the read-only properties. */

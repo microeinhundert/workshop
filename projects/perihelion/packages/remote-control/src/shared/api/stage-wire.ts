@@ -3,6 +3,7 @@ import { Function, Schema, SchemaTransformation, Struct } from 'effect';
 import { LaserCue } from '#src/shared/model/lasers-command.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
+import { StageApi } from '#src/shared/model/stage-api.ts';
 import { StageState } from '#src/shared/model/stage-state.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
 import { StageView } from '#src/shared/model/stage-view.ts';
@@ -108,6 +109,16 @@ export const WireViewCommand = ViewCommand.mapFields(
     view: 'View',
     yaw: 'Yaw',
     zoom: 'Zoom',
+  }),
+);
+
+/**
+ * `FPerihelionApi`, what `GetApi` answers.
+ */
+export const WireStageApi = StageApi.pipe(
+  Schema.encodeKeys({
+    version: 'Version',
+    webSocketMessages: 'WebSocketMessages',
   }),
 );
 

@@ -36,6 +36,7 @@ The stage plays like a lighting desk: playback plays the built-in Score from the
 
 | Operation                                    | What it does                                                                                                                                   |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`                                        | Reads the API's version and the stage's own WebSocket messages; compare the version with `STAGE_API_VERSION` before anything else is sent.     |
 | `setTransport({ isPlaying, rate, seconds })` | Moves the transport to a moment of the Score (0 to 90 seconds), held or playing at a rate from 0 to 8 (1 plays it at 128 BPM).                 |
 | `setView({ pitch, view, yaw, zoom })`        | Shows the stage from one of the eight Views, turned and tilted in degrees (tilt -75 to 70) and zoomed (1 to 7).                                |
 | `nextAct`                                    | Jumps the transport to the start of the next Act.                                                                                              |

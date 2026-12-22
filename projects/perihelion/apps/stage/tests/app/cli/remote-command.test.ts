@@ -94,6 +94,16 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('get-api calls GetApi and prints the API the stage answered, its version and its WebSocket messages, as one line of JSON in the client’s words', () => {
+    return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+      const { bodies, printed } = yield* againstStage(['get-api'], 200, session.api);
+
+      assert.deepStrictEqual(bodies, [stageCallOf('GetApi', {})]);
+      assert.deepStrictEqual(printed, ['{"version":1,"webSocketMessages":["stage.subscribe","stage.unsubscribe"]}']);
+    });
+  });
+
   it.effect('fails with RemoteRequestFailed where Remote Control refuses the call', () => {
     return Effect.gen(function* () {
       const { result } = yield* againstStage(['next-act'], 400, {

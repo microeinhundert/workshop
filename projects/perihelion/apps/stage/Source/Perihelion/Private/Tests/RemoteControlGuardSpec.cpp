@@ -133,7 +133,7 @@ void FRemoteControlGuardSpec::Define()
 			TestEqual(TEXT("The engine's list"), GetDefault<URemoteControlSettings>()->AllowedRemoteFunctionCalls.Num(), 0);
 		});
 
-		It(TEXT("are the stage actor's own nine, and none of what it inherits"), [this]() {
+		It(TEXT("are the stage actor's own ten, and none of what it inherits"), [this]() {
 			const APerihelionStage& Stage = *GetDefault<APerihelionStage>();
 			int32 Own = 0;
 
@@ -146,8 +146,8 @@ void FRemoteControlGuardSpec::Define()
 				}
 			}
 
-			TestEqual(TEXT("The stage's own functions"), Own, 9);
-			TestEqual(TEXT("The project's list"), GetDefault<URemoteControlSettings>()->CustomAllowedRemoteFunctionCalls.Num(), 9);
+			TestEqual(TEXT("The stage's own functions"), Own, 10);
+			TestEqual(TEXT("The project's list"), GetDefault<URemoteControlSettings>()->CustomAllowedRemoteFunctionCalls.Num(), 10);
 
 			for (const TCHAR* const Inherited : {TEXT("K2_DestroyActor"), TEXT("SetActorHiddenInGame"), TEXT("SetActorTickEnabled")})
 			{
@@ -234,6 +234,7 @@ void FRemoteControlGuardSpec::Define()
 			TestTaken(TEXT("SetShow"), TEXT("{\"Command\": {\"Clock\": {\"Act\": {\"Act\": 5}}, \"Screens\": {\"Look\": {\"Look\": \"Rings\"}}, \"Effects\": {\"JetMask\": {\"JetMask\": 63}}}}"));
 			TestTaken(TEXT("Release"), TEXT("{\"Command\": {\"Channels\": [\"Fixtures\", \"Lasers\"]}}"));
 			TestTaken(TEXT("GetState"), TEXT("{}"));
+			TestTaken(TEXT("GetApi"), TEXT("{}"));
 		});
 
 		It(TEXT("refuse an optional field as a bare value, the form Remote Control would drop without a word"), [this]() {
