@@ -6,9 +6,9 @@ import { holdsNode } from './child-nodes.ts';
 import { readsOf } from './declared-reads.ts';
 import { stableConstInitializer } from './local-definitions.ts';
 import { ancestorsBelowProgram } from './node-ancestors.ts';
-import { type IdentifierNode, isNodeOfType, isRuntimeFunction, listContainsNode, parentOfType } from './node-types.ts';
+import { type IdentifierNode, isNodeOfType, listContainsNode, parentOfType } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
-import { isReferenceStartingWith, isReferenceTo, type References } from './references.ts';
+import { isReferenceStartingWith, isReferenceTo, referencePath, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
@@ -129,8 +129,24 @@ const SCOPE_CLOSERS = ['Scope.close', 'Scope.closeUnsafe'];
 const SCOPE_BORROWERS = ['Context.make', 'Effect.forkIn', 'Effect.provideService', 'Scope.fork', 'Scope.forkUnsafe', 'Scope.provide'];
 
 /**
+ * Whether the file does not show what a release does: it is a name, or a call of one, that stands for no function of
+ * the file and none of `effect` (an import, a parameter, `makeRelease()`). A function of `effect` is known:
+ * `Function.constant(Effect.void)` and `Effect.log` close nothing.
+ */
+const isUnseenRelease = (references: References, release: ESTree.Node): boolean => {
+  const named = Option.match(Option.liftPredicate(release, isNodeOfType('CallExpression')), {
+    onNone: Function.constant(release),
+    onSome: ({ callee }): ESTree.Node => {
+      return callee;
+    },
+  });
+
+  return Option.isSome(readIdentifier(named)) && Option.isNone(referencePath(references, named));
+};
+
+/**
  * Whether code closes a scope: it reads one of the {@link SCOPE_CLOSERS}, or gives an `Effect.acquireRelease` a release
- * that does, or one the file does not show, which may.
+ * that does, or one that may ({@link isUnseenRelease}).
  */
 const closesScope = (references: References, code: ESTree.Node): boolean => {
   const { sourceCode } = references;
@@ -147,7 +163,7 @@ const closesScope = (references: References, code: ESTree.Node): boolean => {
     return Option.exists(Array.get(node.arguments, 1), (release) => {
       const written = writtenValue(sourceCode, release);
 
-      return !isRuntimeFunction(written) || closesScope(references, written);
+      return isUnseenRelease(references, written) || closesScope(references, written);
     });
   });
 };
