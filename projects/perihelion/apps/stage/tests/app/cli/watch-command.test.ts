@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { StageEndpoint } from '@microeinhundert/perihelion-remote-control';
 import { sessionQuotes, stageStandIn } from '@microeinhundert/perihelion-remote-control/testing';
-import { inRealTime } from '@microeinhundert/test-kit';
+import { forkUnawaited, inRealTime } from '@microeinhundert/test-kit';
 import { Array, Effect, Fiber } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -31,7 +31,7 @@ layer(NodeServices.layer, {
             webSocketPort: standIn.port,
           }),
         ),
-        Effect.forkChild,
+        forkUnawaited,
       );
 
       const line = yield* firstLine;
