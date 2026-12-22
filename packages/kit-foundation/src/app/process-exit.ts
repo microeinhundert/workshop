@@ -1,4 +1,4 @@
-import { Cause, type Runtime } from 'effect';
+import { Cause, Function, Option, pipe, type Runtime } from 'effect';
 
 /**
  * Ends the process with the given exit code, running a last step right before; a kit's command line passes
@@ -7,10 +7,30 @@ import { Cause, type Runtime } from 'effect';
 export type ExitProcess = (code: number, beforeExit?: () => void) => void;
 
 /**
+ * What a defect says, or that it cannot be read where reading it throws, as a getter of what was thrown may.
+ */
+const told = (defect: Cause.Cause<never>) => {
+  return pipe(defect, Option.liftThrowable(Cause.pretty), Option.getOrElse(Function.constant('An exception that cannot be read came while the process ended.')));
+};
+
+/**
  * Reports a defect that comes once the process is ending, on standard error.
  */
 const reportLate = (defect: Cause.Cause<never>) => {
-  globalThis.process.stderr.write(`${Cause.pretty(defect)}\n`);
+  globalThis.process.stderr.write(`${told(defect)}\n`);
+};
+
+/**
+ * Ends the process with the given code. A listener to the exit that throws is reported and stops the end once: Node
+ * ends the second time without the listeners.
+ */
+const endProcess = (code: number) => {
+  try {
+    globalThis.process.exit(code);
+  } catch (error) {
+    reportLate(Cause.die(error));
+    globalThis.process.exit(code);
+  }
 };
 
 /**
@@ -22,12 +42,19 @@ const reportLate = (defect: Cause.Cause<never>) => {
  * `node:process`, whose module facade reads every property of `process`, standard input included, when it loads.
  */
 export const exitProcess: ExitProcess = (code, beforeExit) => {
-  // The code is decided and survives every way the process can end from here on, since a hook that blocks with 2 lets
-  // its tool call run on any other code: Node would end the process with 0 where the event loop empties first, and with
-  // 1 on an exception that nothing catches.
+  // The code is decided, and a hook that blocks with 2 lets its tool call run on any other. While the outputs flush,
+  // Node would end the process with 0 where the event loop empties, with 1 on an exception that nothing catches, and
+  // without a code on a signal, which `runMain` no longer listens to: each ends it with the code instead. A signal
+  // ends the wait at once.
   globalThis.process.exitCode = code;
   globalThis.process.on('uncaughtException', (error) => {
     reportLate(Cause.die(error));
+  });
+  globalThis.process.once('SIGINT', () => {
+    endProcess(code);
+  });
+  globalThis.process.once('SIGTERM', () => {
+    endProcess(code);
   });
 
   globalThis.process.stdout.write('', () => {
@@ -37,7 +64,7 @@ export const exitProcess: ExitProcess = (code, beforeExit) => {
       } catch (error) {
         reportLate(Cause.die(error));
       } finally {
-        globalThis.process.exit(code);
+        endProcess(code);
       }
     });
   });

@@ -173,4 +173,73 @@ layer(NodeServices.layer)('Process exit', (it) => {
       assert.strictEqual(run.exitCode, 2);
     });
   });
+
+  it.effect('keeps its code where an exception comes that cannot be told, since reading it throws', () => {
+    return Effect.gen(function* () {
+      const run = yield* runModule(unindent`
+        queueMicrotask(() => {
+          throw Object.defineProperty(new Error('untold'), 'stack', {
+            get: () => {
+              throw new Error('no stack');
+            },
+          });
+        });
+
+        exitProcess(2);
+      `);
+
+      assert.strictEqual(run.exitCode, 2);
+      assert.include(run.stderr, 'An exception that cannot be read came while the process ended.');
+    });
+  });
+
+  it.effect.each([
+    {
+      code: 0,
+    },
+    {
+      code: 2,
+    },
+  ])('ends with the code $code, whatever still runs, where a listener to the exit throws', ({ code }) => {
+    return Effect.gen(function* () {
+      const run = yield* runModule(unindent`
+        globalThis.process.on('exit', () => {
+          throw new Error('no exit');
+        });
+
+        setTimeout(() => {
+          globalThis.process.stdout.write('still running');
+        }, 1000);
+
+        exitProcess(${code});
+      `);
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [code, '']);
+      assert.include(run.stderr, 'no exit');
+    });
+  });
+
+  it.effect.each([
+    {
+      signal: 'SIGINT',
+    },
+    {
+      signal: 'SIGTERM',
+    },
+  ])('ends with its code on $signal while it waits for an output that never flushes', ({ signal }) => {
+    return Effect.gen(function* () {
+      const run = yield* runModule(unindent`
+        globalThis.process.stdout.write = () => true;
+
+        setTimeout(() => {
+          globalThis.process.stderr.write('still running');
+        }, 1000);
+
+        exitProcess(2);
+        globalThis.process.kill(globalThis.process.pid, '${signal}');
+      `);
+
+      assert.deepStrictEqual([run.exitCode, run.stderr], [2, '']);
+    });
+  });
 });
