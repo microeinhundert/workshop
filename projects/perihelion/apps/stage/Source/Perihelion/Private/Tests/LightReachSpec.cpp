@@ -4,6 +4,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "NiagaraComponent.h"
 
 #include "LaserBeams.h"
 #include "Light/LightReachCheck.h"
@@ -191,6 +192,18 @@ private:
 				{
 					TestFalse(Light, Names.Contains(Light));
 				}
+			});
+
+			It(TEXT("is no flame, fog or spark of an effect device, whose particles the engine would put into its ray-traced scene"), [this]() {
+				int32 Devices = 0;
+
+				for (const UNiagaraComponent* const Device : TInlineComponentArray<UNiagaraComponent*>(Stage))
+				{
+					++Devices;
+					TestFalse(FString::Printf(TEXT("%s in ray tracing"), *Device->GetName()), Device->bVisibleInRayTracing != 0);
+				}
+
+				TestTrue(TEXT("Devices"), Devices > 0);
 			});
 
 			It(TEXT("has no masked material, whose holes would stop light too: a new one is decided, not passed over"), [this]() {
