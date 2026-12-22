@@ -15,8 +15,8 @@ namespace Perihelion::ScreenLightAssets
 	namespace
 	{
 		/**
-		 * The regions' faces as the sampler's HLSL takes them, one `float4` each (the centre across and up, the width and the height, metres), in `ScreenLight::Regions`' order, so the sampler and
-		 * the lights read one list.
+		 * The regions' faces as the sampler's HLSL takes them, one `float4` each (the centre across and up, the width
+		 * and the height, metres), in `ScreenLight::Regions`' order, so the sampler and the lights read one list.
 		 */
 		FString RegionTable()
 		{
@@ -31,31 +31,35 @@ namespace Perihelion::ScreenLightAssets
 		}
 
 		/**
-		 * The mean of the canvas's light over the region of the texel's column, as a share of the panels' full white, clipped as the processor clips it, at `SamplesAcross` by `SamplesUp` points of
-		 * the region. A sample's footprint is the texels' spacing, metres between regions, so each look's patterns finer than a region fade to their mean, as the region's average has them.
+		 * The mean of the canvas's light over the region of the texel's column, as a share of the panels' full white,
+		 * clipped as the processor clips it, at `SamplesAcross` by `SamplesUp` points of the region. A sample stands
+		 * for the picture as coarse as the samples lie apart, so what is finer fades to its mean.
 		 */
 		FString MeanLight()
 		{
 			return RegionTable() + FString::Printf(TEXT(R"(
 				const int Index = min((int)floor(Texel.x * %d), %d);
 				const float4 Region = Regions[Index];
+				const float2 Cell = Region.zw / float2(%d, %d);
 				float3 Sum = 0.0;
 
 				for (int Up = 0; Up < %d; ++Up)
 				{
 					for (int Across = 0; Across < %d; ++Across)
 					{
-						const float2 Point = Region.xy + (float2((Across + 0.5) / %d.0, (Up + 0.5) / %d.0) - 0.5) * Region.zw;
-						Sum += saturate(StageLedContent(Point, Point, Turbulence, TurbulenceSampler, Show));
+						const float2 Point = Region.xy - 0.5 * Region.zw + (float2(Across, Up) + 0.5) * Cell;
+						Sum += saturate(StageLedContentWithin(Point, Cell, Turbulence, TurbulenceSampler, Show));
 					}
 				}
 
 				return Sum / %d.0;
 			)"),
-									   ScreenLight::RegionCount, ScreenLight::RegionCount - 1, ScreenLight::SamplesUp, ScreenLight::SamplesAcross, ScreenLight::SamplesAcross, ScreenLight::SamplesUp, ScreenLight::SamplesAcross * ScreenLight::SamplesUp);
+									   ScreenLight::RegionCount, ScreenLight::RegionCount - 1, ScreenLight::SamplesAcross, ScreenLight::SamplesUp, ScreenLight::SamplesUp, ScreenLight::SamplesAcross, ScreenLight::SamplesAcross * ScreenLight::SamplesUp);
 		}
 
-		/** The sampler, as `ScreenLight::SamplerMaterial` describes it. */
+		/**
+		 * The sampler, as `ScreenLight::SamplerMaterial` describes it.
+		 */
 		TValueOrError<void, FString> BuildSampler(FGeneratorContext& Context, FMaterialGraph& Graph)
 		{
 			const TCHAR* const Names[] = {SurfaceTextures::Turbulence};
@@ -76,13 +80,15 @@ namespace Perihelion::ScreenLightAssets
 		}
 
 		/**
-		 * The light function, as `ScreenLight::LightFunctionMaterial` describes it: its region's texel of the row, the same over the whole light. The engine samples a render target as a colour;
-		 * the row's half floats carry no sRGB curve, so the sample is the linear share the sampler drew.
+		 * The light function, as `ScreenLight::LightFunctionMaterial` describes it: its region's texel of the row, the
+		 * same over the whole light. The engine samples a render target as a colour; the row's half floats carry no
+		 * sRGB curve, so the sample is the linear share the sampler drew.
 		 */
 		void BuildLightFunction(FMaterialGraph& Graph, UTextureRenderTarget2D& Row)
 		{
-			// The engine counts any computed coordinate of a texture sample as one that may not survive the atlas's tiles, and leaves such a light without its function (lit at 1); this one
-			// reads a fixed texel whatever the tile's coordinate, so it is the same in the atlas as on the light.
+			// The engine counts any computed coordinate of a texture sample as one that may not survive the atlas's
+			// tiles, and leaves such a light without its function (lit at 1); this one reads a fixed texel whatever the
+			// tile's coordinate, so it is the same in the atlas as on the light.
 			Graph.GetMaterial().bForceCompatibleWithLightFunctionAtlas = true;
 
 			const FGraphValue Across = (Graph.Scalar(ScreenLight::RegionParameter, 0.0f) + 0.5) / ScreenLight::RegionCount;
@@ -90,7 +96,9 @@ namespace Perihelion::ScreenLightAssets
 			Graph.Connect(MP_EmissiveColor, Graph.Texture(TEXT("Row"), Row, SAMPLERTYPE_Color, Texel));
 		}
 
-		/** The row, as `ScreenLight::RowTexture` describes it: a texel a region, half floats, sampled texel by texel. */
+		/**
+		 * The row, as `ScreenLight::RowTexture` describes it: a texel a region, half floats, sampled texel by texel.
+		 */
 		UTextureRenderTarget2D& WriteRow(FGeneratorContext& Context)
 		{
 			UTextureRenderTarget2D& Row = Context.NewAsset<UTextureRenderTarget2D>(StageAssets::TexturePath(ScreenLight::RowTexture));
@@ -108,8 +116,11 @@ namespace Perihelion::ScreenLightAssets
 	}
 }
 
-// The screens' light in the haze: the row the canvas is averaged into, the material that averages it, and the lights' light functions that read it.
-PERIHELION_GENERATOR_STEP(ScreenLight, Perihelion::StepOrder::Materials)
+/**
+ * The screens' light in the haze: the row the canvas is averaged into, the material that averages it, and the lights'
+ * light functions that read it.
+ */
+PERIHELION_GENERATOR_STEP(ScreenLight, Perihelion::StepOrder::Materials, ShowCollection, Textures)
 {
 	using namespace Perihelion;
 

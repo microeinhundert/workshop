@@ -12,16 +12,23 @@
 #include "StageAssets.h"
 #include "StageSpace.h"
 
+/**
+ * What the screens' light in the haze says of itself.
+ */
 DEFINE_LOG_CATEGORY_STATIC(LogPerihelionScreenLight, Log, All);
 
 namespace
 {
 	using namespace Perihelion;
 
-	/** How far in front of its face a region's light stands, metres, clear of the face's own geometry. */
+	/**
+	 * How far in front of its face a region's light stands, metres, clear of the face's own geometry.
+	 */
 	constexpr double StandOff = 0.02;
 
-	/** A generated asset by its package path; null, quietly, where the Generator has not written it. */
+	/**
+	 * A generated asset by its package path; null, quietly, where the Generator has not written it.
+	 */
 	template <typename TAsset> TAsset* FindGenerated(const FString& PackagePath)
 	{
 		return LoadObject<TAsset>(nullptr, *StageAssets::ObjectPath(PackagePath), nullptr, LOAD_NoWarn | LOAD_Quiet);
@@ -48,7 +55,8 @@ void UPerihelionScreenLightPart::Build()
 		UE_LOGFMT(LogPerihelionScreenLight, Warning, "The screens leave the haze dark: the Generator has not written {Material} and {Row}.", ScreenLight::SamplerMaterial, ScreenLight::RowTexture);
 	}
 
-	// A rect light shines along its +x, which faces the audience as the screens do; its width runs along its y, across the stage.
+	// A rect light shines along its +x, which faces the audience as the screens do; its width runs along its y, across
+	// the stage.
 	const FQuat FacingAudience = StageSpace::Direction(FVector::ZAxisVector).ToOrientationQuat();
 	const TConstArrayView<VenueLayout::FPanel> Regions = ScreenLight::Regions();
 
@@ -82,7 +90,8 @@ void UPerihelionScreenLightPart::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// A material still compiling draws as the engine's fallback: the sampler's would leave the row black, and a light function's would light the haze at the panels' full white until it compiled.
+	// A material still compiling draws as the engine's fallback: the sampler's would leave the row black, and a light
+	// function's would light the haze at the panels' full white until it compiled.
 	if (Sampler)
 	{
 		Sampler->EnsureIsComplete();

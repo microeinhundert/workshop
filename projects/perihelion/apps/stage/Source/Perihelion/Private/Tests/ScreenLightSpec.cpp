@@ -6,6 +6,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The screens' lights in the haze against the screens they stand for: every face lit, and as much light as its diodes
+ * throw.
+ */
 BEGIN_DEFINE_SPEC(FScreenLightSpec, "Perihelion.ScreenLight", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FScreenLightSpec)
 
@@ -39,7 +43,8 @@ void FScreenLightSpec::Define()
 	});
 
 	It(TEXT("throws a lensed diode's share of a Lambertian face into the hemisphere: its light falls as the square root of the cosine"), [this]() {
-		// The cosine-weighted flux of a face whose radiance falls as cos^0.5, over that of a Lambertian face as bright on its axis, by the midpoint rule over the angle from the axis.
+		// The cosine-weighted flux of a face whose radiance falls as cos^0.5, over that of a Lambertian face as bright
+		// on its axis, by the midpoint rule over the angle from the axis.
 		constexpr int32 Steps = 20000;
 		double Diode = 0.0;
 		double Lambertian = 0.0;
