@@ -61,7 +61,7 @@ const nested = (depth: number, [open, close]: readonly [string, string], command
  */
 const groupsBelow = (substitutions: number): NestedLine => {
   return {
-    depths: [0, 60],
+    depths: [0, 100],
     kind: `groups in ${substitutions} substitutions`,
     line: (groups) => {
       return nested(substitutions, ['A=$(', ')'], nested(groups, ['{ ', '; }'], 'D=MAIN && cd $D && ls'));
@@ -96,16 +96,16 @@ layer(NodeServices.layer, {
 })('Bundled bin and main-checkout-commands where the call stack ends', (it) => {
   it.effect.each([
     {
-      ...groupsBelow(226),
+      ...groupsBelow(216),
     },
     {
-      ...groupsBelow(229),
+      ...groupsBelow(219),
     },
     {
-      ...groupsBelow(230),
+      ...groupsBelow(220),
     },
     {
-      ...groupsBelow(233),
+      ...groupsBelow(223),
     },
     {
       ...constructs('groups', '{ ', '; }'),
@@ -143,10 +143,10 @@ layer(NodeServices.layer, {
           });
         };
 
-        const [, edge] = yield* Effect.reduce(Array.range(1, HALVINGS), Function.constant(depths), halved);
+        const [held, edge] = yield* Effect.reduce(Array.range(1, HALVINGS), Function.constant(depths), halved);
 
-        // The edge was found: some process could not hold the line there.
-        assert.isBelow(edge, depths[1]);
+        assert.isAbove(held, depths[0], 'the edge moved below the depths of this row: no process held the line at any of them, so let the row start with a line that nests less');
+        assert.isBelow(edge, depths[1], 'the edge moved above the depths of this row: every process held the line at all of them, so let the row end with a line that nests more');
 
         const runs = yield* Effect.forEach(Array.flatten([Array.replicate(line(edge - 1), RUNS), Array.replicate(line(edge), RUNS)]), hook, {
           concurrency: 4,
