@@ -540,7 +540,8 @@ The mechanically detectable ones are enforced by house lint rules
   - Effect documentation: Schema basics: reuse parsers instead of rebuilding them for every request
 - **No background fiber in the shared runtime**
   - Effect documentation: `HttpRouter.toWebHandler` Gotchas: prefer request-local work over indefinite background execution
-  - A method of a service that a layer makes may fork with `Effect.forkChild` or `Effect.forkScoped`, whose fiber ends with its caller (`house/no-fork-in-layer` lets it); `forkDetach`, `forkIn` and a run of a fiber collection leave it in the runtime there too
+  - A method of a service that a layer makes may fork with `Effect.forkChild`, whose fiber ends with the caller's fiber, or with `Effect.forkScoped`, whose fiber ends with the scope the caller runs the method in and may outlive the call (`house/no-fork-in-layer` lets both)
+  - It may not where the method provides the layer's scope or its captured context, or where the layer calls the method itself: the fiber then lives as long as the runtime, as one of `forkDetach`, `forkIn` or a run of a fiber collection does there too
 - **Bound waits on shared work**
   - Effect documentation: `HttpRouter.toWebHandler` Gotchas: bound waits for shared work with request-local timeouts
 - **`provide` keeps a dependency private, `provideMerge` exposes it**
@@ -612,7 +613,8 @@ The mechanically detectable ones are enforced by house lint rules
     - The configured-dual probe only checks the listed members (each returns a function, and that a function again) except the two `SCHEMA_CONFIGURED` ones, which need a schema to build, so it finds a false member but no missing one, and a builder whose result is callable passes it: `OVERLOADED_ONLY` keeps the six known plain overloads out
 - **Check a text before a number is read from it (`house/no-unchecked-number-text`)**
   - Effect documentation: `SchemaTransformation.numberFromString`: decoding "coerces the string to a number like `Number(s)`", so blank text is 0 and `0x10` is 16; `Schema.isStringFinite` or a `Schema.isPattern` on the text goes before it
-  - Known gap: `Number.parse` coerces the same way and is for text a pattern has matched already; no rule sees whether one has, since the match is mostly in another expression
+  - Digits alone (a count, a process id, a time a program printed) are read with `DigitsNumberSchema` of `@microeinhundert/effect-kit`
+  - Known gap: `Number.parse` coerces the same way and is for text a pattern has matched already; no rule sees whether one has, since the match is mostly in another expression, so a review checks it (`docs/conventions.md`)
 - **Walk a folder by the own type of each entry (`house/no-untyped-folder-walk`)**
   - Effect documentation: `FileSystem.readDirectoryEntries`: "Types describe entries, not symlink targets", and `"Unknown"` "is allowed when the listing cannot determine the type"
   - Where the house rule applies it: `filesBelow`, `filesAndLinksBelow` and `folderEntries` of `@microeinhundert/effect-kit` (`packages/effect-kit/src/shared/lib/folder-walk.ts`), which look at an `Unknown` entry with one `lstat`
@@ -623,7 +625,7 @@ The mechanically detectable ones are enforced by house lint rules
   - Effect documentation: `SchemaRepresentation.isIntReviver`: the reviver for persisted `isInt` checks, one per check of `Schema`, whose `id` is the check's id in a document; a copy written by hand is tied to nothing, so a rename fails in silence
 - **A failure is built where a run fails (`house/no-module-scope-failure`)**
   - Effect documentation: `Effect.failSync`: "The error-producing function is evaluated each time the effect is executed", where `Effect.fail(error)` in a module constant fails every run with the one object, whose stack names the load of the module
-  - Known gap: the rule follows a call to a function of the same file that builds one whatever its input, not to a helper of another module
+  - Known gap: the rule follows a call to a function of the same file that builds one whatever its input, itself or through another, not to a helper of another module
 - **An effect on a failure that is handed on is a tap (`house/prefer-tap-cause`)**
   - Effect documentation: `Effect.tapCause`: "Use this to log or inspect typed failures, defects, and interruptions"; a branch on `Exit.isFailure` runs for a defect too, so `Effect.tapError`, which sees only the typed failure, is a narrower choice and not the same program; `Effect.onError` runs for an interruption as well
 - **A `PubSub` ends with what made it (`house/require-pubsub-shutdown`)**

@@ -21,6 +21,41 @@ ruleTester.run('house/no-fork-in-layer', noForkInLayer, {
       name: 'a method that leaves its fiber in the runtime',
     },
     {
+      code: 'const jobs = Layer.effect(Jobs, Effect.gen(function* () { const scope = yield* Effect.scope; return Jobs.of({ start: (job) => Effect.forkScoped(job).pipe(Scope.provide(scope)) }); }));',
+      errors: [ERROR],
+      name: 'a method that forks in the scope of the layer',
+    },
+    {
+      code: "const jobs = Layer.effect(Jobs, Effect.gen(function* () { const scope = yield* Effect.scope; return Jobs.of({ start: Effect.fn('Jobs.start')(function* (job) { yield* Effect.forkScoped(job); }, Scope.provide(scope)) }); }));",
+      errors: [ERROR],
+      name: 'a method written as Effect.fn whose last step gives it the scope of the layer',
+    },
+    {
+      code: 'const jobs = Layer.effect(Jobs, Effect.gen(function* () { const scope = yield* Effect.scope; return Jobs.of({ start: (job) => { const started = Effect.forkScoped(job); return Effect.provideService(started, Scope.Scope, scope); } }); }));',
+      errors: [ERROR],
+      name: 'a method that gives the scope of the layer as a service, to a named effect',
+    },
+    {
+      code: 'const jobs = Layer.effect(Jobs, Effect.gen(function* () { const context = yield* Effect.context(); return Jobs.of({ start: (job) => Effect.forkScoped(job).pipe(Effect.provideContext(context)) }); }));',
+      errors: [ERROR],
+      name: 'a method that gives the captured context of the layer, which holds its scope',
+    },
+    {
+      code: 'const watcher = Layer.effectDiscard(Effect.gen(function* () { const handlers = { onChange: (file) => Effect.forkScoped(build(file)) }; yield* handlers.onChange(first); }));',
+      errors: [ERROR],
+      name: 'a function of an object that the layer calls itself',
+    },
+    {
+      code: 'const watcher = Layer.effectDiscard(Effect.gen(function* () { const handlers = { onChange: (file) => Effect.forkScoped(build(file)) }; yield* Effect.forEach(files, handlers.onChange, { concurrency: 1 }); }));',
+      errors: [ERROR],
+      name: 'a function of an object that the layer hands to a function of Effect',
+    },
+    {
+      code: 'const jobs = Layer.effect(Jobs, Effect.gen(function* () { const service = Jobs.of({ start: (job) => Effect.forkChild(job) }); yield* service.start(first); return service; }));',
+      errors: [ERROR],
+      name: 'a method of the service that the layer calls itself',
+    },
+    {
       code: "import { Effect as Fx, Layer as L } from 'effect'; const log = L.effectDiscard(Fx.gen(function* () { yield* Stream.runForEach(events, logEvent).pipe(Fx.forkScoped); }));",
       errors: [ERROR],
       name: 'aliased imports',
@@ -101,6 +136,34 @@ ruleTester.run('house/no-fork-in-layer', noForkInLayer, {
     {
       code: "const jobs = Layer.effect(Jobs, Effect.gen(function* () { const queue = yield* Queues; return Jobs.of({ start: Effect.fn('Jobs.start')(function* (job) { return yield* Effect.forkChild(queue.run(job)); }) }); }));",
       name: 'a method written as Effect.fn',
+    },
+    {
+      code: 'const jobs = Layer.succeed(Jobs, Jobs.of({ run: (job) => Effect.gen(function* () { const scope = yield* Scope.make(); yield* Effect.forkScoped(job).pipe(Scope.provide(scope)); yield* Scope.close(scope, Exit.void); }) }));',
+      name: 'a method that forks in a scope it opens itself',
+    },
+    {
+      code: 'const jobs = Layer.succeed(Jobs, Jobs.of({ start: (job, scope) => Effect.forkScoped(job).pipe(Scope.provide(scope)) }));',
+      name: 'a method that forks in a scope its caller passes',
+    },
+    {
+      code: 'const jobs = Layer.effect(Jobs, Effect.gen(function* () { const context = Context.pick(Queues)(yield* Effect.context()); return Jobs.of({ start: (job) => Effect.forkScoped(job).pipe(Effect.provideContext(context)) }); }));',
+      name: 'a method that gives a service picked from the captured context, without its scope',
+    },
+    {
+      code: 'const jobs = Layer.effect(Jobs, Effect.gen(function* () { const queue = yield* Queues; return Jobs.of({ start: (job) => Effect.forkScoped(job).pipe(Effect.provideService(Queues, queue)) }); }));',
+      name: 'a method that gives another service of the layer',
+    },
+    {
+      code: 'const jobs = Layer.effect(Jobs, Effect.sync(() => { const service = Jobs.of({ restart: (job) => service.start(job), start: (job) => Effect.forkScoped(job) }); return service; }));',
+      name: 'a method that only another method calls',
+    },
+    {
+      code: 'const watcher = Layer.effectDiscard(Effect.gen(function* () { const { onChange } = { onChange: (file) => Effect.forkScoped(build(file)) }; yield* onChange(first); }));',
+      name: 'a gap on purpose: a function taken out of its object, which the rule does not follow',
+    },
+    {
+      code: 'const jobs = Layer.effect(Jobs, Effect.gen(function* () { const layerScope = yield* Effect.scope; const lasting = Scope.provide(layerScope); return Jobs.of({ start: (job) => Effect.forkScoped(job).pipe(lasting) }); }));',
+      name: 'a gap on purpose: the scope of the layer given by a step the method only names',
     },
     'const watched = Effect.gen(function* () { const fibers = yield* FiberSet.make(); return yield* FiberSet.run(fibers, watch); });',
     'const started = Effect.forkScoped(Effect.forever(tick)).pipe(Effect.asVoid);',
