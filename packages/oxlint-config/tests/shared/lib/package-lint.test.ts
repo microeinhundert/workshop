@@ -4,9 +4,9 @@ import { type ChildProcess, ChildProcessSpawner, type CommandLine } from 'effect
 import { TestConsole } from 'effect/testing';
 
 import type { LintRunFailed } from '#src/shared/lib/lint-run-failures.ts';
-import { fixRefused, LINT_PASSED, lintFailed, refuseUnparsable, runPackageLint } from '#src/shared/lib/package-lint.ts';
+import { fixRefused, LINT_PASSED, lintFailed, MAX_FIX_PASSES, refuseUnparsable, runPackageLint } from '#src/shared/lib/package-lint.ts';
 import { unresolvedNamesNotice } from '#src/shared/lib/unresolved-names.ts';
-import { capturingStdio, finishedHandle, spawnerFailingFrom } from '#tests/helpers/lint-spawner.ts';
+import { capturingStdio, finishedHandle, spawnerFailingAfter } from '#tests/helpers/lint-spawner.ts';
 
 /**
  * The executable and arguments of a command, or nothing for a pipeline of commands.
@@ -121,6 +121,12 @@ const REPORT_OF_THREE =
 const REPORT_OF_ONE = '{ "diagnostics": [{ "code": "house(no-loops)", "message": "No loops.", "severity": "error", "filename": "src/a.ts", "labels": [{ "span": { "offset": 1, "length": 1, "line": 2, "column": 3 } }] }] }';
 
 /**
+ * The reports of a lint and of every fix pass after it where two fixes keep undoing each other, so that no pass leaves
+ * the report of the one before.
+ */
+const ALTERNATING_REPORTS = pipe([REPORT_OF_THREE, REPORT_OF_ONE], Array.replicate(MAX_FIX_PASSES), Array.flatten, Array.take(MAX_FIX_PASSES + 1));
+
+/**
  * The report of a file with a syntax error: a diagnostic with no rule.
  */
 const UNPARSABLE_REPORT = '{ "diagnostics": [{ "message": "Expected `)`", "severity": "error", "filename": "src/a.ts", "labels": [{ "span": { "offset": 1, "length": 1, "line": 21, "column": 4 } }] }] }';
@@ -219,8 +225,8 @@ describe('runPackageLint', () => {
       assert.strictEqual(outcome._tag, 'Success');
       assert.deepStrictEqual(Array.map(commands, commandLine), [
         ['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '-f', 'json', 'src/a.ts'],
+        ['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '-f', 'json', '--fix', 'src/a.ts'],
         ['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '--fix', 'src/a.ts'],
-        ['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '-f', 'json', 'src/a.ts'],
       ]);
     });
   });
@@ -228,10 +234,42 @@ describe('runPackageLint', () => {
   it.effect('says how many problems a fix run fixed and how many remain, from the reports before and after', () => {
     return Effect.gen(function* () {
       const { lines } = yield* lintPrinting(0, ['--fix', 'src/a.ts'], {
-        outputs: [REPORT_OF_THREE, '', REPORT_OF_ONE],
+        outputs: [REPORT_OF_THREE, REPORT_OF_ONE],
         terminal: false,
       });
 
+      assert.deepStrictEqual(lines, ['Lint fixed 2 problem(s); 1 remain.', LINT_PASSED]);
+    });
+  });
+
+  it.effect('repeats the fix until its report stays as it was, since Oxlint drops a fix that overlaps another', () => {
+    return Effect.gen(function* () {
+      const { commands } = yield* lintPrinting(0, ['--fix', 'src/a.ts'], {
+        outputs: [REPORT_OF_THREE, REPORT_OF_ONE],
+        terminal: false,
+      });
+
+      assert.deepStrictEqual(Array.map(Array.map(commands, commandLine), Array.drop(5)), [
+        ['-f', 'json', 'src/a.ts'],
+        ['-f', 'json', '--fix', 'src/a.ts'],
+        ['-f', 'json', '--fix', 'src/a.ts'],
+        ['--fix', 'src/a.ts'],
+      ]);
+    });
+  });
+
+  it.effect('gives up on fixes that keep undoing each other after the last of its passes, and counts what remains with a lint of its own', () => {
+    return Effect.gen(function* () {
+      const { commands, lines } = yield* lintPrinting(0, ['--fix', 'src/a.ts'], {
+        outputs: [...ALTERNATING_REPORTS, '', REPORT_OF_ONE],
+        terminal: false,
+      });
+
+      const [relayed, counting] = Array.takeRight(Array.map(commands, commandLine), 2);
+
+      assert.strictEqual(commands.length, ALTERNATING_REPORTS.length + 2);
+      assert.deepStrictEqual(relayed, ['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '--fix', 'src/a.ts']);
+      assert.deepStrictEqual(counting, ['npx', 'effect-tsgo', '--tsrs-lint', 'vp', 'lint', '-f', 'json', 'src/a.ts']);
       assert.deepStrictEqual(lines, ['Lint fixed 2 problem(s); 1 remain.', LINT_PASSED]);
     });
   });
@@ -241,7 +279,10 @@ describe('runPackageLint', () => {
       const printed = yield* Ref.make('');
       const turns = yield* Ref.make(0);
 
-      const outcome = yield* runPackageLint(['--fix', 'src/a.ts']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerFailingFrom(turns, 2)), Effect.provideService(Stdio.Stdio, capturingStdio(printed, false)), Effect.result);
+      // The lint before the fix, passes that never settle and the relayed run.
+      const outputs = [...ALTERNATING_REPORTS, ''];
+
+      const outcome = yield* runPackageLint(['--fix', 'src/a.ts']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerFailingAfter(turns, outputs)), Effect.provideService(Stdio.Stdio, capturingStdio(printed, false)), Effect.result);
 
       const lines = yield* TestConsole.logLines;
 

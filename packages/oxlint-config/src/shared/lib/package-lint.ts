@@ -1,4 +1,4 @@
-import { Array, Console, Duration, Effect, Function, Number, Option, Predicate, Stdio, Stream, String } from 'effect';
+import { Array, Console, Duration, Effect, Equal, Function, Number, Option, Predicate, Stdio, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { Diagnostic } from './lint-diagnostic.ts';
@@ -92,10 +92,22 @@ const failReported = Effect.fn('failReported')(function* (exitCode: number, mess
 });
 
 /**
- * The places of the files in a lint report that could not be parsed (the diagnostics with no rule), and the number of
- * problems the report holds. Output that is no
- * decodable report (Oxlint could not load its configuration, `npx` could not find the wrapper) fails with the message
- * the given function makes of what went wrong and the output, and the decoding error as the cause.
+ * The problems of a report as one line each, in one order whatever order Oxlint's threads finished the files in.
+ */
+const problemLines = (diagnostics: readonly Diagnostic[]): readonly string[] => {
+  return Array.sort(
+    Array.map(diagnostics, (diagnostic) => {
+      return `${placeOf(diagnostic)} ${diagnostic.message}`;
+    }),
+    String.Order,
+  );
+};
+
+/**
+ * The places of the files in a lint report that could not be parsed (the diagnostics with no rule), and the problems
+ * the report holds, as {@link problemLines}. Output that is no decodable report (Oxlint could not load its
+ * configuration, `npx` could not find the wrapper) fails with the message the given function makes of what went wrong
+ * and the output, and the decoding error as the cause.
  */
 const placesNotParsed = Effect.fn('placesNotParsed')(function* (output: string, describe: (detail: string) => string) {
   const report = yield* Effect.mapError(decodeReport(output), (cause) => {
@@ -107,18 +119,25 @@ const placesNotParsed = Effect.fn('placesNotParsed')(function* (output: string, 
 
   return {
     places: Array.map(withoutRule(report.diagnostics), placeOf),
-    problems: report.diagnostics.length,
+    problems: problemLines(report.diagnostics),
   };
 });
 
 /**
- * Lints without fixing, as a report; its standard error is passed through.
+ * Lints with the given arguments and prints the report as JSON; its standard error is passed through.
  */
-const jsonReport = Effect.fn('jsonReport')((args: readonly string[]) => {
+const jsonLint = Effect.fn('jsonLint')((args: readonly string[]) => {
   return ChildProcessSpawner.ChildProcessSpawner.use((childProcessSpawner) => {
-    return childProcessSpawner.string(lintCommand(['-f', 'json', ...Array.filter(args, Predicate.not(isFixFlag))]));
+    return childProcessSpawner.string(lintCommand(['-f', 'json', ...args]));
   });
 });
+
+/**
+ * Lints without fixing, as a report.
+ */
+const jsonReport = (args: readonly string[]) => {
+  return jsonLint(Array.filter(args, Predicate.not(isFixFlag)));
+};
 
 /**
  * Lints without fixing and lists the places of the files in the report that could not be parsed, with the number of
@@ -133,6 +152,62 @@ const unparsablePlaces = Effect.fn('unparsablePlaces')(function* (args: readonly
 });
 
 /**
+ * How many times a fix run applies the fixes at most. In one pass Oxlint drops a fix whose text overlaps another's (the
+ * line break of `house/require-multiline-objects` inside an object whose keys `perfectionist/sort-objects` moves), and
+ * a fix can orphan an import or unlock another rule's fix, which only the next pass applies; the passes stop earlier
+ * once one leaves the report as the one before it. `lint:fix` stops after as many.
+ */
+export const MAX_FIX_PASSES = 6;
+
+/**
+ * What the fix passes of a run left: the problems of the last report that could be read ({@link problemLines}), and
+ * whether another pass would change nothing.
+ */
+interface FixState {
+  readonly problems: readonly string[];
+  readonly settled: boolean;
+}
+
+/**
+ * One fix pass with the given arguments, reported as JSON. It settles the state when it leaves no problem or the
+ * problems of the pass before. A pass that does not start or prints no report leaves the state as it was: the relayed
+ * run after the passes shows why.
+ */
+const fixPass = Effect.fn('fixPass')(function* (args: readonly string[], state: FixState) {
+  const report = yield* Effect.option(Effect.flatMap(jsonLint(args), decodeReport));
+
+  return Option.match(report, {
+    onNone: Function.constant(state),
+    onSome: ({ diagnostics }): FixState => {
+      const problems = problemLines(diagnostics);
+
+      return {
+        problems,
+        settled: Array.isReadonlyArrayEmpty(problems) || Equal.equals(problems, state.problems),
+      };
+    },
+  });
+});
+
+/**
+ * Applies the fixes, up to {@link MAX_FIX_PASSES} passes, until a pass leaves nothing for the next one to fix.
+ */
+const fixPasses = Effect.fn('fixPasses')(function* (args: readonly string[], before: readonly string[]) {
+  const initial: FixState = {
+    problems: before,
+    settled: false,
+  };
+
+  return yield* Effect.reduce(Array.range(1, MAX_FIX_PASSES), Function.constant(initial), (state) => {
+    if (state.settled) {
+      return Effect.succeed(state);
+    }
+
+    return fixPass(args, state);
+  });
+});
+
+/**
  * The line a fix run prints after it ran: how many problems the fix removed from the report of the run before it, and
  * how many remain in the report of a lint after it.
  */
@@ -141,15 +216,37 @@ const lintFixed = (before: number, after: number): string => {
 };
 
 /**
- * Prints {@link lintFixed} for a fix run, from the number of problems before it and a lint without fixing after it. A
- * count that cannot be read after the fix, because the lint did not start or printed no report, prints nothing: the
- * fixes are written by then.
+ * The number of problems left once the passes ran: the last pass's, when it changed nothing, and otherwise those of a
+ * lint without fixing; none when that lint does not start or prints no report, since the fixes are written by then.
  */
-const printFixed = Effect.fn('printFixed')(function* (args: readonly string[], before: number) {
+const remainingAfter = Effect.fn('remainingAfter')(function* (args: readonly string[], { problems, settled }: FixState) {
+  if (settled) {
+    return Option.some(problems.length);
+  }
+
   const report = yield* Effect.option(Effect.flatMap(jsonReport(args), decodeReport));
 
-  if (Option.isSome(report)) {
-    yield* Console.log(lintFixed(before, report.value.diagnostics.length));
+  return Option.map(report, ({ diagnostics }) => {
+    return diagnostics.length;
+  });
+});
+
+/**
+ * What a fix run changed: the number of problems before its passes, and what they left.
+ */
+interface FixOutcome {
+  readonly before: number;
+  readonly left: FixState;
+}
+
+/**
+ * Prints {@link lintFixed} for a fix run, and nothing where the problems left cannot be counted.
+ */
+const printFixed = Effect.fn('printFixed')(function* (args: readonly string[], { before, left }: FixOutcome) {
+  const remaining = yield* remainingAfter(args, left);
+
+  if (Option.isSome(remaining)) {
+    yield* Console.log(lintFixed(before, remaining.value));
   }
 });
 
@@ -223,14 +320,9 @@ export const refuseUnparsable = Effect.fn('refuseUnparsable')(function* (name: s
 });
 
 /**
- * The number of problems a fix run starts from: 0 when the run does not fix, and a refusal ({@link fixRefused}) when a
- * file does not parse.
+ * The problems a fix run starts from, and a refusal ({@link fixRefused}) when a file does not parse.
  */
-const precheck = Effect.fn('precheck')(function* (args: readonly string[], fixing: boolean) {
-  if (!fixing) {
-    return 0;
-  }
-
+const precheck = Effect.fn('precheck')(function* (args: readonly string[]) {
   const { places, problems } = yield* unparsablePlaces(args).pipe(
     Effect.catchTag('LintRunFailed', ({ message }) => {
       return failReported(ChildProcessSpawner.ExitCode(1), message);
@@ -245,22 +337,36 @@ const precheck = Effect.fn('precheck')(function* (args: readonly string[], fixin
 });
 
 /**
+ * Applies the fixes of a run whose files all parse ({@link precheck}).
+ */
+const applyFixes = Effect.fn('applyFixes')(function* (args: readonly string[]) {
+  const problems = yield* precheck(args);
+  const left = yield* fixPasses(args, problems);
+
+  const outcome: FixOutcome = {
+    before: problems.length,
+    left,
+  };
+
+  return outcome;
+});
+
+/**
  * Lints the package in the working directory with the given Oxlint arguments, through the `effect-tsgo` wrapper its
  * configuration needs (spawned through `npx`, so it also runs outside an npm script), with Oxlint's report relayed
  * unchanged. It prints {@link LINT_PASSED} when Oxlint ends with 0, and otherwise prints {@link lintFailed} and fails
  * with the code Oxlint ended with, after {@link unresolvedNamesNotice} when the report holds names or modules
  * TypeScript cannot resolve, the cause of the type-aware reports at their places. A run that fixes (`--fix`,
  * `--fix-suggestions`, `--fix-dangerously`) first lints once without fixing and refuses to fix when a file does not
- * parse ({@link fixRefused}).
+ * parse ({@link fixRefused}), then applies the fixes until a pass leaves nothing more to fix ({@link fixPasses}).
  */
 export const runPackageLint = Effect.fn('runPackageLint')(function* (args: readonly string[]) {
-  const fixing = Array.some(args, isFixFlag);
-  const problems = yield* precheck(args, fixing);
+  const fixed = yield* Effect.when(applyFixes(args), Effect.succeed(Array.some(args, isFixFlag)));
 
   const { exitCode, report } = yield* relayedLint(args);
 
-  if (fixing) {
-    yield* printFixed(args, problems);
+  if (Option.isSome(fixed)) {
+    yield* printFixed(args, fixed.value);
   }
 
   if (exitCode !== ChildProcessSpawner.ExitCode(0)) {

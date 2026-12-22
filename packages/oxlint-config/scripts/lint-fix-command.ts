@@ -2,15 +2,9 @@ import { Array, Console, Effect, Function, Option } from 'effect';
 import { Argument, Command } from 'effect/cli';
 
 import { unknownPackages } from '../src/shared/lib/lint-fix-request.ts';
-import { refuseUnparsable } from '../src/shared/lib/package-lint.ts';
+import { MAX_FIX_PASSES, refuseUnparsable } from '../src/shared/lib/package-lint.ts';
 import { PackageNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
-
-/**
- * How many fix passes a package gets at most. A fix can orphan an import or unlock another rule's fix, which only the
- * next pass applies; the passes stop earlier once one leaves the report as the one before it.
- */
-const MAX_PASSES = 6;
 
 /**
  * How many times the fix passes and the formatter run in turn: a comment the formatter rewraps, or a line it joins, can
@@ -62,8 +56,8 @@ const fixPass = Effect.fnUntraced(function* (directory: string, name: string, st
 });
 
 /**
- * Applies every fix of one package, up to {@link MAX_PASSES} passes, until a pass leaves the report as the one before
- * it.
+ * Applies every fix of one package, up to {@link MAX_FIX_PASSES} passes, until a pass leaves the report as the one
+ * before it.
  */
 const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: string) {
   const initial: FixState = {
@@ -71,7 +65,7 @@ const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: str
     stdout: '',
   };
 
-  return yield* Effect.reduce(Array.range(1, MAX_PASSES), Function.constant(initial), (state) => {
+  return yield* Effect.reduce(Array.range(1, MAX_FIX_PASSES), Function.constant(initial), (state) => {
     if (state.settled) {
       return Effect.succeed(state);
     }

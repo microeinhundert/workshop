@@ -37,7 +37,8 @@ Read `prefer-record-is-empty`, the smallest rule that passes this package's stri
   - It pipes Oxlint's report and writes it out unchanged (asking for colours with `FORCE_COLOR` when its own standard output is a terminal), then, on a failure, lists the names and modules TypeScript cannot resolve (`unresolvedNames` of `src/shared/lib/unresolved-names.ts`, read from the compact and the graphical format) above the failure line: one missing import otherwise buries its `TS2304` among dozens of `no-unsafe-*` and `effecttsgo(…)` reports (#2215).
   - A bare `npx vp lint --fix` fails with `Failed to load config` and a message naming the command to use.
   - A run with `--fix`, `--fix-suggestions` or `--fix-dangerously` first lints once without fixing and refuses (`Lint fix refused: …`, exit 1) when the report holds a diagnostic with no rule, a file Oxlint cannot parse: Oxlint still applies fixes to the recovered tree, and the `effecttsgo(sync-to-succeed)` fixer then collapses arrow bodies and drops a closing brace (#1396; `npm run lint:fix` does not make this check).
-  - After a fix run it lints once more and prints `Lint fixed N problem(s); M remain.` (the problems of the run before, less those after), so a fix run that fixed nothing says so (#2086).
+  - It then repeats the fix until its report stops changing (`MAX_FIX_PASSES`, six passes at most, as `lint:fix` does), since one pass of Oxlint drops a fix whose text overlaps another's, such as the line break of `house/require-multiline-objects` inside an object whose keys `perfectionist/sort-objects` moves (#2435), and relays the report of a last run.
+  - After a fix run it prints `Lint fixed N problem(s); M remain.` (the problems of the run before, less those after), so a fix run that fixed nothing says so (#2086).
   - A checkout from before the bin existed needs `npm ci` (or `npm rebuild @microeinhundert/oxlint-config`) to link it.
 
 ## Plugins, the guard and the shared overrides
