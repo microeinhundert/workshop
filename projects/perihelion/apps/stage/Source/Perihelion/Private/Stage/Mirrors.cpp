@@ -277,9 +277,9 @@ namespace Perihelion::Mirrors
 	void LayOver(const FPerihelionShowParameters& Held, FShowState& State)
 	{
 		// Each mirror is written to the model's field of its own name. The bindings only count the model's fields, so
-		// one added or removed stops the build here; whether the solo set shows is the View's, which the desk sets
-		// before this, and whether the act and the cue are held follows from what the programmer holds of them, below.
-		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, ActHeldField, SoloField] = State;
+		// one added or removed stops the build here; whether the act and the cue are held follows from what the
+		// programmer holds of them, below.
+		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, ActHeldField] = State;
 		[[maybe_unused]] const auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = State.Clock;
 		[[maybe_unused]] const auto& [Primary, Secondary] = State.Palette;
 		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat, CueMarked] = State.Cue;

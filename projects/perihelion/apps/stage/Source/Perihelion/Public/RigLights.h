@@ -290,11 +290,6 @@ namespace Perihelion::RigLights
 	PERIHELION_API FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, double Strobe, double ThrowMetres);
 
 	/**
-	 * A head's light for a state of its channels, its strobe open and its throw at its focus.
-	 */
-	PERIHELION_API FHeadLight LightFor(const FFixtureState& State);
-
-	/**
 	 * The glow of a head's front lens for its light and its train's image: `LensScatter` of the flux the image lets
 	 * through, the two halves of a split colour wheel mixed.
 	 */

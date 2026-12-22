@@ -200,6 +200,7 @@ static TOptional<FString> ApiFingerprintError()
 	const TMap<int32, uint32> Fingerprints = {
 		{1, 0x230CBDAEu},
 		{2, 0x75C6FCCBu},
+		{3, 0xC54BCB64u},
 	};
 
 	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);

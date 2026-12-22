@@ -4,7 +4,7 @@ The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues),
 
 ## 0. How to read the design sheet
 
-- **What, never how.** The sheet says what a designer hands over: what stands where, how large, what shape, what finish and colour, how the show moves, how it looks from the eight Views. How Unreal produces it is decided while building; an algorithm is on the sheet only where it is the design itself (a screen's pattern, the choreography's timing).
+- **What, never how.** The sheet says what a designer hands over: what stands where, how large, what shape, what finish and colour, how the show moves, how it looks from the seven Views. How Unreal produces it is decided while building; an algorithm is on the sheet only where it is the design itself (a screen's pattern, the choreography's timing).
 - **The design sheet is the single place for its numbers.** Section 1 writes each measurement once, in the stage plan's frame. Code takes the number from here and names it by what it is.
 - **The Score's sample is design data.** The rig's plot and the Score's cues, colours, effects and lasers at given moments are kept in `apps/stage/Source/Perihelion/Private/Tests/DesignSample.tsv`, the expected values of the show's Specs, with tolerances a viewer could see.
 
@@ -29,7 +29,7 @@ The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues),
 | Laser rays               | 88: 26, 9 and 9 per projector of three mirrored banks; 26 projectors' figures on the stage (decision 14) |
 | Crowd                    | 7,198 dancers: 568 near, 4,049 mid, 2,581 far; the centre aisle left free                                |
 | Hoist cables             | 54                                                                                                       |
-| Trusses in the main hall | 64 (plus 3 in the solo set)                                                                              |
+| Trusses in the main hall | 64                                                                                                       |
 | Pyro jets                | 10, with 32 sparks each                                                                                  |
 | CO2 jets                 | 6                                                                                                        |
 | Dust motes               | about 79,000 in the beams' air                                                                           |
@@ -103,7 +103,6 @@ The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues),
   - console at (0, 3.47, −2.57) with an edge rail; desk and booth boxes, the desk's top a worktop (on the stage .1125 m higher with the booth, decision 13);
   - two monitor stacks of 3 cabinets at (±1.78, 2.447, −3.79), aimed at the performer (on the stage on the riser, 2.5595);
   - a cloth skirt and accessories.
-- **Solo set**: a separate deck, a bar truss turned 15.47° (.27 rad), one moving head, a violet spot and thin haze.
 
 ### (d) Finishes and surfaces
 
@@ -148,7 +147,6 @@ The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues),
 | Wing baffles        | fabric baffles over the wings                                      |
 | Canopies, curtains  | the washes' canopy strips and curtains                             |
 | Glow panels         | backlit panels                                                     |
-| Solo metal          | the solo set's metal                                               |
 | Crowd               | jersey, skin and hair, faces, phone screens                        |
 | Performer           | skin                                                               |
 | Performer's clothes | fabric                                                             |
@@ -167,7 +165,7 @@ How they look; section 2 says what produces each.
 - **CO2 jets**: white columns of vapour from the nozzles, in acts 4–5 while `t mod 7.5 < 4.4`; in act 5 only the two nearest the centre line.
 - **Pyro**: fireballs above 10 jets (at y 1.84) with 320 sparks, at the start of each 16-beat phrase in acts 0 and 3.
 - **Hall haze**: banded haze through the whole hall, brightest in the beams.
-- **The image**: strong bloom around every light, a contrast that rises with the frame's peak brightness, a vignette (.86), a filmic (ACES) tone curve; bloom weakens by a quarter while the pyro burns.
+- **The image**: strong bloom around every light, a contrast that rises with the frame's peak brightness, a vignette (.86), a filmic (ACES) tone curve; the bloom grows with the light round it, the pyro's included, as a lens's glare does.
 
 ### (f) Crowd and performer
 
@@ -218,8 +216,6 @@ The stage plays its cues, colours and timing; the levels, the aims' paths and th
 | 4   | ff9f48 | 9056fa |
 | 5   | ff65cf | b63bff |
 
-- The solo View has its own: b048ff and 4822ae.
-
 **The fixtures**, per group: the beam's length and far-end width in metres, its level and its palette colour:
 
 | Group        | Length | Width | Level           | Colour |
@@ -245,11 +241,11 @@ The stage plays its cues, colours and timing; the levels, the aims' paths and th
 
 **Lasers**: the pattern changes every 8 beats within an act; dark in acts 1, 4 and 5, at 1.55 in act 2 and 2.1 otherwise; the cue's laser pattern (sheet, split or orbit) selects a bank; the base colour per act is 00ffac, ff1221 or ff8709.
 
-**Pyro**: fires at the start of each phrase in acts 0 and 3 (not in the solo View), its fireball rising over .19 s and dying between .54 and 1.06 s.
+**Pyro**: fires at the start of each phrase in acts 0 and 3, its fireball rising over .19 s and dying between .54 and 1.06 s.
 
 ### (h) Views
 
-The eight places a person watches from, at 16:9. Yaw 0 looks upstage at the LED wall; a positive yaw turns toward the audience's left. The field of view is vertical; a person's zoom (1 to 7) divides the tangent of its half angle.
+The seven places a person watches from, at 16:9. Yaw 0 looks upstage at the LED wall; a positive yaw turns toward the audience's left. The field of view is vertical; a person's zoom (1 to 7) divides the tangent of its half angle.
 
 | View      | Position                                    | Pitch          | Yaw                      | Vertical field of view |
 | --------- | ------------------------------------------- | -------------- | ------------------------ | ---------------------- |
@@ -257,13 +253,11 @@ The eight places a person watches from, at 16:9. Yaw 0 looks upstage at the LED 
 | In crowd  | (0, 1.67, 27)                               | 13.75°         | 0°                       | 54°; 65° in acts 4–5   |
 | Crane     | (13 sin .17t, 10 + 3 cos .23t, 42)          | .29°           | toward the plan's origin | 54°; 65°               |
 | Booth     | (0, 4.995, −5.84)                           | −9.68°         | 180°                     | 59°                    |
-| Solo      | (0, 3.55, 16)                               | 10.77°         | 0°                       | 54°                    |
 | Stage     | (11.11, 2.35, 5.69)                         | −11.4°         | 75.86°                   | 53°                    |
 | Hall      | (−12.6, 8.32, −12.1)                        | −6.53°         | 209.79°                  | 61°                    |
 | Front row | (0, 1.78, 5.76)                             | −6.02°         | 180°                     | 68°                    |
 
 - The crane sways over 37 s across and 27 s up and down (.17 and .23 rad a second).
-- The solo View looks at the solo set, which stands apart from the main stage.
 
 ## 2. How it is built
 
@@ -279,7 +273,7 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
   - **the clock** gives seconds, beat, act and phrase.
   - The built-in show is a program on that model (section 1(g)); a frame of it is a pure function of the clock. The show's global values reach the materials through the parameter collection `MPC_Show` (`ShowParameters`). The exact types and names are the code's to decide; this plan fixes the vocabulary.
 - **Light.** One movable spot light per fixture (384) in physical units under MegaLights, its cone angle from zoom, its intensity from dimmer, its colour, its strobe; a light function or IES profile gives the beam its texture. Ray-traced shadows only for the fixtures nearest the view, as measured (ADR 0036).
-- **Beams and air.** Exponential height fog with volumetric fog, lit through MegaLights' volume path, makes the beams: they are the spot lights' own scattering. Local fog volumes thicken the haze where the design shows it. An additive mesh stand-in for a beam only with a measurement that forces it, recorded beside it.
+- **Beams and air.** An exponential height fog with volumetric fog holds the haze, thickened by the volume material `StageHaze` into the hall's band and lit there by the screens and the effects. A head's shaft is its beam's: an additive cone (`RigLights::BeamMaterial`) that integrates along each view ray what the haze scatters out of the beam, from the same intensity as the spot light that draws the pool. The lights' own scattering in the fog, the cheaper design it was measured against, is coarser by the fog's froxels and blind to gobos (`Perihelion.RigLights.FogShafts 1` shows it).
 - **Effects.** Niagara systems for haze, dust, CO2 jets, pyro fireballs and sparks; a burst may carry a short-lived light. A CO2 jet is a medium, marched in a box of its own (`JetFog`): its rim is seen through, and the heads whose beams cross it light it from inside in their colours, as the LED wall's picture and the hall do faintly from around it; what stands in the air of the jets is written into `MPC_Plumes` each frame (`PlumeBlock`) for a beam's material to read. What the real devices look like is in [`research/effect-devices.md`](research/effect-devices.md). How the lasers are drawn (Niagara beams or thin emissive meshes) is decided by package E by capture.
 - **Crowd and performer.** Dancer variants built by Geometry Script with `FRandomStream`, instanced, moving by world position offset driven by per-instance data and the show clock; ray tracing sees their rest pose. The performer is a skeletal mesh animated with the engine's IK.
 - **Cameras and image.** Each View is a cine camera with real lens values (focal length and sensor from the design's field of view); the post-process volume sets manual exposure, bloom, lens flares, grain, vignette, tone mapping and depth of field.
@@ -305,7 +299,7 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
 
 ### Package B2: Venue props (#2342)
 
-- **Owns:** the moving head, designed as a real fixture (base, yoke, head as separate meshes whose pivots are the pan and tilt axes), its clamp and mounts, the ladders, the laser projectors, the PA, the CO2 and pyro nozzles, the booth set and the solo set's props.
+- **Owns:** the moving head, designed as a real fixture (base, yoke, head as separate meshes whose pivots are the pan and tilt axes), its clamp and mounts, the ladders, the laser projectors, the PA, the CO2 and pyro nozzles and the booth set.
 - **Builds with:** Geometry Script revolves for the head's barrel and lens, extrusions with bevels for the yoke, rounded boxes for the base; instancing for the 384 heads and 60 cabinets.
 - **Done when:** a Spec places the pan axis through the base's centre and the tilt axis .448 m above it, through the head's centre; the 60 cabinets, 6 laser projectors, 6 CO2 and 10 pyro nozzles stand at the sheet's places; a close capture of one head.
 
@@ -323,9 +317,9 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
 
 ### Package E: Light, air, effects and image (#2344)
 
-- **Owns:** the 384 spot lights and the lens glow driven by the show model, the fog and local fog volumes, the Niagara systems (haze, dust, CO2 jets, pyro, sparks), the lasers, the post-process volume and exposure, `DefaultEngine.ini` keys these need.
+- **Owns:** the 384 spot lights and the lens glow driven by the show model, the fog, the Niagara systems (haze, dust, CO2 jets, pyro, sparks), the lasers, the post-process volume and exposure, `DefaultEngine.ini` keys these need.
 - **Builds with:** MegaLights spot lights with light functions or IES profiles, volumetric fog, Niagara, the post-process volume.
-- **Done when:** `Perihelion.RigLights`: 384 spot lights, each aimed along its fixture's head within .1°; captures of all eight Views with beams, pools, lasers, CO2, pyro and dust; the frame cost of lights, fog and effects recorded with `--perf`; the set of shadowed lights fixed by that measurement.
+- **Done when:** `Perihelion.RigLights`: 384 spot lights, each aimed along its fixture's head within .1°; captures of all seven Views with beams, pools, lasers, CO2, pyro and dust; the frame cost of lights, fog and effects recorded with `--perf`; the set of shadowed lights fixed by that measurement.
 
 ### Package F: Crowd and performer (#2345)
 
@@ -342,7 +336,7 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
 ### Package H: Tools (#2347, the #2346 script)
 
 - **Owns:** the workspace's command line for captures and Remote Control (`unreal:capture`, `unreal:remote`).
-- **Done when:** captures take `--view` and `--time`; `unreal:remote` changes the running stage over HTTP and WebSocket; 8 Views × 6 moments captured; frame times at 2560×1440 and 1920×1080 measured the same way.
+- **Done when:** captures take `--view` and `--time`; `unreal:remote` changes the running stage over HTTP and WebSocket; 7 Views × 6 moments captured; frame times at 2560×1440 and 1920×1080 measured the same way.
 
 ## 4. Decisions
 
@@ -352,7 +346,7 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
 4. **Moving parts.** One scene component per rail and batten, set each tick; the heads' base, yoke and head as three instanced meshes updated in one batch per frame; one movable spot light per head; if MegaLights is unstable on Metal, only the fixtures nearest the view are shadowed.
 5. **No screen-space derivatives on Nanite.** Custom HLSL on a Nanite material uses no `ddx` or `fwidth`, since Nanite shades in compute on Metal; the screens are non-Nanite planes, so their derivatives stay valid.
 6. **Manual exposure.** Physical-camera exposure, auto exposure off, light units chosen on captures, by how the brightest screen and a fully lit beam sit in the picture; the tone curve and bloom are the post-process volume's.
-7. **Solo View in the same map.** The solo set stands in the same map at an offset, and the main stage's parts hide while the View is isolated.
+7. **Every View watches the one stage (#2672).** No View has a set, colours or a show of its own, so a View changes the camera alone and no part asks which one is watched.
 8. **The stage actor is the director object.** Remote Control has no preset; it reaches the stage actor's functions (ADR 0037).
 9. **The design sample is data.** The Score's expected values at given moments stay in one file beside the Specs that read them (`Private/Tests/DesignSample.tsv`, decision 15), never recomputed by the code under test; a change of the design changes the file in the same change.
 10. **Determinism.** Everything that moves follows the show clock, randomness comes from fixed seeds, and the transport is set from the command line.
@@ -363,7 +357,7 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
     - **Steel:** each column hangs from a tower-section mast standing on the deck .571 m behind its heads, inside their sweep, and each wing's tower stands behind its wing.
     - **The show:** in acts 0 to 3 the columns are a wall of light behind the performer (fans opening in act 0, a slow crest up and down in act 1, pinning the booth with a chase in act 2, fanning and turning on the audience at each hit in act 3), the head at every fourth place (places 2, 6, 10 and 14) holds the booth in acts 4 and 5, and the gap projectors play every laser pattern and cue in shapes of their own.
 12. **Every LED surface in whole tiles of one panel: the owner's departure from the sheet.** The owner asked for every LED wall to be consistent: the wall, the wings, the booth's front and the carriers' screens are one coarse-pitch panel of .5 m tiles with 22 diodes across a tile (22.7 mm pitch), so each surface is whole tiles and every tile edge falls between two diodes. The sheet's first sizes were no whole tiles and round to them: the booth's panel becomes 9 × 2 m (18 × 4 tiles, the block's whole front face, 2 cm proud of it), a rail's strip 9 × 1 m (its bottom kept at .32 m over the truss, so its centre rises to .82), a batten's screens 9 × 1 m each (centres kept).
-    - **Level:** the LED walls' master level is the desk's (`Screens.WallLevel`, 0 to 1 of the panel's rated white), at `WallLevelIndoors` by default: .12 of the 5,000-nit panel (`ScreenLuminance::LedWall`), a full white of 600 nits, which `Perihelion.ScreenLuminance` holds between 500 and 800 nits; where that white sits on the tone curve is each View's exposure's (`ImageExposure`).
+    - **Level:** the LED walls' master level is the desk's (`Screens.WallLevel`, 0 to 1 of the panel's rated white), at `WallLevelIndoors` by default: .12 of the 5,000-nit panel (`ScreenLuminance::LedWall`), a full white of 600 nits, which `Perihelion.ScreenLuminance` holds between 500 and 800 nits; where that white sits on the tone curve is the exposure's, one for every View (`ImageExposure`).
 13. **Nothing stands in the deck (#2417).** The sheet centres the wall 10 m up and the booth's panel 2.4 m up, so the wall's frame reaches 12.5 mm and the booth's panel frame 11.25 cm below the deck's top (1.47), and the booth block 7 cm. The stage lifts each by exactly its overlap, derived from the deck's top and the frame's own margin (`VenueLayout::ScreenCentreHeight`, `VenueLayout::BoothDeskTop`), never a literal: the wall and every wing share the centre line 10.0125 m (the outer wings, which never reached the deck, keep the line with the wall), and the booth, its panel kept 9 × 2 m and its block reaching down to the deck, rises .1125 m with everything on it. The flown battens' screens keep above head height (2.5 m) over the floor and the rake through the whole show.
 14. **Every laser is a real projector (the owner's realism bar for every fixture).** The sheet counts fixed rays, each a bright line; the stage draws what a real 30 W RGB projector on galvanometer scanners shows (`LaserPersonality.h`, Laserworld's PL-30.000RGB MK3 by its data sheet). A projector has one beam, which its scanners carry along a figure: a sheet, a wave or a tunnel where it runs on, a fan or a cone of beams where it dwells and blanks the way between, so whatever it draws shares its 30 W, and its colour is the mix of three diode lines (638, 520 and 450 nm), a yellow being red and green at once.
     - **One shutter for the eye and the camera (#2466):** a laser shows the mean of its scans, never the part of a pass one exposure of 1/120 s catches. An eye sees a figure drawn more than 20 times a second stand still (Kvant's Spectrum manual, p. 5), the show's slowest figure comes round over 200 times a second (`Perihelion.Lasers`), and photographs of shows hold whole sheets, tunnels and fans; the short exposure made beams pop in and out of the picture, which the camera's own 180° shutter, about 18 ms at the stage's frame rate, never would. A captured moment is so the same in every world (#2423).

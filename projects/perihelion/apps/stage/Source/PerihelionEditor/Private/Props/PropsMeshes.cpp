@@ -6,7 +6,6 @@
 #include "Props/FixtureMeshes.h"
 #include "Props/FrontOfStageMeshes.h"
 #include "Props/MountMeshes.h"
-#include "Props/SoloSetMeshes.h"
 #include "StageAssets.h"
 
 namespace Perihelion::PropsMeshes
@@ -39,10 +38,6 @@ namespace Perihelion::PropsMeshes
 			{.Name = StageAssets::BoothBlocksMesh, .Slots = {MaterialSlot(StageAssets::BlackMaterial), MaterialSlot(StageAssets::WorktopMaterial)}, .Settings = Solid, .Model = &BoothMeshes::BoothBlocks},
 			{.Name = StageAssets::BoothSkirtMesh, .Slots = {MaterialSlot(StageAssets::FabricMaterial)}, .Settings = Solid, .Model = &BoothMeshes::Skirt},
 			{.Name = StageAssets::PropsRiggingMesh, .Slots = {MaterialSlot(StageAssets::RigMaterial)}, .Settings = Thin, .Model = &MountMeshes::Rigging},
-			{.Name = StageAssets::SoloSetMesh, .Slots = {MaterialSlot(StageAssets::BlackMaterial), MaterialSlot(StageAssets::MetalMaterial)}, .Settings = Solid, .Model = &SoloSetMeshes::Steel},
-			// The solo deck is a plane its floor material may shade with screen derivatives, which Nanite does not
-			// serve, so it stays an ordinary mesh.
-			{.Name = StageAssets::SoloDeckMesh, .Slots = {MaterialSlot(StageAssets::FloorMaterial)}, .Settings = NotNanite, .Model = &SoloSetMeshes::Deck},
 		};
 	}
 }

@@ -31,11 +31,6 @@ enum class EPerihelionView : uint8
 	Booth UMETA(DisplayName = "Booth"),
 
 	/**
-	 * The solo set, shown alone.
-	 */
-	Solo UMETA(DisplayName = "Solo"),
-
-	/**
 	 * On the front of the deck to the audience's right, looking across the stage.
 	 */
 	Stage UMETA(DisplayName = "Stage"),
@@ -56,7 +51,7 @@ namespace Perihelion
 	/**
 	 * The views, `EPerihelionView`'s values.
 	 */
-	inline constexpr int32 ViewCount = 8;
+	inline constexpr int32 ViewCount = 7;
 
 	/**
 	 * A view's camera at one moment, in the stage plan's frame (metres; x across the stage, positive to the audience's
@@ -178,7 +173,7 @@ namespace Perihelion
 	using FCameraPlaces = TArray<FVector, TFixedAllocator<ViewCount>>;
 
 	/**
-	 * The views' cameras: the design sheet of the eight positions and how each moves, zooms and focuses. Implemented in
+	 * The views' cameras: the design sheet of the seven positions and how each moves, zooms and focuses. Implemented in
 	 * `Private/Stage/Views.cpp`.
 	 */
 	namespace Views

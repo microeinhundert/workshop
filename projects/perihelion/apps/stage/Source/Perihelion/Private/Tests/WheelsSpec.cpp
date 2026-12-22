@@ -136,7 +136,7 @@ namespace
 
 		for (int32 Moment = 0; Moment < 90 * 60; ++Moment)
 		{
-			const FShowFrame Frame = Score::FrameAt(Moment / 60.0, false);
+			const FShowFrame Frame = Score::FrameAt(Moment / 60.0);
 
 			for (const FFixtureState& Head : Frame.Fixtures)
 			{
@@ -193,7 +193,7 @@ namespace
 			// the drop's cross holds its prism over two of those.
 			for (const double Beat : {11.0, 75.0, 91.0, 123.0, 171.0, 187.0, 96.02, 104.02, 112.02, 120.02})
 			{
-				const FShowFrame Frame = Score::FrameAt(Beat * 60.0 / Score::Tempo, false);
+				const FShowFrame Frame = Score::FrameAt(Beat * 60.0 / Score::Tempo);
 
 				for (int32 Head = 0; Head < FixtureCount; ++Head)
 				{
@@ -222,7 +222,7 @@ namespace
 
 			for (int32 Second = 0; Second < 90; ++Second)
 			{
-				Most = FMath::Max(Most, ImagesOf(Score::FrameAt(Second, false)));
+				Most = FMath::Max(Most, ImagesOf(Score::FrameAt(Second)));
 			}
 
 			TestTrue(FString::Printf(TEXT("%d images at most"), Most), Most > 0 && Most <= FixtureOptics::ImageCount / 2);

@@ -187,7 +187,7 @@ namespace Perihelion::DesignSample
 	};
 
 	/**
-	 * Everything the sample holds of one time; of a solo moment it holds the state alone.
+	 * Everything the sample holds of one time.
 	 */
 	struct FMoment
 	{
@@ -195,11 +195,6 @@ namespace Perihelion::DesignSample
 		 * The show time, seconds.
 		 */
 		double Seconds = 0.0;
-
-		/**
-		 * Whether the solo set shows.
-		 */
-		bool bIsSolo = false;
 
 		/**
 		 * The show's state.

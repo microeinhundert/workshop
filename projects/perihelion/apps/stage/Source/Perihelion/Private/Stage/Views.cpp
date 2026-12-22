@@ -3,7 +3,6 @@
 #include "Math/RotationMatrix.h"
 #include "UObject/Class.h"
 
-#include "PropsLayout.h"
 #include "StageSpace.h"
 #include "VenueLayout.h"
 
@@ -11,8 +10,6 @@ namespace Perihelion::Views
 {
 	namespace
 	{
-		using PropsLayout::SoloSetOrigin;
-
 		/**
 		 * The steepest a camera looks down or up, degrees: short of straight, where its up would turn over.
 		 */
@@ -56,15 +53,9 @@ namespace Perihelion::Views
 		constexpr double OpenFieldOfView = 65.0;
 
 		/**
-		 * The front of the booth's worktop, where the performer plays, metres: what every view but Solo focuses on.
+		 * The front of the booth's worktop, where the performer plays, metres: what every view focuses on.
 		 */
 		const FVector BoothWorktop(0.0, VenueLayout::BoothDeskTop, 0.65);
-
-		/**
-		 * The solo set's moving head, hung over its deck, relative to the set's origin, metres: what the Solo view
-		 * focuses on.
-		 */
-		const FVector SoloFixture(0.0, 10.13, 4.0);
 
 		/**
 		 * The crane's base: it stands at the back of the hall, 42 m out, and sways about 10 m up.
@@ -92,12 +83,6 @@ namespace Perihelion::Views
 		constexpr double CraneSwayUpPeriod = 27.32;
 
 		/**
-		 * The tilt the Solo view gains as it zooms all the way in, degrees: it rises from the set's base to the hero
-		 * fixture.
-		 */
-		constexpr double SoloZoomTilt = 19.54;
-
-		/**
 		 * The tilt the Booth view loses as it zooms all the way in, degrees: it drops from the crowd to the performer's
 		 * hands.
 		 */
@@ -123,7 +108,6 @@ namespace Perihelion::Views
 			{FVector(0.0, 1.67, 27.0), 0.0, 13.75, 54.0},
 			{CraneBase, 0.0, 0.29, 54.0},
 			{FVector(0.0, 4.995, -5.84), 180.0, -9.68, 59.0},
-			{SoloSetOrigin + FVector(0.0, 3.55, 16.0), 0.0, 10.77, 54.0},
 			{FVector(11.11, 2.35, 5.69), 75.86, -11.4, 53.0},
 			{FVector(-12.6, 8.32, -12.1), 209.79, -6.53, 61.0},
 			{FVector(0.0, 1.78, 5.76), 180.0, -6.02, 68.0},
@@ -208,11 +192,6 @@ namespace Perihelion::Views
 				Design.Pitch -= (bIsOpenAct ? BoothOpenZoomTilt : BoothZoomTilt) * ZoomProgress(Zoom);
 				break;
 			}
-			case EPerihelionView::Solo:
-			{
-				Design.Pitch += SoloZoomTilt * ZoomProgress(Zoom * Zoom);
-				break;
-			}
 			case EPerihelionView::Stage:
 			{
 				Design.Yaw -= StageZoomTurn * ZoomProgress(Zoom);
@@ -232,7 +211,7 @@ namespace Perihelion::Views
 			.Pitch = FMath::Clamp(Design.Pitch + Pitch, -SteepestPitch, SteepestPitch),
 			.VerticalFieldOfView = Design.VerticalFieldOfView,
 			.Zoom = Zoom,
-			.FocusPoint = View == EPerihelionView::Solo ? SoloSetOrigin + SoloFixture : BoothWorktop,
+			.FocusPoint = BoothWorktop,
 		};
 	}
 

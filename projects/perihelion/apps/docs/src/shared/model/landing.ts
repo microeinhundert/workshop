@@ -101,7 +101,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
         to: `${DOCS_ROUTE}/lights/show`,
       },
       {
-        description: 'Jump to a moment, hold it, and watch from one of eight places.',
+        description: 'Jump to a moment, hold it, and watch from one of seven places.',
         title: 'Move the Show and choose a View',
         to: `${DOCS_ROUTE}/lights/transport-and-views`,
       },

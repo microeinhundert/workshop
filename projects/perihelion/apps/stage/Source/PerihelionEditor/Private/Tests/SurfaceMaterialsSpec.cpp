@@ -74,8 +74,8 @@ static TArray<FExpectedMaterial> Expected()
 	Materials.Add({StageAssets::FabricMaterial, OpaqueUsages()});
 
 	// The instances of the surface material, the stage's and the hall's surfaces, laid out in metres.
-	const TCHAR* const Surfaces[] = {StageAssets::BaffleMaterial, StageAssets::BlackMaterial, StageAssets::CeilingMaterial, StageAssets::DarkMaterial, StageAssets::DeckMaterial, StageAssets::FloorMaterial, StageAssets::MetalMaterial, StageAssets::RigMaterial,
-		StageAssets::RubberMaterial, StageAssets::WallMaterial, StageAssets::WorktopMaterial};
+	const TCHAR* const Surfaces[] = {StageAssets::BaffleMaterial, StageAssets::BlackMaterial, StageAssets::CeilingMaterial, StageAssets::DarkMaterial, StageAssets::DeckMaterial, StageAssets::FloorMaterial, StageAssets::RigMaterial, StageAssets::RubberMaterial,
+		StageAssets::WallMaterial, StageAssets::WorktopMaterial};
 
 	for (const TCHAR* const Name : Surfaces)
 	{
@@ -356,10 +356,11 @@ void FSurfaceMaterialsSpec::Define()
 			FLinearColor BaseColor;
 			float Metallic = 0.0f;
 			float Roughness = 0.0f;
+			// The surfaces, none of them metal, have no input for it.
+			Material->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Metallic")), Metallic);
 
-			if (!TestTrue(FString::Printf(TEXT("%s has a base colour, a metal and a roughness"), *Expected.Name), Material->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("BaseColor")), BaseColor) &&
-																													  Material->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Metallic")), Metallic) &&
-																													  Material->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Roughness")), Roughness)))
+			if (!TestTrue(FString::Printf(TEXT("%s has a base colour and a roughness"), *Expected.Name),
+					Material->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("BaseColor")), BaseColor) && Material->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Roughness")), Roughness)))
 			{
 				continue;
 			}

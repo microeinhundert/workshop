@@ -170,7 +170,7 @@ void FGapColumnsSpec::Define()
 			for (int32 Sample = 0; Sample < SampleCount && Faults < 5; ++Sample)
 			{
 				const double Seconds = Sample * SampleStep;
-				const FShowFrame Frame = Score::FrameAt(Seconds, false);
+				const FShowFrame Frame = Score::FrameAt(Seconds);
 
 				for (int32 Head = 0; Head < Heads.Num(); ++Head)
 				{
@@ -192,7 +192,7 @@ void FGapColumnsSpec::Define()
 
 			for (int32 Sample = 0; Sample < SampleCount; ++Sample)
 			{
-				const FShowFrame Frame = Score::FrameAt(Sample * SampleStep, false);
+				const FShowFrame Frame = Score::FrameAt(Sample * SampleStep);
 
 				for (int32 Id = ReferenceFixtureCount; Id < FixtureCount; ++Id)
 				{
@@ -208,7 +208,7 @@ void FGapColumnsSpec::Define()
 
 		It(TEXT("pins the booth with every column head in act 2, once its first two bars have turned them there"), [this]() {
 			// Beat 72, the first of act 2's third bar.
-			const FShowState State = Score::StateAt(33.75, false);
+			const FShowState State = Score::StateAt(33.75);
 			const FVector Booth = PropsLayout::PerformerHead();
 
 			for (const FRigFixture* Head : ColumnHeads())
@@ -225,7 +225,7 @@ void FGapColumnsSpec::Define()
 			// The first beat of each of the act's phrases and of its answer.
 			for (const double Beat : {96.0, 104.0, 112.0, 120.0})
 			{
-				const FShowState State = Score::StateAt(Beat * 60.0 / Score::Tempo, false);
+				const FShowState State = Score::StateAt(Beat * 60.0 / Score::Tempo);
 
 				for (const FRigFixture* Head : ColumnHeads())
 				{
@@ -243,7 +243,7 @@ void FGapColumnsSpec::Define()
 		It(TEXT("joins every laser cue with the gap projectors, every other column's lower one in the sheet, the upper ones in the split and the innermost upper ones in the orbit"), [this]() {
 			for (const ELaserCue Cue : {ELaserCue::Sheet, ELaserCue::Split, ELaserCue::Orbit})
 			{
-				FShowState State = Score::StateAt(20.0, false);
+				FShowState State = Score::StateAt(20.0);
 				State.Cue.Cue.Laser = Cue;
 				State.Cue.Level = 1.0;
 

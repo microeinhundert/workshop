@@ -53,7 +53,7 @@ static void CollectAsAGameDoes()
  */
 void ShowAt(const double Seconds) const
 {
-	const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Seconds, false);
+	const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Seconds);
 
 	for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
 	{

@@ -128,10 +128,10 @@ void UPerihelionJetFogPart::BeginPlay()
 
 void UPerihelionJetFogPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
-	const bool bHasFog = !Frame.Show.bIsSolo && Algo::AnyOf(Frame.Show.Effects.Devices.Co2Jets, [](const FCo2JetState& Jet) {
+	const bool bHasFog = Algo::AnyOf(Frame.Show.Effects.Devices.Co2Jets, [](const FCo2JetState& Jet) {
 		return EffectDevices::IsShowing(Jet.Shot, EffectDevices::Co2VisibleSeconds(Jet.Shot));
 	});
-	ShownJets = bHasFog ? Frame.Show.Effects.Devices.Co2Jets : TStaticArray<FCo2JetState, JetCount>();
+	ShownJets = Frame.Show.Effects.Devices.Co2Jets;
 	ShownHeads = bHasFog ? JetLights::LitHeads(Frame) : TArray<JetLights::FJetLight>();
 	ShownHall = JetLights::HallLight(ShownHeads);
 	ShowFogs();

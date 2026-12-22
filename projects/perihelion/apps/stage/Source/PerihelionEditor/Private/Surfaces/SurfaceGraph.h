@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Misc/Optional.h"
 #include "Templates/ValueOrError.h"
 
 #include "Kernel/MaterialGraph.h"
@@ -55,9 +56,9 @@ namespace Perihelion
 			FGraphValue Roughness;
 
 			/**
-			 * How much of it is bare metal, 0 to 1.
+			 * How much of it is bare metal, 0 to 1; none for a master no surface of which is metal.
 			 */
-			FGraphValue Metallic;
+			TOptional<FGraphValue> Metallic;
 		};
 
 		/**

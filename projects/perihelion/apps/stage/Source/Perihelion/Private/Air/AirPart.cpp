@@ -1,8 +1,6 @@
 #include "Air/AirPart.h"
 
-#include "Bench/PartTiming.h"
 #include "Components/ExponentialHeightFogComponent.h"
-#include "Components/LocalFogVolumeComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -13,8 +11,6 @@
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "UObject/UObjectIterator.h"
 
-#include "PropsLayout.h"
-#include "ShowFrame.h"
 #include "ShowParameters.h"
 #include "StageAssets.h"
 #include "StageHaze.h"
@@ -45,17 +41,11 @@ namespace
 
 	/** The engine's cube, a metre on each side about its centre: the box the haze's volume material fills. */
 	constexpr const TCHAR* UnitCube = TEXT("/Engine/BasicShapes/Cube.Cube");
-
-	/** The solo view's thin haze round its set: an ellipsoid of the given radii about a centre, metres, and its extinction at the centre, per metre. */
-	const FVector SoloCentre = PropsLayout::SoloSetOrigin + FVector(0.0, 6.0, 0.0);
-	const FVector SoloRadii(16.0, 9.0, 16.0);
-	constexpr double SoloExtinction = 0.02;
 }
 
 void UPerihelionAirPart::Build()
 {
 	Band = nullptr;
-	bWasIsolated.Reset();
 
 	// The height fog carries next to no haze of its own (the volume material holds it) and its own (non-volumetric) light stays black: it is there for the volumetric fog, in which the screens and
 	// the effects light the haze. The heads' shafts are their beams' (`RigLights`).
@@ -89,13 +79,6 @@ void UPerihelionAirPart::Build()
 	{
 		UE_LOGFMT(LogPerihelionAir, Warning, "The hall's haze leaves out its band: the Generator has not written {Material}.", StageHaze::HazeMaterial);
 	}
-
-	// The engine's fog volume is a sphere filling a box of `GetBaseVolumeSize()` centimetres at scale 1.
-	SoloHaze = &NewPiece<ULocalFogVolumeComponent>(TEXT("HazeSolo"), *this);
-	SoloHaze->SetRelativeLocation(StageSpace::Position(SoloCentre));
-	SoloHaze->SetRelativeScale3D(StageSpace::Scale(SoloRadii * StageSpace::CentimetresPerMetre / (ULocalFogVolumeComponent::GetBaseVolumeSize() / 2.0)));
-	SoloHaze->SetHeightFogExtinction(0.0f);
-	SoloHaze->SetFogPhaseG(HazeForwardScattering);
 
 	Collection = ShowParameters::FindCollection();
 	AppliedAmount.Reset();
@@ -133,11 +116,6 @@ void UPerihelionAirPart::ThickenTo(const float Amount)
 		Band->SetScalarParameterValueOnMaterials(StageHaze::AmountParameter, Amount);
 	}
 
-	if (SoloHaze)
-	{
-		SoloHaze->SetRadialFogExtinction(static_cast<float>(SoloExtinction * Amount));
-	}
-
 	if (UMaterialParameterCollectionInstance* const Written = Collection ? GetWorld()->GetParameterCollectionInstance(Collection) : nullptr)
 	{
 		ShowParameters::SetHaze(*Written, Amount);
@@ -154,23 +132,6 @@ void UPerihelionAirPart::TickComponent(const float DeltaTime, const ELevelTick T
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	ThickenTo(static_cast<float>(StageHaze::Share()));
 	StirTo(MistAmount.GetValueOnGameThread());
-}
-
-void UPerihelionAirPart::ShowFrame(const Perihelion::FShowFrame& Frame)
-{
-	CSV_SCOPED_TIMING_STAT(PerihelionParts, Air);
-
-	if (bWasIsolated == Frame.Show.bIsSolo)
-	{
-		return;
-	}
-
-	bWasIsolated = Frame.Show.bIsSolo;
-
-	if (Band)
-	{
-		Band->SetVisibility(!Frame.Show.bIsSolo);
-	}
 }
 
 void UPerihelionAirPart::BeginPlay()

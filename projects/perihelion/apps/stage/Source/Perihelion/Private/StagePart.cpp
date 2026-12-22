@@ -62,14 +62,6 @@ UStaticMesh* UPerihelionStagePart::FindMesh(const FStringView Name) const
 	return Mesh;
 }
 
-USceneComponent& UPerihelionStagePart::NewRoot(const FName Name, USceneComponent& Parent, const FTransform& PlanTransform)
-{
-	USceneComponent& Root = NewPiece<USceneComponent>(Name, Parent);
-	Root.SetRelativeTransform(Perihelion::StageSpace::Transform(PlanTransform));
-
-	return Root;
-}
-
 UStaticMeshComponent* UPerihelionStagePart::NewMeshPiece(const FName Name, USceneComponent& Parent, const FStringView Mesh, const FTransform& PlanTransform)
 {
 	UStaticMesh* const Found = FindMesh(Mesh);

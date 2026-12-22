@@ -146,11 +146,6 @@ namespace Perihelion::RigLights
 		return Light;
 	}
 
-	FHeadLight LightFor(const FFixtureState& State)
-	{
-		return LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), 1.0, State.FocusDistance);
-	}
-
 	FLensGlow GlowFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, const FHeadLight& Light)
 	{
 		if (!Light.bIsLit)

@@ -3,7 +3,6 @@
 #include "Components/PostProcessComponent.h"
 
 #include "Image/ImageExposure.h"
-#include "PerihelionStage.h"
 
 namespace
 {
@@ -48,7 +47,7 @@ void UPerihelionImagePart::Build()
 	Settings.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
 	Settings.AutoExposureApplyPhysicalCameraExposure = false;
 	Settings.bOverride_AutoExposureBias = true;
-	Settings.AutoExposureBias = Perihelion::ImageExposure::Bias(Perihelion::ImageExposure::Ev100(EPerihelionView::Floor));
+	Settings.AutoExposureBias = Perihelion::ImageExposure::Bias(Perihelion::ImageExposure::Ev100);
 
 	Settings.bOverride_BloomMethod = true;
 	Settings.BloomMethod = BM_SOG;
@@ -71,27 +70,4 @@ void UPerihelionImagePart::Build()
 
 	Settings.bOverride_bMegaLights = true;
 	Settings.bMegaLights = true;
-}
-
-UPerihelionImagePart::UPerihelionImagePart()
-{
-	PrimaryComponentTick.bCanEverTick = true;
-}
-
-void UPerihelionImagePart::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* const ThisTickFunction)
-{
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	const APerihelionStage* const Stage = Cast<APerihelionStage>(GetOwner());
-
-	if (!Image || !Stage)
-	{
-		return;
-	}
-
-	const float Bias = Perihelion::ImageExposure::Bias(Perihelion::ImageExposure::Ev100(Stage->GetState().View));
-
-	if (Image->Settings.AutoExposureBias != Bias)
-	{
-		Image->Settings.AutoExposureBias = Bias;
-	}
 }

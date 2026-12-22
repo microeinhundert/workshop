@@ -10,26 +10,15 @@ class UPostProcessComponent;
 
 /**
  * The image every view of the stage is rendered to: an unbound post-process setting of its own over the whole map,
- * ahead of any other. A manual exposure each View holds (`ImageExposure`), fixed while it is shown so a blackout stays
- * black and a strobe does not pump the frame, strong bloom round every light, the engine's filmic tone curve, a
- * vignette, a fine grain, soft lens flares, and the frame rate the camera's shutter angle is taken at. A camera's lens
- * is the camera's own: this part sets nothing on a camera.
+ * ahead of any other. A manual exposure every View holds (`ImageExposure`), fixed so a blackout stays black and a
+ * strobe does not pump the frame, strong bloom round every light, the engine's filmic tone curve, a vignette, a fine
+ * grain, soft lens flares, and the frame rate the camera's shutter angle is taken at. A camera's lens is the camera's
+ * own: this part sets nothing on a camera.
  */
 UCLASS()
 class UPerihelionImagePart : public UPerihelionStagePart
 {
 	GENERATED_BODY()
-
-public:
-	/**
-	 * Lets the part tick: a View changes with no frame of the show.
-	 */
-	UPerihelionImagePart();
-
-	/**
-	 * Holds the exposure of the View the stage shows (`ImageExposure`), which the Director changes outside the show.
-	 */
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 protected:
 	/**

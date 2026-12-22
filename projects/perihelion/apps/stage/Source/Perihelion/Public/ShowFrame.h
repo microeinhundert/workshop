@@ -641,12 +641,6 @@ namespace Perihelion
 		 * into the next over an act's last bar.
 		 */
 		bool bIsActHeld = false;
-
-		/**
-		 * Whether the solo view shows its own set, with its own palette and no cue or effects, while the main stage is
-		 * hidden.
-		 */
-		bool bIsSolo = false;
 	};
 
 	/**

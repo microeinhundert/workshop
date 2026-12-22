@@ -61,7 +61,7 @@ What a surface of the **Stage** is made of (coated body, machined trim, lens gla
 _Avoid_: Material (for this sense), skin, shader
 
 **View**:
-One of the fixed places a person watches the **Stage** from: Floor, In crowd, Crane, Booth, Solo, Stage, Hall and Front row.
+One of the fixed places a person watches the **Stage** from: Floor, In crowd, Crane, Booth, Stage, Hall and Front row.
 _Avoid_: Camera, shot, angle
 
 **Image**:

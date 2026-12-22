@@ -120,6 +120,14 @@ static int32 FacesSeen(const UStaticMesh& Mesh, const FVector& Eye, const FVecto
 }
 
 /**
+ * A head's light with its strobe open, landing where it is focused.
+ */
+static Perihelion::RigLights::FHeadLight OpenLight(const Perihelion::FFixtureState& State)
+{
+	return Perihelion::RigLights::LightFor(State, Perihelion::FixtureOptics::ImageFor(State, Perihelion::Personalities::Profile), 1.0, State.FocusDistance);
+}
+
+/**
  * A head's light as a frame designs it, where it stands: its image, its strobe on its own clock and its throw.
  */
 static Perihelion::RigLights::FHeadLight Design(const Perihelion::FShowFrame& Frame, const int32 Index)
@@ -157,7 +165,7 @@ static Perihelion::FShowFrame ApronGoboFrame()
 {
 	using namespace Perihelion;
 
-	FShowFrame Frame = Score::FrameAt(41.75, false);
+	FShowFrame Frame = Score::FrameAt(41.75);
 
 	for (int32 Index = 0; Index < FixtureCount; ++Index)
 	{
@@ -216,7 +224,7 @@ void TestOpenWhite(const double Zoom, const double Published)
 	Open.Dimmer = 1.0;
 	Open.Shutter = 1.0;
 	Open.Zoom = Zoom;
-	const Perihelion::RigLights::FHeadLight Light = Perihelion::RigLights::LightFor(Open);
+	const Perihelion::RigLights::FHeadLight Light = OpenLight(Open);
 	const FString At = FString::Printf(TEXT("Open white at %.0f degrees"), Zoom);
 
 	TestFalse(At + TEXT(" draws a disc"), Light.bIsShaped);
@@ -335,7 +343,7 @@ void TestLightsShow(const double Seconds)
 {
 	using namespace Perihelion;
 
-	const FShowFrame Frame = Score::FrameAt(Seconds, false);
+	const FShowFrame Frame = Score::FrameAt(Seconds);
 	Show(Frame);
 
 	int32 Lit = 0;
@@ -407,7 +415,7 @@ void TestShowcaseOfOne(IConsoleVariable& Optics)
 	TestLightsShow(41.75);
 
 	Optics.Set(15, ECVF_SetByCode);
-	Show(Perihelion::Score::FrameAt(41.75, false));
+	Show(Perihelion::Score::FrameAt(41.75));
 	const int32 Lit = CountLights([](const USpotLightComponent& Light) {
 		return Light.IsVisible();
 	});
@@ -478,7 +486,7 @@ void FRigLightsSpec::DescribeHead()
 			TestEqual(TEXT("Candela at full, 55 degrees"), RigLights::FullCandelas(55.0), 63000.0, 630.0);
 
 			// The shutter cuts the light by its opening.
-			TestEqual(TEXT("Candela with the shutter half open"), RigLights::LightFor(Head(1.0, 0.5, 5.0)).Candelas, 1437500.0, 14375.0);
+			TestEqual(TEXT("Candela with the shutter half open"), OpenLight(Head(1.0, 0.5, 5.0)).Candelas, 1437500.0, 14375.0);
 		});
 
 		It(TEXT("passes an open white head's full published intensity through its optical train at both ends of its zoom"), [this]() {
@@ -505,13 +513,13 @@ void FRigLightsSpec::DescribeHead()
 		});
 
 		It(TEXT("draws zooms beyond its optics' range at the range's ends"), [this]() {
-			TestEqual(TEXT("2 degrees draws as 5"), RigLights::LightFor(Head(1.0, 1.0, 2.0)).OuterConeDegrees, 2.5, 1e-9);
+			TestEqual(TEXT("2 degrees draws as 5"), OpenLight(Head(1.0, 1.0, 2.0)).OuterConeDegrees, 2.5, 1e-9);
 			TestEqual(TEXT("2 degrees shines as 5"), RigLights::FullCandelas(2.0), RigLights::FullCandelas(5.0), 1.0);
-			TestEqual(TEXT("70 degrees draws as 55"), RigLights::LightFor(Head(1.0, 1.0, 70.0)).OuterConeDegrees, 27.5, 1e-9);
+			TestEqual(TEXT("70 degrees draws as 55"), OpenLight(Head(1.0, 1.0, 70.0)).OuterConeDegrees, 27.5, 1e-9);
 		});
 
 		It(TEXT("draws a cone of half the zoom with a flat field over four fifths of its radius in the gate"), [this]() {
-			const RigLights::FHeadLight Light = RigLights::LightFor(Head(1.0, 1.0, 6.0));
+			const RigLights::FHeadLight Light = OpenLight(Head(1.0, 1.0, 6.0));
 			TestEqual(TEXT("Outer half angle"), Light.OuterConeDegrees, 3.0, 1e-9);
 			// The gate's radius maps to the tangent of the angle, so four fifths of it stand at the angle whose tangent
 			// is four fifths of the edge's.
@@ -520,14 +528,14 @@ void FRigLightsSpec::DescribeHead()
 		});
 
 		It(TEXT("keeps the head's colour"), [this]() {
-			const RigLights::FHeadLight Light = RigLights::LightFor(Head(0.5, 1.0, 6.0));
+			const RigLights::FHeadLight Light = OpenLight(Head(0.5, 1.0, 6.0));
 			TestTrue(TEXT("Colour"), Light.Color.Equals(FLinearColor(0.2f, 0.5f, 1.0f), 1.0f / 255.0f));
 		});
 
 		It(TEXT("dims by the square law, so a fade leaves the dark and comes back to it without a step"), [this]() {
 			for (const TPair<double, double>& Faded : {TPair<double, double>(1.0, 1.0), TPair<double, double>(0.5, 0.25), TPair<double, double>(0.1, 0.01), TPair<double, double>(0.02, 0.0004)})
 			{
-				const RigLights::FHeadLight Light = RigLights::LightFor(Head(Faded.Key, 1.0, 5.0));
+				const RigLights::FHeadLight Light = OpenLight(Head(Faded.Key, 1.0, 5.0));
 				TestTrue(FString::Printf(TEXT("Dimmer at %.2f shines"), Faded.Key), Light.bIsLit);
 				TestEqual(FString::Printf(TEXT("Its share of full light at %.2f"), Faded.Key), Light.Candelas / 2875000.0, Faded.Value, Faded.Value * 0.01);
 			}
@@ -536,9 +544,9 @@ void FRigLightsSpec::DescribeHead()
 		});
 
 		It(TEXT("leaves a head dark under a hundredth of its dimmer"), [this]() {
-			TestFalse(TEXT("Dimmer at 0.9 percent"), RigLights::LightFor(Head(0.009, 1.0, 6.0)).bIsLit);
-			TestFalse(TEXT("Dimmer at 0"), RigLights::LightFor(Head(0.0, 1.0, 6.0)).bIsLit);
-			TestFalse(TEXT("Shutter closed"), RigLights::LightFor(Head(1.0, 0.0, 6.0)).bIsLit);
+			TestFalse(TEXT("Dimmer at 0.9 percent"), OpenLight(Head(0.009, 1.0, 6.0)).bIsLit);
+			TestFalse(TEXT("Dimmer at 0"), OpenLight(Head(0.0, 1.0, 6.0)).bIsLit);
+			TestFalse(TEXT("Shutter closed"), OpenLight(Head(1.0, 0.0, 6.0)).bIsLit);
 		});
 
 		It(TEXT("dims a strobing head by its strobe's level, but keeps it lit"), [this]() {
@@ -639,7 +647,7 @@ void FRigLightsSpec::DescribeHead()
 			State.Tilt = 35.0;
 
 			const RigLights::FHeadPose Pose = RigLights::PoseFor(RearTruss, State, nullptr);
-			const RigLights::FHeadBeam Beam = RigLights::BeamFor(Pose, RigLights::LightFor(State));
+			const RigLights::FHeadBeam Beam = RigLights::BeamFor(Pose, OpenLight(State));
 
 			TestEqual(TEXT("Axis"), Beam.Axis, Pose.Beam, 1e-9);
 			TestEqual(TEXT("Lens on the axis"), Beam.Apex + Beam.Start * Beam.Axis, Pose.Lens, 1e-6);
@@ -648,7 +656,7 @@ void FRigLightsSpec::DescribeHead()
 		});
 
 		It(TEXT("lands with the light its shaft has not scattered out"), [this]() {
-			const RigLights::FHeadLight Light = RigLights::LightFor(Head(1.0, 1.0, 5.0));
+			const RigLights::FHeadLight Light = OpenLight(Head(1.0, 1.0, 5.0));
 			RigLights::FHeadBeam Beam = RigLights::BeamFor(RigLights::FHeadPose(), Light);
 			Beam.End = Beam.Start + 20.0;
 
@@ -656,7 +664,7 @@ void FRigLightsSpec::DescribeHead()
 		});
 
 		It(TEXT("puts its apex where the front lens's rim meets the beam's edge"), [this]() {
-			const RigLights::FHeadBeam Beam = RigLights::BeamFor(RigLights::FHeadPose(), RigLights::LightFor(Head(1.0, 1.0, 5.0)));
+			const RigLights::FHeadBeam Beam = RigLights::BeamFor(RigLights::FHeadPose(), OpenLight(Head(1.0, 1.0, 5.0)));
 			TestEqual(TEXT("The beam's radius at the lens, metres"), Beam.Start * Beam.TanHalfAngle, 0.09, 1e-9);
 		});
 
@@ -736,7 +744,7 @@ void FRigLightsSpec::DescribeRig()
 		});
 
 		It(TEXT("draw each lit head's beam with its light's colour and intensity, and hide a dark head's"), [this]() {
-			const FShowFrame Frame = Score::FrameAt(41.75, false);
+			const FShowFrame Frame = Score::FrameAt(41.75);
 			Show(Frame);
 
 			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
@@ -756,7 +764,7 @@ void FRigLightsSpec::DescribeRig()
 			if (TestNotNull(TEXT("The beams (the Generator wrote their mesh)"), Beams))
 			{
 				TestBeamsDraw(Dark, *Beams);
-				const FShowFrame Lit = Score::FrameAt(41.75, false);
+				const FShowFrame Lit = Score::FrameAt(41.75);
 				Show(Lit);
 				TestBeamsDraw(Lit, *Beams);
 			}
@@ -795,7 +803,7 @@ void FRigLightsSpec::DescribeRig()
 		});
 
 		It(TEXT("light each lit head's lens glass with the light its optics scatter, and leave a dark head's dark"), [this]() {
-			const FShowFrame Frame = Score::FrameAt(41.75, false);
+			const FShowFrame Frame = Score::FrameAt(41.75);
 			Show(Frame);
 
 			const UInstancedStaticMeshComponent* const Heads = Find<UInstancedStaticMeshComponent>(TEXT("FixtureHeads"));
@@ -842,7 +850,7 @@ void FRigLightsSpec::DescribeRig()
 		});
 
 		It(TEXT("lose the same share of a beam's shaft and of its pool to a CO2 jet's fog in its way, and give it back once the fog is gone"), [this]() {
-			const FShowFrame Fogged = Score::FrameAt(61.0, false);
+			const FShowFrame Fogged = Score::FrameAt(61.0);
 			FShowFrame Clear = Fogged;
 
 			for (FCo2JetState& Jet : Clear.Show.Effects.Devices.Co2Jets)
@@ -900,7 +908,7 @@ void FRigLightsSpec::DescribeRig()
 		});
 
 		It(TEXT("ask where each lit head's beam ends, from its own housing on, and nothing for a dark one"), [this]() {
-			const FShowFrame Frame = Score::FrameAt(41.75, false);
+			const FShowFrame Frame = Score::FrameAt(41.75);
 			Show(Frame);
 			UPerihelionRigLightsPart* const Rig = Stage->FindComponentByClass<UPerihelionRigLightsPart>();
 			UPerihelionLightReach* const Reach = NewObject<UPerihelionLightReach>(Stage);
@@ -927,7 +935,7 @@ void FRigLightsSpec::DescribeRig()
 		});
 
 		It(TEXT("flash a strobing head on the strobe clock its mechanics report, whatever the show's moment"), [this]() {
-			FShowFrame Frame = Score::FrameAt(41.75, false);
+			FShowFrame Frame = Score::FrameAt(41.75);
 			FFixtureState& State = Frame.Fixtures[0];
 			State.Dimmer = 1.0;
 			State.Shutter = 1.0;
@@ -953,7 +961,7 @@ void FRigLightsSpec::DescribeRig()
 		});
 
 		It(TEXT("turn each head on its yoke to its beam"), [this]() {
-			const FShowFrame Frame = Score::FrameAt(41.75, false);
+			const FShowFrame Frame = Score::FrameAt(41.75);
 			Show(Frame);
 
 			const UInstancedStaticMeshComponent* const Heads = Find<UInstancedStaticMeshComponent>(TEXT("FixtureHeads"));

@@ -193,18 +193,17 @@ namespace Perihelion::Score
 		return Clock;
 	}
 
-	FShowState StateAt(const double Seconds, const bool bIsSolo)
+	FShowState StateAt(const double Seconds)
 	{
 		FShowState State;
 		State.Clock = ClockAt(Seconds);
-		State.bIsSolo = bIsSolo;
 
 		const FShowClock& Clock = State.Clock;
 		const FAnswerCue& Answer = AnswerCues()[Clock.Phrase];
 		const FActChange Change = ActChangeAt(Clock);
 
-		State.Palette.Primary = bIsSolo ? ScoreColors::FromHex(ScoreColors::SoloPrimary) : ColorOf(ScoreColors::Primary, Change);
-		State.Palette.Secondary = bIsSolo ? ScoreColors::FromHex(ScoreColors::SoloSecondary) : ColorOf(ScoreColors::Secondary, Change);
+		State.Palette.Primary = ColorOf(ScoreColors::Primary, Change);
+		State.Palette.Secondary = ColorOf(ScoreColors::Secondary, Change);
 		State.Screens.Look = static_cast<EScreenLook>(Clock.Act);
 		State.Screens.NextLook = static_cast<EScreenLook>(Change.Entering);
 		State.Screens.ActCross = Change.Entering == Clock.Act ? 0.0 : Change.Light;
@@ -212,17 +211,11 @@ namespace Perihelion::Score
 		State.Screens.BackdropLevel = Answer.BackdropLevel;
 		State.Cue.Cue = Answer;
 		State.Cue.Beat = Clock.PhraseBeat - BeatsPerPhrase / 2.0;
-		// Hidden with the main stage in the solo view, they hang on there, so they are where the show has them when it
-		// is back.
+		State.Cue.Level = CueLevelAt(State.Cue.Beat);
+		State.Cue.bIsMarked = true;
+		State.Screens.MotifLevel = State.Cue.Level;
+		State.Effects = EffectsAt(Clock);
 		State.BafflesDown = BafflesDownAt(Clock.Beat);
-
-		if (!bIsSolo)
-		{
-			State.Cue.Level = CueLevelAt(State.Cue.Beat);
-			State.Cue.bIsMarked = true;
-			State.Screens.MotifLevel = State.Cue.Level;
-			State.Effects = EffectsAt(Clock);
-		}
 
 		return State;
 	}
@@ -261,8 +254,8 @@ namespace Perihelion::Score
 		return Frame;
 	}
 
-	FShowFrame FrameAt(const double Seconds, const bool bIsSolo)
+	FShowFrame FrameAt(const double Seconds)
 	{
-		return FrameFrom(StateAt(Seconds, bIsSolo));
+		return FrameFrom(StateAt(Seconds));
 	}
 }

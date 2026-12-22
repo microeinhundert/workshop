@@ -86,7 +86,7 @@ namespace Perihelion::SurfaceGraph
 		return {
 			.BaseColor = Dusted,
 			.Roughness = Graph.Saturate(Rough),
-			.Metallic = Look.Metallic * (1.0 - Graph.Max(Dust, Scratch)),
+			.Metallic = Look.Metallic ? *Look.Metallic * (1.0 - Graph.Max(Dust, Scratch)) : TOptional<FGraphValue>(),
 		};
 	}
 

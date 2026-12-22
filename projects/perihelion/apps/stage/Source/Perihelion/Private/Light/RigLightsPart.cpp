@@ -19,7 +19,6 @@
 
 #include "BeamCut.h"
 #include "EffectDevices.h"
-#include "FixtureColor.h"
 #include "FixturePersonality.h"
 #include "PlumeBlock.h"
 #include "PropsLayout.h"
@@ -230,16 +229,6 @@ namespace
 	 * axis (+y), which the tilt then turns onto the beam.
 	 */
 	const FQuat LensOntoAxis(FVector::XAxisVector, FMath::DegreesToRadians(-90.0));
-
-	/**
-	 * The solo set's spot: the violet of the solo palette, from the solo head straight down onto its deck.
-	 */
-	const FLinearColor SoloColor = FLinearColor::FromSRGBColor(FColor(0xB0, 0x48, 0xFF));
-
-	/**
-	 * The solo spot's zoom, degrees: a soft pool round the solo head's deck.
-	 */
-	constexpr double SoloZoom = 24.0;
 
 	/**
 	 * Sets a light up as a moving head's: movable, in candela, under MegaLights with its group's shadows, reaching
@@ -467,7 +456,9 @@ void UPerihelionRigLightsPart::Build()
 {
 	Lights.Reset();
 	LastStates.Reset();
-	bWasIsolated.Reset();
+	// The beams and the lights a build makes draw the shafts as beams: the next tick sets them to the fog's where the
+	// console asks for those.
+	bDrawsFogShafts = false;
 
 	// What draws the heads' images hangs on the beams and the lights a build makes: play makes it for these ones, not
 	// for those of a build before.
@@ -498,26 +489,6 @@ void UPerihelionRigLightsPart::Build()
 		SetUpHeadLight(Light, ShadowMethodFor(RigLayout::Fixtures()[Index].Group));
 		Lights.Add(&Light);
 	}
-
-	// The solo head hangs from its bar pointing down; its spot leaves its lens .27 m below its pivot.
-	const FTransform SoloHead = PropsLayout::SoloFixture() * FTransform(PropsLayout::SoloSetOrigin);
-	const FVector SoloLens = SoloHead.TransformPosition(FVector(0.0, RigLights::LensDistance, 0.0));
-	const FVector SoloBeam = SoloHead.TransformVectorNoScale(FVector::YAxisVector);
-	SoloLight = &NewPiece<USpotLightComponent>(TEXT("SoloLight"), *this);
-	SetUpHeadLight(*SoloLight, EMegaLightsShadowMethod::RayTracing);
-	SoloLight->SetRelativeLocationAndRotation(StageSpace::Position(SoloLens), StageSpace::Direction(SoloBeam).ToOrientationQuat());
-	SoloLight->SetCastShadows(true);
-	FFixtureState Solo;
-	Solo.Dimmer = 1.0;
-	Solo.Zoom = SoloZoom;
-	const FixtureColor::FFilters SoloFilters = FixtureColor::FiltersFor(SoloColor, Personalities::Profile);
-	Solo.Cyan = SoloFilters.Cyan;
-	Solo.Magenta = SoloFilters.Magenta;
-	Solo.Yellow = SoloFilters.Yellow;
-	// The solo spot throws a few metres onto its own deck, so the haze takes next to nothing from it.
-	const RigLights::FHeadLight SoloSpot = RigLights::LightFor(Solo);
-	Shine(*SoloLight, SoloSpot, SoloSpot.Candelas);
-	SoloLight->SetVisibility(false);
 
 	ShowFrame(FShowFrame());
 }
@@ -561,40 +532,6 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, RigLights);
 	PrepareCaches();
-
-	if (bWasIsolated != Frame.Show.bIsSolo)
-	{
-		bWasIsolated = Frame.Show.bIsSolo;
-		bHasShown = false;
-
-		for (UInstancedStaticMeshComponent* const Piece : {Bases.Get(), Yokes.Get(), Heads.Get()})
-		{
-			if (Piece)
-			{
-				Piece->SetVisibility(!Frame.Show.bIsSolo);
-			}
-		}
-
-		if (Beams)
-		{
-			Beams->SetVisibility(!Frame.Show.bIsSolo && !bDrawsFogShafts);
-		}
-
-		SoloLight->SetVisibility(Frame.Show.bIsSolo);
-
-		if (Frame.Show.bIsSolo)
-		{
-			for (USpotLightComponent* const Light : Lights)
-			{
-				Light->SetVisibility(false);
-			}
-		}
-	}
-
-	if (Frame.Show.bIsSolo)
-	{
-		return;
-	}
 
 	const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
 	const bool bDrawsImages = PrepareImages();
@@ -937,7 +874,7 @@ void UPerihelionRigLightsPart::TickComponent(const float DeltaTime, const ELevel
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	if (Lights.Num() != FixtureCount || bWasIsolated.Get(false))
+	if (Lights.Num() != FixtureCount)
 	{
 		return;
 	}

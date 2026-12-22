@@ -14,7 +14,7 @@ class UStaticMeshComponent;
 /**
  * The fog of the six CO2 jets on the apron, each a box around its jet whose material marches the jet's plume
  * (`JetFog.h`), lit by the heads of the frame whose beams cross it. A jet with no fog in the air is hidden and costs
- * nothing; the solo View hides them all.
+ * nothing.
  */
 UCLASS()
 class UPerihelionJetFogPart : public UPerihelionStagePart
@@ -29,7 +29,7 @@ public:
 	void BeginPlay() override;
 
 	/**
-	 * Reads `Show.Effects.Devices`, the heads that shine and `Show.bIsSolo`.
+	 * Reads `Show.Effects.Devices` and the heads that shine.
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
@@ -68,7 +68,7 @@ private:
 	TArray<FVector> Outlets;
 
 	/**
-	 * The jets of the last frame shown; none in the solo View's.
+	 * The jets of the last frame shown.
 	 */
 	TStaticArray<Perihelion::FCo2JetState, Perihelion::JetCount> ShownJets;
 

@@ -187,7 +187,7 @@ void FDeskSpec::Define()
 			Desk.SetTransport(HeldAt(Moment));
 
 			const FShowFrame Frame = Desk.Targets();
-			const FShowFrame Playback = Score::FrameAt(Moment, false);
+			const FShowFrame Playback = Score::FrameAt(Moment);
 
 			TestTrue(TEXT("Head"), IsSame(Frame.Fixtures[7], Playback.Fixtures[7]));
 			TestEqual(TEXT("Rail"), Frame.Rails[3].Height, Playback.Rails[3].Height, Millisecond);
@@ -311,13 +311,20 @@ void FDeskSpec::Define()
 			TestFalse(TEXT("Out"), Desk.Targets().Show.Effects.Flames.bIsRunning);
 		});
 
-		It(TEXT("shows the solo set in the Solo View"), [this]() {
-			FDesk Desk;
-			FPerihelionViewCommand View;
-			View.View = EPerihelionView::Solo;
-			Desk.SetView(View);
+		It(TEXT("plays the same show whichever View is watched"), [this]() {
+			// Half a second into the opening's second burst.
+			const FShowState Played = Score::StateAt(8.0);
 
-			TestTrue(TEXT("Solo"), Desk.Targets().Show.bIsSolo);
+			for (int32 Index = 0; Index < ViewCount; ++Index)
+			{
+				FDesk Desk;
+				Desk.SetTransport(HeldAt(8.0));
+				Desk.SetView({.View = static_cast<EPerihelionView>(Index)});
+				const FShowState Shown = Desk.Targets().Show;
+
+				TestEqual(FString::Printf(TEXT("View %d's key colour"), Index), Shown.Palette.Primary, Played.Palette.Primary);
+				TestTrue(FString::Printf(TEXT("View %d's flames"), Index), Shown.Effects.Flames.bIsRunning);
+			}
 		});
 	});
 
@@ -331,7 +338,7 @@ void FDeskSpec::Define()
 			Desk.SetFixtures({{FixtureById(7, Dimmed(0.25))}});
 
 			const FShowFrame Frame = Desk.Targets();
-			const FShowFrame Playback = Score::FrameAt(Moment, false);
+			const FShowFrame Playback = Score::FrameAt(Moment);
 
 			TestEqual(TEXT("Dimmer"), Frame.Fixtures[7].Dimmer, 0.25, Millisecond);
 			const FixtureColor::FFilters Flags = FixtureColor::FiltersFor(FLinearColor(0.2f, 0.4f, 1.0f), Personalities::Profile);
@@ -358,7 +365,7 @@ void FDeskSpec::Define()
 			TestEqual(TEXT("Rail head"), Frame.Fixtures[123].Dimmer, 0.25, Millisecond);
 			TestEqual(TEXT("First ladder head"), Frame.Fixtures[169].Dimmer, 0.75, Millisecond);
 			TestEqual(TEXT("Last ladder head"), Frame.Fixtures[194].Dimmer, 0.75, Millisecond);
-			TestTrue(TEXT("Back row"), IsSame(Frame.Fixtures[195], Score::FrameAt(Moment, false).Fixtures[195]));
+			TestTrue(TEXT("Back row"), IsSame(Frame.Fixtures[195], Score::FrameAt(Moment).Fixtures[195]));
 		});
 
 		It(TEXT("lets a later entry win and skips an entry that names no head"), [this]() {
@@ -373,7 +380,7 @@ void FDeskSpec::Define()
 			const FShowFrame Frame = Desk.Targets();
 
 			TestEqual(TEXT("Later wins"), Frame.Fixtures[0].Dimmer, 0.9, Millisecond);
-			TestTrue(TEXT("Not the next group's first"), IsSame(Frame.Fixtures[55], Score::FrameAt(Moment, false).Fixtures[55]));
+			TestTrue(TEXT("Not the next group's first"), IsSame(Frame.Fixtures[55], Score::FrameAt(Moment).Fixtures[55]));
 		});
 
 		It(TEXT("sets every channel as programmed"), [this]() {
@@ -476,7 +483,7 @@ void FDeskSpec::Define()
 			Desk.SetTrusses({{Rail}, {}});
 
 			const FShowFrame Frame = Desk.Targets();
-			const FShowFrame Playback = Score::FrameAt(Moment, false);
+			const FShowFrame Playback = Score::FrameAt(Moment);
 			const int32 Head = FirstHeadOn(ECarrier::Rail, 3);
 
 			TestEqual(TEXT("Height"), Frame.Rails[3].Height, 12.0, Millisecond);
@@ -524,7 +531,7 @@ void FDeskSpec::Define()
 			Desk.SetLasers({{Laser, Outside}});
 
 			const FShowFrame Frame = Desk.Targets();
-			const FShowFrame Playback = Score::FrameAt(Moment, false);
+			const FShowFrame Playback = Score::FrameAt(Moment);
 			const FLaserState Programmed = {.Pattern = ELaserPattern::Circle, .Beams = 12, .Pan = -4.0, .Tilt = 7.0, .Width = 20.0, .Height = 15.0, .Roll = 30.0, .Fill = 0.5, .Phase = 45.0, .Color = FLinearColor(0.0f, 1.0f, 0.25f, 1.0f), .Level = 0.6};
 
 			TestTrue(TEXT("The projector's look"), Frame.Lasers[1] == Programmed);

@@ -50,7 +50,6 @@ namespace
 void UPerihelionVenuePart::Build()
 {
 	bHasShownCables = false;
-	bIsSoloShown.Reset();
 	BafflesShown.Reset();
 
 	Screens.Reset();
@@ -173,14 +172,7 @@ void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
 		bHasShownCables = true;
 	}
 
-	if (!bIsSoloShown.IsSet() || *bIsSoloShown != Frame.Show.bIsSolo)
-	{
-		bIsSoloShown = Frame.Show.bIsSolo;
-		BafflesShown.Reset();
-		SetVisibility(!Frame.Show.bIsSolo, true);
-	}
-
-	const double BafflesDown = Frame.Show.bIsSolo ? 0.0 : Frame.Show.BafflesDown;
+	const double BafflesDown = Frame.Show.BafflesDown;
 
 	if (Baffles && (!BafflesShown.IsSet() || *BafflesShown != BafflesDown))
 	{
