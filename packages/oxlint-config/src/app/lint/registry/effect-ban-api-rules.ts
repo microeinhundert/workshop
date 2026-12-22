@@ -2,6 +2,7 @@ import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
 import { noAwaitedStreamCancel } from '../no-awaited-stream-cancel.ts';
 import { noBareLayerProvide } from '../no-bare-layer-provide.ts';
 import { noByteArithmetic } from '../no-byte-arithmetic.ts';
+import { noCopiedCheckId } from '../no-copied-check-id.ts';
 import { noDurationString } from '../no-duration-string.ts';
 import { noEffectNumberGlobals } from '../no-effect-number-globals.ts';
 import { noEffectPromise } from '../no-effect-promise.ts';
@@ -47,6 +48,10 @@ export const effectBanApiRules: RuleTable = {
   'no-byte-arithmetic': {
     level: 'error',
     rule: noByteArithmetic,
+  },
+  'no-copied-check-id': {
+    level: 'error',
+    rule: noCopiedCheckId,
   },
   'no-duration-string': {
     level: 'error',

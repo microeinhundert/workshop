@@ -98,10 +98,8 @@ const installedClangTidies = Effect.fnUntraced(function* (knownRoots: readonly s
   const named = yield* brewRoot;
   const roots = Array.dedupe(Array.prependAll(knownRoots, Option.toArray(named)));
 
-  const candidates = Array.flatMap(roots, (root) => {
-    return Array.map(LLVM_FORMULAS, (formula) => {
-      return path.join(root, 'opt', formula, 'bin', 'clang-tidy');
-    });
+  const candidates = Array.cartesianWith(roots, LLVM_FORMULAS, (root, formula) => {
+    return path.join(root, 'opt', formula, 'bin', 'clang-tidy');
   });
 
   return yield* Effect.filter(

@@ -57,10 +57,8 @@ layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
         ['SetFixtures.Command.Fixtures[].Parameters.FramingRotation: the stage takes -50 to 50, the client -60 to 60'],
         ['SetShow.Command.Clock.Swing: the stage takes 0 to 1, the client no field'],
         ['SetShow.Command.Screens.WallLevel: the stage takes any number, the client 0 to 1'],
-        Array.flatMap(COLOURS, (colour) => {
-          return Array.map(['R', 'G', 'B'], (channel) => {
-            return `${colour}.${channel}: the stage takes 0 to 2, the client 0 to 1`;
-          });
+        Array.cartesianWith(COLOURS, ['R', 'G', 'B'], (colour, channel) => {
+          return `${colour}.${channel}: the stage takes 0 to 2, the client 0 to 1`;
         }),
       ]);
     });

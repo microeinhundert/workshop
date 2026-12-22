@@ -146,10 +146,8 @@ const channelDifferences = (pair: ImagePair, pixel: number) => {
 const regionSums = (pair: ImagePair, { grid, threshold }: DifferenceMeasure, { column, row }: Cell): RegionSums => {
   const columns = partIndices(pair.width, grid, column);
 
-  const pixels = Array.flatMap(partIndices(pair.height, grid, row), (y) => {
-    return Array.map(columns, (x) => {
-      return channelDifferences(pair, y * pair.width + x);
-    });
+  const pixels = Array.cartesianWith(partIndices(pair.height, grid, row), columns, (y, x) => {
+    return channelDifferences(pair, y * pair.width + x);
   });
 
   return {
@@ -199,12 +197,12 @@ const summed = (sums: readonly RegionSums[], key: 'changed' | 'pixels' | 'total'
  * threshold.
  */
 export const imageDifference = (pair: ImagePair, measure: DifferenceMeasure): ImageDifference => {
-  const sums = Array.flatMap(Array.range(0, measure.grid - 1), (row) => {
-    return Array.map(Array.range(0, measure.grid - 1), (column) => {
-      return regionSums(pair, measure, {
-        column,
-        row,
-      });
+  const parts = Array.range(0, measure.grid - 1);
+
+  const sums = Array.cartesianWith(parts, parts, (row, column) => {
+    return regionSums(pair, measure, {
+      column,
+      row,
     });
   });
 

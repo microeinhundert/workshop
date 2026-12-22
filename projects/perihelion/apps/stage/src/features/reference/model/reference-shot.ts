@@ -48,9 +48,5 @@ const shotOf = (view: StageView, seconds: number): ReferenceShot => {
  * Every view at every moment, view by view.
  */
 export const referenceShots = (views: readonly StageView[], moments: readonly number[]) => {
-  return Array.flatMap(views, (view) => {
-    return Array.map(moments, (seconds) => {
-      return shotOf(view, seconds);
-    });
-  });
+  return Array.cartesianWith(views, moments, shotOf);
 };

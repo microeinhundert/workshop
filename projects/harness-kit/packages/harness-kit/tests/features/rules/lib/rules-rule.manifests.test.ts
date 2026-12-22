@@ -62,7 +62,7 @@ const overtakenAt = Effect.fnUntraced(function* (folder: string, gate: Deferred.
  * the entry leaves it.
  */
 const unremovable = (fileSystem: FileSystem.FileSystem, ending: string): FileSystem.FileSystem => {
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     remove: (entry, options) => {
       if (pipe(entry, String.endsWith(ending))) {
@@ -77,7 +77,7 @@ const unremovable = (fileSystem: FileSystem.FileSystem, ending: string): FileSys
 
       return fileSystem.remove(entry, options);
     },
-  };
+  });
 };
 
 layer(SESSION_STATE_LAYER)('the manifests of the rules owners', (it) => {
