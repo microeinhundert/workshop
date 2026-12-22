@@ -1,4 +1,4 @@
-import { Array, Clock, Console, Duration, Effect, Option, Ref, String } from 'effect';
+import { Array, Clock, Console, Duration, Effect, MutableHashSet, Option, Ref, String } from 'effect';
 
 import { runEngine } from '#src/shared/api/engine-process.ts';
 import { isEngineLeftBy } from '#src/shared/api/left-engine.ts';
@@ -30,6 +30,7 @@ const engineLine = (folder: string): PermitLine => {
     isWorkLeft: isEngineLeftBy,
     maximumWait: MAXIMUM_WAIT,
     permits: 1,
+    warnedReasons: MutableHashSet.empty(),
   };
 };
 

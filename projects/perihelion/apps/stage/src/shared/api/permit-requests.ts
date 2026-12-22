@@ -27,26 +27,27 @@ export interface OtherRequest {
 }
 
 /**
- * What a line's requests are read with: its folder, and whether work of a request still runs that has ended, by the
- * name of the request, as a program does that the request started.
+ * What a line's requests are read with.
  */
 export interface RequestLine {
   readonly folder: string;
+  /**
+   * Whether work of a request still runs that has ended, by the name of the request, as a program does that the request
+   * started.
+   */
   readonly isWorkLeft: (name: string) => Effect.Effect<boolean, ProcessListUnanswered, ChildProcessSpawner.ChildProcessSpawner>;
+  /**
+   * The reasons warned of already, by which each is warned of once, though every look meets it again. They belong to
+   * this value of the line: a run makes one for each turn it asks for, so a second turn warns anew.
+   */
+  readonly warnedReasons: MutableHashSet.MutableHashSet<string>;
 }
 
 /**
- * The reasons this very process has warned of, by which it warns of each once, though every look meets it again.
- */
-const WarnedReasons = Context.Reference<MutableHashSet.MutableHashSet<string>>('@microeinhundert/perihelion-stage/shared/api/permit-requests/WarnedReasons', {
-  defaultValue: () => {
-    return MutableHashSet.empty();
-  },
-});
-
-/**
  * The names of the requests this very process has, by which it tells a record of its own that is live from one it left
- * behind, and from one of a killed process whose id it was given: its id alone is the same in all three.
+ * behind, and from one of a killed process whose id it was given: its id alone is the same in all three. It is the
+ * process's and not a line's, since a request must know those of the same process on another value of its line. No
+ * request reads the name of another for its own: every name is drawn anew.
  */
 const OwnRequests = Context.Reference<MutableHashSet.MutableHashSet<string>>('@microeinhundert/perihelion-stage/shared/api/permit-requests/OwnRequests', {
   defaultValue: () => {
@@ -168,25 +169,31 @@ export const withdrawPermit = (folder: string, place: Place) => {
 };
 
 /**
+ * What the process list did not answer: what was looked for, in words, and why it is not known.
+ */
+interface Unanswered {
+  readonly reason: string;
+  readonly sought: string;
+}
+
+/**
  * The holder of a request the process list did not answer for, as the requests behind it read it: it counts as running,
  * so every run behind it waits for as long as that lasts, and a person has to know what could not be looked for and
- * why. Each reason is also logged once.
+ * why. Each reason is also logged, once for a value of the line (`warnedReasons`).
  */
-const unknownHolder = Effect.fnUntraced(function* (holder: string, sought: string, { message }: ProcessListUnanswered) {
-  const warnedReasons = yield* WarnedReasons;
-
-  if (!MutableHashSet.has(warnedReasons, message)) {
-    MutableHashSet.add(warnedReasons, message);
+const unknownHolder = Effect.fnUntraced(function* ({ warnedReasons }: RequestLine, holder: string, { reason, sought }: Unanswered) {
+  if (!MutableHashSet.has(warnedReasons, reason)) {
+    MutableHashSet.add(warnedReasons, reason);
 
     yield* Effect.logWarning('process_list_unanswered').pipe(
       Effect.annotateLogs({
         holder,
-        reason: message,
+        reason,
       }),
     );
   }
 
-  return Option.some(`${holder} (${sought} could not be looked for: ${message})`);
+  return Option.some(`${holder} (${sought} could not be looked for: ${reason})`);
 });
 
 /**
@@ -197,7 +204,10 @@ const leftHolder = Effect.fnUntraced(function* (line: RequestLine, name: string,
   const isLeft = yield* Effect.result(line.isWorkLeft(name));
 
   if (Result.isFailure(isLeft)) {
-    return yield* unknownHolder(holder, 'its command line has ended, and its program', isLeft.failure);
+    return yield* unknownHolder(line, holder, {
+      reason: isLeft.failure.message,
+      sought: 'its command line has ended, and its program',
+    });
   }
 
   if (isLeft.success) {
@@ -286,7 +296,10 @@ const liveHolder = Effect.fnUntraced(function* (line: RequestLine, name: string,
   const live = yield* Effect.result(isLive(name, process));
 
   if (Result.isFailure(live)) {
-    return yield* unknownHolder(holder, 'its process', live.failure);
+    return yield* unknownHolder(line, holder, {
+      reason: live.failure.message,
+      sought: 'its process',
+    });
   }
 
   if (live.success) {

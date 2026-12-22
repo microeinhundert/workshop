@@ -1,5 +1,5 @@
 import { signalProcess } from '@microeinhundert/effect-kit';
-import { DateTime, Duration, Effect, Option, String } from 'effect';
+import { DateTime, Duration, Effect, Option, Result, String } from 'effect';
 
 import { processList } from '#src/shared/api/process-list.ts';
 import { ProcessListUnanswered } from '#src/shared/model/engine-line-failures.ts';
@@ -48,14 +48,22 @@ const isThere = (process: number) => {
  * Whether the process that had an id at a moment lives still: a process has the id, and it did not start after the
  * moment, as one does that the system gave the id of a process that ended. A process, unlike a time it last wrote,
  * cannot look gone while the host sleeps. Fails with `ProcessListUnanswered` where a process has the id and the system
- * does not say when it started; a caller that must not take a live process for gone counts it as the same.
+ * does not say when it started; a caller that must not take a live process for gone counts it as the same. The
+ * list also fails for a process that ended since it was found, so a failed answer counts only where the process is
+ * there still.
  */
 export const livesSince = Effect.fn('livesSince')(function* (process: number, moment: DateTime.Utc) {
   if (!(yield* isThere(process))) {
     return false;
   }
 
-  const start = yield* startOf(process);
+  const start = yield* Effect.result(startOf(process));
 
-  return !DateTime.isGreaterThan(start, DateTime.addDuration(moment, START_TOLERANCE));
+  if (Result.isFailure(start) && !(yield* isThere(process))) {
+    return false;
+  }
+
+  const startedAt = yield* Effect.fromResult(start);
+
+  return !DateTime.isGreaterThan(startedAt, DateTime.addDuration(moment, START_TOLERANCE));
 });

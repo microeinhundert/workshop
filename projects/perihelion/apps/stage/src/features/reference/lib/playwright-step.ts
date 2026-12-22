@@ -29,3 +29,16 @@ export const playwrightStep = <Value>(name: string, run: Function.LazyArg<Promis
     }),
   );
 };
+
+/**
+ * Closes what Playwright opened, by the deadline. A close that fails or hangs fails nothing, since the work's own
+ * outcome is settled, but is logged (`reference_page_unclosed`): it may have left a Chrome that still uses the GPU.
+ */
+export const playwrightClose = (close: Function.LazyArg<Promise<void>>, deadline: Duration.Duration) => {
+  return playwrightStep('close', close, deadline).pipe(
+    Effect.tapError(({ message }) => {
+      return Effect.logWarning('reference_page_unclosed').pipe(Effect.annotateLogs('reason', message));
+    }),
+    Effect.ignore,
+  );
+};
