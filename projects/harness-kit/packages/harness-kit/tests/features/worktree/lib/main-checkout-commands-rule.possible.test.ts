@@ -268,8 +268,8 @@ const ALLOWED: readonly LineTable[] = [
     ],
   },
   {
-    // From a folder named `~` in the worktree, which the Policy took it for, these three steps lead up into the main
-    // checkout; from the home folder they lead out of it.
+    // From the home folder, which the shell makes of the `~`, these three steps lead out of the main checkout; from a
+    // folder named `~` in the worktree they would lead into it.
     answer: 'allowed',
     kind: 'a git folder reached from the home folder env enters',
     lines: ['env -C ~ git -C ../../.. log'],
