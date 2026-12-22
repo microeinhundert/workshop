@@ -147,7 +147,6 @@ What the stage serves, on this machine only:
 - Mac only: the project targets Metal SM6, and no other platform.
 - Nothing under `Content/` is committed: a fresh checkout has an empty stage until `unreal:generate` has run.
 - One port is open beyond this machine while the engine runs: the launcher build binds its trace control port, 1985, on every interface, and no setting closes it.
-- `reference/Perihelion.html` is the three.js study the stage is designed from, its design reference ([ADR 0038](../../docs/adr/0038-the-original-is-the-design-reference-and-the-stage-is-built-with-the-engines-own-systems.md)): the stage is rebuilt from what it shows, not from its code. It is vendored byte for byte with its MIT notice, never edited, and the formatter skips it.
 
 ## Development
 

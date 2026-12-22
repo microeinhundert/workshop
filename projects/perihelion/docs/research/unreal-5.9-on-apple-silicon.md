@@ -2,7 +2,7 @@
 
 Research for rebuilding the stage that the three.js study `Perihelion.html` designs as a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB running macOS 15.7.2.
 
-Revised 2026-12-20: the recommendations of sections 3, 4, 6, 7 and 10 follow [ADR 0038](../adr/0038-the-original-is-the-design-reference-and-the-stage-is-built-with-the-engines-own-systems.md), which builds the stage with the engine's own systems from the study's design instead of carrying its code over; the facts are unchanged.
+Revised 2026-12-20: the recommendations of sections 3, 4, 6, 7 and 10 follow [ADR 0038](../adr/0038-the-stage-is-built-with-the-engines-own-systems.md), which builds the stage with the engine's own systems; the facts are unchanged.
 
 ## Sources and method
 
