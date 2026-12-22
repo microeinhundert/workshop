@@ -17,9 +17,13 @@ namespace Perihelion::PropsLayout
 		constexpr VenueLayout::ETrussSection ColumnMastSection = VenueLayout::ETrussSection::Tower;
 
 		/**
-		 * A head's shelf reaches 2.2 cm behind its mast's centre line and 30 cm in front of the head's pivot.
+		 * How far behind its mast's centre line a head's shelf reaches, metres.
 		 */
 		constexpr double ShelfBehindMast = 0.022;
+
+		/**
+		 * How far in front of the head's pivot the shelf reaches, metres.
+		 */
 		constexpr double ShelfAheadOfHead = 0.3;
 	}
 
