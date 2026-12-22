@@ -37,11 +37,11 @@ export interface SourceToken {
  * The tokens of C++ and HLSL, a named group per kind: comments before the operators they start with, raw strings before
  * plain ones, and a string's prefix before the word it would read as. A comment or raw string left open runs to the end
  * of the file, as a compiler reads it. A backslash at the end of a line, white space behind it or not, carries a line
- * comment and a directive over the next one, and a directive takes a comment or a raw string that starts on
+ * comment, a string and a directive over the next one, and a directive takes a comment or a raw string that starts on
  * its lines with it.
  */
 const CPP_TOKENS =
-  /(?<lineComment>\/\/(?:\\[\t ]*\r?\n|[^\r\n]|\r(?!\n))*)|(?<blockComment>\/\*[\s\S]*?(?:\*\/|(?![\s\S])))|(?<directive>(?<=^[\t ]*)#(?:\\[\t ]*\r?\n|\/\/(?:\\[\t ]*\r?\n|[^\r\n]|\r(?!\n))*|R"(?<definedDelimiter>[^\s()\\]{0,16})\([\s\S]*?(?:\)\k<definedDelimiter>"|(?![\s\S]))|"(?:\\.|[^"\\\r\n])*"|\/\*[\s\S]*?(?:\*\/|(?![\s\S]))|[^\r\n]|\r(?!\n))*)|(?<literal>(?:u8|[LuU])?R"(?<delimiter>[^\s()\\]{0,16})\([\s\S]*?(?:\)\k<delimiter>"|(?![\s\S]))|(?:u8|[LuU])?"(?:\\[\s\S]|[^"\\\n])*"|(?:u8|[LuU])?'(?:\\[\s\S]|[^'\\\n])*'|\.?\d(?:[eEpP][+-]|'?[\w.])*)|(?<word>[\p{L}_$][\p{L}\p{N}_$]*)|(?<punctuation>::|->|=>|<=|>=|==|!=|&&|\|\||\+\+|--|[+\-*/%&|^]=|[^\s])|(?<newline>\n)/gmu;
+  /(?<lineComment>\/\/(?:\\[\t ]*\r?\n|[^\r\n]|\r(?!\n))*)|(?<blockComment>\/\*[\s\S]*?(?:\*\/|(?![\s\S])))|(?<directive>(?<=^[\t ]*)#(?:\\[\t ]*\r?\n|\/\/(?:\\[\t ]*\r?\n|[^\r\n]|\r(?!\n))*|R"(?<definedDelimiter>[^\s()\\]{0,16})\([\s\S]*?(?:\)\k<definedDelimiter>"|(?![\s\S]))|"(?:\\.|[^"\\\r\n])*"|\/\*[\s\S]*?(?:\*\/|(?![\s\S]))|[^\r\n]|\r(?!\n))*)|(?<literal>(?:u8|[LuU])?R"(?<delimiter>[^\s()\\]{0,16})\([\s\S]*?(?:\)\k<delimiter>"|(?![\s\S]))|(?:u8|[LuU])?"(?:\\(?:[\t ]*\r?\n|[\s\S])|[^"\\\n])*"|(?:u8|[LuU])?'(?:\\(?:[\t ]*\r?\n|[\s\S])|[^'\\\n])*'|\.?\d(?:[eEpP][+-]|'?[\w.])*)|(?<word>[\p{L}_$][\p{L}\p{N}_$]*)|(?<punctuation>::|->|=>|<=|>=|==|!=|&&|\|\||\+\+|--|[+\-*/%&|^]=|[^\s])|(?<newline>\n)/gmu;
 
 /**
  * The tokens of C#, in the groups of {@link CPP_TOKENS}. No backslash carries a line over; a raw string opens with
@@ -49,7 +49,7 @@ const CPP_TOKENS =
  * string of its own in braces.
  */
 const CSHARP_TOKENS =
-  /(?<lineComment>\/\/(?:[^\r\n]|\r(?!\n))*)|(?<blockComment>\/\*[\s\S]*?(?:\*\/|(?![\s\S])))|(?<directive>(?<=^[\t ]*)#(?:[^\r\n]|\r(?!\n))*)|(?<literal>\$*(?<quotes>"{3,})[\s\S]*?(?:\k<quotes>|(?![\s\S]))|(?:@\$?|\$@)"(?:""|[^"])*(?:"|(?![\s\S]))|\$"(?:\\[\s\S]|\{\{|\{(?!\{)(?:"(?:\\.|[^"\\\n])*"|[^"{}\n])*\}|[^"\\{\n])*"|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|\.?\d(?:[eE][+-]|[\w.])*)|(?<word>[\p{L}_$][\p{L}\p{N}_$]*)|(?<punctuation>::|->|=>|<=|>=|==|!=|&&|\|\||\+\+|--|[+\-*/%&|^]=|[^\s])|(?<newline>\n)/gmu;
+  /(?<lineComment>\/\/(?:[^\r\n]|\r(?!\n))*)|(?<blockComment>\/\*[\s\S]*?(?:\*\/|(?![\s\S])))|(?<directive>(?<=^[\t ]*)#(?:[^\r\n]|\r(?!\n))*)|(?<literal>\$*(?<quotes>"{3,})[\s\S]*?(?:\k<quotes>|(?![\s\S]))|(?:@\$?|\$@)"(?:""|[^"])*(?:"|(?![\s\S]))|\$"(?:\\[^\r\n]|\{\{|\{(?!\{)(?:"(?:\\.|[^"\\\n])*"|[^"{}\n])*\}|[^"\\{\n])*"|"(?:\\[^\r\n]|[^"\\\n])*"|'(?:\\[^\r\n]|[^'\\\n])*'|\.?\d(?:[eE][+-]|[\w.])*)|(?<word>[\p{L}_$][\p{L}\p{N}_$]*)|(?<punctuation>::|->|=>|<=|>=|==|!=|&&|\|\||\+\+|--|[+\-*/%&|^]=|[^\s])|(?<newline>\n)/gmu;
 
 /**
  * The tokens of each language.

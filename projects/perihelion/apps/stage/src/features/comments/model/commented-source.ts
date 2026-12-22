@@ -26,7 +26,7 @@ export interface CommentedSource {
 /**
  * An empty line.
  */
-const EMPTY_LINE = /\n[\t ]*\n/u;
+const EMPTY_LINE = /\n[\t ]*\r?\n/u;
 
 /**
  * The comment that documents a declaration: the last one between it and the code before it, directives to a tool aside,

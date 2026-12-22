@@ -77,18 +77,18 @@ const withoutEmptyEnds = (texts: readonly string[]): readonly string[] => {
 /**
  * A comment as a doc comment in the block form, its paragraphs filled to the width, from its opener on.
  */
-export const docText = ({ indent, texts }: CommentBlock) => {
-  return Array.join(['/**', ...filled(withoutEmptyEnds(texts), indent, FRAMES.doc), `${indent} */`], '\n');
+export const docText = ({ indent, lineBreak, texts }: CommentBlock) => {
+  return Array.join(['/**', ...filled(withoutEmptyEnds(texts), indent, FRAMES.doc), `${indent} */`], lineBreak);
 };
 
 /**
  * A comment in the form it has, a doc comment's or one in slashes, with its paragraphs filled to the width.
  */
 export const wrappedText = (block: CommentBlock) => {
-  const { form, indent, texts } = block;
+  const { form, indent, lineBreak, texts } = block;
 
   if (form !== 'doc') {
-    return pipe(filled(texts, indent, FRAMES.slashes), Array.join('\n'), String.slice(String.length(indent)));
+    return pipe(filled(texts, indent, FRAMES.slashes), Array.join(lineBreak), String.slice(String.length(indent)));
   }
 
   return docText(block);

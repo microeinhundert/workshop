@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { unindent } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { hermeticGit } from '@microeinhundert/git/testing';
 import { packageRoot } from '@microeinhundert/workspaces';
 import { Effect, FileSystem, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
@@ -10,51 +10,7 @@ import { TestConsole } from 'effect/testing';
 import { checkComments } from '#src/features/comments/lib/comment-check.ts';
 import { CommentFilesUnnamed, CommentFindingsReported, CommentSourcesMissing } from '#src/features/comments/model/comment-failures.ts';
 import { checkSources } from '#src/shared/lib/source-format.ts';
-import { inStage } from '#tests/helpers/stage-fixtures.ts';
-import { stage } from '#tests/helpers/stage-runs.ts';
-
-/**
- * A header whose one constant is documented as the rules ask.
- */
-const DOCUMENTED = '/**\n * The beats of a bar.\n */\nconstexpr int32 Beats = 4;\n';
-
-/**
- * A header with a doc comment on one line, and a constant with none.
- */
-const CARELESS = '/** The beats of a bar. */\nconstexpr int32 Beats = 4;\n\nconstexpr int32 Bars = 8;\n';
-
-/**
- * {@link CARELESS} once its comments are laid out.
- */
-const LAID_OUT = `${DOCUMENTED}\nconstexpr int32 Bars = 8;\n`;
-
-/**
- * What the check says of the one-line doc comment of {@link CARELESS}.
- */
-const ONE_LINE = 'doc-form: a doc comment on one line, or beside its opener or closer: write a block, `/**`, ` * …` and ` */` on lines of their own. (--fix)';
-
-/**
- * What the check says of the constant of {@link CARELESS} without a comment.
- */
-const UNDOCUMENTED = 'missing-doc: `Bars` has no doc comment: say what it is or does in a block above it, `/**`, ` * …`, ` */`.';
-
-/**
- * A temporary stage below a repository's folder, with a careless header and shader, a header and a build file as the
- * rules ask, and a table no rule reads: the stage's folder.
- */
-const carelessStage = Effect.gen(function* () {
-  const path = yield* Path.Path;
-
-  const repository = yield* temporaryDirectory({
-    'apps/stage/Shaders/Bars.ush': CARELESS,
-    'apps/stage/Source/Perihelion/Bars.h': CARELESS,
-    'apps/stage/Source/Perihelion/Beats.h': DOCUMENTED,
-    'apps/stage/Source/Perihelion/Sample.tsv': '/** no comment */',
-    'apps/stage/Source/Stage.Target.cs': '/**\n * The game.\n */\npublic class Stage\n{\n}\n',
-  });
-
-  return path.join(repository, 'apps/stage');
-});
+import { CARELESS, carelessStage, LAID_OUT, ONE_LINE, runComments, stageRepository, UNDOCUMENTED } from '#tests/helpers/careless-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -63,7 +19,7 @@ layer(NodeServices.layer, {
   it.effect('counts what it finds in Source/ and Shaders/ by rule, without failing while the source is not swept', () => {
     return Effect.gen(function* () {
       const root = yield* carelessStage;
-      const result = yield* stage(['comments']).pipe(inStage(root), Effect.result);
+      const result = yield* runComments(root, []);
       const printed = yield* TestConsole.logLines;
 
       assertSuccess(result, undefined);
@@ -75,14 +31,12 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const root = yield* carelessStage;
 
-      const result = yield* Effect.result(
-        checkComments({
-          holdsWholeSource: true,
-          names: [],
-          root,
-          shouldFix: false,
-        }),
-      );
+      const result = yield* checkComments({
+        holdsWholeSource: true,
+        names: [],
+        root,
+        shouldFix: false,
+      }).pipe(hermeticGit, Effect.result);
 
       const printed = yield* TestConsole.logLines;
 
@@ -100,7 +54,7 @@ layer(NodeServices.layer, {
   it.effect('fails on the files it is given, by their path from the stage or from the repository, each problem with its place and what to write, and leaves out what is no source', () => {
     return Effect.gen(function* () {
       const root = yield* carelessStage;
-      const result = yield* stage(['comments', 'Source/Perihelion/Beats.h', 'apps/stage/Source/Perihelion/Bars.h', 'Source/Perihelion/Sample.tsv', 'docs/gone.md']).pipe(inStage(root), Effect.result);
+      const result = yield* runComments(root, ['Source/Perihelion/Beats.h', 'apps/stage/Source/Perihelion/Bars.h', 'Source/Perihelion/Sample.tsv', 'docs/gone.md']);
       const printed = yield* TestConsole.logLines;
 
       assert.deepStrictEqual(printed, [`Source/Perihelion/Bars.h:1 ${ONE_LINE}`, `Source/Perihelion/Bars.h:4 ${UNDOCUMENTED}`]);
@@ -117,12 +71,12 @@ layer(NodeServices.layer, {
   it.effect('says so where the files it is given have nothing wrong, and where none of them is a source', () => {
     return Effect.gen(function* () {
       const root = yield* carelessStage;
-      yield* stage(['comments', 'Source/Perihelion/Beats.h']).pipe(inStage(root));
-      yield* stage(['comments', 'Source/Perihelion/Sample.tsv']).pipe(inStage(root));
+      yield* runComments(root, ['Source/Perihelion/Beats.h']);
+      yield* runComments(root, ['Source/Perihelion/Sample.tsv']);
 
       const printed = yield* TestConsole.logLines;
 
-      assert.deepStrictEqual(printed, ['comments: nothing wrong in 1 file', 'comments: none of the files is C++, C# or HLSL']);
+      assert.deepStrictEqual(printed, ['comments: nothing wrong in 1 file', 'comments: none of the files is C++, C# or HLSL of Source/ or Shaders/']);
     });
   });
 
@@ -131,7 +85,7 @@ layer(NodeServices.layer, {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* carelessStage;
-      const result = yield* stage(['comments', '--fix', 'Source']).pipe(inStage(root), Effect.result);
+      const result = yield* runComments(root, ['--fix', 'Source']);
       const printed = yield* TestConsole.logLines;
       const header = yield* fileSystem.readFileString(path.join(root, 'Source/Perihelion/Bars.h'));
       const shader = yield* fileSystem.readFileString(path.join(root, 'Shaders/Bars.ush'));
@@ -152,8 +106,8 @@ layer(NodeServices.layer, {
   it.effect('fails without writing where --fix is given no file, or a file it is given is not there', () => {
     return Effect.gen(function* () {
       const root = yield* carelessStage;
-      const unnamed = yield* stage(['comments', '--fix']).pipe(inStage(root), Effect.result);
-      const missing = yield* stage(['comments', '--fix', 'Source/Perihelion/Bars.h', 'Source/Gone.h']).pipe(inStage(root), Effect.result);
+      const unnamed = yield* runComments(root, ['--fix']);
+      const missing = yield* runComments(root, ['--fix', 'Source/Perihelion/Bars.h', 'Source/Gone.h']);
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const header = yield* fileSystem.readFileString(path.join(root, 'Source/Perihelion/Bars.h'));
@@ -182,7 +136,7 @@ layer(NodeServices.layer, {
       const workspace = yield* packageRoot(import.meta.dirname);
       const style = yield* fileSystem.readFileString(path.join(workspace, '.clang-format'));
 
-      const root = yield* temporaryDirectory({
+      const root = yield* stageRepository({
         '.clang-format': style,
         'Source/Beats.h': unindent`
           namespace Perihelion
@@ -202,7 +156,7 @@ layer(NodeServices.layer, {
       });
 
       yield* checkSources(root);
-      yield* stage(['comments', '--fix', 'Source']).pipe(inStage(root));
+      yield* runComments(root, ['--fix', 'Source']);
       yield* checkSources(root);
     });
   });

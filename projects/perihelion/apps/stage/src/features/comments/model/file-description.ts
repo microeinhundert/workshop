@@ -7,7 +7,7 @@ import type { SourceText } from '#src/features/comments/model/source-text.ts';
 /**
  * An empty line below a comment, read from its end on.
  */
-export const STANDS_APART = /^[\t ]*\n[\t ]*(?:\n|(?![\s\S]))/u;
+export const STANDS_APART = /^[\t ]*\r?\n[\t ]*(?:\r?\n|(?![\s\S]))/u;
 
 /**
  * The directives that may stand before the description of a file.

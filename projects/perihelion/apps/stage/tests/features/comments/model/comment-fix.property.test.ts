@@ -115,12 +115,29 @@ const lineText = (line: string | typeof Line.Type) => {
   return pipe(line.indent, String.concat(line.opening), String.concat(Array.join(line.words, ' ')));
 };
 
+/**
+ * The lines of a text joined.
+ */
+const joined = (lines: readonly (string | typeof Line.Type)[]) => {
+  return pipe(lines, Array.map(lineText), Array.join('\n'));
+};
+
+/**
+ * A text of one to a few dozen lines.
+ */
+const Lines = Schema.NonEmptyArray(Schema.Union([Line, Snippet]));
+
+/**
+ * A file in each of the languages, and one that implements what a header declares.
+ */
+const File = Schema.Literals(['Plume.h', 'Plume.cpp', 'StagePuff.ush', 'Stage.Build.cs']);
+
 describe('Comment fixer over any text', () => {
   it.prop(
     'changes nothing on a second run, leaves the code, the directives and the words of every comment as they are, and leaves nothing it says it fixes',
-    [Schema.NonEmptyArray(Schema.Union([Line, Snippet])), Schema.Literals(['Plume.h', 'Plume.cpp', 'StagePuff.ush', 'Stage.Build.cs']), Schema.Literals(['\n', '\r\n'])],
+    [Lines, File, Schema.Literals(['\n', '\r\n'])],
     ([lines, file, lineBreak]) => {
-      const text = pipe(lines, Array.map(lineText), Array.join('\n'), String.replaceAll('\n', lineBreak));
+      const text = pipe(joined(lines), String.replaceAll('\n', lineBreak));
       const once = fixed(file, text);
 
       const left = Array.filter(findingsOf(sourceOf(file, once)), ({ isFixable }) => {
@@ -137,4 +154,12 @@ describe('Comment fixer over any text', () => {
       },
     },
   );
+
+  it.prop('finds and writes the same in a file whichever way its lines end', [Lines, File], ([lines, file]) => {
+    const text = `${joined(lines)}\n`;
+    const windows = String.replaceAll(text, '\n', '\r\n');
+
+    assert.deepStrictEqual(findingsOf(sourceOf(file, windows)), findingsOf(sourceOf(file, text)));
+    assert.strictEqual(fixed(file, windows), String.replaceAll(fixed(file, text), '\n', '\r\n'));
+  });
 });

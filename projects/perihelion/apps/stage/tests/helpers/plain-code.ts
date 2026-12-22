@@ -58,24 +58,56 @@ const lineEnd = (text: string, from: number, isSpliced: boolean): number => {
 };
 
 /**
- * The offset past the quote that closes a string or character from an offset inside it on, none where the line ends
- * first. A backslash takes the character after it along.
+ * A string or character of a text: the text, its quote, and whether a backslash at the end of a line carries it over.
  */
-const pastQuote = (text: string, from: number, quote: string): Option.Option<number> => {
-  return Option.flatMap(String.charAt(text, from), (character) => {
-    return Match.value(character).pipe(
-      Match.when('\n', Function.constant(Option.none<number>())),
-      Match.when('\\', () => {
-        return pastQuote(text, from + 2, quote);
-      }),
-      Match.when(quote, () => {
-        return Option.some(from + 1);
-      }),
-      Match.orElse(() => {
-        return pastQuote(text, from + 1, quote);
-      }),
-    );
-  });
+interface Quoted {
+  readonly isSpliced: boolean;
+  readonly quote: string;
+  readonly text: string;
+}
+
+/**
+ * The offset past the quote that closes a string or character from an offset inside it on, none where the line ends
+ * first. A backslash takes the character after it along, and in C++ and HLSL the line break.
+ */
+const pastQuote = (quoted: Quoted, from: number): Option.Option<number> => {
+  const { isSpliced, quote, text } = quoted;
+  const splice = isSpliced ? String.match(String.slice(text, from), /^\\[\t ]*\r?\n/u) : Option.none();
+
+  if (Option.isSome(splice)) {
+    return pastQuote(quoted, from + String.length(splice.value[0]));
+  }
+
+  return Match.value(String.slice(text, from, from + 1)).pipe(
+    Match.whenOr('', '\r', '\n', Function.constant(Option.none<number>())),
+    Match.when('\\', () => {
+      if (/^\\\r?\n/u.test(String.slice(text, from))) {
+        return Option.none<number>();
+      }
+
+      return pastQuote(quoted, from + 2);
+    }),
+    Match.when(quote, () => {
+      return Option.some(from + 1);
+    }),
+    Match.orElse(() => {
+      return pastQuote(quoted, from + 1);
+    }),
+  );
+};
+
+/**
+ * The offset past the quote that closes a C# verbatim string from an offset inside it on: two quotes in a row are one
+ * of its characters.
+ */
+const pastVerbatim = (text: string, from: number): number => {
+  const end = past(text, '"', from);
+
+  if (String.slice(text, end, end + 1) !== '"') {
+    return end;
+  }
+
+  return pastVerbatim(text, end + 1);
 };
 
 /**
@@ -108,7 +140,13 @@ const pastBlockLiteral = (text: string, from: number, isCSharp: boolean): Option
   return pipe(
     String.match(rest, /^(?:"{3,}|@")/u),
     Option.map(([opener]) => {
-      return past(text, String.replace(opener, '@', ''), from + String.length(opener));
+      const inside = from + String.length(opener);
+
+      if (opener !== '@"') {
+        return past(text, opener, inside);
+      }
+
+      return pastVerbatim(text, inside);
     }),
     Option.orElse(() => {
       return pastCSharpDirective(text, from);
@@ -127,7 +165,14 @@ const pastLiteral = (text: string, from: number, isCSharp: boolean): Option.Opti
         return character === '"' || character === "'";
       }),
       Option.flatMap((quote) => {
-        return pastQuote(text, from + 1, quote);
+        return pastQuote(
+          {
+            isSpliced: !isCSharp,
+            quote,
+            text,
+          },
+          from + 1,
+        );
       }),
     );
   });

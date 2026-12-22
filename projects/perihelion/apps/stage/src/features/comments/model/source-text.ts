@@ -1,4 +1,4 @@
-import { Array, Function, HashMap, HashSet, Match, Option, Predicate, String, Tuple } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, pipe, Predicate, String, Tuple } from 'effect';
 
 import { languageOf, type SourceLanguage } from '#src/features/comments/model/source-language.ts';
 import { type SourceToken, tokensIn } from '#src/features/comments/model/source-tokens.ts';
@@ -26,6 +26,10 @@ export interface SourceText {
    */
   readonly isImplementation: boolean;
   readonly language: SourceLanguage;
+  /**
+   * The line break the file ends its first line with.
+   */
+  readonly lineBreak: string;
   readonly lines: readonly string[];
   readonly text: string;
 }
@@ -161,6 +165,15 @@ export const sourceOf = (file: string, text: string): SourceText => {
     directives: Array.filter(read, isDirective),
     isImplementation: String.endsWith(file, '.cpp'),
     language,
+    lineBreak: pipe(
+      String.match(text, LINE_BREAK),
+      Option.match({
+        onNone: Function.constant('\n'),
+        onSome: ([found]) => {
+          return found;
+        },
+      }),
+    ),
     lines: String.split(text, LINE_BREAK),
     text,
   };

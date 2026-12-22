@@ -1,17 +1,13 @@
-import { Array, Console, Effect, FileSystem, Path } from 'effect';
+import { Array, Console, Effect, FileSystem, Path, String } from 'effect';
 
-import { namedSources } from '#src/features/comments/lib/comment-sources.ts';
+import { namedSources, SOURCE_FOLDERS } from '#src/features/comments/lib/comment-sources.ts';
 import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
 import { findingsOf } from '#src/features/comments/model/comment-findings.ts';
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
 import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines } from '#src/features/comments/model/comment-report.ts';
+import { type FileText, fileText } from '#src/features/comments/model/file-text.ts';
 import { sourceOf } from '#src/features/comments/model/source-text.ts';
 import { counted } from '#src/shared/model/counted.ts';
-
-/**
- * The folders of the stage's C++, C# and HLSL, which a check without a file reads.
- */
-const SOURCE_FOLDERS = ['Shaders', 'Source'];
 
 /**
  * What a check of comments is asked for.
@@ -31,17 +27,25 @@ interface CommentCheck {
 }
 
 /**
- * Lays out the comments of a file's text, writes the file and prints its name where that changes it: the text the file
- * holds now.
+ * Lays out the comments of a file, writes it and prints its name where that changes it: the text it holds now. A file
+ * whose text does not encode back to its bytes is left as it is, and that is printed.
  */
-const fixFile = Effect.fnUntraced(function* (place: string, file: string, text: string) {
+const fixFile = Effect.fnUntraced(function* (place: string, file: string, { isFaithful, mark, text }: FileText) {
   const fileSystem = yield* FileSystem.FileSystem;
   const fixed = fixedText(sourceOf(file, text));
 
-  if (fixed !== text) {
-    yield* fileSystem.writeFileString(place, fixed);
-    yield* Console.log(`fixed ${file}`);
+  if (fixed === text) {
+    return text;
   }
+
+  if (!isFaithful) {
+    yield* Console.log(`left ${file} as it is: it is not UTF-8, so writing its comments would change its other bytes`);
+
+    return text;
+  }
+
+  yield* fileSystem.writeFileString(place, String.concat(mark, fixed));
+  yield* Console.log(`fixed ${file}`);
 
   return fixed;
 });
@@ -54,8 +58,9 @@ const checkFile = ({ root, shouldFix }: CommentCheck) => {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const place = path.join(root, file);
-    const written = yield* fileSystem.readFileString(place);
-    const text = shouldFix ? yield* fixFile(place, file, written) : written;
+    const bytes = yield* fileSystem.readFile(place);
+    const held = fileText(bytes);
+    const text = shouldFix ? yield* fixFile(place, file, held) : held.text;
 
     const checked: CheckedFile = {
       file,
@@ -124,7 +129,7 @@ export const checkComments = Effect.fn('checkComments')(function* (check: Commen
   const files = yield* namedSources(check.root, isWhole ? SOURCE_FOLDERS : check.names);
 
   if (Array.isReadonlyArrayEmpty(files)) {
-    return yield* Console.log('comments: none of the files is C++, C# or HLSL');
+    return yield* Console.log('comments: none of the files is C++, C# or HLSL of Source/ or Shaders/');
   }
 
   const checked = yield* Effect.forEach(files, checkFile(check), {

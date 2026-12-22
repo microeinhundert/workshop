@@ -32,6 +32,10 @@ export interface CommentBlock {
    */
   readonly line: number;
   /**
+   * The line break of the file it stands in.
+   */
+  readonly lineBreak: string;
+  /**
    * The offset of its first character.
    */
   readonly start: number;
@@ -123,16 +127,14 @@ interface FormedComment {
 }
 
 /**
- * What a line in slashes says.
+ * What a comment in slashes says, line by line: one, and any that a backslash carries it over.
  */
-const slashesText = (language: SourceLanguage, { form, token }: FormedComment) => {
-  const said = pipe(token.text, String.replace(SLASHES_FRAME, ''), String.trimEnd);
+const slashesTexts = (language: SourceLanguage, { form, token }: FormedComment): readonly string[] => {
+  const isTagged = language === 'csharp' && form === 'tripleSlashes';
+  const said = String.replace(token.text, SLASHES_FRAME, '');
+  const untagged = isTagged ? String.replaceAll(said, SUMMARY_TAG, '') : said;
 
-  if (language !== 'csharp' || form !== 'tripleSlashes') {
-    return said;
-  }
-
-  return pipe(said, String.replaceAll(SUMMARY_TAG, ''), String.trimEnd);
+  return pipe(untagged, String.split(LINE_BREAK), Array.map(String.trimEnd));
 };
 
 /**
@@ -182,8 +184,8 @@ const blockOf = (source: SourceText, comments: readonly [FormedComment, ...Forme
   const { end } = Array.lastNonEmpty(comments).token;
   const written = String.slice(source.text, token.start, end);
 
-  const inSlashes = Array.map(comments, (comment) => {
-    return slashesText(source.language, comment);
+  const inSlashes = Array.flatMap(comments, (comment) => {
+    return slashesTexts(source.language, comment);
   });
 
   return {
@@ -196,6 +198,7 @@ const blockOf = (source: SourceText, comments: readonly [FormedComment, ...Forme
         return comment.isAlone;
       }),
     line: token.line,
+    lineBreak: source.lineBreak,
     start: token.start,
     texts: String.startsWith(written, '/*') ? blockTexts(written) : inSlashes,
     written: String.split(written, LINE_BREAK),

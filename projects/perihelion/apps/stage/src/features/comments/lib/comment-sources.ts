@@ -1,54 +1,143 @@
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String, Tuple } from 'effect';
+import { gitFind, gitText } from '@microeinhundert/git';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 
-import { CommentSourcesMissing } from '#src/features/comments/model/comment-failures.ts';
+import { askGit, GIT_DEADLINE } from '#src/features/comments/lib/comment-git.ts';
+import { CommentSourcesMissing, CommentSourcesOutside } from '#src/features/comments/model/comment-failures.ts';
 import { languageOf } from '#src/features/comments/model/source-language.ts';
 
 /**
- * Whether a file is written in C++, C# or HLSL.
+ * The folders of the stage's C++, C# and HLSL, the only ones the check reads and writes.
+ */
+export const SOURCE_FOLDERS = ['Shaders', 'Source'];
+
+/**
+ * A file that the reflection tool writes.
+ */
+const GENERATED_FILE = /\.(?:gen\.cpp|generated\.h)$/u;
+
+/**
+ * Whether a file is written in C++, C# or HLSL, by a person.
  */
 const isSource = (file: string) => {
-  return Option.isSome(languageOf(file));
+  return Option.isSome(languageOf(file)) && !GENERATED_FILE.test(file);
 };
 
 /**
- * The folder that holds another, none for the root of the file system.
+ * Whether a name may name sources: one itself, or a folder, which has no ending. Any other file is none of the check's,
+ * there or not.
  */
-const parentOf = (path: Path.Path, folder: string) => {
-  return Option.liftPredicate(path.dirname(folder), (parent) => {
-    return parent !== folder;
+const mayNameSources = (path: Path.Path) => {
+  return (name: string) => {
+    return isSource(name) || String.isEmpty(path.extname(name));
+  };
+};
+
+/**
+ * Whether a place is a folder or lies in it.
+ */
+const isWithin = (path: Path.Path, place: string, folder: string) => {
+  const way = path.relative(folder, place);
+
+  return !path.isAbsolute(way) && !/^\.\.(?:$|[/\\])/u.test(way);
+};
+
+/**
+ * A file or folder named for the check, and where it stands.
+ */
+interface NamedPlace {
+  readonly name: string;
+  readonly place: string;
+}
+
+/**
+ * The place of a file or folder named for the check, from the stage's folder or, as git names it, from the
+ * repository's; fails with the name where there is no such file.
+ */
+const placeOf = (folders: readonly string[]) => {
+  return Effect.fnUntraced(function* (name: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+
+    const candidates = Array.map(folders, (folder) => {
+      return path.resolve(folder, name);
+    });
+
+    const place = yield* Effect.findFirst(candidates, (candidate) => {
+      return fileSystem.exists(candidate);
+    });
+
+    return Option.match(place, {
+      onNone: () => {
+        return Result.fail(name);
+      },
+      onSome: (found) => {
+        return Result.succeed<NamedPlace>({
+          name,
+          place: found,
+        });
+      },
+    });
   });
 };
 
 /**
- * A folder and those it lies in, itself first: a file is named from the stage's folder, or as git names it, from the
- * repository's.
+ * The places of the files and folders named for the check. Fails with `CommentSourcesMissing` where one is not there,
+ * and with `CommentSourcesOutside` where one lies outside the stage's folder.
  */
-const withParents = (path: Path.Path, folder: string): readonly string[] => {
-  return Array.unfold(
-    Option.some(folder),
-    Option.map((current) => {
-      return Tuple.make(current, parentOf(path, current));
-    }),
-  );
-};
-
-/**
- * Where a file or folder named for the check stands; fails with its name where there is no such file.
- */
-const placeOf = Effect.fnUntraced(function* (root: string, name: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
+const placesOf = Effect.fnUntraced(function* (root: string, names: readonly string[]) {
   const path = yield* Path.Path;
+  const up = yield* askGit(gitText(root, ['rev-parse', '--show-cdup'], GIT_DEADLINE));
 
-  const candidates = Array.map(withParents(path, root), (folder) => {
-    return path.resolve(folder, name);
+  const found = yield* Effect.forEach(names, placeOf([root, path.resolve(root, up)]), {
+    concurrency: 1,
   });
 
-  const place = yield* Effect.findFirst(candidates, (candidate) => {
-    return fileSystem.exists(candidate);
+  const [places, missing] = Array.separate(found);
+
+  if (Array.isReadonlyArrayNonEmpty(missing)) {
+    return yield* CommentSourcesMissing.make({
+      message: `comments: no such file: ${Array.join(missing, ', ')}. Name files from the stage's folder or the repository's; \`git diff --name-only --diff-filter=d\` leaves deleted ones out.`,
+      names: missing,
+    });
+  }
+
+  const outside = Array.filterMap(places, ({ name, place }) => {
+    if (isWithin(path, place, root)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(name);
   });
 
-  return Result.fromOption(place, Function.constant(name));
+  if (Array.isReadonlyArrayNonEmpty(outside)) {
+    return yield* CommentSourcesOutside.make({
+      message: `comments: outside the stage's folder, whose Source/ and Shaders/ alone are checked: ${Array.join(outside, ', ')}.`,
+      names: outside,
+    });
+  }
+
+  return Array.map(places, ({ place }) => {
+    return place;
+  });
 });
+
+/**
+ * The part of a place that lies in the source folders: the place itself where it lies in one, the source folders it
+ * holds where it is above them, and nothing of any other.
+ */
+const sourcePlaces = (path: Path.Path, root: string, place: string): readonly string[] => {
+  return Array.flatMap(SOURCE_FOLDERS, (name) => {
+    const folder = path.join(root, name);
+
+    if (isWithin(path, place, folder)) {
+      return [place];
+    }
+
+    return Array.filter([folder], (held) => {
+      return isWithin(path, held, place);
+    });
+  });
+};
 
 /**
  * The sources at a place: every one below a folder, or the file itself where it is one.
@@ -76,63 +165,55 @@ const sourcesAt = Effect.fnUntraced(function* (place: string) {
 });
 
 /**
- * Whether a name that names no file is one the check should have read: a source, or a folder, which has no ending. Any
- * other file is none of the check's, there or not.
+ * The files git does not ignore among some, which are none of the project's sources where it does.
  */
-const isMissed = (path: Path.Path) => {
-  return (name: string) => {
-    return isSource(name) || String.isEmpty(path.extname(name));
-  };
-};
+const withoutIgnored = Effect.fnUntraced(function* (root: string, files: readonly string[]) {
+  if (Array.isReadonlyArrayEmpty(files)) {
+    return files;
+  }
+
+  const listed = yield* askGit(gitFind(root, ['-c', 'core.quotePath=false', 'check-ignore', '--', ...files], GIT_DEADLINE));
+
+  return Option.match(listed, {
+    onNone: Function.constant(files),
+    onSome: (ignored) => {
+      return Array.difference(files, String.split(ignored, '\n'));
+    },
+  });
+});
 
 /**
- * The places of the files and folders named for the check. Fails with `CommentSourcesMissing` where a source or a
- * folder is not there.
+ * The C++, C# and HLSL files of `Source/` and `Shaders/` that the given files and folders name, relative to the stage's
+ * folder, each once, sorted. What a tool writes, what git ignores and files in other languages are left out. Fails with
+ * `CommentSourcesMissing` where a source or folder is not there, and with `CommentSourcesOutside` where one lies
+ * outside the stage.
  */
-const placesOf = Effect.fnUntraced(function* (root: string, names: readonly string[]) {
+export const namedSources = Effect.fn('namedSources')(function* (root: string, names: readonly string[]) {
   const path = yield* Path.Path;
+  const fileSystem = yield* FileSystem.FileSystem;
+  const named = yield* placesOf(root, Array.filter(names, mayNameSources(path)));
 
-  const found = yield* Effect.forEach(
-    names,
-    (name) => {
-      return placeOf(root, name);
+  const candidates = Array.flatMap(named, (place) => {
+    return sourcePlaces(path, root, place);
+  });
+
+  const places = yield* Effect.filter(
+    candidates,
+    (place) => {
+      return fileSystem.exists(place);
     },
     {
       concurrency: 1,
     },
   );
 
-  const [places, absent] = Array.separate(found);
-  const missed = Array.filter(absent, isMissed(path));
-
-  if (Array.isReadonlyArrayNonEmpty(missed)) {
-    return yield* CommentSourcesMissing.make({
-      message: `comments: no such file: ${Array.join(missed, ', ')}. Name files from the stage's folder or the repository's; \`git diff --name-only --diff-filter=d\` leaves deleted ones out.`,
-      names: missed,
-    });
-  }
-
-  return places;
-});
-
-/**
- * The C++, C# and HLSL files that the given files and folders name, relative to the stage's folder, each once, sorted;
- * a file in another language is left out. Fails with `CommentSourcesMissing` where a source or folder is not there.
- */
-export const namedSources = Effect.fn('namedSources')(function* (root: string, names: readonly string[]) {
-  const path = yield* Path.Path;
-  const places = yield* placesOf(root, names);
-
   const sources = yield* Effect.forEach(places, sourcesAt, {
     concurrency: 1,
   });
 
-  return pipe(
-    Array.flatten(sources),
-    Array.map((source) => {
-      return path.relative(root, source);
-    }),
-    Array.dedupe,
-    Array.sort(String.Order),
-  );
+  const files = Array.map(Array.flatten(sources), (source) => {
+    return path.relative(root, source);
+  });
+
+  return yield* withoutIgnored(root, pipe(files, Array.dedupe, Array.sort(String.Order)));
 });
