@@ -15,13 +15,28 @@ namespace Perihelion::PerformerCast
 	namespace
 	{
 		/**
-		 * How a move's clip sits on the beat: its beats, and whether only the arms take it.
+		 * How a move's clip is recorded and played.
 		 */
 		struct FMoveShape
 		{
+			/**
+			 * The move.
+			 */
 			EPerihelionPerformerMove Move;
+
+			/**
+			 * Its name in the clip's asset name.
+			 */
 			const TCHAR* Name;
+
+			/**
+			 * The beats the clip lasts, after which it loops.
+			 */
 			int32 Beats;
+
+			/**
+			 * Whether only the arms take it, over whatever the body does.
+			 */
 			bool bIsArmsOnly;
 		};
 
@@ -45,6 +60,10 @@ namespace Perihelion::PerformerCast
 		class FMoveBaker
 		{
 		public:
+			/**
+			 * Measures the skeleton in its reference pose and brings the booth's controls into its space; the skeleton
+			 * and the rig have to outlive the baker.
+			 */
 			FMoveBaker(const FReferenceSkeleton& InBones, const FStandInRig& InRig) : Bones(InBones), Rig(InRig), Rest(InBones), Axes(FBodyAxes::Of(Rest, Rig))
 			{
 				ArmLength = FVector::Distance(Rest.Where(Rig.UpperArm[0]), Rest.Where(Rig.LowerArm[0])) + FVector::Distance(Rest.Where(Rig.LowerArm[0]), Rest.Where(Rig.Hand[0]));
@@ -179,25 +198,63 @@ namespace Perihelion::PerformerCast
 				return Shoulder - Axes.Forward * 0.3 * ArmLength + Out(Side) * 0.8 * ArmLength - Axes.Up * 0.4 * ArmLength;
 			}
 
+			/**
+			 * Brings a hand to its aim: the arm's chain reaches the target, the hand turns to the fingers' and palm's
+			 * directions.
+			 */
 			void AimHand(FPoseBuilder& Pose, const int32 Side, const FHandAim& Aim) const
 			{
 				Perihelion::AimHand(Pose, Rig, Side, Aim, HandRest[Side]);
 			}
 
+			/**
+			 * The skeleton posed.
+			 */
 			const FReferenceSkeleton& Bones;
+
+			/**
+			 * Which of its bones the moves move.
+			 */
 			const FStandInRig& Rig;
+
+			/**
+			 * Its reference pose.
+			 */
 			const FPoseBuilder Rest;
+
+			/**
+			 * The directions of the body in that pose.
+			 */
 			const FBodyAxes Axes;
+
+			/**
+			 * The length of an arm from the shoulder to the wrist, centimetres.
+			 */
 			double ArmLength = 60.0;
+
+			/**
+			 * Each hand's rotation in its own frame (fingers, palm) in the reference pose, left first.
+			 */
 			FQuat HandRest[2];
 
 			/**
-			 * The controls in component space, centimetres: the worked jog wheel's top and radius, the ridden fader's
-			 * cap, the crossfader's cap.
+			 * The middle of the worked player's jog wheel's top, in component space, centimetres.
 			 */
 			FVector Jog = FVector::ZeroVector;
+
+			/**
+			 * That jog wheel's radius, centimetres.
+			 */
 			double JogRadius = 15.0;
+
+			/**
+			 * The ridden channel's fader's cap, in component space, centimetres.
+			 */
 			FVector Fader = FVector::ZeroVector;
+
+			/**
+			 * The crossfader's cap, in component space, centimetres.
+			 */
 			FVector Crossfader = FVector::ZeroVector;
 		};
 	}
