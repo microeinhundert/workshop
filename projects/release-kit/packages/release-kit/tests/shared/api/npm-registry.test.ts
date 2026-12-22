@@ -2,11 +2,12 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertExitSuccess, assertSome } from '@effect/vitest/utils';
 import { answerNext, createRequests, firstRequest, printing, respondWith } from '@microeinhundert/test-kit';
-import { Array, Effect, Exit, Function, pipe, String } from 'effect';
+import { Array, Effect, Exit, Function, Option, pipe, String } from 'effect';
 
 import type { Npm } from '#src/shared/api/npm.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import { answerOutagesAlternating } from '#tests/helpers/alternating-outages.ts';
+import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { secondsFromFirst, TRANSIENT_TRY_SECONDS } from '#tests/helpers/elapsed-retries.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { overScriptedNpm, overScriptedNpmIn, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
@@ -95,7 +96,7 @@ layer(NodeServices.layer)('npm registry reads', (it) => {
 
       const run = yield* overScriptedNpm(quietNpm, fetch, readTags);
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('NpmCommandFailed'));
       assert.deepStrictEqual(secondsFromFirst(run.sentAt), TRANSIENT_TRY_SECONDS);
     });
   });
@@ -108,7 +109,7 @@ layer(NodeServices.layer)('npm registry reads', (it) => {
 
       const run = yield* overScriptedNpm(quietNpm, fetch, readTags);
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('NpmCommandFailed'));
       assert.strictEqual(run.sentAt.length, 5);
     });
   });

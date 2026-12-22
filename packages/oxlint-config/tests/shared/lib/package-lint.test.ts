@@ -134,11 +134,9 @@ describe('runPackageLint', () => {
     return Effect.gen(function* () {
       const { commands, outcome } = yield* lintEndingWith(1, ['--fix', '--fix-suggestions', 'src/a.ts'], UNPARSABLE_REPORT);
       const errorLines = yield* TestConsole.errorLines;
-
-      assert.strictEqual(commands.length, 1);
-      assert.strictEqual(outcome._tag, 'Failure');
       const failure = Result.getFailure(outcome);
 
+      assert.strictEqual(commands.length, 1);
       assert.deepStrictEqual(errorLines, [fixRefused(['src/a.ts:21:4'])]);
       assert.deepStrictEqual(Option.map(failure, Runtime.getErrorExitCode), Option.some(1));
       assert.deepStrictEqual(Option.map(failure, Runtime.getErrorReported), Option.some(false));
@@ -152,7 +150,6 @@ describe('runPackageLint', () => {
       const failure = Result.getFailure(outcome);
 
       assert.strictEqual(commands.length, 1);
-      assert.strictEqual(outcome._tag, 'Failure');
       assert.strictEqual(errorLines.length, 1);
       assert.include(errorLines[0], 'Failed to load configuration file');
       assert.deepStrictEqual(Option.map(failure, Runtime.getErrorExitCode), Option.some(1));
