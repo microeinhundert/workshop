@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
 import { refusalAt } from '@microeinhundert/test-kit';
-import { Array, Effect, String } from 'effect';
+import { Array, Effect, Function, Option, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { ProgrammerTargetUnnamed, RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
@@ -23,6 +23,20 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(ofGroup.bodies, [stageCallOf('SetFixtures', session.setFixtures)]);
       assert.deepStrictEqual(byId.bodies, [stageCallOf('SetFixtures', idEntry)]);
       assert.deepStrictEqual(byId.printed, ['programmed the Fixtures', 'programmed the Fixtures']);
+    });
+  });
+
+  it.effect('set-fixtures takes a negative pan after a space or joined with =, and its help asks for neither', () => {
+    return Effect.gen(function* () {
+      const spaced = yield* againstStage(['set-fixtures', '--id', '7', '--pan', '-90'], 200, {});
+      const joined = yield* againstStage(['set-fixtures', '--id', '7', '--pan=-90'], 200, {});
+      const help = yield* againstStage(['set-fixtures', '--help'], 200, {});
+      const entry = yield* readJson('{"Command": {"Fixtures": [{"Id": {"Id": 7}, "Parameters": {"Pan": {"Pan": -90}}}]}}');
+      const written = globalThis.String(Array.last(help.printed).pipe(Option.getOrElse(Function.constant(''))));
+
+      assert.deepStrictEqual([...spaced.bodies, ...joined.bodies], [stageCallOf('SetFixtures', entry), stageCallOf('SetFixtures', entry)]);
+      assert.include(written, '-270 to 270 degrees');
+      assert.notInclude(written, 'join a negative');
     });
   });
 

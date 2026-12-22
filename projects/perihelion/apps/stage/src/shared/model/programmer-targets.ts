@@ -1,7 +1,7 @@
 import type { FixtureEntry, FixtureGroup, FixtureId, FixtureIndex, FlownIndex, FlownParameters, GapColumn, LaserBank, LaserEntry, LaserIndex, RailIndex, TrussesCommand } from '@microeinhundert/perihelion-remote-control';
 import { Function, Option, Predicate, Record, Result } from 'effect';
 
-import { ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
+import { GapColumnMisplaced, ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
 
 /**
  * The flags of `set-fixtures` that name the Fixtures to program.
@@ -72,10 +72,19 @@ export const requireFixtureEntry = (target: FixtureTarget, parameters: FixtureEn
 /**
  * The entry of `setLasers` that programs the projectors the flags name with the parameters: one by its index, or every
  * projector of a bank, a gap column or both. Fails with `ProgrammerTargetUnnamed` where the flags name none, or name
- * one by its index beside a bank or a gap, which the stage would settle by the bank or the gap in silence.
+ * one by its index beside a bank or a gap, which the stage would settle by the bank or the gap in silence, and with
+ * `GapColumnMisplaced` where they name a gap column in another bank than `gaps`, which holds them all.
  */
-export const requireLaserEntry = (target: LaserTarget, parameters: LaserEntry['parameters']): Result.Result<LaserEntry, ProgrammerTargetUnnamed> => {
+export const requireLaserEntry = (target: LaserTarget, parameters: LaserEntry['parameters']): Result.Result<LaserEntry, GapColumnMisplaced | ProgrammerTargetUnnamed> => {
   const isGrouped = Option.isSome(target.bank) || Option.isSome(target.gap);
+
+  if (Option.isNone(target.index) && Option.isSome(target.gap) && Option.isSome(target.bank) && target.bank.value !== 'gaps') {
+    return Result.fail(
+      GapColumnMisplaced.make({
+        message: `The gap columns’ projectors are in the bank gaps: give --gap ${target.gap.value} alone or with --bank gaps, not with --bank ${target.bank.value}`,
+      }),
+    );
+  }
 
   if (Option.isSome(target.index) && !isGrouped) {
     return Result.succeed({

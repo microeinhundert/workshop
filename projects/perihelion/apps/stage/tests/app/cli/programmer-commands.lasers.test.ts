@@ -3,9 +3,27 @@ import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
 import { Array, Effect } from 'effect';
+import { CliError } from 'effect/cli';
 
-import { ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
+import { GapColumnMisplaced, ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
 import { againstStage } from '#tests/helpers/remote-stage.ts';
+
+/**
+ * The failure of a `set-lasers` whose flag has a value it does not take.
+ */
+const refusedFlag = (option: string, value: string, expected: string) => {
+  return CliError.ShowHelp.make({
+    commandPath: ['remote', 'set-lasers'],
+    errors: [
+      CliError.InvalidValue.make({
+        expected,
+        kind: 'flag',
+        option,
+        value,
+      }),
+    ],
+  });
+};
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -105,6 +123,57 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(failures, [expected, expected]);
       assert.deepStrictEqual([...unnamed.bodies, ...twice.bodies], []);
+    });
+  });
+
+  it.effect('set-lasers fails with GapColumnMisplaced where it names a gap column in a bank that holds none, sending nothing', () => {
+    return Effect.gen(function* () {
+      const { bodies, result } = yield* againstStage(['set-lasers', '--gap', '3', '--bank', 'upper', '--level', '1'], 200, {});
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        GapColumnMisplaced.make({
+          message: 'The gap columns’ projectors are in the bank gaps: give --gap 3 alone or with --bank gaps, not with --bank upper',
+        }),
+      );
+      assert.deepStrictEqual(bodies, []);
+    });
+  });
+
+  it.effect('set-lasers refuses too many beams, a part of a beam and a place that is no number before sending anything', () => {
+    return Effect.gen(function* () {
+      const runs = yield* Effect.forEach(
+        [
+          ['set-lasers', '--index', '2', '--beams', '49'],
+          ['set-lasers', '--index', '2', '--beams', '1.5'],
+          ['set-lasers', '--index', '2', '--pan', 'Infinity'],
+        ],
+        (args) => {
+          return againstStage(args, 200, {});
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const failures = yield* Effect.forEach(
+        runs,
+        (run) => {
+          return Effect.flip(Effect.fromResult(run.result));
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      deepStrictEqual(failures, [refusedFlag('beams', '49', 'Expected 0 to 48'), refusedFlag('beams', '1.5', 'Expected a whole number'), refusedFlag('pan', 'Infinity', 'Expected a number')]);
+      assert.deepStrictEqual(
+        Array.flatMap(runs, (run) => {
+          return run.bodies;
+        }),
+        [],
+      );
     });
   });
 

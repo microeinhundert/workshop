@@ -223,7 +223,7 @@ const setFixturesCommand = Command.make(
     lightFrost: schemaFlag(Primitive.Finite, 'light-frost', Level).pipe(Flag.optional, Flag.withDescription('The light frost, 0 (out) to 1 (fully in)')),
     magenta: schemaFlag(Primitive.Finite, 'magenta', Level).pipe(Flag.optional, Flag.withDescription('The magenta flag, 0 (out) to 1 (fully in)')),
     moveSpeed: schemaFlag(Primitive.Finite, 'move-speed', Level).pipe(Flag.optional, Flag.withDescription('How fast pan and tilt move, 0 to 1 of the head’s fastest')),
-    pan: schemaFlag(Primitive.Finite, 'pan', PanDegrees).pipe(Flag.optional, Flag.withDescription('The pan, -270 to 270 degrees; 0 faces the audience (join a negative with =, as --pan=-90)')),
+    pan: schemaFlag(Primitive.Finite, 'pan', PanDegrees).pipe(Flag.optional, Flag.withDescription('The pan, -270 to 270 degrees; 0 faces the audience')),
     prism: wordFlag('prism', Prism.literals).pipe(Flag.optional, Flag.withDescription('The prism in the beam')),
     prismAngle: schemaFlag(Primitive.Finite, 'prism-angle', Degrees).pipe(Flag.optional, Flag.withDescription('The prism’s index angle, degrees, a turn is 360')),
     prismSpeed: schemaFlag(Primitive.Finite, 'prism-speed', PrismRotationSpeed).pipe(Flag.optional, Flag.withDescription('The prism’s rotation, -600 to 600 degrees a second; 0 holds the index')),
