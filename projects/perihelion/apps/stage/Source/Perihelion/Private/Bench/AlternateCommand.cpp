@@ -14,15 +14,33 @@ CSV_DEFINE_CATEGORY(PerihelionParts, true);
 namespace
 {
 	/**
-	 * The run of variants under way: its variants, the rounds, the step it is at, its world and the console variables'
-	 * values before the first variant.
+	 * The run of variants under way, which the ticker that takes it from one variant to the next holds.
 	 */
 	struct FAlternation
 	{
+		/**
+		 * The variants in their order, each a line of commands joined by `&`.
+		 */
 		TArray<FString> Variants;
+
+		/**
+		 * How often every variant runs.
+		 */
 		int32 Rounds = 0;
+
+		/**
+		 * How many variants have run before the one running now, all rounds together.
+		 */
 		int32 Step = 0;
+
+		/**
+		 * The world the commands run in.
+		 */
 		TWeakObjectPtr<UWorld> World;
+
+		/**
+		 * The console variables' values before the first variant, which every variant starts from.
+		 */
 		Perihelion::Alternation::FStartingValues Start;
 	};
 
