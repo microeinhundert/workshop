@@ -48,22 +48,43 @@ export const LaserBank = Schema.Literals(['low', 'wing', 'upper', 'gaps']);
 export type LaserBank = typeof LaserBank.Type;
 
 /**
- * A laser projector's look to program, each field left out where it is not programmed: its figure (`pattern`) and how
- * many `beams` it is drawn as; where its centre lies (`pan`, `tilt`), its size (`width`, `height`) and its turn
- * (`roll`); the share of it lit at once (`fill`) and its movement in degrees (`phase`); its colour and output level.
+ * A laser projector's look to program, each field left out where it is not programmed: its figure, where that lies in
+ * the scan field and how large, how it moves, and its light.
  */
 export const LaserParameters = Schema.Struct({
-  beams: Schema.optionalKey(LaserBeamCount),
-  color: Schema.optionalKey(LightColour),
-  fill: Schema.optionalKey(Level),
-  height: Schema.optionalKey(ScanSize),
-  level: Schema.optionalKey(Level),
-  pan: Schema.optionalKey(ScanOffset),
-  pattern: Schema.optionalKey(LaserPattern),
-  phase: Schema.optionalKey(Degrees),
-  roll: Schema.optionalKey(Degrees),
-  tilt: Schema.optionalKey(ScanOffset),
-  width: Schema.optionalKey(ScanSize),
+  beams: LaserBeamCount.annotate({
+    description: 'How many separate beams the figure is drawn as, spread evenly along it. 0 scans it whole: a line is then a sheet of light and a circle a tunnel.',
+  }).pipe(Schema.optionalKey),
+  color: LightColour.annotate({
+    description: 'The colour: each channel drives the projector’s red, green or blue diode. At the same power green looks five times as bright as red.',
+  }).pipe(Schema.optionalKey),
+  fill: Level.annotate({
+    description: 'The share of the figure lit at once. Under 1 a lit stretch runs along the figure with the phase, a chase where it is drawn as beams.',
+  }).pipe(Schema.optionalKey),
+  height: ScanSize.annotate({
+    description: 'The figure’s height, degrees of the scan field. It bends a line into a wave of one and a half lengths.',
+  }).pipe(Schema.optionalKey),
+  level: Level.annotate({
+    description: 'The output: 0 is dark, 1 is full. Whatever the figure, it shares one beam’s light, so a single beam is the brightest and a wide sheet the faintest.',
+  }).pipe(Schema.optionalKey),
+  pan: ScanOffset.annotate({
+    description: 'Where the figure’s centre lies across the scan field, degrees off the projector’s axis. Positive is to the audience’s right.',
+  }).pipe(Schema.optionalKey),
+  pattern: LaserPattern.annotate({
+    description: 'The figure: a line from the left edge of its box to the right, or the ellipse that fills the box.',
+  }).pipe(Schema.optionalKey),
+  phase: Degrees.annotate({
+    description: 'The figure’s movement, degrees. A turn of 360 sends a wave on by its length, a circle round once and a lit stretch once along the figure.',
+  }).pipe(Schema.optionalKey),
+  roll: Degrees.annotate({
+    description: 'The figure’s turn about its centre, degrees. Positive raises its end on the audience’s right; 90 stands a sheet upright.',
+  }).pipe(Schema.optionalKey),
+  tilt: ScanOffset.annotate({
+    description: 'Where the figure’s centre lies up the scan field, degrees off the projector’s axis. Positive is up.',
+  }).pipe(Schema.optionalKey),
+  width: ScanSize.annotate({
+    description: 'The figure’s width, degrees of the scan field.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
@@ -154,10 +175,18 @@ const namingRefusal = (entry: LaserNaming) => {
  * (with the bank `gaps` or none).
  */
 export const LaserEntry = Schema.Struct({
-  bank: Schema.optionalKey(LaserBank),
-  gap: Schema.optionalKey(GapColumn),
-  index: Schema.optionalKey(LaserIndex),
-  parameters: LaserParameters,
+  bank: LaserBank.annotate({
+    description: 'A whole bank of projectors, in place of an index.',
+  }).pipe(Schema.optionalKey),
+  gap: GapColumn.annotate({
+    description: 'The two projectors of one gap column, counted from the audience’s left, in place of an index. With a bank it takes `Gaps` alone.',
+  }).pipe(Schema.optionalKey),
+  index: LaserIndex.annotate({
+    description: 'One projector: the low pair (0 and 1), the wing pair (2 and 3) and the upper pair (4 and 5), each left before right, then two a gap column from the audience’s left, lower before upper. It comes without a bank or a gap.',
+  }).pipe(Schema.optionalKey),
+  parameters: LaserParameters.annotate({
+    description: 'What to program on the projectors named.',
+  }),
 }).check(Schema.makeFilter(namingRefusal));
 
 /**
@@ -169,7 +198,9 @@ export type LaserEntry = typeof LaserEntry.Type;
  * What to program on some or all laser projectors (`setLasers`), the entries applied in order.
  */
 export const LasersCommand = Schema.Struct({
-  lasers: Schema.Array(LaserEntry),
+  lasers: Schema.Array(LaserEntry).annotate({
+    description: 'The projectors to program and with what, applied in order: a later entry wins where two name the same projector.',
+  }),
 });
 
 /**

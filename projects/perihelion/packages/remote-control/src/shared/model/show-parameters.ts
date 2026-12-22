@@ -10,10 +10,20 @@ import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex,
 export const CueFocus = Schema.Literals(['open', 'cross', 'halo', 'relay', 'blade', 'iris']);
 
 /**
+ * How an answer Cue refocuses the stage's heads.
+ */
+export type CueFocus = typeof CueFocus.Type;
+
+/**
  * The laser look an answer Cue calls: a ceiling of sheets over the audience, fans that part from the centre line, none,
  * or tunnels toward the audience.
  */
 export const LaserCue = Schema.Literals(['sheet', 'split', 'off', 'orbit']);
+
+/**
+ * The laser look an answer Cue calls.
+ */
+export type LaserCue = typeof LaserCue.Type;
 
 /**
  * The LED wall's look for an Act.
@@ -21,103 +31,182 @@ export const LaserCue = Schema.Literals(['sheet', 'split', 'off', 'orbit']);
 export const ScreenLook = Schema.Literals(['corona', 'horizon', 'rings', 'chevron', 'amber-stripes', 'magenta-stripes']);
 
 /**
+ * The LED wall's look for an Act.
+ */
+export type ScreenLook = typeof ScreenLook.Type;
+
+/**
  * The LED wall's graphic during an answer Cue, drawn over the Act's look.
  */
 export const ScreenMotif = Schema.Literals(['wipe', 'diamond', 'ripple', 'wave', 'diagonals', 'box']);
 
 /**
- * Where the Score stands as the Looks see it: the show time, the tempo, the beat, the kick's envelope (1 on each beat),
- * the bar, the Phrase, the beats into it and the Act whose Looks play. A programmed field holds what every Look reads,
- * whatever the transport's moment.
+ * The LED wall's graphic during an answer Cue.
+ */
+export type ScreenMotif = typeof ScreenMotif.Type;
+
+/**
+ * Where the Score stands as the Looks see it. A programmed field holds what every Look reads, whatever the transport's
+ * moment.
  */
 export const ShowClock = Schema.Struct({
-  act: Schema.optionalKey(ActIndex),
-  bar: Schema.optionalKey(BarIndex),
-  beat: Schema.optionalKey(Beat),
-  phrase: Schema.optionalKey(PhraseIndex),
-  phraseBeat: Schema.optionalKey(PhraseBeat),
-  pulse: Schema.optionalKey(Level),
-  seconds: Schema.optionalKey(ShowSeconds),
-  tempo: Schema.optionalKey(ClockTempo),
+  act: ActIndex.annotate({
+    description: 'The Act whose Looks play, counted from 0. Programmed without a beat it plays on and never crosses into the next.',
+  }).pipe(Schema.optionalKey),
+  bar: BarIndex.annotate({
+    description: 'The bar of the Score, counted from 0.',
+  }).pipe(Schema.optionalKey),
+  beat: Beat.annotate({
+    description: 'The beat with its fraction. Every chase and every truss moves on it, so a Director that follows a track programs its beat here.',
+  }).pipe(Schema.optionalKey),
+  phrase: PhraseIndex.annotate({
+    description: 'The Phrase of the Score, counted from 0.',
+  }).pipe(Schema.optionalKey),
+  phraseBeat: PhraseBeat.annotate({
+    description: 'The beats into the Phrase. Its Cue runs from beat 8.',
+  }).pipe(Schema.optionalKey),
+  pulse: Level.annotate({
+    description: 'The kick: 1 on each beat, falling toward 0 until the next.',
+  }).pipe(Schema.optionalKey),
+  seconds: ShowSeconds.annotate({
+    description: 'The show time the Looks animate on, seconds.',
+  }).pipe(Schema.optionalKey),
+  tempo: ClockTempo.annotate({
+    description: 'The tempo, beats per minute.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
- * The Act's two colours: the key colour (the apron, the Rails, the screens' highlights) and the accent (the rear
- * truss, the ladders, the back row, the screens' depths).
+ * The Act's two colours, which the Fixtures, the screens and the lasers share.
  */
 export const ShowPalette = Schema.Struct({
-  primary: Schema.optionalKey(LightColour),
-  secondary: Schema.optionalKey(LightColour),
+  primary: LightColour.annotate({
+    description: 'The key colour: the apron, the Rails and the screens’ highlights.',
+  }).pipe(Schema.optionalKey),
+  secondary: LightColour.annotate({
+    description: 'The accent colour: the rear truss, the ladders, the back row and the screens’ depths.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
- * One answer Cue: how the heads refocus, the LED wall's graphic, the level the Act's screen look falls to under it, the
- * laser look and the gel the heads take on.
+ * One answer Cue, what a Phrase's second half turns to.
  */
 export const AnswerCue = Schema.Struct({
-  backdropLevel: Schema.optionalKey(Level),
-  focus: Schema.optionalKey(CueFocus),
-  gel: Schema.optionalKey(LightColour),
-  laser: Schema.optionalKey(LaserCue),
-  motif: Schema.optionalKey(ScreenMotif),
+  backdropLevel: Level.annotate({
+    description: 'The level the Act’s screen look falls to under the Cue’s graphic: 0 is dark, 1 is unchanged.',
+  }).pipe(Schema.optionalKey),
+  focus: CueFocus.annotate({
+    description: 'Where the Cue’s heads aim.',
+  }).pipe(Schema.optionalKey),
+  gel: LightColour.annotate({
+    description: 'The colour the Cue’s heads take on.',
+  }).pipe(Schema.optionalKey),
+  laser: LaserCue.annotate({
+    description: 'What the lasers draw under the Cue.',
+  }).pipe(Schema.optionalKey),
+  motif: ScreenMotif.annotate({
+    description: 'The graphic the LED wall shows under the Cue.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
- * The Phrase's answer Cue, how far it has taken over (0 to 1) and the beats since it began (-8 to 8).
+ * The Phrase's answer Cue and how far it has come.
  */
 export const CueState = Schema.Struct({
-  beat: Schema.optionalKey(CueBeat),
-  cue: Schema.optionalKey(AnswerCue),
-  level: Schema.optionalKey(Level),
+  beat: CueBeat.annotate({
+    description: 'The beats since the Cue began, negative before it. Its heads move to their Marks in the dark over the eight beats before it, so a level programmed without a beat moves them in the light.',
+  }).pipe(Schema.optionalKey),
+  cue: AnswerCue.annotate({
+    description: 'What the Cue shows.',
+  }).pipe(Schema.optionalKey),
+  level: Level.annotate({
+    description: 'How far the Cue has taken over from the Act’s main Look: 0 is not at all, 1 is wholly.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
- * What the LED wall and the screens show: the Act's look, the Cue's graphic, how strongly it shows, the level the look
- * falls to under it, and the walls' master level, 0 to 1 of their panels' rated full white (the show runs at 0.035).
+ * What the LED wall and the screens show.
  */
 export const ScreenState = Schema.Struct({
-  backdropLevel: Schema.optionalKey(Level),
-  look: Schema.optionalKey(ScreenLook),
-  motif: Schema.optionalKey(ScreenMotif),
-  motifLevel: Schema.optionalKey(Level),
-  wallLevel: Schema.optionalKey(Level),
+  backdropLevel: Level.annotate({
+    description: 'The level the look falls to under the graphic: 0 is dark, 1 is unchanged.',
+  }).pipe(Schema.optionalKey),
+  look: ScreenLook.annotate({
+    description: 'The look the screens show.',
+  }).pipe(Schema.optionalKey),
+  motif: ScreenMotif.annotate({
+    description: 'The graphic drawn over the look.',
+  }).pipe(Schema.optionalKey),
+  motifLevel: Level.annotate({
+    description: 'How strongly the graphic shows: 0 is not at all, 1 is full.',
+  }).pipe(Schema.optionalKey),
+  wallLevel: Level.annotate({
+    description: 'The master level of every LED surface, a share of the panels’ full white. The Show runs at 0.035, which leaves the beams visible in front of the wall.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
- * One firing of a special effect: whether it runs, the show time it fires at, how long it runs and the seconds since
- * it fired. To fire one, program its start (and its duration where playback's does not suit).
+ * One firing of a special effect. To fire one, program its start (and its duration where playback's does not suit).
  */
 export const EffectCue = Schema.Struct({
-  durationSeconds: Schema.optionalKey(Seconds),
-  elapsed: Schema.optionalKey(Seconds),
-  isRunning: Schema.optionalKey(Schema.Boolean),
-  startSeconds: Schema.optionalKey(ShowSeconds),
+  durationSeconds: Seconds.annotate({
+    description: 'How long it runs, seconds. Left out, it runs as long as Playback’s.',
+  }).pipe(Schema.optionalKey),
+  elapsed: Seconds.annotate({
+    description: 'The seconds since it fired. Left out, it follows the show time.',
+  }).pipe(Schema.optionalKey),
+  isRunning: Schema.Boolean.annotate({
+    description: 'Whether it runs now. Left out, it follows the show time.',
+  }).pipe(Schema.optionalKey),
+  startSeconds: ShowSeconds.annotate({
+    description: 'The show time it fires at, seconds. This one field is enough to fire it.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
- * The special effects: the flame units' burst, their sparks and the CO2 jets' blast, the fireballs' brightness (which
- * lights the stage and dims the heads) and which jets blast.
+ * The special effects.
  */
 export const EffectsState = Schema.Struct({
-  flameLevel: Schema.optionalKey(Level),
-  flames: Schema.optionalKey(EffectCue),
-  jetMask: Schema.optionalKey(JetMask),
-  jets: Schema.optionalKey(EffectCue),
-  sparks: Schema.optionalKey(EffectCue),
+  flameLevel: Level.annotate({
+    description: 'The fireballs’ brightness, which lights the Stage and dims the heads: 0 is dark, 1 is full.',
+  }).pipe(Schema.optionalKey),
+  flames: EffectCue.annotate({
+    description: 'The burst of the ten flame units, which fire together.',
+  }).pipe(Schema.optionalKey),
+  jetMask: JetMask.annotate({
+    description: 'Which CO2 jets blast, as a sum: 1, 2 and 4 for the three on the audience’s left from the centre out, 8, 16 and 32 for the three on the right. 63 is all six.',
+  }).pipe(Schema.optionalKey),
+  jets: EffectCue.annotate({
+    description: 'The blast of the CO2 jets.',
+  }).pipe(Schema.optionalKey),
+  sparks: EffectCue.annotate({
+    description: 'The sparks the flame units throw.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
- * The show's state to program beside the Rig (`setShow`), every field left out where it is not programmed: the clock,
- * the palette, the answer Cue, the screens, the effects and whether the baffles are flown in over the Rig. Playback
+ * The show's state to program beside the Rig (`setShow`), every field left out where it is not programmed. Playback
  * builds the Rig's frame from the state as programmed, so a programmed Act plays that Act's Looks.
  */
 export const ShowParameters = Schema.Struct({
-  areBafflesFlownIn: Schema.optionalKey(Schema.Boolean),
-  clock: Schema.optionalKey(ShowClock),
-  cue: Schema.optionalKey(CueState),
-  effects: Schema.optionalKey(EffectsState),
-  palette: Schema.optionalKey(ShowPalette),
-  screens: Schema.optionalKey(ScreenState),
+  areBafflesFlownIn: Schema.Boolean.annotate({
+    description: 'Whether the three baffles close the space over the Rig. They take 6 seconds to come down or go up.',
+  }).pipe(Schema.optionalKey),
+  clock: ShowClock.annotate({
+    description: 'Where the Score stands as the Looks see it, whatever the transport’s moment.',
+  }).pipe(Schema.optionalKey),
+  cue: CueState.annotate({
+    description: 'The Phrase’s Cue and how far it has come.',
+  }).pipe(Schema.optionalKey),
+  effects: EffectsState.annotate({
+    description: 'The flames, the sparks and the CO2 jets.',
+  }).pipe(Schema.optionalKey),
+  palette: ShowPalette.annotate({
+    description: 'The two colours the whole Stage shares.',
+  }).pipe(Schema.optionalKey),
+  screens: ScreenState.annotate({
+    description: 'What the LED wall and the screens show.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**

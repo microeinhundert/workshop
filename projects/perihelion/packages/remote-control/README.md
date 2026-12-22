@@ -60,6 +60,8 @@ Ranges are branded schemas (`Level`, `PanDegrees`, `FixtureId`, `ShowSeconds` â€
 
 `@microeinhundert/perihelion-remote-control/stage-terms` holds what a program needs that names the stage's moments and Views without driving it: `StageView` and `UnrealView` (the names the stage's own command line takes), `ShowSeconds`, `SHOW_LENGTH`, `ACT_COUNT`, and the range checks `between` and `atLeast`. It is an entry of its own so that such a program loads none of the client, and a client that does not load, as in the middle of an edit, does not stop it.
 
+`@microeinhundert/perihelion-remote-control/stage-reference` holds what a reference of the API is made from: `STAGE_FUNCTIONS`, every function of the stage actor with what it does and the schemas of its command and its answer, and `requireStageFields`, the fields of one of them, each with its name in the client and in a request, what it is, its range and what the stage takes without it. It is an entry of its own so that a program that drives the stage loads none of it.
+
 The names follow the stage's C++ structs, whose wire form the tests check against the requests and answers the project's [`docs/remote-control.md`](../../docs/remote-control.md) quotes from a running stage. A test reads the ranges from the guard's table (`CommandRanges.cpp`, a colour's channels included) and compares them with the schemas; what the guard bounds outside the table (an integer's type limits, how many framing blades a command lists, a head's index within its group) it does not compare.
 
 Each operation fails with one of:

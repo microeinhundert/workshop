@@ -4,11 +4,23 @@
   "tags": ["library"],
   "tasks": {
     "test": {
-      "description": "Runs every suite, including the check of the client's ranges against the stage guard's C++, so it reruns when the guard's ranges or a header of the stage's module changes.",
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/CommandRanges.cpp", "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h"]
+      "description": "Runs every suite, including the checks of the client's functions, ranges, defaults and refusals against the stage's Remote Control settings, its guard's C++ and its commands' headers, so it reruns when one of those changes.",
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Config/DefaultRemoteControl.ini",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/CommandRanges.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/RemoteControlGuard.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h"
+      ]
     },
     "test:coverage": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/CommandRanges.cpp", "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Config/DefaultRemoteControl.ini",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/CommandRanges.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/RemoteControlGuard.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h"
+      ]
     }
   }
 }
