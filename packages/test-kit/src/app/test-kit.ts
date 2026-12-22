@@ -28,7 +28,7 @@ export { listingUnknown } from '#src/shared/lib/listing-unknown.ts';
 
 export { overridingFileSystem } from '#src/shared/lib/overriding-file-system.ts';
 
-export { exitedWith, exitStatusOf, signalledExit, type StandInExit, unobservedExit } from '#src/shared/lib/process-exits.ts';
+export { exitedWith, exitStatusOf, signalledExit, type StandInExit } from '#src/shared/lib/process-exits.ts';
 
 export { inRealTime } from '#src/shared/lib/real-time.ts';
 

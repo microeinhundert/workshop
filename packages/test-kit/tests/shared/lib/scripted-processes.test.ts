@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { PROCESS_GRACE, ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished, runBoundedProcess, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Exit, Fiber, Option, PlatformError, Ref } from 'effect';
+import { Array, Duration, Effect, Exit, Fiber, Option, Ref } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { unobservedExit } from '#src/shared/lib/process-exits.ts';
+import { signalledExit } from '#src/shared/lib/process-exits.ts';
 import {
   failing,
   HANGING,
@@ -19,7 +19,6 @@ import {
   scriptedSpawner,
   signalled,
   signalledSpawner,
-  standInSpawner,
   type StartedProcess,
   unspawnableSpawner,
   UNSTARTABLE,
@@ -100,21 +99,14 @@ describe('Scripted processes', () => {
       });
     });
 
-    it.effect('ends as lost for a process whose exit cannot be observed', () => {
+    it.effect('builds the failure of a signalled exit code for every read of it', () => {
       return Effect.gen(function* () {
-        const unobserved = PlatformError.systemError({
-          _tag: 'Unknown',
-          method: 'exitCode',
-          module: 'ChildProcess',
-        });
+        const { exitCode } = signalledExit('SIGKILL');
+        const first = yield* Effect.flip(exitCode);
+        const second = yield* Effect.flip(exitCode);
 
-        const spawner = unobserved.pipe(unobservedExit, (exit) => {
-          return standInSpawner(exit);
-        });
-
-        const failure = yield* failedRun(spawner);
-
-        assert.instanceOf(failure.reason, ProcessLost);
+        assert.strictEqual(first.reason._tag, 'Unknown');
+        assert.notStrictEqual(first, second);
       });
     });
 

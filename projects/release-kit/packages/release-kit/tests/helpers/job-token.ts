@@ -12,15 +12,15 @@ import type { PortOverrides } from '#tests/helpers/world-services.ts';
  * lacks.
  */
 const refused = (operation: string, permission: string) => {
-  return Effect.fail(
-    GitHubRequestFailed.make({
+  return Effect.failSync(() => {
+    return GitHubRequestFailed.make({
       fix: `Give the job \`${permission}\` in the reusable workflow.`,
       message: `Resource not accessible by integration: ${operation} needs \`${permission}\`, which the job's token lacks.`,
       reason: GitHubRefused.make({
         status: 403,
       }),
-    }),
-  );
+    });
+  });
 };
 
 /**

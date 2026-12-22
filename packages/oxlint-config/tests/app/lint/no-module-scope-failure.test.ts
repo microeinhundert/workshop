@@ -20,7 +20,7 @@ ruleTester.run('house/no-module-scope-failure', noModuleScopeFailure, {
       errors: [
         {
           message:
-            'This failure is built once, as the module loads, so every run that fails with it shares one object. Effect keeps the annotations of a cause by its error, so a later failure carries the annotations of an earlier one, and its stack names the load. Build it per run: in the function that fails, in one the callers share (`const refusal = () => { return SomeFailure.make({ … }); }`), or for an effect a constant holds with `Effect.failSync(refusal)`.',
+            'This failure is built once, as the module loads: its stack names the load, not the run that failed, and every run that fails with it shares the one object. Build it per run: in the function that fails, in one the callers share (`const refusal = () => { return SomeFailure.make({ … }); }`), or for an effect a constant holds with `Effect.failSync(refusal)`.',
         },
       ],
       name: 'a constant of a failure class’s make',
@@ -55,8 +55,43 @@ ruleTester.run('house/no-module-scope-failure', noModuleScopeFailure, {
       errors: [ERROR],
       name: 'a failure within a failure, reported once',
     },
+    {
+      code: `${IMPORT}const refusal = (name) => { return ChecksFailed.make({ message: name }); }; const REFUSED = refusal('a');`,
+      errors: [
+        {
+          column: IMPORT.length + 'const refusal = (name) => { return ChecksFailed.make({ message: name }); }; const REFUSED = '.length,
+          messageId: 'sharedFailure',
+        },
+      ],
+      name: 'a call of a helper of the module that builds one',
+    },
+    {
+      code: `import { PlatformError } from 'effect'; const signalledExit = (signal) => { return { exitCode: Effect.fail(PlatformError.systemError({ description: signal })), exitStatus: Effect.succeed(signal) }; }; const spawner = standInSpawner(signalledExit('SIGKILL'));`,
+      errors: [ERROR],
+      name: 'a helper that puts the one failure into an effect',
+    },
   ],
   valid: [
+    {
+      code: `import { PlatformError } from 'effect'; const signalledExit = (signal) => { return { exitCode: Effect.failSync(() => { return PlatformError.systemError({ description: signal }); }) }; }; const spawner = standInSpawner(signalledExit('SIGKILL'));`,
+      name: 'a helper whose effect builds its failure on every run',
+    },
+    {
+      code: `${IMPORT}const portOf = (text) => { if (text === '') { return Result.fail(ChecksFailed.make({ message: 'no port' })); } return Result.succeed(text); }; const PORT = Result.getOrThrow(portOf('80'));`,
+      name: 'a helper that fails only for some input',
+    },
+    {
+      code: `${IMPORT}const checks = Effect.fnUntraced(function* () { return yield* ChecksFailed.make({ message: 'new Violations' }); }); const program = checks();`,
+      name: 'a function of an effect, which runs later',
+    },
+    {
+      code: `${IMPORT}const refuse = function* () { return ChecksFailed.make({ message: 'new Violations' }); }; const steps = refuse();`,
+      name: 'a generator, whose body has not run',
+    },
+    {
+      code: `${IMPORT}const refusal = () => { return ChecksFailed.make({ message: 'new Violations' }); }; const check = () => { return Effect.fail(refusal()); };`,
+      name: 'a helper called as a function runs',
+    },
     {
       code: `${IMPORT}const mismatch = () => { return ChecksFailed.make({ message: 'new Violations' }); };`,
       name: 'a function that builds a failure per call',
