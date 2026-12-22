@@ -2,7 +2,7 @@
 
 Research for the owner's decision to replace the 7,198 stylised dancers (Nanite instanced static meshes moved by world position offset) and the performer of rigid segments with realistic people, on Unreal Engine 5.9.0 (launcher build, changelist 61469031) on the M2 Max with 32 GB, Metal SM6, Nanite, Lumen with hardware ray tracing and MegaLights.
 
-Written 2026-12-20. The ranking follows the owner's ruling relayed the same day: realism first, frame cost second; the frame need not beat the three.js study, but the stage is played live and must stay smooth to operate.
+Written 2026-12-20. The ranking follows the owner's ruling relayed the same day: realism first, frame cost second, as long as the stage, which is played live, stays smooth to operate.
 
 ## Sources and method
 

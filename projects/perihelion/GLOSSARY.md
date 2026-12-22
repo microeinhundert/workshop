@@ -6,38 +6,26 @@ The terms of Perihelion, a concert stage rendered in Unreal Engine and played fr
 
 ### The design
 
-**Original**:
-The three.js study of the **Stage** (`Perihelion.html`): its **Design reference**, and the other side of every comparison with the **Stage**.
-_Avoid_: Prototype, web version, source (of code)
-
-**Design reference**:
-The **Original** and its **Reference frames** read as a designer's hand-over: what stands where, how large, of what **Finish** and colour, how the **Show** moves and how it looks from each **View**; never its code.
-_Avoid_: Port source, spec
-
 **Stage plan**:
 The drawing every design measurement is written in: metres, across the **Stage** toward the audience's right, up, and toward the audience, from the centre line at the hall floor, 16.9 m downstage of the LED wall.
-_Avoid_: Original's space, three.js axes, world (for this frame)
+_Avoid_: World, scene space (for this frame)
 
 **House left**, **House right**:
 The two sides of the **Stage** as the audience sees them: house left is the audience's left, negative x in the **Stage plan**; house right the audience's right, positive x. The performers facing the audience see them the other way round: house left is their right, called stage right in a theatre, and house right their left, stage left.
 _Avoid_: Stage left and stage right (for the audience's sides), left and right alone
 
 **Design sheet**:
-The written record of the design: every measurement, count, colour and motion read from the **Design reference**, in the **Stage plan**, each with where in the **Original** it was read.
-_Avoid_: Inventory, golden values
+The written record of the design: what stands where on the **Stage plan**, how large, of what **Finish** and colour, how the **Show** moves and how it looks from each **View**. It is the one source of every number the **Stage** is built from.
+_Avoid_: Inventory, spec, golden values
 
-**Reference frame**:
-An image of the **Original** at one **Shot**, which the **Stage**'s capture of the same **Shot** is compared with.
-_Avoid_: Golden image, screenshot
-
-**Shot**:
-A **View** at one moment of the **Score**, named the same in both renderings so the **Stage** and the **Original** can be set side by side.
-_Avoid_: Frame (for the pairing), angle
+**Design sample**:
+What the design has the **Rig** and the **Score** hold at given moments, value by value, which the tests hold the **Stage** to.
+_Avoid_: Golden values, fixture (for test data)
 
 ### The place
 
 **Stage**:
-The rendered venue as one whole: the platform, the **Rig**, the LED wall, the hall and the crowd, rebuilt in Unreal to the **Design reference**.
+The rendered venue as one whole: the platform, the **Rig**, the LED wall, the hall and the crowd, as the **Design sheet** describes them.
 _Avoid_: Scene, level, map
 
 **Rig**:
@@ -87,7 +75,7 @@ One performance of a **Score** on the **Stage**, from its first beat to its last
 _Avoid_: Run, session
 
 **Score**:
-The program a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The built-in **Score** re-creates the **Original**'s choreography: six **Acts** at 128 BPM.
+The program a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The built-in **Score** has six **Acts** at 128 BPM.
 _Avoid_: Timeline, sequence
 
 **Act**:
@@ -168,8 +156,8 @@ _Avoid_: Importer, builder, baker
 
 ## Relationships
 
-- The **Design reference** says what the **Stage** is; the **Stage** is built with the engine's own means, never from the **Original**'s code.
-- The **Design sheet** records the **Design reference** in the **Stage plan**; a **Shot** pairs a **Reference frame** with the **Stage**'s capture.
+- The **Design sheet** says what the **Stage** is, in the **Stage plan**; the engine's own systems decide how it is built.
+- The **Design sample** gives the **Design sheet**'s values at given moments of the **Score**.
 - A **Director** plays one **Show** at a time on one **Stage**; the **Show** follows one **Score**.
 - The **Desk** plays the **Score** as **Playback**; what the **Director** sets goes into the **Programmer**, which wins channel by channel until a **Release**.
 - A **Director** drives a **Stage** only where both hold one **API version**.

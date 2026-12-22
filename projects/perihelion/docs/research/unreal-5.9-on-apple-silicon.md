@@ -1,8 +1,8 @@
 # Unreal Engine 5.9 on Apple silicon
 
-Research for rebuilding the stage that the three.js study `Perihelion.html` designs as a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB running macOS 15.7.2.
+Research for building the stage as a C++ Unreal project in `projects/perihelion/apps/stage/`. The target host is an Apple M2 Max with 32 GB running macOS 15.7.2.
 
-Revised 2026-12-20: the recommendations of sections 3, 4, 6, 7 and 10 follow [ADR 0038](../adr/0038-the-original-is-the-design-reference-and-the-stage-is-built-with-the-engines-own-systems.md), which builds the stage with the engine's own systems from the study's design instead of carrying its code over; the facts are unchanged.
+Revised 2026-12-20: the recommendations of sections 3, 4, 6, 7 and 10 follow [ADR 0038](../adr/0038-the-stage-is-built-with-the-engines-own-systems.md), which builds the stage with the engine's own systems; the facts are unchanged.
 
 ## Sources and method
 
@@ -11,16 +11,15 @@ Revised 2026-12-20: the recommendations of sections 3, 4, 6, 7 and 10 follow [AD
 - **Web claims.** A claim from the web is marked **(web)**. Memory of older engine versions is not used as evidence.
 - **Nothing was run.** No editor was started, nothing was built and nothing was installed. Questions that need a running editor are listed at the end.
 
-The scene sizes the decisions below. They come from `Perihelion.html` lines 11 to 2551.
+The stage's sizes, from the [design sheet](../rebuild-plan.md#1-the-design-sheet), decide what follows.
 
-- **Crowd.** 81 rows of 89 dancers (`rows=81`, `i=-44..44`), so about 7,200 instances split over 120 instanced meshes of dancer variants.
-- **Moving-head fixtures.** About 220, with an instanced rig of several parts each and 12 high-detail "hero" rigs near the camera.
+- **Crowd.** 81 rows of 89 dancers less the centre aisle, so about 7,200 instances over the meshes of the dancer variants.
+- **Moving-head fixtures.** 384, with an instanced rig of several parts each.
   - The fixture rows are the apron (65 slots minus the pyro gaps), a rear row of 65, the rails at 7 each, two side ladders of 13, a back row of 29, and the flown banks at 8 each.
 - **Lasers.** 88 scanning rays from three mirrored laser banks.
 - **LED panels.** A centre wall of 26 by 17 m and five wings per side.
 - **Other effects.**
-  - CO2 jets: a raymarched tiled 3D noise field.
-  - Pyro positions.
+  - CO2 jets and pyro.
   - Dust lit by every beam.
   - Truss lattices built from thin tubes.
 
@@ -620,7 +619,7 @@ The stage's runtime guard (`Perihelion::MaterialFallbacks`) adds what no compile
   - The install ships `Binaries/Mac/UnrealEditor-Cmd` beside `UnrealEditor.app` and a bare `Binaries/Mac/UnrealEditor`.
   - The first run compiles shaders for a long time.
 - **Run the stage.** `"$E/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" "$P" /Game/Maps/Stage -game -ResX=2560 -ResY=1440 -RCWebControlEnable -AgentMode -HangTimeout=0`.
-- **Measure.** `-AgentCapture=front -AgentPerf=20 -AgentCaptureExit`. Compare the `.perf.json` GPU p95 with the three.js frame time at 2560 by 1440.
+- **Measure.** `-AgentCapture=front -AgentPerf=20 -AgentCaptureExit`, and read the GPU p95 of the `.perf.json` at 2560 by 1440.
 - **Deterministic shots.** Add `-Deterministic -FPS=60` and a fixed show time sent through the stage API, so frames repeat exactly.
 - **Do not rely on `-RenderOffScreen` on the Mac.** It is unverified there, so captures run in a real window. Agent mode appends the flag anyway; check that it does no harm.
 
@@ -777,3 +776,13 @@ Measured on the M2 Max (24 GB GPU memory reported by Metal, macOS 15, Xcode 26.3
     - The trace control port `*:1985` is compiled into the launcher build (`TRACE_PRIVATE_ALLOW_TCP_CONTROL`, `Runtime/TraceLog/Private/Trace/Control.cpp`) and cannot be closed by configuration; where another engine process holds 1985, it binds a port from 32768 up, also on every interface.
     - UnrealBuildTool's cache server listens on `0.0.0.0:1345` while a build runs.
 13. **Canvas mips in the frame of the draw.** The moving heads' image atlas (an RGBA16f `UTextureRenderTarget2D`, 2048 texels square, `bAutoGenerateMips`, drawn by `K2_DrawMaterial` between `BeginDrawCanvasToRenderTarget` and `EndDrawCanvasToRenderTarget`, then `UpdateResourceImmediate(false)`) showed its gobos in the shafts and pools only where they read mip 0: every read of a higher mip was black in held `-game` captures, until the mips were built again from the rig's tick a frame after the draw, when the same captures showed the gobos (`gobo_floor_32.109375s.png` of #2317's optics branch). No spec reads a mip's texel: the tests run with `-nullrhi`, which renders nothing; `Perihelion.CanvasMips` holds the schedule.
+14. **The parts' game-thread steps.** Each part's step of a frame is a timer of the CSV profile, `PerihelionParts/GameThread/<part>`, written by a `-game` run with `-csvGpuStats`. Four runs of Floor at 40 s, 20 s each at 1920 by 1080, alternated in one sitting (22 December 2026, #2422), the show playing and held (`-PerihelionPaused`); medians over the frames after the first 60, in milliseconds:
+
+    | Run       | RigLights | Lasers | Effects | Air   | Game thread |
+    | --------- | --------- | ------ | ------- | ----- | ----------- |
+    | Playing 1 | 0.479     | 0.064  | 0.005   | 0.000 | 5.84        |
+    | Held 1    | none      | none   | none    | none  | 1.06        |
+    | Playing 2 | 0.447     | 0.060  | 0.004   | 0.000 | 4.55        |
+    | Held 2    | none      | none   | none    | none  | 1.18        |
+    - Held, no part's step runs at all: the stage hands its parts a frame only when the desk's revision has changed since the last (`APerihelionStage::ShowFrame`), so a held moment writes nothing.
+    - Playing, the rig's lights take about half a millisecond, a tenth of the game thread's time over a held frame; nearly every head changes every frame while the show plays (chases on the dimmers, moving looks, the pools' reach).

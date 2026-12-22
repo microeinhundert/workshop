@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/perihelion-stage",
   "private": true,
-  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs, captures and drives it over Remote Control, captures and measures the three.js original to compare it with, and lays out and lints its C++ and its comments.",
+  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs, captures and drives it over Remote Control, compares its captures, and lays out and lints its C++ and its comments.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -9,7 +9,6 @@
   },
   "scripts": {
     "comments": "node src/app/cli.ts comments",
-    "compare:frames": "node src/app/cli.ts compare frames",
     "compare:images": "node src/app/cli.ts compare images",
     "compare:sequence": "node src/app/cli.ts compare sequence",
     "compare:shafts": "node src/app/cli.ts compare shafts",
@@ -19,8 +18,6 @@
     "fmt:source:check": "node src/app/cli.ts format --check && npm run -s comments",
     "lint": "house-lint",
     "profile:gpu": "node src/app/cli.ts profile gpu",
-    "reference:bench": "node src/app/cli.ts reference bench",
-    "reference:capture": "node src/app/cli.ts reference capture",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "test:models": "vp test run --config model-checks.config.ts",
@@ -46,7 +43,6 @@
     "@microeinhundert/workspaces": "*",
     "@wasm-fmt/clang-format": "23.1.7",
     "effect": "4.2.1",
-    "playwright": "1.66.0",
     "sharp": "0.35.6"
   },
   "devDependencies": {
