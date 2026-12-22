@@ -14,11 +14,18 @@ namespace Perihelion::PerformerMotion
 		constexpr double CheerEnergy = 0.5;
 
 		/**
-		 * The phrase beats the performer rides a fader through, building into the drop on the phrase's ninth beat, and
-		 * looks up to the crowd as the drop lands.
+		 * The phrase beat the performer starts riding a fader on, building into the drop.
 		 */
 		constexpr int32 RideStart = 4;
+
+		/**
+		 * The phrase beat the drop lands on, its ninth.
+		 */
 		constexpr int32 DropBeat = Score::BeatsPerPhrase / 2;
+
+		/**
+		 * How many beats the performer looks up to the crowd for as the drop lands.
+		 */
 		constexpr int32 LookUpBeats = 2;
 
 		/**

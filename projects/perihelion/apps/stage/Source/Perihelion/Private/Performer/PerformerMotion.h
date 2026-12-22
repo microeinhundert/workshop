@@ -16,14 +16,28 @@
 namespace Perihelion::PerformerMotion
 {
 	/**
-	 * The layers the performer's pose lays, bottom to top: the groove, the look up over it, the hands' move they leave
-	 * and the one they take up, both only on the arms.
+	 * The layers the performer's pose lays, bottom to top.
 	 */
 	enum class ELayer : uint8
 	{
+		/**
+		 * The body's groove, which always shows.
+		 */
 		Groove,
+
+		/**
+		 * The head raised to the crowd.
+		 */
 		LookUp,
+
+		/**
+		 * The move the hands leave, on the arms alone.
+		 */
 		FadingHands,
+
+		/**
+		 * The move the hands take up or hold, on the arms alone.
+		 */
 		Hands,
 	};
 
@@ -38,9 +52,13 @@ namespace Perihelion::PerformerMotion
 	inline constexpr double ChangeBeats = 0.5;
 
 	/**
-	 * Where in each act the cheer starts and ends, beats: the design sheet's.
+	 * The beat of an act its cheer starts on, the design sheet's.
 	 */
 	inline constexpr double CheerStart = 12.4;
+
+	/**
+	 * The beat of an act its cheer ends on, the design sheet's.
+	 */
 	inline constexpr double CheerEnd = 22.3;
 
 	/**
@@ -58,6 +76,9 @@ namespace Perihelion::PerformerMotion
 		 */
 		bool bLooksUp = false;
 
+		/**
+		 * Whether two decisions are the same.
+		 */
 		bool operator==(const FDecision& Other) const = default;
 	};
 
