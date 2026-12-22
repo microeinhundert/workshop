@@ -1,3 +1,4 @@
+import { ServerOnlyCause } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 
 /**
@@ -24,6 +25,20 @@ export class ServiceRefused extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('ServiceRefused', {
+  message: Schema.String,
+  status: Schema.Finite,
+}) {}
+
+/**
+ * A stand-in failure that holds what stopped it.
+ */
+export class CallStopped extends Schema.TaggedError<
+  CallStopped,
+  {
+    readonly brand: unique symbol;
+  }
+>()('CallStopped', {
+  cause: ServerOnlyCause,
   message: Schema.String,
   status: Schema.Finite,
 }) {}

@@ -1,8 +1,19 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Result, Schema } from 'effect';
+import { Cause, Effect, PlatformError, Result, Schema } from 'effect';
 
 import { causeProblem } from '#src/shared/model/cause-problem.ts';
-import { CallRefused, ServiceRefused } from '#tests/helpers/stand-in-failures.ts';
+import { CallRefused, CallStopped, ServiceRefused } from '#tests/helpers/stand-in-failures.ts';
+
+/**
+ * A failure with a field of its own, stopped by the given cause.
+ */
+const stoppedBy = (cause: unknown) => {
+  return CallStopped.make({
+    cause,
+    message: 'the call stopped',
+    status: 503,
+  });
+};
 
 describe('Cause problem', () => {
   it('names an error by its name and message', () => {
@@ -43,6 +54,25 @@ describe('Cause problem', () => {
     });
 
     assert.deepStrictEqual(Result.mapError(wrapped, causeProblem), Result.fail('Error: Type guard adapter can only return false for schema issues (cause=TypeError: left is not a function)'));
+  });
+
+  it('names a held defect before the own fields of a failure', () => {
+    assert.strictEqual(causeProblem(stoppedBy(Cause.die(new TypeError('left is not a function')))), 'CallStopped: the call stopped (cause=TypeError: left is not a function, status=503)');
+  });
+
+  it('leaves out a cause that is no defect: the error a system failure has, or a failure', () => {
+    const notFound = PlatformError.systemError({
+      _tag: 'NotFound',
+      cause: new Error('ENOENT: no such file'),
+      method: 'open',
+      module: 'FileSystem',
+      pathOrDescriptor: '/config',
+    });
+
+    assert.notInclude(causeProblem(notFound), 'cause=');
+    assert.include(causeProblem(notFound), 'PlatformError: NotFound: FileSystem.open (/config)');
+    assert.strictEqual(causeProblem(stoppedBy(Cause.fail(new Error('a refusal')))), 'CallStopped: the call stopped (status=503)');
+    assert.strictEqual(causeProblem(stoppedBy(new Error('a socket closed'))), 'CallStopped: the call stopped (status=503)');
   });
 
   it('formats a value that is not an error', () => {
