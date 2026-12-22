@@ -538,6 +538,7 @@ The mechanically detectable ones are enforced by house lint rules
   - Effect documentation: Schema basics: reuse parsers instead of rebuilding them for every request
 - **No background fiber in the shared runtime**
   - Effect documentation: `HttpRouter.toWebHandler` Gotchas: prefer request-local work over indefinite background execution
+  - A method of a service that a layer makes may fork with `Effect.forkChild` or `Effect.forkScoped`, whose fiber ends with its caller (`house/no-fork-in-layer` lets it); `forkDetach`, `forkIn` and a run of a fiber collection leave it in the runtime there too
 - **Bound waits on shared work**
   - Effect documentation: `HttpRouter.toWebHandler` Gotchas: bound waits for shared work with request-local timeouts
 - **`provide` keeps a dependency private, `provideMerge` exposes it**
@@ -607,6 +608,25 @@ The mechanically detectable ones are enforced by house lint rules
     - `tests/shared/lib/effect-helper-names.test.ts` fails when the installed Effect and the tables differ, naming the stale tables and the entries added and removed across them
     - `tests/shared/lib/effect-helpers.test.ts` probes the installed runtime independently of the parser (each listed dual returns a function from one argument fewer; every dual of the pure data modules is listed)
     - The configured-dual probe only checks the listed members (each returns a function, and that a function again) except the two `SCHEMA_CONFIGURED` ones, which need a schema to build, so it finds a false member but no missing one, and a builder whose result is callable passes it: `OVERLOADED_ONLY` keeps the six known plain overloads out
+- **Check a text before a number is read from it (`house/no-unchecked-number-text`)**
+  - Effect documentation: `SchemaTransformation.numberFromString`: decoding "coerces the string to a number like `Number(s)`", so blank text is 0 and `0x10` is 16; `Schema.isStringFinite` or a `Schema.isPattern` on the text goes before it
+  - Known gap: `Number.parse` coerces the same way and is for text a pattern has matched already; no rule sees whether one has, since the match is mostly in another expression
+- **Walk a folder by the own type of each entry (`house/no-untyped-folder-walk`)**
+  - Effect documentation: `FileSystem.readDirectoryEntries`: "Types describe entries, not symlink targets", and `"Unknown"` "is allowed when the listing cannot determine the type"
+  - Where the house rule applies it: `filesBelow`, `filesAndLinksBelow` and `folderEntries` of `@microeinhundert/effect-kit` (`packages/effect-kit/src/shared/lib/folder-walk.ts`), which look at an `Unknown` entry with one `lstat`
+- **A stand-in file system rebuilds the methods derived from the one it replaces (`house/no-stale-file-system-stand-in`)**
+  - Effect documentation: `FileSystem.make`: it derives `exists`, `glob`, `readFileString`, `stream`, `sink` and `writeFileString` from the core methods it is given, so a spread of a file system keeps the six on the methods of the one it copies
+  - Where the house rule applies it: `overridingFileSystem` of `@microeinhundert/test-kit`
+- **The id of a check comes from its reviver (`house/no-copied-check-id`)**
+  - Effect documentation: `SchemaRepresentation.isIntReviver`: the reviver for persisted `isInt` checks, one per check of `Schema`, whose `id` is the check's id in a document; a copy written by hand is tied to nothing, so a rename fails in silence
+- **A failure is built where a run fails (`house/no-module-scope-failure`)**
+  - Effect documentation: `Effect.failSync`: "The error-producing function is evaluated each time the effect is executed", where `Effect.fail(error)` in a module constant fails every run with the one object, whose stack names the load of the module
+  - Known gap: the rule follows a call to a function of the same file that builds one whatever its input, not to a helper of another module
+- **An effect on a failure that is handed on is a tap (`house/prefer-tap-cause`)**
+  - Effect documentation: `Effect.tapCause`: "Use this to log or inspect typed failures, defects, and interruptions"; a branch on `Exit.isFailure` runs for a defect too, so `Effect.tapError`, which sees only the typed failure, is a narrower choice and not the same program; `Effect.onError` runs for an interruption as well
+- **A `PubSub` ends with what made it (`house/require-pubsub-shutdown`)**
+  - Effect documentation: `PubSub.shutdown`: interrupts suspended publishers and subscribers and finalizes active subscriptions; `PubSub.end` delivers a final message to them. No constructor takes a scope, so without either a stream over a subscription waits on after its layer is gone
+  - Known gap: a release in another file than the constructor is not seen ([the accepted gaps](../../../packages/oxlint-config/docs/accepted-gaps.md))
 
 Telemetry leaves the Worker through its logs: ChatGPT Sites exposes Worker logs only, and Cloudflare's tracing and OTLP export are configured on the Cloudflare account, which the platform owns. Each measured call therefore logs an event with its outcome and `durationMs` when it ends, next to its `Metric` update. A Worker that exports beyond its logs builds the exporters per request, never at global scope: an exporter's layer built into the request's `Scope`, which flushes it when the request ends, with an `ErrorReporter` beside it for defects. For Sentry that layer is `layer` of the shared package `@microeinhundert/sentry` (its Tracer, Logger and `ErrorReporter`); for another OTLP backend, `OtlpTracer.layer` and `OtlpLogger.layer` (`effect/observability`). A project's own skill names its exemplar. A new measurement follows the same shape: one log line per finished call, written by the request that made it.
 
