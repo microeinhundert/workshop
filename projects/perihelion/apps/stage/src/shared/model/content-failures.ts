@@ -22,8 +22,9 @@ export class ContentNotReproducible extends Schema.TaggedError<
 }
 
 /**
- * The files of `Content/` could not be listed or read to compare two runs of the Generator: a folder in the way of a
- * file, a file the system refuses to read, or one that went away between the listing and the reading.
+ * The files a run of the Generator saved could not be read to compare two runs: its list of them missing or unreadable
+ * (as where the run wrote none), a file it names the system refuses to read or that went away, or an earlier run's list
+ * that could not be removed before the run.
  */
 export class ContentUnreadable extends Schema.TaggedError<
   ContentUnreadable,

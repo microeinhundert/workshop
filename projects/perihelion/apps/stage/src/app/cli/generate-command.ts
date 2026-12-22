@@ -3,7 +3,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { contentDigests } from '#src/shared/api/content-digests.ts';
+import { forgetSavedList, savedDigests } from '#src/shared/api/content-digests.ts';
 import { inEngineTurn } from '#src/shared/api/engine-line.ts';
 import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
 import { generatorSteps } from '#src/shared/api/generator-steps.ts';
@@ -71,28 +71,37 @@ const registeredOnly = Effect.fnUntraced(function* (only: Option.Option<string>)
 });
 
 /**
- * The digests of what the first run of the Generator saved into `Content/`, to set beside a second run's: fails with
- * `ContentUnreadable` where it cannot be read, and with `ContentNotSaved` where it holds no file.
+ * The digests of what the first run of the Generator saved into `Content/`, as it lists them, to set beside a second
+ * run's: fails with `ContentUnreadable` where they cannot be read, and with `ContentNotSaved` where it saved no file.
  */
-const savedContent = Effect.fn('savedContent')(function* (content: string) {
-  const digests = yield* contentDigests(content);
+const savedContent = Effect.fn('savedContent')(function* (stage: StageLayout) {
+  const digests = yield* savedDigests(stage.content, stage.savedList);
 
-  return yield* Effect.fromResult(requireSavedContent(content, digests));
+  return yield* Effect.fromResult(requireSavedContent(stage.content, digests));
 });
 
 /**
- * After a first run of the Generator, keeps a copy of what it saved below `Saved/`, runs it again and compares what the
- * two runs saved: fails with `ContentNotSaved` where the first run saved no file, with `ContentNotKept` where its copy
- * cannot be made, and with `ContentNotReproducible`, naming every file of `Content/` whose bytes differ or that only
- * one run saved and where the first run's copy is, where the second run saved any otherwise or none at all.
+ * Runs the Generator once, cleanly, with no earlier run's list of saved files left to read for its own.
+ */
+const runOnce = Effect.fnUntraced(function* (run: EngineRun, stage: StageLayout) {
+  yield* forgetSavedList(stage.savedList);
+  yield* runEngineCleanly(run);
+});
+
+/**
+ * After a first run of the Generator, keeps a copy of what it saved below `Saved/`, runs it again and compares the
+ * files each run saved, as each lists them, so that a file an earlier run left in `Content/` counts for neither: fails
+ * with `ContentNotSaved` where the first run saved no file, with `ContentNotKept` where its copy cannot be made, and
+ * with `ContentNotReproducible`, naming every file whose bytes differ or that only one run saved and where the first
+ * run's copy is, where the second run saved any otherwise or none at all.
  */
 const runAgain = Effect.fnUntraced(function* (run: EngineRun, stage: StageLayout) {
-  const first = yield* savedContent(stage.content);
+  const first = yield* savedContent(stage);
 
   yield* keepContent(stage.content, stage.firstRunContent);
-  yield* runEngineCleanly(run);
+  yield* runOnce(run, stage);
 
-  const second = yield* contentDigests(stage.content);
+  const second = yield* savedDigests(stage.content, stage.savedList);
 
   yield* Effect.fromResult(requireSameContent(first, second, stage.firstRunContent));
 });
@@ -109,7 +118,7 @@ const runGenerator = Effect.fnUntraced(function* ({ only, twice }: GenerateFlags
 
   const again = Effect.when(runAgain(run, stage), Effect.succeed(twice));
 
-  yield* inEngineTurn(run.title, Effect.andThen(runEngineCleanly(run), again));
+  yield* inEngineTurn(run.title, Effect.andThen(runOnce(run, stage), again));
 });
 
 /**

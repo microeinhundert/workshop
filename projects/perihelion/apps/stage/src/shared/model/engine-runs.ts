@@ -77,7 +77,9 @@ export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): En
 
 /**
  * The Generator (`UPerihelionGenerateCommandlet`), headless, in agent mode: no dialogs, crashes as exit codes and a
- * result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/` on the Mac).
+ * result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/` on the Mac). It lists the
+ * files it saved below `Content/` in the stage's saved list (`-SavedList=`), which a result file cannot hold: the
+ * engine keeps no more than 200 of a run's records in it.
  */
 export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Option.Option<string>): EngineRun => {
   return {
@@ -93,6 +95,7 @@ export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Opt
       }),
       '-AgentMode',
       ...UNATTENDED_BOUNDS,
+      `-SavedList=${stage.savedList}`,
     ],
     command: engine.editorCommandLine,
     cwd: stage.root,

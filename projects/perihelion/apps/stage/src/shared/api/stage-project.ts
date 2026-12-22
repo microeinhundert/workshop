@@ -28,6 +28,7 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: str
     project: path.join(root, 'Perihelion.uproject'),
     root,
     runFiles: path.join(root, 'Saved/Logs/Runs'),
+    savedList: path.join(root, 'Saved/Generated.txt'),
     sources: path.join(root, 'Source'),
   };
 

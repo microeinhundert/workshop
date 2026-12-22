@@ -174,13 +174,13 @@ void FCrowdGeneratorSpec::Define()
 
 		It(TEXT("needs a material for instanced skinned meshes, which the engine otherwise swaps for its default"), [this]() {
 			UMaterial* const Material = NewObject<UMaterial>(GetTransientPackage(), TEXT("M_NotForCrowds"));
-			Material->bUsedWithSkeletalMesh = true;
-			Material->bUsedWithNanite = true;
+			Material->SetUsageByFlag(MATUSAGE_SkeletalMesh, true);
+			Material->SetUsageByFlag(MATUSAGE_Nanite, true);
 
 			TestEqual(TEXT("The usages it lacks"), CrowdMeshes::MissingUsages(*Material), FString(TEXT("bUsedWithInstancedSkinnedMesh")));
 
-			Material->bUsedWithInstancedSkinnedMesh = true;
-			Material->bUsedWithNanite = false;
+			Material->SetUsageByFlag(MATUSAGE_InstancedSkinnedMesh, true);
+			Material->SetUsageByFlag(MATUSAGE_Nanite, false);
 
 			TestEqual(TEXT("The usages it lacks without Nanite"), CrowdMeshes::MissingUsages(*Material), FString(TEXT("bUsedWithNanite")));
 		});
