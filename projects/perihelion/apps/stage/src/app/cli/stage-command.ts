@@ -4,6 +4,7 @@ import { Command } from 'effect/cli';
 import { benchCommand } from '#src/app/cli/bench-command.ts';
 import { buildCommand } from '#src/app/cli/build-command.ts';
 import { captureCommand } from '#src/app/cli/capture-command.ts';
+import { commentsCommand } from '#src/app/cli/comments-command.ts';
 import { compareCommand } from '#src/app/cli/compare-command.ts';
 import { editorCommand } from '#src/app/cli/editor-command.ts';
 import { formatCommand } from '#src/app/cli/format-command.ts';
@@ -18,14 +19,14 @@ import { testCommand } from '#src/app/cli/test-command.ts';
 /**
  * `stage` without a subcommand yet.
  */
-const root = Command.make('stage').pipe(Command.withDescription('Build, generate, test, open, run, capture and drive the Perihelion stage with Unreal Engine 5.9, capture the original to compare it with, and lay out and lint its C++'));
+const root = Command.make('stage').pipe(Command.withDescription('Build, generate, test, open, run, capture and drive the Perihelion stage with Unreal Engine 5.9, capture the original to compare it with, and lay out and lint its C++ and its comments'));
 
 /**
  * The subcommands that drive no running stage, one per engine task, the bench, the profiles, the comparisons, the C++
- * formatter and the C++ lint: every one but `remote`. None loads the Remote Control client, only its terms
- * (`./stage-terms`), so a client that does not load, as in the middle of an edit, stops none of them.
+ * formatter, the check of comments and the C++ lint: every one but `remote`. None loads the Remote Control client, only
+ * its terms (`./stage-terms`), so a client that does not load, as in the middle of an edit, stops none of them.
  */
-const LOCAL_COMMANDS = Tuple.make(buildCommand, generateCommand, testCommand, editorCommand, mcpCommand, gameCommand, captureCommand, benchCommand, referenceCommand, compareCommand, profileCommand, formatCommand, lintCommand);
+const LOCAL_COMMANDS = Tuple.make(buildCommand, generateCommand, testCommand, editorCommand, mcpCommand, gameCommand, captureCommand, benchCommand, referenceCommand, compareCommand, profileCommand, formatCommand, commentsCommand, lintCommand);
 
 /**
  * `stage` with every subcommand but `remote`.

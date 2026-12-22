@@ -1,0 +1,135 @@
+import { Array, Console, Effect, FileSystem, Path } from 'effect';
+
+import { namedSources } from '#src/features/comments/lib/comment-sources.ts';
+import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
+import { findingsOf } from '#src/features/comments/model/comment-findings.ts';
+import { fixedText } from '#src/features/comments/model/comment-fix.ts';
+import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines } from '#src/features/comments/model/comment-report.ts';
+import { sourceOf } from '#src/features/comments/model/source-text.ts';
+import { counted } from '#src/shared/model/counted.ts';
+
+/**
+ * The folders of the stage's C++, C# and HLSL, which a check without a file reads.
+ */
+const SOURCE_FOLDERS = ['Shaders', 'Source'];
+
+/**
+ * What a check of comments is asked for.
+ */
+interface CommentCheck {
+  /**
+   * Whether a check of the whole source lists what it finds and fails on it, as a check of named files does, instead of
+   * counting it.
+   */
+  readonly holdsWholeSource: boolean;
+  /**
+   * The files and folders to check, the whole source where there is none.
+   */
+  readonly names: readonly string[];
+  readonly root: string;
+  readonly shouldFix: boolean;
+}
+
+/**
+ * Lays out the comments of a file's text, writes the file and prints its name where that changes it: the text the file
+ * holds now.
+ */
+const fixFile = Effect.fnUntraced(function* (place: string, file: string, text: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const fixed = fixedText(sourceOf(file, text));
+
+  if (fixed !== text) {
+    yield* fileSystem.writeFileString(place, fixed);
+    yield* Console.log(`fixed ${file}`);
+  }
+
+  return fixed;
+});
+
+/**
+ * Checks a file, once its comments are laid out where that is asked for.
+ */
+const checkFile = ({ root, shouldFix }: CommentCheck) => {
+  return Effect.fnUntraced(function* (file: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const place = path.join(root, file);
+    const written = yield* fileSystem.readFileString(place);
+    const text = shouldFix ? yield* fixFile(place, file, written) : written;
+
+    const checked: CheckedFile = {
+      file,
+      findings: findingsOf(sourceOf(file, text)),
+    };
+
+    return checked;
+  });
+};
+
+/**
+ * Prints lines in their order.
+ */
+const printLines = Effect.fnUntraced(function* (lines: readonly string[]) {
+  yield* Effect.forEach(
+    lines,
+    (line) => {
+      return Console.log(line);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
+ * Says what is wrong in the files checked, or that nothing is: lists it and fails with `CommentFindingsReported`, or
+ * counts it where the check only reports.
+ */
+const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], holds: boolean) {
+  const findings = allFindings(files);
+
+  if (Array.isReadonlyArrayEmpty(findings)) {
+    return yield* Console.log(`comments: nothing wrong in ${counted(files.length, 'file')}`);
+  }
+
+  if (!holds) {
+    return yield* printLines(summaryLines(files));
+  }
+
+  yield* printLines(findingLines(files));
+
+  return yield* CommentFindingsReported.make({
+    count: findings.length,
+    message: failureMessage(files),
+  });
+});
+
+/**
+ * Checks the comments of the stage's C++, C# and HLSL against the rules of
+ * `projects/perihelion/CONVENTIONS.md#comments`: of the files and folders named, on whose findings it fails with
+ * `CommentFindingsReported`, or of the whole source. With `shouldFix`, first lays out the comments of the files named,
+ * the form and the width alone, and reports what is left; that fails with `CommentFilesUnnamed` where none is named, so
+ * the whole source is never rewritten by a forgotten name.
+ */
+export const checkComments = Effect.fn('checkComments')(function* (check: CommentCheck) {
+  const isWhole = Array.isReadonlyArrayEmpty(check.names);
+
+  if (isWhole && check.shouldFix) {
+    return yield* CommentFilesUnnamed.make({
+      message: 'comments: name the files --fix writes, or the folders for all of them: `npm run -s comments -- --fix Source Shaders`.',
+    });
+  }
+
+  const files = yield* namedSources(check.root, isWhole ? SOURCE_FOLDERS : check.names);
+
+  if (Array.isReadonlyArrayEmpty(files)) {
+    return yield* Console.log('comments: none of the files is C++, C# or HLSL');
+  }
+
+  const checked = yield* Effect.forEach(files, checkFile(check), {
+    concurrency: 1,
+  });
+
+  return yield* reportFiles(checked, check.holdsWholeSource || !isWhole);
+});
