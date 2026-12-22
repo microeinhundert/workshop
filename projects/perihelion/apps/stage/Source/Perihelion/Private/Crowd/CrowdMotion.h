@@ -20,15 +20,23 @@
 namespace Perihelion::CrowdMotion
 {
 	/**
-	 * The bands the floor is cut into, front to back, and how deep each is, metres.
+	 * The bands the floor is cut into, front to back.
 	 */
 	inline constexpr int32 BandCount = 8;
+
+	/**
+	 * How deep each band is, metres.
+	 */
 	inline constexpr double BandDepth = 8.0;
 
 	/**
-	 * The tracks of a band: the first `PhoneTracksPerBand` play the phone holders.
+	 * The tracks of a band, the phone holders' first.
 	 */
 	inline constexpr int32 TracksPerBand = 12;
+
+	/**
+	 * How many of a band's tracks play the phone holders.
+	 */
 	inline constexpr int32 PhoneTracksPerBand = 3;
 
 	/**
@@ -100,9 +108,13 @@ namespace Perihelion::CrowdMotion
 	struct FLayerPose
 	{
 		/**
-		 * The motion, and where in it the layer is, beats.
+		 * The motion.
 		 */
 		EPerihelionCrowdMotion Motion = EPerihelionCrowdMotion::IdleSway;
+
+		/**
+		 * Where in the motion the layer is, beats, counted on from loop to loop (`ClipSeconds`).
+		 */
 		double Beat = 0.0;
 
 		/**

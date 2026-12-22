@@ -18,6 +18,10 @@
 #include "ShowFrame.h"
 #include "StageSpace.h"
 
+/**
+ * What the crowd says of itself: who stands, who is drawn in full near the lens, and what the Generator has not
+ * written.
+ */
 DEFINE_LOG_CATEGORY_STATIC(LogPerihelionCrowd, Log, All);
 
 namespace
@@ -52,25 +56,43 @@ namespace
 		return FVector(Unreal.Y, Unreal.Z, -Unreal.X);
 	}
 
-	/**
-	 * Applies the crowd's switches (shown, in ray tracing, drawn in full near the lens) to every crowd in play.
-	 */
 	void ApplySwitches(IConsoleVariable* /*Changed*/);
 
 	/**
-	 * Whether the crowd is drawn, whether ray tracing sees it, and whether the people near the lens are drawn in full:
-	 * switches to measure what the crowd costs against the floor without it, against the crowd in ray tracing, and the
-	 * people drawn in full against their instances.
+	 * Whether the crowd is drawn: off, a run measures the floor without it, and so what it costs.
 	 */
 	int32 bIsCrowdShown = 1;
+
+	/**
+	 * Whether ray tracing sees the crowd: on, a run measures what that would cost.
+	 */
 	int32 bIsCrowdRayTraced = 0;
+
+	/**
+	 * Whether the people near the lens are drawn in full: off, a run measures them as instances.
+	 */
 	int32 bAreClosePeopleDrawnInFull = 1;
+
+	/**
+	 * The switch of `bIsCrowdShown`.
+	 */
 	FAutoConsoleVariableRef CrowdShownVariable(TEXT("Perihelion.Crowd.Show"), bIsCrowdShown, TEXT("1 draws the crowd, 0 hides it."), FConsoleVariableDelegate::CreateStatic(&ApplySwitches));
+
+	/**
+	 * The switch of `bIsCrowdRayTraced`.
+	 */
 	FAutoConsoleVariableRef CrowdRayTracedVariable(
 		TEXT("Perihelion.Crowd.RayTracing"), bIsCrowdRayTraced, TEXT("1 puts the crowd into ray tracing (and so Lumen's and MegaLights' rays), 0 keeps it out."), FConsoleVariableDelegate::CreateStatic(&ApplySwitches));
+
+	/**
+	 * The switch of `bAreClosePeopleDrawnInFull`.
+	 */
 	FAutoConsoleVariableRef CrowdCloseVariable(
 		TEXT("Perihelion.Crowd.Close"), bAreClosePeopleDrawnInFull, TEXT("1 draws the people near the lens as skeletal meshes posed on the CPU, 0 leaves them instances."), FConsoleVariableDelegate::CreateStatic(&ApplySwitches));
 
+	/**
+	 * Applies the crowd's switches (shown, in ray tracing, drawn in full near the lens) to every crowd in play.
+	 */
 	void ApplySwitches(IConsoleVariable* /*Variable*/)
 	{
 		for (TObjectIterator<UPerihelionCrowdPart> Part; Part; ++Part)

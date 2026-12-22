@@ -18,6 +18,10 @@ class UPerihelionPosedMeshComponent : public UPoseableMeshComponent
 	GENERATED_BODY()
 
 public:
+	/**
+	 * Sets the tick up to run after the stage has shown its frame, paused or not, and leaves it off until a pose is
+	 * shown.
+	 */
 	UPerihelionPosedMeshComponent();
 
 	/**
@@ -25,6 +29,10 @@ public:
 	 */
 	void ShowPose();
 
+	/**
+	 * In the first frame that brings no new pose, tells the renderer the last one stands still and stops ticking until
+	 * the next.
+	 */
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:

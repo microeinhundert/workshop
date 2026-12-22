@@ -16,11 +16,18 @@ namespace Perihelion::CrowdMotion
 		constexpr int32 ShowBeats = static_cast<int32>(Score::LoopSeconds * Score::Tempo / 60.0 + 0.5);
 
 		/**
-		 * The energy each act gives the crowd before its drop, and what a drop adds: the quiet acts 1 and 4 give
-		 * little, and their drops less.
+		 * The energy each act gives the crowd before its drop, 0 to 1: the quiet acts 1 and 4 give little.
 		 */
 		constexpr double ActEnergy[] = {0.6, 0.3, 0.62, 0.66, 0.32, 0.75};
+
+		/**
+		 * The energy a drop adds.
+		 */
 		constexpr double DropEnergy = 0.2;
+
+		/**
+		 * The energy a drop of a quiet act adds, one whose own energy moves nobody to bounce.
+		 */
 		constexpr double QuietDropEnergy = 0.1;
 
 		/**
@@ -34,13 +41,28 @@ namespace Perihelion::CrowdMotion
 		constexpr double EagernessReach = 0.2;
 
 		/**
-		 * The energy a person must feel to bounce, to jump, to raise their arms in a drop, to cheer the flames; below
-		 * `PhoneEnergy` a phone holder films.
+		 * The energy a person must feel to bounce.
 		 */
 		constexpr double BounceEnergy = 0.45;
+
+		/**
+		 * The energy a person must feel to jump.
+		 */
 		constexpr double JumpEnergy = 0.8;
+
+		/**
+		 * The energy a person must feel to raise their arms in a drop.
+		 */
 		constexpr double ArmsEnergy = 0.7;
+
+		/**
+		 * The energy a person must feel to cheer the flames.
+		 */
 		constexpr double CheerEnergy = 0.5;
+
+		/**
+		 * The energy below which a phone holder films.
+		 */
 		constexpr double PhoneEnergy = 0.5;
 
 		/**
@@ -49,9 +71,13 @@ namespace Perihelion::CrowdMotion
 		constexpr int32 CheerBeats = 3;
 
 		/**
-		 * The share of tracks that bounce at half time, and that clap rather than throw their hands up.
+		 * The share of tracks that bounce at half time.
 		 */
 		constexpr double HalfTimeShare = 0.25;
+
+		/**
+		 * The share of tracks that clap in a drop rather than throw their hands up.
+		 */
 		constexpr double ClapShare = 0.3;
 
 		/**
@@ -64,8 +90,19 @@ namespace Perihelion::CrowdMotion
 		 */
 		struct FDecision
 		{
+			/**
+			 * The whole-body motion.
+			 */
 			EPerihelionCrowdMotion Body = EPerihelionCrowdMotion::IdleSway;
+
+			/**
+			 * The arm motion, which counts only where the arms are raised.
+			 */
 			EPerihelionCrowdMotion Arms = EPerihelionCrowdMotion::HandsUp;
+
+			/**
+			 * Whether the arms are raised, 1 or 0, as the weight the arm layer moves to.
+			 */
 			double ArmsWeight = 0.0;
 		};
 

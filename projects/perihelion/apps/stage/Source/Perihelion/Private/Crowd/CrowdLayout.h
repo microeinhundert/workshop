@@ -14,7 +14,7 @@
 namespace Perihelion::CrowdLayout
 {
 	/**
-	 * The people on the floor (the design's 7,198).
+	 * How many people stand on the floor.
 	 */
 	inline constexpr int32 PeopleCount = 7198;
 
@@ -24,11 +24,18 @@ namespace Perihelion::CrowdLayout
 	inline constexpr int32 LookCount = PerihelionCrowdLookCount;
 
 	/**
-	 * The standing area: across the floor within 30.4 m of the centre line, from just behind the barrier's front face
-	 * to two metres short of the back wall.
+	 * How far either side of the centre line people stand.
 	 */
 	inline constexpr double HalfWidth = 30.4;
+
+	/**
+	 * Where the standing area begins, just behind the barrier's front face.
+	 */
 	inline constexpr double FrontEdge = 6.81;
+
+	/**
+	 * Where the standing area ends, two metres short of the back wall.
+	 */
 	inline constexpr double BackEdge = 70.4;
 
 	/**
@@ -44,19 +51,29 @@ namespace Perihelion::CrowdLayout
 
 	/**
 	 * The bounds of the albedos the crowd wears, linear sRGB: what a real person's skin and clothes reflect, so the
-	 * hall's light falls on them as on people.
+	 * hall's light falls on them as on people. Skin reflects red the most and blue the least at every tone.
 	 */
 	namespace Albedo
 	{
 		/**
-		 * The ColorChecker's two skin patches, whose pigments were matched to the reflectance of real skin, dark and
-		 * light (sRGB 115, 82, 68 and 194, 150, 130), and the ends of the crowd's skin tones beyond them: the deepest
-		 * about half the dark patch, the fairest a tenth over the light one. Skin reflects red the most and blue the
-		 * least at every tone.
+		 * The deepest skin tone of the crowd, about half the dark patch.
 		 */
 		inline constexpr FLinearColor DarkestSkin(0.077f, 0.038f, 0.026f);
+
+		/**
+		 * The ColorChecker's dark skin patch (sRGB 115, 82, 68), whose pigment was matched to the reflectance of real
+		 * skin.
+		 */
 		inline constexpr FLinearColor DarkSkin(0.171f, 0.084f, 0.058f);
+
+		/**
+		 * The ColorChecker's light skin patch (sRGB 194, 150, 130), matched to real skin alike.
+		 */
 		inline constexpr FLinearColor LightSkin(0.539f, 0.305f, 0.223f);
+
+		/**
+		 * The fairest skin tone of the crowd, a tenth over the light patch.
+		 */
 		inline constexpr FLinearColor LightestSkin(0.593f, 0.336f, 0.245f);
 
 		/**
@@ -78,15 +95,23 @@ namespace Perihelion::CrowdLayout
 	struct FClearing
 	{
 		/**
-		 * Its centre across and along the floor, metres.
+		 * Where its centre lies across the floor, metres.
 		 */
 		double X = 0.0;
+
+		/**
+		 * Where its centre lies along the floor, metres.
+		 */
 		double Z = 0.0;
 
 		/**
-		 * Its half extents across and along the floor, metres.
+		 * Half its extent across the floor, metres.
 		 */
 		double HalfWidth = 0.0;
+
+		/**
+		 * Half its extent along the floor, metres.
+		 */
 		double HalfDepth = 0.0;
 
 		/**

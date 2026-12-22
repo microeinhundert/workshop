@@ -12,23 +12,45 @@ class USkeletalMesh;
 namespace Perihelion
 {
 	/**
-	 * A clip a layered pose plays, and how many beats it loops over.
+	 * A clip a layered pose plays.
 	 */
 	struct FPoseClip
 	{
+		/**
+		 * The clip, which its owner keeps from the garbage collector; a pose refuses a null one.
+		 */
 		const UAnimSequence* Sequence = nullptr;
+
+		/**
+		 * How many beats it loops over, above 0.
+		 */
 		double LoopBeats = 1.0;
 	};
 
 	/**
-	 * One layer of a layered pose: which clip, where in it (beats), how much of it shows over the layers below, and
-	 * whether only the masked bones take it.
+	 * One layer of a layered pose.
 	 */
 	struct FPoseLayer
 	{
+		/**
+		 * Which of the pose's clips it plays, by index.
+		 */
 		int32 Clip = 0;
+
+		/**
+		 * Where in the clip it is, beats.
+		 */
 		double Beat = 0.0;
+
+		/**
+		 * How much of it shows over the layers below, 0 to 1; at 0 its clip is not sampled. The first layer is laid
+		 * whole whatever its weight.
+		 */
 		double Weight = 0.0;
+
+		/**
+		 * Whether only the masked bones take it.
+		 */
 		bool bIsMasked = false;
 	};
 
@@ -51,9 +73,13 @@ namespace Perihelion
 		FLayeredPose(TArray<FPoseClip> InClips, const UMirrorDataTable* MirrorTable, FName Mask, USkeletalMesh& Mesh);
 
 		/**
-		 * The evaluator holds its pose's bone container by address.
+		 * No copy: the evaluator holds its pose's bone container by address.
 		 */
 		FLayeredPose(const FLayeredPose&) = delete;
+
+		/**
+		 * No copy, for the same reason.
+		 */
 		FLayeredPose& operator=(const FLayeredPose&) = delete;
 
 		/**
@@ -87,12 +113,23 @@ namespace Perihelion
 		TArray<FPoseClip> Clips;
 
 		/**
-		 * The mirror table's axis, each bone's mirror partner and the bones' reference rotations in component space, as
-		 * the engine's mirror node keeps them.
+		 * Whether it was given a mirror table; without one nothing may be asked of it mirrored.
 		 */
 		bool bCanMirror = false;
+
+		/**
+		 * The axis the mirror table mirrors across.
+		 */
 		EAxis::Type MirrorAxis = EAxis::X;
+
+		/**
+		 * Each bone's mirror partner, as the engine's mirror node keeps them.
+		 */
 		TCustomBoneIndexArray<FCompactPoseBoneIndex, FCompactPoseBoneIndex> MirrorBones;
+
+		/**
+		 * The bones' reference rotations in component space, as the engine's mirror node keeps them.
+		 */
 		TCustomBoneIndexArray<FQuat, FCompactPoseBoneIndex> ReferenceRotations;
 
 		/**

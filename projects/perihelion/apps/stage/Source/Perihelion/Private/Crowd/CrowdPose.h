@@ -30,6 +30,10 @@ namespace Perihelion
 		void Evaluate(const CrowdMotion::FTrackPose& Pose, bool bIsMirrored, TArrayView<FTransform> Local);
 
 	private:
+		/**
+		 * The evaluator of the body's bones, whose clips are the crowd's repertoire in `EPerihelionCrowdMotion`'s
+		 * order.
+		 */
 		FLayeredPose Layered;
 	};
 }

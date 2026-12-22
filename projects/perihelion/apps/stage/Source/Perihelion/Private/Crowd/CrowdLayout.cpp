@@ -9,25 +9,44 @@ namespace Perihelion::CrowdLayout
 	namespace
 	{
 		/**
-		 * How the crowd thins with distance from the barrier: the crush in the first metres, the steady middle and the
-		 * loose back, relative to the back's density.
+		 * The density the crowd thins to far from the barrier, relative like the crush's: `DensityScale` makes people a
+		 * square metre of both.
 		 */
 		constexpr double BackDensity = 0.85;
+
+		/**
+		 * How much denser than that the crowd stands in the crush right at the barrier.
+		 */
 		constexpr double CrushDensity = 2.5;
+
+		/**
+		 * The distance from the barrier over which the crush falls to 1/e, metres.
+		 */
 		constexpr double CrushDepth = 24.0;
 
 		/**
-		 * How the crowd thins toward the side walls: from this far off the centre line to the edge, down to
-		 * `1 - SideThinning` of the centre's density.
+		 * How far off the centre line the crowd begins to thin toward the side walls, metres.
 		 */
 		constexpr double SideThinningStart = 19.0;
+
+		/**
+		 * How much of the centre's density is gone at the edge of the standing area, a share.
+		 */
 		constexpr double SideThinning = 0.45;
 
 		/**
 		 * The size of a cell of the grid the layout keeps its people in, metres: wider than any spacing it checks.
 		 */
 		constexpr double CellSize = 1.0;
+
+		/**
+		 * The grid's cells across the floor.
+		 */
 		constexpr int32 CellColumns = static_cast<int32>(2.0 * HalfWidth / CellSize) + 1;
+
+		/**
+		 * The grid's cells along the floor, from the barrier to the back.
+		 */
 		constexpr int32 CellRows = static_cast<int32>((BackEdge - FrontEdge) / CellSize) + 1;
 
 		/**
@@ -37,9 +56,13 @@ namespace Perihelion::CrowdLayout
 		constexpr double StrangerSpacing = 0.62;
 
 		/**
-		 * How far a group member stands from the one beside them, metres.
+		 * The closest a group member stands to the one beside them, metres.
 		 */
 		constexpr double MemberSpacingMinimum = 0.44;
+
+		/**
+		 * The farthest a group member stands from the one beside them, metres.
+		 */
 		constexpr double MemberSpacingMaximum = 0.66;
 
 		/**
@@ -54,10 +77,13 @@ namespace Perihelion::CrowdLayout
 		constexpr double GroupSizeShares[] = {0.26, 0.36, 0.21, 0.11, 0.06};
 
 		/**
-		 * The share of groups of two or more that turn to each other, and of everyone who looks around the hall rather
-		 * than at the stage.
+		 * The share of groups of two or more that turn to each other.
 		 */
 		constexpr double TalkingGroupShare = 0.14;
+
+		/**
+		 * The share of everyone who looks around the hall rather than at the stage.
+		 */
 		constexpr double LookingAroundShare = 0.025;
 
 		/**
@@ -71,17 +97,28 @@ namespace Perihelion::CrowdLayout
 		constexpr double PhoneShare = 0.21;
 
 		/**
-		 * The adult spread of standing heights about a body's own, and of builds about 1.
+		 * The adult spread of standing heights about a body's own, a normal distribution's deviation, metres.
 		 */
 		constexpr double HeightDeviation = 0.068;
+
+		/**
+		 * The spread of builds about 1, a normal distribution's deviation.
+		 */
 		constexpr double BuildDeviation = 0.055;
 
 		/**
-		 * A colour and its share of the crowd.
+		 * One colour of a palette the crowd is dressed from.
 		 */
 		struct FSwatch
 		{
+			/**
+			 * The colour, linear albedo.
+			 */
 			FLinearColor Albedo;
+
+			/**
+			 * The share of the crowd that wears it, 0 to 1; a palette's shares sum to 1.
+			 */
 			double Share = 0.0;
 		};
 
@@ -137,6 +174,9 @@ namespace Perihelion::CrowdLayout
 		class FFloorGrid
 		{
 		public:
+			/**
+			 * An empty floor.
+			 */
 			FFloorGrid()
 			{
 				Cells.SetNum(CellColumns * CellRows);
@@ -180,16 +220,25 @@ namespace Perihelion::CrowdLayout
 			}
 
 		private:
+			/**
+			 * The column of cells a point across the floor lies in; one off the floor counts to the edge's.
+			 */
 			static int32 ColumnOf(const double X)
 			{
 				return FMath::Clamp(static_cast<int32>((X + HalfWidth) / CellSize), 0, CellColumns - 1);
 			}
 
+			/**
+			 * The row of cells a point along the floor lies in; one off the floor counts to the edge's.
+			 */
 			static int32 RowOf(const double Z)
 			{
 				return FMath::Clamp(static_cast<int32>((Z - FrontEdge) / CellSize), 0, CellRows - 1);
 			}
 
+			/**
+			 * The people in each cell, by their index, row by row from the barrier.
+			 */
 			TArray<TArray<int32, TInlineAllocator<8>>> Cells;
 		};
 
