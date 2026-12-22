@@ -21,7 +21,7 @@
 #include "PerihelionStage.generated.h"
 
 class ACineCameraActor;
-class UMaterialParameterCollectionInstance;
+class UMaterialParameterCollection;
 class UPerihelionStagePart;
 
 namespace Perihelion
@@ -144,9 +144,11 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<ACineCameraActor> Camera;
 
-	/** The world's instance of the show's parameter collection, found at play; null where the Generator has not written the collection. */
+	/**
+	 * The show's parameter collection, found at play; null where the Generator has not written it.
+	 */
 	UPROPERTY(Transient)
-	TObjectPtr<UMaterialParameterCollectionInstance> Collection;
+	TObjectPtr<UMaterialParameterCollection> Collection;
 
 	/** The transport's moment, seconds, from 0 up to 90: read-only over Remote Control. */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Stage", meta = (AllowPrivateAccess = "true"))

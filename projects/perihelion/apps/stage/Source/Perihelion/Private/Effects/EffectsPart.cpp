@@ -4,7 +4,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/World.h"
-#include "Materials/MaterialParameterCollectionInstance.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 #include "UObject/UObjectIterator.h"
@@ -147,7 +147,7 @@ void UPerihelionEffectsPart::Build()
 		Co2Jets.Add(&NewDevice(FString::Printf(TEXT("Co2Jet%d"), Jet), Co2System, JetOutlets[Jet], Jet));
 	}
 
-	Plumes = PlumeBlock::FindCollection(*GetWorld());
+	Plumes = PlumeBlock::FindCollection();
 	WrittenPlumes.Reset();
 
 	for (int32 Unit = 0; Unit < Units.Num(); ++Unit)
@@ -416,7 +416,7 @@ void UPerihelionEffectsPart::WritePlumes(const Perihelion::FEffectDevicesState& 
 
 	if (Block.Count > 0 || WrittenPlumes != 0)
 	{
-		Perihelion::PlumeBlock::Write(*Plumes, Block);
+		Perihelion::PlumeBlock::Write(*GetWorld(), *Plumes, Block);
 		WrittenPlumes = Block.Count;
 	}
 }
