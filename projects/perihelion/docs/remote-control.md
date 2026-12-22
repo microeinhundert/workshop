@@ -288,7 +288,9 @@ Three captures of one frozen moment, each 30 frames after the agent capture's ba
 
 ## A session with the stage
 
-Real requests and answers, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionView=Floor -PerihelionTime=2.8` (Unreal 5.9.0, 21 December 2026), in the order below, in one run, except for `SetLasers`: its command changed with version 2 of the API, so its request and answer are from a second run, of a version 2 stage held at the same View and moment (22 December 2026). Every call is a `PUT /remote/object/call` with the stage's `objectPath` and `"generateTransaction": false`, shown here by its function and parameters; `PerihelionStage` stands for `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`. The answers are pasted as the stage sent them, with their whitespace taken out.
+Real requests and answers, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionView=Floor -PerihelionTime=2.8` (Unreal 5.9.0, 21 December 2026), in the order below, in one run, except for `SetLasers`: its command changed with version 2 of the API, so its request and answer are from a second run, of a version 2 stage held at the same View and moment (22 December 2026): a `-game -RCWebControlEnable -AgentMode` run by a direct engine command, with the scripts' `-notraceserver`, `-culture=en` and switches that send nothing to the internet.
+
+Every call is a `PUT /remote/object/call` with the stage's `objectPath` and `"generateTransaction": false`, shown here by its function and parameters; `PerihelionStage` stands for `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`. The answers are pasted as the stage sent them, with their whitespace taken out.
 
 `GET /remote/info` answers 200 with the HTTP routes (`/remote/object/call`, `/remote/object/property`, `/remote/batch`, the preset routes and others, 36 in all; the guard refuses all but the first two) and `"ActivePreset": {"Name": "None", "ID": "", "Path": "None"}`. It lists the HTTP routes only, not the WebSocket messages `stage.subscribe` and `stage.unsubscribe`.
 
