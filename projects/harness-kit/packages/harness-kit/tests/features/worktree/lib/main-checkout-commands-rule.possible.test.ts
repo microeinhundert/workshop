@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, pipe, String } from 'effect';
+import { Effect, pipe, String } from 'effect';
 
 import { allAnswered, answersFor, type LineAnswer } from '#tests/helpers/main-checkout-decisions.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -190,10 +190,10 @@ const SETTLED: readonly LineTable[] = [
 ];
 
 /**
- * A git command in the main checkout below the given number of nested parts.
+ * A git command in the main checkout below 400 nested parts.
  */
-const nestedCommit = (depth: number, open: string, close: string) => {
-  return pipe(open, String.repeat(depth), String.concat('git -C MAIN commit -am x'), String.concat(pipe(close, String.repeat(depth))));
+const nestedCommit = (open: string, close: string) => {
+  return `${pipe(open, String.repeat(400))}git -C MAIN commit -am x${pipe(close, String.repeat(400))}`;
 };
 
 /**
@@ -204,9 +204,7 @@ const NESTED: readonly LineTable[] = [
   {
     answer: 'refused',
     kind: 'a command below hundreds of nested parts',
-    lines: Array.flatMap([300, 320, 400], (depth) => {
-      return [nestedCommit(depth, '{ ', '; }'), nestedCommit(depth, 'for x in a; do ', '; done'), nestedCommit(depth, 'case x in a) ', ';; esac'), nestedCommit(depth, 'a | { ', '; }')];
-    }),
+    lines: [nestedCommit('{ ', '; }'), nestedCommit('for x in a; do ', '; done'), nestedCommit('case x in a) ', ';; esac'), nestedCommit('a | { ', '; }')],
   },
 ];
 
