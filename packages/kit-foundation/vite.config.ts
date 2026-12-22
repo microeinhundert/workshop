@@ -32,7 +32,15 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     files: ['src/app/process-exit.ts'],
     rules: {
       'no-restricted-properties': 'off',
-      'unicorn/no-process-exit': 'off',
+    },
+  },
+  {
+    // The code a process that ends of itself takes is a member of Node's `process`, which nothing but a write sets.
+    files: ['src/app/ending-process.ts'],
+    rules: {
+      'house/no-mutation': 'off',
+      'house/readonly-types': 'off',
+      'no-param-reassign': 'off',
     },
   },
 ];

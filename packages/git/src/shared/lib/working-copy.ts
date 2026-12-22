@@ -1,5 +1,5 @@
 import { PROCESS_GRACE, type ProcessRun, type ProcessUnfinished, runBoundedProcess, unfinishedReport } from '@microeinhundert/effect-kit';
-import { Array, type Duration, Effect, Option, pipe, String, Struct } from 'effect';
+import { Array, type Duration, Effect, Function, Option, pipe, Stream, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
@@ -119,18 +119,33 @@ export interface GitLimits {
 }
 
 /**
+ * How git runs: its limits, and what it reads.
+ */
+export interface GitRunSettings extends GitLimits {
+  /**
+   * The text git reads on standard input (the paths of `check-ignore --stdin`); it reads nothing when not given.
+   */
+  readonly input?: string;
+}
+
+/**
  * Runs git with the given arguments in a working copy under the given limits and gives its exit code and both outputs,
  * whatever the exit code; fails with `GitFailed` when git cannot run, is lost, is stopped by a signal or has not ended
  * after the deadline.
  */
-export const gitRunWithin = Effect.fn('gitRunWithin')(function* (root: string, args: readonly string[], limits: GitLimits) {
+export const gitRunWithin = Effect.fn('gitRunWithin')(function* (root: string, args: readonly string[], limits: GitRunSettings) {
   return yield* runBoundedProcess(
     ChildProcess.make('git', args, {
       cwd: root,
       env: Struct.assign(GIT_ENVIRONMENT, limits.environment ?? {}),
       extendEnv: true,
       forceKillAfter: limits.grace ?? PROCESS_GRACE,
-      stdin: 'ignore',
+      stdin: Option.match(Option.fromUndefinedOr(limits.input), {
+        onNone: Function.constant<ChildProcess.CommandInput>('ignore'),
+        onSome: (text) => {
+          return Stream.encodeText(Stream.make(text));
+        },
+      }),
     }),
     limits.deadline,
   ).pipe(
@@ -205,12 +220,29 @@ export const headCommit = (root: string, deadline: Duration.Duration) => {
 };
 
 /**
- * The commit a ref names (a branch, a tag, a commit, `origin/main`), none when it names no commit.
+ * The commit a ref names (a branch, a tag, a commit, `origin/main`), which is one even where it starts with a dash,
+ * never an option; none when it names no commit.
  */
 export const verifyCommit = Effect.fn('verifyCommit')(function* (root: string, ref: string, deadline: Duration.Duration) {
-  const commit = yield* gitRead(root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], deadline);
+  const commit = yield* gitRead(root, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`], deadline);
 
   return Option.filter(commit, String.isNonEmpty);
+});
+
+/**
+ * The standard output of a git whose exit code 1 answers no, as written: none for 1, and a failure for any other exit
+ * code but 0.
+ */
+const foundOutput = Effect.fnUntraced(function* (command: GitCommand, ran: ProcessRun) {
+  if (ran.exitCode === ChildProcessSpawner.ExitCode(1)) {
+    return Option.none<string>();
+  }
+
+  if (ran.exitCode !== ChildProcessSpawner.ExitCode(0)) {
+    return yield* refused(command, ran);
+  }
+
+  return Option.some(ran.stdout);
 });
 
 /**
@@ -221,30 +253,24 @@ export const verifyCommit = Effect.fn('verifyCommit')(function* (root: string, r
 export const gitFind = Effect.fn('gitFind')(function* (root: string, args: readonly string[], deadline: Duration.Duration) {
   const ran = yield* gitRun(root, args, deadline);
 
-  if (ran.exitCode === ChildProcessSpawner.ExitCode(1)) {
-    return Option.none<string>();
-  }
+  const found = yield* foundOutput(
+    {
+      args,
+      folder: root,
+    },
+    ran,
+  );
 
-  if (ran.exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return yield* refused(
-      {
-        args,
-        folder: root,
-      },
-      ran,
-    );
-  }
-
-  return Option.some(String.trim(ran.stdout));
+  return Option.map(found, String.trim);
 });
 
 /**
- * The commit where the history of `HEAD` meets the one of a revision (`git merge-base <revision> HEAD`): none when the
- * two share no commit; fails with `GitFailed` when git cannot tell (a revision the working copy lacks, such as one a
- * shallow clone did not fetch).
+ * The commit where the history of `HEAD` meets the one of a revision (`git merge-base <revision> HEAD`), which is one
+ * even where it starts with a dash, never an option: none when the two share no commit; fails with `GitFailed` when git
+ * cannot tell (a revision the working copy lacks, such as one a shallow clone did not fetch).
  */
 export const mergeBase = (root: string, revision: string, deadline: Duration.Duration) => {
-  return gitFind(root, ['merge-base', revision, 'HEAD'], deadline);
+  return gitFind(root, ['merge-base', '--end-of-options', revision, 'HEAD'], deadline);
 };
 
 /**
@@ -272,10 +298,21 @@ export interface ChangedPaths {
 
 /**
  * The paths that differ between a commit and another (the working tree, when none is given) as
- * `git diff --name-only -z` lists them, relative to the repository's root unless `relative` is set.
+ * `git diff --name-only -z` lists them, relative to the repository's root unless `relative` is set. A commit that
+ * starts with a dash is one, never an option.
  */
 export const changedPaths = Effect.fn('changedPaths')(function* (root: string, comparison: ChangedPaths, deadline: Duration.Duration) {
-  const args = ['diff', '--name-only', '-z', ...(comparison.followRenames === true ? [] : ['--no-renames']), ...(comparison.relative === true ? ['--relative'] : []), comparison.base, ...Option.toArray(Option.fromUndefinedOr(comparison.to))];
+  const args = [
+    'diff',
+    '--name-only',
+    '-z',
+    ...(comparison.followRenames === true ? [] : ['--no-renames']),
+    ...(comparison.relative === true ? ['--relative'] : []),
+    '--end-of-options',
+    comparison.base,
+    ...Option.toArray(Option.fromUndefinedOr(comparison.to)),
+  ];
+
   const listed = yield* gitStdout(root, args, deadline);
 
   return pipe(String.split(listed, NUL), Array.filter(String.isNonEmpty));
@@ -298,4 +335,28 @@ export const isIgnored = Effect.fn('isIgnored')(function* (root: string, path: s
   const ignored = yield* gitFind(root, ['check-ignore', '--quiet', '--', path], deadline);
 
   return Option.isSome(ignored);
+});
+
+/**
+ * The paths git ignores among some of the working copy, as they are given (`git check-ignore --stdin -z`, which quotes
+ * no name): none where it ignores none of them; fails with `GitFailed` where git cannot tell (no working copy, a path
+ * beyond a link).
+ */
+export const ignoredPaths = Effect.fn('ignoredPaths')(function* (root: string, paths: readonly string[], deadline: Duration.Duration) {
+  const args = ['check-ignore', '--stdin', '-z'];
+
+  const ran = yield* gitRunWithin(root, args, {
+    deadline,
+    input: Array.join(paths, NUL),
+  });
+
+  const found = yield* foundOutput(
+    {
+      args,
+      folder: root,
+    },
+    ran,
+  );
+
+  return pipe(Option.getOrElse(found, Function.constant('')), String.split(NUL), Array.filter(String.isNonEmpty));
 });
