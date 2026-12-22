@@ -12,7 +12,6 @@
 #include "Score.h"
 #include "StagePart.h"
 #include "StageSpace.h"
-#include "Tests/DesignSample.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -55,9 +54,9 @@ void TestHangsFrom(const TCHAR* Name, const TCHAR* Parent)
 }
 
 /** Tests that a component stands where a rail or flown batten of the design stands: its centre across the stage and along the hall, at a height, tilted about the plan's z. */
-void TestCarrier(const FString& What, const USceneComponent* Component, const FVector2D& AcrossAndAlong, const Perihelion::DesignSample::FTrussRow& Design)
+void TestCarrier(const TCHAR* What, const USceneComponent* Component, const FVector2D& AcrossAndAlong, const Perihelion::FTrussState& Design)
 {
-	if (!TestNotNull(*What, Component))
+	if (!TestNotNull(What, Component))
 	{
 		return;
 	}
@@ -68,8 +67,8 @@ void TestCarrier(const FString& What, const USceneComponent* Component, const FV
 	const FVector ActualAxis = Actual.TransformVectorNoScale(Perihelion::StageSpace::Direction(FVector::XAxisVector));
 	const double AxisDegrees = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ActualAxis.Dot(ExpectedAxis), -1.0, 1.0)));
 
-	TestTrue(FString::Printf(TEXT("%s at %s, designed at %s"), *What, *Actual.GetLocation().ToString(), *Expected.ToString()), Actual.GetLocation().Equals(Expected, Millimetre));
-	TestTrue(FString::Printf(TEXT("%s's axis %.3f degrees off the design's tilt of %.3f"), *What, AxisDegrees, Design.Tilt), AxisDegrees <= 0.1);
+	TestTrue(FString::Printf(TEXT("%s at %s, designed at %s"), What, *Actual.GetLocation().ToString(), *Expected.ToString()), Actual.GetLocation().Equals(Expected, Millimetre));
+	TestTrue(FString::Printf(TEXT("%s's axis %.3f degrees off the design's tilt of %.3f"), What, AxisDegrees, Design.Tilt), AxisDegrees <= 0.1);
 }
 
 /** Tests the number of instances of an instanced piece. */
@@ -130,33 +129,20 @@ void FStagePartsSpec::Define()
 
 	Describe(TEXT("The rails and flown battens"), [this]() {
 		It(TEXT("stand where the design poses them at two moments of the show, the venue's trusses and the props' clamps alike"), [this]() {
-			const TValueOrError<DesignSample::FSample, FString>& Sample = DesignSample::Load();
-
-			if (!TestTrue(Sample.HasError() ? *Sample.GetError() : TEXT("Design sample"), Sample.HasValue()))
-			{
-				return;
-			}
-
 			// Rail 1 stands 20 m house left, 1.75 m behind the centre rail's z of 2.4 for each step out; flown batten 13 is the third bank's house-right 15 m one, at z 8 + 2 × 18.
 			const FVector2D Rail1(-20.0, 2.4 - 2.0 * 1.75);
 			const FVector2D Flown13(15.0, 8.0 + 2.0 * 18.0);
-			const TArray<DesignSample::FMoment> Moments = Sample.GetValue().Moments.FilterByPredicate([](const DesignSample::FMoment& Moment) {
-				return !Moment.bIsSolo;
-			});
 
-			if (!TestTrue(TEXT("Two moments sampled"), Moments.Num() >= 2))
-			{
-				return;
-			}
+			// Beat 16, a quarter of the rails' cycle: rail 1 is two steps of .95 rad out in the wave of height and one of 1 rad along in the wave of tilt. The third bank has reached the crown at its high
+			// trim, 14.85 + 2 × .35 m, by beat 28.5, which holds bay 1 level about it and leans it 1.32 m over its 10 m.
+			Show(7.5);
+			TestCarrier(TEXT("Rail 1 at beat 16"), Find<USceneComponent>(TEXT("Rail1")), Rail1, {.Height = 17.6 + 1.45 * -0.32329, .Tilt = 5.4431 * 0.540302});
+			Show(13.5);
+			TestCarrier(TEXT("Flown batten 13 at beat 28.8"), Find<USceneComponent>(TEXT("Flown13")), Flown13, {.Height = 15.55, .Tilt = -7.5196});
 
-			for (const DesignSample::FMoment& Moment : {Moments[Moments.Num() / 3], Moments[2 * Moments.Num() / 3]})
-			{
-				Show(Moment.Seconds);
-
-				const FString At = FString::Printf(TEXT("At %.3f s"), Moment.Seconds);
-				TestCarrier(At + TEXT(", rail 1"), Find<USceneComponent>(TEXT("Rail1")), Rail1, Moment.Rails[1]);
-				TestCarrier(At + TEXT(", flown batten 13"), Find<USceneComponent>(TEXT("Flown13")), Flown13, Moment.Flown[13]);
-			}
+			// Beat 62: the bank hangs halfway to its low trim of 5.298 m and keeps 85 % of its lean.
+			Show(29.0625);
+			TestCarrier(TEXT("Flown batten 13 at beat 62"), Find<USceneComponent>(TEXT("Flown13")), Flown13, {.Height = 10.424, .Tilt = -6.4020});
 		});
 
 		It(TEXT("carry the venue's trusses and the props' clamps, one carrier each"), [this]() {

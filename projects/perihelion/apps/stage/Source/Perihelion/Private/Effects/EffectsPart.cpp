@@ -4,11 +4,13 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/World.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 #include "UObject/UObjectIterator.h"
 
 #include "EffectDevices.h"
+#include "PlumeBlock.h"
 #include "PropsLayout.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
@@ -20,16 +22,38 @@ namespace
 	/** A flame's light as a source: a capsule as wide as the column, metres, glowing at the soot's temperature. */
 	constexpr double FlameLightRadius = 0.4;
 
-	/** A fountain's light: a ball in the middle of its spray, metres over the outlet, as wide as the spray. */
-	constexpr double SparkLightHeight = 1.8;
+	/**
+	 * A fountain's light: a ball in the middle of its burning granules, as wide as the spray, metres.
+	 */
 	constexpr double SparkLightRadius = 0.7;
-	constexpr float SparkLightKelvin = 1900.0f;
+	constexpr float SparkLightKelvin = static_cast<float>(EffectDevices::SparkMachine.BurningKelvin);
+
+	/**
+	 * Longer than any shot shows, seconds: the step within which a device's system goes straight to an age.
+	 */
+	constexpr float LongestShotSeconds = 3600.0f;
+
+	/**
+	 * The longest a frame of the game lasts, seconds: a device's system further behind its shot than this was left behind by a jump of the show.
+	 */
+	constexpr float LongestFrameSeconds = 0.1f;
+
+	/**
+	 * The step a system takes last to a moment the show jumped to, seconds: a frame of the show at sixty a second.
+	 */
+	constexpr float LastStepSeconds = 1.0f / 60.0f;
 
 	/** How far the effects' lights reach, metres: a flame lights the whole hall faintly, a fountain the front of it. */
 	constexpr double FlameLightReach = 60.0;
 	constexpr double SparkLightReach = 25.0;
 
 	TAutoConsoleVariable<bool> EffectsShown(TEXT("Perihelion.Effects.Shown"), true, TEXT("Whether the effect devices draw and light at all, to measure what they cost: 0 hides them as the solo View does."));
+
+	/**
+	 * What it costs and shows is measured by turning it off (#2538).
+	 */
+	TAutoConsoleVariable<bool> FogFollows(TEXT("Perihelion.Effects.FogFollows"), true,
+		TEXT("Whether the haze is lit afresh in a frame in which the effects' light changes, so a flame's glow goes out with it; 0 blends every frame from the last as the engine does, which leaves the glow behind."));
 
 	TAutoConsoleVariable<float> JudgingLumens(TEXT("Perihelion.Effects.JudgingLumens"), 0.0f,
 		TEXT("The output of two spots, lumens, that light the apron from the front of house and from behind for judging the effects under real fixture output (a flagship head gives about 50,000); 0 leaves them off."));
@@ -68,12 +92,14 @@ UNiagaraComponent& UPerihelionEffectsPart::NewDevice(const FString& Name, UNiaga
 	Device.bAutoActivate = false;
 	Device.SetRelativeLocation(StageSpace::Position(Outlet));
 	Device.SetAsset(System);
-	// The system ticks on to the shot's age however far it jumps, and shows nothing until it is there. A lightweight emitter's particles are a closed function of its age, so a held moment draws
-	// the same particles in every run. Only a solo system follows its desired age: a batched one ticks on the world's time whatever its mode (`UNiagaraComponent::TickComponent`), and
-	// `DesiredAgeNoSeek` would restart a jump of more than five seek steps at one step, drawing a held moment at whatever age the first frames left.
+	// The system goes to the shot's age however far it jumps. A lightweight emitter's particles are a closed function of its age, so a held moment draws the same particles in every run. Only a solo
+	// system follows its desired age: a batched one ticks on the world's time whatever its mode (`UNiagaraComponent::TickComponent`), and `DesiredAgeNoSeek` would restart a jump of more than
+	// five seek steps at one step, drawing a held moment at whatever age the first frames left.
 	Device.SetForceSolo(true);
 	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAge);
-	Device.SetCanRenderWhileSeeking(false);
+	// By itself the engine steps such a system in whole thirtieths of a second, so a flame would run in jerks beside a show drawn at sixty frames a second; a closed form takes any step.
+	Device.SetLockDesiredAgeDeltaTimeToSeekDelta(false);
+	Device.SetSeekDelta(LongestShotSeconds);
 	Device.SetRandomSeedOffset(Seed);
 	Device.SetVisibility(false);
 
@@ -117,8 +143,12 @@ void UPerihelionEffectsPart::Build()
 
 	for (int32 Jet = 0; Jet < Nozzles.Num(); ++Jet)
 	{
-		Co2Jets.Add(&NewDevice(FString::Printf(TEXT("Co2Jet%d"), Jet), Co2System, Nozzles[Jet] + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0), Jet));
+		JetOutlets[Jet] = Nozzles[Jet] + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0);
+		Co2Jets.Add(&NewDevice(FString::Printf(TEXT("Co2Jet%d"), Jet), Co2System, JetOutlets[Jet], Jet));
 	}
+
+	Plumes = PlumeBlock::FindCollection(*GetWorld());
+	WrittenPlumes.Reset();
 
 	for (int32 Unit = 0; Unit < Units.Num(); ++Unit)
 	{
@@ -135,7 +165,7 @@ void UPerihelionEffectsPart::Build()
 		Flame.CastShadows = false;
 		FlameLights.Add(&Flame);
 
-		UPointLightComponent& Sparks = NewLight(FString::Printf(TEXT("SparkLight%d"), Unit), Nozzle + FVector(0.0, SparkLightHeight, 0.0), SparkLightRadius, SparkLightReach);
+		UPointLightComponent& Sparks = NewLight(FString::Printf(TEXT("SparkLight%d"), Unit), Nozzle, SparkLightRadius, SparkLightReach);
 		Sparks.Temperature = SparkLightKelvin;
 		Sparks.CastShadows = false;
 		SparkLights.Add(&Sparks);
@@ -156,6 +186,8 @@ void UPerihelionEffectsPart::Build()
 		Spot.InnerConeAngle = 12.0f;
 		Spot.AttenuationRadius = 6000.0f;
 		Spot.bAllowMegaLights = true;
+		// What is judged is how the light falls on the effects, which its own shaft through the haze would hide.
+		Spot.SetVolumetricScatteringIntensity(0.0f);
 		Spot.SetVisibility(false);
 		Spot.MarkRenderStateDirty();
 		JudgingLights.Add(&Spot);
@@ -176,7 +208,8 @@ void UPerihelionEffectsPart::Draw(UNiagaraComponent& Component, FDrawnShot& Draw
 		return;
 	}
 
-	const bool bIsNewShot = !Drawn.bIsDrawn || Drawn.ValveSeconds != ValveSeconds || Drawn.Speed != Speed || Drawn.Rate != Rate;
+	const float Age = static_cast<float>(Shot.SinceFiredSeconds);
+	const bool bIsNewShot = !Drawn.bIsDrawn || Drawn.ValveSeconds != ValveSeconds || Drawn.Speed != Speed || Drawn.Rate != Rate || Age < Drawn.Age;
 
 	if (bIsNewShot)
 	{
@@ -193,13 +226,39 @@ void UPerihelionEffectsPart::Draw(UNiagaraComponent& Component, FDrawnShot& Draw
 		}
 
 		Component.SetVisibility(true);
-		Component.SetDesiredAge(static_cast<float>(Shot.SinceFiredSeconds));
+		Component.SetDesiredAge(0.0f);
 		Component.Activate(true);
 		Drawn = FDrawnShot{.bIsDrawn = true, .ValveSeconds = ValveSeconds, .Speed = Speed, .Rate = Rate};
 	}
 
-	// The system follows its desired age, and starts over when the age runs backwards (a new shot, or the transport moved back).
-	Component.SetDesiredAge(static_cast<float>(Shot.SinceFiredSeconds));
+	// A particle's speed, which its streak and its motion blur are drawn from, is how far it came in the system's last step: a jump of the show is taken in one step to a frame before the moment,
+	// so the last is a frame's.
+	if (const float Behind = Age - Drawn.Age; Behind > LongestFrameSeconds)
+	{
+		Component.AdvanceSimulation(1, Behind - LastStepSeconds);
+	}
+
+	Component.SetDesiredAge(Age);
+	Drawn.Age = Age;
+}
+
+void UPerihelionEffectsPart::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// The engine leaves a system out of the picture while the pipelines it is drawn with compile, which takes longer than a flame burns: they are compiled as the game begins, not as a device
+	// first fires. They are the system's as an instance of it draws them, so each device has its instance made, idle until its shot.
+	for (const TArray<TObjectPtr<UNiagaraComponent>>* const Devices : {&Co2Jets, &FlameUnits, &SparkMachines})
+	{
+		for (UNiagaraComponent* const Device : *Devices)
+		{
+			if (Device->GetAsset())
+			{
+				Device->InitializeSystem();
+				Device->PrecachePSOs();
+			}
+		}
+	}
 }
 
 void UPerihelionEffectsPart::Shine(UPointLightComponent& Light, const double Flux)
@@ -275,8 +334,8 @@ void UPerihelionEffectsPart::ShowDevices()
 
 		if (Light.IsVisible())
 		{
-			const FVector Middle = StageSpace::Position(Burners[Unit] + FVector(0.0, Burn.HeightMetres / 2.0, 0.0));
-			const float Length = static_cast<float>(Burn.HeightMetres * StageSpace::CentimetresPerMetre);
+			const FVector Middle = StageSpace::Position(Burners[Unit] + FVector(0.0, Burn.MiddleMetres, 0.0));
+			const float Length = static_cast<float>((Burn.HeightMetres - Burn.FootMetres) * StageSpace::CentimetresPerMetre);
 
 			if (!Light.GetRelativeLocation().Equals(Middle, 0.01))
 			{
@@ -297,6 +356,67 @@ void UPerihelionEffectsPart::ShowDevices()
 		const float Speed = bIsDrawn ? static_cast<float>(EffectDevices::LaunchSpeedFor(FMath::Clamp(State.HeightMetres, EffectDevices::SparkMachine.MinimumHeightMetres, EffectDevices::SparkMachine.MaximumHeightMetres))) : -1.0f;
 		Draw(*SparkMachines[Machine], DrawnSparks[Machine], bIsDrawn, State.Shot, static_cast<float>(State.Shot.DurationSeconds), EffectDevices::SystemParameters::LaunchSpeed, Speed, EffectDevices::SystemParameters::GranuleRate,
 			static_cast<float>(EffectDevices::GranuleRate(State)));
-		Shine(*SparkLights[Machine], bIsShown ? EffectDevices::FountainFluxAt(State) : 0.0);
+
+		UPointLightComponent& Light = *SparkLights[Machine];
+		Shine(Light, bIsShown ? EffectDevices::FountainFluxAt(State) : 0.0);
+
+		if (Light.IsVisible())
+		{
+			Light.SetRelativeLocation(SparkMachines[Machine]->GetRelativeLocation() + FVector(0.0, 0.0, EffectDevices::FountainMiddleAt(State) * StageSpace::CentimetresPerMetre));
+		}
+	}
+
+	WritePlumes(bIsShown ? Devices : FEffectDevicesState());
+
+	double Lumens = 0.0;
+	for (const TArray<TObjectPtr<UPointLightComponent>>* const Lights : {&FlameLights, &SparkLights})
+	{
+		for (const UPointLightComponent* const Light : *Lights)
+		{
+			Lumens += Light->IsVisible() ? Light->Intensity : 0.0;
+		}
+	}
+
+	if (FogFollows.GetValueOnGameThread())
+	{
+		FogHistory.Follow(Lumens);
+	}
+	else
+	{
+		FogHistory.Release();
+	}
+}
+
+UPerihelionEffectsPart::UPerihelionEffectsPart()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bTickEvenWhenPaused = true;
+}
+
+void UPerihelionEffectsPart::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* const ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	FogHistory.ReleaseWhereIdle();
+}
+
+void UPerihelionEffectsPart::OnUnregister()
+{
+	FogHistory.Release();
+	Super::OnUnregister();
+}
+
+void UPerihelionEffectsPart::WritePlumes(const Perihelion::FEffectDevicesState& Devices)
+{
+	if (!Plumes)
+	{
+		return;
+	}
+
+	const Perihelion::PlumeBlock::FBlock Block = Perihelion::PlumeBlock::BlockOf(Devices, JetOutlets);
+
+	if (Block.Count > 0 || WrittenPlumes != 0)
+	{
+		Perihelion::PlumeBlock::Write(*Plumes, Block);
+		WrittenPlumes = Block.Count;
 	}
 }

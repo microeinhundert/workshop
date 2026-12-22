@@ -16,15 +16,26 @@ export const LASER_COUNT = 26;
 export const GAP_COLUMN_COUNT = 10;
 
 /**
- * The fan a laser projector draws, each pair in its own shape.
+ * The figure a laser projector's scanners draw: a line across its box (a sheet of light, a wave where the box has a
+ * height, a fan where it is drawn as beams), or the ellipse that fills it (a tunnel, or a cone of beams).
  */
-export const LaserPattern = Schema.Literals(['sway', 'comb', 'tunnel', 'ladder']);
+export const LaserPattern = Schema.Literals(['line', 'circle']);
 
 /**
- * The laser look an answer Cue calls: a sheet over the audience from the wing pair, the upper pair split in two fans,
- * none, or an orbit traced by the low pair.
+ * How many separate beams a laser's figure is drawn as, 1 to 48, or 0 to scan it whole.
  */
-export const LaserCue = Schema.Literals(['sheet', 'split', 'off', 'orbit']);
+export const LaserBeamCount = Schema.Int.check(between(0, 48)).pipe(Schema.brand('LaserBeamCount'));
+
+/**
+ * Where the centre of a laser's figure lies in the scan field, degrees off the projector's axis, -25 to 25: positive to
+ * the audience's right, or up.
+ */
+export const ScanOffset = Schema.Finite.check(between(-25, 25)).pipe(Schema.brand('ScanOffset'));
+
+/**
+ * The width or the height of a laser's figure, degrees of the scan field, 0 to 50.
+ */
+export const ScanSize = Schema.Finite.check(between(0, 50)).pipe(Schema.brand('ScanSize'));
 
 /**
  * The laser projectors' banks: the low pair, the wing pair, the upper pair and the gap columns' twenty.
@@ -37,19 +48,22 @@ export const LaserBank = Schema.Literals(['low', 'wing', 'upper', 'gaps']);
 export type LaserBank = typeof LaserBank.Type;
 
 /**
- * A laser projector's look to program, each field left out where it is not programmed: its pattern and the pattern's
- * movement in degrees, its colour and output level, and whether the answer Cue's look runs on it, how far it has taken
- * over, which look and that look's movement in degrees.
+ * A laser projector's look to program, each field left out where it is not programmed: its figure (`pattern`) and how
+ * many `beams` it is drawn as; where its centre lies (`pan`, `tilt`), its size (`width`, `height`) and its turn
+ * (`roll`); the share of it lit at once (`fill`) and its movement in degrees (`phase`); its colour and output level.
  */
 export const LaserParameters = Schema.Struct({
+  beams: Schema.optionalKey(LaserBeamCount),
   color: Schema.optionalKey(LightColour),
-  cue: Schema.optionalKey(LaserCue),
-  cueLevel: Schema.optionalKey(Level),
-  cuePhase: Schema.optionalKey(Degrees),
-  isCued: Schema.optionalKey(Schema.Boolean),
+  fill: Schema.optionalKey(Level),
+  height: Schema.optionalKey(ScanSize),
   level: Schema.optionalKey(Level),
+  pan: Schema.optionalKey(ScanOffset),
   pattern: Schema.optionalKey(LaserPattern),
   phase: Schema.optionalKey(Degrees),
+  roll: Schema.optionalKey(Degrees),
+  tilt: Schema.optionalKey(ScanOffset),
+  width: Schema.optionalKey(ScanSize),
 });
 
 /**

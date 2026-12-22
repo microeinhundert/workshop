@@ -29,9 +29,7 @@ namespace Perihelion::Mirrors
 		static_assert(IsSame(EPerihelionScreenMotif::Wipe, EScreenMotif::Wipe) && IsSame(EPerihelionScreenMotif::Diamond, EScreenMotif::Diamond) && IsSame(EPerihelionScreenMotif::Ripple, EScreenMotif::Ripple) &&
 						  IsSame(EPerihelionScreenMotif::Wave, EScreenMotif::Wave) && IsSame(EPerihelionScreenMotif::Diagonals, EScreenMotif::Diagonals) && IsSame(EPerihelionScreenMotif::Box, EScreenMotif::Box),
 			"EPerihelionScreenMotif mirrors EScreenMotif.");
-		static_assert(IsSame(EPerihelionLaserPattern::Sway, ELaserPattern::Sway) && IsSame(EPerihelionLaserPattern::Comb, ELaserPattern::Comb) && IsSame(EPerihelionLaserPattern::Tunnel, ELaserPattern::Tunnel) &&
-						  IsSame(EPerihelionLaserPattern::Ladder, ELaserPattern::Ladder),
-			"EPerihelionLaserPattern mirrors ELaserPattern.");
+		static_assert(IsSame(EPerihelionLaserPattern::Line, ELaserPattern::Line) && IsSame(EPerihelionLaserPattern::Circle, ELaserPattern::Circle), "EPerihelionLaserPattern mirrors ELaserPattern.");
 		static_assert(IsSame(EPerihelionFixtureGroup::Apron, EFixtureGroup::Apron) && IsSame(EPerihelionFixtureGroup::RearTruss, EFixtureGroup::RearTruss) && IsSame(EPerihelionFixtureGroup::Rails, EFixtureGroup::Rails) &&
 						  IsSame(EPerihelionFixtureGroup::Ladders, EFixtureGroup::Ladders) && IsSame(EPerihelionFixtureGroup::BackRow, EFixtureGroup::BackRow) && IsSame(EPerihelionFixtureGroup::FlownFront, EFixtureGroup::FlownFront) &&
 						  IsSame(EPerihelionFixtureGroup::FlownSecond, EFixtureGroup::FlownSecond) && IsSame(EPerihelionFixtureGroup::FlownThird, EFixtureGroup::FlownThird) && IsSame(EPerihelionFixtureGroup::FlownRear, EFixtureGroup::FlownRear) &&
@@ -207,13 +205,16 @@ namespace Perihelion::Mirrors
 	void Hold(FPerihelionLaserParameters& Held, const FPerihelionLaserParameters& Command)
 	{
 		Hold(Held.Pattern, Command.Pattern);
+		Hold(Held.Beams, Command.Beams);
+		Hold(Held.Pan, Command.Pan);
+		Hold(Held.Tilt, Command.Tilt);
+		Hold(Held.Width, Command.Width);
+		Hold(Held.Height, Command.Height);
+		Hold(Held.Roll, Command.Roll);
+		Hold(Held.Fill, Command.Fill);
 		Hold(Held.Phase, Command.Phase);
 		Hold(Held.Color, Command.Color);
 		Hold(Held.Level, Command.Level);
-		Hold(Held.bIsCued, Command.bIsCued);
-		Hold(Held.CueLevel, Command.CueLevel);
-		Hold(Held.Cue, Command.Cue);
-		Hold(Held.CuePhase, Command.CuePhase);
 	}
 
 	bool IsHeld(const FPerihelionShowParameters& Held)
@@ -251,21 +252,21 @@ namespace Perihelion::Mirrors
 
 	bool IsHeld(const FPerihelionLaserParameters& Held)
 	{
-		const auto& [Pattern, Phase, Color, Level, bIsCued, CueLevel, Cue, CuePhase] = Held;
+		const auto& [Pattern, Beams, Pan, Tilt, Width, Height, Roll, Fill, Phase, Color, Level] = Held;
 
-		return Pattern || Phase || Color || Level || bIsCued || CueLevel || Cue || CuePhase;
+		return Pattern || Beams || Pan || Tilt || Width || Height || Roll || Fill || Phase || Color || Level;
 	}
 
 	void LayOver(const FPerihelionShowParameters& Held, FShowState& State)
 	{
 		// Each mirror is written to the model's field of its own name. The bindings only count the model's fields, so one added or removed stops the build here; whether the solo set shows is the
-		// View's, which the desk sets before this.
-		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, SoloField] = State;
+		// View's, which the desk sets before this, and whether the act and the cue are held follows from what the programmer holds of them, below.
+		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, ActHeldField, SoloField] = State;
 		[[maybe_unused]] const auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = State.Clock;
 		[[maybe_unused]] const auto& [Primary, Secondary] = State.Palette;
-		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat] = State.Cue;
+		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat, CueMarked] = State.Cue;
 		[[maybe_unused]] const auto& [Focus, CueMotif, CueBackdropLevel, Laser, Gel] = State.Cue.Cue;
-		[[maybe_unused]] const auto& [Look, Motif, MotifLevel, BackdropLevel, WallLevel] = State.Screens;
+		[[maybe_unused]] const auto& [Look, NextLook, ActCross, Motif, MotifLevel, BackdropLevel, WallLevel] = State.Screens;
 		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask, Devices] = State.Effects;
 
 		Lay(Held.Clock.Seconds, State.Clock.Seconds);
@@ -276,6 +277,8 @@ namespace Perihelion::Mirrors
 		Lay(Held.Clock.Phrase, State.Clock.Phrase);
 		Lay(Held.Clock.PhraseBeat, State.Clock.PhraseBeat);
 		Lay(Held.Clock.Act, State.Clock.Act);
+		// An act held without its beat has no last bar to cross into the next over.
+		State.bIsActHeld = Held.Clock.Act.IsSet() && !Held.Clock.Beat.IsSet();
 
 		Lay(Held.Palette.Primary, State.Palette.Primary);
 		Lay(Held.Palette.Secondary, State.Palette.Secondary);
@@ -287,8 +290,12 @@ namespace Perihelion::Mirrors
 		Lay(Held.Cue.Cue.Gel, State.Cue.Cue.Gel);
 		Lay(Held.Cue.Level, State.Cue.Level);
 		Lay(Held.Cue.Beat, State.Cue.Beat);
+		// A cue levelled by hand has no beat to be marked for.
+		State.Cue.bIsMarked = State.Cue.bIsMarked && (!Held.Cue.Level.IsSet() || Held.Cue.Beat.IsSet());
 
 		Lay(Held.Screens.Look, State.Screens.Look);
+		// A look the programmer holds crosses into none.
+		State.Screens.ActCross = Held.Screens.Look.IsSet() ? 0.0 : State.Screens.ActCross;
 		Lay(Held.Screens.Motif, State.Screens.Motif);
 		Lay(Held.Screens.MotifLevel, State.Screens.MotifLevel);
 		Lay(Held.Screens.BackdropLevel, State.Screens.BackdropLevel);
@@ -316,7 +323,11 @@ namespace Perihelion::Mirrors
 			State.Effects.Devices = EffectDevices::Program(State.Effects, BlastJets);
 		}
 
-		Lay(Held.bAreBafflesFlownIn, State.bAreBafflesFlownIn);
+		// Flown in or out, the baffles are asked for whole: the desk's hoists take them there.
+		if (Held.bAreBafflesFlownIn.IsSet())
+		{
+			State.BafflesDown = *Held.bAreBafflesFlownIn ? 1.0 : 0.0;
+		}
 	}
 
 	void LayOver(const FPerihelionFixtureParameters& Held, FFixtureState& Fixture)
@@ -371,14 +382,17 @@ namespace Perihelion::Mirrors
 
 	void LayOver(const FPerihelionLaserParameters& Held, FLaserState& Laser)
 	{
-		[[maybe_unused]] const auto& [Pattern, Phase, Color, Level, bIsCued, CueLevel, Cue, CuePhase] = Laser;
+		[[maybe_unused]] const auto& [Pattern, Beams, Pan, Tilt, Width, Height, Roll, Fill, Phase, Color, Level] = Laser;
 		Lay(Held.Pattern, Laser.Pattern);
+		Lay(Held.Beams, Laser.Beams);
+		Lay(Held.Pan, Laser.Pan);
+		Lay(Held.Tilt, Laser.Tilt);
+		Lay(Held.Width, Laser.Width);
+		Lay(Held.Height, Laser.Height);
+		Lay(Held.Roll, Laser.Roll);
+		Lay(Held.Fill, Laser.Fill);
 		Lay(Held.Phase, Laser.Phase);
 		Lay(Held.Color, Laser.Color);
 		Lay(Held.Level, Laser.Level);
-		Lay(Held.bIsCued, Laser.bIsCued);
-		Lay(Held.CueLevel, Laser.CueLevel);
-		Lay(Held.Cue, Laser.Cue);
-		Lay(Held.CuePhase, Laser.CuePhase);
 	}
 }

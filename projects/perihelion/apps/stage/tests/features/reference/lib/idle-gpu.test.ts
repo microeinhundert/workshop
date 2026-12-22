@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { failing, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess, unspawnableSpawner } from '@microeinhundert/test-kit';
+import { failing, HANGING, inRealTime, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess, unspawnableSpawner } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, Function, Ref } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
@@ -106,6 +106,23 @@ layer(NodeServices.layer)('The wait for an idle GPU', (it) => {
     });
   });
 
+  it.effect('fails with GpuUtilizationUnreadable where ioreg has not answered after ten seconds, long before the wait gives up', () => {
+    return Effect.gen(function* () {
+      const { fiber } = yield* forkWait(Function.constant(HANGING));
+
+      yield* TestClock.adjust(Duration.seconds(10));
+
+      const failure = yield* Effect.flip(Fiber.join(fiber)).pipe(inRealTime('The wait for an idle GPU'));
+
+      deepStrictEqual(
+        failure,
+        GpuUtilizationUnreadable.make({
+          message: 'ioreg had not finished after 10s, so the benchmark cannot tell whether the GPU is idle.',
+        }),
+      );
+    });
+  });
+
   it.effect('fails with GpuUtilizationUnreadable where ioreg cannot be started', () => {
     return Effect.gen(function* () {
       const failure = yield* awaitIdleGpu.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
@@ -113,7 +130,7 @@ layer(NodeServices.layer)('The wait for an idle GPU', (it) => {
       deepStrictEqual(
         failure,
         GpuUtilizationUnreadable.make({
-          message: 'ioreg did not run (NotFound: ChildProcess.spawn), so the benchmark cannot tell whether the GPU is idle.',
+          message: 'ioreg could not be run: NotFound: ChildProcess.spawn, so the benchmark cannot tell whether the GPU is idle.',
         }),
       );
     });

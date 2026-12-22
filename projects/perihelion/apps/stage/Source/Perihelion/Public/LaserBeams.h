@@ -6,135 +6,194 @@
 #include "RigLayout.h"
 #include "ShowFrame.h"
 
+namespace Perihelion
+{
+	class FRigSolids;
+}
+
 /**
- * The lasers' beams as the hall shows them and the camera records them. Each projector draws its fan as one beam its scanners carry from ray to ray (`FLaserPersonality`): it dwells on each lit
- * ray in turn and jumps to the next with the beam blanked, so the rays share the projector's light, and one pass over the fan takes a few milliseconds. The camera's exposure of 1/200 s catches
- * only the rays the scanners pass in it, so a frame shows each ray at the light it gathered in its exposure: a fan of a few rays shows whole and steady, a fan of many flickers from frame to frame
- * with some rays missing, as on any concert's video. A ray stands still for its whole dwell (a pattern moves by degrees a second, the scanners by thousands), so a ray is never dashed.
+ * The lasers' light as a hall shows it. A projector has one beam, which its scanners carry along the figure of its look (`FLaserState`)
+ * hundreds of times a second: where the beam runs on it fills a sheet, a wave or a tunnel with light, and where the controller holds it at
+ * a point and blanks the way to the next it stands as a beam. An eye and a show photograph see the mean of those passes, a steady figure
+ * ("scanned more than 20 times per second, it appears static to the human eye", Kvant Spectrum manual v181220, p. 5), so each stretch of
+ * the figure carries the projector's flux times the share of a pass the beam spends on it: a beam alone carries it all, a sheet spreads it
+ * over its angle, and the ends of a line, where the controller holds the beam while it switches, stand brighter than the line between.
  *
- * Every ray is a hair-thin line from its projector's aperture to the first surface of the hall it meets (the floor and its rake, the stage deck, the side walls, the ceiling, the back wall or the
- * upstage end), seen by the light the haze scatters out of it toward the camera, with a hot spot where it lands. The projector draws only within its scan field and blanks every ray its safety
- * zone masks: one that would cross the audience less than the clearance over the floor. Positions are metres in the stage plan's frame, angles degrees, time seconds: the scanners run
- * on the rig's devices' clock (`FShowFrame::DeviceSeconds`), so they flicker on while the desk holds and a capture's frozen moment shows the same rays in every world.
+ * The light leaves the aperture, stops at the first surface it meets (the hall, or the rig's steel, screens and cabinets), and is seen by
+ * what the haze scatters out of it toward the camera, by the spot it lights where it lands, and by the glow of the projector's window. The
+ * projector draws only within its scan field, and its safety zone blanks whatever would cross the audience under the clearance.
+ *
+ * Positions are metres in the stage plan's frame, angles degrees.
  */
 namespace Perihelion::LaserBeams
 {
-	/** The beams' mesh, a rod a metre long and a metre round along the plan's +z, which each instance scales to a beam or to its landing spot. The Generator writes it with its material. */
+	/**
+	 * The mesh every stretch of light is drawn with: a box from -1 to 1 across and up and from 0 to 1 along the plan's +z, its faces turned
+	 * inward so each ray through it draws one face, which the material shapes to the stretch. The Generator writes it with its material.
+	 */
 	inline constexpr const TCHAR* BeamMesh = TEXT("SM_LaserBeam");
 
 	/**
-	 * The beams' material: light added over the scene, the luminance the haze scatters out of a beam toward the camera (its flux times the haze's scattering times the haze's phase function at
-	 * the angle between the beam and the view, over the width the beam is drawn with), sparkling where droplets drift through it; and for a landing spot, the flux the hall's dark paint throws
-	 * back over the spot. Drawn at least a pixel wide, its light spread to match.
+	 * The material: light added over the scene, integrated along each view ray through the stretch (`Shaders/StageLaser.ush`).
 	 */
 	inline constexpr const TCHAR* BeamMaterial = TEXT("M_LaserBeam");
 
-	/** The custom data floats per instance: the flux in linear colour (lumens, 3), the beam's direction in Unreal's axes (3), and 1 for a landing spot or 0 for a beam. */
-	inline constexpr int32 InstanceDataFloats = 7;
+	/**
+	 * The custom data floats of an instance, in Unreal's world: the aperture (3, centimetres), the unit directions of the stretch's two
+	 * edges (3 each), how far each edge runs (2, centimetres), the flux in linear colour (3, lumens), and the points along the figure its
+	 * edges lie at (2).
+	 */
+	inline constexpr int32 InstanceDataFloats = 16;
 
-	/** The projectors' class. */
+	/**
+	 * How far an instance's box reaches past its stretch of light on every side, metres: room for the soft edge and for the pixels the
+	 * material keeps a thin beam on, so the engine never culls light the box holds.
+	 */
+	inline constexpr double BoxMargin = 0.5;
+
+	/**
+	 * The projectors' class.
+	 */
 	inline constexpr const FLaserPersonality& Personality = LaserPersonalities::ShowLaser;
 
-	/** A beam's radius as it leaves the aperture, metres: half the personality's beam. */
-	inline constexpr double BeamRadius = LaserPersonalities::ShowLaser.BeamDiameterMetres / 2.0;
-
-	/** How far a beam typically runs before it lands, metres: from the stage to the back of the floor (an estimate from the hall's plan; the spot keeps one size whatever the throw). */
-	inline constexpr double TypicalThrowMetres = 45.0;
-
-	/** The radius of the spot a beam lights where it lands, metres: the aperture's radius widened by the divergence over a typical throw. */
-	inline constexpr double SpotRadius = BeamRadius + TypicalThrowMetres * LaserPersonalities::ShowLaser.DivergenceRadians / 2.0;
-
-	/** The output below which a ray is dark and the projector does not draw it: a 255th of full. */
+	/**
+	 * The output below which a projector is dark: a 255th of full.
+	 */
 	inline constexpr double DarkLevel = 1.0 / 255.0;
 
-	/** The camera's exposure the frame records, seconds: the 1/200 s the image's exposure is set for (`ImageExposure`), ending at the frame's moment. */
-	inline constexpr double ExposureSeconds = 1.0 / 200.0;
+	/**
+	 * The most beams a figure is drawn as.
+	 */
+	inline constexpr int32 MaximumBeams = 48;
 
-	/** Why a ray is dark. */
-	enum class EBeamDark : uint8
+	/**
+	 * How finely a figure that is scanned whole is cut into stretches, degrees along a flat line; a bent one is cut into the most there
+	 * are. A stretch is flat and ends where its two edges land, so this is also how fine the shadow of a truss in a sheet is.
+	 */
+	inline constexpr double StretchDegrees = 1.0;
+
+	/**
+	 * The most stretches a figure is cut into, and the most a projector draws with the held ends of its lit runs (a lit stretch that wraps
+	 * round the figure's end, and a wave that leaves the scan field at its crests, make at most six runs).
+	 */
+	inline constexpr int32 MaximumSteps = 60;
+	inline constexpr int32 MaximumStretches = MaximumSteps + 12;
+
+	/**
+	 * How many waves a line with a height is bent into.
+	 */
+	inline constexpr double WavesPerLine = 1.5;
+
+	/**
+	 * One stretch of a figure in the scan field: the beam running from one point to another, or held at one.
+	 */
+	struct FStretch
 	{
-		/** It is lit. */
-		None,
+		/**
+		 * Its two ends, degrees off the projector's axis, across and up; the same point where the beam is held.
+		 */
+		FVector2D From = FVector2D::ZeroVector;
+		FVector2D To = FVector2D::ZeroVector;
 
-		/** Its output is under `DarkLevel`, so the projector does not draw it, or the scanners did not pass it in the exposure. */
-		Unlit,
+		/**
+		 * The share of a pass the beam spends on it, 0 to 1.
+		 */
+		double Share = 0.0;
 
-		/** It lies outside the projector's scan field: the controller clips it, so it is not drawn. */
-		OutOfScan,
-
-		/** It would cross the audience less than the clearance over the floor: the projector's safety zone blanks it where it is drawn. */
-		Masked,
-	};
-
-	/** One beam as drawn. */
-	struct FBeamLine
-	{
-		/** Whether it shows: lit, drawn, unmasked and in the camera's exposure. */
-		bool bIsLit = false;
-
-		/** Why it is dark, or `None`. */
-		EBeamDark Dark = EBeamDark::Unlit;
-
-		/** Where it leaves its projector's aperture, metres. */
-		FVector Start = FVector::ZeroVector;
-
-		/** Where it meets the hall, metres. */
-		FVector End = FVector::ZeroVector;
-
-		/** The luminous flux the camera records of it, linear colour times lumens: its flux while drawn times the share of the exposure the scanners spent on it. */
-		FLinearColor Flux = FLinearColor::Black;
-
-		/** Its flux averaged over time, as the eye sees it, linear colour times lumens: its flux while drawn times its share of the projector's scan. */
-		FLinearColor MeanFlux = FLinearColor::Black;
-	};
-
-	/** One projector's pass over its fan. */
-	struct FScan
-	{
-		/** How many rays it draws. */
-		int32 Drawn = 0;
-
-		/** How long one pass takes, seconds: every drawn ray's dwell and the blanked jumps between them; 0 where it draws none. */
-		double PassSeconds = 0.0;
-
-		/** The share of the pass the beam is on: the dwells over the pass, 1 for a single ray, which needs no jump. */
-		double OnShare = 0.0;
-	};
-
-	/** Where a projector of a bank points its scanners' middle: bearing and elevation, degrees, the bearing for the right side's projector (the left's mirrors it). */
-	struct FScanAim
-	{
-		double Bearing = 0.0;
-		double Elevation = 0.0;
+		/**
+		 * Which of the controller's points along the figure its two ends lie at, counted from the figure's start: the mirrors slow a little
+		 * at every point, which a sheet shows as fine streaks. The same number where the beam is held.
+		 */
+		double FirstPoint = 0.0;
+		double LastPoint = 0.0;
 	};
 
 	/**
-	 * The aim of a projector: the middle of the field its bank's looks span (bearings toward the centre line negative), each mount turned to it. Read off the score by sampling every pattern and
-	 * cue of the bank at every phase; where a look spans more than the scan angle, its outer rays lie outside the field and are not drawn.
+	 * One pass of a projector's scanners over its figure.
 	 */
-	PERIHELION_API FScanAim AimOf(const FLaserProjector& Projector);
+	struct FScan
+	{
+		/**
+		 * The stretches the beam is on for, in the order the scanners draw them.
+		 */
+		TArray<FStretch, TInlineAllocator<MaximumStretches>> Stretches;
 
-	/** A beam's direction in the stage plan, of unit length: its bearing about the up axis (0 toward the audience, positive toward +x), then its elevation. */
-	PERIHELION_API FVector Direction(const FLaserBeam& Beam);
+		/**
+		 * How long the pass takes, seconds, the blanked jumps with it; 0 where nothing is drawn.
+		 */
+		double PassSeconds = 0.0;
+	};
 
-	/** How far a ray from a point inside the hall runs before it meets one of the hall's surfaces, metres. */
+	/**
+	 * One stretch of light in the hall: the wedge between two edges that leave the aperture together, a single beam where they are one.
+	 */
+	struct FBeamLine
+	{
+		/**
+		 * The aperture it leaves, metres.
+		 */
+		FVector Start = FVector::ZeroVector;
+
+		/**
+		 * Where its two edges end on the hall or the rig, metres.
+		 */
+		FVector FromEnd = FVector::ZeroVector;
+		FVector ToEnd = FVector::ZeroVector;
+
+		/**
+		 * The mean flux it carries, linear colour times lumens.
+		 */
+		FLinearColor Flux = FLinearColor::Black;
+
+		/**
+		 * Which points along the figure its edges lie at (`FStretch`).
+		 */
+		double FirstPoint = 0.0;
+		double LastPoint = 0.0;
+	};
+
+	/**
+	 * The pass a projector's scanners make over a look, whatever its level.
+	 */
+	PERIHELION_API FScan ScanOf(const FLaserState& Look);
+
+	/**
+	 * Every stretch of light the lasers draw in a frame, projector by projector, among the rig's solids as the frame poses them; what a
+	 * safety zone blanks is left out, and there is none in the solo view. The lines replace what the array held, whose room is kept.
+	 */
+	PERIHELION_API void LinesOf(const FShowFrame& Frame, const FRigSolids& Solids, TArray<FBeamLine>& Lines);
+
+	/**
+	 * The direction in the stage plan, of unit length, of a point of a projector's scan field: its two angles are projected on a plane across
+	 * the projector's axis, so a straight line in the field is a flat sheet in the hall.
+	 */
+	PERIHELION_API FVector Direction(const FLaserProjector& Projector, const FVector2D& Angles);
+
+	/**
+	 * The point of a projector's scan field a direction in the stage plan lies at, the inverse of `Direction`: how the score turns an aim
+	 * in the hall into a look's pan and tilt. The direction must point ahead of the projector.
+	 */
+	PERIHELION_API FVector2D AnglesTo(const FLaserProjector& Projector, const FVector& Direction);
+
+	/**
+	 * Whether a point of the scan field lies in it: within half the scan angle of the axis, across and up.
+	 */
+	PERIHELION_API bool IsInField(const FVector2D& Angles);
+
+	/**
+	 * How far a ray from a point inside the hall runs before it meets one of the hall's surfaces, metres.
+	 */
 	PERIHELION_API double ReachInHall(const FVector& Origin, const FVector& Direction);
 
-	/** The luminous flux of a projector's beam while it is drawn at full output, linear colour times lumens, for a colour's channels, each the modulation of its diode line, 0 to 1. */
-	PERIHELION_API FLinearColor DrawnFlux(const FLinearColor& Channels);
-
-	/** Whether a ray lies within its projector's scan field. */
-	PERIHELION_API bool IsInScan(const FLaserProjector& Projector, const FLaserBeam& Beam);
-
-	/** The least height over the floor at which a line crosses the audience (in front of the apron's edge, between the side walls), metres; none where it does not cross it. */
+	/**
+	 * The least height over the floor at which a line crosses the audience (in front of the apron's edge, between the side walls), metres;
+	 * none where it does not cross it.
+	 */
 	PERIHELION_API TOptional<double> AudienceClearance(const FVector& Start, const FVector& End);
 
-	/** A projector's pass over its fan in a frame. */
-	PERIHELION_API FScan ScanOf(const FShowFrame& Frame, const FLaserProjector& Projector);
-
-	/** Every beam of a frame as drawn, in `FShowFrame::LaserBeams` order; `Lines` holds `LaserBeamCount`. */
-	PERIHELION_API void LinesOf(const FShowFrame& Frame, TArrayView<FBeamLine> Lines);
-
-	/** Beam `Index` (0 to `LaserBeamCount - 1`) of a frame as drawn. */
-	PERIHELION_API FBeamLine LineOf(const FShowFrame& Frame, int32 Index);
+	/**
+	 * The luminous flux of a projector's beam at full output, linear colour times lumens, for a colour's channels, each the modulation of
+	 * its diode line, 0 to 1.
+	 */
+	PERIHELION_API FLinearColor DrawnFlux(const FLinearColor& Channels);
 }

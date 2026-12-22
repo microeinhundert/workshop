@@ -50,9 +50,6 @@ namespace Perihelion
 	/** The projectors of each bank: a mirrored pair low, on the wings' masts and high over the stage, and two in each gap column. */
 	inline constexpr int32 LaserBankProjectors[LaserBankCount] = {2, 2, 2, Backdrop::ColumnProjectorCount};
 
-	/** The beams of each of a bank's projectors' fans. */
-	inline constexpr int32 LaserBankBeams[LaserBankCount] = {26, 9, 9, 9};
-
 	/** The laser projectors of every bank. */
 	inline constexpr int32 LaserProjectorCount = [] {
 		int32 Projectors = 0;
@@ -67,33 +64,6 @@ namespace Perihelion
 
 	/** The projectors the design reference rigs, indices 0 to `ReferenceLaserProjectorCount` - 1: every bank but the gap columns', which come last. */
 	inline constexpr int32 ReferenceLaserProjectorCount = LaserProjectorCount - Backdrop::ColumnProjectorCount;
-
-	/** The most beams one projector draws. */
-	inline constexpr int32 MaximumLaserBeams = [] {
-		int32 Most = 0;
-
-		for (const int32 Beams : LaserBankBeams)
-		{
-			Most = Beams > Most ? Beams : Most;
-		}
-
-		return Most;
-	}();
-
-	/** The laser beams of all projectors. */
-	inline constexpr int32 LaserBeamCount = [] {
-		int32 Beams = 0;
-
-		for (int32 Bank = 0; Bank < LaserBankCount; ++Bank)
-		{
-			Beams += LaserBankProjectors[Bank] * LaserBankBeams[Bank];
-		}
-
-		return Beams;
-	}();
-
-	/** The beams of the projectors the design reference rigs. */
-	inline constexpr int32 ReferenceLaserBeamCount = LaserBeamCount - Backdrop::ColumnProjectorCount * LaserBankBeams[LaserBankCount - 1];
 
 	/** The acts of the score, 32 beats each. */
 	inline constexpr int32 ActCount = 6;
@@ -116,7 +86,7 @@ namespace Perihelion
 		/** The beat, counted from 0 at the start, with its fraction: 0 to 192. */
 		double Beat = 0.0;
 
-		/** The kick's envelope: 1 on each beat, falling toward 0 until the next. */
+		/** The kick's envelope: up to 1 within a sixth of each beat, falling toward 0 until the next. The LED strips alone breathe with it. */
 		double Pulse = 0.0;
 
 		/** The bar (4 beats), 0 to 47. */
@@ -132,7 +102,7 @@ namespace Perihelion
 		int32 Act = 0;
 	};
 
-	/** The act's two colours, which the fixtures, the screens and the ribbons share. */
+	/** The act's two colours, which the fixtures, the screens and the ribbons share: over an act's last bar they cross into the next act's. */
 	struct FShowPalette
 	{
 		/** The key colour, linear: the apron, the rails and the screens' highlights. */
@@ -142,13 +112,13 @@ namespace Perihelion
 		FLinearColor Secondary = FLinearColor::Black;
 	};
 
-	/** How an answer cue refocuses the stage's heads. */
+	/** How an answer cue refocuses the rows of the stage it takes, while the others hold their look below it. */
 	enum class ECueFocus : uint8
 	{
-		/** Every stage head opens toward the audience in a wave that runs out from the centre. */
+		/** The apron and the back row open toward the audience in a wave that runs out from the centre. */
 		Open,
 
-		/** The stage heads cross over the centre, swinging side to side. */
+		/** The rear truss and the ladders cross over the centre, swinging side to side. */
 		Cross,
 
 		/** The heads keep their focus; the rails swell and the flown banks ripple out from the centre. */
@@ -157,26 +127,35 @@ namespace Perihelion
 		/** The heads keep their focus; the flown banks relay the light from bank to bank. */
 		Relay,
 
-		/** The stage heads cut in narrow blades that swing across together. */
+		/** The apron and the rear truss cut across the stage once in narrow blades, together. */
 		Blade,
 
-		/** Every stage head closes on one point 9 m over the pit, circling toward the audience and back. */
+		/** The rails, the ladders and the back row close on one point 9 m over the pit, circling toward the audience and back. */
 		Iris,
 	};
 
 	/** The laser look an answer cue calls. */
 	enum class ELaserCue : uint8
 	{
-		/** The wing projectors draw a flat sheet over the audience; the gap columns' lower projectors join it. */
+		/**
+		 * A ceiling of light over the audience: the low pair scan flat sheets that graze the safe height, so a watcher under them looks
+		 * along them, and every other gap column's lower projector one a little higher.
+		 */
 		Sheet,
 
-		/** The upper projectors split into two fans; the gap columns' upper projectors split with them. */
+		/**
+		 * The upper pair's and the gap columns' upper projectors' fans of beams open from the centre line and part to either side.
+		 */
 		Split,
 
-		/** No laser look: the lasers fade out under the cue. */
+		/**
+		 * No laser look: the lasers fade out under the cue.
+		 */
 		Off,
 
-		/** The low projectors trace an orbit; every gap column's projectors trace a small one of their own. */
+		/**
+		 * Tunnels toward the audience: the low pair scan wide ones and the innermost gap columns' upper projectors narrow ones inside them.
+		 */
 		Orbit,
 	};
 
@@ -261,6 +240,12 @@ namespace Perihelion
 
 		/** The beats since the cue began, 0 to 8 (negative before it), which times its movement. */
 		double Beat = 0.0;
+
+		/**
+		 * Whether the heads the cue takes find their marks in the dark over the beats before it, as the score's own cues have them; those of a cue the programmer levels by hand move with its
+		 * level.
+		 */
+		bool bIsMarked = false;
 	};
 
 	/** What the LED wall and the screens show. */
@@ -268,6 +253,12 @@ namespace Perihelion
 	{
 		/** The act's look. */
 		EScreenLook Look = EScreenLook::Corona;
+
+		/**
+		 * The look the pictures cross into, the next act's, and how far they have, 0 to 1 over an act's last bar and 0 the rest of the time.
+		 */
+		EScreenLook NextLook = EScreenLook::Corona;
+		double ActCross = 0.0;
 
 		/** The cue's graphic. */
 		EScreenMotif Motif = EScreenMotif::Wipe;
@@ -383,7 +374,7 @@ namespace Perihelion
 		/** The sparks the flame units throw with each burst. */
 		FEffectCue Sparks;
 
-		/** The fireballs' brightness, 0 to 1: up within .19 s of the burst, out between .54 and 1.06 s; it lights the stage and dims the heads. */
+		/** The fireballs' brightness, 0 to 1: up within .19 s of the burst, out between .54 and 1.06 s; it lights the stage. */
 		double FlameLevel = 0.0;
 
 		/** The CO2 jets' blast: 4.4 s of every 7.5 s through acts 4 and 5. */
@@ -414,9 +405,17 @@ namespace Perihelion
 		/** The special effects. */
 		FEffectsState Effects;
 
-		/** Whether the baffles are flown in: the three slatted panels, 65 m by 2.56 m, hung across the stage over the rig (18.9 to 22.2 m up, from 12 m behind to 1.6 m in front of the
-		 * wall's line), which close the space over the stage in acts 4 and 5 and are out of sight otherwise. The LED wall's wing screens, five a side, always show. */
-		bool bAreBafflesFlownIn = false;
+		/**
+		 * How far down the baffles hang, 0 (rolled up out of sight) to 1: the three slatted panels, 65 m by 2.56 m, across the stage over the rig (18.9 to 22.2 m up, from 12 m behind to 1.6 m in
+		 * front of the wall's line), which close the space over the stage in acts 4 and 5. The score lowers them over the last phrase before the finale and raises them over the opening's first.
+		 * The LED wall's wing screens, five a side, always show.
+		 */
+		double BafflesDown = 0.0;
+
+		/**
+		 * Whether the programmer holds the act against the score's clock: it then plays on, where the score crosses into the next over an act's last bar.
+		 */
+		bool bIsActHeld = false;
 
 		/** Whether the solo view shows its own set, with its own palette and no cue or effects, while the main stage is hidden. */
 		bool bIsSolo = false;
@@ -559,67 +558,85 @@ namespace Perihelion
 		bool operator==(const FTrussState& Other) const = default;
 	};
 
-	/** The fan a laser projector draws; each pair of projectors draws it in its own shape. */
+	/**
+	 * The figure a laser projector's scanners draw, in the box its look places in the scan field.
+	 */
 	enum class ELaserPattern : uint8
 	{
-		/** The low pair sways a fan of every third beam; the wing pair fans every second beam; the upper pair is dark; the gap columns' lower projectors sway a flat sheet. */
-		Sway,
-
-		/** The low pair fans its beams in pairs, alternately high and low; the upper pair fans every second beam; the wing pair is dark; the gap columns' two projectors cross their fans. */
-		Comb,
-
-		/** The low pair turns every beam round a cone; the wing pair fans two beams in three; the upper pair is dark; the gap columns' upper projectors aim in toward the centre line. */
-		Tunnel,
-
-		/** The low pair lays a shallow fan of two beams in six; the upper pair fans every second beam; the wing pair is dark; the gap columns stand their fans upright, one gap out from the centre at a time. */
-		Ladder,
-	};
-
-	/** One laser projector's look. */
-	struct FLaserState
-	{
-		/** The fan it draws. */
-		ELaserPattern Pattern = ELaserPattern::Sway;
-
-		/** The pattern's movement, degrees: one turn every 16 beats. */
-		double Phase = 0.0;
+		/**
+		 * A line from the box's left edge to its right: scanned whole it is a sheet of light, bent into a wave where the box has a height,
+		 * and drawn as beams it is a fan.
+		 */
+		Line,
 
 		/**
-		 * The colour as a laser desk sets it: each channel the modulation of the projector's red, green or blue diode line, 0 to 1. The beam's colour is the mix of the three spectral lines
-		 * (`LaserBeams::DrawnFlux`), so a channel of 1 is the line's full power, and red and green together make the lines' yellow.
+		 * The ellipse that fills the box: scanned whole it is a tunnel, and drawn as beams a cone of them.
 		 */
-		FLinearColor Color = FLinearColor::Black;
-
-		/** The output, 0 to 1: the projector's master, scaling every line. */
-		double Level = 0.0;
-
-		/** Whether the answer cue's laser look runs on this projector. */
-		bool bIsCued = false;
-
-		/** How far the cue's look has taken over the beams, 0 to 1. */
-		double CueLevel = 0.0;
-
-		/** The cue's laser look. */
-		ELaserCue Cue = ELaserCue::Off;
-
-		/** The cue look's movement, degrees: one turn every 8 beats. */
-		double CuePhase = 0.0;
+		Circle,
 	};
 
-	/** One laser beam, as its projector's pattern places it; the renderer clips it where it meets the hall. */
-	struct FLaserBeam
+	/**
+	 * One laser projector's look, as a laser desk addresses it: a figure with its place, size and turn in the scan field, how it is drawn
+	 * and its movement, colour and output. A default-constructed look with a level above 0 is one beam along the projector's axis.
+	 */
+	struct FLaserState
 	{
-		/** The beam's bearing, degrees about the stage plan's up axis: 0 toward the audience, positive toward +x. */
-		double Pan = 0.0;
+		/**
+		 * The figure.
+		 */
+		ELaserPattern Pattern = ELaserPattern::Line;
 
-		/** The beam's elevation above level, degrees. */
+		/**
+		 * How many separate beams the figure is drawn as, spread evenly along it, 1 to 48; 0 scans it whole, one unbroken line.
+		 */
+		int32 Beams = 1;
+
+		/**
+		 * Where the figure's centre lies in the scan field, degrees off the projector's axis: positive pan toward the plan's +x, positive
+		 * tilt up. What lies outside the field is not drawn.
+		 */
+		double Pan = 0.0;
 		double Tilt = 0.0;
 
 		/**
-		 * The beam's output, 0 to 1 (its projector's level times the pattern's share): the modulation the controller draws the ray at. The projector's one beam is shared among the rays it draws,
-		 * so a ray's light is this times the beam's flux times the ray's share of the scan (`LaserBeams`).
+		 * The width and the height of the figure's box, degrees.
+		 */
+		double Width = 0.0;
+		double Height = 0.0;
+
+		/**
+		 * The figure's turn about its centre, degrees: positive raises its +x end.
+		 */
+		double Roll = 0.0;
+
+		/**
+		 * The share of the figure that is lit at once, 0 to 1: under 1, a lit stretch that runs along the figure with the phase, a chase
+		 * where it is drawn as beams.
+		 */
+		double Fill = 1.0;
+
+		/**
+		 * The figure's movement, degrees: a turn sends a line's wave through one wavelength, a circle round once and a lit stretch once
+		 * along the figure.
+		 */
+		double Phase = 0.0;
+
+		/**
+		 * The colour as a laser desk sets it: each channel the modulation of the projector's red, green or blue diode line, 0 to 1. The
+		 * beam's colour is the mix of the three spectral lines (`LaserBeams::DrawnFlux`), so a channel of 1 is the line's full power, and
+		 * red and green together make the lines' yellow.
+		 */
+		FLinearColor Color = FLinearColor::Black;
+
+		/**
+		 * The output, 0 to 1: the projector's master, scaling every line.
 		 */
 		double Level = 0.0;
+
+		/**
+		 * Whether two looks are the same, field for field: a projector whose look did not change is not drawn anew.
+		 */
+		bool operator==(const FLaserState& Other) const = default;
 	};
 
 	/** The audience as the desk addresses it: the crowd follows the music unless the programmer holds its energy. */
@@ -640,7 +657,7 @@ namespace Perihelion
 
 		/**
 		 * The rig's devices' own clock, seconds: the show's moment at a jump, running with the show while it plays and with the world's time while the desk holds, as a real rig's devices run
-		 * on with their timecode stopped, and still in a capture's hold (`FDesk::Freeze`). What a device does on its own while the show stands (a laser's scanners) runs on it.
+		 * on with their timecode stopped, and still in a capture's hold (`FDesk::Freeze`). What a device does on its own while the show stands (an effect device's shot running out) runs on it.
 		 */
 		double DeviceSeconds = 0.0;
 
@@ -655,9 +672,6 @@ namespace Perihelion
 
 		/** The laser projectors, in `RigLayout::LaserProjectors()` order. */
 		TStaticArray<FLaserState, LaserProjectorCount> Lasers;
-
-		/** The laser beams, projector by projector, beam by beam across its fan; a projector's `FLaserProjector::FirstBeam` is its first. */
-		TStaticArray<FLaserBeam, LaserBeamCount> LaserBeams;
 
 		/** The audience. */
 		FCrowdState Crowd;

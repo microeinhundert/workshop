@@ -127,7 +127,7 @@ void FRigLayoutSpec::Define()
 	});
 
 	Describe(TEXT("LaserProjectors"), [this]() {
-		It(TEXT("mounts three mirrored pairs whose fans hold 88 beams, then two projectors of nine beams in each gap column"), [this]() {
+		It(TEXT("mounts three mirrored pairs, then two projectors in each gap column"), [this]() {
 			const TConstArrayView<FLaserProjector> Projectors = RigLayout::LaserProjectors();
 
 			if (!TestEqual(TEXT("Projectors"), Projectors.Num(), 26))
@@ -135,7 +135,6 @@ void FRigLayoutSpec::Define()
 				return;
 			}
 
-			TestEqual(TEXT("Beams of the design reference"), ReferenceLaserBeamCount, 88);
 			TestEqual(TEXT("Projectors of the design reference"), ReferenceLaserProjectorCount, 6);
 
 			for (const FLaserProjector& Projector : Projectors)
@@ -154,23 +153,31 @@ void FRigLayoutSpec::Define()
 				TestTrue(*(Where + TEXT(" bank")), Projector.Bank == ELaserBank::Gaps);
 				TestEqual(*(Where + TEXT(" gap")), Projector.Gap.Get(-1), Gap);
 				TestEqual(*(Where + TEXT(" side")), Projector.Side, Column.Side);
-				TestEqual(*(Where + TEXT(" beams")), Projector.Beams, 9);
-				TestEqual(*(Where + TEXT(" aperture")), Projector.Aperture, Column.PlaceAt(Column.ProjectorPlaces[(Projector.Index - 6) % 2]) + FVector(0.0, 0.0, RigLayout::LaserApertureDepth), 1e-6f);
+				TestEqual(*(Where + TEXT(" housing")), Projector.Housing, Column.PlaceAt(Column.ProjectorPlaces[(Projector.Index - 6) % 2]), 1e-6f);
 			}
 
-			int32 Beams = 0;
+			TestEqual(TEXT("Low right housing"), Projectors[1].Housing, FVector(8.4, 4.7, 1.8), 1e-6f);
+			TestEqual(TEXT("Upper left housing"), Projectors[4].Housing, FVector(-13.9, 19.61, -8.0), 1e-6f);
+		});
+
+		It(TEXT("turns every housing on its mount toward the audience, the left side's the mirror of the right's, its aperture on its front"), [this]() {
+			const TConstArrayView<FLaserProjector> Projectors = RigLayout::LaserProjectors();
 
 			for (const FLaserProjector& Projector : Projectors)
 			{
-				TestEqual(*FString::Printf(TEXT("Projector %d first beam"), Projector.Index), Projector.FirstBeam, Beams);
-				Beams += Projector.Beams;
+				const FVector Front = Projector.Aperture() - Projector.Housing;
+				TestEqual(*FString::Printf(TEXT("Projector %d's aperture off its housing's centre"), Projector.Index), Front.Size(), 0.218, 1e-6);
+				TestTrue(*FString::Printf(TEXT("Projector %d faces the audience"), Projector.Index), Front.GetSafeNormal().Z > 0.9);
 			}
 
-			TestEqual(TEXT("Beams"), Beams, LaserBeamCount);
-			TestEqual(TEXT("Low right aperture"), Projectors[1].Aperture, FVector(8.4, 4.7, 2.018), 1e-6f);
-			TestEqual(TEXT("Upper left aperture"), Projectors[4].Aperture, FVector(-13.9, 19.61, -7.782), 1e-6f);
-			TestEqual(TEXT("Low pair's beams"), Projectors[0].Beams, 26);
-			TestEqual(TEXT("Wing pair's beams"), Projectors[2].Beams, 9);
+			const FVector Left = Projectors[0].Aperture() - Projectors[0].Housing;
+			const FVector Right = Projectors[1].Aperture() - Projectors[1].Housing;
+			TestEqual(TEXT("The low pair mirror each other"), Left, Right * FVector(-1.0, 1.0, 1.0), 1e-6f);
+			TestTrue(TEXT("The low pair look up"), Right.Y > 0.0);
+			TestTrue(TEXT("The low pair look in"), Right.X < 0.0);
+
+			// The upper pair hang nearly 20 m up and look down over the audience.
+			TestTrue(TEXT("The upper pair look down"), Projectors[4].Aperture().Y < Projectors[4].Housing.Y);
 		});
 	});
 }

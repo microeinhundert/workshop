@@ -1,9 +1,10 @@
 import type { StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Console, Duration, Effect, FileSystem, Number, Path, Schema } from 'effect';
+import { Console, Duration, Effect, FileSystem, Number, Path, Result, Schema } from 'effect';
 
 import { frameIntervals, frameTimeStatistics } from '#src/features/reference/lib/frame-times.ts';
 import { awaitIdleGpu } from '#src/features/reference/lib/idle-gpu.ts';
 import { openedReferencePage } from '#src/features/reference/lib/patched-page.ts';
+import { unusableFiles } from '#src/features/reference/lib/unusable-files.ts';
 import { BenchReport } from '#src/features/reference/model/bench-report.ts';
 import type { ReferencePage } from '#src/features/reference/model/reference-browser-port.ts';
 import { ReferencePageFailed, ReferenceRendererMismatch } from '#src/features/reference/model/reference-failures.ts';
@@ -80,12 +81,12 @@ const benchView = Effect.fnUntraced(function* (page: ReferencePage, seconds: num
 /**
  * Fails with `ReferenceRendererMismatch` where the page draws on another GPU than the M2 Max.
  */
-const requireMeasuredGpu = (renderer: string) => {
+const requireMeasuredGpu = (renderer: string): Result.Result<void, ReferenceRendererMismatch> => {
   if (MEASURED_GPU.test(renderer)) {
-    return Effect.void;
+    return Result.void;
   }
 
-  return Effect.fail(
+  return Result.fail(
     ReferenceRendererMismatch.make({
       message: `The reference page draws with ${renderer}, not the Apple M2 Max the reference numbers are measured on: run the benchmark on that Mac, with no other program using the GPU.`,
       renderer,
@@ -94,20 +95,24 @@ const requireMeasuredGpu = (renderer: string) => {
 };
 
 /**
- * Writes a benchmark report as `bench-<width>x<height>.json` into the reference output, printing where.
+ * Writes a benchmark report as `bench-<width>x<height>.json` into the reference output, printing where. Fails with
+ * `ReferenceFilesUnusable` where it cannot be written.
  */
-const writeReport = Effect.fnUntraced(function* (layout: ReferenceLayout, report: BenchReport) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* encodeReport(report);
-  const file = benchReportFile(path, layout, report.resolution);
+const writeReport = Effect.fnUntraced(
+  function* (layout: ReferenceLayout, report: BenchReport) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const text = yield* encodeReport(report);
+    const file = benchReportFile(path, layout, report.resolution);
 
-  yield* fileSystem.makeDirectory(layout.output, {
-    recursive: true,
-  });
-  yield* fileSystem.writeFileString(file, `${text}\n`);
-  yield* Console.log(`measured ${file}`);
-});
+    yield* fileSystem.makeDirectory(layout.output, {
+      recursive: true,
+    });
+    yield* fileSystem.writeFileString(file, `${text}\n`);
+    yield* Console.log(`measured ${file}`);
+  },
+  Effect.mapError(unusableFiles('The report of the benchmark could not be written')),
+);
 
 /**
  * Measures the reference page's frame times: a patched copy of the vendored page in a Chrome window on the GPU, drawing
@@ -121,7 +126,7 @@ export const benchReference = Effect.fn('benchReference')(function* ({ resolutio
     uncapped: true,
   });
 
-  yield* requireMeasuredGpu(page.renderer);
+  yield* Effect.fromResult(requireMeasuredGpu(page.renderer));
 
   const measured = yield* Effect.forEach(
     views,

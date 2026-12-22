@@ -1,282 +1,322 @@
 #include "Score.h"
 
+#include "LaserBeams.h"
+#include "Score/Envelope.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSteps.h"
+#include "VenueLayout.h"
 
+/**
+ * The lasers' programme, as a laser operator would run this music: a few strong figures at a time, each from a bank or two at full power,
+ * rather than every projector at once. Beams and fans stand on the beat and cross over the audience, sheets and tunnels run toward it, since
+ * haze throws a laser's light forward and a figure that comes at the watcher is the one that burns. Everything that passes over the audience
+ * keeps the projectors' clearance (`FLaserPersonality::AudienceClearanceMetres`) by how it is aimed, so no safety zone has to blank it.
+ */
 namespace Perihelion::Score
 {
 	namespace
 	{
-		/** The beats each fan pattern runs before the next takes over: four patterns in every act. */
-		constexpr int32 PatternBeats = 8;
+		/**
+		 * How much higher than the clearance a figure's lowest light passes over the back of the hall, metres: room for its breathing and
+		 * for its plane's slope across the hall.
+		 */
+		constexpr double Headroom = 0.5;
 
-		/** The output of the lasers at full in the score's units: acts 0 and 3 run the low pair at full, act 2 at three quarters, acts 1, 4 and 5 keep them dark. */
-		constexpr double FullOutput = 2.1;
-		constexpr double ActTwoOutput = 1.55;
+		/**
+		 * How long a look takes to come up at the start of a phrase, beats.
+		 */
+		constexpr double RiseBeats = 0.5;
 
-		/** The wing and upper pairs run a little under the low pair, the gap columns' projectors a little under those; a cue's look runs its bank a little under full. */
-		constexpr double WingShare = 0.76;
-		constexpr double UpperShare = 0.82;
-		constexpr double GapShare = 0.7;
-		constexpr double CueOutput = 1.95;
+		/**
+		 * The middle of an answer cue, beats after it began: before it a cue at part of its level is coming, after it going.
+		 */
+		constexpr double AnswerMiddleBeat = 4.0;
 
-		/** The part of the act's key colour the wing and upper pairs mix in, and the gap columns' projectors of the act's second colour. */
-		constexpr float KeyColorShare = 0.35f;
-
-		/** The Tunnel lights every beam at a little over half: the low pair's turning cone and the others' fans. */
-		constexpr double ConeShare = 0.55;
-
-		/** The beats the Ladder pattern's light stays in one gap of each side before it moves one gap out. */
-		constexpr double GapStepBeats = 2.0;
-
-		/** The beam's place across its projector's fan, -1 to 1. */
-		double Across(const FLaserProjector& Projector, const int32 Beam)
-		{
-			return static_cast<double>(Beam) / (Projector.Beams - 1) * 2.0 - 1.0;
-		}
-
-		/** Whether a projector of the gap columns is its column's upper one. */
+		/**
+		 * Whether a projector of the gap columns is its column's upper one.
+		 */
 		bool IsUpper(const FLaserProjector& Projector)
 		{
 			return (Projector.Index - ReferenceLaserProjectorCount) % Backdrop::ColumnProjectors == 1;
 		}
 
-		/** Whether a pattern lights a projector at all. */
-		bool IsLit(const ELaserPattern Pattern, const FLaserProjector& Projector)
+		/**
+		 * Which gap of its side a projector of the gap columns stands in, 0 innermost.
+		 */
+		int32 GapOf(const FLaserProjector& Projector)
 		{
-			const bool bIsSwayOrTunnel = Pattern == ELaserPattern::Sway || Pattern == ELaserPattern::Tunnel;
+			return RigLayout::GapColumns()[Projector.Gap.Get(0)].Out;
+		}
 
+		/**
+		 * The sine of a turn that takes some beats, from an offset of the turn.
+		 */
+		double Swing(const double Beat, const double Beats, const double Offset = 0.0)
+		{
+			return FMath::Sin(UE_DOUBLE_TWO_PI * (Beat / Beats + Offset));
+		}
+
+		/**
+		 * The lowest elevation at which a projector's light still clears the audience everywhere, degrees: aimed at the clearance over the
+		 * back of the raked stalls, which every line from the stage crosses last.
+		 */
+		double GrazingElevation(const FLaserProjector& Projector)
+		{
+			const FVector Aperture = Projector.Aperture();
+			const double OverRake = (VenueLayout::BackWall - VenueLayout::RakeStart) * VenueLayout::RakeSlope;
+			const double Clear = OverRake + LaserBeams::Personality.AudienceClearanceMetres + Headroom;
+
+			return FMath::RadiansToDegrees(FMath::Atan((Clear - Aperture.Y) / (VenueLayout::BackWall - Aperture.Z)));
+		}
+
+		/**
+		 * A look with its figure's centre aimed into the hall: the bearing off the line toward the audience, degrees, negative toward the
+		 * centre line on either side of the stage, and the elevation.
+		 */
+		FLaserState Aimed(const FLaserProjector& Projector, const double Bearing, const double Elevation, FLaserState Look)
+		{
+			const double Across = FMath::DegreesToRadians(Projector.Side * Bearing);
+			const double Up = FMath::DegreesToRadians(Elevation);
+			const FVector2D Angles = LaserBeams::AnglesTo(Projector, FVector(FMath::Sin(Across) * FMath::Cos(Up), FMath::Sin(Up), FMath::Cos(Across) * FMath::Cos(Up)));
+			Look.Pan = Angles.X;
+			Look.Tilt = Angles.Y;
+
+			return Look;
+		}
+
+		/**
+		 * Act 0's opening: the low pair's fans swing up over the audience through the wing pair's, and one beam from every column's upper
+		 * projector sways across them.
+		 */
+		TOptional<FLaserState> Rise(const FLaserProjector& Projector, const double Beat)
+		{
 			switch (Projector.Bank)
 			{
 				case ELaserBank::Low:
-					return true;
+					return Aimed(Projector, -3.0, 14.0 + 7.0 * Swing(Beat, 16.0), {.Beams = 5, .Width = 34.0, .Level = 1.0});
 				case ELaserBank::Wing:
-					return bIsSwayOrTunnel;
-				case ELaserBank::Upper:
-					return !bIsSwayOrTunnel;
+					return Aimed(Projector, -20.0, 7.0 - 5.0 * Swing(Beat, 16.0), {.Beams = 3, .Width = 20.0, .Level = 0.7});
 				case ELaserBank::Gaps:
-					return Pattern == ELaserPattern::Comb || Pattern == ELaserPattern::Ladder || IsUpper(Projector) == (Pattern == ELaserPattern::Tunnel);
+					return IsUpper(Projector) ? Aimed(Projector, -8.0 + 14.0 * Swing(Beat, 16.0, 0.1 * GapOf(Projector)), 1.0 + 2.0 * GapOf(Projector), {.Level = 0.3}) : TOptional<FLaserState>();
+				case ELaserBank::Upper:
+					return {};
 			}
 
-			return false;
+			return {};
 		}
 
-		/** Whether a cue's laser look runs on a projector: the bank it names, and the gap columns' projectors with it, the lower ones in the sheet and the upper ones in the split. */
-		bool IsCued(const ELaserCue Cue, const FLaserProjector& Projector)
+		/**
+		 * Act 0's second look: the low pair's tunnels breathe toward the audience, their floors grazing over it, and the wing pair's fans
+		 * turn beside them.
+		 */
+		TOptional<FLaserState> Tunnels(const FLaserProjector& Projector, const double Beat)
 		{
+			switch (Projector.Bank)
+			{
+				case ELaserBank::Low:
+				{
+					const double Size = 24.0 + 5.0 * Swing(Beat, 8.0);
+					return Aimed(Projector, -3.0, GrazingElevation(Projector) + Size / 2.0, {.Pattern = ELaserPattern::Circle, .Beams = 0, .Width = Size, .Height = Size, .Level = 1.0});
+				}
+				case ELaserBank::Wing:
+					return Aimed(Projector, -16.0, 11.0, {.Beams = 4, .Width = 24.0, .Roll = Projector.Side * 360.0 * Beat / 16.0, .Level = 0.7});
+				case ELaserBank::Upper:
+				case ELaserBank::Gaps:
+					return {};
+			}
+
+			return {};
+		}
+
+		/**
+		 * Act 2's opening: waves roll over the audience, from the low pair and from the lower projectors of every other column.
+		 */
+		TOptional<FLaserState> Waves(const FLaserProjector& Projector, const double Beat)
+		{
+			const bool bIsColumn = Projector.Bank == ELaserBank::Gaps && !IsUpper(Projector) && GapOf(Projector) % 2 == 0;
+
+			if (Projector.Bank != ELaserBank::Low && !bIsColumn)
+			{
+				return {};
+			}
+
+			const double Height = bIsColumn ? 5.0 : 8.0;
+			const double Phase = Projector.Side * 360.0 * Beat / (bIsColumn ? 8.0 : 4.0);
+
+			return Aimed(Projector, -4.0, GrazingElevation(Projector) + Height / 2.0 + (bIsColumn ? GapOf(Projector) : 0.0), {.Beams = 0, .Width = bIsColumn ? 36.0 : 42.0, .Height = Height, .Phase = Phase, .Level = 1.0});
+		}
+
+		/**
+		 * Act 2's second look: beams step along the low pair's fans and up the columns' upright ones, a step on every beat.
+		 */
+		TOptional<FLaserState> Chase(const FLaserProjector& Projector, const double Beat)
+		{
+			const double Step = FMath::FloorToDouble(Beat);
+
+			if (Projector.Bank == ELaserBank::Low)
+			{
+				return Aimed(Projector, -4.0, 17.0, {.Beams = 8, .Width = 42.0, .Fill = 0.25, .Phase = Projector.Side * 45.0 * Step, .Level = 1.0});
+			}
+
+			if (Projector.Bank == ELaserBank::Gaps && !IsUpper(Projector))
+			{
+				return Aimed(Projector, -6.0, GrazingElevation(Projector) + 14.0, {.Beams = 6, .Width = 26.0, .Roll = 90.0, .Fill = 0.34, .Phase = 60.0 * (Step + GapOf(Projector)), .Level = 0.6});
+			}
+
+			return {};
+		}
+
+		/**
+		 * Act 3's opening: the upper pair's fans come down over the audience as the low pair's go up through them.
+		 */
+		TOptional<FLaserState> Crown(const FLaserProjector& Projector, const double Beat)
+		{
+			switch (Projector.Bank)
+			{
+				case ELaserBank::Low:
+					return Aimed(Projector, -4.0, 20.0 + 9.0 * Swing(Beat, 8.0), {.Beams = 7, .Width = 42.0, .Level = 1.0});
+				case ELaserBank::Upper:
+					return Aimed(Projector, -6.0, GrazingElevation(Projector) + 7.0 - 6.0 * Swing(Beat, 8.0), {.Beams = 7, .Width = 42.0, .Level = 1.0});
+				case ELaserBank::Wing:
+				case ELaserBank::Gaps:
+					return {};
+			}
+
+			return {};
+		}
+
+		/**
+		 * Act 3's second look: upright sheets sweep across the audience, the low pair's against the wing pair's.
+		 */
+		TOptional<FLaserState> Blades(const FLaserProjector& Projector, const double Beat)
+		{
+			if (Projector.Bank != ELaserBank::Low && Projector.Bank != ELaserBank::Wing)
+			{
+				return {};
+			}
+
+			const bool bIsLow = Projector.Bank == ELaserBank::Low;
+			const double Tall = bIsLow ? 30.0 : 22.0;
+
+			return Aimed(Projector, bIsLow ? -10.0 - 14.0 * Swing(Beat, 8.0) : -20.0 + 14.0 * Swing(Beat, 8.0), GrazingElevation(Projector) + Tall / 2.0, {.Beams = 0, .Width = Tall, .Roll = 90.0, .Level = 1.0});
+		}
+
+		/**
+		 * The act's look for a projector, none where the act or the projector plays none.
+		 */
+		TOptional<FLaserState> ActLook(const FShowClock& Clock, const FLaserProjector& Projector)
+		{
+			const bool bIsOpening = Clock.Phrase % (BeatsPerAct / BeatsPerPhrase) == 0;
+
+			switch (Clock.Act)
+			{
+				case 0:
+					return bIsOpening ? Rise(Projector, Clock.PhraseBeat) : Tunnels(Projector, Clock.PhraseBeat);
+				case 2:
+					return bIsOpening ? Waves(Projector, Clock.PhraseBeat) : Chase(Projector, Clock.PhraseBeat);
+				case 3:
+					return bIsOpening ? Crown(Projector, Clock.PhraseBeat) : Blades(Projector, Clock.PhraseBeat);
+				default:
+					return {};
+			}
+		}
+
+		/**
+		 * An answer cue's look for a projector, by the beats since the cue began, none where the cue calls none of it.
+		 */
+		TOptional<FLaserState> CueLook(const ELaserCue Cue, const FLaserProjector& Projector, const double Beat)
+		{
+			const bool bIsColumn = Projector.Bank == ELaserBank::Gaps;
+
 			switch (Cue)
 			{
 				case ELaserCue::Sheet:
-					return Projector.Bank == ELaserBank::Wing || (Projector.Bank == ELaserBank::Gaps && !IsUpper(Projector));
+				{
+					if (Projector.Bank == ELaserBank::Low)
+					{
+						// Right over the heads, breathing slowly.
+						return Aimed(Projector, -4.0, GrazingElevation(Projector) + 0.3 + 0.3 * Swing(Beat, 8.0), {.Beams = 0, .Width = 44.0, .Level = 1.0});
+					}
+
+					if (bIsColumn && !IsUpper(Projector) && GapOf(Projector) % 2 == 0)
+					{
+						// Each a little above the one inside it, with air between them for the lower ones to be seen against.
+						const double Above = 0.8 + 0.8 * GapOf(Projector) + 0.4 * Swing(Beat, 8.0, 0.2 * GapOf(Projector));
+						return Aimed(Projector, -6.0, GrazingElevation(Projector) + Above, {.Beams = 0, .Width = 34.0, .Level = 1.0});
+					}
+
+					return {};
+				}
 				case ELaserCue::Split:
-					return Projector.Bank == ELaserBank::Upper || (Projector.Bank == ELaserBank::Gaps && IsUpper(Projector));
+				{
+					// From in over the centre line out to the sides.
+					const double Out = Envelope::SoftFade(Beat, 0.0, 8.0);
+
+					if (Projector.Bank == ELaserBank::Upper)
+					{
+						return Aimed(Projector, FMath::Lerp(-18.0, 6.0, Out), GrazingElevation(Projector) + 1.5, {.Beams = 5, .Width = 16.0, .Level = 1.0});
+					}
+
+					return bIsColumn && IsUpper(Projector) ? Aimed(Projector, FMath::Lerp(-20.0, 8.0, Out), 1.0 + GapOf(Projector), {.Beams = 3, .Width = 12.0, .Level = 0.6}) : TOptional<FLaserState>();
+				}
 				case ELaserCue::Orbit:
-					return Projector.Bank == ELaserBank::Low || Projector.Bank == ELaserBank::Gaps;
+				{
+					if (Projector.Bank == ELaserBank::Low)
+					{
+						const double Size = 28.0 + 3.0 * Swing(Beat, 4.0);
+						return Aimed(Projector, -4.0 + 4.0 * Swing(Beat, 8.0), GrazingElevation(Projector) + Size / 2.0, {.Pattern = ELaserPattern::Circle, .Beams = 0, .Width = Size, .Height = Size, .Level = 1.0});
+					}
+
+					if (bIsColumn && IsUpper(Projector) && GapOf(Projector) == 0)
+					{
+						const double Size = 10.0 - 2.0 * Swing(Beat, 4.0);
+						return Aimed(Projector, -8.0 - 4.0 * Swing(Beat, 8.0), GrazingElevation(Projector) + Size / 2.0, {.Pattern = ELaserPattern::Circle, .Beams = 0, .Width = Size, .Height = Size, .Level = 0.8});
+					}
+
+					return {};
+				}
 				case ELaserCue::Off:
-					return false;
+					return {};
 			}
 
-			return false;
+			return {};
 		}
 
-		/** A beam's bearing (radians off the line toward the audience, toward the projector's outside), its rise (the tangent of its elevation) and its share of the projector's output. */
-		struct FBeamShape
+		/**
+		 * An act's laser colour: green, the line the eye sees best, for the opening, red, and orange.
+		 */
+		uint32 ActColor(const int32 Act)
 		{
-			double Bearing = 0.0;
-			double Rise = 0.0;
-			double Share = 0.0;
-		};
-
-		/** A gap column projector's fan in a pattern: flat sheets and crossing fans just over the audience's heads, the uppers aiming in, and an upright fan in the Ladder that steps out a gap at a time. */
-		FBeamShape GapPatternShape(const FLaserState& Laser, const FLaserProjector& Projector, const int32 Beam, const double Phase, const double Lit)
-		{
-			const double Offset = Across(Projector, Beam);
-			const double Height = IsUpper(Projector) ? 1.0 : -1.0;
-
-			switch (Laser.Pattern)
+			switch (Act)
 			{
-				case ELaserPattern::Sway:
-					return FBeamShape{0.36 * Offset + 0.21 * FMath::Sin(Phase), 0.035 + 0.02 * FMath::Cos(Phase), Lit};
-
-				case ELaserPattern::Comb:
-					return FBeamShape{0.3 * Offset - 0.08 + 0.12 * Height * FMath::Sin(Phase), 0.06 + 0.05 * Height + 0.04 * Offset * Height, Beam % 2 == 0 ? Lit : 0.0};
-
-				case ELaserPattern::Tunnel:
-					return FBeamShape{-0.31 + 0.22 * Offset + 0.06 * FMath::Cos(Phase), 0.11 + 0.05 * FMath::Sin(Phase + Offset), Lit};
-
-				case ELaserPattern::Ladder:
-				{
-					// Out from the wall to the outermost gap and back in, a gap every two beats: eight steps, one phrase.
-					const int32 Out = RigLayout::GapColumns()[Projector.Gap.Get(0)].Out;
-					const int32 Step = FMath::FloorToInt32(Laser.Phase / 360.0 * BeatsPerPhrase / GapStepBeats) % (2 * Backdrop::WingsPerSide - 2);
-					const int32 LitOut = Step < Backdrop::WingsPerSide ? Step : 2 * Backdrop::WingsPerSide - 2 - Step;
-					return FBeamShape{0.05 * FMath::Sin(Phase), 0.04 + 0.21 * (Offset + 1.0) / 2.0 + 0.05 * Height, Out == LitOut ? Lit : 0.0};
-				}
-			}
-
-			return FBeamShape();
-		}
-
-		FBeamShape PatternShape(const FLaserState& Laser, const FLaserProjector& Projector, const int32 Beam)
-		{
-			const double Phase = FMath::DegreesToRadians(Laser.Phase);
-			const double Offset = Across(Projector, Beam);
-			const double Lit = Laser.Pattern == ELaserPattern::Tunnel ? ConeShare : 1.0;
-
-			switch (Projector.Bank)
-			{
-				case ELaserBank::Wing:
-				{
-					const bool bIsOn = Laser.Pattern == ELaserPattern::Sway ? Beam % 2 == 0 : Beam % 3 != 1;
-					return FBeamShape{-0.49 + 0.39 * Offset + 0.11 * FMath::Sin(Phase), 0.083 + 0.134 * Offset * FMath::Cos(Phase) + 0.055 * FMath::Sin(Phase), bIsOn ? Lit : 0.0};
-				}
-
-				case ELaserBank::Upper:
-					return FBeamShape{-0.32 + 0.41 * Offset + 0.09 * FMath::Cos(Phase), -0.19 + 0.078 * Offset * FMath::Sin(Phase) + 0.034 * FMath::Cos(Phase), Beam % 2 == 0 ? Lit : 0.0};
-
-				case ELaserBank::Gaps:
-					return GapPatternShape(Laser, Projector, Beam, Phase, Lit);
-
-				case ELaserBank::Low:
-					break;
-			}
-
-			switch (Laser.Pattern)
-			{
-				case ELaserPattern::Sway:
-					return FBeamShape{Offset * (0.54 + 0.12 * FMath::Sin(Phase)) - 0.34, 0.22 + 0.083 * FMath::Sin(Phase) + 0.117 * FMath::Cos(Phase) * Offset, Beam % 3 == 0 ? Lit : 0.0};
-
-				case ELaserPattern::Comb:
-					return FBeamShape{Offset * 0.64 - 0.31, 0.23 + 0.155 * Offset * FMath::Cos(Phase) + 0.092 * (Beam % 2), Beam % 4 < 2 ? Lit : 0.0};
-
-				case ELaserPattern::Tunnel:
-				{
-					const double Around = Beam * UE_DOUBLE_TWO_PI / MaximumLaserBeams + Phase;
-					return FBeamShape{FMath::Cos(Around) * 0.33 - 0.31, 0.285 + 0.208 * FMath::Sin(Around), Lit};
-				}
-
-				case ELaserPattern::Ladder:
-					return FBeamShape{Offset * 0.55 - 0.38, 0.21 + 0.055 * FMath::Sin(Phase * 2.0) + 0.087 * (Beam % 2), Beam % 6 < 2 ? Lit : 0.0};
-			}
-
-			return FBeamShape();
-		}
-
-		/** A gap column projector's look in a cue: a flat sheet from the lower ones, a fan split into two from the upper ones, and a small orbit from each in the Orbit. */
-		FBeamShape GapCueShape(const FLaserState& Laser, const FLaserProjector& Projector, const int32 Beam, const double Phase)
-		{
-			const double Offset = Across(Projector, Beam);
-
-			switch (Laser.Cue)
-			{
-				case ELaserCue::Sheet:
-					return FBeamShape{-0.12 + 0.44 * Offset, 0.025 + 0.06 * FMath::Sin(Phase), 1.0};
-
-				case ELaserCue::Split:
-					return FBeamShape{-0.2 + 0.5 * Offset, 0.12 + 0.09 * FMath::Abs(Offset) * FMath::Cos(Phase), Beam == Projector.Beams / 2 ? 0.0 : 1.0};
-
-				case ELaserCue::Orbit:
-				{
-					const double Around = Beam * UE_DOUBLE_TWO_PI / Projector.Beams + Phase;
-					return FBeamShape{-0.1 + 0.18 * FMath::Cos(Around), 0.12 + 0.09 * FMath::Sin(Around), 0.61};
-				}
-
-				case ELaserCue::Off:
-					return FBeamShape();
-			}
-
-			return FBeamShape();
-		}
-
-		FBeamShape CueShape(const FLaserState& Laser, const FLaserProjector& Projector, const int32 Beam)
-		{
-			const double Phase = FMath::DegreesToRadians(Laser.CuePhase);
-			const double Offset = Across(Projector, Beam);
-
-			if (Projector.Bank == ELaserBank::Gaps)
-			{
-				return GapCueShape(Laser, Projector, Beam, Phase);
-			}
-
-			switch (Laser.Cue)
-			{
-				case ELaserCue::Sheet:
-					return FBeamShape{-0.53 + 0.47 * Offset, 0.04 + 0.105 * FMath::Sin(Phase), 1.0};
-
-				case ELaserCue::Split:
-					return FBeamShape{-0.35 + 0.42 * Offset, -0.22 + 0.12 * Offset * FMath::Cos(Phase), Beam % 3 == 1 ? 0.0 : 1.0};
-
-				case ELaserCue::Orbit:
-				{
-					const double Around = Beam * UE_DOUBLE_TWO_PI / Projector.Beams + Phase;
-					return FBeamShape{-0.23 + 0.46 * FMath::Cos(Around), 0.27 + 0.16 * FMath::Sin(Around * 2.0), 0.61};
-				}
-
+				case 0:
+					return ScoreColors::LaserGreen;
+				case 2:
+					return ScoreColors::LaserRed;
 				default:
-					return FBeamShape();
+					return ScoreColors::LaserOrange;
 			}
-		}
-
-		/** A bank's share of the act's output. */
-		double BankShare(const ELaserBank Bank)
-		{
-			switch (Bank)
-			{
-				case ELaserBank::Low:
-					return 1.0;
-				case ELaserBank::Wing:
-					return WingShare;
-				case ELaserBank::Upper:
-					return UpperShare;
-				case ELaserBank::Gaps:
-					return GapShare;
-			}
-
-			return 0.0;
 		}
 	}
 
 	FLaserState LaserAt(const FShowState& State, const FLaserProjector& Projector)
 	{
-		const FShowClock& Clock = State.Clock;
-		const int32 Act = Clock.Act;
-		const double Output = Act == 1 || Act >= 4 ? 0.0 : Act == 2 ? ActTwoOutput : FullOutput;
+		const FCueState& Cue = State.Cue;
+		const bool bIsCued = Cue.Level > 0.5;
+		FLaserState Look = (bIsCued ? CueLook(Cue.Cue.Laser, Projector, Cue.Beat) : ActLook(State.Clock, Projector)).Get(FLaserState());
 
-		FLaserState Laser;
-		Laser.Pattern = static_cast<ELaserPattern>(FMath::FloorToInt32(FMath::Fmod(Clock.Beat, static_cast<double>(BeatsPerAct)) / PatternBeats) % 4);
-		Laser.Phase = FMath::Fmod(Clock.Beat * 360.0 / BeatsPerPhrase, 360.0);
-		Laser.bIsCued = IsCued(State.Cue.Cue.Laser, Projector);
-		Laser.Cue = State.Cue.Cue.Laser;
-		Laser.CueLevel = State.Cue.Level;
-		Laser.CuePhase = State.Cue.Beat * 360.0 / 8.0;
+		// The act's look comes up on the downbeat and fades out over the first half of the cue's rise, and the cue's fades in over the second, so one figure never turns into the other in sight. As the cue
+		// goes, its look fades out and nothing follows it: the lasers stay dark until the next downbeat.
+		const bool bIsOver = !bIsCued && Cue.Level > 0.0 && Cue.Beat > AnswerMiddleBeat;
+		const double Rising = bIsCued ? 1.0 : Envelope::Fade(State.Clock.PhraseBeat, 0.0, RiseBeats);
+		Look.Level *= bIsOver ? 0.0 : Rising * FMath::Abs(2.0 * Cue.Level - 1.0);
 
-		const double Base = IsLit(Laser.Pattern, Projector) ? Output * BankShare(Projector.Bank) : 0.0;
-		Laser.Level = (Base * (1.0 - Laser.CueLevel) + (Laser.bIsCued ? CueOutput * Laser.CueLevel : 0.0)) / FullOutput;
+		// Two colours at a time: the act's laser colour beside its key colour, and under a cue the gel beside the act's accent.
+		const bool bIsKey = Projector.Bank == ELaserBank::Wing || Projector.Bank == ELaserBank::Upper;
+		const FLinearColor InAct = bIsKey ? State.Palette.Primary : ScoreColors::FromHex(ActColor(State.Clock.Act));
+		const FLinearColor InCue = Projector.Bank == ELaserBank::Gaps ? State.Palette.Secondary : Cue.Cue.Gel;
+		Look.Color = bIsCued ? InCue : InAct;
 
-		const FLinearColor ActColor = ScoreColors::FromHex(Act == 0 ? ScoreColors::LaserGreen : Act == 2 ? ScoreColors::LaserRed : ScoreColors::LaserOrange);
-		const FLinearColor BankColor = Projector.Bank == ELaserBank::Low ? ActColor : FMath::Lerp(ActColor, Projector.Bank == ELaserBank::Gaps ? State.Palette.Secondary : State.Palette.Primary, KeyColorShare);
-		Laser.Color = FMath::Lerp(BankColor, State.Cue.Cue.Gel, static_cast<float>(Laser.CueLevel));
-
-		return Laser;
-	}
-
-	FLaserBeam LaserBeamAt(const FLaserState& Laser, const FLaserProjector& Projector, const int32 Beam)
-	{
-		FBeamShape Shape = PatternShape(Laser, Projector, Beam);
-
-		if (Laser.bIsCued && Laser.CueLevel > 0.0)
-		{
-			const FBeamShape Cue = CueShape(Laser, Projector, Beam);
-			Shape.Bearing = FMath::Lerp(Shape.Bearing, Cue.Bearing, Laser.CueLevel);
-			Shape.Rise = FMath::Lerp(Shape.Rise, Cue.Rise, Laser.CueLevel);
-			Shape.Share = FMath::Lerp(Shape.Share, Cue.Share, Laser.CueLevel);
-		}
-
-		FLaserBeam Result;
-		Result.Pan = Projector.Side * FMath::RadiansToDegrees(Shape.Bearing);
-		Result.Tilt = FMath::RadiansToDegrees(FMath::Atan(Shape.Rise));
-		Result.Level = Laser.Level * Shape.Share;
-
-		return Result;
+		return Look;
 	}
 }

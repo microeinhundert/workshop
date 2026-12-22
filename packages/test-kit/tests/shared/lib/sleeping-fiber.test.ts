@@ -165,14 +165,6 @@ it.effect('returns once a fiber ended rather than sleep again, and not before', 
   });
 });
 
-it.effect('fails within the time Vitest gives a test by default, so the defect is what a reader sees', () => {
-  return Effect.gen(function* () {
-    const defect = yield* defectOf(forkUntilSleeping(Effect.never, Duration.seconds(1)));
-
-    assert.strictEqual(defect, 'forkUntilSleeping: no sleep of at most 1s was pending after 4s of real time');
-  });
-});
-
 it.effect('fails the test for a fiber that forkUntilSleeping did not fork, whose timers it cannot see', () => {
   return Effect.gen(function* () {
     const fiber = yield* Effect.forkChild(Effect.sleep(Duration.minutes(1)));

@@ -110,6 +110,24 @@ namespace Perihelion
 			return Texels;
 		}
 
+		/** A pattern's texels from its values, as its content is stored. */
+		TArray<uint8> TexelsOf(const FTexturePattern& Pattern, const TConstArrayView<FLinearColor> Values)
+		{
+			switch (Pattern.Content)
+			{
+				case ETextureContent::Relief:
+					return ReliefTexels(Pattern, Values);
+				case ETextureContent::Mask:
+					return MaskTexels(Values);
+				case ETextureContent::Masks:
+				case ETextureContent::Fields:
+					return ColourTexels(Values);
+			}
+
+			checkNoEntry();
+			return {};
+		}
+
 		/** How the engine stores a content. */
 		struct FStorage
 		{
@@ -148,7 +166,7 @@ namespace Perihelion
 
 			const FStorage Storage = StorageOf(Pattern.Content);
 			const TArray<FLinearColor> Values = TexelValues(Pattern);
-			const TArray<uint8> Texels = Pattern.Content == ETextureContent::Relief ? ReliefTexels(Pattern, Values) : Pattern.Content == ETextureContent::Mask ? MaskTexels(Values) : ColourTexels(Values);
+			const TArray<uint8> Texels = TexelsOf(Pattern, Values);
 
 			UTexture2D& Texture = Context.NewAsset<UTexture2D>(StageAssets::TexturePath(Pattern.Name));
 			Texture.Source.Init(Pattern.Width, Pattern.Height, 1, 1, Storage.SourceFormat, Texels.GetData());
@@ -158,6 +176,7 @@ namespace Perihelion
 			Texture.MipGenSettings = TMGS_FromTextureGroup;
 			Texture.AddressX = TA_Wrap;
 			Texture.AddressY = TA_Wrap;
+			Texture.NeverStream = Pattern.bIsKeptWhole;
 			Texture.PostEditChange();
 
 			return MakeValue(&Texture);

@@ -111,6 +111,30 @@ layer(Layer.merge(NodeServices.layer, structuredLogs), {
     });
   });
 
+  it.effect('is still looked for where the request saw a second program end after it lost the first', () => {
+    return Effect.gen(function* () {
+      const { line } = yield* lineOfWork(Effect.succeed(true));
+
+      yield* withPermit(line, requestOf('lost'))(Effect.andThen(noteProgram(true), Effect.andThen(noteProgram(true), noteProgram(false))));
+
+      const kept = yield* filesIn(line.folder);
+
+      assert.strictEqual(kept.length, 2);
+    });
+  });
+
+  it.effect('is still looked for where the request noted an end no start belongs to before it lost its program', () => {
+    return Effect.gen(function* () {
+      const { line } = yield* lineOfWork(Effect.succeed(true));
+
+      yield* withPermit(line, requestOf('lost'))(Effect.andThen(noteProgram(false), noteProgram(true)));
+
+      const kept = yield* filesIn(line.folder);
+
+      assert.strictEqual(kept.length, 2);
+    });
+  });
+
   it.effect('is not looked for where the request saw its program end, or started none', () => {
     return Effect.gen(function* () {
       const { asked, line } = yield* lineOfWork(Effect.succeed(true));

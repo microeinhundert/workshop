@@ -146,30 +146,28 @@ namespace Perihelion::VenueModels
 		return Column;
 	}
 
-	FPlanModel Baffles()
+	FPlanModel Baffle()
 	{
 		FPlanModel Model = FPlanModel::ForStructure();
 		const FQuat SlatTilt = FPlanModel::Turn(FVector::XAxisVector, BaffleSlatTiltDegrees);
+		const FPanel& Panel = VenueLayout::Baffles()[0];
+		const FVector Centre(0.0, -Panel.Height / 2.0, 0.0);
+		const double Pitch = Panel.Height / BaffleSlats;
+		const int32 Mullions = FMath::RoundToInt32(Panel.Width / BaffleMullionSpacing);
 
-		for (const FPanel& Baffle : VenueLayout::Baffles())
+		for (int32 Slat = 0; Slat < BaffleSlats; ++Slat)
 		{
-			const double Pitch = Baffle.Height / BaffleSlats;
-			const int32 Mullions = FMath::RoundToInt32(Baffle.Width / BaffleMullionSpacing);
+			Model.Block(Centre + FVector(0.0, (Slat + 0.5) * Pitch - Panel.Height / 2.0, 0.0), FVector(Panel.Width, Pitch * 0.8, 0.02), 0.0, 0, SlatTilt);
+		}
 
-			for (int32 Slat = 0; Slat < BaffleSlats; ++Slat)
-			{
-				Model.Block(Baffle.Centre + FVector(0.0, (Slat + 0.5) * Pitch - Baffle.Height / 2.0, 0.0), FVector(Baffle.Width, Pitch * 0.8, 0.02), 0.0, 0, SlatTilt);
-			}
+		for (const double Edge : {-0.5, 0.5})
+		{
+			Model.Block(Centre + FVector(0.0, Edge * Panel.Height, 0.0), FVector(Panel.Width, 0.06, 0.08), 0.0, 0);
+		}
 
-			for (const double Edge : {-0.5, 0.5})
-			{
-				Model.Block(Baffle.Centre + FVector(0.0, Edge * Baffle.Height, 0.0), FVector(Baffle.Width, 0.06, 0.08), 0.0, 0);
-			}
-
-			for (int32 Mullion = 0; Mullion <= Mullions; ++Mullion)
-			{
-				Model.Block(Baffle.Centre + FVector(Mullion * BaffleMullionSpacing - Baffle.Width / 2.0, 0.0, 0.0), FVector(0.065, Baffle.Height, 0.08), 0.0, 0);
-			}
+		for (int32 Mullion = 0; Mullion <= Mullions; ++Mullion)
+		{
+			Model.Block(Centre + FVector(Mullion * BaffleMullionSpacing - Panel.Width / 2.0, 0.0, 0.0), FVector(0.065, Panel.Height, 0.08), 0.0, 0);
 		}
 
 		return Model;

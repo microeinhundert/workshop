@@ -11,6 +11,7 @@
     "compare:frames": "node src/app/cli.ts compare frames",
     "compare:images": "node src/app/cli.ts compare images",
     "compare:sequence": "node src/app/cli.ts compare sequence",
+    "compare:shafts": "node src/app/cli.ts compare shafts",
     "fmt": "vp fmt && npm run -s fmt:source",
     "fmt:check": "vp fmt --check && npm run -s fmt:source:check",
     "fmt:source": "node src/app/cli.ts format",
@@ -37,6 +38,7 @@
   "dependencies": {
     "@effect/platform-node": "4.2.1",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/kit-foundation": "*",
     "@microeinhundert/perihelion-remote-control": "*",
     "@microeinhundert/workspaces": "*",
     "@wasm-fmt/clang-format": "23.1.7",

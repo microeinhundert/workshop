@@ -1,12 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { failing, HANGING, printing, type ProcessAnswer, signalled, UNSTARTABLE } from '@microeinhundert/test-kit';
-import { Array, DateTime, Duration, Effect, Fiber, Function, Option, pipe } from 'effect';
+import { signalProcess } from '@microeinhundert/effect-kit';
+import { failing, HANGING, printing, type ProcessAnswer, scriptedSpawner, signalled, type StartedProcess, UNSTARTABLE } from '@microeinhundert/test-kit';
+import { Array, DateTime, Duration, Effect, Fiber, Function, Option, pipe, Ref } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { livesSince } from '#src/shared/api/process-life.ts';
 import { ProcessListUnanswered } from '#src/shared/model/engine-line-failures.ts';
+import { leftProgram } from '#tests/helpers/left-program.ts';
 import { GONE_PROCESS, HOST_PROCESS } from '#tests/helpers/permit-files.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
@@ -125,6 +128,31 @@ layer(NodeServices.layer)('Whether a process lives since a moment', (it) => {
           message: 'it had not finished after 10s',
         }),
       );
+    });
+  });
+
+  it.effect('is no where the process ended while the process list was asked, which then prints nothing for it', () => {
+    return Effect.gen(function* () {
+      const { ended, id } = yield* leftProgram({
+        switches: [],
+      });
+
+      const started = yield* Ref.make<readonly StartedProcess[]>([]);
+
+      // Asked for the program's start, the process list finds it ended since the probe.
+      const spawner = ChildProcessSpawner.make((command) => {
+        return signalProcess({
+          group: true,
+          id,
+          signal: 'SIGKILL',
+        }).pipe(Effect.andThen(Effect.orDie(ended)), Effect.andThen(scriptedSpawner(started, Function.constant(failing(''))).spawn(command)));
+      });
+
+      const lives = yield* livesSince(id, MOMENT).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+      const asked = yield* Ref.get(started);
+
+      assert.isFalse(lives);
+      assert.strictEqual(asked.length, 1);
     });
   });
 

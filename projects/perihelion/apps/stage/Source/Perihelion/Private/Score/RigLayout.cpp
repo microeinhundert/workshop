@@ -5,6 +5,11 @@
 #include "StageSpace.h"
 #include "VenueLayout.h"
 
+FVector Perihelion::FLaserProjector::Aperture() const
+{
+	return Housing + Mount.RotateVector(FVector(0.0, 0.0, RigLayout::LaserApertureDepth));
+}
+
 namespace Perihelion::RigLayout
 {
 	namespace
@@ -16,6 +21,28 @@ namespace Perihelion::RigLayout
 		/** The front bank's distance from the LED wall's line and the spacing of the banks toward the hall, metres. */
 		constexpr double FrontBankZ = 8.0;
 		constexpr double BankSpacing = 18.0;
+
+		/**
+		 * Where a bank's mounts turn its projectors, degrees: the bearing off the line toward the audience for the right side's, negative
+		 * toward the centre line (the left's mirrors it), and the elevation.
+		 */
+		struct FLaserAim
+		{
+			double Bearing = 0.0;
+			double Elevation = 0.0;
+		};
+
+		/**
+		 * Each bank's aim, chosen so that every look of the score lies within the 50° scan field: the low pair looks up from the stage's
+		 * front and still reaches level, the wing pair looks in across the audience, the upper pair down over it, and the gap columns' look
+		 * straight out from the backdrop.
+		 */
+		constexpr FLaserAim LaserAims[LaserBankCount] = {
+			{.Bearing = -6.0, .Elevation = 10.0},
+			{.Bearing = -14.0, .Elevation = 2.0},
+			{.Bearing = -8.0, .Elevation = -8.0},
+			{.Bearing = -6.0, .Elevation = 4.0},
+		};
 
 		/** A carrier's centre at rest: a rail's or flown batten's in the plot, the plan's origin for a fixed one. */
 		FVector RestPosition(const ECarrier Carrier, const int32 Index)
@@ -124,12 +151,11 @@ namespace Perihelion::RigLayout
 			const FVector Housings[] = {FVector(8.4, 4.7, 1.8), FVector(21.9, 9.75, 1.0), FVector(13.9, 19.61, -8.0)};
 			TStaticArray<FLaserProjector, LaserProjectorCount> Projectors;
 			int32 Next = 0;
-			int32 FirstBeam = 0;
 
-			const auto Add = [&Projectors, &Next, &FirstBeam](const ELaserBank Bank, const int32 Side, const TOptional<int32> Gap, const FVector& Housing) {
-				const int32 Beams = LaserBankBeams[static_cast<int32>(Bank)];
-				Projectors[Next] = FLaserProjector{.Index = Next, .Bank = Bank, .Side = Side, .Gap = Gap, .Aperture = Housing + FVector(0.0, 0.0, LaserApertureDepth), .Beams = Beams, .FirstBeam = FirstBeam};
-				FirstBeam += Beams;
+			const auto Add = [&Projectors, &Next](const ELaserBank Bank, const int32 Side, const TOptional<int32> Gap, const FVector& Housing) {
+				const FLaserAim& Aim = LaserAims[static_cast<int32>(Bank)];
+				const FQuat Mount = StageSpace::PlanTurn(FVector::YAxisVector, Side * Aim.Bearing) * StageSpace::PlanTurn(FVector::XAxisVector, -Aim.Elevation);
+				Projectors[Next] = FLaserProjector{.Index = Next, .Bank = Bank, .Side = Side, .Gap = Gap, .Housing = Housing, .Mount = Mount};
 				++Next;
 			};
 
@@ -152,7 +178,7 @@ namespace Perihelion::RigLayout
 				}
 			}
 
-			check(Next == LaserProjectorCount && FirstBeam == LaserBeamCount);
+			check(Next == LaserProjectorCount);
 
 			return Projectors;
 		}

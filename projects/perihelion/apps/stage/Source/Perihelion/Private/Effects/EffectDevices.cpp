@@ -91,10 +91,82 @@ namespace Perihelion::EffectDevices
 			return Speed / Drag - Gravity / (Drag * Drag) * FMath::Loge(1.0 + Drag * Speed / Gravity);
 		}
 
-		/** A granule's temperature at a share of its life: it cools fast from the nozzle, then slower. */
-		double GranuleKelvin(const double LifeShare)
+		/**
+		 * The hall's air, kelvin.
+		 */
+		constexpr double AirKelvin = 293.0;
+
+		/**
+		 * The heat the air carries off a sphere a degree hotter than it, watts a square metre per kelvin: Ranz and Marshall's Nusselt number for a sphere in a stream, Nu = 2 + 0.6 Re^(1/2)
+		 * Pr^(1/3), with the air's conductivity and viscosity at the film's temperature (power laws through the tables of air from 273 to 2,500 K, within some ten per cent).
+		 */
+		double ConvectionCoefficient(const double DiameterMetres, const double SurfaceKelvin)
 		{
-			return FMath::Lerp(SparkMachine.NozzleKelvin, SparkMachine.FadingKelvin, FMath::Pow(LifeShare, 0.7));
+			const double Film = 0.5 * (SurfaceKelvin + AirKelvin) / 273.0;
+			const double Conductivity = 0.0241 * FMath::Pow(Film, 0.81);
+			const double Viscosity = 1.33e-5 * FMath::Pow(Film, 1.72);
+			const double Reynolds = SparkMachine.AirspeedMetresPerSecond * DiameterMetres / Viscosity;
+			const double Nusselt = 2.0 + 0.6 * FMath::Sqrt(Reynolds) * FMath::Pow(0.71, 1.0 / 3.0);
+
+			return Nusselt * Conductivity / DiameterMetres;
+		}
+
+		/**
+		 * The mass of a ball of the granules' metal, grams.
+		 */
+		double MetalBallGrams(const double DiameterMetres)
+		{
+			return SparkMachine.MetalGramsPerCubicMetre * UE_DOUBLE_PI * FMath::Cube(DiameterMetres) / 6.0;
+		}
+
+		/**
+		 * How long a granule of a size burns at its combustion temperature, seconds: the heat of what burns of it over what it radiates and the air carries off a second.
+		 */
+		double GlowSecondsOf(const double DiameterMetres)
+		{
+			const double Kelvin = SparkMachine.BurningKelvin;
+			const double Heat = MetalBallGrams(DiameterMetres) * SparkMachine.BurntShare * SparkMachine.HeatJoulesPerGram;
+			const double LostPerSquareMetre = SparkMachine.Emissivity * StefanBoltzmann * FMath::Pow(Kelvin, 4.0) + ConvectionCoefficient(DiameterMetres, Kelvin) * (Kelvin - AirKelvin);
+
+			return Heat / (UE_DOUBLE_PI * FMath::Square(DiameterMetres) * LostPerSquareMetre);
+		}
+
+		/**
+		 * How long the granules glow on average, seconds.
+		 */
+		constexpr double MeanGlowSeconds = SparkMachine.GlowSeconds * 0.5 * (1.0 + SparkMachine.ShortestGlowShare);
+
+		/**
+		 * How many lifetimes stand for the granules' spread of them.
+		 */
+		constexpr int32 GranuleLives = 16;
+
+		/**
+		 * Calls back for each of the granules' lifetimes that has some in the air at a shot's moment, with the ages of the youngest and the oldest of them, seconds: those thrown within that
+		 * lifetime while the valve was open.
+		 */
+		void ForEachAirborne(const FDeviceShot& Shot, TFunctionRef<void(double Youngest, double Oldest)> Visit)
+		{
+			for (int32 Life = 0; Life < GranuleLives; ++Life)
+			{
+				const double Seconds = SparkMachine.GlowSeconds * FMath::Lerp(SparkMachine.ShortestGlowShare, 1.0, (Life + 0.5) / GranuleLives);
+				const double Youngest = FMath::Max(0.0, Shot.SinceFiredSeconds - Shot.DurationSeconds);
+				const double Oldest = FMath::Min(Shot.SinceFiredSeconds, Seconds);
+
+				if (Oldest > Youngest)
+				{
+					Visit(Youngest, Oldest);
+				}
+			}
+		}
+
+		/**
+		 * How high a granule launched straight up at a speed stands at an age, metres, slowed by the air and pulled down by gravity.
+		 */
+		double GranuleHeightAt(const double Speed, const double Seconds)
+		{
+			const double Falling = Gravity / SparkMachine.Drag;
+			return (Speed + Falling) * (1.0 - FMath::Exp(-SparkMachine.Drag * Seconds)) / SparkMachine.Drag - Falling * Seconds;
 		}
 
 		/** The shot a cue fired: its age since it started and the valve's time, kept once the cue ends; none before it started or where no cue was set. */
@@ -171,8 +243,34 @@ namespace Perihelion::EffectDevices
 		const double Level = Since <= Burn ? Rise : Rise * (1.0 - Ease((Since - Burn) / FlameUnit.DieSeconds));
 		const double FullHeight = Unit.bIsBigFlame ? FlameUnit.BigFlameHeightMetres : FlameUnit.HeightMetres;
 
-		// The flame burns its full fuel while it stands; rising and dying, its light follows its height.
-		return FFlameBurn{.Level = Level, .HeightMetres = Level * FullHeight, .LuminousFlux = Level * FlameUnit.RadiantFraction * HeatWatts(FullHeight) * SootEfficacy()};
+		if (Level <= 0.0)
+		{
+			return {};
+		}
+
+		// The gas that burns left the burner while the valve was open and within the time it burns: the last of it as the valve closed.
+		const double Speed = FlameSpeedFor(FullHeight) * 0.5 * (1.0 + FlameUnit.SlowestLaunchShare);
+		const double Youngest = FMath::Max(0.0, Since - Burn);
+		const double Oldest = FMath::Min(Since, FlameUnit.DieSeconds);
+		constexpr int32 Ages = 8;
+		double Heights = 0.0;
+		double Burning = 0.0;
+		for (int32 Index = 0; Index < Ages; ++Index)
+		{
+			const double Age = FMath::Lerp(Youngest, Oldest, (Index + 0.5) / Ages);
+			const double Left = 1.0 - Ease((Age / FlameUnit.DieSeconds - FlameUnit.BurningShare) / (1.0 - FlameUnit.BurningShare));
+			Heights += Left * TravelAgainstDrag(Speed, FlameUnit.Drag, Age);
+			Burning += Left;
+		}
+
+		// The flame burns its full fuel while it stands; rising and dying, its light follows how much of it burns.
+		return FFlameBurn{
+			.Level = Level,
+			.FootMetres = TravelAgainstDrag(Speed, FlameUnit.Drag, Youngest),
+			.HeightMetres = Rise * FullHeight,
+			.MiddleMetres = Burning > 0.0 ? Heights / Burning : 0.0,
+			.LuminousFlux = Level * FlameUnit.RadiantFraction * HeatWatts(FullHeight) * SootEfficacy(),
+		};
 	}
 
 	double FuelGramsPerSecond(const double HeightMetres)
@@ -188,7 +286,42 @@ namespace Perihelion::EffectDevices
 
 	double FlameSpeedFor(const double HeightMetres)
 	{
-		return HeightMetres * FlameUnit.Drag;
+		// The gas flies its height in the time it burns: H = v / k (1 - e^(-k t)), solved for v.
+		return HeightMetres / TravelAgainstDrag(1.0, FlameUnit.Drag, FlameUnit.DieSeconds);
+	}
+
+	double TravelAgainstDrag(const double Speed, const double Drag, const double Seconds)
+	{
+		return Speed / Drag * (1.0 - FMath::Exp(-Drag * Seconds));
+	}
+
+	double GranuleDiameterMetres()
+	{
+		// A bigger granule holds more metal for the surface it loses heat through, so it glows longer: halving the bracket closes on the size that glows for the longest glow.
+		static const double Diameter = [] {
+			double Small = 1.0e-5;
+			double Large = 5.0e-3;
+
+			for (int32 Step = 0; Step < 60; ++Step)
+			{
+				const double Middle = 0.5 * (Small + Large);
+				(GlowSecondsOf(Middle) < SparkMachine.GlowSeconds ? Small : Large) = Middle;
+			}
+
+			return 0.5 * (Small + Large);
+		}();
+
+		return Diameter;
+	}
+
+	double GranuleGrams()
+	{
+		return MetalBallGrams(GranuleDiameterMetres());
+	}
+
+	double GranuleKelvin(const double LifeShare)
+	{
+		return FMath::Lerp(SparkMachine.BurningKelvin, SparkMachine.FadingKelvin, Ease((LifeShare - SparkMachine.BurningShare) / (1.0 - SparkMachine.BurningShare)));
 	}
 
 	double LaunchSpeedFor(const double HeightMetres)
@@ -211,7 +344,7 @@ namespace Perihelion::EffectDevices
 		const double Throw = (Height - SparkMachine.MinimumHeightMetres) / (SparkMachine.MaximumHeightMetres - SparkMachine.MinimumHeightMetres);
 		const double Feed = SparkMachine.FeedGramsPerSecond * FMath::Lerp(0.5, 1.0, Throw) * FMath::Clamp(Machine.Density, 0.0, 1.0);
 
-		return Feed / SparkMachine.GranuleGrams;
+		return Feed / GranuleGrams();
 	}
 
 	double FountainFlux(const FSparkMachineState& Machine)
@@ -220,7 +353,7 @@ namespace Perihelion::EffectDevices
 		// The mean over a life is worked out once.
 		static const double MeanFlux = [] {
 			constexpr int32 Steps = 64;
-			const double Surface = UE_DOUBLE_PI * FMath::Square(SparkMachine.GranuleDiameterMetres);
+			const double Surface = UE_DOUBLE_PI * FMath::Square(GranuleDiameterMetres());
 
 			double Sum = 0.0;
 			for (int32 Step = 0; Step < Steps; ++Step)
@@ -231,9 +364,7 @@ namespace Perihelion::EffectDevices
 			return Sum;
 		}();
 
-		const double MeanLifeSeconds = SparkMachine.GlowSeconds * 0.5 * (1.0 + SparkMachine.ShortestGlowShare);
-
-		return GranuleRate(Machine) * MeanLifeSeconds * MeanFlux;
+		return GranuleRate(Machine) * MeanGlowSeconds * MeanFlux;
 	}
 
 	double FountainFluxAt(const FSparkMachineState& Machine)
@@ -244,24 +375,44 @@ namespace Perihelion::EffectDevices
 			return 0.0;
 		}
 
-		// The granules in the air are those thrown in the last lifetime while the valve was open: averaged over the granules' spread of lifetimes, as a share of a full fountain's.
-		constexpr int32 Lives = 16;
-		const double Since = Shot.SinceFiredSeconds;
+		// The granules in the air, as a share of a full fountain's.
 		double Airborne = 0.0;
-		for (int32 Life = 0; Life < Lives; ++Life)
+		ForEachAirborne(Shot, [&Airborne](const double Youngest, const double Oldest) {
+			Airborne += (Oldest - Youngest) / GranuleLives;
+		});
+
+		return FountainFlux(Machine) * Airborne / MeanGlowSeconds;
+	}
+
+	double FountainMiddleAt(const FSparkMachineState& Machine)
+	{
+		const FDeviceShot& Shot = Machine.Shot;
+		if (!Shot.bHasFired || Shot.SinceFiredSeconds <= 0.0)
 		{
-			const double Seconds = SparkMachine.GlowSeconds * FMath::Lerp(SparkMachine.ShortestGlowShare, 1.0, (Life + 0.5) / Lives);
-			Airborne += FMath::Max(0.0, FMath::Min(Since, Shot.DurationSeconds) - FMath::Max(0.0, Since - Seconds)) / Lives;
+			return 0.0;
 		}
 
-		const double MeanLifeSeconds = SparkMachine.GlowSeconds * 0.5 * (1.0 + SparkMachine.ShortestGlowShare);
+		const double Speed = LaunchSpeedFor(FMath::Clamp(Machine.HeightMetres, SparkMachine.MinimumHeightMetres, SparkMachine.MaximumHeightMetres)) * 0.5 * (SparkMachine.SlowestLaunchShare + SparkMachine.FastestLaunchShare);
 
-		return FountainFlux(Machine) * Airborne / MeanLifeSeconds;
+		// The mean height of a lifetime's granules: as many of each age between the youngest and the oldest of them.
+		constexpr int32 Ages = 8;
+		double Heights = 0.0;
+		double Airborne = 0.0;
+		ForEachAirborne(Shot, [Speed, &Heights, &Airborne](const double Youngest, const double Oldest) {
+			for (int32 Age = 0; Age < Ages; ++Age)
+			{
+				Heights += GranuleHeightAt(Speed, FMath::Lerp(Youngest, Oldest, (Age + 0.5) / Ages)) * (Oldest - Youngest) / Ages;
+			}
+
+			Airborne += Oldest - Youngest;
+		});
+
+		return Airborne > 0.0 ? Heights / Airborne : 0.0;
 	}
 
 	double Co2VisibleSeconds(const FDeviceShot& Shot)
 	{
-		return Shot.DurationSeconds + Co2Jet.LingerSeconds * 1.06;
+		return Shot.DurationSeconds + Co2Jet.LingerSeconds;
 	}
 
 	double FlameVisibleSeconds(const FDeviceShot& Shot)

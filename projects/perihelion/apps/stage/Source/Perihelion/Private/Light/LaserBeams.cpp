@@ -1,6 +1,7 @@
 #include "LaserBeams.h"
 
 #include "Backdrop.h"
+#include "RigSolids.h"
 #include "VenueLayout.h"
 
 namespace Perihelion::LaserBeams
@@ -9,12 +10,6 @@ namespace Perihelion::LaserBeams
 	{
 		/** The luminous efficacy of light at the eye's peak sensitivity, lumens a watt: the photopic curve's scale (the candela's definition). */
 		constexpr double LumensPerWatt = 683.002;
-
-		/** How far apart the projectors' passes start, as a share of the longest offset: the golden ratio's fraction, so no two projectors run in step. */
-		constexpr double PhaseStep = 0.6180339887498949;
-
-		/** The longest offset between two projectors' passes, seconds: longer than any pass. */
-		constexpr double LongestPhaseSeconds = 0.02;
 
 		/** The distance along a ray to a plane it moves toward, or none where it moves along or away from it. */
 		TOptional<double> ToPlane(const double Origin, const double Direction, const double Plane)
@@ -48,170 +43,336 @@ namespace Perihelion::LaserBeams
 			return Z < VenueLayout::RakeStart ? 0.0 : (Z - VenueLayout::RakeStart) * VenueLayout::RakeSlope;
 		}
 
-		/** Whether a projector of the gap columns is its column's upper one. */
-		bool IsUpper(const FLaserProjector& Projector)
+		/**
+		 * The angle the scanners travel between two points of the field, degrees: the two mirrors move at once, so the larger of the two
+		 * turns.
+		 */
+		double Travel(const FVector2D& From, const FVector2D& To)
 		{
-			return (Projector.Index - ReferenceLaserProjectorCount) % Backdrop::ColumnProjectors == 1;
+			return FMath::Max(FMath::Abs(To.X - From.X), FMath::Abs(To.Y - From.Y));
 		}
 
-		/** The points a jump of an angle takes, blanked: the scanners' travel, growing with the root of the angle, and their settling; none where the next ray is where the last was. */
-		double JumpPoints(const double Degrees)
+		/**
+		 * The points a jump between two points of the field takes, blanked: the scanners' travel, growing with the root of the angle, and
+		 * their settling; none where they do not move.
+		 */
+		double JumpPoints(const FVector2D& From, const FVector2D& To)
 		{
-			return Degrees <= 0.0 ? 0.0 : Personality.RatedJumpPoints * FMath::Sqrt(Degrees / Personality.RatedStepDegrees) + Personality.SettlePoints;
+			const double Degrees = Travel(From, To);
+
+			return FMath::IsNearlyZero(Degrees) ? 0.0 : Personality.RatedJumpPoints * FMath::Sqrt(Degrees / Personality.RatedStepDegrees) + Personality.SettlePoints;
 		}
 
-		/** The angle the scanners travel between two rays, degrees: the two mirrors move at once, so the larger of the two turns. */
-		double Separation(const FLaserBeam& From, const FLaserBeam& To)
+		/**
+		 * A point of a look's figure in the scan field, degrees off the projector's axis, by how far along the figure it lies, 0 to 1.
+		 */
+		FVector2D PointAt(const FLaserState& Look, const double Along)
 		{
-			return FMath::Max(FMath::Abs(To.Pan - From.Pan), FMath::Abs(To.Tilt - From.Tilt));
-		}
+			const double Phase = FMath::DegreesToRadians(Look.Phase);
+			FVector2D Point;
 
-		/** The seconds of the exposure ending at a moment that fall in a ray's dwells, which start at `DwellStart` and every pass after. */
-		double ExposedSeconds(const double DwellStart, const double Dwell, const double Pass, const double ExposureEnd)
-		{
-			if (Dwell >= Pass)
+			switch (Look.Pattern)
 			{
-				return ExposureSeconds;
+				case ELaserPattern::Line:
+				{
+					Point = FVector2D((Along - 0.5) * Look.Width, Look.Height / 2.0 * FMath::Sin(UE_DOUBLE_TWO_PI * WavesPerLine * Along + Phase));
+					break;
+				}
+				case ELaserPattern::Circle:
+				{
+					const double Around = UE_DOUBLE_TWO_PI * Along + Phase;
+					Point = FVector2D(Look.Width / 2.0 * FMath::Cos(Around), Look.Height / 2.0 * FMath::Sin(Around));
+					break;
+				}
 			}
 
-			const double From = ExposureEnd - ExposureSeconds - DwellStart;
-			double Exposed = 0.0;
-
-			for (double PassStart = FMath::FloorToDouble(From / Pass) * Pass; PassStart < From + ExposureSeconds; PassStart += Pass)
-			{
-				Exposed += FMath::Max(0.0, FMath::Min(From + ExposureSeconds, PassStart + Dwell) - FMath::Max(From, PassStart));
-			}
-
-			return Exposed;
+			return FVector2D(Look.Pan, Look.Tilt) + Point.GetRotated(Look.Roll);
 		}
 
-		/** Whether a projector draws a ray: lit and within its scan field. */
-		bool IsDrawn(const FLaserProjector& Projector, const FLaserBeam& Beam)
+		/**
+		 * Whether a point along a look's figure is in its lit stretch: on a line the stretch runs along with the phase, a circle carries it
+		 * round as it turns.
+		 */
+		bool IsFilled(const FLaserState& Look, const double Along)
 		{
-			return Beam.Level >= DarkLevel && IsInScan(Projector, Beam);
+			const double Start = Look.Pattern == ELaserPattern::Line ? Look.Phase / 360.0 : 0.0;
+
+			return Look.Fill >= 1.0 || FMath::Frac(Along - Start) < Look.Fill;
 		}
 
-		/** A projector's pass in a frame, with where each drawn ray's dwell starts in it, seconds, in `Starts` (one per ray of the projector, 0 for one not drawn). */
-		FScan ScanWithStarts(const FShowFrame& Frame, const FLaserProjector& Projector, const TArrayView<double> Starts)
+		/**
+		 * A pass being drawn: its stretches with their time still in points, and where the scanners stand.
+		 */
+		struct FPass
 		{
-			const double PointSeconds = 1.0 / Personality.PointsPerSecond;
-			const double Dwell = Personality.DwellPoints * PointSeconds;
-			const FLaserBeam* Last = nullptr;
-			const FLaserBeam* First = nullptr;
 			FScan Scan;
+			double Points = 0.0;
 
-			for (int32 Ray = 0; Ray < Projector.Beams; ++Ray)
+			/**
+			 * Draws a stretch, blanked on the way to it where the scanners stand elsewhere.
+			 */
+			void Draw(const FStretch& Stretch)
 			{
-				const FLaserBeam& Beam = Frame.LaserBeams[Projector.FirstBeam + Ray];
-				Starts[Ray] = 0.0;
+				Points += (Scan.Stretches.IsEmpty() ? 0.0 : JumpPoints(Scan.Stretches.Last().To, Stretch.From)) + Stretch.Share;
+				Scan.Stretches.Add(Stretch);
+			}
 
-				if (!IsDrawn(Projector, Beam))
+			/**
+			 * Jumps back to the start, which closes the pass, and turns every stretch's points into its share of it.
+			 */
+			FScan Close() &&
+			{
+				if (!Scan.Stretches.IsEmpty())
 				{
-					continue;
+					Points += JumpPoints(Scan.Stretches.Last().To, Scan.Stretches[0].From);
 				}
 
-				Scan.PassSeconds += Last ? JumpPoints(Separation(*Last, Beam)) * PointSeconds : 0.0;
-				Starts[Ray] = Scan.PassSeconds;
-				Scan.PassSeconds += Dwell;
-				First = First ? First : &Beam;
-				Last = &Beam;
-				++Scan.Drawn;
-			}
+				for (FStretch& Stretch : Scan.Stretches)
+				{
+					Stretch.Share /= Points;
+				}
 
-			// The jump back from the last ray to the first closes the pass.
-			if (Scan.Drawn > 1)
+				Scan.PassSeconds = Points / Personality.PointsPerSecond;
+
+				return MoveTemp(Scan);
+			}
+		};
+
+		/**
+		 * A figure drawn as beams: the controller dwells on each and blanks the way to the next.
+		 */
+		FScan DrawBeams(const FLaserState& Look)
+		{
+			const int32 Beams = FMath::Min(Look.Beams, MaximumBeams);
+			FPass Pass;
+
+			for (int32 Beam = 0; Beam < Beams; ++Beam)
 			{
-				Scan.PassSeconds += JumpPoints(Separation(*Last, *First)) * PointSeconds;
+				// A line's beams stand at its ends and evenly between them, a circle's evenly round it.
+				const double Spacing = Look.Pattern == ELaserPattern::Line ? Beams - 1.0 : Beams;
+				const FVector2D Point = PointAt(Look, Beams == 1 ? 0.5 : Beam / Spacing);
+
+				if (IsFilled(Look, (Beam + 0.5) / Beams) && IsInField(Point))
+				{
+					Pass.Draw({.From = Point, .To = Point, .Share = Personality.DwellPoints});
+				}
 			}
 
-			Scan.OnShare = Scan.Drawn == 0 ? 0.0 : Scan.Drawn * Dwell / Scan.PassSeconds;
-
-			return Scan;
+			return MoveTemp(Pass).Close();
 		}
 
-		/** The rays of one projector as drawn, into its slice of the lines. */
-		void ProjectorLines(const FShowFrame& Frame, const FLaserProjector& Projector, const TArrayView<FBeamLine> Lines)
+		/**
+		 * A figure scanned whole: every lit run of it unbroken, the beam held where the run starts and where it ends, and a circle that is
+		 * lit all round without a start or an end.
+		 */
+		FScan DrawWhole(const FLaserState& Look)
 		{
-			TArray<double, TInlineAllocator<MaximumLaserBeams>> Starts;
-			Starts.SetNumZeroed(Projector.Beams);
-			const FScan Scan = ScanWithStarts(Frame, Projector, Starts);
-			const double Dwell = Personality.DwellPoints / Personality.PointsPerSecond;
-			const double Phase = FMath::Frac(Projector.Index * PhaseStep) * LongestPhaseSeconds;
-			const FLinearColor Drawn = DrawnFlux(Frame.Lasers[Projector.Index].Color);
+			const bool bIsFlat = Look.Pattern == ELaserPattern::Line && Look.Height == 0.0;
+			const int32 Steps = bIsFlat ? FMath::Clamp(FMath::CeilToInt32(Look.Width / StretchDegrees - UE_DOUBLE_KINDA_SMALL_NUMBER), 1, MaximumSteps) : MaximumSteps;
+			const auto IsLit = [&Look, Steps](const int32 Step) {
+				return Step >= 0 && Step < Steps && IsFilled(Look, (Step + 0.5) / Steps) && IsInField(PointAt(Look, static_cast<double>(Step) / Steps)) && IsInField(PointAt(Look, (Step + 1.0) / Steps));
+			};
 
-			for (int32 Ray = 0; Ray < Projector.Beams; ++Ray)
+			int32 Lit = 0;
+
+			for (int32 Step = 0; Step < Steps; ++Step)
 			{
-				const FLaserBeam& Beam = Frame.LaserBeams[Projector.FirstBeam + Ray];
-				const FVector Along = Direction(Beam);
-				const double Reach = ReachInHall(Projector.Aperture, Along);
-
-				FBeamLine& Line = Lines[Ray];
-				Line = FBeamLine();
-				Line.Start = Projector.Aperture;
-				Line.End = Projector.Aperture + Reach * Along;
-
-				if (Beam.Level < DarkLevel)
-				{
-					continue;
-				}
-
-				if (!IsInScan(Projector, Beam))
-				{
-					Line.Dark = EBeamDark::OutOfScan;
-					continue;
-				}
-
-				if (const TOptional<double> Clearance = AudienceClearance(Line.Start, Line.End); Clearance && *Clearance < Personality.AudienceClearanceMetres)
-				{
-					Line.Dark = EBeamDark::Masked;
-					continue;
-				}
-
-				const FLinearColor Peak = Drawn * static_cast<float>(Beam.Level);
-				const double Exposed = ExposedSeconds(Phase + Starts[Ray], Dwell, Scan.PassSeconds, Frame.DeviceSeconds);
-				Line.Flux = Peak * static_cast<float>(Exposed / ExposureSeconds);
-				Line.MeanFlux = Peak * static_cast<float>(Scan.OnShare / Scan.Drawn);
-				Line.bIsLit = Exposed > 0.0;
-				Line.Dark = Line.bIsLit ? EBeamDark::None : EBeamDark::Unlit;
+				Lit += IsLit(Step) ? 1 : 0;
 			}
+
+			const bool bIsClosed = Look.Pattern == ELaserPattern::Circle && Lit == Steps;
+			double Along = 0.0;
+			FPass Pass;
+
+			for (int32 Step = 0; Step < Steps; ++Step)
+			{
+				if (!IsLit(Step))
+				{
+					continue;
+				}
+
+				const FVector2D From = PointAt(Look, static_cast<double>(Step) / Steps);
+				const FVector2D To = PointAt(Look, (Step + 1.0) / Steps);
+				const double Points = FVector2D::Distance(From, To) * Personality.LinePointsPerDegree;
+
+				if (!bIsClosed && !IsLit(Step - 1))
+				{
+					Pass.Draw({.From = From, .To = From, .Share = Personality.AnchorPoints, .FirstPoint = Along, .LastPoint = Along});
+				}
+
+				Pass.Draw({.From = From, .To = To, .Share = Points, .FirstPoint = Along, .LastPoint = Along + Points});
+				Along += Points;
+
+				if (!bIsClosed && !IsLit(Step + 1))
+				{
+					Pass.Draw({.From = To, .To = To, .Share = Personality.AnchorPoints, .FirstPoint = Along, .LastPoint = Along});
+				}
+			}
+
+			return MoveTemp(Pass).Close();
 		}
 
-		/** The projector a beam belongs to. */
-		const FLaserProjector& ProjectorOf(const int32 Index)
+		/**
+		 * One edge of a stretch of light in the hall: where it ends, and whether the safety zone lets it through.
+		 */
+		struct FEdge
 		{
-			const FLaserProjector* const Projector = RigLayout::LaserProjectors().FindByPredicate([Index](const FLaserProjector& Each) {
-				return Index >= Each.FirstBeam && Index < Each.FirstBeam + Each.Beams;
-			});
-			check(Projector);
+			FVector End = FVector::ZeroVector;
+			bool bIsClear = false;
+		};
 
-			return *Projector;
+		/**
+		 * The solids a projector's light may meet: those that reach into the cone round its figure.
+		 */
+		class FObstacles
+		{
+		public:
+			FObstacles(const FRigSolids& Solids, const FVector& InAperture, const FVector& Middle, const double HalfAngle) : Aperture(InAperture)
+			{
+				const double Sine = FMath::Sin(HalfAngle);
+				const double Cosine = FMath::Cos(HalfAngle);
+
+				for (const FRigSolid& Solid : Solids.All())
+				{
+					const FVector Away = Solid.Centre - Aperture;
+					const double Distance = Away.Size();
+					const double Radius = Solid.HalfSize.Size();
+
+					// Inside the cone widened by the angle the solid's sphere fills, whose sine is its radius over its distance: the comparison is of cosines, by the rule for the cosine of a sum, since
+					// every projector looks at every solid.
+					if (Distance <= Radius || Away.Dot(Middle) >= Cosine * FMath::Sqrt(Distance * Distance - Radius * Radius) - Sine * Radius)
+					{
+						Near.Add({.Solid = &Solid, .Away = Away, .Radius = Radius, .Outside = Distance * Distance - Radius * Radius});
+					}
+				}
+			}
+
+			/**
+			 * The edge along a direction. The safety zone is judged by where the light would run with nothing of the rig in its way: the
+			 * projector does not know where a batten hangs.
+			 */
+			FEdge EdgeAlong(const FVector& Along) const
+			{
+				const double InHall = ReachInHall(Aperture, Along);
+				const TOptional<double> Clearance = AudienceClearance(Aperture, Aperture + InHall * Along);
+				double Reach = InHall;
+
+				for (const FNear& Candidate : Near)
+				{
+					// Most edges pass the sphere round a solid, or end before it, so only the few that do neither are turned into the solid's own axes.
+					const double Nearest = Candidate.Away.Dot(Along);
+					const bool bMeetsSphere = Candidate.Outside <= 0.0 || (Nearest > 0.0 && Nearest * Nearest >= Candidate.Outside);
+
+					if (bMeetsSphere && Nearest - Candidate.Radius < Reach)
+					{
+						Reach = FMath::Min(Reach, Candidate.Solid->DistanceAlong(Aperture, Along).Get(Reach));
+					}
+				}
+
+				return {.End = Aperture + Reach * Along, .bIsClear = !Clearance || *Clearance >= Personality.AudienceClearanceMetres};
+			}
+
+		private:
+			/**
+			 * A solid with the sphere round it as the aperture has it: where its centre lies, its radius, and the square of how far off the
+			 * sphere is along a line that touches it, negative where the aperture is inside it.
+			 */
+			struct FNear
+			{
+				const FRigSolid* Solid = nullptr;
+				FVector Away = FVector::ZeroVector;
+				double Radius = 0.0;
+				double Outside = 0.0;
+			};
+
+			FVector Aperture;
+			TArray<FNear, TInlineAllocator<64>> Near;
+		};
+
+		/**
+		 * One projector's stretches of light, added to the lines.
+		 */
+		void AddLines(const FLaserProjector& Projector, const FLaserState& Look, const FRigSolids& Solids, TArray<FBeamLine>& Lines)
+		{
+			const FScan Scan = ScanOf(Look);
+			const FVector Aperture = Projector.Aperture();
+			const FVector Middle = Direction(Projector, FVector2D(Look.Pan, Look.Tilt));
+			double Widest = 1.0;
+
+			for (const FStretch& Stretch : Scan.Stretches)
+			{
+				Widest = FMath::Min(Widest, Middle.Dot(Direction(Projector, Stretch.To)));
+			}
+
+			const FObstacles Obstacles(Solids, Aperture, Middle, FMath::Acos(FMath::Clamp(Widest, -1.0, 1.0)) + FMath::DegreesToRadians(StretchDegrees));
+			const FLinearColor Full = DrawnFlux(Look.Color) * static_cast<float>(Look.Level);
+			TOptional<FVector2D> LastPoint;
+			FEdge Last;
+			const auto EdgeAt = [&Projector, &Obstacles, &LastPoint, &Last](const FVector2D& Point) {
+				// A stretch starts where the last one ended, or is held at one point.
+				if (!LastPoint || *LastPoint != Point)
+				{
+					Last = Obstacles.EdgeAlong(Direction(Projector, Point));
+					LastPoint = Point;
+				}
+
+				return Last;
+			};
+
+			for (const FStretch& Stretch : Scan.Stretches)
+			{
+				const FEdge From = EdgeAt(Stretch.From);
+				const FEdge To = EdgeAt(Stretch.To);
+
+				if (From.bIsClear && To.bIsClear)
+				{
+					Lines.Add({.Start = Aperture, .FromEnd = From.End, .ToEnd = To.End, .Flux = Full * static_cast<float>(Stretch.Share), .FirstPoint = Stretch.FirstPoint, .LastPoint = Stretch.LastPoint});
+				}
+			}
 		}
 	}
 
-	FScanAim AimOf(const FLaserProjector& Projector)
+	FScan ScanOf(const FLaserState& Look)
 	{
-		// The middle of each bank's looks, over every pattern and cue at every phase (bearings toward the centre line negative).
-		switch (Projector.Bank)
-		{
-			case ELaserBank::Low:
-				return {.Bearing = -19.2, .Elevation = 15.3};
-			case ELaserBank::Wing:
-				return {.Bearing = -28.4, .Elevation = 4.6};
-			case ELaserBank::Upper:
-				return {.Bearing = -18.4, .Elevation = -12.4};
-			case ELaserBank::Gaps:
-				return IsUpper(Projector) ? FScanAim{.Bearing = -10.3, .Elevation = 9.2} : FScanAim{.Bearing = 0.0, .Elevation = 5.0};
-		}
-
-		return {};
+		return Look.Beams > 0 ? DrawBeams(Look) : DrawWhole(Look);
 	}
 
-	FVector Direction(const FLaserBeam& Beam)
+	void LinesOf(const FShowFrame& Frame, const FRigSolids& Solids, TArray<FBeamLine>& Lines)
 	{
-		const double Pan = FMath::DegreesToRadians(Beam.Pan);
-		const double Tilt = FMath::DegreesToRadians(Beam.Tilt);
+		Lines.Reset();
 
-		return FVector(FMath::Sin(Pan) * FMath::Cos(Tilt), FMath::Sin(Tilt), FMath::Cos(Pan) * FMath::Cos(Tilt));
+		if (Frame.Show.bIsSolo)
+		{
+			return;
+		}
+
+		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
+		{
+			if (const FLaserState& Look = Frame.Lasers[Projector.Index]; Look.Level >= DarkLevel)
+			{
+				AddLines(Projector, Look, Solids, Lines);
+			}
+		}
+	}
+
+	FVector Direction(const FLaserProjector& Projector, const FVector2D& Angles)
+	{
+		return Projector.Mount.RotateVector(FVector(FMath::Tan(FMath::DegreesToRadians(Angles.X)), FMath::Tan(FMath::DegreesToRadians(Angles.Y)), 1.0).GetSafeNormal());
+	}
+
+	FVector2D AnglesTo(const FLaserProjector& Projector, const FVector& Direction)
+	{
+		const FVector InField = Projector.Mount.UnrotateVector(Direction);
+		checkf(InField.Z > 0.0, TEXT("A projector's scanners reach only what lies ahead of it."));
+
+		return FVector2D(FMath::RadiansToDegrees(FMath::Atan(InField.X / InField.Z)), FMath::RadiansToDegrees(FMath::Atan(InField.Y / InField.Z)));
+	}
+
+	bool IsInField(const FVector2D& Angles)
+	{
+		const double Half = Personality.ScanDegrees / 2.0 + UE_DOUBLE_KINDA_SMALL_NUMBER;
+
+		return FMath::Abs(Angles.X) <= Half && FMath::Abs(Angles.Y) <= Half;
 	}
 
 	double ReachInHall(const FVector& Origin, const FVector& Direction)
@@ -297,14 +458,6 @@ namespace Perihelion::LaserBeams
 		return FromXyz(X, Y, Z);
 	}
 
-	bool IsInScan(const FLaserProjector& Projector, const FLaserBeam& Beam)
-	{
-		const FScanAim Aim = AimOf(Projector);
-		const double Half = Personality.ScanDegrees / 2.0;
-
-		return FMath::Abs(Beam.Pan - Projector.Side * Aim.Bearing) <= Half && FMath::Abs(Beam.Tilt - Aim.Elevation) <= Half;
-	}
-
 	TOptional<double> AudienceClearance(const FVector& Start, const FVector& End)
 	{
 		using namespace VenueLayout;
@@ -338,33 +491,5 @@ namespace Perihelion::LaserBeams
 		}
 
 		return Least;
-	}
-
-	FScan ScanOf(const FShowFrame& Frame, const FLaserProjector& Projector)
-	{
-		TArray<double, TInlineAllocator<MaximumLaserBeams>> Starts;
-		Starts.SetNumZeroed(Projector.Beams);
-
-		return ScanWithStarts(Frame, Projector, Starts);
-	}
-
-	void LinesOf(const FShowFrame& Frame, const TArrayView<FBeamLine> Lines)
-	{
-		check(Lines.Num() == LaserBeamCount);
-
-		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
-		{
-			ProjectorLines(Frame, Projector, Lines.Slice(Projector.FirstBeam, Projector.Beams));
-		}
-	}
-
-	FBeamLine LineOf(const FShowFrame& Frame, const int32 Index)
-	{
-		const FLaserProjector& Projector = ProjectorOf(Index);
-		TArray<FBeamLine, TInlineAllocator<MaximumLaserBeams>> Lines;
-		Lines.SetNum(Projector.Beams);
-		ProjectorLines(Frame, Projector, Lines);
-
-		return Lines[Index - Projector.FirstBeam];
 	}
 }

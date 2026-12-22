@@ -1,4 +1,4 @@
-import { Array, Deferred, Duration, Effect, FileSystem, Function, Ref } from 'effect';
+import { Array, Deferred, Duration, Effect, FileSystem, Function, MutableHashSet, Ref } from 'effect';
 
 import { type PermitLine, withPermit } from '#src/shared/api/permit-line.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
@@ -14,6 +14,7 @@ export const lineIn = (folder: string): PermitLine => {
     isWorkLeft: Function.constant(Effect.succeed(false)),
     maximumWait: Duration.seconds(10),
     permits: 1,
+    warnedReasons: MutableHashSet.empty(),
   };
 };
 

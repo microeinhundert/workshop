@@ -1,6 +1,7 @@
 #pragma once
 
 #include "/Project/Perihelion/StageHaze.ush"
+#include "/Project/Perihelion/StageOptics.ush"
 
 // A moving head's shaft in the haze: the light its beam scatters toward the camera, integrated along the view ray where it crosses the beam. The beam is a cone from a virtual apex behind the
 // lens (where the lens's rim and the beam's edge meet), lit from its lens to the first surface of the hall its axis meets. At each point of the ray inside it the beam's irradiance is its
@@ -75,17 +76,123 @@ float2 StageBeamSpan(float3 Origin, float3 Direction, float3 Apex, float3 Axis, 
 	return Span;
 }
 
-// The beam's share of its axial intensity at a point, by where the point falls in the beam's gate: 1 over the flat share of the gate (`RigLights::FlatShare`, as the spot light's inner cone),
-// falling off softly to its edge.
+// A disc's share of the beam's axial intensity at a point, by where the point falls in the beam's field: 1 over its flat share (as the spot light's inner cone), falling off softly to its edge.
 float StageBeamProfile(float RadiusInGate, float FlatShare)
 {
 	return 1.0 - smoothstep(FlatShare, 1.0, RadiusInGate);
 }
 
-// The luminance the beam sends toward the camera along a view ray, nits per candela of its intensity (the caller multiplies by its colour times its candela). The ray starts at the camera and
-// runs `SceneDistance` to the first opaque surface. `Jitter` in [0, 1) offsets the samples per pixel and frame. The beam's light thins as the haze scatters it out on its way from the lens, at
-// `BeamExtinction` per metre, as its spot light's does (`RigLights::PoolCandelas`); `HazeDensities` and `Anisotropy` are `StageHaze`'s.
-float StageBeamInScattering(float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End, float Seconds, float Jitter, float3 HazeDensities, float Anisotropy, float BeamExtinction, float FlatShare)
+// A head's image (`FixtureOptics`) as the beam carries it: where the image's tile is in the images' atlas (`Tile`, below 0 for a disc flat over `FlatShare` of the field), its frosts' share
+// and spread (a Gaussian's deviation over the field's radius), the focus distance in centimetres and the front lens's radius in centimetres, which blur it by the lens's defocus away from the
+// focus.
+struct FStageBeamImage
+{
+	float3 Right;
+	float Tile;
+	float FlatShare;
+	float Focus;
+	float FrostShare;
+	float FrostSpread;
+	float LensRadius;
+};
+
+// The reads a blur in the shaft is spread over: the samples of a view ray, its neighbours' and the frames the temporal upscaler averages. Each read is as wide as its share of the blur's disc.
+#define STAGE_BEAM_BLUR_READS 32.0
+
+// The share of the beam's axial intensity at a point of its field, red, green and blue: `Field` from (-1, -1) to (1, 1) over the field's radius, x to the image's right and y up; `Defocus` the
+// radius the lens's defocus spreads each point over there, as a share of the field's radius. `BlurPoint`, two numbers in [0, 1), picks the point of the blur this read takes, so a blur costs one
+// read and the samples beside it average it smooth; 0 for its middle.
+float3 StageBeamImageAt(Texture2D Images, SamplerState ImagesSampler, FStageBeamImage Image, float2 Field, float Defocus, float2 BlurPoint)
+{
+	if (Image.Tile < 0.0)
+	{
+		return StageBeamProfile(length(Field), Image.FlatShare);
+	}
+
+	const float Turn = 2.0 * PI * BlurPoint.y;
+	const float2 Seen = Field + Defocus * StageOpticsLensPoint(BlurPoint.x, Turn);
+	const float Mip = StageOpticsTapMip(Defocus, STAGE_BEAM_BLUR_READS);
+	const float3 Sharp = StageOpticsTile(Images, ImagesSampler, Image.Tile, Seen, Mip);
+
+	if (Image.FrostShare <= 0.0)
+	{
+		return Sharp;
+	}
+
+	const float Frost = 2.0 * Image.FrostSpread;
+	const float2 Frosted = Seen + Frost * StageOpticsFrostPoint(frac(BlurPoint.x + 0.5), Turn + 2.4);
+	return lerp(Sharp, StageOpticsTile(Images, ImagesSampler, Image.Tile, Frosted, max(Mip, StageOpticsTapMip(Frost, STAGE_BEAM_BLUR_READS))), Image.FrostShare);
+}
+
+// The light leaving the front lens toward the camera where the view ray meets it, nits per candela of the beam's intensity (the caller multiplies by its colour times its candela): the lens is
+// lit evenly by each point of the image, so each of its points sends toward the camera the intensity of the image's point that leaves it in that direction, over the lens's area. A projector
+// focused at F sends from a point p of its lens in a direction θ the light of the image's point at θ + p / F, and a camera at D on that ray sees p in the direction θ_c - p / D, so p shows the image
+// at θ_c + p (1 / F - 1 / D): the camera's own point of the image, sharp across the lens at the focus. Over it the lens glows evenly from wherever it is seen with the share `Scatter` of the
+// beam's flux it scatters (`RigLights::LensScatter`): the flux per candela is the field's solid angle, π tan² of its half angle, times the image's mean share, which the deepest blur of the
+// image gives, spread over the lens's area and π steradians. The lens hides behind anything opaque in front of it.
+float3 StageBeamLens(Texture2D Images, SamplerState ImagesSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanField, float Start, FStageBeamImage Image,
+	float Scatter)
+{
+	const float Facing = dot(Direction, Axis);
+
+	if (Facing > -1e-3)
+	{
+		return 0.0;
+	}
+
+	const float3 Lens = Apex + Axis * Start;
+	const float Hit = dot(Lens - Camera, Axis) / Facing;
+	const float3 OnLens = Camera + Direction * Hit - Lens;
+
+	// The lens glass is the opaque surface at the hit; a surface more than a few centimetres nearer hides it.
+	if (Hit <= 0.0 || SceneDistance < Hit - 8.0 || length(OnLens) > Image.LensRadius)
+	{
+		return 0.0;
+	}
+
+	const float3 Up = cross(Axis, Image.Right);
+	const float3 Toward = -Direction;
+	const float2 Seen = float2(dot(Toward, Image.Right), dot(Toward, Up)) / dot(Toward, Axis);
+	const float2 Offset = float2(dot(OnLens, Image.Right), dot(OnLens, Up)) * (1.0 / Image.Focus - 1.0 / Hit);
+	const float3 Pass = StageBeamImageAt(Images, ImagesSampler, Image, (Seen + Offset) / TanField, 0.0, 0.0);
+	const float3 Mean = StageBeamImageAt(Images, ImagesSampler, Image, 0.0, 4.0, 0.0);
+
+	return (Pass + Scatter * TanField * TanField * Mean) / (PI * Image.LensRadius * Image.LensRadius * 1e-4);
+}
+
+// The share of the beam's axial intensity at a point of its shaft, red, green and blue, over the inverse square of its distance from the apex: `Field` over the cone's radius there, `Along` its
+// distance from the apex and `Throw` from the lens, centimetres, `TanField` the tangent of the field's half angle. Every point of the lens throws the whole image, as wide at a throw as the
+// field's angle makes it, and those images part from one another by the lens's defocus there. So close to the lens a point lies in the whole image at once, and the shaft is as wide as the lens
+// and lit with the image's mean; away from it the images fall together and the shape comes out, narrower than the cone by the lens's width. Either way the image passes its same share of light.
+float3 StageBeamShaft(Texture2D Images, SamplerState ImagesSampler, FStageBeamImage Image, float2 Field, float Along, float Throw, float TanField, float2 BlurPoint)
+{
+	const float Defocus = Image.LensRadius * abs(1.0 / Throw - 1.0 / Image.Focus) / TanField;
+
+	if (Image.Tile < 0.0)
+	{
+		return StageBeamImageAt(Images, ImagesSampler, Image, Field, Defocus, BlurPoint);
+	}
+
+	const float Widening = Along / Throw;
+	const float2 Centre = Field * Widening;
+
+	// Where the lens is the smaller of the two in the image's measure, the read picks the point of the lens the light came through; else the point of the image, kept where the lens passes it.
+	if (Defocus <= 1.0)
+	{
+		return Widening * Widening * StageBeamImageAt(Images, ImagesSampler, Image, Centre, Defocus, BlurPoint);
+	}
+
+	const float2 Picked = StageOpticsLensPoint(BlurPoint.x, 2.0 * PI * BlurPoint.y);
+	const float Passed = step(length(Picked - Centre), Defocus) * Widening * Widening / (Defocus * Defocus);
+	return Passed * StageOpticsTile(Images, ImagesSampler, Image.Tile, Picked, StageOpticsTapMip(1.0, STAGE_BEAM_BLUR_READS));
+}
+
+// The luminance the beam sends toward the camera along a view ray, nits per candela of its intensity (the caller multiplies by its colour times its candela), red, green and blue as its image
+// passes them. The ray starts at the camera and runs `SceneDistance` to the first opaque surface. `Jitter` in [0, 1) offsets the samples along the ray and `BlurPoint` their
+// reads of the image's blur, per pixel and frame. The beam's light thins as the haze scatters it out on its way from the lens, at `BeamExtinction` per metre, as its spot light's does
+// (`RigLights::PoolCandelas`); `HazeDensities` and `Anisotropy` are `StageHaze`'s.
+float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End,
+	FStageBeamImage Image, float Seconds, float Jitter, float2 BlurPoint, float3 HazeDensities, float Anisotropy, float BeamExtinction)
 {
 	const int Samples = 12;
 	float2 Span = StageBeamSpan(Camera, Direction, Apex, Axis, TanHalfAngle, Start, End);
@@ -96,6 +203,8 @@ float StageBeamInScattering(float3 Camera, float3 Direction, float SceneDistance
 		return 0.0;
 	}
 
+	const float3 Up = cross(Axis, Image.Right);
+
 	// Equiangular sampling about the apex: the ray's closest approach to it, and the angles the span subtends there.
 	const float Closest = dot(Apex - Camera, Direction);
 	const float Height = max(length(Camera + Direction * Closest - Apex), 0.5);
@@ -103,7 +212,7 @@ float StageBeamInScattering(float3 Camera, float3 Direction, float SceneDistance
 	const float LastAngle = atan2(Span.y - Closest, Height);
 	const float AngleSpan = LastAngle - FirstAngle;
 
-	float Sum = 0.0;
+	float3 Sum = 0.0;
 
 	for (int Index = 0; Index < Samples; Index++)
 	{
@@ -111,14 +220,16 @@ float StageBeamInScattering(float3 Camera, float3 Direction, float SceneDistance
 		const float3 Point = Camera + Direction * (Closest + Height * tan(Angle));
 		const float3 FromApex = Point - Apex;
 		const float Along = dot(FromApex, Axis);
-		const float RadiusInGate = length(FromApex - Along * Axis) / (Along * TanHalfAngle);
+		const float3 Lateral = FromApex - Along * Axis;
+		const float2 Field = float2(dot(Lateral, Image.Right), dot(Lateral, Up)) / (Along * TanHalfAngle);
 		const float3 Travel = normalize(FromApex);
 
+		const float Throw = max(Along - Start, 1.0);
 		const float Scattering = StageHazeExtinction(StageHazePlanFromWorld(Point), Seconds, HazeDensities);
 		const float Phase = StageBeamPhase(Anisotropy, dot(Travel, -Direction));
 		const float Crossed = exp(-BeamExtinction * (length(FromApex) - Start) * 0.01);
 
-		Sum += Scattering * Phase * StageBeamProfile(RadiusInGate, FlatShare) * Crossed;
+		Sum += Scattering * Phase * Crossed * StageBeamShaft(Images, ImagesSampler, Image, Field, Along, Throw, TanHalfAngle, frac(BlurPoint + Index * float2(0.7548777, 0.5698403)));
 	}
 
 	// Each sample stands for (angle span / samples) of the inverse-square integral, whose density is 1 / Height: in metres, with the intensity's candela the caller applies, nits.

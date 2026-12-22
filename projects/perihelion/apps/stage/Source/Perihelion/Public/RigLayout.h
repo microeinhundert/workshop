@@ -168,7 +168,9 @@ namespace Perihelion
 		}
 	};
 
-	/** One laser projector, facing the audience. */
+	/**
+	 * One laser projector, its housing turned on its mount to where its looks lie, so the scanners reach every one of them.
+	 */
 	struct FLaserProjector
 	{
 		/** Its index in `RigLayout::LaserProjectors()`: the low pair, the wing pair and the upper pair, each left before right, then the gap columns' from the audience's left, lower before upper. */
@@ -183,14 +185,21 @@ namespace Perihelion
 		/** The gap column it stands in (`FGapColumn::Index`), for a projector of the gaps' bank. */
 		TOptional<int32> Gap;
 
-		/** Where its beams leave, metres. */
-		FVector Aperture = FVector::ZeroVector;
+		/**
+		 * The centre of its housing, which the mount turns it about, metres.
+		 */
+		FVector Housing = FVector::ZeroVector;
 
-		/** How many beams its fan holds: `LaserBankBeams` of its bank. */
-		int32 Beams = 0;
+		/**
+		 * The mount's turn in the stage plan: it takes the plan's axes to the projector's, +z its axis (the middle of its scan field), +x
+		 * its field's right and +y its field's up.
+		 */
+		FQuat Mount = FQuat::Identity;
 
-		/** The index of its first beam in `FShowFrame::LaserBeams`. */
-		int32 FirstBeam = 0;
+		/**
+		 * Where its beams leave, metres.
+		 */
+		FVector Aperture() const;
 	};
 
 	namespace RigLayout

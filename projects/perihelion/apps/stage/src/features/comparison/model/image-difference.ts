@@ -228,7 +228,7 @@ export const imageDifference = (pair: ImagePair, measure: DifferenceMeasure): Im
 /**
  * A size in words: `1920 × 1080`.
  */
-const sizeOf = ({ height, width }: RawImage) => {
+export const sizeOf = ({ height, width }: Pick<RawImage, 'height' | 'width'>) => {
   return `${width} × ${height}`;
 };
 

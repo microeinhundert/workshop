@@ -1,4 +1,4 @@
-import { Array, Number, Option, pipe, Result, String } from 'effect';
+import { Array, Option, pipe, Result, Schema, SchemaTransformation, String } from 'effect';
 
 import { ProfileUnreadable } from '#src/features/profile/model/profile-failures.ts';
 
@@ -101,9 +101,15 @@ const requireColumns = (header: string): Result.Result<Columns, string> => {
 };
 
 /**
+ * Reads a time as the engine writes one, a whole number or a decimal fraction (`WriteValue`, `CsvProfiler.cpp`), none
+ * for any other text: `nan`, `inf`, a negative number, and what a reader of numbers would take besides, such as `0x10`.
+ */
+const decodeTime = Schema.decodeOption(Schema.String.check(Schema.isPattern(/^\d+(?:\.\d+)?$/u)).pipe(Schema.decodeTo(Schema.Finite, SchemaTransformation.numberFromString)));
+
+/**
  * The time in a column of a line, 0 where the line ends before it: a line has no cell for a pass that first ran after
- * its frame. A cell that is no number, such as the `nan` or `inf` the engine prints for a time that is none, is no 0
- * either: the profile is not to be read then, or every median it goes into would be too low, without a word.
+ * its frame. A cell that is no time, such as the `nan` or `inf` the engine prints for a time that is none, is
+ * no 0 either: the profile is not to be read then, or every median it goes into would be too low, without a word.
  */
 const requireTime = (cells: readonly string[], line: number) => {
   return ({ index, name }: Column): Result.Result<number, string> => {
@@ -112,7 +118,7 @@ const requireTime = (cells: readonly string[], line: number) => {
         return Result.succeed(0);
       },
       onSome: (cell) => {
-        return Result.fromOption(Number.parse(cell), () => {
+        return Result.fromOption(decodeTime(cell), () => {
           return `holds "${cell}" for ${name} in line ${line}, where the engine writes a time`;
         });
       },

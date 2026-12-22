@@ -1,5 +1,9 @@
+#include "Engine/Texture2D.h"
+#include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialExpressionSceneDepth.h"
 
+#include "DynamicMesh/DynamicMesh3.h"
 #include "Kernel/DynamicMeshAssetWriter.h"
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
@@ -8,91 +12,177 @@
 #include "LaserBeams.h"
 #include "ShowParameters.h"
 #include "StageHaze.h"
-#include "StageSpace.h"
+#include "Surfaces/PeriodicNoise.h"
+#include "Surfaces/TextureBaker.h"
 
 namespace Perihelion::LaserBeamAssets
 {
 	namespace
 	{
-		/** The sides of the beam's rod: on screen a beam is a pixel or two wide, so six sides round it. */
-		constexpr int32 BeamSides = 6;
-
-		/** The narrowest a beam is drawn, its radius in pixels: a hair under one pixel across, which the temporal upscaler's jitter still draws as an unbroken line. */
-		constexpr float NarrowestRadiusInPixels = 0.35f;
-
-		/** How much of a landing spot's light the hall's dark paint throws back. */
+		/**
+		 * How much of a beam's light the hall and the rig throw back where it lands: dark paint and powder-coated steel.
+		 */
 		constexpr float SurfaceReflectance = 0.08f;
 
-		/** The radius an instance is drawn with where it lies at a distance from the camera, centimetres: its own, or the narrowest on screen where that is thinner. */
-		const TCHAR* DrawnRadius = TEXT(R"(
-			const float Distance = length(GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin);
-			return max(Radius, NarrowestRadiusInPixels * 2.0 * Distance / (View.ViewToClip[1][1] * View.ViewSizeAndInvSize.y));
+		/**
+		 * The projector's window as a watcher sees it glow: its radius (metres), the share of the beam its dusty glass scatters and how far
+		 * forward (the anisotropy of its phase function). Estimates: a clean window scatters a few thousandths, a touring one about a
+		 * hundredth, most of it within some tens of degrees of the beam; a luminance meter beside a running projector would settle them.
+		 */
+		const FLinearColor Window(0.012f, 0.01f, 0.8f);
+
+		/**
+		 * The size of the baked smoke's tile, metres: a texel is 4 mm, under what a pixel spans of a sheet a few metres off.
+		 */
+		constexpr double SmokeMetres = 4.0;
+
+		/**
+		 * How dense smoke is at a point of its tile: noise carried three times along swirls of its own, each finer than the last, as moving
+		 * air folds smoke into threads and curls. Every part of it repeats with the tile, so the folded field does too.
+		 */
+		float SmokeAt(const FVector2D& Point)
+		{
+			const auto Swirled = [](const FVector2D& At, const int32 Period, const uint32 Seed, const double Reach) {
+				return At + Reach * FVector2D(PeriodicNoise::Fractal(At, {Period, Period}, 2, Seed) - 0.5, PeriodicNoise::Fractal(At, {Period, Period}, 2, Seed + 50) - 0.5);
+			};
+
+			const FVector2D Folded = Swirled(Swirled(Swirled(Point, 3, 503, 0.4), 6, 521, 0.18), 13, 547, 0.06);
+			const float Body = PeriodicNoise::Fractal(Folded, {4, 4}, 6, 541);
+			// A thread runs where a field crosses its middle: a thin bright line, folded with the air.
+			const float Thread = FMath::Exp(-FMath::Square(PeriodicNoise::Fractal(Folded, {11, 11}, 4, 563) - 0.5f) / 0.006f);
+
+			return 1.1f * Body + 0.16f * Thread;
+		}
+
+		/**
+		 * The smoke a sheet of laser light cuts through, one mask of 4 mm texels, moved to a mean of a half so the light it varies keeps
+		 * its amount.
+		 */
+		FTexturePattern SmokePattern()
+		{
+			constexpr int32 Samples = 96;
+			float Sum = 0.0f;
+
+			for (int32 Row = 0; Row < Samples; ++Row)
+			{
+				for (int32 Column = 0; Column < Samples; ++Column)
+				{
+					Sum += SmokeAt(FVector2D(Column + 0.5, Row + 0.5) / Samples);
+				}
+			}
+
+			return {.Name = TEXT("T_LaserSmoke"), .Width = 1024, .Height = 1024, .Content = ETextureContent::Mask, .Supersampling = 1, .Value = [Shift = 0.5f - Sum / (Samples * Samples)](const FVector2D Point) {
+				return FLinearColor(FMath::Clamp(SmokeAt(Point) + Shift, 0.0f, 1.0f), 0.0f, 0.0f);
+			}};
+		}
+
+		/**
+		 * Where a corner of the unit box goes, as an offset from where the instance puts it (centimetres), so the box holds its stretch of
+		 * light and little else (`StageLaserCorner`).
+		 */
+		const TCHAR* CornerOffset = TEXT(R"(
+			const float3 World = GetTranslatedWorldPosition(Parameters);
+			const float3 Camera = (ResolvedView.TranslatedWorldCameraOrigin - World + Point - Aperture) * 0.01;
+			const float PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
+			const float3 Corner = float3(sign(Local.y), sign(Local.z), Local.x < -50.0 ? 1.0 : 0.0);
+			const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Reach, 0.0);
+			return Aperture +StageLaserCorner(Stretch, Corner, Camera, Beam, PixelAngle) * 100.0 - Point;
 		)");
 
 		/**
-		 * The luminance an instance shows, nits. A beam: the light the haze scatters out of it toward the camera, its flux times the haze's scattering coefficient where it passes
-		 * (`StageHazeExtinction`, the same haze the moving heads' shafts cross) times the Henyey-Greenstein phase at the angle between the beam and the view, over the width it is drawn with. A
-		 * pencil of laser light crosses so few droplets that it glints where one drifts through it: fine, fast flecks along it, stronger in the denser sheets of haze. A landing spot: the flux the
-		 * paint throws back, spread over the spot as drawn.
+		 * The luminance a stretch of light shows, nits (`StageLaserLight`). The view ray runs from the camera through the pixel to the first
+		 * opaque surface, whose distance the scene's depth gives along the view's axis and whose slant the change of its position across a
+		 * pixel; the camera's world position is the pixel's less the ray to it, so every position is in the world the instance's data is in.
 		 */
 		const TCHAR* Luminance = TEXT(R"(
-			const float3 ToCamera = normalize(ResolvedView.TranslatedWorldCameraOrigin - GetTranslatedWorldPosition(Parameters));
-			const float CosAngle = dot(Along, ToCamera);
-			const float G2 = Anisotropy * Anisotropy;
-			const float Phase = (1.0 - G2) / (4.0 * PI * pow(1.0 + G2 - 2.0 * Anisotropy * CosAngle, 1.5));
-			const float DrawnMetres = Drawn * 0.01;
-			const float Position = dot(Point, Along) * 0.01;
-			const float Scattering = StageHazeExtinction(StageHazePlanFromWorld(Point), Time, Densities);
-			const float Fleck = StageHazeNoise(float2(Position * 9.0, Time * 11.0)) * StageHazeNoise(float2(Position * 23.0 + 5.0, -Time * 17.0));
-			const float Glint = 0.4 + 6.0 * Fleck * Fleck;
-			const float3 Beam = Flux * Scattering * Phase * Glint / (2.0 * DrawnMetres);
-			const float3 Spot = Flux * Reflectance / (PI * PI * DrawnMetres * DrawnMetres);
-			return lerp(Beam, Spot, Kind);
+			const float3 ToPixel = GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin;
+			FStageLaserSight Sight;
+			Sight.Aperture = Aperture;
+			Sight.Camera = (Point - ToPixel - Aperture) * 0.01;
+			Sight.Direction = normalize(ToPixel);
+			Sight.SceneDistance = SceneDepth * 0.01 / max(dot(Sight.Direction, ResolvedView.ViewForward), 1e-3);
+			Sight.PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
+			Sight.Seconds = Time;
+			Sight.HazeDensities = Densities;
+			Sight.Anisotropy = Air.x;
+			Sight.BeamExtinction = Air.y;
+			Sight.SmokeTile = SmokeTile;
+
+			const float3 Surface = Sight.Camera + Sight.Direction * Sight.SceneDistance;
+			const float3 Facing = cross(ddx(Surface), ddy(Surface));
+			const float Slant = abs(dot(Facing, normalize(Surface))) / max(length(Facing), 1e-9);
+			const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Reach, Points);
+			return Flux * StageLaserLight(Stretch, Sight, Beam, Slant, Air.z, Window, Smoke, SmokeSampler);
 		)");
 
-		/** The beam's material: light added over the scene, as `LaserBeams::BeamMaterial` describes it. */
-		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph)
+		/**
+		 * The material: light added over the scene, drawn whatever stands in front of the box's faces, since the light itself stops at the
+		 * first opaque surface, and fogged at each pixel, since the box is metres long with corners only at its ends.
+		 */
+		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Smoke)
 		{
-			const FGraphValue Flux = Graph.PerInstanceCustomData3(0, FLinearColor::Black);
-			const FGraphValue Along = Graph.PerInstanceCustomData3(3, FLinearColor::Black);
-			const FGraphValue Kind = Graph.Mask(Graph.PerInstanceCustomData3(4, FLinearColor::Black), false, false, true);
-			const float Beam = static_cast<float>(LaserBeams::BeamRadius * StageSpace::CentimetresPerMetre);
-			const float Spot = static_cast<float>(LaserBeams::SpotRadius * StageSpace::CentimetresPerMetre);
-			const FGraphValue Radius = Graph.Lerp(Graph.Constant(Beam), Graph.Constant(Spot), Kind);
-			const FGraphValue Drawn = Graph.Custom(TEXT("DrawnRadius"), CMOT_Float1, DrawnRadius, {{TEXT("Radius"), Radius}, {TEXT("NarrowestRadiusInPixels"), Graph.Constant(NarrowestRadiusInPixels)}}, {});
+			UMaterial& Material = Graph.GetMaterial();
+			Material.bDisableDepthTest = true;
+			Material.bComputeFogPerPixel = true;
 
-			// The rod's sides face away from its axis, so each vertex moves out along its normal to the radius it is drawn with.
-			const FGraphValue Outward = Graph.Custom(TEXT("Outward"), CMOT_Float3, TEXT("return normalize(Parameters.TangentToWorld[2]);"), {}, {});
-			Graph.Connect(MP_WorldPositionOffset, Outward * (Drawn - Radius));
+			UMaterialExpression* const SceneDepth = UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionSceneDepth::StaticClass());
 
-			const TArray<TPair<FName, FGraphValue>> Inputs = {
-				{TEXT("Flux"), Flux},
-				{TEXT("Along"), Along},
-				{TEXT("Kind"), Kind},
-				{TEXT("Drawn"), Drawn},
+			TArray<TPair<FName, FGraphValue>> Stretch = {
+				{TEXT("Aperture"), Graph.PerInstanceCustomData3(0, FLinearColor::Black)},
+				{TEXT("From"), Graph.PerInstanceCustomData3(3, FLinearColor(1.0f, 0.0f, 0.0f))},
+				{TEXT("To"), Graph.PerInstanceCustomData3(6, FLinearColor(1.0f, 0.0f, 0.0f))},
+				{TEXT("Reach"), Graph.Append(Graph.PerInstanceCustomData(9, 0.0f), Graph.PerInstanceCustomData(10, 0.0f))},
+				{TEXT("Beam"), Graph.Constant(FVector2D(LaserBeams::Personality.BeamDiameterMetres, LaserBeams::Personality.DivergenceRadians))},
 				{TEXT("Point"), Graph.WorldPosition()},
+			};
+
+			TArray<TPair<FName, FGraphValue>> Corner = Stretch;
+			Corner.Add({TEXT("Local"), Graph.LocalPosition()});
+			Graph.Connect(MP_WorldPositionOffset, Graph.Custom(TEXT("CornerOffset"), CMOT_Float3, CornerOffset, Corner, {TEXT("StageLaser.ush")}));
+
+			Stretch.Append({
+				{TEXT("Flux"), Graph.PerInstanceCustomData3(11, FLinearColor::Black)},
+				{TEXT("SceneDepth"), FGraphValue{.Graph = &Graph, .Expression = SceneDepth}},
 				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},
 				{TEXT("Densities"), Graph.Constant(StageHaze::Densities)},
-				{TEXT("Anisotropy"), Graph.Constant(static_cast<float>(StageHaze::ForwardScattering))},
-				{TEXT("Reflectance"), Graph.Constant(SurfaceReflectance)},
-			};
-			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Luminance"), CMOT_Float3, Luminance, Inputs, {TEXT("StageHaze.ush")}));
+				{TEXT("Air"), Graph.Constant(FLinearColor(static_cast<float>(StageHaze::ForwardScattering), static_cast<float>(StageHaze::BeamExtinction), SurfaceReflectance))},
+				{TEXT("Window"), Graph.Constant(Window)},
+				{TEXT("Points"), Graph.Append(Graph.PerInstanceCustomData(14, 0.0f), Graph.PerInstanceCustomData(15, 0.0f))},
+				{TEXT("Smoke"), Graph.TextureObject(Smoke)},
+				{TEXT("SmokeTile"), Graph.Constant(SmokeMetres)},
+			});
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Luminance"), CMOT_Float3, Luminance, Stretch, {TEXT("StageLaser.ush")}));
 
 			return MakeValue();
 		}
 
-		/** The beam's mesh: a rod a metre long and a metre round from the plan's origin along +z, drawn with the beam's material. */
-		FPlanModel BeamRod()
+		/**
+		 * The mesh, as `LaserBeams::BeamMesh` describes it. The material sends every vertex to the corner of its side, so the bevel every
+		 * block has folds away and the box is drawn sharp.
+		 */
+		FPlanModel BeamBox()
 		{
 			FPlanModel Model = FPlanModel::ForStructure();
-			Model.Rod(FVector::ZeroVector, FVector(0.0, 0.0, 1.0), 1.0, 0, BeamSides);
+			Model.Block(FVector(0.0, 0.0, 0.5), FVector(2.0, 2.0, 1.0), 0.0, 0);
+			Model.Reshape([](UE::Geometry::FDynamicMesh3& Editable) {
+				Editable.ReverseOrientation(true);
+			});
 			return Model;
 		}
 
 		TValueOrError<void, FString> Write(FGeneratorContext& Context)
 		{
+			const TValueOrError<UTexture2D*, FString> Smoke = TextureBaker::Bake(Context, SmokePattern());
+
+			if (Smoke.HasError())
+			{
+				return MakeError(Smoke.GetError());
+			}
+
 			const FMaterialSettings Settings = {.Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .Usages = {MATUSAGE_InstancedStaticMeshes}};
-			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, LaserBeams::BeamMaterial, Settings, &BuildBeam);
+			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, LaserBeams::BeamMaterial, Settings, [&Smoke](FMaterialGraph& Graph) {
+				return BuildBeam(Graph, *Smoke.GetValue());
+			});
 
 			if (Material.HasError())
 			{
@@ -104,13 +194,13 @@ namespace Perihelion::LaserBeamAssets
 				return Compiled;
 			}
 
-			const FPlanMesh Beam = {.Name = LaserBeams::BeamMesh, .Slots = {MeshAssetWriter::MaterialSlot(LaserBeams::BeamMaterial)}, .Settings = MeshAssetWriter::NotNanite, .Model = &BeamRod};
+			const FPlanMesh Beam = {.Name = LaserBeams::BeamMesh, .Slots = {MeshAssetWriter::MaterialSlot(LaserBeams::BeamMaterial)}, .Settings = MeshAssetWriter::NotNanite, .Model = &BeamBox};
 			return DynamicMeshAssetWriter::WriteCatalogue(Context, TEXT("Laser beams"), MakeArrayView(&Beam, 1));
 		}
 	}
 }
 
-// The lasers' beam: its material and its rod.
+// The lasers' light: the smoke it shows, its material and the box it is drawn with.
 PERIHELION_GENERATOR_STEP(LaserBeams, Perihelion::StepOrder::Meshes, ShowCollection)
 {
 	return Perihelion::LaserBeamAssets::Write(Context);

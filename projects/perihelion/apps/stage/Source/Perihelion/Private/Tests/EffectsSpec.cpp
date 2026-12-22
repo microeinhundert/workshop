@@ -6,6 +6,7 @@
 #include "NiagaraComponent.h"
 
 #include "EffectDevices.h"
+#include "Effects/EffectsPart.h"
 #include "PerihelionStage.h"
 #include "PropsLayout.h"
 #include "Score.h"
@@ -110,6 +111,21 @@ void FEffectsSpec::Define()
 			TestEqual(TEXT("level .45 s after the valve closed"), EffectDevices::FlameAt(Unit(1.0, 0.55)).Level, 0.0, 0.001);
 		});
 
+		It(TEXT("lifts off the burner as its valve closes: its foot climbs while its top hangs where it stood"), [this, Unit]() {
+			TestEqual(TEXT("foot while the valve is open, m"), EffectDevices::FlameAt(Unit(0.5, 0.55)).FootMetres, 0.0);
+
+			// Its last gas left as the valve closed: at 28.3 m/s, the mean of its speeds, against a drag of 8 a second it is 3.2 m up .3 s later.
+			const EffectDevices::FFlameBurn Dying = EffectDevices::FlameAt(Unit(0.85, 0.55));
+			TestEqual(TEXT("foot .3 s after the valve closed, m"), Dying.FootMetres, 3.22, 0.05);
+			TestEqual(TEXT("top, m"), Dying.HeightMetres, 4.0, 0.01);
+		});
+
+		It(TEXT("shines from the middle of the gas that burns: halfway up as it stands, in the ball as it dies"), [this, Unit]() {
+			// The gas burns whole for a fifth of a second and is burnt out after .45 s: weighed by what is left of it, its middle is 2.3 m up while the valve is open and 3.3 m .3 s after.
+			TestEqual(TEXT("middle while it stands, m"), EffectDevices::FlameAt(Unit(0.5, 0.55)).MiddleMetres, 2.29, 0.05);
+			TestEqual(TEXT("middle as it dies, m"), EffectDevices::FlameAt(Unit(0.85, 0.55)).MiddleMetres, 3.3, 0.05);
+		});
+
 		It(TEXT("stands 6 m with the big-flame valve open"), [this, Unit]() {
 			TestEqual(TEXT("height, m"), EffectDevices::FlameAt(Unit(0.4, 0.55, true)).HeightMetres, 6.0, 0.01);
 		});
@@ -154,8 +170,28 @@ void FEffectsSpec::Define()
 			TestTrue(FString::Printf(TEXT("its mean luminance %.0f nits is tens of times a white surface at the show's exposure (77 nits)"), Luminance), Luminance > 1000.0 && Luminance < 10000.0);
 		});
 
-		It(TEXT("sends its gas up at the speed that makes the flame stand at its height"), [this]() {
-			TestEqual(TEXT("height reached, m"), EffectDevices::FlameSpeedFor(4.0) / EffectDevices::FlameUnit.Drag, 4.0, 0.001);
+		It(TEXT("sends its gas up so that it flies the flame's height, against the air's drag, in the time it burns"), [this]() {
+			for (const double Height : {4.0, 6.0})
+			{
+				// The gas's flight, integrated in steps of a tenth of a millisecond.
+				constexpr double Step = 1.0e-4;
+				double Speed = EffectDevices::FlameSpeedFor(Height);
+				double Climbed = 0.0;
+
+				for (int32 Taken = 0; Taken < 4500; ++Taken)
+				{
+					Climbed += Speed * Step;
+					Speed -= EffectDevices::FlameUnit.Drag * Speed * Step;
+				}
+
+				TestEqual(*FString::Printf(TEXT("height reached by the gas of a %.0f m flame as it burns out, m"), Height), Climbed, Height, 0.02);
+			}
+		});
+
+		It(TEXT("has its first gas most of the way up as the flame finishes rising, .19 s after the valve opened"), [this]() {
+			const double Climbed = EffectDevices::TravelAgainstDrag(EffectDevices::FlameSpeedFor(4.0), EffectDevices::FlameUnit.Drag, 0.19);
+
+			TestTrue(FString::Printf(TEXT("the first gas %.2f m up, of 4"), Climbed), Climbed > 0.7 * 4.0);
 		});
 	});
 
@@ -168,7 +204,7 @@ void FEffectsSpec::Define()
 		});
 
 		It(TEXT("feeds a 200 g bag in 10 minutes at its highest throw and in 20 at its lowest, scaled by its density"), [this]() {
-			const double FullRate = 200.0 / 600.0 / EffectDevices::SparkMachine.GranuleGrams;
+			const double FullRate = 200.0 / 600.0 / EffectDevices::GranuleGrams();
 			TestEqual(TEXT("granules a second at 5 m"), EffectDevices::GranuleRate(FSparkMachineState{.HeightMetres = 5.0, .Density = 1.0}), FullRate, FullRate * 0.001);
 			TestEqual(TEXT("granules a second at 2 m"), EffectDevices::GranuleRate(FSparkMachineState{.HeightMetres = 2.0, .Density = 1.0}), FullRate / 2.0, FullRate * 0.001);
 			TestEqual(TEXT("granules a second at 5 m, half density"), EffectDevices::GranuleRate(FSparkMachineState{.HeightMetres = 5.0, .Density = 0.5}), FullRate / 2.0, FullRate * 0.001);
@@ -178,9 +214,37 @@ void FEffectsSpec::Define()
 			TestEqual(TEXT("granules a second asked for 9 m"), EffectDevices::GranuleRate(FSparkMachineState{.HeightMetres = 9.0}), EffectDevices::GranuleRate(FSparkMachineState{.HeightMetres = 5.0}));
 		});
 
-		It(TEXT("lights what stands near with the few hundred to few thousand lumens of its glowing granules"), [this]() {
+		It(TEXT("burns each granule at one temperature nearly to the end of its flight, then quenches it"), [this]() {
+			for (const double Share : {0.0, 0.3, 0.6, 0.85})
+			{
+				TestEqual(*FString::Printf(TEXT("its temperature %.0f %% into its life, K"), Share * 100.0), EffectDevices::GranuleKelvin(Share), 2500.0, 1.0);
+			}
+
+			TestTrue(TEXT("quenched as it goes out"), EffectDevices::GranuleKelvin(1.0) < 1400.0);
+		});
+
+		It(TEXT("throws granules a few tenths of a millimetre to a millimetre across, whose size the air slows as fast as they are flown"), [this]() {
+			const double Diameter = EffectDevices::GranuleDiameterMetres();
+			// A ball of titanium in air at 8 m/s: its drag over its momentum, 3/4 Cd ρ U / (ρ_metal d) with a drag coefficient of 0.65.
+			const double Slowing = 0.75 * 0.65 * 1.2 * 8.0 / (4510.0 * Diameter);
+
+			TestTrue(FString::Printf(TEXT("a granule %.2f mm across"), Diameter * 1000.0), Diameter > 3.0e-4 && Diameter < 1.0e-3);
+			TestEqual(TEXT("how fast the air slows it, per s"), EffectDevices::SparkMachine.Drag, Slowing, Slowing * 0.25);
+			TestEqual(TEXT("its mass, mg"), EffectDevices::GranuleGrams() * 1000.0, 4510.0 * UE_DOUBLE_PI / 6.0 * FMath::Cube(Diameter) * 1.0e6, 0.001);
+		});
+
+		It(TEXT("holds some hundreds of burning granules in the air at once, as the maker's film shows"), [this]() {
+			const double Airborne = EffectDevices::GranuleRate(FSparkMachineState{.HeightMetres = 5.0}) * 0.9;
+
+			TestTrue(FString::Printf(TEXT("%.0f granules in the air"), Airborne), Airborne > 300.0 && Airborne < 1200.0);
+		});
+
+		It(TEXT("lights what stands near with the few thousand lumens its burning granules radiate, less than their heat could give"), [this]() {
 			const double Flux = EffectDevices::FountainFlux(FSparkMachineState{.HeightMetres = 5.0});
-			TestTrue(FString::Printf(TEXT("flux %.0f lm"), Flux), Flux > 200.0 && Flux < 5000.0);
+			// A black body at 2,500 K gives 8 lm a watt; a third of a gram a second burns 40 % of its 19.7 kJ/g.
+			const double AllItsHeat = 200.0 / 600.0 * 0.4 * 19.7e3 * 8.0;
+
+			TestTrue(FString::Printf(TEXT("flux %.0f lm"), Flux), Flux > 2000.0 && Flux < 0.6 * AllItsHeat);
 			TestEqual(TEXT("half the feed, half the light"), EffectDevices::FountainFlux(FSparkMachineState{.HeightMetres = 5.0, .Density = 0.5}), Flux / 2.0, Flux * 0.001);
 		});
 	});
@@ -193,11 +257,22 @@ void FEffectsSpec::Define()
 			const double Full = EffectDevices::FountainFlux(Firing(0.0, 10.0));
 
 			TestEqual(TEXT("as the valve opens, lm"), EffectDevices::FountainFluxAt(Firing(0.0, 10.0)), 0.0, 1.0);
-			TestTrue(TEXT("half a second in, filling"), EffectDevices::FountainFluxAt(Firing(0.5, 10.0)) > 0.1 * Full && EffectDevices::FountainFluxAt(Firing(0.5, 10.0)) < 0.5 * Full);
+			TestTrue(TEXT("a quarter of a second in, filling"), EffectDevices::FountainFluxAt(Firing(0.25, 10.0)) > 0.1 * Full && EffectDevices::FountainFluxAt(Firing(0.25, 10.0)) < 0.5 * Full);
 			TestEqual(TEXT("once full, lm"), EffectDevices::FountainFluxAt(Firing(5.0, 10.0)), Full, Full * 0.01);
-			TestTrue(TEXT("as the first granules of a short shot burn out, fading"), EffectDevices::FountainFluxAt(Firing(2.2, 0.5)) < 0.9 * EffectDevices::FountainFluxAt(Firing(0.5, 0.5)));
+			TestTrue(TEXT("as the first granules of a short shot burn out, fading"), EffectDevices::FountainFluxAt(Firing(1.2, 0.5)) < 0.9 * EffectDevices::FountainFluxAt(Firing(0.5, 0.5)));
 			TestEqual(TEXT("once the last granule is out, lm"), EffectDevices::FountainFluxAt(Firing(0.5 + EffectDevices::SparkMachine.GlowSeconds, 0.5)), 0.0, 1.0);
 			TestEqual(TEXT("never fired, lm"), EffectDevices::FountainFluxAt(FSparkMachineState{.bIsArmed = true}), 0.0);
+		});
+
+		It(TEXT("stands where the burning granules are: over the nozzle as they leave, up at the top of their flight once the valve has closed"), [this]() {
+			const auto MiddleAt = [](const double SinceFiredSeconds) {
+				return EffectDevices::FountainMiddleAt(FSparkMachineState{.bIsArmed = true, .Shot = ShotOf(SinceFiredSeconds, 0.5), .HeightMetres = 5.0});
+			};
+
+			// A granule at the mean launch speed, 15 m/s, is 1.3 m up after .1 s, 4.1 m after .5 s and 4.5 m after .7 s, against its drag and gravity.
+			TestTrue(*FString::Printf(TEXT("a tenth of a second in, %.2f m"), MiddleAt(0.1)), MiddleAt(0.1) > 0.4 && MiddleAt(0.1) < 1.0);
+			TestTrue(*FString::Printf(TEXT("half a second after the valve closed, %.2f m"), MiddleAt(1.0)), MiddleAt(1.0) > 3.8 && MiddleAt(1.0) < 4.8);
+			TestEqual(TEXT("with no granule in the air, m"), MiddleAt(0.0), 0.0);
 		});
 	});
 
@@ -247,7 +322,7 @@ void FEffectsSpec::Define()
 			TestTrue(TEXT("its fog still hangs 5 s after it fired"), AfterBlast.Co2Jets[1].Shot.bHasFired && AfterBlast.Co2Jets[1].Shot.SinceFiredSeconds < EffectDevices::Co2VisibleSeconds(AfterBlast.Co2Jets[1].Shot));
 			TestFalse(TEXT("a jet the last act leaves out never fired"), AfterBlastInAct5.Co2Jets[1].Shot.bHasFired);
 			TestTrue(TEXT("the centre jet's fog hangs in the last act"), AfterBlastInAct5.Co2Jets[0].Shot.bHasFired);
-			TestTrue(TEXT("the granules still fall 2 s after the burst"), AfterBurst.SparkMachines[0].Shot.SinceFiredSeconds < EffectDevices::SparksVisibleSeconds(AfterBurst.SparkMachines[0].Shot));
+			TestEqual(TEXT("the spark machine's last shot ages on, 2 s after the burst"), AfterBurst.SparkMachines[0].Shot.SinceFiredSeconds, 2.0, 1e-6);
 			TestFalse(TEXT("the spark machine is disarmed after its cue"), AfterBurst.SparkMachines[0].bIsArmed);
 		});
 
@@ -463,7 +538,7 @@ void FEffectsSpec::Define()
 
 				TestTrue(TEXT("a burning flame's light shines"), Light->IsVisible());
 				TestEqual(TEXT("its flux, lm"), static_cast<double>(Light->Intensity), Burn.LuminousFlux, Burn.LuminousFlux * 1e-4);
-				TestEqual(TEXT("its height, the flame's middle, cm"), Light->GetRelativeLocation().Z, StageSpace::Position(Units[Unit] + FVector(0.0, 0.21 + Burn.HeightMetres / 2.0, 0.0)).Z, 0.5);
+				TestEqual(TEXT("its height, the flame's middle, cm"), Light->GetRelativeLocation().Z, StageSpace::Position(Units[Unit] + FVector(0.0, 0.21 + Burn.MiddleMetres, 0.0)).Z, 0.5);
 				TestTrue(TEXT("the flame is drawn"), Flame->IsVisible());
 				TestEqual(TEXT("the flame is held at its shot's age, s"), Flame->GetDesiredAge(), 0.3f, 1e-4f);
 			}
@@ -479,6 +554,136 @@ void FEffectsSpec::Define()
 			{
 				TestFalse(TEXT("a spent flame's light is hidden"), FindObjectFast<UPointLightComponent>(Stage, *FString::Printf(TEXT("FlameLight%d"), Unit))->IsVisible());
 				TestFalse(TEXT("a spent flame is hidden"), FindObjectFast<UNiagaraComponent>(Stage, *FString::Printf(TEXT("FlameUnit%d"), Unit))->IsVisible());
+			}
+		});
+
+		It(TEXT("carry a dying flame's light up with its ball"), [this]() {
+			FEffectDevicesState Devices;
+			Devices.FlameUnits[0] = FFlameUnitState{.bIsArmed = true, .Shot = ShotOf(0.85, 0.55)};
+			Show(FrameWith(Devices));
+
+			if (const UPointLightComponent* const Light = Piece<UPointLightComponent>(TEXT("FlameLight0")))
+			{
+				const double Burner = StageSpace::Position(PropsLayout::PyroJets()[0] + FVector(0.0, 0.21, 0.0)).Z;
+				const double Over = (Light->GetRelativeLocation().Z - Burner) / StageSpace::CentimetresPerMetre;
+				TestTrue(*FString::Printf(TEXT("the light %.2f m over the burner, in the ball"), Over), Over > 3.0 && Over < 3.6);
+			}
+		});
+
+		It(TEXT("take their glow in the haze with them: two frames after a flame is out the fog holds less than a hundredth of it, and a steady flame's fog settles as the engine's does"), [this]() {
+			const IConsoleVariable* const Weight = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.HistoryWeight"));
+
+			if (!TestNotNull(TEXT("the fog's history weight"), Weight))
+			{
+				return;
+			}
+
+			// The fog keeps of its last frame what the weight says and takes the rest from this one's light, as `VolumetricFog.usf` blends them. A shot of .55 s at 30 frames a second, dark by 1 s.
+			const float Settled = Weight->GetFloat();
+			double Held = 0.0;
+			double Brightest = 0.0;
+
+			for (int32 Frame = 0; Frame <= 32; ++Frame)
+			{
+				FEffectDevicesState Devices;
+
+				for (FFlameUnitState& Unit : Devices.FlameUnits)
+				{
+					Unit = FFlameUnitState{.bIsArmed = true, .Shot = ShotOf(Frame / 30.0, 0.55)};
+				}
+
+				Show(FrameWith(Devices));
+				const UPointLightComponent* const Light = Piece<UPointLightComponent>(TEXT("FlameLight0"));
+				Held = FMath::Lerp(Light && Light->IsVisible() ? static_cast<double>(Light->Intensity) : 0.0, Held, static_cast<double>(Weight->GetFloat()));
+				Brightest = FMath::Max(Brightest, Held);
+
+				if (Frame == 14)
+				{
+					TestEqual(TEXT("the weight while the flame stands"), Weight->GetFloat(), Settled);
+				}
+			}
+
+			TestTrue(TEXT("the fog glowed"), Brightest > 50000.0);
+			TestTrue(*FString::Printf(TEXT("held two frames after the flame is out: %.2f %% of its brightest"), 100.0 * Held / Brightest), Held < 0.01 * Brightest);
+
+			Show(FrameWith(FEffectDevicesState()));
+			Show(FrameWith(FEffectDevicesState()));
+			TestEqual(TEXT("the weight once all is dark"), Weight->GetFloat(), Settled);
+		});
+
+		It(TEXT("give the fog its history back on every way out of a burst, and leave a weight set for the run alone"), [this]() {
+			IConsoleVariable* const Weight = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.HistoryWeight"));
+			IConsoleVariable* const Follows = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Effects.FogFollows"));
+			UActorComponent* const Part = Stage->FindComponentByClass<UPerihelionEffectsPart>();
+
+			if (!TestNotNull(TEXT("the fog's history weight"), Weight) || !TestNotNull(TEXT("the stage's setting"), Follows) || !TestNotNull(TEXT("the effects' part"), Part))
+			{
+				return;
+			}
+
+			const float Found = Weight->GetFloat();
+			TestTrue(TEXT("the engine keeps a history"), Found > 0.5f);
+
+			// The flame rises: each frame is brighter than the last.
+			double Since = 0.02;
+			const auto Rise = [this, &Since]() {
+				FEffectDevicesState Devices;
+				Devices.FlameUnits[0] = FFlameUnitState{.bIsArmed = true, .Shot = ShotOf(Since, 0.55)};
+				Since += 0.02;
+				Show(FrameWith(Devices));
+			};
+
+			Rise();
+			TestEqual(TEXT("the weight as a flame rises"), Weight->GetFloat(), 0.0f);
+
+			Follows->Set(false, ECVF_SetByConsole);
+			Rise();
+			TestEqual(TEXT("the weight once the stage's setting is off"), Weight->GetFloat(), Found);
+			Follows->Set(true, ECVF_SetByConsole);
+
+			Rise();
+			TestEqual(TEXT("dropped again"), Weight->GetFloat(), 0.0f);
+			TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter + 2);
+			Part->TickComponent(0.0f, LEVELTICK_PauseTick, nullptr);
+			TestEqual(TEXT("the weight in a world that stands still"), Weight->GetFloat(), Found);
+
+			// A capture's `--set` is a line of the engine's console variables.
+			Weight->Set(0.5f, ECVF_SetByConsoleVariablesIni);
+			Rise();
+			TestEqual(TEXT("a weight a capture set, as the flame rises"), Weight->GetFloat(), 0.5f);
+			Weight->Unset(ECVF_SetByConsoleVariablesIni);
+			TestEqual(TEXT("the weight without it"), Weight->GetFloat(), Found);
+
+			Rise();
+			TestEqual(TEXT("dropped once more"), Weight->GetFloat(), 0.0f);
+			Part->DestroyComponent();
+			TestEqual(TEXT("the weight once the part is gone"), Weight->GetFloat(), Found);
+		});
+
+		It(TEXT("carry each fountain's light up with its granules"), [this]() {
+			FEffectDevicesState Devices;
+			const auto LightHeightAt = [this, &Devices](const double SinceFiredSeconds) {
+				Devices.SparkMachines[0] = FSparkMachineState{.bIsArmed = true, .Shot = ShotOf(SinceFiredSeconds, 0.5), .HeightMetres = 5.0};
+				Show(FrameWith(Devices));
+				const UPointLightComponent* const Light = Piece<UPointLightComponent>(TEXT("SparkLight0"));
+
+				return Light ? Light->GetRelativeLocation().Z / StageSpace::CentimetresPerMetre : 0.0;
+			};
+			const double Rising = LightHeightAt(0.1);
+			const double Risen = LightHeightAt(1.0);
+
+			TestTrue(*FString::Printf(TEXT("the light climbs from %.2f to %.2f m"), Rising, Risen), Risen - Rising > 2.8);
+		});
+
+		It(TEXT("step by the frame, however short or long it is, not in the engine's thirtieths of a second"), [this]() {
+			for (const TCHAR* const Name : {TEXT("Co2Jet0"), TEXT("FlameUnit0"), TEXT("SparkMachine0")})
+			{
+				if (const UNiagaraComponent* const Device = Piece<UNiagaraComponent>(Name))
+				{
+					TestTrue(*FString::Printf(TEXT("%s follows its shot's age"), Name), Device->GetAgeUpdateMode() == ENiagaraAgeUpdateMode::DesiredAge);
+					TestFalse(*FString::Printf(TEXT("%s waits for a whole step"), Name), Device->GetLockDesiredAgeDeltaTimeToSeekDelta());
+					TestTrue(*FString::Printf(TEXT("%s takes a whole shot in one step (%.0f s)"), Name, Device->GetSeekDelta()), Device->GetSeekDelta() > 90.0f);
+				}
 			}
 		});
 

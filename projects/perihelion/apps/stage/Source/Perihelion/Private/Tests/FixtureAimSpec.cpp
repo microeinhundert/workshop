@@ -53,6 +53,22 @@ void FFixtureAimSpec::Define()
 			}
 		});
 
+		It(TEXT("gives the pan within half a turn of the home a cue names, pointing the head the same way"), [this]() {
+			// Ten degrees off straight upstage to either side of an upright head: its pans are 170° and -190°, and 190° and -170°.
+			const FVector Right(FMath::Sin(FMath::DegreesToRadians(10.0)), 0.0, -FMath::Cos(FMath::DegreesToRadians(10.0)));
+			const FVector Left(-Right.X, 0.0, Right.Z);
+			const auto PanOf = [](const FVector& Wanted, const double Home) {
+				return FixtureAim::PanTiltFor(EMounting::Upright, 0.0, Wanted, Home).Pan;
+			};
+
+			TestEqual(TEXT("To the right, home at 0"), PanOf(Right, 0.0), 170.0, 1e-9);
+			TestEqual(TEXT("To the left, home at 0"), PanOf(Left, 0.0), -170.0, 1e-9);
+			TestEqual(TEXT("To the left, home at 90"), PanOf(Left, 90.0), 190.0, 1e-9);
+			TestEqual(TEXT("To the right, home at -90"), PanOf(Right, -90.0), -190.0, 1e-9);
+			TestEqual(TEXT("Along the axis, home at 60"), PanOf(FVector::YAxisVector, 60.0), 60.0, 1e-9);
+			TestEqual(TEXT("The beam at a pan of 190"), FixtureAim::Direction(EMounting::Upright, 0.0, FixtureAim::PanTiltFor(EMounting::Upright, 0.0, Left, 90.0)), Left, 1e-9f);
+		});
+
 		It(TEXT("gives pan 0 along the base's axis"), [this]() {
 			const FPanTilt PanTilt = FixtureAim::PanTiltFor(EMounting::Hung, 0.0, FVector(0.0, -1.0, 0.0));
 
