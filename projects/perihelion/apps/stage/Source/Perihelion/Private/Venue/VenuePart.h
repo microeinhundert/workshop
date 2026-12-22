@@ -56,9 +56,13 @@ private:
 		Perihelion::FScreenState Screens;
 
 		/**
-		 * The act's colours, which the looks are painted in.
+		 * The act's key colour, which the looks are painted in.
 		 */
 		FLinearColor Primary;
+
+		/**
+		 * The act's accent colour, which the looks are painted in.
+		 */
 		FLinearColor Secondary;
 
 		/**
@@ -96,15 +100,19 @@ private:
 	TObjectPtr<UInstancedStaticMeshComponent> Baffles;
 
 	/**
-	 * The cables' transforms, a buffer of the design's fixed size, so showing a frame allocates nothing and needs
+	 * The cables' transforms, a buffer of a size fixed at compile time, so showing a frame allocates nothing and needs
 	 * nothing a build made.
 	 */
 	TStaticArray<FTransform, Perihelion::VenueLayout::HoistCount> CableTransforms;
 
 	/**
-	 * The rails' and flown battens' states the cables last showed.
+	 * How the rails hung when the cables were last moved.
 	 */
 	TStaticArray<Perihelion::FTrussState, Perihelion::RailCount> RailsShown;
+
+	/**
+	 * How the flown battens hung when the cables were last moved.
+	 */
 	TStaticArray<Perihelion::FTrussState, Perihelion::FlownBattenCount> FlownShown;
 
 	/**
