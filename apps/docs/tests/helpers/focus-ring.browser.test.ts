@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { BROWSER_CASE_TIMEOUT, scopedBrowser } from '@microeinhundert/test-kit/browsers';
+import { BROWSER_CASE_TIMEOUT, scopedBlankPage, scopedBrowser } from '@microeinhundert/test-kit/browsers';
 import { Effect } from 'effect';
 
 import { ringProblems } from '#tests/helpers/focus-ring.ts';
 import { measureFocus } from '#tests/helpers/in-page.ts';
+import { measured } from '#tests/helpers/phone-browser.ts';
 
 /**
  * A button on a dark page whose ring is as the site's focus style draws it: two pixels of the ring's colour, round and
@@ -55,8 +56,14 @@ const RINGS = [
   {
     body: '<button>Copy</button>',
     name: 'too little contrast against what is behind it',
-    problems: ['its outline has 2.7:1 against what is behind it'],
+    problems: ['its outline has 2.65:1 against what is behind it'],
     style: 'body { background: #fff; }',
+  },
+  {
+    body: '<button>Copy</button>',
+    name: 'a contrast just below 3:1, said as it is',
+    problems: ['its outline has 2.99:1 against what is behind it'],
+    style: 'body { background: rgb(41, 88, 90); }',
   },
   {
     body: '<div style="overflow: hidden"><button>Copy</button></div>',
@@ -84,17 +91,18 @@ const RINGS = [
   },
 ];
 
-// The file system, where the browser is looked up.
-layer(NodeServices.layer)('The problems of the ring round the focused element, measured in a browser', (it) => {
+// The live clock, so that the cap of the measurement in the page runs out; the file system, where the browser is looked
+// up.
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('The problems of the ring round the focused element, measured in a browser', (it) => {
   it.effect.each(RINGS)(
     'finds $name',
     ({ body, problems, style }) => {
       return Effect.gen(function* () {
         const browser = yield* scopedBrowser;
 
-        const page = yield* Effect.promise(() => {
-          return browser.newPage();
-        });
+        const page = yield* scopedBlankPage(browser);
 
         yield* Effect.promise(() => {
           return page.setContent(`<style>${PAGE_STYLE}${style}</style>${body}`);
@@ -104,8 +112,11 @@ layer(NodeServices.layer)('The problems of the ring round the focused element, m
           return page.keyboard.press('Tab');
         });
 
-        const stop = yield* Effect.promise(() => {
-          return page.evaluate(measureFocus);
+        const stop = yield* measured({
+          awaited: 'the ring of the button',
+          measure: measureFocus,
+          page,
+          url: page.url(),
         });
 
         assert.isNotNull(stop);

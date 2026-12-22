@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Tuple } from 'effect';
 
-import { BROWSER_CASE_TIMEOUT, scopedBrowser, scopedContext, scopedPage } from '#src/features/browsers/lib/scoped-browser.ts';
+import { BROWSER_CASE_TIMEOUT, scopedBlankPage, scopedBrowser, scopedContext, scopedPage } from '#src/features/browsers/lib/scoped-browser.ts';
 
 /**
  * A page that needs no server: its title, and a heading the page can be asked for.
@@ -36,6 +36,26 @@ layer(NodeServices.layer, {
 
         assert.strictEqual(title, 'Scoped');
         assert.isTrue(dark);
+      });
+    },
+    BROWSER_CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'give a blank page, open for the scope and closed with it',
+    () => {
+      return Effect.gen(function* () {
+        const browser = yield* scopedBrowser;
+
+        const [page, isOpen] = yield* scopedBlankPage(browser).pipe(
+          Effect.map((opened) => {
+            return Tuple.make(opened, opened.url() === 'about:blank' && !opened.isClosed());
+          }),
+          Effect.scoped,
+        );
+
+        assert.isTrue(isOpen);
+        assert.isTrue(page.isClosed());
       });
     },
     BROWSER_CASE_TIMEOUT,

@@ -178,14 +178,24 @@ export const measureFocus = (): FocusedStop | null => {
     return [...around(element.parentElement), element.parentElement];
   };
 
-  const part = focused.querySelector(':scope > [data-focus-part]');
-  const marked = part ?? focused;
-  const over = getComputedStyle(focused, '::after');
-  const isOver = over.content !== 'none' && over.outlineStyle !== 'none';
-  const style = isOver ? over : getComputedStyle(marked);
-  const outer = marked.getBoundingClientRect();
-  const box = isOver ? new DOMRect(outer.left + focused.clientLeft + pixels(over.left), outer.top + focused.clientTop + pixels(over.top), pixels(over.width), pixels(over.height)) : outer;
-  const isInside = isOver || marked !== focused || pixels(style.outlineOffset) < 0;
+  /**
+   * Where the ring is drawn: the box it goes round, its style, and whether it lies inside the element.
+   */
+  const drawn = () => {
+    const marked = focused.querySelector(':scope > [data-focus-part]') ?? focused;
+    const over = getComputedStyle(focused, '::after');
+    const isOver = over.content !== 'none' && over.outlineStyle !== 'none';
+    const outline = isOver ? over : getComputedStyle(marked);
+    const outer = marked.getBoundingClientRect();
+
+    return {
+      box: isOver ? new DOMRect(outer.left + focused.clientLeft + pixels(over.left), outer.top + focused.clientTop + pixels(over.top), pixels(over.width), pixels(over.height)) : outer,
+      isInside: isOver || marked !== focused || pixels(outline.outlineOffset) < 0,
+      style: outline,
+    };
+  };
+
+  const { box, isInside, style } = drawn();
 
   return {
     behind: painted(

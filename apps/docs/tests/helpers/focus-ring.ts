@@ -58,6 +58,13 @@ const contrast = (first: readonly number[], second: readonly number[]) => {
 };
 
 /**
+ * A number cut to two decimal places, so that a contrast below a limit never reads as the limit.
+ */
+const floored = (value: number) => {
+  return Math.floor(value * 100) / 100;
+};
+
+/**
  * A colour as CSS computes it.
  */
 const colorText = (color: readonly number[]) => {
@@ -105,7 +112,7 @@ export const ringProblems = ({ behind, clips, ring }: FocusedStop): readonly str
     [colorText(ring.color) !== colorText(ring.expectedColor), `its outline is ${colorText(ring.color)}, not the project's ${colorText(ring.expectedColor)}`],
     [ring.radius === 0 || ring.radius + ring.offset <= 0, 'its outline has square corners'],
     [pipe(ring.shadow, String.includes(colorText(ring.expectedColor))), 'its shadow draws a second ring'],
-    [least < LEAST_CONTRAST, `its outline has ${least.toFixed(1)}:1 against what is behind it`],
+    [least < LEAST_CONTRAST, `its outline has ${floored(least).toFixed(2)}:1 against what is behind it`],
     [Array.some(clips, isCutBy(ring)), 'its outline is cut off by a box around it'],
   ];
 
