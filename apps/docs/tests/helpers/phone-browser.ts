@@ -29,6 +29,18 @@ export const PHONE_WIDTHS = [
 export const DESKTOP_WIDTH = 1280;
 
 /**
+ * The widths a page is read at: a phone's, where a table's rows stand as records, and a laptop's.
+ */
+export const READING_WIDTHS = [
+  {
+    width: PHONE_WIDTH,
+  },
+  {
+    width: DESKTOP_WIDTH,
+  },
+];
+
+/**
  * The elements reaching past the right edge, from the one reaching least far; the sort keeps the order of the document
  * among those reaching as far, so the last is the innermost of the widest.
  */

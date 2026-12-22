@@ -6,25 +6,13 @@ import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { selectedPagePaths } from '#tests/helpers/built-site.ts';
-import { cutOffProblems, DESKTOP_WIDTH, PHONE_WIDTH, PHONE_WIDTHS, scopedWidthContext, widthProblems } from '#tests/helpers/phone-browser.ts';
+import { cutOffProblems, PHONE_WIDTHS, READING_WIDTHS, scopedWidthContext, widthProblems } from '#tests/helpers/phone-browser.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 
 /**
  * How long loading every page at phone width may take: some 60 pages, four at a time.
  */
 const PAGES_TIMEOUT = Duration.toMillis(Duration.minutes(5));
-
-/**
- * The widths a table is read at: a phone's, where its rows stand as records, and a laptop's.
- */
-const READING_WIDTHS = [
-  {
-    width: PHONE_WIDTH,
-  },
-  {
-    width: DESKTOP_WIDTH,
-  },
-];
 
 /**
  * Registers the suite that loads every page of the built sub-site at phone width and fails on one that is wider than

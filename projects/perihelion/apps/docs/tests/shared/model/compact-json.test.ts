@@ -88,7 +88,25 @@ describe('compactJson', () => {
     );
   });
 
-  it('writes an empty object, an empty list and plain values as they are', () => {
+  it('gives each plain member of a list a line of its own where they are too long to share one', () => {
+    const text = compactJson({
+      Colors: ['Magenta', 'Turquoise', 'Ultraviolet', 'Vermilion'],
+    });
+
+    assert.strictEqual(
+      text,
+      unindent`
+        {"Colors": [
+          "Magenta",
+          "Turquoise",
+          "Ultraviolet",
+          "Vermilion"
+        ]}
+      `,
+    );
+  });
+
+  it('writes an empty object,an empty list and plain values as they are', () => {
     const texts = Array.map([{}, [], 'Crane', 9.4, false], (value) => {
       return compactJson(value);
     });

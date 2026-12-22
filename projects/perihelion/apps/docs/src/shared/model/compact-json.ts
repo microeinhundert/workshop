@@ -154,15 +154,18 @@ const jsonAt = (value: Schema.Json, { indent, taken }: Place): string => {
         return bracketed(container, Array.join(texts, ''));
       }
 
-      return bracketed(container, `\n${inner}${Array.join(texts, holdsPlain(container) ? ', ' : `,\n${inner}`)}\n${indent}`);
+      const shared = Array.join(texts, ', ');
+      const isShared = holdsPlain(container) && String.length(inner) + String.length(shared) < LINE_WIDTH;
+
+      return bracketed(container, `\n${inner}${isShared ? shared : Array.join(texts, `,\n${inner}`)}\n${indent}`);
     },
   });
 };
 
 /**
  * A JSON value as a page shows it where room is short: an object or a list on one line where it fits. A longer one
- * gives each of its members a line of its own, keeps plain ones together on one, and opens on the line of its member
- * where it holds a single one.
+ * gives each of its members a line of its own, keeps plain ones together on one where they fit it, and opens on the
+ * line of its member where it holds a single one.
  */
 export const compactJson = (value: Schema.Json): string => {
   return jsonAt(value, {

@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, DESKTOP_WIDTH, PHONE_WIDTH } from '@microeinhundert/docs/testing';
-import { Array, Effect } from 'effect';
+import { builtSiteLayer, READING_WIDTHS } from '@microeinhundert/docs/testing';
+import { Array, Effect, pipe } from 'effect';
 import type { Locator } from 'playwright';
 
 import { DEMO_TIMEOUT, landingPage } from '#tests/helpers/landing-page.ts';
@@ -33,14 +33,7 @@ const panelLayout = (stop: Locator) => {
 layer(builtSiteLayer, {
   excludeTestServices: true,
 })('The panels of the demo on the built landing page', (it) => {
-  it.effect.each([
-    {
-      width: PHONE_WIDTH,
-    },
-    {
-      width: DESKTOP_WIDTH,
-    },
-  ])(
+  it.effect.each(READING_WIDTHS)(
     'shows every stop in a panel of one height with no empty room below its requests, none of them cut, at $width px',
     ({ width }) => {
       return Effect.gen(function* () {
@@ -54,23 +47,30 @@ layer(builtSiteLayer, {
           concurrency: 1,
         });
 
+        const heights = pipe(
+          panels,
+          Array.map(({ height }) => {
+            return height;
+          }),
+          Array.dedupe,
+        );
+
         assert.deepStrictEqual(
-          Array.map(panels, ({ cut, height, room }) => {
+          Array.map(panels, ({ cut, room }) => {
             return {
               isCut: cut > 0,
               isEmptyBelow: room > MOST_ROOM_BELOW,
-              isOneHeight: height === panels[0]?.height,
             };
           }),
           Array.replicate(
             {
               isCut: false,
               isEmptyBelow: false,
-              isOneHeight: true,
             },
             4,
           ),
         );
+        assert.lengthOf(heights, 1, `the panels are ${Array.join(Array.map(heights, String), ', ')} px tall`);
       });
     },
     DEMO_TIMEOUT,

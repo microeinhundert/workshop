@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, DESKTOP_WIDTH, innerEdge, measured, measureFocus, PHONE_WIDTH, ringProblems } from '@microeinhundert/docs/testing';
+import { builtSiteLayer, DESKTOP_WIDTH, innerEdge, measured, measureFocus, READING_WIDTHS, ringProblems } from '@microeinhundert/docs/testing';
 import { Array, Effect } from 'effect';
 import type { Locator, Page } from 'playwright';
 
@@ -179,14 +179,7 @@ layer(builtSiteLayer, {
     DEMO_TIMEOUT,
   );
 
-  it.effect.each([
-    {
-      width: PHONE_WIDTH,
-    },
-    {
-      width: DESKTOP_WIDTH,
-    },
-  ])(
+  it.effect.each(READING_WIDTHS)(
     'marks the title of the tab the keyboard is on with a ring clear of the rule over it, at $width px',
     ({ width }) => {
       return Effect.gen(function* () {
