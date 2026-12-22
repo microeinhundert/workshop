@@ -11,27 +11,53 @@
  */
 
 /**
- * The atlas's tiles on a side and the deepest mip a tile is read at (`FixtureOptics::ImageAtlasTiles`, `DeepestMip`).
+ * The images' atlas's tiles on a side (`FixtureOptics::ImageAtlasTiles`).
  */
 #define STAGE_OPTICS_ATLAS_TILES 8.0
+
+/**
+ * The texels on a side of a tile of the atlas (`FixtureOptics::ImageTileTexels`).
+ */
 #define STAGE_OPTICS_TILE_TEXELS 256.0
+
+/**
+ * The deepest mip a tile is read at, where it is 8 texels wide.
+ */
 #define STAGE_OPTICS_DEEPEST_MIP 5.0
 
 /**
- * The gobos' texture's tiles on a side, how far a gobo's tile reaches from its centre and its aperture in its wheel,
- * gate radii (`FixtureOptics::GoboAtlasTiles`, `GoboTileReach`, `GoboAperture`).
+ * The gobos' texture's tiles on a side (`FixtureOptics::GoboAtlasTiles`).
  */
 #define STAGE_OPTICS_GOBO_TILES 4.0
+
+/**
+ * How far a gobo's tile reaches from its centre, gate radii (`FixtureOptics::GoboTileReach`).
+ */
 #define STAGE_OPTICS_GOBO_REACH 1.1
+
+/**
+ * The radius of a gobo's aperture in its wheel, gate radii (`FixtureOptics::GoboAperture`).
+ */
 #define STAGE_OPTICS_GOBO_APERTURE 1.06
+
+/**
+ * The distance from one gobo of a wheel to the next where they cross the gate, gate radii (`FixtureOptics::GoboPitch`).
+ */
 #define STAGE_OPTICS_GOBO_PITCH 2.24
+
+/**
+ * The animation wheel's radius, gate radii (`FixtureOptics::AnimationWheelRadius`).
+ */
 #define STAGE_OPTICS_ANIMATION_RADIUS 4.48
 
 /**
- * How far a circular prism's images stand off the axis and a linear prism's step, gate radii
- * (`FixtureOptics::CircularPrismSpread`, `LinearPrismPitch`).
+ * How far a circular prism's images stand off the axis, gate radii (`FixtureOptics::CircularPrismSpread`).
  */
 #define STAGE_OPTICS_CIRCULAR_SPREAD 0.6
+
+/**
+ * The distance from one image of a linear prism to the next, gate radii (`FixtureOptics::LinearPrismPitch`).
+ */
 #define STAGE_OPTICS_LINEAR_PITCH 0.55
 
 /**
@@ -193,15 +219,18 @@ float StageOpticsTapMip(float Radius, float Taps)
 }
 
 /**
- * Where a read of a blur falls, as a share of the blur's radius: over an out-of-focus lens's even disc, or, for a
- * frost, the points of a Gaussian of deviation 1/2. `Share` in [0, 1) counts the blur's light from its middle out,
- * `Turn` is the read's angle, radians.
+ * Where a read of an out-of-focus lens's blur falls over its even disc, as a share of the blur's radius. `Share` in
+ * [0, 1) counts the blur's light from its middle out, `Turn` is the read's angle, radians.
  */
 float2 StageOpticsLensPoint(float Share, float Turn)
 {
 	return sqrt(Share) * float2(cos(Turn), sin(Turn));
 }
 
+/**
+ * Where a read of a frost's blur falls over its Gaussian, whose deviation is half the blur's radius, as a share of that
+ * radius; `Share` and `Turn` as for a lens's.
+ */
 float2 StageOpticsFrostPoint(float Share, float Turn)
 {
 	return 0.5 * sqrt(-2.0 * log(1.0 - min(Share, 0.995))) * float2(cos(Turn), sin(Turn));

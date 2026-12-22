@@ -8,12 +8,18 @@
  */
 
 /**
- * How many plumes the block holds at most, and how many vectors each (`PlumeBlock::Capacity`,
- * `PlumeBlock::VectorsPerPlume`).
+ * How many plumes the block holds at most (`PlumeBlock::Capacity`).
  */
 #define STAGE_PLUME_CAPACITY 6
+
+/**
+ * How many vectors hold a plume (`PlumeBlock::VectorsPerPlume`).
+ */
 #define STAGE_PLUME_VECTORS 4
 
+/**
+ * The plumes that stand in the air in a frame.
+ */
 struct FStagePlumes
 {
 	/**
@@ -22,7 +28,7 @@ struct FStagePlumes
 	int Count;
 
 	/**
-	 * Their vectors.
+	 * Their vectors, one plume's after another's: its foot, its stem, its cap's centre and its cap.
 	 */
 	float4 Vectors[STAGE_PLUME_CAPACITY * STAGE_PLUME_VECTORS];
 };

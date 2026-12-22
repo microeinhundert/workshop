@@ -92,13 +92,35 @@ float3 StageDiodes(float2 Cell, float Footprint, float Pitch, float CoreRadius, 
  */
 struct FStageCorona
 {
+	/**
+	 * The point from the looks' centre, as a share of the looks' radius.
+	 */
 	float2 Point;
+
+	/**
+	 * Its distance from that centre.
+	 */
 	float Radius;
+
+	/**
+	 * The noise that runs round the centre, 0 to 1.
+	 */
 	float Swirl;
+
+	/**
+	 * The noise the swirl stirs up over the wall, 0 to 1.
+	 */
 	float Billow;
+
+	/**
+	 * How far outside the ragged rim the point lies, negative inside it.
+	 */
 	float Rim;
 };
 
+/**
+ * The corona's measures at a point of the wall, metres across and up.
+ */
 FStageCorona StageCoronaAt(float2 WallPoint, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
 {
 	FStageCorona Corona;
@@ -197,9 +219,13 @@ float3 StageStripes(float2 WallPoint, float2 Footprint, FPerihelionShow Show, fl
 }
 
 /**
- * The stripes' colours, linear: warm amber, and magenta.
+ * The warm amber of the stripes, linear.
  */
 static const float3 StageAmberStripes = float3(2.08, 0.75, 0.095);
+
+/**
+ * The magenta of the stripes, linear.
+ */
 static const float3 StageMagentaStripes = float3(0.48, 0.045, 0.36);
 
 /**
