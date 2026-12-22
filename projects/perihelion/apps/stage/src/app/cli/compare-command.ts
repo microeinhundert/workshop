@@ -5,6 +5,7 @@ import { Argument, Command, Flag, Primitive } from 'effect/cli';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { compareFrames } from '#src/features/comparison/lib/frame-comparison.ts';
 import { compareImages } from '#src/features/comparison/lib/image-comparison.ts';
+import { compareSequence } from '#src/features/comparison/lib/sequence-comparison.ts';
 
 /**
  * The difference of a channel, in 255ths, a pixel must pass to count as changed where none is given: well above the
@@ -16,6 +17,11 @@ const DEFAULT_THRESHOLD = 8;
  * The grid the regions are measured in where none is given: thirds of the width and of the height.
  */
 const DEFAULT_GRID = 3;
+
+/**
+ * `--grid <n>`: the regions a comparison is measured in beside the whole, thirds where it is not given.
+ */
+const gridFlag = schemaFlag(Primitive.Int, 'grid', Schema.Int.check(between(1, 16))).pipe(Flag.withDefault(DEFAULT_GRID), Flag.withDescription('Also measure each region of a grid of this many columns and rows, 1 to 16'));
 
 /**
  * `compare frames`: the reference frames beside the Unreal captures of the same shots.
@@ -33,7 +39,7 @@ const compareImagesCommand = Command.make(
     first: Argument.File('first', {
       mustExist: true,
     }).pipe(Argument.withDescription('The first image, such as Saved/Agent/before.png')),
-    grid: schemaFlag(Primitive.Int, 'grid', Schema.Int.check(between(1, 16))).pipe(Flag.withDefault(DEFAULT_GRID), Flag.withDescription('Also measure each region of a grid of this many columns and rows, 1 to 16')),
+    grid: gridFlag,
     second: Argument.File('second', {
       mustExist: true,
     }).pipe(Argument.withDescription('The second image, of the same size')),
@@ -43,6 +49,27 @@ const compareImagesCommand = Command.make(
 ).pipe(Command.withDescription('Print how two images of one size differ, as JSON: the mean difference of every channel in 255ths and the share of pixels over the threshold, for the whole image and for each region of the grid'));
 
 /**
- * `compare`: the stage set beside the Original, and two images set beside each other.
+ * `compare sequence`: how the frames of a capture's sequence change from each to the next, in numbers.
  */
-export const compareCommand = Command.make('compare').pipe(Command.withDescription('Compare the stage with the Original (reference/Perihelion.html), or two images with each other'), Command.withSubcommands([compareFramesCommand, compareImagesCommand]));
+const compareSequenceCommand = Command.make(
+  'sequence',
+  {
+    folder: Argument.Directory('folder', {
+      mustExist: true,
+    }).pipe(Argument.withDescription('The folder of the frames, PNGs of one size in the order of their names, such as Saved/Agent/<name>.frames')),
+    grid: gridFlag,
+  },
+  compareSequence,
+).pipe(
+  Command.withDescription(
+    'Print how the frames of a sequence change from each to the next, as JSON in 255ths: the mean and the largest difference of every channel, as `compare images` gives it for a pair, and how the brightness moves, for the whole frame and for each region of the grid',
+  ),
+);
+
+/**
+ * `compare`: the stage set beside the Original, two images set beside each other, and a sequence of frames.
+ */
+export const compareCommand = Command.make('compare').pipe(
+  Command.withDescription('Compare the stage with the Original (reference/Perihelion.html), two images with each other, or each frame of a sequence with the next'),
+  Command.withSubcommands([compareFramesCommand, compareImagesCommand, compareSequenceCommand]),
+);

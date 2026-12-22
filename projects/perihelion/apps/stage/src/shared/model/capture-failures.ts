@@ -42,6 +42,26 @@ export class CameraUnplaced extends Schema.TaggedError<
 }
 
 /**
+ * A capture asks for a sequence of frames in a way it cannot give: with frame times measured beside it, or by its frame
+ * rate alone.
+ */
+export class CaptureSequenceRefused extends Schema.TaggedError<
+  CaptureSequenceRefused,
+  {
+    readonly brand: unique symbol;
+  }
+>()('CaptureSequenceRefused', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the flag to leave out or to add.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A capture sets one console variable more than once, by `--set` twice or by `--set` and the flag that sets it, of
  * which only one value would reach the run.
  */

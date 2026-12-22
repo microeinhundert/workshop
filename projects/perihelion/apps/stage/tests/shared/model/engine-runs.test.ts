@@ -45,6 +45,7 @@ const FRONT: CaptureRequest = {
   perfSeconds: Option.none(),
   resolution: QHD,
   seconds: Option.none(),
+  sequence: Option.none(),
   settings: [],
   viewName: Option.none(),
 };

@@ -59,6 +59,25 @@ export class ImagesUnlike extends Schema.TaggedError<
 }
 
 /**
+ * A folder to measure as a sequence holds fewer than two frames, so none changes into another.
+ */
+export class SequenceTooShort extends Schema.TaggedError<
+  SequenceTooShort,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SequenceTooShort', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the folder and the command that fills one.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A pair of frames could not be set side by side: a frame is no image sharp reads, or the comparison could not be
  * written.
  */

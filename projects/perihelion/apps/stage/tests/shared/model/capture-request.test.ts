@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertFailure } from '@effect/vitest/utils';
+import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { Option, Result } from 'effect';
 
-import { CameraUnplaced } from '#src/shared/model/capture-failures.ts';
-import { type CameraFlags, requireCameraPlacement } from '#src/shared/model/capture-request.ts';
+import { CameraUnplaced, CaptureSequenceRefused } from '#src/shared/model/capture-failures.ts';
+import { type CameraFlags, type CaptureRequest, captureSwitches, placementSwitches, requireCameraPlacement } from '#src/shared/model/capture-request.ts';
+import { requireSequence } from '#src/shared/model/capture-sequence.ts';
 
 /**
  * Flags that place a camera without the point it looks at.
@@ -18,7 +19,110 @@ const HALF_A_CAMERA: CameraFlags = {
   target: Option.none(),
 };
 
+/**
+ * A sequence of 60 frames of the moment 16.25 s, 30 a second, once the image settled for the engine's own 30 frames.
+ */
+const SEQUENCE: CaptureRequest = {
+  camera: Option.none(),
+  frames: 30,
+  isPlaying: false,
+  name: 'floor',
+  perfSeconds: Option.none(),
+  resolution: {
+    height: 1080,
+    width: 1920,
+  },
+  seconds: Option.some(16.25),
+  sequence: Option.some({
+    frameRate: 30,
+    frames: 60,
+  }),
+  settings: [],
+  viewName: Option.none(),
+};
+
 describe('Capture request', () => {
+  it('captureSwitches has the engine freeze the world at the first frame, write the frames of a held sequence once the image settled, take the settled frame after them and end with its profile', () => {
+    assert.deepStrictEqual(captureSwitches(SEQUENCE, '/stage/Saved/Agent'), [
+      '-Deterministic',
+      '-FPS=30',
+      '-ini:Engine:[/Script/Engine.Engine]:GameScreenshotSaveDirectory=(Path="/stage/Saved/Agent/floor.frames")',
+      '-ExecCmds=csvprofile frames=134',
+      '-ExitAfterCsvProfiling',
+      '-csvExecCmds=1:Agent.Capture floor 101,34:r.DumpingMovie 60',
+    ]);
+  });
+
+  it('captureSwitches lets the world of a playing sequence run until its frames are written, and freezes it only for the settled frame after them', () => {
+    const switches = captureSwitches(
+      {
+        ...SEQUENCE,
+        isPlaying: true,
+      },
+      '/stage/Saved/Agent',
+    );
+
+    assert.include(switches, '-csvExecCmds=1:Agent.WaitForAsyncWork,34:r.DumpingMovie 60,94:Agent.Capture floor 1');
+  });
+
+  it('placementSwitches starts a playing sequence as long before its moment as the image settles, so that its first frame shows the moment', () => {
+    const switches = placementSwitches({
+      ...SEQUENCE,
+      isPlaying: true,
+    });
+
+    assert.deepStrictEqual(switches, ['-PerihelionTime=15.083333']);
+  });
+
+  it('placementSwitches starts a playing sequence of an early moment at the end of the Score, which loops into its start', () => {
+    const switches = placementSwitches({
+      ...SEQUENCE,
+      isPlaying: true,
+      seconds: Option.none(),
+    });
+
+    assert.deepStrictEqual(switches, ['-PerihelionTime=88.833333']);
+  });
+
+  it('requireSequence refuses frame times beside a sequence, and a frame rate without one', () => {
+    const none = {
+      frameRate: Option.none<number>(),
+      perf: Option.none<number>(),
+      sequence: Option.none<number>(),
+    };
+
+    assertSuccess(requireSequence(none), Option.none());
+    assertSuccess(
+      requireSequence({
+        ...none,
+        sequence: Option.some(60),
+      }),
+      Option.some({
+        frameRate: 30,
+        frames: 60,
+      }),
+    );
+    assertFailure(
+      requireSequence({
+        ...none,
+        perf: Option.some(20),
+        sequence: Option.some(60),
+      }),
+      CaptureSequenceRefused.make({
+        message: 'A sequence writes every frame to disk as it renders it, so its frame times are not the show’s: measure them with --perf in a capture without --sequence.',
+      }),
+    );
+    assertFailure(
+      requireSequence({
+        ...none,
+        frameRate: Option.some(60),
+      }),
+      CaptureSequenceRefused.make({
+        message: 'A --frame-rate is the rate of a sequence: give --sequence, how many frames to write, too.',
+      }),
+    );
+  });
+
   it('requireCameraPlacement fails with CameraUnplaced for a camera without its target', () => {
     assertFailure(
       requireCameraPlacement(HALF_A_CAMERA),

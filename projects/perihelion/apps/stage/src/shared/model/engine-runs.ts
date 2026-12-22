@@ -1,6 +1,6 @@
 import { Array, Duration, Function, Option } from 'effect';
 
-import { type CaptureRequest, placementSwitches } from '#src/shared/model/capture-request.ts';
+import { type CaptureRequest, captureSwitches, placementSwitches } from '#src/shared/model/capture-request.ts';
 import { EDITOR_MCP_PORT, EDITOR_MCP_SWITCHES, EDITOR_MCP_WAIT } from '#src/shared/model/editor-mcp.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import type { McpCall } from '#src/shared/model/mcp-call.ts';
@@ -196,24 +196,12 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Re
 /**
  * The game in agent mode, capturing one frame settled for the frames asked (`-AgentCaptureFrames=`) as
  * `Saved/Agent/<name>.png` (with its `.json`) and, where asked, frame times as `Saved/Agent/<name>.perf.json`, then
- * quitting: exit 0 once the frame is written, 1 where it is not.
+ * quitting: exit 0 once the frame is written, 1 where it is not. A sequence's frames go into
+ * `Saved/Agent/<name>.frames`.
  */
 export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): EngineRun => {
-  const perf = Option.match(request.perfSeconds, {
-    onNone: Function.constant<readonly string[]>([]),
-    onSome: (seconds) => {
-      return [`-AgentPerf=${seconds}`];
-    },
-  });
-
   return {
-    args: Array.flatten([
-      [stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)],
-      placementSwitches(request),
-      ['-AgentMode', `-AgentCapture=${request.name}`, `-AgentCaptureFrames=${request.frames}`],
-      perf,
-      ['-AgentCaptureExit', ...UNATTENDED_BOUNDS],
-    ]),
+    args: Array.flatten([[stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(request), ['-AgentMode'], captureSwitches(request, stage.captures), UNATTENDED_BOUNDS]),
     command: engine.editor,
     cwd: stage.root,
     environment: UNATTENDED,
