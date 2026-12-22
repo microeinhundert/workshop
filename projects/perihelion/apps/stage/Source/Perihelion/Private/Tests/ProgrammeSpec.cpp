@@ -600,14 +600,14 @@ void FProgrammeSpec::Define()
 
 	Describe(TEXT("the jets"), [this]() {
 		It(TEXT("light every plume that blasts with two heads from behind, from a third of a second into the blast to its end, and none between two blasts"), [this]() {
-			// The jets blast for 4.4 s from 60, 67.5, 75 and 82.5 s: all six in act 4, the middle two in act 5.
+			// The jets blast from 60, 67.5, 75 and 82.5 s, their valves open for 2 s: all six in act 4, the middle two in act 5.
 			for (const double Start : {60.0, 67.5, 75.0, 82.5})
 			{
 				for (int32 Jet = 0; Jet < JetCount; ++Jet)
 				{
 					const int32 Wanted = Start < 75.0 || Jet % 3 == 0 ? 2 : 0;
 					TestEqual(FString::Printf(TEXT("Jet %d at %.2f s"), Jet, Start + 0.35), HeadsLighting(Score::FrameAt(Start + 0.35, false), Jet), Wanted);
-					TestEqual(FString::Printf(TEXT("Jet %d at %.2f s"), Jet, Start + 4.3), HeadsLighting(Score::FrameAt(Start + 4.3, false), Jet), Wanted);
+					TestEqual(FString::Printf(TEXT("Jet %d at %.2f s"), Jet, Start + 1.95), HeadsLighting(Score::FrameAt(Start + 1.95, false), Jet), Wanted);
 					TestEqual(FString::Printf(TEXT("Jet %d at %.2f s"), Jet, Start + 6.5), HeadsLighting(Score::FrameAt(Start + 6.5, false), Jet), 0);
 				}
 			}
