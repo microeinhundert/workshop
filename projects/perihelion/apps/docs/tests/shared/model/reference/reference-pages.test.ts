@@ -142,6 +142,18 @@ layer(PrintedCommandLine.layer, {
     });
   });
 
+  it.effect('says that a field left out comes back empty only where the command’s fields repeat their names', () => {
+    return Effect.gen(function* () {
+      const printedCommandLine = yield* PrintedCommandLine;
+      const pages = yield* referencePages(printedCommandLine);
+      const transport = yield* textOf(pages, 'set-transport.mdx');
+      const trusses = yield* textOf(pages, 'set-trusses.mdx');
+
+      assert.notInclude(transport, 'shows as `{}`');
+      assert.include(trusses, 'shows as `{}`');
+    });
+  });
+
   it.effect('lists the groups with their heads and ids, and every command of the command line with its flags', () => {
     return Effect.gen(function* () {
       const printedCommandLine = yield* PrintedCommandLine;

@@ -80,22 +80,34 @@ const example = (folder: 'answers' | 'requests', slug: string, title: string) =>
 const REPEATED_NOTE = 'A field you leave out keeps the value it has. Write each field you set as an object that repeats its name, `"Dimmer": {"Dimmer": 1}`, unless its row says to write it plain. The groups that hold fields are plain too.';
 
 /**
- * What a command answers.
+ * What a command answers where its fields repeat their names: one left out is not set, and comes back empty.
  */
-const ECHO =
-  'It answers 200 with the `Command` it read, every field in it: one you left out shows as `{}`. A command with anything in it that the Stage does not take answers 403 and changes nothing, as [What the Stage refuses](/docs/remote-control/refusals) shows.';
+const REPEATED_ECHO = 'It answers 200 with the `Command` it read, every field in it: one you left out shows as `{}`, or as `[]` where it is a list.';
 
 /**
- * What a function takes as the blocks of its page: the fields of its command and the values their words may be.
+ * What any other command answers: a field left out has the value the stage took for it.
+ */
+const PLAIN_ECHO = 'It answers 200 with the `Command` it read, every field in it: one you left out shows the value the Stage took for it.';
+
+/**
+ * What a command with anything wrong in it answers.
+ */
+const REFUSAL = 'A command with anything in it that the Stage does not take answers 403 and changes nothing, as [What the Stage refuses](/docs/remote-control/refusals) shows.';
+
+/**
+ * What a command takes and answers, as the blocks of its page: its fields, the values their words may be, and what
+ * comes back.
  */
 const commandBlocks = (fields: readonly StageField[]) => {
   if (Array.isReadonlyArrayEmpty(fields)) {
-    return ['The `Command` is empty.'];
+    return ['The `Command` is empty.', '## Answer', 'It answers 200 with the empty `Command`.'];
   }
 
-  const note = hasRepeatedField(fields) ? [REPEATED_NOTE] : [];
+  const isRepeated = hasRepeatedField(fields);
+  const note = isRepeated ? [REPEATED_NOTE] : [];
+  const echo = isRepeated ? REPEATED_ECHO : PLAIN_ECHO;
 
-  return ['## What Command takes', ...note, ...fieldBlocks(fields, true), ...valueBlocks(fields)];
+  return ['## What Command takes', ...note, ...fieldBlocks(fields, true), ...valueBlocks(fields), '## Answer', echo, REFUSAL];
 };
 
 /**
@@ -112,7 +124,7 @@ const answerBlocks = (slug: string, fields: readonly StageField[]) => {
 const requireBodyBlocks = ({ answers, name, takes }: StageFunctionReference) => {
   const taken = Option.match(takes, {
     onNone: () => {
-      return Result.succeed(['It takes no parameters.']);
+      return Result.succeed(['It takes no parameters.', '## Answer']);
     },
     onSome: (struct) => {
       return Result.map(requireStageFields(struct), commandBlocks);
@@ -121,7 +133,7 @@ const requireBodyBlocks = ({ answers, name, takes }: StageFunctionReference) => 
 
   const answered = Option.match(answers, {
     onNone: () => {
-      return Result.succeed([ECHO]);
+      return Result.succeed(Array.empty<string>());
     },
     onSome: (struct) => {
       return Result.map(requireStageFields(struct), (fields) => {
@@ -130,9 +142,7 @@ const requireBodyBlocks = ({ answers, name, takes }: StageFunctionReference) => 
     },
   });
 
-  return Result.map(Result.all([taken, answered]), ([command, answer]) => {
-    return [...command, '## Answer', ...answer];
-  });
+  return Result.map(Result.all([taken, answered]), Array.flatten);
 };
 
 /**
