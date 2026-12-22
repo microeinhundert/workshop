@@ -4,7 +4,7 @@
 
 #include "ShowFrame.h"
 
-class UMaterialParameterCollectionInstance;
+class UMaterialParameterCollection;
 class UWorld;
 
 /**
@@ -154,12 +154,14 @@ namespace Perihelion::PlumeBlock
 	PERIHELION_API FString VectorName(int32 Plume, int32 Vector);
 
 	/**
-	 * The world's instance of the collection, to find once and keep; null, with an error naming the asset, where the Generator has not written it.
+	 * The collection, to find once and keep in a property; null, with an error naming the asset, where the Generator
+	 * has not written it.
 	 */
-	PERIHELION_API UMaterialParameterCollectionInstance* FindCollection(const UWorld& World);
+	PERIHELION_API UMaterialParameterCollection* FindCollection();
 
 	/**
-	 * Writes a block into an instance of the collection: the count and the vectors of the plumes that show, by names made once.
+	 * Writes a block into a world's instance of the collection: the count and the vectors of the plumes that show, by
+	 * names made once.
 	 */
-	PERIHELION_API void Write(UMaterialParameterCollectionInstance& Instance, const FBlock& Block);
+	PERIHELION_API void Write(const UWorld& World, const UMaterialParameterCollection& Plumes, const FBlock& Block);
 }

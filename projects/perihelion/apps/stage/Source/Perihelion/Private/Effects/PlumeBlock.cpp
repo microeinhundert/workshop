@@ -174,23 +174,22 @@ namespace Perihelion::PlumeBlock
 		return FString::Printf(TEXT("Plume%d_%d"), Plume, Vector);
 	}
 
-	UMaterialParameterCollectionInstance* FindCollection(const UWorld& World)
+	UMaterialParameterCollection* FindCollection()
 	{
 		const FString Path = StageAssets::ObjectPath(StageAssets::MaterialPath(Collection));
-		const UMaterialParameterCollection* const Written = LoadObject<UMaterialParameterCollection>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UMaterialParameterCollection* const Written = LoadObject<UMaterialParameterCollection>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
 
 		if (!Written)
 		{
 			UE_LOGFMT(LogPerihelionPlumes, Error, "The beams see no plume: the Generator has not written {Collection} (npm run unreal:generate).", Path);
-
-			return nullptr;
 		}
 
-		return World.GetParameterCollectionInstance(Written);
+		return Written;
 	}
 
-	void Write(UMaterialParameterCollectionInstance& Instance, const FBlock& Block)
+	void Write(const UWorld& World, const UMaterialParameterCollection& Plumes, const FBlock& Block)
 	{
+		UMaterialParameterCollectionInstance& Instance = *World.GetParameterCollectionInstance(&Plumes);
 		static const FName CountName = Count;
 		static const TStaticArray<FName, Capacity * VectorsPerPlume> VectorNames = [] {
 			TStaticArray<FName, Capacity * VectorsPerPlume> Names;

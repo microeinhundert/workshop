@@ -33,7 +33,7 @@ program.pipe(
   Effect.provide(appLayer.pipe(withLayerFailureReport)), // a layer that could not be built
   NodeRuntime.runMain({
     disableErrorReporting: true, // runMain's own report would go to standard output
-    teardown: exitingTeardown(Runtime.defaultTeardown, exitProcess), // ends on 0 too, once standard output has flushed
+    teardown: exitingTeardown(Runtime.defaultTeardown, exitProcess), // ends on every code, once both outputs have flushed
   }),
 );
 ```
@@ -56,7 +56,7 @@ The main entry holds:
 - `configFlag` and `rootFlag`.
 - `manifestEnvironmentDrift(environment, manifest)` lists where a tool's `package.json` (`os`, `engines.node`) and the environment its bin checks (`./supported-environment`, below) disagree, one sentence each, none where they name the same platforms and the same oldest Node.js. A tool's test can assert none over its own manifest.
 - `withFailureReport` and `writeUnreportedCause` write a cause the command line did not print on standard error; `withLayerFailureReport` does so for the entry point's layer. `LOGS_ON_STANDARD_ERROR`, merged into that layer, keeps the logs off a standard output that holds an answer alone.
-- `exitingTeardown` and `exitProcess` end the process with the teardown's code once standard output has flushed, success included.
+- `exitingTeardown` and `exitProcess` end the process with the teardown's code once standard output and standard error have flushed, success and failure alike, so a slow reader gets a long answer whole. A reader that has gone ends the wait; one that never reads holds the process, as it holds any tool.
 
 Further entries, kept apart so that a module importing one loads only what it needs:
 
