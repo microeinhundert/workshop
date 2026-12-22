@@ -97,6 +97,45 @@ export class OpenShaftOffCentre extends Schema.TaggedError<
 }
 
 /**
+ * A shaft through an image is brighter than the open one, which no image makes it: the pictures are swapped, or not of
+ * one head at one level.
+ */
+export class ShaftBrighterThanOpen extends Schema.TaggedError<
+  ShaftBrighterThanOpen,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ShaftBrighterThanOpen', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names both files, the place and their order.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * The pictures have fewer pixels a side than the places a shaft is measured in.
+ */
+export class ShaftPictureTooSmall extends Schema.TaggedError<
+  ShaftPictureTooSmall,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ShaftPictureTooSmall', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the file, its size and the least one.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * The picture of the open shaft shows too little light in its middle to measure a shaft through an image against it.
  */
 export class OpenShaftDark extends Schema.TaggedError<

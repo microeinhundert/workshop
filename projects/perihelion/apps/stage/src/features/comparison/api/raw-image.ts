@@ -6,15 +6,15 @@ import type { ReadImage } from '#src/features/comparison/model/image-difference.
 import { rejectionReason } from '#src/shared/model/rejection-reason.ts';
 
 /**
- * Decodes an image file (a capture's PNG) to its pixels in sRGB without alpha, as the eye sees it on the screen, beside
- * the file it was read from. Fails with `ImageUnreadable`, naming the file and sharp's reason, where it is no image
- * sharp reads.
+ * Decodes an image file (a capture's PNG) to its pixels in sRGB without alpha, as the eye sees it on the screen, under
+ * the name a report and its failures call it by, its path where none is given. Fails with `ImageUnreadable`, giving
+ * the name and sharp's reason, where it is no image sharp reads.
  */
-export const readImage = Effect.fn('readImage')(function* (file: string) {
+export const decodeImage = Effect.fn('decodeImage')(function* (file: string, name: string = file) {
   const { data, info } = yield* Effect.tryPromise({
     catch: (cause) => {
       return ImageUnreadable.make({
-        message: `${file} could not be read as an image: ${rejectionReason(cause)}`,
+        message: `${name} could not be read as an image: ${rejectionReason(cause)}`,
       });
     },
     try: () => {
@@ -25,7 +25,7 @@ export const readImage = Effect.fn('readImage')(function* (file: string) {
   });
 
   const read: ReadImage = {
-    file,
+    file: name,
     image: {
       height: info.height,
       pixels: data,

@@ -1,6 +1,6 @@
 import { Array, Console, Effect, Number, Schema } from 'effect';
 
-import { readImage } from '#src/features/comparison/api/raw-image.ts';
+import { decodeImage } from '#src/features/comparison/api/raw-image.ts';
 import { type DifferenceMeasure, ImageDifference, imageDifference, requireImagePair } from '#src/features/comparison/model/image-difference.ts';
 
 /**
@@ -57,8 +57,8 @@ interface ImageComparison extends DifferenceMeasure {
  * one size.
  */
 export const compareImages = Effect.fn('compareImages')(function* ({ first, grid, second, threshold }: ImageComparison) {
-  const firstImage = yield* readImage(first);
-  const secondImage = yield* readImage(second);
+  const firstImage = yield* decodeImage(first);
+  const secondImage = yield* decodeImage(second);
   const pair = yield* Effect.fromResult(requireImagePair(firstImage, secondImage));
 
   const difference = imageDifference(pair, {

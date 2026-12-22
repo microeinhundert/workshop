@@ -1,10 +1,22 @@
-import { Array } from 'effect';
+import { Array, Order } from 'effect';
 
 /**
  * The value below which the given percent of the sorted values lie, by nearest rank: the value at rank
- * ⌈percent · count / 100⌉, so the 99th percentile of 100 values is the 99th smallest and the 50th is the median; none
- * for no values.
+ * ⌈percent · count / 100⌉, so the 99th percentile of 100 values is the 99th smallest; none for no values.
  */
 export const percentile = (sorted: readonly number[], percent: number) => {
   return Array.get(sorted, Math.ceil((percent * sorted.length) / 100) - 1);
+};
+
+/**
+ * The median of the values, in any order: the middle one, or the mean of the two in the middle where their number is
+ * even; 0 for none.
+ */
+export const median = (values: readonly number[]) => {
+  const sorted = Array.sort(values, Order.Number);
+  const middle = (sorted.length - 1) / 2;
+  const lower = sorted[Math.floor(middle)] ?? 0;
+  const upper = sorted[Math.ceil(middle)] ?? 0;
+
+  return (lower + upper) / 2;
 };

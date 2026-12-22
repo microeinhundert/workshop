@@ -5,7 +5,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { ImagesUnlike, ImageUnreadable, OpenShaftDark, OpenShaftOffCentre, ShaftsDark } from '#src/features/comparison/model/comparison-failures.ts';
+import { ImagesUnlike, ImageUnreadable, OpenShaftDark, OpenShaftOffCentre, ShaftBrighterThanOpen, ShaftsDark } from '#src/features/comparison/model/comparison-failures.ts';
 import { ShaftReport } from '#src/features/comparison/model/shaft-brightness.ts';
 import { writeGrey, writeGreyShaft } from '#tests/helpers/grey-images.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
@@ -58,7 +58,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory();
       const open = yield* written(folder, 'open.png', [40, 80, 80, 80, 80, 80, 80, 80, 160]);
-      const gobo = yield* written(folder, 'gobo.png', [10, 40, 40, 40, 40, 40, 40, 20, 80]);
+      const gobo = yield* written(folder, 'gobo.png', [14, 40, 40, 40, 40, 40, 40, 28, 80]);
 
       const { lines, result } = yield* runStage(['compare', 'shafts', open, gobo]);
       const report = yield* printedJson;
@@ -76,8 +76,8 @@ layer(NodeServices.layer, {
             darkest: 1,
             file: 'gobo.png',
             isShown: true,
-            least: 0.25,
-            shares: [0.25, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.25, 0.5],
+            least: 0.315,
+            shares: [0.35, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.35, 0.5],
           },
         ],
         width: 9,
@@ -89,11 +89,11 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory();
       const open = yield* written(folder, 'open.png', even(80));
-      const iris = yield* written(folder, 'iris.png', even(40));
+      const gobo = yield* written(folder, 'gobo.png', even(40));
       // Bright up the beam and dark where it leaves the lens, as the shader before #2530's fix drew it.
       const gap = yield* written(folder, 'gap.png', [56, 56, 56, 56, 56, 52, 40, 20, 7]);
 
-      const { result } = yield* runStage(['compare', 'shafts', open, iris, gap]);
+      const { result } = yield* runStage(['compare', 'shafts', open, gobo, gap]);
       const { shafts } = yield* printedReport;
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
@@ -102,13 +102,13 @@ layer(NodeServices.layer, {
       });
 
       assert.deepStrictEqual(verdicts, [
-        ['iris.png', true],
+        ['gobo.png', true],
         ['gap.png', false],
       ]);
       deepStrictEqual(
         failure,
         ShaftsDark.make({
-          message: "1 shaft goes dark along the beam against the open one in open.png: gap.png (8.75 % as bright in place 9 of 9 from the top, where at least 35 % should show). A head's image takes the same share of its beam's light at every distance.",
+          message: "1 shaft goes dark along the beam against the open one in open.png: gap.png (8.75 % as bright in place 9 of 9 from the top, where at least 44.1 % should show). A head's image takes the same share of its beam's light at every distance.",
         }),
       );
     });
@@ -131,7 +131,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('compare shafts fails with OpenShaftOffCentre where the first picture is as bright beside its middle as in it', () => {
+  it.effect('compare shafts fails with OpenShaftOffCentre where the first picture is nearly as bright beside its middle as in it', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const folder = yield* temporaryDirectory();
@@ -153,7 +153,23 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('compare shafts fails with ImagesUnlike where a picture is of another size than the open one', () => {
+  it.effect('compare shafts fails with ShaftBrighterThanOpen, and prints nothing, where the open picture is given last', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory();
+      const open = yield* written(folder, 'open.png', even(80));
+      const gobo = yield* written(folder, 'gobo.png', even(40));
+
+      const { result } = yield* runStage(['compare', 'shafts', gobo, open]);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.instanceOf(failure, ShaftBrighterThanOpen);
+
+      const text = yield* printed;
+      assert.strictEqual(text, '');
+    });
+  });
+
+  it.effect('compare shafts fails with ImagesUnlike, naming both files, where a picture is of another size than the open one', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const folder = yield* temporaryDirectory();
@@ -171,10 +187,11 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.instanceOf(failure, ImagesUnlike);
+      assert.include(failure.message, 'open.png is 9 × 9 and small.png is 9 × 3: ');
     });
   });
 
-  it.effect('compare shafts fails with ImageUnreadable, naming the file, where a picture is no image', () => {
+  it.effect('compare shafts fails with ImageUnreadable, naming the file, where a picture is no image, the open one or another', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
 
@@ -185,11 +202,14 @@ layer(NodeServices.layer, {
       const open = yield* written(folder, 'open.png', even(80));
       const notes = path.join(folder, 'notes.png');
 
-      const { result } = yield* runStage(['compare', 'shafts', open, notes]);
-      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const throughImage = yield* runStage(['compare', 'shafts', open, notes]);
+      const asOpen = yield* runStage(['compare', 'shafts', notes, open]);
+      const imageFailure = yield* Effect.flip(Effect.fromResult(throughImage.result));
+      const openFailure = yield* Effect.flip(Effect.fromResult(asOpen.result));
 
-      assert.instanceOf(failure, ImageUnreadable);
-      assert.include(failure.message, `${notes} could not be read as an image: `);
+      assert.instanceOf(imageFailure, ImageUnreadable);
+      assert.match(imageFailure.message, /^notes\.png could not be read as an image: /u);
+      deepStrictEqual(openFailure, imageFailure);
     });
   });
 });

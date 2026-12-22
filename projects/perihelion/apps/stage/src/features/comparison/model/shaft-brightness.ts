@@ -1,10 +1,10 @@
 import { Array, Function, Number, Option, Order, pipe, Result, Schema } from 'effect';
 
-import { OpenShaftDark, OpenShaftOffCentre, ShaftsDark } from '#src/features/comparison/model/comparison-failures.ts';
+import { OpenShaftDark, OpenShaftOffCentre, ShaftBrighterThanOpen, ShaftPictureTooSmall, ShaftsDark } from '#src/features/comparison/model/comparison-failures.ts';
 import { frameBrightness } from '#src/features/comparison/model/frame-steps.ts';
-import type { ReadImage } from '#src/features/comparison/model/image-difference.ts';
+import { type ReadImage, sizeOf } from '#src/features/comparison/model/image-difference.ts';
 import { counted } from '#src/shared/model/counted.ts';
-import { percentile } from '#src/shared/model/percentile.ts';
+import { median, percentile } from '#src/shared/model/percentile.ts';
 import { spokenList } from '#src/shared/model/spoken-list.ts';
 
 /**
@@ -31,11 +31,19 @@ const PERCENT_PLACES = PLACES - 2;
 const LEAST_SHARE = 0.08;
 
 /**
- * The least part of a shaft's own median share it keeps at every station. An image takes the same share of its beam's
- * light at every distance, so the share stays even along the shaft: one that falls under a half of the median loses
- * light on the way. The picture's tone curve and the image's shape move it by less.
+ * The most of the open shaft's light one through an image shows: all of it, and a twentieth for the noise of two
+ * captures, which differ by a tenth of a 255th where the open light may be as little as 5.
  */
-const LEAST_EVENNESS = 0.5;
+const MOST_SHARE = 1.05;
+
+/**
+ * The least part of a shaft's own upper quartile it keeps at every station. An image takes the same share of its beam's
+ * light at every distance, so the share stays even along the shaft: over captures of the twelve gobos, the prism, a
+ * split colour wheel, the blades, the animation wheel and a half-closed iris the least station kept 0.787 of the upper
+ * quartile, and this is four fifths of that. The quartile stands for the shaft where up to two stations flare, and
+ * still where up to six of the nine go dark.
+ */
+const LEAST_EVENNESS = 0.63;
 
 /**
  * The least light of the open shaft at a station, in 255ths, that a shaft through an image is measured against: fifty
@@ -51,7 +59,8 @@ const LEAST_CONTRAST = 2;
 
 /**
  * What a picture shows at one station of its shaft, in 255ths: its middle column, the brightest of the others, and the
- * shaft's own light, the middle less the hall behind it, which the median of the others stands for.
+ * shaft's own light, the middle less the hall behind it. The hall is the median of the other eight, the mean of the two
+ * in their middle, so one that brightens from side to side is taken as it stands between them.
  */
 interface Station {
   readonly beside: number;
@@ -113,31 +122,36 @@ const byValue = Order.mapInput(Order.Number, ({ value }: Measured) => {
 });
 
 /**
- * The station where the least was measured.
+ * What was measured at each station, with the station's number.
  */
-const leastStation = (values: readonly [number, ...number[]]) => {
-  const stations = Array.map(values, (value, index): Measured => {
+const byStation = (values: readonly [number, ...number[]]) => {
+  return Array.map(values, (value, index): Measured => {
     return {
       station: index + 1,
       value,
     };
   });
-
-  return Array.min(stations, byValue);
 };
 
 /**
- * The median of a list of numbers.
+ * The station where the least was measured.
  */
-const medianOf = (values: readonly number[]) => {
-  return pipe(percentile(Array.sort(values, Order.Number), 50), Option.getOrElse(Function.constant(0)));
+const leastStation = (values: readonly [number, ...number[]]) => {
+  return Array.min(byStation(values), byValue);
+};
+
+/**
+ * The upper quartile of what was measured along a shaft: the third brightest of its nine stations.
+ */
+const upperQuartile = (values: readonly [number, ...number[]]) => {
+  return pipe(percentile(Array.sort(values, Order.Number), 75), Option.getOrElse(Function.constant(0)));
 };
 
 /**
  * Measures the shaft a picture shows in its middle column.
  */
 export const shaftPicture = ({ file, image }: ReadImage): ShaftPicture => {
-  const { regions } = frameBrightness(image, STATIONS);
+  const regions = Array.map(frameBrightness(image, STATIONS).regions, Number.round(PLACES));
   const middleColumn = Math.floor(STATIONS / 2);
 
   return {
@@ -150,7 +164,7 @@ export const shaftPicture = ({ file, image }: ReadImage): ShaftPicture => {
 
       return {
         beside: Array.max(Array.append(others, 0), Order.Number),
-        light: Number.round(Number.max(middle - medianOf(others), 0), PLACES),
+        light: Number.round(Number.max(middle - median(others), 0), PLACES),
         middle,
       };
     }),
@@ -163,6 +177,29 @@ export const shaftPicture = ({ file, image }: ReadImage): ShaftPicture => {
  */
 const named = (station: number) => {
   return `place ${station} of ${STATIONS} from the top`;
+};
+
+/**
+ * A share in percent, as a message names it.
+ */
+const percent = (share: number) => {
+  return `${Number.round(share * 100, PERCENT_PLACES)} %`;
+};
+
+/**
+ * The picture as it is, once it has a pixel a side for every station. Fails with `ShaftPictureTooSmall` where it does
+ * not, since a station without one reads black.
+ */
+const requireLargeEnough = (picture: ShaftPicture): Result.Result<ShaftPicture, ShaftPictureTooSmall> => {
+  if (Number.min(picture.height, picture.width) < STATIONS) {
+    return Result.fail(
+      ShaftPictureTooSmall.make({
+        message: `${picture.file} is ${sizeOf(picture)}: a shaft is measured in ${STATIONS} places, so a picture is at least ${STATIONS} pixels wide and high.`,
+      }),
+    );
+  }
+
+  return Result.succeed(picture);
 };
 
 /**
@@ -190,7 +227,7 @@ const requireOpenLight = ({ file, stations }: ShaftPicture): Result.Result<reado
       return Result.failVoid;
     }
 
-    return Result.succeed(`${Number.round(middle, PLACES)}/255 bright in the middle of ${named(index + 1)} and ${Number.round(beside, PLACES)}/255 beside it`);
+    return Result.succeed(`${middle}/255 bright in the middle of ${named(index + 1)} and ${beside}/255 beside it`);
   });
 
   if (Array.isReadonlyArrayNonEmpty(crowded)) {
@@ -214,7 +251,7 @@ const measuredAgainst = (open: readonly [number, ...number[]]) => {
     });
 
     const darkest = leastStation(shares);
-    const least = Number.round(Number.max(LEAST_SHARE, LEAST_EVENNESS * medianOf(shares)), PLACES);
+    const least = Number.round(Number.max(LEAST_SHARE, LEAST_EVENNESS * upperQuartile(shares)), PLACES);
 
     return {
       darkest: darkest.station,
@@ -227,12 +264,41 @@ const measuredAgainst = (open: readonly [number, ...number[]]) => {
 };
 
 /**
- * The shafts through the heads' images measured against the open one. Fails with `OpenShaftDark` or
- * `OpenShaftOffCentre` where the open picture shows no shaft to measure against.
+ * The report as it is, once no shaft in it is brighter than the open one. Fails with `ShaftBrighterThanOpen`, naming
+ * the first that is and where it is most, where one is.
  */
-export const requireShaftReport = (open: ShaftPicture, throughImages: readonly ShaftPicture[]): Result.Result<ShaftReport, OpenShaftDark | OpenShaftOffCentre> => {
-  return Result.map(requireOpenLight(open), (light) => {
-    return {
+const requireNoneBrighter = (report: ShaftReport): Result.Result<ShaftReport, ShaftBrighterThanOpen> => {
+  const brighter = Array.filterMap(report.shafts, ({ file, shares }) => {
+    const brightest = Array.min(byStation(shares), Order.flip(byValue));
+
+    if (brightest.value <= MOST_SHARE) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(`${file} is ${percent(brightest.value)} as bright as the open shaft in ${report.open.file} in ${named(brightest.station)}`);
+  });
+
+  if (!Array.isReadonlyArrayNonEmpty(brighter)) {
+    return Result.succeed(report);
+  }
+
+  return Result.fail(
+    ShaftBrighterThanOpen.make({
+      message: `${Array.headNonEmpty(brighter)}: an image only takes light from its beam, so give the picture of the open shaft first, of the same head at the same level.`,
+    }),
+  );
+};
+
+/**
+ * The shafts through the heads' images measured against the open one. Fails with `ShaftPictureTooSmall`,
+ * `OpenShaftDark` or `OpenShaftOffCentre` where the open picture shows no shaft to measure against, and with
+ * `ShaftBrighterThanOpen` where one through an image outshines it.
+ */
+export const requireShaftReport = (open: ShaftPicture, throughImages: readonly ShaftPicture[]) => {
+  const openLight = Result.flatMap(requireLargeEnough(open), requireOpenLight);
+
+  return Result.flatMap(openLight, (light) => {
+    return requireNoneBrighter({
       height: open.height,
       open: {
         file: open.file,
@@ -240,15 +306,8 @@ export const requireShaftReport = (open: ShaftPicture, throughImages: readonly S
       },
       shafts: Array.map(throughImages, measuredAgainst(light)),
       width: open.width,
-    };
+    });
   });
-};
-
-/**
- * A share in percent, as a message names it.
- */
-const percent = (share: number) => {
-  return `${Number.round(share * 100, PERCENT_PLACES)} %`;
 };
 
 /**
