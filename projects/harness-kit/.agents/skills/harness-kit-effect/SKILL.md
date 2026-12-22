@@ -22,7 +22,7 @@ The rules are the repository's `effect` playbook; this skill names where harness
 ## Logging a failure
 
 - **One key for a failure**: a best-effort step's warning (`Effect.logWarning` or `logError` with `Effect.annotateLogs`) annotates the failure it swallowed as `problem`; never `failure`, `cause`, `reason` or `error`, so one query of the debug log finds why a step failed: `notRemoved` and `lockLook` (its `logUnreadable` logs, its `orElseSucceed` recovers) in `projects/harness-kit/packages/harness-kit/src/features/codegraph/api/codegraph-sync.ts`, `removeLog` in `codegraph-build.ts`, `logNotRemoved` in `packages/bundle-freshness/src/shared/lib/build-lock-guard.ts`. No `house` rule enforces it: the syntax tree shows only the key, not that its value is a failure, and other projects use `failure` and `reason` for other things.
-  - Its value is what `causeProblem(error)` of `@microeinhundert/kit-foundation` gives: the name and message of an error, then the defects an Effect `Cause` in it holds and its own fields; the formatted value of anything else. Where the failure is already a reason in prose, it is that reason (`syncAndLog` in `codegraph-stop.ts`).
+  - Its value is what `causeProblem(error)` of `@microeinhundert/kit-foundation` gives: the name and message of an error, then as `cause=` what its message does not say (the defects of an Effect `Cause` in it, five at most, a Schema's issue, or the system's error behind a `PlatformError`) and its own fields; the formatted value of anything else, cut at 300 characters. Where the failure is already a reason in prose, it is that reason (`syncAndLog` in `codegraph-stop.ts`).
 
 ## Resources around a wait
 
