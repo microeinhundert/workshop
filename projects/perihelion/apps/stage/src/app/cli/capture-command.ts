@@ -6,6 +6,7 @@ import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { clearCaptureFiles, verifyCaptureFiles, verifySequence } from '#src/shared/api/capture-files.ts';
 import { recordSettings } from '#src/shared/api/capture-record.ts';
+import { inEngineTurn } from '#src/shared/api/engine-line.ts';
 import { readRunLog } from '#src/shared/api/engine-log.ts';
 import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
@@ -134,19 +135,29 @@ const printCaptured = Effect.fn('printCaptured')(function* (captures: string, re
 });
 
 /**
- * Captures one settled frame of the built stage and, where asked, its frame times or a sequence of frames, records in
- * the frame's record the console variables the run set, and prints the files written once the run is clean and every
- * one is there.
+ * Runs a capture in place of an earlier one of its name, and records in the frame's record the console variables the
+ * run set, once the run is clean and every file is there: all in the run's own turn, since every capture of the name in
+ * the checkout writes the same files.
+ */
+const takeCapture = Effect.fnUntraced(function* (run: EngineRun, captures: string, request: CaptureRequest) {
+  const path = yield* Path.Path;
+
+  yield* clearCaptureFiles(captures, [...captureFiles(request), sequenceFolder(request.name)]);
+  yield* runCaptureCleanly(run);
+  yield* verifyCapture(captures, request);
+  yield* recordSettings(path.join(captures, `${request.name}.json`), request.settings);
+});
+
+/**
+ * Captures one settled frame of the built stage and, where asked, its frame times or a sequence of frames, and prints
+ * the files written.
  */
 const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
-  const path = yield* Path.Path;
   const request = yield* captureRequest(flags);
   const { engine, stage } = yield* builtStage;
+  const run = captureRun(engine, stage, request);
 
-  yield* clearCaptureFiles(stage.captures, [...captureFiles(request), sequenceFolder(request.name)]);
-  yield* runCaptureCleanly(captureRun(engine, stage, request));
-  yield* verifyCapture(stage.captures, request);
-  yield* recordSettings(path.join(stage.captures, `${request.name}.json`), request.settings);
+  yield* inEngineTurn(run.title, takeCapture(run, stage.captures, request));
   yield* printCaptured(stage.captures, request);
 });
 

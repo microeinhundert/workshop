@@ -47,27 +47,30 @@ const aheadInWords = (ahead: readonly string[]) => {
 };
 
 /**
- * Tells how long the run waited, in whole seconds rounded up, where it waited.
+ * Tells how long the title's runs waited, in whole seconds rounded up, where they waited.
  */
-const printWaited = Effect.fnUntraced(function* (run: EngineRun, queuedAt: Ref.Ref<Option.Option<number>>) {
+const printWaited = Effect.fnUntraced(function* (title: string, queuedAt: Ref.Ref<Option.Option<number>>) {
   const since = yield* Ref.get(queuedAt);
   const now = yield* Clock.currentTimeMillis;
 
   if (Option.isSome(since)) {
-    yield* Console.error(`${run.title} took its turn after ${Duration.format(Duration.seconds(Math.ceil((now - since.value) / 1000)))}.`);
+    yield* Console.error(`${title} took its turn after ${Duration.format(Duration.seconds(Math.ceil((now - since.value) / 1000)))}.`);
   }
 });
 
 /**
- * Runs an engine program as `runEngine` does once it is its turn on the host's engine line, in order of arrival among
- * the engine runs of every checkout of the host, and tells on standard error, where it has to wait, who is ahead of it
- * and how long it waited. Fails with `EngineLineBusy`, naming the runs ahead, where its turn does not come within three
- * hours, and with `EngineLineUnusable`, naming the line's folder, where the line cannot be read or written.
+ * Does the work of an engine run, titled as the runs behind it read it, once it is its turn on the host's engine line,
+ * in order of arrival among the engine runs of every checkout of the host, and tells on standard error, where it has to
+ * wait, who is ahead of it and how long it waited. The work holds everything that reads or writes a file another run of
+ * the checkout writes too (a report, a capture's files, `Content/`), before the engine starts and after it ended, so
+ * that no other run comes between. Fails with `EngineLineBusy`, naming the runs ahead, where its turn does not come
+ * within three hours, and with `EngineLineUnusable`, naming the line's folder, where the line cannot be read or
+ * written.
  */
-export const runEngineInTurn = Effect.fn('runEngineInTurn')(function* (run: EngineRun) {
+export const inEngineTurn = Effect.fn('inEngineTurn')(function* <Value, Failure, Requirements>(title: string, work: Effect.Effect<Value, Failure, Requirements>) {
   const stageProject = yield* StageProject;
   const queuedAt = yield* Ref.make(Option.none<number>());
-  const runner = String.uncapitalize(run.title);
+  const runner = String.uncapitalize(title);
 
   return yield* withPermit(engineLine(stageProject.engineLine), {
     busy: (ahead) => {
@@ -84,5 +87,13 @@ export const runEngineInTurn = Effect.fn('runEngineInTurn')(function* (run: Engi
         Console.error(`Waiting for the engine line, which lets one engine run of the host go at a time: ahead of ${runner} ${aheadInWords(ahead)}.`),
       );
     },
-  })(Effect.andThen(printWaited(run, queuedAt), runEngine(run)));
+  })(Effect.andThen(printWaited(title, queuedAt), work));
 });
+
+/**
+ * Runs an engine program as `runEngine` does, once it is its turn on the host's engine line ({@link inEngineTurn}): a
+ * run that shares no file with another.
+ */
+export const runEngineInTurn = (run: EngineRun) => {
+  return inEngineTurn(run.title, runEngine(run));
+};

@@ -4,6 +4,7 @@ import { Digest } from 'effect/crypto';
 
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { contentDigests } from '#src/shared/api/content-digests.ts';
+import { inEngineTurn } from '#src/shared/api/engine-line.ts';
 import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
 import { generatorSteps } from '#src/shared/api/generator-steps.ts';
 import { keepContent } from '#src/shared/api/kept-content.ts';
@@ -98,19 +99,17 @@ const runAgain = Effect.fnUntraced(function* (run: EngineRun, stage: StageLayout
 
 /**
  * Runs the Generator of the built project, every step or only those named, and with `--twice` again with the same
- * steps, as {@link runAgain} does: fails with `GeneratorStepUnknown` where a step named is none the Generator
- * registers.
+ * steps, as {@link runAgain} does, in the same turn on the engine line, so that no other run writes `Content/` between
+ * the two: fails with `GeneratorStepUnknown` where a step named is none the Generator registers.
  */
 const runGenerator = Effect.fnUntraced(function* ({ only, twice }: GenerateFlags) {
   const steps = yield* registeredOnly(only);
   const { engine, stage } = yield* builtStage;
   const run = generateRun(engine, stage, steps);
 
-  yield* runEngineCleanly(run);
+  const again = Effect.when(runAgain(run, stage), Effect.succeed(twice));
 
-  if (twice) {
-    yield* runAgain(run, stage);
-  }
+  yield* inEngineTurn(run.title, Effect.andThen(runEngineCleanly(run), again));
 });
 
 /**
