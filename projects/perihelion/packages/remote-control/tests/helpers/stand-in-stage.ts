@@ -7,7 +7,7 @@ import { eachMessage, portOf } from '#tests/helpers/stand-in-web-socket.ts';
 /**
  * A message as the stand-in reads it: only its name.
  */
-const decodeMessage = Schema.decodeUnknownEffect(
+const decodeMessage = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       MessageName: Schema.String,

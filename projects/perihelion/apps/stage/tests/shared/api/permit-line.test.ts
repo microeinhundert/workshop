@@ -119,6 +119,31 @@ layer(NodeServices.layer)('A fair permit line', (it) => {
     });
   });
 
+  it.effect('names in its busy failure the holders its last look found, though one has ended since, and looks no more', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory();
+
+      const line = {
+        ...lineIn(folder),
+        maximumWait: Duration.millis(1500),
+      };
+
+      const started = yield* Ref.make<readonly string[]>([]);
+      const first = yield* holding(line, 'first', started);
+      const waiting = yield* forkUntilSleeping(withPermit(line, requestOf('second'))(Effect.succeed('ran')), line.checkInterval);
+
+      yield* TestClock.adjust(line.checkInterval);
+      yield* untilSleeping(waiting, line.checkInterval);
+      yield* first.release;
+      yield* Fiber.join(first.fiber);
+      yield* TestClock.adjust(Duration.millis(500));
+
+      const failure = yield* Effect.flip(Fiber.join(waiting));
+
+      deepStrictEqual(failure, busyWith(['first']));
+    });
+  });
+
   it.effect('fails with EngineLineUnusable, naming the folder, where the line’s folder cannot be made', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

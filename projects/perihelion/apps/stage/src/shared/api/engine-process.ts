@@ -2,14 +2,19 @@ import { type ProcessLost, type ProcessNotStarted, type ProcessRun, type Process
 import { Duration, Effect, Function, Match, Option, pipe, PlatformError } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { turnSwitch } from '#src/shared/api/left-engine.ts';
+import { CurrentTurn } from '#src/shared/api/permit-line.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { EngineRunFailed, EngineRunSignalled, EngineRunTimedOut, EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
 
 /**
- * The command of an engine run, its output passed through to the terminal.
+ * The command of an engine run, its output passed through to the terminal, marked with the turn on the engine line it
+ * runs in, where it does ({@link turnSwitch}).
  */
-const engineCommand = (run: EngineRun) => {
-  return ChildProcess.make(run.command, run.args, {
+const engineCommand = (run: EngineRun, turn: Option.Option<string>) => {
+  const mark = Option.map(turn, turnSwitch);
+
+  return ChildProcess.make(run.command, [...run.args, ...Option.toArray(mark)], {
     cwd: run.cwd,
     env: run.environment,
     extendEnv: true,
@@ -148,7 +153,8 @@ const unfinishedRun = (run: EngineRun) => {
  * agent-mode run.
  */
 export const runEngine = Effect.fn('runEngine')(function* (run: EngineRun) {
-  const ended = yield* runBoundedProcess(engineCommand(run), run.deadline).pipe(Effect.mapError(unfinishedRun(run)));
+  const currentTurn = yield* CurrentTurn;
+  const ended = yield* runBoundedProcess(engineCommand(run, currentTurn), run.deadline).pipe(Effect.mapError(unfinishedRun(run)));
 
   return yield* endedRun(run)(ended);
 });

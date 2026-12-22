@@ -1,9 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { ownProcessId } from '@microeinhundert/effect-kit';
 import { forkUntilSleeping, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
-import { Duration, Effect, Fiber, Ref } from 'effect';
+import { Array, Duration, Effect, Fiber, pipe, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
@@ -11,7 +10,7 @@ import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
 import { editorRun } from '#src/shared/model/engine-runs.ts';
-import { leavePermit } from '#tests/helpers/permit-files.ts';
+import { arrivingNow, HOST_PROCESS, leavePermit } from '#tests/helpers/permit-files.ts';
 import { builtStageRoot, inStage, passingTools, STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -25,9 +24,12 @@ const CHECK_INTERVAL = Duration.seconds(2);
 const editorBehindCapture = Effect.gen(function* () {
   const stageProject = yield* StageProject;
 
+  const name = yield* arrivingNow;
+
   yield* leavePermit(stageProject.engineLine, {
     holder: 'the capture in /elsewhere',
-    process: yield* ownProcessId,
+    name,
+    process: HOST_PROCESS,
   });
 
   return yield* runEngineInTurn(editorRun(STAND_IN_ENGINE, stageProject));
@@ -53,7 +55,12 @@ layer(NodeServices.layer)('An engine run on a busy engine line', (it) => {
           message: `After 3h on the engine line in ${engineLine}, the editor stopped waiting: ahead of it is the capture in /elsewhere. Run it again once they have ended.`,
         }),
       );
-      assert.deepStrictEqual(processes, []);
+      // The looks ask the process list alone.
+      assert.isTrue(
+        Array.every(processes, ({ line }) => {
+          return pipe(line, String.startsWith('ps '));
+        }),
+      );
     });
   });
 });

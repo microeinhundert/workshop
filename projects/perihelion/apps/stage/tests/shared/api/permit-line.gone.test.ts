@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { forkUntilSleeping, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, Fiber, FileSystem, Path, pipe, Ref, String } from 'effect';
+import { forkUntilSleeping, overridingFileSystem, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, Fiber, FileSystem, Function, Path, pipe, PlatformError, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { withPermit } from '#src/shared/api/permit-line.ts';
@@ -40,6 +40,17 @@ const slowClearing = Effect.gen(function* () {
     fileSystem,
   };
 });
+
+/**
+ * How the system refuses to remove a file.
+ */
+const REMOVAL_REFUSED = Effect.fail(
+  PlatformError.systemError({
+    _tag: 'PermissionDenied',
+    method: 'remove',
+    module: 'FileSystem',
+  }),
+);
 
 /**
  * Runs a request on the line in a folder on which another process left a request: what it answered, and the files left
@@ -140,6 +151,75 @@ layer(NodeServices.layer)('A permit line another process left its files on', (it
     });
   });
 
+  it.effect('waits behind a killed process whose work still runs, telling so, and runs once that work has ended, its files gone', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory();
+      const workLeft = yield* Ref.make(true);
+      const asked = yield* Ref.make<readonly string[]>([]);
+      const queued = yield* Ref.make<readonly string[]>([]);
+
+      const line = {
+        ...lineIn(folder),
+        isWorkLeft: (name: string) => {
+          return Effect.andThen(Ref.update(asked, Array.append(name)), Ref.get(workLeft));
+        },
+      };
+
+      yield* leavePermit(folder, {
+        holder: 'the capture',
+        process: GONE_PROCESS,
+      });
+
+      const waiting = yield* forkUntilSleeping(
+        withPermit(line, {
+          ...requestOf('next'),
+          onQueued: (ahead) => {
+            return Ref.set(queued, ahead);
+          },
+        })(Effect.succeed('ran')),
+        line.checkInterval,
+      );
+
+      const kept = yield* filesIn(folder);
+
+      yield* Ref.set(workLeft, false);
+      yield* TestClock.adjust(line.checkInterval);
+
+      const ran = yield* Fiber.join(waiting);
+      const names = yield* Ref.get(asked);
+      const told = yield* Ref.get(queued);
+      const left = yield* filesIn(folder);
+
+      assert.strictEqual(ran, 'ran');
+      assert.include(kept, LEFT_PERMIT);
+      assert.deepStrictEqual(Array.dedupe(names), [pipe(LEFT_PERMIT, String.replace('.permit', ''))]);
+      assert.deepStrictEqual(told, ['the capture (killed, but its program still runs)']);
+      assert.deepStrictEqual(left, []);
+    });
+  });
+
+  it.effect('passes over and removes the files of a request this very process ended but could not take off the line', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory();
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const refusing = overridingFileSystem(fileSystem, {
+        remove: Function.constant(REMOVAL_REFUSED),
+      });
+
+      yield* withPermit(lineIn(folder), requestOf('ended'))(Effect.void).pipe(Effect.provideService(FileSystem.FileSystem, refusing));
+
+      const kept = yield* filesIn(folder);
+      const run = yield* runAlone(folder);
+
+      assert.strictEqual(Array.length(kept), 2);
+      assert.deepStrictEqual(run, {
+        left: [],
+        ran: 'ran',
+      });
+    });
+  });
+
   it.effect('lets no request run beside another, though a third clears a killed process’s permit only once that other took its turn', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory();
@@ -154,7 +234,17 @@ layer(NodeServices.layer)('A permit line another process left its files on', (it
       });
       yield* TestClock.setTime(1);
 
-      const slowFiber = yield* withPermit(line, requestOf('slow'))(slow.work).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem), Effect.forkChild);
+      // Ends once the slow one sleeps, having decided to wait, and dies where it took its turn instead.
+      const slowWaits = yield* withPermit(
+        line,
+        requestOf('slow'),
+      )(slow.work).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        (request) => {
+          return forkUntilSleeping(request, line.checkInterval, Duration.seconds(3));
+        },
+        Effect.forkChild,
+      );
 
       yield* before.reached;
 
@@ -165,7 +255,7 @@ layer(NodeServices.layer)('A permit line another process left its files on', (it
       yield* after.reached;
       yield* forkUntilSleeping(withPermit(line, requestOf('next'))(Ref.update(started, Array.append('next'))), line.checkInterval);
       yield* after.letOn;
-      yield* Fiber.interrupt(slowFiber);
+      yield* Fiber.join(slowWaits);
 
       const ran = yield* Ref.get(started);
 

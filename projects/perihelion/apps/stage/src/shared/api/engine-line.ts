@@ -1,6 +1,7 @@
 import { Array, Clock, Console, Duration, Effect, Option, Ref, String } from 'effect';
 
 import { runEngine } from '#src/shared/api/engine-process.ts';
+import { isEngineLeftBy } from '#src/shared/api/left-engine.ts';
 import { type PermitLine, withPermit } from '#src/shared/api/permit-line.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
@@ -26,6 +27,7 @@ const engineLine = (folder: string): PermitLine => {
   return {
     checkInterval: CHECK_INTERVAL,
     folder,
+    isWorkLeft: isEngineLeftBy,
     maximumWait: MAXIMUM_WAIT,
     permits: 1,
   };

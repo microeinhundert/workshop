@@ -10,7 +10,7 @@ import { STAGE_ENDPOINT } from '#src/shared/model/remote-endpoint.ts';
 /**
  * A wrapped request as the stand-in server reads it.
  */
-const decodeRequest = Schema.decodeUnknownEffect(
+const decodeRequest = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       MessageName: Schema.String,
