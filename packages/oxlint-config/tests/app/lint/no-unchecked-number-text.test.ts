@@ -55,8 +55,40 @@ ruleTester.run('house/no-unchecked-number-text', noUncheckedNumberText, {
       errors: [ERROR],
       name: 'a check in a step after the coercion',
     },
+    {
+      code: "import { Schema, SchemaTransformation } from 'effect'; const Port = Schema.Finite.pipe(Schema.encodeTo(Schema.String, SchemaTransformation.numberFromString));",
+      errors: [ERROR],
+      name: 'the encoding side given text without a check',
+    },
+    {
+      code: "import { Schema, SchemaTransformation } from 'effect'; import { PortSchema } from './port.ts'; const Port = PortSchema.pipe(Schema.encodeTo(Schema.String, SchemaTransformation.numberFromString));",
+      errors: [ERROR],
+      name: 'the encoding side given text without a check, for a number of another module',
+    },
+    {
+      code: "import { Schema } from 'effect'; const Port = PortSchema.pipe(Schema.encodeTo(Schema.FiniteFromString));",
+      errors: [ERROR],
+      name: 'the codec as the encoding side',
+    },
+    {
+      code: "import { Schema } from 'effect'; const Port = Schema.FiniteFromString.pipe(Schema.encodeTo(Schema.String));",
+      errors: [ERROR],
+      name: 'the codec encoded to text without a check',
+    },
   ],
   valid: [
+    {
+      code: "import { Schema, SchemaTransformation } from 'effect'; const Port = Schema.Finite.pipe(Schema.encodeTo(Schema.String.check(Schema.isStringFinite()), SchemaTransformation.numberFromString));",
+      name: 'the encoding side given checked text',
+    },
+    {
+      code: "import { pipe, Schema, SchemaTransformation } from 'effect'; const Digits = Schema.String.check(Schema.isPattern(/^\\d+$/u)); const Port = pipe(Schema.Int, Schema.encodeTo(Digits, SchemaTransformation.numberFromString), Schema.brand('Port'));",
+      name: 'the encoding side given a constant that carries the pattern, through the pipe function',
+    },
+    {
+      code: "import { Schema } from 'effect'; const Port = Schema.FiniteFromString.pipe(Schema.encodeTo(Schema.String.check(Schema.isStringFinite())));",
+      name: 'the codec encoded to checked text',
+    },
     {
       code: "import { Schema, SchemaTransformation } from 'effect'; const Digits = Schema.String.check(Schema.isPattern(/^\\d+$/u)); const Port = Digits.pipe(Schema.decodeTo(Schema.Int, SchemaTransformation.numberFromString));",
       name: 'a constant that carries the pattern',
