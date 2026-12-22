@@ -24,7 +24,7 @@ export { SHELLS, unwrap } from '#src/features/invocation/model/wrappers.ts';
 
 export { parse, type ParseOptions } from '#src/features/parser/model/parse.ts';
 
-export { Parsed, ParseResult, Partial, SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';
+export { Parsed, ParseResult, ParseStop, Partial, SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';
 
 export { Span } from '#src/features/syntax/model/span.ts';
 
@@ -63,7 +63,7 @@ export {
   WordPart,
 } from '#src/features/syntax/model/syntax-tree.ts';
 
-export { exceedsLimits } from '#src/features/syntax/model/thrown-error.ts';
+export { engineLimit } from '#src/features/syntax/model/thrown-error.ts';
 
 export { allPipelines, commandWords, nestedScripts, redirectionWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 

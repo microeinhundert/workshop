@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, pipe, Schema, String, Struct } from 'effect';
+import { Array, Option, pipe, Schema, String, Struct } from 'effect';
 
-import { parse } from '#src/features/parser/model/parse.ts';
-import { Partial } from '#src/features/syntax/model/parse-result.ts';
+import { parse, type ParseOptions } from '#src/features/parser/model/parse.ts';
+import { type ParseResult, Partial } from '#src/features/syntax/model/parse-result.ts';
+import { makeMeter } from '#src/features/syntax/model/work-meter.ts';
 import { summarize } from '#tests/helpers/invocation-summary.ts';
 
 /**
@@ -23,6 +24,32 @@ const syntaxFailures = (source: string) => {
  */
 const failuresOf = (source: string) => {
   return Array.map(syntaxFailures(source), Struct.get('message'));
+};
+
+/**
+ * Options whose meter stops the parser on an error of its own, as a defect of the parser would.
+ */
+const BROKEN_OPTIONS: ParseOptions = {
+  backticks: 'substitution',
+  meter: makeMeter({
+    isTimeUp: () => {
+      return Option.getOrThrow(Option.none<boolean>());
+    },
+    work: 1_000_000,
+  }),
+};
+
+/**
+ * Why the parse of a text stopped before its end, as its kind and problem; none where it did not.
+ */
+const stopOf = (result: ParseResult) => {
+  return pipe(
+    Option.liftPredicate(result, Schema.is(Partial)),
+    Option.flatMap(Struct.get('stop')),
+    Option.map(({ kind, problem }) => {
+      return [kind, problem];
+    }),
+  );
 };
 
 describe('parse: text it cannot read completely', () => {
@@ -134,7 +161,21 @@ describe('parse: text it cannot read completely', () => {
 
     assert.strictEqual(result._tag, 'Partial');
     assert.strictEqual(result.source, source);
-    assert.deepStrictEqual(failuresOf(source), ['The command is nested too deeply to parse.']);
+    assert.deepStrictEqual(failuresOf(source), ['The command nests too deeply or grows too long to parse.']);
+  });
+
+  it('tells a text it stopped on from one it read to the end, and a limit of the engine from a defect', () => {
+    const unread = parse('echo "a');
+    const deep = parse(pipe('$(', String.repeat(20_000)));
+    const longDelimiter = parse(`cat <<${pipe('E', String.repeat(40_000))}\nx\n`);
+    const defect = parse(pipe('ls; ', String.repeat(100)), BROKEN_OPTIONS);
+
+    assert.deepStrictEqual(Array.map([unread, deep, longDelimiter, defect], stopOf), [
+      Option.none(),
+      Option.some(['limit', 'RangeError: Maximum call stack size exceeded']),
+      Option.some(['limit', 'SyntaxError: Regular expression too large']),
+      Option.some(['defect', 'Error: getOrThrow called on a None']),
+    ]);
   });
 
   it.each([

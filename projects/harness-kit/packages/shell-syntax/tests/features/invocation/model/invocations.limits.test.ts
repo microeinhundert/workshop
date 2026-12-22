@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, pipe, Result, String } from 'effect';
+import { Array, Option, pipe, Result, String } from 'effect';
 
 import { commandLineWalk, fileRedirections, invocations, possibleWalk } from '#src/features/invocation/model/invocations.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
 import { emptySpanAt } from '#src/features/syntax/model/span.ts';
 import { AndOr, Group, Pipeline, Script, Statement } from '#src/features/syntax/model/syntax-tree.ts';
-import { exceedsLimits } from '#src/features/syntax/model/thrown-error.ts';
+import { engineLimit } from '#src/features/syntax/model/thrown-error.ts';
 import { TEST_LOCATION } from '#tests/helpers/invocation-summary.ts';
 
 /**
@@ -56,49 +56,23 @@ const bottomless = () => {
 };
 
 /**
- * Whether what the function throws, if anything, is a limit the line exceeds; none thrown is no limit either.
+ * The limit of the engine a function stops on, if it stops on one.
  */
-const stopsOnLimit = (walk: () => object) => {
-  return Result.match(Result.try(walk), {
-    onFailure: exceedsLimits,
-    onSuccess: Function.constFalse,
-  });
+const limitMetBy = (walk: () => object) => {
+  return pipe(Result.try(walk), Result.getFailure, Option.flatMap(engineLimit));
 };
 
 describe('A walk of a line past a limit', () => {
-  it('throws what exceedsLimits tells from a defect, whichever walk it is, rather than giving a line that runs nothing', () => {
+  it('throws what engineLimit tells from a defect, whichever walk it is, rather than giving a line that runs nothing', () => {
     const script = bottomless();
 
     const stopped = Array.map([commandLineWalk, possibleWalk, invocations, fileRedirections], (walk) => {
-      return stopsOnLimit(() => {
+      return limitMetBy(() => {
         return walk(script, TEST_LOCATION);
       });
     });
 
-    assert.deepStrictEqual(stopped, [true, true, true, true]);
-  });
-
-  it('tells a text that grows past what a string holds from a defect, too, also behind an error that names it as its cause', () => {
-    // The engine refuses a length past a string's before it makes one, so nothing is built here.
-    const tooLong = Result.match(
-      Result.try(() => {
-        return pipe('x', String.repeat(2 ** 30));
-      }),
-      {
-        onFailure: Function.identity,
-        onSuccess: Function.identity,
-      },
-    );
-
-    const wrapped = new Error('a check overflowed', {
-      cause: tooLong,
-    });
-
-    const defect = new Error('a defect', {
-      cause: new Error('another'),
-    });
-
-    assert.deepStrictEqual(Array.map([tooLong, wrapped, defect, 'a text'], exceedsLimits), [true, true, false, false]);
+    assert.deepStrictEqual(Array.map(stopped, Option.isSome), [true, true, true, true]);
   });
 
   it('finds what a line nests as deeply as the walk it replaced did', () => {

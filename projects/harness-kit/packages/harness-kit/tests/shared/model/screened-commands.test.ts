@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { limitReached, type Location, makeMeter } from '@microeinhundert/harness-kit-shell-syntax';
-import { Function, MutableRef, Option, pipe, String } from 'effect';
+import { Array, Function, MutableRef, Option, pipe, String, Struct } from 'effect';
 
 import { screenedLine, screenedReadings } from '#src/shared/model/screened-commands.ts';
 
@@ -50,6 +50,22 @@ describe('screenedReadings', () => {
         during: 'parsing',
       }),
     );
+  });
+
+  it('says why the parse of the line, or of a script it runs, stopped, which then shows nothing of what runs', () => {
+    const deep = pipe('$(', String.repeat(20_000));
+
+    const stops = Array.map([deep, `ls; sh -c '${deep}'`, 'echo "a'], (line) => {
+      const { complete, stops: found } = screenedLine(line, START);
+
+      return [complete, Array.map(found, Struct.get('kind'))];
+    });
+
+    assert.deepStrictEqual(stops, [
+      [false, ['limit']],
+      [false, ['limit']],
+      [false, []],
+    ]);
   });
 
   it('reads a line without a bound for a caller that gives none', () => {

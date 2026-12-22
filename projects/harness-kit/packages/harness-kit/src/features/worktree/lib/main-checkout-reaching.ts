@@ -10,11 +10,17 @@ import { gitCommandFolder } from '#src/shared/model/git-commands.ts';
 import type { ScreenedCommand, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 
 /**
- * What judging a line reads: the checkouts, the meter its readings take from, and the Policy's options.
+ * What judging a line reads: the checkouts, the meter its readings take from, the failure to resolve a path of it, and
+ * the Policy's options.
  */
 export interface Judging extends Placing {
   readonly options: MainCheckoutCommandsOptions;
 }
+
+/**
+ * What a line is judged by: the checkouts, the meter its readings take from, and the Policy's options.
+ */
+export type LineScope = Omit<Judging, 'unresolved'>;
 
 /**
  * The shell builtins that only move the shell's folder, which the parser follows: they run nothing in it.

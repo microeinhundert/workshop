@@ -3,6 +3,7 @@ import type { Function, MutableList, MutableRef, Option, Predicate } from 'effec
 import type { DerivedScript, FileRedirection, Invocation, Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
 import type { VariableLookup } from '#src/features/invocation/model/word-value.ts';
+import type { ParseStop } from '#src/features/syntax/model/parse-result.ts';
 import type { Span } from '#src/features/syntax/model/span.ts';
 import type { AndOr, Command, FunctionDefinition, Heredoc, Pipeline, Script, SimpleCommand, Subshell, Word } from '#src/features/syntax/model/syntax-tree.ts';
 import type { Meter } from '#src/features/syntax/model/work-meter.ts';
@@ -141,6 +142,10 @@ export interface Walk {
   readonly redirected: MutableList.MutableList<FileRedirection>;
   readonly remote: boolean;
   readonly segment: Option.Option<Span>;
+  /**
+   * Why the parses of the scripts a wrapper runs here, on no remote host, stopped before their end.
+   */
+  readonly stops: MutableList.MutableList<ParseStop>;
   /**
    * The shells the walk told apart from others before, whose hashes stay with them.
    */

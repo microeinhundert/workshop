@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, pipe } from 'effect';
+import { Array, Option, pipe, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { commandLineWalk, fileRedirections, invocations } from '#src/features/invocation/model/invocations.ts';
@@ -151,6 +151,16 @@ describe('commandLineWalk', () => {
     assert.isTrue(commandLineWalk(parse("bash -c 'if true; then'").script, TEST_LOCATION).partial);
     assert.isFalse(commandLineWalk(parse("bash -c 'ls'").script, TEST_LOCATION).partial);
     assert.isFalse(commandLineWalk(parse("ssh host 'if true; then'").script, TEST_LOCATION).partial);
+  });
+
+  it('says why the parse of a script a wrapper runs here stopped, which then holds nothing of what it runs', () => {
+    const deep = pipe('$(', String.repeat(20_000));
+
+    const stops = Array.map([`sh -c '${deep}'; ls`, `ssh host '${deep}'`, "sh -c 'if true'"], (source) => {
+      return Array.map(commandLineWalk(parse(source).script, TEST_LOCATION).stops, Struct.get('kind'));
+    });
+
+    assert.deepStrictEqual(stops, [['limit'], [], []]);
   });
 
   it('finds what invocations and fileRedirections find, in one walk', () => {

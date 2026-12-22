@@ -8,6 +8,7 @@ import type { Shell } from '#src/features/invocation/model/shell-state.ts';
 import { affordsPaths, affordsScript } from '#src/features/invocation/model/walk-costs.ts';
 import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
+import type { ParseResult } from '#src/features/syntax/model/parse-result.ts';
 import type { Span } from '#src/features/syntax/model/span.ts';
 import { type AnyRedirection, Redirection, type Script } from '#src/features/syntax/model/syntax-tree.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
@@ -77,6 +78,18 @@ export const walkApart = (walk: Walk, scripts: readonly Script[], shells: readon
 };
 
 /**
+ * Notes a derived script the parser read only in part, and why its parse stopped where it did.
+ */
+const noteUnread = (walk: Walk, parsed: ParseResult) => {
+  if (!Predicate.isTagged(parsed, 'Partial')) {
+    return;
+  }
+
+  MutableRef.set(walk.partial, true);
+  MutableList.appendAll(walk.stops, Option.toArray(parsed.stop));
+};
+
+/**
  * Walks a script a wrapper runs from a string or its input, parsed again, behind the wrappers that led to it and with
  * the segment of the command that holds it; gives the shells after it, which the caller keeps for a script that runs in
  * the current shell (`eval`). Its parse takes from the walk's meter, past which it is left unread.
@@ -96,8 +109,8 @@ export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrap
   const derivedWrappers = [...walk.wrappers, ...wrappers];
   const derivedRemote = walk.remote || remote;
 
-  if (!derivedRemote && !Predicate.isTagged(parsed, 'Parsed')) {
-    MutableRef.set(walk.partial, true);
+  if (!derivedRemote) {
+    noteUnread(walk, parsed);
   }
 
   MutableList.append(walk.derived, {

@@ -1,6 +1,7 @@
 import { type Option, Schema } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
+import type { ParseStop } from '#src/features/syntax/model/parse-result.ts';
 import type { Span } from '#src/features/syntax/model/span.ts';
 import type { Redirection, Script } from '#src/features/syntax/model/syntax-tree.ts';
 
@@ -122,6 +123,11 @@ export interface CommandLineWalk {
    */
   readonly partial: boolean;
   readonly redirections: readonly FileRedirection[];
+  /**
+   * Why the parse of each such script that stopped before its end did: what the script runs is then not among what the
+   * walk found, though the rest of the line is.
+   */
+  readonly stops: readonly ParseStop[];
 }
 
 /**

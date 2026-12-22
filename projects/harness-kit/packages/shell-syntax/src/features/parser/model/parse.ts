@@ -1,13 +1,13 @@
-import { Array, Function, Match, MutableList, pipe, Result, String } from 'effect';
+import { Array, Function, Match, MutableList, Option, pipe, Result, String } from 'effect';
 
 import { type BacktickReading, makeLexer, type NestedEnd, type NestedParser, reportFailure } from '#src/features/lexer/model/lexer.ts';
 import { parseCommand } from '#src/features/parser/model/command-parser.ts';
 import { type Closers, type Grammar, makeParser, NO_CLOSERS, type Parser, takeOperator, takeReserved } from '#src/features/parser/model/parser.ts';
 import { parseScript } from '#src/features/parser/model/script-parser.ts';
-import { Parsed, type ParseResult, Partial, SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';
+import { Parsed, type ParseResult, type ParseStop, Partial, SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';
 import { emptySpanAt } from '#src/features/syntax/model/span.ts';
 import { Script } from '#src/features/syntax/model/syntax-tree.ts';
-import { parseStopMessage } from '#src/features/syntax/model/thrown-error.ts';
+import { parseStop, parseStopMessage } from '#src/features/syntax/model/thrown-error.ts';
 import { type Meter, unboundedMeter } from '#src/features/syntax/model/work-meter.ts';
 
 /**
@@ -156,11 +156,11 @@ const parseText = (source: string, { backticks, meter = unboundedMeter() }: Pars
 /**
  * The result of a text whose parse stopped on a thrown error: the script is lost, the raw text and why are kept.
  */
-const stopped = (source: string, message: string) => {
+const stopped = (source: string, stop: ParseStop) => {
   return Partial.make({
     failures: [
       SyntaxFailure.make({
-        message,
+        message: parseStopMessage(stop),
         span: emptySpanAt(0),
       }),
     ],
@@ -169,15 +169,16 @@ const stopped = (source: string, message: string) => {
       statements: [],
     }),
     source,
+    stop: Option.some(stop),
   });
 };
 
 /**
  * Parses shell text into its syntax tree. Text the parser cannot read completely, such as an unterminated quote or an
  * `if` without `fi`, gives a `Partial` result with what it recovered and the raw text. Parsing never throws: a text
- * nested too deeply for the call stack, or any error thrown while the parser runs, gives a `Partial` result that names
- * it. A parse that reaches a bound of its `meter` ends there, with what it read so far, and the meter tells
- * (`limitReached`).
+ * nested too deeply for the call stack, or any error thrown while the parser runs, gives a `Partial` result that says
+ * so in its `stop`, and that no caller may take for a text that runs nothing. A parse that reaches a bound of its
+ * `meter` ends there, with what it read so far, and the meter tells (`limitReached`).
  */
 export const parse = (source: string, options: ParseOptions = SHELL_OPTIONS): ParseResult => {
   const failures = MutableList.make<SyntaxFailure>();
@@ -188,7 +189,7 @@ export const parse = (source: string, options: ParseOptions = SHELL_OPTIONS): Pa
 
   return Result.match(parsed, {
     onFailure: (thrown) => {
-      return stopped(source, parseStopMessage(thrown));
+      return stopped(source, parseStop(thrown));
     },
     onSuccess: (script): ParseResult => {
       const collected = MutableList.toArray(failures);
@@ -198,6 +199,7 @@ export const parse = (source: string, options: ParseOptions = SHELL_OPTIONS): Pa
           failures: collected,
           script,
           source,
+          stop: Option.none(),
         });
       }
 

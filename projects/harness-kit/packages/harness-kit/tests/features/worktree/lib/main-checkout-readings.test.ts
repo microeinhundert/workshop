@@ -1,66 +1,14 @@
 import { NodeFileSystem, NodePath } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { type Location, makeMeter, spend, unboundedMeter } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Cause, Effect, Exit, Function, Layer, MutableRef, Option, pipe, String, Struct } from 'effect';
+import { makeMeter, spend } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Effect, Exit, Function, Layer, MutableRef, Option, pipe, Result, Schema, String, Struct } from 'effect';
 
-import type { Judging } from '#src/features/worktree/lib/main-checkout-reaching.ts';
 import { lineDecision } from '#src/features/worktree/lib/main-checkout-readings.ts';
-import type { Checkouts, MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands.ts';
+import type { MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands.ts';
+import { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
 import { type LineReading, type ScreenedLine, screenedReadings } from '#src/shared/model/screened-commands.ts';
 import { capturedLogs } from '#tests/helpers/captured-logs.ts';
-import { denial } from '#tests/helpers/main-checkout-world.ts';
-
-/**
- * The checkouts of a repository that is not on disk, whose folders resolve to themselves.
- */
-const CHECKOUTS: Checkouts = {
-  mainRoot: '/repo',
-  worktree: '/repo/.claude/worktrees/agent',
-  worktrees: ['/repo/.claude/worktrees/agent'],
-};
-
-/**
- * Where the lines start: in the worktree.
- */
-const START: Location = {
-  cwd: CHECKOUTS.worktree,
-  environment: {},
-};
-
-/**
- * The options that let through what the Policy cannot judge, as they are by default.
- */
-const ALLOWING: MainCheckoutCommandsOptions = {
-  decision: 'deny',
-  paths: 'ignore',
-  unknown: 'allow',
-};
-
-/**
- * The options that refuse what the Policy cannot judge.
- */
-const REFUSING: MainCheckoutCommandsOptions = {
-  ...ALLOWING,
-  unknown: 'refuse',
-};
-
-/**
- * How a line is judged under the given options, whatever it costs.
- */
-const judging = (options: MainCheckoutCommandsOptions): Judging => {
-  return {
-    checkouts: CHECKOUTS,
-    meter: unboundedMeter(),
-    options,
-  };
-};
-
-/**
- * The reading of a line as it is written, run from the worktree.
- */
-const reading = (line: string): LineReading => {
-  return screenedReadings(line, START, unboundedMeter()).written;
-};
+import { ALLOWING, judging, reading, refusal, refusals, REFUSING, START } from '#tests/helpers/line-readings.ts';
 
 /**
  * A reading that overflows the call stack, as that of a line nested too deeply does.
@@ -85,45 +33,15 @@ const broken: LineReading = {
 };
 
 /**
- * The reason the Policy refuses the readings of a line with.
- */
-const refusal = Effect.fnUntraced(function* (readings: readonly LineReading[], scope: Judging) {
-  const decision = yield* lineDecision(readings, scope);
-
-  return Option.getOrThrow(denial(decision)).reason;
-});
-
-/**
- * The reasons the Policy refuses the readings of a line with, under both values of `unknown`.
- */
-const refusals = (readings: readonly LineReading[]) => {
-  return Effect.forEach(
-    [ALLOWING, REFUSING],
-    (options) => {
-      return refusal(readings, judging(options));
-    },
-    {
-      concurrency: 1,
-    },
-  );
-};
-
-/**
- * How many of some reasons say that the line costs too much to read.
- */
-const limitsAmong = (reasons: readonly string[]) => {
-  return Array.countBy(reasons, String.startsWith('This command line costs too much to read'));
-};
-
-/**
  * Work no line of these tests spends.
  */
 const PLENTY = 100_000_000;
 
 /**
- * A line read and judged under the default options with the given work to spend: the Decision, and the work it took.
+ * A line read and judged under the given options, the default ones unless given, with the given work to spend: the
+ * Decision, and the work it took.
  */
-const decidedWithin = Effect.fnUntraced(function* (line: string, work: number) {
+const decidedWithin = Effect.fnUntraced(function* (line: string, work: number, options: MainCheckoutCommandsOptions = ALLOWING) {
   const meter = makeMeter({
     isTimeUp: Function.constFalse,
     work,
@@ -131,10 +49,7 @@ const decidedWithin = Effect.fnUntraced(function* (line: string, work: number) {
 
   const { possible, written } = screenedReadings(line, START, meter);
 
-  const decision = yield* lineDecision([written, possible], {
-    ...judging(ALLOWING),
-    meter,
-  });
+  const decision = yield* lineDecision([written, possible], judging(options, meter));
 
   return {
     answer: decision._tag,
@@ -172,7 +87,7 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
       const first = yield* refusals([overflowing, reading('ls')]);
       const second = yield* refusals([reading('ls'), overflowing]);
 
-      assert.strictEqual(limitsAmong([...first, ...second]), 4);
+      assert.deepStrictEqual(Array.map([...first, ...second], String.startsWith('This command line nests too deeply')), [true, true, true, true]);
     });
   });
 
@@ -215,11 +130,11 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
     });
   });
 
-  it.effect('does not judge the part of a line it read before the bound, whichever way it would answer', () => {
+  it.effect('does not judge the part of a line it read before the bound, whichever way it would answer, under both values of unknown', () => {
     return Effect.gen(function* () {
       const reasons = yield* Effect.forEach(
-        ['git -C /repo commit', 'git -C "$X" log', 'cd "$X"', 'if'],
-        Effect.fnUntraced(function* (part: string) {
+        Array.cartesian(['git -C /repo commit', 'git -C "$X" log', 'cd "$X"', 'if'], [ALLOWING, REFUSING]),
+        Effect.fnUntraced(function* ([part, options]: readonly [string, MainCheckoutCommandsOptions]) {
           const meter = makeMeter({
             isTimeUp: Function.constFalse,
             work: 100,
@@ -234,17 +149,14 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
             },
           };
 
-          return yield* refusal([cutShort], {
-            ...judging(REFUSING),
-            meter,
-          });
+          return yield* refusal([cutShort], judging(options, meter));
         }),
         {
           concurrency: 1,
         },
       );
 
-      assert.strictEqual(limitsAmong(reasons), 4);
+      assert.deepStrictEqual(Array.map(reasons, String.startsWith('This command line costs too much to read')), Array.replicate(true, 8));
     });
   });
 
@@ -272,6 +184,22 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
     });
   });
 
+  it.effect('takes the words it reads for paths from the same meter, with paths set to refuse', () => {
+    return Effect.gen(function* () {
+      const line = `cat ${pipe('a ', String.repeat(1000))}`;
+
+      const ignoring = yield* decidedWithin(line, PLENTY);
+
+      const lookingAtPaths = yield* decidedWithin(line, PLENTY, {
+        ...ALLOWING,
+        paths: 'refuse',
+      });
+
+      // In both readings: a thousand words, each with the folder it may climb from.
+      assert.isAbove(lookingAtPaths.spent - ignoring.spent, 2 * 1000 * START.cwd.length);
+    });
+  });
+
   it.effect('says in the debug log which bound a refused line reached, while doing what, in which reading', () => {
     return Effect.gen(function* () {
       const meter = makeMeter({
@@ -279,17 +207,11 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
         work: 100,
       });
 
-      const bounded = yield* capturedLogs(
-        lineDecision([reading('ls')], {
-          ...judging(ALLOWING),
-          meter,
-        }),
-      );
-
+      const bounded = yield* capturedLogs(lineDecision([reading('ls')], judging(ALLOWING, meter)));
       const overflown = yield* capturedLogs(lineDecision([reading('ls'), overflowing], judging(ALLOWING)));
 
       assert.match(Array.join(bounded.lines, '\n'), /message=main_checkout_reading_limited.* bound=work during=judging reading=written/u);
-      assert.match(Array.join(overflown.lines, '\n'), /message=main_checkout_reading_limited.* bound="LineReadFailed: The parser stopped on RangeError: .*" during=walking reading=possible/u);
+      assert.match(Array.join(overflown.lines, '\n'), /message=main_checkout_reading_limited.* bound=nesting during=walking reading=possible problem="RangeError: /u);
     });
   });
 
@@ -305,19 +227,11 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
         },
       );
 
-      const problems = pipe(
-        exits,
-        Array.map(
-          Exit.match({
-            onFailure: Cause.pretty,
-            onSuccess: Function.constant(''),
-          }),
-        ),
-        Array.join('\n'),
-      );
+      const read = Array.map(exits, (exit) => {
+        return Option.exists(Result.getSuccess(Exit.findDefect(exit)), Schema.is(LineReadFailed));
+      });
 
-      assert.deepStrictEqual(Array.map(exits, Exit.hasDies), [true, true]);
-      assert.include(problems, 'The parser stopped on Error: getOrThrow called on a None');
+      assert.deepStrictEqual(read, [true, true]);
     });
   });
 });

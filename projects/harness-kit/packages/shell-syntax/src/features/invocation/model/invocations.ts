@@ -11,6 +11,7 @@ import { emitEach, emitPipe } from '#src/features/invocation/model/stage-emissio
 import { affordsPipeline, walkLookup } from '#src/features/invocation/model/walk-costs.ts';
 import { recordRedirections, type Stage, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { WRITTEN_READING } from '#src/features/invocation/model/written-reading.ts';
+import type { ParseStop } from '#src/features/syntax/model/parse-result.ts';
 import { type Command, type Pipeline, type Script, SimpleCommand, type Statement } from '#src/features/syntax/model/syntax-tree.ts';
 import { commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 import { type Meter, unboundedMeter } from '#src/features/syntax/model/work-meter.ts';
@@ -267,6 +268,7 @@ const walkLine = (script: Script, { location, meter }: WalkStart, reading: Readi
     redirected: MutableList.make<FileRedirection>(),
     remote: false,
     segment: Option.none(),
+    stops: MutableList.make<ParseStop>(),
     told: new WeakSet(),
     walkPipeline,
     walkScript,
@@ -282,6 +284,7 @@ const walkLine = (script: Script, { location, meter }: WalkStart, reading: Readi
       invocations: MutableList.toArray(walk.found),
       partial: MutableRef.get(walk.partial),
       redirections: MutableList.toArray(walk.redirected),
+      stops: MutableList.toArray(walk.stops),
     },
   };
 };
@@ -291,7 +294,7 @@ const walkLine = (script: Script, { location, meter }: WalkStart, reading: Readi
  * the scripts its wrappers run, parsed again: what `invocations` and `fileRedirections` give, the derived scripts, for
  * a caller that reads their syntax trees too (a guard scanning every script a line runs for text bash evaluates), and
  * the folder the line leaves the shell in. It reads the line as it is written, every part of it run
- * (`WRITTEN_READING`), and throws where the line exceeds a limit (`exceedsLimits`), as every walk does. A walk given a
+ * (`WRITTEN_READING`), and throws where the line exceeds a limit (`engineLimit`), as every walk does. A walk given a
  * `meter` stops at its bounds: what it gives is then only a part, which the meter tells (`limitReached`), not the walk.
  */
 export const commandLineWalk = (script: Script, location: Location, meter: Meter = unboundedMeter()): CommandLineWalk => {

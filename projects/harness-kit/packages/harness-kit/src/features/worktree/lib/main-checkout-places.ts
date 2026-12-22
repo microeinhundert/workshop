@@ -1,15 +1,18 @@
 import { type Meter, spend } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Effect, FileSystem, Function, Option, Path } from 'effect';
+import { causeProblem } from '@microeinhundert/kit-foundation';
+import { Array, Effect, FileSystem, Option, Path, type PlatformError, Ref } from 'effect';
 
 import { type Checkouts, inMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
- * What placing a path reads: the checkouts, and what judging the line may still cost.
+ * What placing a path reads: the checkouts, and what judging the line may still cost; and where it notes the first path
+ * of the line the file system could not resolve.
  */
 export interface Placing {
   readonly checkouts: Checkouts;
   readonly meter: Meter;
+  readonly unresolved: Ref.Ref<Option.Option<PlatformError.PlatformError>>;
 }
 
 /**
@@ -18,37 +21,59 @@ export interface Placing {
 const LOOKUP_COST = 10_000;
 
 /**
- * A path with its symbolic links resolved, as git names the checkouts; the path itself where it cannot be resolved: it
- * does not exist, a file stands where a folder would, it cannot be read, or no file system holds it (a name past 255
- * characters, which Node reports as an unknown error, or a NUL byte, which it refuses). A command may still create or
- * name it, and one path that resolves nowhere may not keep the others from being judged.
+ * A path with its symbolic links resolved, as git names the checkouts; the path itself where it does not exist, since a
+ * command may still create it. Any other failure stays one: the path may be there, and lead anywhere.
  */
 export const realPathOf = Effect.fnUntraced(function* (path: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const unresolved = Function.constant(Effect.succeed(path));
 
   return yield* fileSystem.realPath(path).pipe(
-    Effect.catchReasons('PlatformError', {
-      BadArgument: unresolved,
-      BadResource: unresolved,
-      NotFound: unresolved,
-      PermissionDenied: unresolved,
-      Unknown: unresolved,
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(path);
     }),
   );
 });
 
 /**
+ * A path of a line, resolved as {@link realPathOf} does; the path itself where the file system fails to: a folder on
+ * the way cannot be read, links go round, a file stands where a folder would, a name is longer than one may be. Whether
+ * such a path leads into the main checkout cannot be told from here, not even that nothing can enter it, since the line
+ * may open it first (`chmod`). The failure is noted, not lost: what else the line does is judged, and a line that does
+ * nothing else is left to the Policy's fail mode (`lineDecision`).
+ */
+const judgedPath = ({ unresolved }: Placing, path: string) => {
+  return realPathOf(path).pipe(
+    Effect.catchTag('PlatformError', (error) => {
+      return Effect.logDebug('main_checkout_path_unresolved').pipe(
+        Effect.annotateLogs({
+          problem: causeProblem(error),
+        }),
+        Effect.andThen(
+          Ref.update(
+            unresolved,
+            Option.orElse(() => {
+              return Option.some(error);
+            }),
+          ),
+        ),
+        Effect.as(path),
+      );
+    }),
+  );
+};
+
+/**
  * A folder, resolved, where it lies in the main checkout's own files; none once judging the line reached a bound.
  */
-export const inMainCheckoutAt = Effect.fnUntraced(function* ({ checkouts, meter }: Placing, folder: string) {
+export const inMainCheckoutAt = Effect.fnUntraced(function* (placing: Placing, folder: string) {
+  const { checkouts, meter } = placing;
   const path = yield* Path.Path;
 
   if (!spend(meter, LOOKUP_COST + folder.length, 'judging')) {
     return Option.none<string>();
   }
 
-  const real = yield* realPathOf(folder);
+  const real = yield* judgedPath(placing, folder);
 
   return Option.liftPredicate(real, (resolved) => {
     return inMainCheckout(path, resolved, checkouts);

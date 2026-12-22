@@ -190,15 +190,16 @@ const SETTLED: readonly LineTable[] = [
 ];
 
 /**
- * A git command in the main checkout below 400 nested parts.
+ * A git command in the main checkout below 200 nested parts.
  */
 const nestedCommit = (open: string, close: string) => {
-  return `${pipe(open, String.repeat(400))}git -C MAIN commit -am x${pipe(close, String.repeat(400))}`;
+  return `${pipe(open, String.repeat(200))}git -C MAIN commit -am x${pipe(close, String.repeat(200))}`;
 };
 
 /**
- * Lines that nest close to what the call stack holds, each with a command in the main checkout the line as written
- * shows; what costs too much to read at all is judged through the bundled bin (`cli.main-checkout.test.ts`).
+ * Lines that nest deeply, each with a command in the main checkout the line as written shows, well below what the call
+ * stack holds: how much that is depends on what the process parsed before, so a line close to it is judged through the
+ * bundled bin, one line per process (`cli.main-checkout-edges.test.ts`).
  */
 const NESTED: readonly LineTable[] = [
   {

@@ -1,4 +1,6 @@
-import { Function, Match, Option, Predicate, Schema } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Schema, String } from 'effect';
+
+import { ParseStop } from '#src/features/syntax/model/parse-result.ts';
 
 /**
  * What is read of an error thrown while the parser or a walk ran: its name and message.
@@ -14,32 +16,109 @@ const ThrownErrorSchema = Schema.Struct({
 const decodeThrownError = Schema.decodeUnknownOption(ThrownErrorSchema);
 
 /**
- * Why a parse stopped on a thrown value: a `RangeError`, which is the call stack overflowing on a text nested too
- * deeply, or any other error, named with its message.
+ * A thrown value in the words of its error.
  */
-export const parseStopMessage = (cause: unknown) => {
+const problemOf = (cause: unknown) => {
   return Option.match(decodeThrownError(cause), {
-    onNone: Function.constant('The parser stopped on a value thrown while it ran.'),
+    onNone: Function.constant('a value that is no error'),
     onSome: ({ message, name }) => {
-      return Match.value(name).pipe(
-        Match.when('RangeError', Function.constant('The command is nested too deeply to parse.')),
-        Match.orElse(() => {
-          return `The parser stopped on ${name}: ${message}`;
-        }),
-      );
+      return `${name}: ${message}`;
     },
   });
 };
 
 /**
- * Whether a walk stopped because of the line and not of a defect: a `RangeError`, which the engine throws where the
- * call stack overflows on a line nested too deeply, or a text grows past what a string holds; also where one is the
- * cause of the error thrown, as when it overflows inside a Schema's check. No code of the parser throws one of its own.
+ * How the engine ends the message of the `SyntaxError` it throws for a pattern that parses and it still cannot compile:
+ * the call stack ended while it compiled the pattern, or the pattern is too long, as one made from a heredoc's
+ * delimiter may be. The patterns of the parser all parse, so any other ending is a defect.
  */
-export const exceedsLimits = (cause: unknown): boolean => {
+const PATTERN_LIMITS = ['Stack overflow', 'Regular expression too large'];
+
+/**
+ * The most causes looked through for a limit: far more than errors name one another through, so that one that names
+ * itself ends the search.
+ */
+const MOST_CAUSES = 16;
+
+/**
+ * A thrown value and the causes behind it, each the cause of the one before.
+ */
+const causesOf = (cause: unknown) => {
+  return Array.unfold<readonly [unknown, number], unknown>([cause, MOST_CAUSES], ([current, left]) => {
+    if (left === 0 || Predicate.isNullish(current)) {
+      return Option.none();
+    }
+
+    const behind = Predicate.isError(current) ? current.cause : undefined;
+
+    return Option.some([current, [behind, left - 1]]);
+  });
+};
+
+/**
+ * The limit of the engine an error names itself, not through its cause.
+ */
+const ownLimit = (cause: unknown) => {
   if (cause instanceof RangeError) {
-    return true;
+    return Option.some(problemOf(cause));
   }
 
-  return Predicate.isError(cause) && exceedsLimits(cause.cause);
+  if (!(cause instanceof SyntaxError)) {
+    return Option.none();
+  }
+
+  return pipe(
+    PATTERN_LIMITS,
+    Array.findFirst((limit) => {
+      return pipe(cause.message, String.endsWith(`: ${limit}`));
+    }),
+    // The pattern the message quotes may hold a text of the line, so only what is wrong with it is told.
+    Option.map((limit) => {
+      return `SyntaxError: ${limit}`;
+    }),
+  );
+};
+
+/**
+ * The limit of the engine a line exceeded, in the words of the error, where that is why the parser or a walk stopped:
+ * a `RangeError`, which the engine throws where the call stack overflows on a line nested too deeply or a text grows
+ * past what a string holds, or the `SyntaxError` of a pattern it could not compile for the same reasons
+ * ({@link PATTERN_LIMITS}); also where one is the cause of the error thrown, as when it overflows inside a Schema's
+ * check. None for a defect: no code of the parser throws an error of its own that is one of these.
+ */
+export const engineLimit = (cause: unknown) => {
+  return Array.findFirst(causesOf(cause), ownLimit);
+};
+
+/**
+ * Why a parse stopped, from what was thrown.
+ */
+export const parseStop = (cause: unknown) => {
+  return Option.match(engineLimit(cause), {
+    onNone: () => {
+      return ParseStop.make({
+        kind: 'defect',
+        problem: problemOf(cause),
+      });
+    },
+    onSome: (problem) => {
+      return ParseStop.make({
+        kind: 'limit',
+        problem,
+      });
+    },
+  });
+};
+
+/**
+ * What the failure of a parse that stopped says.
+ */
+export const parseStopMessage = ({ kind, problem }: ParseStop) => {
+  return Match.value(kind).pipe(
+    Match.when('limit', Function.constant('The command nests too deeply or grows too long to parse.')),
+    Match.when('defect', () => {
+      return `The parser stopped on ${problem}`;
+    }),
+    Match.exhaustive,
+  );
 };

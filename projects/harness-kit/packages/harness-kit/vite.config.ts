@@ -136,13 +136,14 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
   },
   {
     // The parser reads a line in one synchronous step that no fiber can interrupt, so its deadline is a question it
-    // asks on the way (`makeMeter`), answered outside any effect by the clock the reading was given.
+    // asks on the way (`makeMeter`), answered outside any effect by the clock the reading was given: by its monotonic
+    // reading, never the time of day, which no deadline is measured by. The deadline itself is a constant, finite.
     files: ['src/features/worktree/lib/reading-meter.ts'],
     rules: {
       'house/no-unsafe-effect-apis': [
         'error',
         {
-          allow: ['.currentTimeMillisUnsafe'],
+          allow: ['.monotonicTimeNanosUnsafe', 'Duration.toNanosUnsafe'],
         },
       ],
     },

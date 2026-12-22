@@ -1,4 +1,4 @@
-import { commandLineWalk, type Invocation, type Location, type Meter, parse, type PossibleWalk, possibleWalk, type Span, unboundedMeter, type Wrapper } from '@microeinhundert/harness-kit-shell-syntax';
+import { commandLineWalk, type Invocation, type Location, type Meter, parse, type ParseResult, type ParseStop, type PossibleWalk, possibleWalk, type Span, unboundedMeter, type Wrapper } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, Predicate, Record, Result } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
@@ -70,6 +70,11 @@ export interface ScreenedLine {
   readonly complete: boolean;
   readonly ends: readonly Option.Option<string>[];
   readonly files: readonly string[];
+  /**
+   * Why the parse of the line, or of each script it runs, that stopped before its end did: what that text runs is then
+   * missing here, all of it.
+   */
+  readonly stops: readonly ParseStop[];
 }
 
 /**
@@ -104,12 +109,23 @@ const screenedOf = (invocation: Invocation) => {
 };
 
 /**
- * What one walk of a line found, as a guard reads it; `parsed` tells whether the parser read all of the line itself.
+ * Why the parse of a text stopped before its end; none where it did not.
  */
-const screenedWalk = (walk: PossibleWalk, parsed: boolean): ScreenedLine => {
+const stopsOf = (result: ParseResult) => {
+  if (!Predicate.isTagged(result, 'Partial')) {
+    return [];
+  }
+
+  return Option.toArray(result.stop);
+};
+
+/**
+ * What one walk of a line found, as a guard reads it, beside what the parse of the line itself gave.
+ */
+const screenedWalk = (walk: PossibleWalk, result: ParseResult): ScreenedLine => {
   return {
     commands: Array.flatMap(walk.invocations, screenedOf),
-    complete: parsed && !walk.partial,
+    complete: Predicate.isTagged(result, 'Parsed') && !walk.partial,
     ends: walk.ends,
     files: Array.filterMap(walk.redirections, ({ path, remote }) => {
       return Result.fromOption(
@@ -119,12 +135,13 @@ const screenedWalk = (walk: PossibleWalk, parsed: boolean): ScreenedLine => {
         Function.constVoid,
       );
     }),
+    stops: [...stopsOf(result), ...walk.stops],
   };
 };
 
 /**
  * A reading of a Bash command line by its name, walked when it is asked for. The walk throws where the line exceeds
- * what the call stack or a string holds (`exceedsLimits`), and stops at a bound of the readings' meter: what it gives
+ * what the call stack or a string holds (`engineLimit`), and stops at a bound of the readings' meter: what it gives
  * is then only a part, which no guard may take for the line (`limitReached`).
  */
 export interface LineReading {
@@ -162,13 +179,11 @@ export const screenedReadings = (commandLine: string, start: Location, meter: Me
     meter,
   });
 
-  const parsed = Predicate.isTagged(result, 'Parsed');
-
   return {
     possible: {
       name: 'possible',
       read: () => {
-        return screenedWalk(possibleWalk(result.script, start, meter), parsed);
+        return screenedWalk(possibleWalk(result.script, start, meter), result);
       },
     },
     written: {
@@ -181,7 +196,7 @@ export const screenedReadings = (commandLine: string, start: Location, meter: Me
             ...walk,
             ends: [end],
           },
-          parsed,
+          result,
         );
       },
     },

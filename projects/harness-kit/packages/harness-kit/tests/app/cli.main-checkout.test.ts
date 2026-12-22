@@ -1,13 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Duration, Effect, pipe, String } from 'effect';
 
-import { hookPayloadOf } from '#src/features/testing/lib/hook-payloads.ts';
-import { runBundledBinTimedIn } from '#tests/helpers/bundled-bin.ts';
-import { configProject } from '#tests/helpers/config-files.ts';
-import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
-import { bashIn } from '#tests/helpers/protected-project.ts';
+import { bundledAnswer, BY_DEFAULT, FORBIDDEN } from '#tests/helpers/main-checkout-bin.ts';
 
 /**
  * How long the hook may take to answer: well inside the 10 s after which `main-checkout-commands` fails open, and what
@@ -19,46 +14,6 @@ const ANSWER_TIME = Duration.seconds(8);
  * How long a case may run: one bundled hook run per value of `unknown`, on a loaded machine.
  */
 const CASE_TIMEOUT = 60_000;
-
-/**
- * What another Policy of the process refuses, whatever else the line does.
- */
-const FORBIDDEN = 'forbidden-word';
-
-/**
- * A configuration with a Policy that refuses {@link FORBIDDEN}, listed first so that its reason is the one shown, and
- * `main-checkout-commands` under the given value of `unknown`.
- */
-const configWith = (unknown: 'allow' | 'refuse') => {
-  return unindent`
-    import { DecisionSchema, defineConfig, type HookInput } from '@microeinhundert/harness-kit';
-    import { Duration, Effect, Option } from '@microeinhundert/harness-kit/effect';
-
-    const isForbidden = (input: HookInput): boolean => {
-      return input._tag === 'PreToolUse' && Option.exists(input.toolInput.command, (command) => command.includes('${FORBIDDEN}'));
-    };
-
-    export default defineConfig({
-      policies: [
-        {
-          events: ['PreToolUse'],
-          failMode: 'closed',
-          id: 'no-forbidden-word',
-          run: (input: HookInput) => {
-            if (isForbidden(input)) {
-              return Effect.succeed(DecisionSchema.cases.Deny.make({ fix: 'Leave it out.', reason: 'That word is forbidden here.' }));
-            }
-
-            return Effect.succeed(DecisionSchema.cases.Allow.make({}));
-          },
-          timeout: Duration.seconds(10),
-          tools: ['Bash'],
-        },
-        { id: 'main-checkout-commands', options: { unknown: '${unknown}' }, use: 'main-checkout-commands' },
-      ],
-    });
-  `;
-};
 
 /**
  * A script as the text of a double-quoted word.
@@ -80,6 +35,11 @@ const NESTED_SCRIPTS = Array.reduce(Array.range(1, 4), 'A=1', (script, level) =>
 });
 
 /**
+ * Four parts that may not run, each setting a variable of its own, after which the line may be in sixteen shells.
+ */
+const SIXTEEN_SHELLS = 'a && A=1; b && B=1; c && C=1; d && D=1; ';
+
+/**
  * The given number of texts, each made from its index.
  */
 const numbered = (count: number, text: (index: number) => string, separator: string) => {
@@ -99,33 +59,19 @@ const doubled = (text: string, times: number, use: string) => {
 const FAILURES = doubled(')', 19, 'sh -c "$A"');
 
 /**
- * What the refusal of a line says that a reading of it, within its bound, shows to reach the main checkout.
+ * Lines that once kept the Policy from answering in time, or stopped its walk, each with a commit in the main checkout
+ * (`COMMIT`) that the line as written shows within the bound of its reading.
  */
-const REACHES = 'runs in the main checkout';
-
-/**
- * What the refusal of a line past a bound says.
- */
-const COSTS = 'costs too much to read';
-
-/**
- * Lines that kept the Policy from answering in time once, or stopped its walk, with why it refuses each: `COMMIT`
- * stands for a commit in the main checkout, which the line as written shows wherever a reading of it stays within its
- * bound.
- */
-const COSTLY_LINES: readonly {
-  readonly because: string;
+const REACHING_LINES: readonly {
   readonly kind: string;
   readonly line: string;
 }[] = [
   {
-    because: REACHES,
-    kind: 'a commit after scripts nested in scripts',
+    kind: 'after scripts nested in scripts',
     line: `${NESTED_SCRIPTS}; COMMIT`,
   },
   {
-    because: REACHES,
-    kind: 'a commit after fifteen hundred parts that may not run',
+    kind: 'after fifteen hundred parts that may not run',
     line: `${numbered(
       1500,
       (index) => {
@@ -135,18 +81,15 @@ const COSTLY_LINES: readonly {
     )}\nCOMMIT`,
   },
   {
-    because: REACHES,
-    kind: 'a commit after text that doubles until it is a script of its own',
+    kind: 'after text that doubles until it is a script of its own',
     line: `${doubled('ls;', 16, 'sh -c "$A"')}; COMMIT`,
   },
   {
-    because: REACHES,
-    kind: 'a commit below 320 nested groups',
+    kind: 'below 320 nested groups',
     line: `${pipe('{ ', String.repeat(320))}COMMIT${pipe('; }', String.repeat(320))}`,
   },
   {
-    because: REACHES,
-    kind: 'a commit env sets fifteen thousand variables for',
+    kind: 'for which env sets fifteen thousand variables',
     line: `env ${numbered(
       15_000,
       (index) => {
@@ -155,14 +98,21 @@ const COSTLY_LINES: readonly {
       ' ',
     )} COMMIT`,
   },
+];
+
+/**
+ * Lines past the bound of a reading, some with a commit in the main checkout after what they cost.
+ */
+const COSTLY_LINES: readonly {
+  readonly kind: string;
+  readonly line: string;
+}[] = [
   {
-    because: COSTS,
-    kind: 'a commit after an eval of text that doubles',
+    kind: 'an eval of text that doubles',
     line: `${doubled('ls;', 18, 'eval "$A"')}; COMMIT`,
   },
   {
-    because: COSTS,
-    kind: 'a commit after an eval of env words that double',
+    kind: 'an eval of env words that double',
     line: `S='env ${numbered(
       700,
       (index) => {
@@ -172,17 +122,14 @@ const COSTLY_LINES: readonly {
     )} ls;'; ${pipe('S=$S$S; ', String.repeat(8))}eval "$S"; COMMIT`,
   },
   {
-    because: COSTS,
     kind: 'redirections from a deep folder only the second reading knows',
     line: `${doubled('a/', 12, 'export B=$A;')} R='>a '; ${pipe('R=$R$R; ', String.repeat(13))}cd "$B"; sh -c "$R"`,
   },
   {
-    because: COSTS,
     kind: 'a script of failures alone',
     line: FAILURES,
   },
   {
-    because: COSTS,
     kind: 'names of thousands of characters in shells told apart',
     line: `N=x; ${pipe('N=$N$N; ', String.repeat(16))}export "$N=1"; ${numbered(
       8,
@@ -193,47 +140,84 @@ const COSTLY_LINES: readonly {
     )}`,
   },
   {
-    because: COSTS,
     kind: 'heredocs in substitutions, each read ahead',
     line: `${pipe('cat <<A $(', String.repeat(24))}ls${pipe(')', String.repeat(24))}; COMMIT`,
+  },
+  {
+    kind: 'a word of a hundred thousand expansions in each of sixteen shells',
+    line: `${SIXTEEN_SHELLS}cat "${pipe('$q', String.repeat(112_000))}" | sh`,
   },
 ];
 
 /**
- * What the bundled hook answers a Bash call from a linked worktree under the given value of `unknown`, with how long it
- * ran.
+ * What the refusal of a line that reaches the main checkout says.
  */
-const answered = Effect.fnUntraced(function* (line: string, unknown: 'allow' | 'refuse') {
-  const { main, worktree } = yield* repositoryWithWorktree(false);
-
-  const project = yield* configProject({
-    'harness.config.ts': configWith(unknown),
-  });
-
-  return yield* runBundledBinTimedIn(project, ['hook', 'PreToolUse'], hookPayloadOf(bashIn(worktree, String.replaceAll(line, 'COMMIT', `git -C ${main} commit`))));
-});
+const REACHES = /runs in the main checkout/u;
 
 /**
- * Asserts that the bundled hook refuses a line in time under both values of `unknown`, by default for the given reason;
- * under `refuse` the first reading may answer sooner, with what it cannot judge.
+ * What the refusal of a line past a bound says: the work, or, on a machine under load, the time.
  */
-const assertRefused = Effect.fnUntraced(function* (line: string, reason: string) {
-  const byDefault = yield* answered(line, 'allow');
-  const refusing = yield* answered(line, 'refuse');
+const PAST_A_BOUND = /costs too much to read|takes too long to read/u;
 
-  assert.deepStrictEqual([byDefault.run.exitCode, refusing.run.exitCode], [2, 2], byDefault.run.stderr);
-  assert.include(byDefault.run.stderr, reason);
-  assert.isTrue(Duration.isLessThan(Duration.max(byDefault.ran, refusing.ran), ANSWER_TIME), `the bin ran ${Duration.format(byDefault.ran)}, then ${Duration.format(refusing.ran)}`);
+/**
+ * What the refusal of a line says under `unknown: "refuse"`, where the first reading may answer sooner, with what it
+ * cannot judge.
+ */
+const REFUSED = /runs in the main checkout|so the Policy cannot tell whether it reaches the main checkout/u;
+
+/**
+ * What the refusal of the other Policy says.
+ */
+const FORBIDS = /That word is forbidden here\./u;
+
+/**
+ * What a line is refused with, by default and with `unknown` set to `refuse`.
+ */
+interface Refusals {
+  readonly byDefault: RegExp;
+  readonly refusing: RegExp;
+}
+
+/**
+ * Asserts that the bundled hook refuses a line in time under both values of `unknown`, with the given reasons. A hook
+ * that fails ends with the same exit code as one that refuses, so each run is told by its reason too.
+ */
+const assertRefused = Effect.fnUntraced(function* (line: string, { byDefault, refusing }: Refusals) {
+  const allowed = yield* bundledAnswer(line, BY_DEFAULT);
+
+  const refused = yield* bundledAnswer(line, {
+    ...BY_DEFAULT,
+    unknown: 'refuse',
+  });
+
+  assert.match(allowed.run.stderr, byDefault);
+  assert.match(refused.run.stderr, refusing);
+  assert.deepStrictEqual([allowed.run.exitCode, refused.run.exitCode], [2, 2]);
+  assert.isTrue(Duration.isLessThan(Duration.max(allowed.ran, refused.ran), ANSWER_TIME), `the bin ran ${Duration.format(allowed.ran)}, then ${Duration.format(refused.ran)}`);
 });
 
 // A live clock, since the runs are timed on it.
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('Bundled bin and main-checkout-commands', (it) => {
+  it.effect.each(REACHING_LINES)(
+    'refuses a commit in the main checkout in time: one $kind',
+    ({ line }) => {
+      return assertRefused(line, {
+        byDefault: REACHES,
+        refusing: REFUSED,
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
   it.effect.each(COSTLY_LINES)(
-    'refuses in time, as a line that $because: $kind',
-    ({ because, line }) => {
-      return assertRefused(line, because);
+    'refuses a line past a bound in time: $kind',
+    ({ line }) => {
+      return assertRefused(line, {
+        byDefault: PAST_A_BOUND,
+        refusing: REFUSED,
+      });
     },
     CASE_TIMEOUT,
   );
@@ -241,7 +225,10 @@ layer(NodeServices.layer, {
   it.effect(
     'leaves another Policy of the process its time: a line it refuses, after what costs the reading all it may',
     () => {
-      return assertRefused(`${FAILURES}; ${FORBIDDEN}`, 'That word is forbidden here.');
+      return assertRefused(`${FAILURES}; ${FORBIDDEN}`, {
+        byDefault: FORBIDS,
+        refusing: FORBIDS,
+      });
     },
     CASE_TIMEOUT,
   );
