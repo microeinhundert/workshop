@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, MutableRef, pipe, String } from 'effect';
 
+import { namedDocuments } from '#src/features/comments/model/document-paths.ts';
 import { outlineOf } from '#src/features/comments/model/source-declarations.ts';
 import { sourceOf } from '#src/features/comments/model/source-text.ts';
 import { templateAngles } from '#src/features/comments/model/template-angles.ts';
@@ -75,5 +76,16 @@ describe('Source declarations of large and deep sources', () => {
     const word = pipe('data/blob-', String.repeat(100_000));
 
     assert.deepStrictEqual(reports('Blob.h', `/**\n * ${word}\n */\nconstexpr int32 Blob = 1;\n`), []);
+  });
+
+  it('looks for the documents a comment names behind a million blanks', () => {
+    const text = `// The haze${String.repeat(' ', 1_000_000)}docs/haze.md\n`;
+
+    assert.deepStrictEqual(
+      Array.map(namedDocuments(sourceOf('Haze.h', text)), ({ path }) => {
+        return path;
+      }),
+      ['docs/haze.md'],
+    );
   });
 });

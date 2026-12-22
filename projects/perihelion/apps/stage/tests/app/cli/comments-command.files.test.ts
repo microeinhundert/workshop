@@ -174,6 +174,8 @@ layer(NodeServices.layer, {
           /**
            * The haze (\`apps/stage/docs/haze.md\`), as docs/haze.md
            * measures it, https://example.com/docs/haze.md and \`<Stage>/docs/*.md\` tell and apps/stage/docs/gone.md told.
+           * A path broken in two is reported as that alone: apps/stage/docs/
+           * haze.md.
            */
           constexpr double Haze = 1.0; // Read off haze.md.
 
@@ -187,7 +189,8 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(printed, [
         'Source/Haze.h:2 document-path: `docs/haze.md` is no document of the repository: write its path from the repository root.',
         'Source/Haze.h:3 document-path: `apps/stage/docs/gone.md` is no document of the repository: write its path from the repository root.',
-        'Source/Haze.h:5 document-path: `haze.md` is no document of the repository: write its path from the repository root.',
+        'Source/Haze.h:4 section-citation: the path of a document is broken in two: write it as one word, so the citation can be checked.',
+        'Source/Haze.h:7 document-path: `haze.md` is no document of the repository: write its path from the repository root.',
       ]);
     });
   });
