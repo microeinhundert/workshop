@@ -109,8 +109,17 @@ namespace Perihelion::ShowParameters
 		FlameLevel,
 		FlameAge,
 		Solo,
+		/**
+		 * The walls' master level, the desk's.
+		 */
 		WallLevel,
+		/**
+		 * How strongly the mist in the air stands out, the air's part's.
+		 */
 		Mist,
+		/**
+		 * The share of the design's haze in the air, the air's part's.
+		 */
 		Haze
 	};
 

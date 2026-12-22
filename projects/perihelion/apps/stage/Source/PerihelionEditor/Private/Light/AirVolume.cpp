@@ -7,12 +7,18 @@ namespace Perihelion::AirVolume
 	namespace
 	{
 		/**
-		 * A size of swirl that folds the fog: how many of them lie along the block, and how far each carries the fog,
-		 * as a share of the block.
+		 * A size of swirl that folds the fog.
 		 */
 		struct FFold
 		{
+			/**
+			 * How many of the swirls lie along the block.
+			 */
 			int32 Swirls = 2;
+
+			/**
+			 * How far a swirl carries the fog, as a share of the block.
+			 */
 			double Reach = 0.1;
 		};
 
@@ -29,9 +35,13 @@ namespace Perihelion::AirVolume
 		constexpr int32 FoldSteps = 12;
 
 		/**
-		 * The clouds the folds carry: how many lie along the block, and how many octaves of smaller ones lie in them.
+		 * How many of the clouds the folds carry lie along the block.
 		 */
 		constexpr int32 Clouds = 2;
+
+		/**
+		 * How many octaves the clouds have: the clouds themselves and the smaller ones in them.
+		 */
 		constexpr int32 CloudOctaves = 3;
 
 		/**
@@ -50,9 +60,13 @@ namespace Perihelion::AirVolume
 		constexpr double Least = 0.04;
 
 		/**
-		 * The seeds of the clouds' noise and of the swirls', which pick this block among all of its kind.
+		 * The seed of the clouds' noise, which picks this block's clouds among all of their kind.
 		 */
 		constexpr int32 CloudSeed = 286;
+
+		/**
+		 * The seed of the swirls' noise, which picks how this block is folded.
+		 */
 		constexpr int32 SwirlSeed = 6;
 
 		/**
@@ -61,13 +75,60 @@ namespace Perihelion::AirVolume
 		constexpr int32 WrittenFold = 1;
 
 		/**
-		 * A noise's value and its slope along each axis, over a cell of its lattice.
+		 * What a noise is at a point.
 		 */
 		struct FNoise
 		{
+			/**
+			 * The noise's value, about -1 to 1.
+			 */
 			double Value = 0.0;
+
+			/**
+			 * How fast the value rises along each axis, over a cell of the noise's lattice.
+			 */
 			FVector Slope = FVector::ZeroVector;
 		};
+
+		/**
+		 * The noise's blend from one lattice point to the next, 0 to 1 over a cell, with no kink at either end.
+		 */
+		double Eased(const double T)
+		{
+			return T * T * T * (T * (T * 6.0 - 15.0) + 10.0);
+		}
+
+		/**
+		 * How fast that blend rises.
+		 */
+		double EasedSlope(const double T)
+		{
+			return 30.0 * T * T * (T - 1.0) * (T - 1.0);
+		}
+
+		/**
+		 * The lattice's cell a cell stands for, where the lattice repeats every `Period` cells.
+		 */
+		int32 Wrapped(const int32 Cell, const int32 Period)
+		{
+			return (Cell % Period + Period) % Period;
+		}
+
+		/**
+		 * What a corner of a cell weighs along an axis: the blend on the cell's far side, and the rest on its near one.
+		 */
+		double ShareOf(const int32 Side, const double Weight)
+		{
+			return Side == 1 ? Weight : 1.0 - Weight;
+		}
+
+		/**
+		 * How fast that weight rises along the axis.
+		 */
+		double SlopeOf(const int32 Side, const double Slope)
+		{
+			return Side == 1 ? Slope : -Slope;
+		}
 
 		/**
 		 * A hash of a lattice point and a seed.
@@ -86,22 +147,6 @@ namespace Perihelion::AirVolume
 		{
 			static const FIntVector Gradients[] = {{1, 1, 0}, {-1, 1, 0}, {1, -1, 0}, {-1, -1, 0}, {1, 0, 1}, {-1, 0, 1}, {1, 0, -1}, {-1, 0, -1}, {0, 1, 1}, {0, -1, 1}, {0, 1, -1}, {0, -1, -1}, {1, 1, 0}, {-1, 1, 0}, {0, -1, 1}, {0, -1, -1}};
 
-			const auto Eased = [](const double T) {
-				return T * T * T * (T * (T * 6.0 - 15.0) + 10.0);
-			};
-			const auto EasedSlope = [](const double T) {
-				return 30.0 * T * T * (T - 1.0) * (T - 1.0);
-			};
-			const auto Wrapped = [Period](const int32 Cell) {
-				return (Cell % Period + Period) % Period;
-			};
-			const auto ShareOf = [](const int32 Side, const double Weight) {
-				return Side == 1 ? Weight : 1.0 - Weight;
-			};
-			const auto SlopeOf = [](const int32 Side, const double Slope) {
-				return Side == 1 ? Slope : -Slope;
-			};
-
 			const FVector Scaled = Point * Period;
 			const FIntVector Cell(FMath::FloorToInt32(Scaled.X), FMath::FloorToInt32(Scaled.Y), FMath::FloorToInt32(Scaled.Z));
 			const FVector Within = Scaled - FVector(Cell);
@@ -112,7 +157,7 @@ namespace Perihelion::AirVolume
 			for (int32 Corner = 0; Corner < 8; ++Corner)
 			{
 				const FIntVector Side(Corner % 2, Corner / 2 % 2, Corner / 4);
-				const FVector Gradient(Gradients[Hash(FIntVector(Wrapped(Cell.X + Side.X), Wrapped(Cell.Y + Side.Y), Wrapped(Cell.Z + Side.Z)), Seed) % UE_ARRAY_COUNT(Gradients)]);
+				const FVector Gradient(Gradients[Hash(FIntVector(Wrapped(Cell.X + Side.X, Period), Wrapped(Cell.Y + Side.Y, Period), Wrapped(Cell.Z + Side.Z, Period)), Seed) % UE_ARRAY_COUNT(Gradients)]);
 				const double Ramp = Gradient | (Within - FVector(Side));
 				const FVector Share(ShareOf(Side.X, Weight.X), ShareOf(Side.Y, Weight.Y), ShareOf(Side.Z, Weight.Z));
 				const FVector ShareSlope(SlopeOf(Side.X, WeightSlope.X), SlopeOf(Side.Y, WeightSlope.Y), SlopeOf(Side.Z, WeightSlope.Z));

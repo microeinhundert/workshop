@@ -9,6 +9,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Logging/StructuredLog.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "UObject/UObjectIterator.h"
 
@@ -96,6 +97,7 @@ void UPerihelionAirPart::Build()
 	SoloHaze->SetHeightFogExtinction(0.0f);
 	SoloHaze->SetFogPhaseG(HazeForwardScattering);
 
+	Collection = ShowParameters::FindCollection();
 	AppliedAmount.Reset();
 	AppliedMist.Reset();
 	ThickenTo(static_cast<float>(StageHaze::Share()));
@@ -104,18 +106,16 @@ void UPerihelionAirPart::Build()
 
 void UPerihelionAirPart::StirTo(const float Share)
 {
-	UWorld* const World = GetWorld();
-
-	if (AppliedMist == Share || !World)
+	if (AppliedMist == Share)
 	{
 		return;
 	}
 
 	AppliedMist = Share;
 
-	if (UMaterialParameterCollectionInstance* const Collection = ShowParameters::FindCollection(*World))
+	if (UMaterialParameterCollectionInstance* const Written = Collection ? GetWorld()->GetParameterCollectionInstance(Collection) : nullptr)
 	{
-		ShowParameters::SetMist(*Collection, Share);
+		ShowParameters::SetMist(*Written, Share);
 	}
 }
 
@@ -138,11 +138,9 @@ void UPerihelionAirPart::ThickenTo(const float Amount)
 		SoloHaze->SetRadialFogExtinction(static_cast<float>(SoloExtinction * Amount));
 	}
 
-	UWorld* const World = GetWorld();
-
-	if (UMaterialParameterCollectionInstance* const Collection = World ? ShowParameters::FindCollection(*World) : nullptr)
+	if (UMaterialParameterCollectionInstance* const Written = Collection ? GetWorld()->GetParameterCollectionInstance(Collection) : nullptr)
 	{
-		ShowParameters::SetHaze(*Collection, Amount);
+		ShowParameters::SetHaze(*Written, Amount);
 	}
 }
 

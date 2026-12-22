@@ -8,6 +8,7 @@
 
 class UExponentialHeightFogComponent;
 class ULocalFogVolumeComponent;
+class UMaterialParameterCollection;
 class UStaticMeshComponent;
 
 /**
@@ -63,6 +64,13 @@ private:
 	/** The solo set's haze. */
 	UPROPERTY()
 	TObjectPtr<ULocalFogVolumeComponent> SoloHaze;
+
+	/**
+	 * The show's collection, whose haze and mist every material that reads the air follows; null where the Generator
+	 * has not written it.
+	 */
+	UPROPERTY()
+	TObjectPtr<UMaterialParameterCollection> Collection;
 
 	/** The share of the design's haze the densities were last set to. */
 	TOptional<float> AppliedAmount;

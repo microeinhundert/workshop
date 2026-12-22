@@ -20,10 +20,13 @@ static const float StageMistFine = 0.5;
 static const float StageMistWide = 2.7;
 
 /**
- * The voxels along the block of air, and the share of a voxel's largest value that the mean density is stored as
- * (`StageHaze::AirVoxels`, `StageHaze::AirMean`).
+ * The voxels along each side of the block of air (`StageHaze::AirVoxels`).
  */
 static const float StageAirVoxels = 128.0;
+
+/**
+ * The share of a voxel's largest value that the block's mean density is stored as (`StageHaze::AirMean`).
+ */
 static const float StageAirMean = 0.25;
 
 /**

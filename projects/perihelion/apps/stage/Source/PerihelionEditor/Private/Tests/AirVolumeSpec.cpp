@@ -5,6 +5,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What the block of folded fog must be for the hall's beams to read it: seamless, as dense as the haze on average, and
+ * folded at every size a beam close by shows.
+ */
 BEGIN_DEFINE_SPEC(FAirVolumeSpec, "Perihelion.AirVolume", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**

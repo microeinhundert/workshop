@@ -24,7 +24,13 @@ struct FPerihelionShow
 	float FlameAge;
 	float Solo;
 	float WallLevel;
+	/**
+	 * How strongly the mist in the air stands out (`Perihelion.Air.Mist`), 1 as designed.
+	 */
 	float Mist;
+	/**
+	 * The share of the design's haze in the air (`Perihelion.Air.Haze`), 1 as designed.
+	 */
 	float Haze;
 	float3 Primary;
 	float3 Secondary;

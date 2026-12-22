@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "UObject/Package.h"
 
@@ -117,9 +118,9 @@ float ReadField(const TCHAR* const Field) const
 {
 	float Value = -1.0f;
 
-	if (const UMaterialParameterCollectionInstance* const Collection = Perihelion::ShowParameters::FindCollection(*World))
+	if (UMaterialParameterCollection* const Collection = Perihelion::ShowParameters::FindCollection())
 	{
-		Collection->GetScalarParameterValue(Field, Value);
+		World->GetParameterCollectionInstance(Collection)->GetScalarParameterValue(Field, Value);
 	}
 
 	return Value;
