@@ -24,9 +24,13 @@ namespace Perihelion
 		constexpr const TCHAR* FocalLengthSwitch = TEXT("PerihelionFocalLength=");
 
 		/**
-		 * The shortest and longest focal lengths a cine lens on the stage camera's sensor has, millimetres.
+		 * The shortest focal length a cine lens on the stage camera's sensor has, millimetres.
 		 */
 		constexpr double ShortestFocalLength = 4.0;
+
+		/**
+		 * The longest focal length such a lens has, millimetres.
+		 */
 		constexpr double LongestFocalLength = 1000.0;
 
 		/**

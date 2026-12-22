@@ -9,8 +9,8 @@ namespace Perihelion
 	 * The size the stage's view renders at before the upscaler brings it to the size it is shown at, which a capture
 	 * records beside `r.ScreenPercentage` (#2487): that variable reads 0 where the engine decides the scale by the
 	 * display, so only the renderer's own view rectangle says what a frame was rendered at. A game run logs one line
-	 * per size its view renders at (`LineOf`), which the workspace's capture command reads from the run's log into the
-	 * capture's record.
+	 * per size its view renders at, which the workspace's capture command reads from the run's log into the capture's
+	 * record.
 	 */
 	class FRenderedSize
 	{

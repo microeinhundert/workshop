@@ -19,6 +19,9 @@ namespace
 	class FRenderedSizeLog final : public FSceneViewExtensionBase
 	{
 	public:
+		/**
+		 * Registers with the renderer, which only `FSceneViewExtensions::NewExtension` can ask for.
+		 */
 		explicit FRenderedSizeLog(const FAutoRegister& AutoRegister) : FSceneViewExtensionBase(AutoRegister)
 		{
 		}
