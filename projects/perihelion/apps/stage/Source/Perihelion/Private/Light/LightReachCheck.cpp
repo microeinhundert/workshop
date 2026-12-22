@@ -35,34 +35,43 @@ namespace
 	}
 
 	/**
-	 * How far a ray runs by the stage's triangles, metres, `Farthest` where nothing stops it.
+	 * How far along a ray the search for the next surface starts behind the last, metres.
 	 */
-	double ReachOf(const FLightStops& Stops, const FLightRays& Light, const FVector& Along)
-	{
-		const TOptional<FLightStop> Stop = Stops.First(Light.Start, Along, Farthest, Light.PassedOver);
+	constexpr double PastSurface = 0.001;
 
-		return Stop ? Stop->Distance : Farthest;
+	/**
+	 * How far a ray runs by the stage's triangles, metres, `Farthest` where nothing stops it, leaving
+	 * out what it meets before a distance along it.
+	 */
+	double ReachOf(const FLightStops& Stops, const FLightRays& Light, const FVector& Along, const double From)
+	{
+		const TOptional<FLightStop> Stop = Stops.First(Light.Start + From * Along, Along, Farthest - From, Light.PassedOver);
+
+		return Stop ? From + Stop->Distance : Farthest;
 	}
 
 	/**
-	 * Whether a ray beside this one ends where the graphics card says this one does: one that passes it a quarter, a
-	 * half or all of the grazing distance off at the nearer of its two ends, where the edge would be.
+	 * Whether something holds for a ray that passes this one within the grazing distance where this one has run a
+	 * distance: rays all round it are tried, down to a thirty-second of the grazing distance, since a surface met at
+	 * a glance falls away by decimetres within a few millimetres.
 	 */
-	bool Grazes(const FLightStops& Stops, const FLightRays& Light, const FVector& Along, const double Traced, const double Own)
+	bool HoldsBeside(const FVector& Along, const double Distance, const TFunctionRef<bool(const FVector&)> Holds)
 	{
-		constexpr int32 Beside = 8;
+		constexpr int32 Beside = 16;
+		constexpr int32 Halvings = 6;
 		FVector Right;
 		FVector Up;
 		Along.FindBestAxisVectors(Right, Up);
 
-		for (const double Share : {0.25, 0.5, 1.0})
+		for (int32 Halving = 0; Halving < Halvings; ++Halving)
 		{
+			const double Off = LightReachCheck::GrazeMetres / (1 << Halving) / FMath::Max(Distance, 0.1);
+
 			for (int32 Turn = 0; Turn < Beside; ++Turn)
 			{
 				const double Round = UE_DOUBLE_TWO_PI * Turn / Beside;
-				const double Off = Share * LightReachCheck::GrazeMetres / FMath::Max(FMath::Min(Traced, Own), 0.1);
 
-				if (IsSame(ReachOf(Stops, Light, (Along + Off * (FMath::Cos(Round) * Right + FMath::Sin(Round) * Up)).GetSafeNormal()), Traced))
+				if (Holds((Along + Off * (FMath::Cos(Round) * Right + FMath::Sin(Round) * Up)).GetSafeNormal()))
 				{
 					return true;
 				}
@@ -70,6 +79,39 @@ namespace
 		}
 
 		return false;
+	}
+
+	/**
+	 * Whether edges explain that a ray ends elsewhere on the graphics card than by the stage's triangles.
+	 *
+	 * Where it ran on past surfaces the triangles have in its way, a ray beside it has to pass each of them. It then
+	 * ends on the next surface they have on the same ray, or at an edge they have it pass, where a ray beside it ends.
+	 * A ray beside it says nothing of where it ends behind an edge it passed: a few millimetres at the edge are
+	 * centimetres tens of metres on, and decimetres along a wall met at a slant.
+	 */
+	bool Grazes(const FLightStops& Stops, const FLightRays& Light, const FVector& Along, const double Traced, const double Own)
+	{
+		double Passed = 0.0;
+		double Met = Own;
+
+		while (Met < Traced && !IsSame(Met, Traced))
+		{
+			const bool bIsEdge = HoldsBeside(Along, Met, [&Stops, &Light, Passed, Met](const FVector& Beside) {
+				return ReachOf(Stops, Light, Beside, Passed) > Met + LightReachCheck::Tolerance;
+			});
+
+			if (!bIsEdge)
+			{
+				return false;
+			}
+
+			Passed = Met + PastSurface;
+			Met = ReachOf(Stops, Light, Along, Passed);
+		}
+
+		return IsSame(Met, Traced) || HoldsBeside(Along, Traced, [&Stops, &Light, Passed, Traced](const FVector& Beside) {
+			return IsSame(ReachOf(Stops, Light, Beside, Passed), Traced);
+		});
 	}
 
 	/**
@@ -104,17 +146,20 @@ namespace
 	}
 
 	/**
-	 * Takes the View the console names and compares a frame of it, once every actor of that frame has moved.
+	 * Holds the show at the moment the console names, frozen as a capture holds it, takes the View it names and
+	 * compares a frame of it, once every actor of that frame has moved: the same rays each time, with nothing of the
+	 * rig moving between the two looks at them.
 	 */
 	// NOLINTNEXTLINE(misc-const-correctness): the console's delegate hands its world over as one that may change.
 	void CompareView(const TArray<FString>& Arguments, UWorld* const World)
 	{
-		const int64 View = Arguments.Num() == 1 ? StaticEnum<EPerihelionView>()->GetValueByNameString(Arguments[0]) : INDEX_NONE;
+		const bool bIsWhole = Arguments.Num() == 2 && Arguments[1].IsNumeric();
+		const int64 View = bIsWhole ? StaticEnum<EPerihelionView>()->GetValueByNameString(Arguments[0]) : INDEX_NONE;
 		const TActorIterator<APerihelionStage> Stage(World);
 
 		if (View == INDEX_NONE || !Stage)
 		{
-			UE_LOGFMT(LogPerihelionStage, Error, "Perihelion.LightReach.Compare needs one View of a stage, such as Crane.");
+			UE_LOGFMT(LogPerihelionStage, Error, "Perihelion.LightReach.Compare needs a View of a stage and a moment of the show in seconds, such as Crane 17.5.");
 
 			return;
 		}
@@ -122,6 +167,12 @@ namespace
 		FPerihelionViewCommand Command;
 		Command.View = static_cast<EPerihelionView>(View);
 		Stage->SetView(Command);
+
+		FPerihelionTransport Transport;
+		Transport.Seconds = FCString::Atod(*Arguments[1]);
+		Transport.bIsPlaying = false;
+		Stage->SetTransport(Transport);
+		Stage->Freeze();
 
 		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 		*Handle = FWorldDelegates::OnWorldPostActorTick.AddLambda([Handle, Watched = TWeakObjectPtr<APerihelionStage>(*Stage), Title = Arguments[0], Left = FramesToStand](UWorld* const Ticked, ELevelTick /*Kind*/, float /*Seconds*/) mutable {
@@ -142,7 +193,8 @@ namespace
 	/**
 	 * The console's name for it.
 	 */
-	FAutoConsoleCommandWithWorldAndArgs CompareCommand(TEXT("Perihelion.LightReach.Compare"), TEXT("<View>: takes the View, sets the reaches a frame of it traces beside those of the stage's own triangles and logs an error for each ray they part over."),
+	FAutoConsoleCommandWithWorldAndArgs CompareCommand(TEXT("Perihelion.LightReach.Compare"),
+		TEXT("<View> <seconds>: holds the show at the moment in the View, sets the reaches a frame of it traces beside those of the stage's own triangles and logs an error for each ray they part over."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CompareView));
 }
 
@@ -165,7 +217,7 @@ namespace Perihelion::LightReachCheck
 				const FVector Along = Light.Direction(At);
 				const FIntPoint Texel = Light.Texel + At;
 				const double Traced = FMath::Min(Reaches[Texel.Y * LightReachLayout::ReachWidth + Texel.X] / StageSpace::CentimetresPerMetre, Farthest);
-				const double Own = ReachOf(Stops, Light, Along);
+				const double Own = ReachOf(Stops, Light, Along, 0.0);
 				++Found.Rays;
 
 				if (IsSame(Traced, Own))

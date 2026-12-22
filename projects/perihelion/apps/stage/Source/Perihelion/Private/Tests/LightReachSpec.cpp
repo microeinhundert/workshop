@@ -38,6 +38,26 @@ private:
 	APerihelionStage* Stage = nullptr;
 
 	/**
+	 * Where every head's body stands, in its component's frame.
+	 */
+	static TArray<FTransform> HeadsOf(APerihelionStage& Shown)
+	{
+		TArray<FTransform> Heads;
+
+		if (const UInstancedStaticMeshComponent* const Bodies = FindObjectFast<UInstancedStaticMeshComponent>(&Shown, TEXT("FixtureHeads")))
+		{
+			Heads.SetNum(Bodies->GetInstanceCount());
+
+			for (int32 Head = 0; Head < Heads.Num(); ++Head)
+			{
+				Bodies->GetInstanceTransform(Head, Heads[Head]);
+			}
+		}
+
+		return Heads;
+	}
+
+	/**
 	 * How far a projector's light runs before it may end on anything, metres: a rigger hangs a projector where nothing
 	 * stands in front of its window.
 	 */
@@ -220,9 +240,9 @@ private:
 				TArray<FNearEnds> Projectors;
 				Projectors.SetNum(LaserProjectorCount);
 
-				for (double Seconds = 0.0; Seconds < Score::LoopSeconds; Seconds += 0.5)
+				for (int32 Half = 0; Half < FMath::FloorToInt32(2.0 * Score::LoopSeconds); ++Half)
 				{
-					AddNearEnds(Seconds, Projectors);
+					AddNearEnds(0.5 * Half, Projectors);
 				}
 
 				for (int32 Index = 0; Index < Projectors.Num(); ++Index)
@@ -231,6 +251,80 @@ private:
 					TestTrue(FString::Printf(TEXT("Projector %d is lit in the show"), Index), Projector.Stretches > 0);
 					TestEqual(FString::Printf(TEXT("Of %d stretches of projector %d's light those that end within 3 m (%s)"), Projector.Stretches, Index, *Projector.First), Projector.Near, 0);
 				}
+			});
+
+			It(TEXT("may be passed by a ray that grazes its edge and ends far behind it, never by one through its middle"), [this]() {
+				const FLightStops Stops(*Stage);
+				// Past the front hang bar's lower front chord, 72 mm across, beside the battens and down into the hall:
+				// what lies tens of metres behind it is met at a slant, so a ray beside this one ends decimetres from
+				// where this one does.
+				const FVector Chord(31.3, 20.38, 1.88);
+				const FVector Along = FVector(0.0, -0.3, 1.0).GetSafeNormal();
+				const FVector Across = FVector::CrossProduct(FVector::XAxisVector, Along).GetSafeNormal();
+
+				for (const TPair<const TCHAR*, double>& Case : {MakeTuple(TEXT("5 mm inside its edge"), 0.031), MakeTuple(TEXT("through its middle"), 0.0)})
+				{
+					const FLightRays Ray = {.Texel = FIntPoint(5, 2), .Start = Chord + Case.Value * Across - 1.2 * Along, .First = Along};
+					const TOptional<FLightStop> OnChord = Stops.First(Ray.Start, Along, 100.0);
+
+					if (!TestTrue(TEXT("The chord is met"), OnChord.IsSet() && OnChord->Distance < 1.3))
+					{
+						return;
+					}
+
+					const TOptional<FLightStop> Behind = Stops.First(Ray.Start, Along, 100.0, OnChord->Piece);
+					TestTrue(TEXT("What lies behind is far"), Behind.IsSet() && Behind->Distance > 20.0);
+					AddInfo(FString::Printf(TEXT("Behind the chord the ray ends after %.2f m on %s"), Behind.Get(FLightStop()).Distance, Behind ? *Behind->Piece.Component->GetName() : TEXT("nothing")));
+					TArray<float> Reaches;
+					Reaches.Init(LightReachLayout::NothingMet, LightReachLayout::ReachWidth * LightReachLayout::ReachHeight);
+					Reaches[Ray.Texel.Y * LightReachLayout::ReachWidth + Ray.Texel.X] = static_cast<float>(100.0 * Behind.Get(FLightStop()).Distance);
+					const LightReachCheck::FFindings Found = LightReachCheck::Compare(MakeArrayView(&Ray, 1), Reaches, Stops);
+					TestEqual(FString::Printf(TEXT("Grazing, %s"), Case.Key), Found.Grazing, Case.Value > 0.0 ? 1 : 0);
+					TestEqual(FString::Printf(TEXT("Apart, %s"), Case.Key), Found.Apart, Case.Value > 0.0 ? 0 : 1);
+				}
+			});
+
+			It(TEXT("may be met at an edge the ray passes by a hair, behind another it grazed on its way"), [this]() {
+				const FLightStops Stops(*Stage);
+				// 5 mm inside the edge of the front hang bar's lower rear chord, then 5 mm over the front one's.
+				const FVector Rear(31.3, 20.38 + 0.031, 1.32);
+				const FVector Front(31.3, 20.38 + 0.041, 1.88);
+				const FVector Along = (Front - Rear).GetSafeNormal();
+				const FLightRays Ray = {.Texel = FIntPoint(5, 2), .Start = Rear - 1.2 * Along, .First = Along};
+				const double ToFront = (Front - Ray.Start).Size();
+				TestEqual(TEXT("The triangles stop it at the rear chord, metres"), Stops.First(Ray.Start, Along, 100.0).Get(FLightStop()).Distance, 1.2, 0.05);
+				TestFalse(TEXT("They let it pass the front one"), Stops.First(Front - 0.1 * Along, Along, 0.2).IsSet());
+				TArray<float> Reaches;
+				Reaches.Init(static_cast<float>(100.0 * ToFront), LightReachLayout::ReachWidth * LightReachLayout::ReachHeight);
+				const LightReachCheck::FFindings Found = LightReachCheck::Compare(MakeArrayView(&Ray, 1), Reaches, Stops);
+				TestEqual(TEXT("Grazing"), Found.Grazing, 1);
+				TestEqual(TEXT("Apart"), Found.Apart, 0);
+			});
+
+			It(TEXT("is compared at a moment the show is held at, so the same rays are compared each time"), [this]() {
+				GEngine->Exec(World, TEXT("Perihelion.LightReach.Compare Crane 32.98"));
+				Stage->Tick(1.0f / 60.0f);
+				TestEqual(TEXT("The moment, seconds"), Stage->GetState().Seconds, 32.98, 1e-9);
+				TestEqual(TEXT("The View"), Stage->GetState().View, EPerihelionView::Crane);
+
+				const TArray<FTransform> Before = HeadsOf(*Stage);
+
+				for (int32 Frame = 0; Frame < 30; ++Frame)
+				{
+					Stage->Tick(1.0f / 60.0f);
+				}
+
+				const TArray<FTransform> After = HeadsOf(*Stage);
+				int32 Moved = 0;
+
+				for (int32 Head = 0; Head < Before.Num(); ++Head)
+				{
+					Moved += Before[Head].Equals(After[Head], 0.0) ? 0 : 1;
+				}
+
+				TestTrue(TEXT("Heads"), Before.Num() > 400);
+				TestEqual(TEXT("The moment half a second later, seconds"), Stage->GetState().Seconds, 32.98, 1e-9);
+				TestEqual(TEXT("Heads that moved on"), Moved, 0);
 			});
 
 			It(TEXT("stops a ray on the back wall where the drawings have it, and passes over a piece it is told to"), [this]() {
