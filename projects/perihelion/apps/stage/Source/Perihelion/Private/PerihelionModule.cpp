@@ -9,8 +9,10 @@
 namespace Perihelion
 {
 	/**
-	 * The runtime module: maps the project's `Shaders/` folder to the virtual shader folder, so the materials can include the stage's HLSL, and guards Remote Control once every module has
-	 * loaded. The mapping has to exist before the shader system starts, so the module loads in the `PostConfigInit` phase (`Perihelion.uproject`), before Remote Control's web module.
+	 * The runtime module: maps the project's `Shaders/` folder to the virtual shader folder, so the materials can
+	 * include the stage's HLSL, and guards Remote Control once every module has loaded. The mapping has to exist before
+	 * the shader system starts, so the module loads in the `PostConfigInit` phase (`Perihelion.uproject`), before
+	 * Remote Control's web module.
 	 */
 	class FPerihelionModule : public FDefaultGameModuleImpl
 	{

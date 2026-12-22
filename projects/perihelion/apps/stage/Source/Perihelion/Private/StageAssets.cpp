@@ -9,7 +9,9 @@ namespace Perihelion::StageAssets
 {
 	namespace
 	{
-		/** The package of a generated asset of a kind. */
+		/**
+		 * The package of a generated asset of a kind.
+		 */
 		FString GeneratedPath(const TCHAR* Kind, const FStringView Name)
 		{
 			return FString::Printf(TEXT("/Game/Generated/%s/%.*s"), Kind, Name.Len(), Name.GetData());
