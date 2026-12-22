@@ -8,6 +8,13 @@ import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
 /**
+ * The switches that keep one run of the editor binary off the internet, as the engine reads them: the editor's usage
+ * data (`UAnalyticsPrivacySettings::bSendUsageData`, read by `UEditorEngine::AreEditorAnalyticsEnabled`), the Fab
+ * plugin's sign-in through the EOS SDK, and the home panel's check of the connection.
+ */
+const OFFLINE = ['-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False', '-DisablePlugins=Fab', '-ini:Engine:[ConsoleVariables]:HomeScreen.EnableHomeScreen=0'];
+
+/**
  * A stage project at a fixed folder, for the run builders, which read no file.
  */
 const STAGE: StageLayout = {
@@ -50,8 +57,9 @@ const FRONT: CaptureRequest = {
 };
 
 /**
- * The switches a capture run places the stage and its camera with (`-Perihelion…` and `-ini:…`), in their order, of
- * those before agent mode starts the capture: none placed after it count.
+ * The switches a capture run places the stage and its camera with (`-Perihelion…`, and its console variables as
+ * `-ini:Engine:[ConsoleVariables]:…`), in their order, of those before agent mode starts the capture: none placed after
+ * it count.
  */
 const placementBeforeCapture = (args: readonly string[]) => {
   return pipe(
@@ -59,7 +67,10 @@ const placementBeforeCapture = (args: readonly string[]) => {
     Array.takeWhile((arg) => {
       return arg !== '-AgentMode';
     }),
-    Array.filter(Predicate.or(String.startsWith('-Perihelion'), String.startsWith('-ini:'))),
+    Array.filter(Predicate.or(String.startsWith('-Perihelion'), String.startsWith('-ini:Engine:[ConsoleVariables]:'))),
+    Array.filter((arg) => {
+      return !OFFLINE.includes(arg);
+    }),
   );
 };
 
@@ -87,7 +98,7 @@ describe('Engine runs', () => {
   it('generateRun runs the Generator commandlet headless in agent mode, bounded, without the check of every platform’s SDK', () => {
     const run = generateRun(STAND_IN_ENGINE, STAGE, Option.none());
 
-    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', '-run=PerihelionGenerate', '-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600']);
+    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', ...OFFLINE, '-run=PerihelionGenerate', '-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600']);
     assert.strictEqual(run.command, STAND_IN_ENGINE.editorCommandLine);
     assert.deepStrictEqual(run.environment, {
       UE_SKIP_UBT_SDK_SETUP: '1',
@@ -103,6 +114,7 @@ describe('Engine runs', () => {
       '/stage/Perihelion.uproject',
       '-notraceserver',
       '-culture=en',
+      ...OFFLINE,
       '-AgentMode',
       '-nullrhi',
       '-ExecCmds=Automation RunTests Perihelion; SoftQuit',
@@ -110,6 +122,16 @@ describe('Engine runs', () => {
       '-ExitTimeout=3600',
       '-NoProgressTimeout=600',
     ]);
+  });
+
+  it('every unattended run of the engine keeps off the internet, while the editor a person opens keeps the owner’s own settings (#2491)', () => {
+    const unattended = [generateRun(STAND_IN_ENGINE, STAGE, Option.none()), testRun(STAND_IN_ENGINE, STAGE, Option.none()), gameRun(STAND_IN_ENGINE, STAGE, QHD), captureRun(STAND_IN_ENGINE, STAGE, FRONT)];
+
+    Array.forEach(unattended, (run) => {
+      assert.includeMembers([...run.args], OFFLINE, run.title);
+    });
+
+    assert.deepStrictEqual(Array.intersection(editorRun(STAND_IN_ENGINE, STAGE).args, OFFLINE), []);
   });
 
   it("editorRun opens the project in the editor with Epic's MCP server on the port the repository's MCP configuration names", () => {
@@ -141,7 +163,7 @@ describe('Engine runs', () => {
   });
 
   it('gameRun runs the game in a window of the resolution, with the Remote Control servers started', () => {
-    assert.deepStrictEqual(gameRun(STAND_IN_ENGINE, STAGE, QHD).args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', '-game', '-windowed', '-ResX=2560', '-ResY=1440', '-RCWebControlEnable']);
+    assert.deepStrictEqual(gameRun(STAND_IN_ENGINE, STAGE, QHD).args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', ...OFFLINE, '-game', '-windowed', '-ResX=2560', '-ResY=1440', '-RCWebControlEnable']);
   });
 
   it('captureRun captures one frame under its name in agent mode and quits', () => {
@@ -151,6 +173,7 @@ describe('Engine runs', () => {
       '/stage/Perihelion.uproject',
       '-notraceserver',
       '-culture=en',
+      ...OFFLINE,
       '-game',
       '-windowed',
       '-ResX=2560',
