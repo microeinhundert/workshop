@@ -40,12 +40,6 @@ namespace Perihelion::Mechanics
 		/** Whether it stands on a target, with no part of the move left to average out. */
 		PERIHELION_API bool IsRestingOn(double Target) const;
 
-		/** The position the least-time move under the average has reached, the one a next target's nearest way is judged from. */
-		double LeadingPosition() const
-		{
-			return Leading.Position;
-		}
-
 		/** The least time from rest to rest over a distance, seconds. */
 		PERIHELION_API static double TravelSeconds(double Distance, const FLimits& Limits);
 

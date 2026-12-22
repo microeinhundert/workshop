@@ -154,8 +154,8 @@ void FHeadMechanicsSpec::Define()
 		});
 
 		It(TEXT("lands a jump with the heads where playing up to the moment has them, within what the pre-roll bounds"), [this]() {
-			// Moments some seconds into an act: right after its change the heads are under way, and two histories may take one the two ways round to its new aim.
-			for (const double Moment : {12.0, 33.5, 49.7, 78.0})
+			// Two of the moments stand just after an act's change, at 30 and 75 s, with the heads still under way to its first aims.
+			for (const double Moment : {12.0, 31.25, 49.7, 77.0})
 			{
 				FDesk Played;
 				FDesk Jumped;
@@ -170,9 +170,8 @@ void FHeadMechanicsSpec::Define()
 
 				for (int32 Id = 0; Id < FixtureCount; ++Id)
 				{
-					// Two histories may wind a head's pan a turn apart; the beam is the same.
-					const double Pan = FMath::Abs(FRotator::NormalizeAxis(PlayedFrame.Fixtures[Id].Pan - JumpedFrame.Fixtures[Id].Pan));
-					Aim = FMath::Max(Aim, FMath::Max(Pan, FMath::Abs(PlayedFrame.Fixtures[Id].Tilt - JumpedFrame.Fixtures[Id].Tilt)));
+					Aim = FMath::Max(Aim, FMath::Abs(PlayedFrame.Fixtures[Id].Pan - JumpedFrame.Fixtures[Id].Pan));
+					Aim = FMath::Max(Aim, FMath::Abs(PlayedFrame.Fixtures[Id].Tilt - JumpedFrame.Fixtures[Id].Tilt));
 					Level = FMath::Max(Level, FMath::Abs(PlayedFrame.Fixtures[Id].Dimmer - JumpedFrame.Fixtures[Id].Dimmer));
 				}
 
@@ -288,23 +287,24 @@ void FHeadMechanicsSpec::Define()
 			TestEqual(TEXT("Degrees panned in a second at a tenth of 185 a second"), Desk.Frame().Fixtures[ApronHead].Pan - Before, 18.5, 1e-3);
 		});
 
-		It(TEXT("takes the shorter way to a pan the head reaches two ways"), [this]() {
-			FDesk Desk;
-			Desk.SetTransport(TransportAt(1.0, false));
-			FPerihelionFixtureParameters Rest;
-			Rest.Pan = 170.0;
-			Desk.SetFixtures(Programming(ApronHead, Rest));
-			Play(Desk, 5.0, 1.0 / 60.0);
+		It(TEXT("goes to the pan it is asked for, not to the same aim a turn away, wherever it was"), [this]() {
+			for (const double Rest : {170.0, -170.0, 0.0})
+			{
+				for (const double Asked : {-170.0, 190.0})
+				{
+					FDesk Desk;
+					Desk.SetTransport(TransportAt(1.0, false));
+					FPerihelionFixtureParameters Parameters;
+					Parameters.Pan = Rest;
+					Desk.SetFixtures(Programming(ApronHead, Parameters));
+					Play(Desk, 5.0, 1.0 / 60.0);
+					Parameters.Pan = Asked;
+					Desk.SetFixtures(Programming(ApronHead, Parameters));
+					Play(Desk, 5.0, 1.0 / 60.0);
 
-			const double Before = Desk.Frame().Fixtures[ApronHead].Pan;
-			FPerihelionFixtureParameters Across;
-			Across.Pan = -170.0;
-			Desk.SetFixtures(Programming(ApronHead, Across));
-			Play(Desk, 5.0, 1.0 / 60.0);
-
-			const double After = Desk.Frame().Fixtures[ApronHead].Pan;
-			TestEqual(TEXT("It points where -170° does"), FRotator::NormalizeAxis(After), -170.0, 1e-6);
-			TestEqual(TEXT("It turned 20°, not 340°"), FMath::Abs(After - Before), 20.0, 1e-6);
+					TestEqual(*FString::Printf(TEXT("From %.0f° to %.0f°"), Rest, Asked), Desk.Frame().Fixtures[ApronHead].Pan, Asked, 1e-6);
+				}
+			}
 		});
 
 		It(TEXT("stops its tilt at 135° from the base's axis"), [this]() {

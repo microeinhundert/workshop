@@ -104,7 +104,7 @@ void FSmoothedMotionSpec::Define()
 		Follow(Fast, Pan, 88, [](int32) {
 			return 5000.0;
 		}, Watch);
-		const double Stop = Fast.LeadingPosition() + 150.0;
+		const double Stop = Fast.After(5000.0, Pan, 0.0).Position + 160.0;
 		Furthest = 0.0;
 		Follow(Fast, Pan, 220, [Stop](int32) {
 			return Stop;

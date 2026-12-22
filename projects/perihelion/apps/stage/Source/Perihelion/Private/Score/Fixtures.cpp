@@ -27,7 +27,7 @@ namespace Perihelion::Score
 		FBeamLook Look = WithAnswerCue(Act, State, Fixture, PlanPosition);
 		Look.Intensity *= HandOff(State, Fixture, PlanPosition);
 
-		const FixtureAim::FPanTilt PanTilt = FixtureAim::PanTiltFor(Fixture.Mounting, CarrierTilt, Look.Focus);
+		const FixtureAim::FPanTilt PanTilt = FixtureAim::PanTiltFor(Fixture.Mounting, CarrierTilt, Look.Focus, Look.PanHome);
 
 		// The look's colour as the flags make it, its brightness the dimmer's; the circuit chases run on the dimmer, as on a real head.
 		const double Brightness = FMath::Min(static_cast<double>(FMath::Max3(Look.Color.R, Look.Color.G, Look.Color.B)), 1.0);

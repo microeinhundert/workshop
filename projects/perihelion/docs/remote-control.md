@@ -126,7 +126,7 @@ The parameters are a moving head's channels, the targets its mechanics move to: 
 
 | Parameter             | Type   | Range and unit                                                                                                                               |
 | --------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Pan`                 | number | degrees about the base's axis, −270 to 270: 0 faces the audience, positive turns toward the base's +x; the head takes the shorter way there  |
+| `Pan`                 | number | degrees about the base's axis, −270 to 270: 0 faces the audience, positive turns toward the base's +x; 190 and −170 aim alike a turn apart   |
 | `Tilt`                | number | degrees from the base's axis, 0 to 180: 0 points straight out of the base (up when upright, down when hung), 90 level; the head stops at 135 |
 | `MoveSpeed`           | number | how fast pan and tilt move, 0 to 1 of the head's fastest                                                                                     |
 | `Dimmer`              | number | 0 (dark) to 1                                                                                                                                |

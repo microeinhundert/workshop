@@ -2,12 +2,36 @@
 
 #include "FixtureAim.h"
 #include "FixtureColor.h"
+#include "FixturePersonality.h"
 #include "Score.h"
 #include "Tests/DesignSample.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 BEGIN_DEFINE_SPEC(FFixturesSpec, "Perihelion.Fixtures", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/**
+ * The heads one moment asks for a whole turn after another while their beams swing on: the pan jumps by more than half a turn where the aim moves by less than a quarter. The rails' heads are left
+ * out: their washes swing through straight down, their own pan axis, where a small swing of the beam is a large turn of the pan whatever its home.
+ */
+static TArray<int32> HeadsAskedRound(const Perihelion::FShowFrame& Before, const Perihelion::FShowFrame& Now)
+{
+	TArray<int32> Heads;
+
+	for (int32 Index = 0; Index < Perihelion::FixtureCount; ++Index)
+	{
+		const double Turned = Now.Fixtures[Index].Pan - Before.Fixtures[Index].Pan;
+		const bool bGoesRound = FMath::Abs(Turned) > 180.0 && FMath::Abs(FRotator::NormalizeAxis(Turned)) < 90.0;
+
+		if (bGoesRound && Perihelion::RigLayout::Fixtures()[Index].Group != Perihelion::EFixtureGroup::Rails)
+		{
+			Heads.Add(Index);
+		}
+	}
+
+	return Heads;
+}
+
 END_DEFINE_SPEC(FFixturesSpec)
 
 void FFixturesSpec::Define()
@@ -101,8 +125,8 @@ void FFixturesSpec::Define()
 			for (int32 Index = 0; Index < FixtureCount; ++Index)
 			{
 				const FFixtureState& Channels = Frame.Fixtures[Index];
-				const bool bIsInRange = Channels.Pan >= -180.0 && Channels.Pan <= 180.0 && Channels.Tilt >= 0.0 && Channels.Tilt <= 180.0 && Channels.Dimmer >= 0.0 && Channels.Dimmer <= 1.0 && Channels.Shutter >= 0.0 && Channels.Shutter <= 1.0 &&
-										Channels.Zoom > 0.0 && Channels.Zoom < 60.0;
+				const bool bIsInRange = FMath::Abs(Channels.Pan) <= Personalities::Profile.FurthestPan() && Channels.Tilt >= 0.0 && Channels.Tilt <= 180.0 && Channels.Dimmer >= 0.0 && Channels.Dimmer <= 1.0 && Channels.Shutter >= 0.0 &&
+										Channels.Shutter <= 1.0 && Channels.Zoom > 0.0 && Channels.Zoom < 60.0;
 
 				if (!bIsInRange)
 				{
@@ -110,6 +134,25 @@ void FFixturesSpec::Define()
 					return;
 				}
 			}
+		}
+	});
+
+	It(TEXT("asks no head for a whole turn between two of the desk's steps while its beam swings on"), [this]() {
+		constexpr double StepsASecond = 44.0;
+		FShowFrame Before = Score::FrameAt(0.0, false);
+
+		for (int32 Step = 1; Step < Score::LoopSeconds * StepsASecond; ++Step)
+		{
+			const FShowFrame Now = Score::FrameAt(Step / StepsASecond, false);
+			const TArray<int32> Heads = HeadsAskedRound(Before, Now);
+
+			if (!Heads.IsEmpty())
+			{
+				AddError(FString::Printf(TEXT("At %.2f s %d heads go round, the first of them head %d, from %.1f° to %.1f°."), Step / StepsASecond, Heads.Num(), Heads[0], Before.Fixtures[Heads[0]].Pan, Now.Fixtures[Heads[0]].Pan));
+				return;
+			}
+
+			Before = Now;
 		}
 	});
 

@@ -91,8 +91,11 @@ namespace Perihelion
 			FParts Parts;
 		};
 
-		/** What a head's motors head for: a state's pan by its nearest way from where the head is, its tilt, and the carriages' shares of their travel, at the state's move speed. */
-		static FMotorTargets MotorTargetsOf(const FFixtureState& Target, const FMotors& Motors, const FFixturePersonality& Personality);
+		/**
+		 * What a head's motors head for: a state's pan and tilt within the head's travel, and the carriages' shares of theirs, at the state's move speed. The state alone sets them, never where the
+		 * head is, so heads that reach a cue by different ways end it alike.
+		 */
+		static FMotorTargets MotorTargetsOf(const FFixtureState& Target, const FFixturePersonality& Personality);
 
 		/** Runs one head's light parts toward its target for a span; whether one is still moving or short of its target afterwards. One code path per function, for every head. */
 		static bool RunParts(FParts& Head, const FFixtureState& Target, const FFixturePersonality& Personality, double Seconds);
