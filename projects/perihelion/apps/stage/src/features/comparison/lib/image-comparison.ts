@@ -50,11 +50,10 @@ interface ImageComparison extends DifferenceMeasure {
 }
 
 /**
- * Compares two images of one size (two captures, a capture and a reference frame) and prints how they differ as JSON:
- * the mean difference of every channel in 255ths and the share of pixels whose largest channel difference is above the
- * threshold, for the whole image and for each region of the grid. Needs nothing beyond the workspace's own
- * dependencies. Fails with `ImageUnreadable` where a file is no image, and with `ImagesUnlike` where the two are not of
- * one size.
+ * Compares two images of one size (two captures) and prints how they differ as JSON: the mean difference of every
+ * channel in 255ths and the share of pixels whose largest channel difference is above the threshold, for the whole
+ * image and for each region of the grid. Needs nothing beyond the workspace's own dependencies. Fails with
+ * `ImageUnreadable` where a file is no image, and with `ImagesUnlike` where the two are not of one size.
  */
 export const compareImages = Effect.fn('compareImages')(function* ({ first, grid, second, threshold }: ImageComparison) {
   const firstImage = yield* decodeImage(first);

@@ -21,24 +21,39 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// The stage's surface, finish and screen materials and the textures they sample, read back from what `npm run unreal:generate` saved under `Content/`: the spec runs after a generate, as every
-// look of the stage does.
+/**
+ * The stage's surface, finish and screen materials and the textures they sample, read back from what
+ * `npm run unreal:generate` saved under `Content/`: the spec runs after a generate, as every look of the stage does.
+ */
 BEGIN_DEFINE_SPEC(FSurfaceMaterialsSpec, "Perihelion.SurfaceMaterials", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A material the plan names and the kinds of mesh the stage draws it on. */
+/**
+ * A material the stage draws with, as the asset should be.
+ */
 struct FExpectedMaterial
 {
+	/**
+	 * Its name, as `StageAssets` has it.
+	 */
 	FString Name;
+
+	/**
+	 * The kinds of mesh the stage draws it on, which the material has to be compiled for.
+	 */
 	TArray<EMaterialUsage> Usages;
 };
 
-/** The usages of a material on the merged and instanced Nanite meshes of the venue (decision 1 and 3): every opaque surface of the stage. */
+/**
+ * The usages of a material on merged and instanced Nanite meshes, as every opaque surface of the stage is drawn.
+ */
 static TArray<EMaterialUsage> OpaqueUsages()
 {
 	return {MATUSAGE_Nanite, MATUSAGE_InstancedStaticMeshes};
 }
 
-/** The light sources drawn as screens, whose meshes are not Nanite. */
+/**
+ * The light sources drawn as screens, whose meshes are not Nanite.
+ */
 static TArray<FString> ScreenNames()
 {
 	using namespace Perihelion;
@@ -46,7 +61,10 @@ static TArray<FString> ScreenNames()
 	return {StageAssets::LedMaterial, StageAssets::EdgeLightMaterial, StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CanopyMaterial};
 }
 
-/** Every surface, finish and screen material: the finish master and its sixteen instances, the surfaces of the stage and the hall, and the screens. */
+/**
+ * Every surface, finish and screen material: the finish master and its sixteen instances, the surfaces of the stage and
+ * the hall, and the screens.
+ */
 static TArray<FExpectedMaterial> Expected()
 {
 	using namespace Perihelion;
@@ -77,15 +95,31 @@ static TArray<FExpectedMaterial> Expected()
 	return Materials;
 }
 
-/** A texture the surfaces sample, its size in texels and how the engine stores it. */
+/**
+ * A texture the surfaces sample, as the asset should be.
+ */
 struct FExpectedTexture
 {
+	/**
+	 * Its name, as `SurfaceTextures` has it.
+	 */
 	const TCHAR* Name;
+
+	/**
+	 * Its width and height in texels.
+	 */
 	FIntPoint Size;
+
+	/**
+	 * How the engine stores it.
+	 */
 	TextureCompressionSettings Compression;
 };
 
-/** Every texture the surfaces sample: reliefs as normal maps, one mask as a single linear channel, shared masks in BC7, the screens' turbulence uncompressed so its fields do not band. */
+/**
+ * Every texture the surfaces sample: reliefs as normal maps, one mask as a single linear channel, shared masks in BC7,
+ * the screens' turbulence uncompressed so its fields do not band.
+ */
 static TArray<FExpectedTexture> ExpectedTextures()
 {
 	using namespace Perihelion::SurfaceTextures;
@@ -111,7 +145,9 @@ static TArray<FExpectedTexture> ExpectedTextures()
 	};
 }
 
-/** The expressions a material input reads, transitively: every expression upstream of it. */
+/**
+ * The expressions a material input reads, transitively: every expression upstream of it.
+ */
 static TSet<UMaterialExpression*> Upstream(const FExpressionInput& Input)
 {
 	TSet<UMaterialExpression*> Seen;
@@ -145,7 +181,9 @@ static TSet<UMaterialExpression*> Upstream(const FExpressionInput& Input)
 	return Seen;
 }
 
-/** Whether any of the expressions is of a class. */
+/**
+ * Whether any of the expressions is of a class.
+ */
 template <typename TExpression> static bool AnyOf(const TSet<UMaterialExpression*>& Expressions)
 {
 	return Algo::AnyOf(Expressions, [](const UMaterialExpression* const Expression) {
@@ -153,7 +191,9 @@ template <typename TExpression> static bool AnyOf(const TSet<UMaterialExpression
 	});
 }
 
-/** The expression of a material that samples a texture parameter of a name, null where it has none. */
+/**
+ * The expression of a material that samples a texture parameter of a name, null where it has none.
+ */
 static UMaterialExpressionTextureSampleParameter2D* FindSample(const UMaterial& Material, const FName Parameter)
 {
 	for (UMaterialExpression* const Expression : Material.GetExpressions())
@@ -169,7 +209,9 @@ static UMaterialExpressionTextureSampleParameter2D* FindSample(const UMaterial& 
 	return nullptr;
 }
 
-/** The custom expression of a material with a description, null where it has none. */
+/**
+ * The custom expression of a material with a description, null where it has none.
+ */
 static UMaterialExpressionCustom* FindCustom(const UMaterial& Material, const FString& Description)
 {
 	for (UMaterialExpression* const Expression : Material.GetExpressions())
@@ -185,22 +227,27 @@ static UMaterialExpressionCustom* FindCustom(const UMaterial& Material, const FS
 	return nullptr;
 }
 
-/** The texture saved under a name; null where the Generator has not written it. */
+/**
+ * The texture saved under a name; null where the Generator has not written it.
+ */
 static UTexture2D* LoadTexture(const TCHAR* Name)
 {
 	return LoadObject<UTexture2D>(nullptr, *Perihelion::StageAssets::ObjectPath(Perihelion::StageAssets::TexturePath(Name)), nullptr, LOAD_NoWarn | LOAD_Quiet);
 }
 
-/** The material saved under a name, null where the Generator has not written it. */
+/**
+ * The material saved under a name, null where the Generator has not written it.
+ */
 static UMaterialInterface* Load(const FString& Name)
 {
 	return LoadObject<UMaterialInterface>(nullptr, *Perihelion::StageAssets::ObjectPath(Perihelion::StageAssets::MaterialPath(Name)), nullptr, LOAD_NoWarn | LOAD_Quiet);
 }
 
 /**
- * Why a material's or a static permutation's shaders do not compile for Metal SM6, the stage's one shader platform, compiled here and now by the Generator's own compile; none where they do (an
- * instance without a permutation of its own has its parent's). The compile releases its resource on the render thread, always: deleted here once its compile finished, it would still hold the
- * render thread's side of the compile, which only the render thread clears.
+ * Why a material's or a static permutation's shaders do not compile for Metal SM6, the stage's one shader platform,
+ * compiled here and now by the Generator's own compile; none where they do (an instance without a permutation of its
+ * own has its parent's). The compile releases its resource on the render thread, always: deleted here once its compile
+ * finished, it would still hold the render thread's side of the compile, which only the render thread clears.
  */
 static TOptional<FString> MetalError(UMaterialInterface& Material)
 {
@@ -271,7 +318,8 @@ void FSurfaceMaterialsSpec::Define()
 				return;
 			}
 
-			// The tests run without a renderer, so the texture's platform data is not built: its source and its settings are what the Generator wrote.
+			// The tests run without a renderer, so the texture's platform data is not built: its source and its
+			// settings are what the Generator wrote.
 			TestEqual(TEXT("Size"), FIntPoint(Loaded->Source.GetSizeX(), Loaded->Source.GetSizeY()), Texture.Size);
 			TestTrue(TEXT("Mips"), Loaded->MipGenSettings != TMGS_NoMipmaps && Loaded->MipGenSettings != TMGS_LeaveExistingMips);
 			TestEqual(TEXT("Compression"), Loaded->CompressionSettings.GetValue(), Texture.Compression);
@@ -369,7 +417,8 @@ void FSurfaceMaterialsSpec::Define()
 				return Candidate.Name == Surface;
 			});
 
-			// The screens' first slot is the wall's, the wings' and the booth's panels; its others are strips, spine and canopy, other fixture classes.
+			// The screens' first slot is the wall's, the wings' and the booth's panels; its others are strips, spine
+			// and canopy, other fixture classes.
 			if (!TestNotNull(Surface, Mesh) || !TestFalse(*FString::Printf(TEXT("%s has slots"), Surface), Mesh->Slots.IsEmpty()))
 			{
 				continue;
@@ -421,13 +470,15 @@ void FSurfaceMaterialsSpec::Define()
 		}
 
 		const TSet<UMaterialExpression*> CellInputs = Upstream(Cell->Input);
-		// The meshes lay an LED face out in metres from its top left corner, so the tiles and diodes start at the face's edges.
+		// The meshes lay an LED face out in metres from its top left corner, so the tiles and diodes start at the
+		// face's edges.
 		TestTrue(TEXT("The diodes are laid on the face's metres"), AnyOf<UMaterialExpressionTextureCoordinate>(CellInputs));
 		TestFalse(TEXT("The diodes are not laid on the mesh's origin"), AnyOf<UMaterialExpressionLocalPosition>(CellInputs));
 		TestFalse(TEXT("The diodes are not laid on the world"), AnyOf<UMaterialExpressionWorldPosition>(CellInputs));
 
-		// A panel's place on the canvas is where its cell is in the world, never its own coordinates, which would repeat or mirror the picture on every panel: the pixel's world position,
-		// moved to the diode under it (by less than a pitch, which is all the face's own coordinates add).
+		// A panel's place on the canvas is where its cell is in the world, never its own coordinates, which would
+		// repeat or mirror the picture on every panel: the pixel's world position, moved to the diode under it (by less
+		// than a pitch, which is all the face's own coordinates add).
 		const TSet<UMaterialExpression*> PointInputs = Upstream(Point->Input);
 		TestTrue(TEXT("The picture is sampled where the cell is in the world"), AnyOf<UMaterialExpressionWorldPosition>(PointInputs));
 	});

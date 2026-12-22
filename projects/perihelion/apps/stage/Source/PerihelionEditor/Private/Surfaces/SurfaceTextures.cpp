@@ -8,13 +8,17 @@ namespace Perihelion::SurfaceTextures
 {
 	namespace
 	{
-		/** A soft step from 0 below `Edge0` to 1 above `Edge1`. */
+		/**
+		 * A soft step from 0 below `Edge0` to 1 above `Edge1`.
+		 */
 		float Step(const double Edge0, const double Edge1, const double Value)
 		{
 			return static_cast<float>(FMath::SmoothStep(Edge0, Edge1, Value));
 		}
 
-		/** The distance in millimetres from a point of a tile to the tile's nearest edge. */
+		/**
+		 * The distance in millimetres from a point of a tile to the tile's nearest edge.
+		 */
 		double EdgeDistance(const FVector2D Point, const FVector2D TileMillimetres)
 		{
 			const double Across = FMath::Min(Point.X, 1.0 - Point.X) * TileMillimetres.X;
@@ -23,13 +27,18 @@ namespace Perihelion::SurfaceTextures
 			return FMath::Min(Across, Down);
 		}
 
-		/** The depth profile of a joint's groove, 1 at its centre line and 0 from `HalfWidth` millimetres on. */
+		/**
+		 * The depth profile of a joint's groove, 1 at its centre line and 0 from `HalfWidth` millimetres on.
+		 */
 		double Groove(const double EdgeMillimetres, const double HalfWidth)
 		{
 			return 1.0 - FMath::SmoothStep(HalfWidth * 0.5, HalfWidth, EdgeMillimetres);
 		}
 
-		/** The shortest offset from one point of a wrapping unit tile to another, across the tile's edges where that is shorter. */
+		/**
+		 * The shortest offset from one point of a wrapping unit tile to another, across the tile's edges where that is
+		 * shorter.
+		 */
 		FVector2D WrappedOffset(const FVector2D From, const FVector2D To)
 		{
 			const FVector2D Offset = From - To;
@@ -37,17 +46,40 @@ namespace Perihelion::SurfaceTextures
 			return Offset - FVector2D(FMath::RoundToDouble(Offset.X), FMath::RoundToDouble(Offset.Y));
 		}
 
-		/** A line segment on a wrapping tile, in the tile's units, with a width and a strength. */
+		/**
+		 * A line segment on a wrapping tile, in the tile's units.
+		 */
 		struct FSegment
 		{
+			/**
+			 * Where it starts.
+			 */
 			FVector2D Start;
+
+			/**
+			 * The direction it runs in, of length 1.
+			 */
 			FVector2D Direction;
+
+			/**
+			 * How long it is.
+			 */
 			double Length;
+
+			/**
+			 * Half its width; it fades out from half as far off its line to twice as far.
+			 */
 			double HalfWidth;
+
+			/**
+			 * How strongly it shows, 0 to 1.
+			 */
 			float Strength;
 		};
 
-		/** The distance from a point to a segment, on the wrapping tile. */
+		/**
+		 * The distance from a point to a segment, on the wrapping tile.
+		 */
 		double SegmentDistance(const FVector2D Point, const FSegment& Segment)
 		{
 			const FVector2D Offset = WrappedOffset(Point, Segment.Start);
@@ -56,7 +88,10 @@ namespace Perihelion::SurfaceTextures
 			return FVector2D::Distance(Offset, Segment.Direction * Along);
 		}
 
-		/** Segments scattered over a tile: lengths and half-widths in the tile's units, directions within `Spread` radians of `Heading`. */
+		/**
+		 * Segments scattered over a tile: lengths and half-widths in the tile's units, directions within `Spread`
+		 * radians of `Heading`.
+		 */
 		TArray<FSegment> Scatter(const int32 Seed, const int32 Count, const FVector2D Lengths, const FVector2D HalfWidths, const double Heading, const double Spread)
 		{
 			FRandomStream Random(Seed);
@@ -77,7 +112,9 @@ namespace Perihelion::SurfaceTextures
 			return Segments;
 		}
 
-		/** The strongest of the segments at a point, each soft over its width. */
+		/**
+		 * The strongest of the segments at a point, each soft over its width.
+		 */
 		float SegmentsAt(const FVector2D Point, const TConstArrayView<FSegment> Segments)
 		{
 			float Strongest = 0.0f;
@@ -95,7 +132,10 @@ namespace Perihelion::SurfaceTextures
 			return Strongest;
 		}
 
-		/** The turbulence the screens' content moves with: four independent fields, kept apart and uncompressed so raising them to high powers in the content does not band. */
+		/**
+		 * The turbulence the screens' content moves with: four independent fields, kept apart and uncompressed so
+		 * raising them to high powers in the content does not band.
+		 */
 		FTexturePattern TurbulencePattern()
 		{
 			return {.Name = Turbulence, .Width = 512, .Height = 512, .Content = ETextureContent::Fields, .Supersampling = 1, .Value = [](const FVector2D Point) {
@@ -103,7 +143,10 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** The grain every surface varies by, over half a metre: a 1 cm albedo grain, a slow roughness variation, the speckle of dust, and fine scratches in every direction. */
+		/**
+		 * The grain every surface varies by, over half a metre: a 1 cm albedo grain, a slow roughness variation, the
+		 * speckle of dust, and fine scratches in every direction.
+		 */
 		FTexturePattern GrainPattern()
 		{
 			const TArray<FSegment> Scratches = Scatter(211, 90, FVector2D(0.01, 0.12), FVector2D(0.0003, 0.0008), 0.0, UE_DOUBLE_PI);
@@ -115,7 +158,10 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** The smudges hands leave on glossy plastic and glass over 30 cm: fingerprints in clusters of four, and broad wiped smears. */
+		/**
+		 * The smudges hands leave on glossy plastic and glass over 30 cm: fingerprints in clusters of four, and broad
+		 * wiped smears.
+		 */
 		FTexturePattern SmudgePattern()
 		{
 			FRandomStream Random(223);
@@ -136,7 +182,8 @@ namespace Perihelion::SurfaceTextures
 			return {.Name = Smudge, .Width = 512, .Height = 512, .Content = ETextureContent::Masks, .Value = [Prints](const FVector2D Point) {
 				float Print = 0.0f;
 
-				// A print is an ellipse 15 by 20 mm of ridges 0.45 mm apart, which the texels average to the oily sheen they leave.
+				// A print is an ellipse 15 by 20 mm of ridges 0.45 mm apart, which the texels average to the oily sheen
+				// they leave.
 				for (const TPair<FVector2D, FVector2D>& Placed : Prints)
 				{
 					const FVector2D Offset = WrappedOffset(Point, Placed.Key) * SmudgeMetres * 1000.0;
@@ -153,7 +200,9 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** The fine streaks of brushed metal, running along u. */
+		/**
+		 * The fine streaks of brushed metal, running along u.
+		 */
 		FTexturePattern BrushedReliefPattern()
 		{
 			return {.Name = BrushedRelief, .Width = 512, .Height = 512, .Content = ETextureContent::Relief, .Supersampling = 2, .TileMillimetres = FVector2D(BrushedMetres * 1000.0), .Value = [](const FVector2D Point) {
@@ -161,7 +210,9 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** The bolt heads of a deck panel: one by each corner and one by the middle of each long edge, 12 mm across. */
+		/**
+		 * The bolt heads of a deck panel: one by each corner and one by the middle of each long edge, 12 mm across.
+		 */
 		float DeckBolt(const FVector2D Point)
 		{
 			const FVector2D Millimetres = Point * DeckPanelMetres * 1000.0;
@@ -179,7 +230,9 @@ namespace Perihelion::SurfaceTextures
 			return 1.0f - Step(10.0, 12.0, Nearest);
 		}
 
-		/** A deck panel's joints and bolts. */
+		/**
+		 * A deck panel's joints and bolts.
+		 */
 		FTexturePattern DeckPanelPattern()
 		{
 			return {.Name = DeckPanel, .Width = 2048, .Height = 1024, .Content = ETextureContent::Masks, .Value = [](const FVector2D Point) {
@@ -187,7 +240,10 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** A deck panel's relief: the coarse grit of a non-slip coating, 0.15 mm; the panels' joints and bolts are modelled in the platform's mesh. */
+		/**
+		 * A deck panel's relief: the coarse grit of a non-slip coating, 0.15 mm; the panels' joints and bolts are
+		 * modelled in the platform's mesh.
+		 */
 		FTexturePattern DeckPanelReliefPattern()
 		{
 			return {.Name = DeckPanelRelief, .Width = 2048, .Height = 1024, .Content = ETextureContent::Relief, .Supersampling = 2, .TileMillimetres = DeckPanelMetres * 1000.0, .Value = [](const FVector2D Point) {
@@ -195,15 +251,30 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** A rectangle of tape on the wrapping tile: centre, half size and heading, in metres. */
+		/**
+		 * A rectangle of tape on the wrapping tile, in metres.
+		 */
 		struct FTape
 		{
+			/**
+			 * Its middle.
+			 */
 			FVector2D Centre;
+
+			/**
+			 * Half its length and half its width.
+			 */
 			FVector2D HalfSize;
+
+			/**
+			 * The angle it is laid at, radians.
+			 */
 			double Heading;
 		};
 
-		/** Whether a point (metres on the tile) lies on a strip of tape. */
+		/**
+		 * Whether a point (metres on the tile) lies on a strip of tape.
+		 */
 		float OnTape(const FVector2D Point, const FTape& Tape)
 		{
 			const FVector2D Offset = WrappedOffset(Point / DeckWearMetres, Tape.Centre / DeckWearMetres) * DeckWearMetres;
@@ -214,8 +285,9 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * The life of a touring deck over 6 m: the black coating worn to the ply along the walking lines, soles' scuffs, and the tape the crew leaves (50 mm black gaffer runs over cable paths,
-		 * 25 mm spike marks at the marks).
+		 * The life of a touring deck over 6 m: the black coating worn to the ply along the walking lines, soles'
+		 * scuffs, and the tape the crew leaves (50 mm black gaffer runs over cable paths, 25 mm spike marks at the
+		 * marks).
 		 */
 		FTexturePattern DeckWearPattern()
 		{
@@ -251,7 +323,9 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** A floor tile's joints and wear. */
+		/**
+		 * A floor tile's joints and wear.
+		 */
 		FTexturePattern FloorTilePattern()
 		{
 			return {.Name = FloorTile, .Width = 1024, .Height = 1024, .Content = ETextureContent::Masks, .Value = [](const FVector2D Point) {
@@ -261,7 +335,9 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** A floor tile's relief: 2 mm grooves at its joints. */
+		/**
+		 * A floor tile's relief: 2 mm grooves at its joints.
+		 */
 		FTexturePattern FloorTileReliefPattern()
 		{
 			return {.Name = FloorTileRelief, .Width = 1024, .Height = 1024, .Content = ETextureContent::Relief, .TileMillimetres = FVector2D(FloorTileMetres * 1000.0), .Value = [](const FVector2D Point) {
@@ -269,14 +345,24 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** The gap between wall panels in millimetres from the panel's edge, and the frame's width inside it. */
+		/**
+		 * How far in from a wall panel's edge the gap to its neighbour reaches, millimetres.
+		 */
 		constexpr double WallGap = 6.0;
+
+		/**
+		 * How wide the panel's frame is inside that gap, millimetres.
+		 */
 		constexpr double WallFrame = 40.0;
 
-		/** The fabric-covered ribs inside a wall panel's frame. */
+		/**
+		 * The fabric-covered ribs inside a wall panel's frame.
+		 */
 		constexpr int32 WallRibs = 20;
 
-		/** A wall panel's gaps and frame. */
+		/**
+		 * A wall panel's gaps and frame.
+		 */
 		FTexturePattern WallPanelPattern()
 		{
 			return {.Name = WallPanel, .Width = 1024, .Height = 1024, .Content = ETextureContent::Masks, .Value = [](const FVector2D Point) {
@@ -288,7 +374,9 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** A wall panel's relief: rounded ribs 8 mm deep, running up the panel, inside a frame 12 mm proud. */
+		/**
+		 * A wall panel's relief: rounded ribs 8 mm deep, running up the panel, inside a frame 12 mm proud.
+		 */
 		FTexturePattern WallPanelReliefPattern()
 		{
 			return {.Name = WallPanelRelief, .Width = 1024, .Height = 1024, .Content = ETextureContent::Relief, .TileMillimetres = FVector2D(WallPanelMetres * 1000.0), .Value = [](const FVector2D Point) {
@@ -303,7 +391,9 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** Rubber's albedo and roughness grain. */
+		/**
+		 * Rubber's albedo and roughness grain.
+		 */
 		FTexturePattern RubberPattern()
 		{
 			return {.Name = Rubber, .Width = 256, .Height = 256, .Content = ETextureContent::Masks, .Supersampling = 1, .Value = [](const FVector2D Point) {
@@ -311,7 +401,9 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** Rubber's pebbled relief, 0.15 mm deep. */
+		/**
+		 * Rubber's pebbled relief, 0.15 mm deep.
+		 */
 		FTexturePattern RubberReliefPattern()
 		{
 			return {.Name = RubberRelief, .Width = 256, .Height = 256, .Content = ETextureContent::Relief, .Supersampling = 1, .TileMillimetres = FVector2D(RubberMetres * 1000.0), .Value = [](const FVector2D Point) {
@@ -319,7 +411,9 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** Cloth's relief: a plain weave of 1 mm threads, 0.3 mm deep, under a fibrous pile. */
+		/**
+		 * Cloth's relief: a plain weave of 1 mm threads, 0.3 mm deep, under a fibrous pile.
+		 */
 		FTexturePattern WeaveReliefPattern()
 		{
 			return {.Name = WeaveRelief, .Width = 256, .Height = 256, .Content = ETextureContent::Relief, .TileMillimetres = FVector2D(WeaveMetres * 1000.0), .Value = [](const FVector2D Point) {
@@ -333,7 +427,10 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** The distance, in cells, from a point of a perforation tile to the nearest hole's centre: holes in rows, each row shifted half a cell. */
+		/**
+		 * The distance, in cells, from a point of a perforation tile to the nearest hole's centre: holes in rows, each
+		 * row shifted half a cell.
+		 */
 		double HoleDistance(const FVector2D Point)
 		{
 			const FVector2D Cells = Point * PerforationCells;
@@ -352,10 +449,14 @@ namespace Perihelion::SurfaceTextures
 			return Nearest;
 		}
 
-		/** The radius of a hole of a perforated plate, in cells: about 50% open area, a loudspeaker grille's. */
+		/**
+		 * The radius of a hole of a perforated plate, in cells: about 50% open area, a loudspeaker grille's.
+		 */
 		constexpr double HoleRadius = 0.38;
 
-		/** A perforated plate: 1 on the plate, 0 in a hole. */
+		/**
+		 * A perforated plate: 1 on the plate, 0 in a hole.
+		 */
 		FTexturePattern PerforationPattern()
 		{
 			return {.Name = Perforation, .Width = 128, .Height = 128, .Content = ETextureContent::Mask, .Value = [](const FVector2D Point) {
@@ -363,7 +464,9 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** A perforated plate's relief: each hole's edge rounded 0.3 mm over a tenth of a cell, at 4 mm cells. */
+		/**
+		 * A perforated plate's relief: each hole's edge rounded 0.3 mm over a tenth of a cell, at 4 mm cells.
+		 */
 		FTexturePattern PerforationReliefPattern()
 		{
 			return {.Name = PerforationRelief, .Width = 128, .Height = 128, .Content = ETextureContent::Relief, .TileMillimetres = FVector2D(PerforationCells * 4.0), .Value = [](const FVector2D Point) {
@@ -371,7 +474,9 @@ namespace Perihelion::SurfaceTextures
 			}};
 		}
 
-		/** One 500 mm panel: 1 over its face, falling to 0 in the 0.6 mm seam between panels. */
+		/**
+		 * One 500 mm panel: 1 over its face, falling to 0 in the 0.6 mm seam between panels.
+		 */
 		FTexturePattern LedModulePattern()
 		{
 			return {.Name = LedModule, .Width = 512, .Height = 512, .Content = ETextureContent::Mask, .Value = [](const FVector2D Point) {

@@ -5,11 +5,20 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * Where the stage's props stand and which way they face: the fixtures' mounts, the front of the stage, the booth, the
+ * laser projectors and the solo set.
+ */
 BEGIN_DEFINE_SPEC(FPropsLayoutSpec, "Perihelion.PropsLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A millimetre, the tolerance a viewer could see on a placement. */
+/**
+ * A millimetre, the tolerance a viewer could see on a placement.
+ */
 static constexpr double Millimetre = 0.001;
 
+/**
+ * Tests that a prop stands where the design has it, to a millimetre on each axis of the stage plan.
+ */
 void TestPlace(const FString& What, const FVector& Actual, const FVector& Expected)
 {
 	TestTrue(FString::Printf(TEXT("%s at %s, designed at %s"), *What, *Actual.ToString(), *Expected.ToString()), Actual.Equals(Expected, Millimetre));
@@ -100,12 +109,12 @@ void FPropsLayoutSpec::Define()
 	});
 
 	Describe(TEXT("The booth and the lasers"), [this]() {
-		It(TEXT("places the reference's six laser projectors in mirrored pairs first, then the gap columns' twenty"), [this]() {
+		It(TEXT("places the six laser projectors outside the gap columns in mirrored pairs first, then the gap columns' twenty"), [this]() {
 			const TArray<FTransform> Projectors = LaserProjectors();
 			TestEqual(TEXT("Projectors"), Projectors.Num(), LaserProjectorCount);
 			TestEqual(TEXT("The gap columns'"), Projectors.Num() - ReferenceLaserProjectorCount, 20);
 			TestPlace(TEXT("The first"), Projectors[0].GetTranslation(), FVector(-8.4, 4.7, 1.8));
-			TestPlace(TEXT("The reference's last"), Projectors[ReferenceLaserProjectorCount - 1].GetTranslation(), FVector(13.9, 19.61, -8.0));
+			TestPlace(TEXT("The last before the gap columns'"), Projectors[ReferenceLaserProjectorCount - 1].GetTranslation(), FVector(13.9, 19.61, -8.0));
 			TestPlace(TEXT("The first's base"), LaserBase(Projectors[0].GetTranslation()), FVector(-8.4, 4.32, 1.8));
 			TestTrue(TEXT("The first's front looks up at the audience"), Projectors[0].TransformVectorNoScale(FVector::ZAxisVector).Equals(LaserBeams::Direction(RigLayout::LaserProjectors()[0], FVector2D::ZeroVector), 1e-6));
 		});
@@ -116,7 +125,8 @@ void FPropsLayoutSpec::Define()
 			TestPlace(TEXT("The first cabinet"), Cabinets[0].GetTranslation(), FVector(-1.8337, 3.3409, -3.8073));
 			TestPlace(TEXT("The last cabinet"), Cabinets[5].GetTranslation(), FVector(1.9668, 4.0043, -3.8503));
 
-			// Where each middle cabinet's axis crosses the centre line: one point for both, at a standing performer's head height above the booth's platform.
+			// Where each middle cabinet's axis crosses the centre line: one point for both, at a standing performer's
+			// head height above the booth's platform.
 			TArray<FVector> Crossings;
 
 			for (const int32 Middle : {1, 4})

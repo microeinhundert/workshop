@@ -8,23 +8,33 @@
 #include "ShowFrame.h"
 
 /**
- * The rig's light: how a moving head's channels become the spot light that leaves its lens, the shaft its beam draws in the haze and the glow of the lens itself, in physical units (the
- * head's published photometrics, `FFixturePersonality`'s intensities, zoom and lens, with their sources). A narrow zoom concentrates the head's flux into a bright shaft and a wide one spreads it into a soft wash. The pool on the deck is the spot light; the shaft in the air is
- * the beam's in-scattering, integrated along each view ray by the beams' material from the same intensity, so the two carry the same light. Positions are metres in the stage plan's frame, angles
- * degrees.
+ * The rig's light: how a moving head's channels become the spot light that leaves its lens, the shaft its beam draws in
+ * the haze and the glow of the lens itself, in physical units (the head's published photometrics,
+ * `FFixturePersonality`'s intensities, zoom and lens, with their sources). A narrow zoom concentrates the head's flux
+ * into a bright shaft and a wide one spreads it into a soft wash. The pool on the deck is the spot light; the shaft in
+ * the air is the beam's in-scattering, integrated along each view ray by the beams' material from the same intensity,
+ * so the two carry the same light. Positions are metres in the stage plan's frame, angles degrees.
  */
 namespace Perihelion::RigLights
 {
-	/** The beams' mesh: a cone from its apex at the plan's origin along +z, a metre long and a metre round at its end, faced inward so a ray through it meets one face. The Generator writes it. */
+	/**
+	 * The beams' mesh: a cone from its apex at the plan's origin along +z, a metre long and a metre round at its end,
+	 * faced inward so a ray through it meets one face. The Generator writes it.
+	 */
 	inline constexpr const TCHAR* BeamMesh = TEXT("SM_FixtureBeam");
 
-	/** The beams' material: the light the haze scatters out of a beam toward the camera (`Shaders/StageBeam.ush`), added over the scene. The Generator writes it. */
+	/**
+	 * The beams' material: the light the haze scatters out of a beam toward the camera (`Shaders/StageBeam.ush`), added
+	 * over the scene. The Generator writes it.
+	 */
 	inline constexpr const TCHAR* BeamMaterial = TEXT("M_FixtureBeam");
 
 	/**
-	 * The beam as the beams' instances carry it, for their material, in Unreal's world (centimetres): `BeamDataFloats` custom data floats, the apex (3), the axis (3), the tangent of the half
-	 * angle its field fills, the lens's and the end's distances from the apex along the axis, the intensity on the axis as linear colour times candela (3), the image's right (3; its up is the
-	 * axis crossed with it), the image's tile in the images' atlas (-1 for a disc, `FixtureOptics`), the share of the field a disc is flat over, the focus distance, and the frosts' share and
+	 * The beam as the beams' instances carry it, for their material, in Unreal's world (centimetres): `BeamDataFloats`
+	 * custom data floats, the apex (3), the axis (3), the tangent of the half angle its field fills, the lens's and the
+	 * end's distances from the apex along the axis, the intensity on the axis as linear colour times candela (3), the
+	 * image's right (3; its up is the axis crossed with it), the image's tile in the images' atlas (-1 for a disc,
+	 * `FixtureOptics`), the share of the field a disc is flat over, the focus distance, and the frosts' share and
 	 * spread, a Gaussian's deviation over the field's radius.
 	 */
 	inline constexpr int32 BeamDataFloats = 20;
@@ -53,81 +63,136 @@ namespace Perihelion::RigLights
 	inline constexpr double LensScatter = 0.003;
 
 	/**
-	 * The share of the beam's half angle over which its field is flat: beyond it the light falls off softly to the cone's edge, in the pool and in the shaft alike. A profile's gate is focused a
-	 * touch soft on a show (a hard-focused edge rings on the deck), so the last fifth of the half angle is its penumbra.
+	 * The share of the beam's half angle over which its field is flat: beyond it the light falls off softly to the
+	 * cone's edge, in the pool and in the shaft alike. A profile's gate is focused a touch soft on a show (a
+	 * hard-focused edge rings on the deck), so the last fifth of the half angle is its penumbra.
 	 */
 	inline constexpr double FlatShare = 0.8;
 
-	/** The output below which a head is dark: a 255th of full, the step a desk's 8-bit dimmer makes. */
+	/**
+	 * The output below which a head is dark: a 255th of full, the step a desk's 8-bit dimmer makes.
+	 */
 	inline constexpr double DarkOutput = 1.0 / 255.0;
 
-	/** How far the light reaches, metres: past the hall's far corner from any head, so no beam ends in mid-air. */
+	/**
+	 * How far the light reaches, metres: past the hall's far corner from any head, so no beam ends in mid-air.
+	 */
 	inline constexpr double Reach = 120.0;
 
-	/** What one head's light is for a state of its channels. */
+	/**
+	 * What one head's light is for a state of its channels.
+	 */
 	struct FHeadLight
 	{
-		/** Whether it shines: a dark head is hidden, so it costs nothing. */
+		/**
+		 * Whether it shines: a dark head is hidden, so it costs nothing.
+		 */
 		bool bIsLit = false;
 
-		/** The beam's intensity on its axis, candela. */
+		/**
+		 * The beam's intensity on its axis, candela.
+		 */
 		double Candelas = 0.0;
 
-		/** The beam's colour, linear: the head's colour as it is. */
+		/**
+		 * The beam's colour, linear: the head's colour as it is.
+		 */
 		FLinearColor Color = FLinearColor::Black;
 
-		/** The beam's outer half angle, degrees: the edge of its field, half the zoom for an open gate. */
+		/**
+		 * The beam's outer half angle, degrees: the edge of its field, half the zoom for an open gate.
+		 */
 		double OuterConeDegrees = 0.0;
 
-		/** The half angle inside which the beam is at full, degrees: a disc's flat share; for a shaped image its outer half angle, the image itself giving its shape. */
+		/**
+		 * The half angle inside which the beam is at full, degrees: a disc's flat share; for a shaped image its outer
+		 * half angle, the image itself giving its shape.
+		 */
 		double InnerConeDegrees = 0.0;
 
-		/** The share of the field's radius the light is flat over: the inner cone's tangent over the outer's. */
+		/**
+		 * The share of the field's radius the light is flat over: the inner cone's tangent over the outer's.
+		 */
 		double FlatShare = 0.0;
 
-		/** Whether its image is shaped beyond a disc, so it needs a tile of the images' atlas (`FixtureOptics::FHeadImage::bIsShaped`). */
+		/**
+		 * Whether its image is shaped beyond a disc, so it needs a tile of the images' atlas
+		 * (`FixtureOptics::FHeadImage::bIsShaped`).
+		 */
 		bool bIsShaped = false;
 	};
 
-	/** Where one head and its beam stand, in the stage plan. */
+	/**
+	 * Where one head and its beam stand, in the stage plan.
+	 */
 	struct FHeadPose
 	{
-		/** The pivot, metres: where the pan and tilt axes meet. */
+		/**
+		 * The pivot, metres: where the pan and tilt axes meet.
+		 */
 		FVector Pivot = FVector::ZeroVector;
 
-		/** The base's rotation. */
+		/**
+		 * The base's rotation.
+		 */
 		FQuat Base = FQuat::Identity;
 
-		/** The yoke's rotation, the base's turned by the pan. */
+		/**
+		 * The yoke's rotation, the base's turned by the pan.
+		 */
 		FQuat Yoke = FQuat::Identity;
 
-		/** The head's rotation, the yoke's turned by the tilt: it carries the base's axis (+y) onto the beam. */
+		/**
+		 * The head's rotation, the yoke's turned by the tilt: it carries the base's axis (+y) onto the beam.
+		 */
 		FQuat Head = FQuat::Identity;
 
-		/** The beam's direction, of unit length. */
+		/**
+		 * The beam's direction, of unit length.
+		 */
 		FVector Beam = FVector::UpVector;
 
-		/** The top of the head's gate as it looks down its beam, of unit length, square to the beam: the image's up (`FixtureOptics`). The head carries the base's back (-z) onto it. */
+		/**
+		 * The top of the head's gate as it looks down its beam, of unit length, square to the beam: the image's up
+		 * (`FixtureOptics`). The head carries the base's back (-z) onto it.
+		 */
 		FVector Top = -FVector::ZAxisVector;
 
-		/** Where the light leaves the lens, metres. */
+		/**
+		 * Where the light leaves the lens, metres.
+		 */
 		FVector Lens = FVector::ZeroVector;
 	};
 
-	/** A head's beam in the air, in the stage plan: the cone its shaft fills, from the lens to the first surface of the hall its axis meets. */
+	/**
+	 * A head's beam in the air, in the stage plan: the cone its shaft fills, from the lens to the first surface of the
+	 * hall its axis meets.
+	 */
 	struct FHeadBeam
 	{
-		/** Where the beam's edges meet behind the lens, metres: the cone's apex. */
+		/**
+		 * Where the beam's edges meet behind the lens, metres: the cone's apex.
+		 */
 		FVector Apex = FVector::ZeroVector;
 
-		/** The beam's direction, of unit length. */
+		/**
+		 * The beam's direction, of unit length.
+		 */
 		FVector Axis = FVector::UpVector;
 
-		/** The tangent of the beam's outer half angle. */
+		/**
+		 * The tangent of the beam's outer half angle.
+		 */
 		double TanHalfAngle = 0.0;
 
-		/** How far along the axis from the apex the lens is and the beam ends, metres. */
+		/**
+		 * How far along the axis from the apex the lens is, metres.
+		 */
 		double Start = 0.0;
+
+		/**
+		 * How far along the axis from the apex the beam ends, metres.
+		 */
 		double End = 0.0;
 	};
 
@@ -154,19 +219,27 @@ namespace Perihelion::RigLights
 		double Frost = 0.0;
 	};
 
-	/** A head's output, 0 to 1: its dimmer through its shutter. */
+	/**
+	 * A head's output, 0 to 1: its dimmer through its shutter.
+	 */
 	PERIHELION_API double Output(const FFixtureState& State);
 
-	/** The intensity on a head's beam axis at full for a zoom, candela: the flux the zoom passes over the solid angle it spreads it into. Zooms beyond the optics' range draw its ends. */
+	/**
+	 * The intensity on a head's beam axis at full for a zoom, candela: the flux the zoom passes over the solid angle it
+	 * spreads it into. Zooms beyond the optics' range draw its ends.
+	 */
 	PERIHELION_API double FullCandelas(double Zoom);
 
 	/**
-	 * A head's light for a state of its channels, its train's image, its strobe's level (`FixtureOptics::StrobeLevel`) and how far its beam throws, metres: the field its image fills, the disc's
-	 * cones softened by the lens's defocus at the throw, the colour of its filters with the colour wheel's envelope, and the intensity on its axis.
+	 * A head's light for a state of its channels, its train's image, its strobe's level (`FixtureOptics::StrobeLevel`)
+	 * and how far its beam throws, metres: the field its image fills, the disc's cones softened by the lens's defocus
+	 * at the throw, the colour of its filters with the colour wheel's envelope, and the intensity on its axis.
 	 */
 	PERIHELION_API FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, double Strobe, double ThrowMetres);
 
-	/** A head's light for a state of its channels, its strobe open and its throw at its focus. */
+	/**
+	 * A head's light for a state of its channels, its strobe open and its throw at its focus.
+	 */
 	PERIHELION_API FHeadLight LightFor(const FFixtureState& State);
 
 	/**
@@ -175,21 +248,35 @@ namespace Perihelion::RigLights
 	 */
 	PERIHELION_API FLensGlow GlowFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, const FHeadLight& Light);
 
-	/** How far a head's beam throws from its lens to the first surface of the hall its axis meets, metres. */
+	/**
+	 * How far a head's beam throws from its lens to the first surface of the hall its axis meets, metres.
+	 */
 	PERIHELION_API double ThrowFor(const FHeadPose& Pose);
 
-	/** The beam a head throws from where it stands with its light, the given distance. */
+	/**
+	 * The beam a head throws from where it stands with its light, the given distance.
+	 */
 	PERIHELION_API FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light, double ThrowMetres);
 
-	/** The beam a head throws from where it stands with its light, to the hall's surface its axis meets. */
+	/**
+	 * The beam a head throws from where it stands with its light, to the hall's surface its axis meets.
+	 */
 	PERIHELION_API FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light);
 
-	/** The intensity the head's spot light carries to where its beam lands, candela: the light's, less what the haze scattered out of the shaft on the way (`StageHaze::BeamExtinction`). */
+	/**
+	 * The intensity the head's spot light carries to where its beam lands, candela: the light's, less what the haze
+	 * scattered out of the shaft on the way (`StageHaze::BeamExtinction`).
+	 */
 	PERIHELION_API double PoolCandelas(const FHeadLight& Light, const FHeadBeam& Beam);
 
-	/** The state of the rail or flown batten that carries a head in a frame, null for a fixed head. */
+	/**
+	 * The state of the rail or flown batten that carries a head in a frame, null for a fixed head.
+	 */
 	PERIHELION_API const FTrussState* CarrierState(const FShowFrame& Frame, const FRigFixture& Fixture);
 
-	/** Where a head and its beam stand for its channels, on its carrier as the carrier stands now (null for a fixed head). */
+	/**
+	 * Where a head and its beam stand for its channels, on its carrier as the carrier stands now (null for a fixed
+	 * head).
+	 */
 	PERIHELION_API FHeadPose PoseFor(const FRigFixture& Fixture, const FFixtureState& State, const FTrussState* Carrier);
 }

@@ -9,47 +9,112 @@ namespace Perihelion::CommandRanges
 {
 	namespace
 	{
-		/** The ranges, as the command headers document them. */
+		/**
+		 * The fastest the transport plays, a multiple of real time. The command headers document this bound and the
+		 * others here beside the fields they hold for.
+		 */
 		constexpr double FastestRate = 8.0;
+
+		/**
+		 * The fastest tempo the clock is programmed to, beats per minute.
+		 */
 		constexpr double FastestTempo = 300.0;
+
+		/**
+		 * The furthest down a watcher tilts a View, degrees.
+		 */
 		constexpr double LowestPitch = -75.0;
+
+		/**
+		 * The furthest up a watcher tilts a View, degrees.
+		 */
 		constexpr double HighestPitch = 70.0;
+
+		/**
+		 * The closest a watcher zooms, a multiple of the lens's focal length.
+		 */
 		constexpr double ClosestZoom = 7.0;
+
+		/**
+		 * The end of the score, beats from its start.
+		 */
 		constexpr double LastBeat = Score::BeatsPerAct * ActCount;
+
+		/**
+		 * The score's last bar, counted from 0.
+		 */
 		constexpr int32 LastBar = ActCount * Score::BeatsPerAct / Score::BeatsPerBar - 1;
+
+		/**
+		 * The score's last phrase, counted from 0.
+		 */
 		constexpr int32 LastPhrase = ActCount * Score::BeatsPerAct / Score::BeatsPerPhrase - 1;
+
+		/**
+		 * The beats an answer cue lasts, and as many before it that its beat counts back over.
+		 */
 		constexpr double CueBeats = Score::BeatsPerPhrase / 2.0;
+
+		/**
+		 * The furthest a framing blade is asked to turn against its edge either way, degrees.
+		 */
 		constexpr double SteepestBlade = 30.0;
+
+		/**
+		 * The highest a rail or flown batten is asked to hang, metres above the hall's floor.
+		 */
 		constexpr double HighestTruss = 30.0;
+
+		/**
+		 * The furthest a rail or flown batten is asked to tilt either way, degrees.
+		 */
 		constexpr double SteepestTruss = 45.0;
+
+		/**
+		 * The width and height of a laser projector's scan field, degrees.
+		 */
 		constexpr double ScanField = LaserPersonalities::ShowLaser.ScanDegrees;
+
+		/**
+		 * The jet mask with every jet's bit set.
+		 */
 		constexpr uint32 AllJets = (1U << JetCount) - 1U;
 
-		/** A field's declaration with a range. */
+		/**
+		 * A field's declaration with a range.
+		 */
 		FDeclared Ranged(const FString& Pattern, const double Lowest, const double Highest)
 		{
 			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FRange>(), FRange{Lowest, Highest})};
 		}
 
-		/** A field's declaration that takes any finite number. */
+		/**
+		 * A field's declaration that takes any finite number.
+		 */
 		FDeclared Wrapped(const FString& Pattern)
 		{
 			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FWrapped>())};
 		}
 
-		/** A head's index within the group its entry names. */
+		/**
+		 * A head's index within the group its entry names.
+		 */
 		FDeclared GroupIndex(const FString& Pattern)
 		{
 			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FGroupIndex>())};
 		}
 
-		/** A field the stage takes no number for, and why. */
+		/**
+		 * A field the stage takes no number for, and why.
+		 */
 		FDeclared Refused(const FString& Pattern, const TCHAR* const Reason)
 		{
 			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FRefused>(), FRefused{Reason})};
 		}
 
-		/** The fields of an effect cue under a path. */
+		/**
+		 * The fields of an effect cue under a path.
+		 */
 		void AddEffect(TArray<FDeclared>& Table, const FString& Path)
 		{
 			Table.Add(Ranged(Path + TEXT(".StartSeconds"), 0.0, Score::LoopSeconds));
@@ -57,7 +122,10 @@ namespace Perihelion::CommandRanges
 			Table.Add(Ranged(Path + TEXT(".Elapsed"), 0.0, Score::LoopSeconds));
 		}
 
-		/** The channels of a moving head under a path, each over the range the state documents (`FFixtureState`) and the head's personality reaches. */
+		/**
+		 * The channels of a moving head under a path, each over the range the state documents (`FFixtureState`) and the
+		 * head's personality reaches.
+		 */
 		void AddHead(TArray<FDeclared>& Table, const FString& Path, const FFixturePersonality& Head)
 		{
 			const FFixtureSpeeds& Speeds = Head.Speeds;
@@ -88,7 +156,10 @@ namespace Perihelion::CommandRanges
 			}
 		}
 
-		/** The channels of a colour under a path: red, green and blue each 0 to 1, and alpha, which the stage ignores, any finite number. */
+		/**
+		 * The channels of a colour under a path: red, green and blue each 0 to 1, and alpha, which the stage ignores,
+		 * any finite number.
+		 */
 		void AddColor(TArray<FDeclared>& Table, const FString& Path)
 		{
 			for (const TCHAR* const Channel : {TEXT(".R"), TEXT(".G"), TEXT(".B")})
@@ -99,7 +170,9 @@ namespace Perihelion::CommandRanges
 			Table.Add(Wrapped(Path + TEXT(".A")));
 		}
 
-		/** The fields of a truss entry under a path, with how many trusses its index counts and the bound of its travel. */
+		/**
+		 * The fields of a truss entry under a path, with how many trusses its index counts and the bound of its travel.
+		 */
 		void AddTruss(TArray<FDeclared>& Table, const FString& Path, const int32 Count, FDeclared Travel)
 		{
 			Table.Add(Ranged(Path + TEXT(".Index"), 0.0, Count - 1.0));
@@ -108,6 +181,9 @@ namespace Perihelion::CommandRanges
 			Table.Add(MoveTemp(Travel));
 		}
 
+		/**
+		 * Declares the bound of every number the stage's functions take, command by command.
+		 */
 		TArray<FDeclared> Declare()
 		{
 			TArray<FDeclared> Table = {
@@ -168,6 +244,9 @@ namespace Perihelion::CommandRanges
 			return Table;
 		}
 
+		/**
+		 * The declarations, made once.
+		 */
 		const TArray<FDeclared>& Table()
 		{
 			static const TArray<FDeclared> Declared = Declare();

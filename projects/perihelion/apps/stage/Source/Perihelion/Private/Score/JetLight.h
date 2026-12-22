@@ -6,8 +6,9 @@
 #include "ShowFrame.h"
 
 /**
- * How the score lights the CO2 jets. Snow throws light forward, so a plume shows by a beam from upstage: two heads of the rear truss, 13 m above and behind it, shoot through each one toward the
- * audience while it blasts. They find their marks in the dark under the drop's last cue and stand on them through the finale, out of its looks and cues.
+ * How the score lights the CO2 jets. Snow throws light forward, so a plume shows by a beam from upstage: two heads of
+ * the rear truss, 13 m above and behind it, shoot through each one toward the audience while it blasts. They find their
+ * marks in the dark under the drop's last cue and stand on them through the finale, out of its looks and cues.
  */
 namespace Perihelion::Score
 {
@@ -17,7 +18,8 @@ namespace Perihelion::Score
 	struct FJetLight
 	{
 		/**
-		 * How far the head is given to its jet, 0 (it plays its look and its cues) to 1: its position and its light go over together.
+		 * How far the head is given to its jet, 0 (it plays its look and its cues) to 1: its position and its light go
+		 * over together.
 		 */
 		double Share = 0.0;
 

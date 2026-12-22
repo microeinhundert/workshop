@@ -5,12 +5,15 @@
 #include "UObject/UnrealType.h"
 
 /**
- * Sets the fields an engine asset keeps behind its editor's details panel (the GPU animation's sequences and layers), by their reflected names: a field that is missing, or of another type,
- * fails as a value naming the asset and the field, so an engine upgrade that renames one stops the Generator with the reason.
+ * Sets the fields an engine asset keeps behind its editor's details panel (the GPU animation's sequences and layers),
+ * by their reflected names: a field that is missing, or of another type, fails as a value naming the asset and the
+ * field, so an engine upgrade that renames one stops the Generator with the reason.
  */
 namespace Perihelion::CrowdReflection
 {
-	/** Sets a reflected field of an object to a value of its own type. */
+	/**
+	 * Sets a reflected field of an object to a value of its own type.
+	 */
 	template <typename TValue> TValueOrError<void, FString> Set(UObject& Object, const TCHAR* Field, const TValue& Value)
 	{
 		const FProperty* const Property = Object.GetClass()->FindPropertyByName(Field);

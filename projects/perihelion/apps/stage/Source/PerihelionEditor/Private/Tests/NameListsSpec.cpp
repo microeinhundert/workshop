@@ -4,7 +4,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// The Specs' comparison of two name lists, which prints both where they differ.
+/**
+ * The Specs' comparison of two name lists, which prints both where they differ.
+ */
 BEGIN_DEFINE_SPEC(FNameListsSpec, "Perihelion.NameLists", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FNameListsSpec)
 

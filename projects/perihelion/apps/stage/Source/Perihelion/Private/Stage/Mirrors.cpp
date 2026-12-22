@@ -12,7 +12,9 @@ namespace Perihelion::Mirrors
 {
 	namespace
 	{
-		/** Whether an enumerator of a mirror enum has the value of the model's enumerator of the same name. */
+		/**
+		 * Whether an enumerator of a mirror enum has the value of the model's enumerator of the same name.
+		 */
 		template <typename TMirror, typename TModel> constexpr bool IsSame(const TMirror Mirror, const TModel Model)
 		{
 			return static_cast<uint8>(Mirror) == static_cast<uint8>(Model);
@@ -43,7 +45,9 @@ namespace Perihelion::Mirrors
 			"EPerihelionShutterMode mirrors EShutterMode.");
 		static_assert(IsSame(EPerihelionPrism::None, EPrism::None) && IsSame(EPerihelionPrism::Circular, EPrism::Circular) && IsSame(EPerihelionPrism::Linear, EPrism::Linear), "EPerihelionPrism mirrors EPrism.");
 
-		/** Holds a value where the command sets it. */
+		/**
+		 * Holds a value where the command sets it.
+		 */
 		template <typename TValue> void Hold(TOptional<TValue>& Held, const TOptional<TValue>& Value)
 		{
 			if (Value.IsSet())
@@ -52,7 +56,9 @@ namespace Perihelion::Mirrors
 			}
 		}
 
-		/** Holds a colour with an opaque alpha, which the stage ignores, where the command sets it. */
+		/**
+		 * Holds a colour with an opaque alpha, which the stage ignores, where the command sets it.
+		 */
 		void Hold(TOptional<FLinearColor>& Held, const TOptional<FLinearColor>& Value)
 		{
 			if (Value.IsSet())
@@ -61,7 +67,9 @@ namespace Perihelion::Mirrors
 			}
 		}
 
-		/** Writes a held value over the model's field, an enumerator as the model's enumerator of the same name. */
+		/**
+		 * Writes a held value over the model's field, an enumerator as the model's enumerator of the same name.
+		 */
 		template <typename TMirror, typename TModel> void Lay(const TOptional<TMirror>& Held, TModel& Field)
 		{
 			if (Held.IsSet())
@@ -70,6 +78,9 @@ namespace Perihelion::Mirrors
 			}
 		}
 
+		/**
+		 * Holds the fields a command sets on an effect's firing.
+		 */
 		void Hold(FPerihelionEffectCueParameters& Held, const FPerihelionEffectCueParameters& Command)
 		{
 			Hold(Held.bIsRunning, Command.bIsRunning);
@@ -78,6 +89,9 @@ namespace Perihelion::Mirrors
 			Hold(Held.Elapsed, Command.Elapsed);
 		}
 
+		/**
+		 * Whether any field of an effect's firing is held.
+		 */
 		bool IsHeld(const FPerihelionEffectCueParameters& Held)
 		{
 			const auto& [bIsRunning, StartSeconds, DurationSeconds, Elapsed] = Held;
@@ -85,7 +99,10 @@ namespace Perihelion::Mirrors
 			return bIsRunning || StartSeconds || DurationSeconds || Elapsed;
 		}
 
-		/** Writes a held effect over playback's; one fired at a held start runs from it on the show time, as long as it lasts. */
+		/**
+		 * Writes a held effect over playback's; one fired at a held start runs from it on the show time, as long as it
+		 * lasts.
+		 */
 		void LayOver(const FPerihelionEffectCueParameters& Held, FEffectCue& Effect, const double ShowSeconds)
 		{
 			[[maybe_unused]] const auto& [bIsRunning, StartSeconds, DurationSeconds, Elapsed] = Effect;
@@ -259,8 +276,9 @@ namespace Perihelion::Mirrors
 
 	void LayOver(const FPerihelionShowParameters& Held, FShowState& State)
 	{
-		// Each mirror is written to the model's field of its own name. The bindings only count the model's fields, so one added or removed stops the build here; whether the solo set shows is the
-		// View's, which the desk sets before this, and whether the act and the cue are held follows from what the programmer holds of them, below.
+		// Each mirror is written to the model's field of its own name. The bindings only count the model's fields, so
+		// one added or removed stops the build here; whether the solo set shows is the View's, which the desk sets
+		// before this, and whether the act and the cue are held follows from what the programmer holds of them, below.
 		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, ActHeldField, SoloField] = State;
 		[[maybe_unused]] const auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = State.Clock;
 		[[maybe_unused]] const auto& [Primary, Secondary] = State.Palette;
@@ -307,7 +325,8 @@ namespace Perihelion::Mirrors
 		LayOver(Held.Effects.Jets, State.Effects.Jets, State.Clock.Seconds);
 		Lay(Held.Effects.JetMask, State.Effects.JetMask);
 
-		// The effect devices follow the cues the desk holds: the blast's jets are the held mask while the jets run, and otherwise those the score's blast fired.
+		// The effect devices follow the cues the desk holds: the blast's jets are the held mask while the jets run, and
+		// otherwise those the score's blast fired.
 		if (IsHeld(Held.Effects.Flames) || IsHeld(Held.Effects.Sparks) || IsHeld(Held.Effects.Jets) || Held.Effects.FlameLevel.IsSet() || Held.Effects.JetMask.IsSet())
 		{
 			uint8 BlastJets = State.Effects.JetMask;

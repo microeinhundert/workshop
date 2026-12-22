@@ -14,9 +14,15 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The venue's meshes against the design sheet: their size, the material each part is drawn with, and the catalogue the
+ * `Venue` step writes.
+ */
 BEGIN_DEFINE_SPEC(FVenueMeshesSpec, "Perihelion.VenueMeshes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** The catalogue's mesh of a name. */
+/**
+ * The catalogue's mesh of a name.
+ */
 static const Perihelion::FPlanMesh* FindMesh(const TArray<Perihelion::FPlanMesh>& Catalogue, const FString& Name)
 {
 	return Catalogue.FindByPredicate([&Name](const Perihelion::FPlanMesh& Mesh) {
@@ -24,7 +30,9 @@ static const Perihelion::FPlanMesh* FindMesh(const TArray<Perihelion::FPlanMesh>
 	});
 }
 
-/** The slot names a catalogue's mesh draws with, as the asset will have them. */
+/**
+ * The slot names a catalogue's mesh draws with, as the asset will have them.
+ */
 static TArray<FName> SlotNames(const Perihelion::FPlanMesh& Mesh)
 {
 	TValueOrError<FMeshDescription, FString> Description = Perihelion::DynamicMeshAssetWriter::ToMeshDescription(Mesh.Model().InWorld(Mesh.Slots), Mesh.Slots);
@@ -43,7 +51,9 @@ static TArray<FName> SlotNames(const Perihelion::FPlanMesh& Mesh)
 	return Names;
 }
 
-/** The slot names a catalogue's mesh of a name draws with. */
+/**
+ * The slot names a catalogue's mesh of a name draws with.
+ */
 TArray<FName> SlotNamesOf(const TArray<Perihelion::FPlanMesh>& Catalogue, const FString& Name)
 {
 	const Perihelion::FPlanMesh* const Mesh = FindMesh(Catalogue, Name);
@@ -59,7 +69,8 @@ void FVenueMeshesSpec::Define()
 
 	Describe(TEXT("Truss"), [this]() {
 		It(TEXT("is as long as its kind, 61.4 cm tall over its couplers and 65.4 cm deep over them, its spigot pins standing out of them"), [this]() {
-			// The standard section: chords 52 by 56 cm apart between centres, its couplers 93.6 mm across, its pins 12 mm out of them with their heads.
+			// The standard section: chords 52 by 56 cm apart between centres, its couplers 93.6 mm across, its pins 12
+			// mm out of them with their heads.
 			const FBox Bounds = Perihelion::MeshFacts::PlanBounds(VenueModels::Truss({.Length = 9.0}));
 
 			TestEqual(TEXT("Length"), Bounds.GetSize().X, 9.0, 0.001);
@@ -73,7 +84,8 @@ void FVenueMeshesSpec::Define()
 				TArray<FName>{FName(StageAssets::FinishMaterial(EFinish::CoatedBody)), FName(StageAssets::FinishMaterial(EFinish::MachinedTrim))});
 		});
 
-		// The standard section's braces are 20 mm tubes on 25 mm chords; a diagonal leaves its chord at 45 degrees, a brace across at 90, a shallow one at 25.
+		// The standard section's braces are 20 mm tubes on 25 mm chords; a diagonal leaves its chord at 45 degrees, a
+		// brace across at 90, a shallow one at 25.
 		for (const double Degrees : {90.0, 45.0, 25.0})
 		{
 			It(FString::Printf(TEXT("lays its welds in the corner where a brace meets its chord at %.0f degrees, out from both tubes by a third of the bead"), Degrees), [this, Degrees]() {

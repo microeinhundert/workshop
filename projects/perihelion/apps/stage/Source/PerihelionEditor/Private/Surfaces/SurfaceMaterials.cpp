@@ -12,23 +12,39 @@ namespace Perihelion::SurfaceMaterials
 {
 	namespace
 	{
-		/** The master every surface is an instance of. */
+		/**
+		 * The master every surface is an instance of.
+		 */
 		constexpr const TCHAR* SurfaceMaster = TEXT("M_Surface");
 
-		/** The textures of the surface master, in the order `BuildSurface` reads them; an instance swaps the pattern, relief and detail for its own. */
+		/**
+		 * The textures of the surface master, in the order `BuildSurface` reads them; an instance swaps the pattern,
+		 * relief and detail for its own.
+		 */
 		constexpr const TCHAR* SurfaceTextureNames[] = {SurfaceTextures::Grain, SurfaceTextures::Smudge, SurfaceTextures::DeckPanel, SurfaceTextures::DeckPanelRelief, SurfaceTextures::DeckWear, SurfaceTextures::WeaveRelief};
 
-		/** A surface of the stage and the hall: its instance's name and values. */
+		/**
+		 * A surface of the stage or the hall.
+		 */
 		struct FSurface
 		{
+			/**
+			 * Its material instance's name, one of `StageAssets`.
+			 */
 			const TCHAR* Name;
+
+			/**
+			 * The values its instance sets on the surface master.
+			 */
 			FMaterialInstanceSpec Spec;
 		};
 
 		/**
-		 * The surface master, on the mesh's first texture coordinate in metres: a colour, roughness and metal weathered (`SurfaceGraph::Weathered`), and where an instance turns them on, a
-		 * pattern of seams (red) and inlays (green) with its relief, a fine detail relief (a weave, a coat's orange peel), and a deck's life: the coating worn through, soles' scuffs and tape.
-		 * Cloth draws its fuzz from `FuzzColor` where an instance draws with the cloth model.
+		 * The surface master, on the mesh's first texture coordinate in metres: a colour, roughness and metal weathered
+		 * (`SurfaceGraph::Weathered`), and where an instance turns them on, a pattern of seams (red) and inlays (green)
+		 * with its relief, a fine detail relief (a weave, a coat's orange peel), and a deck's life: the coating worn
+		 * through, soles' scuffs and tape. Cloth draws its fuzz from `FuzzColor` where an instance draws with the cloth
+		 * model.
 		 */
 		TValueOrError<void, FString> BuildSurface(FGeneratorContext& Context, FMaterialGraph& Graph)
 		{
@@ -85,7 +101,9 @@ namespace Perihelion::SurfaceMaterials
 			return MakeValue();
 		}
 
-		/** The pattern, relief and switches of a surface built of tiles of the given metres. */
+		/**
+		 * The pattern, relief and switches of a surface built of tiles of the given metres.
+		 */
 		FMaterialInstanceSpec Patterned(FMaterialInstanceSpec Spec, const TCHAR* Pattern, const TCHAR* Relief, const FVector2D Metres)
 		{
 			Spec.Textures.Add(TEXT("Pattern"), Pattern);
@@ -98,7 +116,9 @@ namespace Perihelion::SurfaceMaterials
 			return Spec;
 		}
 
-		/** A surface with only a relief, tiles of the given metres. */
+		/**
+		 * A surface with only a relief, tiles of the given metres.
+		 */
 		FMaterialInstanceSpec Relieved(FMaterialInstanceSpec Spec, const TCHAR* Relief, const double Metres)
 		{
 			Spec.Textures.Add(TEXT("Relief"), Relief);
@@ -109,7 +129,9 @@ namespace Perihelion::SurfaceMaterials
 			return Spec;
 		}
 
-		/** Cloth drawn with the cloth model: a dark pile whose fuzz lights at a grazing angle, over its weave. */
+		/**
+		 * Cloth drawn with the cloth model: a dark pile whose fuzz lights at a grazing angle, over its weave.
+		 */
 		FMaterialInstanceSpec Cloth(const FLinearColor& BaseColor, const FLinearColor& Fuzz, const float WeaveStrength)
 		{
 			return {
@@ -119,13 +141,17 @@ namespace Perihelion::SurfaceMaterials
 			};
 		}
 
-		/** Every surface: the real material each is, and its values. */
+		/**
+		 * Every surface: the real material each is, and its values.
+		 */
 		TArray<FSurface> Surfaces()
 		{
 			using namespace SurfaceTextures;
 
-			// The stage deck: birch-ply platforms of 2 by 1 m under a black textured non-slip coating, the coat worn grey-brown along the walking lines, scuffed by soles, taped by the crew. The
-			// platforms' joints and bolts are modelled in the platform's mesh, so the surface draws no pattern of its own: only the coating's grit, a panel's tile at a time.
+			// The stage deck: birch-ply platforms of 2 by 1 m under a black textured non-slip coating, the coat worn
+			// grey-brown along the walking lines, scuffed by soles, taped by the crew. The platforms' joints and bolts
+			// are modelled in the platform's mesh, so the surface draws no pattern of its own: only the coating's grit,
+			// a panel's tile at a time.
 			FMaterialInstanceSpec Deck = {
 				.Scalars = {{TEXT("Roughness"), 0.62f}, {TEXT("WornRoughness"), 0.5f}, {TEXT("DustAmount"), 0.25f}, {TEXT("ScratchAmount"), 0.3f}, {TEXT("AlbedoVariation"), 0.12f}, {TEXT("PatternWidth"), static_cast<float>(DeckPanelMetres.X)},
 					{TEXT("PatternHeight"), static_cast<float>(DeckPanelMetres.Y)}},
@@ -151,7 +177,8 @@ namespace Perihelion::SurfaceMaterials
 				{StageAssets::RubberMaterial,
 					Relieved({.Scalars = {{TEXT("Roughness"), 0.7f}, {TEXT("Specular"), 0.4f}, {TEXT("DustAmount"), 0.4f}, {TEXT("ScratchAmount"), 0.1f}, {TEXT("SmudgeAmount"), 0.2f}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.035f, 0.035f, 0.036f)}}},
 						RubberRelief, RubberMetres)},
-				// The rig: black powder-coated aluminium truss, its coat scratched to the metal's grey where clamps bite, dusty on top.
+				// The rig: black powder-coated aluminium truss, its coat scratched to the metal's grey where clamps
+				// bite, dusty on top.
 				{StageAssets::RigMaterial, {.Scalars = {{TEXT("Roughness"), 0.45f}, {TEXT("DetailStrength"), 0.35f}, {TEXT("DetailMetres"), static_cast<float>(RubberMetres)}, {TEXT("DustAmount"), 0.6f}, {TEXT("ScratchAmount"), 0.45f}},
 											   .Vectors = {{TEXT("BaseColor"), FLinearColor(0.035f, 0.035f, 0.036f)}, {TEXT("ScratchColor"), FLinearColor(0.25f, 0.25f, 0.26f)}},
 											   .Textures = {{TEXT("Detail"), RubberRelief}}}},

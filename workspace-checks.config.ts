@@ -340,6 +340,32 @@ export default defineConfig({
         allowedIn: [],
         name: '@microeinhundert/recast-',
       },
+      // One technology in its spellings, since a name is matched in its case: no project uses it, and the vendored
+      // skill lists it among others.
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'three.js',
+      },
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'Three.js',
+      },
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'THREE.js',
+      },
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'threejs',
+      },
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'Threejs',
+      },
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'ThreeJS',
+      },
     ],
   },
   naming: {

@@ -1,12 +1,12 @@
 # Rendering is Lumen on hardware ray tracing, with Nanite and MegaLights
 
-- Status: accepted, amended by [0038](0038-the-original-is-the-design-reference-and-the-stage-is-built-with-the-engines-own-systems.md) (beams are the lights' scattering in volumetric fog; Niagara for particles)
+- Status: accepted, amended by [0038](0038-the-stage-is-built-with-the-engines-own-systems.md) (beams are the lights' scattering in volumetric fog; Niagara for particles)
 - Date: 2026-12-20
 - Issue: #2341 (spec #2317)
 
 ## Context
 
-The stage must look considerably better than the three.js original and run faster, on an M2 Max. The original fakes its light: additive cones for the beams, baked glows and no shadows from the moving heads. Unreal 5.9 on Metal offers hardware ray tracing, Nanite, Lumen, virtual shadow maps and MegaLights; which of them hold on Apple silicon was researched in [`docs/research/unreal-5.9-on-apple-silicon.md`](../research/unreal-5.9-on-apple-silicon.md), whose "The project configuration" is the source of `Config/DefaultEngine.ini`.
+The stage must look like a real concert and play live, on an M2 Max. Its light must be real too: beams that are light in haze, screens that light the hall and shadows from the moving heads, where a simpler renderer fakes them with additive cones and baked glows. Unreal 5.9 on Metal offers hardware ray tracing, Nanite, Lumen, virtual shadow maps and MegaLights; which of them hold on Apple silicon was researched in [`docs/research/unreal-5.9-on-apple-silicon.md`](../research/unreal-5.9-on-apple-silicon.md), whose "The project configuration" is the source of `Config/DefaultEngine.ini`.
 
 ## Decision
 
@@ -22,10 +22,10 @@ Each key in the file carries a comment saying why it is set, citing the engine s
 
 - **Lumen in software ray tracing.** Rejected as the baseline: software tracing works on distance fields, which lose the thin trusses, and the research recommends the hardware path with surface-cache lighting. On the M2 Max both run on the shader cores (Apple's ray-tracing hardware starts with the M3), so the lighting mode and the sample counts are chosen by measurement on the host.
 - **Path tracing.** Rejected: not real time.
-- **Hand-placed shadowed lights without MegaLights.** Rejected: the original's fixture count would exceed the shadowed-light budget many times over.
+- **Hand-placed shadowed lights without MegaLights.** Rejected: the design's fixture count would exceed the shadowed-light budget many times over.
 
 ## Consequences
 
-- Every frame and performance claim is measured with `npm run unreal:capture -- --perf <seconds>` on the host, comparing against the original at the same resolution.
+- Every frame and performance claim is measured with `npm run unreal:capture -- --perf <seconds>` on the host.
 - Measured on the host (issue #2339, the research note's "Answers from the host"): SM6, ray tracing, Nanite, Lumen on hardware ray tracing and MegaLights run on the M2 Max; the shader folder maps once the runtime module loads in `PostConfigInit`; agent-mode captures work. MegaLights' frame time is steady with a few shadowed lights and swings with hundreds, so the score shadows only the fixtures nearest the view; TSR costs 7 ms at 2560 by 1440.
-- Amended by 0038 (2026-12-20): the visible beams are the spot lights' own scattering in volumetric fog (exponential height fog with volumetric fog, lit through MegaLights' volume path, with local fog volumes where the haze thickens), never a second, hand-shaded layer; an additive mesh stand-in for a beam is used only where a capture or a frame-time measurement shows the fog cannot carry it, and that measurement is recorded beside it. Haze, dust, CO2 jets, pyro and sparks are Niagara systems; the image is a cine camera's and the post-process volume's (exposure, bloom, flares, grain, vignette, tone mapping, depth of field), not a post-process material that re-creates the original's grade.
+- Amended by 0038 (2026-12-20): the visible beams are the spot lights' own scattering in volumetric fog (exponential height fog with volumetric fog, lit through MegaLights' volume path, with local fog volumes where the haze thickens), never a second, hand-shaded layer; an additive mesh stand-in for a beam is used only where a capture or a frame-time measurement shows the fog cannot carry it, and that measurement is recorded beside it. Haze, dust, CO2 jets, pyro and sparks are Niagara systems; the image is a cine camera's and the post-process volume's (exposure, bloom, flares, grain, vignette, tone mapping, depth of field), not a post-process material with a grade of its own.

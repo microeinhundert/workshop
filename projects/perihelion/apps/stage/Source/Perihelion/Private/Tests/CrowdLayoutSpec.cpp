@@ -4,17 +4,30 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The crowd as its layout lays it on the floor: where people stand, how densely, in what groups, how they look and that
+ * a seed always gives the same ones.
+ */
 BEGIN_DEFINE_SPEC(FCrowdLayoutSpec, "Perihelion.CrowdLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** The cast's standing heights the specs lay the crowd for: a taller and a shorter body. */
+/**
+ * The cast's standing heights the specs lay the crowd for: a taller and a shorter body.
+ */
 static constexpr double BodyHeights[] = {1.80, 1.67};
 
-/** A millimetre, the tolerance a viewer could see on a placement. */
+/**
+ * A millimetre, the tolerance a viewer could see on a placement.
+ */
 static constexpr double Millimetre = 0.001;
 
+/**
+ * The stage's crowd, laid once for all the cases, which only read it.
+ */
 TArray<Perihelion::CrowdLayout::FPerson> Crowd;
 
-/** How many people stand on a square metre of a rectangle of the floor. */
+/**
+ * How many people stand on a square metre of a rectangle of the floor.
+ */
 double DensityIn(const double MinimumX, const double MaximumX, const double MinimumZ, const double MaximumZ) const
 {
 	int32 Count = 0;
@@ -90,7 +103,7 @@ void FCrowdLayoutSpec::Define()
 	});
 
 	Describe(TEXT("The crowd's structure"), [this]() {
-		// The design sheet's densities: at least 2.5 a square metre behind the barrier, at most 1.5 at the back, four fifths of the study's grid.
+		// The design sheet's densities: at least 2.5 a square metre behind the barrier, at most 1.5 at the back.
 		It(TEXT("packs the barrier and thins toward the back"), [this]() {
 			const double AtBarrier = DensityIn(-15.0, 15.0, 6.8, 11.0);
 			const double Middle = DensityIn(-15.0, 15.0, 30.0, 40.0);
@@ -188,7 +201,8 @@ void FCrowdLayoutSpec::Define()
 			for (const FPerson& Person : Crowd)
 			{
 				const FLinearColor Top(Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopRed)], Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopGreen)], Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopBlue)]);
-				// Judged as the eye sees it, in sRGB: dark below a quarter of white, vivid where saturated and bright enough to read as a colour.
+				// Judged as the eye sees it, in sRGB: dark below a quarter of white, vivid where saturated and bright
+				// enough to read as a colour.
 				const FColor Encoded = Top.ToFColorSRGB();
 				const FLinearColor Hsv = FLinearColor(Encoded.R / 255.0f, Encoded.G / 255.0f, Encoded.B / 255.0f).LinearRGBToHSV();
 				Dark += Hsv.B < 0.25f ? 1 : 0;

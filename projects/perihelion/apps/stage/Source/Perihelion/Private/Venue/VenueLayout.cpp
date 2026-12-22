@@ -7,28 +7,52 @@ namespace Perihelion::VenueLayout
 {
 	namespace
 	{
-		/** The hoists' pins: 4 m either side of a root's centre, 26 cm behind it, 1.22 m above a rail's and 78 cm above a flown batten's. */
+		/**
+		 * How far the hoists' two pins stand either side of the middle of the rail or flown batten they hold.
+		 */
 		constexpr double PinOffset = 4.0;
+
+		/**
+		 * How far the pins stand in front of its axis; behind it, being negative.
+		 */
 		constexpr double PinDepth = -0.26;
+
+		/**
+		 * How far the pins stand over a rail's axis.
+		 */
 		constexpr double RailPinHeight = 1.22;
+
+		/**
+		 * How far the pins stand over a flown batten's axis.
+		 */
 		constexpr double FlownPinHeight = 0.78;
 
-		/** The rails' and the flown battens' trusses. */
+		/**
+		 * The length of a rail's and of a flown batten's truss.
+		 */
 		constexpr double RootTrussLength = 9.0;
 
-		/** Where a rail or flown batten stands at rest in the stage plan. */
+		/**
+		 * Where a rail or flown batten stands at rest in the stage plan.
+		 */
 		FVector CarrierRest(const ECarrier Carrier, const int32 Index)
 		{
 			return RigLayout::CarrierTransform(Carrier, Index, RigLayout::RestState(Carrier, Index)).GetTranslation();
 		}
 
-		/** The baffles stand on a hang bar 1.6 m below their centre, just under their lower edge. */
+		/**
+		 * The baffles stand on a hang bar 1.6 m below their centre, just under their lower edge.
+		 */
 		constexpr double BaffleBarDrop = 1.6;
 
-		/** The washes' trusses ride 35 cm above their canopy beams. */
+		/**
+		 * The washes' trusses ride 35 cm above their canopy beams.
+		 */
 		constexpr double WashTrussRise = 0.35;
 
-		/** A wing screen, five per side, `Out` 0 innermost. */
+		/**
+		 * A wing screen, five per side, `Out` 0 innermost.
+		 */
 		FPanel Wing(const double Side, const int32 Out)
 		{
 			return {.Centre = FVector(Side * Backdrop::WingOffset(Out), ScreenCentreHeight, Backdrop::WingZ(Out)), .Width = Backdrop::WingWidth, .Height = Backdrop::WingHeight(Out)};
@@ -105,7 +129,8 @@ namespace Perihelion::VenueLayout
 
 	FPanel RailScreen()
 	{
-		// Its bottom edge where the design has it, just over the truss's top chords, so the taller tiles rise rather than reach into the truss.
+		// Laid out from its bottom edge, just over the truss's top chords, so the tiles rise from there and never reach
+		// into the truss.
 		constexpr double Height = CarrierScreenTilesHigh * Backdrop::TileSize;
 		return {.Centre = FVector(0.0, RailScreenBottom + Height / 2.0, 0.3), .Width = CarrierScreenTilesAcross * Backdrop::TileSize, .Height = Height};
 	}
@@ -206,6 +231,9 @@ namespace Perihelion::VenueLayout
 		static const TArray<FHoist> Built = [] {
 			TArray<FHoist> All;
 
+			/**
+			 * Hangs a rail or flown batten from its two hoists, their cables plumb while it is at rest.
+			 */
 			const auto Suspend = [&All](const ECarrier Carrier, const int32 Index, const double PinHeight) {
 				const FVector Rest = CarrierRest(Carrier, Index);
 

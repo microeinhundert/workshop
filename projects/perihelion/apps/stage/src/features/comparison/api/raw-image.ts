@@ -3,7 +3,7 @@ import sharp from 'sharp';
 
 import { ImageUnreadable } from '#src/features/comparison/model/comparison-failures.ts';
 import type { ReadImage } from '#src/features/comparison/model/image-difference.ts';
-import { rejectionReason } from '#src/shared/model/rejection-reason.ts';
+import { rejectionReason } from '#src/features/comparison/model/rejection-reason.ts';
 
 /**
  * Decodes an image file (a capture's PNG) to its pixels in sRGB without alpha, as the eye sees it on the screen, under

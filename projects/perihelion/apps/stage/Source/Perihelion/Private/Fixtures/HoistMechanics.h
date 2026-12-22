@@ -8,9 +8,11 @@
 namespace Perihelion
 {
 	/**
-	 * Where everything on hoists really hangs: the rails and the flown battens, each on two hoists at its ends, and the wing baffles, which one line lowers together. Each hoist takes its end to the
-	 * height the desk asks for no faster than it lifts (`Personalities::Hoist`). The score asks for nothing a hoist cannot follow, so its trusses hang where it has them; what the programmer sends
-	 * elsewhere, or lets go of, travels there. It runs in whole steps of the desk, so what it gives does not depend on the frame rate.
+	 * Where everything on hoists really hangs: the rails and the flown battens, each on two hoists at its ends, and the
+	 * wing baffles, which one line lowers together. Each hoist takes its end to the height the desk asks for no faster
+	 * than it lifts (`Personalities::Hoist`). The score asks for nothing a hoist cannot follow, so its trusses hang
+	 * where it has them; what the programmer sends elsewhere, or lets go of, travels there. It runs in whole steps of
+	 * the desk, so what it gives does not depend on the frame rate.
 	 */
 	class FHoistMechanics
 	{
@@ -31,12 +33,14 @@ namespace Perihelion
 		static FHeights HeightsOf(const FShowFrame& Frame);
 
 		/**
-		 * Hangs every end where it is asked for, as fast as it was asked to move there since the step before: where a jump lands. A show that stands asks for the same heights twice.
+		 * Hangs every end where it is asked for, as fast as it was asked to move there since the step before: where a
+		 * jump lands. A show that stands asks for the same heights twice.
 		 */
 		void Settle(const FHeights& Before, const FHeights& Asked, double StepSeconds);
 
 		/**
-		 * Runs every hoist to the end of a step of the desk and sets it off after the heights asked for there; whether any still moves or is on its way.
+		 * Runs every hoist to the end of a step of the desk and sets it off after the heights asked for there; whether
+		 * any still moves or is on its way.
 		 */
 		bool Run(const FHeights& Asked, double StepSeconds);
 

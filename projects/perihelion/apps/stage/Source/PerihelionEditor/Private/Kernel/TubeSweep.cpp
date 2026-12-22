@@ -9,16 +9,36 @@ namespace Perihelion::TubeSweep
 {
 	namespace
 	{
-		/** A ring's frame: where it is, the line's direction there and the direction its first side points. */
+		/**
+		 * A ring's frame, in the space of the line it is swept along.
+		 */
 		struct FRing
 		{
+			/**
+			 * Where it is.
+			 */
 			FVector3d Centre;
+
+			/**
+			 * The line's direction there.
+			 */
 			FVector3d Tangent;
+
+			/**
+			 * The direction its first side points, square to the line.
+			 */
 			FVector3d Normal;
+
+			/**
+			 * How far along the line it is.
+			 */
 			double Along = 0.0;
 		};
 
-		/** The rings along a line, each frame turned from the one before by the least rotation (Wang, Jüttler, Zheng and Liu's double reflection). */
+		/**
+		 * The rings along a line, each frame turned from the one before by the least rotation (Wang, Jüttler, Zheng and
+		 * Liu's double reflection).
+		 */
 		TArray<FRing> RingsAlong(const TConstArrayView<FVector3d> Line)
 		{
 			TArray<FRing> Rings;
@@ -54,7 +74,8 @@ namespace Perihelion::TubeSweep
 				const double SecondSquared = Second.SizeSquared();
 				const FVector3d Turned = SecondSquared > UE_DOUBLE_SMALL_NUMBER ? Reflected - (2.0 / SecondSquared) * Second.Dot(Reflected) * Second : Reflected;
 
-				// The reflections keep the normal square to the tangent; rounding is taken out so it stays so along any length.
+				// The reflections keep the normal square to the tangent; rounding is taken out so it stays so along any
+				// length.
 				Rings[Index + 1].Normal = (Turned - Turned.Dot(Rings[Index + 1].Tangent) * Rings[Index + 1].Tangent).GetSafeNormal();
 			}
 
@@ -81,7 +102,8 @@ namespace Perihelion::TubeSweep
 		UE::Geometry::FDynamicMeshUVOverlay* const Piece = Tube.Attributes()->GetUVLayer(SurfaceLayout::PieceLayer);
 		TArray<int32> Charts;
 
-		// The side: a vertex and a normal per ring and side, the texture coordinates once more at the seam, where v comes round to the full circumference.
+		// The side: a vertex and a normal per ring and side, the texture coordinates once more at the seam, where v
+		// comes round to the full circumference.
 		for (const FRing& Ring : Rings)
 		{
 			const FVector3d Binormal = Ring.Tangent.Cross(Ring.Normal);
@@ -102,6 +124,10 @@ namespace Perihelion::TubeSweep
 			}
 		}
 
+		/**
+		 * Adds a triangle by its vertices, its normals and its texture coordinates, which both layers count alike, in a
+		 * chart: 0 the side, 1 and 2 the caps.
+		 */
 		const auto AddTriangle = [&Tube, &Charts, Material](const UE::Geometry::FIndex3i& Vertices, const UE::Geometry::FIndex3i& NormalElements, const UE::Geometry::FIndex3i& UvElements, const int32 Chart) {
 			const int32 Triangle = Tube.AppendTriangle(Vertices, 0);
 			Tube.Attributes()->PrimaryNormals()->SetTriangle(Triangle, NormalElements);
@@ -122,13 +148,15 @@ namespace Perihelion::TubeSweep
 				const int32 UvRow = Index * (Sides + 1);
 				const int32 UvNextRow = (Index + 1) * (Sides + 1);
 
-				// The engine's tools face a triangle along its second edge crossed with its first: these face out of the tube.
+				// The engine's tools face a triangle along its second edge crossed with its first: these face out of
+				// the tube.
 				AddTriangle(UE::Geometry::FIndex3i(Quad.A, Quad.C, Quad.B), UE::Geometry::FIndex3i(Quad.A, Quad.C, Quad.B), UE::Geometry::FIndex3i(UvRow + Side, UvNextRow + Side, UvRow + Side + 1), 0);
 				AddTriangle(UE::Geometry::FIndex3i(Quad.B, Quad.C, Far), UE::Geometry::FIndex3i(Quad.B, Quad.C, Far), UE::Geometry::FIndex3i(UvRow + Side + 1, UvNextRow + Side, UvNextRow + Side + 1), 0);
 			}
 		}
 
-		// The caps: a centre and the end ring, flat, facing back along the line at the start and on along it at the end.
+		// The caps: a centre and the end ring, flat, facing back along the line at the start and on along it at the
+		// end.
 		for (const int32 End : {0, Rings.Num() - 1})
 		{
 			const FRing& Ring = Rings[End];

@@ -7,45 +7,71 @@
 #include "ShowFrame.h"
 
 /**
- * Between the Remote Control commands and the show model they mirror field for field: holding a command's fields in the programmer, and laying what the programmer holds over playback's state.
- * Each function writes every mirror to the model's field of the same name, and counts the model's fields, so a field added to or removed from the model stops the build here until its mirror
- * follows.
+ * Between the Remote Control commands and the show model they mirror field for field: holding a command's fields in the
+ * programmer, and laying what the programmer holds over playback's state. Each function writes every mirror to the
+ * model's field of the same name, and counts the model's fields, so a field added to or removed from the model stops
+ * the build here until its mirror follows.
  */
 namespace Perihelion::Mirrors
 {
-	/** Holds the fields a command sets over what was held, as Remote Control's guard let them through (`CommandRanges`); a field the command leaves out keeps what was held. */
+	/**
+	 * Holds the fields a command sets over what was held, as Remote Control's guard let them through (`CommandRanges`);
+	 * a field the command leaves out keeps what was held.
+	 */
 	void Hold(FPerihelionShowParameters& Held, const FPerihelionShowParameters& Command);
 
-	/** Holds the channels a command sets on a head. */
+	/**
+	 * Holds the channels a command sets on a head.
+	 */
 	void Hold(FPerihelionFixtureParameters& Held, const FPerihelionFixtureParameters& Command);
 
-	/** Holds the fields a command sets on a rail or flown batten. */
+	/**
+	 * Holds the fields a command sets on a rail or flown batten.
+	 */
 	void Hold(FPerihelionTrussParameters& Held, const FPerihelionTrussParameters& Command);
 
-	/** Holds the fields a command sets on a laser projector. */
+	/**
+	 * Holds the fields a command sets on a laser projector.
+	 */
 	void Hold(FPerihelionLaserParameters& Held, const FPerihelionLaserParameters& Command);
 
-	/** Whether any field of the show's state is held. */
+	/**
+	 * Whether any field of the show's state is held.
+	 */
 	bool IsHeld(const FPerihelionShowParameters& Held);
 
-	/** Whether any channel of a head is held. */
+	/**
+	 * Whether any channel of a head is held.
+	 */
 	bool IsHeld(const FPerihelionFixtureParameters& Held);
 
-	/** Whether any field of a truss is held. */
+	/**
+	 * Whether any field of a truss is held.
+	 */
 	bool IsHeld(const FPerihelionTrussParameters& Held);
 
-	/** Whether any field of a laser projector is held. */
+	/**
+	 * Whether any field of a laser projector is held.
+	 */
 	bool IsHeld(const FPerihelionLaserParameters& Held);
 
-	/** Writes the held fields over the show's state; an effect fired at a held start runs on the state's show time. */
+	/**
+	 * Writes the held fields over the show's state; an effect fired at a held start runs on the state's show time.
+	 */
 	void LayOver(const FPerihelionShowParameters& Held, FShowState& State);
 
-	/** Writes the held channels over a head's. */
+	/**
+	 * Writes the held channels over a head's.
+	 */
 	void LayOver(const FPerihelionFixtureParameters& Held, FFixtureState& Fixture);
 
-	/** Writes the held fields over a truss's. */
+	/**
+	 * Writes the held fields over a truss's.
+	 */
 	void LayOver(const FPerihelionTrussParameters& Held, FTrussState& Truss);
 
-	/** Writes the held fields over a laser projector's look. */
+	/**
+	 * Writes the held fields over a laser projector's look.
+	 */
 	void LayOver(const FPerihelionLaserParameters& Held, FLaserState& Laser);
 }
