@@ -95,9 +95,10 @@ export const wrappedText = (block: CommentBlock) => {
 };
 
 /**
- * What would end a block inside its text, or carry a line in slashes over the next one.
+ * What would end a block inside its text, or a backslash that carries a line in slashes over the next one, whose code
+ * the comment then holds.
  */
-const ENDS_BLOCK = /\*\/|\\$/u;
+const ENDS_BLOCK = /\*\/|\\[\t ]*$/mu;
 
 /**
  * Whether a comment can be written as a doc comment as it stands: it has its lines to itself and says something, and

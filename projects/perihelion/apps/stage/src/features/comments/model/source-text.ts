@@ -1,11 +1,7 @@
-import { Array, Function, HashMap, HashSet, Match, Option, pipe, Predicate, String, Tuple } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, Predicate, String, Tuple } from 'effect';
 
+import { languageOf, type SourceLanguage } from '#src/features/comments/model/source-language.ts';
 import { type SourceToken, tokensIn } from '#src/features/comments/model/source-tokens.ts';
-
-/**
- * The languages of the stage's sources.
- */
-type SourceLanguage = 'cpp' | 'csharp' | 'hlsl';
 
 /**
  * A token of the code itself, with the comments that stand between it and the code or directive before it.
@@ -33,24 +29,6 @@ export interface SourceText {
   readonly lines: readonly string[];
   readonly text: string;
 }
-
-/**
- * The language of a file by its ending, none for a file in another one.
- */
-export const languageOf = (file: string): Option.Option<SourceLanguage> => {
-  return pipe(
-    file,
-    String.match(/\.(\w+)$/u),
-    Option.flatMap(([, ending]) => {
-      return Match.value(ending).pipe(
-        Match.whenOr('cpp', 'h', Function.constant(Option.some<SourceLanguage>('cpp'))),
-        Match.whenOr('usf', 'ush', Function.constant(Option.some<SourceLanguage>('hlsl'))),
-        Match.when('cs', Function.constant(Option.some<SourceLanguage>('csharp'))),
-        Match.orElse(Option.none<SourceLanguage>),
-      );
-    }),
-  );
-};
 
 /**
  * What stands past the last token of a file.
@@ -163,10 +141,16 @@ const bracketPairs = (code: readonly CodeToken[]) => {
 };
 
 /**
+ * A line break of either kind, which a line does not end with.
+ */
+export const LINE_BREAK = /\r?\n/u;
+
+/**
  * Reads a file's text into its tokens, in the language of its ending (C++ where the ending names none).
  */
 export const sourceOf = (file: string, text: string): SourceText => {
-  const tokens = tokensIn(text);
+  const language = Option.getOrElse(languageOf(file), Function.constant<SourceLanguage>('cpp'));
+  const tokens = tokensIn(text, language);
   const read = withLeadingComments(tokens);
   const code = Array.filter(read, Predicate.not(isDirective));
 
@@ -176,8 +160,8 @@ export const sourceOf = (file: string, text: string): SourceText => {
     comments: Array.filter(tokens, isComment),
     directives: Array.filter(read, isDirective),
     isImplementation: String.endsWith(file, '.cpp'),
-    language: Option.getOrElse(languageOf(file), Function.constant<SourceLanguage>('cpp')),
-    lines: String.split(text, '\n'),
+    language,
+    lines: String.split(text, LINE_BREAK),
     text,
   };
 };

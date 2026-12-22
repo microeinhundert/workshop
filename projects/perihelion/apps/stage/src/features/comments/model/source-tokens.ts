@@ -1,4 +1,7 @@
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, pipe, Predicate, Record, String, Tuple } from 'effect';
+
+import type { SourceLanguage } from '#src/features/comments/model/source-language.ts';
 
 /**
  * What a token of a source file is: a comment of either form, a preprocessor directive (a whole logical line), a word
@@ -31,13 +34,31 @@ export interface SourceToken {
 }
 
 /**
- * The tokens of the three languages, a named group per kind: comments before the operators they start with, raw and
- * verbatim strings before plain ones, and a string's prefix before the word it would read as. A comment or raw string
- * left open runs to the end of the file, as a compiler reads it. A directive takes its continued lines with it, and a
- * comment after it.
+ * The tokens of C++ and HLSL, a named group per kind: comments before the operators they start with, raw strings before
+ * plain ones, and a string's prefix before the word it would read as. A comment or raw string left open runs to the end
+ * of the file, as a compiler reads it. A backslash at the end of a line, white space behind it or not, carries a line
+ * comment and a directive over the next one, and a directive takes a comment or a raw string that starts on
+ * its lines with it.
  */
-const TOKEN_PATTERN =
-  /(?<lineComment>\/\/(?:\\\n|[^\n])*)|(?<blockComment>\/\*[\s\S]*?(?:\*\/|(?![\s\S])))|(?<directive>(?<=^[ \t]*)#(?:\\\n|[^\n])*)|(?<literal>(?:u8|[LuU])?R"(?<delimiter>[^\s()\\]{0,16})\([\s\S]*?(?:\)\k<delimiter>"|(?![\s\S]))|@\$?"(?:""|[^"])*"|(?:u8|[LuU])?"(?:\\[\s\S]|[^"\\\n])*"|(?:u8|[LuU])?'(?:\\[\s\S]|[^'\\\n])*'|\.?\d(?:[eEpP][+-]|'?[\w.])*)|(?<word>[\p{L}_$][\p{L}\p{N}_$]*)|(?<punctuation>::|->|=>|<=|>=|==|!=|&&|\|\||\+\+|--|[+\-*/%&|^]=|[^\s])|(?<newline>\n)/gmu;
+const CPP_TOKENS =
+  /(?<lineComment>\/\/(?:\\[\t ]*\r?\n|[^\r\n]|\r(?!\n))*)|(?<blockComment>\/\*[\s\S]*?(?:\*\/|(?![\s\S])))|(?<directive>(?<=^[\t ]*)#(?:\\[\t ]*\r?\n|\/\/(?:\\[\t ]*\r?\n|[^\r\n]|\r(?!\n))*|R"(?<definedDelimiter>[^\s()\\]{0,16})\([\s\S]*?(?:\)\k<definedDelimiter>"|(?![\s\S]))|"(?:\\.|[^"\\\r\n])*"|\/\*[\s\S]*?(?:\*\/|(?![\s\S]))|[^\r\n]|\r(?!\n))*)|(?<literal>(?:u8|[LuU])?R"(?<delimiter>[^\s()\\]{0,16})\([\s\S]*?(?:\)\k<delimiter>"|(?![\s\S]))|(?:u8|[LuU])?"(?:\\[\s\S]|[^"\\\n])*"|(?:u8|[LuU])?'(?:\\[\s\S]|[^'\\\n])*'|\.?\d(?:[eEpP][+-]|'?[\w.])*)|(?<word>[\p{L}_$][\p{L}\p{N}_$]*)|(?<punctuation>::|->|=>|<=|>=|==|!=|&&|\|\||\+\+|--|[+\-*/%&|^]=|[^\s])|(?<newline>\n)/gmu;
+
+/**
+ * The tokens of C#, in the groups of {@link CPP_TOKENS}. No backslash carries a line over; a raw string opens with
+ * three quotes or more and closes with as many, a verbatim one doubles its quotes, and an interpolated one may hold a
+ * string of its own in braces.
+ */
+const CSHARP_TOKENS =
+  /(?<lineComment>\/\/(?:[^\r\n]|\r(?!\n))*)|(?<blockComment>\/\*[\s\S]*?(?:\*\/|(?![\s\S])))|(?<directive>(?<=^[\t ]*)#(?:[^\r\n]|\r(?!\n))*)|(?<literal>\$*(?<quotes>"{3,})[\s\S]*?(?:\k<quotes>|(?![\s\S]))|(?:@\$?|\$@)"(?:""|[^"])*(?:"|(?![\s\S]))|\$"(?:\\[\s\S]|\{\{|\{(?!\{)(?:"(?:\\.|[^"\\\n])*"|[^"{}\n])*\}|[^"\\{\n])*"|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|\.?\d(?:[eE][+-]|[\w.])*)|(?<word>[\p{L}_$][\p{L}\p{N}_$]*)|(?<punctuation>::|->|=>|<=|>=|==|!=|&&|\|\||\+\+|--|[+\-*/%&|^]=|[^\s])|(?<newline>\n)/gmu;
+
+/**
+ * The tokens of each language.
+ */
+const TOKEN_PATTERNS = LookupTable.make<SourceLanguage, RegExp>({
+  cpp: CPP_TOKENS,
+  csharp: CSHARP_TOKENS,
+  hlsl: CPP_TOKENS,
+});
 
 /**
  * Where the reading of a file stands: the line, counted from 1, and the offset it starts at.
@@ -48,7 +69,7 @@ interface Place {
 }
 
 /**
- * The kinds of a token, each the name of its group in {@link TOKEN_PATTERN}.
+ * The kinds of a token, each the name of its group in {@link CPP_TOKENS}.
  */
 const TOKEN_KINDS: readonly TokenKind[] = ['word', 'punctuation', 'literal', 'lineComment', 'blockComment', 'directive'];
 
@@ -68,7 +89,7 @@ const placeAfter = (place: Place, text: string, start: number): Place => {
 };
 
 /**
- * The kind of a match of {@link TOKEN_PATTERN}, none for a line break.
+ * The kind of a match of {@link CPP_TOKENS} or {@link CSHARP_TOKENS}, none for a line break.
  */
 const kindOf = (match: RegExpMatchArray) => {
   const groups = match.groups ?? {};
@@ -79,15 +100,15 @@ const kindOf = (match: RegExpMatchArray) => {
 };
 
 /**
- * The tokens of a C++, C# or HLSL text in their order, comments and directives included.
+ * The tokens of a text in their order, as its language reads it, comments and directives included.
  */
-export const tokensIn = (text: string): readonly SourceToken[] => {
+export const tokensIn = (text: string, language: SourceLanguage): readonly SourceToken[] => {
   const start: Place = {
     line: 1,
     lineStart: 0,
   };
 
-  const matches = pipe(text, String.matchAll(TOKEN_PATTERN), Array.fromIterable);
+  const matches = pipe(text, String.matchAll(TOKEN_PATTERNS.get(language)), Array.fromIterable);
 
   const [, found] = Array.mapAccum(matches, start, (place, match) => {
     const [token] = match;

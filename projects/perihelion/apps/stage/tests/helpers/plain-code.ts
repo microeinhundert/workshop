@@ -79,8 +79,22 @@ const pastQuote = (text: string, from: number, quote: string): Option.Option<num
 };
 
 /**
+ * The offset past the C# directive that opens at an offset, a line of its own that holds no comment in stars; none
+ * where none opens there. In C++ and HLSL a directive's line is read as any other.
+ */
+const pastCSharpDirective = (text: string, from: number): Option.Option<number> => {
+  const opensLine = pipe(text, String.slice(0, from), String.split('\n'), Array.lastNonEmpty, String.trim, String.isEmpty);
+
+  if (!opensLine || !pipe(text, String.slice(from), String.startsWith('#'))) {
+    return Option.none();
+  }
+
+  return Option.some(lineEnd(text, from, false));
+};
+
+/**
  * The offset past the literal that opens at an offset, a string that may run over lines: a C++ raw string, or a C# raw
- * or verbatim one; none where none opens there.
+ * or verbatim one or a directive; none where none opens there.
  */
 const pastBlockLiteral = (text: string, from: number, isCSharp: boolean): Option.Option<number> => {
   const rest = String.slice(text, from);
@@ -91,9 +105,15 @@ const pastBlockLiteral = (text: string, from: number, isCSharp: boolean): Option
     });
   }
 
-  return Option.map(String.match(rest, /^(?:"""|@")/u), ([opener]) => {
-    return past(text, String.replace(opener, '@', ''), from + String.length(opener));
-  });
+  return pipe(
+    String.match(rest, /^(?:"{3,}|@")/u),
+    Option.map(([opener]) => {
+      return past(text, String.replace(opener, '@', ''), from + String.length(opener));
+    }),
+    Option.orElse(() => {
+      return pastCSharpDirective(text, from);
+    }),
+  );
 };
 
 /**

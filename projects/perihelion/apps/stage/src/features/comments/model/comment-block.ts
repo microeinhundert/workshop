@@ -1,6 +1,7 @@
 import { Array, Function, Option, pipe, String, Tuple } from 'effect';
 
-import type { SourceText } from '#src/features/comments/model/source-text.ts';
+import type { SourceLanguage } from '#src/features/comments/model/source-language.ts';
+import { LINE_BREAK, type SourceText } from '#src/features/comments/model/source-text.ts';
 import type { SourceToken } from '#src/features/comments/model/source-tokens.ts';
 
 /**
@@ -23,7 +24,7 @@ export interface CommentBlock {
    */
   readonly indent: string;
   /**
-   * Whether no code shares its lines.
+   * Whether no code shares its lines, and it is not marked as documenting the code before it (`///<`).
    */
   readonly isAlone: boolean;
   /**
@@ -79,12 +80,17 @@ const BLOCK_FRAME = /^\s*(?:\*(?!\/) ?)?/u;
 /**
  * The opener and the closer of a block.
  */
-const BLOCK_ENDS = /^\/\*\*?<?|\*\/$/gu;
+const BLOCK_ENDS = /^\/\*\*?|\*\/$/gu;
 
 /**
- * The slashes before the text of a line, with the space after them, and the summary tags of a C# doc comment.
+ * The slashes before the text of a line, with the space after them.
  */
-const SLASHES_FRAME = /^\/{2,3}<? ?|<\/?summary>/gu;
+const SLASHES_FRAME = /^\/{2,3} ?/u;
+
+/**
+ * The tags around the summary of a C# doc comment, which a block has no use for.
+ */
+const SUMMARY_TAG = /<\/?summary>/gu;
 
 /**
  * Whether a line says something.
@@ -100,7 +106,7 @@ const blockTexts = (written: string) => {
   return pipe(
     written,
     String.replaceAll(BLOCK_ENDS, ''),
-    String.split('\n'),
+    String.split(LINE_BREAK),
     Array.map((line) => {
       return pipe(line, String.replace(BLOCK_FRAME, ''), String.trimEnd);
     }),
@@ -108,10 +114,25 @@ const blockTexts = (written: string) => {
 };
 
 /**
+ * A comment with its form, and whether it has its lines to itself.
+ */
+interface FormedComment {
+  readonly form: CommentForm;
+  readonly isAlone: boolean;
+  readonly token: SourceToken;
+}
+
+/**
  * What a line in slashes says.
  */
-const slashesText = ({ text }: SourceToken) => {
-  return pipe(text, String.replaceAll(SLASHES_FRAME, ''), String.trimEnd);
+const slashesText = (language: SourceLanguage, { form, token }: FormedComment) => {
+  const said = pipe(token.text, String.replace(SLASHES_FRAME, ''), String.trimEnd);
+
+  if (language !== 'csharp' || form !== 'tripleSlashes') {
+    return said;
+  }
+
+  return pipe(said, String.replaceAll(SUMMARY_TAG, ''), String.trimEnd);
 };
 
 /**
@@ -130,15 +151,6 @@ const isAlone = ({ lines, text }: SourceText, { column, end, line }: SourceToken
 };
 
 /**
- * A comment with its form, and whether it has its lines to itself.
- */
-interface FormedComment {
-  readonly form: CommentForm;
-  readonly isAlone: boolean;
-  readonly token: SourceToken;
-}
-
-/**
  * Whether a comment follows on from another: both are lines in the same slashes, one below the other in one column.
  */
 const followsOn = (previous: FormedComment, comment: FormedComment) => {
@@ -148,6 +160,12 @@ const followsOn = (previous: FormedComment, comment: FormedComment) => {
 
   return comment.token.line === previous.token.line + 1 && comment.token.column === previous.token.column;
 };
+
+/**
+ * The mark of a comment that documents the code before it. A C# doc comment may open with a tag right after its
+ * slashes.
+ */
+const DOCUMENTS_BEFORE = /^\/(?:\/\/|\*\*)<(?![\w/])/u;
 
 /**
  * What stands before a comment on its first line.
@@ -165,20 +183,22 @@ const blockOf = (source: SourceText, comments: readonly [FormedComment, ...Forme
   const written = String.slice(source.text, token.start, end);
 
   const inSlashes = Array.map(comments, (comment) => {
-    return slashesText(comment.token);
+    return slashesText(source.language, comment);
   });
 
   return {
     end,
     form,
     indent: indentOf(source, token),
-    isAlone: Array.every(comments, (comment) => {
-      return comment.isAlone;
-    }),
+    isAlone:
+      !DOCUMENTS_BEFORE.test(written) &&
+      Array.every(comments, (comment) => {
+        return comment.isAlone;
+      }),
     line: token.line,
     start: token.start,
     texts: String.startsWith(written, '/*') ? blockTexts(written) : inSlashes,
-    written: String.split(written, '\n'),
+    written: String.split(written, LINE_BREAK),
   };
 };
 

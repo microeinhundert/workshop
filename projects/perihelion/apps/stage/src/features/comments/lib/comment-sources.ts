@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String, Tuple } from 'effect';
 
 import { CommentSourcesMissing } from '#src/features/comments/model/comment-failures.ts';
-import { languageOf } from '#src/features/comments/model/source-text.ts';
+import { languageOf } from '#src/features/comments/model/source-language.ts';
 
 /**
  * Whether a file is written in C++, C# or HLSL.
