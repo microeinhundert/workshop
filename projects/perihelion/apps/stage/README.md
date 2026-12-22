@@ -86,6 +86,8 @@ It takes any captures of one place, the open one first, then as many through oth
 - with `ShaftBrighterThanOpen` where a shaft is more than a twentieth brighter than the open one, as two pictures given the wrong way round show it;
 - with `ImagesUnlike` where the pictures are not of one size, with `ShaftPictureTooSmall` where they have fewer than nine pixels a side, and with `ImageUnreadable` where a file is no image.
 
+A head's image is drawn into the rig's atlas only when it changes, so on a held moment once, and the engine draws a texture that is still compiling as black. The rig therefore waits for the images' material and the textures it reads before its first draw (`CanvasMips::MakeReady`), and logs an error naming a texture that still compiles after the wait, on which a capture fails. It waits once per run: the game starts to compile the textures as it loads them, they never stream, and nothing changes an asset while the game runs. A texture changed by hand in the editor while the stage plays there is not covered.
+
 What a lit head's front lens looks like from outside its beam rests on two estimates, since no maker publishes either: the share of the beam its optics scatter (`RigLights::LensScatter`, 0.3 %) and how bright, how large and how deep each part behind the glass is (`Shaders/StageLens.ush`). A photograph of the unit's lit face from the side at a known exposure, with its dimmer and its zoom noted, would replace both. By calculation, for open white at full, at 8° and seen 35° off the beam, with the Views' white at about 77 nits, they give:
 
 | Part                                                         | Nits           |

@@ -40,8 +40,8 @@ const MOST_SHARE = 1.05;
  * The least part of a shaft's own upper quartile it keeps at every station. An image takes the same share of its beam's
  * light at every distance, so the share stays even along the shaft: over captures of the twelve gobos, the prism, a
  * split colour wheel, the blades, the animation wheel and a half-closed iris the least station kept 0.791 of the upper
- * quartile (the prism over the second rotating gobo, #2530's capture after the fix), and this is four fifths of that.
- * The quartile stands for the shaft where up to two stations flare, and still where up to six of the nine go dark.
+ * quartile (the prism over the second rotating gobo), and this is four fifths of that. The quartile stands for the
+ * shaft where up to two stations flare, and still where up to six of the nine go dark.
  */
 const LEAST_EVENNESS = 0.63;
 

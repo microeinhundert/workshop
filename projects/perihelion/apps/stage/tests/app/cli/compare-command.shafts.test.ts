@@ -90,7 +90,7 @@ layer(NodeServices.layer, {
       const folder = yield* temporaryDirectory();
       const open = yield* written(folder, 'open.png', even(80));
       const gobo = yield* written(folder, 'gobo.png', even(40));
-      // Bright up the beam and dark where it leaves the lens, as the shader before #2530's fix drew it.
+      // Bright up the beam and dark where it leaves the lens.
       const gap = yield* written(folder, 'gap.png', [56, 56, 56, 56, 56, 52, 40, 20, 7]);
 
       const { result } = yield* runStage(['compare', 'shafts', open, gobo, gap]);
@@ -169,18 +169,20 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('compare shafts names two pictures of one file name by their paths', () => {
+  it.effect('compare shafts names two pictures of one file name by their paths, and any other by its name', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory();
       const other = yield* temporaryDirectory();
       const open = yield* written(folder, 'shafts.png', even(80));
-      const gobo = yield* written(other, 'shafts.png', even(40));
+      const prism = yield* written(other, 'shafts.png', even(40));
+      const gobo = yield* written(folder, 'gobo.png', even(40));
 
-      yield* runStage(['compare', 'shafts', open, gobo]);
+      yield* runStage(['compare', 'shafts', open, prism, gobo]);
       const report = yield* printedReport;
 
       assert.strictEqual(report.open.file, open);
-      assert.strictEqual(report.shafts[0]?.file, gobo);
+      assert.strictEqual(report.shafts[0]?.file, prism);
+      assert.strictEqual(report.shafts[1]?.file, 'gobo.png');
     });
   });
 
