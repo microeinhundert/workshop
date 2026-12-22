@@ -25,6 +25,11 @@ const ASSEMBLED_ERROR = {
 ruleTester.run('house/effect-fn-span-name', effectFnSpanName, {
   invalid: [
     {
+      code: "import { Effect } from 'effect'; const program = Effect.fn(function* () {})();",
+      errors: [ANONYMOUS_ERROR],
+      name: 'a generator given without a span name and called at once, reported once',
+    },
+    {
       code: "import { Effect } from 'effect'; const setView = Effect.fn(`StageRemote.${name}`)(function* () {});",
       errors: [
         {
@@ -169,6 +174,8 @@ ruleTester.run('house/effect-fn-span-name', effectFnSpanName, {
     "import { Effect } from 'effect'; const readRecord = Effect.fnUntraced(function* () {}, Effect.orDie);",
     "import { Effect } from 'effect'; const readRecord = Effect.fn('Records.readRecord')(function* () {});",
     "import { Effect } from 'effect'; const readRecord = Effect.fn(read);",
+    "import { Effect } from 'effect'; const read = () => Effect.void; const program = Effect.fn(read)();",
+    "import { Effect } from 'effect'; const program = Effect.fn(() => Effect.void)();",
     "import { Effect } from 'effect'; const readRecord = Effect.fn(`Records.readRecord`)(function* () {});",
     "import { Effect } from 'effect'; class Images { readonly download = Effect.fn('Images.download')({ self: this }, function* () {}); }",
     "import { Effect } from 'effect'; const read = () => Effect.void; const readRecord = Effect.fn(read);",
