@@ -44,8 +44,9 @@ namespace Perihelion
 	FDesk::FDesk()
 	{
 		HeadTargets.SetNum(FixtureCount);
-		TargetHeadsAt(Transport.Seconds, HeadTargets);
+		TargetAt(Transport.Seconds);
 		Heads.Settle(HeadTargets, Transport.Seconds);
+		Hoists.Settle(HoistHeights, HoistHeights, MechanicsStepSeconds);
 	}
 
 	void FDesk::SetTransport(const FPerihelionTransport& Command)
@@ -147,7 +148,7 @@ namespace Perihelion
 
 		const double World = FMath::Clamp(WorldSeconds, 0.0, LongestStepSeconds);
 		const bool bIsShowMoving = IsShowMoving();
-		const bool bWereHeadsMoving = bAreHeadsMoving;
+		const bool bWasRigMoving = bIsRigMoving;
 		const bool bWereDevicesShowing = !bIsShowMoving && EffectDevices::IsAnyShowing(AgedDevices(MomentDevices, Heads.ClockAt(SinceStep)));
 
 		if (bIsShowMoving && World > 0.0)
@@ -162,13 +163,16 @@ namespace Perihelion
 
 		while (SinceStep >= MechanicsStepSeconds)
 		{
-			bAreHeadsMoving = Heads.Run(HeadTargets);
+			const bool bAreHeadsMoving = Heads.Run(HeadTargets);
 			SinceStep -= MechanicsStepSeconds;
-			TargetHeadsAt(bIsShowMoving ? Wrapped(MomentOf(FMath::RoundToInt32((Transport.Seconds - SinceStep) * MechanicsStepsASecond))) : Transport.Seconds, HeadTargets);
+			TargetAt(bIsShowMoving ? Wrapped(MomentOf(FMath::RoundToInt32((Transport.Seconds - SinceStep) * MechanicsStepsASecond))) : Transport.Seconds);
+			// The hoists hang where they are asked to at the step's end, so the score's trusses keep up with it.
+			const bool bAreHoistsMoving = Hoists.Run(HoistHeights, MechanicsStepSeconds);
+			bIsRigMoving = bAreHeadsMoving || bAreHoistsMoving;
 		}
 
-		// Held by the desk, the devices run on: a moving or strobing head, a lit laser's scanners, and a shot an effect device fired, change what the stage shows.
-		if (!bIsShowMoving && World > 0.0 && (bWereHeadsMoving || bAreHeadsMoving || bAreLasersLit || bWereDevicesShowing))
+		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way, a lit laser's scanners, and a shot an effect device fired, change what the stage shows.
+		if (!bIsShowMoving && World > 0.0 && (bWasRigMoving || bIsRigMoving || bAreLasersLit || bWereDevicesShowing))
 		{
 			++Changes;
 		}
@@ -205,6 +209,7 @@ namespace Perihelion
 		}
 
 		Heads.Show(MakeArrayView(Shown.Fixtures.GetData(), FixtureCount), SinceStep);
+		Hoists.Show(Shown, SinceStep);
 		Shown.DeviceSeconds = Heads.ClockAt(SinceStep);
 		Shown.Show.Effects.Devices = AgedDevices(Shown.Show.Effects.Devices, Shown.DeviceSeconds);
 
@@ -255,13 +260,14 @@ namespace Perihelion
 		return Programmer.StateOver(Playback);
 	}
 
-	void FDesk::TargetHeadsAt(const double Seconds, const TArrayView<FFixtureState> Targets) const
+	void FDesk::TargetAt(const double Seconds)
 	{
 		const FShowFrame Asked = Programmer.FrameOver(ShowStateAt(Seconds));
+		HoistHeights = FHoistMechanics::HeightsOf(Asked);
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			Targets[Id] = Asked.Fixtures[Id];
+			HeadTargets[Id] = Asked.Fixtures[Id];
 		}
 	}
 
@@ -272,16 +278,16 @@ namespace Perihelion
 
 	void FDesk::Retarget()
 	{
-		// Frozen, the heads land on the new targets as a jump to the moment would, which no time between commands changes.
+		// Frozen, the heads and the trusses land on the new targets as a jump to the moment would, which no time between commands changes.
 		if (bIsFrozen)
 		{
 			PreRoll();
 			return;
 		}
 
-		// The heads take their new targets with the desk's next frame, as real ones do: where a head is and how fast it moves carries on through a command. Until that step runs, it counts as
-		// moving.
-		bAreHeadsMoving = true;
+		// The heads and the hoists take their new targets with the desk's next frame, as real ones do: where one is and how fast it moves carries on through a command. Until that step runs, it
+		// counts as moving.
+		bIsRigMoving = true;
 		RelightLasers();
 		TakeShots(!TakenSeconds.IsSet() || *TakenSeconds != Transport.Seconds);
 	}
@@ -378,18 +384,32 @@ namespace Perihelion
 		const int32 Last = FMath::FloorToInt32(Transport.Seconds * MechanicsStepsASecond);
 		const int32 First = Last - FMath::RoundToInt32(PreRollSeconds * MechanicsStepsASecond);
 
-		TargetHeadsAt(Wrapped(MomentOf(First)), HeadTargets);
+		TargetAt(Wrapped(MomentOf(First)));
 		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.
 		Heads.Settle(HeadTargets, MomentOf(First));
+		FHoistMechanics::FHeights HeightsBefore = HoistHeights;
 
 		for (int32 Step = First + 1; Step <= Last; ++Step)
 		{
+			HeightsBefore = HoistHeights;
 			Heads.Run(HeadTargets);
-			TargetHeadsAt(Wrapped(MomentOf(Step)), HeadTargets);
+			TargetAt(Wrapped(MomentOf(Step)));
+		}
+
+		// The trusses hang where they are asked to at once, moving on with a show that plays: a hoist takes longer to a mark than any run-up lasts. In a show that stands they stand where the moment
+		// has them, between two steps too.
+		if (IsShowMoving())
+		{
+			Hoists.Settle(HeightsBefore, HoistHeights, MechanicsStepSeconds);
+		}
+		else
+		{
+			const FHoistMechanics::FHeights Standing = FHoistMechanics::HeightsOf(Targets());
+			Hoists.Settle(Standing, Standing, MechanicsStepSeconds);
 		}
 
 		SinceStep = Transport.Seconds - MomentOf(Last);
-		bAreHeadsMoving = true;
+		bIsRigMoving = true;
 		RelightLasers();
 		TakeShots(true);
 	}

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EffectDevices.h"
+#include "Fixtures/HoistMechanics.h"
 #include "Fixtures/RigMechanics.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionLasers.h"
@@ -78,10 +79,10 @@ namespace Perihelion
 		/** The View, with the watcher's turn, tilt and zoom. */
 		const FPerihelionViewCommand& View() const;
 
-		/** What the stage shows now: the score's frame at the transport's moment, for the View's set, with the programmer over it, and every head where its mechanics have it. */
+		/** What the stage shows now: the score's frame at the transport's moment, for the View's set, with the programmer over it, and every head and truss where its mechanics have it. */
 		FShowFrame Frame() const;
 
-		/** What the desk asks of the stage now: `Frame` with every head's targets, before its mechanics. */
+		/** What the desk asks of the stage now: `Frame` with every head's and truss's targets, before their mechanics. */
 		FShowFrame Targets() const;
 
 		/** Each effect device's firings since the show's start, in `EffectDevices::ShotsOf`'s order, as of the last command or jump. */
@@ -107,13 +108,15 @@ namespace Perihelion
 		/** The show state the stage plays at a moment: the score's, its tempo times the rate, with the programmer's fields over it. */
 		FShowState ShowStateAt(double Seconds) const;
 
-		/** The heads' targets at a moment: what playback and the programmer ask of them. */
-		void TargetHeadsAt(double Seconds, TArrayView<FFixtureState> Targets) const;
+		/**
+		 * Takes the heads' targets and the hoists' heights at a moment: what playback and the programmer ask of them.
+		 */
+		void TargetAt(double Seconds);
 
 		/** Whether the show's moment moves with the mechanics' time: playing at a rate above 0. */
 		bool IsShowMoving() const;
 
-		/** Has what the stage shows follow a command: the heads take its targets with the mechanics' next step, so a programmed value moves from where a head is and how it moves. */
+		/** Has what the stage shows follow a command: the heads and hoists take its targets with the mechanics' next step, so a programmed value moves from where one is and how it moves. */
 		void Retarget();
 
 		/** Lands the heads at the transport's moment as playing up to it would: settled at the moment `PreRollSeconds` before, then run up to it through the same steps of the show. */
@@ -141,11 +144,23 @@ namespace Perihelion
 		/** The heads' targets over the current step of the mechanics, sampled at its start; allocated once. */
 		TArray<FFixtureState> HeadTargets;
 
+		/**
+		 * Where the rails, the flown battens and the baffles really hang.
+		 */
+		FHoistMechanics Hoists;
+
+		/**
+		 * The heights the hoists were asked for at the last step.
+		 */
+		FHoistMechanics::FHeights HoistHeights;
+
 		/** The mechanics' time since the current step started, seconds, under `MechanicsStepSeconds`. */
 		double SinceStep = 0.0;
 
-		/** Whether any head was moving or short of its target at the last step. */
-		bool bAreHeadsMoving = false;
+		/**
+		 * Whether any head or hoist was moving or short of its target at the last step.
+		 */
+		bool bIsRigMoving = false;
 
 		/** Whether the moment is frozen, as a capture holds it (`Freeze`). */
 		bool bIsFrozen = false;

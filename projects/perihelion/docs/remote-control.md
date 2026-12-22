@@ -107,7 +107,7 @@ An `Act` programmed without a `Beat` plays on and crosses into no other; with a 
 
 `Effects` (`FEffectsState`): `Flames`, `Sparks` and `Jets`, each an effect cue (`FEffectCue`: `bIsRunning`; `StartSeconds`, `DurationSeconds` and `Elapsed`, each 0 to 90 seconds); `FlameLevel`, the fireballs' brightness, 0 to 1, which lights the stage; `JetMask`, which CO2 jets blast, bit j for jet j, 0 to 63 (0 to 2 on the audience's left from the centre out, 3 to 5 on the right). To fire an effect, program its `StartSeconds` (and its `DurationSeconds` where playback's does not suit): from then on its `Elapsed` and `bIsRunning` follow the show time, unless they are programmed too.
 
-`bAreBafflesFlownIn`: whether the three baffles close the space over the rig.
+`bAreBafflesFlownIn`: whether the three baffles close the space over the rig. They are lowered and raised at a hoist's speed, 6 s either way ([SetTrusses](#settrusses)).
 
 ```json
 { "Command": { "Clock": { "Act": { "Act": 4 } }, "Palette": { "Primary": { "Primary": { "R": 1, "G": 0.1, "B": 0.05, "A": 1 } } }, "Effects": { "Flames": { "StartSeconds": { "StartSeconds": 61.25 }, "DurationSeconds": { "DurationSeconds": 1.9 } } } } }
@@ -174,6 +174,8 @@ The stage also draws three values of each head that its mechanics report and no 
 ### SetTrusses
 
 `Command`: `FPerihelionTrusses`, `{"Rails": [entry, …], "Flown": [entry, …]}`, each entry `{"Index": i, "Parameters": {…}}`: a Rail 0 to 6 from the audience's left, a Flown batten 0 to 19 in `RigLayout::FlownBattens()` order; an index outside the range is refused. The Fixtures a truss carries move with it.
+
+`Height` and `Tilt` are where the truss's two chain hoists take it: at most 0.467 m/s and 0.933 m/s² each (`HoistPersonality.h`, the CyberHoist II CH0500S), so a truss flown 6 m takes 13 s, and one let go of rides back into the Score at the same speed. A jump of the transport lands it there at once.
 
 | Parameter | Type   | Range and unit                                                                                                                                                                                                                                |
 | --------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
