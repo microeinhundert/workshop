@@ -1,0 +1,75 @@
+---
+title: Requests and answers
+description: The address, the routes and the form of a request, for any language that speaks HTTP.
+---
+
+The Stage serves Unreal's Remote Control on your own Mac. You call one of its ten functions with a `PUT` that carries JSON, and it answers with JSON.
+
+| Server    | Address                  | Use it for                                                                            |
+| --------- | ------------------------ | ------------------------------------------------------------------------------------- |
+| HTTP      | `http://127.0.0.1:30010` | Single requests                                                                       |
+| WebSocket | `ws://127.0.0.1:30020`   | [Many requests a second, and the state as it changes](/docs/remote-control/websocket) |
+
+Both run while the Stage plays in its window. Neither can be reached from another machine.
+
+## Call a function
+
+Send every call to `PUT /remote/object/call`, with this body:
+
+<include meta='title="Body"'>../../../../examples/requests/set-view.json</include>
+
+- `objectPath` names the Stage. It is the same in every request.
+- `functionName` is one of the ten in the [API reference](/docs/reference/set-transport).
+- `parameters` holds the command as `Command`. `GetState` and `GetApi` take an empty object.
+- `generateTransaction` belongs to the editor's undo. Send `false`.
+
+A body needs a `Content-Length` header. `fetch`, Node and `curl` set it for a body that is text or a file. A body you stream has none, and the Stage answers it with 411.
+
+## Read the answer
+
+A command answers 200 with the `Command` as the Stage took it:
+
+<include meta='title="200"'>../../../../examples/answers/set-trusses.json</include>
+
+A field you left out comes back empty, like `Travel` here. `GetState` and `GetApi` answer with `ReturnValue` instead.
+
+Any other status means nothing was changed. [What the Stage refuses](/docs/remote-control/refusals) explains the answers.
+
+## Write optional fields twice
+
+In `SetShow`, `SetFixtures`, `SetTrusses` and `SetLasers` you can leave out any field, and you write one you set as an object that repeats its name:
+
+<include meta='title="Dim one head"'>../../../../examples/remote-control/dim-one-head.json</include>
+
+A bare `"Dimmer": 1` is refused, so a slip never goes unnoticed. Three things are written plain:
+
+- a group of fields, such as `Clock` or `Parameters`;
+- a list, such as `Fixtures` or `Framing`;
+- the `Index` of `SetTrusses` and `SetLasers`.
+
+`SetTransport`, `SetView` and `Release` have only plain fields. The [API reference](/docs/reference/set-fixtures) marks every plain field that stands among repeated ones.
+
+## Call it from a web page
+
+A browser may call the Stage only from a page at `http://127.0.0.1:5173`, the address Vite serves at. Set your development server to that host and port. `localhost` is another address to a browser, and does not work.
+
+## The other routes
+
+| Route                         | Answers                                                             |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `GET /remote/info`            | The routes Unreal has. The Stage refuses most of them.              |
+| `PUT /remote/object/property` | [One value of the state](/docs/remote-control/state#read-one-value) |
+
+Every other route answers 403.
+
+## Units
+
+- **Distances** are metres. Heights count from the hall floor.
+- **Angles** are degrees.
+- **Colours** are linear red, green and blue from 0 to 1. The colour codes of a design tool are not linear, so convert them first.
+- **Time** is seconds of the Show, from 0 to 90, or beats.
+
+## Related
+
+- [What the Stage refuses](/docs/remote-control/refusals)
+- [Check the API version](/docs/remote-control/api-version) before you send anything else

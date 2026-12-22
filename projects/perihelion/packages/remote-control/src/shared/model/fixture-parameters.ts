@@ -79,7 +79,7 @@ export const FixtureParameters = Schema.Struct({
     description: 'The colour wheel’s slot: 0 open, 1 red, 2 blue, 3 light red, 4 green, 5 deep blue. A fraction splits the beam between two neighbours.',
   }).pipe(Schema.optionalKey),
   cto: Level.annotate({
-    description: 'The colour temperature correction: 0 is the lamp’s own 6,700 K, 1 the warmest, 3,000 K.',
+    description: 'The colour temperature correction: 0 is the head’s own 6,700 K, 1 the warmest, 3,000 K.',
   }).pipe(Schema.optionalKey),
   cyan: Level.annotate({
     description: 'The cyan flag: 0 is out of the beam, 1 is fully in, which takes the red out.',

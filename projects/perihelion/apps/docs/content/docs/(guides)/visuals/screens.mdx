@@ -1,0 +1,51 @@
+---
+title: The screens
+description: Choose what the LED wall and the screens show, put a graphic over it and set how bright they are.
+---
+
+Every LED surface on the Stage shows one picture: the wall, its wings, the front of the booth and the screens on the trusses. You choose it with the `Screens` group of `SetShow`.
+
+## Choose a look and a graphic
+
+This shows the rings, with a ripple over them and the rings dimmed underneath:
+
+<Tabs groupId="call" items={['JSON', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/rings-with-a-ripple.json</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --look rings --motif ripple --motif-level 0.8 --backdrop-level 0.3
+```
+
+</Tab>
+</Tabs>
+
+- `Look` is the picture. There are six.
+- `Motif` is the graphic over it, and `MotifLevel` how strongly it shows.
+- `BackdropLevel` is what is left of the look under the graphic.
+
+The screens take their colours from the palette, so [change the palette](/docs/lights/show#play-another-act-in-another-colour) to change theirs. [The reference](/docs/reference/set-show#values-of-look) says what each look and graphic draws.
+
+## Set the brightness
+
+`WallLevel` is the master of every LED surface, a share of the panels' full white. The Show runs at 0.035. That is dim for a screen and right for a concert: turned up, the wall drowns the beams in front of it.
+
+To black the screens out, set it to 0:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --wall-level 0
+```
+
+## Give the screens back
+
+The screens belong to the `Show` channel. Releasing it also releases the clock, the palette, the Cue and the effects you programmed.
+
+## Related
+
+- [SetShow in the API reference](/docs/reference/set-show#screens)
+- [Program the whole Stage](/docs/lights/show)
+- [Screen content](/docs/visuals/screen-content), pictures of your own, is not built yet

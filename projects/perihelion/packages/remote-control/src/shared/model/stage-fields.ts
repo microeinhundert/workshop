@@ -10,7 +10,7 @@ import type { StageField, StageValue } from '#src/shared/model/stage-field.ts';
  */
 export interface StageStruct {
   readonly client: Schema.Top;
-  readonly wire: Schema.Top;
+  readonly wire: Schema.Decoder<unknown>;
 }
 
 /**

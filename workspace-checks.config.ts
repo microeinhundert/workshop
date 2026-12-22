@@ -76,6 +76,9 @@ export default defineConfig({
           'projects/harness-kit/apps/docs/src/app/contribution.ts',
           // Lint plugins: Oxlint loads the default export by the path its package's `vite.config.ts` names.
           'projects/harness-kit/packages/harness-kit/tooling/lint/harness-kit-plugin.ts',
+          // Programs the pages embed: a reader imports what they export.
+          'projects/perihelion/apps/docs/examples/client',
+          'projects/perihelion/apps/docs/src/app/contribution.ts',
           'projects/release-kit/apps/docs/src/app/contribution.ts',
           'projects/release-kit/packages/release-kit/tooling/lint/release-kit-plugin.ts',
           'projects/workspace-checks/apps/docs/src/app/contribution.ts',
@@ -96,8 +99,8 @@ export default defineConfig({
     consumptionPoints: [
       {
         file: '.changeset/',
-        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
-        reason: 'The pending changesets name the published packages they bump, as the release tool reads them.',
+        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
+        reason: 'The pending changesets name the published packages they bump, as the release tool reads them, and those of the docs site the projects whose docs they change.',
       },
       {
         file: '.claude/settings.json',
@@ -146,7 +149,7 @@ export default defineConfig({
       },
       {
         file: 'apps/docs/CHANGELOG.md',
-        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
+        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: "The release tool writes the docs site's changelog: it names each package the site follows with the release it was built after, and carries the notes of the site's changesets, which name the packages whose docs they change.",
       },
       {

@@ -1,0 +1,91 @@
+---
+title: Program the whole Stage
+description: Set the beat, the Act, the colours and the Cue every light follows, and fire the flames and the CO2 jets.
+---
+
+`SetShow` programs what everything on the Stage is worked out from. Change one field here and hundreds of heads change with it, except for what you programmed on them yourself.
+
+Its fields sit in groups. Write a group plain, and each field in it as an object that repeats its name.
+
+## Play another Act in another colour
+
+Acts count from 0, so this plays the Looks of the fifth, in a red of your own:
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-show.json</include>
+
+- `Primary` colours the apron, the Rails and the highlights on the screens.
+- `Secondary` colours the rear truss, the ladders, the back row and the depths of the screens.
+
+An Act you program plays on and does not run into the next one. Program a `Beat` with it and it crosses into the next over its last bar, as the Show does.
+
+## Follow a track
+
+The Show counts its own beats at 128 BPM. To light a track, send the beat your player is on:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/follow-a-track.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="follow-a-track.ts"'>../../../../examples/client/follow-a-track.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --tempo 124 --beat 32.5
+```
+
+</Tab>
+</Tabs>
+
+A programmed beat stands still until you send the next, so send one every frame. [WebSocket](/docs/remote-control/websocket) suits that best.
+
+If the track only runs at another steady tempo, leave the clock alone and [change the transport's rate](/docs/lights/transport-and-views#play-it-faster-or-slower).
+
+## Fire the flames
+
+<Capture name="flames">The ten flame units, 8.7 seconds into the Show.</Capture>
+
+Say when they fire, as a moment of the Show in seconds, and for how long:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/fire-the-flames.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="fire-the-flames.ts"'>../../../../examples/client/fire-the-flames.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --flames-at 61.25
+```
+
+</Tab>
+</Tabs>
+
+To fire them now, read `Seconds` from [the state](/docs/remote-control/state) and send that. `Sparks` and `Jets` work the same way, and `JetMask` picks which of the six CO2 jets blast.
+
+## Call a Cue
+
+A Cue is the second half of a Phrase: for eight beats some of the heads aim elsewhere, and the LED wall and the lasers answer them. Program `Cue.Cue` to choose what it shows, `Cue.Level` for how far it has taken over and `Cue.Beat` for where it stands.
+
+Give the `Beat` as well as the `Level`. The heads of a Cue move to their Marks in the dark during the eight beats before it, and without a beat they turn there with the light on.
+
+## Close the space over the Stage
+
+`"bAreBafflesFlownIn": {"bAreBafflesFlownIn": true}` lowers three baffles over the Rig. They take 6 seconds.
+
+## Related
+
+- [SetShow in the API reference](/docs/reference/set-show), with every group and field
+- [The screens](/docs/visuals/screens), the group of `SetShow` for the LED wall
+- [Playback and the Programmer](/docs/lights/playback-and-programmer)

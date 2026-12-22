@@ -1,0 +1,10 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetShow",
+  "parameters": {
+    "Command": {
+      "Clock": { "Tempo": { "Tempo": 124 }, "Beat": { "Beat": 32.5 } }
+    }
+  },
+  "generateTransaction": false
+}

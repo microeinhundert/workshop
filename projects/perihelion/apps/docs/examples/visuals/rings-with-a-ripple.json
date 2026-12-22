@@ -1,0 +1,15 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetShow",
+  "parameters": {
+    "Command": {
+      "Screens": {
+        "Look": { "Look": "Rings" },
+        "Motif": { "Motif": "Ripple" },
+        "MotifLevel": { "MotifLevel": 0.8 },
+        "BackdropLevel": { "BackdropLevel": 0.3 }
+      }
+    }
+  },
+  "generateTransaction": false
+}

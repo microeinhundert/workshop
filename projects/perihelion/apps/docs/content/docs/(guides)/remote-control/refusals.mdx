@@ -1,0 +1,52 @@
+---
+title: What the Stage refuses
+description: Each refusal, what its message means and what to change in your request.
+---
+
+The Stage takes a command whole or not at all. When one value is wrong it answers 403, names the field and changes nothing, so you never have to work out how much of a request arrived. It never rounds or limits a value for you.
+
+## A value out of its range
+
+<include meta='title="403"'>../../../../examples/answers/refused-range.json</include>
+
+`field` is the path to the value, ready for your program to read. Lists count from 0, so this is the fourth entry of `Fixtures`. The message says what the field takes, and the [API reference](/docs/reference/set-fixtures) lists every range.
+
+The same answer comes back for a word the field does not have, a fraction where a whole number belongs, and a number that is not finite.
+
+## A field that is not there
+
+You misspelled a field, or put it in the wrong group. `field` repeats the name as you wrote it. Upper and lower case do not matter to the Stage.
+
+## A bare value
+
+<include meta='title="403"'>../../../../examples/answers/refused-bare-value.json</include>
+
+[Write the field twice](/docs/remote-control/requests#write-optional-fields-twice): `"Dimmer": {"Dimmer": 1}`.
+
+## An entry that names nothing
+
+- **`Index` past the group's last head.** The message says how many heads the group has.
+- **`Index` without a `Group`.** In `SetFixtures` an index counts the heads of a group, so it comes with one.
+- **A laser entry with no name, or with two.** Give an `Index`, or a `Bank`, or a `Gap`.
+- **`Travel` on a Rail.** Only a Flown batten travels.
+
+## A route or a function
+
+<include meta='title="403"'>../../../../examples/answers/refused-route.json</include>
+
+These refusals have no `field`, since they are about the request and not a value in it. The Stage answers its ten functions, `GET /remote/info` and reads of its state. Everything else Unreal's Remote Control can do is closed: presets, batches, console commands, other objects, and writing a property.
+
+## The wrong web page
+
+<include meta='title="401"'>../../../../examples/answers/refused-origin.json</include>
+
+A browser sent the request from a page the Stage does not know. In the browser you see `TypeError: Failed to fetch`. [Serve the page at the address it accepts](/docs/remote-control/requests#call-it-from-a-web-page).
+
+## A request it never read
+
+A 411 means the body came without a `Content-Length` header. Send it as text, not as a stream.
+
+## Related
+
+- [Requests and answers](/docs/remote-control/requests)
+- [The client](/docs/clients/client#when-something-fails) checks every range before it sends, and names each of these as a failure of its own

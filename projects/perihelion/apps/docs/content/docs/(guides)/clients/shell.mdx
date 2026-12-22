@@ -1,0 +1,54 @@
+---
+title: From a shell
+description: Drive the running Stage with one command a request, and read its state as JSON.
+---
+
+`npm run unreal:remote` sends one request to the running Stage and prints what came of it. Use it to try a value, or in a script.
+
+## Run it
+
+Go to the Stage's folder and put the command after `--`:
+
+```sh
+cd projects/perihelion/apps/stage
+npm run unreal:remote -- set-view --view crane
+```
+
+From the root of the repository, add the workspace:
+
+```sh
+npm run unreal:remote --workspace=@microeinhundert/perihelion-stage -- set-view --view crane
+```
+
+## Find a command and its flags
+
+`--help` lists the commands, and after a command its flags with their ranges:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- --help
+npm run unreal:remote -- set-fixtures --help
+```
+
+[Command line in the API reference](/docs/reference/command-line) shows the same.
+
+Each flag is a field of the request in lower case with hyphens: `RotatingGobo` is `--rotating-gobo`, and `FlownFront` is `flown-front`.
+
+## Read the state into a script
+
+`get-state` prints one line of JSON, with the client's names:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run --silent unreal:remote -- get-state | jq .act
+```
+
+`--silent` keeps npm's own lines out of the pipe. A command that fails prints its reason on standard error and ends with exit code 1.
+
+## What it does not do
+
+- A command programs one head, one group, one truss or one set of projectors. For several at once, send [the request](/docs/lights/heads#program-several-groups-at-once) yourself.
+- `set-show` has flags for the fields a person sets by hand. The Cue, the bar and the Phrase have none.
+
+## Related
+
+- [From TypeScript](/docs/clients/client)
+- [Requests and answers](/docs/remote-control/requests)

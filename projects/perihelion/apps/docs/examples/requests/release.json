@@ -1,0 +1,6 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "Release",
+  "parameters": { "Command": { "Channels": ["Fixtures"] } },
+  "generateTransaction": false
+}
