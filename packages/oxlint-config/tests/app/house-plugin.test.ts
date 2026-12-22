@@ -1,21 +1,32 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, pipe, Record, String } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, Record, String, Struct } from 'effect';
 
 import { HOUSE_PLUGIN } from '#src/app/house-plugin.ts';
 import { bannedMemberRules } from '#src/app/lint/registry/banned-member-rules.ts';
 import { registryParts, RuleArea } from '#src/shared/lib/rule-scaffold.ts';
 
 /**
- * The rule names a suite of `tests/app/lint/` runs its cases under (`ruleTester.run('house/no-loops', …)`).
+ * A suite of `tests/app/lint/`: the file it is in and the rule it is named after.
  */
-const testedNames = (source: string): readonly string[] => {
+interface Suite {
+  readonly file: string;
+  readonly name: string;
+}
+
+/**
+ * The suites a file of `tests/app/lint/` runs its cases under (`ruleTester.run('house/no-loops', …)`).
+ */
+const suitesIn = (file: string, source: string): readonly Suite[] => {
   return pipe(
     source,
-    String.matchAll(/[rR]uleTester\.run\('house\/([^' ]+)[^']*'/gu),
+    String.matchAll(/[rR]uleTester\.run\('house\/([^']+)'/gu),
     Array.fromIterable,
     Array.map(([, name]) => {
-      return name ?? '';
+      return {
+        file,
+        name: name ?? '',
+      };
     }),
   );
 };
@@ -61,22 +72,27 @@ layer(NodeServices.layer)('the house plugin', (it) => {
 
       const files = Array.filter(entries, String.endsWith('.test.ts'));
 
-      const sources = yield* Effect.forEach(
+      const suites = yield* Effect.forEach(
         files,
         (file) => {
-          return fileSystem.readFileString(path.join(directory, file));
+          return Effect.map(fileSystem.readFileString(path.join(directory, file)), (source) => {
+            return suitesIn(file, source);
+          });
         },
         {
           concurrency: 1,
         },
       );
 
-      const names = Array.flatMap(sources, testedNames);
+      const names = Array.map(Array.flatten(suites), Struct.get('name'));
       const registered = Record.keys(HOUSE_PLUGIN.plugin.rules);
-      const unknown = Array.difference(names, registered);
       const untested = Array.difference(registered, [...names, ...Record.keys(bannedMemberRules)]);
 
-      assert.deepStrictEqual(unknown, [], 'A suite names a rule the house plugin does not register');
+      const unknown = Array.filter(Array.flatten(suites), ({ name }) => {
+        return !Array.contains(registered, name);
+      });
+
+      assert.deepStrictEqual(unknown, [], 'A suite is named after no rule the house plugin registers: name it `house/<rule>`, also where it is one of several files of a rule');
       assert.deepStrictEqual(untested, [], 'A registered rule has no suite in tests/app/lint/');
     });
   });

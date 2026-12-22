@@ -84,6 +84,29 @@ describe('checked RuleTester', () => {
     assert.deepStrictEqual([MutableRef.get(ran), MutableRef.get(registered)], [[], ['rename']]);
   });
 
+  it.each([
+    {
+      name: 'house/no-loops: arrays',
+    },
+    {
+      name: 'house/no-loops (arrays)',
+    },
+    {
+      name: 'house/no-loops arrays',
+    },
+  ])('registers a failing test that names the suite to write for a part of a house rule named "$name"', ({ name }) => {
+    const { ran, tester } = recordingTester();
+    const told = MutableRef.make('');
+
+    checked(tester, (_, problems) => {
+      MutableRef.set(told, Array.join(problems, '\n'));
+    }).run(name, rule, VALID);
+
+    assert.deepStrictEqual(MutableRef.get(ran), []);
+    assert.include(MutableRef.get(told), `'${name}'`);
+    assert.include(MutableRef.get(told), "'house/no-loops'");
+  });
+
   it('runs the cases when every expected error uses its data', () => {
     const { ran, register, registered, tester } = recordingTester();
 
