@@ -6,13 +6,18 @@ import { holdsNode } from './child-nodes.ts';
 import { readsOfDeclared } from './declared-reads.ts';
 import { enclosingBoundary } from './function-boundary.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
-import { isReferenceStartingWith, isReferenceTo, type References } from './references.ts';
+import { isReferenceStartingWith, isReferenceTo, referencePath, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 
 /**
  * The owners and prefixes of the functions that only print what they are given.
  */
 const PRINTERS = ['console.', 'Console.', 'Effect.log'];
+
+/**
+ * The assertions of `@effect/vitest/utils`.
+ */
+const UTILITY_ASSERTION = /^(?:assert[A-Z]\w*|deepStrictEqual|notDeepStrictEqual|strictEqual)$/u;
 
 /**
  * The declarations that hand what is written in them to other modules.
@@ -73,14 +78,24 @@ const isPrinter = (references: References, callee: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a callee may assert what it is given: an assertion, or a function of the file or an import named on its own,
- * as a helper of the test and those of `@effect/vitest/utils` are. A global such as `String` asserts nothing.
+ * Whether a callee is an assertion of Chai or Vitest, or one of `@effect/vitest/utils`, by its name or through a
+ * namespace import.
  */
-const mayAssert = (references: References, callee: ESTree.Node): boolean => {
+const isAnyAssertion = (references: References, callee: ESTree.Node): boolean => {
   if (isAssertion(references, callee)) {
     return true;
   }
 
+  return Option.exists(referencePath(references, callee), (path) => {
+    return UTILITY_ASSERTION.test(path);
+  });
+};
+
+/**
+ * Whether a callee is a function of the file or an import named on its own, as a helper of the test is, which may
+ * assert what it is given. A global such as `String` asserts nothing.
+ */
+const isHelper = (references: References, callee: ESTree.Node): boolean => {
   if (callee.type !== 'Identifier' || isReferenceTo(references, callee, ['pipe'])) {
     return false;
   }
@@ -88,6 +103,39 @@ const mayAssert = (references: References, callee: ESTree.Node): boolean => {
   return Option.exists(resolveVariable(references.sourceCode, callee), ({ defs }) => {
     return Array.isReadonlyArrayNonEmpty(defs);
   });
+};
+
+/**
+ * Whether the value of an expression is only printed: it is part of what a printer is given, or held by a constant that
+ * is, each time it is read.
+ */
+const isPrinted = (references: References, node: ESTree.Node, names = 0): boolean => {
+  const { parent } = node;
+
+  if (Predicate.isNullish(parent) || names > NAME_LIMIT) {
+    return false;
+  }
+
+  return Match.value(parent).pipe(
+    Match.discriminator('type')('CallExpression', (call) => {
+      return isPrinter(references, call.callee) || isPrinted(references, call, names);
+    }),
+    Match.discriminator('type')('VariableDeclarator', (declarator) => {
+      const reads = readsOfDeclared(references.sourceCode, declarator);
+
+      if (Array.isReadonlyArrayEmpty(reads)) {
+        return false;
+      }
+
+      return Array.every(reads, (read) => {
+        return isPrinted(references, read, names + 1);
+      });
+    }),
+    Match.discriminator('type')('ArrowFunctionExpression', 'BlockStatement', 'ExpressionStatement', 'IfStatement', 'Program', 'ReturnStatement', Function.constFalse),
+    Match.orElse((outer) => {
+      return isPrinted(references, outer, names);
+    }),
+  );
 };
 
 /**
@@ -116,6 +164,18 @@ const destinationOfDeclared = ({ sourceCode }: References, declaration: ESTree.N
 };
 
 /**
+ * Whether a call may assert what it is given: it is an assertion, or calls a helper, unless what the helper makes is
+ * only printed (`console.log(inspect(exit.cause))`).
+ */
+const mayAssert = (references: References, call: ESTree.CallExpression): boolean => {
+  if (isAnyAssertion(references, call.callee)) {
+    return true;
+  }
+
+  return isHelper(references, call.callee) && !isPrinted(references, call);
+};
+
+/**
  * Where the value of a node goes that a call is given, or that a call calls: `later` of `later()` gives the call its
  * value.
  */
@@ -128,7 +188,7 @@ const destinationInCall = (references: References, call: ESTree.CallExpression, 
     return Asserted();
   }
 
-  if (call.callee !== node && mayAssert(references, call.callee)) {
+  if (call.callee !== node && mayAssert(references, call)) {
     return Asserted();
   }
 

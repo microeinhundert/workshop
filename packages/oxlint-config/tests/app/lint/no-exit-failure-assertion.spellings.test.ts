@@ -6,7 +6,8 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 /**
  * The imports of a test file.
  */
-const IMPORTS = "import { assert, expect } from '@effect/vitest';\nimport { assertExitFailure, assertFailure, deepStrictEqual } from '@effect/vitest/utils';\nimport { Array, Cause, Console, Effect, Exit, Option, Predicate, Result, Struct } from 'effect';\n";
+const IMPORTS =
+  "import { assert, expect } from '@effect/vitest';\nimport { assertExitFailure, assertFailure, deepStrictEqual } from '@effect/vitest/utils';\nimport * as utils from '@effect/vitest/utils';\nimport { assertDies, inspect } from './causes.ts';\nimport { Array, Cause, Console, Effect, Exit, Option, Predicate, Result, Struct } from 'effect';\n";
 
 /**
  * One rejected case per piece of code, each with the message it earns.
@@ -140,6 +141,9 @@ ruleTester.run('house/no-exit-failure-assertion', noExitFailureAssertion, {
         'return exit.cause',
         'console.log(Exit.findErrorOption(exit))',
         'Array.forEach(exit.cause.reasons, (reason) => { console.log(reason); })',
+        'console.log(inspect(exit.cause))',
+        'const text = inspect(exit.cause); console.log(`cause: ${text}`)',
+        'yield* Effect.logDebug(inspect(exit.cause))',
       ],
       narrowing,
     ),
@@ -157,6 +161,11 @@ ruleTester.run('house/no-exit-failure-assertion', noExitFailureAssertion, {
         'deepStrictEqual(Exit.findErrorOption(exit), Option.some(refused))',
         'const failure = exit.pipe(Exit.findErrorOption, Option.getOrThrow); assert.include(failure.message, name)',
         'assertExitFailure(exit, Cause.die(1))',
+        "utils.assertInclude(String(exit.cause), 'boom')",
+        'utils.deepStrictEqual(exit.cause, Cause.die(1))',
+        'assertDies(exit.cause)',
+        'yield* assertDies(exit.cause)',
+        'const text = inspect(exit.cause); assert.include(text, name)',
         'assert.isTrue(Array.every(exit.cause.reasons, Cause.isDieReason))',
         'deepStrictEqual(exit.cause, Cause.die(1))',
       ],
