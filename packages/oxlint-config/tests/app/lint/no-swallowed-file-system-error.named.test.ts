@@ -61,6 +61,11 @@ ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemErro
       name: 'an imported function that only makes the value a handler recovers with',
     },
     {
+      code: "import { FileMissing } from './file-failures.ts'; const missingText = (path) => FileMissing.make({ path }).message; const text = fileSystem.readFileString(file).pipe(Effect.catch(() => Effect.succeed(missingText(file))));",
+      errors: [ERROR],
+      name: 'a helper that only reads the message of a failure it builds',
+    },
+    {
       code: "import { emptyPage } from './pages.ts'; const text = fileSystem.readFileString(file).pipe(Effect.match({ onFailure: () => emptyPage(file), onSuccess: parse }));",
       errors: [ERROR],
       name: 'a blind onFailure of a match, which cannot fail whatever it calls',

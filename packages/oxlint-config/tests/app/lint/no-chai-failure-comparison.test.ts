@@ -56,13 +56,16 @@ ruleTester.run('house/no-chai-failure-comparison', noChaiFailureComparison, {
       errors: [ERROR],
       name: 'a comparison of the members of a list',
     },
-    ...Array.map(['Exit.fail(refused)', 'Option.some(refused)', '{ reason: refused }', '[...all]', '{ ...reasons, count: 1 }', 'renamed', '[renamed]'], (expected) => {
-      return {
-        code: `${IMPORTS}import { Exit, Option } from 'effect'; const refused = LineBusy.make({ message: 'busy' }); const renamed = refused; const all = [refused]; const reasons = { first: refused }; assert.deepStrictEqual(answer, ${expected});`,
-        errors: [ERROR],
-        name: `a failure held by a constant inside another value: ${expected}`,
-      };
-    }),
+    ...Array.map(
+      ['Exit.fail(refused)', 'Option.some(refused)', 'refused.pipe(Option.some)', 'pipe(refused, Exit.fail, Option.some)', '{ reason: refused }', '[...all]', '{ ...reasons, count: 1 }', 'renamed', '[renamed]', 'isBusy ? refused : null'],
+      (expected) => {
+        return {
+          code: `${IMPORTS}import { Exit, Option, pipe } from 'effect'; const refused = LineBusy.make({ message: 'busy' }); const renamed = refused; const all = [refused]; const reasons = { first: refused }; assert.deepStrictEqual(answer, ${expected});`,
+          errors: [ERROR],
+          name: `a failure held by a constant inside another value: ${expected}`,
+        };
+      },
+    ),
     ...Array.map(
       [
         "deepInclude(answers, LineBusy.make({ message: 'busy' }))",
@@ -113,6 +116,10 @@ ruleTester.run('house/no-chai-failure-comparison', noChaiFailureComparison, {
     {
       code: `${IMPORTS}assert.deepStrictEqual(printed, [LineBusy.make({ message: 'busy' }).message, wordsOf(LineBusy.make({ message: 'b' }))]);`,
       name: 'a field of a failure, and what a function makes of one',
+    },
+    {
+      code: `${IMPORTS}const messageOf = (message) => { return LineBusy.make({ message }).message; }; const textOf = (message) => { return wordsOf(LineBusy.make({ message })); }; assert.deepStrictEqual(printed, [messageOf('busy'), textOf('busy'), LineBusy.make({ message: 'busy' }).pipe(wordsOf)]);`,
+      name: 'helpers that return a field of a failure, or what a function makes of one',
     },
     {
       code: "import { deepStrictEqual } from '@effect/vitest/utils'; import { LineBusy } from '#src/shared/model/line-failures.ts'; deepStrictEqual(failure, LineBusy.make({ message: 'busy' }));",

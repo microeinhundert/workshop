@@ -1,9 +1,10 @@
-import { Array, Function, HashMap, Match, Option, pipe } from 'effect';
+import { Array, Function, HashMap, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { namedDefinition } from '../../shared/lib/called-definition.ts';
 import { failureReferences, givesFailure, isConstruction } from '../../shared/lib/failure-constructions.ts';
-import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { alternativesOf, heldBy } from '../../shared/lib/held-values.ts';
+import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -49,7 +50,6 @@ const CHAI_COMPARISONS = HashMap.make(
   ['assert.notDeepOwnInclude', EXPECTED_PART],
   ['assert.notDeepOwnPropertyVal', EXPECTED_PROPERTY],
   ['assert.notDeepPropertyVal', EXPECTED_PROPERTY],
-  ['assert.notDeepStrictEqual', BOTH_SIDES],
   ['assert.notIncludeDeepMembers', EXPECTED_PART],
   ['assert.notIncludeDeepOrderedMembers', EXPECTED_PART],
   ['assert.notSameDeepMembers', BOTH_SIDES],
@@ -57,11 +57,6 @@ const CHAI_COMPARISONS = HashMap.make(
   ['assert.sameDeepMembers', BOTH_SIDES],
   ['assert.sameDeepOrderedMembers', BOTH_SIDES],
 );
-
-/**
- * The functions of `effect` whose result holds the value they are given.
- */
-const HOLDERS = ['Array.make', 'Array.of', 'Cause.fail', 'Exit.fail', 'Exit.failCause', 'Exit.succeed', 'Option.some', 'Result.fail', 'Result.succeed', 'Tuple.make'];
 
 /**
  * How many levels of names, lists, objects and holders a value is followed through, which ends a constant that holds
@@ -95,38 +90,8 @@ const isFailure = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * The nodes a value holds: the elements of a list, the properties of an object, what is spread into either, and the
- * content of a holder such as `Option.some(…)`. A failure spread into an object is its fields, no failure.
- */
-const heldBy = (references: References, value: ESTree.Node): readonly ESTree.Node[] => {
-  return Match.value(value).pipe(
-    Match.withReturnType<readonly ESTree.Node[]>(),
-    Match.discriminator('type')('ArrayExpression', ({ elements }) => {
-      return Array.getSomes(Array.map(elements, Option.fromNullishOr));
-    }),
-    Match.discriminator('type')('ObjectExpression', ({ properties }) => {
-      return properties;
-    }),
-    Match.discriminator('type')('Property', (property) => {
-      return [property.value];
-    }),
-    Match.discriminator('type')('SpreadElement', ({ argument }) => {
-      return heldBy(references, standsFor(references, argument));
-    }),
-    Match.discriminator('type')('CallExpression', ({ arguments: held, callee }) => {
-      if (!isReferenceTo(references, callee, HOLDERS)) {
-        return [];
-      }
-
-      return held;
-    }),
-    Match.orElse(Function.constant([])),
-  );
-};
-
-/**
- * Whether a value is a failure or holds one ({@link heldBy}). A field read from a failure, or what another function
- * makes of one, is none.
+ * Whether a value is a failure or holds one ({@link heldBy}), on one branch of a conditional at least. A field read
+ * from a failure, or what another function makes of one, is none.
  */
 const holdsFailure = (references: References, value: ESTree.Node, depth = 0): boolean => {
   const written = standsFor(references, value);
@@ -139,8 +104,16 @@ const holdsFailure = (references: References, value: ESTree.Node, depth = 0): bo
     return false;
   }
 
-  return Array.some(heldBy(references, written), (held) => {
-    return holdsFailure(references, held, depth + 1);
+  const held = heldBy(references, written, (spread) => {
+    return standsFor(references, spread);
+  });
+
+  const branches = Array.filter(alternativesOf(written), (alternative) => {
+    return alternative !== written;
+  });
+
+  return Array.some([...held, ...branches], (part) => {
+    return holdsFailure(references, part, depth + 1);
   });
 };
 

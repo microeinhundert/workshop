@@ -3,7 +3,7 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { calledDefinition, writtenValue } from './called-definition.ts';
 import { holdsNode } from './child-nodes.ts';
-import { givesFailure, isConstruction } from './failure-constructions.ts';
+import { givesFailure, isConstruction, isReadForField } from './failure-constructions.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
@@ -26,41 +26,74 @@ const FAILING_CONSTRUCTORS = ['Effect.die', 'Effect.fail', 'Effect.failCause', '
 const HELPER_LIMIT = 4;
 
 /**
- * Whether a returned expression may fail again: it holds a failing constructor (`Effect.fail`, `Effect.failSync`,
- * `Effect.failCause`, `Effect.die`, …), builds a failure, calls a function of the file that does, or runs an effect the
- * file does not show ({@link isUnseenEffect}), such as the error itself (`return yield* error`) or what an imported
- * function makes. So `(error) => isMissing(error) ? Effect.succeed(fallback) : Effect.fail(error)` recovers only some
- * reasons.
+ * What the function of the file that a call calls returns; nothing for any other node.
  */
-const mayFailAgain = (references: References, returned: ESTree.Node, helpers = 0): boolean => {
-  const { sourceCode } = references;
+const returnedByCallee = ({ sourceCode }: References, node: ESTree.Node): readonly ESTree.Node[] => {
+  return pipe(
+    Option.liftPredicate(node, isNodeOfType('CallExpression')),
+    Option.flatMap((call) => {
+      return calledDefinition(sourceCode, call);
+    }),
+    Option.toArray,
+    Array.flatMap((definition) => {
+      return returnedExpressions(sourceCode, definition);
+    }),
+  );
+};
 
-  const runsUnseen = Array.some(effectsRunBy(references, returned), (effect) => {
-    return isUnseenEffect(references, effect);
-  });
-
-  if (runsUnseen) {
-    return true;
-  }
-
-  return holdsNode(writtenValue(sourceCode, returned), sourceCode.visitorKeys, (node) => {
-    if (isReferenceTo(references, node, FAILING_CONSTRUCTORS) || (isConstruction(node) && givesFailure(references, node))) {
+/**
+ * Whether a returned expression runs an effect the file does not show ({@link isUnseenEffect}), itself or through a
+ * function of the file: the error a handler is given (`return yield* error`), or what an imported function makes.
+ */
+const runsUnseenEffect = (references: References, returned: ESTree.Node, helpers = 0): boolean => {
+  return Array.some(effectsRunBy(references, returned), (effect) => {
+    if (isUnseenEffect(references, effect)) {
       return true;
     }
 
-    if (node.type !== 'CallExpression' || helpers >= HELPER_LIMIT) {
+    if (helpers >= HELPER_LIMIT) {
       return false;
     }
 
-    return pipe(
-      calledDefinition(sourceCode, node),
-      Option.exists((definition) => {
-        return Array.some(returnedExpressions(sourceCode, definition), (value) => {
-          return mayFailAgain(references, value, helpers + 1);
-        });
-      }),
-    );
+    return Array.some(returnedByCallee(references, effect), (value) => {
+      return runsUnseenEffect(references, value, helpers + 1);
+    });
   });
+};
+
+/**
+ * Whether a returned expression holds what fails: a failing constructor (`Effect.fail`, `Effect.failSync`,
+ * `Effect.failCause`, `Effect.die`, …), a failure built there, or a call of a function of the file that returns either.
+ */
+const holdsFailing = (references: References, returned: ESTree.Node, helpers = 0): boolean => {
+  const { sourceCode } = references;
+
+  return holdsNode(writtenValue(sourceCode, returned), sourceCode.visitorKeys, (node) => {
+    if (isReferenceTo(references, node, FAILING_CONSTRUCTORS)) {
+      return true;
+    }
+
+    if (isConstruction(node) && !isReadForField(node) && givesFailure(references, node)) {
+      return true;
+    }
+
+    if (helpers >= HELPER_LIMIT) {
+      return false;
+    }
+
+    return Array.some(returnedByCallee(references, node), (value) => {
+      return holdsFailing(references, value, helpers + 1);
+    });
+  });
+};
+
+/**
+ * Whether a returned expression may fail again: it holds what fails ({@link holdsFailing}) or runs an effect the file
+ * does not show ({@link runsUnseenEffect}). So `(error) => isMissing(error) ? Effect.succeed(fallback) :
+ * Effect.fail(error)` recovers only some reasons.
+ */
+const mayFailAgain = (references: References, returned: ESTree.Node): boolean => {
+  return holdsFailing(references, returned) || runsUnseenEffect(references, returned);
 };
 
 /**

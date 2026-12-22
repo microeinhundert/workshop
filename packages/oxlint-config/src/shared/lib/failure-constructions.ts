@@ -2,11 +2,10 @@ import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect'
 import type { Definition, ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { calledDefinition } from './called-definition.ts';
-import { holdsNode } from './child-nodes.ts';
 import { FAILURES_SUFFIX, isFailureClass } from './failure-classes.ts';
-import { enclosingBoundary } from './function-boundary.ts';
+import { alternativesOf, heldBy } from './held-values.ts';
 import { isMemberNamed } from './member-name.ts';
-import { containsNode, isNodeOfType, isRuntimeFunction } from './node-types.ts';
+import { containsNode, isNodeOfType, isRuntimeFunction, parentOfType } from './node-types.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, referencePath, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
 import { resolveVariable } from './scope.ts';
@@ -150,14 +149,35 @@ const buildsFailure = (references: References, { callee, type }: Construction): 
 };
 
 /**
+ * Whether only a field of what a call or a `new` gives is read, as in `Refused.make({ … }).message`, so nothing keeps
+ * the object. A method that is called, such as `pipe`, may keep it.
+ */
+export const isReadForField = (node: Construction): boolean => {
+  return pipe(
+    parentOfType(node, 'MemberExpression'),
+    Option.filter(({ object }) => {
+      return object === node;
+    }),
+    Option.exists((member) => {
+      const called = Option.map(parentOfType(member, 'CallExpression'), ({ callee }) => {
+        return callee;
+      });
+
+      return !containsNode(called, member);
+    }),
+  );
+};
+
+/**
  * How many helpers of the file a call is followed through, which ends one that calls itself.
  */
 const HELPER_LIMIT = 4;
 
 /**
  * Whether a call or a `new` gives a failure: it builds one itself, or it calls a function of the file that builds one
- * each time, itself or through another. Such a function returns nothing that does not hold a failure its call builds,
- * not a function nested in it; the body of a generator runs later than its call.
+ * each time, itself or through another. Such a function returns nothing, on either branch of a conditional, that is no
+ * failure and holds none ({@link heldBy}): a field of one is not enough. The body of a generator runs later than its
+ * call.
  */
 export const givesFailure = (references: References, node: Construction, helpers = 0): boolean => {
   if (buildsFailure(references, node)) {
@@ -169,16 +189,16 @@ export const givesFailure = (references: References, node: Construction, helpers
   }
 
   /**
-   * Whether a node is a failure that a call of the given function builds, not one of a function nested in it.
+   * Whether a value is a failure or holds one, each time where it is chosen by a condition.
    */
-  const isBuiltBy = (definition: ESTree.Node): Predicate.Predicate<ESTree.Node> => {
-    return (candidate) => {
-      if (!isConstruction(candidate) || !containsNode(Option.some(definition), enclosingBoundary(candidate))) {
-        return false;
+  const keepsFailure = (value: ESTree.Node): boolean => {
+    return Array.every(alternativesOf(value), (alternative) => {
+      if (isConstruction(alternative) && givesFailure(references, alternative, helpers + 1)) {
+        return true;
       }
 
-      return givesFailure(references, candidate, helpers + 1);
-    };
+      return Array.some(heldBy(references, alternative), keepsFailure);
+    });
   };
 
   return pipe(
@@ -191,9 +211,7 @@ export const givesFailure = (references: References, node: Construction, helpers
         return false;
       }
 
-      return Array.every(returned, (value) => {
-        return holdsNode(value, references.sourceCode.visitorKeys, isBuiltBy(definition));
-      });
+      return Array.every(returned, keepsFailure);
     }),
   );
 };

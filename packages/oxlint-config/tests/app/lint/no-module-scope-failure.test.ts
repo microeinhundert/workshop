@@ -85,8 +85,26 @@ ruleTester.run('house/no-module-scope-failure', noModuleScopeFailure, {
       errors: [ERROR],
       name: 'a function of an object of the module',
     },
+    {
+      code: `${IMPORT}const refusal = (name) => { return name === '' ? ChecksFailed.make({ message: 'no name' }) : new ChecksFailed({ message: name }); }; const REFUSED = refusal('a');`,
+      errors: [ERROR],
+      name: 'a helper each branch of whose conditional builds one',
+    },
+    {
+      code: `${IMPORT}const refused = () => { return ChecksFailed.make({ message: 'a' }).pipe(Effect.fail, Effect.delay('1 second')); }; const REFUSED = refused();`,
+      errors: [ERROR],
+      name: 'a helper that pipes the failure into an effect',
+    },
   ],
   valid: [
+    {
+      code: `${IMPORT}const refusal = (count) => { return count > 1 ? ChecksFailed.make({ message: 'a' }) : undefined; }; const known = (name) => { return found.get(name) ?? ChecksFailed.make({ message: name }); }; const REFUSED = [refusal(2), known('a')];`,
+      name: 'helpers that fail only for some input, in one expression',
+    },
+    {
+      code: `${IMPORT}const TEXT = ChecksFailed.make({ message: 'new Violations' }).message; const textOf = (message) => { return ChecksFailed.make({ message }).message; }; const OTHER = textOf('a');`,
+      name: 'a field read from a failure, whose object nothing keeps',
+    },
     {
       code: `${IMPORT}const refusal = () => { return refusal(); }; const REFUSED = refusal();`,
       name: 'a helper that only ever calls itself',
