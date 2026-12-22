@@ -2,6 +2,7 @@
 #include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionSceneDepth.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
 
 #include "DynamicMesh/DynamicMesh3.h"
 #include "Kernel/DynamicMeshAssetWriter.h"
@@ -85,8 +86,8 @@ namespace Perihelion::LaserBeamAssets
 			const float3 Camera = (ResolvedView.TranslatedWorldCameraOrigin - World + Point - Aperture) * 0.01;
 			const float PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
 			const float3 Corner = float3(sign(Local.y), sign(Local.z), Local.x < -50.0 ? 1.0 : 0.0);
-			const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Reach, 0.0);
-			return Aperture +StageLaserCorner(Stretch, Corner, Camera, Beam, PixelAngle) * 100.0 - Point;
+			const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Hall, Run, 0.0);
+			return Aperture + StageLaserCorner(Stretch, Reaches, Corner, Camera, Beam, PixelAngle) * 100.0 - Point;
 		)");
 
 		/**
@@ -111,13 +112,15 @@ namespace Perihelion::LaserBeamAssets
 			const float3 Surface = Sight.Camera + Sight.Direction * Sight.SceneDistance;
 			const float3 Facing = cross(ddx(Surface), ddy(Surface));
 			const float Slant = abs(dot(Facing, normalize(Surface))) / max(length(Facing), 1e-9);
-			const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Reach, Points);
-			return Flux * StageLaserLight(Stretch, Sight, Beam, Slant, Air.z, Window, Smoke, SmokeSampler);
+			const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Hall, Run, Points);
+			return Flux * StageLaserLight(Stretch, Reaches, Sight, Beam, Slant, Air.z, Window, Smoke, SmokeSampler);
 		)");
 
 		/**
-		 * The material: light added over the scene, drawn whatever stands in front of the box's faces, since the light itself stops at the
-		 * first opaque surface, and fogged at each pixel, since the box is metres long with corners only at its ends.
+		 * The material: light added over the scene, drawn whatever stands in front of the box's faces, since the light
+		 * itself stops at the first opaque surface, and fogged at each pixel, since the box is metres long with corners
+		 * only at its ends. The texture of the lights' reaches is the lasers' to set (`LaserBeams::ReachesParameter`);
+		 * until they do, the smoke stands for it.
 		 */
 		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Smoke)
 		{
@@ -126,12 +129,18 @@ namespace Perihelion::LaserBeamAssets
 			Material.bComputeFogPerPixel = true;
 
 			UMaterialExpression* const SceneDepth = UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionSceneDepth::StaticClass());
+			UMaterialExpressionTextureObjectParameter* const Reaches = CastChecked<UMaterialExpressionTextureObjectParameter>(UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionTextureObjectParameter::StaticClass()));
+			Reaches->ParameterName = LaserBeams::ReachesParameter;
+			Reaches->Texture = &Smoke;
+			Reaches->AutoSetSampleType();
 
 			TArray<TPair<FName, FGraphValue>> Stretch = {
 				{TEXT("Aperture"), Graph.PerInstanceCustomData3(0, FLinearColor::Black)},
 				{TEXT("From"), Graph.PerInstanceCustomData3(3, FLinearColor(1.0f, 0.0f, 0.0f))},
 				{TEXT("To"), Graph.PerInstanceCustomData3(6, FLinearColor(1.0f, 0.0f, 0.0f))},
-				{TEXT("Reach"), Graph.Append(Graph.PerInstanceCustomData(9, 0.0f), Graph.PerInstanceCustomData(10, 0.0f))},
+				{TEXT("Hall"), Graph.Append(Graph.PerInstanceCustomData(9, 1.0f), Graph.PerInstanceCustomData(10, 1.0f))},
+				{TEXT("Run"), Graph.Append(Graph.PerInstanceCustomData(16, 0.0f), Graph.PerInstanceCustomData(17, 0.0f))},
+				{TEXT("Reaches"), FGraphValue{.Graph = &Graph, .Expression = Reaches}},
 				{TEXT("Beam"), Graph.Constant(FVector2D(LaserBeams::Personality.BeamDiameterMetres, LaserBeams::Personality.DivergenceRadians))},
 				{TEXT("Point"), Graph.WorldPosition()},
 			};

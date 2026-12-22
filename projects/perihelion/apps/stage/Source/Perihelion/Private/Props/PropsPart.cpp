@@ -92,7 +92,7 @@ void UPerihelionPropsPart::Build()
 	NewInstancedPiece(TEXT("ApronLeads"), *StageRoot, StageAssets::ApronLeadMesh, Placements(Leads));
 	NewInstancedPiece(TEXT("Co2Nozzles"), *StageRoot, StageAssets::Co2NozzleMesh, Placements(PropsLayout::Co2Nozzles()));
 	NewInstancedPiece(TEXT("PyroJets"), *StageRoot, StageAssets::PyroJetMesh, Placements(PropsLayout::PyroJets()));
-	NewInstancedPiece(TEXT("LaserProjectors"), *StageRoot, StageAssets::LaserProjectorMesh, PropsLayout::LaserProjectors());
+	NewInstancedPiece(PropsLayout::LaserProjectorsPiece, *StageRoot, StageAssets::LaserProjectorMesh, PropsLayout::LaserProjectors());
 
 	// The booth set.
 	const TArray<FTransform> Players = PropsLayout::BoothPlayers();

@@ -120,6 +120,12 @@ namespace Perihelion::PropsLayout
 	PERIHELION_API TArray<FVector> PyroJets();
 
 	/**
+	 * The name of the stage's piece that draws the laser projectors' housings, one instance each in the order of
+	 * `LaserProjectors`.
+	 */
+	inline constexpr const TCHAR* LaserProjectorsPiece = TEXT("LaserProjectors");
+
+	/**
 	 * The laser projectors' housings, in `RigLayout::LaserProjectors` order, each turned on its mount about its centre.
 	 */
 	PERIHELION_API TArray<FTransform> LaserProjectors();

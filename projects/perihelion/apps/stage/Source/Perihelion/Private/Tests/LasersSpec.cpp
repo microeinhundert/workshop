@@ -2,7 +2,6 @@
 #include "UObject/Class.h"
 
 #include "LaserBeams.h"
-#include "RigSolids.h"
 #include "Score.h"
 #include "Score/ScoreSteps.h"
 #include "Tests/DesignSample.h"
@@ -246,7 +245,6 @@ void FLasersSpec::Define()
 			double Taken = 0.0;
 		};
 
-		FRigSolids Solids;
 		TArray<LaserBeams::FBeamLine> Whole;
 		TArray<LaserBeams::FBeamLine> Lines;
 		TStaticArray<FPass, ViewCount> Passes;
@@ -259,9 +257,8 @@ void FLasersSpec::Define()
 		{
 			const FShowFrame Frame = Score::FrameAt(Sixtieth / 60.0, false);
 			const FCameraPlaces Cameras = Views::Places(Frame.Show.Clock.Act, Frame.Show.Clock.Seconds);
-			Solids.Pose(Frame);
-			LaserBeams::LinesOf(Frame, Solids, {}, Whole);
-			LaserBeams::LinesOf(Frame, Solids, Cameras, Lines);
+			LaserBeams::LinesOf(Frame, {}, Whole);
+			LaserBeams::LinesOf(Frame, Cameras, Lines);
 			const double Full = FluxOf(Whole);
 			const bool bIsTaken = FluxOf(Lines) < Full;
 			Total += Full;
@@ -287,9 +284,9 @@ void FLasersSpec::Define()
 
 				if (bIsTaken)
 				{
-					LaserBeams::LinesOf(Frame, Solids, MakeArrayView(&Cameras[View], 1), Lines);
+					LaserBeams::LinesOf(Frame, MakeArrayView(&Cameras[View], 1), Lines);
 					Pass.Taken += Full - FluxOf(Lines);
-					LaserBeams::LinesOf(Frame, Solids, Cameras, Lines);
+					LaserBeams::LinesOf(Frame, Cameras, Lines);
 				}
 			}
 		}
