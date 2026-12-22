@@ -153,6 +153,11 @@ const redirectedFile = (redirection: Redirection, folder: Option.Option<string>,
 };
 
 /**
+ * Whether a redirection names a file, unlike a heredoc or a here-string.
+ */
+const isFileRedirection = Schema.is(Redirection);
+
+/**
  * Records the file redirections of a command (heredocs and here-strings open no file), each with the file it names
  * from the shell's folder; on a remote host none names a file here.
  */
@@ -160,7 +165,7 @@ export const recordRedirections = (walk: Walk, redirections: readonly AnyRedirec
   const folder = walk.remote ? Option.none<string>() : shell.cwd;
 
   const found = Array.filterMap(redirections, (redirection) => {
-    if (!Schema.is(Redirection)(redirection)) {
+    if (!isFileRedirection(redirection)) {
       return Result.failVoid;
     }
 
