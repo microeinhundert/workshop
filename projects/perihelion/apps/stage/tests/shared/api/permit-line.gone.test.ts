@@ -127,6 +127,38 @@ layer(NodeServices.layer)('A permit line another process left its files on', (it
     });
   });
 
+  it.effect.each([
+    {
+      name: '0x0000000000001-1',
+    },
+    {
+      name: '1e1-1',
+    },
+    {
+      name: '-00000000000001-1',
+    },
+    {
+      name: '0000000000000.1-1',
+    },
+  ])('is not held by a permit whose arrival, "$name", is not fifteen digits, and leaves it alone', ({ name }) => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory();
+
+      yield* leavePermit(folder, {
+        holder: 'elsewhere',
+        name,
+        process: HOST_PROCESS,
+      });
+
+      const run = yield* runAlone(folder);
+
+      assert.deepStrictEqual(run, {
+        left: [`${name}.permit`],
+        ran: 'ran',
+      });
+    });
+  });
+
   it.effect('never runs beside the permit of a process that lives, whenever it arrived, and leaves it where it is', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory();

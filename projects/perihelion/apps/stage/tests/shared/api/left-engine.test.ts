@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertFailure } from '@effect/vitest/utils';
-import { failing } from '@microeinhundert/test-kit';
+import { assertFailure, assertSuccess } from '@effect/vitest/utils';
+import { failing, printing } from '@microeinhundert/test-kit';
 import { Duration, Effect, Function, pipe, String } from 'effect';
 
 import { isEngineLeftBy } from '#src/shared/api/left-engine.ts';
@@ -74,6 +74,40 @@ layer(NodeServices.layer, {
       const runs = yield* isRunning;
 
       assert.deepStrictEqual([isLeft, runs], [false, true]);
+    });
+  });
+
+  // Without the switch of a run nobody attends, so that no case could ever signal a process of the host.
+  it.effect.each([
+    {
+      isLeft: true,
+      process: '2147483646',
+    },
+    {
+      isLeft: false,
+      process: '0x7FFFFFFE',
+    },
+    {
+      isLeft: false,
+      process: '2147483646.0',
+    },
+    {
+      isLeft: false,
+      process: '-2147483646',
+    },
+    {
+      isLeft: false,
+      process: '0',
+    },
+    {
+      isLeft: false,
+      process: '1',
+    },
+  ])('is left: $isLeft, where the process list names it by the id "$process"', ({ isLeft, process }) => {
+    return Effect.gen(function* () {
+      const { result } = yield* withScriptedProcesses(isEngineLeftBy('turn'), Function.constant(printing(`  ${process} UnrealEditor -game -EngineTurn=turn\n`)));
+
+      assertSuccess(result, isLeft);
     });
   });
 

@@ -31,9 +31,11 @@ export const turnSwitch = (turn: string) => {
 };
 
 /**
- * Reads the process id a line of the process list starts with.
+ * Reads the process id a line of the process list starts with, one of the ids a program can have: 0 and 1 are the
+ * system's own, and a signal to their group reaches the group of the command line itself, or every process of the
+ * person's.
  */
-const decodeProcess = Schema.decodeOption(DigitsNumberSchema);
+const decodeProcess = Schema.decodeOption(DigitsNumberSchema.check(Schema.isGreaterThan(1)));
 
 /**
  * A line of the process list as the program it lists, none for a line of another form.
