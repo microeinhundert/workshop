@@ -43,15 +43,6 @@ namespace Perihelion::Score
 		constexpr double ColumnTurnEnd = 7.0;
 
 		/**
-		 * The dimmer at which a head gives a share of its full light. The looks, the cues and the accents all say how much light they want, so this is the one place that knows the heads' dimmer
-		 * curve: they give their light in proportion to their dimmer.
-		 */
-		double DimmerFor(const double Light)
-		{
-			return Light;
-		}
-
-		/**
 		 * A position part of the way from one to another, moved on pan and tilt as a desk fades a position: each motor goes straight to its mark, where a beam swung along the straight line between
 		 * the two would spin the yoke as it passes near its axis.
 		 */
@@ -86,6 +77,14 @@ namespace Perihelion::Score
 		}
 
 		return RigLayout::CarrierTransform(Fixture.Carrier, Fixture.CarrierIndex, *Carrier).TransformPosition(Fixture.Position);
+	}
+
+	double DimmerFor(const double Level, const FLinearColor& Color)
+	{
+		const double Brightness = FMath::Min(static_cast<double>(FMath::Max3(Color.R, Color.G, Color.B)), 1.0);
+
+		// Clamped after the brightness: before it, a head asked past full would stand below full in most colours.
+		return FMath::Clamp(Level * Brightness, 0.0, 1.0);
 	}
 
 	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* const Carrier)
@@ -163,8 +162,6 @@ namespace Perihelion::Score
 			Look.Throw = FMath::Lerp(Look.Throw, ToPlume.Size(), Jet.Share);
 		}
 
-		// The look's colour as the flags make it, its brightness the dimmer's.
-		const double Brightness = FMath::Min(static_cast<double>(FMath::Max3(Look.Color.R, Look.Color.G, Look.Color.B)), 1.0);
 		const FixtureColor::FFilters Flags = FixtureColor::FiltersFor(Look.Color, Personalities::Profile);
 
 		const FWheels Wheels = WheelsAt(State.Clock.Beat, Fixture);
@@ -172,7 +169,7 @@ namespace Perihelion::Score
 		FFixtureState Channels;
 		Channels.Pan = Aim.Pan;
 		Channels.Tilt = Aim.Tilt;
-		Channels.Dimmer = DimmerFor(FMath::Clamp(Look.Level * Wheels.Gain, 0.0, 1.0) * Brightness);
+		Channels.Dimmer = DimmerFor(Look.Level * Wheels.Gain, Look.Color);
 		Channels.Cyan = Flags.Cyan;
 		Channels.Magenta = Flags.Magenta;
 		Channels.Yellow = Flags.Yellow;

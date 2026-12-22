@@ -6,6 +6,8 @@
 #include "FixturePersonality.h"
 #include "RigLights.h"
 #include "Score.h"
+#include "Score/ScoreColors.h"
+#include "Score/ScoreSteps.h"
 #include "Stage/Desk.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -203,6 +205,12 @@ namespace
 			const FHighestDimmers Highest = HighestDimmers();
 			TestTrue(FString::Printf(TEXT("%.3f at most behind an image"), Highest.Shaped), Highest.Shaped > 0.0 && Highest.Shaped < 0.6);
 			TestTrue(FString::Printf(TEXT("%.3f at most in an open head"), Highest.Open), Highest.Open < 1.0);
+		});
+
+		It(TEXT("shows a level above full as a full dimmer in a colour that costs light too, where full itself stays below it"), [this]() {
+			const FLinearColor Red = ScoreColors::FromHex(ScoreColors::Secondary[3]);
+			TestEqual(TEXT("1.2 of full in act 3's red"), Score::DimmerFor(1.2, Red), 1.0);
+			TestTrue(TEXT("Full in act 3's red stays below a full dimmer"), Score::DimmerFor(1.0, Red) < 1.0);
 		});
 
 		It(TEXT("shows at most half as many images at once as the heads' atlas holds"), [this]() {
