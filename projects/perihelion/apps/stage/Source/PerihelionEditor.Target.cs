@@ -1,6 +1,8 @@
 using UnrealBuildTool;
 
-/// <summary>The editor with the project's modules: it runs the Generator, the Automation tests and the game in `-game` mode.</summary>
+/**
+ * The editor with the project's modules: it runs the Generator, the Automation tests and the game in `-game` mode.
+ */
 public class PerihelionEditorTarget : TargetRules
 {
 	public PerihelionEditorTarget(TargetInfo Target) : base(Target)

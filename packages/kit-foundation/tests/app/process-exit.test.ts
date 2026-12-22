@@ -15,16 +15,17 @@ describe('Exiting teardown', () => {
       code: 1,
       exit: Exit.fail('refused'),
     },
-  ])('ends the process after $case with the code its teardown gives', ({ code, exit }) => {
-    const reported = MutableRef.make<readonly number[]>([]);
-    const ended = MutableRef.make<readonly number[]>([]);
+  ])('ends the process after $case with the code its teardown gives, which its caller hears right before the end', ({ code, exit }) => {
+    const events = MutableRef.make<readonly string[]>([]);
 
-    exitingTeardown(Runtime.defaultTeardown, (endCode) => {
-      MutableRef.update(ended, Array.append(endCode));
+    exitingTeardown(Runtime.defaultTeardown, (endCode, beforeExit) => {
+      MutableRef.update(events, Array.append(`waits to end with ${endCode}`));
+      beforeExit?.();
+      MutableRef.update(events, Array.append(`ends with ${endCode}`));
     })(exit, (reportedCode) => {
-      MutableRef.update(reported, Array.append(reportedCode));
+      MutableRef.update(events, Array.append(`reports ${reportedCode}`));
     });
 
-    assert.deepStrictEqual([MutableRef.get(reported), MutableRef.get(ended)], [[code], [code]]);
+    assert.deepStrictEqual(MutableRef.get(events), [`waits to end with ${code}`, `reports ${code}`, `ends with ${code}`]);
   });
 });
