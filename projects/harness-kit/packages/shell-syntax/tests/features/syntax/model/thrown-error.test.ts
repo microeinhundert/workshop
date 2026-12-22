@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Effect, Function, MutableRef, Option, pipe, RegExp, Result, Schema, String } from 'effect';
+import { Array, Cause, Effect, Function, MutableRef, Option, pipe, RegExp, Result, Schema, String, Struct } from 'effect';
 
 import { engineLimit, thrownProblem } from '#src/features/syntax/model/thrown-error.ts';
 import { calledBelow, deepestCall } from '#tests/helpers/stack-edge.ts';
@@ -41,16 +41,17 @@ const overflownPatterns = Array.map(Array.range(1, 60), (place) => {
 const overflownLiteral = new SyntaxError('Invalid regular expression: /^-[LPe@]+: $/u: Maximum call stack size exceeded');
 
 /**
- * An error that is its own cause, and tells one that asks for it without end.
+ * An error that is its own cause, as itself or in what the function makes of it, and tells one that asks for it without
+ * end.
  */
-const cyclic = () => {
+const cyclic = (held: (error: Error) => Cause.Cause<never> | Error = Function.identity) => {
   const asked = MutableRef.make(0);
 
   const error: Error = Object.defineProperty(new Error('a defect that names itself'), 'cause', {
     get: () => {
       assert.isBelow(MutableRef.incrementAndGet(asked), 1000, 'the causes of an error are looked through without end');
 
-      return error;
+      return held(error);
     },
   });
 
@@ -60,7 +61,7 @@ const cyclic = () => {
 /**
  * An error that names another as its cause.
  */
-const because = (cause: Error) => {
+const because = (cause: unknown) => {
   return new Error('a check stopped', {
     cause,
   });
@@ -153,17 +154,27 @@ describe('A thrown error', () => {
     assert.deepStrictEqual(limitOf(Result.try(ask)), Option.some('RangeError: Maximum call stack size exceeded'));
   });
 
-  it('finds a limit among the reasons of a cause beside a failure', () => {
-    const cause = Cause.combine(Cause.fail('an issue'), Cause.die(new RangeError('Maximum call stack size exceeded')));
+  it.effect('finds a limit behind any reason of a cause, a failure Effect makes a defect of before it', () => {
+    return Effect.gen(function* () {
+      const overflow = Effect.sync(bottomless);
 
-    assert.deepStrictEqual(
-      engineLimit(
-        new Error('a check stopped', {
-          cause,
-        }),
-      ),
-      Option.some('RangeError: Maximum call stack size exceeded'),
-    );
+      const causes = yield* Effect.forEach(
+        [Effect.fail('an issue').pipe(Effect.ensuring(overflow)), Effect.die(cyclic()).pipe(Effect.ensuring(overflow)), overflow],
+        (effect) => {
+          return effect.pipe(Effect.sandbox, Effect.flip);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const reasons = Array.map(causes, (cause) => {
+        return Array.map(cause.reasons, Struct.get('_tag'));
+      });
+
+      assert.deepStrictEqual(reasons, [['Die', 'Die'], ['Die', 'Die'], ['Die']]);
+      assert.deepStrictEqual(Array.map(Array.map(causes, because), engineLimit), Array.replicate(Option.some('RangeError: Maximum call stack size exceeded'), 3));
+    });
   });
 
   it('names each limit of the engine a line may exceed: the call stack, a string and a pattern', () => {
@@ -195,7 +206,11 @@ describe('A thrown error', () => {
     assert.deepStrictEqual(Array.map([because(new Error('another')), flags, 'RangeError', undefined, 5], engineLimit), Array.replicate(Option.none(), 5));
   });
 
-  it('ends on an error that is its own cause', () => {
-    assert.deepStrictEqual(Array.map([cyclic(), because(cyclic())], engineLimit), [Option.none(), Option.none()]);
+  it('ends on an error that is its own cause, and on one that stands twice behind itself', () => {
+    const twice = cyclic((error) => {
+      return Cause.combine(Cause.die(error), Cause.die(because(error)));
+    });
+
+    assert.deepStrictEqual(Array.map([cyclic(), because(cyclic()), twice], engineLimit), Array.replicate(Option.none(), 3));
   });
 });

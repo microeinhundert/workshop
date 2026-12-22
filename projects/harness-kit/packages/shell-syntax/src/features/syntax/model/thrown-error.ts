@@ -33,36 +33,40 @@ const errorText = (cause: unknown) => {
 const PATTERN_ERROR = 'Invalid regular expression: ';
 
 /**
- * The most causes looked through for a limit: far more than errors name one another through, so that one that names
- * itself ends the search.
+ * The most values looked at behind one thrown, itself included: far more than errors name one another through, so that
+ * one that names itself ends the search.
  */
 const MOST_CAUSES = 16;
 
 /**
- * What stands behind a thrown value: the cause of an error, or the defect in a `Cause`, which is what an error holds
- * that a Schema throws from a call without an Effect (`make`, `Schema.is`) where its check threw. Of several reasons in
- * a `Cause` it is the first defect: a failure beside it is an issue of the value, which a defect kept from being told
- * for certain, and `Cause.squash` would give that failure instead. A Schema's call runs in one fiber and ends at the
- * first defect, so it has no second.
+ * What stands behind a thrown value: the cause of an error, or every defect in a `Cause`, which is what an error holds
+ * that a Schema throws from a call without an Effect (`make`, `Schema.is`) where its check threw. The first defect is
+ * not always what threw: where Effect puts causes together (a finalizer, fibers side by side), it makes a defect of a
+ * failure that stands before one.
  */
-const behind = (cause: unknown) => {
+const behind = (cause: unknown): readonly unknown[] => {
   if (Cause.isCause(cause)) {
-    return Result.getSuccess(Cause.findDefect(cause));
+    return Array.filterMap(cause.reasons, (reason) => {
+      return Result.map(Result.liftPredicate(reason, Cause.isDieReason, Function.constVoid), Struct.get('defect'));
+    });
   }
 
-  return Option.flatMapNullishOr(Option.liftPredicate(cause, Predicate.isError), Struct.get('cause'));
+  return pipe(Option.liftPredicate(cause, Predicate.isError), Option.flatMapNullishOr(Struct.get('cause')), Option.toArray);
 };
 
 /**
- * A thrown value and the causes behind it, each the cause of the one before.
+ * A thrown value and what stands behind it, the nearest first, so that a value that names itself does not keep the
+ * search from those beside it.
  */
 const causesOf = (cause: unknown) => {
-  return Array.unfold<readonly [Option.Option<unknown>, number], unknown>([Option.some(cause), MOST_CAUSES], ([current, left]) => {
-    if (left === 0 || Option.isNone(current)) {
+  return Array.unfold<readonly [readonly unknown[], number], unknown>([[cause], MOST_CAUSES], ([waiting, left]) => {
+    if (left === 0 || !Array.isReadonlyArrayNonEmpty(waiting)) {
       return Option.none();
     }
 
-    return Option.some([current.value, [behind(current.value), left - 1]]);
+    const current = Array.headNonEmpty(waiting);
+
+    return Option.some([current, [[...Array.tailNonEmpty(waiting), ...behind(current)], left - 1]]);
   });
 };
 
