@@ -89,10 +89,14 @@ namespace Perihelion::FixtureOptics
 	inline constexpr const TCHAR* ImagesParameter = TEXT("Images");
 
 	/**
-	 * The light function's parameters: its tile and how the pool blurs it (`FPoolBlur`: the lens's defocus, the frosts'
-	 * share and the frosts' spread).
+	 * The light function's parameter for the tile of the atlas it projects.
 	 */
 	inline constexpr const TCHAR* TileParameter = TEXT("Tile");
+
+	/**
+	 * The light function's parameter for how the pool blurs its tile (`FPoolBlur`): the lens's defocus, the frosts'
+	 * share and the frosts' spread.
+	 */
 	inline constexpr const TCHAR* PoolBlurParameter = TEXT("PoolBlur");
 
 	/**
@@ -136,15 +140,23 @@ namespace Perihelion::FixtureOptics
 	}
 
 	/**
-	 * The gobos' texture's tiles on a side and texels on a tile's side: twelve gobos, the rotating wheel's first.
+	 * The tiles on a side of the gobos' texture, which holds twelve gobos, the rotating wheel's first.
 	 */
 	inline constexpr int32 GoboAtlasTiles = 4;
+
+	/**
+	 * The texels on a side of one gobo's tile.
+	 */
 	inline constexpr int32 GoboTileTexels = 512;
 
 	/**
-	 * The animation wheel's texture's texels round the wheel and out from its hub.
+	 * The texels of the animation wheel's texture round the wheel.
 	 */
 	inline constexpr int32 AnimationTexelsRound = 2048;
+
+	/**
+	 * The texels of the animation wheel's texture from its hub out to its rim.
+	 */
 	inline constexpr int32 AnimationTexelsOut = 1024;
 
 	/**
@@ -170,24 +182,37 @@ namespace Perihelion::FixtureOptics
 	inline constexpr double AnimationWheelRadius = 112.0 / 25.0;
 
 	/**
-	 * Where the animation wheel's centre stands above the beam's axis, gate radii: fully in, its pattern's ring over
-	 * the whole gate; out, its rim clear of the gate. Estimates.
+	 * Where the animation wheel's centre stands above the beam's axis when it is fully in, gate radii: its pattern's
+	 * ring lies over the whole gate. An estimate.
 	 */
 	inline constexpr double AnimationCentreIn = 3.0;
+
+	/**
+	 * Where the animation wheel's centre stands above the beam's axis when it is out, gate radii: its rim is clear of
+	 * the gate. An estimate.
+	 */
 	inline constexpr double AnimationCentreOut = AnimationWheelRadius + 1.05;
 
 	/**
-	 * The facets of each prism: the circular prism's three images round the axis and the linear prism's four in a row.
-	 * The linear prism's count is an estimate.
+	 * The facets of the circular prism, each an image of the gate, set round the axis.
 	 */
 	inline constexpr int32 CircularPrismFacets = 3;
+
+	/**
+	 * The facets of the linear prism, each an image of the gate, set in a row. An estimate.
+	 */
 	inline constexpr int32 LinearPrismFacets = 4;
 
 	/**
-	 * How far each circular facet's image stands off the axis, and the distance between the linear facets' images, gate
-	 * radii: the images overlap a little. Estimates.
+	 * How far each image of the circular prism stands off the axis, gate radii: the images overlap a little. An
+	 * estimate.
 	 */
 	inline constexpr double CircularPrismSpread = 0.6;
+
+	/**
+	 * The distance between two neighbouring images of the linear prism, gate radii: the images overlap a little. An
+	 * estimate.
+	 */
 	inline constexpr double LinearPrismPitch = 0.55;
 
 	/**
@@ -243,41 +268,66 @@ namespace Perihelion::FixtureOptics
 		FLinearColor Envelope = FLinearColor::White;
 
 		/**
-		 * The two filters in the gate as shares of `Envelope`: the leading slot's on the gate's left, the next slot's
-		 * on its right.
+		 * The filter on the gate's left as a share of `Envelope`: the leading slot's.
 		 */
 		FLinearColor NearColor = FLinearColor::White;
+
+		/**
+		 * The filter on the gate's right as a share of `Envelope`: the next slot's, which shows where `ColorShare` is
+		 * above 0.
+		 */
 		FLinearColor FarColor = FLinearColor::White;
 
 		/**
-		 * The rotating gobo, 0 for the open slot, and its angle, degrees.
+		 * The rotating wheel's gobo in the gate, 0 for the open slot.
 		 */
 		int32 RotatingGobo = 0;
+
+		/**
+		 * The angle the rotating gobo stands at, degrees.
+		 */
 		double RotatingGoboDegrees = 0.0;
 
 		/**
-		 * The static wheel's slot whose aperture leads in the gate (0 the open slot) and how far the next has come in,
-		 * 0 to 1: a half-and-half image at a half.
+		 * The static wheel's slot whose aperture leads in the gate, 0 for the open slot.
 		 */
 		int32 StaticGobo = 0;
+
+		/**
+		 * How far the static wheel's next slot has come in, 0 to 1: a half-and-half image at a half.
+		 */
 		double StaticGoboShare = 0.0;
 
 		/**
-		 * The animation wheel's centre's distance above the axis, gate radii (`AnimationCentreOut` when out), and the
-		 * wheel's angle, degrees.
+		 * How far the animation wheel's centre stands above the axis, gate radii (`AnimationCentreOut` when out).
 		 */
 		double AnimationCentre = AnimationCentreOut;
+
+		/**
+		 * The angle the animation wheel stands at, degrees.
+		 */
 		double AnimationDegrees = 0.0;
 
 		/**
-		 * The prism on the arm, its images (1 without a prism), its angle, degrees, and the share of the beam that
-		 * crosses it, 0 to 1: the arm reaches the beam's edge half way through its swing
-		 * (`FFixtureState::PrismInsertion`) and covers it whole at the end, and the share it does not cover makes the
-		 * plain image beside the facets'.
+		 * The prism on the arm.
 		 */
 		EPrism Prism = EPrism::None;
+
+		/**
+		 * The images the prism makes of the gate, 1 without a prism.
+		 */
 		int32 Facets = 1;
+
+		/**
+		 * The angle the prism stands at, degrees.
+		 */
 		double PrismDegrees = 0.0;
+
+		/**
+		 * The share of the beam that crosses the prism, 0 to 1: the arm reaches the beam's edge half way through its
+		 * swing (`FFixtureState::PrismInsertion`) and covers it whole at the end, and the share it does not cover makes
+		 * the plain image beside the facets'.
+		 */
 		double PrismShare = 0.0;
 
 		/**
@@ -291,10 +341,13 @@ namespace Perihelion::FixtureOptics
 		double IrisRadius = 1.0;
 
 		/**
-		 * The share of the light that crosses a frost and how far the frosts spread it, a Gaussian's deviation, gate
-		 * radii.
+		 * The share of the light that crosses a frost.
 		 */
 		double FrostShare = 0.0;
+
+		/**
+		 * How far the frosts spread that light, a Gaussian's deviation, gate radii.
+		 */
 		double FrostBlur = 0.0;
 
 		/**
@@ -303,20 +356,31 @@ namespace Perihelion::FixtureOptics
 		bool bIsShaped = false;
 
 		/**
-		 * The disc of an image that is not shaped, gate radii, as the spot light's cones and the beams' profile draw
-		 * it: full inside `DiscInner`, falling off to `DiscOuter`, its axis at `DiscPeak` of the open gate's: the iris
-		 * closes it, the frosts spread it, lowering its peak as the flux spreads.
+		 * The radius inside which the disc of an image that is not shaped is at its peak, gate radii, as the spot
+		 * light's cones and the beams' profile draw it: the iris closes it and the frosts spread it.
 		 */
 		double DiscInner = 0.8;
+
+		/**
+		 * The radius at which that disc has fallen off to nothing, gate radii.
+		 */
 		double DiscOuter = 1.0;
+
+		/**
+		 * The light on that disc's axis as a share of the open gate's: the frosts lower it as they spread the flux.
+		 */
 		double DiscPeak = 1.0;
 	};
+
+	/**
+	 * How many vector parameters the image material takes an image in (`ImageVectorNames`).
+	 */
+	inline constexpr int32 ImageVectorCount = 11;
 
 	/**
 	 * The image as the image material's vector parameters take it (`ImageVectorNames`, red to blue, alpha unused), each
 	 * value rounded below what a tile shows, so equal images compare equal.
 	 */
-	inline constexpr int32 ImageVectorCount = 11;
 	using FImageVectors = TStaticArray<FLinearColor, ImageVectorCount>;
 
 	/**
@@ -390,9 +454,13 @@ namespace Perihelion::FixtureOptics
 		float Defocus = 0.0f;
 
 		/**
-		 * The share of the light that crosses a frost, and the frosts' spread.
+		 * The share of the light that crosses a frost.
 		 */
 		float FrostShare = 0.0f;
+
+		/**
+		 * The frosts' spread.
+		 */
 		float FrostSpread = 0.0f;
 
 		/**
@@ -401,6 +469,9 @@ namespace Perihelion::FixtureOptics
 		 */
 		PERIHELION_API bool IsLike(const FPoolBlur& Other) const;
 
+		/**
+		 * Whether two blurs are the same, value for value, so the light function's parameter need not be set again.
+		 */
 		bool operator==(const FPoolBlur& Other) const = default;
 	};
 

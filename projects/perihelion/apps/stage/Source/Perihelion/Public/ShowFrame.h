@@ -40,8 +40,7 @@ namespace Perihelion
 	}();
 
 	/**
-	 * The heads the design reference rigs, ids 0 to `ReferenceFixtureCount` - 1: every group but the gap columns, which
-	 * come last.
+	 * The heads of the design sheet's plot, the first ids: every group but the gap columns, which come last.
 	 */
 	inline constexpr int32 ReferenceFixtureCount = FixtureCount - Backdrop::ColumnHeadCount;
 
@@ -86,8 +85,8 @@ namespace Perihelion
 	}();
 
 	/**
-	 * The projectors the design reference rigs, indices 0 to `ReferenceLaserProjectorCount` - 1: every bank but the gap
-	 * columns', which come last.
+	 * The laser projectors of the design sheet's plot, the first indices: every bank but the gap columns', which come
+	 * last.
 	 */
 	inline constexpr int32 ReferenceLaserProjectorCount = LaserProjectorCount - Backdrop::ColumnProjectorCount;
 
@@ -386,10 +385,13 @@ namespace Perihelion
 		EScreenLook Look = EScreenLook::Corona;
 
 		/**
-		 * The look the pictures cross into, the next act's, and how far they have, 0 to 1 over an act's last bar and 0
-		 * the rest of the time.
+		 * The look the pictures cross into, the next act's.
 		 */
 		EScreenLook NextLook = EScreenLook::Corona;
+
+		/**
+		 * How far they have crossed into it: 0 to 1 over an act's last bar, 0 the rest of the time.
+		 */
 		double ActCross = 0.0;
 
 		/**
@@ -440,10 +442,6 @@ namespace Perihelion
 		 */
 		double Elapsed = 0.0;
 	};
-
-	// The effect devices' channels (package X's block; the stage actor's branch reconciles it with the wire). Every
-	// device is its real unit: a CO2 jet, a propane flame unit, a cold-spark fountain, each with its desk's safety
-	// channel and its fire channel. What each can do and its timing are its personality's (`EffectDevices.h`).
 
 	/**
 	 * The spark machines at the flame units' places, one beside each unit.
@@ -537,7 +535,9 @@ namespace Perihelion
 
 	/**
 	 * Every effect device on the apron, in `PropsLayout`'s order of their places: the jets as
-	 * `PropsLayout::Co2Nozzles`, the flame units and the spark machines as `PropsLayout::PyroJets`.
+	 * `PropsLayout::Co2Nozzles`, the flame units and the spark machines as `PropsLayout::PyroJets`. Each is a real
+	 * unit's channels, a safety channel and a fire channel among them; what it can do and its timing are its
+	 * personality's (`EffectDevices.h`).
 	 */
 	struct FEffectDevicesState
 	{
@@ -556,8 +556,6 @@ namespace Perihelion
 		 */
 		TStaticArray<FSparkMachineState, SparkMachineCount> SparkMachines;
 	};
-
-	// End of package X's block.
 
 	/**
 	 * The special effects.
@@ -593,7 +591,7 @@ namespace Perihelion
 
 		/**
 		 * The effect devices' channels, which the cues above program in the built-in show (`EffectDevices::Program`)
-		 * and a desk sets directly (package X).
+		 * and a desk sets directly.
 		 */
 		FEffectDevicesState Devices;
 	};
@@ -681,6 +679,9 @@ namespace Perihelion
 	 */
 	enum class EPrism : uint8
 	{
+		/**
+		 * No prism: the plain image.
+		 */
 		None,
 		/**
 		 * Three images around the axis.
@@ -752,10 +753,18 @@ namespace Perihelion
 		double StrobeRate = 0.0;
 
 		/**
-		 * The cyan, magenta and yellow flags, each 0 (out of the beam) to 1 (fully in).
+		 * The cyan flag, 0 (out of the beam) to 1 (fully in).
 		 */
 		double Cyan = 0.0;
+
+		/**
+		 * The magenta flag, 0 (out of the beam) to 1 (fully in).
+		 */
 		double Magenta = 0.0;
+
+		/**
+		 * The yellow flag, 0 (out of the beam) to 1 (fully in).
+		 */
 		double Yellow = 0.0;
 
 		/**
@@ -785,67 +794,96 @@ namespace Perihelion
 		double Iris = 1.0;
 
 		/**
-		 * The light and the heavy frost, each 0 (out) to 1 (fully in).
+		 * The light frost, 0 (out of the beam) to 1 (fully in).
 		 */
 		double LightFrost = 0.0;
+
+		/**
+		 * The heavy frost, 0 (out of the beam) to 1 (fully in).
+		 */
 		double HeavyFrost = 0.0;
 
 		/**
-		 * The rotating gobo wheel's slot, 0 open; the gobo's index angle, degrees; and its rotation, degrees a second
-		 * (0 holds the index).
+		 * The rotating gobo wheel's slot, 0 open.
 		 */
 		int32 RotatingGobo = 0;
+
+		/**
+		 * The rotating gobo's index angle, degrees.
+		 */
 		double RotatingGoboAngle = 0.0;
+
+		/**
+		 * The rotating gobo's rotation, degrees a second; 0 holds the index.
+		 */
 		double RotatingGoboSpeed = 0.0;
 
 		/**
-		 * The static gobo wheel's position in slots, 0 open, a fraction between two gobos; and the wheel's own
-		 * rotation, slots a second.
+		 * The static gobo wheel's position in slots, 0 open, a fraction between two gobos.
 		 */
 		double StaticGobo = 0.0;
+
+		/**
+		 * The static gobo wheel's own rotation, slots a second; 0 holds the position.
+		 */
 		double StaticGoboSpeed = 0.0;
 
 		/**
-		 * The animation wheel: how far it is in the beam, 0 to 1, and its rotation, degrees a second.
+		 * How far the animation wheel is in the beam, 0 to 1.
 		 */
 		double AnimationWheel = 0.0;
+
+		/**
+		 * The animation wheel's rotation, degrees a second.
+		 */
 		double AnimationWheelSpeed = 0.0;
 
 		/**
-		 * The prism, its index angle, degrees, and its rotation, degrees a second.
+		 * The prism in the beam: in a target the one asked for, in what the mechanics report the one on the arm once it
+		 * is half in, `EPrism::None` before.
 		 */
 		EPrism Prism = EPrism::None;
+
+		/**
+		 * The prism's index angle, degrees.
+		 */
 		double PrismAngle = 0.0;
+
+		/**
+		 * The prism's rotation, degrees a second; 0 holds the index.
+		 */
 		double PrismSpeed = 0.0;
 
 		/**
-		 * The four framing blades, clockwise from the top as the head looks down its beam, and the whole module's
-		 * rotation, degrees, -60 to 60.
+		 * The four framing blades, clockwise from the top as the head looks down its beam.
 		 */
 		TStaticArray<FFramingBlade, 4> Framing;
-		double FramingRotation = 0.0;
-
-		// What the head's mechanics report and no command sets (`FRigMechanics`): in a target they are ignored.
 
 		/**
-		 * Where the animation wheel stands, degrees, 0 to 360: the wheel has no index, so only its speed is commanded
-		 * and its angle is wherever it has turned to.
+		 * The whole framing module's rotation, degrees, -60 to 60.
+		 */
+		double FramingRotation = 0.0;
+
+		/**
+		 * Where the animation wheel stands, degrees, 0 to 360, as the head's mechanics report it (`FRigMechanics`); no
+		 * command sets it, and in a target it is ignored: the wheel has no index, so only its speed is commanded and
+		 * its angle is wherever it has turned to.
 		 */
 		double AnimationWheelAngle = 0.0;
 
 		/**
-		 * How far the prism's arm has swung into the beam, 0 (out) to 1 (in); `Prism` names the prism on the arm once
-		 * it is half in, `EPrism::None` before.
+		 * How far the prism's arm has swung into the beam, 0 (out) to 1 (in), as the head's mechanics report it; no
+		 * command sets it, and in a target it is ignored.
 		 */
 		double PrismInsertion = 0.0;
 
 		/**
 		 * The strobe generator's clock, seconds, while the shutter strobes (a mode but `Steady` at a rate above 0), and
-		 * 0 while it does not. It runs on the heads' mechanics' time: with the show while it plays and with the world's
-		 * time while the transport holds, as a real head keeps flashing when the desk's playback stops; a jump sets it
-		 * to the moment jumped to. It does not wrap with the score's loop. The shutter's flash is at
-		 * `FMath::Frac(StrobeSeconds * StrobeRate)` of its cycle, taken in double precision, since the clock grows
-		 * without bound.
+		 * 0 while it does not, as the head's mechanics report it; no command sets it, and in a target it is ignored. It
+		 * runs on the mechanics' time: with the show while it plays and with the world's time while the transport
+		 * holds, as a real head keeps flashing when the desk's playback stops; a jump sets it to the moment jumped to.
+		 * It does not wrap with the score's loop. The shutter's flash is at `FMath::Frac(StrobeSeconds * StrobeRate)`
+		 * of its cycle, taken in double precision, since the clock grows without bound.
 		 */
 		double StrobeSeconds = 0.0;
 	};
@@ -913,16 +951,25 @@ namespace Perihelion
 		int32 Beams = 1;
 
 		/**
-		 * Where the figure's centre lies in the scan field, degrees off the projector's axis: positive pan toward the
-		 * plan's +x, positive tilt up. What lies outside the field is not drawn.
+		 * How far across the scan field the figure's centre lies, degrees off the projector's axis, positive toward the
+		 * plan's +x. What lies outside the field is not drawn.
 		 */
 		double Pan = 0.0;
+
+		/**
+		 * How far up the scan field the figure's centre lies, degrees off the projector's axis, positive up. What lies
+		 * outside the field is not drawn.
+		 */
 		double Tilt = 0.0;
 
 		/**
-		 * The width and the height of the figure's box, degrees.
+		 * The width of the figure's box, degrees.
 		 */
 		double Width = 0.0;
+
+		/**
+		 * The height of the figure's box, degrees.
+		 */
 		double Height = 0.0;
 
 		/**

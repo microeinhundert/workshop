@@ -66,31 +66,63 @@ UENUM(BlueprintType)
 enum class EPerihelionCrowdLook : uint8
 {
 	/**
-	 * The skin's albedo, linear.
+	 * The red of the skin's albedo, linear.
 	 */
 	SkinRed,
+
+	/**
+	 * The green of the skin's albedo, linear.
+	 */
 	SkinGreen,
+
+	/**
+	 * The blue of the skin's albedo, linear.
+	 */
 	SkinBlue,
 
 	/**
-	 * The hair's albedo, linear.
+	 * The red of the hair's albedo, linear.
 	 */
 	HairRed,
+
+	/**
+	 * The green of the hair's albedo, linear.
+	 */
 	HairGreen,
+
+	/**
+	 * The blue of the hair's albedo, linear.
+	 */
 	HairBlue,
 
 	/**
-	 * The top's albedo, linear.
+	 * The red of the top's albedo, linear.
 	 */
 	TopRed,
+
+	/**
+	 * The green of the top's albedo, linear.
+	 */
 	TopGreen,
+
+	/**
+	 * The blue of the top's albedo, linear.
+	 */
 	TopBlue,
 
 	/**
-	 * The trousers' or skirt's albedo, linear.
+	 * The red of the trousers' or skirt's albedo, linear.
 	 */
 	BottomRed,
+
+	/**
+	 * The green of the trousers' or skirt's albedo, linear.
+	 */
 	BottomGreen,
+
+	/**
+	 * The blue of the trousers' or skirt's albedo, linear.
+	 */
 	BottomBlue,
 
 	/**
@@ -213,8 +245,8 @@ struct FPerihelionCrowdMotionClip
 
 /**
  * The crowd as the stage plays it: the cast's bodies, built for instancing and GPU animation, and the repertoire of
- * motions. The Generator's `Crowd` step writes it from a cast and a repertoire (stand-ins today, MetaHumans and
- * recorded motion later), so the runtime never sees where the people came from.
+ * motions. The Generator's `Crowd` step writes it from a cast and a repertoire (`CrowdCast` in the editor module), so
+ * the runtime never sees where the people came from.
  */
 UCLASS()
 class PERIHELION_API UPerihelionCrowd : public UDataAsset
@@ -268,16 +300,30 @@ namespace Perihelion::CrowdAssets
 	inline constexpr const TCHAR* Crowd = TEXT("DA_Crowd");
 
 	/**
-	 * The layers a track of the GPU animation plays, bottom to top, each overriding the ones below by its weight: the
-	 * whole-body motion, the one it is changing from, the arm motion it is changing from and the arm motion, the arm
-	 * layers masked to the arms (`UPerihelionCrowd::ArmsMask`). Every weight is set per track from the show's time, so
-	 * a pose is a pure function of it.
+	 * The layers a track of the GPU animation plays, bottom to top, each overriding the ones below by its weight, the
+	 * arm layers masked to the arms (`UPerihelionCrowd::ArmsMask`). Every weight is set per track from the show's time,
+	 * so a pose is a pure function of it.
 	 */
 	enum class ELayer : uint8
 	{
+		/**
+		 * The whole-body motion.
+		 */
 		Body,
+
+		/**
+		 * The whole-body motion the track is changing from, fading out.
+		 */
 		PreviousBody,
+
+		/**
+		 * The arm motion the track is changing from.
+		 */
 		FadingArms,
+
+		/**
+		 * The arm motion.
+		 */
 		Arms,
 	};
 

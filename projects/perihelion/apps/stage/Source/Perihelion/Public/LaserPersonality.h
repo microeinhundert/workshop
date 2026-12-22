@@ -66,10 +66,18 @@ namespace Perihelion
 		double Watts = 0.0;
 
 		/**
-		 * The CIE 1931 2° colour-matching functions at its wavelength: x̄, ȳ and z̄.
+		 * The colour-matching function x̄ at its wavelength (CIE 1931 2°).
 		 */
 		double X = 0.0;
+
+		/**
+		 * The colour-matching function ȳ at its wavelength, the line's luminous efficacy as a share of the eye's best.
+		 */
 		double Y = 0.0;
+
+		/**
+		 * The colour-matching function z̄ at its wavelength.
+		 */
 		double Z = 0.0;
 	};
 
@@ -84,15 +92,23 @@ namespace Perihelion
 		FLaserLine Lines[3];
 
 		/**
-		 * The beam's diameter at the aperture, metres, and its full divergence, radians.
+		 * The beam's diameter at the aperture, metres.
 		 */
 		double BeamDiameterMetres = 0.0;
+
+		/**
+		 * The angle the beam widens by from there, radians, full.
+		 */
 		double DivergenceRadians = 0.0;
 
 		/**
-		 * The scanners' rated speed, points a second, and the optical angle it is rated at, degrees.
+		 * The scanners' rated speed, points a second.
 		 */
 		double PointsPerSecond = 0.0;
+
+		/**
+		 * The optical angle that speed is rated at, degrees.
+		 */
 		double RatedStepDegrees = 0.0;
 
 		/**
@@ -107,17 +123,23 @@ namespace Perihelion
 		double DwellPoints = 0.0;
 
 		/**
-		 * How many points a jump of the rated step takes, and how many the scanner settles for after any jump, the beam
-		 * blanked throughout.
+		 * How many points a jump of the rated step takes, the beam blanked.
 		 */
 		double RatedJumpPoints = 0.0;
+
+		/**
+		 * How many points the scanner settles for after any jump, the beam blanked still.
+		 */
 		double SettlePoints = 0.0;
 
 		/**
-		 * How many points the controller draws an unbroken line with, a degree, and how many it holds the beam for at
-		 * each end of one.
+		 * How many points the controller draws an unbroken line with, a degree.
 		 */
 		double LinePointsPerDegree = 0.0;
+
+		/**
+		 * How many points it holds the beam for at each end of such a line.
+		 */
 		double AnchorPoints = 0.0;
 
 		/**

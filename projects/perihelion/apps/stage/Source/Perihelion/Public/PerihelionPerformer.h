@@ -55,9 +55,15 @@ struct FPerihelionPerformerClip
 {
 	GENERATED_BODY()
 
+	/**
+	 * Which move it is.
+	 */
 	UPROPERTY()
 	EPerihelionPerformerMove Move = EPerihelionPerformerMove::Groove;
 
+	/**
+	 * The clip, recorded at the score's tempo.
+	 */
 	UPROPERTY()
 	TObjectPtr<UAnimSequence> Clip;
 
@@ -76,8 +82,8 @@ struct FPerihelionPerformerClip
 
 /**
  * The performer the Generator wrote: a body standing at the decks and its moves. Behind it the performer's cast
- * (`PerformerCast` in the editor module) delivers the body and records the moves, a stand-in today and a MetaHuman
- * later, so the runtime never sees where the performer came from.
+ * (`PerformerCast` in the editor module) delivers the body and records the moves, so the runtime never sees where the
+ * performer came from.
  */
 UCLASS()
 class PERIHELION_API UPerihelionPerformer : public UDataAsset

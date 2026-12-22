@@ -44,12 +44,18 @@ namespace Perihelion::Mechanics
 	};
 
 	/**
-	 * A part's move over a span of time: the motion at its end, and its position summed over the span (in its unit
-	 * times seconds), which averages of the move are made from.
+	 * A part's move over a span of time.
 	 */
 	struct FSpan
 	{
+		/**
+		 * The motion at the span's end.
+		 */
 		FMotion End;
+
+		/**
+		 * The position summed over the span, in the part's unit times seconds: averages of the move are made from it.
+		 */
 		double Area = 0.0;
 	};
 

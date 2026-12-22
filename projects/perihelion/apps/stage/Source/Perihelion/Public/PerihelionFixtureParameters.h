@@ -31,7 +31,7 @@ struct PERIHELION_API FPerihelionFramingBlade
 
 /**
  * A moving head's channels to program, mirroring the show model's `FFixtureState` (`ShowFrame.h`) field for field, with
- * a desk's `Color` shorthand for the flags. Every field is optional: a field left out keeps what the programmer held
+ * a desk's shorthand for the flags. Every field is optional: a field left out keeps what the programmer held
  * before, and a channel the programmer never held follows playback until it does. Remote Control refuses a command with
  * a value outside its range.
  */
@@ -84,14 +84,20 @@ struct PERIHELION_API FPerihelionFixtureParameters
 	TOptional<double> StrobeRate;
 
 	/**
-	 * The cyan, magenta and yellow flags, each 0 (out of the beam) to 1 (fully in).
+	 * The cyan flag, 0 (out of the beam) to 1 (fully in).
 	 */
 	UPROPERTY()
 	TOptional<double> Cyan;
 
+	/**
+	 * The magenta flag, 0 (out of the beam) to 1 (fully in).
+	 */
 	UPROPERTY()
 	TOptional<double> Magenta;
 
+	/**
+	 * The yellow flag, 0 (out of the beam) to 1 (fully in).
+	 */
 	UPROPERTY()
 	TOptional<double> Yellow;
 
@@ -135,11 +141,14 @@ struct PERIHELION_API FPerihelionFixtureParameters
 	TOptional<double> Iris;
 
 	/**
-	 * The light and the heavy frost, each 0 (out) to 1 (fully in).
+	 * The light frost, 0 (out of the beam) to 1 (fully in).
 	 */
 	UPROPERTY()
 	TOptional<double> LightFrost;
 
+	/**
+	 * The heavy frost, 0 (out of the beam) to 1 (fully in).
+	 */
 	UPROPERTY()
 	TOptional<double> HeavyFrost;
 

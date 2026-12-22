@@ -5,7 +5,7 @@
 #include "Views.generated.h"
 
 /**
- * The places a person watches the stage from, in the order of the view buttons (keys 1 to 8).
+ * The places a person watches the stage from.
  */
 UENUM(BlueprintType)
 enum class EPerihelionView : uint8

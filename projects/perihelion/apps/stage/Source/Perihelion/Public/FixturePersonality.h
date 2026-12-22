@@ -63,9 +63,13 @@ namespace Perihelion
 	struct FFixtureSpeeds
 	{
 		/**
-		 * Pan and tilt, degrees, at a move speed of 1.
+		 * The pan, degrees, at a move speed of 1.
 		 */
 		Mechanics::FLimits Pan;
+
+		/**
+		 * The tilt, degrees, at a move speed of 1.
+		 */
 		Mechanics::FLimits Tilt;
 
 		/**
@@ -202,10 +206,14 @@ namespace Perihelion
 		double Lumens = 0.0;
 
 		/**
-		 * The intensity on the beam's axis at full, candela, at the narrowest zoom and at the widest: 2,875,000 cd and
-		 * 63,000 cd (the photometric report).
+		 * The intensity on the beam's axis at full at the narrowest zoom, candela: 2,875,000 cd (the photometric
+		 * report).
 		 */
 		double NarrowestCandelas = 0.0;
+
+		/**
+		 * The intensity on the beam's axis at full at the widest zoom, candela: 63,000 cd (the photometric report).
+		 */
 		double WidestCandelas = 0.0;
 
 		/**
@@ -247,15 +255,23 @@ namespace Perihelion
 		double TiltTravel = 0.0;
 
 		/**
-		 * The narrowest and the widest beam, degrees, full angle: 5° to 55°.
+		 * The narrowest beam, degrees, full angle: 5°.
 		 */
 		double NarrowestZoom = 0.0;
+
+		/**
+		 * The widest beam, degrees, full angle: 55°.
+		 */
 		double WidestZoom = 0.0;
 
 		/**
-		 * The nearest and the furthest distance the focus makes the image sharp at, metres. An estimate.
+		 * The nearest distance the focus makes the image sharp at, metres. An estimate.
 		 */
 		double NearestFocus = 0.0;
+
+		/**
+		 * The furthest distance the focus makes the image sharp at, metres. An estimate.
+		 */
 		double FurthestFocus = 0.0;
 
 		/**
@@ -264,9 +280,13 @@ namespace Perihelion
 		double SmallestIris = 0.0;
 
 		/**
-		 * The softening of the light frost and of the heavy frost, degrees: the 1° and 5° MagFrost paddles.
+		 * How far the light frost softens the beam, degrees: the 1° MagFrost paddle.
 		 */
 		double LightFrostDegrees = 0.0;
+
+		/**
+		 * How far the heavy frost softens the beam, degrees: the 5° MagFrost paddle.
+		 */
 		double HeavyFrostDegrees = 0.0;
 
 		/**

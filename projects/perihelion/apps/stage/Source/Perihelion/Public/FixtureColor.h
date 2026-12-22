@@ -22,10 +22,18 @@ namespace Perihelion::FixtureColor
 	struct FFilters
 	{
 		/**
-		 * The cyan, magenta and yellow flags, each 0 (out) to 1 (fully in).
+		 * The cyan flag, which takes red out of the beam, 0 (out) to 1 (fully in).
 		 */
 		double Cyan = 0.0;
+
+		/**
+		 * The magenta flag, which takes green out of the beam, 0 (out) to 1 (fully in).
+		 */
 		double Magenta = 0.0;
+
+		/**
+		 * The yellow flag, which takes blue out of the beam, 0 (out) to 1 (fully in).
+		 */
 		double Yellow = 0.0;
 
 		/**

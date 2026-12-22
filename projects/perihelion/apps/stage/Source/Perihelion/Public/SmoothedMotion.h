@@ -11,7 +11,7 @@ namespace Perihelion::Mechanics
 	 * How a motor with mass on it moves (a yoke, a head, a lens carriage): the least-time move to its target
 	 * (`Mechanics::Advance`), with every change of its acceleration eased in, as a head's motor control ramps its
 	 * current. It runs in whole steps of the desk's frames, a target each, and what it reports is that move averaged
-	 * over the last `WindowSteps` of them. The average is what gives the three properties a real move has:
+	 * over the last few of them. The average is what gives the three properties a real move has:
 	 * - its acceleration ramps up over the window instead of stepping: the change of the acceleration is at most twice
 	 *   the limit over the window (from full acceleration into full braking);
 	 * - it never passes a standing target, nor exceeds the move's own top speed and acceleration, since an average of
@@ -24,9 +24,13 @@ namespace Perihelion::Mechanics
 	{
 	public:
 		/**
-		 * The desk's steps the motion runs in, a second, and how long one is, seconds: DMX frames at 44 Hz.
+		 * How many of the desk's steps the motion runs in a second: DMX frames at 44 Hz.
 		 */
 		static constexpr double StepsASecond = 44.0;
+
+		/**
+		 * How long one step is, seconds.
+		 */
 		static constexpr double StepSeconds = 1.0 / StepsASecond;
 
 		/**
@@ -68,14 +72,28 @@ namespace Perihelion::Mechanics
 
 	private:
 		/**
-		 * One step of the least-time move: where it began, what it headed for, its limits, and its position summed over
-		 * the step.
+		 * One step of the least-time move, kept so that a part of it can be taken again as the window moves over it.
 		 */
 		struct FLeg
 		{
+			/**
+			 * The motion it began with.
+			 */
 			FMotion Start;
+
+			/**
+			 * What it headed for.
+			 */
 			double Target = 0.0;
+
+			/**
+			 * How fast it was allowed to go.
+			 */
 			FLimits Limits;
+
+			/**
+			 * Its position summed over the whole step (`FSpan::Area`).
+			 */
 			double Area = 0.0;
 		};
 
@@ -85,9 +103,13 @@ namespace Perihelion::Mechanics
 		FMotion Leading;
 
 		/**
-		 * The last `WindowSteps` steps, the oldest at `Oldest`.
+		 * The last `WindowSteps` steps, in a ring: the next one takes the oldest one's place.
 		 */
 		TStaticArray<FLeg, WindowSteps> Legs;
+
+		/**
+		 * Where in the ring the oldest step stands.
+		 */
 		int32 Oldest = 0;
 	};
 }

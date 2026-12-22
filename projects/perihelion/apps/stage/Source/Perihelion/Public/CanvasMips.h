@@ -12,8 +12,9 @@ class UTextureRenderTarget2D;
  * A render target the canvas draws at play, with mips the materials read it blurred by: its mips built again in a frame
  * after the draw. Built in the frame of the draw (the engine's own `UpdateResourceImmediate` after
  * `EndDrawCanvasToRenderTarget`), they read black on Metal in 5.9 while mip 0 holds the drawing
- * (`docs/research/unreal-5.9-on-apple-silicon.md`); built a frame later, they hold it. The tick builds them, since a
- * frozen moment shows no further draw. Any texture drawn at play with mips takes its draw and its mips from here.
+ * (`projects/perihelion/docs/research/unreal-5.9-on-apple-silicon.md`); built a frame later, they hold it. The tick
+ * builds them, since a frozen moment shows no further draw. Any texture drawn at play with mips takes its draw and its
+ * mips from here.
  */
 namespace Perihelion::CanvasMips
 {

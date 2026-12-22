@@ -18,20 +18,44 @@ namespace Perihelion::Backdrop
 	inline constexpr double TileSize = 0.5;
 
 	/**
-	 * The LED wall: 52 tiles across and 34 up (26 by 17 m), centred on the centre line at z -16.9.
+	 * The LED wall's width in tiles, 26 m, centred on the centre line.
 	 */
 	inline constexpr int32 WallTilesAcross = 52;
+
+	/**
+	 * The LED wall's height in tiles, 17 m.
+	 */
 	inline constexpr int32 WallTilesHigh = 34;
+
+	/**
+	 * The depth of the LED wall's face.
+	 */
 	inline constexpr double WallZ = -16.9;
 
 	/**
-	 * The wings: five a side, each 5 tiles (2.5 m) wide and, from the innermost out, 34, 32, 30, 28 and 26 tiles high,
-	 * each 2.35 m further downstage than the one inside it from z -16.7.
+	 * The wings on each side of the wall.
 	 */
 	inline constexpr int32 WingsPerSide = 5;
+
+	/**
+	 * Every wing's width in tiles, 2.5 m.
+	 */
 	inline constexpr int32 WingTilesAcross = 5;
+
+	/**
+	 * Each wing's height in tiles, the innermost first: as tall as the wall there, and a metre shorter with every wing
+	 * further out.
+	 */
 	inline constexpr int32 WingTilesHigh[WingsPerSide] = {34, 32, 30, 28, 26};
+
+	/**
+	 * The depth of the innermost wing's face, 20 cm in front of the wall's.
+	 */
 	inline constexpr double FirstWingZ = -16.7;
+
+	/**
+	 * How much further downstage each wing stands than the one inside it.
+	 */
 	inline constexpr double WingDepthStep = 2.35;
 
 	/**
@@ -46,10 +70,18 @@ namespace Perihelion::Backdrop
 	inline constexpr int32 GapCount = 2 * WingsPerSide;
 
 	/**
-	 * The wall's width and height, and every wing's width.
+	 * The LED wall's width, 26 m.
 	 */
 	inline constexpr double WallWidth = WallTilesAcross * TileSize;
+
+	/**
+	 * The LED wall's height, 17 m.
+	 */
 	inline constexpr double WallHeight = WallTilesHigh * TileSize;
+
+	/**
+	 * Every wing's width, 2.5 m.
+	 */
 	inline constexpr double WingWidth = WingTilesAcross * TileSize;
 
 	/**
@@ -106,9 +138,13 @@ namespace Perihelion::Backdrop
 	inline constexpr double HeadPitch = 1.067;
 
 	/**
-	 * A hung head's shelf on its vertical truss: its centre this far above the head's pivot, and its thickness.
+	 * How far above a hung head's pivot the middle of the shelf stands that holds the head on its vertical truss.
 	 */
 	inline constexpr double ShelfRise = 0.595;
+
+	/**
+	 * How thick that shelf is.
+	 */
 	inline constexpr double ShelfThickness = 0.094;
 
 	/**

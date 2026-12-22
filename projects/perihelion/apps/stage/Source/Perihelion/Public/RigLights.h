@@ -186,9 +186,13 @@ namespace Perihelion::RigLights
 		double TanHalfAngle = 0.0;
 
 		/**
-		 * How far along the axis from the apex the lens is and the beam ends, metres.
+		 * How far along the axis from the apex the lens is, metres.
 		 */
 		double Start = 0.0;
+
+		/**
+		 * How far along the axis from the apex the beam ends, metres.
+		 */
 		double End = 0.0;
 	};
 

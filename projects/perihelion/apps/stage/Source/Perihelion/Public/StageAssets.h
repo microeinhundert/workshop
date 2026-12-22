@@ -45,11 +45,9 @@ namespace Perihelion::StageAssets
 	PERIHELION_API FString ObjectPath(FStringView PackagePath);
 
 	/**
-	 * The show's parameter collection (package A): the global show state every material reads.
+	 * The show's parameter collection: the global show state every material reads.
 	 */
 	inline constexpr const TCHAR* ShowCollection = TEXT("MPC_Show");
-
-	// The surface materials (package C).
 
 	/**
 	 * The finish material, parent of one instance per finish.
@@ -146,11 +144,8 @@ namespace Perihelion::StageAssets
 	 */
 	inline constexpr const TCHAR* BacklightMaterial = TEXT("M_Backlight");
 
-	// The light and the effects (package E): the lasers' apertures; the beams, haze, jets and pyro are the engine's
-	// lights, fog and Niagara systems.
-
 	/**
-	 * The laser apertures.
+	 * The laser projectors' apertures.
 	 */
 	inline constexpr const TCHAR* LaserSourceMaterial = TEXT("M_LaserSource");
 
@@ -174,10 +169,8 @@ namespace Perihelion::StageAssets
 	 */
 	PERIHELION_API bool IsLaidOutOnFace(FStringView Material);
 
-	// The crowd and the performer (package F).
-
 	/**
-	 * The crowd.
+	 * The crowd's people.
 	 */
 	inline constexpr const TCHAR* PeopleMaterial = TEXT("M_People");
 
@@ -187,7 +180,7 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* SkinMaterial = TEXT("M_Skin");
 
 	/**
-	 * The performer's clothes.
+	 * The black cloth of the skirt under the booth's desk.
 	 */
 	inline constexpr const TCHAR* FabricMaterial = TEXT("M_Fabric");
 
@@ -215,8 +208,6 @@ namespace Perihelion::StageAssets
 	 * One of the performer's arms, posed by its two-bone chain.
 	 */
 	inline constexpr const TCHAR* PerformerArmMesh = TEXT("SM_PerformerArm");
-
-	// The venue (package B1), merged per material and per moving part.
 
 	/**
 	 * A truss of a kind, whose bays follow its length: `SM_Truss_<length in centimetres>` for the standard section,
@@ -304,8 +295,6 @@ namespace Perihelion::StageAssets
 	 * One flown batten's two ribbon screens (not Nanite), moved with its batten.
 	 */
 	inline constexpr const TCHAR* BattenScreenMesh = TEXT("SM_BattenScreen");
-
-	// The props (package B2).
 
 	/**
 	 * A moving head's base.
