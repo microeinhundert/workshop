@@ -501,6 +501,25 @@ namespace
 }
 
 BEGIN_DEFINE_SPEC(FProgrammeSpec, "Perihelion.Programme", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/**
+ * Tests that two heads light each plume of a blast that starts at a moment, seconds, soon after it and just before its valve closes, and none its cloud's place once that has gone. Every jet
+ * blasts, or every third: the one nearest the centre on each side.
+ */
+void TestBlast(const double Start, const int32 EveryJet)
+{
+	for (int32 Jet = 0; Jet < Perihelion::JetCount; ++Jet)
+	{
+		const auto TestHeads = [this, Jet](const double Seconds, const int32 Wanted) {
+			TestEqual(FString::Printf(TEXT("Heads on jet %d at %.2f s"), Jet, Seconds), HeadsLighting(Perihelion::Score::FrameAt(Seconds, false), Jet), Wanted);
+		};
+		const int32 Wanted = Jet % EveryJet == 0 ? 2 : 0;
+		TestHeads(Start + 0.35, Wanted);
+		TestHeads(Start + 1.95, Wanted);
+		TestHeads(Start + 6.5, 0);
+	}
+}
+
 END_DEFINE_SPEC(FProgrammeSpec)
 
 void FProgrammeSpec::Define()
@@ -601,16 +620,10 @@ void FProgrammeSpec::Define()
 	Describe(TEXT("the jets"), [this]() {
 		It(TEXT("light every plume that blasts with two heads from behind, from a third of a second into the blast to its end, and none between two blasts"), [this]() {
 			// The jets blast from 60, 67.5, 75 and 82.5 s, their valves open for 2 s: all six in act 4, the middle two in act 5.
-			for (const double Start : {60.0, 67.5, 75.0, 82.5})
-			{
-				for (int32 Jet = 0; Jet < JetCount; ++Jet)
-				{
-					const int32 Wanted = Start < 75.0 || Jet % 3 == 0 ? 2 : 0;
-					TestEqual(FString::Printf(TEXT("Jet %d at %.2f s"), Jet, Start + 0.35), HeadsLighting(Score::FrameAt(Start + 0.35, false), Jet), Wanted);
-					TestEqual(FString::Printf(TEXT("Jet %d at %.2f s"), Jet, Start + 1.95), HeadsLighting(Score::FrameAt(Start + 1.95, false), Jet), Wanted);
-					TestEqual(FString::Printf(TEXT("Jet %d at %.2f s"), Jet, Start + 6.5), HeadsLighting(Score::FrameAt(Start + 6.5, false), Jet), 0);
-				}
-			}
+			TestBlast(60.0, 1);
+			TestBlast(67.5, 1);
+			TestBlast(75.0, 3);
+			TestBlast(82.5, 3);
 		});
 	});
 

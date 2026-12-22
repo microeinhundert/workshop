@@ -149,11 +149,7 @@ void FScoreSpec::Define()
 		It(TEXT("holds one answer per phrase, the third a halo with a ripple over a dim backdrop"), [this]() {
 			const TConstArrayView<FAnswerCue> Answers = Score::AnswerCues();
 
-			if (!TestEqual(TEXT("Answers"), Answers.Num(), 12))
-			{
-				return;
-			}
-
+			TestEqual(TEXT("Answers"), Answers.Num(), 12);
 			TestEqual(TEXT("Focus"), static_cast<int32>(Answers[2].Focus), static_cast<int32>(ECueFocus::Halo));
 			TestEqual(TEXT("Motif"), static_cast<int32>(Answers[2].Motif), static_cast<int32>(EScreenMotif::Ripple));
 			TestEqual(TEXT("Backdrop"), Answers[2].BackdropLevel, 0.07);
