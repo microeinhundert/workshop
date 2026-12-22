@@ -71,4 +71,37 @@ describe('adfToMarkdown without attributes', () => {
 
     assert.strictEqual(adfToMarkdown(doc(...bare)), '# \n\n```\n\n```\n\n[plain]()<>[]@\n\n1. one\n\n- [ ] \n- [ ] \n\n****\n\n\n\n');
   });
+
+  it.each([
+    {
+      printed: '',
+      timestamp: '0x10',
+    },
+    {
+      printed: '',
+      timestamp: '1e3',
+    },
+    {
+      printed: '',
+      timestamp: '1.',
+    },
+    {
+      printed: '1969-12-31',
+      timestamp: '-86400000',
+    },
+  ])('a date whose timestamp is "$timestamp" reads "$printed"', ({ printed, timestamp }) => {
+    const dated = {
+      content: [
+        {
+          attrs: {
+            timestamp,
+          },
+          type: 'date',
+        },
+      ],
+      type: 'paragraph',
+    };
+
+    assert.strictEqual(adfToMarkdown(doc(dated)), printed);
+  });
 });

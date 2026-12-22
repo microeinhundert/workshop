@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { answerNext, type FetchStub, respondWith } from '@microeinhundert/test-kit';
-import { Clock, Effect, Ref } from 'effect';
+import { Array, Clock, Effect, Ref } from 'effect';
 
 import { answerOutagesAlternating } from '#tests/helpers/alternating-outages.ts';
 import { secondsFromFirst, TRANSIENT_TRY_SECONDS, withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
@@ -117,6 +117,38 @@ layer(NodeServices.layer)('GitHub over REST: the retry protocol', (it) => {
       const sent = yield* Ref.get(sentAt);
 
       assert.deepStrictEqual(secondsFromFirst(sent), [0, 20]);
+    });
+  });
+
+  it.effect.each([
+    {
+      after: 'e0',
+      form: 'with an exponent',
+    },
+    {
+      after: '.',
+      form: 'with a point at its end',
+    },
+    {
+      after: '.5',
+      form: 'with half a second',
+    },
+  ])('waits its ordinary pause where the reset of a spent rate limit is written $form, which GitHub never does', ({ after }) => {
+    return Effect.gen(function* () {
+      const fetch = answeringBranch();
+      const sentAt = yield* Ref.make<readonly number[]>([]);
+      const now = yield* Clock.currentTimeMillis;
+
+      answerNextWith(fetch, 403, {
+        'x-ratelimit-remaining': '0',
+        'x-ratelimit-reset': `${Math.floor(now / 1000) + 20}${after}`,
+      });
+
+      yield* withRetriesElapsed(readBranch.pipe(overScriptedHttp(fetch, JOB_ENVIRONMENT, sentAt)));
+
+      const sent = yield* Ref.get(sentAt);
+
+      assert.deepStrictEqual(secondsFromFirst(sent), Array.take(TRANSIENT_TRY_SECONDS, 2));
     });
   });
 

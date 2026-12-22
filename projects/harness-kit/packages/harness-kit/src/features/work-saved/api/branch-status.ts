@@ -1,6 +1,6 @@
-import { existsWhenReadable } from '@microeinhundert/effect-kit';
+import { DigitsNumberSchema, existsWhenReadable } from '@microeinhundert/effect-kit';
 import { gitFind, gitText } from '@microeinhundert/git';
-import { Array, Effect, FileSystem, Function, Number, Option, Path, pipe, Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Schema, String } from 'effect';
 
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -45,6 +45,11 @@ const upstreamOf = Effect.fnUntraced(function* (root: string, ref: string) {
 });
 
 /**
+ * Reads the count `git rev-list --count` prints.
+ */
+const decodeCount = Schema.decodeOption(DigitsNumberSchema);
+
+/**
  * The commits of a branch that its upstream lacks, or, with no upstream, that no remote has.
  */
 const commitsAhead = Effect.fnUntraced(function* (root: string, ref: string, upstream: Option.Option<string>) {
@@ -59,7 +64,7 @@ const commitsAhead = Effect.fnUntraced(function* (root: string, ref: string, ups
 
   const count = yield* gitText(root, ['rev-list', '--count', ...range], GIT_READ_DEADLINE);
 
-  return Option.getOrElse(Number.parse(count), Function.constant(0));
+  return Option.getOrElse(decodeCount(count), Function.constant(0));
 });
 
 /**

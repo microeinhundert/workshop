@@ -1,4 +1,5 @@
-import { Array, Effect, Function, Number, Option, pipe, String } from 'effect';
+import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
+import { Array, Effect, Function, Option, pipe, Schema, String } from 'effect';
 
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
@@ -64,12 +65,17 @@ export const commitBeyond = Effect.fnUntraced(function* (root: string, tip: stri
 });
 
 /**
+ * Reads the count `git rev-list --count` prints.
+ */
+const decodeCount = Schema.decodeOption(DigitsNumberSchema);
+
+/**
  * How many commits the tip has that the base lacks; 0 when either is unknown.
  */
 export const countBeyond = Effect.fnUntraced(function* (root: string, base: string, tip: string) {
   const output = yield* gitRead(root, ['rev-list', '--count', `${base}..${tip}`, '--']);
 
-  return pipe(output, Option.flatMap(Number.parse), Option.getOrElse(Function.constant(0)));
+  return pipe(output, Option.flatMap(decodeCount), Option.getOrElse(Function.constant(0)));
 });
 
 /**

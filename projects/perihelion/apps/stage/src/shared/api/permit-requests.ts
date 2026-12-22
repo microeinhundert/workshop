@@ -1,5 +1,5 @@
-import { ownProcessId, randomToken, writeFileAtomic } from '@microeinhundert/effect-kit';
-import { Array, Clock, Context, DateTime, Effect, FileSystem, Function, MutableHashSet, Number, Option, Order, Path, pipe, Result, Schema, String } from 'effect';
+import { DigitsNumberSchema, ownProcessId, randomToken, writeFileAtomic } from '@microeinhundert/effect-kit';
+import { Array, Clock, Context, DateTime, Effect, FileSystem, Function, MutableHashSet, Option, Order, Path, pipe, Result, Schema, String } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { readText, removeFiles, unusable } from '#src/shared/api/permit-files.ts';
@@ -89,6 +89,11 @@ const permitOf = String.concat('.permit');
  * The digits a request's arrival is written with, so that its files sort in order of arrival as text.
  */
 const ARRIVAL_DIGITS = 15;
+
+/**
+ * Reads a request's arrival from those digits, in milliseconds since the epoch.
+ */
+const decodeArrival = Schema.decodeOption(DigitsNumberSchema);
 
 /**
  * A file of a request: its arrival and its token, then one of the two endings.
@@ -249,7 +254,7 @@ export const leaveLine = Effect.fnUntraced(function* (line: RequestLine, place: 
 const isLive = Effect.fnUntraced(function* (name: string, process: number) {
   const own = yield* ownProcessId;
   const ownRequests = yield* OwnRequests;
-  const arrival = pipe(name, String.slice(0, ARRIVAL_DIGITS), Number.parse, Option.flatMap(DateTime.make), Option.map(DateTime.toUtc));
+  const arrival = pipe(name, String.slice(0, ARRIVAL_DIGITS), decodeArrival, Option.flatMap(DateTime.make), Option.map(DateTime.toUtc));
 
   if (process === own) {
     return MutableHashSet.has(ownRequests, name);

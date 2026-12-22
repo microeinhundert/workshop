@@ -1,3 +1,5 @@
+export { DigitsNumberSchema } from '#src/shared/lib/digits-number.ts';
+
 export { filesAndLinksBelow, filesBelow, folderEntries } from '#src/shared/lib/folder-walk.ts';
 
 export { matchesAnyGlob } from '#src/shared/lib/glob-match.ts';

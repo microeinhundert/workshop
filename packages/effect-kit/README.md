@@ -24,6 +24,10 @@ A browser build resolves the `browser` condition of the `exports` map and gets a
 
 `changedSource(built, current)` returns the first added, removed or edited path in lexical order, or `Option.none()` when the records agree. Both functions belong to the Node entry.
 
+### DigitsNumberSchema
+
+A whole number of at least 0 written as decimal digits, as a program prints a count, a process id or a time: `Schema.decodeOption(DigitsNumberSchema)('42')` is `Option.some(42)`. `Number.parse` and `Schema.FiniteFromString` read their text as `Number()` does and take `0x2A`, `4.2e1` and `42.` for the same number; here only digits pass, up to the largest number that is exact. It is in both entries.
+
 ### Folder walks
 
 - `filesBelow(folder, isWalked?)` gives the files below a folder, however deep, by their path from it with `/` between its parts. It neither follows nor finds a symbolic link, so it stays in the folder and never loops, and passes over an entry whose name `isWalked` refuses without reading it. An entry that is gone since its folder was listed counts as not there.

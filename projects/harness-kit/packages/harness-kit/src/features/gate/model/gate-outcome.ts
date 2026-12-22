@@ -1,7 +1,5 @@
-import { LookupTable } from '@microeinhundert/effect-kit';
+import { DigitsNumberSchema, LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Data, Function, Match, Option, pipe, Schema, String } from 'effect';
-
-import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
 
 /**
  * How a gate run ended, as its one-line finish record says it:

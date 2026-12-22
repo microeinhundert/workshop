@@ -1,5 +1,5 @@
-import { signalProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Function, Number, Option, pipe, String } from 'effect';
+import { DigitsNumberSchema, signalProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, Function, Option, pipe, Schema, String } from 'effect';
 
 import { processList } from '#src/shared/api/process-list.ts';
 
@@ -31,6 +31,11 @@ export const turnSwitch = (turn: string) => {
 };
 
 /**
+ * Reads the process id a line of the process list starts with.
+ */
+const decodeProcess = Schema.decodeOption(DigitsNumberSchema);
+
+/**
  * A line of the process list as the program it lists, none for a line of another form.
  */
 const runningEngine = (line: string): Option.Option<RunningEngine> => {
@@ -38,7 +43,7 @@ const runningEngine = (line: string): Option.Option<RunningEngine> => {
 
   return pipe(
     Array.head(words),
-    Option.flatMap(Number.parse),
+    Option.flatMap(decodeProcess),
     Option.map((process) => {
       return {
         process,

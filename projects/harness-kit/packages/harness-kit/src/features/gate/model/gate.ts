@@ -1,4 +1,5 @@
-import { Array, Number, Option, pipe, Predicate, Record, Schema, String } from 'effect';
+import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
+import { Array, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 
 /**
  * A gate's name, which names its runs and records: letters, digits, `.`, `_` and `-`.
@@ -151,11 +152,16 @@ const isJsonArray = Schema.is(Schema.Array(Schema.Json));
 const asJsonObject = Schema.decodeUnknownOption(Schema.JsonObject);
 
 /**
+ * Reads the index of an array's element from the key of a path; none for any other key.
+ */
+const decodeIndex = Schema.decodeOption(DigitsNumberSchema);
+
+/**
  * The value at one key of a JSON value: a field of an object, an element of an array by its index; none elsewhere.
  */
 const childAt = (value: Schema.Json, key: string): Option.Option<Schema.Json> => {
   if (isJsonArray(value)) {
-    return Option.flatMap(Number.parse(key), (index) => {
+    return Option.flatMap(decodeIndex(key), (index) => {
       return Array.get(value, index);
     });
   }

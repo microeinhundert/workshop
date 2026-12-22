@@ -3,6 +3,7 @@ import { withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, Ref, Tuple } from 'effect';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { checkOf, stopIn, subagentStopIn, touchedRepository } from '#tests/helpers/stop-check-world.ts';
 
@@ -34,6 +35,30 @@ layer(SESSION_STATE_LAYER)('stopCheck gives up', (it) => {
           text: 'The stop check lint blocked the stop 3 times in a row and still objects, so it lets the session stop: lint sees fourth. It blocks again once it has passed; until then CI is where it runs.',
         }),
       );
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect.each([
+    {
+      count: '0x3',
+    },
+    {
+      count: '3e0',
+    },
+    {
+      count: '3.',
+    },
+  ])('blocks where its count of blocks reads "$count", which the check never writes', ({ count }) => {
+    return Effect.gen(function* () {
+      const { judged, root, state } = yield* touchedRepository;
+      const sessionState = yield* SessionState;
+      const stop = stopIn(root, true);
+
+      yield* sessionState.write(stop, 'stop/lint.blocks', count);
+
+      const answer = yield* checkOf('lint', state, judged).run(stop);
+
+      assert.strictEqual(answer._tag, 'BlockStop');
     }).pipe(withEnvironment({}));
   });
 

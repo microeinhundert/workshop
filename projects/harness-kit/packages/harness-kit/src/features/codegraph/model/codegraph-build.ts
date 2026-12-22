@@ -1,6 +1,5 @@
+import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
 import { Array, Data, Duration, Number, Option, Order, pipe, Schema, String } from 'effect';
-
-import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
 
 /**
  * The file a CodeGraph index lives in, relative to the checkout's root; a checkout without it has no index, which

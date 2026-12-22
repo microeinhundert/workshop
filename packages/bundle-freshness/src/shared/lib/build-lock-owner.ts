@@ -1,5 +1,5 @@
-import { PROCESS_GRACE, runProcess, unindent, writeFileAtomic } from '@microeinhundert/effect-kit';
-import { Array, Context, Effect, FileSystem, Function, Option, Path, type PlatformError, Predicate, Random, Schema, SchemaTransformation, String } from 'effect';
+import { DigitsNumberSchema, PROCESS_GRACE, runProcess, unindent, writeFileAtomic } from '@microeinhundert/effect-kit';
+import { Array, Context, Effect, FileSystem, Function, Option, Path, type PlatformError, Predicate, Random, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { PackFailed } from '#src/shared/model/pack-failures.ts';
@@ -13,7 +13,7 @@ const PidSchema = Schema.Int.check(Schema.isGreaterThan(0));
 /**
  * Reads a process id from the digits `sh` printed; none for any other text.
  */
-const decodePid = Schema.decodeOption(Schema.String.check(Schema.isPattern(/^\d+$/u)).pipe(Schema.decodeTo(PidSchema, SchemaTransformation.numberFromString)));
+const decodePid = Schema.decodeOption(DigitsNumberSchema.pipe(Schema.decodeTo(PidSchema)));
 
 /**
  * The name `sh` gives the scripts of the lock as `$0`.

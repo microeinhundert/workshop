@@ -8,6 +8,8 @@ export { type AtomicWrite, writeFileAtomic } from '#src/shared/lib/atomic-write.
 
 export { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';
 
+export { DigitsNumberSchema } from '#src/shared/lib/digits-number.ts';
+
 export { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 
 export { filesAndLinksBelow, filesBelow, folderEntries } from '#src/shared/lib/folder-walk.ts';
