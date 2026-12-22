@@ -172,7 +172,7 @@ namespace Perihelion::Score
 		FFixtureState Channels;
 		Channels.Pan = Aim.Pan;
 		Channels.Tilt = Aim.Tilt;
-		Channels.Dimmer = DimmerFor(FMath::Clamp(Look.Level * Wheels.Gain, 0.0, 1.0) * Brightness);
+		Channels.Dimmer = DimmerFor(FMath::Clamp(Look.Level * Wheels.Gain * Brightness, 0.0, 1.0));
 		Channels.Cyan = Flags.Cyan;
 		Channels.Magenta = Flags.Magenta;
 		Channels.Yellow = Flags.Yellow;
