@@ -10,11 +10,11 @@ export const readJson = (text: string) => {
 
 /**
  * The requests and answers `docs/remote-control.md` ("A session with the stage") quotes from a running stage behind its
- * guard (Unreal 5.9.0, 21 December 2026, and `api` from the session of 22 December that added `GetApi`), each
- * verbatim, the answers as the stage sent them with their whitespace taken out: `firstState` is `GetState` a third of a
- * second after the start, `statePush` the push a subscriber received at once, and the `…Refused` answers what the guard
- * said to a field past its range, a function of another class and a read of another property. The client is checked
- * against what the engine really took and answered.
+ * guard (Unreal 5.9.0, 21 December 2026, and `api` and `setLasers` from a run of 22 December of a stage of version 2 of
+ * the API, which changed both), each verbatim, the answers as the stage sent them with their whitespace taken out:
+ * `firstState` is `GetState` a third of a second after the start, `statePush` the push a subscriber received at once,
+ * and the `…Refused` answers what the guard said to a field past its range, a function of another class and a read of
+ * another property. The client is checked against what the engine really took and answered.
  */
 const SESSION_TEXT = unindent`
   {

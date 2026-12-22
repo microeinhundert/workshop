@@ -288,7 +288,7 @@ Three captures of one frozen moment, each 30 frames after the agent capture's ba
 
 ## A session with the stage
 
-Real requests and answers, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionView=Floor -PerihelionTime=2.8` (Unreal 5.9.0, 21 December 2026), in the order below, in one run. Every call is a `PUT /remote/object/call` with the stage's `objectPath` and `"generateTransaction": false`, shown here by its function and parameters; `PerihelionStage` stands for `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`. The answers are pasted as the stage sent them, with their whitespace taken out.
+Real requests and answers, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionView=Floor -PerihelionTime=2.8` (Unreal 5.9.0, 21 December 2026), in the order below, in one run, except for `SetLasers`: its command changed with version 2 of the API, so its request and answer are from a second run, of a version 2 stage held at the same View and moment (22 December 2026). Every call is a `PUT /remote/object/call` with the stage's `objectPath` and `"generateTransaction": false`, shown here by its function and parameters; `PerihelionStage` stands for `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`. The answers are pasted as the stage sent them, with their whitespace taken out.
 
 `GET /remote/info` answers 200 with the HTTP routes (`/remote/object/call`, `/remote/object/property`, `/remote/batch`, the preset routes and others, 36 in all; the guard refuses all but the first two) and `"ActivePreset": {"Name": "None", "ID": "", "Path": "None"}`. It lists the HTTP routes only, not the WebSocket messages `stage.subscribe` and `stage.unsubscribe`.
 
@@ -404,7 +404,7 @@ SetFixtures {"Command":{"Fixtures":[{"Id":{"Id":3}},{"Group":{"Group":"Apron"},"
 
 ### A second session
 
-Real requests and answers, sent from Node, from a request written by hand on a socket and from a headless Chromium to a game started the same way (Unreal 5.9.0, 22 December 2026), in the order below, in one run. `GetApi`, then a refused `SetView` from the Director's origin, without an origin and from another:
+Real requests and answers, sent from Node, from a request written by hand on a socket and from a headless Chromium to a game started the same way (Unreal 5.9.0, 22 December 2026), in the order below, in one run, except for `GetApi`: that run's stage spoke version 1, and the answer below is a version 2 stage's, from the run that gave `SetLasers` above. `GetApi`, then a refused `SetView` from the Director's origin, without an origin and from another:
 
 ```json
 GetApi {}
