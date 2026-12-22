@@ -1,3 +1,4 @@
+import { Array } from 'effect';
 import type { UserConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -32,13 +33,23 @@ export const HOUSE_COVERAGE = {
 } as const satisfies TestSettings['coverage'];
 
 /**
- * A package's lint configuration: the preset (the house preset, or one with a project's rule plugins added) and the
- * package's exemptions after the preset's own overrides.
+ * A package's lint configuration: the preset (the house preset, or one with a project's rule plugins added), the
+ * package's exemptions after the preset's own overrides, and the files it leaves out of lint (`ignorePatterns`, globs
+ * from the package's folder) beside those the preset leaves out.
  */
-export const houseLint = (exemptions: Exemptions = [], preset: OxlintConfig = HOUSE_PRESET): OxlintConfig => {
-  return {
+export const houseLint = (exemptions: Exemptions = [], preset: OxlintConfig = HOUSE_PRESET, ignorePatterns: readonly string[] = []): OxlintConfig => {
+  const lint: OxlintConfig = {
     ...preset,
     overrides: [...(preset.overrides ?? []), ...exemptions],
+  };
+
+  if (Array.isReadonlyArrayEmpty(ignorePatterns)) {
+    return lint;
+  }
+
+  return {
+    ...lint,
+    ignorePatterns: [...(preset.ignorePatterns ?? []), ...ignorePatterns],
   };
 };
 
@@ -63,6 +74,11 @@ export const houseTest = (settings: TestSettings = {}): TestSettings => {
  */
 interface PackageConfigOptions extends Omit<UserConfig, 'lint' | 'test'> {
   readonly exemptions?: Exemptions;
+  /**
+   * The files no rule reads, as globs from the package's folder: a vendored folder, a generated table. A file that only
+   * some rules do not fit is an exemption.
+   */
+  readonly ignorePatterns?: readonly string[];
   readonly preset?: OxlintConfig;
   readonly test?: TestSettings;
 }
@@ -70,10 +86,10 @@ interface PackageConfigOptions extends Omit<UserConfig, 'lint' | 'test'> {
 /**
  * A package's whole Vite configuration: {@link houseLint} and {@link houseTest} with what the package adds.
  */
-export const packageConfig = ({ exemptions, preset, test, ...settings }: PackageConfigOptions = {}): UserConfig => {
+export const packageConfig = ({ exemptions, ignorePatterns, preset, test, ...settings }: PackageConfigOptions = {}): UserConfig => {
   return {
     ...settings,
-    lint: houseLint(exemptions, preset),
+    lint: houseLint(exemptions, preset, ignorePatterns),
     test: houseTest(test),
   };
 };

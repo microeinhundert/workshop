@@ -79,6 +79,20 @@ describe('the package configuration', () => {
     });
   });
 
+  it('leaves the files a package names out of lint, beside those its preset leaves out', () => {
+    const preset = {
+      ...HOUSE_PRESET,
+      ignorePatterns: ['generated/**'],
+    };
+
+    const config = packageConfig({
+      ignorePatterns: ['reference/**'],
+      preset,
+    });
+
+    assert.deepStrictEqual(config.lint?.ignorePatterns, ['generated/**', 'reference/**']);
+  });
+
   it('is the house lint and test settings alone when a package adds nothing', () => {
     assert.deepStrictEqual(packageConfig(), {
       lint: houseLint(),
