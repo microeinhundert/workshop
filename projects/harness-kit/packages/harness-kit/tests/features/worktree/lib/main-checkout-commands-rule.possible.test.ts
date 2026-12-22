@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Array, Effect, pipe, String } from 'effect';
 
 import { allAnswered, answersFor, type LineAnswer } from '#tests/helpers/main-checkout-decisions.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -145,6 +145,64 @@ const NOW_REFUSED: readonly LineTable[] = [
     kind: 'a value the line removed, which leaves git where the shell is',
     lines: ['D=WORKTREE; unset D; (cd MAIN && git -C "$D" commit -am x)'],
   },
+  {
+    answer: 'refused',
+    kind: 'an arm of a quoted *, which matches that one character',
+    lines: ['D=MAIN; case a in "*") D=WORKTREE;; esac; git -C "$D" commit -am x', 'D=MAIN; case a in \'*\') D=WORKTREE;; esac; git -C "$D" commit -am x'],
+  },
+  {
+    answer: 'refused',
+    kind: 'a line that may leave the shell in the main checkout, where only a later one of its ends lies there',
+    lines: ['D=MAIN; [ -n "$X" ] && D=WORKTREE; cd "$D"'],
+  },
+  {
+    answer: 'refused as unknown',
+    kind: 'a line that may leave the shell in a folder it cannot know, where only a later one of its ends is unknown',
+    lines: ['D="$(pick)"; [ -n "$X" ] && D=WORKTREE; cd "$D"'],
+  },
+];
+
+/**
+ * A git command in the main checkout below the given number of nested parts.
+ */
+const nestedCommit = (depth: number, open: string, close: string) => {
+  return pipe(open, String.repeat(depth), String.concat('git -C MAIN commit -am x'), String.concat(pipe(close, String.repeat(depth))));
+};
+
+/**
+ * Lines that cost a walk of every shell far more than their length, or nest close to what the call stack holds, each
+ * with a command in the main checkout the line as written shows.
+ */
+const COSTLY: readonly LineTable[] = [
+  {
+    answer: 'refused',
+    kind: 'a command below hundreds of nested parts',
+    lines: Array.flatMap([300, 320, 400], (depth) => {
+      return [nestedCommit(depth, '{ ', '; }'), nestedCommit(depth, 'for x in a; do ', '; done'), nestedCommit(depth, 'case x in a) ', ';; esac'), nestedCommit(depth, 'a | { ', '; }')];
+    }),
+  },
+  {
+    answer: 'refused',
+    kind: 'a command after text that doubles until it is a script of its own',
+    lines: [`A='ls;'; ${pipe('A=$A$A; ', String.repeat(16))}sh -c "$A"; git -C MAIN commit -am x`],
+  },
+  {
+    answer: 'refused',
+    kind: 'a command after a thousand parts that may not run',
+    lines: [`${pipe('[ -f f ] && X=$(cat f)\n', String.repeat(1000))}git -C MAIN commit -am x`],
+  },
+];
+
+/**
+ * Lines refused though the shell runs them in the worktree: a child shell may see a variable the line set, since the
+ * line alone cannot tell whether it is exported.
+ */
+const REFUSED_THOUGH_HARMLESS: readonly LineTable[] = [
+  {
+    answer: 'refused',
+    kind: 'a child shell that names a variable the line set and did not export',
+    lines: ['D=MAIN; sh -c \'git -C "$D" log\''],
+  },
 ];
 
 /**
@@ -196,7 +254,7 @@ const ALLOWED: readonly LineTable[] = [
 ];
 
 layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shells a line may leave, under both values of unknown', (it) => {
-  it.effect.each([...STILL_REFUSED, ...NOW_REFUSED, ...STILL_UNKNOWN, ...ALLOWED])('answers $answer: $kind', ({ answer, lines }) => {
+  it.effect.each([...STILL_REFUSED, ...NOW_REFUSED, ...STILL_UNKNOWN, ...COSTLY, ...REFUSED_THOUGH_HARMLESS, ...ALLOWED])('answers $answer: $kind', ({ answer, lines }) => {
     return Effect.gen(function* () {
       const answers = yield* answersFor(lines);
 

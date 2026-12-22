@@ -1,4 +1,4 @@
-import { Array, Chunk, Function, HashMap, Match, Option, pipe, Record, String } from 'effect';
+import { Array, Chunk, Function, HashMap, HashSet, Match, Option, pipe, Record, String } from 'effect';
 
 import type { Location } from '#src/features/invocation/model/invocation.ts';
 import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
@@ -12,9 +12,9 @@ import type { Assignment, Word } from '#src/features/syntax/model/syntax-tree.ts
 export interface Shell {
   readonly cwd: Option.Option<string>;
   /**
-   * The variables the line made read-only, which only the reading of every shell it may leave tells apart.
+   * The variables the line made read-only, which only the reading of the shells it may leave tells apart.
    */
-  readonly locked: readonly string[];
+  readonly locked: HashSet.HashSet<string>;
   readonly movers: readonly string[];
   readonly previous: Option.Option<string>;
   readonly stack: readonly Option.Option<string>[];
@@ -32,7 +32,7 @@ const DIRECTORY_FLAGS = /^-[LPe@]+$/u;
 export const makeShell = (location: Location): Shell => {
   return {
     cwd: Option.some(location.cwd),
-    locked: [],
+    locked: HashSet.empty(),
     movers: [],
     previous: Record.get(location.environment, 'OLDPWD'),
     stack: [],

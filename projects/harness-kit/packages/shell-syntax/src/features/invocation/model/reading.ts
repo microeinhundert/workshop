@@ -1,7 +1,9 @@
-import type { Option, Predicate } from 'effect';
+import type { MutableList, MutableRef, Option, Predicate } from 'effect';
 
+import type { DerivedScript, FileRedirection, Invocation, Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
 import type { VariableLookup } from '#src/features/invocation/model/word-value.ts';
+import type { Span } from '#src/features/syntax/model/span.ts';
 import type { AndOr, Command, FunctionDefinition, Heredoc, Pipeline, Script, SimpleCommand, Subshell, Word } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
@@ -42,10 +44,10 @@ export interface BuiltinCall {
 
 /**
  * The environment a command gives the script it runs beside what the shell holds: its `NAME=value` prefixes and those
- * of its wrappers (`env NAME=value`), a value the walk cannot know as its source text.
+ * of its wrappers (`env NAME=value`), none for a value the walk cannot know.
  */
 export type GivenEnvironment = {
-  readonly [name in string]: string;
+  readonly [name in string]: Option.Option<string>;
 };
 
 /**
@@ -57,31 +59,27 @@ export interface TextReader {
 }
 
 /**
- * Walks a script from each of the given shells.
- */
-export type ScriptWalker = (script: Script, shells: readonly Shell[]) => Outcome;
-
-/**
- * Walks a pipeline from each of the given shells.
- */
-export type PipelineWalker = (pipeline: Pipeline, shells: readonly Shell[]) => Outcome;
-
-/**
  * How a walk reads what a command line does to the shell it runs in. Every step takes and gives the shells the line may
  * be in, so that one traversal (`invocations.ts`) serves a reading that follows one shell, the line as it is written
- * (`written-reading.ts`), and one that follows every shell the line may leave (`possible-reading.ts`).
+ * (`written-reading.ts`), and one that follows the shells the line may leave (`possible-reading.ts`). A step that walks
+ * parts of the line does so with the walk's own functions rather than with one made for the call, which would add a
+ * frame to the call stack for every level a line nests.
  */
 export interface Reading {
   /**
    * The shells after a builtin that may change the shell in place, or the shell alone for any other command.
    */
   readonly afterBuiltin: (shell: Shell, call: BuiltinCall) => readonly Shell[];
-  readonly afterCompound: (command: CurrentShellCompound, shells: readonly Shell[], walkScript: ScriptWalker) => Outcome;
-  readonly afterList: (list: AndOr, shells: readonly Shell[], walkPipeline: PipelineWalker) => Outcome;
+  readonly afterCompound: (command: CurrentShellCompound, shells: readonly Shell[], walk: Walk) => Outcome;
+  readonly afterList: (list: AndOr, shells: readonly Shell[], walk: Walk) => Outcome;
   /**
    * The shells after something the walk cannot read ran in the shell: a script it sources, a function that moves.
    */
   readonly afterUnread: (shell: Shell) => readonly Shell[];
+  /**
+   * The work a walk may do before it stops, in the units of `walk-budget.ts`.
+   */
+  readonly budget: number;
   /**
    * The shell a child shell (`sh -c`, a script fed to a shell) starts in.
    */
@@ -98,10 +96,32 @@ export interface Reading {
    * The shell once it expanded the words of a command, which may assign (`${name:=default}`).
    */
   readonly expandedShell: (shell: Shell, command: SimpleCommand, lookup: VariableLookup) => Shell;
-  /**
-   * The most commands the walk finds before it stops parsing the scripts wrappers run, each of which it walks from
-   * every shell: past it, the line counts as read in part.
-   */
-  readonly mostCommands: number;
   readonly textReader: (lookup: VariableLookup) => TextReader;
+}
+
+/**
+ * The state of a walk through a command line that stays the same as it goes: where the line started, how it reads what
+ * the line does to the shell, how to walk a nested script and a pipeline, the work it may still do, what it found so
+ * far, and, inside a script a wrapper runs, the wrappers around it, the segment of the original line it comes from and
+ * whether it runs on a remote host, where no folder of this one applies.
+ */
+export interface Walk {
+  /**
+   * The work the walk may still do (`walk-budget.ts`); below zero once it stopped for want of it.
+   */
+  readonly budget: MutableRef.MutableRef<number>;
+  readonly derived: MutableList.MutableList<DerivedScript>;
+  readonly found: MutableList.MutableList<Invocation>;
+  readonly location: Location;
+  /**
+   * Whether the parser read a script a wrapper runs here, on no remote host, only in part.
+   */
+  readonly partial: MutableRef.MutableRef<boolean>;
+  readonly reading: Reading;
+  readonly redirected: MutableList.MutableList<FileRedirection>;
+  readonly remote: boolean;
+  readonly segment: Option.Option<Span>;
+  readonly walkPipeline: (pipeline: Pipeline, shells: readonly Shell[], walk: Walk) => Outcome;
+  readonly walkScript: (script: Script, shells: readonly Shell[], walk: Walk) => Outcome;
+  readonly wrappers: readonly Wrapper[];
 }

@@ -1,8 +1,8 @@
-import { Array, Option, pipe, Predicate, Record } from 'effect';
+import { Array, Option, pipe, Record } from 'effect';
 
 import { shellAfterUnset } from '#src/features/invocation/model/current-shell.ts';
 import { shellsAfterDeclaration } from '#src/features/invocation/model/declarations.ts';
-import { expandedParts, expandedWord, expandsInText } from '#src/features/invocation/model/expanded-text.ts';
+import { expandedParts, expandedWord } from '#src/features/invocation/model/expanded-text.ts';
 import { afterPossibleCompound } from '#src/features/invocation/model/possible-compounds.ts';
 import { afterPossibleList } from '#src/features/invocation/model/possible-lists.ts';
 import { maybeForgetful } from '#src/features/invocation/model/possible-shells.ts';
@@ -17,18 +17,19 @@ import type { VariableLookup } from '#src/features/invocation/model/word-value.t
 const ENDING = ['exit', 'return'];
 
 /**
- * The most commands found before the scripts of wrappers are left unread. Each is walked from up to sixteen shells, so
- * a few nested `sh -c` would otherwise take longer than a hook may; a line an agent writes stays far below it.
+ * The work a walk of the shells a line may leave may do. The hook runs on every Bash call, and a script nested in
+ * scripts is walked from sixteen shells a level, so a line of a few hundred characters could take minutes without a
+ * bound.
  */
-const MOST_COMMANDS = 2048;
+const BUDGET = 1_000_000;
 
 /**
  * The shell with what a command hands a script it runs: its `NAME=value` prefixes, then the environment its wrappers
- * set, where a value that still holds an expansion is unknown.
+ * set.
  */
 const startingShell = (shell: Shell, given: GivenEnvironment) => {
   return Array.reduce(Record.toEntries(given), shell, (current, [name, value]) => {
-    return withVariable(current, name, Option.liftPredicate(value, Predicate.not(expandsInText)));
+    return withVariable(current, name, value);
   });
 };
 
@@ -53,7 +54,7 @@ const expandingReader = (lookup: VariableLookup): TextReader => {
 };
 
 /**
- * The reading of every shell a line may leave: a part that may not run leaves the shell with and without it, a
+ * The reading of the shells a line may leave: a part that may not run leaves the shell with and without it, a
  * declaration sets its variables, a value the line may have changed out of sight is also unknown, and the text a shell
  * hands a child (`sh -c "… $D"`, an unquoted heredoc) is expanded before the child reads it.
  *
@@ -64,7 +65,10 @@ const expandingReader = (lookup: VariableLookup): TextReader => {
 export const POSSIBLE_READING: Reading = {
   afterBuiltin: (shell, call) => {
     return pipe(
-      Option.firstSomeOf([shellAfterUnset(shell, call), changeDirectory(shell, call.lookup, call)]),
+      shellAfterUnset(shell, call),
+      Option.orElse(() => {
+        return changeDirectory(shell, call.lookup, call);
+      }),
       Option.map(Array.of),
       Option.orElse(() => {
         return shellsAfterDeclaration(shell, call);
@@ -79,12 +83,12 @@ export const POSSIBLE_READING: Reading = {
   afterUnread: (shell) => {
     return maybeForgetful(lostShell(shell));
   },
+  budget: BUDGET,
   childShell: startingShell,
   endsShell: (program) => {
     return Array.contains(ENDING, program);
   },
   evalShell: startingShell,
   expandedShell: shellAfterExpansions,
-  mostCommands: MOST_COMMANDS,
   textReader: expandingReader,
 };

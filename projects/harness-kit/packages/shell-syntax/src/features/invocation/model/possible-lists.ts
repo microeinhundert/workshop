@@ -1,7 +1,7 @@
 import { Array, Option } from 'effect';
 
-import { anyOf } from '#src/features/invocation/model/possible-shells.ts';
-import { type Outcome, type PipelineWalker, settled } from '#src/features/invocation/model/reading.ts';
+import { gathered } from '#src/features/invocation/model/possible-shells.ts';
+import { type Outcome, settled, type Walk } from '#src/features/invocation/model/reading.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
 import type { AndOr, Pipeline } from '#src/features/syntax/model/syntax-tree.ts';
 
@@ -18,37 +18,44 @@ interface ListState {
 }
 
 /**
- * The outcome of a pipeline as its list sees it: `!` turns success and failure around, so either leaves both.
+ * The outcome of a pipeline from the given shells as its list sees it: `!` turns success and failure around, so either
+ * leaves both.
  */
-const signed = ({ negated }: Pipeline, outcome: Outcome): Outcome => {
-  if (!negated) {
+const listed = (pipeline: Pipeline, shells: readonly Shell[], walk: Walk): Outcome => {
+  const outcome = walk.walkPipeline(pipeline, shells, walk);
+
+  if (!pipeline.negated) {
     return outcome;
   }
 
-  return settled(anyOf(outcome.succeeded, outcome.failed));
+  return settled(gathered(walk, outcome.succeeded, outcome.failed));
 };
 
 /**
- * The shells of a list after a pipeline that ran where the list succeeded so far: its first, or one after `&&`.
+ * The shells of a list after a pipeline that runs where the list succeeded so far: its first, or one after `&&`.
  */
-const afterSuccess = (state: ListState, outcome: Outcome): ListState => {
+const afterSuccess = (state: ListState, pipeline: Pipeline, walk: Walk): ListState => {
+  const { failed, succeeded } = listed(pipeline, state.succeeded, walk);
+
   return {
-    failed: anyOf(state.failed, outcome.failed),
-    skipped: anyOf(state.skipped, state.unchanged),
-    succeeded: outcome.succeeded,
-    unchanged: Array.intersection(outcome.failed, outcome.succeeded),
+    failed: gathered(walk, state.failed, failed),
+    skipped: gathered(walk, state.skipped, state.unchanged),
+    succeeded,
+    unchanged: Array.intersection(failed, succeeded),
   };
 };
 
 /**
- * The shells of a list after a pipeline that ran where the list failed: one after `||`.
+ * The shells of a list after a pipeline that runs where the list failed: one after `||`.
  */
-const afterFailure = (state: ListState, outcome: Outcome): ListState => {
+const afterFailure = (state: ListState, pipeline: Pipeline, walk: Walk): ListState => {
+  const { failed, succeeded } = listed(pipeline, state.failed, walk);
+
   return {
-    failed: outcome.failed,
+    failed,
     skipped: [],
-    succeeded: anyOf(state.succeeded, outcome.succeeded),
-    unchanged: Array.intersection(outcome.failed, outcome.succeeded),
+    succeeded: gathered(walk, state.succeeded, succeeded),
+    unchanged: Array.intersection(failed, succeeded),
   };
 };
 
@@ -57,7 +64,7 @@ const afterFailure = (state: ListState, outcome: Outcome): ListState => {
  * it failed, and the shells that skip it stay as they were. A move (`cd /srv`) is taken to succeed, as a line that only
  * passes through a folder means it to, but for the `||` that catches its failure.
  */
-export const afterPossibleList = ({ operators, pipelines }: AndOr, shells: readonly Shell[], walkPipeline: PipelineWalker): Outcome => {
+export const afterPossibleList = ({ operators, pipelines }: AndOr, shells: readonly Shell[], walk: Walk): Outcome => {
   const start: ListState = {
     failed: [],
     skipped: [],
@@ -67,14 +74,14 @@ export const afterPossibleList = ({ operators, pipelines }: AndOr, shells: reado
 
   const { failed, skipped, succeeded } = Array.reduce(pipelines, start, (state: ListState, pipeline, index) => {
     if (index > 0 && Option.contains(Array.get(operators, index - 1), '||')) {
-      return afterFailure(state, signed(pipeline, walkPipeline(pipeline, state.failed)));
+      return afterFailure(state, pipeline, walk);
     }
 
-    return afterSuccess(state, signed(pipeline, walkPipeline(pipeline, state.succeeded)));
+    return afterSuccess(state, pipeline, walk);
   });
 
   return {
-    after: anyOf(succeeded, skipped),
+    after: gathered(walk, succeeded, skipped),
     failed,
     succeeded,
   };

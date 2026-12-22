@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, HashSet, Option, pipe, Predicate, String, Struct } from 'effect';
 
 import { anyOf, maybeForgetful } from '#src/features/invocation/model/possible-shells.ts';
 import type { BuiltinCall } from '#src/features/invocation/model/reading.ts';
@@ -113,6 +113,14 @@ const assignedValue = ({ appends, word }: Operand, lookup: VariableLookup) => {
 };
 
 /**
+ * The value a `NAME=value` word gives its variable, a leading `~` of the value expanded as bash expands it; `text` is
+ * the word as the walk reads it. None where the walk cannot know the value.
+ */
+export const givenValue = (word: Word, text: string, lookup: VariableLookup) => {
+  return assignedValue(operandOf(word, text), lookup);
+};
+
+/**
  * What the options of a declaration say of its operands: whether it surely assigns them, and whether it makes them
  * read-only.
  */
@@ -123,42 +131,51 @@ interface DeclarationKind {
 }
 
 /**
- * The shell with a name made read-only where the declaration does so.
+ * The shell with the names of the operands made read-only where the declaration does so.
  */
-const lockedBy = (shell: Shell, { locks }: DeclarationKind, name: string): Shell => {
+const lockedBy = (shell: Shell, operands: readonly Operand[], { locks }: DeclarationKind): Shell => {
   if (!locks) {
     return shell;
   }
 
   return {
     ...shell,
-    locked: Array.union(shell.locked, [name]),
+    locked: HashSet.union(shell.locked, HashSet.fromIterable(Array.map(operands, Struct.get('name')))),
   };
 };
 
 /**
- * The shells after one operand of a declaration of variables: the value assigned, and also the shell as it was, and one
- * where the value is unknown, unless the declaration surely assigns (not to a read-only name, nor under an option it
- * may refuse or print by). An operand whose name the walk cannot read may set any variable.
+ * The shell with every given operand's variable set to the value the function reads from it.
  */
-const declared = (shell: Shell, operand: Operand, kind: DeclarationKind): readonly Shell[] => {
-  if (!VARIABLE_NAME.test(operand.name)) {
-    return maybeForgetful(shell);
-  }
+const withValues = (shell: Shell, operands: readonly Operand[], valueOf: (operand: Operand) => Option.Option<string>) => {
+  return Array.reduce(operands, shell, (current, operand) => {
+    return withVariable(current, operand.name, valueOf(operand));
+  });
+};
 
-  const kept = lockedBy(shell, kind, operand.name);
+/**
+ * The shells after the operands of a declaration whose names the walk reads: every value assigned, and, unless the
+ * declaration surely assigns (not to a read-only name, nor under an option it may refuse or print by), also none
+ * assigned and every one unknown. The operands are taken together, so that a declaration of many names leaves no more
+ * shells than one of a single name.
+ */
+const declared = (shell: Shell, operands: readonly Operand[], kind: DeclarationKind): readonly Shell[] => {
+  const kept = lockedBy(shell, operands, kind);
+  const assigning = Array.filter(operands, Struct.get('assigns'));
 
-  if (!operand.assigns) {
-    return [kept];
-  }
+  const assigned = withValues(kept, assigning, (operand) => {
+    return assignedValue(operand, kind.lookup);
+  });
 
-  const assigned = withVariable(kept, operand.name, assignedValue(operand, kind.lookup));
+  const refusable = Array.some(assigning, ({ name }) => {
+    return HashSet.has(shell.locked, name);
+  });
 
-  if (kind.certain && !Array.contains(shell.locked, operand.name)) {
+  if (kind.certain && !refusable) {
     return [assigned];
   }
 
-  return anyOf([kept, assigned, withVariable(kept, operand.name, Option.none())]);
+  return anyOf([kept, assigned, withValues(kept, assigning, Option.none)]);
 };
 
 /**
@@ -166,7 +183,7 @@ const declared = (shell: Shell, operand: Operand, kind: DeclarationKind): readon
  * leave the variable as it was.
  */
 const declarationKind = ({ lookup, program }: BuiltinCall, options: readonly string[]): DeclarationKind => {
-  const assigning = Array.every(options, (option) => {
+  const plain = Array.every(options, (option) => {
     return ASSIGNING_OPTION.test(option);
   });
 
@@ -175,14 +192,32 @@ const declarationKind = ({ lookup, program }: BuiltinCall, options: readonly str
   });
 
   return {
-    certain: assigning && program !== 'local',
+    certain: plain && program !== 'local',
     locks: locking || program === 'readonly',
     lookup,
   };
 };
 
 /**
- * The shells after a declaration, read operand by operand; the shell alone for one that names functions.
+ * The shells after the operands of a declaration of variables; one whose name the walk cannot read may set any
+ * variable.
+ */
+const afterOperands = (shell: Shell, operands: readonly Operand[], kind: DeclarationKind): readonly Shell[] => {
+  const named = Array.filter(operands, ({ name }) => {
+    return VARIABLE_NAME.test(name);
+  });
+
+  const shells = declared(shell, named, kind);
+
+  if (named.length === operands.length) {
+    return shells;
+  }
+
+  return anyOf(Array.flatMap(shells, maybeForgetful));
+};
+
+/**
+ * The shells after a declaration; the shell alone for one that names functions.
  */
 const afterDeclaration = (shell: Shell, call: BuiltinCall): readonly Shell[] => {
   const options = Array.takeWhile(call.texts, (text) => {
@@ -197,16 +232,9 @@ const afterDeclaration = (shell: Shell, call: BuiltinCall): readonly Shell[] => 
     return [shell];
   }
 
-  const kind = declarationKind(call, options);
   const operands = Array.zipWith(Array.drop(call.args, options.length), Array.drop(call.texts, options.length), operandOf);
 
-  return Array.reduce(operands, Array.of(shell), (shells: readonly Shell[], operand) => {
-    return anyOf(
-      Array.flatMap(shells, (current) => {
-        return declared(current, operand, kind);
-      }),
-    );
-  });
+  return afterOperands(shell, operands, declarationKind(call, options));
 };
 
 /**

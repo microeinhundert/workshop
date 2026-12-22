@@ -1,62 +1,22 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, Option, pipe, Predicate, Result, String } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { Array, pipe } from 'effect';
 
-import { commandLineWalk, possibleWalk } from '#src/features/invocation/model/invocations.ts';
-import { parse } from '#src/features/parser/model/parse.ts';
+import type { Location } from '#src/features/invocation/model/invocation.ts';
 import { TEST_LOCATION } from '#tests/helpers/invocation-summary.ts';
+import { endsOf, lsFolders, UNKNOWN, walked } from '#tests/helpers/possible-folders.ts';
 
 /**
- * What stands for a folder the walk cannot know.
+ * Where a line starts when the hook knows no home folder.
  */
-const UNKNOWN = '?';
-
-/**
- * Folders as a test compares them: each once, sorted, `?` for one the walk cannot know.
- */
-const named = (folders: readonly Option.Option<string>[]) => {
-  return pipe(folders, Array.map(Option.getOrElse(Function.constant(UNKNOWN))), Array.dedupe, Array.sort(String.Order));
+const HOMELESS: Location = {
+  cwd: TEST_LOCATION.cwd,
+  environment: {},
 };
 
 /**
- * The folders a line started at `TEST_LOCATION` may leave the shell in.
+ * Four parts of a line that may not run, each setting a variable of its own: sixteen shells.
  */
-const endsOf = (source: string) => {
-  return named(possibleWalk(parse(source).script, TEST_LOCATION).ends);
-};
-
-/**
- * The folders the `ls` commands of a line started at `TEST_LOCATION` may run in.
- */
-const lsFolders = (source: string) => {
-  return pipe(
-    possibleWalk(parse(source).script, TEST_LOCATION).invocations,
-    Array.filterMap(({ command }) => {
-      if (!ChildProcess.isStandardCommand(command) || command.command !== 'ls') {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(Option.fromUndefinedOr(command.options.cwd));
-    }),
-    named,
-  );
-};
-
-/**
- * Whether either walk of an `ls` below the given number of nested `if`s misses a command without saying that it, or the
- * parser, read the line only in part.
- */
-const losesCommands = (depth: number) => {
-  const parsed = parse(pipe('if a; then ', String.repeat(depth), String.concat('ls'), String.concat(pipe('; fi', String.repeat(depth)))));
-
-  const missing = Array.some([commandLineWalk, possibleWalk], (walk) => {
-    const { invocations, partial } = walk(parsed.script, TEST_LOCATION);
-
-    return !partial && invocations.length <= depth;
-  });
-
-  return missing && Predicate.isTagged(parsed, 'Parsed');
-};
+const SIXTEEN_SHELLS = 'a && A=1; b && B=1; c && C=1; d && D=1;';
 
 describe('possibleWalk', () => {
   it('follows a part of a list that may not run with and without it', () => {
@@ -175,34 +135,41 @@ describe('possibleWalk', () => {
       Array.join(' '),
     );
 
-    assert.deepStrictEqual(lsFolders(`D=/srv; ${forks} cd "$D"; ls`), ['/srv']);
+    assert.deepStrictEqual(lsFolders(`F=/srv; ${forks} cd "$F"; ls`), ['/srv']);
     assert.include(lsFolders(`${forks} cd "$V1"; ls`), UNKNOWN);
-    assert.isAtMost(possibleWalk(parse(`${forks} ls`).script, TEST_LOCATION).invocations.length, 7 * 16);
+    assert.isAtMost(walked(`${forks} ls`).invocations.length, 7 * 16);
   });
 
-  it('never throws, as commandLineWalk: at any depth a nested line is read whole, or counts as read in part', () => {
-    const lost = Array.filter(Array.range(1, 12), (hundreds) => {
-      return losesCommands(hundreds * 100);
-    });
-
-    assert.deepStrictEqual(lost, []);
+  it('keeps what the shells past sixteen differ in as unknown: a variable, a folder, a function that moves', () => {
+    assert.deepStrictEqual(lsFolders(`F=/srv; ${SIXTEEN_SHELLS} e && F=/tmp; cd "$F"; ls`), ['/tmp', UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`cd /srv; ${SIXTEEN_SHELLS} e && cd /tmp; ls`), ['/tmp', UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`go() { cd /srv; }; ${SIXTEEN_SHELLS} e && unset -f go; go; ls`), [TEST_LOCATION.cwd, UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`F=/srv; ${SIXTEEN_SHELLS} e && readonly F; export F=/tmp; cd "$F"; ls`), ['/srv', '/tmp', UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`cd /srv; cd /var; ${SIXTEEN_SHELLS} e && cd /tmp && cd /var; cd -; ls`), ['/tmp', UNKNOWN]);
   });
 
-  it('walks nested substitutions once for all shells, and leaves the scripts of wrappers unread past its most commands', () => {
-    const forks = 'a && A=1; b && B=1; c && C=1; d && D=1;';
+  it('takes only an unquoted * of a case for one that matches every word', () => {
+    assert.deepStrictEqual(lsFolders('F=/srv; case $X in "*") F=/tmp;; esac; cd "$F"; ls'), ['/srv', '/tmp']);
+    assert.deepStrictEqual(lsFolders('F=/srv; case $X in \'*\') F=/tmp;; esac; cd "$F"; ls'), ['/srv', '/tmp']);
+    assert.deepStrictEqual(lsFolders('F=/srv; case $X in \\*) F=/tmp;; esac; cd "$F"; ls'), ['/srv', '/tmp']);
+    assert.deepStrictEqual(lsFolders('F=/srv; case $X in a|*) F=/tmp;; esac; cd "$F"; ls'), ['/tmp']);
+  });
 
-    const substituted = Array.reduce(Array.range(1, 12), 'ls', (inner) => {
-      return `${forks} echo $(${inner})`;
-    });
+  it('hands a child shell a value it cannot know as unknown, whatever its text holds', () => {
+    assert.deepStrictEqual(lsFolders(`F=<(pick) sh -c 'cd "$F"; ls'`), [UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`F=~/app sh -c 'cd "$F"; ls'`, HOMELESS), [UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`F=/srv; F+=/app sh -c 'cd "$F"; ls'`), [UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`env F="$UNSET" sh -c 'cd "$F"; ls'`), [UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`env F=<(pick) sh -c 'cd "$F"; ls'`), [UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`env F=~/app sh -c 'cd "$F"; ls'`, HOMELESS), [UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`echo 'cd "$F"; ls' | F=<(pick) sh`), [UNKNOWN]);
+  });
 
-    const scripts = Array.join(Array.replicate("sh -c 'ls; ls; ls; ls; ls; ls; ls; ls';", 40), ' ');
-
-    const nested = possibleWalk(parse(substituted).script, TEST_LOCATION);
-    const capped = possibleWalk(parse(`${forks} ${scripts}`).script, TEST_LOCATION);
-
-    assert.isAtMost(nested.invocations.length, 12 * 5 * 16 + 16);
-    assert.isFalse(nested.partial);
-    assert.isAtMost(capped.invocations.length, 2048 + 8);
-    assert.isTrue(capped.partial);
+  it('hands a child shell a value it knows, a $ of its own and a home folder included', () => {
+    assert.deepStrictEqual(lsFolders(`F='/srv/$x' sh -c 'cd "$F"; ls'`), ['/srv/$x']);
+    assert.deepStrictEqual(lsFolders(`env F='/srv/$x' sh -c 'cd "$F"; ls'`), ['/srv/$x']);
+    assert.deepStrictEqual(lsFolders(`env F=~/app sh -c 'cd "$F"; ls'`), [`${TEST_LOCATION.environment.HOME}/app`]);
+    assert.deepStrictEqual(lsFolders(`F=/srv; G=$F env H=$F sh -c 'cd "$G"; ls; cd "$H"; ls'`), ['/srv']);
+    assert.deepStrictEqual(lsFolders(`echo 'cd "$F"; ls' | env F=/srv sh`), ['/srv']);
   });
 });

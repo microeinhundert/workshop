@@ -1,7 +1,8 @@
 import { Array, Option, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { emit, type Stage, type Walk } from '#src/features/invocation/model/walk.ts';
+import type { Walk } from '#src/features/invocation/model/reading.ts';
+import { emit, type Stage } from '#src/features/invocation/model/walk.ts';
 import type { Pipeline } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**

@@ -119,44 +119,65 @@ const screenedWalk = (walk: PossibleWalk, parsed: boolean): ScreenedLine => {
 };
 
 /**
- * A Bash command line parsed for a guard. Backticks read as text, so backticked prose in a commit message stays inert.
+ * A reading of a Bash command line, walked when it is asked for. The walk throws where the line exceeds what the call
+ * stack or a string holds (`exceedsLimits`).
  */
-const parsedLine = (commandLine: string) => {
-  return parse(commandLine, {
+export type LineReading = Function.LazyArg<ScreenedLine>;
+
+/**
+ * The two readings of a Bash command line.
+ */
+interface ScreenedReadings {
+  /**
+   * The line through the shells it may leave (`possibleWalk`): where a part of it may not run, a variable is declared
+   * or handed to a child shell, a command counts once for each folder it may run in. A guard that must not miss a
+   * command refuses what either reading finds: this one alone may leave out a command the line as written runs.
+   */
+  readonly possible: LineReading;
+  /**
+   * The line as it is written, every part of it run (`commandLineWalk`).
+   */
+  readonly written: LineReading;
+}
+
+/**
+ * The readings of a Bash command line by `@microeinhundert/harness-kit-shell-syntax` from the given start, parsed once:
+ * the commands it would run, in the order written, substitutions and the scripts of wrappers (`sh -c`, `eval`, a
+ * heredoc into a shell) included, a heredoc's body fed to another program and any quoted text excluded. Backticks read
+ * as text, so backticked prose in a commit message stays inert. A line the parser cannot read completely, or that runs
+ * a script it can read only in part, gives the commands of what it recovered, and says so.
+ */
+export const screenedReadings = (commandLine: string, start: Location): ScreenedReadings => {
+  const result = parse(commandLine, {
     backticks: 'text',
   });
+
+  const parsed = Predicate.isTagged(result, 'Parsed');
+
+  return {
+    possible: () => {
+      return screenedWalk(possibleWalk(result.script, start), parsed);
+    },
+    written: () => {
+      const { end, ...walk } = commandLineWalk(result.script, start);
+
+      return screenedWalk(
+        {
+          ...walk,
+          ends: [end],
+        },
+        parsed,
+      );
+    },
+  };
 };
 
 /**
- * A Bash command line read by `@microeinhundert/harness-kit-shell-syntax` from the given start: the commands it would
- * run, in the order written, substitutions and the scripts of wrappers (`sh -c`, `eval`, a heredoc into a shell)
- * included, a heredoc's body fed to another program and any quoted text excluded. It reads the line as it is written,
- * every part of it run. A line the parser cannot read completely, or that runs a script it can read only in part, gives
- * the commands of what it recovered, and says so.
+ * A Bash command line as it is written, as {@link screenedReadings} reads it. It throws, as every walk does, where the
+ * line exceeds a limit: the Policy that reads it then answers by its fail mode, with the error named.
  */
 export const screenedLine = (commandLine: string, start: Location): ScreenedLine => {
-  const result = parsedLine(commandLine);
-  const { end, ...walk } = commandLineWalk(result.script, start);
-
-  return screenedWalk(
-    {
-      ...walk,
-      ends: [end],
-    },
-    Predicate.isTagged(result, 'Parsed'),
-  );
-};
-
-/**
- * A Bash command line read through every shell it may leave (`possibleWalk`): where a part of it may not run, a
- * variable is declared or handed to a child shell, a command counts once for each folder it may run in. A guard that
- * must not miss a command refuses what {@link screenedLine} finds or this finds: read alone, it may leave out a command
- * the line as written runs.
- */
-export const possiblyScreenedLine = (commandLine: string, start: Location): ScreenedLine => {
-  const result = parsedLine(commandLine);
-
-  return screenedWalk(possibleWalk(result.script, start), Predicate.isTagged(result, 'Parsed'));
+  return screenedReadings(commandLine, start).written();
 };
 
 /**

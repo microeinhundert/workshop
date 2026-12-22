@@ -17,11 +17,12 @@ const expandedPart = (part: DoubleQuotedPart | WordPart, lookup: VariableLookup)
         Array.join(''),
       );
     }),
-    Match.orElse((single) => {
+    Match.tag('AnsiCQuoted', 'Arithmetic', 'ArrayValue', 'CommandSubstitution', 'Escaped', 'Literal', 'Parameter', 'ProcessSubstitution', 'SingleQuoted', (single) => {
       return Option.getOrElse(partValue(single, lookup), () => {
         return single.text;
       });
     }),
+    Match.exhaustive,
   );
 };
 

@@ -182,6 +182,12 @@ export type Unjudged = Data.TaggedEnum<{
     readonly fix: string;
     readonly worktree: string;
   };
+  /**
+   * A line that nests, or whose text grows, past what a reading of it holds.
+   */
+  readonly Limit: {
+    readonly worktree: string;
+  };
   readonly Partial: {
     readonly worktree: string;
   };
@@ -193,8 +199,14 @@ export type Unjudged = Data.TaggedEnum<{
 export const Unjudged = Data.taggedEnum<Unjudged>();
 
 /**
- * The Decision, with `unknown: "refuse"`, for a line the Policy cannot judge from the worktree: a refusal, or a
- * question with the decision `ask`, whose fix names a form of the line the Policy can follow.
+ * What to do about a line the parser cannot read whole.
+ */
+const SIMPLER_LINE = 'put the script in a file and run it with one plain command (bash <file>), or split the line into simpler commands';
+
+/**
+ * The Decision for a line the Policy cannot judge from the worktree, with `unknown: "refuse"`, and under either value
+ * of it for a line past a limit: a refusal, or a question with the decision `ask`, whose fix names a form of the line
+ * the Policy can follow.
  */
 export const unjudgedDecision = (decision: MainCheckoutCommandsOptions['decision'], unjudged: Unjudged): Decision => {
   const cannot = `so the Policy cannot tell whether it reaches the main checkout from the worktree ${unjudged.worktree}.`;
@@ -214,8 +226,11 @@ export const unjudgedDecision = (decision: MainCheckoutCommandsOptions['decision
         `write the folder as an absolute path, such as ${fix} (after a script the line sources, write that cd after it)`,
       );
     },
+    Limit: () => {
+      return answered(decision, `This command line is nested too deeply or grows too long to read, ${cannot}`, SIMPLER_LINE);
+    },
     Partial: () => {
-      return answered(decision, `The parser reads only part of this command line, ${cannot}`, 'put the script in a file and run it with one plain command (bash <file>), or split the line into simpler commands');
+      return answered(decision, `The parser reads only part of this command line, ${cannot}`, SIMPLER_LINE);
     },
   });
 };

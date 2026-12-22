@@ -1,6 +1,8 @@
-import { Array, Equal, HashMap, Option, pipe } from 'effect';
+import { Array, Equal, HashMap, HashSet, Option, pipe } from 'effect';
 
+import type { Walk } from '#src/features/invocation/model/reading.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
+import { affordsShells } from '#src/features/invocation/model/walk-budget.ts';
 
 /**
  * The most shells the walk follows at once: each part of a line that may not run can double them, and past this many
@@ -33,7 +35,7 @@ const agreedVariables = (left: Shell['variables'], right: Shell['variables']): S
 const joined = (left: Shell, right: Shell): Shell => {
   return {
     cwd: agreed(left.cwd, right.cwd),
-    locked: Array.union(left.locked, right.locked),
+    locked: HashSet.union(left.locked, right.locked),
     movers: Array.union(left.movers, right.movers),
     previous: agreed(left.previous, right.previous),
     stack: Array.map(left.stack, (folder, index) => {
@@ -55,6 +57,18 @@ export const anyOf = (...lists: readonly (readonly Shell[])[]): readonly Shell[]
   }
 
   return Array.append(followed, Array.reduce(Array.tailNonEmpty(rest), Array.headNonEmpty(rest), joined));
+};
+
+/**
+ * The shells of every list, as {@link anyOf} gives them, where a walk gathers what the parts of a line leave: what it
+ * keeps grows with the line, so it costs the walk's budget, and past it the shells of the first list stand for all.
+ */
+export const gathered = (walk: Walk, first: readonly Shell[], ...others: readonly (readonly Shell[])[]): readonly Shell[] => {
+  if (!affordsShells(walk, Array.flatten([first, ...others]))) {
+    return first;
+  }
+
+  return anyOf(first, ...others);
 };
 
 /**

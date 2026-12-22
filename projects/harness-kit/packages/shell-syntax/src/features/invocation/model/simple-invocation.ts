@@ -2,13 +2,15 @@ import { Array, Function, Option, pipe, Record, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { builtinTaken, evaluatedText, evaluatesHere, evaluatesUnread, inCurrentShell, SOURCING } from '#src/features/invocation/model/current-shell.ts';
+import { givenValue } from '#src/features/invocation/model/declarations.ts';
 import { derivedScript } from '#src/features/invocation/model/derived-script.ts';
 import { expandsInText } from '#src/features/invocation/model/expanded-text.ts';
 import type { Wrapper } from '#src/features/invocation/model/invocation.ts';
-import { type Outcome, settled, type TextReader } from '#src/features/invocation/model/reading.ts';
-import { assignVariables, resolveFrom, type Shell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
+import { type GivenEnvironment, type Outcome, settled, type TextReader, type Walk } from '#src/features/invocation/model/reading.ts';
+import { assignVariables, resolveFrom, type Shell } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
-import { recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
+import { walkLookup } from '#src/features/invocation/model/walk-budget.ts';
+import { recordRedirections, type Stage, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import { unwrap } from '#src/features/invocation/model/wrappers.ts';
 import type { Assignment, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
@@ -130,6 +132,48 @@ const commandEnvironment = (command: SimpleCommand, unwrapped: Unwrapped, { look
 };
 
 /**
+ * What the `NAME=value` prefixes of a command give the script it runs, none for a value the walk cannot know, appends
+ * to (`NAME+=value`) or reads from an element assignment.
+ */
+const givenPrefixes = (assignments: readonly Assignment[], lookup: VariableLookup): GivenEnvironment => {
+  return Record.fromEntries(
+    Array.map(assignments, ({ append, name, subscript, value }): readonly [string, Option.Option<string>] => {
+      const replaces = !append && Option.isNone(subscript);
+
+      return [name, replaces ? wordValue(value, lookup) : Option.none()];
+    }),
+  );
+};
+
+/**
+ * What the wrappers of a command give the script it runs (`env NAME=value`), each value read from the word the line
+ * wrote for it: none where the walk cannot know it, or finds no such word.
+ */
+const givenByWrappers = (command: SimpleCommand, unwrapped: Unwrapped, { lookup, reader }: Scope): GivenEnvironment => {
+  const consumed = Array.take(command.words, unwrapped.consumed);
+
+  return Record.map(unwrapped.env, (value, name) => {
+    const text = `${name}=${value}`;
+
+    return pipe(
+      Array.findLast(consumed, (word) => {
+        return reader.wordText(word) === text;
+      }),
+      Option.flatMap((word) => {
+        return givenValue(word, text, lookup);
+      }),
+    );
+  });
+};
+
+/**
+ * What a command gives the script it runs beside what its shell holds: its prefixes, then what its wrappers set.
+ */
+const givenEnvironment = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope) => {
+  return Struct.assign(givenPrefixes(command.assignments, scope.lookup), givenByWrappers(command, unwrapped, scope));
+};
+
+/**
  * The command an unwrapped command runs, in its folder and with its environment.
  */
 const stageOf = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope): Stage => {
@@ -138,6 +182,7 @@ const stageOf = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope): St
   return {
     argv: unwrapped.argv,
     command: ChildProcess.make(Option.getOrElse(Array.head(unwrapped.argv), Function.constant('')), Array.drop(unwrapped.argv, 1), options),
+    given: givenEnvironment(command, unwrapped, scope),
     values: argvValues(command, unwrapped, scope),
     words: Array.map(command.words, (word) => {
       return {
@@ -242,7 +287,7 @@ const walkedScript = (command: SimpleCommand, unwrapped: Unwrapped, { derivation
   const text = Option.getOrElse(evaluatedText(command, unwrapped, lookup), Function.constant(derivation.text));
   const start = here ? walk.reading.evalShell : walk.reading.childShell;
 
-  const outcome = walkDerived(walk, start(shell, commandEnvironment(command, unwrapped, scope)), {
+  const outcome = walkDerived(walk, start(shell, givenEnvironment(command, unwrapped, scope)), {
     ...derivation,
     remote: unwrapped.remote,
     span: command.span,
@@ -264,8 +309,8 @@ const walkedScript = (command: SimpleCommand, unwrapped: Unwrapped, { derivation
  * The scope of a command in a shell, once the shell expanded its words.
  */
 const scopeIn = (command: SimpleCommand, before: Shell, walk: Walk): Scope => {
-  const shell = walk.reading.expandedShell(before, command, variableLookup(before, walk.location));
-  const lookup = variableLookup(shell, walk.location);
+  const shell = walk.reading.expandedShell(before, command, walkLookup(walk, before));
+  const lookup = walkLookup(walk, shell);
 
   return {
     lookup,

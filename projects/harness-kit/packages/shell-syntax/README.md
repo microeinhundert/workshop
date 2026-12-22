@@ -36,7 +36,7 @@ Its entry names the whole public API; the types give the signatures. The exports
 - `invocations(script, { cwd, environment })` gives the commands the text would run, as `effect/process` `ChildProcess` commands, each with the `Wrapper`s it hides behind (outermost first), the `Span` of its segment, its words with whether each expands (`WalkedWord`), and whether it runs on a remote host (`remote`: a command of the script `ssh host` or `parallel -S host` runs). A pipe whose commands all run as commands of their own is one `PipedCommand`; `|&` pipes standard error too.
 - `fileRedirections(script, { cwd, environment })` gives the files the text redirects to or from (`> out`, `2>> log`), each with the target, the folder its command runs in and its absolute path when the walk knows both. It follows `cd` as `invocations` does and counts those of compound commands (`{ …; } > out`), of substitutions, and of the scripts of `sh -c`, `eval` and the like. Heredocs, here-strings, a `>&` onto a descriptor (`2>&1`) and a redirection on a remote host name no file; `remote` tells the last from a local redirection whose folder the walk lost.
 - `commandLineWalk(script, { cwd, environment })` walks the line once and gives `invocations`, `redirections` and `derived`: the scripts its wrappers run, parsed again (`sh -c`, `eval`, a heredoc, here-string, pipe or process substitution into a shell, and the other wrappers below), each with its syntax tree, the wrappers that led to it and whether it runs on a remote host (`ssh host …`, `parallel -S host`), where no file of this one is written.
-- `possibleWalk(script, { cwd, environment })` walks the line through every shell it may leave and gives the same lists, a command once for each folder it may run in, with `ends`, every folder the line may leave the shell in. A guard judges it beside `commandLineWalk`, never in its place ("The line as written, and every shell it may leave", below).
+- `possibleWalk(script, { cwd, environment })` walks the line through the shells it may leave and gives the same lists, a command once for each folder it may run in, with `ends`, the folders the line may leave the shell in. A guard judges it beside `commandLineWalk`, never in its place ("The line as written, and the shells it may leave", below, with what it does not follow).
 - `unwrap(argv)` takes the wrappers off one command's words: the command that runs, the wrappers, the environment and folder they set, and whether it runs as a command, a script given as a string or a shell reading its input.
 - `readArguments(words, grammar)` reads an argument list under a grammar made with `argumentGrammar(valueOptions, forms)`: its options in the order written, with their values, and its operands. A `--` ends the options, and an option the grammar does not know is an option without a value. The forms are off by default and turned on one by one: a value attached to a short option (`-XPATCH`), clusters of short options (`-Av`), and the first operand ending the options (a subcommand). `optionsNamed(options, names)` picks the options with the given names.
 - `liveText(result)` gives the text a line runs as code, for scans that read text rather than commands.
@@ -58,19 +58,30 @@ Commands are read from the tree, so a mention inside a quoted string (`git commi
 - The environment is the command's `env`: `NAME=value` prefixes, and the `NAME=value` words after `env` or `sudo`, set it on top of the inherited environment. `extendEnv` is false after `env -i` (also `-` and `--ignore-environment`), where the command starts with nothing else.
 - An assignment to a variable whose value the walk cannot know leaves that variable with no known value: a later `cd $a` then has no known folder. This holds for an appended assignment (`a+=x`), an element assignment (`a[0]=x`, `a[$i]+=y`) and a value from a substitution.
 
-### The line as written, and every shell it may leave
+### The line as written, and the shells it may leave
 
 One traversal walks a line under one of two readings.
 
 - **As it is written** (`invocations`, `fileRedirections`, `commandLineWalk`): one shell, in which every part of the line runs, one after another. A variable holds what a plain assignment gave it, `export` and `declare` set nothing, and a child shell sees every variable and no function. `D=/srv; false || D=/tmp; ls "$D"` reads `/tmp`.
-- **Every shell it may leave** (`possibleWalk`): up to sixteen shells at once, past which the rest are followed as one that knows only what they agree on.
+- **The shells it may leave** (`possibleWalk`): up to sixteen shells at once, past which the rest are followed as one that knows only what they agree on.
   - A part that may not run (after `&&` or `||`, a branch, an arm, a loop's body) leaves the shell with and without it, and nothing runs after `exit`. A move is taken to succeed, but for the `||` that catches its failure.
   - `export`, `declare`, `typeset`, `local` and `readonly` set the variables they assign, a `~` after the `=` expanded. Where one may not assign (a read-only name, a `local`, an option such as `-p`), the value before stays possible too.
   - A value is also unknown once the line may have changed it out of sight (`source`, a function that moves, `read`, `printf -v`, a `for` over the name, a name behind an expansion), and empty after `unset`.
   - A child shell sees every variable and every function that moves, exported or not, with the command's `NAME=value` prefixes and those of `env`. Whether a name is exported cannot be told from the line alone (the session's environment, `setopt allexport`, an `export` inside a function), so none is read as missing.
   - The text a shell hands a child (`sh -c "… $D"`, `echo "… $D" | sh`, an unquoted heredoc) is expanded before the child reads it.
 
-A guard that must not miss a command refuses what either reading finds. The second reading may know less than the first (a folder both of two shells give up), so read alone it could let a command pass; read beside it, it can only add refusals.
+The second reading is no complete account of what a shell may do. It does not follow:
+
+- a move behind `time`, a program or option held in a variable (`$GO`, `git $IN_SRV log`), an alias, and zsh's own forms: `chdir`, `noglob cd`, `cd -q`, `cd old new`, `repeat`, `hash -d`, and the last command of a pipe, which zsh runs in the current shell;
+- the script of a `trap` or of `find -exec`, a script a substitution prints, a placeholder (`xargs -I{}`), and a substitution in backticks where backticks read as text;
+- what a call of a function does beside moving the shell: a variable it sets, a function it defines, a call of one defined after it that moves;
+- a second run of a loop's body, a move that fails before `;`, `HOME=/srv cd`, an assignment to `PWD` or `CDPATH`, the numbered entries of `pushd`, and an assignment that reads another of the same command (`A=/srv B=$A`).
+
+A walk of the shells a line may leave has a budget of work (`walk-budget.ts`), since a script nested in scripts multiplies by sixteen a level: past it, the walk stops, and `partial` says that it read the line only in part.
+
+A guard that must not miss a command refuses what either reading finds. The second reading may know less than the first (a folder both of two shells give up), so read alone it could let a command pass; read beside it, it can only add refusals. It judges the first reading before it asks for the second, so that a costly line never holds up a refusal.
+
+A walk, unlike a parse, throws where a line exceeds what the call stack or a string holds: a `RangeError`, which `exceedsLimits(cause)` tells from a defect of the parser. `invocations`, `fileRedirections`, `commandLineWalk` and `possibleWalk` all do, so that no caller takes a walk that stopped for a line that runs nothing.
 
 ### Wrappers
 

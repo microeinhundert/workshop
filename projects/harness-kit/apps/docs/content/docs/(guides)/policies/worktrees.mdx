@@ -35,7 +35,19 @@ Set `unknown` to `refuse` and it answers those commands as `decision` says, with
 
 A command on a remote host (`ssh host …`) runs in no folder here and is never refused for it. A local entry may not loosen a central `refuse` to `allow`.
 
-`refuse` closes what the parser knows it lost, not every way to reach the main checkout: a program the command runs (`bash setup.sh`, `npm run build`) can still change folder inside its own process, and a path a command is given is judged only with `paths` (below). A function or alias the agent's shell brings along (a tool that redefines `cd`, for one) is invisible to the parser, which reads `cd` as the builtin. Only a restriction of the folders the agent's process may write to, below the shell, closes those.
+A line nested hundreds of levels deep is refused whatever `unknown` says, since the parser cannot follow it.
+
+## What it does not follow
+
+`refuse` closes what the parser knows it lost, not every way to reach the main checkout. The Policy lets these through, under either value of `unknown`:
+
+- **A program's own moves**: a program the command runs (`bash setup.sh`, `npm run build`) can change folder inside its own process, and a path a command is given is judged only with `paths` (below).
+- **A move the parser does not know as one**: `time cd /repo`, a command or option held in a variable (`$GO`, `git $IN_REPO log`), and zsh's own forms (`chdir`, `noglob cd`, `cd -q`, `cd old new`, a `cd` at the end of a pipe such as `true | cd /repo`). A function or alias the agent's shell brings along (a tool that redefines `cd`, for one) is invisible to it too.
+- **A script or folder the parser does not read**: the script of a `trap` or of `find -exec`, one a command substitution prints, and a folder a placeholder stands for (`xargs -I{} git -C {} log`).
+- **What a function the line defines does beside moving**: a variable it sets, or a function it defines.
+- **A few ways a folder changes**: the second run of a loop, a `cd` that fails before a `;`, `HOME=/repo cd`, an assignment to `PWD` or `CDPATH`, and the numbered entries of `pushd`.
+
+Only a restriction of the folders the agent's process may write to, below the shell, closes those.
 
 ## Refuse paths into the main checkout
 

@@ -1,4 +1,4 @@
-import { Array, Function, Match, MutableRef, Option, pipe, Result, Schema, String } from 'effect';
+import { Array, Function, Match, MutableRef, pipe, Result, String } from 'effect';
 
 import { type BacktickReading, makeLexer, type NestedEnd, type NestedParser, reportFailure } from '#src/features/lexer/model/lexer.ts';
 import { parseCommand } from '#src/features/parser/model/command-parser.ts';
@@ -7,6 +7,7 @@ import { parseScript } from '#src/features/parser/model/script-parser.ts';
 import { Parsed, type ParseResult, Partial, SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';
 import { emptySpanAt } from '#src/features/syntax/model/span.ts';
 import { Script } from '#src/features/syntax/model/syntax-tree.ts';
+import { parseStopMessage } from '#src/features/syntax/model/thrown-error.ts';
 
 /**
  * How to parse a text: whether a backtick starts a command substitution, as a shell reads it, or is plain text, which
@@ -147,37 +148,6 @@ const parseText = (source: string, options: ParseOptions, failures: MutableRef.M
 };
 
 /**
- * What the parser reads of an error thrown while it ran: its name and message.
- */
-const ThrownErrorSchema = Schema.Struct({
-  message: Schema.String,
-  name: Schema.String,
-});
-
-/**
- * The name and message of an error thrown while the parser ran, when it is an `Error`.
- */
-const decodeThrownError = Schema.decodeUnknownOption(ThrownErrorSchema);
-
-/**
- * Why a parse stopped on a thrown error: a `RangeError`, which is the call stack overflowing on a text nested too
- * deeply, or any other error, named with its message.
- */
-const stopMessage = (thrown: Option.Option<typeof ThrownErrorSchema.Type>) => {
-  return Option.match(thrown, {
-    onNone: Function.constant('The parser stopped on a value thrown while it ran.'),
-    onSome: ({ message, name }) => {
-      return Match.value(name).pipe(
-        Match.when('RangeError', Function.constant('The command is nested too deeply to parse.')),
-        Match.orElse(() => {
-          return `The parser stopped on ${name}: ${message}`;
-        }),
-      );
-    },
-  });
-};
-
-/**
  * The result of a text whose parse stopped on a thrown error: the script is lost, the raw text and why are kept.
  */
 const stopped = (source: string, message: string) => {
@@ -211,7 +181,7 @@ export const parse = (source: string, options: ParseOptions = SHELL_OPTIONS): Pa
 
   return Result.match(parsed, {
     onFailure: (thrown) => {
-      return stopped(source, stopMessage(decodeThrownError(thrown)));
+      return stopped(source, parseStopMessage(thrown));
     },
     onSuccess: (script): ParseResult => {
       const collected = MutableRef.get(failures);

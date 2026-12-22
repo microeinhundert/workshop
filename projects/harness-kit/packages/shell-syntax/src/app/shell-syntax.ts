@@ -61,6 +61,8 @@ export {
   WordPart,
 } from '#src/features/syntax/model/syntax-tree.ts';
 
+export { exceedsLimits } from '#src/features/syntax/model/thrown-error.ts';
+
 export { allPipelines, commandWords, nestedScripts, redirectionWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 
 export { holdsExpansion, wordExpands } from '#src/features/syntax/model/word-expansion.ts';

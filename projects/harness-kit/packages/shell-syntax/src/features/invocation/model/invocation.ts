@@ -116,16 +116,16 @@ export interface CommandLineWalk {
    */
   readonly invocations: readonly Invocation[];
   /**
-   * Whether the walk read the line only in part: a script a wrapper runs here (`sh -c`, `eval`, a heredoc into a
-   * shell), not on a remote host, that the parser reads only in part, or a line nested too deeply to walk.
+   * Whether the walk read the line only in part: it holds a script a wrapper runs here (`sh -c`, `eval`, a heredoc into
+   * a shell), not on a remote host, that the parser reads only in part, or it cost more than the walk's budget.
    */
   readonly partial: boolean;
   readonly redirections: readonly FileRedirection[];
 }
 
 /**
- * What a walk through every shell a command line may leave finds (`possibleWalk`): as `CommandLineWalk`, with a
- * command, redirection or script given once for each shell it may run in, and every folder the line may leave the shell
+ * What a walk through the shells a command line may leave finds (`possibleWalk`): as `CommandLineWalk`, with a
+ * command, redirection or script given once for each shell it may run in, and the folders the line may leave the shell
  * in, each once, none for one the walk cannot follow.
  */
 export interface PossibleWalk extends Omit<CommandLineWalk, 'end'> {
