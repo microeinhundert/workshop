@@ -87,7 +87,7 @@ namespace
 	 */
 	double BafflesAt(const double Seconds)
 	{
-		return BaffleHeight * Perihelion::Score::StateAt(Seconds, false).BafflesDown;
+		return BaffleHeight * Perihelion::Score::StateAt(Seconds).BafflesDown;
 	}
 
 	/**
@@ -183,9 +183,9 @@ void FScoreSpec::Define()
 
 			for (const DesignSample::FMoment& Moment : Sample.GetValue().Moments)
 			{
-				const FShowState State = Score::StateAt(Moment.Seconds, Moment.bIsSolo);
+				const FShowState State = Score::StateAt(Moment.Seconds);
 				const DesignSample::FStateRow& Row = Moment.State;
-				const FString Where = FString::Printf(TEXT("%.3f s%s"), Moment.Seconds, Moment.bIsSolo ? TEXT(" solo") : TEXT(""));
+				const FString Where = FString::Printf(TEXT("%.3f s"), Moment.Seconds);
 
 				Colors.Add(Row.Primary, State.Palette.Primary, Where + TEXT(" primary"));
 				Colors.Add(Row.Secondary, State.Palette.Secondary, Where + TEXT(" secondary"));
@@ -197,14 +197,6 @@ void FScoreSpec::Define()
 				// The design has the baffles in from the finale's first beat to its last; the stage lowers them there
 				// and raises them again, below.
 				TestTrue(*(Where + TEXT(" baffles")), !Row.bAreBafflesFlownIn || State.BafflesDown == 1.0);
-
-				// The solo set keeps the score's clock but shows no cue and no effects. The sample's jets blast behind
-				// it, out of the picture, so they are not compared.
-				if (Moment.bIsSolo)
-				{
-					TestEqual(*(Where + TEXT(" jets")), static_cast<int32>(State.Effects.JetMask), 0);
-					continue;
-				}
 
 				Beat.Add(Row.Beat, State.Clock.Beat, Where);
 				CueBeat.Add(Row.CueBeat, State.Cue.Beat, Where);
@@ -243,10 +235,10 @@ void FScoreSpec::Define()
 
 		It(TEXT("crosses the wall into the next act's look over an act's last bar, and round the loop's end into the first's"), [this]() {
 			constexpr double BeatSeconds = 60.0 / 128.0;
-			const FScreenState Before = Score::StateAt(59.9 * BeatSeconds, false).Screens;
-			const FScreenState Halfway = Score::StateAt(62.0 * BeatSeconds, false).Screens;
-			const FScreenState After = Score::StateAt(64.0 * BeatSeconds, false).Screens;
-			const FScreenState AtTheLoop = Score::StateAt(190.0 * BeatSeconds, false).Screens;
+			const FScreenState Before = Score::StateAt(59.9 * BeatSeconds).Screens;
+			const FScreenState Halfway = Score::StateAt(62.0 * BeatSeconds).Screens;
+			const FScreenState After = Score::StateAt(64.0 * BeatSeconds).Screens;
+			const FScreenState AtTheLoop = Score::StateAt(190.0 * BeatSeconds).Screens;
 
 			TestEqual(TEXT("No cross before the last bar"), Before.ActCross, 0.0);
 			TestTrue(TEXT("The breakdown's horizon"), Halfway.Look == EScreenLook::Horizon);
@@ -257,8 +249,8 @@ void FScoreSpec::Define()
 		});
 
 		It(TEXT("fires the flames for 1.9 s at the start of each phrase of act 0"), [this]() {
-			const FShowState Burst = Score::StateAt(7.5 + 0.3, false);
-			const FShowState After = Score::StateAt(7.5 + 2.0, false);
+			const FShowState Burst = Score::StateAt(7.5 + 0.3);
+			const FShowState After = Score::StateAt(7.5 + 2.0);
 
 			TestTrue(TEXT("Burning at 0.3 s"), Burst.Effects.Flames.bIsRunning);
 			TestEqual(TEXT("Fired at the phrase"), Burst.Effects.Flames.StartSeconds, 7.5, 1e-9);
@@ -268,8 +260,8 @@ void FScoreSpec::Define()
 
 		It(TEXT("blasts the CO2 jets 4.4 s of every 7.5 s in act 4"), [this]() {
 			// Act 4 starts at 60 s; 60 s is the start of a jet period.
-			const FShowState Blast = Score::StateAt(61.0, false);
-			const FShowState Pause = Score::StateAt(65.0, false);
+			const FShowState Blast = Score::StateAt(61.0);
+			const FShowState Pause = Score::StateAt(65.0);
 
 			TestTrue(TEXT("Blasting"), Blast.Effects.Jets.bIsRunning);
 			TestEqual(TEXT("All six"), static_cast<int32>(Blast.Effects.JetMask), 0b111111);
@@ -283,23 +275,23 @@ void FScoreSpec::Define()
 		It(TEXT("gives the same frame for the same second"), [this]() {
 			for (const double Seconds : {3.3, 37.9, 71.4})
 			{
-				TestTrue(*FString::Printf(TEXT("%.1f s"), Seconds), AreIdentical(Score::FrameAt(Seconds, false), Score::FrameAt(Seconds, false)));
+				TestTrue(*FString::Printf(TEXT("%.1f s"), Seconds), AreIdentical(Score::FrameAt(Seconds), Score::FrameAt(Seconds)));
 			}
 		});
 
 		It(TEXT("gives the same frame a loop later"), [this]() {
 			// Times a binary fraction apart from the loop, so the loop lands on exactly the same second.
-			TestTrue(TEXT("37.5 s and 127.5 s"), AreIdentical(Score::FrameAt(37.5, false), Score::FrameAt(127.5, false)));
+			TestTrue(TEXT("37.5 s and 127.5 s"), AreIdentical(Score::FrameAt(37.5), Score::FrameAt(127.5)));
 		});
 
 		It(TEXT("gives a different frame a moment later"), [this]() {
-			TestFalse(TEXT("37.9 s and 38.0 s"), AreIdentical(Score::FrameAt(37.9, false), Score::FrameAt(38.0, false)));
+			TestFalse(TEXT("37.9 s and 38.0 s"), AreIdentical(Score::FrameAt(37.9), Score::FrameAt(38.0)));
 		});
 
 		It(TEXT("plays the frame of the state it is given"), [this]() {
-			const FShowState State = Score::StateAt(52.0, false);
+			const FShowState State = Score::StateAt(52.0);
 
-			TestTrue(TEXT("FrameFrom and FrameAt"), AreIdentical(Score::FrameFrom(State), Score::FrameAt(52.0, false)));
+			TestTrue(TEXT("FrameFrom and FrameAt"), AreIdentical(Score::FrameFrom(State), Score::FrameAt(52.0)));
 		});
 	});
 }

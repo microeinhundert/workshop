@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertFailure, deepStrictEqual } from '@effect/vitest/utils';
-import { STAGE_OBJECT_PATH, StageEndpoint } from '@microeinhundert/perihelion-remote-control';
+import { STAGE_API_VERSION, STAGE_OBJECT_PATH, StageEndpoint } from '@microeinhundert/perihelion-remote-control';
 import { sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
-import { Effect } from 'effect';
+import { Effect, Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
@@ -17,6 +17,16 @@ const NOWHERE = StageEndpoint.of({
   httpPort: 1,
   webSocketPort: 1,
 });
+
+/**
+ * The version of the stage's API after the client's.
+ */
+const NEWER = STAGE_API_VERSION + 1;
+
+/**
+ * Writes a value as one line of JSON.
+ */
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -95,23 +105,28 @@ layer(NodeServices.layer, {
 
   it.effect('get-api prints the API the stage answered to GetApi, its version, another than the client’s too, and its WebSocket messages, as one line of JSON in the client’s words', () => {
     return Effect.gen(function* () {
-      const { printed, sent } = yield* againstOtherVersion(3, ['get-api']);
+      const { printed, sent } = yield* againstOtherVersion(NEWER, ['get-api']);
+
+      const api = yield* encodeJson({
+        version: NEWER,
+        webSocketMessages: ['stage.subscribe', 'stage.unsubscribe'],
+      });
 
       assert.strictEqual(sent, 1);
-      assert.deepStrictEqual(printed, ['{"version":3,"webSocketMessages":["stage.subscribe","stage.unsubscribe"]}']);
+      assert.deepStrictEqual(printed, [api]);
     });
   });
 
   it.effect('fails with RemoteRequestFailed, naming both versions, where the stage speaks another version of the API, and sends it no command', () => {
     return Effect.gen(function* () {
-      const { result, sent } = yield* againstOtherVersion(3, ['set-view', '--view', 'crane']);
+      const { result, sent } = yield* againstOtherVersion(NEWER, ['set-view', '--view', 'crane']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.strictEqual(sent, 1);
       deepStrictEqual(
         failure,
         RemoteRequestFailed.make({
-          message: 'The stage speaks version 3 of its Remote Control API and this client version 2. Bring both to one version: build the stage again (npm run unreal:build) and restart it, or update the client.',
+          message: `The stage speaks version ${NEWER} of its Remote Control API and this client version ${STAGE_API_VERSION}. Bring both to one version: build the stage again (npm run unreal:build) and restart it, or update the client.`,
         }),
       );
     });

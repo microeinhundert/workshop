@@ -16,7 +16,7 @@ class UPointLightComponent;
 /**
  * The effect devices on the apron, each its real unit (`EffectDevices.h`): six CO2 jets, ten flame units and a spark machine beside each flame unit. Each device draws its Niagara system on its
  * outlet, held at its last shot's age, so a held moment shows exactly what a played one does; each flame lights the stage with its column's flux from a capsule as tall as the flame, and each
- * fountain with its glowing granules'. A device whose shot is spent is hidden and costs nothing; the solo View hides them all.
+ * fountain with its glowing granules'. A device whose shot is spent is hidden and costs nothing.
  */
 UCLASS()
 class UPerihelionEffectsPart : public UPerihelionStagePart
@@ -41,7 +41,9 @@ public:
 	 */
 	void OnUnregister() override;
 
-	/** Reads `Show.Effects.Devices` and `Show.bIsSolo`. */
+	/**
+	 * Reads `Show.Effects.Devices`.
+	 */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 	/** Shows every game world's effects again at their last frame, under the effects' console settings as they now stand. */
@@ -130,9 +132,10 @@ private:
 	 */
 	TStaticArray<FVector, Perihelion::JetCount> JetOutlets;
 
-	/** The devices of the last frame shown, and whether it was the solo View's. */
+	/**
+	 * The devices of the last frame shown.
+	 */
 	Perihelion::FEffectDevicesState ShownDevices;
-	bool bIsShownSolo = false;
 
 	/** Each flame unit's burner, metres in the stage plan, where its flame's light stands on. */
 	TStaticArray<FVector, Perihelion::FlameUnitCount> Burners;

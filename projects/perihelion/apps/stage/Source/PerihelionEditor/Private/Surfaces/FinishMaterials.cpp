@@ -137,7 +137,7 @@ namespace Perihelion::FinishMaterials
 			// Through a hole the black acoustic cloth behind the plate shows, matte.
 			Graph.Connect(MP_BaseColor, Graph.Lerp(Graph.Colour(TEXT("HoleColor"), FLinearColor(0.012f, 0.012f, 0.012f)), Weathered.BaseColor, OnPlate));
 			Graph.Connect(MP_Roughness, Graph.Lerp(Graph.Constant(0.9), Weathered.Roughness, OnPlate));
-			Graph.Connect(MP_Metallic, Weathered.Metallic * OnPlate);
+			Graph.Connect(MP_Metallic, *Weathered.Metallic * OnPlate);
 			Graph.Connect(MP_Specular, Graph.Scalar(TEXT("Specular"), 0.5f));
 			Graph.Connect(MP_Anisotropy, Graph.Scalar(TEXT("Anisotropy"), 0.0f));
 

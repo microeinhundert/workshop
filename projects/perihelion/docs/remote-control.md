@@ -70,7 +70,6 @@ Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while
 - **The screens.** `WallLevel` is a share of the panels' rated white; the show's 0.12 is 600 nits.
 - **The effects.** From a programmed `StartSeconds` on, an effect's `Elapsed` and `bIsRunning` follow the show time, unless they are programmed too.
 - **The baffles.** They are lowered and raised at a hoist's speed ([SetTrusses](#settrusses)).
-- **The solo set.** Whether it shows is the View's (`SetView`), not the programmer's.
 
 ### SetFixtures
 
@@ -256,11 +255,11 @@ SetFixtures {"Command":{"Fixtures":[{"Id":{"Id":3}},{"Group":{"Group":"Apron"},"
 
 ### A second session
 
-Real requests and answers, sent from Node, from a request written by hand on a socket and from a headless Chromium to a game started the same way (Unreal 5.9.0, 22 December 2026), in the order below, in one run, except for `GetApi`: that run's stage spoke version 1, and the answer below is a version 2 stage's, from the run that gave `SetLasers` above. `GetApi`, then a refused `SetView` from the Director's origin, without an origin and from another:
+Real requests and answers, sent from Node, from a request written by hand on a socket and from a headless Chromium to a game started the same way (Unreal 5.9.0, 22 December 2026), in the order below, in one run, except for `GetApi`: that run's stage spoke version 1, and the answer below is a version 3 stage's, from a run of its own started with `npm run unreal:game` (22 December 2026). Version 3 took a View out of `EPerihelionView` and changed nothing else, so the other answers of these sessions stand. `GetApi`, then a refused `SetView` from the Director's origin, without an origin and from another:
 
 ```json
 GetApi {}
-→ 200 {"ReturnValue":{"Version":2,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}}
+→ 200 {"ReturnValue":{"Version":3,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}}
 SetView {"Command": {"View": "Crane", "Zoom": 0.5}}, Origin: http://127.0.0.1:5173
 → 403 {"errorMessage":"Command.Zoom is 0.5, outside 1 to 7.","field":"Command.Zoom"}
 SetView {"Command": {"View": "Crane", "Zoom": 0.5}}, no origin

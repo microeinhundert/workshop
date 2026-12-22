@@ -16,7 +16,7 @@
  * field is optional: a field left out keeps what the programmer held before, and a field the programmer never
  * held follows playback until it does. Remote Control refuses a command with a value outside its range. Playback builds
  * the rig's frame from the show state as programmed, so a programmed act plays that act's looks and a programmed beat
- * moves every chase. Whether the solo set shows is the View's (`SetView`), not the programmer's.
+ * moves every chase.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionShowParameters

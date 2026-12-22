@@ -23,6 +23,7 @@ export const ENUM_FIELDS: readonly EnumField[] = [
   { header: 'PerihelionPrism.h', name: 'EPerihelionPrism', path: 'SetFixtures.Command.Fixtures[].Parameters.Prism' },
   { header: 'PerihelionLaserBank.h', name: 'EPerihelionLaserBank', path: 'SetLasers.Command.Lasers[].Bank' },
   { header: 'PerihelionLaserPattern.h', name: 'EPerihelionLaserPattern', path: 'SetLasers.Command.Lasers[].Parameters.Pattern' },
+  { header: 'Views.h', name: 'EPerihelionView', path: 'SetView.Command.View' },
 ];
 
 /**

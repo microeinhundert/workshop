@@ -29,16 +29,6 @@ namespace Perihelion::ScoreColors
 	inline constexpr uint32 Secondary[ActCount] = {0x6a22ff, 0x1252cd, 0xb4043e, 0xf21b45, 0x9056fa, 0xb63bff};
 
 	/**
-	 * The solo set's key colour, a violet.
-	 */
-	inline constexpr uint32 SoloPrimary = 0xb048ff;
-
-	/**
-	 * The solo set's accent colour, an indigo.
-	 */
-	inline constexpr uint32 SoloSecondary = 0x4822ae;
-
-	/**
 	 * The violet of the rails' centre washes in acts 0 and 1 and of the flown washes in act 4.
 	 */
 	inline constexpr uint32 WashViolet = 0x9940ff;

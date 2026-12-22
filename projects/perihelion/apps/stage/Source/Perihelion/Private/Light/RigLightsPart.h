@@ -46,8 +46,7 @@ public:
 	UPerihelionRigLightsPart();
 
 	/**
-	 * Poses and lights the heads whose channels or carriers changed (`Fixtures`, `Rails`, `Flown`), and shows the solo
-	 * set's spot alone where the show is solo (`Show.bIsSolo`).
+	 * Poses and lights the heads whose channels or carriers changed (`Fixtures`, `Rails`, `Flown`).
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
@@ -64,9 +63,9 @@ public:
 
 protected:
 	/**
-	 * Makes the heads' instanced meshes, their beams and their lights, and the solo set's spot. The heads on rails and
-	 * flown battens are posed from their carriers' states in the part's own frame rather than hung from the carriers'
-	 * roots, so each mesh stays one instanced component for the whole rig.
+	 * Makes the heads' instanced meshes, their beams and their lights. The heads on rails and flown battens are posed
+	 * from their carriers' states in the part's own frame rather than hung from the carriers' roots, so each mesh stays
+	 * one instanced component for the whole rig.
 	 */
 	void Build() override;
 
@@ -151,12 +150,6 @@ private:
 	TArray<TObjectPtr<USpotLightComponent>> Lights;
 
 	/**
-	 * The solo set's spot, which lights the solo view's head from its own fixture.
-	 */
-	UPROPERTY()
-	TObjectPtr<USpotLightComponent> SoloLight;
-
-	/**
 	 * Each head's channels as last shown, so a head whose state did not change sets nothing.
 	 */
 	TArray<Perihelion::FFixtureState> LastStates;
@@ -167,7 +160,7 @@ private:
 	TArray<Perihelion::FTrussState> LastCarriers;
 
 	/**
-	 * Whether the caches hold a frame shown since the last assembly, load or change of view.
+	 * Whether the caches hold a frame shown since the last assembly or load.
 	 */
 	bool bHasShown = false;
 
@@ -285,9 +278,4 @@ private:
 	 * Whether each head's light is to cast shadows in this frame, worked out anew each tick.
 	 */
 	TBitArray<> bShadowedNow;
-
-	/**
-	 * Whether the rig was hidden for the solo view in the last frame.
-	 */
-	TOptional<bool> bWasIsolated;
 };

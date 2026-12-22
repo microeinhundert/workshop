@@ -2,6 +2,7 @@
 
 #include "Algo/AnyOf.h"
 
+#include "FixtureOptics.h"
 #include "FixturePersonality.h"
 #include "PropsLayout.h"
 #include "RigLayout.h"
@@ -146,7 +147,7 @@ namespace
 
 			for (int32 Step = 0; Step < Steps; ++Step)
 			{
-				const FShowFrame Frame = Score::FrameAt(Step * DeskStep, false);
+				const FShowFrame Frame = Score::FrameAt(Step * DeskStep);
 				double Rig = 0.0;
 
 				for (const FFixtureState& Head : Frame.Fixtures)
@@ -466,15 +467,16 @@ namespace
 	{
 		using namespace Perihelion;
 
-		const FShowFrame Frame = Score::FrameAt(Seconds, false);
+		const FShowFrame Frame = Score::FrameAt(Seconds);
 		const FVector Camera = Views::At(EPerihelionView::Floor, Frame.Show.Clock.Act, Seconds, 1.0, 0.0, 0.0).Position;
 		double Lux = 0.0;
 
 		for (int32 Head = 0; Head < FixtureCount; ++Head)
 		{
 			const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
-			const RigLights::FHeadLight Light = RigLights::LightFor(Frame.Fixtures[Head]);
-			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], RigLights::CarrierState(Frame, Fixture));
+			const FFixtureState& State = Frame.Fixtures[Head];
+			const RigLights::FHeadLight Light = RigLights::LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), 1.0, State.FocusDistance);
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
 			const FVector ToCamera = Camera - Pose.Pivot;
 			const double OffAxis = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ToCamera.GetSafeNormal() | Pose.Beam, -1.0, 1.0)));
 			Lux += Light.bIsLit && OffAxis < Light.OuterConeDegrees + 1.5 ? Light.Candelas / ToCamera.SizeSquared() : 0.0;
@@ -516,7 +518,7 @@ namespace
 	 */
 	TPair<double, double> ColumnLightAt(const double Beat)
 	{
-		const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Beat * 60.0 / Perihelion::Score::Tempo, false);
+		const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Beat * 60.0 / Perihelion::Score::Tempo);
 		TPair<double, double> Extremes(1.0, 0.0);
 
 		// The columns' heads come last in the plot.
@@ -578,7 +580,7 @@ namespace
 			 * Tests how many heads light the jet's plume at a moment, seconds.
 			 */
 			const auto TestHeads = [this, Jet](const double Seconds, const int32 Wanted) {
-				TestEqual(FString::Printf(TEXT("Heads on jet %d at %.2f s"), Jet, Seconds), HeadsLighting(Perihelion::Score::FrameAt(Seconds, false), Jet), Wanted);
+				TestEqual(FString::Printf(TEXT("Heads on jet %d at %.2f s"), Jet, Seconds), HeadsLighting(Perihelion::Score::FrameAt(Seconds), Jet), Wanted);
 			};
 			const int32 Wanted = Jet % EveryJet == 0 ? 2 : 0;
 			TestHeads(Start + 0.35, Wanted);

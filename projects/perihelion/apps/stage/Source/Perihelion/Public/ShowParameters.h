@@ -60,9 +60,6 @@ namespace Perihelion::ShowParameters
 	/** The seconds since the flames fired, 0 to 1.9 while they burn (`FEffectsState::Flames`), `FlameAgeWhenOut` while they do not. */
 	inline constexpr const TCHAR* FlameAge = TEXT("FlameAge");
 
-	/** 1 while the solo view shows its own set, 0 otherwise (`FShowState::bIsSolo`). */
-	inline constexpr const TCHAR* Solo = TEXT("Solo");
-
 	/**
 	 * The LED walls' master level, 0 to 1 of their panels' rated full white (`ScreenLuminance::LedWall`), which the desk sets as a real wall's processor sets its brightness
 	 * (`FScreenState::WallLevel`): `Push` leaves it as it is, and the stage writes it with `SetWallLevel`.
@@ -108,7 +105,6 @@ namespace Perihelion::ShowParameters
 		BackdropLevel,
 		FlameLevel,
 		FlameAge,
-		Solo,
 		/**
 		 * The walls' master level, the desk's.
 		 */
@@ -150,7 +146,6 @@ namespace Perihelion::ShowParameters
 		{EShowScalar::BackdropLevel, BackdropLevel, 1.0f},
 		{EShowScalar::FlameLevel, FlameLevel, 0.0f},
 		{EShowScalar::FlameAge, FlameAge, static_cast<float>(FlameAgeWhenOut)},
-		{EShowScalar::Solo, Solo, 0.0f},
 		{EShowScalar::WallLevel, WallLevel, static_cast<float>(WallLevelIndoors)},
 		{EShowScalar::Mist, Mist, 1.0f},
 		{EShowScalar::Haze, Haze, 1.0f},

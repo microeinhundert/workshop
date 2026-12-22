@@ -9,7 +9,7 @@ namespace Perihelion::EffectSettings
 		/**
 		 * Whether the devices draw and light, to measure what they cost.
 		 */
-		TAutoConsoleVariable<bool> Shown(TEXT("Perihelion.Effects.Shown"), true, TEXT("Whether the effect devices draw and light at all, to measure what they cost: 0 hides them as the solo View does."));
+		TAutoConsoleVariable<bool> Shown(TEXT("Perihelion.Effects.Shown"), true, TEXT("Whether the effect devices draw and light at all, to measure what they cost: 0 hides them."));
 
 		/**
 		 * Which of the two ways a jet is drawn, to compare what they show and cost.
