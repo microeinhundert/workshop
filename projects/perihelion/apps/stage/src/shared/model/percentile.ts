@@ -1,4 +1,4 @@
-import { Array, Order } from 'effect';
+import { Array, Function, Option, Order, pipe } from 'effect';
 
 /**
  * The value below which the given percent of the sorted values lie, by nearest rank: the value at rank
@@ -15,8 +15,11 @@ export const percentile = (sorted: readonly number[], percent: number) => {
 export const median = (values: readonly number[]) => {
   const sorted = Array.sort(values, Order.Number);
   const middle = (sorted.length - 1) / 2;
-  const lower = sorted[Math.floor(middle)] ?? 0;
-  const upper = sorted[Math.ceil(middle)] ?? 0;
 
-  return (lower + upper) / 2;
+  return pipe(
+    Option.zipWith(Array.get(sorted, Math.floor(middle)), Array.get(sorted, Math.ceil(middle)), (lower, upper) => {
+      return (lower + upper) / 2;
+    }),
+    Option.getOrElse(Function.constant(0)),
+  );
 };

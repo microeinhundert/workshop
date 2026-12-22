@@ -13,14 +13,14 @@ describe('Frame times', () => {
     assert.deepStrictEqual(frameIntervals([1000]), []);
   });
 
-  it('sum up to their count, average, nearest-rank percentiles and worst, in any order', () => {
+  it('sum up to their count, average, median, nearest-rank percentiles and worst, in any order', () => {
     const intervals = Array.reverse(Array.makeBy(100, Number.increment));
 
     assertSome(frameTimeStatistics(intervals), {
       averageMs: 50.5,
       frames: 100,
       maxMs: 100,
-      p50Ms: 50,
+      p50Ms: 50.5,
       p95Ms: 95,
       p99Ms: 99,
     });

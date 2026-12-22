@@ -169,6 +169,21 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('compare shafts names two pictures of one file name by their paths', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory();
+      const other = yield* temporaryDirectory();
+      const open = yield* written(folder, 'shafts.png', even(80));
+      const gobo = yield* written(other, 'shafts.png', even(40));
+
+      yield* runStage(['compare', 'shafts', open, gobo]);
+      const report = yield* printedReport;
+
+      assert.strictEqual(report.open.file, open);
+      assert.strictEqual(report.shafts[0]?.file, gobo);
+    });
+  });
+
   it.effect('compare shafts fails with ImagesUnlike, naming both files, where a picture is of another size than the open one', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
