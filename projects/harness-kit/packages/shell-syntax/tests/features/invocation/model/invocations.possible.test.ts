@@ -36,6 +36,11 @@ describe('possibleWalk', () => {
     assert.deepStrictEqual(endsOf('cd "$UNSET" && cd /srv; ls'), ['/srv']);
   });
 
+  it('takes a move that moves nothing for one that fails, which skips what follows &&', () => {
+    assert.deepStrictEqual(endsOf('popd && cd /srv; ls'), ['/srv', TEST_LOCATION.cwd]);
+    assert.deepStrictEqual(endsOf('pushd /tmp; popd && cd /srv; ls'), ['/srv']);
+  });
+
   it('gives no command after one that ends the shell, whose own subshell goes on', () => {
     assert.deepStrictEqual(lsFolders('exit 0; ls'), []);
     assert.deepStrictEqual(lsFolders('(exit 0); ls'), [TEST_LOCATION.cwd]);

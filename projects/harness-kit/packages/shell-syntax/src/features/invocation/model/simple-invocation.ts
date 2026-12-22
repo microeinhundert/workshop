@@ -41,7 +41,7 @@ const afterUnread = ({ shell, walk }: Scope) => {
 
 /**
  * The outcome of a builtin of the current shell: the shells it leaves, where a move that fails leaves the shell as it
- * was.
+ * was. A move that leaves the very shell it found (`popd` with nothing on the stack) is one that fails.
  */
 const builtinOutcome = (command: SimpleCommand, unwrapped: Unwrapped, { lookup, shell, walk }: Scope): Outcome => {
   const { program, taken } = builtinTaken(unwrapped);
@@ -54,7 +54,11 @@ const builtinOutcome = (command: SimpleCommand, unwrapped: Unwrapped, { lookup, 
     walk,
   });
 
-  if (Array.contains(MOVING, program)) {
+  const stays = Array.some(after, (left) => {
+    return left === shell;
+  });
+
+  if (Array.contains(MOVING, program) && !stays) {
     return moved(after, [shell]);
   }
 
