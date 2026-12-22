@@ -69,9 +69,6 @@ protected:
 		return *CastChecked<TComponent>(&NewPieceOf(TComponent::StaticClass(), Name, Parent));
 	}
 
-	/** A scene component at a transform of the stage plan, relative to its parent: a root other pieces hang from. */
-	USceneComponent& NewRoot(FName Name, USceneComponent& Parent, const FTransform& PlanTransform);
-
 	/** A piece showing a Generator mesh at a transform of the stage plan, relative to its parent; null where the mesh has not been generated. */
 	UStaticMeshComponent* NewMeshPiece(FName Name, USceneComponent& Parent, FStringView Mesh, const FTransform& PlanTransform = FTransform::Identity);
 

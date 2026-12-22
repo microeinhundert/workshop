@@ -26,9 +26,9 @@ class UPerihelionVenuePart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Reads `Rails`, `Flown`, `Show.BafflesDown` and `Show.bIsSolo`; moves the cables only when a carrier moved and the
-	 * baffles only when they did, and has Lumen capture the screens' light again only when the frame changed their
-	 * picture (the clock, the screens' state or the palette).
+	 * Reads `Rails`, `Flown` and `Show.BafflesDown`; moves the cables only when a carrier moved and the baffles only
+	 * when they did, and has Lumen capture the screens' light again only when the frame changed their picture (the
+	 * clock, the screens' state or the palette).
 	 */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
@@ -121,14 +121,7 @@ private:
 	bool bHasShownCables = false;
 
 	/**
-	 * Whether the solo view was shown at the last frame, so a frame changes the venue's visibility only when the show
-	 * does; none before the first frame.
-	 */
-	TOptional<bool> bIsSoloShown;
-
-	/**
-	 * How far down the baffles hung at the last frame, 0 to 1; none before the first frame and after a change of the
-	 * solo view.
+	 * How far down the baffles hung at the last frame, 0 to 1; none before the first frame.
 	 */
 	TOptional<double> BafflesShown;
 };

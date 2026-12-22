@@ -15,7 +15,6 @@ const VIEWS = LookupTable.make<StageView, string>({
   'front-row': 'At the barricade, looking back over the front rows.',
   hall: 'High in the upstage corner on the audience’s left, looking out over the hall.',
   'in-crowd': 'Among the crowd, at eye height.',
-  solo: 'The solo set alone, in its own colours, without the Show’s Cues and effects.',
   stage: 'On the front of the deck on the audience’s right, looking across the Stage.',
 });
 

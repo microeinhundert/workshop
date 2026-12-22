@@ -344,20 +344,6 @@ void APerihelionStage::ShowFrame()
 	MoveCarriers(ECarrier::Rail, Rails, RailsShown, Frame.Rails, bIsFirst);
 	MoveCarriers(ECarrier::FlownBatten, Flown, FlownShown, Frame.Flown, bIsFirst);
 
-	// The carriers belong to the main stage, which hides while the solo view shows its own set.
-	if (!bAreCarriersSolo.IsSet() || *bAreCarriersSolo != Frame.Show.bIsSolo)
-	{
-		bAreCarriersSolo = Frame.Show.bIsSolo;
-
-		for (const TArray<TObjectPtr<USceneComponent>>* const Carriers : {&Rails, &Flown})
-		{
-			for (USceneComponent* const Holder : *Carriers)
-			{
-				Holder->SetVisibility(!Frame.Show.bIsSolo, true);
-			}
-		}
-	}
-
 	for (UPerihelionStagePart* const Part : Parts)
 	{
 		Part->ShowFrame(Frame);

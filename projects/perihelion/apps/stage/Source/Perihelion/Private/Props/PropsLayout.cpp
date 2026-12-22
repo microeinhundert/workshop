@@ -276,27 +276,4 @@ namespace Perihelion::PropsLayout
 
 		return Trusses;
 	}
-
-	TArray<FTrussPlacement> SoloTrusses()
-	{
-		const FTransform Bar = SoloBar();
-		TArray<FTrussPlacement> Trusses = {{.Type = {.Length = 26.0}, .Placement = Bar}};
-
-		for (const double Side : {-1.0, 1.0})
-		{
-			Trusses.Add({.Type = {.Length = 9.54}, .Placement = FTransform(PlanTurn(FVector::ZAxisVector, 90.0), FVector(12.48 * Side, -4.95, 0.0)) * Bar});
-		}
-
-		return Trusses;
-	}
-
-	FTransform SoloBar()
-	{
-		return FTransform(PlanTurn(FVector::YAxisVector, 15.47), FVector(0.0, 11.25, 4.0));
-	}
-
-	FTransform SoloFixture()
-	{
-		return FTransform(PlanTurn(FVector::ZAxisVector, 180.0), FVector(0.0, 11.25 - RigLayout::HangDrop, 4.0));
-	}
 }

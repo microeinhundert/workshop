@@ -117,7 +117,7 @@ bool TestMoment(const Perihelion::DesignSample::FMoment& Moment, FHeadDeviations
 		return false;
 	}
 
-	const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Moment.Seconds, false);
+	const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Moment.Seconds);
 
 	for (int32 Index = 0; Index < Perihelion::ReferenceFixtureCount; ++Index)
 	{
@@ -132,7 +132,7 @@ bool TestMoment(const Perihelion::DesignSample::FMoment& Moment, FHeadDeviations
  */
 bool TestRanges(const double Seconds)
 {
-	const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Seconds, false);
+	const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Seconds);
 
 	for (int32 Index = 0; Index < Perihelion::FixtureCount; ++Index)
 	{
@@ -164,7 +164,7 @@ void FFixturesSpec::Define()
 
 		for (const DesignSample::FMoment& Moment : Sample.GetValue().Moments)
 		{
-			if (!Moment.bIsSolo && !TestMoment(Moment, Deviations))
+			if (!TestMoment(Moment, Deviations))
 			{
 				return;
 			}
@@ -185,11 +185,11 @@ void FFixturesSpec::Define()
 
 	It(TEXT("asks no head for a whole turn between two of the desk's steps while its beam swings on"), [this]() {
 		constexpr double StepsASecond = 44.0;
-		FShowFrame Before = Score::FrameAt(0.0, false);
+		FShowFrame Before = Score::FrameAt(0.0);
 
 		for (int32 Step = 1; Step < Score::LoopSeconds * StepsASecond; ++Step)
 		{
-			const FShowFrame Now = Score::FrameAt(Step / StepsASecond, false);
+			const FShowFrame Now = Score::FrameAt(Step / StepsASecond);
 			const TArray<int32> Heads = HeadsAskedRound(Before, Now);
 
 			if (!Heads.IsEmpty())
@@ -209,7 +209,7 @@ void FFixturesSpec::Define()
 		// crosses into the next act's.
 		for (int32 Moment = 0; Moment < 260; ++Moment)
 		{
-			MarkLitStageHeads(Score::FrameAt(60.0 + Moment / 20.0, false), Lit);
+			MarkLitStageHeads(Score::FrameAt(60.0 + Moment / 20.0), Lit);
 		}
 
 		// 15 back row, 18 apron, 7 rail washes, 11 rear truss heads and the jets' 12, none of which is among those,

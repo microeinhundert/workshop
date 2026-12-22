@@ -138,11 +138,11 @@ void FLasersSpec::Define()
 
 		for (const DesignSample::FMoment& Moment : Sample.GetValue().Moments)
 		{
-			const FShowFrame Frame = Score::FrameAt(Moment.Seconds, false);
+			const FShowFrame Frame = Score::FrameAt(Moment.Seconds);
 			const double CueLevel = Frame.Show.Cue.Level;
 
 			// A look comes and goes through dark, so a moment inside a change is not compared.
-			if (Moment.bIsSolo || Frame.Show.Clock.PhraseBeat < 0.5 || (CueLevel > 0.0 && CueLevel < 1.0))
+			if (Frame.Show.Clock.PhraseBeat < 0.5 || (CueLevel > 0.0 && CueLevel < 1.0))
 			{
 				continue;
 			}
@@ -164,17 +164,17 @@ void FLasersSpec::Define()
 
 	It(TEXT("keeps the lasers dark through act 1 but for a cue's look"), [this]() {
 		// Beat 4 of each of act 1's phrases, 16.875 and 24.375 s: a look would be fully up, and the answer cue has not begun.
-		TestEqual(TEXT("Projectors lit in its first phrase"), LitCount(Score::FrameAt(36.0 * Beat, false)), 0);
-		TestEqual(TEXT("Projectors lit in its second phrase"), LitCount(Score::FrameAt(52.0 * Beat, false)), 0);
+		TestEqual(TEXT("Projectors lit in its first phrase"), LitCount(Score::FrameAt(36.0 * Beat)), 0);
+		TestEqual(TEXT("Projectors lit in its second phrase"), LitCount(Score::FrameAt(52.0 * Beat)), 0);
 	});
 
 	It(TEXT("keeps every laser dark at 66 s, as the design does: act 4 plays no laser look, and its answer cue, fully up, calls none (#2458)"), [this]() {
-		const FShowFrame Frame = Score::FrameAt(66.0, false);
+		const FShowFrame Frame = Score::FrameAt(66.0);
 		TestTrue(TEXT("The cue calls no laser look"), Frame.Show.Cue.Cue.Laser == ELaserCue::Off);
 		TestEqual(TEXT("The cue's level"), Frame.Show.Cue.Level, 1.0, 1e-3);
 		TestEqual(TEXT("Projectors lit"), LitCount(Frame), 0);
 		// Beat 4 of the same phrase, before the cue begins, where the act's own look would show.
-		TestEqual(TEXT("Projectors lit before the cue"), LitCount(Score::FrameAt(132.0 * Beat, false)), 0);
+		TestEqual(TEXT("Projectors lit before the cue"), LitCount(Score::FrameAt(132.0 * Beat)), 0);
 	});
 
 	It(TEXT("programs every figure inside its projector's field, over the audience and fast enough to stand still"), [this]() {
@@ -185,7 +185,7 @@ void FLasersSpec::Define()
 		for (int32 Quarter = 0; Quarter < FMath::FloorToInt32(4.0 * Score::LoopSeconds) && Faults < 5; ++Quarter)
 		{
 			const double Seconds = 0.25 * Quarter;
-			const FShowFrame Frame = Score::FrameAt(Seconds, false);
+			const FShowFrame Frame = Score::FrameAt(Seconds);
 
 			for (int32 Index = 0; Index < LaserProjectorCount; ++Index)
 			{
@@ -255,7 +255,7 @@ void FLasersSpec::Define()
 		// Sixty times a second, the frame rate the show plays at: a beam passes a lens in a few frames.
 		for (int32 Sixtieth = 0; Sixtieth < FMath::FloorToInt32(60.0 * Score::LoopSeconds); ++Sixtieth)
 		{
-			const FShowFrame Frame = Score::FrameAt(Sixtieth / 60.0, false);
+			const FShowFrame Frame = Score::FrameAt(Sixtieth / 60.0);
 			const FCameraPlaces Cameras = Views::Places(Frame.Show.Clock.Act, Frame.Show.Clock.Seconds);
 			LaserBeams::LinesOf(Frame, {}, Whole);
 			LaserBeams::LinesOf(Frame, Cameras, Lines);
@@ -308,14 +308,14 @@ void FLasersSpec::Define()
 
 	It(TEXT("changes from one look to the next only in the dark"), [this]() {
 		constexpr double Step = 1.0 / 240.0;
-		FShowFrame Before = Score::FrameAt(0.0, false);
+		FShowFrame Before = Score::FrameAt(0.0);
 		int32 Faults = 0;
 		int32 Lit = 0;
 
 		for (int32 Sample = 1; Sample < FMath::FloorToInt32(Score::LoopSeconds / Step) && Faults < 5; ++Sample)
 		{
 			const double Seconds = Step * Sample;
-			const FShowFrame Now = Score::FrameAt(Seconds, false);
+			const FShowFrame Now = Score::FrameAt(Seconds);
 
 			for (int32 Index = 0; Index < LaserProjectorCount; ++Index)
 			{
@@ -352,7 +352,7 @@ void FLasersSpec::Define()
 		{
 			for (int32 Step = 0; Step < 20; ++Step)
 			{
-				const FShowFrame Frame = Score::FrameAt((16.0 * Phrase + 15.0 + 0.05 * Step) * Beat, false);
+				const FShowFrame Frame = Score::FrameAt((16.0 * Phrase + 15.0 + 0.05 * Step) * Beat);
 
 				if (Frame.Show.Cue.Level < 0.5)
 				{
@@ -367,7 +367,7 @@ void FLasersSpec::Define()
 
 	It(TEXT("lays a ceiling of flat sheets over the Floor View's camera in the sheet cue, its lowest within 3 m of it"), [this]() {
 		// Phrase 0 answers with the sheet: its beat 12 is 5.6 s into the show.
-		const FShowFrame Frame = Score::FrameAt(12.0 * Beat, false);
+		const FShowFrame Frame = Score::FrameAt(12.0 * Beat);
 		const FVector Camera = Views::At(EPerihelionView::Floor, 0, 12.0 * Beat, 1.0, 0.0, 0.0).Position;
 		double Nearest = TNumericLimits<double>::Max();
 		int32 Sheets = 0;
@@ -402,7 +402,7 @@ void FLasersSpec::Define()
 
 	It(TEXT("draws the orbit as tunnels the low pair scan toward the audience, one inside another with the innermost columns'"), [this]() {
 		// Phrase 5 answers with the orbit: at its beat 12 (beat 92, 43.125 s) the cue is fully up.
-		const FShowFrame Frame = Score::FrameAt(43.125, false);
+		const FShowFrame Frame = Score::FrameAt(43.125);
 
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
@@ -424,8 +424,8 @@ void FLasersSpec::Define()
 
 	It(TEXT("parts the split cue's fans from the centre line, each side the other's mirror"), [this]() {
 		// Phrase 1 answers with the split: from its beat 10 to its beat 14.
-		const FShowFrame Early = Score::FrameAt(26.0 * Beat, false);
-		const FShowFrame Late = Score::FrameAt(30.0 * Beat, false);
+		const FShowFrame Early = Score::FrameAt(26.0 * Beat);
+		const FShowFrame Late = Score::FrameAt(30.0 * Beat);
 		int32 Fans = 0;
 
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())

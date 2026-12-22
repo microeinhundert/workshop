@@ -118,9 +118,11 @@ UNiagaraComponent& UPerihelionEffectsPart::NewDevice(const FString& Name, UNiaga
 	Device.bAutoActivate = false;
 	Device.SetRelativeLocation(StageSpace::Position(Outlet));
 	Device.SetAsset(System);
-	// The system goes to the shot's age however far it jumps. A lightweight emitter's particles are a closed function of its age, so a held moment draws the same particles in every run. Only a solo
-	// system follows its desired age: a batched one ticks on the world's time whatever its mode (`UNiagaraComponent::TickComponent`), and `DesiredAgeNoSeek` would restart a jump of more than
-	// five seek steps at one step, drawing a held moment at whatever age the first frames left.
+	// The system goes to the shot's age however far it jumps. A lightweight emitter's particles are a closed function
+	// of its age, so a held moment draws the same particles in every run. Only a system ticked on its own follows its
+	// desired age: a batched one ticks on the world's time whatever its mode (`UNiagaraComponent::TickComponent`), and
+	// `DesiredAgeNoSeek` would restart a jump of more than five seek steps at one step, drawing a held moment at
+	// whatever age the first frames left.
 	Device.SetForceSolo(true);
 	Device.SetAgeUpdateMode(ENiagaraAgeUpdateMode::DesiredAge);
 	// By itself the engine steps such a system in whole thirtieths of a second, so a flame would run in jerks beside a show drawn at sixty frames a second; a closed form takes any step.
@@ -312,7 +314,6 @@ void UPerihelionEffectsPart::Shine(UPointLightComponent& Light, const double Flu
 void UPerihelionEffectsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	ShownDevices = Frame.Show.Effects.Devices;
-	bIsShownSolo = Frame.Show.bIsSolo;
 	ShowDevices();
 
 	const bool bShines = Algo::AnyOf(Frame.Fixtures, [](const Perihelion::FFixtureState& State) {
@@ -343,7 +344,7 @@ void UPerihelionEffectsPart::ShowDevices()
 	using namespace Perihelion;
 
 	const FEffectDevicesState& Devices = ShownDevices;
-	const bool bIsShown = !bIsShownSolo && EffectSettings::AreShown();
+	const bool bIsShown = EffectSettings::AreShown();
 	const bool bHasPuffs = bIsShown && !EffectSettings::AreJetsMarched();
 	const bool bCastsShadows = FlameShadows.GetValueOnGameThread();
 

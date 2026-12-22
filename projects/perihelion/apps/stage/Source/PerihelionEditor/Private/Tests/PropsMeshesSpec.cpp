@@ -171,18 +171,16 @@ void FPropsMeshesSpec::Define()
 			}
 
 			for (const TCHAR* const Name : {StageAssets::FixtureBaseMesh, StageAssets::FixtureForkMesh, StageAssets::FixtureBodyMesh, StageAssets::FixtureClampMesh, StageAssets::FixtureBasePadMesh, StageAssets::FrontOfStageMesh, StageAssets::BoothMesh,
-					 StageAssets::LaserProjectorMesh, StageAssets::Co2NozzleMesh, StageAssets::PyroJetMesh, StageAssets::SoloSetMesh, StageAssets::SoloDeckMesh, StageAssets::PropsRiggingMesh})
+					 StageAssets::LaserProjectorMesh, StageAssets::Co2NozzleMesh, StageAssets::PyroJetMesh, StageAssets::PropsRiggingMesh})
 			{
 				TestTrue(FString::Printf(TEXT("%s written"), Name), Names.Contains(Name));
 			}
 		});
 
-		It(TEXT("renders every mesh with Nanite but the riser's edge lights and the solo set's deck"), [this]() {
-			const TSet<FString> NotNanite = {StageAssets::RiserEdgeLightsMesh, StageAssets::SoloDeckMesh};
-
+		It(TEXT("renders every mesh with Nanite but the riser's edge lights"), [this]() {
 			for (const FPlanMesh& Mesh : PropsMeshes::Catalogue())
 			{
-				TestEqual(FString::Printf(TEXT("%s is Nanite"), *Mesh.Name), Mesh.Settings.bIsNanite, !NotNanite.Contains(Mesh.Name));
+				TestEqual(FString::Printf(TEXT("%s is Nanite"), *Mesh.Name), Mesh.Settings.bIsNanite, Mesh.Name != StageAssets::RiserEdgeLightsMesh);
 			}
 		});
 

@@ -75,9 +75,9 @@ static double DepthAcross(const Perihelion::PlumeBlock::FPlume& Plume, const dou
 /**
  * Hands a frame of the score, with the devices as given, to every part of the stage, as its tick does.
  */
-void Show(const Perihelion::FEffectDevicesState& Devices, const bool bIsSolo) const
+void Show(const Perihelion::FEffectDevicesState& Devices) const
 {
-	Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(20.0, bIsSolo);
+	Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(20.0);
 	Frame.Show.Effects.Devices = Devices;
 
 	for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
@@ -205,7 +205,7 @@ void FPlumeBlockSpec::Define()
 			Stage = nullptr;
 		});
 
-		It(TEXT("follow the jets frame by frame, and are none once the fog is out and in the solo View"), [this]() {
+		It(TEXT("follow the jets frame by frame, and are none once the fog is out"), [this]() {
 			const UMaterialParameterCollectionInstance* const Plumes = World->GetParameterCollectionInstance(PlumeBlock::FindCollection());
 
 			if (!TestNotNull(TEXT("the plumes' collection, as the Generator writes it"), Plumes))
@@ -222,7 +222,7 @@ void FPlumeBlockSpec::Define()
 
 			FEffectDevicesState Devices;
 			Devices.Co2Jets[4] = FCo2JetState{.bIsArmed = true, .Shot = ShotAt(0.6)};
-			Show(Devices, false);
+			Show(Devices);
 			TestEqual(TEXT("plumes while a jet fires"), CountShown(), 1.0f);
 
 			FLinearColor Base;
@@ -231,15 +231,12 @@ void FPlumeBlockSpec::Define()
 			TestTrue(TEXT("the column's foot, on the fifth jet's outlet"), FVector(Base.R, Base.G, Base.B).Equals(Outlet, 0.01));
 
 			Devices.Co2Jets[1] = FCo2JetState{.bIsArmed = true, .Shot = ShotAt(2.6)};
-			Show(Devices, false);
+			Show(Devices);
 			TestEqual(TEXT("plumes with a second jet's cloud"), CountShown(), 2.0f);
-
-			Show(Devices, true);
-			TestEqual(TEXT("plumes in the solo View"), CountShown(), 0.0f);
 
 			Devices.Co2Jets[1].Shot = ShotAt(30.0);
 			Devices.Co2Jets[4].Shot = ShotAt(30.0);
-			Show(Devices, false);
+			Show(Devices);
 			TestEqual(TEXT("plumes once the fog is out"), CountShown(), 0.0f);
 		});
 	});

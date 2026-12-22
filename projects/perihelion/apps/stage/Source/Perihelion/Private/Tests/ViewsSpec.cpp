@@ -1,6 +1,6 @@
 #include "Misc/AutomationTest.h"
+#include "UObject/Class.h"
 
-#include "PropsLayout.h"
 #include "StageSpace.h"
 #include "Views.h"
 
@@ -37,6 +37,22 @@ END_DEFINE_SPEC(FViewsSpec)
 void FViewsSpec::Define()
 {
 	using namespace Perihelion;
+
+	Describe(TEXT("The Views"), [this]() {
+		It(TEXT("are the design sheet's seven, in its order"), [this]() {
+			const UEnum* const Enum = StaticEnum<EPerihelionView>();
+			TArray<FString> Names;
+
+			// The last enumerator is the `_MAX` the header adds.
+			for (int32 Index = 0; Index < Enum->NumEnums() - 1; ++Index)
+			{
+				Names.Add(Enum->GetNameStringByIndex(Index));
+			}
+
+			TestEqual(TEXT("Views"), FString::Join(Names, TEXT(", ")), FString(TEXT("Floor, InCrowd, Crane, Booth, Stage, Hall, FrontRow")));
+			TestEqual(TEXT("Count"), ViewCount, 7);
+		});
+	});
 
 	Describe(TEXT("Placement"), [this]() {
 		It(TEXT("stands the Floor camera 34 m in front of the stage at 2.58 m, looking upstage and slightly up"), [this]() {
@@ -90,16 +106,6 @@ void FViewsSpec::Define()
 
 			TestEqual(TEXT("Wide"), Wide.Pitch, -9.68, TenthOfDegree);
 			TestEqual(TEXT("Close"), Close.Pitch, -17.85, TenthOfDegree);
-		});
-
-		It(TEXT("stands the Solo view 16 m in front of the solo set and raises it to the moving head as it zooms in"), [this]() {
-			const FViewPose Wide = Views::At(EPerihelionView::Solo, 0, 0.0, 1.0, 0.0, 0.0);
-			const FViewPose Close = Views::At(EPerihelionView::Solo, 0, 0.0, 2.0, 0.0, 0.0);
-
-			TestTrue(TEXT("Position on the set"), (Wide.Position - PropsLayout::SoloSetOrigin).Equals(FVector(0.0, 3.55, 16.0), 0.001));
-			TestTrue(TEXT("Focus on the moving head"), (Wide.FocusPoint - PropsLayout::SoloSetOrigin).Equals(FVector(0.0, 10.13, 4.0), 0.001));
-			TestEqual(TEXT("Wide"), Wide.Pitch, 10.77, TenthOfDegree);
-			TestEqual(TEXT("Close"), Close.Pitch, 25.43, TenthOfDegree);
 		});
 
 		It(TEXT("adds the watcher's turn and tilt to the view's own"), [this]() {

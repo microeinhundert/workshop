@@ -6,8 +6,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * Where the stage's props stand and which way they face: the fixtures' mounts, the front of the stage, the booth, the
- * laser projectors and the solo set.
+ * Where the stage's props stand and which way they face: the fixtures' mounts, the front of the stage, the booth and
+ * the laser projectors.
  */
 BEGIN_DEFINE_SPEC(FPropsLayoutSpec, "Perihelion.PropsLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -152,17 +152,6 @@ void FPropsLayoutSpec::Define()
 			TestTrue(TEXT("The first is outer"), IsOuterPlayer(0));
 			TestFalse(TEXT("The second is inner"), IsOuterPlayer(1));
 			TestTrue(TEXT("The desk's top is above the booth box"), Desk().Max.Y > BoothBox().Max.Y);
-		});
-	});
-
-	Describe(TEXT("The solo set"), [this]() {
-		It(TEXT("hangs its fixture upside down 83 cm under the bar"), [this]() {
-			const FTransform Fixture = SoloFixture();
-			TestPlace(TEXT("The fixture"), Fixture.GetTranslation(), FVector(0.0, 10.42, 4.0));
-			TestPlace(TEXT("The fixture's up"), Fixture.TransformVectorNoScale(FVector::YAxisVector), FVector(0.0, -1.0, 0.0));
-			TestEqual(TEXT("Trusses"), SoloTrusses().Num(), 3);
-			TestEqual(TEXT("The posts' length"), SoloTrusses()[1].Type.Length, 9.54, Millimetre);
-			TestPlace(TEXT("The house left post's centre"), SoloTrusses()[1].Placement.GetTranslation(), SoloBar().TransformPosition(FVector(-12.48, -4.95, 0.0)));
 		});
 	});
 }

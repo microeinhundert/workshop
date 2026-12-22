@@ -16,7 +16,7 @@ namespace Perihelion::DesignSample
 		{
 			static const TMap<FString, int32> Counts = {
 				{TEXT("rig"), 11},
-				{TEXT("time"), 3},
+				{TEXT("time"), 2},
 				{TEXT("state"), 26},
 				{TEXT("fixture"), 5},
 				{TEXT("projector"), 8},
@@ -177,9 +177,7 @@ namespace Perihelion::DesignSample
 				}
 				else if (Record == TEXT("time"))
 				{
-					FMoment& Moment = Sample.Moments.AddDefaulted_GetRef();
-					Moment.Seconds = Cells.Number();
-					Moment.bIsSolo = Cells.Flag();
+					Sample.Moments.AddDefaulted_GetRef().Seconds = Cells.Number();
 				}
 				else if (Record == TEXT("state"))
 				{

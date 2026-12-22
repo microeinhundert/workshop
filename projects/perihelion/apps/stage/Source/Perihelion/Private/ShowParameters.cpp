@@ -88,8 +88,6 @@ namespace Perihelion::ShowParameters
 					return State.Effects.FlameLevel;
 				case EShowScalar::FlameAge:
 					return State.Effects.Flames.bIsRunning ? State.Effects.Flames.Elapsed : FlameAgeWhenOut;
-				case EShowScalar::Solo:
-					return State.bIsSolo ? 1.0 : 0.0;
 				case EShowScalar::WallLevel:
 					return State.Screens.WallLevel;
 				case EShowScalar::Mist:

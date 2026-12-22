@@ -22,7 +22,7 @@ layer(NodeServices.layer)('The client against the ranges of the stage’s guard'
     });
   });
 
-  it.effect('names every group, bank, pattern, prism and shutter mode as the stage’s enums do', () => {
+  it.effect('names every group, bank, pattern, prism, shutter mode and View as the stage’s enums do', () => {
     return Effect.gen(function* () {
       const { headers } = yield* stageSources;
       const differences = yield* Effect.fromResult(requireEnumDifferences(headers));
