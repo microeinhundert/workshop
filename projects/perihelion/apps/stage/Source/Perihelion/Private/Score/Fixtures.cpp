@@ -7,6 +7,7 @@
 #include "Score/JetLight.h"
 #include "Score/Phrasing.h"
 #include "Score/ScoreSteps.h"
+#include "Score/Wheels.h"
 
 namespace Perihelion::Score
 {
@@ -160,15 +161,22 @@ namespace Perihelion::Score
 		const double Brightness = FMath::Min(static_cast<double>(FMath::Max3(Look.Color.R, Look.Color.G, Look.Color.B)), 1.0);
 		const FixtureColor::FFilters Flags = FixtureColor::FiltersFor(Look.Color, Personalities::Profile);
 
+		const FWheels Wheels = WheelsAt(State.Clock.Beat, Fixture);
+
 		FFixtureState Channels;
 		Channels.Pan = Aim.Pan;
 		Channels.Tilt = Aim.Tilt;
-		Channels.Dimmer = DimmerFor(FMath::Clamp(Look.Level, 0.0, 1.0) * Brightness);
+		Channels.Dimmer = DimmerFor(FMath::Clamp(Look.Level * Wheels.Gain, 0.0, 1.0) * Brightness);
 		Channels.Cyan = Flags.Cyan;
 		Channels.Magenta = Flags.Magenta;
 		Channels.Yellow = Flags.Yellow;
-		Channels.Zoom = FMath::RadiansToDegrees(2.0 * FMath::Atan(FMath::Max(Look.Spread - LensRadius, 0.0) / Look.Throw));
+		Channels.Zoom = FMath::Max(FMath::RadiansToDegrees(2.0 * FMath::Atan(FMath::Max(Look.Spread - LensRadius, 0.0) / Look.Throw)), Wheels.LeastZoom);
 		Channels.FocusDistance = Look.Throw;
+		Channels.RotatingGobo = Wheels.Gobo;
+		Channels.RotatingGoboAngle = Wheels.GoboAngle;
+		Channels.Prism = Wheels.Prism;
+		Channels.PrismAngle = Wheels.PrismAngle;
+		Channels.HeavyFrost = Wheels.Frost;
 
 		return Channels;
 	}
