@@ -33,6 +33,11 @@ const INVALID_CODE = [
   'Result.try({ try: () => parse(text), catch: () => Failed.make({ reason }) });',
   'Stream.fromReadableStream({ evaluate: () => body, onError: () => Failed.make({ reason }) });',
   'Stream.fromAsyncIterable(iterable, () => new Failed({ reason }));',
+  'const notFound = (root) => Failed.make({ reason: root }); const read = (root) => effect.pipe(Effect.catch(() => notFound(root)));',
+  'const notFound = (root) => { const reason = describe(root); return new Failed({ reason }); }; effect.pipe(Effect.mapError(() => notFound(root)));',
+  'const notFound = (root) => Effect.fail(Failed.make({ reason: root })); effect.pipe(Effect.catchTag("NotFound", () => notFound(root)));',
+  'const notFound = (root) => Failed.make({ reason: root }); effect.pipe(Effect.catch(() => Effect.fail(notFound(root))));',
+  'effect.pipe(Effect.catch(() => { if (isOptional) { return Effect.void; } else { return Failed.make({ reason }); } }));',
 ];
 
 ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
@@ -84,6 +89,11 @@ ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
     'effect.pipe(Effect.mapError(() => build(() => Failed.make({ reason }))));',
     'effect.pipe(Effect.mapBoth({ onFailure: (cause) => Failed.make({ cause }), onSuccess: () => Done.make({ value }) }));',
     'effect.pipe(Effect.catchTags({ NotFound: (cause) => Effect.fail(Failed.make({ cause })) }));',
+    'const notFound = (cause) => Failed.make({ cause }); effect.pipe(Effect.catch((cause) => notFound(cause)));',
+    'const fallback = (root) => Effect.succeed(root); effect.pipe(Effect.catch(() => fallback(root)));',
+    'const fallback = (root) => { if (root.isHome) { return Effect.succeed(root); } return Failed.make({ root }); }; effect.pipe(Effect.catch(() => fallback(root)));',
+    "import { notFound } from './failures.ts'; effect.pipe(Effect.catch(() => notFound(root)));",
+    'const absent = (root) => Failed.make({ root }); effect.pipe(Effect.catchTag("NoSuchElementError", () => absent(root)));',
     'effect.pipe(Effect.map(() => Done.make({ value })));',
     'effect.pipe(Effect.flatMap(() => Effect.fail(Failed.make({ reason }))));',
     "import { Effect } from './local'; effect.pipe(Effect.mapError(() => Failed.make({ reason })));",

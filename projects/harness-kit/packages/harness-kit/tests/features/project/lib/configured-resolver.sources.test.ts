@@ -63,7 +63,7 @@ layer(NodeServices.layer)('ProjectResolver sources', (it) => {
 
       assert.deepStrictEqual(
         [unparsed.message, missing._tag, pipe(missing.message, String.startsWith(`The project catalog ${folder}/missing.json cannot be read`))],
-        [`The project catalog ${folder}/projects.json does not parse as JSON.`, 'ProjectSourceFailed', true],
+        [`The project catalog ${folder}/projects.json does not parse as JSON (Expected a valid JSON string).`, 'ProjectSourceFailed', true],
       );
     });
   });
