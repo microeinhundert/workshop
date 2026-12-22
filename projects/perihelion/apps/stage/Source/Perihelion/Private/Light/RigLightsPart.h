@@ -55,8 +55,8 @@ protected:
 	void Build() override;
 
 private:
-	/** An instanced piece showing a Generator mesh, one instance per head at the plan's origin; null where the mesh has not been generated. */
-	UInstancedStaticMeshComponent* NewHeadsPiece(FName Name, FStringView Mesh, int32 CustomDataFloats);
+	/** An instanced piece showing a Generator mesh, one instance per head, each at the transform it starts from until a frame poses it; null where the mesh has not been generated. */
+	UInstancedStaticMeshComponent* NewHeadsPiece(FName Name, FStringView Mesh, int32 CustomDataFloats, const FTransform& Start);
 
 	/** Sizes the caches of the last frame once, after an assembly or a load (they are not saved with the map), so no frame allocates. */
 	void PrepareCaches();
