@@ -61,7 +61,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (such as `'SIGKILL'`) and carries what the process wrote, when a signal ended it.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `runBoundedProcess`.
 - `house/no-raw-git-command` bans starting git or `gh` anywhere but through `@microeinhundert/git`.
-- `house/no-raw-child-process-spawn` bans `ChildProcessSpawner.spawn` and running a `ChildProcess.make` command elsewhere. Where only the exit code or only the output matters, use the service's own helpers (`exitCode`, `string`, `lines`); a test uses `runProcess`, since those drop the standard error and the exit code that explain a failing command.
+- `house/no-raw-child-process-spawn` bans `ChildProcessSpawner.spawn` and running a `ChildProcess.make` command elsewhere, and the service's own `exitCode`, whose failure does not say that a signal ended the process. Where only the output matters, use the service's helpers `string` and `lines`; a test uses `runProcess`, since those drop the standard error and the exit code that explain a failing command.
 
 ### runBoundedProcess
 

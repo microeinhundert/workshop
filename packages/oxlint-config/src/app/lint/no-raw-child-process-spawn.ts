@@ -1,4 +1,4 @@
-import { Array, Option, pipe, type Predicate } from 'effect';
+import { Array, Match, Option, pipe, type Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
@@ -106,18 +106,25 @@ const isInsideSpawnerMake = (references: References, node: ESTree.Node): boolean
 };
 
 /**
- * The message for a member of the service read by name: `rawSpawn` for `spawn`, and in a test `helperInTests` for a
- * helper that hides the standard error and the exit code; none for any other member.
+ * The message for a member of the service read by name: `rawSpawn` for `spawn`, `untypedSignal` for `exitCode`, and in
+ * a test `helperInTests` for a helper that hides the standard error and the exit code; none for any other member.
  */
 const bannedMemberMessage = (inTests: boolean, member: ESTree.MemberExpression): Option.Option<string> => {
   return Option.flatMap(memberName(member), (name) => {
-    if (name !== 'spawn') {
-      return Option.liftPredicate('helperInTests', () => {
-        return inTests && Array.contains(HELPERS_HIDING_FAILURES, name);
-      });
-    }
-
-    return Option.some('rawSpawn');
+    return Match.value(name).pipe(
+      Match.withReturnType<Option.Option<string>>(),
+      Match.when('spawn', () => {
+        return Option.some('rawSpawn');
+      }),
+      Match.when('exitCode', () => {
+        return Option.some('untypedSignal');
+      }),
+      Match.orElse((helper) => {
+        return Option.liftPredicate('helperInTests', () => {
+          return inTests && Array.contains(HELPERS_HIDING_FAILURES, helper);
+        });
+      }),
+    );
   });
 };
 
@@ -137,8 +144,10 @@ const isYieldedCommand = (references: References, node: ESTree.YieldExpression):
  * Bans `spawn` of the `ChildProcessSpawner` service outside the module of the shared process primitive: its handle
  * leaves every piped output nobody reads to fill its pipe, which blocks the child, and whether a handle is drained is a
  * property of how data flows through the code, which no lint rule can prove. Spawn through the primitive, which owns
- * the handle and reads every output to its end, or through the helpers of the service (`exitCode`, `string`, `lines`,
- * `streamString`, `streamLines`), which drain what they do not return. The rule sees the member read from the service,
+ * the handle and reads every output to its end, or through the helpers of the service (`string`, `lines`,
+ * `streamString`, `streamLines`), which drain what they do not return. The helper `exitCode` is reported as well: it
+ * fails with a raw `PlatformError` when a signal ends the process, where the primitive's `runProcess` fails with the
+ * typed `ProcessSignalled`. The rule sees the member read from the service,
  * from what is yielded from it or from a `const` bound to either, called or taken as a value, and `yield*` of a
  * `ChildProcess.make(…)` command (or a template tagged `ChildProcess.make`), written in place or bound to a `const`,
  * which spawns it. The implementation of a spawner (`ChildProcessSpawner.make(…)`), which delegates to another's
@@ -182,7 +191,9 @@ export const noRawChildProcessSpawn = defineRule({
       helperInTests:
         'In a test, `string` and `lines` drop the standard error and the exit code, so a command that fails shows only a missing substring. Run it through `runProcess` from `@microeinhundert/effect-kit`, whose result and failure carry the exit code and both outputs, and assert on those.',
       rawSpawn:
-        "A raw `spawn` (also `yield*` of a command, which spawns it) returns a handle whose piped output nobody has to read, and a child that fills a pipe blocks. Run the process through `runProcess` from `@microeinhundert/effect-kit`, which reads stdout and stderr to their end, or through the service's helpers: `exitCode`, `string`, `lines`, `streamString` or `streamLines`, which drain what they do not return (stderr until stdout ends, unless `includeStderr`).",
+        "A raw `spawn` (also `yield*` of a command, which spawns it) returns a handle whose piped output nobody has to read, and a child that fills a pipe blocks. Run the process through `runProcess` from `@microeinhundert/effect-kit`, which reads stdout and stderr to their end, or through the service's helpers: `string`, `lines`, `streamString` or `streamLines`, which drain what they do not return (stderr until stdout ends, unless `includeStderr`).",
+      untypedSignal:
+        'The service’s `exitCode` fails with an untyped `PlatformError` when a signal ends the process, so a crashed command reads as one that could not be run. Run it through `runProcess` from `@microeinhundert/effect-kit`, whose result carries the exit code and which fails with `ProcessSignalled` then; its command may pass `stdout` and `stderr` through (`inherit`).',
     },
     type: 'problem',
   },
