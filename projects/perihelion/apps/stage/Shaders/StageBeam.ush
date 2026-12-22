@@ -136,9 +136,10 @@ float3 StageBeamImageAt(Texture2D Images, SamplerState ImagesSampler, FStageBeam
  * θ + p / F, and a camera at D on that ray sees p in the direction θ_c - p / D, so p shows the image at
  * θ_c + p (1 / F - 1 / D): the camera's own point of the image, sharp across the lens at the focus. What the lens
  * scatters toward a camera outside the beam is the lens glass's own (`Shaders/StageLens.ush`). The lens hides behind
- * anything opaque in front of it.
+ * anything opaque in front of it, and the haze between it and the camera dims it.
  */
-float3 StageBeamLens(Texture2D Images, SamplerState ImagesSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanField, float Start, FStageBeamImage Image)
+float3 StageBeamLens(Texture2D Images, SamplerState ImagesSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanField, float Start, FStageBeamImage Image, float Seconds,
+	float3 HazeDensities)
 {
 	const float Facing = dot(Direction, Axis);
 
@@ -163,7 +164,9 @@ float3 StageBeamLens(Texture2D Images, SamplerState ImagesSampler, float3 Camera
 	const float2 Offset = float2(dot(OnLens, Image.Right), dot(OnLens, Up)) * (1.0 / Image.Focus - 1.0 / Hit);
 	const float Fill = StageLensFill(dot(OnLens, OnLens) / (Image.LensRadius * Image.LensRadius));
 
-	return Fill * StageBeamImageAt(Images, ImagesSampler, Image, (Seen + Offset) / TanField, 0.0, 0.0) / (PI * Image.LensRadius * Image.LensRadius * 1e-4);
+	const float Clear = exp(-0.005 * Hit * (StageHazeExtinction(StageHazePlanFromWorld(Camera), Seconds, HazeDensities) + StageHazeExtinction(StageHazePlanFromWorld(Lens), Seconds, HazeDensities)));
+
+	return Clear * Fill * StageBeamImageAt(Images, ImagesSampler, Image, (Seen + Offset) / TanField, 0.0, 0.0) / (PI * Image.LensRadius * Image.LensRadius * 1e-4);
 }
 
 /**
@@ -232,6 +235,10 @@ bool StageBeamPasses(Texture2D Reaches, int Head, float2 Field, float Distance, 
  * at `BeamExtinction` per metre, as its spot light's does (`RigLights::PoolCandelas`), and once more where a CO2 jet's
  * fog crosses it: `Cut` is from where to where along the axis the fog takes its light, and the share that passes. Past
  * the first solid thing in its way it has none (`StageBeamPasses`).
+ *
+ * What a sample sends is dimmed by the haze between it and the camera, here and not by the engine, which would dim the
+ * whole ray by the haze in front of the face of the cone it is drawn on: that face may stand beside the camera, or at
+ * the beam's far end, 40 m behind the light.
  */
 float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Texture2D Reaches, int Head, Texture3D Air, SamplerState AirSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End,
 	FStageBeamImage Image, float Seconds, float Jitter, float2 BlurPoint, float3 HazeDensities, float Mist, float PixelAngle, float Anisotropy, float BeamExtinction, float3 Cut)
@@ -263,6 +270,8 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 		Hazes[Place] = StageHazeExtinction(StageHazePlanFromWorld(Camera + Direction * lerp(Span.x, Span.y, 0.5 * Place)), Seconds, HazeDensities);
 	}
 
+	// The haze before the beam dims it too: how much stands there, from the camera to where the ray enters.
+	const float Before = 0.005 * Span.x * (StageHazeExtinction(StageHazePlanFromWorld(Camera), Seconds, HazeDensities) + Hazes[0]);
 	float3 Sum = 0.0;
 
 	for (int Index = 0; Index < Samples; Index++)
@@ -296,7 +305,9 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 		const float Phase = StageBeamPhase(Anisotropy, dot(Travel, -Direction));
 		const float Crossed = exp(-BeamExtinction * (length(FromApex) - Start) * 0.01) * lerp(1.0, Cut.z, smoothstep(Cut.x, Cut.y, Along));
 
-		Sum += Scattering * Phase * Crossed * StageBeamShaft(Images, ImagesSampler, Image, Field, Along, Throw, TanHalfAngle, Pick);
+		const float Seen = exp(-Before - 0.005 * (FromCamera - Span.x) * (Hazes[0] + Haze));
+
+		Sum += Scattering * Phase * Crossed * Seen * StageBeamShaft(Images, ImagesSampler, Image, Field, Along, Throw, TanHalfAngle, Pick);
 	}
 
 	// Each sample stands for (angle span / samples) of the inverse-square integral, whose density is 1 / Height: in metres, with the intensity's candela the caller applies, nits.

@@ -55,7 +55,7 @@ namespace Perihelion::FixtureBeamAssets
 			Image.LensRadius = LensRadius;
 			const float PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
 			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Reaches, int(Head + 0.5), Air, AirSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Mist, PixelAngle, Anisotropy, BeamExtinction, Cut);
-			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image));
+			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image, Time, Densities));
 		)");
 
 		/**
@@ -68,6 +68,9 @@ namespace Perihelion::FixtureBeamAssets
 		{
 			UMaterial& Material = Graph.GetMaterial();
 			Material.bDisableDepthTest = true;
+			// The integral dims each of its samples by the haze in front of it; the engine would dim the light by the
+			// haze in front of the cone's face, wherever that stands.
+			Material.bUseTranslucencyVertexFog = false;
 
 			UMaterialExpression* const SceneDepth = UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionSceneDepth::StaticClass());
 			UMaterialExpressionTextureObjectParameter* const Images = Cast<UMaterialExpressionTextureObjectParameter>(UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionTextureObjectParameter::StaticClass()));

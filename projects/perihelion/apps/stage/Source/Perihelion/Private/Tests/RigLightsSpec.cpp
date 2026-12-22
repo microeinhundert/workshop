@@ -6,6 +6,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/Material.h"
 #include "StaticMeshResources.h"
 
 #include "FixtureAim.h"
@@ -794,6 +795,15 @@ void FRigLightsSpec::DescribeRig()
 
 				TestEqual(TEXT("Ways with no face"), Holes, 0);
 				TestEqual(TEXT("Ways with more than one"), Twice, 0);
+			}
+		});
+
+		It(TEXT("leave the haze in front of a beam to the beam's own integral: the engine, which would dim its light by how far the cone's face stands, keeps its fog off it"), [this]() {
+			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
+
+			if (TestNotNull(TEXT("The beams"), Beams) && TestNotNull(TEXT("Their material (the Generator wrote it)"), Beams->GetMaterial(0)))
+			{
+				TestFalse(TEXT("The engine's fog on the cone"), Beams->GetMaterial(0)->GetMaterial()->bUseTranslucencyVertexFog);
 			}
 		});
 
