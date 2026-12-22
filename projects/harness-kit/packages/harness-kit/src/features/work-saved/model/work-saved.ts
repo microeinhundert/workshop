@@ -1,7 +1,7 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Option, Schema } from 'effect';
+import { Array, Function, Option, Result, Schema } from 'effect';
 
 /**
  * What a branch must be at turn end: `committed` (no changed or untracked file in its working copy) and `pushed` (no
@@ -80,9 +80,9 @@ export const skipMarkers = (options: WorkSavedOptions) => {
  */
 export interface BranchStatus {
   /**
-   * The commits its upstream lacks, or, with no upstream, that no remote has.
+   * The commits its upstream lacks, or, with no upstream, that no remote has; the problem where git gives no count.
    */
-  readonly ahead: number;
+  readonly ahead: Result.Result<number, string>;
   /**
    * The branch.
    */
@@ -111,27 +111,31 @@ export interface BranchStatus {
 
 /**
  * The work a branch holds that is only on this machine: its changed files and unpushed commits, each counted only when
- * the options require it.
+ * the options require it, and the problem where git gives no count of the commits, which may then be unpushed.
  */
 export interface OwedWork {
   readonly status: BranchStatus;
   readonly uncommitted: number;
+  readonly uncounted: Option.Option<string>;
   readonly unpushed: number;
 }
 
 /**
- * The work a branch owes under the options; none when it owes nothing.
+ * The work a branch owes under the options; none when it owes nothing. Commits git gives no count of are owed, since
+ * they may be unpushed.
  */
 export const owedWork = (status: BranchStatus, options: WorkSavedOptions): Option.Option<OwedWork> => {
   const required = options.require ?? RequirementSchema.literals;
+  const ahead = Array.contains(required, 'pushed') ? status.ahead : Result.succeed(0);
 
   const owed: OwedWork = {
     status,
     uncommitted: Array.contains(required, 'committed') ? status.changed.length : 0,
-    unpushed: Array.contains(required, 'pushed') ? status.ahead : 0,
+    uncounted: Result.getFailure(ahead),
+    unpushed: Result.getOrElse(ahead, Function.constant(0)),
   };
 
   return Option.liftPredicate(owed, () => {
-    return owed.uncommitted > 0 || owed.unpushed > 0;
+    return owed.uncommitted + owed.unpushed > 0 || Option.isSome(owed.uncounted);
   });
 };

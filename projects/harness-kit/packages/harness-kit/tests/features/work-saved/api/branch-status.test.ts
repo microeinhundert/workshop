@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { printing, scriptedSpawner, type StartedProcess, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Effect, Match, Option, Ref, String, Struct } from 'effect';
+import { Effect, Match, Option, Ref, Result, String, Struct } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { branchStatus } from '#src/features/work-saved/api/branch-status.ts';
@@ -66,7 +66,7 @@ layer(SESSION_STATE_LAYER)('the commits of a branch its upstream lacks', (it) =>
     return Effect.gen(function* () {
       const counted = yield* aheadPrinted(printed, 'refs/remotes/origin/feature');
 
-      assert.deepStrictEqual(counted, Option.some(ahead));
+      assert.deepStrictEqual(counted, Option.some(Result.succeed(ahead)));
     });
   });
 
@@ -83,13 +83,13 @@ layer(SESSION_STATE_LAYER)('the commits of a branch its upstream lacks', (it) =>
     {
       printed: '',
     },
-  ])('are not known where git prints "$printed", which is no count, and the read fails, naming it', ({ printed }) => {
+  ])('are not known where git prints "$printed", which is no count, and the status says so in git’s words', ({ printed }) => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(aheadPrinted(printed, 'refs/remotes/origin/feature'));
+      const counted = yield* aheadPrinted(printed, 'refs/remotes/origin/feature');
+      const problem = yield* counted.pipe(Option.flatMap(Result.getFailure), Effect.fromOption);
 
-      assert.strictEqual(failure._tag, 'GitFailed');
-      assert.include(failure.message, 'git rev-list --count refs/remotes/origin/feature..refs/heads/feature in ');
-      assert.include(failure.message, `it printed no count: "${printed}"`);
+      assert.include(problem, 'git rev-list --count refs/remotes/origin/feature..refs/heads/feature in ');
+      assert.include(problem, `it printed no count: "${printed}"`);
     });
   });
 
@@ -97,7 +97,7 @@ layer(SESSION_STATE_LAYER)('the commits of a branch its upstream lacks', (it) =>
     return Effect.gen(function* () {
       const counted = yield* aheadPrinted('2', '');
 
-      assert.deepStrictEqual(counted, Option.some(2));
+      assert.deepStrictEqual(counted, Option.some(Result.succeed(2)));
     });
   });
 });

@@ -1,4 +1,4 @@
-import { Array, pipe } from 'effect';
+import { Array, Function, Option, pipe, Result } from 'effect';
 
 import type { OwedWork } from '#src/features/work-saved/model/work-saved.ts';
 
@@ -23,12 +23,22 @@ const pushCommand = (owed: OwedWork, remote: string) => {
 };
 
 /**
- * The line that names what a branch holds that is only on this machine.
+ * The lines that name what a branch holds that is only on this machine, and that git gives no count of its commits,
+ * with git's words.
  */
-const owedLine = (owed: OwedWork) => {
+const owedLines = (owed: OwedWork): readonly string[] => {
+  const { branch, root } = owed.status;
   const parts = Array.appendAll(owed.uncommitted > 0 ? [`${owed.uncommitted} changed file(s) not committed`] : [], owed.unpushed > 0 ? [`${owed.unpushed} commit(s) not pushed`] : []);
 
-  return `\`${owed.status.branch}\` in ${owed.status.root} holds work that is only on this machine: ${Array.join(parts, ', ')}.`;
+  const held = Option.liftPredicate(`\`${branch}\` in ${root} holds work that is only on this machine: ${Array.join(parts, ', ')}.`, () => {
+    return Array.isReadonlyArrayNonEmpty(parts);
+  });
+
+  const uncounted = Option.map(owed.uncounted, (problem) => {
+    return `Cannot tell whether \`${branch}\`'s commits are pushed: ${problem}`;
+  });
+
+  return Array.getSomes([held, uncounted]);
 };
 
 /**
@@ -44,7 +54,7 @@ const owedSteps = (owed: OwedWork, remote: string, pushRequired: boolean) => {
 /**
  * What the work-saved check objects to for the branches that owe work: the reason names each, the fix lists the
  * commits and pushes that save them, and the state is what changes when any of them does (its head, its unpushed
- * commits, its changed files), so the same state blocks once.
+ * commits or why git gives no count of them, its changed files), so the same state blocks once.
  */
 export const owedWorkObjection = (owed: readonly [OwedWork, ...OwedWork[]], remote: string, pushRequired: boolean) => {
   return {
@@ -55,12 +65,17 @@ export const owedWorkObjection = (owed: readonly [OwedWork, ...OwedWork[]], remo
       Array.append('Commit and push without asking; if the work rightly stays local, say why in your hand-off.'),
       Array.join('\n'),
     ),
-    reason: Array.join(Array.map(owed, owedLine), '\n'),
+    reason: Array.join(Array.flatMap(owed, owedLines), '\n'),
     state: Array.join(
       Array.map(owed, (work) => {
         const { status } = work;
 
-        return Array.join([status.root, status.branch, status.head, `${status.ahead}`, ...status.changed], '|');
+        const ahead = Result.match(status.ahead, {
+          onFailure: Function.identity,
+          onSuccess: globalThis.String,
+        });
+
+        return Array.join([status.root, status.branch, status.head, ahead, ...status.changed], '|');
       }),
       '\n',
     ),

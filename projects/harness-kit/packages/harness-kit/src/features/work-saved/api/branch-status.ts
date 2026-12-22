@@ -1,6 +1,6 @@
 import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { commitCount, gitFind, gitText } from '@microeinhundert/git';
-import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, String, Struct } from 'effect';
 
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -45,7 +45,8 @@ const upstreamOf = Effect.fnUntraced(function* (root: string, ref: string) {
 });
 
 /**
- * How many commits of a branch its upstream lacks, or, with no upstream, no remote has.
+ * How many commits of a branch its upstream lacks, or, with no upstream, no remote has; what went wrong where git gives
+ * no count, which says nothing of what else is known of the branch.
  */
 const commitsAhead = (root: string, ref: string, upstream: Option.Option<string>) => {
   const range = Option.match(upstream, {
@@ -57,7 +58,7 @@ const commitsAhead = (root: string, ref: string, upstream: Option.Option<string>
     },
   });
 
-  return commitCount(root, range, GIT_READ_DEADLINE);
+  return commitCount(root, range, GIT_READ_DEADLINE).pipe(Effect.mapError(Struct.get('message')), Effect.result);
 };
 
 /**
@@ -102,7 +103,8 @@ const statusIn = Effect.fnUntraced(function* (touch: Touch, checkout: Checkout, 
 /**
  * What git says about a branch the session touched, read with git in its working copy; none when the working copy or
  * the branch is gone, or when the branch is checked out while one of the operations the given git dir entries show is
- * in progress. Fails with `GitFailed` when git cannot read the working copy, or prints no count of its commits.
+ * in progress. Fails with `GitFailed` when git cannot read the working copy; a count of its commits that git does not
+ * give is part of the status.
  */
 export const branchStatus = Effect.fn('branchStatus')(function* (touch: Touch, markers: readonly string[]) {
   const sessionState = yield* SessionState;

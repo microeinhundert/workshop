@@ -1,4 +1,4 @@
-import { Array, Effect, Option, pipe } from 'effect';
+import { Array, Effect, Option, pipe, Result, Struct } from 'effect';
 
 import { branchPullRequest } from '#src/features/forge/lib/branch-pull-request.ts';
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
@@ -29,7 +29,7 @@ interface TouchedTip {
 
 /**
  * How many of the branch's commits the pull request's head lacks: counted from the head commit when this working copy
- * has it, else from the remote branch of the head; 0 when it has neither.
+ * has it, else from the remote branch of the head; 0 when it has neither, and what went wrong where git gives no count.
  */
 const aheadOf = Effect.fnUntraced(function* ({ tip, touch }: TouchedTip, pullRequest: PullRequest, options: PrCurrentOptions) {
   const local = yield* commitOf(touch.root, pullRequest.headSha);
@@ -37,10 +37,10 @@ const aheadOf = Effect.fnUntraced(function* ({ tip, touch }: TouchedTip, pullReq
   const known = yield* commitOf(touch.root, head);
 
   if (Option.isNone(known)) {
-    return 0;
+    return Result.succeed(0);
   }
 
-  return yield* countBeyond(touch.root, head, tip);
+  return yield* countBeyond(touch.root, head, tip).pipe(Effect.mapError(Struct.get('message')), Effect.result);
 });
 
 /**
