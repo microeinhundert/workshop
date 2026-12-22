@@ -20,6 +20,7 @@ import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
 import { noSilentCommandFailure } from '../no-silent-command-failure.ts';
 import { noSqlTransaction } from '../no-sql-transaction.ts';
+import { noStaleFileSystemStandIn } from '../no-stale-file-system-stand-in.ts';
 import { noStructAssignExtraArgument } from '../no-struct-assign-extra-argument.ts';
 import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
 import { noUncheckedNumberText } from '../no-unchecked-number-text.ts';
@@ -121,6 +122,10 @@ export const effectBanApiRules: RuleTable = {
     level: 'off',
     note: "Enabled for source below; the tests' SQLite stand-in for the database implements `atomically` with a transaction.",
     rule: noSqlTransaction,
+  },
+  'no-stale-file-system-stand-in': {
+    level: 'error',
+    rule: noStaleFileSystemStandIn,
   },
   'no-struct-assign-extra-argument': {
     level: 'error',

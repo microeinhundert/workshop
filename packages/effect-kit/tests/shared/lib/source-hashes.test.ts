@@ -22,6 +22,9 @@ const withoutDependencyReads = Effect.gen(function* () {
 
   const guarded: FileSystem.FileSystem = {
     ...fileSystem,
+    glob: () => {
+      return Effect.die('a glob was matched, which reads the folders behind the guarded listing');
+    },
     lstat: (file) => {
       if (isDependencyPath(file)) {
         return Effect.die(`${file} was read, below a node_modules folder`);
