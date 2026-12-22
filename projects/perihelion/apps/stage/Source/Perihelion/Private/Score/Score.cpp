@@ -10,27 +10,62 @@ namespace Perihelion::Score
 {
 	namespace
 	{
-		/** The kick's decay per beat, from its crest, and the part of a beat it takes to rise to it: 75 ms, the swell of a lamp and not a flash. */
+		/**
+		 * How fast the kick falls from its crest, the exponent of its decay a beat.
+		 */
 		constexpr double PulseDecay = 5.0;
+
+		/**
+		 * The part of a beat the kick takes to rise to its crest: 75 ms, the swell of a lamp and not a flash.
+		 */
 		constexpr double PulseRiseBeats = 0.16;
 
-		/** The flames' burst: the fireballs light within .19 s, go out between .54 and 1.06 s; the flames burn 1.9 s and the sparks fly 1.51 s. */
+		/**
+		 * The time the fireballs take from the burst to their height, seconds.
+		 */
 		constexpr double FlameRiseSeconds = 0.19;
+
+		/**
+		 * When after the burst the fireballs start going out, seconds.
+		 */
 		constexpr double FlameFadeStartSeconds = 0.54;
+
+		/**
+		 * When after the burst the fireballs are out, seconds.
+		 */
 		constexpr double FlameFadeEndSeconds = 1.06;
+
+		/**
+		 * How long the flames' cue runs, seconds.
+		 */
 		constexpr double FlameSeconds = 1.9;
+
+		/**
+		 * How long the sparks' cue runs, seconds.
+		 */
 		constexpr double SparkSeconds = 1.51;
 
-		/** The CO2 jets blast for 4.4 s of every 7.5 s. */
+		/**
+		 * The time from one blast of the CO2 jets to the next, seconds.
+		 */
 		constexpr double JetPeriodSeconds = 7.5;
+
+		/**
+		 * How long a blast of the CO2 jets lasts, seconds.
+		 */
 		constexpr double JetSeconds = 4.4;
 
-		/** The acts whose phrases open with a flame burst, and the acts that fly in the baffles and blast the jets. */
+		/**
+		 * Whether an act's phrases open with a burst of flames.
+		 */
 		bool IsFlameAct(const int32 Act)
 		{
 			return Act == 0 || Act == 3;
 		}
 
+		/**
+		 * Whether an act is one of the finale's, which blast the jets.
+		 */
 		bool IsFinaleAct(const int32 Act)
 		{
 			return Act >= 4;
@@ -46,8 +81,14 @@ namespace Perihelion::Score
 			return SinceBeat < PulseRiseBeats ? Envelope::Fade(SinceBeat, 0.0, PulseRiseBeats) : FMath::Exp(-PulseDecay * (SinceBeat - PulseRiseBeats));
 		}
 
+		/**
+		 * The score's answer cues, one for each of its twelve phrases.
+		 */
 		TStaticArray<FAnswerCue, 12> MakeAnswerCues()
 		{
+			/**
+			 * One phrase's cue, its gel given in sRGB hex.
+			 */
 			const auto Answer = [](const ECueFocus Focus, const EScreenMotif Motif, const double BackdropLevel, const ELaserCue Laser, const uint32 Gel) {
 				return FAnswerCue{Focus, Motif, BackdropLevel, Laser, ScoreColors::FromHex(Gel)};
 			};
@@ -77,7 +118,9 @@ namespace Perihelion::Score
 			return FMath::Lerp(ScoreColors::FromHex(Colors[Change.Leaving]), ScoreColors::FromHex(Colors[Change.Entering]), static_cast<float>(Change.Light));
 		}
 
-		/** A cue that runs from a start for a duration, as it stands at a show time. */
+		/**
+		 * A cue that runs from a start for a duration, as it stands at a show time.
+		 */
 		FEffectCue EffectAt(const double Seconds, const double StartSeconds, const double DurationSeconds)
 		{
 			const double Elapsed = Seconds - StartSeconds;
@@ -85,6 +128,9 @@ namespace Perihelion::Score
 			return FEffectCue{Elapsed >= 0.0 && Elapsed < DurationSeconds, StartSeconds, DurationSeconds, Elapsed};
 		}
 
+		/**
+		 * The special effects the score fires at a moment, with the devices' channels they program.
+		 */
 		FEffectsState EffectsAt(const FShowClock& Clock)
 		{
 			FEffectsState Effects;
@@ -166,7 +212,8 @@ namespace Perihelion::Score
 		State.Screens.BackdropLevel = Answer.BackdropLevel;
 		State.Cue.Cue = Answer;
 		State.Cue.Beat = Clock.PhraseBeat - BeatsPerPhrase / 2.0;
-		// Hidden with the main stage in the solo view, they hang on there, so they are where the show has them when it is back.
+		// Hidden with the main stage in the solo view, they hang on there, so they are where the show has them when it
+		// is back.
 		State.BafflesDown = BafflesDownAt(Clock.Beat);
 
 		if (!bIsSolo)

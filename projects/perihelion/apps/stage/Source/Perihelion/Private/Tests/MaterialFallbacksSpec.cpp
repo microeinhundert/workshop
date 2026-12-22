@@ -4,6 +4,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * Which materials the stage names as drawn with the engine's default one, each once over a run.
+ */
 BEGIN_DEFINE_SPEC(FMaterialFallbacksSpec, "Perihelion.MaterialFallbacks", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FMaterialFallbacksSpec)
 

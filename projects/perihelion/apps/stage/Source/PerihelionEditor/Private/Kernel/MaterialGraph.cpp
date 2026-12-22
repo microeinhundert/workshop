@@ -50,16 +50,22 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** The stage's HLSL every custom expression includes. */
+		/**
+		 * The stage's HLSL every custom expression includes.
+		 */
 		const TCHAR* const SharedIncludes[] = {TEXT("PerihelionCommon.ush"), TEXT("ShowState.ush")};
 
-		/** The name an input of the show has in the HLSL: `Show` and the field, `ShowBeat`. */
+		/**
+		 * The name an input of the show has in the HLSL: `Show` and the field, `ShowBeat`.
+		 */
 		FName ShowInputName(const TCHAR* Field)
 		{
 			return FName(FString::Printf(TEXT("Show%s"), Field));
 		}
 
-		/** Every field of the show, scalars first, in `ShowParameters`' order. */
+		/**
+		 * Every field of the show, scalars first, in `ShowParameters`' order.
+		 */
 		TArray<const TCHAR*> ShowFields()
 		{
 			TArray<const TCHAR*> Fields;
@@ -74,7 +80,9 @@ namespace Perihelion
 			return Fields;
 		}
 
-		/** The HLSL that opens every custom expression: the show's fields gathered into `Show`. */
+		/**
+		 * The HLSL that opens every custom expression: the show's fields gathered into `Show`.
+		 */
 		FString ShowPrologue()
 		{
 			return FString::Printf(TEXT("FPerihelionShow Show = PerihelionMakeShow(%s);\n"), *FString::JoinBy(ShowFields(), TEXT(", "), [](const TCHAR* Field) {
@@ -82,7 +90,9 @@ namespace Perihelion
 			}));
 		}
 
-		/** The include paths of a custom expression: the shared files, then its own. */
+		/**
+		 * The include paths of a custom expression: the shared files, then its own.
+		 */
 		TArray<FString> IncludePaths(const TConstArrayView<FString> Include)
 		{
 			TArray<FString> Paths;
@@ -99,13 +109,17 @@ namespace Perihelion
 			return Paths;
 		}
 
-		/** Connects an input of an expression to a value. */
+		/**
+		 * Connects an input of an expression to a value.
+		 */
 		void Feed(FExpressionInput& Input, const FGraphValue& Value)
 		{
 			Input.Connect(Value.Output, Value.Expression);
 		}
 
-		/** A constant the operators with a number build in the value's graph. */
+		/**
+		 * A constant the operators with a number build in the value's graph.
+		 */
 		FGraphValue ConstantOf(const FGraphValue& Value, const double Number)
 		{
 			return Value.Graph->Constant(Number);
@@ -388,7 +402,8 @@ namespace Perihelion
 	{
 		check(Index >= 0 && Index < FCustomPrimitiveData::NumCustomPrimitiveDataFloats);
 
-		// The primitive's float reads through a scalar parameter bound to it, which stands in as the instance data's default where a mesh draws no instances.
+		// The primitive's float reads through a scalar parameter bound to it, which stands in as the instance data's
+		// default where a mesh draws no instances.
 		UMaterialExpressionScalarParameter& Primitive = Create<UMaterialExpressionScalarParameter>();
 		Primitive.ParameterName = *FString::Printf(TEXT("CustomData%d"), Index);
 		Primitive.bUseCustomPrimitiveData = true;

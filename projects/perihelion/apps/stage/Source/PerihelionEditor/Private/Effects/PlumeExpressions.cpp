@@ -12,7 +12,8 @@ namespace Perihelion::PlumeExpressions
 	namespace
 	{
 		/**
-		 * A field of the collection. The Generator writes every field `PlumeBlock` names, so one that is missing is a broken invariant.
+		 * A field of the collection. The Generator writes every field `PlumeBlock` names, so one that is missing is a
+		 * broken invariant.
 		 */
 		FGraphValue Field(FMaterialGraph& Graph, UMaterialParameterCollection& Collection, const FString& Name)
 		{

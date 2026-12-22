@@ -12,15 +12,18 @@ namespace Perihelion::Score
 		 */
 		constexpr double CueBeats = BeatsPerPhrase / 2.0;
 
-		/** The point the Iris cue closes on, metres: 9 m over the pit, circling 4 m toward the audience and back, never straight under a rail, where a hung head would have to spin about its axis. */
+		/**
+		 * The point the Iris cue closes on, metres: 9 m over the pit, circling 4 m toward the audience and back, never
+		 * straight under a rail, where a hung head would have to spin about its axis.
+		 */
 		FVector IrisPoint(const double Swing)
 		{
 			return FVector(0.0, 9.0, 11.0 + 4.0 * FMath::Cos(Swing));
 		}
 
 		/**
-		 * How much of its look's level a group the cue does not take keeps under it, 0 to 1. One row carries on below each cue and the rest of the rig goes out, so the cue is drawn on black; the
-		 * iris is drawn alone.
+		 * How much of its look's level a group the cue does not take keeps under it, 0 to 1. One row carries on below
+		 * each cue and the rest of the rig goes out, so the cue is drawn on black; the iris is drawn alone.
 		 */
 		double KeptShare(const ECueFocus Focus, const EFixtureGroup Group)
 		{
@@ -110,7 +113,8 @@ namespace Perihelion::Score
 			case ECueFocus::Iris:
 				if (Fixture.Group == EFixtureGroup::GapColumns)
 				{
-					// The columns go out and turn on the audience in black, ready to strike on the next phrase's first beat.
+					// The columns go out and turn on the audience in black, ready to strike on the next phrase's first
+					// beat.
 					return FCueShape{.Level = 0.0, .Spread = {}, .Focus = FanOverAudience(Fixture)};
 				}
 

@@ -12,7 +12,9 @@
 
 namespace
 {
-	/** A transport at a moment, playing at the score's rate or held. */
+	/**
+	 * A transport at a moment, playing at the score's rate or held.
+	 */
 	FPerihelionTransport TransportAt(const double Seconds, const bool bIsPlaying)
 	{
 		FPerihelionTransport Transport;
@@ -22,7 +24,9 @@ namespace
 		return Transport;
 	}
 
-	/** A command that programs one head, by its id. */
+	/**
+	 * A command that programs one head, by its id.
+	 */
 	FPerihelionFixtures Programming(const int32 Id, const FPerihelionFixtureParameters& Parameters)
 	{
 		FPerihelionFixture Fixture;
@@ -35,7 +39,10 @@ namespace
 		return Fixtures;
 	}
 
-	/** Advances a desk by a span of seconds in frames of a given length, the last one shorter where the span is not a whole number of them. */
+	/**
+	 * Advances a desk by a span of seconds in frames of a given length, the last one shorter where the span is not a
+	 * whole number of them.
+	 */
 	void Play(Perihelion::FDesk& Desk, const double Seconds, const double Frame)
 	{
 		double Elapsed = 0.0;
@@ -49,16 +56,22 @@ namespace
 		Desk.Advance(Seconds - Elapsed);
 	}
 
-	/** An apron head, which stands on the deck, so no carrier moves it. */
+	/**
+	 * An apron head, which stands on the deck, so no carrier moves it.
+	 */
 	constexpr int32 ApronHead = 3;
 
-	/** Whether a value lies in a range, its lower end included and its upper end not. */
+	/**
+	 * Whether a value lies in a range, its lower end included and its upper end not.
+	 */
 	bool IsWithin(const double Value, const double From, const double To)
 	{
 		return Value >= From && Value < To;
 	}
 
-	/** How far the heads of two frames differ at most, over their aims, dimmers, zooms and flags. */
+	/**
+	 * How far the heads of two frames differ at most, over their aims, dimmers, zooms and flags.
+	 */
 	double FurthestApart(const Perihelion::FShowFrame& First, const Perihelion::FShowFrame& Second)
 	{
 		double Furthest = 0.0;
@@ -77,13 +90,29 @@ namespace
 		return Furthest;
 	}
 
-	/** The fastest, hardest and sharpest pan (x) and tilt (y) of any head over frames in a row, degrees a second, a second squared and cubed, from the last four frames' aims. */
+	/**
+	 * The most any head pans (x) and tilts (y) over frames in a row, told from each head's last four aims.
+	 */
 	struct FMovesSeen
 	{
+		/**
+		 * The most speed, degrees a second.
+		 */
 		FVector2D Fastest = FVector2D::ZeroVector;
+
+		/**
+		 * The most acceleration, degrees a second squared.
+		 */
 		FVector2D Hardest = FVector2D::ZeroVector;
+
+		/**
+		 * The most change of the acceleration, degrees a second cubed.
+		 */
 		FVector2D Sharpest = FVector2D::ZeroVector;
 
+		/**
+		 * Takes the next frame, as long after the last as every other; from the fourth on they count.
+		 */
 		void See(const Perihelion::FShowFrame& Shown, const double FrameSeconds)
 		{
 			++Frames;
@@ -105,12 +134,22 @@ namespace
 			}
 		}
 
-		/** The frames seen, and each head's last four aims, the latest last. */
+		/**
+		 * The frames seen.
+		 */
 		int32 Frames = 0;
+
+		/**
+		 * Each head's last four aims, the latest last.
+		 */
 		TStaticArray<TStaticArray<FVector2D, 4>, Perihelion::FixtureCount> Aims = TStaticArray<TStaticArray<FVector2D, 4>, Perihelion::FixtureCount>(InPlace, TStaticArray<FVector2D, 4>(InPlace, FVector2D::ZeroVector));
 	};
 }
 
+/**
+ * The moving heads as their mechanics have them, watched through the desk: how they follow the score and a command, how
+ * a jump and a capture's hold land them, and what they cost the game thread.
+ */
 BEGIN_DEFINE_SPEC(FHeadMechanicsSpec, "Perihelion.HeadMechanics", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FHeadMechanicsSpec)
 
@@ -122,6 +161,9 @@ void FHeadMechanicsSpec::Define()
 
 	Describe(TEXT("Playing the score"), [this, Speeds]() {
 		It(TEXT("shows every head alike at a moment, whether the stage played up to it at 24, 60 or 144 frames a second"), [this]() {
+			/**
+			 * What the stage shows after playing the same span at a frame rate.
+			 */
 			const auto PlayedAt = [](const double FramesPerSecond) {
 				FDesk Desk;
 				Desk.SetTransport(TransportAt(20.0, true));
@@ -138,7 +180,8 @@ void FHeadMechanicsSpec::Define()
 		});
 
 		It(TEXT("never moves a head past its top speed, past its acceleration or with a jerk, whatever the score asks"), [this, Speeds]() {
-			// The whole score at 220 frames a second: the speed, the acceleration and its change from the pan and the tilt of four frames in a row.
+			// The whole score at 220 frames a second: the speed, the acceleration and its change from the pan and the
+			// tilt of four frames in a row.
 			constexpr double Frame = 1.0 / 220.0;
 			constexpr double Window = Mechanics::FSmoothedMotion::WindowSeconds;
 			FDesk Desk;
@@ -160,7 +203,8 @@ void FHeadMechanicsSpec::Define()
 		});
 
 		It(TEXT("lands a jump with the heads where playing up to the moment has them, within what the pre-roll bounds"), [this]() {
-			// Two of the moments stand just after an act's change, at 30 and 75 s, with the heads still under way to its first aims.
+			// Two of the moments stand just after an act's change, at 30 and 75 s, with the heads still under way to
+			// its first aims.
 			for (const double Moment : {12.0, 31.25, 49.7, 77.0})
 			{
 				FDesk Played;
@@ -248,6 +292,10 @@ void FHeadMechanicsSpec::Define()
 			// Half round, which has one way within its travel, then, at speed and off the desk's own beat, back.
 			constexpr double Frame = 1.0 / 220.0;
 			TArray<double> Pans;
+
+			/**
+			 * Runs the desk for some frames and keeps the head's pan of each.
+			 */
 			const auto Watch = [&Desk, &Pans](const int32 Frames) {
 				for (int32 Index = 0; Index < Frames; ++Index)
 				{
@@ -432,7 +480,8 @@ void FHeadMechanicsSpec::Define()
 		});
 
 		It(TEXT("stands still in a capture's hold, every head at the moment alike however long the world ran before the frame is read"), [this]() {
-			// A look that never comes to rest: every head strobing and turning its gobo, its prism and its animation wheel.
+			// A look that never comes to rest: every head strobing and turning its gobo, its prism and its animation
+			// wheel.
 			FPerihelionFixtureParameters Spinning;
 			Spinning.ShutterMode = EPerihelionShutterMode::Strobe;
 			Spinning.StrobeRate = 7.0;
@@ -452,7 +501,8 @@ void FHeadMechanicsSpec::Define()
 				Fixture.Parameters = Spinning;
 			}
 
-			// One desk is programmed before it jumps to the moment and is read at once; the other jumps first, is programmed in the hold and runs on for seconds in uneven frames.
+			// One desk is programmed before it jumps to the moment and is read at once; the other jumps first, is
+			// programmed in the hold and runs on for seconds in uneven frames.
 			constexpr double Moment = 41.3;
 			FDesk Quick;
 			Quick.SetFixtures(Everyone);

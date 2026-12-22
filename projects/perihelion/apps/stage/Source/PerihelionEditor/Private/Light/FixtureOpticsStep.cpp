@@ -18,12 +18,25 @@ namespace Perihelion::FixtureOpticsAssets
 	{
 		using namespace FixtureOptics;
 
-		/** A sum of plane waves of random directions, wavelengths and phases: smooth noise of mean 0 and spread about 0.5, whose level lines wander as tangled curves. */
+		/**
+		 * A sum of plane waves of random directions, wavelengths and phases: smooth noise of mean 0 and spread about
+		 * 0.5, whose level lines wander as tangled curves.
+		 */
 		struct FWaves
 		{
+			/**
+			 * Each wave's direction times its wave number, radians a gate radius.
+			 */
 			TArray<FVector2D> Directions;
+
+			/**
+			 * Each wave's phase, radians.
+			 */
 			TArray<double> Phases;
 
+			/**
+			 * Draws a number of waves from a seed, their wave numbers between two bounds, radians a gate radius.
+			 */
 			FWaves(const int32 Seed, const int32 Count, const double Lowest, const double Highest)
 			{
 				const FRandomStream Stream(Seed);
@@ -36,6 +49,9 @@ namespace Perihelion::FixtureOpticsAssets
 				}
 			}
 
+			/**
+			 * The noise at a point, gate radii.
+			 */
 			double At(const FVector2D& Point) const
 			{
 				double Sum = 0.0;
@@ -49,28 +65,48 @@ namespace Perihelion::FixtureOpticsAssets
 			}
 		};
 
-		/** Value noise over a gobo's tile with cells of a pitch, gate radii, in [0, 1). */
+		/**
+		 * Value noise over a gobo's tile with cells of a pitch, gate radii, in [0, 1).
+		 */
 		double DiscNoise(const FVector2D& Point, const double Pitch, const int32 Seed)
 		{
 			const int32 Cells = FMath::RoundToInt32(2.0 * GoboTileReach / Pitch);
 			return PeriodicNoise::Value(Point / (2.0 * GoboTileReach) + FVector2D(0.5), FIntPoint(Cells), Seed);
 		}
 
-		/** A shape strewn over a gobo: its centre, how far it reaches along and across, and its angle. */
+		/**
+		 * A shape strewn over a gobo, in gate radii.
+		 */
 		struct FStrewn
 		{
+			/**
+			 * Its middle.
+			 */
 			FVector2D Centre;
+
+			/**
+			 * How far it reaches from its middle, along and across.
+			 */
 			FVector2D Reach;
+
+			/**
+			 * The angle it lies at, radians.
+			 */
 			double Radians = 0.0;
 
-			/** A point of the gobo in the shape's own axes, as shares of its reach. */
+			/**
+			 * A point of the gobo in the shape's own axes, as shares of its reach.
+			 */
 			FVector2D Within(const FVector2D& Point) const
 			{
 				return (Point - Centre).GetRotated(-FMath::RadiansToDegrees(Radians)) / Reach;
 			}
 		};
 
-		/** Whether a leaf covers a point given in its own axes: a blade that swells a third of the way up from its stem and runs out to a tip, its midrib left closed. */
+		/**
+		 * Whether a leaf covers a point given in its own axes: a blade that swells a third of the way up from its stem
+		 * and runs out to a tip, its midrib left closed.
+		 */
 		bool IsOnLeaf(const FVector2D& Within)
 		{
 			const double Up = (Within.X + 1.0) / 2.0;
@@ -87,13 +123,18 @@ namespace Perihelion::FixtureOpticsAssets
 		}
 
 		/**
-		 * The twelve gobos, each a transmission at a point of its disc in gate radii: the rotating wheel's Tangle, Slashes, Leaves, Grain, Shards and Water glass, then the static wheel's Three
-		 * rings, Dash ring, Dots, Blades, Stars and Gravel (`FFixturePersonality`'s names). Each is drawn from code and a fixed seed, in the manner of its namesake in a high-end profile's wheels:
-		 * etched metal (open or closed) but for the water glass, a dichroic glass that passes between a quarter and all.
+		 * The twelve gobos, each a transmission at a point of its disc in gate radii: the rotating wheel's Tangle,
+		 * Slashes, Leaves, Grain, Shards and Water glass, then the static wheel's Three rings, Dash ring, Dots, Blades,
+		 * Stars and Gravel (`FFixturePersonality`'s names). Each is drawn from code and a fixed seed, in the manner of
+		 * its namesake in a high-end profile's wheels: etched metal (open or closed) but for the water glass, a
+		 * dichroic glass that passes between a quarter and all.
 		 */
 		class FGobos
 		{
 		public:
+			/**
+			 * Strews the leaves, shards and stars from their seeds: the gobos are the same on every run.
+			 */
 			FGobos() : Tangle(4101, 9, 3.0, 7.0), Water(4106, 12, 2.0, 6.0)
 			{
 				const FRandomStream LeafStream(4103);
@@ -124,7 +165,10 @@ namespace Perihelion::FixtureOpticsAssets
 				}
 			}
 
-			/** The transmission of a gobo (its tile in `GoboTexture`) at a point of its disc, gate radii: 0 past its aperture. */
+			/**
+			 * The transmission of a gobo (its tile in `GoboTexture`) at a point of its disc, gate radii: 0 past its
+			 * aperture.
+			 */
 			double At(const int32 Tile, const FVector2D& Point) const
 			{
 				const double Radius = Point.Size();
@@ -135,6 +179,10 @@ namespace Perihelion::FixtureOpticsAssets
 				}
 
 				const double Angle = FMath::Atan2(Point.Y, Point.X);
+
+				/**
+				 * What etched metal passes: all where it is open, nothing where it is closed.
+				 */
 				const auto Open = [](const bool bIsOpen) {
 					return bIsOpen ? 1.0 : 0.0;
 				};
@@ -227,14 +275,35 @@ namespace Perihelion::FixtureOpticsAssets
 			}
 
 		private:
+			/**
+			 * The noise whose level lines are the Tangle's.
+			 */
 			FWaves Tangle;
+
+			/**
+			 * The noise of the Water glass's ripples.
+			 */
 			FWaves Water;
+
+			/**
+			 * The leaves strewn over the gobo Leaves.
+			 */
 			TArray<FStrewn> Leaves;
+
+			/**
+			 * The middles of the Shards' cells, some past the gate's edge so its cells there look cut off.
+			 */
 			TArray<FVector2D> Shards;
+
+			/**
+			 * The stars strewn over the gobo Stars.
+			 */
 			TArray<FStrewn> Stars;
 		};
 
-		/** The gobos' texture's pattern: each gobo in its tile, its disc filling the tile's `GoboTileReach`. */
+		/**
+		 * The gobos' texture's pattern: each gobo in its tile, its disc filling the tile's `GoboTileReach`.
+		 */
 		FTexturePattern GobosPattern()
 		{
 			const TSharedRef<const FGobos> Gobos = MakeShared<const FGobos>();
@@ -257,8 +326,9 @@ namespace Perihelion::FixtureOpticsAssets
 		}
 
 		/**
-		 * The animation wheel's pattern over its angle (across) and its radius (down, hub to rim): an aluminium breakup, irregular holes a sixth of the gate wide and longer toward the rim, round a
-		 * closed hub, so the gate shows a dozen of them drifting by as the wheel turns: water, fire or cloud with a gobo behind it.
+		 * The animation wheel's pattern over its angle (across) and its radius (down, hub to rim): an aluminium
+		 * breakup, irregular holes a sixth of the gate wide and longer toward the rim, round a closed hub, so the gate
+		 * shows a dozen of them drifting by as the wheel turns: water, fire or cloud with a gobo behind it.
 		 */
 		FTexturePattern AnimationPattern()
 		{
@@ -276,7 +346,9 @@ namespace Perihelion::FixtureOpticsAssets
 			return Pattern;
 		}
 
-		/** The blank that stands for the images' atlas until the rig sets it: black, linear. */
+		/**
+		 * The blank that stands for the images' atlas until the rig sets it: black, linear.
+		 */
 		FTexturePattern BlankPattern()
 		{
 			FTexturePattern Pattern;
@@ -291,7 +363,9 @@ namespace Perihelion::FixtureOpticsAssets
 			return Pattern;
 		}
 
-		/** A texture object parameter for the images' atlas, the blank its default. */
+		/**
+		 * A texture object parameter for the images' atlas, the blank its default.
+		 */
 		FGraphValue ImagesObject(FMaterialGraph& Graph, UTexture& Blank)
 		{
 			UMaterialExpressionTextureObjectParameter* const Images = Cast<UMaterialExpressionTextureObjectParameter>(UMaterialEditingLibrary::CreateMaterialExpression(&Graph.GetMaterial(), UMaterialExpressionTextureObjectParameter::StaticClass()));
@@ -301,7 +375,9 @@ namespace Perihelion::FixtureOpticsAssets
 			return FGraphValue{.Graph = &Graph, .Expression = Images};
 		}
 
-		/** The image material: one head's image over its tile (`StageOpticsImage`), from its vector parameters. */
+		/**
+		 * The image material: one head's image over its tile (`StageOpticsImage`), from its vector parameters.
+		 */
 		TValueOrError<void, FString> BuildImage(FMaterialGraph& Graph, UTexture& Gobos, UTexture& Wheel)
 		{
 			TArray<TPair<FName, FGraphValue>> Inputs = {{TEXT("UV"), Graph.TextureCoordinate(0)}, {TEXT("Gobos"), Graph.TextureObject(Gobos)}, {TEXT("Wheel"), Graph.TextureObject(Wheel)}};
@@ -320,15 +396,19 @@ namespace Perihelion::FixtureOpticsAssets
 		}
 
 		/**
-		 * The light function: the head's tile as its pool blurs it (`FPoolBlur`), the lens's defocus and the share of the light a frost spreads further. The tile holds each band as a share of the
-		 * light's own colour (`FHeadImage::Envelope`), which the light carries, and an element of the train only ever takes light, so the engine's colour atlas (`r.LightFunctionAtlas.Format=1`),
-		 * which holds shares from 0 to 1, takes it as it is. The atlas hands a spot light's function its position in the cone as its texture coordinate, up the light's z axis (the gate's top) across and its y axis (the image's right) down.
+		 * The light function: the head's tile as its pool blurs it (`FPoolBlur`), the lens's defocus and the share of
+		 * the light a frost spreads further. The tile holds each band as a share of the light's own colour
+		 * (`FHeadImage::Envelope`), which the light carries, and an element of the train only ever takes light, so the
+		 * engine's colour atlas (`r.LightFunctionAtlas.Format=1`), which holds shares from 0 to 1, takes it as it is.
+		 * The atlas hands a spot light's function its position in the cone as its texture coordinate, up the light's z
+		 * axis (the gate's top) across and its y axis (the image's right) down.
 		 */
 		TValueOrError<void, FString> BuildLightFunction(FMaterialGraph& Graph, UTexture& Blank)
 		{
 			UMaterial& Material = Graph.GetMaterial();
-			// The texture coordinate it reads makes the translator take it for one that moves its coordinates and keep it out of the light function atlas, which would light the head
-			// unshaped (`HLSLMaterialTranslator.cpp`); the coordinate is the slot's own, so it draws there as it is.
+			// The texture coordinate it reads makes the translator take it for one that moves its coordinates and keep
+			// it out of the light function atlas, which would light the head unshaped (`HLSLMaterialTranslator.cpp`);
+			// the coordinate is the slot's own, so it draws there as it is.
 			Material.bForceCompatibleWithLightFunctionAtlas = true;
 
 			const TPair<FName, FGraphValue> Inputs[] = {
@@ -353,6 +433,10 @@ namespace Perihelion::FixtureOpticsAssets
 			return MakeValue();
 		}
 
+		/**
+		 * Bakes the three textures, writes the two materials that sample them and compiles both; fails at the first
+		 * that does not.
+		 */
 		TValueOrError<void, FString> Write(FGeneratorContext& Context)
 		{
 			TArray<UTexture2D*> Baked;
@@ -394,7 +478,10 @@ namespace Perihelion::FixtureOpticsAssets
 	}
 }
 
-// The moving heads' optics: the gobos and the animation wheel baked from their designs, the material that draws a head's image and the light function that projects it.
+/**
+ * The moving heads' optics: the gobos and the animation wheel baked from their designs, the material that draws a
+ * head's image and the light function that projects it.
+ */
 PERIHELION_GENERATOR_STEP(FixtureOptics, Perihelion::StepOrder::Textures)
 {
 	return Perihelion::FixtureOpticsAssets::Write(Context);

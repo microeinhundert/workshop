@@ -11,18 +11,30 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What the performer does at the decks and where their hands then are, posed on the performer
+ * `npm run unreal:generate` saved under `Content/`: the spec runs after a generate.
+ */
 BEGIN_DEFINE_SPEC(FPerformerPoseSpec, "Perihelion.PerformerPose", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A beat of the score at 128 beats a minute, seconds. */
+/**
+ * A beat of the score at 128 beats a minute, seconds.
+ */
 static constexpr double Beat = 60.0 / 128.0;
 
-/** The desk's crowd state when the programmer leaves the crowd to the music. */
+/**
+ * The desk's crowd state when the programmer leaves the crowd to the music.
+ */
 const Perihelion::FCrowdState FollowsMusic;
 
-/** The generated performer. */
+/**
+ * The generated performer.
+ */
 UPerihelionPerformer* Performer = nullptr;
 
-/** Every bone's place in the world at a show time, centimetres. */
+/**
+ * Every bone's place in the world at a show time, centimetres.
+ */
 TArray<FVector> WorldBones(const double Seconds) const
 {
 	using namespace Perihelion;
@@ -56,7 +68,9 @@ TArray<FVector> WorldBones(const double Seconds) const
 	return World;
 }
 
-/** Where a bone is in the world. */
+/**
+ * Where a bone is in the world.
+ */
 FVector Where(const TArray<FVector>& World, const TCHAR* Bone) const
 {
 	const int32 Index = Performer->Mesh->GetRefSkeleton().FindBoneIndex(Bone);

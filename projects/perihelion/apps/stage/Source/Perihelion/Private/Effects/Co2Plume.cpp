@@ -5,7 +5,8 @@ namespace Perihelion::Co2Plume
 	namespace
 	{
 		/**
-		 * The volume of a ball of radius one whose density falls as (1 - r²)² from its centre, as a share of its centre's: 32 π / 105.
+		 * The volume of a ball of radius one whose density falls as (1 - r²)² from its centre, as a share of its
+		 * centre's: 32 π / 105.
 		 */
 		constexpr double BallVolume = 32.0 * UE_DOUBLE_PI / 105.0;
 
@@ -15,7 +16,8 @@ namespace Perihelion::Co2Plume
 		constexpr double GoingShare = 0.8;
 
 		/**
-		 * The share of the snow that is the stream's at an age: the stem's until the column stalls, the head's from there.
+		 * The share of the snow that is the stream's at an age: the stem's until the column stalls, the head's from
+		 * there.
 		 */
 		double SnowShareOf(const FPuffStream& Stream, const double AgeSeconds)
 		{
@@ -24,7 +26,8 @@ namespace Perihelion::Co2Plume
 		}
 
 		/**
-		 * The share of the snow that is still there at an age: all of it until it has mixed with the air, then less as it sublimes, and none by the end of its life.
+		 * The share of the snow that is still there at an age: all of it until it has mixed with the air, then less as
+		 * it sublimes, and none by the end of its life.
 		 */
 		double SnowLeftAt(const double AgeSeconds)
 		{

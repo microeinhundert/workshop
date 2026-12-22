@@ -4,9 +4,15 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * Which tile of the images' atlas each head shows, and when a tile is drawn or blurred again: what keeps the draws of a
+ * frame few.
+ */
 BEGIN_DEFINE_SPEC(FImageTilesSpec, "Perihelion.ImageTiles", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** The image of a head whose rotating gobo stands at an angle, degrees. */
+/**
+ * The image of a head whose rotating gobo stands at an angle, degrees.
+ */
 static Perihelion::FixtureOptics::FImageVectors GoboAt(const double Degrees)
 {
 	Perihelion::FFixtureState State;

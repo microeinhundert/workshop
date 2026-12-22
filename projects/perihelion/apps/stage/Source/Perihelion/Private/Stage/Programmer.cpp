@@ -11,12 +11,20 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** The id of each group's first head: the ids run through the groups in their order. */
+		/**
+		 * An id for each fixture group, held in a struct so it can be worked out at compile time.
+		 */
 		struct FGroupFirstIds
 		{
+			/**
+			 * The ids, by `EFixtureGroup`.
+			 */
 			int32 Ids[FixtureGroupCount] = {};
 		};
 
+		/**
+		 * The id of each group's first head: the ids run through the groups in their order.
+		 */
 		constexpr FGroupFirstIds GroupFirstIds = [] {
 			FGroupFirstIds First;
 			int32 Id = 0;
@@ -30,12 +38,17 @@ namespace Perihelion
 			return First;
 		}();
 
+		/**
+		 * The id of a group's first head.
+		 */
 		int32 FirstIdOf(const int32 Group)
 		{
 			return GroupFirstIds.Ids[Group];
 		}
 
-		/** The head ids an entry names, none where it names no head of the rig. */
+		/**
+		 * The head ids an entry names, none where it names no head of the rig.
+		 */
 		TArray<int32, TInlineAllocator<FixtureCount>> IdsOf(const FPerihelionFixture& Fixture)
 		{
 			TArray<int32, TInlineAllocator<FixtureCount>> Ids;
@@ -75,7 +88,10 @@ namespace Perihelion
 			return Ids;
 		}
 
-		/** The projector indices an entry names: its bank's and gap's where either is set, else its index's; none where it names no projector of the rig. */
+		/**
+		 * The projector indices an entry names: its bank's and gap's where either is set, else its index's; none where
+		 * it names no projector of the rig.
+		 */
 		TArray<int32, TInlineAllocator<LaserProjectorCount>> ProjectorsOf(const FPerihelionLaser& Laser)
 		{
 			TArray<int32, TInlineAllocator<LaserProjectorCount>> Indices;
@@ -104,7 +120,9 @@ namespace Perihelion
 			return Indices;
 		}
 
-		/** Holds each truss entry's fields on the truss it names, skipping one outside the range. */
+		/**
+		 * Holds each truss entry's fields on the truss it names, skipping one outside the range.
+		 */
 		template <uint32 Count> void ProgramTrusses(TStaticArray<FPerihelionTrussParameters, Count>& Held, const TArray<FPerihelionTruss>& Entries)
 		{
 			for (const FPerihelionTruss& Entry : Entries)
@@ -116,7 +134,9 @@ namespace Perihelion
 			}
 		}
 
-		/** Whether any entry of a held array holds a value. */
+		/**
+		 * Whether any entry of a held array holds a value.
+		 */
 		template <typename HeldType, uint32 Count> bool HoldsAny(const TStaticArray<HeldType, Count>& Held)
 		{
 			return Algo::AnyOf(Held, [](const HeldType& Entry) {

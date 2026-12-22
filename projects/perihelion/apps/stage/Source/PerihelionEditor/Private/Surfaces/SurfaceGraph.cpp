@@ -10,7 +10,8 @@ namespace Perihelion::SurfaceGraph
 {
 	FGraphValue PlanPoint(FMaterialGraph& Graph)
 	{
-		// The world's centimetres along x, y and z are the plan's toward the stage, across and up: the plan's metres are (y, z, -x) / 100.
+		// The world's centimetres along x, y and z are the plan's toward the stage, across and up: the plan's metres
+		// are (y, z, -x) / 100.
 		const FGraphValue World = Graph.WorldPosition();
 
 		return Graph.Append(Graph.Mask(World, false, true, true), -World.X()) * 0.01;
@@ -56,7 +57,8 @@ namespace Perihelion::SurfaceGraph
 	{
 		using namespace SurfaceTextures;
 
-		// The grain read at its own half metre and again seven times larger and turned a quarter, so its repeat never shows.
+		// The grain read at its own half metre and again seven times larger and turned a quarter, so its repeat never
+		// shows.
 		const FGraphValue Fine = Graph.Texture(TEXT("Grain"), Grain, SAMPLERTYPE_LinearColor, Metres / GrainMetres);
 		const FGraphValue Macro = Graph.Texture(TEXT("Grain"), Grain, SAMPLERTYPE_LinearColor, Graph.Append(Metres.Y(), Metres.X()) / (GrainMetres * GrainMacroRatio));
 		const FGraphValue Smudged = Graph.Texture(TEXT("Smudge"), Smudge, SAMPLERTYPE_LinearColor, Metres / SmudgeMetres);
@@ -74,7 +76,8 @@ namespace Perihelion::SurfaceGraph
 		const FGraphValue Settled = Graph.Saturate(Up * Up * (Macro.Channel(TextureChannel::Red) * 0.6 + 0.2) + Fine.Channel(TextureChannel::Blue) * Up);
 		const FGraphValue Dust = Settled * Graph.Scalar(TEXT("DustAmount"), 0.0f);
 
-		// A fingerprint's oil and a wiped smear sit between a gloss and a matte: they dull what is glossy and polish what is matte.
+		// A fingerprint's oil and a wiped smear sit between a gloss and a matte: they dull what is glossy and polish
+		// what is matte.
 		const FGraphValue Smeared = Graph.Saturate(Smudged.Channel(TextureChannel::Red) + Smudged.Channel(TextureChannel::Green) * 0.5) * Graph.Scalar(TEXT("SmudgeAmount"), 0.0f);
 
 		const FGraphValue Dusted = Graph.Lerp(Scratched, Graph.Constant(FLinearColor(0.31f, 0.29f, 0.26f)), Dust * 0.7);

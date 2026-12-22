@@ -13,15 +13,37 @@ namespace Perihelion::BoothMeshes
 {
 	namespace
 	{
+		/**
+		 * The material id of the coated housings.
+		 */
 		constexpr int32 Body = FinishMaterialId(EFinish::CoatedBody);
+
+		/**
+		 * The material id of the machined metal parts: caps, brackets and screws.
+		 */
 		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
+
+		/**
+		 * The material id of the matte parts: recesses, feet and leads.
+		 */
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
+
+		/**
+		 * The material id of the platters and the monitors' edges, in brushed aluminium.
+		 */
 		constexpr int32 Aluminium = FinishMaterialId(EFinish::BrushedAluminium);
+
+		/**
+		 * The material id of the parts in dark composite, such as the monitors' side plates.
+		 */
 		constexpr int32 Composite = FinishMaterialId(EFinish::DarkComposite);
 
 		using VenueLayout::BoothDeskTop;
 
-		/** The console between the players, around its foot: five channels of knobs, faders and meters, a crossfader and the leads to the players. */
+		/**
+		 * The console between the players, around its foot: five channels of knobs, faders and meters, a crossfader and
+		 * the leads to the players.
+		 */
 		FPlanModel Console()
 		{
 			FPlanModel Model = FPlanModel::ForProp();
@@ -61,7 +83,10 @@ namespace Perihelion::BoothMeshes
 			return Model;
 		}
 
-		/** A monitor stack's steel saddle, in the stack's frame: a plinth, a cradle, two side cheeks with the rack's tilt pivots and raked struts. */
+		/**
+		 * A monitor stack's steel saddle, in the stack's frame: a plinth, a cradle, two side cheeks with the rack's
+		 * tilt pivots and raked struts.
+		 */
 		FPlanModel Saddle()
 		{
 			FPlanModel Model = FPlanModel::ForProp();
@@ -78,7 +103,9 @@ namespace Perihelion::BoothMeshes
 			return Model;
 		}
 
-		/** The straps that couple a stack's three cabinets, in the rack's frame. */
+		/**
+		 * The straps that couple a stack's three cabinets, in the rack's frame.
+		 */
 		FPlanModel Straps()
 		{
 			FPlanModel Model = FPlanModel::ForProp();
@@ -97,7 +124,10 @@ namespace Perihelion::BoothMeshes
 			return Model;
 		}
 
-		/** The operator's accessories on the desk: patch leads, two side units with keys, the handheld mic on its rest and a bottle on a coaster. */
+		/**
+		 * The operator's accessories on the desk: patch leads, two side units with keys, the handheld mic on its rest
+		 * and a bottle on a coaster.
+		 */
 		void AddAccessories(FPlanModel& Model)
 		{
 			for (const double Side : {-1.0, 1.0})
@@ -140,7 +170,9 @@ namespace Perihelion::BoothMeshes
 			Model.Drum(FVector(-1.35, BoothDeskTop + 0.163, -2.692), FVector::YAxisVector, 0.045, 0.003, 0.001, Matte);
 		}
 
-		/** Sets the material id of the triangles of a mesh whose normal points up to `Worktop`. */
+		/**
+		 * Sets the material id of the triangles of a mesh whose normal points up to `Worktop`.
+		 */
 		void ShadeTops(FPlanModel& Model)
 		{
 			Model.Reshape([](UE::Geometry::FDynamicMesh3& Editable) {
@@ -327,7 +359,8 @@ namespace Perihelion::BoothMeshes
 
 	FPlanModel Skirt()
 	{
-		// The drape in its own frame: 3.28 m wide and .948 m deep, gathered on the desk's edge into 24 folds that deepen toward the hem.
+		// The drape in its own frame: 3.28 m wide and .948 m deep, gathered on the desk's edge into 24 folds that
+		// deepen toward the hem.
 		constexpr double Width = 3.28;
 		constexpr double Depth = 0.948;
 		constexpr int32 Folds = 24;

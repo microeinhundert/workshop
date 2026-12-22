@@ -9,13 +9,25 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The pose on the CPU of a person drawn in full, evaluated on the crowd `npm run unreal:generate` saved under
+ * `Content/`: the spec runs after a generate.
+ */
 BEGIN_DEFINE_SPEC(FCrowdPoseSpec, "Perihelion.CrowdPose", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** The generated crowd, and the phone holder's mesh of its first body. */
+/**
+ * The generated crowd.
+ */
 UPerihelionCrowd* Crowd = nullptr;
+
+/**
+ * The phone holder's mesh of its first body, whose bones the cases read.
+ */
 USkeletalMesh* Mesh = nullptr;
 
-/** A track's pose: a body motion at a beat, and an arm motion over it at a weight. */
+/**
+ * A track's pose: a body motion at a beat, and an arm motion over it at a weight.
+ */
 static Perihelion::CrowdMotion::FTrackPose PoseOf(const EPerihelionCrowdMotion Body, const EPerihelionCrowdMotion Arms, const double ArmsWeight, const double Beat)
 {
 	using Perihelion::CrowdAssets::ELayer;
@@ -29,7 +41,9 @@ static Perihelion::CrowdMotion::FTrackPose PoseOf(const EPerihelionCrowdMotion B
 	return Pose;
 }
 
-/** Every bone's transform in the mesh's space, centimetres, for a pose evaluated mirrored or not. */
+/**
+ * Every bone's transform in the mesh's space, centimetres, for a pose evaluated mirrored or not.
+ */
 TArray<FTransform> ComponentSpace(const Perihelion::CrowdMotion::FTrackPose& Pose, const bool bIsMirrored) const
 {
 	const FReferenceSkeleton& Skeleton = Mesh->GetRefSkeleton();
@@ -46,7 +60,9 @@ TArray<FTransform> ComponentSpace(const Perihelion::CrowdMotion::FTrackPose& Pos
 	return Bones;
 }
 
-/** Where a bone is in the mesh's space, centimetres. */
+/**
+ * Where a bone is in the mesh's space, centimetres.
+ */
 FVector Where(const TArray<FTransform>& Bones, const TCHAR* Bone) const
 {
 	const int32 Index = Mesh->GetRefSkeleton().FindBoneIndex(Bone);
@@ -55,7 +71,9 @@ FVector Where(const TArray<FTransform>& Bones, const TCHAR* Bone) const
 	return Bones[Index].GetLocation();
 }
 
-/** Whether a bone moves with the arms: a clavicle or anything below one. */
+/**
+ * Whether a bone moves with the arms: a clavicle or anything below one.
+ */
 bool IsArm(const int32 Bone) const
 {
 	const FReferenceSkeleton& Skeleton = Mesh->GetRefSkeleton();

@@ -9,6 +9,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What the stage pushes to the WebSocket clients that subscribe to its state, and when each is pushed.
+ */
 BEGIN_DEFINE_SPEC(FStateSubscriptionsSpec, "Perihelion.StateSubscriptions", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FStateSubscriptionsSpec)
 
@@ -54,7 +57,7 @@ void FStateSubscriptionsSpec::Define()
 		TestTrue(TEXT("Fixtures source"), ReadBack.FixturesSource == EPerihelionControlSource::Programmer);
 	});
 
-	It(TEXT("pushes a client that subscribes the state once, and again only when the state changed from what that client was pushed last (#2484)"), [this]() {
+	It(TEXT("pushes a client that subscribes the state once, and again only when the state changed from what that client was pushed last"), [this]() {
 		FPerihelionStageState Current;
 		Current.Seconds = 3.0;
 		TMap<FGuid, int32> Pushes;
@@ -68,6 +71,10 @@ void FStateSubscriptionsSpec::Define()
 		const FGuid First = FGuid::NewGuid();
 		const FGuid Second = FGuid::NewGuid();
 		const FGuid Third = FGuid::NewGuid();
+
+		/**
+		 * Tests how many pushes a client has had by a moment, both named as a failure says them.
+		 */
 		const auto TestPushes = [this, &Pushes](const TCHAR* const When, const FGuid& Client, const TCHAR* const Name, const int32 Expected) {
 			TestEqual(FString::Printf(TEXT("%s, the %s client's pushes"), When, Name), Pushes.FindRef(Client), Expected);
 		};

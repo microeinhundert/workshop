@@ -10,7 +10,9 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** The pattern's value averaged over one texel. */
+		/**
+		 * The pattern's value averaged over one texel.
+		 */
 		FLinearColor TexelValue(const FTexturePattern& Pattern, const int32 X, const int32 Y)
 		{
 			const int32 Grid = Pattern.Supersampling;
@@ -28,7 +30,10 @@ namespace Perihelion
 			return Sum / static_cast<float>(Grid * Grid);
 		}
 
-		/** Every texel's value, row by row, the rows computed in parallel: each writes only its own texels, so the result does not depend on the order they run in. */
+		/**
+		 * Every texel's value, row by row, the rows computed in parallel: each writes only its own texels, so the
+		 * result does not depend on the order they run in.
+		 */
 		TArray<FLinearColor> TexelValues(const FTexturePattern& Pattern)
 		{
 			TArray<FLinearColor> Values;
@@ -44,13 +49,17 @@ namespace Perihelion
 			return Values;
 		}
 
-		/** A channel's value in eight bits. */
+		/**
+		 * A channel's value in eight bits.
+		 */
 		uint8 Quantise(const float Value)
 		{
 			return static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(Value, 0.0f, 1.0f) * 255.0f));
 		}
 
-		/** The texels of one mask, its red channel, one byte each. */
+		/**
+		 * The texels of one mask, its red channel, one byte each.
+		 */
 		TArray<uint8> MaskTexels(const TConstArrayView<FLinearColor> Values)
 		{
 			TArray<uint8> Texels;
@@ -64,7 +73,9 @@ namespace Perihelion
 			return Texels;
 		}
 
-		/** The texels of four channels, in the engine's BGRA order. */
+		/**
+		 * The texels of four channels, in the engine's BGRA order.
+		 */
 		TArray<uint8> ColourTexels(const TConstArrayView<FLinearColor> Values)
 		{
 			TArray<uint8> Texels;
@@ -79,11 +90,14 @@ namespace Perihelion
 		}
 
 		/**
-		 * The texels of a relief as a tangent-space normal map in the engine's convention: x along the texture's width, y down its height, each from the slope between a texel's neighbours, which
-		 * wrap as the texture does.
+		 * The texels of a relief as a tangent-space normal map in the engine's convention: x along the texture's width,
+		 * y down its height, each from the slope between a texel's neighbours, which wrap as the texture does.
 		 */
 		TArray<uint8> ReliefTexels(const FTexturePattern& Pattern, const TConstArrayView<FLinearColor> Heights)
 		{
+			/**
+			 * The relief's height at a texel, millimetres, wrapped over the texture's edges.
+			 */
 			const auto Height = [&Pattern, Heights](const int32 X, const int32 Y) {
 				return Heights[(Y + Pattern.Height) % Pattern.Height * Pattern.Width + (X + Pattern.Width) % Pattern.Width].R;
 			};
@@ -110,7 +124,9 @@ namespace Perihelion
 			return Texels;
 		}
 
-		/** A pattern's texels from its values, as its content is stored. */
+		/**
+		 * A pattern's texels from its values, as its content is stored.
+		 */
 		TArray<uint8> TexelsOf(const FTexturePattern& Pattern, const TConstArrayView<FLinearColor> Values)
 		{
 			switch (Pattern.Content)
@@ -128,14 +144,31 @@ namespace Perihelion
 			return {};
 		}
 
-		/** How the engine stores a content. */
+		/**
+		 * How the engine stores a content.
+		 */
 		struct FStorage
 		{
+			/**
+			 * The format of the texels the asset keeps as its source.
+			 */
 			ETextureSourceFormat SourceFormat;
+
+			/**
+			 * How the texels are compressed for the GPU.
+			 */
 			TextureCompressionSettings Compression;
+
+			/**
+			 * The group whose filtering and mips the texture takes.
+			 */
 			TextureGroup Group;
 		};
 
+		/**
+		 * Stores one channel uncompressed, masks in BC7, fields that would band under it uncompressed, and a relief as
+		 * a normal map.
+		 */
 		FStorage StorageOf(const ETextureContent Content)
 		{
 			switch (Content)

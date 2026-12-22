@@ -7,22 +7,52 @@ namespace Perihelion::PerformerLayout
 {
 	namespace
 	{
-		/** How far behind the desk's operator edge the performer stands, metres: the design sheet's -3.215 against the desk's edge at -2.997. */
+		/**
+		 * How far behind the desk's operator edge the performer stands, metres: the design sheet's -3.215 against the
+		 * desk's edge at -2.997.
+		 */
 		constexpr double StandBack = 0.218;
 
-		/** The turn, degrees about Unreal's up axis, that faces a body of the cast (which looks along its mesh's +y) along the stage plan's +z, toward the audience. */
+		/**
+		 * The turn, degrees about Unreal's up axis, that faces a body of the cast (which looks along its mesh's +y)
+		 * along the stage plan's +z, toward the audience.
+		 */
 		constexpr double FacingAudienceYaw = 90.0;
 
 		/**
-		 * Where the controls sit on the booth's meshes, in a player's and the console's own frames, metres: the jog surface's top and radius, a channel fader's cap (its height and its place
-		 * along the track), the crossfader's cap. The props step models the decks with these numbers (`BoothMeshes.cpp`); they belong in `PropsLayout` beside the decks' places.
+		 * The middle of a player's jog surface, in the player's own frame, metres. `BoothMeshes.cpp` models the decks
+		 * with this number and the others here.
 		 */
 		const FVector JogTop(0.0, 0.127, -0.035);
+
+		/**
+		 * The jog surface's radius, metres before the player's own scale.
+		 */
 		constexpr double JogSurfaceRadius = 0.177;
+
+		/**
+		 * The distance from one channel fader to the next across the console, metres.
+		 */
 		constexpr double ChannelSpacing = 0.085;
+
+		/**
+		 * The height of a channel fader's cap's top in the console's frame, metres.
+		 */
 		constexpr double FaderCapTop = 0.107;
+
+		/**
+		 * The middle of the channel faders' tracks in the console's frame, metres along z.
+		 */
 		constexpr double FaderTrackCentre = -0.206;
+
+		/**
+		 * How far off that middle the channels' caps stand at most, each at its own place, metres.
+		 */
 		constexpr double FaderSpread = 0.051;
+
+		/**
+		 * The top of the crossfader's cap in the console's frame, metres.
+		 */
 		const FVector CrossfaderTop(0.024, 0.104, -0.34);
 	}
 

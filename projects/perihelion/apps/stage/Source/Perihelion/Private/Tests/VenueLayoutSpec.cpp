@@ -6,18 +6,31 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * Where the venue's parts stand and how large they are: the LED screens, the booth, the trusses and their hoists, the
+ * PA and the hall.
+ */
 BEGIN_DEFINE_SPEC(FVenueLayoutSpec, "Perihelion.VenueLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** The design's tolerance: a millimetre. */
+/**
+ * How close a measure must be to the design sheet's, metres: a millimetre.
+ */
 static constexpr double Millimetre = 0.001;
 
-/** The rounding of a clearance: a micrometre, far under anything a viewer could see, so a foot that should stand on the deck stands on it. */
+/**
+ * The rounding of a clearance: a micrometre, far under anything a viewer could see, so a foot that should stand on the
+ * deck stands on it.
+ */
 static constexpr double Micrometre = 1e-6;
 
-/** The height a flown screen keeps over the floor where people walk: a tall person's raised hand, 2.4 m, with a margin. */
+/**
+ * The height a flown screen keeps over the floor where people walk: a tall person's raised hand, 2.4 m, with a margin.
+ */
 static constexpr double HeadHeight = 2.5;
 
-/** The trusses a kind of carrier holds. */
+/**
+ * The trusses a kind of carrier holds.
+ */
 int32 TrussesOn(const Perihelion::ECarrier Carrier) const
 {
 	return Perihelion::VenueLayout::Trusses()
@@ -26,7 +39,9 @@ int32 TrussesOn(const Perihelion::ECarrier Carrier) const
 	}).Num();
 }
 
-/** The trusses of a length, to a millimetre. */
+/**
+ * The trusses of a length, to a millimetre.
+ */
 int32 TrussesOfLength(const double Length) const
 {
 	return Perihelion::VenueLayout::Trusses()

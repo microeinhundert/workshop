@@ -11,13 +11,19 @@
 #include "PerihelionPerformer.h"
 #include "ShowFrame.h"
 
+/**
+ * What the performer's part says of itself: that the booth stays empty where the Generator has not written them.
+ */
 DEFINE_LOG_CATEGORY_STATIC(LogPerihelionPerformer, Log, All);
 
 namespace
 {
 	using namespace Perihelion;
 
-	/** What the performer wears, in the crowd material's look values: a measured light skin, dark brown hair, a black tee to the elbows and black trousers. */
+	/**
+	 * What the performer wears, in the crowd material's look values: a measured light skin, dark brown hair, a black
+	 * tee to the elbows and black trousers.
+	 */
 	TStaticArray<float, PerihelionCrowdLookCount> PerformerLook()
 	{
 		const FLinearColor Skin = CrowdLayout::Albedo::LightSkin;

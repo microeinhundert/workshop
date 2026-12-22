@@ -9,7 +9,9 @@ namespace Perihelion::StageAssets
 {
 	namespace
 	{
-		/** The package of a generated asset of a kind. */
+		/**
+		 * The package of a generated asset of a kind.
+		 */
 		FString GeneratedPath(const TCHAR* Kind, const FStringView Name)
 		{
 			return FString::Printf(TEXT("/Game/Generated/%s/%.*s"), Kind, Name.Len(), Name.GetData());
@@ -69,9 +71,16 @@ namespace Perihelion::StageAssets
 
 	bool IsLaidOutOnFace(const FStringView Material)
 	{
+		/**
+		 * Whether the name asked about is a material's.
+		 */
 		const auto Names = [Material](const TCHAR* const Candidate) {
 			return Material.Equals(Candidate);
 		};
+
+		/**
+		 * Whether the name asked about is that of a finish's material instance.
+		 */
 		const auto NamesFinish = [Material](const EFinish Finish) {
 			return Material.Equals(FinishMaterial(Finish));
 		};

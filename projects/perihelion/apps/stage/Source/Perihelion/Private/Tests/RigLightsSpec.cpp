@@ -22,24 +22,39 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The light each moving head throws: worked out from its channels, then as the stage's spot lights, beams, lenses and
+ * yokes show it. The second half builds the stage from the meshes `npm run unreal:generate` saved: it runs after a
+ * generate.
+ */
 BEGIN_DEFINE_SPEC(FRigLightsSpec, "Perihelion.RigLights", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A millimetre in Unreal's centimetres. */
+/**
+ * A millimetre in Unreal's centimetres.
+ */
 static constexpr double Millimetre = 0.1;
 
-/** The world the stage stands in while a test runs. */
+/**
+ * The world the stage stands in while a test runs.
+ */
 UWorld* World = nullptr;
 
-/** The stage, built from the Generator's meshes. */
+/**
+ * The stage, built from the Generator's meshes.
+ */
 APerihelionStage* Stage = nullptr;
 
-/** One of the stage's components by its name. */
+/**
+ * One of the stage's components by its name.
+ */
 template <typename TComponent> TComponent* Find(const FString& Name) const
 {
 	return FindObjectFast<TComponent>(Stage, FName(*Name));
 }
 
-/** Hands a frame to every part, as the stage's tick does. */
+/**
+ * Hands a frame to every part, as the stage's tick does.
+ */
 void Show(const Perihelion::FShowFrame& Frame) const
 {
 	for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
@@ -48,13 +63,17 @@ void Show(const Perihelion::FShowFrame& Frame) const
 	}
 }
 
-/** The angle between two directions, degrees. */
+/**
+ * The angle between two directions, degrees.
+ */
 static double DegreesBetween(const FVector& A, const FVector& B)
 {
 	return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(A.GetSafeNormal().Dot(B.GetSafeNormal()), -1.0, 1.0)));
 }
 
-/** A head's state with the given output and zoom, in a fixed colour. */
+/**
+ * A head's state with the given output and zoom, in a fixed colour.
+ */
 static Perihelion::FFixtureState Head(const double Dimmer, const double Shutter, const double Zoom)
 {
 	Perihelion::FFixtureState State;
@@ -68,7 +87,9 @@ static Perihelion::FFixtureState Head(const double Dimmer, const double Shutter,
 	return State;
 }
 
-/** A head's light as a frame designs it, where it stands: its image, its strobe on its own clock and its throw. */
+/**
+ * A head's light as a frame designs it, where it stands: its image, its strobe on its own clock and its throw.
+ */
 static Perihelion::RigLights::FHeadLight Design(const Perihelion::FShowFrame& Frame, const int32 Index)
 {
 	using namespace Perihelion;
@@ -80,7 +101,9 @@ static Perihelion::RigLights::FHeadLight Design(const Perihelion::FShowFrame& Fr
 	return RigLights::LightFor(State, Image, FixtureOptics::StrobeLevel(State.ShutterMode, State.StrobeRate, Index, State.StrobeSeconds), RigLights::ThrowFor(Pose));
 }
 
-/** How many of the rig's head lights there are and hold a condition. */
+/**
+ * How many of the rig's head lights there are and hold a condition.
+ */
 int32 CountLights(const TFunctionRef<bool(const USpotLightComponent& Light)>& Holds) const
 {
 	int32 Count = 0;
@@ -94,7 +117,10 @@ int32 CountLights(const TFunctionRef<bool(const USpotLightComponent& Light)>& Ho
 	return Count;
 }
 
-/** The show at a busy moment with every head open and white but the apron's, which all carry one gobo, each in focus where it lands. */
+/**
+ * The show at a busy moment with every head open and white but the apron's, which all carry one gobo, each in focus
+ * where it lands.
+ */
 static Perihelion::FShowFrame ApronGoboFrame()
 {
 	using namespace Perihelion;
@@ -124,10 +150,16 @@ static Perihelion::FShowFrame ApronGoboFrame()
 	return Frame;
 }
 
-/** Tests that the apron's heads read one tile of the images' atlas, and the first head past them, which is open, none. */
+/**
+ * Tests that the apron's heads read one tile of the images' atlas, and the first head past them, which is open, none.
+ */
 void TestApronShares(const UInstancedStaticMeshComponent& Beams)
 {
 	constexpr int32 TileIndex = 15;
+
+	/**
+	 * The tile a head's beam reads from its instance's data, -1 for none.
+	 */
 	const auto TileOf = [&Beams](const int32 Index) {
 		return FMath::RoundToInt32(Beams.PerInstanceSMCustomData[Index * Perihelion::RigLights::BeamDataFloats + TileIndex]);
 	};
@@ -142,7 +174,10 @@ void TestApronShares(const UInstancedStaticMeshComponent& Beams)
 	TestEqual(TEXT("An open head's tile"), TileOf(Perihelion::FixtureGroupSizes[0]), -1);
 }
 
-/** Tests an open white head's intensity at a zoom, degrees, against the published one, candela, through the whole optical train. */
+/**
+ * Tests an open white head's intensity at a zoom, degrees, against the published one, candela, through the whole
+ * optical train.
+ */
 void TestOpenWhite(const double Zoom, const double Published)
 {
 	Perihelion::FFixtureState Open;
@@ -156,7 +191,10 @@ void TestOpenWhite(const double Zoom, const double Published)
 	TestEqual(At + TEXT(", candela"), Light.Candelas, Published, Published * 0.01);
 }
 
-/** Tests every head's beam against the design of a frame: a lit head's instance with its light's colour and intensity from its apex to where it lands, a dark head's hidden. */
+/**
+ * Tests every head's beam against the design of a frame: a lit head's instance with its light's colour and intensity
+ * from its apex to where it lands, a dark head's hidden.
+ */
 void TestBeamsDraw(const Perihelion::FShowFrame& Frame, const UInstancedStaticMeshComponent& Beams)
 {
 	using namespace Perihelion;
@@ -233,7 +271,10 @@ void TestLensesGlow(const Perihelion::FShowFrame& Frame, const UInstancedStaticM
 	TestTrue(TEXT("Some do"), Glowing > 0);
 }
 
-/** Tests some heads of every group against the design of a frame: each at its fixture's pivot, its lens looking along its beam. */
+/**
+ * Tests some heads of every group against the design of a frame: each at its fixture's pivot, its lens looking along
+ * its beam.
+ */
 void TestHeadsTurn(const Perihelion::FShowFrame& Frame, const UInstancedStaticMeshComponent& Heads)
 {
 	using namespace Perihelion;
@@ -255,7 +296,9 @@ void TestHeadsTurn(const Perihelion::FShowFrame& Frame, const UInstancedStaticMe
 	}
 }
 
-/** Tests every head's light against the design of a frame: where it stands and aims, and how it shines. */
+/**
+ * Tests every head's light against the design of a frame: where it stands and aims, and how it shines.
+ */
 void TestLightsShow(const double Seconds)
 {
 	using namespace Perihelion;
@@ -265,6 +308,10 @@ void TestLightsShow(const double Seconds)
 
 	int32 Lit = 0;
 	int32 Wrong = 0;
+
+	/**
+	 * Counts an expectation that does not hold.
+	 */
 	const auto Count = [&Wrong](const bool bHolds) {
 		Wrong += bHolds ? 0 : 1;
 	};
@@ -412,6 +459,9 @@ void FRigLightsSpec::DescribeHead()
 		});
 
 		It(TEXT("concentrates more light the narrower its zoom, passing four fifths of its widest flux a third of the way up its range"), [this]() {
+			/**
+			 * The solid angle of a beam with a zoom in degrees, steradians.
+			 */
 			const auto SolidAngle = [](const double Zoom) {
 				return 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(FMath::DegreesToRadians(Zoom / 2.0)));
 			};
@@ -435,7 +485,8 @@ void FRigLightsSpec::DescribeHead()
 		It(TEXT("draws a cone of half the zoom with a flat field over four fifths of its radius in the gate"), [this]() {
 			const RigLights::FHeadLight Light = RigLights::LightFor(Head(1.0, 1.0, 6.0));
 			TestEqual(TEXT("Outer half angle"), Light.OuterConeDegrees, 3.0, 1e-9);
-			// The gate's radius maps to the tangent of the angle, so four fifths of it stand at the angle whose tangent is four fifths of the edge's.
+			// The gate's radius maps to the tangent of the angle, so four fifths of it stand at the angle whose tangent
+			// is four fifths of the edge's.
 			TestEqual(TEXT("Inner half angle"), Light.InnerConeDegrees, FMath::RadiansToDegrees(FMath::Atan(0.8 * FMath::Tan(FMath::DegreesToRadians(3.0)))), 1e-9);
 			TestEqual(TEXT("Flat share"), Light.FlatShare, 0.8, 1e-9);
 		});
@@ -486,6 +537,9 @@ void FRigLightsSpec::DescribeHead()
 	});
 
 	Describe(TEXT("GlowFor"), [this]() {
+		/**
+		 * The glow of a head's front lens for its channels, through its whole optical train.
+		 */
 		const auto Glow = [](const FFixtureState& State) {
 			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
 			return RigLights::GlowFor(State, Image, RigLights::LightFor(State, Image, 1.0, State.FocusDistance));
@@ -671,7 +725,8 @@ void FRigLightsSpec::DescribeRig()
 			State.Shutter = 1.0;
 			State.ShutterMode = EShutterMode::Strobe;
 			State.StrobeRate = 10.0;
-			// At 10 Hz a flash starts every tenth of a second on the strobe's clock: a frame exposed within one is lit, a frame between two is dark.
+			// At 10 Hz a flash starts every tenth of a second on the strobe's clock: a frame exposed within one is lit,
+			// a frame between two is dark.
 			State.StrobeSeconds = 1.0 + FixtureOptics::ExposureSeconds + 0.001;
 			Show(Frame);
 			const USpotLightComponent* const Light = Find<USpotLightComponent>(TEXT("FixtureLight000"));

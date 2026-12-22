@@ -5,6 +5,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The exposure each View's camera holds, against where a camera at an arena show works.
+ */
 BEGIN_DEFINE_SPEC(FImageExposureSpec, "Perihelion.Image.Exposure", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FImageExposureSpec)
 

@@ -18,7 +18,9 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** Every bone of a mesh, as the bone container wants them listed. */
+		/**
+		 * Every bone of a mesh, as the bone container wants them listed.
+		 */
 		TArray<FBoneIndexType> AllBones(const USkeletalMesh& Mesh)
 		{
 			TArray<FBoneIndexType> Indices;
@@ -62,7 +64,8 @@ namespace Perihelion
 		check(Local.Num() == Bones.GetCompactPoseNumBones() && !Layers.IsEmpty());
 		check(!bIsMirrored || bCanMirror);
 
-		// The poses live on the thread's memory stack until the mark goes, as in the engine's animation graph; the curves and attributes a sample also writes are not read.
+		// The poses live on the thread's memory stack until the mark goes, as in the engine's animation graph; the
+		// curves and attributes a sample also writes are not read.
 		const FMemMark Mark(FMemStack::Get());
 		FCompactPose Laid;
 		FCompactPose Sampled;

@@ -11,7 +11,10 @@ DEFINE_LOG_CATEGORY(LogPerihelionGenerate);
 
 namespace
 {
-	/** The content folder of the Generator's assets, whose manifest records the files its runs saved there and in which a whole run deletes those it no longer writes. */
+	/**
+	 * The content folder of the Generator's assets, whose manifest records the files its runs saved there and in which
+	 * a whole run deletes those it no longer writes.
+	 */
 	constexpr const TCHAR* GeneratedFolder = TEXT("/Game/Generated");
 }
 
@@ -86,7 +89,8 @@ int32 UPerihelionGenerateCommandlet::Main(const FString& Params)
 
 		const TValueOrError<void, FString> Saved = Context.SaveAll();
 
-		// What the step saved is recorded even where its save stopped partway, so a later run can tell every file a run wrote from one it did not.
+		// What the step saved is recorded even where its save stopped partway, so a later run can tell every file a run
+		// wrote from one it did not.
 		const TValueOrError<void, FString> Recorded = Context.RecordSaved(GeneratedFolder);
 
 		if (Saved.HasError())
@@ -104,8 +108,9 @@ int32 UPerihelionGenerateCommandlet::Main(const FString& Params)
 		}
 	}
 
-	// A whole run leaves nothing it no longer writes: once every step has saved, the files an earlier run recorded in the Generator's folder that no step saved are deleted, and nothing else
-	// there. A run of some steps keeps the others' assets, which its steps may read.
+	// A whole run leaves nothing it no longer writes: once every step has saved, the files an earlier run recorded in
+	// the Generator's folder that no step saved are deleted, and nothing else there. A run of some steps keeps the
+	// others' assets, which its steps may read.
 	if (Only.IsEmpty())
 	{
 		const TValueOrError<void, FString> Removed = Context.RemoveUnsaved(GeneratedFolder);
@@ -118,7 +123,8 @@ int32 UPerihelionGenerateCommandlet::Main(const FString& Params)
 		}
 	}
 
-	// The files this run saved, for `unreal:generate -- --twice` to compare: what is in `Content/` after a run tells nothing of a step that saved nothing.
+	// The files this run saved, for `unreal:generate -- --twice` to compare: what is in `Content/` after a run tells
+	// nothing of a step that saved nothing.
 	if (FString SavedList; FParse::Value(*Params, TEXT("SavedList="), SavedList))
 	{
 		const TValueOrError<void, FString> Listed = Context.WriteSavedList(SavedList);

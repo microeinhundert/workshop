@@ -33,7 +33,7 @@ namespace Perihelion::Score
 		double GoboAngle = 0.0;
 
 		/**
-		 * The prism.
+		 * The prism in the beam behind the gobo, if any.
 		 */
 		EPrism Prism = EPrism::None;
 

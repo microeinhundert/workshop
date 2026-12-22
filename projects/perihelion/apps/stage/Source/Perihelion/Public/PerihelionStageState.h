@@ -7,72 +7,108 @@
 
 #include "PerihelionStageState.generated.h"
 
-/** What the stage reports of itself: what `APerihelionStage::GetState` returns, and what the stage pushes to the WebSocket clients that subscribed to it while it changes. */
+/**
+ * What the stage reports of itself: what `APerihelionStage::GetState` returns, and what the stage pushes to the
+ * WebSocket clients that subscribed to it while it changes.
+ */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionStageState
 {
 	GENERATED_BODY()
 
-	/** The transport's moment, seconds, from 0 up to 90. */
+	/**
+	 * The transport's moment, seconds, from 0 up to 90.
+	 */
 	UPROPERTY()
 	double Seconds = 0.0;
 
-	/** Whether the transport plays. */
+	/**
+	 * Whether the transport plays.
+	 */
 	UPROPERTY()
 	bool bIsPlaying = true;
 
-	/** The transport's rate, a multiple of real time, 0 or more. */
+	/**
+	 * The transport's rate, a multiple of real time, 0 or more.
+	 */
 	UPROPERTY()
 	double Rate = 1.0;
 
-	/** The tempo the show plays at, beats per minute: the programmed clock's, or the score's 128 times the rate. */
+	/**
+	 * The tempo the show plays at, beats per minute: the programmed clock's, or the score's 128 times the rate.
+	 */
 	UPROPERTY()
 	double Tempo = 128.0;
 
-	/** The beat the looks stand on, from 0 up to 192: the programmed clock's, or the transport's. */
+	/**
+	 * The beat the looks stand on, from 0 up to 192: the programmed clock's, or the transport's.
+	 */
 	UPROPERTY()
 	double Beat = 0.0;
 
-	/** The act the stage plays, 0 to 5: the programmed clock's, or the transport's. */
+	/**
+	 * The act the stage plays, 0 to 5: the programmed clock's, or the transport's.
+	 */
 	UPROPERTY()
 	int32 Act = 0;
 
-	/** The view shown. */
+	/**
+	 * The view shown.
+	 */
 	UPROPERTY()
 	EPerihelionView View = EPerihelionView::Floor;
 
-	/** The turn added to the view, degrees. */
+	/**
+	 * The turn added to the view, degrees.
+	 */
 	UPROPERTY()
 	double Yaw = 0.0;
 
-	/** The tilt added to the view, degrees, -75 to 70. */
+	/**
+	 * The tilt added to the view, degrees, -75 to 70.
+	 */
 	UPROPERTY()
 	double Pitch = 0.0;
 
-	/** The zoom, 1 to 7. */
+	/**
+	 * The zoom, 1 to 7.
+	 */
 	UPROPERTY()
 	double Zoom = 1.0;
 
-	/** `Programmer` while the programmer holds any value on any channel, `Playback` while playback plays every channel untouched. */
+	/**
+	 * `Programmer` while the programmer holds any value on any channel, `Playback` while playback plays every channel
+	 * untouched.
+	 */
 	UPROPERTY()
 	EPerihelionControlSource ControlSource = EPerihelionControlSource::Playback;
 
-	/** `Programmer` while the programmer holds any field of the show's state. */
+	/**
+	 * `Programmer` while the programmer holds any field of the show's state.
+	 */
 	UPROPERTY()
 	EPerihelionControlSource ShowSource = EPerihelionControlSource::Playback;
 
-	/** `Programmer` while the programmer holds any channel of any head. */
+	/**
+	 * `Programmer` while the programmer holds any channel of any head.
+	 */
 	UPROPERTY()
 	EPerihelionControlSource FixturesSource = EPerihelionControlSource::Playback;
 
-	/** `Programmer` while the programmer holds any field of any rail or flown batten. */
+	/**
+	 * `Programmer` while the programmer holds any field of any rail or flown batten.
+	 */
 	UPROPERTY()
 	EPerihelionControlSource TrussesSource = EPerihelionControlSource::Playback;
 
-	/** `Programmer` while the programmer holds any field of any laser projector. */
+	/**
+	 * `Programmer` while the programmer holds any field of any laser projector.
+	 */
 	UPROPERTY()
 	EPerihelionControlSource LasersSource = EPerihelionControlSource::Playback;
 
-	/** Whether two states report the same, field for field. */
+	/**
+	 * Whether two states report the same, field for field.
+	 */
 	bool operator==(const FPerihelionStageState& Other) const = default;
 };

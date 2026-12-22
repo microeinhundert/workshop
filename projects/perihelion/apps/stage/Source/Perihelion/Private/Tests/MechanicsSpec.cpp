@@ -4,6 +4,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The least-time move of one part within its limits and the spin of one that turns, whatever spans a run is cut into.
+ */
 BEGIN_DEFINE_SPEC(FMechanicsSpec, "Perihelion.Mechanics", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FMechanicsSpec)
 

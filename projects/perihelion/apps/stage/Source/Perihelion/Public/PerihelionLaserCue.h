@@ -4,7 +4,9 @@
 
 #include "PerihelionLaserCue.generated.h"
 
-/** The laser look an answer cue calls: `ELaserCue`. */
+/**
+ * The laser look an answer cue calls: `ELaserCue`.
+ */
 UENUM(BlueprintType)
 enum class EPerihelionLaserCue : uint8
 {
