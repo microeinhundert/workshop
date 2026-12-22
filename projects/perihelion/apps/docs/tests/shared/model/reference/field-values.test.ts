@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { type RangeEnd, StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Option } from 'effect';
 
-import { takesText } from '#src/shared/model/reference/field-values.ts';
+import { takesText, valueBlocks } from '#src/shared/model/reference/field-values.ts';
 
 /**
  * An end of a range, which takes its own number or stops short of it.
@@ -91,5 +91,33 @@ describe('takesText', () => {
     });
 
     assert.strictEqual(takesText(value, 'Level'), text);
+  });
+
+  it('links a list of words to a table of them the page has', () => {
+    const value = StageValue.List({
+      element: StageValue.Words({
+        words: [
+          {
+            name: 'linear',
+            wireName: 'Linear',
+          },
+        ],
+      }),
+      most: Option.none(),
+    });
+
+    const blocks = valueBlocks([
+      {
+        description: 'The prisms to turn in.',
+        fallback: Option.none(),
+        isRepeated: false,
+        name: 'prisms',
+        value,
+        wireName: 'Prisms',
+      },
+    ]);
+
+    assert.strictEqual(takesText(value, 'Prisms'), 'list of [a value of `Prisms`](#values-of-prisms)');
+    assert.strictEqual(blocks[0], '### Values of `Prisms`');
   });
 });

@@ -1,4 +1,4 @@
-import { Array, Data, Function, Match, Option, type Schema, String } from 'effect';
+import { Array, Data, Function, Option, type Schema, String } from 'effect';
 
 /**
  * An end of a number's range: its number, and whether the range takes that number itself.
@@ -97,29 +97,48 @@ interface HeldFields {
 export const heldFields = (value: StageValue): Option.Option<HeldFields> => {
   const holdsNone = Function.constant(Option.none<HeldFields>());
 
-  return Match.value(value).pipe(
-    Match.tagsExhaustive({
-      Colour: holdsNone,
-      Group: ({ fields }) => {
-        return Option.some({
+  return StageValue.$match(value, {
+    Colour: holdsNone,
+    Group: ({ fields }) => {
+      return Option.some({
+        fields,
+        suffix: '',
+      });
+    },
+    List: ({ element }) => {
+      return Option.map(heldFields(element), ({ fields, suffix }) => {
+        return {
           fields,
-          suffix: '',
-        });
-      },
-      List: ({ element }) => {
-        return Option.map(heldFields(element), ({ fields, suffix }) => {
-          return {
-            fields,
-            suffix: String.concat(suffix, '[]'),
-          };
-        });
-      },
-      Number: holdsNone,
-      Switch: holdsNone,
-      Text: holdsNone,
-      Words: holdsNone,
-    }),
-  );
+          suffix: String.concat(suffix, '[]'),
+        };
+      });
+    },
+    Number: holdsNone,
+    Switch: holdsNone,
+    Text: holdsNone,
+    Words: holdsNone,
+  });
+};
+
+/**
+ * The words a value may be, those of a list's elements included, none for one that takes no words.
+ */
+export const wordsOf = (value: StageValue): readonly StageWord[] => {
+  const hasNone = Function.constant(Array.empty<StageWord>());
+
+  return StageValue.$match(value, {
+    Colour: hasNone,
+    Group: hasNone,
+    List: ({ element }) => {
+      return wordsOf(element);
+    },
+    Number: hasNone,
+    Switch: hasNone,
+    Text: hasNone,
+    Words: ({ words }) => {
+      return words;
+    },
+  });
 };
 
 /**

@@ -1,6 +1,6 @@
 import { inlineCode } from '@microeinhundert/docs/generators';
-import { heldFields, type RangeEnd, type StageField, StageValue, type StageWord } from '@microeinhundert/perihelion-remote-control/stage-reference';
-import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { heldFields, type RangeEnd, type StageField, StageValue, type StageWord, wordsOf } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { Array, Function, Option, pipe, String } from 'effect';
 
 import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
 import { valuesTable } from '#src/shared/model/reference/value-meanings.ts';
@@ -138,23 +138,21 @@ const listText = (most: Option.Option<number>, elements: string) => {
  * its range, its words or its elements.
  */
 export const takesText = (value: StageValue, wireName: string): string => {
-  return Match.value(value).pipe(
-    Match.tagsExhaustive({
-      Colour: Function.constant('a colour, each of `R`, `G` and `B` 0 to 1'),
-      Group: Function.constant('fields of its own, below'),
-      List: ({ element, most }) => {
-        const isGroup = Option.isSome(heldFields(element));
+  return StageValue.$match(value, {
+    Colour: Function.constant('a colour, each of `R`, `G` and `B` 0 to 1'),
+    Group: Function.constant('fields of its own, below'),
+    List: ({ element, most }) => {
+      const isGroup = Option.isSome(heldFields(element));
 
-        return listText(most, isGroup ? inlineCode(`${wireName}[]`) : takesText(element, wireName));
-      },
-      Number: numberText,
-      Switch: Function.constant('`true` or `false`'),
-      Text: Function.constant('text'),
-      Words: ({ words }) => {
-        return wordsText(words, wireName);
-      },
-    }),
-  );
+      return listText(most, isGroup ? inlineCode(`${wireName}[]`) : takesText(element, wireName));
+    },
+    Number: numberText,
+    Switch: Function.constant('`true` or `false`'),
+    Text: Function.constant('text'),
+    Words: ({ words }) => {
+      return wordsText(words, wireName);
+    },
+  });
 };
 
 /**
@@ -166,14 +164,11 @@ interface NamedValues {
 }
 
 /**
- * The table of the words a value takes, none for one that takes no words or whose words say all there is to say.
+ * The table of the words a value or a list's elements take, none for one that takes no words or whose words say all
+ * there is to say.
  */
-const tableOf = (value: StageValue): Option.Option<string> => {
-  if (!StageValue.$is('Words')(value)) {
-    return Option.none();
-  }
-
-  return valuesTable(value.words);
+const tableOf = (value: StageValue) => {
+  return pipe(wordsOf(value), Option.liftPredicate(Array.isReadonlyArrayNonEmpty), Option.flatMap(valuesTable));
 };
 
 /**

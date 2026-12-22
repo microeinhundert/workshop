@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, Result, String } from 'effect';
 
 import { STAGE_FUNCTIONS, type StageFunctionReference } from '#src/shared/api/stage-functions.ts';
-import { placedFields, StageValue, type StageWord } from '#src/shared/model/stage-field.ts';
+import { placedFields, wordsOf } from '#src/shared/model/stage-field.ts';
 import { requireStageFields } from '#src/shared/model/stage-fields.ts';
 import { groupsOf } from '#tests/helpers/cpp-text.ts';
 
@@ -44,21 +44,6 @@ const requireSilent = ({ answers, description, name, takes }: StageFunctionRefer
       }),
     ];
   });
-};
-
-/**
- * The words a value takes, those of a list's elements included.
- */
-const wordsOf = (value: StageValue): readonly StageWord[] => {
-  if (StageValue.$is('List')(value)) {
-    return wordsOf(value.element);
-  }
-
-  if (StageValue.$is('Words')(value)) {
-    return value.words;
-  }
-
-  return [];
 };
 
 /**

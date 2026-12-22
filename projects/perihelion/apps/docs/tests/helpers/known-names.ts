@@ -1,5 +1,5 @@
-import { placedFields, requireStageFields, STAGE_FUNCTIONS, type StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
-import { Array, Effect, FileSystem, Function, Match, Option, pipe, Record, Result, Schema } from 'effect';
+import { type PlacedField, placedFields, requireStageFields, STAGE_FUNCTIONS, wordsOf } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { Array, Effect, FileSystem, Option, pipe, Record, Result, Schema } from 'effect';
 
 import type { KnownNames } from '#tests/helpers/docs-names.ts';
 import { jsonExamples, keysIn } from '#tests/helpers/examples.ts';
@@ -17,28 +17,14 @@ const decodeScripts = Schema.decodeEffect(
 );
 
 /**
- * The words a value may be, as a request writes them, those of a list's elements included.
+ * A field's name in a request, and every word it may be as a request writes it.
  */
-const wordsOf = (value: StageValue): readonly string[] => {
-  const hasNone = Function.constant([]);
+const requestNames = ({ field }: PlacedField) => {
+  const words = Array.map(wordsOf(field.value), ({ wireName }) => {
+    return wireName;
+  });
 
-  return Match.value(value).pipe(
-    Match.tagsExhaustive({
-      Colour: hasNone,
-      Group: hasNone,
-      List: ({ element }) => {
-        return wordsOf(element);
-      },
-      Number: hasNone,
-      Switch: hasNone,
-      Text: hasNone,
-      Words: ({ words }) => {
-        return Array.map(words, ({ wireName }) => {
-          return wireName;
-        });
-      },
-    }),
-  );
+  return [field.wireName, ...words];
 };
 
 /**
@@ -58,11 +44,7 @@ const requireStageNames = () => {
     Array.map(requireStageFields),
     Result.all,
     Result.map((fields) => {
-      const names = Array.flatMap(placedFields(Array.flatten(fields), ''), ({ field }) => {
-        return [field.wireName, ...wordsOf(field.value)];
-      });
-
-      return Array.appendAll(functions, names);
+      return Array.appendAll(functions, Array.flatMap(placedFields(Array.flatten(fields), ''), requestNames));
     }),
   );
 };
