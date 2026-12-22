@@ -148,6 +148,7 @@ bool UPerihelionCrowdPart::Lay()
 	}
 
 	People = CrowdLayout::Lay(CrowdSeed, Heights);
+	People.Append(CrowdLayout::Crew(CrowdSeed, Heights));
 
 	for (int32 Motion = 0; Motion < PerihelionCrowdMotionCount; ++Motion)
 	{

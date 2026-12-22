@@ -227,6 +227,18 @@ namespace Perihelion::CrowdMotion
 	{
 		const int32 First = BandOf(Person.Position.Z) * TracksPerBand;
 
+		if (Person.bIsWorking)
+		{
+			int32 Calmest = First + PhoneTracksPerBand;
+
+			for (int32 Track = Calmest + 1; Track < First + TracksPerBand; ++Track)
+			{
+				Calmest = Character(Track).Eagerness < Character(Calmest).Eagerness ? Track : Calmest;
+			}
+
+			return Calmest;
+		}
+
 		return Person.bHoldsPhone ? First + PersonIndex % PhoneTracksPerBand : First + PhoneTracksPerBand + PersonIndex % (TracksPerBand - PhoneTracksPerBand);
 	}
 

@@ -56,6 +56,12 @@ namespace Perihelion::ScreenLuminance
 	inline constexpr float SmallScreen = 450.0f;
 
 	/**
+	 * A screen of the crew's desks in the audience, turned down for a dark hall: half a desktop display's 300 nits or
+	 * so. An estimate, since no maker of the desks says how bright theirs are.
+	 */
+	inline constexpr float DeskScreen = 160.0f;
+
+	/**
 	 * The markers tinted with the act's colours: a low LED step light behind an opal lens, about 150 nits.
 	 */
 	inline constexpr float Marker = 150.0f;

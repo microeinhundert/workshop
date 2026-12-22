@@ -161,7 +161,7 @@ namespace Perihelion::StageAssets
 	 * The finishes laid out on a face as `FaceLayoutMaterials` are: the small screens and the lens glass, whose iris is
 	 * drawn across it.
 	 */
-	inline constexpr EFinish FaceLayoutFinishes[] = {EFinish::LensGlass, EFinish::MeterBars, EFinish::WaveformScreen};
+	inline constexpr EFinish FaceLayoutFinishes[] = {EFinish::DeskSheet, EFinish::LensGlass, EFinish::MeterBars, EFinish::WaveformScreen};
 
 	/**
 	 * Whether a material or finish instance, named as this namespace names it, is laid out on a face
@@ -352,7 +352,12 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* PitUnitMesh = TEXT("SM_PitUnit");
 
 	/**
-	 * A barricade section, instanced 54 times.
+	 * The front-of-house position in the audience: its desks, its riser and its lamps.
+	 */
+	inline constexpr const TCHAR* FrontOfHouseMesh = TEXT("SM_FrontOfHouse");
+
+	/**
+	 * A barricade section, instanced 54 times before the pit and round the front-of-house position.
 	 */
 	inline constexpr const TCHAR* BarricadeMesh = TEXT("SM_Barricade");
 
