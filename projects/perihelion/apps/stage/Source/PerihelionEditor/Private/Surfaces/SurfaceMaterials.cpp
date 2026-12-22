@@ -90,7 +90,6 @@ namespace Perihelion::SurfaceMaterials
 
 			Graph.Connect(MP_Metallic, Graph.Lerp(Weathered.Metallic * (1.0 - Tape), Graph.Scalar(TEXT("InlayMetallic"), 0.0f), Inlay));
 			Graph.Connect(MP_Specular, Graph.Scalar(TEXT("Specular"), 0.5f));
-			Graph.Connect(MP_Anisotropy, Graph.Scalar(TEXT("Anisotropy"), 0.0f));
 
 			const FGraphValue Base = Graph.Switch(TEXT("UsesRelief"), false, Relief, Graph.Constant(FLinearColor(0.0f, 0.0f, 1.0f)));
 			Graph.Connect(MP_Normal, SurfaceGraph::DetailedNormal(Graph, Base, Detail, Graph.Scalar(TEXT("DetailStrength"), 0.0f) * (1.0 - Tape)));
@@ -182,10 +181,6 @@ namespace Perihelion::SurfaceMaterials
 				{StageAssets::RigMaterial, {.Scalars = {{TEXT("Roughness"), 0.45f}, {TEXT("DetailStrength"), 0.35f}, {TEXT("DetailMetres"), static_cast<float>(RubberMetres)}, {TEXT("DustAmount"), 0.6f}, {TEXT("ScratchAmount"), 0.45f}},
 											   .Vectors = {{TEXT("BaseColor"), FLinearColor(0.035f, 0.035f, 0.036f)}, {TEXT("ScratchColor"), FLinearColor(0.25f, 0.25f, 0.26f)}},
 											   .Textures = {{TEXT("Detail"), RubberRelief}}}},
-				// Bare steel: brushed stainless (F0 0.56), its streaks running along the part.
-				{StageAssets::MetalMaterial, Relieved({.Scalars = {{TEXT("Roughness"), 0.3f}, {TEXT("Metallic"), 1.0f}, {TEXT("Anisotropy"), 0.6f}, {TEXT("DustAmount"), 0.3f}, {TEXT("SmudgeAmount"), 0.3f}, {TEXT("ScratchAmount"), 0.2f}},
-														  .Vectors = {{TEXT("BaseColor"), FLinearColor(0.56f, 0.57f, 0.58f)}, {TEXT("ScratchColor"), FLinearColor(0.5f, 0.5f, 0.5f)}}},
-												 BrushedRelief, BrushedMetres)},
 				// Black: matte black paint on the dressing.
 				{StageAssets::BlackMaterial, {.Scalars = {{TEXT("Roughness"), 0.75f}, {TEXT("DustAmount"), 0.4f}, {TEXT("ScratchAmount"), 0.1f}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.03f, 0.03f, 0.03f)}}}},
 				// Dark: satin dark grey paint, a step above black.

@@ -125,7 +125,7 @@ static Perihelion::FShowFrame ApronGoboFrame()
 {
 	using namespace Perihelion;
 
-	FShowFrame Frame = Score::FrameAt(41.75, false);
+	FShowFrame Frame = Score::FrameAt(41.75);
 
 	for (int32 Index = 0; Index < FixtureCount; ++Index)
 	{
@@ -303,7 +303,7 @@ void TestLightsShow(const double Seconds)
 {
 	using namespace Perihelion;
 
-	const FShowFrame Frame = Score::FrameAt(Seconds, false);
+	const FShowFrame Frame = Score::FrameAt(Seconds);
 	Show(Frame);
 
 	int32 Lit = 0;
@@ -375,7 +375,7 @@ void TestShowcaseOfOne(IConsoleVariable& Optics)
 	TestLightsShow(41.75);
 
 	Optics.Set(15, ECVF_SetByCode);
-	Show(Perihelion::Score::FrameAt(41.75, false));
+	Show(Perihelion::Score::FrameAt(41.75));
 	const int32 Lit = CountLights([](const USpotLightComponent& Light) {
 		return Light.IsVisible();
 	});
@@ -664,7 +664,7 @@ void FRigLightsSpec::DescribeRig()
 		});
 
 		It(TEXT("draw each lit head's beam with its light's colour and intensity, and hide a dark head's"), [this]() {
-			const FShowFrame Frame = Score::FrameAt(41.75, false);
+			const FShowFrame Frame = Score::FrameAt(41.75);
 			Show(Frame);
 
 			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
@@ -684,7 +684,7 @@ void FRigLightsSpec::DescribeRig()
 			if (TestNotNull(TEXT("The beams (the Generator wrote their mesh)"), Beams))
 			{
 				TestBeamsDraw(Dark, *Beams);
-				const FShowFrame Lit = Score::FrameAt(41.75, false);
+				const FShowFrame Lit = Score::FrameAt(41.75);
 				Show(Lit);
 				TestBeamsDraw(Lit, *Beams);
 			}
@@ -696,7 +696,7 @@ void FRigLightsSpec::DescribeRig()
 		});
 
 		It(TEXT("light each lit head's lens glass with the light its optics scatter, and leave a dark head's dark"), [this]() {
-			const FShowFrame Frame = Score::FrameAt(41.75, false);
+			const FShowFrame Frame = Score::FrameAt(41.75);
 			Show(Frame);
 
 			const UInstancedStaticMeshComponent* const Heads = Find<UInstancedStaticMeshComponent>(TEXT("FixtureHeads"));
@@ -719,7 +719,7 @@ void FRigLightsSpec::DescribeRig()
 		});
 
 		It(TEXT("flash a strobing head on the strobe clock its mechanics report, whatever the show's moment"), [this]() {
-			FShowFrame Frame = Score::FrameAt(41.75, false);
+			FShowFrame Frame = Score::FrameAt(41.75);
 			FFixtureState& State = Frame.Fixtures[0];
 			State.Dimmer = 1.0;
 			State.Shutter = 1.0;
@@ -745,7 +745,7 @@ void FRigLightsSpec::DescribeRig()
 		});
 
 		It(TEXT("turn each head on its yoke to its beam"), [this]() {
-			const FShowFrame Frame = Score::FrameAt(41.75, false);
+			const FShowFrame Frame = Score::FrameAt(41.75);
 			Show(Frame);
 
 			const UInstancedStaticMeshComponent* const Heads = Find<UInstancedStaticMeshComponent>(TEXT("FixtureHeads"));

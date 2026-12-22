@@ -39,9 +39,9 @@ namespace Perihelion::Score
 	inline constexpr double LoopSeconds = 90.0;
 
 	/**
-	 * The show's state at a time of the score; a solo show has the solo set's palette and no cue or effects.
+	 * The show's state at a time of the score.
 	 */
-	PERIHELION_API FShowState StateAt(double Seconds, bool bIsSolo);
+	PERIHELION_API FShowState StateAt(double Seconds);
 
 	/**
 	 * The rig's frame for a show state, which may come from the score or from Remote Control: the looks, cues and
@@ -50,7 +50,7 @@ namespace Perihelion::Score
 	PERIHELION_API FShowFrame FrameFrom(const FShowState& State);
 
 	/**
-	 * The whole frame at a time of the score: `FrameFrom(StateAt(Seconds, bIsSolo))`.
+	 * The whole frame at a time of the score: `FrameFrom(StateAt(Seconds))`.
 	 */
-	PERIHELION_API FShowFrame FrameAt(double Seconds, bool bIsSolo);
+	PERIHELION_API FShowFrame FrameAt(double Seconds);
 }

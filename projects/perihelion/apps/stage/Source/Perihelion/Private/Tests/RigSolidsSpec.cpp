@@ -74,7 +74,7 @@ namespace
 		It(TEXT("stands the baffles in the way only as far down as they hang"), [this, Upstage]() {
 			// The downstage baffle, 2.56 m high, is centred 22.24 m up at z 1.6; the hang bar under it lies below the ray.
 			const FVector Origin(4.0, 22.0, 6.0);
-			FShowFrame Frame = Score::FrameAt(40.0, false);
+			FShowFrame Frame = Score::FrameAt(40.0);
 			FRigSolids Solids;
 			Solids.Pose(Frame);
 			const TOptional<double> Out = FirstHit(Solids, Origin, Upstage);

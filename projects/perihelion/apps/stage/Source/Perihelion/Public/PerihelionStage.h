@@ -49,7 +49,7 @@ public:
 	static constexpr const TCHAR* ActorName = TEXT("PerihelionStage");
 
 	/** The version of the stage's Remote Control API, which `GetApi` answers: raised by every change a client would see (`FPerihelionApi::Version`). */
-	static constexpr int32 ApiVersion = 2;
+	static constexpr int32 ApiVersion = 3;
 
 	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
 	APerihelionStage();
@@ -167,9 +167,6 @@ private:
 
 	/** The desk's revision the frame shows; none before the first frame. */
 	TOptional<uint64> FrameRevision;
-
-	/** Whether the carriers showed the solo view at the last frame; none before the first frame. */
-	TOptional<bool> bAreCarriersSolo;
 
 	/** The materials found drawn as the engine's default because their shaders failed to compile, each reported once, and when the stage looks again, in real seconds. */
 	TSet<FString> FallbackMaterials;

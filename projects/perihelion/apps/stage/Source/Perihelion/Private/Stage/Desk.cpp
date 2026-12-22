@@ -126,8 +126,6 @@ namespace Perihelion
 	{
 		ViewCommand = Command;
 		ViewCommand.Yaw = FRotator::NormalizeAxis(Command.Yaw);
-		// The solo view's set has its own heads' looks.
-		Retarget();
 		++Changes;
 	}
 
@@ -268,7 +266,7 @@ namespace Perihelion
 
 	FShowState FDesk::ShowStateAt(const double Seconds) const
 	{
-		FShowState Playback = Score::StateAt(Seconds, ViewCommand.View == EPerihelionView::Solo);
+		FShowState Playback = Score::StateAt(Seconds);
 		Playback.Clock.Tempo = Score::Tempo * Transport.Rate;
 
 		return Programmer.StateOver(Playback);

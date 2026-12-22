@@ -427,11 +427,6 @@ namespace Perihelion::LaserBeams
 	{
 		Lines.Reset();
 
-		if (Frame.Show.bIsSolo)
-		{
-			return;
-		}
-
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
 			if (const FLaserState& Look = Frame.Lasers[Projector.Index]; Look.Level >= DarkLevel)

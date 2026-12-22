@@ -125,7 +125,7 @@ static Perihelion::FShowFrame Alone(const int32 Projector, const Perihelion::FLa
 {
 	using namespace Perihelion;
 
-	FShowFrame Frame = Score::FrameAt(20.0, false);
+	FShowFrame Frame = Score::FrameAt(20.0);
 
 	for (FLaserState& Laser : Frame.Lasers)
 	{
@@ -523,7 +523,7 @@ void FLaserBeamsSpec::Define()
 
 			for (const double Seconds : {5.6, 9.4, 30.5, 43.1, 80.6})
 			{
-				const FShowFrame Frame = Score::FrameAt(Seconds, false);
+				const FShowFrame Frame = Score::FrameAt(Seconds);
 				FRigSolids Solids;
 				Solids.Pose(Frame);
 
@@ -620,13 +620,6 @@ void FLaserBeamsSpec::Define()
 			}
 		});
 
-		It(TEXT("shows none of it in the solo view"), [this]() {
-			FShowFrame Frame = Alone(1, Sheet(40.0));
-			TestTrue(TEXT("Shown on the stage"), LinesIn(Frame).Num() > 0);
-			Frame.Show.bIsSolo = true;
-			TestEqual(TEXT("Shown in the solo view"), LinesIn(Frame).Num(), 0);
-		});
-
 		It(TEXT("costs the game thread little at the score's fullest moment"), [this]() {
 			FRigSolids Solids;
 			TArray<LaserBeams::FBeamLine> Lines;
@@ -635,7 +628,7 @@ void FLaserBeamsSpec::Define()
 
 			for (int32 Half = 0; Half < FMath::FloorToInt32(2.0 * Score::LoopSeconds); ++Half)
 			{
-				const FShowFrame Frame = Score::FrameAt(0.5 * Half, false);
+				const FShowFrame Frame = Score::FrameAt(0.5 * Half);
 				Solids.Pose(Frame);
 				LaserBeams::LinesOf(Frame, Solids, {}, Lines);
 
@@ -690,7 +683,7 @@ void FLaserBeamsSpec::Define()
 			// A moment with many stretches, then one with few, so the second must hide what the first showed.
 			for (const double Seconds : {5.5, 9.0, 41.75, 22.5})
 			{
-				const FShowFrame Frame = Score::FrameAt(Seconds, false);
+				const FShowFrame Frame = Score::FrameAt(Seconds);
 				const TArray<LaserBeams::FBeamLine> Lines = LinesIn(Frame);
 
 				for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))

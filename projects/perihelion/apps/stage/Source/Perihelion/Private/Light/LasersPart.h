@@ -24,7 +24,7 @@ class UPerihelionLasersPart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Reads `Lasers`, `Rails`, `Flown`, `Show.BafflesDown`, `Show.bIsSolo` and `Cameras`.
+	 * Reads `Lasers`, `Rails`, `Flown`, `Show.BafflesDown` and `Cameras`.
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 

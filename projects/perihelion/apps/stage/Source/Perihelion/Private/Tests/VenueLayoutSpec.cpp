@@ -162,7 +162,7 @@ void FVenueLayoutSpec::Define()
 
 			for (double Seconds = 0.0; Seconds < Score::LoopSeconds; Seconds += 60.0 / Score::Tempo / 2.0)
 			{
-				const FShowFrame Frame = Score::FrameAt(Seconds, false);
+				const FShowFrame Frame = Score::FrameAt(Seconds);
 
 				for (const FFlownBatten& Batten : RigLayout::FlownBattens())
 				{
@@ -228,12 +228,11 @@ void FVenueLayoutSpec::Define()
 			TestEqual(TEXT("65 m baffle bars"), TrussesOfLength(65.0), 3);
 		});
 
-		It(TEXT("come in kinds that also cover the props' masts, stands and solo bar, each once"), [this]() {
+		It(TEXT("come in kinds that also cover the props' masts and stands, each once"), [this]() {
 			const TConstArrayView<FTrussType> Types = TrussTypes();
 
 			TestTrue(TEXT("16 m mast"), Types.Contains(FTrussType{.Length = 16.0}));
 			TestTrue(TEXT("Laser stand"), Types.Contains(FTrussType{.Length = 2.874, .Section = ETrussSection::Stand}));
-			TestTrue(TEXT("Solo post"), Types.Contains(FTrussType{.Length = 9.54}));
 			TestTrue(TEXT("Tower"), Types.Contains(FTrussType{.Length = 18.0, .Section = ETrussSection::Tower}));
 
 			for (int32 Index = 0; Index < Types.Num(); ++Index)

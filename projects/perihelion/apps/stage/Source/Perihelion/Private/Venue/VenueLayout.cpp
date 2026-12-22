@@ -211,13 +211,9 @@ namespace Perihelion::VenueLayout
 				Types.AddUnique(Truss.Type);
 			}
 
-			// The props' trusses: the side ladders' masts, the laser stands and the solo set's bar on its two posts.
-			for (const TArray<PropsLayout::FTrussPlacement>& Placements : {PropsLayout::MountTrusses(), PropsLayout::SoloTrusses()})
+			for (const PropsLayout::FTrussPlacement& Mount : PropsLayout::MountTrusses())
 			{
-				for (const PropsLayout::FTrussPlacement& Placement : Placements)
-				{
-					Types.AddUnique(Placement.Type);
-				}
+				Types.AddUnique(Mount.Type);
 			}
 
 			return Types;

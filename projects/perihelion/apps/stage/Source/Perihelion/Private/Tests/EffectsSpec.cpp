@@ -51,7 +51,7 @@ template <typename TComponent> TComponent* Piece(const FString& Name)
 /** A frame of the score with one device state written over its devices, as a desk would send it. */
 static Perihelion::FShowFrame FrameWith(const Perihelion::FEffectDevicesState& Devices)
 {
-	Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(20.0, false);
+	Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(20.0);
 	Frame.Show.Effects.Devices = Devices;
 
 	return Frame;
@@ -311,7 +311,7 @@ void FEffectsSpec::Define()
 	Describe(TEXT("The built-in show's devices"), [this]() {
 		It(TEXT("fires every flame unit for .55 s and every spark machine at 5 m at a flame burst, with the jets disarmed"), [this]() {
 			// The phrase at 7.5 s opens with a burst in act 0.
-			const FEffectDevicesState Devices = Score::FrameAt(7.8, false).Show.Effects.Devices;
+			const FEffectDevicesState Devices = Score::FrameAt(7.8).Show.Effects.Devices;
 
 			for (const FFlameUnitState& Unit : Devices.FlameUnits)
 			{
@@ -333,8 +333,8 @@ void FEffectsSpec::Define()
 		});
 
 		It(TEXT("blasts every jet for 2 s in act 4 and only the two nearest the centre in act 5"), [this]() {
-			const FEffectDevicesState Act4 = Score::FrameAt(60.5, false).Show.Effects.Devices;
-			const FEffectDevicesState Act5 = Score::FrameAt(75.5, false).Show.Effects.Devices;
+			const FEffectDevicesState Act4 = Score::FrameAt(60.5).Show.Effects.Devices;
+			const FEffectDevicesState Act5 = Score::FrameAt(75.5).Show.Effects.Devices;
 
 			for (int32 Jet = 0; Jet < JetCount; ++Jet)
 			{
@@ -346,9 +346,9 @@ void FEffectsSpec::Define()
 		});
 
 		It(TEXT("keeps a device's last shot once its cue ends, so its fog hangs and its granules fall on"), [this]() {
-			const FEffectDevicesState AfterBlast = Score::FrameAt(65.0, false).Show.Effects.Devices;
-			const FEffectDevicesState AfterBlastInAct5 = Score::FrameAt(80.0, false).Show.Effects.Devices;
-			const FEffectDevicesState AfterBurst = Score::FrameAt(9.5, false).Show.Effects.Devices;
+			const FEffectDevicesState AfterBlast = Score::FrameAt(65.0).Show.Effects.Devices;
+			const FEffectDevicesState AfterBlastInAct5 = Score::FrameAt(80.0).Show.Effects.Devices;
+			const FEffectDevicesState AfterBurst = Score::FrameAt(9.5).Show.Effects.Devices;
 
 			TestFalse(TEXT("the jet is disarmed after its blast"), AfterBlast.Co2Jets[1].bIsArmed);
 			TestTrue(TEXT("its shot is kept"), AfterBlast.Co2Jets[1].Shot.bHasFired);
@@ -364,7 +364,7 @@ void FEffectsSpec::Define()
 			FPerihelionShowParameters Held;
 			Held.Effects.Flames.StartSeconds = 19.8;
 			Held.Effects.Flames.DurationSeconds = 1.0;
-			FShowState State = Score::FrameAt(20.0, false).Show;
+			FShowState State = Score::FrameAt(20.0).Show;
 			TestFalse(TEXT("the score fires no flame at 20 s"), State.Effects.Devices.FlameUnits[0].Shot.bHasFired);
 
 			Mirrors::LayOver(Held, State);
@@ -470,7 +470,7 @@ void FEffectsSpec::Define()
 			Run(Detoured, 60);
 
 			// The flames fired at 0 s and at 7.5 s: by 7.6 s their valves stood open for the first shot and a tenth of a second of the second.
-			const FDeviceShot First = Score::FrameAt(7.4, false).Show.Effects.Devices.FlameUnits[0].Shot;
+			const FDeviceShot First = Score::FrameAt(7.4).Show.Effects.Devices.FlameUnits[0].Shot;
 			const FShowFrame Shown = Straight.Frame();
 			const int32 FirstUnit = JetCount;
 			TestTrue(TEXT("the flames fired before 7.5 s"), First.bHasFired);
@@ -502,7 +502,7 @@ void FEffectsSpec::Define()
 			Desk.SetTransport(Transport);
 			Run(Desk, 15);
 
-			const double Scored = Score::FrameAt(Desk.Seconds(), false).Show.Effects.Devices.FlameUnits[0].Shot.SinceFiredSeconds;
+			const double Scored = Score::FrameAt(Desk.Seconds()).Show.Effects.Devices.FlameUnits[0].Shot.SinceFiredSeconds;
 			TestNearlyEqual(TEXT("the flame's age against the score's at the moment, s"), FlameShot(Desk).SinceFiredSeconds, Scored, 1e-9);
 		});
 	});

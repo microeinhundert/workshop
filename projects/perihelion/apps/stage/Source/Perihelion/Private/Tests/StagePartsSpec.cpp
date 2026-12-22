@@ -196,17 +196,15 @@ void FStagePartsSpec::Define()
 			TestHangsFrom(TEXT("PropsFlown13Clamps"), TEXT("Flown13"));
 		});
 
-		It(TEXT("hide while the solo set shows"), [this]() {
-			Show(10.0);
-			TestTrue(TEXT("Shown on the main stage"), Find<USceneComponent>(TEXT("Rail1"))->IsVisible());
+		It(TEXT("stay in the picture from every View"), [this]() {
+			for (int32 Index = 0; Index < ViewCount; ++Index)
+			{
+				Stage->SetView({.View = static_cast<EPerihelionView>(Index)});
+				Show(10.0);
 
-			FPerihelionViewCommand Solo;
-			Solo.View = EPerihelionView::Solo;
-			Stage->SetView(Solo);
-			Stage->Tick(0.0f);
-
-			TestFalse(TEXT("Hidden for the solo set"), Find<USceneComponent>(TEXT("Rail1"))->IsVisible());
-			TestFalse(TEXT("Its truss hidden"), Find<USceneComponent>(TEXT("Rail1Truss"))->IsVisible());
+				TestTrue(FString::Printf(TEXT("Rail 1 from View %d"), Index), Find<USceneComponent>(TEXT("Rail1"))->IsVisible());
+				TestTrue(FString::Printf(TEXT("Its truss from View %d"), Index), Find<USceneComponent>(TEXT("Rail1Truss"))->IsVisible());
+			}
 		});
 	});
 
@@ -234,7 +232,7 @@ void FStagePartsSpec::Define()
 			TestInstanceAt(TEXT("StageClamps"), 0, FVector(-38.4, 18.19, -8.0));
 
 			// Rail 0's first head hangs 83 cm under the rail, 3 × 1.29 m house left of its centre: the rail at rest, 17.6 m up, is level at the show's first frame.
-			const FTrussState Rail0 = Score::FrameAt(0.0, false).Rails[0];
+			const FTrussState Rail0 = Score::FrameAt(0.0).Rails[0];
 			TestInstanceAt(TEXT("PropsRail0Clamps"), 0,
 				FVector(-30.0 - 3.0 * 1.29 * FMath::Cos(FMath::DegreesToRadians(Rail0.Tilt)) + 0.83 * FMath::Sin(FMath::DegreesToRadians(Rail0.Tilt)),
 					Rail0.Height - 3.0 * 1.29 * FMath::Sin(FMath::DegreesToRadians(Rail0.Tilt)) - 0.83 * FMath::Cos(FMath::DegreesToRadians(Rail0.Tilt)), -2.85));

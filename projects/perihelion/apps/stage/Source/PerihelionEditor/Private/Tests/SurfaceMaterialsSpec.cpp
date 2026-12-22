@@ -74,8 +74,8 @@ static TArray<FExpectedMaterial> Expected()
 	Materials.Add({StageAssets::FabricMaterial, OpaqueUsages()});
 
 	// The instances of the surface material, the stage's and the hall's surfaces, laid out in metres.
-	const TCHAR* const Surfaces[] = {StageAssets::BaffleMaterial, StageAssets::BlackMaterial, StageAssets::CeilingMaterial, StageAssets::DarkMaterial, StageAssets::DeckMaterial, StageAssets::FloorMaterial, StageAssets::MetalMaterial, StageAssets::RigMaterial,
-		StageAssets::RubberMaterial, StageAssets::WallMaterial, StageAssets::WorktopMaterial};
+	const TCHAR* const Surfaces[] = {StageAssets::BaffleMaterial, StageAssets::BlackMaterial, StageAssets::CeilingMaterial, StageAssets::DarkMaterial, StageAssets::DeckMaterial, StageAssets::FloorMaterial, StageAssets::RigMaterial, StageAssets::RubberMaterial,
+		StageAssets::WallMaterial, StageAssets::WorktopMaterial};
 
 	for (const TCHAR* const Name : Surfaces)
 	{

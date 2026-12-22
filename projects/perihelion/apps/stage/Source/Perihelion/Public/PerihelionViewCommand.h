@@ -17,7 +17,7 @@ struct PERIHELION_API FPerihelionViewCommand
 	GENERATED_BODY()
 
 	/**
-	 * The view; Solo shows the solo set alone, in its own colours and without the main show's acts, cues and pyro.
+	 * The view.
 	 */
 	UPROPERTY()
 	EPerihelionView View = EPerihelionView::Floor;

@@ -140,11 +140,6 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* WorktopMaterial = TEXT("M_Worktop");
 
 	/**
-	 * The solo set's metal.
-	 */
-	inline constexpr const TCHAR* MetalMaterial = TEXT("M_Metal");
-
-	/**
 	 * The backlit glow panels.
 	 */
 	inline constexpr const TCHAR* BacklightMaterial = TEXT("M_Backlight");
@@ -405,16 +400,6 @@ namespace Perihelion::StageAssets
 	 * The cloth skirt under the desk.
 	 */
 	inline constexpr const TCHAR* BoothSkirtMesh = TEXT("SM_BoothSkirt");
-
-	/**
-	 * The solo view's set: the bar's steel.
-	 */
-	inline constexpr const TCHAR* SoloSetMesh = TEXT("SM_SoloSet");
-
-	/**
-	 * The solo set's deck (not Nanite).
-	 */
-	inline constexpr const TCHAR* SoloDeckMesh = TEXT("SM_SoloDeck");
 
 	/**
 	 * The screens and emitters: meshes Nanite does not render, whose components light the stage as emissive light

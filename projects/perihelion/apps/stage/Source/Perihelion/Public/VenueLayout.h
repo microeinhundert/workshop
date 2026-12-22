@@ -670,7 +670,7 @@ namespace Perihelion::VenueLayout
 
 	/**
 	 * Every kind of truss the venue and its props use, each built once: the structure's and the props' (ladder masts,
-	 * laser stands, the solo set's bar and posts).
+	 * laser stands, the gap columns' masts).
 	 */
 	PERIHELION_API TConstArrayView<FTrussType> TrussTypes();
 

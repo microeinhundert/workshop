@@ -114,7 +114,7 @@ void FJetFogSpec::Define()
 		});
 
 		It(TEXT("are found in a frame of the show, each with a beam and light in it, and none whose dimmer is closed"), [this]() {
-			FShowFrame Frame = Score::FrameAt(61.0, false);
+			FShowFrame Frame = Score::FrameAt(61.0);
 			const TArray<JetLights::FJetLight> Lit = JetLights::LitHeads(Frame);
 			TestTrue(*FString::Printf(TEXT("%d heads shine"), Lit.Num()), Lit.Num() > 0);
 
@@ -137,7 +137,7 @@ void FJetFogSpec::Define()
 			for (int32 Step = 0; Step < 48; ++Step)
 			{
 				const double Seconds = 60.35 + Step / 30.0;
-				const FShowFrame Frame = Score::FrameAt(Seconds, false);
+				const FShowFrame Frame = Score::FrameAt(Seconds);
 				const TArray<JetLights::FJetLight> Lit = JetLights::LitHeads(Frame);
 
 				for (int32 Jet = 0; Jet < JetCount; ++Jet)
@@ -178,7 +178,7 @@ void FJetFogSpec::Define()
 			Stage = nullptr;
 		});
 
-		It(TEXT("stands over each jet that blasts, lit by heads of the frame, and is gone once spent and in the solo View"), [this]() {
+		It(TEXT("stands over each jet that blasts, lit by heads of the frame, and is gone once spent"), [this]() {
 			UPerihelionJetFogPart* const Part = Stage->FindComponentByClass<UPerihelionJetFogPart>();
 
 			if (!TestNotNull(TEXT("the jets' fog"), Part))
@@ -189,13 +189,10 @@ void FJetFogSpec::Define()
 			TestEqual(TEXT("jets with fog before any fires"), CountShown(), 0);
 
 			// Act 4 blasts every jet from 60 s on.
-			Part->ShowFrame(Score::FrameAt(61.0, false));
+			Part->ShowFrame(Score::FrameAt(61.0));
 			TestEqual(TEXT("jets with fog a second into the blast"), CountShown(), 6);
 
-			Part->ShowFrame(Score::FrameAt(61.0, true));
-			TestEqual(TEXT("jets with fog in the solo View"), CountShown(), 0);
-
-			FShowFrame Spent = Score::FrameAt(61.0, false);
+			FShowFrame Spent = Score::FrameAt(61.0);
 
 			for (FCo2JetState& Jet : Spent.Show.Effects.Devices.Co2Jets)
 			{
@@ -215,7 +212,7 @@ void FJetFogSpec::Define()
 				return;
 			}
 
-			FShowFrame Frame = Score::FrameAt(61.0, false);
+			FShowFrame Frame = Score::FrameAt(61.0);
 
 			for (int32 Jet = 0; Jet < JetCount; ++Jet)
 			{
