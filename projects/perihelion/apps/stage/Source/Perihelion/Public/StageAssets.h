@@ -105,6 +105,11 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* CanopyMaterial = TEXT("M_Canopy");
 
 	/**
+	 * The exit signs' lit faces.
+	 */
+	inline constexpr const TCHAR* ExitSignMaterial = TEXT("M_ExitSign");
+
+	/**
 	 * The wing baffles.
 	 */
 	inline constexpr const TCHAR* BaffleMaterial = TEXT("M_Baffle");
@@ -155,7 +160,7 @@ namespace Perihelion::StageAssets
 	 * the surface (one unit a metre, u along the piece's long axis), so it tiles by physical size; the second texture
 	 * coordinates run from 0 to 1 over each piece of a mesh (over each face of a block), for wear that follows a piece.
 	 */
-	inline constexpr const TCHAR* FaceLayoutMaterials[] = {BacklightMaterial, CanopyMaterial, EdgeLightMaterial, LaserSourceMaterial, LedMaterial, SpineLedMaterial, StripMaterial};
+	inline constexpr const TCHAR* FaceLayoutMaterials[] = {BacklightMaterial, CanopyMaterial, EdgeLightMaterial, ExitSignMaterial, LaserSourceMaterial, LedMaterial, SpineLedMaterial, StripMaterial};
 
 	/**
 	 * The finishes laid out on a face as `FaceLayoutMaterials` are: the small screens and the lens glass, whose iris is

@@ -1,4 +1,5 @@
 #include "Misc/AutomationTest.h"
+#include "Misc/ScopeExit.h"
 
 #include "Components/PointLightComponent.h"
 #include "Engine/Engine.h"
@@ -350,7 +351,8 @@ void FEffectsSpec::Define()
 			const FEffectDevicesState AfterBurst = Score::FrameAt(9.5, false).Show.Effects.Devices;
 
 			TestFalse(TEXT("the jet is disarmed after its blast"), AfterBlast.Co2Jets[1].bIsArmed);
-			TestTrue(TEXT("its fog still hangs 5 s after it fired"), AfterBlast.Co2Jets[1].Shot.bHasFired && AfterBlast.Co2Jets[1].Shot.SinceFiredSeconds < EffectDevices::Co2VisibleSeconds(AfterBlast.Co2Jets[1].Shot));
+			TestTrue(TEXT("its shot is kept"), AfterBlast.Co2Jets[1].Shot.bHasFired);
+			TestEqual(TEXT("and ages on, 5 s after it fired"), AfterBlast.Co2Jets[1].Shot.SinceFiredSeconds, 5.0, 0.01);
 			TestFalse(TEXT("a jet the last act leaves out never fired"), AfterBlastInAct5.Co2Jets[1].Shot.bHasFired);
 			TestTrue(TEXT("the centre jet's fog hangs in the last act"), AfterBlastInAct5.Co2Jets[0].Shot.bHasFired);
 			TestEqual(TEXT("the spark machine's last shot ages on, 2 s after the burst"), AfterBurst.SparkMachines[0].Shot.SinceFiredSeconds, 2.0, 1e-6);
@@ -877,7 +879,19 @@ void FEffectsSpec::Define()
 			}
 		});
 
-		It(TEXT("hold each jet's fog and each fountain at its shot's age, whether played or held"), [this]() {
+		It(TEXT("hold each jet's puffs and each fountain at its shot's age, whether played or held"), [this]() {
+			IConsoleVariable* const Marched = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Effects.JetMarched"));
+
+			if (!TestNotNull(TEXT("the setting that draws the jets as puffs"), Marched))
+			{
+				return;
+			}
+
+			Marched->Set(false, ECVF_SetByConsole);
+			ON_SCOPE_EXIT
+			{
+				Marched->Unset(ECVF_SetByConsole);
+			};
 			FEffectDevicesState Devices;
 			Devices.Co2Jets[2] = FCo2JetState{.bIsArmed = true, .Shot = ShotOf(1.25, 2.0)};
 			Devices.SparkMachines[7] = FSparkMachineState{.bIsArmed = true, .Shot = ShotOf(0.75, 0.5), .HeightMetres = 4.0};

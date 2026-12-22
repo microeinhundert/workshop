@@ -289,13 +289,11 @@ float StageMotifDistance(float2 WallPoint, FPerihelionShow Show)
 }
 
 /**
- * The wall's content at a point, sampled where a diode sits: the act's look, falling to the backdrop level under the
- * cue's motif while the cue plays. `PixelPoint` is the point under the pixel, whose change across the pixel tells how
- * fine a pattern the pixel holds.
+ * The wall's content at a point, as one who sees no detail finer than `Footprint`, metres across and up, has it: the
+ * act's look, falling to the backdrop level under the cue's motif while the cue plays.
  */
-float3 StageLedContent(float2 WallPoint, float2 PixelPoint, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+float3 StageLedContentWithin(float2 WallPoint, float2 Footprint, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
 {
-	const float2 Footprint = fwidth(PixelPoint);
 	float3 Look = StageScreenLook((int)round(Show.ScreenLook), WallPoint, Footprint, Turbulence, TurbulenceSampler, Show);
 
 	// Over an act's last bar the next act's look crosses in; the wall draws two pictures then and one the rest of the
@@ -312,4 +310,13 @@ float3 StageLedContent(float2 WallPoint, float2 PixelPoint, Texture2D Turbulence
 	const float3 Cued = Look * Show.BackdropLevel + Trace * (Ink + 0.12) * 0.96;
 
 	return lerp(Look, Cued, Show.MotifLevel);
+}
+
+/**
+ * The wall's content at a point, sampled where a diode sits. `PixelPoint` is the point under the pixel, whose change
+ * across the pixel tells how fine a pattern the pixel holds.
+ */
+float3 StageLedContent(float2 WallPoint, float2 PixelPoint, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+{
+	return StageLedContentWithin(WallPoint, fwidth(PixelPoint), Turbulence, TurbulenceSampler, Show);
 }

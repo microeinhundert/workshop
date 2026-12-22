@@ -67,7 +67,7 @@ Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while
 - **The kick.** `Pulse` rises to 1 within a sixth of each beat and falls until the next.
 - **The Cue.** Its heads go dark and move onto their marks over the eight beats before it, by the Cue's `Beat`; a `Level` programmed without a `Beat` has no beat to be marked for, so its heads move with the level, in the light.
 - **The Act.** Programmed without a `Beat` it plays on and crosses into no other; with one it crosses into the next over its last bar, as the Score's own does.
-- **The screens.** `WallLevel` is a share of the panels' rated white; the show's 0.035 is 175 nits.
+- **The screens.** `WallLevel` is a share of the panels' rated white; the show's 0.12 is 600 nits.
 - **The effects.** From a programmed `StartSeconds` on, an effect's `Elapsed` and `bIsRunning` follow the show time, unless they are programmed too.
 - **The baffles.** They are lowered and raised at a hoist's speed ([SetTrusses](#settrusses)).
 - **The solo set.** Whether it shows is the View's (`SetView`), not the programmer's.

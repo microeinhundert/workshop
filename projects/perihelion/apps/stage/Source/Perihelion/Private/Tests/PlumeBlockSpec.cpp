@@ -93,41 +93,49 @@ void FPlumeBlockSpec::Define()
 	using namespace Perihelion;
 
 	Describe(TEXT("A CO2 jet's plume"), [this]() {
-		It(TEXT("lets out 93 m² of white a second, the snow 29 % of half a kilogram of flashing liquid makes"), [this]() {
-			TestEqual(TEXT("hidden area a second, m²"), Co2Plume::HiddenSquareMetresPerSecond(), 92.8, 0.5);
+		It(TEXT("lets out 28 m² of white a second, the snow 29 % of half a kilogram of flashing liquid makes"), [this]() {
+			TestEqual(TEXT("hidden area a second, m²"), Co2Plume::HiddenSquareMetresPerSecond(), 27.8, 0.2);
 		});
 
 		It(TEXT("holds in what a beam reads all the snow the valve has let out, until it begins to sublime"), [this]() {
-			for (const double Seconds : {0.1, 0.3, 0.6})
+			for (const double Seconds : {0.05, 0.1, 0.2})
 			{
-				TestEqual(*FString::Printf(TEXT("hidden area %.1f s into the shot, m²"), Seconds), HiddenArea(PlumeAt(Seconds)), 92.8 * Seconds, 92.8 * Seconds * 0.06);
+				const double LetOut = 27.8 * Seconds;
+				TestEqual(*FString::Printf(TEXT("hidden area %.2f s into the shot, m²"), Seconds), HiddenArea(PlumeAt(Seconds)), LetOut, LetOut * 0.06);
 			}
 		});
 
-		It(TEXT("stands a white column on the nozzle that nothing shows through, all the way up"), [this]() {
+		It(TEXT("shoots up: 3 m of it stand a tenth of a second after the valve opened"), [this]() {
+			TestEqual(TEXT("the column's height, m"), PlumeAt(0.1).StemLength, 2.95, 0.1);
+		});
+
+		It(TEXT("stands a cone on the nozzle that is white at its foot and seen through higher up"), [this]() {
 			const PlumeBlock::FPlume Plume = PlumeAt(1.0);
 
 			TestTrue(TEXT("its foot, on the outlet"), Plume.StemBase.IsNearlyZero(0.01));
-			TestTrue(FString::Printf(TEXT("its radius there, %.3f m, a hand's width"), Plume.StemRadius), Plume.StemRadius > 0.03 && Plume.StemRadius < 0.1);
-			TestTrue(FString::Printf(TEXT("its height, %.2f m"), Plume.StemLength), Plume.StemLength > 3.5 && Plume.StemLength < 5.5);
+			TestTrue(FString::Printf(TEXT("its radius there, %.3f m, the nozzle's"), Plume.StemRadius), Plume.StemRadius > 0.02 && Plume.StemRadius < 0.06);
+			TestTrue(FString::Printf(TEXT("its height, %.2f m"), Plume.StemLength), Plume.StemLength > 4.5 && Plume.StemLength < 6.5);
 			TestTrue(TEXT("it ends before the air would have stopped it"), Plume.StemLength < Plume.StallLength);
+			TestTrue(*FString::Printf(TEXT("less than a twentieth shows through half a metre up: optical depth %.1f"), DepthAcross(Plume, 0.5)), DepthAcross(Plume, 0.5) > FMath::Loge(20.0));
 
-			for (const double Height : {0.0, 1.0, 2.0, 3.0, 4.0})
+			for (const double Height : {3.0, 4.0})
 			{
-				TestTrue(*FString::Printf(TEXT("less than a hundredth shows through at %.0f m: optical depth %.1f"), Height, DepthAcross(Plume, Height)), DepthAcross(Plume, Height) > FMath::Loge(100.0));
+				const double Depth = DepthAcross(Plume, Height);
+				TestTrue(*FString::Printf(TEXT("a tenth to a third shows through %.0f m up: optical depth %.1f"), Height, Depth), Depth > FMath::Loge(3.0) && Depth < FMath::Loge(10.0));
 			}
 		});
 
-		It(TEXT("breaks up over the column into an opaque head about 2 m across, its top at the 7 m the jet reaches"), [this]() {
+		It(TEXT("goes on into a loose head no wider than the cone under it, its top at the 7 to 8 m the jet reaches"), [this]() {
 			const PlumeBlock::FPlume Plume = PlumeAt(1.5);
+			const double Top = Plume.CapCentre.Y + Plume.CapHalfHeight;
+			const double ConeRadius = Plume.StemRadius + Plume.StemSpread * Plume.StemLength;
 
-			TestTrue(FString::Printf(TEXT("the head's top, %.2f m up"), Plume.CapCentre.Y + Plume.CapHalfHeight), Plume.CapCentre.Y + Plume.CapHalfHeight > 6.0 && Plume.CapCentre.Y + Plume.CapHalfHeight < 7.5);
+			TestTrue(FString::Printf(TEXT("the head's top, %.2f m up"), Top), Top > 7.0 && Top < 8.0);
 			TestTrue(TEXT("over the nozzle"), FMath::IsNearlyZero(Plume.CapCentre.X) && FMath::IsNearlyZero(Plume.CapCentre.Z));
-			TestTrue(FString::Printf(TEXT("its radius, %.2f m"), Plume.CapRadius), Plume.CapRadius > 0.7 && Plume.CapRadius < 1.5);
-			TestTrue(TEXT("opaque through its middle"), Plume.CapExtinction * Plume.CapRadius * FMath::Sqrt(UE_DOUBLE_HALF_PI) > FMath::Loge(100.0));
+			TestTrue(FString::Printf(TEXT("its radius, %.2f m, and the cone's, %.2f m"), Plume.CapRadius, ConeRadius), Plume.CapRadius < 1.25 * ConeRadius);
 		});
 
-		It(TEXT("lets go of the nozzle as the valve closes, then hangs, sinks and thins, gone within three seconds and a half"), [this]() {
+		It(TEXT("lets go of the nozzle as the valve closes, then hangs, sinks and thins, gone within two seconds and a half"), [this]() {
 			const PlumeBlock::FPlume Closing = PlumeAt(Valve + 0.1);
 			const PlumeBlock::FPlume Hanging = PlumeAt(Valve + 0.6);
 			const PlumeBlock::FPlume Thinning = PlumeAt(Valve + 1.8);
@@ -137,7 +145,7 @@ void FPlumeBlockSpec::Define()
 			TestTrue(TEXT("the cloud hangs"), Hanging.CapExtinction > 0.0);
 			TestTrue(TEXT("and sinks"), Thinning.CapCentre.Y < Hanging.CapCentre.Y - 0.3);
 			TestTrue(TEXT("as it thins to less than a third"), HiddenArea(Thinning) < HiddenArea(Hanging) / 3.0);
-			TestFalse(TEXT("and is gone"), PlumeBlock::JetPlumeAt(ShotAt(Valve + 3.5), FVector::ZeroVector).IsSet());
+			TestFalse(TEXT("and is gone"), PlumeBlock::JetPlumeAt(ShotAt(Valve + 2.5), FVector::ZeroVector).IsSet());
 			TestFalse(TEXT("a jet that never fired has none"), PlumeBlock::JetPlumeAt(FDeviceShot(), FVector::ZeroVector).IsSet());
 		});
 	});

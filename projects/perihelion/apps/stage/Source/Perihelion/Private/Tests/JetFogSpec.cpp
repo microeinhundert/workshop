@@ -1,0 +1,239 @@
+#include "Misc/AutomationTest.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
+
+#include "EffectDevices.h"
+#include "Effects/JetFogPart.h"
+#include "JetFog.h"
+#include "JetLights.h"
+#include "PerihelionStage.h"
+#include "PropsLayout.h"
+#include "Score.h"
+#include "ShowFrame.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * The fog of the CO2 jets: which heads light it, and how the stage shows it.
+ */
+BEGIN_DEFINE_SPEC(FJetFogSpec, "Perihelion.JetFog", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/**
+ * The world the stage stands in while a test runs.
+ */
+UWorld* World = nullptr;
+
+/**
+ * The stage.
+ */
+APerihelionStage* Stage = nullptr;
+
+/**
+ * A jet's plume as it stands on the plan's origin: a column 4 m tall under a head 1 m round, 5 m up.
+ */
+static Perihelion::PlumeBlock::FPlume Standing()
+{
+	return {
+		.StemRadius = 0.05,
+		.StemSpread = 0.15,
+		.StemLength = 4.0,
+		.StemExtinction = 100.0,
+		.StallLength = 6.0,
+		.CapCentre = FVector(0.0, 5.0, 0.0),
+		.CapRadius = 1.0,
+		.CapHalfHeight = 1.5,
+		.CapExtinction = 5.0,
+	};
+}
+
+/**
+ * A head that stands at a place and looks at another.
+ */
+static Perihelion::JetLights::FJetLight Looking(const FVector& From, const FVector& At, const double TanHalfAngle)
+{
+	return {
+		.Beam = {.Apex = From, .Axis = (At - From).GetSafeNormal(), .TanHalfAngle = TanHalfAngle, .Start = 0.5, .End = 100.0},
+		.FlatShare = 0.8,
+		.Candelas = FLinearColor(1.0e6f, 1.0e6f, 1.0e6f),
+	};
+}
+
+/**
+ * How many of the jets' boxes the stage shows.
+ */
+int32 CountShown() const
+{
+	int32 Shown = 0;
+
+	for (int32 Jet = 0; Jet < Perihelion::JetCount; ++Jet)
+	{
+		const FName Name(*FString::Printf(TEXT("JetFog%d"), Jet));
+		const UStaticMeshComponent* const Box = FindObjectFast<UStaticMeshComponent>(Stage, Name);
+		Shown += Box && Box->IsVisible() ? 1 : 0;
+	}
+
+	return Shown;
+}
+
+END_DEFINE_SPEC(FJetFogSpec)
+
+void FJetFogSpec::Define()
+{
+	using namespace Perihelion;
+
+	Describe(TEXT("The heads that light a jet"), [this]() {
+		It(TEXT("are those whose beams cross it, not those that pass it by, look away or go over it"), [this]() {
+			const JetLights::FJetLight Crossing = Looking(FVector(-10.0, 5.0, 0.0), FVector(0.0, 5.0, 0.0), 0.05);
+			const JetLights::FJetLight PassingBy = Looking(FVector(-10.0, 5.0, 6.0), FVector(0.0, 5.0, 6.0), 0.05);
+			const JetLights::FJetLight LookingAway = Looking(FVector(-10.0, 5.0, 0.0), FVector(-20.0, 5.0, 0.0), 0.05);
+			const JetLights::FJetLight Overhead = Looking(FVector(-10.0, 12.0, 0.0), FVector(0.0, 12.0, 0.0), 0.05);
+			const JetLights::FJetLight Grazing = Looking(FVector(-10.0, 5.0, 3.0), FVector(0.0, 5.0, 3.0), 0.3);
+
+			TestEqual(TEXT("heads that light it"), JetLights::LightsOn(Standing(), {PassingBy, Crossing, LookingAway, Overhead}).Num(), 1);
+			TestEqual(TEXT("a wide wash that grazes it"), JetLights::LightsOn(Standing(), {Grazing}).Num(), 1);
+		});
+
+		It(TEXT("are the strongest where more cross it than it can take, by the light that lands on it"), [this]() {
+			TArray<JetLights::FJetLight> Lit;
+
+			for (int32 Farther = 11; Farther >= 0; --Farther)
+			{
+				Lit.Add(Looking(FVector(-6.0 - Farther, 5.0, 0.0), FVector(0.0, 5.0, 0.0), 0.05));
+			}
+
+			const TArray<JetLights::FJetLight> Chosen = JetLights::LightsOn(Standing(), Lit);
+
+			if (TestEqual(TEXT("heads chosen of twelve"), Chosen.Num(), 8))
+			{
+				TestEqual(TEXT("the nearest first, m"), Chosen[0].Beam.Apex.X, -6.0, 1e-6);
+				TestEqual(TEXT("the eighth nearest last, m"), Chosen.Last().Beam.Apex.X, -13.0, 1e-6);
+			}
+		});
+
+		It(TEXT("are found in a frame of the show, each with a beam and light in it, and none whose dimmer is closed"), [this]() {
+			FShowFrame Frame = Score::FrameAt(61.0, false);
+			const TArray<JetLights::FJetLight> Lit = JetLights::LitHeads(Frame);
+			TestTrue(*FString::Printf(TEXT("%d heads shine"), Lit.Num()), Lit.Num() > 0);
+
+			for (const JetLights::FJetLight& Light : Lit)
+			{
+				TestTrue(TEXT("a head that shines throws light in a beam"), Light.Candelas.GetLuminance() > 0.0f && Light.Beam.TanHalfAngle > 0.0);
+			}
+
+			for (FFixtureState& State : Frame.Fixtures)
+			{
+				State.Dimmer = 0.0;
+			}
+
+			TestEqual(TEXT("heads that shine with every dimmer closed"), JetLights::LitHeads(Frame).Num(), 0);
+		});
+	});
+
+	Describe(TEXT("The light on a blasting jet"), [this]() {
+		It(TEXT("is that of two heads or more from a third of a second after it fires until its valve closes, so no jet stands black"), [this]() {
+			for (int32 Step = 0; Step < 48; ++Step)
+			{
+				const double Seconds = 60.35 + Step / 30.0;
+				const FShowFrame Frame = Score::FrameAt(Seconds, false);
+				const TArray<JetLights::FJetLight> Lit = JetLights::LitHeads(Frame);
+
+				for (int32 Jet = 0; Jet < JetCount; ++Jet)
+				{
+					const FVector Outlet = PropsLayout::Co2Nozzles()[Jet] + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0);
+					const TOptional<PlumeBlock::FPlume> Plume = PlumeBlock::JetPlumeAt(Frame.Show.Effects.Devices.Co2Jets[Jet].Shot, Outlet);
+
+					if (TestTrue(*FString::Printf(TEXT("jet %d blasts at %.2f s"), Jet, Seconds), Plume.IsSet()))
+					{
+						const int32 Heads = JetLights::LightsOn(*Plume, Lit).Num();
+						TestTrue(*FString::Printf(TEXT("%d heads on jet %d at %.2f s"), Heads, Jet, Seconds), Heads >= 2);
+					}
+				}
+			}
+		});
+
+		It(TEXT("has what the hall scatters of every head's: none with the heads out, 1.6 nits of 126,000 lumens"), [this]() {
+			// A million candela over a cone of tangent .2 are 126,000 lm; the hall is a box of 66 by 24 by 93.6 m.
+			const JetLights::FJetLight Head = Looking(FVector(-10.0, 5.0, 0.0), FVector(0.0, 5.0, 0.0), 0.2);
+
+			TestEqual(TEXT("nits with the heads out"), JetLights::HallLight({}).GetLuminance(), 0.0f);
+			TestEqual(TEXT("nits of one head"), JetLights::HallLight({Head}).GetLuminance(), 1.6f, 0.01f);
+			TestEqual(TEXT("nits of two"), JetLights::HallLight({Head, Head}).GetLuminance(), 3.2f, 0.02f);
+		});
+	});
+
+	Describe(TEXT("The jets' fog on the stage"), [this]() {
+		BeforeEach([this]() {
+			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("JetFogSpec"));
+			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+			Stage = World->SpawnActor<APerihelionStage>();
+		});
+
+		AfterEach([this]() {
+			GEngine->DestroyWorldContext(World);
+			World->DestroyWorld(false);
+			World = nullptr;
+			Stage = nullptr;
+		});
+
+		It(TEXT("stands over each jet that blasts, lit by heads of the frame, and is gone once spent and in the solo View"), [this]() {
+			UPerihelionJetFogPart* const Part = Stage->FindComponentByClass<UPerihelionJetFogPart>();
+
+			if (!TestNotNull(TEXT("the jets' fog"), Part))
+			{
+				return;
+			}
+
+			TestEqual(TEXT("jets with fog before any fires"), CountShown(), 0);
+
+			// Act 4 blasts every jet from 60 s on.
+			Part->ShowFrame(Score::FrameAt(61.0, false));
+			TestEqual(TEXT("jets with fog a second into the blast"), CountShown(), 6);
+
+			Part->ShowFrame(Score::FrameAt(61.0, true));
+			TestEqual(TEXT("jets with fog in the solo View"), CountShown(), 0);
+
+			FShowFrame Spent = Score::FrameAt(61.0, false);
+
+			for (FCo2JetState& Jet : Spent.Show.Effects.Devices.Co2Jets)
+			{
+				Jet.Shot.SinceFiredSeconds = 30.0;
+			}
+
+			Part->ShowFrame(Spent);
+			TestEqual(TEXT("jets with fog half a minute on"), CountShown(), 0);
+		});
+
+		It(TEXT("hands each jet its own plume and the heads that cross it"), [this]() {
+			UPerihelionJetFogPart* const Part = Stage->FindComponentByClass<UPerihelionJetFogPart>();
+			const UStaticMeshComponent* const Box = FindObjectFast<UStaticMeshComponent>(Stage, TEXT("JetFog4"));
+
+			if (!TestNotNull(TEXT("the jets' fog"), Part) || !TestNotNull(TEXT("the fifth jet's box"), Box))
+			{
+				return;
+			}
+
+			FShowFrame Frame = Score::FrameAt(61.0, false);
+
+			for (int32 Jet = 0; Jet < JetCount; ++Jet)
+			{
+				// Only the third and the fifth jet have fog, so the fifth's is the second plume of the block.
+				Frame.Show.Effects.Devices.Co2Jets[Jet].Shot.bHasFired = Jet == 2 || Jet == 4;
+			}
+
+			Part->ShowFrame(Frame);
+			const UMaterialInstanceDynamic* const Fog = Cast<UMaterialInstanceDynamic>(Box->GetMaterial(0));
+
+			if (TestNotNull(TEXT("the fog's material"), Fog))
+			{
+				float Plume = -1.0f;
+				Fog->GetScalarParameterValue(FMaterialParameterInfo(JetFog::PlumeParameter), Plume);
+				TestEqual(TEXT("the plume it draws"), Plume, 1.0f);
+			}
+		});
+	});
+}
+
+#endif

@@ -294,7 +294,9 @@ namespace Perihelion::Score
 				Look.Focus = FVector(-X * 0.029 + Cell * 0.11, -1.0, Throw * (0.42 + 0.18 * Swing));
 				Look.Throw = 25.0;
 				Look.Spread = Act == 1 ? 4.7 : 3.3;
-				Look.Level = (Act == 1 ? 0.028 : 0.03) * Swell * Circuit;
+				// The breakdown's wash fills the air over the audience with a cloud of its colour, which a show's thin
+				// haze takes this much light for.
+				Look.Level = (Act == 1 ? 0.056 : 0.03) * Swell * Circuit;
 				Look.Color = Act == 4 ? ScoreColors::FromHex(ScoreColors::WashViolet) : BankColor;
 			}
 			else

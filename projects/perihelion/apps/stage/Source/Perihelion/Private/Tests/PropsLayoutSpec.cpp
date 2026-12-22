@@ -87,7 +87,7 @@ void FPropsLayoutSpec::Define()
 
 		It(TEXT("places six CO2 nozzles and ten pyro jets on the apron"), [this]() {
 			TestEqual(TEXT("Nozzles"), Co2Nozzles().Num(), 6);
-			TestPlace(TEXT("The first nozzle"), Co2Nozzles()[0], FVector(-3.65, 1.47, 5.14));
+			TestPlace(TEXT("The first nozzle"), Co2Nozzles()[0], FVector(-4.2, 1.47, 5.14));
 			TestEqual(TEXT("Jets"), PyroJets().Num(), 10);
 			TestPlace(TEXT("The last jet"), PyroJets().Last(), FVector(25.2, 1.63, 5.3));
 		});

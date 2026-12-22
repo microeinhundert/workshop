@@ -113,6 +113,8 @@ What a lit head's front lens looks like from outside its beam rests on two estim
 
 The glass shows through the shaft from there: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the deck (0.016 a metre) throws 0.202 a steradian toward that viewer over the 0.31 m he looks through the beam, about 870 nits, some eleven times white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that.
 
+The hall's 34 exit signs are lit whatever the show does, as a real hall's are: the escape pictogram of ISO 7010 with an arrow down, drawn in `Shaders/StageExitSign.ush`, 60 by 30 cm, white at 700 nits on green at 55 (`ScreenLuminance::ExitSignWhite`). DIN 4844-1 asks for 500 nits of the white, 200 of the whole sign and a white 5 to 15 times its green, by licht.de's slides on lighting for safety signs; the standard itself is sold and not read. They are emissive only: no light of the rig's kind stands for them.
+
 A head's housing is lit by the hall and the other heads only: its own shaft is drawn, not a light, so it lights nothing beside it. A real head at full gets a little from its shaft, about 6 of 255 on the arm of its yoke in a capture from 2 m, and at a tenth nothing a viewer could see.
 
 `unreal:bench` places the stage by the same flags and judges the run the same way, but writes no picture. The GPU's times drift by up to two times between runs minutes apart, so it compares within one run:

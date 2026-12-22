@@ -212,10 +212,10 @@ void FFixturesSpec::Define()
 			MarkLitStageHeads(Score::FrameAt(60.0 + Moment / 20.0, false), Lit);
 		}
 
-		// 15 back row, 18 apron, 7 rail washes, 11 rear truss heads and the 10 of the jets' 12 that are not among
-		// those, and the gap columns' heads in places 2, 6, 10 and 14: four in each innermost column of 15 places,
-		// three in the others.
-		TestEqual(TEXT("Lit stage heads"), Lit.CountSetBits(), 15 + 18 + 7 + 11 + 10 + 2 * (4 + 3 + 3 + 3 + 3));
+		// 15 back row, 18 apron, 7 rail washes, 11 rear truss heads and the jets' 12, none of which is among those,
+		// and the gap columns' heads in places 2, 6, 10 and 14: four in each innermost column of 15 places, three in
+		// the others.
+		TestEqual(TEXT("Lit stage heads"), Lit.CountSetBits(), 15 + 18 + 7 + 11 + 12 + 2 * (4 + 3 + 3 + 3 + 3));
 	});
 }
 
