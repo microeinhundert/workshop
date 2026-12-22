@@ -31,7 +31,9 @@ public:
 	/** Reads `Show.bIsSolo`. */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
-	/** Follows `Perihelion.Air.Haze`, which the console changes outside the show. */
+	/**
+	 * Follows `Perihelion.Air.Haze` and `Perihelion.Air.Mist`, which the console changes outside the show.
+	 */
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	virtual void BeginPlay() override;
@@ -43,6 +45,12 @@ protected:
 private:
 	/** Sets every density to its design's share `Amount` (`Perihelion.Air.Haze`), where it changed. */
 	void ThickenTo(float Amount);
+
+	/**
+	 * Sets how strongly the mist stands out to a share of its design (`Perihelion.Air.Mist`), where it changed, for
+	 * every material that reads the air.
+	 */
+	void StirTo(float Share);
 
 	/** The thin haze filling the hall. */
 	UPROPERTY()
@@ -58,6 +66,11 @@ private:
 
 	/** The share of the design's haze the densities were last set to. */
 	TOptional<float> AppliedAmount;
+
+	/**
+	 * The share of the design's mist the materials have.
+	 */
+	TOptional<float> AppliedMist;
 
 	/** Whether the hall's band was hidden for the solo view in the last frame. */
 	TOptional<bool> bWasIsolated;

@@ -44,6 +44,30 @@ namespace Perihelion::StageHaze
 	/** The densities as the haze's HLSL takes them (`StageHazeExtinction`): the fill, the rig's layer and the stage's bank. */
 	inline const FLinearColor Densities(static_cast<float>(HallExtinction), static_cast<float>(RigExtinction), static_cast<float>(StageBankExtinction));
 
+	/**
+	 * How much of the design's haze hangs in the hall: every density here is taken times it (`Perihelion.Air.Haze`), 1
+	 * unless the console says otherwise. The game thread asks.
+	 */
+	PERIHELION_API double Share();
+
+	/**
+	 * The block of folded fog that repeats through the hall as the mist in its air (`StageHazeMist` in
+	 * `Shaders/StageHaze.ush`): a volume texture whose red is the fog's density, its mean stored as `AirMean`, and
+	 * whose other channels are the way a swirl of the air carries what floats there. The Generator writes it.
+	 */
+	inline constexpr const TCHAR* AirTexture = TEXT("T_StageAir");
+
+	/**
+	 * How many voxels lie along each side of that block, as `StageAirVoxels` in the HLSL has it.
+	 */
+	inline constexpr int32 AirVoxels = 128;
+
+	/**
+	 * The share of a voxel's largest value that the mean density is stored as, as `StageAirMean` in the HLSL has it:
+	 * the densest thread, under four times the mean, still fits.
+	 */
+	inline constexpr float AirMean = 0.25f;
+
 	/** The box that holds the haze: the hall from wall to wall, from the floor to the roof, and from the upstage end to the back wall. */
 	inline const FVector BoxCentre(0.0, 12.0, 26.3);
 	inline const FVector BoxSize(66.0, 24.0, 92.6);

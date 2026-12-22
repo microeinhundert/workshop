@@ -69,6 +69,19 @@ namespace Perihelion::ShowParameters
 	 */
 	inline constexpr const TCHAR* WallLevel = TEXT("WallLevel");
 
+	/**
+	 * How strongly the mist in the hall's air stands out, over its design (`StageHazeMist` in `Shaders/StageHaze.ush`):
+	 * 0 for an even haze, 1 as designed. `Push` leaves it as it is, and the air's part writes it with `SetMist`.
+	 */
+	inline constexpr const TCHAR* Mist = TEXT("Mist");
+
+	/**
+	 * How much haze hangs in the hall, over its design (`StageHaze::Share`), as the shafts of the heads and the lasers
+	 * read it; the fog's own material has it as `StageHaze::AmountParameter`. `Push` leaves it as it is, and the air's
+	 * part writes it with `SetHaze`.
+	 */
+	inline constexpr const TCHAR* Haze = TEXT("Haze");
+
 	/** The act's key colour, linear (`FShowPalette::Primary`). */
 	inline constexpr const TCHAR* Primary = TEXT("Primary");
 
@@ -96,7 +109,9 @@ namespace Perihelion::ShowParameters
 		FlameLevel,
 		FlameAge,
 		Solo,
-		WallLevel
+		WallLevel,
+		Mist,
+		Haze
 	};
 
 	/** A scalar field: its enumerator, its name as the materials read it, and its value before the first frame. */
@@ -107,7 +122,10 @@ namespace Perihelion::ShowParameters
 		float Default;
 	};
 
-	/** The scalar fields, each at its enumerator's place: the backdrop starts at full, the flames out and the wall at its indoor level. */
+	/**
+	 * The scalar fields, each at its enumerator's place: the backdrop starts at full, the flames out, the wall at its
+	 * indoor level, and the mist and the haze as designed.
+	 */
 	inline constexpr FScalarField Scalars[] = {
 		{EShowScalar::Time, Time, 0.0f},
 		{EShowScalar::Beat, Beat, 0.0f},
@@ -125,6 +143,8 @@ namespace Perihelion::ShowParameters
 		{EShowScalar::FlameAge, FlameAge, static_cast<float>(FlameAgeWhenOut)},
 		{EShowScalar::Solo, Solo, 0.0f},
 		{EShowScalar::WallLevel, WallLevel, static_cast<float>(WallLevelIndoors)},
+		{EShowScalar::Mist, Mist, 1.0f},
+		{EShowScalar::Haze, Haze, 1.0f},
 	};
 
 	/** Whether every field of `Scalars` stands at its enumerator's place, and every enumerator has its field. */
@@ -138,7 +158,7 @@ namespace Perihelion::ShowParameters
 			}
 		}
 
-		return UE_ARRAY_COUNT(Scalars) == static_cast<int32>(EShowScalar::WallLevel) + 1;
+		return UE_ARRAY_COUNT(Scalars) == static_cast<int32>(EShowScalar::Haze) + 1;
 	}
 
 	static_assert(AreScalarsInOrder(), "Scalars holds every EShowScalar at its enumerator's place.");
@@ -149,8 +169,11 @@ namespace Perihelion::ShowParameters
 		return Scalars[static_cast<int32>(Field)];
 	}
 
-	/** The scalar fields the desk sets rather than the show state: the last of `Scalars`. */
-	inline constexpr int32 DeskScalarCount = 1;
+	/**
+	 * The scalar fields a frame's push leaves as they are, since the desk and the air's part set them: the last of
+	 * `Scalars`.
+	 */
+	inline constexpr int32 HeldScalarCount = 3;
 
 	/** The vector fields, in the order the collection holds them. */
 	inline constexpr const TCHAR* Vectors[] = {Primary, Secondary};
@@ -158,11 +181,24 @@ namespace Perihelion::ShowParameters
 	/** The world's instance of the show's parameter collection, to find once and keep; null, with an error naming the asset, where the Generator has not written the collection. */
 	PERIHELION_API UMaterialParameterCollectionInstance* FindCollection(UWorld& World);
 
-	/** Writes a show state into an instance of the show's parameter collection, every field but the desk's, by field names made once, so a frame's push makes no name and looks up no asset. */
+	/**
+	 * Writes a show state into an instance of the show's parameter collection, every field but the held ones
+	 * (`HeldScalarCount`), by field names made once, so a frame's push makes no name and looks up no asset.
+	 */
 	PERIHELION_API void Push(UMaterialParameterCollectionInstance& Collection, const FShowState& State);
 
 	/** Sets the LED wall's master level, clamped to 0 to 1 of its rated white. */
 	PERIHELION_API void SetWallLevel(UMaterialParameterCollectionInstance& Collection, float Level);
+
+	/**
+	 * Sets how strongly the mist in the air stands out, over its design; under 0 it counts as 0.
+	 */
+	PERIHELION_API void SetMist(UMaterialParameterCollectionInstance& Collection, float Share);
+
+	/**
+	 * Sets how much haze hangs in the hall, over its design; under 0 it counts as 0.
+	 */
+	PERIHELION_API void SetHaze(UMaterialParameterCollectionInstance& Collection, float Share);
 
 	/**
 	 * Has Lumen capture a screen's light again, so the hall's bounce follows the content the frame moved rather than trailing it by seconds; a screen's part calls it for each of its components

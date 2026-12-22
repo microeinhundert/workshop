@@ -25,14 +25,29 @@ float StageLensSpread(float SineOff)
 }
 
 /**
- * How the beam fills the front lens, over its mean: brightest in the middle and falling to a tenth at the rim, since
- * fewer of the optics' rays cross a lens the further out they do. `Squared` is the distance from the lens's middle over
- * its radius, squared. The glass glows by it and the shaft starts with it (`StageBeamShaft`), so the two read as one
- * source.
+ * How the beam fills the front lens, over its mean: right to the rim, where the glass ends in a sharp edge, and a
+ * little more in the middle, since fewer of the optics' rays cross a lens the further out they do. `Squared` is the
+ * distance from the lens's middle over its radius, squared. The glass glows by it and the shaft starts with it
+ * (`StageBeamShaft`), so the two read as one source and the shaft starts at the lens's full width.
  */
 float StageLensFill(float Squared)
 {
-	return 0.1 + 1.8 * saturate(1.0 - Squared);
+	return 0.6 + 0.8 * saturate(1.0 - Squared);
+}
+
+/**
+ * The dust on the front glass, 0 where it is clean and up to 1 in a speck, a few tenths of a millimetre across: some of
+ * the cells of a fine grid hold one. It fades out where a pixel spans a cell.
+ */
+float StageLensDust(float2 Across, float Footprint)
+{
+	const float Cells = 28.0;
+	const float2 Cell = floor(Across * Cells);
+	const float2 Speck = 0.25 + 0.5 * float2(PerihelionHash(Cell + 31.0), PerihelionHash(Cell + 57.0));
+	const float Held = step(PerihelionHash(Cell + 11.0), 0.14);
+	const float Size = 0.05 + 0.09 * PerihelionHash(Cell + 83.0);
+	const float Soft = max(0.05, Footprint * Cells);
+	return Held * (1.0 - smoothstep(Size - Soft, Size + Soft, length(frac(Across * Cells) - Speck))) * saturate(2.0 - 2.0 * Footprint * Cells);
 }
 
 /**
@@ -75,15 +90,17 @@ float StageLensGlow(float2 Across, float3 Toward, float Radius, float Footprint,
 	const float ToGroup = length(Across + 6.0 * Slope);
 
 	const float Glass = StageLensFill(dot(Across, Across));
-	const float Tube = StageLensInside(length(Across + 4.0 * Slope), 0.78, 0.025, Footprint);
-	const float Wall = Tube * (1.0 - StageLensInside(ToGroup, 0.76, 0.05, Footprint));
-	const float InGroup = StageLensInside(ToGroup, 0.5, 0.03, Footprint);
-	const float Group = InGroup * (3.0 + 2.0 * smoothstep(0.2, 0.5, ToGroup));
+	const float Tube = StageLensInside(length(Across + 4.0 * Slope), 0.78, 0.006, Footprint);
+	const float Wall = Tube * (1.0 - StageLensInside(ToGroup, 0.76, 0.02, Footprint));
+	const float InGroup = StageLensInside(ToGroup, 0.5, 0.006, Footprint);
+	const float Group = InGroup * (0.85 + 0.3 * smoothstep(0.2, 0.5, ToGroup));
+	const float RimWidth = 0.012 * 0.012 + Footprint * Footprint;
+	const float GroupRim = Tube * exp(-Pow2(ToGroup - 0.49) / RimWidth) * 0.012 / sqrt(RimWidth);
 	const float Core = InGroup * StageLensSpot(Across + 14.0 * Slope, 0.17, Footprint);
 	const float Reflection = Tube * StageLensSpot(Across - 5.0 * Slope, 0.075, Footprint);
 
-	const float Clear = 0.3 * Glass + 0.44 * Group + 0.5 * Wall + 0.24 * Core + 0.006 * Reflection;
+	const float Clear = 0.6 * Glass + 0.9 * Group + 2.5 * GroupRim + 0.4 * Wall + 0.12 * Core + 0.004 * Reflection;
 	// A frost fills the front lens before its light leaves, and hides what lies behind it.
-	const float Frosted = 0.95 * Glass + 0.05 * Group;
-	return StageLensSpread(SineOff) * lerp(Clear, Frosted, Frost);
+	const float Frosted = 0.95 * Glass + 0.2 * Group;
+	return StageLensSpread(SineOff) * lerp(Clear, Frosted, Frost) * (1.0 + 1.5 * StageLensDust(Across, Footprint));
 }

@@ -1,15 +1,43 @@
 #pragma once
 
-// The haze the hazers keep in the hall (`Perihelion::StageHaze`): a thin fill from wall to wall that thickens with height, since the warm haze rises and hangs under the roof among the rig, and
-// a denser bank over the stage where the hazers stand, all broken into drifting sheets and wisps as the air moves it. Positions are on the stage plan, metres.
+/**
+ * The haze the hazers keep in the hall (`Perihelion::StageHaze`), one air that every light which crosses it reads: how
+ * dense it is from place to place in the large (`StageHazeExtinction`) and the mist's sheets, threads and hollows in it
+ * (`StageHazeMist`). A light's haze is the one times the other. Positions are on the stage plan, metres
+ * (`StageHazePlanFromWorld`), and times the show's, seconds, so one moment is always one picture and a wisp that leaves
+ * one beam goes on in the next.
+ */
 
-// A world position in centimetres, as a position on the stage plan in metres (`Perihelion::StageSpace`, ADR 0035): the plan's x is Unreal's y, its y Unreal's z, its z Unreal's -x.
+/**
+ * The size of the finer of the mist's two layers' block of air, metres: its threads are under a centimetre across and
+ * its folds a few, a third of a head's lens, as in the photographed beam of one close by.
+ */
+static const float StageMistFine = 0.5;
+
+/**
+ * The size of the wider layer's block, metres: its folds are as wide as a beam is across the stage.
+ */
+static const float StageMistWide = 2.7;
+
+/**
+ * The voxels along the block of air, and the share of a voxel's largest value that the mean density is stored as
+ * (`StageHaze::AirVoxels`, `StageHaze::AirMean`).
+ */
+static const float StageAirVoxels = 128.0;
+static const float StageAirMean = 0.25;
+
+/**
+ * A world position in centimetres, as a position on the stage plan in metres (`Perihelion::StageSpace`, ADR 0035): the
+ * plan's x is Unreal's y, its y Unreal's z, its z Unreal's -x.
+ */
 float3 StageHazePlanFromWorld(float3 World)
 {
 	return float3(World.y, World.z, -World.x) / 100.0;
 }
 
-// Value noise: the lattice's hashes, smoothly interpolated between its points, in [0, 1).
+/**
+ * Value noise: the lattice's hashes, smoothly interpolated between its points, in [0, 1).
+ */
 float StageHazeNoise(float2 P)
 {
 	const float2 I = floor(P);
@@ -18,19 +46,92 @@ float StageHazeNoise(float2 P)
 	return lerp(lerp(PerihelionHash(I), PerihelionHash(I + float2(1.0, 0.0)), F.x), lerp(PerihelionHash(I + float2(0.0, 1.0)), PerihelionHash(I + 1.0), F.x), F.y);
 }
 
-// The haze's extinction at a point of the stage plan at a time, per metre. `Densities` are `StageHaze`'s: the hall's fill at the floor, what the rig's layer adds under the roof, and what the
-// stage's bank adds over the deck.
+/**
+ * The haze's extinction at a point of the stage plan at a time, per metre: a thin fill from wall to wall that thickens
+ * with height, since the warm haze rises and hangs under the roof among the rig, and a denser bank over the stage where
+ * the hazers stand, in broad sheets metres wide that drift with the air. `Densities` are `StageHaze`'s: the hall's fill
+ * at the floor, what the rig's layer adds under the roof, and what the stage's bank adds over the deck.
+ */
 float StageHazeExtinction(float3 Point, float Seconds, float3 Densities)
 {
 	const float Rising = smoothstep(2.0, 16.0, Point.y);
 	const float Bank = (1.0 - smoothstep(4.0, 16.0, Point.z)) * (1.0 - smoothstep(12.0, 22.0, Point.y));
 	const float Mean = Densities.x + Densities.y * Rising + Densities.z * Bank;
 
-	// Two sheets of noise at different scales, each drifting with the air, leaning with height so the haze layers rather than columns; their mean is about 1, so the mean density holds.
+	// Two sheets of noise at different scales, each drifting with the air, leaning with height so the haze layers
+	// rather than columns; their mean is about 1, so the mean density holds.
 	const float2 Wind = float2(0.35, -0.6) * Seconds;
 	const float Broad = StageHazeNoise(Point.xz / 9.0 + float2(Point.y / 5.0, 0.0) + Wind / 9.0);
 	const float Fine = StageHazeNoise(Point.zx / 3.2 + float2(0.0, Point.y / 2.1) - Wind / 3.2 + 17.0);
 	const float Wisps = Broad * 0.7 + Fine * 0.3;
 
 	return Mean * (0.35 + 2.6 * Wisps * Wisps);
+}
+
+/**
+ * How far the air has carried the mist since the show's start, metres: off the stage toward the audience, and a little
+ * across.
+ */
+float3 StageMistDrift(float Seconds)
+{
+	return float3(-0.35, 0.0, 0.6) * Seconds;
+}
+
+/**
+ * The mist's wide folds alone, at one read of the volume texture where the whole mist takes two: for what crosses the
+ * air in many steps and is itself full of detail. The parameters are `StageHazeMist`'s, and so is the air, so its folds
+ * stand where the whole mist's do.
+ */
+float StageHazeMistFolds(Texture3D Air, SamplerState AirSampler, float3 Point, float Seconds, float Footprint, float Strength)
+{
+	const float Wide = Air.SampleLevel(AirSampler, (Point - StageMistDrift(Seconds)) / StageMistWide, log2(max(Footprint / StageMistWide * StageAirVoxels, 1.0))).x;
+	return max(lerp(1.0, Wide / StageAirMean, Strength), 0.0);
+}
+
+/**
+ * The mist at a point of the air: how dense it is there over the haze around it (`StageHazeExtinction`), 1 on average,
+ * from about a seventh in a hollow to many times that in a thread. It costs two reads of a volume texture, one where a
+ * read stands for so much air that the finer layer shows nothing, and none at no strength.
+ *
+ * - `Air` is the block of folded fog `StageHaze::AirTexture`, with a wrapping sampler.
+ * - `Point` is on the stage plan, metres, and `Seconds` the show's time.
+ * - `Footprint` is how much of the air one read stands for, metres: a pixel's width there, or the stretch of a ray the
+ *   read is spread over where that is longer. The mist finer than it is averaged, so it never flickers.
+ * - `Strength` is how much of the mist shows: 0 for an even haze, 1 for the mist as it is. A beam as deep as it is wide
+ *   evens the mist out along the view by itself and takes it whole; a thin sheet of light cuts one slice of it, which
+ *   shows the whole of its contrast, and may take less.
+ *
+ * Two layers of the block lie in the air, one a few times as large as the other. Both drift off the stage toward the
+ * audience, the finer one slower and rising a little, and the wider one's swirls push the finer one about as they turn,
+ * so its threads curl, stretch and part, and do not slide by as a picture would.
+ */
+float StageHazeMist(Texture3D Air, SamplerState AirSampler, float3 Point, float Seconds, float Footprint, float Strength)
+{
+	if (Strength <= 0.0)
+	{
+		return 1.0;
+	}
+
+	const float3 Drift = StageMistDrift(Seconds);
+	const float3 WidePoint = (Point - Drift) / StageMistWide;
+	const float4 Wide = Air.SampleLevel(AirSampler, WidePoint, log2(max(Footprint / StageMistWide * StageAirVoxels, 1.0)));
+
+	const float Folds = lerp(1.0, Wide.x / StageAirMean, 0.85);
+	// A read as wide as a few of the fine layer's folds finds little left of them.
+	const float Fades = saturate((Footprint / StageMistFine - 0.1) / 0.1);
+
+	if (Fades >= 1.0)
+	{
+		return max(lerp(1.0, Folds, Strength), 0.0);
+	}
+
+	float Quarter;
+	float Whole;
+	sincos(0.6 * Seconds, Quarter, Whole);
+	const float3 Swirl = 2.0 * Wide.yzw - 1.0;
+	const float3 Pushed = 0.1 * (Swirl * Whole + Swirl.yzx * Quarter);
+	const float3 FinePoint = (Point - 0.8 * Drift - float3(0.0, 0.05, 0.0) * Seconds + Pushed) / StageMistFine;
+	const float Fine = Air.SampleLevel(AirSampler, FinePoint, log2(max(Footprint / StageMistFine * StageAirVoxels, 1.0))).x;
+
+	return max(lerp(1.0, Folds * lerp(1.0, Fine / StageAirMean, 0.9 * (1.0 - Fades)), Strength), 0.0);
 }
