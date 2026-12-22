@@ -3,6 +3,7 @@
 #include "Algo/AnyOf.h"
 
 #include "FixturePersonality.h"
+#include "PropsLayout.h"
 #include "RigLayout.h"
 #include "RigLights.h"
 #include "Score.h"
@@ -431,6 +432,14 @@ namespace
 	}
 
 	/**
+	 * Whether a head is one of the four behind the middle two CO2 jets (3.65 m out, the truss's heads 1.2 m apart), which light their plumes through act 5 and take no part in its cues.
+	 */
+	bool IsBehindAMiddleJet(const Perihelion::FRigFixture& Fixture)
+	{
+		return Fixture.Group == Perihelion::EFixtureGroup::RearTruss && FMath::Abs(FMath::Abs(Fixture.PlanPosition.X) - 3.65) < 1.2;
+	}
+
+	/**
 	 * The brightest any head of a cue's rows stands between two beats of the cue.
 	 */
 	FWorst BrightestOf(const FAimingCue& Cue, const double FromBeat, const double ToBeat)
@@ -441,7 +450,10 @@ namespace
 		return LargestOver([CueStart, FromBeat, ToBeat](const int32 Step) {
 			return FMath::IsWithinInclusive(BeatAt(Step) - CueStart, FromBeat, ToBeat);
 		}, [&Loop, &Cue](const int32 Step, const int32 Head) {
-			return Cue.Rows.Contains(Perihelion::RigLayout::Fixtures()[Head].Group) ? Loop.At(Step, Head).Light : 0.0;
+			const Perihelion::FRigFixture& Fixture = Perihelion::RigLayout::Fixtures()[Head];
+			const bool bIsTheJets = Cue.Phrase >= 10 && IsBehindAMiddleJet(Fixture);
+
+			return Cue.Rows.Contains(Fixture.Group) && !bIsTheJets ? Loop.At(Step, Head).Light : 0.0;
 		});
 	}
 
@@ -462,6 +474,29 @@ namespace
 		}
 
 		return Extremes;
+	}
+
+	/**
+	 * How many heads light a CO2 jet's plume from behind at a moment: lit to a sixth of full or more, upstage of it, their beams through the middle of its 6 to 7 m to within a stem's radius. The
+	 * snow throws light forward, so it is a beam from upstage that a watcher sees it by.
+	 */
+	int32 HeadsLighting(const Perihelion::FShowFrame& Frame, const int32 Jet)
+	{
+		using namespace Perihelion;
+
+		const FVector Middle = PropsLayout::Co2Nozzles()[Jet] + FVector(0.0, 3.5, 0.0);
+		int32 Heads = 0;
+
+		for (int32 Head = 0; Head < FixtureCount; ++Head)
+		{
+			const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], RigLights::CarrierState(Frame, Fixture));
+			const FVector ToMiddle = Middle - Pose.Pivot;
+			const bool bIsThrough = (ToMiddle | Pose.Beam) > 0.0 && (ToMiddle - Pose.Beam * (ToMiddle | Pose.Beam)).Size() < 0.8;
+			Heads += bIsThrough && ToMiddle.Z > 3.0 && RigLights::Output(Frame.Fixtures[Head]) >= 1.0 / 6.0 ? 1 : 0;
+		}
+
+		return Heads;
 	}
 }
 
@@ -559,6 +594,22 @@ void FProgrammeSpec::Define()
 				// The act's red reaches a head at nine tenths of its light, which the dimmer carries.
 				TestTrue(FString::Printf(TEXT("Every head at %.3f or more on beat %.0f"), Dimmest, Beat), Dimmest >= 0.9 / 3.0);
 				TestTrue(FString::Printf(TEXT("Every head at %.3f or less two beats after beat %.0f"), Brightest, Beat), Brightest <= 0.1);
+			}
+		});
+	});
+
+	Describe(TEXT("the jets"), [this]() {
+		It(TEXT("light every plume that blasts with two heads from behind, from a third of a second into the blast to its end, and none between two blasts"), [this]() {
+			// The jets blast for 4.4 s from 60, 67.5, 75 and 82.5 s: all six in act 4, the middle two in act 5.
+			for (const double Start : {60.0, 67.5, 75.0, 82.5})
+			{
+				for (int32 Jet = 0; Jet < JetCount; ++Jet)
+				{
+					const int32 Wanted = Start < 75.0 || Jet % 3 == 0 ? 2 : 0;
+					TestEqual(FString::Printf(TEXT("Jet %d at %.2f s"), Jet, Start + 0.35), HeadsLighting(Score::FrameAt(Start + 0.35, false), Jet), Wanted);
+					TestEqual(FString::Printf(TEXT("Jet %d at %.2f s"), Jet, Start + 4.3), HeadsLighting(Score::FrameAt(Start + 4.3, false), Jet), Wanted);
+					TestEqual(FString::Printf(TEXT("Jet %d at %.2f s"), Jet, Start + 6.5), HeadsLighting(Score::FrameAt(Start + 6.5, false), Jet), 0);
+				}
 			}
 		});
 	});

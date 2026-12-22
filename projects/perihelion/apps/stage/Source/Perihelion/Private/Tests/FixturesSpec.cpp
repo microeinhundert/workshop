@@ -183,7 +183,7 @@ void FFixturesSpec::Define()
 		}
 	});
 
-	It(TEXT("darkens the stage in act 4 but for every second head of the back row, every third of the apron, the rail washes, every sixth of the rear truss and every fourth of each gap column"), [this]() {
+	It(TEXT("darkens the stage in act 4 but for every second head of the back row, every third of the apron, the rail washes, every sixth of the rear truss and the two behind each jet, and every fourth of each gap column"), [this]() {
 		TBitArray<> Lit(false, FixtureCount);
 
 		// A head counts as lit where it lights at any moment of the act, up to its last bar, over which the light crosses into the next act's.
@@ -192,8 +192,9 @@ void FFixturesSpec::Define()
 			MarkLitStageHeads(Score::FrameAt(60.0 + Moment / 20.0, false), Lit);
 		}
 
-		// 15 back row, 18 apron, 7 rail washes and 11 rear truss heads, and the gap columns' heads in places 2, 6, 10 and 14: four in each innermost column of 15 places, three in the others.
-		TestEqual(TEXT("Lit stage heads"), Lit.CountSetBits(), 15 + 18 + 7 + 11 + 2 * (4 + 3 + 3 + 3 + 3));
+		// 15 back row, 18 apron, 7 rail washes, 11 rear truss heads and the 10 of the jets' 12 that are not among those, and the gap columns' heads in places 2, 6, 10 and 14: four in each
+		// innermost column of 15 places, three in the others.
+		TestEqual(TEXT("Lit stage heads"), Lit.CountSetBits(), 15 + 18 + 7 + 11 + 10 + 2 * (4 + 3 + 3 + 3 + 3));
 	});
 }
 

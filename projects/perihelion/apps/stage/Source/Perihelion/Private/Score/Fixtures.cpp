@@ -4,6 +4,7 @@
 #include "FixtureColor.h"
 #include "Score/BeamLook.h"
 #include "Score/Envelope.h"
+#include "Score/JetLight.h"
 #include "Score/Phrasing.h"
 #include "Score/ScoreSteps.h"
 
@@ -19,6 +20,11 @@ namespace Perihelion::Score
 		 */
 		constexpr double HitLevel = 0.4;
 		constexpr double HitSpread = 1.6;
+
+		/**
+		 * The radius of the spot a head lights its jet's plume with, metres at the plume: the width of the plume's head.
+		 */
+		constexpr double JetSpread = 1.3;
 
 		/**
 		 * The beats of a cue between which the gap columns turn on the audience, once the cue has taken their light.
@@ -126,6 +132,16 @@ namespace Perihelion::Score
 			const double Hit = HitAt(State.Clock.Beat);
 			Look.Level = FMath::Lerp(Look.Level, HitLevel, Hit);
 			Look.Spread = FMath::Lerp(Look.Spread, HitSpread, Hit);
+		}
+
+		// The heads that light the jets are given to them over the finale, out of its looks and cues.
+		if (const FJetLight Jet = JetLightAt(State, Fixture); Jet.Share > 0.0)
+		{
+			const FVector ToPlume = Jet.Middle - PlanPosition;
+			Aim = Between(Aim, PositionOf(ToPlume), Jet.Share);
+			Look.Level = FMath::Lerp(Look.Level, Jet.Level, Jet.Share);
+			Look.Spread = FMath::Lerp(Look.Spread, JetSpread, Jet.Share);
+			Look.Throw = FMath::Lerp(Look.Throw, ToPlume.Size(), Jet.Share);
 		}
 
 		// The look's colour as the flags make it, its brightness the dimmer's.
