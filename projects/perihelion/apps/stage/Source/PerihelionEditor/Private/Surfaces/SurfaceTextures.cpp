@@ -2,6 +2,7 @@
 
 #include "Math/RandomStream.h"
 
+#include "Surfaces/ExitSign.h"
 #include "Surfaces/PeriodicNoise.h"
 
 namespace Perihelion::SurfaceTextures
@@ -483,6 +484,16 @@ namespace Perihelion::SurfaceTextures
 				return FLinearColor(Step(0.15, 0.45, EdgeDistance(Point, FVector2D(500.0))), 0.0f, 0.0f, 1.0f);
 			}};
 		}
+
+		/**
+		 * An exit sign's face, six tenths of a millimetre a texel.
+		 */
+		FTexturePattern ExitSignPattern()
+		{
+			return {.Name = ExitSignFace, .Width = 1024, .Height = 512, .Content = ETextureContent::Mask, .Value = [](const FVector2D Point) {
+				return FLinearColor(ExitSign::IsWhite(Point) ? 1.0f : 0.0f, 0.0f, 0.0f, 1.0f);
+			}};
+		}
 	}
 
 	TArray<FTexturePattern> Patterns()
@@ -505,6 +516,7 @@ namespace Perihelion::SurfaceTextures
 			PerforationPattern(),
 			PerforationReliefPattern(),
 			LedModulePattern(),
+			ExitSignPattern(),
 		};
 	}
 }

@@ -62,10 +62,10 @@ namespace Perihelion::ScreenLuminance
 
 	/**
 	 * The white of an exit sign lit from inside, with the mains on. DIN 4844-1 asks for 500 nits at least, and for 200
-	 * over the whole sign, which this white and its green give together at about 210: figures of licht.de's slides on
-	 * the standard, which is not read itself.
+	 * over the whole sign, which this white and its green give together: figures of licht.de's slides on the standard,
+	 * which is not read itself.
 	 */
-	inline constexpr float ExitSignWhite = 700.0f;
+	inline constexpr float ExitSignWhite = 550.0f;
 
 	/**
 	 * The green of that sign: the standard has the white 5 to 15 times as bright. Near the dark end of that, since a
