@@ -44,6 +44,23 @@ const COMPILE_DATABASE_DEADLINE = Duration.minutes(30);
 const ENGINE_SWITCHES = ['-notraceserver', '-culture=en'];
 
 /**
+ * The switches of every run no person sits at: those of every run, and, for this run alone, none of the three things
+ * an editor run that is no commandlet reaches the internet for (issue #2491, ADR 0037):
+ *
+ * - The editor's usage data, which it sends to `datarouter.ol.epicgames.com` (`FEngineAnalytics::Initialize`, gated on
+ *   `UEditorEngine::AreEditorAnalyticsEnabled`, which reads `bSendUsageData` of `UAnalyticsPrivacySettings` in
+ *   `EditorSettings.ini`); off, a crash report's client is also started with `-NoAnalytics` (`MacPlatformMisc.cpp`).
+ * - The Fab plugin, which signs in through the EOS SDK as it starts (`FabAuthentication::Init`), fetching the SDK's
+ *   configuration from Epic and starting an EOS analytics session; nothing of the stage uses it.
+ * - The home panel, which asks `www.google.com/generate_204` every few seconds whether the internet answers
+ *   (`SHomeScreen::CheckInternetConnection`), behind the read-only `HomeScreen.EnableHomeScreen`.
+ *
+ * None of them is saved: the editor a person opens keeps the owner's own choices (Editor Preferences, Privacy, Usage
+ * Data; the Fab plugin; the home panel).
+ */
+const UNATTENDED_SWITCHES = [...ENGINE_SWITCHES, '-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False', '-DisablePlugins=Fab', '-ini:Engine:[ConsoleVariables]:HomeScreen.EnableHomeScreen=0'];
+
+/**
  * The environment of a run that adds nothing to what it inherits.
  */
 const INHERITED = {};
@@ -102,7 +119,7 @@ export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Opt
   return {
     args: [
       stage.project,
-      ...ENGINE_SWITCHES,
+      ...UNATTENDED_SWITCHES,
       '-run=PerihelionGenerate',
       ...Option.match(steps, {
         onNone: Function.constant([]),
@@ -143,7 +160,7 @@ const testsMatched = (prefix: Option.Option<string>) => {
  */
 export const testRun = (engine: UnrealEngine, stage: StageLayout, prefix: Option.Option<string>): EngineRun => {
   return {
-    args: [stage.project, ...ENGINE_SWITCHES, '-AgentMode', '-nullrhi', `-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`, `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
+    args: [stage.project, ...UNATTENDED_SWITCHES, '-AgentMode', '-nullrhi', `-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`, `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
     command: engine.editorCommandLine,
     cwd: stage.root,
     deadline: UNATTENDED_DEADLINE,
@@ -210,7 +227,7 @@ export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Optio
  */
 export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Resolution): EngineRun => {
   return {
-    args: [stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable'],
+    args: [stage.project, ...UNATTENDED_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable'],
     command: engine.editor,
     cwd: stage.root,
     deadline: Duration.infinity,
@@ -227,7 +244,7 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Re
  */
 export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): EngineRun => {
   return {
-    args: Array.flatten([[stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(capturePlacement(request)), ['-AgentMode'], captureSwitches(request, stage.captures), UNATTENDED_BOUNDS]),
+    args: Array.flatten([[stage.project, ...UNATTENDED_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(capturePlacement(request)), ['-AgentMode'], captureSwitches(request, stage.captures), UNATTENDED_BOUNDS]),
     command: engine.editor,
     cwd: stage.root,
     deadline: UNATTENDED_DEADLINE,
@@ -252,7 +269,7 @@ interface BenchedRun {
  */
 export const benchRun = (engine: UnrealEngine, stage: StageLayout, { commands, placement, resolution }: BenchedRun): EngineRun => {
   return {
-    args: Array.flatten([[stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', '-csvGpuStats', `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]),
+    args: Array.flatten([[stage.project, ...UNATTENDED_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', '-csvGpuStats', `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]),
     command: engine.editor,
     cwd: stage.root,
     deadline: UNATTENDED_DEADLINE,

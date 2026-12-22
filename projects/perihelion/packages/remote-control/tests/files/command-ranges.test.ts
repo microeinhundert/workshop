@@ -5,6 +5,10 @@ import { Effect } from 'effect';
 import { requireCountDifferences, requireEnumDifferences, requireRangeDifferences } from '#tests/helpers/stage-drift.ts';
 import { stageSources } from '#tests/helpers/stage-sources.ts';
 
+// These read the guard's C++ rather than data the engine writes out (#2488): CI runs them on every pull request without
+// the engine, so a range changed on one side alone fails there, not only in `unreal:test` on a Mac; a header they
+// cannot read fails as `CppUnreadable` (`command-ranges.unreadable.test.ts`) rather than passing; and generated data
+// would be a committed build product outside `Content/` (ADR 0034). A change to the headers' form changes the parse.
 layer(NodeServices.layer)('The client against the ranges of the stage’s guard', (it) => {
   it.effect('writes every field the guard declares with its very range, any number or none, bounds no other, and bounds a colour’s channels as the guard does', () => {
     return Effect.gen(function* () {

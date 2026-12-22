@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Option, Schema } from 'effect';
 
 import { nextAct, releaseOn, setFixturesOn, setLasersOn, setShowOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
 import { accepted, readAnswer, sendCommand, stageCall } from '#src/shared/api/stage-calls.ts';
-import { WireControlSource, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { WireControlSource, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
 import { UnrealView } from '#src/shared/api/unreal-view.ts';
 import type { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { RemoteControl, type RemoteControlPort, type RemoteRequest } from '#src/shared/model/remote-control.ts';
@@ -19,6 +19,15 @@ import type { ViewCommand } from '#src/shared/model/view-command.ts';
 const decodeState = Schema.decodeUnknownEffect(
   Schema.Struct({
     ReturnValue: WireStageState,
+  }),
+);
+
+/**
+ * The answer of `GetApi`.
+ */
+const decodeApi = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    ReturnValue: WireStageApi,
   }),
 );
 
@@ -151,6 +160,17 @@ const state = Effect.fn('StageRemote.state')(function* (remoteControl: RemoteCon
 });
 
 /**
+ * What the stage's API is, read from what `GetApi` returns: its version, which a caller compares with
+ * `STAGE_API_VERSION` before it sends anything, and the stage's own WebSocket messages.
+ */
+const api = Effect.fn('StageRemote.api')(function* (remoteControl: RemoteControlPort) {
+  const body = yield* accepted(remoteControl, 'GetApi', stageCall('GetApi', {}));
+  const answer = yield* readAnswer('GetApi', decodeApi, body);
+
+  return answer.ReturnValue;
+});
+
+/**
  * The routes Remote Control serves, from `/remote/info`.
  */
 const info = Effect.fn('StageRemote.info')(function* (remoteControl: RemoteControlPort) {
@@ -180,12 +200,13 @@ const readPropertyOn = (remoteControl: RemoteControlPort) => {
 /**
  * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state, the
  * Fixtures, the trusses, the lasers) and their release, the jump to the next Act, its state read back whole or by
- * property, and the routes Remote Control serves.
+ * property, its API's version and messages, and the routes Remote Control serves.
  */
 const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;
 
   return {
+    api: api(remoteControl),
     info: info(remoteControl),
     nextAct: nextAct(remoteControl),
     readProperty: readPropertyOn(remoteControl),

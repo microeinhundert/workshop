@@ -5,7 +5,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { type PlacementFlags, placementFlags, stagePlacement } from '#src/app/cli/placement-flags.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { clearCaptureFiles, verifyCaptureFiles, verifySequence } from '#src/shared/api/capture-files.ts';
-import { recordSettings } from '#src/shared/api/capture-record.ts';
+import { completeRecord } from '#src/shared/api/capture-record.ts';
 import { inEngineTurn } from '#src/shared/api/engine-line.ts';
 import { runGameCleanly } from '#src/shared/api/game-run.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
@@ -90,16 +90,19 @@ const printCaptured = Effect.fn('printCaptured')(function* (captures: string, re
 
 /**
  * Runs a capture in place of an earlier one of its name, and records in the frame's record the console variables the
- * run set, once the run is clean and every file is there: all in the run's own turn, since every capture of the name in
- * the checkout writes the same files.
+ * run set and the internal resolution it rendered at, once the run is clean and every file is there: all in the run's
+ * own turn, since every capture of the name in the checkout writes the same files.
  */
 const takeCapture = Effect.fnUntraced(function* (run: EngineRun, captures: string, request: CaptureRequest) {
   const path = yield* Path.Path;
 
   yield* clearCaptureFiles(captures, [...captureFiles(request), sequenceFolder(request.name)]);
-  yield* runGameCleanly(run);
+
+  // The run's log names the size the stage's view rendered at, which the record takes.
+  const logged = yield* runGameCleanly(run);
+
   yield* verifyCapture(captures, request);
-  yield* recordSettings(path.join(captures, `${request.name}.json`), request.settings);
+  yield* completeRecord(path.join(captures, `${request.name}.json`), request.settings, logged);
 });
 
 /**

@@ -62,7 +62,9 @@ const withoutRedirects = (httpClient: HttpClient.HttpClient) => {
 
 /**
  * The HTTP request for a request to Remote Control: its verb on the route below the server's address, with the body
- * as JSON where it has one.
+ * as JSON where it has one. The body is bytes of a known length, never a stream, so `fetch` sends it with
+ * `Content-Length` and unchunked: the engine's server refuses a `PUT` without the header, and a browser's `fetch` sets
+ * the header itself and lets no caller set it.
  */
 const httpRequest = (origin: string, request: RemoteRequest) => {
   const bare = HttpClientRequest.make(request.verb)(String.concat(origin, request.route));

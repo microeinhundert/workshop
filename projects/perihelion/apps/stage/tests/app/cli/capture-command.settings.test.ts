@@ -37,7 +37,7 @@ const recordOf = Effect.fnUntraced(function* (project: string, name: string) {
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Capture command settings', (it) => {
-  it.effect('capture sets each console variable --set names for its run alone, after the screen percentage, and records them in the capture’s record beside what the engine wrote', () => {
+  it.effect('capture sets each console variable --set names for its run alone, after the screen percentage, and records them and the internal resolution in the capture’s record beside what the engine wrote', () => {
     return Effect.gen(function* () {
       const { lines, project, result } = yield* runStage(['capture', '--name', 'haze', '--screen-percentage', '50', '--set', 'r.Lumen.Reflections.Allow=0', '--set', 'Perihelion.Air.Haze=0.5'], withCapture());
 
@@ -51,6 +51,7 @@ layer(NodeServices.layer, {
         cvars: {
           'r.ScreenPercentage': '0',
         },
+        internal_resolution: [1172, 660],
         name: 'captured',
         set_cvars: {
           'Perihelion.Air.Haze': '0.5',
@@ -142,6 +143,26 @@ layer(NodeServices.layer, {
 
       assert.instanceOf(failure, CaptureRecordUnreadable);
       assert.include(failure.message, `The capture's record ${path.join(project, 'Saved/Agent/broken.json')} could not be extended with the console variables it set: `);
+    });
+  });
+
+  it.effect('capture fails with CaptureRecordUnreadable, naming the record, where the run’s log names no size the stage’s view rendered at', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const { project, result } = yield* runStage(
+        ['capture', '--name', 'unsized'],
+        withCapture({
+          log: '[2026.12.21-09.14.02:118][  0]LogInit: Display: Running engine for game: Perihelion\n',
+        }),
+      );
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      // The failure reaches the command line's report, which marks it reported, so it is compared by its class and
+      // message.
+      assert.instanceOf(failure, CaptureRecordUnreadable);
+      assert.strictEqual(failure.message, `The capture's record ${path.join(project, 'Saved/Agent/unsized.json')} could not be given the internal resolution: the run's log names no size the stage's view rendered at ("The view renders at <width>x<height>").`);
     });
   });
 });
