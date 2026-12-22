@@ -1,7 +1,8 @@
-import { Array, Function, Option } from 'effect';
+import { Array, Function, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from './member-name.ts';
+import { isNodeOfType } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
 
 /**
@@ -66,6 +67,33 @@ export const pipeCall = (references: References, call: ESTree.CallExpression): O
       value: method.object,
     };
   });
+};
+
+/**
+ * What a pipe runs right before a step: the step before it, or the value piped when it is the first step. None when the
+ * call is not a step of a `pipe` call.
+ */
+export const previousStep = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  return pipe(
+    Option.liftPredicate(call.parent, isNodeOfType('CallExpression')),
+    Option.flatMap((parent) => {
+      return pipeCall(references, parent);
+    }),
+    Option.flatMap(({ steps, value }) => {
+      return Option.flatMap(
+        Array.findFirstIndex(steps, (step) => {
+          return step === call;
+        }),
+        (index): Option.Option<ESTree.Node> => {
+          if (index === 0) {
+            return Option.some(value);
+          }
+
+          return Array.get(steps, index - 1);
+        },
+      );
+    }),
+  );
 };
 
 /**

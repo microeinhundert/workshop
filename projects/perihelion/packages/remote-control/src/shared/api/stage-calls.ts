@@ -1,9 +1,28 @@
 import { Effect, Function, Match, Option, Result, Schema } from 'effect';
 
 import { Refusal } from '#src/shared/api/refusal-wire.ts';
-import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
-import type { RemoteControlPort, RemoteRequest, RemoteResponse } from '#src/shared/model/remote-control.ts';
+import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused, type RemoteControlUnreachable, type StageVersionUnsupported } from '#src/shared/model/remote-control-failures.ts';
+import type { RemoteRequest, RemoteResponse } from '#src/shared/model/remote-control.ts';
 import { COMMAND_PARAMETER, STAGE_OBJECT_PATH, type StageFunction } from '#src/shared/model/stage-object.ts';
+
+/**
+ * What a request to the stage goes through, by what its sending fails with: the connection to Remote Control itself, or
+ * a {@link StageConnection}.
+ */
+interface Sender<Failure> {
+  readonly send: (request: RemoteRequest) => Effect.Effect<RemoteResponse, Failure>;
+}
+
+/**
+ * What a request fails with that goes only to a stage of the client's own version: what the question for the version
+ * fails with, or that the version is another.
+ */
+export type StageRequestFailure = RemoteAnswerUnreadable | RemoteCallRefused | RemoteCommandRefused | RemoteControlUnreachable | StageVersionUnsupported;
+
+/**
+ * The connection the stage's operations go through, which sends a request only to a stage of the client's own version.
+ */
+export type StageConnection = Sender<StageRequestFailure>;
 
 /**
  * Reads a refusal's body.
@@ -71,8 +90,8 @@ const requireAccepted = (what: string, response: RemoteResponse) => {
  * Sends a request and gives the body of its answer, failing with `RemoteCommandRefused` where the stage refused a field
  * of the command and with `RemoteCallRefused` where the request was refused otherwise.
  */
-export const accepted = Effect.fnUntraced(function* (remoteControl: RemoteControlPort, what: string, request: RemoteRequest) {
-  const response = yield* remoteControl.send(request);
+export const accepted = Effect.fnUntraced(function* <Failure>(sender: Sender<Failure>, what: string, request: RemoteRequest) {
+  const response = yield* sender.send(request);
 
   return yield* Effect.fromResult(requireAccepted(what, response));
 });
@@ -121,7 +140,7 @@ export const stageCall = (functionName: StageFunction, parameters: Schema.JsonOb
  * Calls a command function of the stage actor with its command as its encoder writes it: it fails with
  * `RemoteCommandInvalid` before sending anything where the stage cannot take the command, and calls the function.
  */
-export const sendCommand = Effect.fnUntraced(function* (remoteControl: RemoteControlPort, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
+export const sendCommand = Effect.fnUntraced(function* (stageConnection: StageConnection, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
   const encoded = yield* encoding.pipe(
     Effect.mapError((error) => {
       return RemoteCommandInvalid.make({
@@ -131,7 +150,7 @@ export const sendCommand = Effect.fnUntraced(function* (remoteControl: RemoteCon
   );
 
   yield* accepted(
-    remoteControl,
+    stageConnection,
     functionName,
     stageCall(functionName, {
       [COMMAND_PARAMETER]: encoded,

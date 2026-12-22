@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
@@ -91,8 +91,12 @@ layer(NodeServices.layer, {
       const { result } = yield* runStage(['compare', 'images', first, second]);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      assert.instanceOf(failure, ImagesUnlike);
-      assert.strictEqual(failure.message, `${first} is 4 × 4 and ${second} is 4 × 2: only images of one size are compared, so capture both at one --resolution.`);
+      deepStrictEqual(
+        failure,
+        ImagesUnlike.make({
+          message: `${first} is 4 × 4 and ${second} is 4 × 2: only images of one size are compared, so capture both at one --resolution.`,
+        }),
+      );
     });
   });
 

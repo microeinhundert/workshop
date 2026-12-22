@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { forkUntilSleeping, temporaryDirectory } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, temporaryDirectory, untilSleeping } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, FileSystem, Path, pipe, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -43,6 +43,7 @@ layer(NodeServices.layer)('A fair permit line', (it) => {
       yield* Fiber.join(first.fiber);
       yield* TestClock.adjust(Duration.seconds(1));
       yield* second.begun;
+      yield* untilSleeping(thirdFiber, line.checkInterval);
 
       const whileSecond = yield* Ref.get(started);
 
@@ -115,6 +116,31 @@ layer(NodeServices.layer)('A fair permit line', (it) => {
       deepStrictEqual(failure, busyWith(['first']));
       assert.deepStrictEqual(told, [['first']]);
       assert.deepStrictEqual(left, []);
+    });
+  });
+
+  it.effect('names in its busy failure the holders its last look found, though one has ended since, and looks no more', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory();
+
+      const line = {
+        ...lineIn(folder),
+        maximumWait: Duration.millis(1500),
+      };
+
+      const started = yield* Ref.make<readonly string[]>([]);
+      const first = yield* holding(line, 'first', started);
+      const waiting = yield* forkUntilSleeping(withPermit(line, requestOf('second'))(Effect.succeed('ran')), line.checkInterval);
+
+      yield* TestClock.adjust(line.checkInterval);
+      yield* untilSleeping(waiting, line.checkInterval);
+      yield* first.release;
+      yield* Fiber.join(first.fiber);
+      yield* TestClock.adjust(Duration.millis(500));
+
+      const failure = yield* Effect.flip(Fiber.join(waiting));
+
+      deepStrictEqual(failure, busyWith(['first']));
     });
   });
 

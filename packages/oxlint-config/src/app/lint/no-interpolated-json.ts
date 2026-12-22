@@ -2,6 +2,7 @@ import { Array, Match, Option } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { staticString } from '../../shared/lib/static-name.ts';
+import { isInTestsFolder } from '../../shared/lib/tests-folder.ts';
 
 /**
  * Text that opens a JSON object with a quoted key.
@@ -103,14 +104,16 @@ const reportInterpolatedJson = (context: Context, node: ESTree.Node, pieces: rea
   }
 
   context.report({
-    messageId: 'interpolatedJson',
+    messageId: isInTestsFolder(context.filename) ? 'interpolatedFixture' : 'interpolatedJson',
     node,
   });
 };
 
 /**
  * Bans building JSON by interpolating values into a template literal or by joining them with `+` between JSON-looking
- * strings, which neither quotes nor escapes them. A `Schema.fromJsonString` codec encodes the value instead.
+ * strings, which neither quotes nor escapes them. A `Schema.fromJsonString` codec encodes the value instead. In a
+ * `tests/` folder, where the text is mostly a fixture that needs no shape of its own, the message names the whole JSON
+ * text first and one codec for any JSON value second.
  */
 export const noInterpolatedJson = defineRule({
   create: (context) => {
@@ -136,6 +139,8 @@ export const noInterpolatedJson = defineRule({
       description: 'Disallow interpolating or concatenating values into JSON text; encode them with a Schema.fromJsonString codec.',
     },
     messages: {
+      interpolatedFixture:
+        'Do not build JSON in a template literal or with `+`, which leaves values unescaped. Write a fixture as one whole JSON text with its values in it (`\'{"name":"atlas"}\'`), or, where a value varies, encode the whole value with a module constant, `const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Json))`.',
       interpolatedJson: 'Do not build JSON in a template literal or with `+`, which leaves values unescaped. Describe the shape with a `Schema` and encode it with a `Schema.fromJsonString` codec.',
     },
     type: 'problem',

@@ -94,10 +94,13 @@ layer(NodeServices.layer, {
 
   it.effect('capture leaves a file that no run of a command wrote where it is, however many runs are there', () => {
     return Effect.gen(function* () {
-      const { project } = yield* runStage(['capture'], captureAfter(['a-note.txt', ...Array.flatten(Array.makeBy(55, earlierRun))]));
+      const { project, result } = yield* runStage(['capture'], captureAfter(['a-note.txt', ...Array.flatten(Array.makeBy(55, earlierRun))]));
       const left = yield* runFilesIn(project);
 
+      assertSuccess(result, undefined);
       assert.include(left, 'a-note.txt');
+      // The older runs' files are gone: two of each of the last fifty runs stay beside the note.
+      assert.lengthOf(left, 101);
     });
   });
 

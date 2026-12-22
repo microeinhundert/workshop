@@ -1,12 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { lostSpawner, type ProcessAnswer, signalled, unspawnableSpawner } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, Function, Option, PlatformError, Runtime } from 'effect';
+import { forkUntilSleeping, HANGING, lostSpawner, type ProcessAnswer, signalled, unspawnableSpawner } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, Fiber, Function, Option, PlatformError, Runtime } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
+import { TestClock } from 'effect/testing';
 
-import { runEngine, runEngineWithin } from '#src/shared/api/engine-process.ts';
-import { EngineRunFailed, EngineRunSignalled, EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
+import { runEngine } from '#src/shared/api/engine-process.ts';
+import { EngineRunFailed, EngineRunSignalled, EngineRunTimedOut, EngineRunUnfinished } from '#src/shared/model/stage-failures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -16,6 +17,7 @@ const EDITOR_RUN = {
   args: ['/stage/Perihelion.uproject'],
   command: '/engine/UnrealEditor',
   cwd: '/stage',
+  deadline: Duration.infinity,
   environment: {
     UE_SKIP_UBT_SDK_SETUP: '1',
   },
@@ -23,9 +25,18 @@ const EDITOR_RUN = {
 };
 
 /**
- * The deadline of the bounded runs, which no scripted program reaches.
+ * A run that has a deadline.
  */
-const DEADLINE = Duration.minutes(1);
+const CAPTURE_RUN = {
+  ...EDITOR_RUN,
+  deadline: Duration.minutes(65),
+  title: 'The capture',
+};
+
+/**
+ * What the failure says of an editor the platform lost.
+ */
+const LOST_EDITOR = 'The editor started, but its end could not be observed, so it may still run: ChildProcess.exitCode failed with Unknown (the child was lost).';
 
 /**
  * A process that ends with the given exit code.
@@ -127,7 +138,20 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       deepStrictEqual(
         failure,
         EngineRunUnfinished.make({
-          message: 'The editor could not be run, or its end could not be observed: ChildProcess.spawn failed with NotFound.',
+          message: 'The editor could not be started: ChildProcess.spawn failed with NotFound.',
+        }),
+      );
+    });
+  });
+
+  it.effect('fails with EngineRunUnfinished, saying that the program started and may still run, where its end cannot be observed', () => {
+    return Effect.gen(function* () {
+      const failure = yield* runEngine(EDITOR_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lostSpawner), Effect.flip);
+
+      deepStrictEqual(
+        failure,
+        EngineRunUnfinished.make({
+          message: LOST_EDITOR,
         }),
       );
     });
@@ -142,7 +166,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
         module: 'ChildProcess',
         pathOrDescriptor: '/engine/UnrealEditor',
       }),
-      message: 'The editor could not be run, or its end could not be observed: ChildProcess.spawn failed with PermissionDenied on /engine/UnrealEditor (the program is not executable).',
+      message: 'The editor could not be started: ChildProcess.spawn failed with PermissionDenied on /engine/UnrealEditor (the program is not executable).',
     },
     {
       error: PlatformError.badArgument({
@@ -150,7 +174,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
         method: 'spawn',
         module: 'ChildProcess',
       }),
-      message: 'The editor could not be run, or its end could not be observed: ChildProcess.spawn refused its arguments (the working folder is no folder).',
+      message: 'The editor could not be started: ChildProcess.spawn refused its arguments (the working folder is no folder).',
     },
   ])("words the platform's reason from its own fields, $message", ({ error, message }) => {
     return Effect.gen(function* () {
@@ -169,65 +193,19 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
     });
   });
 
-  it.effect('within a deadline, answers the process id of a program that ends with 0 in time', () => {
+  it.effect('stops a program that still runs at its deadline, as one that hangs while it crashes, and fails with EngineRunTimedOut, naming the run and the deadline', () => {
     return Effect.gen(function* () {
-      const { result } = yield* withScriptedProcesses(runEngineWithin(EDITOR_RUN, DEADLINE));
+      const fiber = yield* forkUntilSleeping(withScriptedProcesses(runEngine(CAPTURE_RUN), Function.constant(HANGING)), CAPTURE_RUN.deadline);
 
-      assertSuccess(result, ChildProcessSpawner.ProcessId(1));
-    });
-  });
+      yield* TestClock.adjust(CAPTURE_RUN.deadline);
 
-  it.effect('within a deadline, fails with EngineRunFailed where the program does not end with 0', () => {
-    return Effect.gen(function* () {
-      const { result } = yield* withScriptedProcesses(runEngineWithin(EDITOR_RUN, DEADLINE), endingWith(6));
+      const { result } = yield* Fiber.join(fiber);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       deepStrictEqual(
         failure,
-        EngineRunFailed.make({
-          exitCode: 6,
-          message: 'The editor ended with exit code 6',
-        }),
-      );
-    });
-  });
-
-  it.effect('within a deadline, fails with EngineRunSignalled, naming the run and the signal, where a signal ends the program', () => {
-    return Effect.gen(function* () {
-      const { result } = yield* withScriptedProcesses(runEngineWithin(EDITOR_RUN, DEADLINE), Function.constant(signalled('SIGTERM')));
-      const failure = yield* Effect.flip(Effect.fromResult(result));
-
-      deepStrictEqual(
-        failure,
-        EngineRunSignalled.make({
-          message: 'The editor was ended by SIGTERM.',
-          signal: 'SIGTERM',
-        }),
-      );
-    });
-  });
-
-  it.effect("within a deadline, fails with EngineRunUnfinished, naming the run and the platform's reason, where the program cannot be started", () => {
-    return Effect.gen(function* () {
-      const failure = yield* runEngineWithin(EDITOR_RUN, DEADLINE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
-
-      deepStrictEqual(
-        failure,
-        EngineRunUnfinished.make({
-          message: 'The editor could not be run, or its end could not be observed: ChildProcess.spawn failed with NotFound.',
-        }),
-      );
-    });
-  });
-
-  it.effect("within a deadline, fails with EngineRunUnfinished, naming the run and the platform's reason, where the program's end cannot be observed", () => {
-    return Effect.gen(function* () {
-      const failure = yield* runEngineWithin(EDITOR_RUN, DEADLINE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lostSpawner), Effect.flip);
-
-      deepStrictEqual(
-        failure,
-        EngineRunUnfinished.make({
-          message: 'The editor could not be run, or its end could not be observed: ChildProcess.exitCode failed with Unknown (the child was lost).',
+        EngineRunTimedOut.make({
+          message: 'The capture had not finished after 1h 5m, and was stopped.',
         }),
       );
     });

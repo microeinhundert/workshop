@@ -1,6 +1,5 @@
-import type { FileTree } from '@microeinhundert/test-kit';
+import { commandRuns, type FileTree } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, Ref, type Schema } from 'effect';
-import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
@@ -15,9 +14,7 @@ import { type PortOverrides, withWorldPlatforms } from '#tests/helpers/world-ser
 /**
  * The command line, run on the given arguments.
  */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
+const releaseKit = commandRuns(releaseKitCommand);
 
 /**
  * A git repository of one npm workspace named `@acme/widgets` whose manifest names `acme/widgets`, with the given

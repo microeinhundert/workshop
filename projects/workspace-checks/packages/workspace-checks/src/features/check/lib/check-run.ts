@@ -73,7 +73,7 @@ export const selectedChecks = Effect.fn('selectedChecks')(function* (config: Loa
     return yield* ChecksUnknown.make({
       fix: configuredIdsFix(config.checks),
       ids: unknown,
-      message: `No entry of the configuration has the ${unknown.length === 1 ? 'id' : 'ids'} ${Array.join(unknown, ', ')}.`,
+      message: `No entry of the configuration has the ${Predicate.isTupleOf(unknown, 1) ? 'id' : 'ids'} ${Array.join(unknown, ', ')}.`,
     });
   }
 

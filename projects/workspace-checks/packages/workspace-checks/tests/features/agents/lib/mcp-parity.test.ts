@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { ConfigLoosened } from '@microeinhundert/kit-foundation';
-import { Array, Effect, Path, Result, Schema, String } from 'effect';
+import { Array, Effect, Path, Result, type Schema, String } from 'effect';
 
 import { MCP_PARITY_CONSTRUCTOR } from '#src/features/agents/lib/mcp-parity.ts';
 import { CheckIdSchema } from '#src/features/check/model/check.ts';
@@ -265,7 +265,7 @@ layer(NodeServices.layer)('mcp-parity', (it) => {
 
       const failure = yield* Effect.flip(runConfig(root));
 
-      assert.isTrue(Schema.isSchemaError(failure));
+      assert.strictEqual(failure.message, 'Expected string | array');
     });
   });
 });

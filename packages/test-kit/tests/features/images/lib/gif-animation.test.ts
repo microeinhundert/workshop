@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Bytes, Result } from 'effect';
+import { Bytes } from 'effect';
 
 import { animatedGif } from '#src/features/images/lib/gif-animation.ts';
 
@@ -66,10 +66,8 @@ describe('GIF animation', () => {
   it('throws for bytes that hold no frame', () => {
     const gif = Bytes.concat([SCREEN, GLOBAL_COLORS, TRAILER]);
 
-    const outcome = Result.try(() => {
-      return animatedGif(gif);
-    });
-
-    assert.isTrue(Result.isFailure(outcome));
+    assert.throws(() => {
+      animatedGif(gif);
+    }, 'getOrThrow called on a None');
   });
 });

@@ -1,4 +1,4 @@
-import { HOUSE_COVERAGE } from '@microeinhundert/oxlint-config/package-config';
+import { HOUSE_CHAI_CONFIG, HOUSE_COVERAGE } from '@microeinhundert/oxlint-config/package-config';
 import type { UserConfig } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';
 
@@ -30,6 +30,7 @@ const LINT_RULE_SUITES = ['tests/tooling/lint/**/*.test.ts'];
  * of the bundle.
  */
 export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
+  chaiConfig: HOUSE_CHAI_CONFIG,
   coverage: {
     ...HOUSE_COVERAGE,
     // The bin's entry modules run only in the built bundle, which the bundled-bin tests spawn (`tests/app/cli.test.ts`,

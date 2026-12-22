@@ -8,9 +8,11 @@ import { InvalidSentryDsn } from '#src/shared/lib/sentry-failures.ts';
 /**
  * A tagged failure, reported by its tag.
  */
-const FAILURE = InvalidSentryDsn.make({
-  message: 'The Sentry DSN names no project.',
-});
+const taggedFailure = () => {
+  return InvalidSentryDsn.make({
+    message: 'The Sentry DSN names no project.',
+  });
+};
 
 /**
  * The mechanism every exception of these tests is reported through.
@@ -61,7 +63,7 @@ describe('Sentry exception', () => {
     });
 
     it('names a tagged failure by its tag', () => {
-      const exception = pipe(exceptionChainOf(FAILURE, MECHANISM), Array.head, Option.getOrThrow);
+      const exception = pipe(exceptionChainOf(taggedFailure(), MECHANISM), Array.head, Option.getOrThrow);
 
       assert.strictEqual(exception.type, 'InvalidSentryDsn');
     });
@@ -114,7 +116,7 @@ describe('Sentry exception', () => {
 
   describe('exceptionsOfCause', () => {
     it('reports the first failure of a cause', () => {
-      const exceptions = exceptionsOfCause(Cause.combine(Cause.fail(FAILURE), Cause.die(new Error('later'))), MECHANISM);
+      const exceptions = exceptionsOfCause(Cause.combine(Cause.fail(taggedFailure()), Cause.die(new Error('later'))), MECHANISM);
 
       assert.strictEqual(lastOf(exceptions).type, 'InvalidSentryDsn');
     });

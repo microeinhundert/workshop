@@ -1,17 +1,20 @@
-import { Array, Deferred, Duration, Effect, FileSystem, Function, Ref } from 'effect';
+import { Array, Deferred, Duration, Effect, FileSystem, Function, MutableHashSet, Ref } from 'effect';
 
 import { type PermitLine, withPermit } from '#src/shared/api/permit-line.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
 
 /**
- * A line of one permit in a folder, checked every second and waited on for ten seconds at most.
+ * A line of one permit in a folder, checked every second and waited on for ten seconds at most, whose requests leave no
+ * work running once their process is gone.
  */
 export const lineIn = (folder: string): PermitLine => {
   return {
     checkInterval: Duration.seconds(1),
     folder,
+    isWorkLeft: Function.constant(Effect.succeed(false)),
     maximumWait: Duration.seconds(10),
     permits: 1,
+    warnedReasons: MutableHashSet.empty(),
   };
 };
 

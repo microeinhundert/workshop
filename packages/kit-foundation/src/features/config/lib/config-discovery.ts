@@ -75,7 +75,9 @@ const rootConfig = Effect.fn('rootConfig')(function* (tool: KitTool, root: strin
     return path.join(root, name);
   });
 
-  const found = yield* Effect.filter(candidates, exists);
+  const found = yield* Effect.filter(candidates, exists, {
+    concurrency: 1,
+  });
 
   return yield* Array.match(found, {
     onEmpty: () => {

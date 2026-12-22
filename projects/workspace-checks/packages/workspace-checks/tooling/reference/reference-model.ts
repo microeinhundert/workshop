@@ -59,29 +59,23 @@ const exitCodeOf = (exit: Exit.Exit<unknown, unknown>) => {
 };
 
 /**
- * A failure of a run that found the repository does not match its baseline, for reading its exit code.
- */
-const BASELINE_MISMATCH = ChecksFailed.make({
-  message: 'new Violations',
-});
-
-/**
- * A failure of a run that could not check the repository, for reading its exit code.
- */
-const UNCHECKED = CommandFailed.make({
-  fix: 'Fix the configuration.',
-  message: 'The configuration cannot be used.',
-});
-
-/**
  * The exit codes of the command line, each read from the teardown of `src/app/cli.ts` for an outcome of its kind: a
  * command that passed, a repository that does not match its baseline (`ChecksFailed`), and any other failure, such as a
  * configuration that cannot be used (`CommandFailed`).
  */
 const exitCodes = Effect.gen(function* () {
+  const mismatch = ChecksFailed.make({
+    message: 'new Violations',
+  });
+
+  const unchecked = CommandFailed.make({
+    fix: 'Fix the configuration.',
+    message: 'The configuration cannot be used.',
+  });
+
   const passed = yield* exitCodeOf(Exit.void);
-  const violations = yield* pipe(BASELINE_MISMATCH, Exit.fail, exitCodeOf);
-  const failed = yield* pipe(UNCHECKED, Exit.fail, exitCodeOf);
+  const violations = yield* pipe(mismatch, Exit.fail, exitCodeOf);
+  const failed = yield* pipe(unchecked, Exit.fail, exitCodeOf);
 
   return [
     {

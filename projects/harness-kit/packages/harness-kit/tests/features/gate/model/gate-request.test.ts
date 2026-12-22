@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Function, Option, Result } from 'effect';
+import { Duration, Function, Option, Result, Struct } from 'effect';
 
 import { type GateCall, requireGateRequest, requireSeconds } from '#src/features/gate/model/gate-request.ts';
 import { GateNameSchema } from '#src/features/gate/model/gate.ts';
@@ -90,6 +90,6 @@ describe('Gate request', () => {
 
   it('--for takes whole seconds', () => {
     assert.deepStrictEqual(requireSeconds('--for', '540'), Result.succeed(Duration.seconds(540)));
-    assert.isTrue(Result.isFailure(requireSeconds('--for', '1.5')));
+    assert.deepStrictEqual(Result.mapError(requireSeconds('--for', '1.5'), Struct.get('message')), Result.fail('harness-kit gate: --for takes a whole number of seconds above 0 without a leading zero, not "1.5".'));
   });
 });

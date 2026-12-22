@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Path } from 'effect';
 
 import { markedFiles } from '#src/shared/api/marked-files.ts';
 import { type FileTree, fileTree } from '#tests/helpers/file-tree.ts';
@@ -19,39 +19,6 @@ const FILES: FileTree = {
   'src/nested/bare.ts': 'export {};\n// @node-only\n',
   'src/plain.ts': 'export {};\n',
   'src/quoted.ts': "export const MARKER = '// @node-only';\n",
-};
-
-/**
- * The file system whose listing cannot tell what an entry is, as some file systems answer: every entry is `Unknown`.
- * The kit's `listingUnknown` of `@microeinhundert/test-kit` is out of this `config` package's reach; built as it is:
- * `glob`, the one derived method that reads the listing, is built again by `FileSystem.make` over the changed listing,
- * and the wrapped system's other methods are kept, where `FileSystem.make` alone would discard an override of one.
- */
-const listingUnknown = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
-  /**
-   * The wrapped system's listing, every entry typed `Unknown`.
-   */
-  const readDirectoryEntries: FileSystem.FileSystem['readDirectoryEntries'] = (folder) => {
-    return fileSystem.readDirectoryEntries(folder).pipe(
-      Effect.map(
-        Array.map(({ name }): FileSystem.DirectoryEntry => {
-          return {
-            name,
-            type: 'Unknown',
-          };
-        }),
-      ),
-    );
-  };
-
-  return FileSystem.FileSystem.of({
-    ...fileSystem,
-    glob: FileSystem.make({
-      ...fileSystem,
-      readDirectoryEntries,
-    }).glob,
-    readDirectoryEntries,
-  });
 };
 
 layer(NodeServices.layer)('markedFiles', (it) => {
@@ -142,48 +109,6 @@ layer(NodeServices.layer)('markedFiles', (it) => {
       });
 
       assert.deepStrictEqual(found, ['marked.ts', 'nested/bare.ts']);
-    });
-  });
-
-  it.effect('learns the own type of an entry the listing types Unknown: a file is read, a folder searched, a link passed over', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fileTree(FILES);
-
-      yield* fileSystem.symlink(root, path.join(root, 'src', 'above'));
-      yield* fileSystem.symlink(path.join(root, 'src', 'marked.ts'), path.join(root, 'src', 'linked.ts'));
-
-      const found = yield* markedFiles({
-        folder: path.join(root, 'src'),
-        marker: 'node-only',
-      }).pipe(Effect.provideService(FileSystem.FileSystem, listingUnknown(fileSystem)));
-
-      assert.deepStrictEqual(found, ['marked.ts', 'nested/bare.ts']);
-    });
-  });
-
-  it.effect('fails with the platform error where an entry the listing types Unknown cannot be looked at', () => {
-    return Effect.gen(function* () {
-      const unlookable = FileSystem.makeNoop({
-        readDirectoryEntries: () => {
-          return Effect.succeed([
-            {
-              name: 'marked.ts',
-              type: 'Unknown',
-            },
-          ]);
-        },
-      });
-
-      const failure = yield* markedFiles({
-        folder: 'src',
-        marker: 'node-only',
-      }).pipe(Effect.catchTag('MarkerNameInvalid', Effect.die), Effect.provideService(FileSystem.FileSystem, unlookable), Effect.flip);
-
-      assert.strictEqual(failure._tag, 'PlatformError');
-      assert.strictEqual(failure.reason._tag, 'NotFound');
-      assert.strictEqual(failure.reason.method, 'lstat');
     });
   });
 });

@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Function, Number, Option, Order, pipe, type Predicate, Result, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Number, Option, Order, pipe, type Predicate, String } from 'effect';
 
 import { SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -323,9 +323,9 @@ layer(SESSION_STATE_LAYER)('SessionState', (it) => {
       yield* fileSystem.symlink(`${target}/target.txt`, `${root}/.git/harness-kit/session-1/stop/lint`);
 
       const racing = yield* SessionState.make.pipe(Effect.provideService(FileSystem.FileSystem, swapped));
-      const read = yield* Effect.result(racing.read(callIn(root), 'stop/lint'));
+      const failure = yield* Effect.flip(racing.read(callIn(root), 'stop/lint'));
 
-      assert.isTrue(Result.isFailure(read));
+      assert.match(failure.message, /^BadResource: FileSystem\.open \(.*\/stop\/lint\)$/u);
     }).pipe(withEnvironment({}));
   });
 });

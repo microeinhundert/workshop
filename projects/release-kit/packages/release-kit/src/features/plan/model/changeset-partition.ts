@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe } from 'effect';
+import { Array, Function, Option, pipe, Predicate } from 'effect';
 
 import type { PendingChangeset, VersionBump } from '#src/shared/model/changeset.ts';
 
@@ -143,11 +143,11 @@ const spanningProblems = (projects: readonly ProjectWorkspaces[], changeset: Pen
     });
   });
 
-  if (!Array.isReadonlyArrayNonEmpty(owners) || owners.length < 2) {
+  if (!Predicate.isTupleOfAtLeast(owners, 2)) {
     return [];
   }
 
-  const count = owners.length === 2 ? 'two' : String(owners.length);
+  const count = Predicate.isTupleOf(owners, 2) ? 'two' : String(owners.length);
   const named = `${Array.join(Array.initNonEmpty(owners), ', ')} and ${Array.lastNonEmpty(owners)}`;
 
   return [`The changeset \`${changeset.id}\` names packages of ${count} Projects, ${named}: split it into one changeset per Project`];

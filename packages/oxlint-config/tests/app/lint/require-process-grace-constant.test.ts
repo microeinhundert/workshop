@@ -105,8 +105,40 @@ ruleTester.run('house/require-process-grace-constant', requireProcessGraceConsta
       ],
       name: 'a value under a type assertion',
     },
+    {
+      code: "import { WRITE_GRACE } from '@microeinhundert/effect-kit'; const command = ChildProcess.make('tidy', args, { forceKillAfter: writes ? WRITE_GRACE : Duration.seconds(1) });",
+      errors: [
+        {
+          messageId: 'unlistedGrace',
+        },
+      ],
+      name: 'a choice whose other branch is a duration of the module',
+    },
+    {
+      code: "import { WRITE_GRACE } from '@microeinhundert/effect-kit'; const command = ChildProcess.make('tidy', args, { forceKillAfter: writes ? undefined : WRITE_GRACE });",
+      errors: [
+        {
+          messageId: 'unlistedGrace',
+        },
+      ],
+      name: 'a choice whose first branch sets no grace',
+    },
+    {
+      code: "const command = ChildProcess.make('git', ['status'], { forceKillAfter: Duration.seconds(5) });",
+      errors: [
+        {
+          message:
+            'Give `forceKillAfter` effect-kit’s `PROCESS_GRACE` (the default) or `WRITE_GRACE` (a command whose stop must not cut off a write), not a duration of this module; a command that writes in one mode only chooses between them in place (`writes ? WRITE_GRACE : PROCESS_GRACE`). Import them from `@microeinhundert/effect-kit`. A relative import of the constant is not recognised, and a package that cannot import effect-kit turns this rule off for the file in its configuration, with the reason.',
+        },
+      ],
+      name: 'the message names the two constants and the choice between them',
+    },
   ],
   valid: [
+    {
+      code: "import { PROCESS_GRACE, WRITE_GRACE } from '@microeinhundert/effect-kit'; const command = ChildProcess.make('tidy', args, { forceKillAfter: writes ? WRITE_GRACE : PROCESS_GRACE });",
+      name: 'a choice between the two constants',
+    },
     {
       code: "import * as EffectKit from '@microeinhundert/effect-kit'; const command = ChildProcess.make('git', args, { forceKillAfter: EffectKit.PROCESS_GRACE });",
       name: 'a member of a namespace import',

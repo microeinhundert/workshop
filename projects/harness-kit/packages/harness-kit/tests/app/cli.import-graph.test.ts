@@ -186,7 +186,7 @@ layer(NodeServices.layer)('Bundled bin import graph', (it) => {
           return Array.contains(loadedOnDemand, chunk) && !Array.contains(hookFiles, chunk);
         });
 
-        if (chunks.length === 1 && onDemand) {
+        if (Predicate.isTupleOf(chunks, 1) && onDemand) {
           return Result.failVoid;
         }
 

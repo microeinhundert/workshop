@@ -112,13 +112,13 @@ layer(NodeServices.layer, {
       const twiceFailure = yield* Effect.flip(Effect.fromResult(twice.result));
       const screenFailure = yield* Effect.flip(Effect.fromResult(screen.result));
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         twiceFailure,
         CaptureSettingRepeated.make({
           message: 'The capture sets r.Lumen.Reflections.Allow more than once (--screen-percentage sets r.ScreenPercentage): give each console variable one value.',
         }),
       );
-      assert.deepStrictEqual(
+      deepStrictEqual(
         screenFailure,
         CaptureSettingRepeated.make({
           message: 'The capture sets r.ScreenPercentage more than once (--screen-percentage sets r.ScreenPercentage): give each console variable one value.',
@@ -159,10 +159,12 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
-      // The failure reaches the command line's report, which marks it reported, so it is compared by its class and
-      // message.
-      assert.instanceOf(failure, CaptureRecordUnreadable);
-      assert.strictEqual(failure.message, `The capture's record ${path.join(project, 'Saved/Agent/unsized.json')} could not be given the internal resolution: the run's log names no size the stage's view rendered at ("The view renders at <width>x<height>").`);
+      deepStrictEqual(
+        failure,
+        CaptureRecordUnreadable.make({
+          message: `The capture's record ${path.join(project, 'Saved/Agent/unsized.json')} could not be given the internal resolution: the run's log names no size the stage's view rendered at ("The view renders at <width>x<height>").`,
+        }),
+      );
     });
   });
 });

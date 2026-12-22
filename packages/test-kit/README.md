@@ -28,7 +28,8 @@ Each row names the entry that exports the modules.
 | `.`                  | `shared/lib/failing-file-system.ts`                             | File systems whose one method fails, dies or never finishes                                                                                                                                                                                                |
 | `.`                  | `shared/lib/overriding-file-system.ts`                          | `overridingFileSystem`: a file system with core methods replaced and only the derived methods that read them built again, so a spread's stale `readFileString` or `glob` cannot bypass the override                                                        |
 | `.`                  | `shared/lib/listing-unknown.ts`                                 | `listingUnknown`: a file system whose listing types every entry `Unknown`, built with `overridingFileSystem` (so `glob` follows the new listing and the other methods are kept)                                                                            |
-| `.`                  | `shared/lib/sleeping-fiber.ts`                                  | A fork that waits until the effect under test sleeps, so the test clock moves past an existing timer                                                                                                                                                       |
+| `.`                  | `shared/lib/sleeping-fiber.ts`                                  | `forkUntilSleeping`: a fork that waits until the effect under test sleeps, so the test clock moves past an existing timer; `untilSleeping` waits for the next sleep of a fiber it forked (below)                                                           |
+| `.`                  | `shared/lib/real-time.ts`                                       | `inRealTime(exchange, limit)`: runs an exchange with a real server or process on the real clock, with a test clock or without, and fails with a defect that names it after the limit, four seconds by default, before Vitest's own five                    |
 | `.`                  | `shared/lib/first-of.ts`                                        | The first item of a list as an effect that fails when the list is empty                                                                                                                                                                                    |
 | `.`                  | `shared/lib/unused-crypto.ts`                                   | Web Crypto services for a test that never reaches encryption                                                                                                                                                                                               |
 | `.`                  | `features/cli/lib/command-runs.ts`                              | `commandRuns`: runs of an `effect/cli` command on arguments under a colourless formatter, a failure of the command or of its arguments given as a whole instance (without the `Runtime.errorReported` mark `Command.runWith` leaves on it)                 |
@@ -52,6 +53,29 @@ Each row names the entry that exports the modules.
 `shared/lib/scripted-processes.ts` holds the `ChildProcessSpawner` doubles: constant spawners (`printingSpawner`, `hangingSpawner`, `signalledSpawner`, `pausingSpawner`, `unspawnableSpawner`, `lostSpawner`, `standInSpawner` with an exit from `process-exits.ts`, such as `unobservedExit`), `recordingSpawner` and `recordingStandIn`, `withoutShell`, and `scriptedSpawner`, which answers each command line with a `ProcessAnswer` (`printing`, `failing`, `signalled`, `HANGING`, `LOST` for a process whose exit is never observed, `UNSTARTABLE` for one whose spawn fails) and records what it started (its line, folder, environment, start time, `forceKillAfter` and whether it shares the terminal). They cover each outcome of `runBoundedProcess` of `effect-kit` (exit, timeout, signal, not started, lost).
 
 `fixtureRepository({ workspaces, files, git })` writes a temporary folder of workspace manifests (and the root manifest that lists them) and files, as a git repository on `main` with `git: 'init'` or with one commit with `git: 'commit'`; `fixtureTree` gives the same files without a folder.
+
+### Moving the test clock past more than one sleep
+
+`TestClock.adjust` moves past the timers that exist when it runs. `forkUntilSleeping(effect, within)` gives the fiber once the effect's first timer exists; a fiber the clock woke may then do real file-system or process work before it sleeps again, so a second `adjust` waits for that sleep with `untilSleeping(fiber, within)`, and without it moves past nothing and hangs the test now and then:
+
+```ts
+const waited = Effect.fn(function* (poll: Effect.Effect<string>) {
+  const fiber = yield* forkUntilSleeping(poll, INTERVAL);
+
+  yield* TestClock.adjust(INTERVAL);
+  yield* untilSleeping(fiber, INTERVAL);
+  yield* TestClock.adjust(INTERVAL);
+
+  return yield* Fiber.join(fiber);
+});
+```
+
+It returns at once where the effect has ended, and takes only a fiber `forkUntilSleeping` forked. What it counts as the next sleep:
+
+- One the effect opened after the clock woke it. An older one that is still pending, such as a deadline around the poll with little time left, does not count, however short it has become.
+- One no longer than `within`. A new sleep shorter than the one you mean counts too: move past that one first.
+
+Both waits fail the test with a defect that names the sleep they missed after four seconds of real time, before Vitest's own five are over; a test with a longer timeout can pass a longer limit as the last argument.
 
 ### Asserting that a fiber was interrupted
 

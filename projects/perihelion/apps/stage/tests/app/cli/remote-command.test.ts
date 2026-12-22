@@ -7,7 +7,7 @@ import { Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
-import { againstStage, remote } from '#tests/helpers/remote-stage.ts';
+import { againstOtherVersion, againstStage, remote } from '#tests/helpers/remote-stage.ts';
 
 /**
  * A stage endpoint where nothing listens.
@@ -93,13 +93,27 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('get-api calls GetApi and prints the API the stage answered, its version and its WebSocket messages, as one line of JSON in the client’s words', () => {
+  it.effect('get-api prints the API the stage answered to GetApi, its version, another than the client’s too, and its WebSocket messages, as one line of JSON in the client’s words', () => {
     return Effect.gen(function* () {
-      const session = yield* sessionQuotes;
-      const { bodies, printed } = yield* againstStage(['get-api'], 200, session.api);
+      const { printed, sent } = yield* againstOtherVersion(2, ['get-api']);
 
-      assert.deepStrictEqual(bodies, [stageCallOf('GetApi', {})]);
-      assert.deepStrictEqual(printed, ['{"version":1,"webSocketMessages":["stage.subscribe","stage.unsubscribe"]}']);
+      assert.strictEqual(sent, 1);
+      assert.deepStrictEqual(printed, ['{"version":2,"webSocketMessages":["stage.subscribe","stage.unsubscribe"]}']);
+    });
+  });
+
+  it.effect('fails with RemoteRequestFailed, naming both versions, where the stage speaks another version of the API, and sends it no command', () => {
+    return Effect.gen(function* () {
+      const { result, sent } = yield* againstOtherVersion(2, ['set-view', '--view', 'crane']);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(sent, 1);
+      deepStrictEqual(
+        failure,
+        RemoteRequestFailed.make({
+          message: 'The stage speaks version 2 of its Remote Control API and this client version 1. Bring both to one version: build the stage again (npm run unreal:build) and restart it, or update the client.',
+        }),
+      );
     });
   });
 

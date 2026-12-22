@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
+import { commandRuns } from '@microeinhundert/test-kit';
 import { Array, ConfigProvider, Effect, Exit } from 'effect';
-import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
@@ -17,9 +17,7 @@ import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 /**
  * release-kit's command tree, run on the given arguments.
  */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
+const releaseKit = commandRuns(releaseKitCommand);
 
 /**
  * A world where `@acme/widgets` 1.2.0 and 1.3.0 were released into `prod`, 1.4.0 was staged and awaits approval, and a
