@@ -13,54 +13,108 @@ namespace Perihelion::EffectDevices
 {
 	/**
 	 * A CO2 jet: the class of the MagicFX CO2 Jet and PsyCO2Jet. Liquid CO2 from a dip-tube cylinder (57 bar, its vapour pressure at 20 °C) flashes through the nozzle into a dense white plume
-	 * of dry-ice snow and condensed water that shoots up, slows as it entrains the air, spreads, and sinks back as cold, heavy fog before it thins away.
+	 * of dry-ice snow and condensed water that shoots up, slows as it entrains the air, stalls and mushrooms into a head, and hangs there sinking until it has thinned away.
 	 * - Effect height "up to 8 m (depending on humidity)", liquid CO2 "up to 0.5 kg/s" (Thomann's data for the MagicFX CO2 Jet I, thomann.co.uk/magic_fx_co2_jet_i.htm, read 2026-12-20).
 	 * - A safety DMX address that enables the jet only between 100 and 155 (MagicFX PsyCO2Jet user manual, section 1.7), modelled as `FCo2JetState::bIsArmed`.
-	 * The exit speed, the plume's growth, its extinction and how fast it thins are estimates from the physics of a turbulent jet (its width grows with distance and its concentration falls with it),
-	 * set so the plume reaches the indoor height and reads as dense as a jet seen at arena shows; no manufacturer publishes them.
+	 *
+	 * How much it hides follows from the snow it carries.
+	 * - Snow. Liquid at 20 °C (255.9 kJ/kg) that flashes to the air's pressure leaves vapour at the snow's 194.7 K (422.6 kJ/kg) and snow 573 kJ/kg below it (the heat of sublimation), so
+	 *   (422.6 - 255.9) / 573 = 29 % of it freezes. The same balance gives 46 % for liquid stored at -18 °C, against the "theoretical maximum of 47 percent" the makers of dry ice work with
+	 *   (US patent 4,415,346, read 2026-12-22).
+	 * - Extinction. A grain that is large against light blocks twice its cross-section: 3 / (ρ d) of its mass, 640 m²/kg for dry ice (1,560 kg/m³) in grains of 3 µm, a size taken as an
+	 *   estimate. So a full jet lets out 0.5 × 0.29 × 640 = 93 m² of white a second, and the column it stands in, some two metres wide at its top, is opaque all the way up.
+	 *
+	 * How it moves is read from the maker's own film of the jet (MagicFX, magicfx.com/products/co2jet-ii, seen 2026-12-22) and set so the plume stands at the published height. A white point at the
+	 * nozzle opens into a ragged cone whose edges lean 10 to 15° out, lumps as large as a fifth of its width rolling up along them, and its top breaks into a loose, thinning head. The fog is
+	 * colder than the air by some degrees and heavier by a few per cent, which sinks it at a bit under a metre a second (an estimate), and it is gone two to three seconds after the valve closes,
+	 * as its snow sublimes and its droplets dry.
 	 */
 	struct FCo2JetPersonality
 	{
-		/** How high the plume reaches indoors, metres: the published 8 m less the hall's warmth and dryness. */
+		/**
+		 * How high the plume reaches indoors, metres: the published 8 m less the hall's warmth and dryness.
+		 */
 		double PlumeHeightMetres = 0.0;
 
-		/** The speed the snow and vapour leave the nozzle, metres a second. */
+		/**
+		 * The speed the snow and vapour leave the nozzle, metres a second.
+		 */
 		double ExitSpeed = 0.0;
 
-		/** How fast the air slows the plume, per second: the entrainment of a turbulent jet as a linear drag, so the plume reaches `ExitSpeed / Drag`. */
+		/**
+		 * How fast the air slows the plume, per second: the entrainment of a turbulent jet as a linear drag, so the plume reaches `ExitSpeed / Drag`.
+		 */
 		double Drag = 0.0;
 
-		/** How fast the cold, heavy fog sinks once the jet has spent its push, metres a second squared: gravity times the share by which the fog outweighs the air. */
-		double Sinking = 0.0;
+		/**
+		 * How fast the cold, heavy fog sinks once the jet has spent its push, metres a second.
+		 */
+		double SinkSpeed = 0.0;
 
-		/** The plume's radius at the nozzle and once it hangs, metres. */
+		/**
+		 * The full angle of the cone the column's fog leaves the nozzle in, and of the wider one the head's spreads over, degrees.
+		 */
+		double StemConeDegrees = 0.0;
+		double HeadConeDegrees = 0.0;
+
+		/**
+		 * The radius of a puff of the plume at the nozzle and where the air has stopped it, metres, and how fast it still spreads as it hangs, metres a second.
+		 */
 		double NozzleRadiusMetres = 0.0;
-		double HangingRadiusMetres = 0.0;
+		double StalledRadiusMetres = 0.0;
+		double HangingSpreadSpeed = 0.0;
 
-		/** The plume's extinction at the nozzle, per metre: nearly opaque white. */
-		double NozzleExtinction = 0.0;
+		/**
+		 * The liquid the open valve lets out, kilograms a second.
+		 */
+		double LiquidKilogramsPerSecond = 0.0;
 
-		/** How long the fog takes to thin to a third once mixed, seconds: the snow sublimes and the droplets evaporate. */
+		/**
+		 * The share of the liquid that freezes to snow as it flashes to the air's pressure.
+		 */
+		double SnowShare = 0.0;
+
+		/**
+		 * How much a kilogram of the snow hides, square metres.
+		 */
+		double SnowExtinctionSquareMetresPerKilogram = 0.0;
+
+		/**
+		 * How long the fog keeps all its white after it left the nozzle, and how long it then takes to thin to a third, seconds.
+		 */
+		double MixingSeconds = 0.0;
 		double ThinningSeconds = 0.0;
 
-		/** How long a puff of fog lives from the nozzle until it has thinned away, seconds. */
+		/**
+		 * How long the fog can be seen after it left the nozzle, seconds.
+		 */
 		double LingerSeconds = 0.0;
 
-		/** The nozzle's outlet over its foot, metres. */
+		/**
+		 * The nozzle's outlet over its foot, metres.
+		 */
 		double OutletHeightMetres = 0.0;
 	};
 
-	/** The CO2 jets of the design. */
+	/**
+	 * The CO2 jets of the design.
+	 */
 	inline constexpr FCo2JetPersonality Co2Jet = {
 		.PlumeHeightMetres = 7.0,
-		.ExitSpeed = 40.0,
-		.Drag = 40.0 / 7.0,
-		.Sinking = 1.6,
-		.NozzleRadiusMetres = 0.07,
-		.HangingRadiusMetres = 1.4,
-		.NozzleExtinction = 8.0,
-		.ThinningSeconds = 2.5,
-		.LingerSeconds = 4.5,
+		.ExitSpeed = 28.0,
+		.Drag = 4.0,
+		.SinkSpeed = 0.7,
+		.StemConeDegrees = 21.0,
+		.HeadConeDegrees = 26.0,
+		.NozzleRadiusMetres = 0.06,
+		.StalledRadiusMetres = 0.4,
+		.HangingSpreadSpeed = 0.2,
+		.LiquidKilogramsPerSecond = 0.5,
+		.SnowShare = 0.29,
+		.SnowExtinctionSquareMetresPerKilogram = 640.0,
+		.MixingSeconds = 0.6,
+		.ThinningSeconds = 0.6,
+		.LingerSeconds = 3.2,
 		.OutletHeightMetres = 0.341,
 	};
 
@@ -70,7 +124,12 @@ namespace Perihelion::EffectDevices
 	 * - Flame height "approximately" 4 m on the gas bottle and 6 m in big-flame mode, one DMX address as the safety channel (enabled between 40 % and 60 %), one for the flame and one for the big
 	 *   flame (MagicFX Stage Flame manual, v1.0, "DMX settings" and the flame-height table).
 	 * - The flame dies shortly after the valves close (SpecialFX Australia's G-Flame data sheet); a desk fires shots of 0.1 to 1 s (Finale 3D's G-Flame and Flamaniac firing data).
-	 * The soot's temperature is that of a luminous hydrocarbon diffusion flame (about 1,650 K); the column's diameter is read from footage of the class.
+	 * The soot's temperature is that of a luminous hydrocarbon diffusion flame (about 1,650 K).
+	 *
+	 * Its shape and course are read from the maker's own film of the unit (MagicFX, magicfx.com/products/stage-flame, seen 2026-12-22). The gas burns blue and thin for a hand's length or two over
+	 * the nozzle before its soot glows; above, a narrow column, about a fifth as wide as it is tall, white-hot to the camera with a thin orange rim, its edge a cauliflower of lobes a tenth of its
+	 * width that throws off tongues, and at its top the first gas, slowed by the air, rolled up into a ball. As the valve closes the column lifts off the nozzle, the ball floats up and tears
+	 * into orange filaments with dark holes between them, all gone 0.4 s later, while a small flame gutters at the nozzle. No smoke is seen over it.
 	 *
 	 * The light a flame throws is bounded by the heat it releases, which its height gives. Worked by hand for the 4 m flame:
 	 * - Heat. Heskestad's flame height, L = 0.235 Q^(2/5) − 1.02 D (L and the nozzle's D in metres, Q in kW), gives Q = ((4 + 1.02 × 0.05) / 0.235)^(5/2) ≈ 1,234 kW for a 5 cm nozzle:
@@ -92,13 +151,18 @@ namespace Perihelion::EffectDevices
 		/** The column's mean diameter, metres. */
 		double DiameterMetres = 0.0;
 
-		/** How fast the air slows the burning gas, per second: the gas leaves at its height times this and stands that high (`FlameSpeedFor`). */
+		/**
+		 * How fast the air slows the burning gas, per second: the jet leaves the nozzle far faster than the flame stands, and most of its flight is spent near the top, where the column billows.
+		 */
 		double Drag = 0.0;
 
 		/** How long the flame takes to reach its height once the valve opens, seconds. */
 		double RiseSeconds = 0.0;
 
-		/** How long it takes to die once the valve closes, seconds. */
+		/**
+		 * How long a parcel of gas burns once it left the burner, seconds. It flies the flame's height in that time (`FlameSpeedFor`), so the flame dies this long after the valve closes, as the
+		 * last of its gas has burnt.
+		 */
 		double DieSeconds = 0.0;
 
 		/** The shortest flame the valve gives, seconds: a shorter shot burns this long. */
@@ -107,6 +171,11 @@ namespace Perihelion::EffectDevices
 		/** The glowing soot's temperature where the body burns hottest, and at the tips as the flame breaks up, kelvin. */
 		double SootKelvin = 0.0;
 		double TipKelvin = 0.0;
+
+		/**
+		 * How much cooler the flame burns at its torn edge than in its body, kelvin: the air that mixes in there cools the soot, which rims the white body in orange.
+		 */
+		double EdgeKelvinDrop = 0.0;
 
 		/** The share of the flame's heat it radiates, light and infrared together. */
 		double RadiantFraction = 0.0;
@@ -117,8 +186,16 @@ namespace Perihelion::EffectDevices
 		/** The heat a gram of the fuel releases as it burns, joules: propane's lower heating value. */
 		double FuelJoulesPerGram = 0.0;
 
-		/** The luminance of the blue, premixed foot just over the nozzle, candela per square metre. */
+		/**
+		 * The luminance of the blue foot over the nozzle, where the gas burns before its soot glows, candela per square metre: about white at the show's exposure, as in the maker's film, whose
+		 * camera is exposed so that the body clips.
+		 */
 		double FootLuminance = 0.0;
+
+		/**
+		 * How tall the blue foot stands, metres.
+		 */
+		double FootHeightMetres = 0.0;
 
 		/** How long the heat shimmer hangs over the spent flame, seconds. */
 		double ShimmerSeconds = 0.0;
@@ -132,26 +209,41 @@ namespace Perihelion::EffectDevices
 		.HeightMetres = 4.0,
 		.BigFlameHeightMetres = 6.0,
 		.DiameterMetres = 0.8,
-		.Drag = 3.0,
+		.Drag = 8.0,
 		.RiseSeconds = 0.19,
 		.DieSeconds = 0.45,
 		.MinimumBurnSeconds = 0.1,
 		.SootKelvin = 1650.0,
-		.TipKelvin = 1250.0,
+		.TipKelvin = 1400.0,
+		.EdgeKelvinDrop = 300.0,
 		.RadiantFraction = 0.25,
 		.NozzleDiameterMetres = 0.05,
 		.FuelJoulesPerGram = 46.35e3,
-		.FootLuminance = 400.0,
+		.FootLuminance = 80.0,
+		.FootHeightMetres = 0.4,
 		.ShimmerSeconds = 1.2,
 		.OutletHeightMetres = 0.21,
 	};
 
 	/**
-	 * A cold-spark fountain: the class of the Showven Sparkular. A heater ignites granules of a metal alloy and a blower throws them up: thousands of tiny incandescent grains, too small to burn
-	 * what they touch, that cool from white-yellow to orange as they fly, slowed by the air, and fall back.
+	 * A cold-spark fountain: the class of the Showven Sparkular and the MagicFX Sparxtar. A heater ignites granules of a titanium and zirconium alloy and a blower throws them up: a narrow shower of
+	 * burning grains, too small to burn what they touch, slowed by the air.
 	 * - Fountain height 2.0 to 5.0 m with the large granules (HC8200 LARGE), 500 W, DMX start and stop at any time, a 200 g bag lasting 10 to 20 min by height (Showven, "Sparkular
-	 *   specifications" and "Consumable HC8200").
-	 * The grains' size and temperatures are estimates (a titanium alloy powder of about 0.3 mm, burning white-hot and cooling to a dull orange over its flight); the drag is that of such a grain.
+	 *   specifications" and "Consumable HC8200"). The Sparxtar II throws 2 to 5 m within half a metre of its axis, 150 g in 6 minutes (magicfx.com/products/sparxtar-ii, read 2026-12-22).
+	 *
+	 * How its grains burn is read from the maker's film of the Sparxtar II (magicfx.com/pages/sparxtar-ii, seen 2026-12-22). Every streak is the same warm white from the nozzle to where it goes
+	 * out, most of them near the top of their flight, a second or so after they left, and hardly one falls back burning; here and there one bursts at its end into a star of finer sparks. The
+	 * streaks run into a solid white at the foot and stand apart, a few hundred of them, in the upper half.
+	 *
+	 * That a grain keeps its colour is its burning: its metal oxidises at the surface, which holds it near its combustion temperature until what will burn is gone, and then it quenches.
+	 * - Temperature. 2,500 K, an estimate for titanium particles in air, with the oxidised metal's emissivity, 0.6, another.
+	 * - Heat. Titanium burning to its dioxide releases 19.7 kJ a gram (944 kJ/mol over 47.87 g/mol, its enthalpy of formation). A grain does not burn through: the grit it leaves on the stage is
+	 *   still metal at its core, so 40 % of it is taken to burn, an estimate.
+	 * - Size. A grain loses heat by radiation (εσT⁴ over its surface) and to the air (Ranz and Marshall's Nusselt number for a sphere at 6 m/s, an estimate of its mean airspeed). What burns of it
+	 *   over that loss is how long it glows, which grows with its size, so the glow gives the size: about 0.6 mm (`GranuleDiameterMetres`), some 700 grains a second at the feed above. The air
+	 *   slows a titanium ball that large at 1.7 a second (a drag coefficient of 0.65 at 8 m/s), which is the drag taken.
+	 * - Light. It shines with about a candela. A shutter spreads that over its streak: at 1/200 s a grain at 8 m/s draws 4 cm, and seen from 30 m on a 2,560 pixel frame (1.2 cm a pixel) each pixel
+	 *   it crosses holds some 2,000 cd/m², far over a white surface at the show's exposure, however much thinner than the pixel the streak is.
 	 */
 	struct FSparkMachinePersonality
 	{
@@ -162,10 +254,6 @@ namespace Perihelion::EffectDevices
 		/** The granules burnt at the highest throw, grams a second: a 200 g bag in 10 minutes. */
 		double FeedGramsPerSecond = 0.0;
 
-		/** One granule's mass, grams, and diameter, metres. */
-		double GranuleGrams = 0.0;
-		double GranuleDiameterMetres = 0.0;
-
 		/** How fast the air slows a granule, per second: its terminal speed is gravity over this. */
 		double Drag = 0.0;
 
@@ -173,12 +261,48 @@ namespace Perihelion::EffectDevices
 		double GlowSeconds = 0.0;
 		double ShortestGlowShare = 0.0;
 
-		/** A granule's temperature as it leaves the nozzle and as it fades out, kelvin. */
-		double NozzleKelvin = 0.0;
+		/**
+		 * The slowest and the fastest granule's launch, as shares of the speed that reaches the fountain's height: the grains leave the nozzle at every speed between.
+		 */
+		double SlowestLaunchShare = 0.0;
+		double FastestLaunchShare = 0.0;
+
+		/**
+		 * The share of its life a granule burns at its combustion temperature before what will burn of it is gone and it quenches.
+		 */
+		double BurningShare = 0.0;
+
+		/**
+		 * A burning granule's temperature, and its temperature as it fades out, kelvin.
+		 */
+		double BurningKelvin = 0.0;
 		double FadingKelvin = 0.0;
 
-		/** A granule's emissivity. */
+		/**
+		 * A granule's emissivity: its metal under the oxide it grows.
+		 */
 		double Emissivity = 0.0;
+
+		/**
+		 * The metal's density, grams a cubic metre.
+		 */
+		double MetalGramsPerCubicMetre = 0.0;
+
+		/**
+		 * The heat a gram of the metal releases as it burns to its oxide, joules, and the share of a granule that burns.
+		 */
+		double HeatJoulesPerGram = 0.0;
+		double BurntShare = 0.0;
+
+		/**
+		 * How fast a granule moves through the air on average over its flight, metres a second, which sets how much heat the air carries off it.
+		 */
+		double AirspeedMetresPerSecond = 0.0;
+
+		/**
+		 * How many granules a second burst into a star of finer sparks as they burn out, at the full feed.
+		 */
+		double BurstsPerSecond = 0.0;
 
 		/** The nozzle's outlet over the unit's centre, metres. */
 		double OutletHeightMetres = 0.0;
@@ -189,16 +313,37 @@ namespace Perihelion::EffectDevices
 		.MinimumHeightMetres = 2.0,
 		.MaximumHeightMetres = 5.0,
 		.FeedGramsPerSecond = 200.0 / 600.0,
-		.GranuleGrams = 6.4e-5,
-		.GranuleDiameterMetres = 3.0e-4,
-		.Drag = 1.6,
-		.GlowSeconds = 2.4,
-		.ShortestGlowShare = 0.65,
-		.NozzleKelvin = 2200.0,
+		.Drag = 1.7,
+		.GlowSeconds = 1.2,
+		.ShortestGlowShare = 0.5,
+		.SlowestLaunchShare = 0.8,
+		.FastestLaunchShare = 1.05,
+		.BurningShare = 0.9,
+		.BurningKelvin = 2500.0,
 		.FadingKelvin = 1300.0,
-		.Emissivity = 0.8,
+		.Emissivity = 0.6,
+		.MetalGramsPerCubicMetre = 4.51e6,
+		.HeatJoulesPerGram = 19.7e3,
+		.BurntShare = 0.4,
+		.AirspeedMetresPerSecond = 6.0,
+		.BurstsPerSecond = 25.0,
 		.OutletHeightMetres = 0.21,
 	};
+
+	/**
+	 * One granule's diameter, metres: the size that, burning at its combustion temperature, holds what glows for the longest glow (the heat balance above).
+	 */
+	PERIHELION_API double GranuleDiameterMetres();
+
+	/**
+	 * One granule's mass, grams.
+	 */
+	PERIHELION_API double GranuleGrams();
+
+	/**
+	 * A granule's temperature at a share of its life, kelvin: its combustion temperature while it burns, then quenching.
+	 */
+	PERIHELION_API double GranuleKelvin(double LifeShare);
 
 	/** The camera's shutter the effects' streaks are drawn for, seconds: the 1/200 s the show's exposure is set for (`ImageExposure`). */
 	inline constexpr double ShutterSeconds = 1.0 / 200.0;
@@ -234,8 +379,15 @@ namespace Perihelion::EffectDevices
 	/** The apparent emissivity of a flame's column standing at a height: its radiated heat over what a black column of its size would radiate at the soot's temperature. */
 	PERIHELION_API double FlameEmissivity(double HeightMetres);
 
-	/** The speed a flame unit's gas leaves the burner at for its flame to stand at a height, metres a second. */
+	/**
+	 * The speed a flame unit's gas leaves the burner at for its flame to stand at a height, metres a second: it flies the height, against the air's drag, in the time it burns.
+	 */
 	PERIHELION_API double FlameSpeedFor(double HeightMetres);
+
+	/**
+	 * How far something launched at a speed travels against a linear drag in a time, metres.
+	 */
+	PERIHELION_API double TravelAgainstDrag(double Speed, double Drag, double Seconds);
 
 	/** The speed a spark machine throws its granules at to reach a height against the air's drag, metres a second. */
 	PERIHELION_API double LaunchSpeedFor(double HeightMetres);
@@ -248,6 +400,12 @@ namespace Perihelion::EffectDevices
 
 	/** The luminous flux a spark machine's fountain throws at its shot's moment, lumens: it fills as granules join the air and fades as the last of them burn out. */
 	PERIHELION_API double FountainFluxAt(const FSparkMachineState& Machine);
+
+	/**
+	 * How high over the outlet the middle of a spark machine's burning granules stands at its shot's moment, metres: low as the first leave the nozzle, at the top of their flight once the valve
+	 * has closed; 0 with none in the air. The fountain's light shines from there.
+	 */
+	PERIHELION_API double FountainMiddleAt(const FSparkMachineState& Machine);
 
 	/** How long after its shot a device still shows something, seconds: the valve's time and what lingers after it (the fog, the dying flame and its shimmer, the falling granules). */
 	PERIHELION_API double Co2VisibleSeconds(const FDeviceShot& Shot);
@@ -303,9 +461,16 @@ namespace Perihelion::EffectDevices
 	inline constexpr const TCHAR* Co2FogMaterial = TEXT("M_Co2Fog");
 	inline constexpr const TCHAR* FlameMaterial = TEXT("M_Flame");
 	inline constexpr const TCHAR* HeatShimmerMaterial = TEXT("M_HeatShimmer");
+	inline constexpr const TCHAR* FlameFootMaterial = TEXT("M_FlameFoot");
 	inline constexpr const TCHAR* SparkMaterial = TEXT("M_Spark");
-	inline constexpr const TCHAR* FlameNoiseTexture = TEXT("T_FlameNoise");
+	inline constexpr const TCHAR* SparkBurstMaterial = TEXT("M_SparkBurst");
+	inline constexpr const TCHAR* BillowsTexture = TEXT("T_Billows");
 	inline constexpr const TCHAR* ShimmerReliefTexture = TEXT("T_HeatShimmer");
+
+	/**
+	 * The scalar parameter of the sparks' material that holds the shutter its streaks are drawn for, seconds.
+	 */
+	inline constexpr const TCHAR* ShutterParameter = TEXT("ShutterSeconds");
 
 	/** The package of a generated Niagara system, `/Game/Generated/Effects/<Name>`. */
 	PERIHELION_API FString SystemPath(FStringView Name);

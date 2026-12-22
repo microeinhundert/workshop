@@ -1,7 +1,6 @@
 #include "Materials/MaterialInterface.h"
 #include "NiagaraSystem.h"
 #include "NiagaraSystemFactoryNew.h"
-#include "Stateless/Modules/NiagaraStatelessModule_AccelerationForce.h"
 #include "Stateless/Modules/NiagaraStatelessModule_AddVelocity.h"
 #include "Stateless/Modules/NiagaraStatelessModule_CurlNoiseForce.h"
 #include "Stateless/Modules/NiagaraStatelessModule_Drag.h"
@@ -9,10 +8,9 @@
 #include "Stateless/Modules/NiagaraStatelessModule_InitializeParticle.h"
 #include "Stateless/Modules/NiagaraStatelessModule_ScaleColor.h"
 #include "Stateless/Modules/NiagaraStatelessModule_ScaleSpriteSize.h"
-#include "Stateless/Modules/NiagaraStatelessModule_ScaleSpriteSizeBySpeed.h"
 #include "Stateless/Modules/NiagaraStatelessModule_ShapeLocation.h"
-#include "Stateless/Modules/NiagaraStatelessModule_SpriteRotationRate.h"
 
+#include "Co2Plume.h"
 #include "EffectDevices.h"
 #include "Effects/StatelessEmitters.h"
 #include "Kernel/GeneratorContext.h"
@@ -141,16 +139,51 @@ namespace Perihelion::EffectSystems
 			return FMath::SmoothStep(Edge0, Edge1, X);
 		}
 
-		/** The distance a particle launched at a speed travels against a linear drag in a time, metres. */
-		double Travel(const double Speed, const double Drag, const double Seconds)
+		/**
+		 * The jet's exit speed, metres a second, which its two streams' launches read.
+		 */
+		constexpr const TCHAR* ExitSpeed = TEXT("User.ExitSpeed");
+
+		/**
+		 * One of the CO2 jet's streams of puffs (`Co2Plume`): launched at the exit speed into the stream's cone, slowed by the air they entrain and sinking once spent, each as large, as drawn out
+		 * and as dense at each age as the model says. A puff's red is the share of its snow that is left and its alpha its extinction at its centre, per metre, which the fog's material turns
+		 * into what it hides.
+		 */
+		void AddPuffs(UNiagaraSystem& System, const TCHAR* Name, UMaterialInterface& Material, const Co2Plume::FPuffStream& Stream, const int32 Seed, const FBox& Bounds)
 		{
-			return Speed / Drag * (1.0 - FMath::Exp(-Drag * Seconds));
+			UNiagaraStatelessEmitter& Puffs =
+				StatelessEmitters::AddEmitter(System, Name, Material, Stream.bIsHead ? ENiagaraSpriteAlignment::Unaligned : ENiagaraSpriteAlignment::VelocityAligned, FNiagaraDistributionRangeFloat(Stream.PuffsPerSecond), Bound(SystemParameters::ValveSeconds));
+			const float Life = static_cast<float>(Stream.LifeSeconds);
+			const float Width = static_cast<float>(2.0 * Co2Jet.NozzleRadiusMetres * Centimetres);
+			const float Drag = static_cast<float>(Co2Jet.Drag);
+
+			Initialize(Puffs, 2.0f, FVector2f(Life), FVector2f(Width * Co2Plume::SizeShares.Low), FVector2f(Width * Co2Plume::SizeShares.High), Stream.bIsHead);
+			Launch(Puffs, ExitSpeed, static_cast<float>(Stream.ConeDegrees), FVector2f(Stream.SpeedShares.Low, Stream.SpeedShares.High), FVector2f(Drag));
+			Push(Puffs, static_cast<float>(-Co2Jet.SinkSpeed * Co2Jet.Drag));
+
+			auto& Growth = StatelessEmitters::Enable<UNiagaraStatelessModule_ScaleSpriteSize>(Puffs);
+			StatelessEmitters::Curve(Growth.ScaleDistribution, 2, 65, [&Stream](const float Age, TArray<float>& Values) {
+				const Co2Plume::FPuff Puff = Co2Plume::PuffAt(Stream, Age * Stream.LifeSeconds);
+				const double Grown = Puff.RadiusMetres / Co2Jet.NozzleRadiusMetres;
+				Values.Append({static_cast<float>(Grown), static_cast<float>(Grown * Puff.Stretch)});
+			});
+
+			auto& Thinning = StatelessEmitters::Enable<UNiagaraStatelessModule_ScaleColor>(Puffs);
+			StatelessEmitters::Curve(Thinning.ScaleDistribution, 4, 129, [&Stream](const float Age, TArray<float>& Values) {
+				const Co2Plume::FPuff Puff = Co2Plume::PuffAt(Stream, Age * Stream.LifeSeconds);
+				Values.Append({static_cast<float>(Puff.SnowLeft), 0.0f, 0.0f, static_cast<float>(Puff.Extinction)});
+			});
+
+			if (Stream.bIsHead)
+			{
+				Stir(Puffs, 45.0f, 40.0f);
+			}
+
+			StatelessEmitters::Settle(Puffs, Seed, Bounds);
 		}
 
 		/**
-		 * The CO2 jet: one emitter of puffs of fog, launched at the exit speed into a narrow cone, slowed by the air they entrain and sinking under their own weight once spent. Each puff grows as
-		 * the jet spreads (about a fifth of the distance it has come, the spread of a turbulent jet) and thins as it dilutes and as its snow sublimes; its alpha is its extinction over the
-		 * nozzle's, which the fog material scales.
+		 * The CO2 jet: the two streams of its plume, the hard white column and the head it blooms into, which hangs once the valve has closed.
 		 */
 		TValueOrError<void, FString> BuildCo2Jet(FGeneratorContext& Context)
 		{
@@ -161,84 +194,116 @@ namespace Perihelion::EffectSystems
 			}
 
 			UNiagaraSystem& System = NewSystem(Context, Co2JetSystem);
+			StatelessEmitters::AddUserFloat(System, ExitSpeed, Co2Jet.ExitSpeed);
 			const FBox Bounds(FVector(-450.0, -450.0, -200.0), FVector(450.0, 450.0, 900.0));
-
-			UNiagaraStatelessEmitter& Fog = StatelessEmitters::AddEmitter(System, TEXT("Fog"), *Material.GetValue(), ENiagaraSpriteAlignment::Unaligned, FNiagaraDistributionRangeFloat(450.0f), Bound(SystemParameters::ValveSeconds));
-			const double Life = Co2Jet.LingerSeconds;
-			const double Reach = Co2Jet.ExitSpeed / Co2Jet.Drag;
-			const auto Radius = [Life, Reach](const float Age) {
-				const double Seconds = Age * Life;
-				return Co2Jet.NozzleRadiusMetres + (Co2Jet.HangingRadiusMetres - Co2Jet.NozzleRadiusMetres) * Travel(Co2Jet.ExitSpeed, Co2Jet.Drag, Seconds) / Reach + 0.06 * Seconds;
-			};
-
-			Initialize(Fog, 3.0f, FVector2f(Life * 0.92, Life * 1.06), FVector2f(2.0f * Co2Jet.NozzleRadiusMetres * Centimetres), FVector2f(2.0f * Co2Jet.NozzleRadiusMetres * Centimetres), true);
-			StatelessEmitters::AddUserFloat(System, TEXT("User.ExitSpeed"), Co2Jet.ExitSpeed);
-			Launch(Fog, TEXT("User.ExitSpeed"), 3.0f, FVector2f(0.9f, 1.05f), FVector2f(Co2Jet.Drag * 0.9, Co2Jet.Drag * 1.1));
-			Push(Fog, -Co2Jet.Sinking);
-			Stir(Fog, 90.0f, 40.0f);
-			Grow(Fog, [&Radius](const float Age) {
-				return static_cast<float>(Radius(Age) / Co2Jet.NozzleRadiusMetres);
-			});
-			Paint(Fog, [Life, &Radius](const float Age) {
-				const double Seconds = Age * Life;
-				const double Dilution = FMath::Pow(Co2Jet.NozzleRadiusMetres / Radius(Age), 1.5);
-				const double Thinning = FMath::Exp(-FMath::Max(0.0, Seconds - 1.0) / Co2Jet.ThinningSeconds);
-				return FLinearColor(1.0f, 1.0f, 1.0f, static_cast<float>(Dilution * Thinning) * (1.0f - Smooth(0.85f, 1.0f, Age)));
-			});
-			StatelessEmitters::Settle(Fog, 11, Bounds);
+			AddPuffs(System, TEXT("Stem"), *Material.GetValue(), Co2Plume::Stem, 11, Bounds);
+			AddPuffs(System, TEXT("Head"), *Material.GetValue(), Co2Plume::Head, 12, Bounds);
 
 			return StatelessEmitters::Finish(System, Bounds);
 		}
 
 		/** How many of a flame's sprites a ray crosses through its body, which share its luminance between them. */
-		constexpr double SpritesThroughFlame = 6.0;
+		constexpr double SpritesThroughFlame = 4.5;
 
 		/**
-		 * The flame unit: its burning body (sprites launched at the flame's speed, slowed by drag, lifted by buoyancy, rolling as they grow, glowing by the soot's black-body colour and eaten
-		 * by turbulence as they cool), the blue premixed foot over the burner, and the shimmer of the hot gas that rises on after the flame.
+		 * The colour a flame's parcel carries to the flame's material: its soot's temperature in thousands of kelvin in red, the emissivity its sprite adds in green, and how much of it is left to
+		 * burn in alpha.
+		 */
+		FLinearColor Burning(const double Kelvin, const double Emissivity, const float Left)
+		{
+			return FLinearColor(static_cast<float>(Kelvin / 1000.0), static_cast<float>(Emissivity), 0.0f, Left);
+		}
+
+		/**
+		 * Grows an emitter's sprites from their size at the nozzle as the air slows them and they spread, by a factor where it has stopped them, and draws them out along their flight by as many
+		 * times while they are fast. Their life is given in seconds, their drag per second.
+		 */
+		void Spread(UNiagaraStatelessEmitter& Emitter, const float Life, const float Drag, const float Factor, const float Stretch)
+		{
+			auto& Scale = StatelessEmitters::Enable<UNiagaraStatelessModule_ScaleSpriteSize>(Emitter);
+			StatelessEmitters::Curve(Scale.ScaleDistribution, 2, 33, [=](const float Age, TArray<float>& Values) {
+				const float Slowed = FMath::Exp(-Drag * Age * Life);
+				const float Width = FMath::Lerp(Factor, 1.0f, Slowed);
+				Values.Append({Width, Width * FMath::Lerp(1.0f, Stretch, Slowed)});
+			});
+		}
+
+		/**
+		 * The flame unit. Each sprite is a parcel of gas that burns for `DieSeconds`, the time it takes to fly the flame's height, so no sprite outlives the flame the model says is out. The body
+		 * is a column of them, launched fast and slowed hard, which pile up into a ball at its top; tongues tear off it higher up and wander off on the turbulence; the blue foot stands over the
+		 * nozzle; a small flame gutters there after the valve has closed; and the hot gas shimmers on over the spent flame.
 		 */
 		TValueOrError<void, FString> BuildFlameUnit(FGeneratorContext& Context)
 		{
 			const TValueOrError<UMaterialInterface*, FString> Flame = MaterialOf(Context, FlameMaterial);
+			const TValueOrError<UMaterialInterface*, FString> BlueFoot = MaterialOf(Context, FlameFootMaterial);
 			const TValueOrError<UMaterialInterface*, FString> Shimmer = MaterialOf(Context, HeatShimmerMaterial);
-			if (Flame.HasError() || Shimmer.HasError())
+
+			for (const TValueOrError<UMaterialInterface*, FString>* const Material : {&Flame, &BlueFoot, &Shimmer})
 			{
-				return MakeError(Flame.HasError() ? Flame.GetError() : Shimmer.GetError());
+				if (Material->HasError())
+				{
+					return MakeError(Material->GetError());
+				}
 			}
 
 			UNiagaraSystem& System = NewSystem(Context, FlameUnitSystem);
 			StatelessEmitters::AddUserFloat(System, SystemParameters::FlameSpeed, FlameSpeedFor(FlameUnit.HeightMetres));
 			const FBox Bounds(FVector(-300.0, -300.0, -50.0), FVector(300.0, 300.0, 1000.0));
 			const float Buoyancy = 4.0f;
+			const float Burns = static_cast<float>(FlameUnit.DieSeconds);
+			const float Drag = static_cast<float>(FlameUnit.Drag);
+			const double Glow = FlameEmissivity(FlameUnit.HeightMetres) / SpritesThroughFlame;
 
-			UNiagaraStatelessEmitter& Body = StatelessEmitters::AddEmitter(System, TEXT("Body"), *Flame.GetValue(), ENiagaraSpriteAlignment::Unaligned, FNiagaraDistributionRangeFloat(160.0f), Bound(SystemParameters::ValveSeconds));
-			Initialize(Body, 12.0f, FVector2f(0.55f, 0.75f), FVector2f(25.0f), FVector2f(40.0f), true);
-			Launch(Body, SystemParameters::FlameSpeed, 5.0f, FVector2f(0.95f, 1.05f), FVector2f(FlameUnit.Drag * 0.85, FlameUnit.Drag * 1.15));
+			// How far through its life a parcel has climbed the blue foot, from where its soot glows.
+			const float SootShare = static_cast<float>(FlameUnit.FootHeightMetres / FlameSpeedFor(FlameUnit.HeightMetres)) / Burns;
+
+			UNiagaraStatelessEmitter& Body = StatelessEmitters::AddEmitter(System, TEXT("Body"), *Flame.GetValue(), ENiagaraSpriteAlignment::VelocityAligned, FNiagaraDistributionRangeFloat(280.0f), Bound(SystemParameters::ValveSeconds));
+			Initialize(Body, 3.0f, FVector2f(Burns * 0.75f, Burns), FVector2f(11.0f), FVector2f(15.0f), false);
+			Launch(Body, SystemParameters::FlameSpeed, 9.0f, FVector2f(0.72f, 1.0f), FVector2f(Drag * 0.9f, Drag * 1.1f));
 			Push(Body, Buoyancy);
-			Stir(Body, 160.0f, 60.0f);
-			Grow(Body, [](const float Age) {
-				return 1.0f + 2.6f * FMath::Sqrt(Age);
-			});
-			Paint(Body, [](const float Age) {
-				const double Kelvin = FMath::Lerp(FlameUnit.SootKelvin, FlameUnit.TipKelvin, Smooth(0.35f, 1.0f, Age));
-				const double Soot = FMath::Lerp(0.15, 1.0, Smooth(0.0f, 0.12f, Age));
-				const double Nits = FlameEmissivity(FlameUnit.HeightMetres) * BlackBodyLuminance(Kelvin) * Soot / SpritesThroughFlame;
-				FLinearColor Color = BlackBodyColor(Kelvin) * static_cast<float>(Nits);
-				Color.A = 1.0f - Smooth(0.3f, 1.0f, Age);
-				return Color;
+			Stir(Body, 60.0f, 90.0f);
+			Spread(Body, Burns, Drag, 5.5f, 2.2f);
+			Paint(Body, [Glow, SootShare](const float Age) {
+				const double Kelvin = FMath::Lerp(FlameUnit.SootKelvin, FlameUnit.TipKelvin, Smooth(0.5f, 1.0f, Age));
+				return Burning(Kelvin, Glow * Smooth(0.3f * SootShare, 1.5f * SootShare, Age), 1.0f - Smooth(0.45f, 1.0f, Age));
 			});
 			StatelessEmitters::Settle(Body, 21, Bounds);
 
-			UNiagaraStatelessEmitter& Foot = StatelessEmitters::AddEmitter(System, TEXT("Foot"), *Flame.GetValue(), ENiagaraSpriteAlignment::Unaligned, FNiagaraDistributionRangeFloat(90.0f), Bound(SystemParameters::ValveSeconds));
-			Initialize(Foot, 6.0f, FVector2f(0.06f, 0.09f), FVector2f(20.0f), FVector2f(28.0f), true);
-			Launch(Foot, SystemParameters::FlameSpeed, 3.0f, FVector2f(0.4f, 0.5f), FVector2f(FlameUnit.Drag));
+			UNiagaraStatelessEmitter& Tongues = StatelessEmitters::AddEmitter(System, TEXT("Tongues"), *Flame.GetValue(), ENiagaraSpriteAlignment::VelocityAligned, FNiagaraDistributionRangeFloat(160.0f), Bound(SystemParameters::ValveSeconds));
+			Initialize(Tongues, 6.0f, FVector2f(Burns * 0.5f, Burns * 0.8f), FVector2f(7.0f), FVector2f(13.0f), false);
+			Launch(Tongues, SystemParameters::FlameSpeed, 12.0f, FVector2f(0.4f, 1.02f), FVector2f(Drag * 0.9f, Drag * 1.1f));
+			Push(Tongues, Buoyancy);
+			Stir(Tongues, 160.0f, 120.0f);
+			Spread(Tongues, Burns, Drag, 3.0f, 2.5f);
+			Paint(Tongues, [Glow](const float Age) {
+				const double Kelvin = FMath::Lerp(FlameUnit.SootKelvin - 80.0, FlameUnit.TipKelvin - 80.0, Smooth(0.3f, 1.0f, Age));
+				return Burning(Kelvin, 0.7 * Glow * Smooth(0.1f, 0.3f, Age), 0.75f * (1.0f - Smooth(0.3f, 1.0f, Age)));
+			});
+			StatelessEmitters::Settle(Tongues, 24, Bounds);
+
+			UNiagaraStatelessEmitter& Foot = StatelessEmitters::AddEmitter(System, TEXT("Foot"), *BlueFoot.GetValue(), ENiagaraSpriteAlignment::VelocityAligned, FNiagaraDistributionRangeFloat(200.0f), Bound(SystemParameters::ValveSeconds));
+			Initialize(Foot, 3.0f, FVector2f(0.05f, 0.07f), FVector2f(11.0f), FVector2f(15.0f), false);
+			Launch(Foot, SystemParameters::FlameSpeed, 8.0f, FVector2f(0.15f, 0.3f), FVector2f(Drag));
+			Spread(Foot, 0.07f, Drag, 2.0f, 2.0f);
 			Paint(Foot, [](const float Age) {
-				const FLinearColor Blue = FLinearColor(0.18f, 0.36f, 1.0f) / FLinearColor(0.18f, 0.36f, 1.0f).GetLuminance();
+				const FLinearColor Blue = FLinearColor(0.08f, 0.22f, 1.0f) / FLinearColor(0.08f, 0.22f, 1.0f).GetLuminance();
+				// About three sprites lie one behind the other across the foot.
 				FLinearColor Color = Blue * static_cast<float>(FlameUnit.FootLuminance / 3.0);
-				Color.A = 1.0f - Smooth(0.5f, 1.0f, Age);
+				Color.A = 0.8f * (1.0f - Smooth(0.4f, 1.0f, Age));
 				return Color;
 			});
 			StatelessEmitters::Settle(Foot, 22, Bounds);
+
+			UNiagaraStatelessEmitter& Guttering = StatelessEmitters::AddEmitter(System, TEXT("Guttering"), *Flame.GetValue(), ENiagaraSpriteAlignment::VelocityAligned, FNiagaraDistributionRangeFloat(45.0f), Bound(SystemParameters::ValveSeconds));
+			Initialize(Guttering, 2.0f, FVector2f(Burns * 0.5f, Burns), FVector2f(7.0f), FVector2f(11.0f), false);
+			Launch(Guttering, SystemParameters::FlameSpeed, 10.0f, FVector2f(0.03f, 0.1f), FVector2f(Drag * 0.5f));
+			Push(Guttering, Buoyancy);
+			Spread(Guttering, Burns, Drag * 0.5f, 1.6f, 2.5f);
+			Paint(Guttering, [Glow](const float Age) {
+				return Burning(FlameUnit.SootKelvin - 50.0, Glow, 0.9f * (1.0f - Smooth(0.3f, 1.0f, Age)));
+			});
+			StatelessEmitters::Settle(Guttering, 25, Bounds);
 
 			UNiagaraStatelessEmitter& Hot = StatelessEmitters::AddEmitter(System, TEXT("Shimmer"), *Shimmer.GetValue(), ENiagaraSpriteAlignment::Unaligned, FNiagaraDistributionRangeFloat(30.0f), Bound(SystemParameters::ValveSeconds));
 			Initialize(Hot, 15.0f, FVector2f(FlameUnit.ShimmerSeconds * 0.85, FlameUnit.ShimmerSeconds * 1.15), FVector2f(80.0f), FVector2f(120.0f), true);
@@ -255,26 +320,37 @@ namespace Perihelion::EffectSystems
 			return StatelessEmitters::Finish(System, Bounds);
 		}
 
-		/** A spark sprite's width, metres: wide enough to stay stable as it shrinks below a pixel, where the renderer's pixel coverage keeps its light. */
-		constexpr double SparkWidthMetres = 0.004;
+		/**
+		 * The room a spark's sprite leaves around its streak, centimetres: some pixels' worth from the back of the hall, where the material draws the streak a pixel wide.
+		 */
+		constexpr double SparkRoom = 6.0;
 
-		/** The light per metre of a granule's streak at a temperature (its luminance times its area over the sprite's width), which the spark material divides by the streak's length. */
+		/**
+		 * The luminance of a bursting granule's rays at their root, nits: some ten times a white surface at the show's exposure, as they read in the maker's film.
+		 */
+		constexpr float BurstNits = 900.0f;
+
+		/**
+		 * The light of a granule at a temperature, candela: its luminance times its disc, which the sparks' material spreads over the streak it leaves.
+		 */
 		FLinearColor GranuleLight(const double Kelvin)
 		{
-			const double Area = UE_DOUBLE_PI * FMath::Square(SparkMachine.GranuleDiameterMetres / 2.0);
-			return BlackBodyColor(Kelvin) * static_cast<float>(SparkMachine.Emissivity * BlackBodyLuminance(Kelvin) * Area / SparkWidthMetres);
+			const double Disc = UE_DOUBLE_PI * FMath::Square(GranuleDiameterMetres() / 2.0);
+			return BlackBodyColor(Kelvin) * static_cast<float>(SparkMachine.Emissivity * BlackBodyLuminance(Kelvin) * Disc);
 		}
 
 		/**
-		 * The spark fountain: thousands of granules a second, thrown up a narrow cone at the launch speed for the fountain's height, slowed by the air and pulled down by gravity, cooling from
-		 * the nozzle's temperature as they fly and burning out; each drawn as the streak it leaves in one shutter, its length its speed times the shutter. A small hot glow sits on the nozzle.
+		 * The spark fountain: hundreds of burning granules a second, thrown up a narrow cone at the launch speed for the fountain's height, slowed by the air and pulled down by gravity, burning
+		 * at their combustion temperature to the end of their flight, most of them near its top; each drawn as the streak it leaves in one shutter, on a sprite that holds the longest. A few burst
+		 * as they go out into a star of finer sparks.
 		 */
 		TValueOrError<void, FString> BuildSparkFountain(FGeneratorContext& Context)
 		{
 			const TValueOrError<UMaterialInterface*, FString> Material = MaterialOf(Context, SparkMaterial);
-			if (Material.HasError())
+			const TValueOrError<UMaterialInterface*, FString> Star = MaterialOf(Context, SparkBurstMaterial);
+			if (Material.HasError() || Star.HasError())
 			{
-				return MakeError(Material.GetError());
+				return MakeError(Material.HasError() ? Material.GetError() : Star.GetError());
 			}
 
 			UNiagaraSystem& System = NewSystem(Context, SparkFountainSystem);
@@ -282,32 +358,34 @@ namespace Perihelion::EffectSystems
 			StatelessEmitters::AddUserFloat(System, SystemParameters::LaunchSpeed, LaunchSpeedFor(Full.HeightMetres));
 			StatelessEmitters::AddUserFloat(System, SystemParameters::GranuleRate, GranuleRate(Full));
 			const FBox Bounds(FVector(-350.0, -350.0, -250.0), FVector(350.0, 350.0, 650.0));
-			const float Width = SparkWidthMetres * Centimetres;
-			const float FastestSpeed = LaunchSpeedFor(SparkMachine.MaximumHeightMetres) * Centimetres;
+			const FVector2f GlowSeconds(SparkMachine.GlowSeconds * SparkMachine.ShortestGlowShare, SparkMachine.GlowSeconds);
+			const FVector2f SpeedShares(SparkMachine.SlowestLaunchShare, SparkMachine.FastestLaunchShare);
+
+			// Both emitters throw granules alike: the streaks, and those among them that burst.
+			const auto Throw = [&GlowSeconds, &SpeedShares](UNiagaraStatelessEmitter& Emitter, const FVector2f SmallestSize, const FVector2f LargestSize, const bool bRolls) {
+				Initialize(Emitter, 1.5f, GlowSeconds, SmallestSize, LargestSize, bRolls);
+				Launch(Emitter, SystemParameters::LaunchSpeed, 8.0f, SpeedShares, FVector2f(SparkMachine.Drag * 0.9, SparkMachine.Drag * 1.1));
+				Push(Emitter, -9.81f);
+			};
+
+			// A sprite as long as the longest streak, the fastest granule's as it leaves the nozzle, and the room around it.
+			const double LongestStreak = LaunchSpeedFor(SparkMachine.MaximumHeightMetres) * SpeedShares.Y * ShutterSeconds * Centimetres;
+			const FVector2f Sprite(SparkRoom, LongestStreak + SparkRoom);
 
 			UNiagaraStatelessEmitter& Granules = StatelessEmitters::AddEmitter(System, TEXT("Granules"), *Material.GetValue(), ENiagaraSpriteAlignment::VelocityAligned, Bound(SystemParameters::GranuleRate), Bound(SystemParameters::ValveSeconds));
-			Initialize(Granules, 1.5f, FVector2f(SparkMachine.GlowSeconds * SparkMachine.ShortestGlowShare, SparkMachine.GlowSeconds), FVector2f(Width), FVector2f(Width), false);
-			Launch(Granules, SystemParameters::LaunchSpeed, 7.0f, FVector2f(0.92f, 1.08f), FVector2f(SparkMachine.Drag * 0.85, SparkMachine.Drag * 1.15));
-			Push(Granules, -9.81f);
-
-			auto& Streak = StatelessEmitters::Enable<UNiagaraStatelessModule_ScaleSpriteSizeBySpeed>(Granules);
-			Streak.VelocityThreshold.InitConstant(FastestSpeed);
-			Streak.MinScaleFactor.InitConstant(FVector2f(1.0f, 1.0f));
-			Streak.MaxScaleFactor.InitConstant(FVector2f(1.0f, FastestSpeed * ShutterSeconds / Width));
-
+			Throw(Granules, Sprite, Sprite, false);
 			Paint(Granules, [](const float Age) {
-				const double Kelvin = FMath::Lerp(SparkMachine.NozzleKelvin, SparkMachine.FadingKelvin, FMath::Pow(Age, 0.7f));
-				return GranuleLight(Kelvin) * (1.0f - Smooth(0.85f, 1.0f, Age));
+				return GranuleLight(GranuleKelvin(Age));
 			});
-			Cast<UNiagaraSpriteRendererProperties>(Granules.GetRenderers()[0])->PixelCoverageMode = ENiagaraRendererPixelCoverageMode::Enabled_RGB;
 			StatelessEmitters::Settle(Granules, 31, Bounds);
 
-			UNiagaraStatelessEmitter& Glow = StatelessEmitters::AddEmitter(System, TEXT("NozzleGlow"), *Material.GetValue(), ENiagaraSpriteAlignment::Unaligned, FNiagaraDistributionRangeFloat(60.0f), Bound(SystemParameters::ValveSeconds));
-			Initialize(Glow, 2.0f, FVector2f(0.08f, 0.14f), FVector2f(5.0f), FVector2f(8.0f), true);
-			Paint(Glow, [](const float Age) {
-				return GranuleLight(SparkMachine.NozzleKelvin) * 40.0f * (1.0f - Smooth(0.5f, 1.0f, Age));
+			UNiagaraStatelessEmitter& Bursts = StatelessEmitters::AddEmitter(System, TEXT("Bursts"), *Star.GetValue(), ENiagaraSpriteAlignment::Unaligned, FNiagaraDistributionRangeFloat(SparkMachine.BurstsPerSecond), Bound(SystemParameters::ValveSeconds));
+			Throw(Bursts, FVector2f(10.0f), FVector2f(26.0f), true);
+			Paint(Bursts, [](const float Age) {
+				// Unseen until the granule goes out, then a flash of a few hundredths of a second.
+				return BlackBodyColor(SparkMachine.BurningKelvin) * (BurstNits * Smooth(0.94f, 0.955f, Age) * (1.0f - Smooth(0.97f, 1.0f, Age)));
 			});
-			StatelessEmitters::Settle(Glow, 32, Bounds);
+			StatelessEmitters::Settle(Bursts, 32, Bounds);
 
 			return StatelessEmitters::Finish(System, Bounds);
 		}
