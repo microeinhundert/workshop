@@ -20,6 +20,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * A mesh modelled with Geometry Script written as a static mesh: its slots, its size, its fallback and what fails it.
+ */
 BEGIN_DEFINE_SPEC(FDynamicMeshAssetWriterSpec, "Perihelion.DynamicMeshAssetWriter", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
@@ -28,7 +31,7 @@ BEGIN_DEFINE_SPEC(FDynamicMeshAssetWriterSpec, "Perihelion.DynamicMeshAssetWrite
 static constexpr const TCHAR* SpecMesh = TEXT("SM_DynamicMeshAssetWriterSpec");
 
 /**
- * Models a loudspeaker cabinet of the design's kind: a box 0.6 m across, 0.9 m high and 0.5 m deep with its edges
+ * Models a loudspeaker cabinet such as the stage's: a box 0.6 m across, 0.9 m high and 0.5 m deep with its edges
  * rounded by 2 cm, in the coated body finish, and on its front, toward the audience, a perforated grille 0.5 by 0.7 m
  * and 1 cm proud, 0.1 m above the floor.
  */

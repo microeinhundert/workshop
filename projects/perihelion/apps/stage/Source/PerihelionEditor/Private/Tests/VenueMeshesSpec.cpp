@@ -14,6 +14,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The venue's meshes against the design sheet: their size, the material each part is drawn with, and the catalogue the
+ * `Venue` step writes.
+ */
 BEGIN_DEFINE_SPEC(FVenueMeshesSpec, "Perihelion.VenueMeshes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**

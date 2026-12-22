@@ -18,6 +18,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The pieces a model is made of: how they stand in Unreal's world, which way they face, how closely they follow their
+ * shapes, and how they are laid out for the materials.
+ */
 BEGIN_DEFINE_SPEC(FPlanModelSpec, "Perihelion.PlanModel", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**

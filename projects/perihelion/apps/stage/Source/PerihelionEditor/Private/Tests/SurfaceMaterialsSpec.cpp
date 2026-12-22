@@ -28,17 +28,23 @@
 BEGIN_DEFINE_SPEC(FSurfaceMaterialsSpec, "Perihelion.SurfaceMaterials", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * A material the plan names and the kinds of mesh the stage draws it on.
+ * A material the stage draws with, as the asset should be.
  */
 struct FExpectedMaterial
 {
+	/**
+	 * Its name, as `StageAssets` has it.
+	 */
 	FString Name;
+
+	/**
+	 * The kinds of mesh the stage draws it on, which the material has to be compiled for.
+	 */
 	TArray<EMaterialUsage> Usages;
 };
 
 /**
- * The usages of a material on the merged and instanced Nanite meshes of the venue (decision 1 and 3): every opaque
- * surface of the stage.
+ * The usages of a material on merged and instanced Nanite meshes, as every opaque surface of the stage is drawn.
  */
 static TArray<EMaterialUsage> OpaqueUsages()
 {
@@ -90,12 +96,23 @@ static TArray<FExpectedMaterial> Expected()
 }
 
 /**
- * A texture the surfaces sample, its size in texels and how the engine stores it.
+ * A texture the surfaces sample, as the asset should be.
  */
 struct FExpectedTexture
 {
+	/**
+	 * Its name, as `SurfaceTextures` has it.
+	 */
 	const TCHAR* Name;
+
+	/**
+	 * Its width and height in texels.
+	 */
 	FIntPoint Size;
+
+	/**
+	 * How the engine stores it.
+	 */
 	TextureCompressionSettings Compression;
 };
 

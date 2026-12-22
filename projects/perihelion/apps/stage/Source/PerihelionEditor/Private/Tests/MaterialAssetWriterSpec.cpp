@@ -49,19 +49,33 @@ static UMaterial* CustomMaterial(UMaterialParameterCollection& Collection, const
 }
 
 /**
- * The name the state Specs write their materials under; never saved.
+ * The name the state Specs write their material under; never saved.
  */
 static constexpr const TCHAR* SpecParent = TEXT("M_MaterialAssetWriterSpec");
+
+/**
+ * The name they write its instance under; never saved.
+ */
 static constexpr const TCHAR* SpecInstance = TEXT("MI_MaterialAssetWriterSpec");
 
 /**
- * A graph of one custom expression of the given HLSL and the stage's HLSL files it includes besides the shared ones,
- * scaled by a parameter `Gain`, wired to an output.
+ * A graph of one custom expression, scaled by a parameter `Gain`.
  */
 struct FProbeGraph
 {
+	/**
+	 * The expression's HLSL.
+	 */
 	FString Body = TEXT("return float3(0.25, 0.5, 0.75);");
+
+	/**
+	 * The stage's HLSL files it includes besides the shared ones.
+	 */
 	TArray<FString> Include;
+
+	/**
+	 * The material's property it is wired to.
+	 */
 	EMaterialProperty Output = MP_BaseColor;
 };
 

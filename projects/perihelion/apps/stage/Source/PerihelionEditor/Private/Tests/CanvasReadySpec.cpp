@@ -21,14 +21,27 @@ namespace
 	class FEndlessCompiler final : public IAssetCompilingManager
 	{
 	public:
+		/**
+		 * Joins the engine's compilers, with nothing in the works.
+		 */
 		FEndlessCompiler()
 		{
 			FAssetCompilingManager::Get().RegisterManager(this);
 		}
 
+		/**
+		 * The engine keeps a pointer to it: a copy would not be known to it.
+		 */
 		FEndlessCompiler(const FEndlessCompiler&) = delete;
+
+		/**
+		 * Not assigned, for the same reason.
+		 */
 		FEndlessCompiler& operator=(const FEndlessCompiler&) = delete;
 
+		/**
+		 * Leaves the engine's compilers.
+		 */
 		~FEndlessCompiler() override
 		{
 			FAssetCompilingManager::Get().UnregisterManager(this);
@@ -108,6 +121,9 @@ namespace
 	};
 }
 
+/**
+ * Which textures still in the works a canvas draw with a material has to wait for.
+ */
 BEGIN_DEFINE_SPEC(FCanvasReadySpec, "Perihelion.CanvasReady", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**

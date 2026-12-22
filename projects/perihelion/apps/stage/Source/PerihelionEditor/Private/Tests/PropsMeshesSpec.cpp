@@ -14,6 +14,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The props' meshes against the design sheet: the moving head's parts around its pivot, the pyro jet on the deck, and
+ * the catalogue the `Props` step writes.
+ */
 BEGIN_DEFINE_SPEC(FPropsMeshesSpec, "Perihelion.PropsMeshes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**

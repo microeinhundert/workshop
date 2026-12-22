@@ -16,6 +16,11 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What the `Crowd` step writes: the same bytes in every run, meshes the engine can draw instanced, and the GPU
+ * animation the crowd's part drives. Its two-run cases read the crowd's material `npm run unreal:generate` saved under
+ * `Content/`.
+ */
 BEGIN_DEFINE_SPEC(FCrowdGeneratorSpec, "Perihelion.CrowdGenerator", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
@@ -94,6 +99,10 @@ void FCrowdGeneratorSpec::Define()
 		It(TEXT("is the same skeleton and mirror table byte for byte"), [this]() {
 			const TArray<CrowdCast::FBody> Bodies = CastBodies();
 			const TArray<FString> Files = {SpecFile(TEXT("SK")), SpecFile(TEXT("MDT"))};
+
+			/**
+			 * Writes the skeleton and its mirror table in a run.
+			 */
 			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
 				WriteSkeleton(Run, Bodies);
 			};
@@ -108,6 +117,10 @@ void FCrowdGeneratorSpec::Define()
 		It(TEXT("is the same crowd mesh byte for byte"), [this]() {
 			const TArray<CrowdCast::FBody> Bodies = CastBodies();
 			const TArray<FString> Files = {SpecFile(TEXT("SKM"))};
+
+			/**
+			 * Writes the cast's first body as a crowd mesh with a phone in a run, a failure being the test's error.
+			 */
 			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
 				USkeleton* const Skeleton = WriteSkeleton(Run, Bodies);
 				UMaterialInterface* const Material = Run.FindMaterial(TEXT("M_Crowd"));
@@ -131,6 +144,10 @@ void FCrowdGeneratorSpec::Define()
 		It(TEXT("is the same clip byte for byte"), [this]() {
 			const TArray<CrowdCast::FBody> Bodies = CastBodies();
 			const TArray<FString> Files = {SpecFile(TEXT("A"))};
+
+			/**
+			 * Writes a clip on the cast's skeleton in a run.
+			 */
 			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
 				USkeleton* const Skeleton = WriteSkeleton(Run, Bodies);
 

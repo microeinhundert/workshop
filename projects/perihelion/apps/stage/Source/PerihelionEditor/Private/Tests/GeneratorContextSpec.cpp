@@ -27,6 +27,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What a run of the Generator leaves under `Content/`: the same bytes each time, nothing of a run that failed, and none
+ * of the files an earlier run wrote and this one no longer does.
+ */
 BEGIN_DEFINE_SPEC(FGeneratorContextSpec, "Perihelion.GeneratorContext", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
@@ -179,6 +183,10 @@ void FGeneratorContextSpec::Define()
 		It(TEXT("saves a mesh byte for byte the same"), [this]() {
 			const FString Name = TEXT("SM_GeneratorContextSpec");
 			const FString File = FileOf(Perihelion::StageAssets::MeshPath(Name));
+
+			/**
+			 * Writes a box as a mesh in a run, a failure being the test's error.
+			 */
 			const auto Write = [this, &Name](Perihelion::FGeneratorContext& Run) {
 				const Perihelion::FTransientDynamicMesh Box;
 				FGeometryScriptPrimitiveOptions Options;
@@ -201,6 +209,10 @@ void FGeneratorContextSpec::Define()
 
 		It(TEXT("saves a texture byte for byte the same"), [this]() {
 			const FString Package = FString(SpecFolder) + TEXT("/T_Twice");
+
+			/**
+			 * Writes a grey texture of 4 by 4 texels in a run.
+			 */
 			const auto Write = [&Package](Perihelion::FGeneratorContext& Run) {
 				TArray<uint8> Texels;
 				Texels.Init(0x80, 4 * 4 * 4);
@@ -215,6 +227,10 @@ void FGeneratorContextSpec::Define()
 		It(TEXT("saves a map with an instanced mesh byte for byte the same"), [this]() {
 			const FString Package = FString(SpecFolder) + TEXT("/Twice");
 			const FString File = FPackageName::LongPackageNameToFilename(Package, FPackageName::GetMapPackageExtension());
+
+			/**
+			 * Writes a map whose one actor holds an instanced mesh in a run.
+			 */
 			const auto Write = [&Package](Perihelion::FGeneratorContext& Run) {
 				UWorld& Map = Run.NewMap(Package);
 				AActor* const Actor = Map.SpawnActor<AActor>();
