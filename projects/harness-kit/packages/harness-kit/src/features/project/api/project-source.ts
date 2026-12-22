@@ -36,8 +36,8 @@ export const catalogFileJson = Effect.fn('catalogFileJson')(function* (file: str
   );
 
   return yield* parseJson(text).pipe(
-    Effect.catchTag('SchemaError', () => {
-      return Effect.fail(fileFailed(file, 'does not parse as JSON'));
+    Effect.catchTag('SchemaError', (error) => {
+      return Effect.fail(fileFailed(file, `does not parse as JSON (${error.message})`));
     }),
   );
 });

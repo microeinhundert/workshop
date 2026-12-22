@@ -5,17 +5,22 @@
 #include "FixturePersonality.h"
 #include "Mechanics.h"
 #include "ShowFrame.h"
+#include "SmoothedMotion.h"
 
 namespace Perihelion
 {
 	/**
 	 * Where every moving head of the rig really is: each function's motor, lens carriage, flag, wheel and blade moving toward the desk's target at the personality's speeds
-	 * (`FFixturePersonality::Speeds`), so that what the stage draws is the head's actual state, never the target. The desk runs it in whole steps of its grid and asks for the state a part of a step
-	 * later (`Show`), so the state at a moment does not depend on the frames that led to it. It allocates once, when it is made.
+	 * (`FFixturePersonality::Speeds`), so that what the stage draws is the head's actual state, never the target. The desk runs it in whole steps of its frames, a target each, as a fixture takes
+	 * a desk's DMX frames, and asks for the state a part of a step later (`Show`), so the state at a moment does not depend on the stage's frames that led to it. It allocates once, when it is
+	 * made.
 	 */
 	class FRigMechanics
 	{
 	public:
+		/** The span of one step, seconds. */
+		static constexpr double StepSeconds = Mechanics::FSmoothedMotion::StepSeconds;
+
 		/** Makes the rig's heads, each at rest on a default-constructed state. */
 		FRigMechanics();
 
@@ -23,36 +28,44 @@ namespace Perihelion
 		void Settle(TConstArrayView<FFixtureState> Targets, double Moment);
 
 		/**
-		 * Runs every head toward its target for a span of seconds, and the heads' clock with them. Whether any head is still moving, short of its target or strobing afterwards: a strobing head
-		 * changes what it shows while it stands still.
+		 * Runs every head one step toward its target, and the heads' clock with them. Whether any head is still moving, short of its target or strobing afterwards: a strobing head changes what it
+		 * shows while it stands still.
 		 */
-		bool Run(TConstArrayView<FFixtureState> Targets, double Seconds);
+		bool Run(TConstArrayView<FFixtureState> Targets);
 
-		/** Writes over each target where its head is a span of seconds after the last run, without running it: the state the stage draws, each strobing head's strobe clock with it. */
+		/** Writes over each target where its head is a part of a step, 0 to `StepSeconds`, after the last one, without running it: the state the stage draws, each strobing head's strobe clock with it. */
 		void Show(TArrayView<FFixtureState> Targets, double Seconds) const;
 
 		/** The heads' clock a span of seconds after the last run, seconds: the rig's devices' clock (`FShowFrame::DeviceSeconds`). */
 		double ClockAt(double Seconds) const;
 
 	private:
-		/** Every moving part of one head, each in its own unit: degrees, a share of its travel, slots. */
-		struct FHead
+		/** The targets of a head's smoothed motors, in their own units, and their limits. */
+		struct FMotorTargets;
+
+		/** The motors that carry mass and sweep slowly in a look, where a step of the acceleration or a ripple of the speed shows: each move is smoothed. */
+		struct FMotors
 		{
-			Mechanics::FMotion Pan;
-			Mechanics::FMotion Tilt;
+			/** Degrees. */
+			Mechanics::FSmoothedMotion Pan;
+			Mechanics::FSmoothedMotion Tilt;
+
+			/** The zoom's carriage, 0 at the narrowest to 1 at the widest, the angle growing by the same factor over equal travel. */
+			Mechanics::FSmoothedMotion Zoom;
+
+			/** The focus carriage, 0 at the nearest to 1 at the furthest sharp distance, even in dioptres. */
+			Mechanics::FSmoothedMotion Focus;
+		};
+
+		/** The light parts of one head, each in its own unit: a share of its travel, slots, degrees. */
+		struct FParts
+		{
 			Mechanics::FMotion Dimmer;
 			Mechanics::FMotion Cyan;
 			Mechanics::FMotion Magenta;
 			Mechanics::FMotion Yellow;
 			Mechanics::FMotion Cto;
 			Mechanics::FMotion ColorWheel;
-
-			/** The zoom's carriage, 0 at the narrowest to 1 at the widest, the angle growing by the same factor over equal travel. */
-			Mechanics::FMotion Zoom;
-
-			/** The focus carriage, 0 at the nearest to 1 at the furthest sharp distance, even in dioptres. */
-			Mechanics::FMotion Focus;
-
 			Mechanics::FMotion Iris;
 			Mechanics::FMotion LightFrost;
 			Mechanics::FMotion HeavyFrost;
@@ -71,11 +84,27 @@ namespace Perihelion
 			EPrism Prism = EPrism::None;
 		};
 
-		/** Runs one head toward its target for a span; whether it is still moving or short of its target afterwards. One code path per function, for every head. */
-		static bool Step(FHead& Head, const FFixtureState& Target, const FFixturePersonality& Personality, double Seconds);
+		/** One head. */
+		struct FHead
+		{
+			FMotors Motors;
+			FParts Parts;
+		};
 
-		/** A head's actual state over its target: the moving functions where the head has them, the instant ones (shutter, strobe, move speed) as the target sets them. */
-		static void Write(const FHead& Head, FFixtureState& Target, const FFixturePersonality& Personality);
+		/**
+		 * What a head's motors head for: a state's pan and tilt within the head's travel, and the carriages' shares of theirs, at the state's move speed. The state alone sets them, never where the
+		 * head is, so heads that reach a cue by different ways end it alike.
+		 */
+		static FMotorTargets MotorTargetsOf(const FFixtureState& Target, const FFixturePersonality& Personality);
+
+		/** Runs one head's light parts toward its target for a span; whether one is still moving or short of its target afterwards. One code path per function, for every head. */
+		static bool RunParts(FParts& Head, const FFixtureState& Target, const FFixturePersonality& Personality, double Seconds);
+
+		/** Writes a head's motors a part of a step after their last over its target: the beam's aim, its angle and its focus where the mechanics have them. */
+		static void Write(const FMotors& Motors, FFixtureState& Target, const FFixturePersonality& Personality, double Seconds);
+
+		/** Writes a head's light parts over its target: where the head has them, the instant functions (shutter, strobe, move speed) as the target sets them. */
+		static void Write(const FParts& Head, FFixtureState& Target, const FFixturePersonality& Personality);
 
 		/** The rig's heads, in `RigLayout::Fixtures()` order. */
 		TArray<FHead> Heads;

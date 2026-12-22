@@ -1,11 +1,8 @@
-import { PROCESS_GRACE, runBoundedProcess, signalProcess } from '@microeinhundert/effect-kit';
-import { DateTime, Duration, Effect, Option, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { signalProcess } from '@microeinhundert/effect-kit';
+import { DateTime, Duration, Effect, Option, Result, String } from 'effect';
 
-/**
- * How long the system's process list is waited for before a process's start counts as unknown.
- */
-const LIST_DEADLINE = Duration.seconds(10);
+import { processList } from '#src/shared/api/process-list.ts';
+import { ProcessListUnanswered } from '#src/shared/model/engine-line-failures.ts';
 
 /**
  * How much later than a moment a process must have started to be another than the one that had its id then: far more
@@ -15,32 +12,20 @@ const LIST_DEADLINE = Duration.seconds(10);
 const START_TOLERANCE = Duration.minutes(1);
 
 /**
- * When the process with the id started, as the system's process list prints it (`Tue Dec 22 01:00:01 2026`, in UTC and
- * English whatever the host's settings); none where the list cannot say.
+ * When the process with the id started, as the system's process list prints it (`Tue Dec 22 01:00:01 2026`).
  */
-const startOf = (process: number) => {
-  return runBoundedProcess(
-    ChildProcess.make('ps', ['-o', 'lstart=', '-p', `${process}`], {
-      env: {
-        LC_ALL: 'C',
-        TZ: 'UTC',
-      },
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-    LIST_DEADLINE,
-  ).pipe(
-    Effect.map(({ exitCode, stdout }) => {
-      if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
-        return Option.none<DateTime.Utc>();
-      }
+const startOf = Effect.fnUntraced(function* (process: number) {
+  const printed = yield* processList(['-o', 'lstart=', '-p', `${process}`]);
+  const start = DateTime.make(`${String.trim(printed)} UTC`);
 
-      return Option.map(DateTime.make(`${String.trim(stdout)} UTC`), DateTime.toUtc);
-    }),
-    Effect.orElseSucceed(Option.none<DateTime.Utc>),
-  );
-};
+  if (Option.isNone(start)) {
+    return yield* ProcessListUnanswered.make({
+      message: `it printed no start of process ${process}: ${String.trim(printed)}`,
+    });
+  }
+
+  return DateTime.toUtc(start.value);
+});
 
 /**
  * Whether a process has the id: any answer to the probe but that there is none, so that a process of another user,
@@ -61,15 +46,24 @@ const isThere = (process: number) => {
 
 /**
  * Whether the process that had an id at a moment lives still: a process has the id, and it did not start after the
- * moment, as one does that the system gave the id of a process that ended. A process whose start the system cannot say
- * counts as the same. A process, unlike a time it last wrote, cannot look gone while the host sleeps.
+ * moment, as one does that the system gave the id of a process that ended. A process, unlike a time it last wrote,
+ * cannot look gone while the host sleeps. Fails with `ProcessListUnanswered` where a process has the id and the system
+ * does not say when it started; a caller that must not take a live process for gone counts it as the same. The
+ * list also fails for a process that ended since it was found, so a failed answer counts only where the process is
+ * there still.
  */
 export const livesSince = Effect.fn('livesSince')(function* (process: number, moment: DateTime.Utc) {
   if (!(yield* isThere(process))) {
     return false;
   }
 
-  const start = yield* startOf(process);
+  const start = yield* Effect.result(startOf(process));
 
-  return !Option.exists(start, DateTime.isGreaterThan(DateTime.addDuration(moment, START_TOLERANCE)));
+  if (Result.isFailure(start) && !(yield* isThere(process))) {
+    return false;
+  }
+
+  const startedAt = yield* Effect.fromResult(start);
+
+  return !DateTime.isGreaterThan(startedAt, DateTime.addDuration(moment, START_TOLERANCE));
 });

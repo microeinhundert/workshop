@@ -8,14 +8,23 @@ import { RemoteControl, type RemoteRequest } from '#src/shared/model/remote-cont
 import { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint } from '#src/shared/model/remote-endpoint.ts';
 
 /**
- * The `fetch` options of every request to Remote Control: a redirect is handed back as the answer, never followed, so
- * a command's body cannot be carried to another host by whatever answers on the stage's port. `"manual"`, not
- * `"error"`: a redirect `fetch` refuses fails as a bare transport error that cannot be told from a port nothing listens
- * on, while one handed back fails below with its status and target.
+ * Runs a request with the `fetch` options the context gives, but for its redirect: one is handed back as the answer,
+ * never followed, so a command's body cannot be carried to another host by whatever answers on the stage's port.
+ * `"manual"`, not `"error"`: a redirect `fetch` refuses fails as a bare transport error that cannot be told from a port
+ * nothing listens on, while one handed back fails below with its status and target.
  */
-const NO_REDIRECTS: globalThis.RequestInit = {
-  redirect: 'manual',
-};
+const handingRedirectsBack = Effect.fnUntraced(function* <Value, Failure, Requirements>(request: Effect.Effect<Value, Failure, Requirements>) {
+  const given = yield* Effect.serviceOption(FetchHttpClient.RequestInit);
+
+  return yield* Effect.provideService(
+    request,
+    FetchHttpClient.RequestInit,
+    FetchHttpClient.RequestInit.of({
+      ...Option.getOrUndefined(given),
+      redirect: 'manual',
+    }),
+  );
+});
 
 /**
  * Whether an answer is a redirect: a 3xx status, or the status 0 a browser gives a redirect it hands back unread
@@ -52,17 +61,19 @@ const redirected = (response: HttpClientResponse.HttpClientResponse) => {
 
 /**
  * The HTTP client of the context as every request to Remote Control goes through it: it follows no redirect and fails
- * on one with `RemoteCallRefused`, and tells `fetch` (by its options on each request, over any the context gives) not
- * to follow one. A client of the context that follows redirects itself (`HttpClient.followRedirects`) does so before
- * this one sees the answer, so following one is the caller's choice.
+ * on one with `RemoteCallRefused`, and tells `fetch` not to follow one ({@link handingRedirectsBack}). A client of the
+ * context that follows redirects itself (`HttpClient.followRedirects`) does so before this one sees the answer, so
+ * following one is the caller's choice.
  */
 const withoutRedirects = (httpClient: HttpClient.HttpClient) => {
-  return httpClient.pipe(HttpClient.transformResponse(Effect.provideService(FetchHttpClient.RequestInit, NO_REDIRECTS)), HttpClient.filterOrFail(Predicate.not(isRedirect), redirected));
+  return httpClient.pipe(HttpClient.transformResponse(handingRedirectsBack), HttpClient.filterOrFail(Predicate.not(isRedirect), redirected));
 };
 
 /**
  * The HTTP request for a request to Remote Control: its verb on the route below the server's address, with the body
- * as JSON where it has one.
+ * as JSON where it has one. The body is bytes of a known length, never a stream, so `fetch` sends it with
+ * `Content-Length` and unchunked: the engine's server refuses a `PUT` without the header, and a browser's `fetch` sets
+ * the header itself and lets no caller set it.
  */
 const httpRequest = (origin: string, request: RemoteRequest) => {
   const bare = HttpClientRequest.make(request.verb)(String.concat(origin, request.route));

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { commandRuns } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, Exit, Option, Record, Ref, Struct } from 'effect';
-import { Command } from 'effect/cli';
 
 import { releasePrCommand } from '#src/app/cli/release-pr-command.ts';
 import { pendingWorld, widgetsChangeset } from '#tests/helpers/release-pr-scenario.ts';
@@ -11,9 +11,7 @@ import { inWorld } from '#tests/helpers/world-services.ts';
 /**
  * `release-pr` on its own, run on the given arguments.
  */
-const releasePr = Command.runWith(releasePrCommand, {
-  version: '0.0.0',
-});
+const releasePr = commandRuns(releasePrCommand);
 
 layer(NodeServices.layer)('release-kit release-pr', (it) => {
   it.effect('opens the release pull request and reports its number as the job output', () => {

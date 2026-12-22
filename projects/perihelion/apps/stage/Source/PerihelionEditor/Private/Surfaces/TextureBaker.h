@@ -46,6 +46,12 @@ namespace Perihelion
 		/** The tile's size in millimetres, which turns a relief's heights into slopes; unused by masks. */
 		FVector2D TileMillimetres = FVector2D(1000.0, 1000.0);
 
+		/**
+		 * Whether every mip is in memory from the load on, never streamed. The engine's streamer brings a texture's fine mips in for the meshes in view that show it; one that only a canvas draw or a
+		 * light function reads it does not know of, and leaves at the coarse mips it loaded with for seconds.
+		 */
+		bool bIsKeptWhole = false;
+
 		/** The value at a point of the tile, from (0, 0) at its top left to (1, 1) at its bottom right, each channel 0 to 1 for masks and the height in millimetres in red for a relief. It is called from many threads at once. */
 		TFunction<FLinearColor(FVector2D Point)> Value;
 	};

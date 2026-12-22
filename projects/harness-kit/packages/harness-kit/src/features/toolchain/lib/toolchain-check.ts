@@ -254,9 +254,15 @@ const installedFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCh
  * The version commands of a pin whose program is installed.
  */
 const installedCommands = (pin: ToolPin, pathValue: Option.Option<string>) => {
-  return Effect.filter(versionCommands(pin), (command) => {
-    return Effect.map(findProgram(Array.headNonEmpty(command), pathValue), Option.isSome);
-  });
+  return Effect.filter(
+    versionCommands(pin),
+    (command) => {
+      return Effect.map(findProgram(Array.headNonEmpty(command), pathValue), Option.isSome);
+    },
+    {
+      concurrency: 1,
+    },
+  );
 };
 
 /**

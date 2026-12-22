@@ -113,14 +113,14 @@ const brightnessWithin = (image: RawImage, bounds: Bounds) => {
  * How bright a frame is, as the mean of every channel in 255ths, as a whole and in each region of a grid.
  */
 export const frameBrightness = (image: RawImage, grid: number): PartValues => {
-  const regions = Array.flatMap(Array.range(0, grid - 1), (row) => {
-    return Array.map(Array.range(0, grid - 1), (column) => {
-      return brightnessWithin(image, {
-        bottom: partStart(image.height, grid, row + 1),
-        left: partStart(image.width, grid, column),
-        right: partStart(image.width, grid, column + 1),
-        top: partStart(image.height, grid, row),
-      });
+  const parts = Array.range(0, grid - 1);
+
+  const regions = Array.cartesianWith(parts, parts, (row, column) => {
+    return brightnessWithin(image, {
+      bottom: partStart(image.height, grid, row + 1),
+      left: partStart(image.width, grid, column),
+      right: partStart(image.width, grid, column + 1),
+      top: partStart(image.height, grid, row),
     });
   });
 

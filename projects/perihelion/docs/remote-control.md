@@ -11,12 +11,13 @@ The game serves Remote Control only on the loopback address (ADR 0037), started 
 
 What reaches the stage (ADR 0037):
 
-- **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own nine functions, and reads of the stage actor's state (`PUT /remote/object/property` with `READ_ACCESS` and one of `Seconds`, `View` and `ControlSource` as `propertyName`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so do a property write and a read of any other property or object.
-- **Functions.** `Config/DefaultRemoteControl.ini` names the nine one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
+- **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own ten functions, and reads of the stage actor's state (`PUT /remote/object/property` with `READ_ACCESS` and one of `Seconds`, `View` and `ControlSource` as `propertyName`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so do a property write and a read of any other property or object.
+- **Functions.** `Config/DefaultRemoteControl.ini` names the ten one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
 - **Values.** A command with a field its struct does not have, an optional field as a bare value, a value of the wrong kind, an enumerator its enum does not name, a fraction for a whole number, a number that is not finite or one outside its field's range answers 403 with Remote Control's own `{"errorMessage": "<why>"}`, which starts with the field's path, and the path again as `field`, so a client need not read it out of the sentence: `{"errorMessage": "Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.", "field": "Command.Fixtures[3].Parameters.Pan"}`. Nothing of a refused command is taken. No value is clamped: a value is in its range or refused; the moment (`SetTransport`'s `Seconds`), the watcher's turn (`SetView`'s `Yaw`) and the lasers' phases take any finite number and are wrapped into a loop or a circle.
   - **The field.** It is the path the stage reads: each name as the struct declares it, whatever case the request wrote (`Pan` for a request's `pan`), a colour's channel in capitals (`Command.Palette.Primary.R`), and a name the struct does not have as the request wrote it (`Command.Fixtures[0].Parameters.spin`). A parameter the function does not take is its own field (`Command is no parameter of GetState.`), and a `SetLasers` entry that names no projector is the entry (`Command.Lasers[1]`).
   - **No field.** A refused route, property request or function, and a body or `parameters` that is not an object, concern the request as a whole: their answer holds `errorMessage` alone.
-- **Browsers.** A request from a browser passes only from the Director's page, `http://127.0.0.1:5173` (`AllowedOrigin`); any other page's request and CORS preflight answer 401, so a website open in the browser cannot drive the stage. A request without an origin (curl, Node) passes.
+- **Browsers.** A request from a browser passes only from the Director's page, `http://127.0.0.1:5173` (`AllowedOrigin`); any other page's request and CORS preflight answer 401, so a website open in the browser cannot drive the stage. A request without an origin (curl, Node) passes. The guard's 403 carries the CORS headers the engine's own answers carry (`Access-Control-Allow-Origin: http://127.0.0.1:5173`, `-Allow-Methods`, `-Allow-Headers` and `-Max-Age`), so the Director's page reads a refusal's `field`; it carries them to a request without an origin too, as the engine's answers do, and never to another origin's, which the engine refuses before the guard.
+- **Bodies.** A `PUT` carries `Content-Length`: the engine's HTTP server reads no chunked body, and answers a `PUT` without the header 411 (`errors.com.epicgames.httpserver.missing_content_length_header`) before Remote Control or the guard sees it, then closes the connection ([the second session](#a-second-session)). A browser's `fetch` and Node's set the header for a body of known length, which is how the client sends every request.
 - **WebSocket.** Only the `http` message (which passes the same guard), `batch`, `compression.change` and the stage's `stage.subscribe` and `stage.unsubscribe`; the messages that reach objects past the guard (`object.call`, `preset.property.modify`, the presets' and actors' subscriptions, the transactions) are unbound.
 
 ## The stage actor
@@ -125,7 +126,7 @@ The parameters are a moving head's channels, the targets its mechanics move to: 
 
 | Parameter             | Type   | Range and unit                                                                                                                               |
 | --------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Pan`                 | number | degrees about the base's axis, −270 to 270: 0 faces the audience, positive turns toward the base's +x; the head takes the shorter way there  |
+| `Pan`                 | number | degrees about the base's axis, −270 to 270: 0 faces the audience, positive turns toward the base's +x; 190 and −170 aim alike a turn apart   |
 | `Tilt`                | number | degrees from the base's axis, 0 to 180: 0 points straight out of the base (up when upright, down when hung), 90 level; the head stops at 135 |
 | `MoveSpeed`           | number | how fast pan and tilt move, 0 to 1 of the head's fastest                                                                                     |
 | `Dimmer`              | number | 0 (dark) to 1                                                                                                                                |
@@ -247,15 +248,26 @@ A look nothing sets but its colour and level is one beam along the projector's a
 
 The stage actor's properties `Seconds`, `View` and `ControlSource` can also be read (`PUT /remote/object/property` with `READ_ACCESS`), one named at a time, and never written; they are the only properties Remote Control answers.
 
+### GetApi
+
+`Command`: none (`"parameters": {}`). Answers `FPerihelionApi` as `ReturnValue`, `{"Version": 2, "WebSocketMessages": ["stage.subscribe", "stage.unsubscribe"]}`:
+
+- **`Version`**, an int from 1 (`APerihelionStage::ApiVersion`), is raised by every change a client would see, whether it adds, removes or renames: a function, a command's field, an enumerator, a range, a field of the state, a readable property, a WebSocket message or the push's form. A client calls `GetApi` before it sends anything else and goes on only where the version is the one it was built for. A spec (`Perihelion.PerihelionStage`) holds a fingerprint of all of it per version, so a change that leaves the version standing fails, naming the entry to add.
+- **`WebSocketMessages`** names the stage's own messages, which `GET /remote/info` does not list beside the HTTP routes.
+
 ## State push
 
-A WebSocket client of `127.0.0.1:30020` subscribes to the stage's state with `{"MessageName": "stage.subscribe", "Parameters": {}}` and ends it with `stage.unsubscribe`. It then receives `{"Type": "StageStateChanged", "State": {…}}` at once, and again whenever the state changed, at most ten times a second; `State` has exactly the fields `GetState` answers with. The two routes take nothing else and change nothing on the stage; the stage pushes nothing to a client that did not subscribe, and a closed connection ends its subscription.
+A WebSocket client of `127.0.0.1:30020` subscribes to the stage's state with `{"MessageName": "stage.subscribe", "Parameters": {}}` and ends it with `stage.unsubscribe`. It then receives `{"Type": "StageStateChanged", "State": {…}}` once, and again whenever the state changed from the one it was pushed last, at most ten times a second, so no client gets the same state twice; `State` has exactly the fields `GetState` answers with. The two routes take nothing else and change nothing on the stage; the stage pushes nothing to a client that did not subscribe, and a closed connection ends its subscription.
 
 ## The client
 
 `@microeinhundert/perihelion-remote-control` ([`packages/remote-control/`](../packages/remote-control/README.md)) is the typed client of these functions, and `npm run unreal:remote -- <command>` in `apps/stage/` its command line (`-- <command> --help` lists a command's flags, one for each field above). The client checks every value against the ranges above before it sends anything and fails with `RemoteCommandInvalid` where one is outside, and it turns the guard's 403 to a command into `RemoteCommandRefused`, with the field's path from the answer's `field` key and the reason.
 
-A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define) and fails where a schema of the client takes another range, and another reads the keys the guard writes into a refusal (`BodyOf` in `RemoteControlGuard.cpp`) and fails where the client's refusal has others, so the two change together. As the guard allows, the client reads only `Seconds`, `View` and `ControlSource` and writes no property.
+It asks for `GetApi` once per connection, before the first operation, and fails with `StageVersionUnsupported`, naming both versions, where the stage's is another than `STAGE_API_VERSION`, the one it was built for ([its README](../packages/remote-control/README.md#the-version-of-the-stages-api) says why no other is taken); its `api` reads the answer from a stage of any version.
+
+Its requests carry `Content-Length`: their body is bytes of a known length, never a stream, so `fetch` sends it whole rather than chunked, which the engine's HTTP server does not read ([below](#a-session-with-the-stage)); a test holds it on a real socket.
+
+A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define) and fails where a schema of the client takes another range, and another reads the keys the guard writes into a refusal (`BodyOf` in `RemoteControlGuard.cpp`) and fails where the client's refusal has others, so the two change together. They read the C++ itself rather than data the engine writes out (#2488): CI runs them on every pull request without the engine, so a range changed on one side alone fails there and not only in `unreal:test` on a Mac; a header they cannot read fails as `CppUnreadable` rather than passing; and generated data would add a committed build product outside `Content/` (ADR 0034). The price is that a change to the headers' form needs the parse changed with it. As the guard allows, the client reads only `Seconds`, `View` and `ControlSource` and writes no property.
 
 ## Command line
 
@@ -368,7 +380,7 @@ The WebSocket, in the same run, in order: the client sent `stage.subscribe`; 0.3
 {"Type":"StageStateChanged","State":{"Seconds":46.439281839877367,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":99.070467925071711,"Act":3,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback"}}
 ```
 
-The first push came 0.15 s after `stage.subscribe`, and the same state a second time 0.07 s later, though nothing had changed. The `object.call` message is unbound and went unanswered. Fifteen pushes in all followed the `SetTransport`, about nine a second (`Seconds` from 46.32 to 47.89), until `stage.unsubscribe`, and none after it.
+The first push came 0.15 s after `stage.subscribe`. The stage of that day pushed it a second time 0.07 s later, though nothing had changed, which it no longer does (#2484): the [second session](#a-second-session) receives one. The `object.call` message is unbound and went unanswered. Fifteen pushes in all followed the `SetTransport`, about nine a second (`Seconds` from 46.32 to 47.89), until `stage.unsubscribe`, and none after it.
 
 Last, in the same run, the stage actor's state was read, then reads of anything else were tried (each `PUT /remote/object/property` with `"access": "READ_ACCESS"`), then an `Index` at and past its group's last head:
 
@@ -387,3 +399,69 @@ SetFixtures {"Command":{"Fixtures":[{"Group":{"Group":"Ladders"},"Index":{"Index
 SetFixtures {"Command":{"Fixtures":[{"Id":{"Id":3}},{"Group":{"Group":"Apron"},"Index":{"Index":55},"Parameters":{"Dimmer":{"Dimmer":1}}}]}}
 → 403 {"errorMessage":"Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.","field":"Command.Fixtures[1].Index"}
 ```
+
+### A second session
+
+Real requests and answers, sent from Node, from a request written by hand on a socket and from a headless Chromium to a game started the same way (Unreal 5.9.0, 22 December 2026), in the order below, in one run. `GetApi`, then a refused `SetView` from the Director's origin, without an origin and from another:
+
+```json
+GetApi {}
+→ 200 {"ReturnValue":{"Version":2,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}}
+SetView {"Command": {"View": "Crane", "Zoom": 0.5}}, Origin: http://127.0.0.1:5173
+→ 403 {"errorMessage":"Command.Zoom is 0.5, outside 1 to 7.","field":"Command.Zoom"}
+SetView {"Command": {"View": "Crane", "Zoom": 0.5}}, no origin
+→ 403, the same answer
+SetView {"Command": {"View": "Crane", "Zoom": 0.5}}, Origin: https://example.com
+→ 401 {"errorMessage":"Client origin https://example.com does not respect the allowed origin set in Remote Control Settings."}
+```
+
+Each of the three carried the engine's CORS headers, the 401 the engine's own and the two 403s the guard's:
+
+```text
+Access-Control-Allow-Origin: http://127.0.0.1:5173
+Access-Control-Allow-Methods: PUT, POST, GET, OPTIONS
+Access-Control-Allow-Headers: Origin, X-Requested-With, Content-Type, Accept
+Access-Control-Max-Age: 600
+```
+
+A browser enforces them: from a page served on `http://127.0.0.1:5173`, `fetch` of that `SetView` read status 403 and `field` `"Command.Zoom"`; from a page on `http://127.0.0.1:5174`, the same `fetch` failed with `TypeError: Failed to fetch` and the page read nothing, since the answer names another origin.
+
+A `PUT` without `Content-Length`, written by hand, is refused before Remote Control sees it, and the server closes the connection:
+
+```text
+PUT /remote/object/call, Transfer-Encoding: chunked, the GetApi call
+→ HTTP/1.1 411 {"errorCode": "errors.com.epicgames.httpserver.missing_content_length_header", "errorMessage": ""}
+PUT /remote/object/call, neither Content-Length nor Transfer-Encoding
+→ HTTP/1.1 411, the same answer
+PUT /remote/object/call, Content-Length: 139 (the GetApi call)
+→ HTTP/1.1 200
+```
+
+The WebSocket, in the same run, in order: with the transport held at 16.25 s, the client sent `stage.subscribe`; 2 s later an `http` message with `SetTransport` (46.25 s, playing), 0.1 s later one with `SetView` at zoom 0.5, 0.1 s later an `object.call` message with `K2_DestroyActor`, and 1.5 s later `stage.unsubscribe`. It received one push 0.06 s after `stage.subscribe` and nothing more while the state stood:
+
+```json
+{
+  "Type": "StageStateChanged",
+  "State": {
+    "Seconds": 16.25,
+    "bIsPlaying": false,
+    "Rate": 1,
+    "Tempo": 128,
+    "Beat": 34.666666666666664,
+    "Act": 1,
+    "View": "Floor",
+    "Yaw": 0,
+    "Pitch": 0,
+    "Zoom": 1,
+    "ControlSource": "Playback",
+    "ShowSource": "Playback",
+    "FixturesSource": "Playback",
+    "TrussesSource": "Playback",
+    "LasersSource": "Playback"
+  }
+}
+```
+
+Then the answers `{"RequestId":1,"ResponseCode":200,…}` and `{"RequestId":2,"ResponseCode":403,"ResponseBody":{"errorMessage":"Command.Zoom is 0.5, outside 1 to 7.","field":"Command.Zoom"}}`, no answer to `object.call`, and fourteen pushes, about eight a second (`Seconds` from 46.32 to 47.90), each a state the last did not have, until `stage.unsubscribe`, and none after it.
+
+The run listened on `127.0.0.1:30010` and `127.0.0.1:30020`, and on the trace control port on every interface (ADR 0037), and on nothing else (`lsof -nP -iTCP -sTCP:LISTEN`).

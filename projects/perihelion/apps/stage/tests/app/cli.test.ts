@@ -39,9 +39,9 @@ const LICENSE_REFUSED = unindent`
 
 /**
  * Runs the stage's command line in a process of its own on the arguments, with a client that does not load and an Xcode
- * whose license is not accepted: its exit code and what it printed.
+ * whose license is not accepted: its exit code and what it printed. A variable given as `undefined` is unset for it.
  */
-const runStage = Effect.fnUntraced(function* (args: readonly string[]) {
+const runStage = Effect.fnUntraced(function* (args: readonly string[], env: { readonly [Name in string]: string | undefined } = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const systemPath = yield* Config.String('PATH');
@@ -56,6 +56,7 @@ const runStage = Effect.fnUntraced(function* (args: readonly string[]) {
   return yield* runProcess(
     ChildProcess.make('node', ['--import', path.join(folder, 'client-unloadable.mjs'), path.join(import.meta.dirname, '..', '..', 'src', 'app', 'cli.ts'), ...args], {
       env: {
+        ...env,
         PATH: `${folder}:${systemPath}`,
       },
       extendEnv: true,
@@ -75,9 +76,15 @@ layer(NodeServices.layer)('The command line where the Remote Control client does
     'reaches the handler of every command of the engine',
     () => {
       return Effect.gen(function* () {
-        const runs = yield* Effect.forEach(ENGINE_COMMANDS, runStage, {
-          concurrency: 4,
-        });
+        const runs = yield* Effect.forEach(
+          ENGINE_COMMANDS,
+          (args) => {
+            return runStage(args);
+          },
+          {
+            concurrency: 4,
+          },
+        );
 
         const reached = Array.map(runs, ({ exitCode, stderr }) => {
           return {
@@ -101,13 +108,72 @@ layer(NodeServices.layer)('The command line where the Remote Control client does
   );
 
   it.effect(
-    'says what does not load where a command drives the running stage',
+    'says what does not load where a command drives the running stage, on standard error, since a failure without a message of its own is no answer',
     () => {
       return Effect.gen(function* () {
         const { exitCode, stderr, stdout } = yield* runStage(['remote', 'get-state']);
 
         assert.strictEqual(exitCode, ChildProcessSpawner.ExitCode(1));
-        assert.include(String.concat(stdout, stderr), 'the client is in the middle of an edit');
+        assert.strictEqual(stdout, '');
+        assert.include(stderr, 'the client is in the middle of an edit');
+      });
+    },
+    Duration.toMillis(CASE_TIMEOUT),
+  );
+
+  it.effect.each([
+    {
+      args: ['generate', '--only', 'Map;Crowd'],
+      error: 'Invalid value for flag --only: "Map;Crowd"',
+      help: 'stage generate',
+      kind: 'a flag',
+    },
+    {
+      args: ['compare', 'nonsense'],
+      error: 'Unknown subcommand "nonsense"',
+      help: 'stage compare <subcommand>',
+      kind: 'a command there is none of',
+    },
+  ])(
+    'refuses $kind on standard error, the help included, since standard output holds an answer alone',
+    ({ args, error, help }) => {
+      return Effect.gen(function* () {
+        const { exitCode, stderr, stdout } = yield* runStage(args);
+
+        assert.strictEqual(exitCode, ChildProcessSpawner.ExitCode(1));
+        assert.strictEqual(stdout, '');
+        assert.include(stderr, help);
+        assert.include(stderr, error);
+      });
+    },
+    Duration.toMillis(CASE_TIMEOUT),
+  );
+
+  it.effect(
+    'answers the help it is asked for on standard output',
+    () => {
+      return Effect.gen(function* () {
+        const { exitCode, stderr, stdout } = yield* runStage(['profile', 'gpu', '--help']);
+
+        assert.strictEqual(exitCode, ChildProcessSpawner.ExitCode(0));
+        assert.strictEqual(stderr, '');
+        assert.include(stdout, 'stage profile gpu');
+      });
+    },
+    Duration.toMillis(CASE_TIMEOUT),
+  );
+
+  it.effect(
+    'says on standard error why it cannot start, where there is no home folder for the engine line',
+    () => {
+      return Effect.gen(function* () {
+        const { exitCode, stderr, stdout } = yield* runStage(['build'], {
+          HOME: undefined,
+        });
+
+        assert.strictEqual(exitCode, ChildProcessSpawner.ExitCode(1));
+        assert.strictEqual(stdout, '');
+        assert.include(stderr, 'HOME');
       });
     },
     Duration.toMillis(CASE_TIMEOUT),

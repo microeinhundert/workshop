@@ -37,7 +37,7 @@ export { atLeast, between } from '#src/shared/model/measure-range.ts';
 
 export { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 
-export { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
+export { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused, RemoteControlUnreachable, StageVersionUnsupported } from '#src/shared/model/remote-control-failures.ts';
 
 export { RemoteControlPushes, type RemoteControlPushesPort } from '#src/shared/model/remote-control-pushes.ts';
 
@@ -48,6 +48,8 @@ export { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint, STAGE_ENDPOINT, StageEndpo
 export { ACT_COUNT, ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Rate, Seconds, SHOW_LENGTH, ShowSeconds, Tempo, TransportSeconds } from '#src/shared/model/show-measures.ts';
 
 export { AnswerCue, CueFocus, CueState, EffectCue, EffectsState, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
+
+export { STAGE_API_VERSION, StageApi } from '#src/shared/model/stage-api.ts';
 
 export { STAGE_ACTOR_NAME, STAGE_OBJECT_PATH, StageProperty } from '#src/shared/model/stage-object.ts';
 

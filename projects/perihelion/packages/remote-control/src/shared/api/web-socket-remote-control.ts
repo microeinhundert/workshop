@@ -3,6 +3,7 @@ import { Socket } from 'effect/socket';
 
 import { unreachableAt } from '#src/shared/api/remote-unreachable.ts';
 import { StageStateFeed, stageStateFeedOf } from '#src/shared/api/stage-state-feed.ts';
+import { versionCheckOf } from '#src/shared/api/stage-version.ts';
 import type { RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
 import { RemoteControlPushes } from '#src/shared/model/remote-control-pushes.ts';
 import { RemoteControl, type RemoteRequest, type RemoteResponse } from '#src/shared/model/remote-control.ts';
@@ -260,7 +261,8 @@ const servicesOf = (connection: Connection) => {
  * The services of a connection with the feed of the stage's state it owns, for the scope.
  */
 const withStageStateFeed = Effect.fnUntraced(function* (services: Context.Context<RemoteControl | RemoteControlPushes>) {
-  const stageStateFeed = yield* stageStateFeedOf(Context.get(services, RemoteControlPushes));
+  const versionCheck = yield* versionCheckOf(Context.get(services, RemoteControl));
+  const stageStateFeed = yield* stageStateFeedOf(Context.get(services, RemoteControlPushes), versionCheck);
 
   return Context.add(services, StageStateFeed, stageStateFeed);
 });

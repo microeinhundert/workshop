@@ -167,13 +167,18 @@ const lexArrayValue = (lexer: Lexer) => {
 };
 
 /**
+ * Whether a part of a word is literal text.
+ */
+const isLiteral = Schema.is(Literal);
+
+/**
  * Whether the parts of a word so far open an array assignment at the cursor: a name and `=` or `+=`, then `(`.
  */
 const opensArray = (lexer: Lexer, parts: readonly WordPart[]) => {
   return (
     isAt(lexer, '(') &&
     Option.exists(Option.liftPredicate(parts, Predicate.isTupleOf(1)), ([first]) => {
-      return Schema.is(Literal)(first) && ARRAY_ASSIGNMENT.test(first.text);
+      return isLiteral(first) && ARRAY_ASSIGNMENT.test(first.text);
     })
   );
 };

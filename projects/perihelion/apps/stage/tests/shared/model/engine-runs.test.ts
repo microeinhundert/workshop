@@ -1,61 +1,15 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Duration, Function, Option, pipe, Predicate, String } from 'effect';
+import { Array, Duration, Option, pipe, Predicate, String } from 'effect';
 
-import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
 import { screenPercentageSetting } from '#src/shared/model/console-setting.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
-import { benchRun, buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
+import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-fixtures.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
 /**
- * A stage project at a fixed folder, for the run builders, which read no file.
- */
-const STAGE: StageLayout = {
-  automationReport: '/stage/Saved/Automation/Report',
-  captures: '/stage/Saved/Agent',
-  content: '/stage/Content',
-  editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
-  engineLine: '/stage/Saved/EngineLine',
-  firstRunContent: '/stage/Saved/Generator/FirstRun',
-  lintDatabase: '/stage/Intermediate/Lint',
-  mcpRecord: '/stage/Saved/Mcp',
-  profiles: '/stage/Saved/Profiling/CSV',
-  project: '/stage/Perihelion.uproject',
-  root: '/stage',
-  runFiles: '/stage/Saved/Logs/Runs',
-  savedList: '/stage/Saved/Generated.txt',
-  sources: '/stage/Source',
-};
-
-/**
- * The resolution of the larger comparison.
- */
-const QHD = {
-  height: 1440,
-  width: 2560,
-};
-
-/**
- * A capture of the map's own view as the Score plays, at the larger comparison's resolution, settled for the engine's
- * own 30 frames.
- */
-const FRONT: CaptureRequest = {
-  camera: Option.none(),
-  frames: 30,
-  isPlaying: false,
-  name: 'front',
-  perfSeconds: Option.none(),
-  resolution: QHD,
-  seconds: Option.none(),
-  sequence: Option.none(),
-  settings: [],
-  viewName: Option.none(),
-};
-
-/**
- * The switches a capture run places the stage and its camera with (`-Perihelion…` and `-ini:…`), in their order, of
- * those before agent mode starts the capture: none placed after it count.
+ * The switches a capture run places the stage and its camera with (`-Perihelion…`, and its console variables as
+ * `-ini:Engine:[ConsoleVariables]:…`), in their order, of those before agent mode starts the capture: none placed after
+ * it count.
  */
 const placementBeforeCapture = (args: readonly string[]) => {
   return pipe(
@@ -63,15 +17,11 @@ const placementBeforeCapture = (args: readonly string[]) => {
     Array.takeWhile((arg) => {
       return arg !== '-AgentMode';
     }),
-    Array.filter(Predicate.or(String.startsWith('-Perihelion'), String.startsWith('-ini:'))),
+    Array.filter(Predicate.or(String.startsWith('-Perihelion'), String.startsWith('-ini:Engine:[ConsoleVariables]:'))),
+    Array.filter((arg) => {
+      return !OFFLINE.includes(arg);
+    }),
   );
-};
-
-/**
- * How long a run may take.
- */
-const deadlineOf = ({ deadline }: EngineRun) => {
-  return deadline;
 };
 
 describe('Engine runs', () => {
@@ -100,7 +50,7 @@ describe('Engine runs', () => {
   it('generateRun runs the Generator commandlet headless in agent mode, bounded, without the check of every platform’s SDK, listing the files it saves', () => {
     const run = generateRun(STAND_IN_ENGINE, STAGE, Option.none());
 
-    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', '-run=PerihelionGenerate', '-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600', '-SavedList=/stage/Saved/Generated.txt']);
+    assert.deepStrictEqual(run.args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', ...OFFLINE, '-run=PerihelionGenerate', '-AgentMode', '-ExitTimeout=3600', '-NoProgressTimeout=600', '-SavedList=/stage/Saved/Generated.txt']);
     assert.strictEqual(run.command, STAND_IN_ENGINE.editorCommandLine);
     assert.deepStrictEqual(run.environment, {
       UE_SKIP_UBT_SDK_SETUP: '1',
@@ -116,6 +66,7 @@ describe('Engine runs', () => {
       '/stage/Perihelion.uproject',
       '-notraceserver',
       '-culture=en',
+      ...OFFLINE,
       '-AgentMode',
       '-nullrhi',
       '-ExecCmds=Automation RunTests Perihelion; SoftQuit',
@@ -141,23 +92,6 @@ describe('Engine runs', () => {
     });
   });
 
-  it('every unattended run is stopped from outside once it outlived the hour the engine gives itself and its last minutes, and a run a person ends never is', () => {
-    const unattended = [
-      generateRun(STAND_IN_ENGINE, STAGE, Option.none()),
-      testRun(STAND_IN_ENGINE, STAGE, Option.none()),
-      captureRun(STAND_IN_ENGINE, STAGE, FRONT),
-      benchRun(STAND_IN_ENGINE, STAGE, {
-        commands: [],
-        placement: FRONT,
-        resolution: QHD,
-      }),
-    ];
-
-    const attended = [editorRun(STAND_IN_ENGINE, STAGE), gameRun(STAND_IN_ENGINE, STAGE, QHD)];
-
-    assert.deepStrictEqual(Array.map([...unattended, ...attended], deadlineOf), [...Array.makeBy(4, Function.constant(Duration.minutes(65))), Duration.infinity, Duration.infinity]);
-  });
-
   it("mcpListRun lists the editor's tools", () => {
     assert.deepStrictEqual(mcpListRun(STAND_IN_ENGINE, STAGE, Option.none()).args, ['-I', STAND_IN_ENGINE.mcpClient, 'live', '--port', '8111']);
   });
@@ -172,7 +106,7 @@ describe('Engine runs', () => {
   });
 
   it('gameRun runs the game in a window of the resolution, with the Remote Control servers started', () => {
-    assert.deepStrictEqual(gameRun(STAND_IN_ENGINE, STAGE, QHD).args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', '-game', '-windowed', '-ResX=2560', '-ResY=1440', '-RCWebControlEnable']);
+    assert.deepStrictEqual(gameRun(STAND_IN_ENGINE, STAGE, QHD).args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', ...OFFLINE, '-game', '-windowed', '-ResX=2560', '-ResY=1440', '-RCWebControlEnable']);
   });
 
   it('captureRun captures one frame under its name in agent mode and quits', () => {
@@ -182,6 +116,7 @@ describe('Engine runs', () => {
       '/stage/Perihelion.uproject',
       '-notraceserver',
       '-culture=en',
+      ...OFFLINE,
       '-game',
       '-windowed',
       '-ResX=2560',

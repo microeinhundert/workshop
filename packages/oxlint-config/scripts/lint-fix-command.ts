@@ -2,15 +2,9 @@ import { Array, Console, Effect, Function, Option } from 'effect';
 import { Argument, Command } from 'effect/cli';
 
 import { unknownPackages } from '../src/shared/lib/lint-fix-request.ts';
-import { refuseUnparsable } from '../src/shared/lib/package-lint.ts';
+import { refuseUnparsable, settledPasses } from '../src/shared/lib/package-lint.ts';
 import { PackageNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
-
-/**
- * How many fix passes a package gets at most. A fix can orphan an import or unlock another rule's fix, which only the
- * next pass applies; the passes stop earlier once one leaves the report as the one before it.
- */
-const MAX_PASSES = 6;
 
 /**
  * How many times the fix passes and the formatter run in turn: a comment the formatter rewraps, or a line it joins, can
@@ -36,48 +30,23 @@ const HAND_FIX_OPTIONS = Array.flatMap(FIXES_LEFT_TO_HAND, (rule) => {
 });
 
 /**
- * What the fix passes of one package left: the last pass's report, and whether it stopped changing.
- */
-interface FixState {
-  readonly settled: boolean;
-  readonly stdout: string;
-}
-
-/**
  * One fix pass over a whole package, since several fixes are skipped without a path, applying the fixes and the
- * suggestions, which is what drops an import another fix orphaned. The pass settles the state when its report equals
- * the one before: no fix changed a file, so none moved a line.
+ * suggestions, which is what drops an import another fix orphaned: the report it printed, as JSON.
  */
-const fixPass = Effect.fnUntraced(function* (directory: string, name: string, state: FixState) {
-  const { exitCode, stdout } = yield* runLint(directory, name, ['--fix', '--fix-suggestions', ...HAND_FIX_OPTIONS, '.']);
+const fixPass = Effect.fnUntraced(function* (directory: string, name: string) {
+  const { exitCode, stdout } = yield* runLint(directory, name, ['-f', 'json', '--fix', '--fix-suggestions', ...HAND_FIX_OPTIONS, '.']);
 
   yield* checkExit(name, 'the lint run', exitCode);
 
-  const next: FixState = {
-    settled: stdout === state.stdout,
-    stdout,
-  };
-
-  return next;
+  return stdout;
 });
 
 /**
- * Applies every fix of one package, up to {@link MAX_PASSES} passes, until a pass leaves the report as the one before
- * it.
+ * Applies every fix of one package until a pass leaves the problems of the one before it, in whatever order Oxlint
+ * lists them ({@link settledPasses}): no fix changed a file, so none moved a line.
  */
-const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: string) {
-  const initial: FixState = {
-    settled: false,
-    stdout: '',
-  };
-
-  return yield* Effect.reduce(Array.range(1, MAX_PASSES), Function.constant(initial), (state) => {
-    if (state.settled) {
-      return Effect.succeed(state);
-    }
-
-    return fixPass(directory, name, state);
-  });
+const fixPasses = Effect.fn('fixPasses')((directory: string, name: string) => {
+  return settledPasses(fixPass(directory, name), []);
 });
 
 /**

@@ -4,6 +4,16 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('house/consistent-service-definition', consistentServiceDefinition, {
   invalid: [
     {
+      code: "class Notes extends Context.Service<Notes, Effect.Success<typeof make>>()('app/Notes') {}",
+      errors: [
+        {
+          message:
+            'Pass `make` to the service instead of restating its success: `Context.Service<Self>()(id, { make })`, with `static readonly layerNoDeps = Layer.effect(this, this.make)` while `make` still requires other services, and `static readonly layer` once it requires none.',
+        },
+      ],
+      name: 'the message names the static layer after what it requires',
+    },
+    {
       code: "import { Context as C, Effect } from 'effect'; class Drafts extends C.Service<Drafts, Effect.Success<typeof make>>()('app/Drafts') {}",
       errors: [
         {

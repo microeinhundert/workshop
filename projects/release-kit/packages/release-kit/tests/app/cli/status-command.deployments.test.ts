@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
+import { commandRuns } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, Option, Path, Struct } from 'effect';
-import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
@@ -15,9 +15,7 @@ import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 /**
  * release-kit's command tree, run on the given arguments.
  */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
+const releaseKit = commandRuns(releaseKitCommand);
 
 /**
  * The refusal of a token that may not read Deployments, as GitHub answers it.

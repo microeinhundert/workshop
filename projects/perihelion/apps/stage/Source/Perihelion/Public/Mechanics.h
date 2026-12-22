@@ -29,10 +29,20 @@ namespace Perihelion::Mechanics
 		double Velocity = 0.0;
 	};
 
+	/** A part's move over a span of time: the motion at its end, and its position summed over the span (in its unit times seconds), which averages of the move are made from. */
+	struct FSpan
+	{
+		FMotion End;
+		double Area = 0.0;
+	};
+
 	/**
-	 * The motion a span of seconds later of a part heading for a target in the least time: it brakes to its top speed where it goes faster, accelerates toward the target, cruises, and brakes to
+	 * The move over a span of seconds of a part heading for a target in the least time: it brakes to its top speed where it goes faster, accelerates toward the target, cruises, and brakes to
 	 * stop on it, turning back where it would overshoot. A part at rest on its target stays there.
 	 */
+	PERIHELION_API FSpan Travel(const FMotion& Motion, double Target, const FLimits& Limits, double Seconds);
+
+	/** The motion at the end of that move (`Travel`). */
 	PERIHELION_API FMotion Advance(const FMotion& Motion, double Target, const FLimits& Limits, double Seconds);
 
 	/** The motion a span of seconds later of a part spinning up or down to a speed at its acceleration, its position the integral of its velocity; the limits' top speed caps the speed asked. */

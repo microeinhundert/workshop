@@ -29,11 +29,11 @@ layer(MAC_STAGE)('The stage project', (it) => {
     });
   });
 
-  it.effect('keeps the engine line in the home folder’s caches, where every checkout of the host finds the same line', () => {
+  it.effect('keeps the engine line in the home folder’s caches, where every checkout of the host finds the same line, in a folder of its protocol’s version, so that no checkout of another version reads its files', () => {
     return Effect.gen(function* () {
       const { engineLine } = yield* StageProject;
 
-      assert.strictEqual(engineLine, '/Users/stand-in/Library/Caches/Perihelion/EngineLine');
+      assert.strictEqual(engineLine, '/Users/stand-in/Library/Caches/Perihelion/EngineLine-3');
     });
   });
 });
