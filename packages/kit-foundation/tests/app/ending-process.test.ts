@@ -1,12 +1,13 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, HashMap, MutableRef, Option, pipe, Predicate, String } from 'effect';
+import { Array, HashMap, MutableRef, Option, pipe, Predicate, String } from 'effect';
 
 import { endingProcess } from '#src/app/ending-process.ts';
 
 /**
  * A process that ends nothing and records what is done to it, in order: the code it is given, each output it is asked
  * to flush, what is reported on standard error and each exit, the first of which throws what is given for it. An output
- * has flushed once `flush` is called, and `emit` tells the process's listener of an event.
+ * has flushed once `flush` is called, and `emit` tells the listener of an event, or throws where
+ * there is none.
  */
 const recordedProcess = (exitDefect: Option.Option<Error> = Option.none()) => {
   const defect = MutableRef.make(exitDefect);
@@ -63,15 +64,21 @@ const recordedProcess = (exitDefect: Option.Option<Error> = Option.none()) => {
       MutableRef.set(taken, code);
     },
     on: listen,
-    once: listen,
-    stderr: output('stderr'),
+    stderr: {
+      ...output('stderr'),
+      on: (name: string, listener: () => void) => {
+        listen(`stderr ${name}`, listener);
+      },
+    },
     stdout: output('stdout'),
   };
 
   return {
     emit: (name: string, error = new Error(name)) => {
       Option.match(HashMap.get(MutableRef.get(listeners), name), {
-        onNone: Function.constVoid,
+        onNone: () => {
+          throw error;
+        },
         onSome: (listener) => {
           listener(error);
         },
@@ -148,7 +155,19 @@ describe('Ending process', () => {
     assert.deepStrictEqual(Array.drop(events(), 2), [reported]);
   });
 
+  it('waits on where standard error fails, whose reader has gone', () => {
+    const { emit, ended, events } = recordedProcess();
+
+    endingProcess(ended)(2);
+    emit('stderr error');
+
+    assert.deepStrictEqual(events(), ['takes the code 2', 'flushes stdout']);
+  });
+
   it.each([
+    {
+      signal: 'SIGHUP',
+    },
     {
       signal: 'SIGINT',
     },

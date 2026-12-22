@@ -2,8 +2,10 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess, unindent, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Path, pipe, String } from 'effect';
+import { Array, Effect, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
+
+import { runModule } from '#tests/helpers/ending-module.ts';
 
 /**
  * How much a stand-in bin writes before it ends: more than a pipe holds, so a write that has not flushed when the
@@ -24,24 +26,6 @@ const binModule = (processExit: string) => {
     exitProcess(3);
   `;
 };
-
-/**
- * Runs a module of the given statements, which end their process with `exitProcess`: its exit code and what it printed.
- */
-const runModule = Effect.fnUntraced(function* (statements: string) {
-  const path = yield* Path.Path;
-
-  const folder = yield* temporaryDirectory({
-    'ending.mjs': `import { exitProcess } from '${path.resolve(import.meta.dirname, '../../src/app/process-exit.ts')}';\n\n${statements}`,
-  });
-
-  return yield* runProcess(
-    ChildProcess.make('node', [path.join(folder, 'ending.mjs')], {
-      forceKillAfter: WRITE_GRACE,
-      stdin: 'ignore',
-    }),
-  );
-});
 
 /**
  * Runs a shell script in a folder of its own, with the path of a failing program that writes much to each stream in
@@ -219,27 +203,48 @@ layer(NodeServices.layer)('Process exit', (it) => {
     });
   });
 
-  it.effect.each([
-    {
-      signal: 'SIGINT',
-    },
-    {
-      signal: 'SIGTERM',
-    },
-  ])('ends with its code on $signal while it waits for an output that never flushes', ({ signal }) => {
+  it.effect('reports a late exception once where the reader of standard error has gone, while standard output flushes', () => {
     return Effect.gen(function* () {
-      const run = yield* runModule(unindent`
-        globalThis.process.stdout.write = () => true;
+      const path = yield* Path.Path;
 
-        setTimeout(() => {
-          globalThis.process.stderr.write('still running');
-        }, 1000);
+      const folder = yield* temporaryDirectory({
+        'late.mjs': unindent`
+          import { exitProcess } from '${path.resolve(import.meta.dirname, '../../src/app/process-exit.ts')}';
 
-        exitProcess(2);
-        globalThis.process.kill(globalThis.process.pid, '${signal}');
-      `);
+          const { stderr, stdout } = globalThis.process;
+          const write = stderr.write.bind(stderr);
+          let writes = 0;
 
-      assert.deepStrictEqual([run.exitCode, run.stderr], [2, '']);
+          stderr.write = (...said) => {
+            writes += 1;
+
+            return write(...said);
+          };
+
+          setInterval(() => {
+            stdout.write(String(writes) + ' ');
+          }, 100);
+
+          setTimeout(() => {
+            exitProcess(2);
+            throw new Error('too late');
+          }, 300);
+
+          stdout.write('x'.repeat(${OUTPUT_LENGTH}));
+        `,
+      });
+
+      const run = yield* runProcess(
+        ChildProcess.make('sh', ['-c', '{ { node late.mjs 2>&3; echo $? > code; } | { sleep 1; tr -d x; } > writes; } 3>&1 | true; cat code writes'], {
+          cwd: folder,
+          forceKillAfter: WRITE_GRACE,
+          stdin: 'ignore',
+        }),
+      );
+
+      const [code, ...writes] = words(run.stdout);
+
+      assert.deepStrictEqual([code, Array.last(writes)], ['2', Option.some('1')]);
     });
   });
 });

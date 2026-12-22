@@ -1,10 +1,20 @@
-import { Cause, Function, Option, pipe } from 'effect';
+import { Array, Cause, Function, Option, pipe } from 'effect';
 
 /**
  * Ends the process with the given exit code, running a last step right before; a kit's command line passes
  * `exitProcess`, a test a stand-in.
  */
 export type ExitProcess = (code: number, beforeExit?: () => void) => void;
+
+/**
+ * A signal that asks a process to end: its terminal closed, a person's Ctrl+C, or a caller that stops it.
+ */
+type EndingSignal = 'SIGHUP' | 'SIGINT' | 'SIGTERM';
+
+/**
+ * Every signal that asks a process to end.
+ */
+const ENDING_SIGNALS: readonly EndingSignal[] = ['SIGHUP', 'SIGINT', 'SIGTERM'];
 
 /**
  * An output of a process: a write calls back once everything written to it has flushed.
@@ -22,9 +32,13 @@ interface EndedProcess {
    * The code the process takes where it ends of itself.
    */
   exitCode?: NodeJS.Process['exitCode'];
-  readonly on: (event: 'uncaughtException', listener: (error: Error) => void) => void;
-  readonly once: (signal: 'SIGINT' | 'SIGTERM', listener: () => void) => void;
-  readonly stderr: ProcessOutput;
+  readonly on: {
+    (event: 'uncaughtException', listener: (error: Error) => void): void;
+    (signal: EndingSignal, listener: () => void): void;
+  };
+  readonly stderr: ProcessOutput & {
+    readonly on: (event: 'error', listener: () => void) => void;
+  };
   readonly stdout: ProcessOutput;
 }
 
@@ -57,23 +71,29 @@ const endProcess = (ended: EndedProcess, code: number) => {
 
 /**
  * The end of a process with a given code once its standard output and standard error have flushed. An exception that
- * comes too late to be caught is reported on standard error and leaves the code as it is.
+ * comes too late to be caught is reported on standard error, where that still has a reader, and leaves the code as it
+ * is.
  */
 export const endingProcess = (ended: EndedProcess): ExitProcess => {
   return (code, beforeExit) => {
     // The code is decided, and a hook that blocks with 2 lets its tool call run on any other. While the outputs flush,
     // Node would end the process with 0 where the event loop empties, with 1 on an exception that nothing catches, and
-    // without a code on a signal, which `runMain` no longer listens to: each ends it with the code instead. A signal
-    // ends the wait at once.
+    // without a code on SIGHUP, SIGINT and SIGTERM, which `runMain` does not listen to by then: each ends it with the
+    // code instead. These signals end the wait at once, and are listened to until the end, so a second one takes no
+    // code away either.
     ended.exitCode = code;
     ended.on('uncaughtException', (error) => {
       reportLate(ended, Cause.die(error));
     });
-    ended.once('SIGINT', () => {
-      endProcess(ended, code);
-    });
-    ended.once('SIGTERM', () => {
-      endProcess(ended, code);
+
+    // A write to a standard error whose reader has gone fails as an event, which is an exception where nothing listens:
+    // the report of one would fail again, and be reported again, until the outputs have flushed.
+    ended.stderr.on('error', Function.constVoid);
+
+    Array.forEach(ENDING_SIGNALS, (signal) => {
+      ended.on(signal, () => {
+        endProcess(ended, code);
+      });
     });
 
     ended.stdout.write('', () => {
