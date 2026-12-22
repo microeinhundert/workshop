@@ -74,6 +74,7 @@
       "Bash(git clean *)",
       "Bash(git stash drop*)",
       "Bash(git stash clear*)",
+      "Bash(git stash pop*)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push * --force*)",

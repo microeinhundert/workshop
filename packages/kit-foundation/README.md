@@ -55,7 +55,7 @@ The main entry holds:
 - An entry's `hint` placeholders (`{name}`): `unknownPlaceholders`, `mentionsPlaceholder` and `bracedPlaceholders` for a message, and `filledPlaceholders`, which fills them in one pass, so a value is never expanded again.
 - `configFlag` and `rootFlag`.
 - `manifestEnvironmentDrift(environment, manifest)` lists where a tool's `package.json` (`os`, `engines.node`) and the environment its bin checks (`./supported-environment`, below) disagree, one sentence each, none where they name the same platforms and the same oldest Node.js. A tool's test can assert none over its own manifest.
-- `withFailureReport` and `writeUnreportedCause` write a cause the command line did not print on standard error; `withLayerFailureReport` does so for the entry point's layer.
+- `withFailureReport` and `writeUnreportedCause` write a cause the command line did not print on standard error; `withLayerFailureReport` does so for the entry point's layer. `LOGS_ON_STANDARD_ERROR`, merged into that layer, keeps the logs off a standard output that holds an answer alone.
 - `exitingTeardown` and `exitProcess` end the process with the teardown's code once standard output has flushed, success included.
 
 Further entries, kept apart so that a module importing one loads only what it needs:

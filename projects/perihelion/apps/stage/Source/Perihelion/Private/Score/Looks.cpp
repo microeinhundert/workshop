@@ -1,5 +1,6 @@
 #include "Score.h"
 
+#include "FixtureAim.h"
 #include "PropsLayout.h"
 #include "Score/BeamLook.h"
 #include "Score/Envelope.h"
@@ -269,6 +270,12 @@ namespace Perihelion::Score
 				Look.Spread = Act == 2 ? 0.69 : 1.04 + 0.28 * Swing;
 				Look.Level = 0.032 * Swell * CircuitShare(Clock.Beat, Fixture);
 				Look.Color = BankColor;
+			}
+
+			if (bIsRearBank)
+			{
+				// Their beams swing to and fro across straight upstage, half a turn from where the heads face: a home to the side keeps a head from going the whole way round at each crossing.
+				Look.PanHome = X < 0.0 ? -FixtureAim::FurthestPanHome : FixtureAim::FurthestPanHome;
 			}
 
 			// The rear banks' centre pair drops a narrower beam under the batten, kept off the line straight down.

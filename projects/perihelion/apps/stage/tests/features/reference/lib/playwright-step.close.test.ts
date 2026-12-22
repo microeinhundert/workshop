@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { forkUntilSleeping, inRealTime, structuredLogs } from '@microeinhundert/test-kit';
+import { forkUnawaited, forkUntilSleeping, inRealTime, structuredLogs } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
@@ -58,10 +58,17 @@ layer(structuredLogs, {
         }, DEADLINE);
       });
 
-      const fiber = yield* forkUntilSleeping(Effect.scoped(opened), DEADLINE);
+      // A close that never ended would hold the fiber that forked it, so that is not the test's own.
+      const closed = yield* forkUnawaited(
+        Effect.gen(function* () {
+          const fiber = yield* forkUntilSleeping(Effect.scoped(opened), DEADLINE);
 
-      yield* TestClock.adjust(DEADLINE);
-      yield* Fiber.join(fiber).pipe(inRealTime('The close'));
+          yield* TestClock.adjust(DEADLINE);
+          yield* Fiber.join(fiber);
+        }),
+      );
+
+      yield* Fiber.join(closed).pipe(inRealTime('The close', Duration.seconds(3)));
 
       const logged = yield* TestConsole.logLines;
 

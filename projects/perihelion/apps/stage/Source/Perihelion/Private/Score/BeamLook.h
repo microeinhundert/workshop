@@ -33,6 +33,9 @@ namespace Perihelion::Score
 
 		/** The distance the spot is measured at, metres. */
 		double Throw = 40.0;
+
+		/** The pan the head's aim is taken nearest to, degrees, -90 to 90 (`FixtureAim::PanTiltFor`): a cue whose aims cross behind the heads names the side they cross on, so none turns round. */
+		double PanHome = 0.0;
 	};
 
 	/**

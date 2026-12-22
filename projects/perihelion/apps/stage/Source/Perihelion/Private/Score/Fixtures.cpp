@@ -36,12 +36,12 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * A position part of the way from one to another, moved on pan and tilt by the shorter turn as a desk fades a position: each motor goes straight to its mark, where a beam swung along the
-		 * straight line between the two would spin the yoke as it passes near its axis.
+		 * A position part of the way from one to another, moved on pan and tilt as a desk fades a position: each motor goes straight to its mark, where a beam swung along the straight line between
+		 * the two would spin the yoke as it passes near its axis.
 		 */
 		FPanTilt Between(const FPanTilt& From, const FPanTilt& To, const double Share)
 		{
-			return FPanTilt{.Pan = FRotator::NormalizeAxis(From.Pan + Share * FMath::FindDeltaAngleDegrees(From.Pan, To.Pan)), .Tilt = FMath::Lerp(From.Tilt, To.Tilt, Share)};
+			return FPanTilt{.Pan = FMath::Lerp(From.Pan, To.Pan, Share), .Tilt = FMath::Lerp(From.Tilt, To.Tilt, Share)};
 		}
 
 		/**
@@ -80,12 +80,12 @@ namespace Perihelion::Score
 		const double CarrierTilt = Carrier != nullptr ? Carrier->Tilt : 0.0;
 		const double Travel = Carrier != nullptr ? Carrier->Travel : 0.0;
 		const FVector PlanPosition = PlanPositionOf(Fixture, Carrier);
-		const auto PositionOf = [&Fixture, CarrierTilt](const FVector& Focus) {
-			return FixtureAim::PanTiltFor(Fixture.Mounting, CarrierTilt, Focus);
-		};
 
-		// The act's look, on its way from the act before where the score crosses between two.
+		// The act's look, on its way from the act before where the score crosses between two. A head keeps one home through every act and cue, so its positions blend on the pan it is asked for.
 		const FBeamLook Entering = ActLook(State, Change.Entering, Fixture, Travel);
+		const auto PositionOf = [&Fixture, CarrierTilt, PanHome = Entering.PanHome](const FVector& Focus) {
+			return FixtureAim::PanTiltFor(Fixture.Mounting, CarrierTilt, Focus, PanHome);
+		};
 		FBeamLook Look = Entering;
 		FPanTilt Aim = PositionOf(Entering.Focus);
 

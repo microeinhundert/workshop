@@ -37,7 +37,8 @@ export interface RequestLine {
    */
   readonly isWorkLeft: (name: string) => Effect.Effect<boolean, ProcessListUnanswered, ChildProcessSpawner.ChildProcessSpawner>;
   /**
-   * The reasons the line's requests have warned of, by which each is warned of once, though every look meets it again.
+   * The reasons warned of already, by which each is warned of once, though every look meets it again. They belong to
+   * this value of the line: a run makes one for each turn it asks for, so a second turn warns anew.
    */
   readonly warnedReasons: MutableHashSet.MutableHashSet<string>;
 }
@@ -178,7 +179,7 @@ interface Unanswered {
 /**
  * The holder of a request the process list did not answer for, as the requests behind it read it: it counts as running,
  * so every run behind it waits for as long as that lasts, and a person has to know what could not be looked for and
- * why. Each reason is also logged once for the line.
+ * why. Each reason is also logged, once for a value of the line (`warnedReasons`).
  */
 const unknownHolder = Effect.fnUntraced(function* ({ warnedReasons }: RequestLine, holder: string, { reason, sought }: Unanswered) {
   if (!MutableHashSet.has(warnedReasons, reason)) {

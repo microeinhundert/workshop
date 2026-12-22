@@ -15,23 +15,27 @@ namespace Perihelion::FixtureColor
 			return static_cast<float>(1.0 - FMath::Clamp(Flag, 0.0, 1.0) * (1.0 - Leak));
 		}
 
-		/** The filter of a wheel's slot, 0 the open slot, the wheel's slots in turn after it. */
-		FLinearColor SlotFilter(const FFixturePersonality& Personality, const int32 Slot)
-		{
-			return Slot == 0 ? FLinearColor::White : Personality.ColorWheel[Slot - 1].Transmission;
-		}
-
-		/** What a colour wheel passes at a position in slots: its slot's filter, or between two slots a split of both by the share of each in the beam. The wheel turns round, its last slot beside the open one. */
+		/** What a colour wheel passes at a position in slots: its slot's filter, or between two slots a split of both by the share of each in the beam. */
 		FLinearColor WheelPass(const FFixturePersonality& Personality, const double Position)
 		{
-			const int32 Slots = Personality.ColorWheel.Num() + 1;
-			const double Turned = FMath::Fmod(Position, static_cast<double>(Slots));
-			const double Wrapped = Turned < 0.0 ? Turned + Slots : Turned;
-			const int32 From = FMath::FloorToInt32(Wrapped) % Slots;
-			const float Into = static_cast<float>(Wrapped - FMath::FloorToDouble(Wrapped));
+			const TPair<int32, double> Slots = WheelSlots(Personality, Position);
 
-			return FMath::Lerp(SlotFilter(Personality, From), SlotFilter(Personality, (From + 1) % Slots), Into);
+			return FMath::Lerp(SlotFilter(Personality, Slots.Key), SlotFilter(Personality, (Slots.Key + 1) % (Personality.ColorWheel.Num() + 1)), static_cast<float>(Slots.Value));
 		}
+	}
+
+	FLinearColor SlotFilter(const FFixturePersonality& Personality, const int32 Slot)
+	{
+		return Slot == 0 ? FLinearColor::White : Personality.ColorWheel[Slot - 1].Transmission;
+	}
+
+	TPair<int32, double> WheelSlots(const FFixturePersonality& Personality, const double Position)
+	{
+		const int32 Slots = Personality.ColorWheel.Num() + 1;
+		const double Turned = FMath::Fmod(Position, static_cast<double>(Slots));
+		const double Wrapped = Turned < 0.0 ? Turned + Slots : Turned;
+
+		return {FMath::FloorToInt32(Wrapped) % Slots, Wrapped - FMath::FloorToDouble(Wrapped)};
 	}
 
 	FLinearColor TransmissionOf(const FFilters& Filters, const FFixturePersonality& Personality)

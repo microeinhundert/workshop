@@ -62,6 +62,8 @@ export { forkUntilSleeping, untilSleeping } from '#src/shared/lib/sleeping-fiber
 
 export { type FileTree, readJson, temporaryDirectory, writeFiles } from '#src/shared/lib/temporary-files.ts';
 
+export { forkUnawaited } from '#src/shared/lib/unawaited-fiber.ts';
+
 export { unusedCrypto } from '#src/shared/lib/unused-crypto.ts';
 
 export { decodeJson, encodeJson, type WireArguments, type WireValue } from '#src/shared/lib/wire.ts';

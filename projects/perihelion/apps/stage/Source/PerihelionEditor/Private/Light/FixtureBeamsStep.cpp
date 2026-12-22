@@ -1,8 +1,11 @@
 #include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionSceneDepth.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
 
 #include "DynamicMesh/DynamicMesh3.h"
+#include "FixtureOptics.h"
+#include "FixturePersonality.h"
 #include "Kernel/DynamicMeshAssetWriter.h"
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
@@ -10,7 +13,9 @@
 #include "Kernel/MeshAssetWriter.h"
 #include "RigLights.h"
 #include "ShowParameters.h"
+#include "StageAssets.h"
 #include "StageHaze.h"
+#include "StageSpace.h"
 
 namespace Perihelion::FixtureBeamAssets
 {
@@ -26,39 +31,65 @@ namespace Perihelion::FixtureBeamAssets
 		constexpr double BeamTolerance = 0.0085;
 
 		/**
-		 * The light the haze scatters out of the beam toward the camera, nits (`StageBeamInScattering`). The view ray runs from the camera through the pixel to the first opaque surface, whose
-		 * distance the scene's depth gives along the view's axis; the camera's world position is the pixel's less the ray to it, so every position here is in the absolute world the instance's
-		 * data is in. Each pixel offsets its samples by a hash of its position and the frame, which the temporal upscaler averages into a quiet shaft.
+		 * The light the haze scatters out of the beam toward the camera and the light leaving its front lens, nits (`StageBeamInScattering`, `StageBeamLens`), each as the head's image passes it
+		 * (`FixtureOptics`). The view ray runs from the camera through the pixel to the first opaque surface, whose distance the scene's depth gives along the view's axis; the camera's world
+		 * position is the pixel's less the ray to it, so every position here is in the absolute world the instance's data is in. Each pixel offsets its samples by a hash of its position and the
+		 * frame, which the temporal upscaler averages into a quiet shaft.
 		 */
 		const TCHAR* InScattering = TEXT(R"(
 			const float3 ToPixel = GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin;
 			const float3 Direction = normalize(ToPixel);
 			const float3 Camera = Point - ToPixel;
 			const float SceneDistance = SceneDepth / max(dot(Direction, ResolvedView.ViewForward), 1e-3);
-			const float Jitter = PerihelionHash(Parameters.SvPosition.xy + 37.0 * float(View.StateFrameIndexMod8));
-			return Intensity * StageBeamInScattering(Camera, Direction, SceneDistance, Apex, normalize(Axis), Gate.x, Gate.y, Gate.z, Time, Jitter, Densities, Anisotropy, BeamExtinction, FlatShare);
+			const float2 Pixel = Parameters.SvPosition.xy + 37.0 * float(View.StateFrameIndexMod8);
+			const float Jitter = PerihelionHash(Pixel);
+			const float2 BlurPoint = float2(PerihelionHash(Pixel + 113.0), PerihelionHash(Pixel.yx + 271.0));
+			const float3 BeamAxis = normalize(Axis);
+			FStageBeamImage Image;
+			Image.Right = normalize(Right - dot(Right, BeamAxis) * BeamAxis);
+			Image.Tile = Shape.x;
+			Image.FlatShare = Shape.y;
+			Image.Focus = Shape.z;
+			Image.FrostShare = FrostShare;
+			Image.FrostSpread = FrostSpread;
+			Image.LensRadius = LensRadius;
+			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Anisotropy, BeamExtinction);
+			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image, LensScatter));
 		)");
 
-		/** The beams' material: light added over the scene, drawn whatever stands in front of the cone's faces, since the integral itself stops at the first opaque surface. */
-		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph)
+		/**
+		 * The beams' material: light added over the scene, drawn whatever stands in front of the cone's faces, since the integral itself stops at the first opaque surface. The images' atlas is
+		 * the rig's to set (`FixtureOptics::ImagesParameter`); until it does, a blank stands for it.
+		 */
+		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Blank)
 		{
 			UMaterial& Material = Graph.GetMaterial();
 			Material.bDisableDepthTest = true;
 
 			UMaterialExpression* const SceneDepth = UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionSceneDepth::StaticClass());
+			UMaterialExpressionTextureObjectParameter* const Images = Cast<UMaterialExpressionTextureObjectParameter>(UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionTextureObjectParameter::StaticClass()));
+			Images->ParameterName = FixtureOptics::ImagesParameter;
+			Images->Texture = &Blank;
+			Images->SamplerType = SAMPLERTYPE_LinearColor;
 
 			const TArray<TPair<FName, FGraphValue>> Inputs = {
 				{TEXT("Apex"), Graph.PerInstanceCustomData3(0, FLinearColor::Black)},
 				{TEXT("Axis"), Graph.PerInstanceCustomData3(3, FLinearColor::Black)},
 				{TEXT("Gate"), Graph.PerInstanceCustomData3(6, FLinearColor::Black)},
 				{TEXT("Intensity"), Graph.PerInstanceCustomData3(9, FLinearColor::Black)},
+				{TEXT("Right"), Graph.PerInstanceCustomData3(12, FLinearColor(0.0f, 1.0f, 0.0f))},
+				{TEXT("Shape"), Graph.PerInstanceCustomData3(15, FLinearColor(-1.0f, RigLights::FlatShare, 2000.0f))},
+				{TEXT("FrostShare"), Graph.PerInstanceCustomData(18, 0.0f)},
+				{TEXT("FrostSpread"), Graph.PerInstanceCustomData(19, 0.0f)},
+				{TEXT("Images"), FGraphValue{.Graph = &Graph, .Expression = Images}},
+				{TEXT("LensRadius"), Graph.Constant(Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre)},
+				{TEXT("LensScatter"), Graph.Constant(static_cast<float>(RigLights::LensScatter))},
 				{TEXT("Point"), Graph.WorldPosition()},
 				{TEXT("SceneDepth"), FGraphValue{.Graph = &Graph, .Expression = SceneDepth}},
 				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},
 				{TEXT("Densities"), Graph.Constant(StageHaze::Densities)},
 				{TEXT("Anisotropy"), Graph.Constant(static_cast<float>(StageHaze::ForwardScattering))},
 				{TEXT("BeamExtinction"), Graph.Constant(static_cast<float>(StageHaze::BeamExtinction))},
-				{TEXT("FlatShare"), Graph.Constant(RigLights::FlatShare)},
 			};
 			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Shaft"), CMOT_Float3, InScattering, Inputs, {TEXT("StageBeam.ush")}));
 
@@ -84,8 +115,17 @@ namespace Perihelion::FixtureBeamAssets
 
 		TValueOrError<void, FString> Write(FGeneratorContext& Context)
 		{
+			UTexture* const Blank = Context.Find<UTexture>(StageAssets::TexturePath(FixtureOptics::BlankImages));
+
+			if (!Blank)
+			{
+				return MakeError(FString::Printf(TEXT("The beams need the blank images %s, which the textures' step writes."), FixtureOptics::BlankImages));
+			}
+
 			const FMaterialSettings Settings = {.Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .Usages = {MATUSAGE_InstancedStaticMeshes}};
-			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, RigLights::BeamMaterial, Settings, &BuildBeam);
+			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, RigLights::BeamMaterial, Settings, [Blank](FMaterialGraph& Graph) {
+				return BuildBeam(Graph, *Blank);
+			});
 
 			if (Material.HasError())
 			{

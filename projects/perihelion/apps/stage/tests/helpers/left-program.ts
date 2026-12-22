@@ -5,11 +5,12 @@ import { ChildProcess } from 'effect/process';
 
 /**
  * A stand-in engine program a killed command line left: the switches it carries beside the mark of its turn, the shell
- * commands it runs before it counts as started, none where none are given, and how long it may take to start, as long
- * as any real exchange of a test where nothing is given.
+ * commands it runs before it counts as started, none where none are given, and how long a test waits for it to start
+ * and to end with its whole process group, as long as for any real exchange where nothing is given.
  */
 interface LeftProgram {
   readonly before?: string;
+  readonly endLimit?: Duration.Duration;
   readonly startLimit?: Duration.Duration;
   readonly switches: readonly string[];
 }
@@ -89,11 +90,10 @@ export const leftProgram = Effect.fnUntraced(function* (program: LeftProgram) {
     Effect.repeat({
       until: Function.identity<boolean>,
     }),
-    inRealTime('The end of the stand-in engine program’s process group'),
   );
 
   return {
-    ended: Effect.tap(Fiber.join(fiber), Function.constant(groupEnded)),
+    ended: Fiber.join(fiber).pipe(Effect.tap(groupEnded), inRealTime('The end of the stand-in engine program and its process group', program.endLimit)),
     id,
     isRunning: Effect.map(isGone(id, false), Boolean.not),
     turn,

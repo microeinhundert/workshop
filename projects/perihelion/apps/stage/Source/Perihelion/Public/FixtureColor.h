@@ -31,6 +31,12 @@ namespace Perihelion::FixtureColor
 	/** The share of the source's light a head's filters let through in each of red, green and blue, linear: white for the open beam. A split wheel passes the mean of its two filters. */
 	PERIHELION_API FLinearColor TransmissionOf(const FFilters& Filters, const FFixturePersonality& Personality);
 
+	/** The share of red, green and blue a colour wheel's slot passes: white for the open slot 0, the personality's filters from slot 1 on. */
+	PERIHELION_API FLinearColor SlotFilter(const FFixturePersonality& Personality, int32 Slot);
+
+	/** The slot a position of the colour wheel leads with and how far the next slot has come in, 0 to 1: the wheel turns round, its last slot beside the open one. */
+	PERIHELION_API TPair<int32, double> WheelSlots(const FFixturePersonality& Personality, double Position);
+
 	/** The share of the source's light that leaves the head through its filters, 0 to 1: the luminance of the transmission (Rec. 709 weights). */
 	PERIHELION_API double OutputOf(const FFilters& Filters, const FFixturePersonality& Personality);
 

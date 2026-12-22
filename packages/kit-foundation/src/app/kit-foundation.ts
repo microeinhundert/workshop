@@ -6,7 +6,7 @@
 
 export { configFlag, rootFlag } from '#src/app/cli/config-flags.ts';
 
-export { isUnreportedFailure, withFailureReport, withLayerFailureReport, withMessageReport, writeUnreportedCause } from '#src/app/cli/failure-report.ts';
+export { isUnreportedFailure, LOGS_ON_STANDARD_ERROR, withFailureReport, withLayerFailureReport, withMessageReport, writeUnreportedCause } from '#src/app/cli/failure-report.ts';
 
 export { exitingTeardown, type ExitProcess, exitProcess } from '#src/app/process-exit.ts';
 

@@ -180,6 +180,21 @@ layer(NodeServices.layer, {
       what: 'a time is the number that is none',
     },
     {
+      message: 'holds "0x10" for GPU/MegaLights in line 2, where the engine writes a time: profile again.',
+      text: 'EVENTS,FrameTime,GPUTime,GPU/MegaLights\n,30,25,0x10\nEVENTS,FrameTime,GPUTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n',
+      what: 'a time is written in hexadecimal',
+    },
+    {
+      message: 'holds "1e3" for GPU/MegaLights in line 2, where the engine writes a time: profile again.',
+      text: 'EVENTS,FrameTime,GPUTime,GPU/MegaLights\n,30,25,1e3\nEVENTS,FrameTime,GPUTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n',
+      what: 'a time has an exponent, which the engine writes none with',
+    },
+    {
+      message: 'holds "-5" for GPU/MegaLights in line 2, where the engine writes a time: profile again.',
+      text: 'EVENTS,FrameTime,GPUTime,GPU/MegaLights\n,30,25,-5\nEVENTS,FrameTime,GPUTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n',
+      what: 'a time is negative',
+    },
+    {
       message: 'has no column GPUTime: record the profile with -csvGpuStats.',
       text: 'EVENTS,FrameTime,GPU/MegaLights\n,30,5\nEVENTS,FrameTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n',
       what: 'the column of the GPU total is missing',

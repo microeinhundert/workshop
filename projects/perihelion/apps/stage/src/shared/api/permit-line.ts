@@ -38,13 +38,16 @@ export const CurrentTurn = Context.Reference<Option.Option<Turn>>('@microeinhund
 /**
  * Notes that the work is about to start a program (`true`) or saw one end (`false`). A turn that ends with a program
  * out, as one does whose end the system does not tell or whose work was stopped, keeps its place on the line while that
- * program still runs, so that no other request runs beside it.
+ * program still runs, so that no other request runs beside it. An end noted without a start counts for nothing, so it
+ * cannot stand for that of a later program.
  */
 export const noteProgram = Effect.fnUntraced(function* (isOut: boolean) {
   const currentTurn = yield* CurrentTurn;
 
   if (Option.isSome(currentTurn)) {
-    yield* Ref.update(currentTurn.value.programsOut, isOut ? Number.increment : Number.decrement);
+    yield* Ref.update(currentTurn.value.programsOut, (programsOut) => {
+      return Number.max(programsOut + (isOut ? 1 : -1), 0);
+    });
   }
 });
 

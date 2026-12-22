@@ -37,15 +37,6 @@ namespace
 	constexpr double Dark = 1.0 / 255.0;
 
 	/**
-	 * What a flagship profile head can do: a Martin MAC Ultra Performance measured by Mike Wood for Lighting&Sound America, June 2021 (540° of pan in 4.5 s and 180° in 2.5 s, 268° of tilt in
-	 * 3.6 s and 180° in 2.8 s), as the speed and acceleration of the symmetric move that takes both times, degrees a second and a second squared.
-	 */
-	constexpr double HeadPanSpeed = 189.0;
-	constexpr double HeadPanAcceleration = 115.0;
-	constexpr double HeadTiltSpeed = 110.0;
-	constexpr double HeadTiltAcceleration = 95.0;
-
-	/**
 	 * One head's channels at one step, as far as these specs read them.
 	 */
 	struct FPlayedHead
@@ -343,11 +334,11 @@ namespace
 	}
 
 	/**
-	 * How fast one of a head's angles moves from a step to the next, degrees a second.
+	 * How fast one of a head's angles moves from a step to the next, degrees a second: as the head is asked for it, so a turn all the way round to the same aim counts whole.
 	 */
 	double SpeedOf(const FPlayedLoop& Loop, double FPlayedHead::* const Angle, const int32 Step, const int32 Head)
 	{
-		return FMath::FindDeltaAngleDegrees(Loop.At(Step, Head).*Angle, Loop.At(Step + 1, Head).*Angle) / DeskStep;
+		return (Loop.At(Step + 1, Head).*Angle - Loop.At(Step, Head).*Angle) / DeskStep;
 	}
 
 	/**
@@ -516,9 +507,9 @@ void FProgrammeSpec::Define()
 	});
 
 	Describe(TEXT("the movement"), [this]() {
-		It(TEXT("asks no head to pan or tilt faster, or to start and stop harder, than a flagship head can"), [this]() {
+		It(TEXT("asks no head to pan or tilt faster, or to start and stop harder, than its motors can"), [this]() {
 			const FPlayedLoop& Loop = PlayedLoop();
-			const auto TestAxis = [this, &Loop](const TCHAR* const Axis, double FPlayedHead::* const Angle, const double Speed, const double Acceleration) {
+			const auto TestAxis = [this, &Loop](const TCHAR* const Axis, double FPlayedHead::* const Angle, const Mechanics::FLimits& Limits) {
 				const FWorst Fastest = LargestOver(&EveryStep, [&Loop, Angle](const int32 Step, const int32 Head) {
 					return FMath::Abs(SpeedOf(Loop, Angle, Step, Head));
 				});
@@ -526,12 +517,12 @@ void FProgrammeSpec::Define()
 					return FMath::Abs(SpeedOf(Loop, Angle, Step + 1, Head) - SpeedOf(Loop, Angle, Step, Head)) / DeskStep;
 				});
 
-				TestTrue(FString::Printf(TEXT("%s, degrees a second, %s"), Axis, *Fastest.Where()), Fastest.Value <= Speed);
-				TestTrue(FString::Printf(TEXT("%s, degrees a second squared, %s"), Axis, *Hardest.Where()), Hardest.Value <= Acceleration);
+				TestTrue(FString::Printf(TEXT("%s, degrees a second, %s"), Axis, *Fastest.Where()), Fastest.Value <= Limits.Speed);
+				TestTrue(FString::Printf(TEXT("%s, degrees a second squared, %s"), Axis, *Hardest.Where()), Hardest.Value <= Limits.Acceleration);
 			};
 
-			TestAxis(TEXT("Pan"), &FPlayedHead::Pan, HeadPanSpeed, HeadPanAcceleration);
-			TestAxis(TEXT("Tilt"), &FPlayedHead::Tilt, HeadTiltSpeed, HeadTiltAcceleration);
+			TestAxis(TEXT("Pan"), &FPlayedHead::Pan, Personalities::Profile.Speeds.Pan);
+			TestAxis(TEXT("Tilt"), &FPlayedHead::Tilt, Personalities::Profile.Speeds.Tilt);
 		});
 
 		It(TEXT("keeps every head's tilt inside its yoke's stop"), [this]() {
