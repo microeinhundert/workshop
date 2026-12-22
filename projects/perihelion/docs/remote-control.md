@@ -1,6 +1,10 @@
 # The stage's Remote Control API
 
-The Director (the browser app that plays a Show) drives the Stage over Unreal's Remote Control API: it calls the functions of one actor, the stage actor, each with one struct in a lighting desk's vocabulary. This page is the reference for every function, field, range and unit, and it quotes real requests and answers from a running stage.
+The Director (the browser app that plays a Show) drives the Stage over Unreal's Remote Control API: it calls the functions of one actor, the stage actor, each with one struct in a lighting desk's vocabulary.
+
+**How to use the API** (what each function, field, range, unit and answer is, and how to program the lights with them) is in the project's docs: the guides of [`apps/docs/content/docs/(guides)/`](<../apps/docs/content/docs/(guides)/index.mdx>) and the API reference the docs app generates from the client's schemas, served at `/perihelion/` ([`apps/docs/`](../apps/docs/README.md)). `npm run unreal:remote -- <command> --help` lists the same ranges in a shell.
+
+This page is for who changes the stage: what the guard lets through and why the requests have their form, what the stage does with a command beyond its fields, how the command line places a capture, and the sessions recorded with a running stage, which the client's tests and the docs' examples are checked against.
 
 ## Where it listens
 
@@ -44,217 +48,59 @@ An object opens the optional (lines 436 to 441, which mark it unset) and reads i
 
 A request preprocessor sees the request as `const`, so no stage code can rewrite a bare value before Remote Control reads it. The fields of `SetTransport`, `SetView` and `Release`, the entries' `Index` of `SetTrusses` and `SetLasers`, and the groups of fields (`Clock`, `Palette`, `Cue`, `Screens`, `Effects`, `Parameters`) are plain.
 
-## Units
-
-- **Positions**: the stage plan, in metres: x across the stage, positive to the audience's right; y up from the hall floor; z toward the audience from the centre line, 16.9 m downstage of the LED wall.
-- **Angles**: degrees.
-- **Colours**: `{"R", "G", "B", "A"}`, linear 0 to 1; alpha is ignored and written as 1.
-- **Time**: seconds on the Score's timeline (90 s: six Acts of 15 s, 32 beats each at 128 BPM), and beats.
-- **Enumerators**: by name, as below (each one's display name is its name).
-
-## Playback and the programmer
-
-The stage plays its built-in Score as a desk's **playback**. What the Director sets with `SetShow`, `SetFixtures`, `SetTrusses` and `SetLasers` goes into the desk's **programmer**, which overrides playback field by field: a Fixture whose dimmer is programmed keeps playback's pan, tilt and colour until those are programmed too. Values stay in the programmer until the Director **releases** their channel with `Release`; then playback plays the channel again from the transport's moment. A Director that goes silent leaves its values where they are.
+## How the programmer lies over playback
 
 The programmer lays itself over the show model in two steps. The show's state (`SetShow`) goes over the Score's state first, and playback builds the rig's frame from the state as programmed: a programmed act plays that act's Looks, a programmed beat moves every chase and truss, a programmed palette colours every Fixture. The rig's values (`SetTrusses`, `SetFixtures`, `SetLasers`) then go over that frame: a Fixture on a programmed Rail or Flown batten hangs and aims from the truss as programmed, and a programmed laser projector's beams follow its programmed look.
 
-There are four channels: `Show`, `Fixtures`, `Trusses` and `Lasers`. `GetState` says, per channel, whether its values come from `Playback` or the `Programmer`.
-
 Every command struct mirrors a type of the show model (`Source/Perihelion/Public/ShowFrame.h`) field for field, by the same names: `FPerihelionShowParameters` mirrors `FShowState`, `FPerihelionFixtureParameters` `FFixtureState`, `FPerihelionTrussParameters` `FTrussState` and `FPerihelionLaserParameters` `FLaserState`, and each enum the model's of the same name. The build fails when the two part (`Source/Perihelion/Private/Stage/Mirrors.cpp`).
 
-## Functions
+## What the stage does with a command
+
+What each function takes is the docs' API reference. This is what a change to the stage has to keep beyond it.
 
 ### SetTransport
 
-`Command`: `FPerihelionTransport`. Moves the transport and sets whether and how fast it plays.
-
-| Field        | Type   | Range and unit                                                                         | Default |
-| ------------ | ------ | -------------------------------------------------------------------------------------- | ------- |
-| `Seconds`    | number | the moment, seconds, 0 up to 90; wrapped into the timeline                             | 2.8     |
-| `bIsPlaying` | bool   | whether it plays on from there                                                         | true    |
-| `Rate`       | number | a multiple of real time, 0 to 8: 1 is the Score's 128 BPM, 120/128 plays it at 120 BPM | 1       |
-
 Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while the rig's devices run on in real time, as a real rig keeps strobing and spinning with its timecode stopped: a head finishes its move and keeps flashing, a gobo keeps turning, a flame burns out; a laser's figure stands, since the eye sees the mean of its scans. A capture's hold (`-PerihelionPaused`, [below](#command-line)) is another state, which no command enters: there every device stands with the moment, so a capture of one moment is the same picture every time; `SetTransport` ends it.
-
-### NextAct
-
-`Command`: `FPerihelionNextAct`, empty (`{}`). Jumps to 1.25 s into the next Act (after the last, the first), playing or held as before.
 
 ### SetShow
 
-`Command`: `FPerihelionShowParameters` (`FShowState`), six groups of optional fields. Whether the solo set shows is the View's (`SetView`), not the programmer's.
-
-`Clock` (`FShowClock`), where the Score stands as the Looks see it; the transport moves the Score, and a programmed field holds what every Look reads, whatever the transport's moment, so a Director that follows a track programs its beat here:
-
-| Field        | Type   | Range and unit                                                                           |
-| ------------ | ------ | ---------------------------------------------------------------------------------------- |
-| `Seconds`    | number | the show time the Looks animate on, seconds, 0 to 90                                     |
-| `Tempo`      | number | beats per minute, 0 to 300                                                               |
-| `Beat`       | number | the beat with its fraction, 0 to 192                                                     |
-| `Pulse`      | number | the kick's envelope, 0 to 1: up to 1 within a sixth of each beat, falling until the next |
-| `Bar`        | int    | 0 to 47                                                                                  |
-| `Phrase`     | int    | 0 to 11                                                                                  |
-| `PhraseBeat` | number | the beats into the Phrase, 0 to 16; the answer Cue runs from 8                           |
-| `Act`        | int    | 0 to 5, whose Looks play                                                                 |
-
-`Palette` (`FShowPalette`): `Primary`, the key colour (the apron, the Rails, the screens' highlights), and `Secondary`, the accent (the rear truss, the ladders, the back row, the screens' depths).
-
-`Cue` (`FCueState`), the Phrase's answer Cue: `Cue` (`FAnswerCue`: `Focus`, one of `Open`, `Cross`, `Halo`, `Relay`, `Blade`, `Iris`; `Motif`, the LED wall's graphic, one of `Wipe`, `Diamond`, `Ripple`, `Wave`, `Diagonals`, `Box`; `BackdropLevel`, 0 to 1; `Laser`, one of `Sheet`, `Split`, `Off`, `Orbit`; `Gel`, a colour), `Level`, how far it has taken over, 0 to 1, and `Beat`, the beats since it began, −8 to 8. The heads a Cue takes go dark and move onto their marks over the eight beats before it, by `Beat`; a `Level` programmed without a `Beat` has no beat to be marked for, so its heads move with the level, in the light.
-
-An `Act` programmed without a `Beat` plays on and crosses into no other; with a `Beat` it crosses into the next over its last bar, as the Score's own does.
-
-`Screens` (`FScreenState`): `Look`, one of `Corona`, `Horizon`, `Rings`, `Chevron`, `AmberStripes`, `MagentaStripes`; `Motif`; `MotifLevel`, 0 to 1; `BackdropLevel`, 0 to 1; `WallLevel`, the LED walls' master level, 0 to 1 of their panels' rated white (every LED surface at once; the show runs at 0.035, 175 nits).
-
-`Effects` (`FEffectsState`): `Flames`, `Sparks` and `Jets`, each an effect cue (`FEffectCue`: `bIsRunning`; `StartSeconds`, `DurationSeconds` and `Elapsed`, each 0 to 90 seconds); `FlameLevel`, the fireballs' brightness, 0 to 1, which lights the stage; `JetMask`, which CO2 jets blast, bit j for jet j, 0 to 63 (0 to 2 on the audience's left from the centre out, 3 to 5 on the right). To fire an effect, program its `StartSeconds` (and its `DurationSeconds` where playback's does not suit): from then on its `Elapsed` and `bIsRunning` follow the show time, unless they are programmed too.
-
-`bAreBafflesFlownIn`: whether the three baffles close the space over the rig. They are lowered and raised at a hoist's speed, 6 s either way ([SetTrusses](#settrusses)).
-
-```json
-{ "Command": { "Clock": { "Act": { "Act": 4 } }, "Palette": { "Primary": { "Primary": { "R": 1, "G": 0.1, "B": 0.05, "A": 1 } } }, "Effects": { "Flames": { "StartSeconds": { "StartSeconds": 61.25 }, "DurationSeconds": { "DurationSeconds": 1.9 } } } } }
-```
+- **The kick.** `Pulse` rises to 1 within a sixth of each beat and falls until the next.
+- **The Cue.** Its heads go dark and move onto their marks over the eight beats before it, by the Cue's `Beat`; a `Level` programmed without a `Beat` has no beat to be marked for, so its heads move with the level, in the light.
+- **The Act.** Programmed without a `Beat` it plays on and crosses into no other; with one it crosses into the next over its last bar, as the Score's own does.
+- **The screens.** `WallLevel` is a share of the panels' rated white; the show's 0.035 is 175 nits.
+- **The effects.** From a programmed `StartSeconds` on, an effect's `Elapsed` and `bIsRunning` follow the show time, unless they are programmed too.
+- **The baffles.** They are lowered and raised at a hoist's speed ([SetTrusses](#settrusses)).
+- **The solo set.** Whether it shows is the View's (`SetView`), not the programmer's.
 
 ### SetFixtures
 
-`Command`: `FPerihelionFixtures`, `{"Fixtures": [entry, …]}`. Entries apply in order; a later entry wins where two name the same Fixture. An `Index` outside its group's Fixtures is refused with the group and its size (`Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.`, `… is -1, before the first head of Apron, …`), and an `Index` without `Group` or `Id` counts nothing and is refused (`Command.Fixtures[1].Index counts the heads of a group, so it comes with Group.`). An entry names Fixtures by `Id`, or by `Group` and `Index`, or a whole `Group` without `Index`, and carries the `Parameters` to program:
+An `Index` outside its group's Fixtures is refused with the group and its size (`Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.`, `… is -1, before the first head of Apron, …`), and one without `Group` or `Id` counts nothing and is refused (`Command.Fixtures[1].Index counts the heads of a group, so it comes with Group.`). An `Id` is the place in `RigLayout::Fixtures()`.
 
-| Entry field  | Type   | Range                                                                         |
-| ------------ | ------ | ----------------------------------------------------------------------------- |
-| `Id`         | int    | 0 to 497, the place in `RigLayout::Fixtures()`; wins over `Group` and `Index` |
-| `Group`      | enum   | `EPerihelionFixtureGroup` (`EFixtureGroup`), below                            |
-| `Index`      | int    | from 0 to the group's size less one (the table below); comes with `Group`     |
-| `Parameters` | object | `FPerihelionFixtureParameters` (`FFixtureState`), below                       |
-
-The parameters are a moving head's channels, the targets its mechanics move to: a head turns, fades, zooms and changes wheel at its personality's speeds (`FixturePersonality.h`, the Robe FORTE's class), so a programmed value moves from where the head is, and the stage draws where the head really is. A value outside the head's reach is refused by its range below; a tilt past 135° is taken and the head stops at 135°, as the real unit does.
-
-| Parameter             | Type   | Range and unit                                                                                                                               |
-| --------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Pan`                 | number | degrees about the base's axis, −270 to 270: 0 faces the audience, positive turns toward the base's +x; 190 and −170 aim alike a turn apart   |
-| `Tilt`                | number | degrees from the base's axis, 0 to 180: 0 points straight out of the base (up when upright, down when hung), 90 level; the head stops at 135 |
-| `MoveSpeed`           | number | how fast pan and tilt move, 0 to 1 of the head's fastest                                                                                     |
-| `Dimmer`              | number | 0 (dark) to 1                                                                                                                                |
-| `Shutter`             | number | 0 (closed) to 1 (open)                                                                                                                       |
-| `ShutterMode`         | enum   | `EPerihelionShutterMode`: `Steady`, `Strobe`, `RandomStrobe`, `PulseClose`, `PulseOpen`                                                      |
-| `StrobeRate`          | number | flashes a second, 0 to 20                                                                                                                    |
-| `Cyan`                | number | the cyan flag, 0 (out) to 1 (fully in); `Magenta` and `Yellow` alike                                                                         |
-| `Color`               | colour | a desk's shorthand for the flags: linear RGB, each 0 to 1, held as the flags that make its hue and saturation; a flag set beside it wins     |
-| `Cto`                 | number | the colour correction, 0 (6,700 K) to 1 (3,000 K)                                                                                            |
-| `ColorWheel`          | number | slots, 0 (open) to 5: red, blue, light red, green, deep blue; a fraction splits two neighbours                                               |
-| `Zoom`                | number | the beam's full angle, degrees, 5 to 55                                                                                                      |
-| `FocusDistance`       | number | where the image is sharp, metres, 2 to 100                                                                                                   |
-| `Iris`                | number | 0 (closed to its smallest) to 1 (open)                                                                                                       |
-| `LightFrost`          | number | the 1° frost, 0 (out) to 1; `HeavyFrost`, the 5° frost, alike                                                                                |
-| `RotatingGobo`        | int    | the rotating wheel's slot, 0 (open) to 6                                                                                                     |
-| `RotatingGoboAngle`   | number | the gobo's index, degrees, any finite number                                                                                                 |
-| `RotatingGoboSpeed`   | number | the gobo's rotation, degrees a second, −600 to 600; 0 holds the index                                                                        |
-| `StaticGobo`          | number | the second wheel's slot, 0 (open) to 6, a fraction between two gobos                                                                         |
-| `StaticGoboSpeed`     | number | the second wheel's own rotation, slots a second, −10 to 10                                                                                   |
-| `AnimationWheel`      | number | how far the animation wheel is in the beam, 0 to 1                                                                                           |
-| `AnimationWheelSpeed` | number | its rotation, degrees a second, −360 to 360                                                                                                  |
-| `Prism`               | enum   | `EPerihelionPrism`: `None`, `Circular`, `Linear`                                                                                             |
-| `PrismAngle`          | number | the prism's index, degrees, any finite number                                                                                                |
-| `PrismSpeed`          | number | its rotation, degrees a second, −600 to 600                                                                                                  |
-| `Framing`             | list   | at most 4 blades, the first the top, clockwise: each `{"Insertion": {"Insertion": 0 to 1}, "Angle": {"Angle": −30 to 30}}`                   |
-| `FramingRotation`     | number | the framing module's rotation, degrees, −60 to 60                                                                                            |
+The parameters are the targets a head's mechanics move to: a head turns, fades, zooms and changes wheel at its personality's speeds (`FixturePersonality.h`, the Robe FORTE's class), so a programmed value moves from where the head is, and the stage draws where the head really is. A tilt past 135° is taken and the head stops at 135°, as the real unit does.
 
 The stage also draws three values of each head that its mechanics report and no command sets, which `GetState` does not answer: where the animation wheel has turned (degrees, 0 up to 360), how far the prism's arm has swung in (0 to 1; `Prism` names the prism once the arm is half in) and the strobe's clock (seconds, while the shutter strobes, else 0), which runs on while the desk holds the transport, as a real head keeps flashing, and stands in a capture's hold.
 
-| `Group`       | Fixtures                                                                                                                                         | Ids        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| `Apron`       | 55 along the front edge of the stage                                                                                                             | 0 to 54    |
-| `RearTruss`   | 65 of the rear truss                                                                                                                             | 55 to 119  |
-| `Rails`       | 49 on the seven Rails, seven each                                                                                                                | 120 to 168 |
-| `Ladders`     | 26 on the two side ladders                                                                                                                       | 169 to 194 |
-| `BackRow`     | 29 of the back row                                                                                                                               | 195 to 223 |
-| `FlownFront`  | 48 on the front bank of Flown battens                                                                                                            | 224 to 271 |
-| `FlownSecond` | 32 on the second bank                                                                                                                            | 272 to 303 |
-| `FlownThird`  | 48 on the third bank                                                                                                                             | 304 to 351 |
-| `FlownRear`   | 32 on the rear bank, farthest out                                                                                                                | 352 to 383 |
-| `GapColumns`  | 114 in the ten gap columns, column by column from the audience's left, each from the floor up (13, 12, 11, 11 and 10 a column from the wall out) | 384 to 497 |
+The gap columns hold 13, 12, 11, 11 and 10 heads a column from the wall out.
 
 ### SetTrusses
 
-`Command`: `FPerihelionTrusses`, `{"Rails": [entry, …], "Flown": [entry, …]}`, each entry `{"Index": i, "Parameters": {…}}`: a Rail 0 to 6 from the audience's left, a Flown batten 0 to 19 in `RigLayout::FlownBattens()` order; an index outside the range is refused. The Fixtures a truss carries move with it.
+A Flown batten's `Index` is its place in `RigLayout::FlownBattens()`. `Height` and `Tilt` are where the truss's two chain hoists take it: at most 0.467 m/s and 0.933 m/s² each (`HoistPersonality.h`, the CyberHoist II CH0500S), so a truss flown 6 m takes 13 s, and one let go of rides back into the Score at the same speed. A jump of the transport lands it there at once.
 
-`Height` and `Tilt` are where the truss's two chain hoists take it: at most 0.467 m/s and 0.933 m/s² each (`HoistPersonality.h`, the CyberHoist II CH0500S), so a truss flown 6 m takes 13 s, and one let go of rides back into the Score at the same speed. A jump of the transport lands it there at once.
-
-| Parameter | Type   | Range and unit                                                                                                                                                                                                                                |
-| --------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Height`  | number | the centre's height above the hall floor, metres, 0 to 30                                                                                                                                                                                     |
-| `Tilt`    | number | degrees about the stage plan's z axis, −45 to 45: positive raises the end on the audience's right                                                                                                                                             |
-| `Travel`  | number | how far a Flown batten has come down toward the audience, 0 (flown out) to 1 (low trim); refused for a Rail, which travels nowhere (`Command.Rails[0].Parameters.Travel is a flown batten's: a rail stands on the deck and travels nowhere.`) |
+`Travel` is refused for a Rail (`Command.Rails[0].Parameters.Travel is a flown batten's: a rail stands on the deck and travels nowhere.`).
 
 ### SetLasers
 
-`Command`: `FPerihelionLasers`, `{"Lasers": [entry, …]}`. Entries apply in order; a later entry wins where two name the same projector. An entry names one projector by `Index` (plain, `{"Index": 1}`), or, where the optional `Bank` or `Gap` is set, in their place a whole `Bank`, one gap column's two projectors by `Gap`, or one bank's projectors in one gap by both; a `Gap` with a bank other than `Gaps` is refused (`Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper.`). An entry that names no projector is refused, since its plain `Index` would default to projector 0 (`Command.Lasers[0] names no projector: it gives an Index, a Bank or a Gap.`), and so is an `Index` beside a `Bank` or a `Gap`, which would be passed over (`Command.Lasers[0].Index is not read beside a Bank or a Gap: the entry names its projectors by one or the other.`).
+An `Index` is the place in `RigLayout::LaserProjectors()`: the low pair, the wing pair, the upper pair, each left before right, then the gap columns', lower before upper, so a `Gap`'s projectors are 6 + 2 `Gap` and 7 + 2 `Gap`. An entry names its projectors one way: a `Gap` with a bank other than `Gaps` is refused (`Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper.`). An entry that names no projector is refused, since its plain `Index` would default to projector 0 (`Command.Lasers[0] names no projector: it gives an Index, a Bank or a Gap.`), and so is an `Index` beside a `Bank` or a `Gap`, which would be passed over (`Command.Lasers[0].Index is not read beside a Bank or a Gap: the entry names its projectors by one or the other.`).
 
-Every projector is a 30 W RGB show laser (`LaserPersonality.h`, Laserworld's PL-30.000RGB MK3) with one beam, which its scanners carry along a figure in a box the desk places in the scan field, 25° either side of the projector's axis. Scanned whole, a line is a sheet of light and a circle a tunnel; drawn as beams, a line is a fan and a circle a cone. Whatever it draws shares the one beam's light, so a single beam is the strongest and a wide sheet the faintest. The stage shows the mean of the scans, a steady figure, as an eye sees it. What lies outside the scan field is not drawn, and light that would cross the audience less than 3 m over the floor is blanked by the projector's safety zone, as a real projector's stored zones do in every mode. Light toward the camera of any View is blanked round its lens and dimmed beside it, whichever View is watched. The desk takes any look, and the stage shows what the projector would.
+Every projector is a 30 W RGB show laser (`LaserPersonality.h`, Laserworld's PL-30.000RGB MK3) with one beam, which its scanners carry along a figure in a box the desk places in the scan field, 25° either side of the projector's axis. Whatever it draws shares the one beam's light, so a single beam is the strongest and a wide sheet the faintest. The stage shows the mean of the scans, a steady figure, as an eye sees it. What lies outside the scan field is not drawn, and light that would cross the audience less than 3 m over the floor is blanked by the projector's safety zone, as a real projector's stored zones do in every mode. Light toward the camera of any View is blanked round its lens and dimmed beside it, whichever View is watched. The desk takes any look, and the stage shows what the projector would.
 
-| Entry field  | Type   | Range                                                                                                                                                                                                                   |
-| ------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Index`      | int    | 0 to 25, the place in `RigLayout::LaserProjectors()`: the low pair, the wing pair, the upper pair, each left before right, then the gap columns', lower before upper; given exactly where `Bank` and `Gap` are left out |
-| `Bank`       | enum   | `EPerihelionLaserBank` (`ELaserBank`): `Low` (0 and 1), `Wing` (2 and 3), `Upper` (4 and 5), `Gaps` (6 to 25)                                                                                                           |
-| `Gap`        | int    | the gap column, 0 to 9 from the audience's left: its projectors are 6 + 2 `Gap` and 7 + 2 `Gap`                                                                                                                         |
-| `Parameters` | object | `FPerihelionLaserParameters` (`FLaserState`), below                                                                                                                                                                     |
-
-| Parameter | Type   | Range and unit                                                                                                                                                 |
-| --------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Pattern` | enum   | the figure: `Line`, from the box's left edge to its right, or `Circle`, the ellipse that fills the box                                                         |
-| `Beams`   | int    | how many separate beams the figure is drawn as, spread evenly along it, 1 to 48; 0 scans it whole                                                              |
-| `Pan`     | number | where the figure's centre lies across the scan field, degrees off the projector's axis, −25 to 25: positive to the audience's right                            |
-| `Tilt`    | number | where it lies up the scan field, −25 to 25: positive up                                                                                                        |
-| `Width`   | number | the box's width, degrees, 0 to 50                                                                                                                              |
-| `Height`  | number | the box's height, degrees, 0 to 50; it bends a line into a wave of one and a half lengths                                                                      |
-| `Roll`    | number | the figure's turn about its centre, degrees: positive raises its end on the audience's right, and 90 stands a sheet upright                                    |
-| `Fill`    | number | the share of the figure lit at once, 0 to 1: under 1 a lit stretch runs along it with the phase, a chase where it is drawn as beams                            |
-| `Phase`   | number | the figure's movement, degrees: a turn sends a wave on by its length, a circle round once and a lit stretch once along the figure                              |
-| `Color`   | colour | each channel the modulation of the red (638 nm), green (520 nm) or blue (450 nm) diode line, 0 to 1; at like power the green line looks five times the red one |
-| `Level`   | number | the output, 0 to 1, scaling every line                                                                                                                         |
-
-A look nothing sets but its colour and level is one beam along the projector's axis.
-
-### Release
-
-`Command`: `FPerihelionRelease`, `{"Channels": ["Fixtures", …]}`. Clears every value the programmer holds on the channels named (`Show`, `Fixtures`, `Trusses`, `Lasers`), so playback plays them again; an empty list releases every channel.
-
-### SetView
-
-`Command`: `FPerihelionViewCommand`. A View is the watcher's choice, so playback never changes it.
-
-| Field   | Type   | Range and unit                                                              | Default |
-| ------- | ------ | --------------------------------------------------------------------------- | ------- |
-| `View`  | enum   | `Floor`, `InCrowd`, `Crane`, `Booth`, `Solo`, `Stage`, `Hall` or `FrontRow` | `Floor` |
-| `Yaw`   | number | degrees added to the View's turn, positive to the left                      | 0       |
-| `Pitch` | number | degrees added to the View's tilt, −75 to 70, positive up                    | 0       |
-| `Zoom`  | number | 1 to 7, a multiple of the lens's focal length                               | 1       |
-
-`Solo` shows the solo set alone, with its own palette and no Cue or effects.
+Each channel of `Color` modulates the red (638 nm), green (520 nm) or blue (450 nm) diode line; at like power the green line looks five times the red one. A `Height` bends a line into a wave of one and a half lengths. A look nothing sets but its colour and level is one beam along the projector's axis.
 
 ### GetState
 
-`Command`: none (`"parameters": {}`). Answers `FPerihelionStageState` as `ReturnValue`:
-
-| Field            | Type   | Meaning                                                                              |
-| ---------------- | ------ | ------------------------------------------------------------------------------------ |
-| `Seconds`        | number | the transport's moment, seconds                                                      |
-| `bIsPlaying`     | bool   | whether it plays                                                                     |
-| `Rate`           | number | its rate                                                                             |
-| `Tempo`          | number | beats per minute: the programmed clock's, or 128 times the rate                      |
-| `Beat`           | number | the beat the Looks stand on, 0 up to 192: the programmed clock's, or the transport's |
-| `Act`            | int    | the Act played, 0 to 5: the programmed clock's, or the transport's                   |
-| `View`           | enum   | the View                                                                             |
-| `Yaw`, `Pitch`   | number | the watcher's added turn and tilt, degrees                                           |
-| `Zoom`           | number | the zoom                                                                             |
-| `ControlSource`  | enum   | `Programmer` while the programmer holds any value, `Playback` otherwise              |
-| `ShowSource`     | enum   | the same for the `Show` channel                                                      |
-| `FixturesSource` | enum   | the same for the `Fixtures` channel                                                  |
-| `TrussesSource`  | enum   | the same for the `Trusses` channel                                                   |
-| `LasersSource`   | enum   | the same for the `Lasers` channel                                                    |
-
-The stage actor's properties `Seconds`, `View` and `ControlSource` can also be read (`PUT /remote/object/property` with `READ_ACCESS`), one named at a time, and never written; they are the only properties Remote Control answers.
+`Tempo`, `Beat` and `Act` are the programmed clock's where it is programmed, and the transport's otherwise: the tempo is then 128 times the rate.
 
 ### GetApi
-
-`Command`: none (`"parameters": {}`). Answers `FPerihelionApi` as `ReturnValue`, `{"Version": 2, "WebSocketMessages": ["stage.subscribe", "stage.unsubscribe"]}`:
 
 - **`Version`**, an int from 1 (`APerihelionStage::ApiVersion`), is raised by every change a client would see, whether it adds, removes or renames: a function, a command's field, an enumerator, a range, a field of the state, a readable property, a WebSocket message or the push's form. A client calls `GetApi` before it sends anything else and goes on only where the version is the one it was built for. A spec (`Perihelion.PerihelionStage`) holds a fingerprint of all of it per version, so a change that leaves the version standing fails, naming the entry to add.
 - **`WebSocketMessages`** names the stage's own messages, which `GET /remote/info` does not list beside the HTTP routes.

@@ -132,11 +132,11 @@ A laser shows what a real projector would, whatever `set-lasers` asks for: light
 
 What the stage serves, on this machine only:
 
-| Port  | Server                                                                                                                                |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 30010 | Remote Control over HTTP: reads of the stage actor's state and calls of its functions only ([its API](../../docs/remote-control.md)). |
-| 30020 | Remote Control over WebSocket, as above, and the stage's state push.                                                                  |
-| 8111  | The editor's MCP server at `/mcp`, while `unreal:editor` runs.                                                                        |
+| Port  | Server                                                                                                                                                                          |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 30010 | Remote Control over HTTP: reads of the stage actor's state and calls of its functions only ([how to use them](../docs/README.md), [what passes](../../docs/remote-control.md)). |
+| 30020 | Remote Control over WebSocket, as above, and the stage's state push.                                                                                                            |
+| 8111  | The editor's MCP server at `/mcp`, while `unreal:editor` runs.                                                                                                                  |
 
 ## Limits
 
