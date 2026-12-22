@@ -3,29 +3,41 @@
 #include "CoreMinimal.h"
 
 /**
- * The rig's laser projectors are all one class, a 30 W RGB show laser on galvanometer scanners, modelled on Laserworld's PL-30.000RGB MK3. What the data sheet publishes (Laserworld
- * (Switzerland) AG, "Laserworld PL-30.000RGB MK3" technical data sheet, printed 12 May 2026, leisuretec.co.uk/cdn/shop/files/Laserworld_PL-30_000RGB_MK3_DataSheet.pdf):
- * - 30 W guaranteed at the aperture, from diodes: red 9 W at 638 nm, green 12 W at 520 nm, blue 12 W at 450 nm, mixed by analogue modulation of each line;
- * - a beam of about 6.5 mm with a divergence of 1.0 mrad (the sheet's footnote: the divergence's full width at half maximum);
+ * The rig's laser projectors are all one class, a 30 W RGB show laser on galvanometer scanners, modelled on
+ * Laserworld's PL-30.000RGB MK3. What the data sheet publishes (Laserworld (Switzerland) AG, "Laserworld PL-30.000RGB
+ * MK3" technical data sheet, printed 12 May 2026,
+ * leisuretec.co.uk/cdn/shop/files/Laserworld_PL-30_000RGB_MK3_DataSheet.pdf):
+ * - 30 W guaranteed at the aperture, from diodes: red 9 W at 638 nm, green 12 W at 520 nm, blue 12 W at 450 nm, mixed
+ *   by analogue modulation of each line;
+ * - a beam of about 6.5 mm with a divergence of 1.0 mrad (the sheet's footnote: the divergence's full width at half
+ *   maximum);
  * - scanners of 40 kpps at 8° (the ILDA test pattern's rate at an 8° optical angle) and a largest scan angle of 50°;
  * - safety settings stored in the projector, which apply in every mode of control.
- * Each line's colour and luminous efficacy are the CIE 1931 2° colour-matching functions at its wavelength (CIE 015:2018; 638 nm interpolated between the 630 and 640 nm rows), so the beams'
- * colour is the mixture of three spectral lines, a yellow red and green together.
+ * Each line's colour and luminous efficacy are the CIE 1931 2° colour-matching functions at its wavelength (CIE
+ * 015:2018; 638 nm interpolated between the 630 and 640 nm rows), so the beams' colour is the mixture of three spectral
+ * lines, a yellow red and green together.
  *
- * Estimates, which a high-speed photodiode trace of the projector drawing a figure from its controller would settle: how long the controller dwells on each beam (12 points, a beam show's usual
- * brightness setting), how long a jump between two beams takes, blanked (the scanner's travel time, which grows with the root of the jump's angle as for any motor at its torque, scaled so the
- * rated 8° takes 8 points, plus 3 points of settling), how closely it sets the points of an unbroken line (2 a degree) and how many it holds the beam for where a line starts and ends (6: the
- * anchor points a controller adds there, https://wiki.pangolin.com/doku.php?id=quickshow%3Aprojector_settings, which make a scanned figure's ends brighter than its lines).
+ * Estimates, which a high-speed photodiode trace of the projector drawing a figure from its controller would settle:
+ * how long the controller dwells on each beam (12 points, a beam show's usual brightness setting), how long a jump
+ * between two beams takes, blanked (the scanner's travel time, which grows with the root of the jump's angle as for any
+ * motor at its torque, scaled so the rated 8° takes 8 points, plus 3 points of settling), how closely it sets the
+ * points of an unbroken line (2 a degree) and how many it holds the beam for where a line starts and ends (6: the
+ * anchor points a controller adds there, https://wiki.pangolin.com/doku.php?id=quickshow%3Aprojector_settings, which
+ * make a scanned figure's ends brighter than its lines).
  *
  * The audience's clearance is the 3 m a show laser's beams keep above any surface the audience stands on:
- * - the maker's rule: project "above audience head level – at least 3m above floor level" (Kvant, "Spectrum series user manual" v181220, p. 6);
- * - the condition of the US FDA's standard variance for a laser light show: 3 m above the surface where the audience is reasonably expected to stand, and 2.5 m to the side of or below where it can
- *   be (ILDA, "Laser Light Show Safety Overview", v7, https://www.ilda.com/resources/Safety/Laser_Light_Show_Safety_Overview_One_Page-v7-ILDA-logo.pdf);
- * - in the UK no distance is set: HSE's "The safety of laser lighting displays" (INDG224, https://www.hse.gov.uk/pubns/indg224.htm), whose industry guide replaced the withdrawn HS(G)95, asks for a
- *   risk assessment and names the controls, blanking plates and scan-failure safety systems among them.
+ * - the maker's rule: project "above audience head level – at least 3m above floor level" (Kvant, "Spectrum series user
+ *   manual" v181220, p. 6);
+ * - the condition of the US FDA's standard variance for a laser light show: 3 m above the surface where the audience is
+ *   reasonably expected to stand, and 2.5 m to the side of or below where it can be (ILDA, "Laser Light Show Safety
+ *   Overview", v7, https://www.ilda.com/resources/Safety/Laser_Light_Show_Safety_Overview_One_Page-v7-ILDA-logo.pdf);
+ * - in the UK no distance is set: HSE's "The safety of laser lighting displays" (INDG224,
+ *   https://www.hse.gov.uk/pubns/indg224.htm), whose industry guide replaced the withdrawn HS(G)95, asks for a risk
+ *   assessment and names the controls, blanking plates and scan-failure safety systems among them.
  *
- * A real controller does not refuse a cue that would cross it: the projector's safety zones mask (blank) the beams that would, in every mode, as the data sheet says of its stored settings. So the
- * personality blanks them, and the desk takes any cue.
+ * A real controller does not refuse a cue that would cross it: the projector's safety zones mask (blank) the beams that
+ * would, in every mode, as the data sheet says of its stored settings. So the personality blanks them, and the desk
+ * takes any cue.
  *
  * A beam into a lens damages the camera's sensor, so the producers of televised shows work with their clients to "avoid
  * TV camera locations" (ILDA, "Camera sensor damage", https://ilda.com/camera-sensor-damage.htm, which gives no
@@ -38,52 +50,79 @@
  */
 namespace Perihelion
 {
-	/** One diode line of a projector. */
+	/**
+	 * One diode line of a projector.
+	 */
 	struct FLaserLine
 	{
-		/** The line's wavelength, nanometres. */
+		/**
+		 * The line's wavelength, nanometres.
+		 */
 		double Nanometres = 0.0;
 
-		/** Its optical power at the aperture at full modulation, watts. */
+		/**
+		 * Its optical power at the aperture at full modulation, watts.
+		 */
 		double Watts = 0.0;
 
-		/** The CIE 1931 2° colour-matching functions at its wavelength: x̄, ȳ and z̄. */
+		/**
+		 * The CIE 1931 2° colour-matching functions at its wavelength: x̄, ȳ and z̄.
+		 */
 		double X = 0.0;
 		double Y = 0.0;
 		double Z = 0.0;
 	};
 
-	/** A laser projector's published numbers and its controller's beam drawing. */
+	/**
+	 * A laser projector's published numbers and its controller's beam drawing.
+	 */
 	struct FLaserPersonality
 	{
-		/** The red, green and blue lines, in the order of a laser's colour channels. */
+		/**
+		 * The red, green and blue lines, in the order of a laser's colour channels.
+		 */
 		FLaserLine Lines[3];
 
-		/** The beam's diameter at the aperture, metres, and its full divergence, radians. */
+		/**
+		 * The beam's diameter at the aperture, metres, and its full divergence, radians.
+		 */
 		double BeamDiameterMetres = 0.0;
 		double DivergenceRadians = 0.0;
 
-		/** The scanners' rated speed, points a second, and the optical angle it is rated at, degrees. */
+		/**
+		 * The scanners' rated speed, points a second, and the optical angle it is rated at, degrees.
+		 */
 		double PointsPerSecond = 0.0;
 		double RatedStepDegrees = 0.0;
 
-		/** The largest scan angle, degrees, full: the scanners reach half of it either side of the projector's axis, across and up. */
+		/**
+		 * The largest scan angle, degrees, full: the scanners reach half of it either side of the projector's axis,
+		 * across and up.
+		 */
 		double ScanDegrees = 0.0;
 
-		/** How many points the controller draws a beam for in each pass of its scan. */
+		/**
+		 * How many points the controller draws a beam for in each pass of its scan.
+		 */
 		double DwellPoints = 0.0;
 
-		/** How many points a jump of the rated step takes, and how many the scanner settles for after any jump, the beam blanked throughout. */
+		/**
+		 * How many points a jump of the rated step takes, and how many the scanner settles for after any jump, the beam
+		 * blanked throughout.
+		 */
 		double RatedJumpPoints = 0.0;
 		double SettlePoints = 0.0;
 
 		/**
-		 * How many points the controller draws an unbroken line with, a degree, and how many it holds the beam for at each end of one.
+		 * How many points the controller draws an unbroken line with, a degree, and how many it holds the beam for at
+		 * each end of one.
 		 */
 		double LinePointsPerDegree = 0.0;
 		double AnchorPoints = 0.0;
 
-		/** How far over the floor the beams keep wherever they cross the audience, metres. */
+		/**
+		 * How far over the floor the beams keep wherever they cross the audience, metres.
+		 */
 		double AudienceClearanceMetres = 0.0;
 
 		/**
@@ -111,7 +150,9 @@ namespace Perihelion
 
 	namespace LaserPersonalities
 	{
-		/** The 30 W RGB show laser every projector of the rig is. */
+		/**
+		 * The 30 W RGB show laser every projector of the rig is.
+		 */
 		inline constexpr FLaserPersonality ShowLaser = {
 			.Lines =
 				{

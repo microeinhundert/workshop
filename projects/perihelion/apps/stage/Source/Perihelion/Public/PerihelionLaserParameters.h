@@ -7,9 +7,10 @@
 #include "PerihelionLaserParameters.generated.h"
 
 /**
- * A laser projector's look to program, mirroring the show model's `FLaserState` (`ShowFrame.h`) field for field. Every field is optional: a
- * field left out keeps what the programmer held before, and a field the programmer never held follows playback until it does. Remote Control
- * refuses a command with a value outside its range; the turn and the phase take any finite value.
+ * A laser projector's look to program, mirroring the show model's `FLaserState` (`ShowFrame.h`) field for field. Every
+ * field is optional: a field left out keeps what the programmer held before, and a field the programmer never held
+ * follows playback until it does. Remote Control refuses a command with a value outside its range; the turn and the
+ * phase take any finite value.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionLaserParameters
@@ -29,7 +30,8 @@ struct PERIHELION_API FPerihelionLaserParameters
 	TOptional<int32> Beams;
 
 	/**
-	 * Where the figure's centre lies across the scan field, degrees off the projector's axis, -25 to 25: positive to the audience's right.
+	 * Where the figure's centre lies across the scan field, degrees off the projector's axis, -25 to 25: positive to
+	 * the audience's right.
 	 */
 	UPROPERTY()
 	TOptional<double> Pan;
@@ -65,13 +67,15 @@ struct PERIHELION_API FPerihelionLaserParameters
 	TOptional<double> Fill;
 
 	/**
-	 * The figure's movement, degrees: a turn sends a wave on by its length, a circle round once and a lit stretch once along the figure.
+	 * The figure's movement, degrees: a turn sends a wave on by its length, a circle round once and a lit stretch once
+	 * along the figure.
 	 */
 	UPROPERTY()
 	TOptional<double> Phase;
 
 	/**
-	 * The colour: each channel the modulation of the projector's red, green or blue diode line, 0 to 1; alpha is ignored.
+	 * The colour: each channel the modulation of the projector's red, green or blue diode line, 0 to 1; alpha is
+	 * ignored.
 	 */
 	UPROPERTY()
 	TOptional<FLinearColor> Color;
