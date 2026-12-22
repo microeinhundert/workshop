@@ -1,9 +1,9 @@
 import { Function, Schema, SchemaTransformation, Struct } from 'effect';
 
 import { UnrealView } from '#src/shared/api/unreal-view.ts';
-import { LaserCue } from '#src/shared/model/lasers-command.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
+import { LaserCue } from '#src/shared/model/show-parameters.ts';
 import { StageApi } from '#src/shared/model/stage-api.ts';
 import { StageState } from '#src/shared/model/stage-state.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';

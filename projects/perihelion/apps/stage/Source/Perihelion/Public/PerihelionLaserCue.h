@@ -8,15 +8,23 @@
 UENUM(BlueprintType)
 enum class EPerihelionLaserCue : uint8
 {
-	/** The wing projectors draw a flat sheet over the audience. */
+	/**
+	 * A ceiling of flat sheets over the audience.
+	 */
 	Sheet UMETA(DisplayName = "Sheet"),
 
-	/** The upper projectors split into two fans. */
+	/**
+	 * Fans of beams that part from the centre line to either side.
+	 */
 	Split UMETA(DisplayName = "Split"),
 
-	/** No laser look: the lasers fade out under the cue. */
+	/**
+	 * No laser look: the lasers fade out under the cue.
+	 */
 	Off UMETA(DisplayName = "Off"),
 
-	/** The low projectors trace an orbit. */
+	/**
+	 * Tunnels toward the audience.
+	 */
 	Orbit UMETA(DisplayName = "Orbit"),
 };

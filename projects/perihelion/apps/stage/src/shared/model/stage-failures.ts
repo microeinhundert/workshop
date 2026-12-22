@@ -346,6 +346,25 @@ export class ProgrammerTargetUnnamed extends Schema.TaggedError<
 }
 
 /**
+ * `set-lasers` names a gap column in a bank that holds none: the gap columns' projectors are in the bank `gaps` alone.
+ */
+export class GapColumnMisplaced extends Schema.TaggedError<
+  GapColumnMisplaced,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GapColumnMisplaced', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the flags to give.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * `set-trusses` gives a Rail a travel, which the stage refuses: a Rail stands on the deck and travels nowhere, only a
  * Flown batten comes down toward the audience.
  */

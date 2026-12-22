@@ -1,9 +1,5 @@
 #include "Stage/Desk.h"
 
-#include "Algo/AnyOf.h"
-
-#include "LaserBeams.h"
-
 namespace Perihelion
 {
 	namespace
@@ -108,7 +104,6 @@ namespace Perihelion
 	void FDesk::SetLasers(const FPerihelionLasers& Command)
 	{
 		Programmer.Program(Command);
-		RelightLasers();
 		++Changes;
 	}
 
@@ -171,8 +166,8 @@ namespace Perihelion
 			bIsRigMoving = bAreHeadsMoving || bAreHoistsMoving;
 		}
 
-		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way, a lit laser's scanners, and a shot an effect device fired, change what the stage shows.
-		if (!bIsShowMoving && World > 0.0 && (bWasRigMoving || bIsRigMoving || bAreLasersLit || bWereDevicesShowing))
+		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way and a shot an effect device fired change what the stage shows.
+		if (!bIsShowMoving && World > 0.0 && (bWasRigMoving || bIsRigMoving || bWereDevicesShowing))
 		{
 			++Changes;
 		}
@@ -288,16 +283,7 @@ namespace Perihelion
 		// The heads and the hoists take their new targets with the desk's next frame, as real ones do: where one is and how fast it moves carries on through a command. Until that step runs, it
 		// counts as moving.
 		bIsRigMoving = true;
-		RelightLasers();
 		TakeShots(!TakenSeconds.IsSet() || *TakenSeconds != Transport.Seconds);
-	}
-
-	void FDesk::RelightLasers()
-	{
-		const FShowFrame Asked = Targets();
-		bAreLasersLit = Algo::AnyOf(Asked.Lasers, [](const FLaserState& Laser) {
-			return Laser.Level >= LaserBeams::DarkLevel;
-		});
 	}
 
 	void FDesk::TakeShots(const bool bIsJump)
@@ -410,7 +396,6 @@ namespace Perihelion
 
 		SinceStep = Transport.Seconds - MomentOf(Last);
 		bIsRigMoving = true;
-		RelightLasers();
 		TakeShots(true);
 	}
 }

@@ -56,12 +56,9 @@ namespace
 			}
 		}
 
-		for (int32 Index = 0; Index < LaserBeamCount; ++Index)
+		for (int32 Index = 0; Index < LaserProjectorCount; ++Index)
 		{
-			const FLaserBeam& X = A.LaserBeams[Index];
-			const FLaserBeam& Y = B.LaserBeams[Index];
-
-			if (X.Pan != Y.Pan || X.Tilt != Y.Tilt || X.Level != Y.Level)
+			if (A.Lasers[Index] != B.Lasers[Index])
 			{
 				return false;
 			}

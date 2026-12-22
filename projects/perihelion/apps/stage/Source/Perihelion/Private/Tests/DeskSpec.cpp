@@ -52,12 +52,6 @@ namespace
 			   FMath::IsNearlyEqual(Left.Shutter, Right.Shutter, 1e-6);
 	}
 
-	/** Whether two laser beams are the same, to a millionth. */
-	bool IsSame(const Perihelion::FLaserBeam& Left, const Perihelion::FLaserBeam& Right)
-	{
-		return FMath::IsNearlyEqual(Left.Pan, Right.Pan, 1e-6) && FMath::IsNearlyEqual(Left.Tilt, Right.Tilt, 1e-6) && FMath::IsNearlyEqual(Left.Level, Right.Level, 1e-6);
-	}
-
 	/** The id of the first head a rail or flown batten carries. */
 	int32 FirstHeadOn(const Perihelion::ECarrier Carrier, const int32 CarrierIndex)
 	{
@@ -179,7 +173,7 @@ void FDeskSpec::Define()
 
 			TestTrue(TEXT("Head"), IsSame(Frame.Fixtures[7], Playback.Fixtures[7]));
 			TestEqual(TEXT("Rail"), Frame.Rails[3].Height, Playback.Rails[3].Height, Millisecond);
-			TestTrue(TEXT("Beam"), IsSame(Frame.LaserBeams[0], Playback.LaserBeams[0]));
+			TestTrue(TEXT("Laser"), Frame.Lasers[0] == Playback.Lasers[0]);
 			TestTrue(TEXT("Primary"), Frame.Show.Palette.Primary.Equals(Playback.Show.Palette.Primary));
 			TestTrue(TEXT("Source"), Desk.State().ControlSource == EPerihelionControlSource::Playback);
 		});
@@ -486,14 +480,22 @@ void FDeskSpec::Define()
 	});
 
 	Describe(TEXT("lasers"), [this]() {
-		It(TEXT("programs a projector's look, its beams following it, and skips one out of range"), [this]() {
+		It(TEXT("programs every channel of a projector's look, and skips one out of range"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(Moment));
 			FPerihelionLaser Laser;
 			Laser.Index = 1;
-			Laser.Parameters.Pattern = EPerihelionLaserPattern::Comb;
-			Laser.Parameters.Level = 0.6;
+			Laser.Parameters.Pattern = EPerihelionLaserPattern::Circle;
+			Laser.Parameters.Beams = 12;
+			Laser.Parameters.Pan = -4.0;
+			Laser.Parameters.Tilt = 7.0;
+			Laser.Parameters.Width = 20.0;
+			Laser.Parameters.Height = 15.0;
+			Laser.Parameters.Roll = 30.0;
+			Laser.Parameters.Fill = 0.5;
 			Laser.Parameters.Phase = 45.0;
+			Laser.Parameters.Color = FLinearColor(0.0f, 1.0f, 0.25f, 1.0f);
+			Laser.Parameters.Level = 0.6;
 			FPerihelionLaser Outside;
 			Outside.Index = LaserProjectorCount;
 			Outside.Parameters.Level = 0.0;
@@ -501,12 +503,10 @@ void FDeskSpec::Define()
 
 			const FShowFrame Frame = Desk.Targets();
 			const FShowFrame Playback = Score::FrameAt(Moment, false);
-			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+			const FLaserState Programmed = {.Pattern = ELaserPattern::Circle, .Beams = 12, .Pan = -4.0, .Tilt = 7.0, .Width = 20.0, .Height = 15.0, .Roll = 30.0, .Fill = 0.5, .Phase = 45.0, .Color = FLinearColor(0.0f, 1.0f, 0.25f, 1.0f), .Level = 0.6};
 
-			TestTrue(TEXT("Pattern"), Frame.Lasers[1].Pattern == ELaserPattern::Comb);
-			TestEqual(TEXT("Level"), Frame.Lasers[1].Level, 0.6, Millisecond);
-			TestTrue(TEXT("Beam follows"), IsSame(Frame.LaserBeams[Projector.FirstBeam], Score::LaserBeamAt(Frame.Lasers[1], Projector, 0)));
-			TestTrue(TEXT("Other projector's beam"), IsSame(Frame.LaserBeams[0], Playback.LaserBeams[0]));
+			TestTrue(TEXT("The projector's look"), Frame.Lasers[1] == Programmed);
+			TestTrue(TEXT("The other projector's look"), Frame.Lasers[0] == Playback.Lasers[0]);
 			TestEqual(TEXT("Last projector"), Frame.Lasers[LaserProjectorCount - 1].Level, Playback.Lasers[LaserProjectorCount - 1].Level, Millisecond);
 			TestTrue(TEXT("Lasers source"), Desk.State().LasersSource == EPerihelionControlSource::Programmer);
 		});

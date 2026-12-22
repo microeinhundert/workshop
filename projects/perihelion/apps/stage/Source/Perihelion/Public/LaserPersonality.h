@@ -12,13 +12,20 @@
  * Each line's colour and luminous efficacy are the CIE 1931 2° colour-matching functions at its wavelength (CIE 015:2018; 638 nm interpolated between the 630 and 640 nm rows), so the beams'
  * colour is the mixture of three spectral lines, a yellow red and green together.
  *
- * Estimates, which a high-speed photodiode trace of the projector drawing a beam fan from its controller would settle: how long the controller dwells on each beam (12 points, a beam show's
- * usual brightness setting) and how long a jump between two beams takes, blanked (the scanner's travel time, which grows with the root of the jump's angle as for any motor at its torque, scaled so
- * the rated 8° takes 8 points, plus 3 points of settling).
+ * Estimates, which a high-speed photodiode trace of the projector drawing a figure from its controller would settle: how long the controller dwells on each beam (12 points, a beam show's usual
+ * brightness setting), how long a jump between two beams takes, blanked (the scanner's travel time, which grows with the root of the jump's angle as for any motor at its torque, scaled so the
+ * rated 8° takes 8 points, plus 3 points of settling), how closely it sets the points of an unbroken line (2 a degree) and how many it holds the beam for where a line starts and ends (6: the
+ * anchor points a controller adds there, https://wiki.pangolin.com/doku.php?id=quickshow%3Aprojector_settings, which make a scanned figure's ends brighter than its lines).
  *
- * The audience's clearance is the 3 m by which a show laser's beams keep above the highest surface the audience stands on wherever they cross it (the separation of the UK's HSG95 and of the US
- * FDA's laser-light-show variances). A real controller does not refuse a cue that would cross it: the projector's safety zones mask (blank) the beams that would, in every mode, as the data sheet
- * says of its stored settings. So the personality blanks them, and the desk takes any cue.
+ * The audience's clearance is the 3 m a show laser's beams keep above any surface the audience stands on:
+ * - the maker's rule: project "above audience head level – at least 3m above floor level" (Kvant, "Spectrum series user manual" v181220, p. 6);
+ * - the condition of the US FDA's standard variance for a laser light show: 3 m above the surface where the audience is reasonably expected to stand, and 2.5 m to the side of or below where it can
+ *   be (ILDA, "Laser Light Show Safety Overview", v7, https://www.ilda.com/resources/Safety/Laser_Light_Show_Safety_Overview_One_Page-v7-ILDA-logo.pdf);
+ * - in the UK no distance is set: HSE's "The safety of laser lighting displays" (INDG224, https://www.hse.gov.uk/pubns/indg224.htm), whose industry guide replaced the withdrawn HS(G)95, asks for a
+ *   risk assessment and names the controls, blanking plates and scan-failure safety systems among them.
+ *
+ * A real controller does not refuse a cue that would cross it: the projector's safety zones mask (blank) the beams that would, in every mode, as the data sheet says of its stored settings. So the
+ * personality blanks them, and the desk takes any cue.
  */
 namespace Perihelion
 {
@@ -61,6 +68,12 @@ namespace Perihelion
 		double RatedJumpPoints = 0.0;
 		double SettlePoints = 0.0;
 
+		/**
+		 * How many points the controller draws an unbroken line with, a degree, and how many it holds the beam for at each end of one.
+		 */
+		double LinePointsPerDegree = 0.0;
+		double AnchorPoints = 0.0;
+
 		/** How far over the floor the beams keep wherever they cross the audience, metres. */
 		double AudienceClearanceMetres = 0.0;
 	};
@@ -83,6 +96,8 @@ namespace Perihelion
 			.DwellPoints = 12.0,
 			.RatedJumpPoints = 8.0,
 			.SettlePoints = 3.0,
+			.LinePointsPerDegree = 2.0,
+			.AnchorPoints = 6.0,
 			.AudienceClearanceMetres = 3.0,
 		};
 	}

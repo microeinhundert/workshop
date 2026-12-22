@@ -1,13 +1,15 @@
-import { Array, Function, Match, Option, Order, pipe, Record, Result, type Schema, String, Struct } from 'effect';
+import { Array, Function, Match, Option, Order, pipe, Predicate, Record, Result, type Schema, String, Struct, Tuple } from 'effect';
 
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import { WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
 import { FIXTURE_COUNT, FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixtures-command.ts';
 import { GAP_COLUMN_COUNT, LASER_COUNT } from '#src/shared/model/lasers-command.ts';
+import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
 import { type Declared, requireDeclaredFields } from '#tests/helpers/command-ranges.ts';
 import { requireConstant, requireDefinitions, type StageSources } from '#tests/helpers/cpp-constants.ts';
-import { requireEnumNames } from '#tests/helpers/cpp-text.ts';
+import { requireCommandNumbers } from '#tests/helpers/cpp-fields.ts';
+import { type Dictionary, requireEnumNames } from '#tests/helpers/cpp-text.ts';
 import { ENUM_FIELDS } from '#tests/helpers/stage-sources.ts';
 import { wireFields, wireNames, wireNumbers, wireUnreadable } from '#tests/helpers/wire-fields.ts';
 import { rangeWorded } from '#tests/helpers/wire-ranges.ts';
@@ -68,7 +70,7 @@ const COMMANDS: readonly Command[] = [
 ];
 
 /**
- * The counts the client keeps of the stage's heads, Fixtures, projectors and gap columns.
+ * The counts the client keeps of the stage's heads, Fixtures, projectors and gap columns, and the version of its API.
  */
 const COUNTS: readonly Count[] = [
   {
@@ -88,6 +90,10 @@ const COUNTS: readonly Count[] = [
   {
     client: [GAP_COLUMN_COUNT],
     name: 'Backdrop::GapCount',
+  },
+  {
+    client: [STAGE_API_VERSION],
+    name: 'APerihelionStage::ApiVersion',
   },
 ];
 
@@ -163,7 +169,7 @@ const declaredAs = (declared: Declared) => {
  * Not compared: what the guard bounds outside its table, in `RemoteControlGuard.cpp` itself: an integer field's type
  * limits (a byte's 0 to 255, an `int32`'s), how many framing blades a command lists (`FramingBladeCount`), and a
  * head's `Index` within its group's size (the check reads the index from 0 on, the group's size checked on the whole
- * entry).
+ * entry). That such a field takes no fraction is compared by {@link requireWholeDifferences}.
  */
 export const requireRangeDifferences = (sources: StageSources) => {
   return Result.map(requireDeclaredFields(sources), (declared) => {
@@ -197,6 +203,58 @@ export const requireRangeDifferences = (sources: StageSources) => {
 };
 
 /**
+ * What a number takes as the check words it, by whether it takes whole numbers alone: a field the stage declares as no
+ * number takes none.
+ */
+const takenBy = (isWhole: boolean | undefined) => {
+  if (Predicate.isUndefined(isWhole)) {
+    return 'no number';
+  }
+
+  if (isWhole) {
+    return 'whole numbers alone';
+  }
+
+  return 'fractions too';
+};
+
+/**
+ * Where the client and the types of the stage's command structs differ on whole numbers: the guard refuses a fraction
+ * for an integer field, so the client must refuse it, and a number the client writes must be one the stage declares.
+ * With how many numbers the client writes, each compared.
+ */
+export const requireWholeDifferences = ({ commandStructs }: StageSources) => {
+  const declared = Result.all(
+    Array.map(COMMANDS, ({ functionName }) => {
+      return requireCommandNumbers(commandStructs, functionName);
+    }),
+  );
+
+  return Result.map(declared, (commands) => {
+    const numbers = wireNumbers(WIRE);
+
+    const stage: Dictionary<boolean> = pipe(
+      Array.flatten(commands),
+      Array.map(({ isWhole, path }) => {
+        return Tuple.make(path, isWhole);
+      }),
+      Record.fromEntries,
+    );
+
+    const differing = Array.filter(numbers, ({ isWhole, path }) => {
+      return stage[path] !== isWhole;
+    });
+
+    return {
+      count: numbers.length,
+      differences: Array.map(differing, ({ isWhole, path }) => {
+        return `${path}: the stage takes ${takenBy(stage[path])}, the client ${takenBy(isWhole)}`;
+      }),
+    };
+  });
+};
+
+/**
  * Where the client names the values of an enum otherwise than the stage's header does, the headers in the order of
  * `ENUM_FIELDS`.
  */
@@ -224,7 +282,7 @@ export const requireEnumDifferences = (headers: readonly string[]) => {
 
 /**
  * Where the client counts the heads of each group, the Fixtures, the projectors or the gap columns otherwise than the
- * stage.
+ * stage, or is built for another version of its API.
  */
 export const requireCountDifferences = (sources: StageSources) => {
   return Result.gen(function* () {

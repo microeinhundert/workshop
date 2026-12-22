@@ -512,7 +512,6 @@ void FHeadMechanicsSpec::Define()
 		});
 
 		It(TEXT("comes to rest, after which the desk shows nothing new while it is held"), [this]() {
-			// Act 1, whose lasers are dark: a lit laser's scanners change what a held stage shows (LaserBeamsSpec).
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(20.0, false));
 			Play(Desk, 5.0, 1.0 / 60.0);

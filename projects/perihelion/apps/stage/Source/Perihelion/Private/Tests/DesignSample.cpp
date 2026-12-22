@@ -164,15 +164,8 @@ namespace Perihelion::DesignSample
 					Row.Color = Cells.Color();
 					Sample.Moments.Last().Projectors.Add(Row);
 				}
-				else
-				{
-					Cells.Integer();
-					FBeamRow Row;
-					Row.Pan = Cells.Number();
-					Row.Tilt = Cells.Number();
-					Row.Level = Cells.Number();
-					Sample.Moments.Last().Beams.Add(Row);
-				}
+
+				// The last record, a beam, is passed over: the stage's lasers draw figures of their own (`LaserBeams`).
 			}
 
 			return MakeValue(MoveTemp(Sample));

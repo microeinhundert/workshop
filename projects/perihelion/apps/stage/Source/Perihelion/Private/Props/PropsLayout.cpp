@@ -141,13 +141,13 @@ namespace Perihelion::PropsLayout
 		return Jets;
 	}
 
-	TArray<FVector> LaserProjectors()
+	TArray<FTransform> LaserProjectors()
 	{
-		TArray<FVector> Projectors;
+		TArray<FTransform> Projectors;
 
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
-			Projectors.Add(Projector.Aperture - FVector(0.0, 0.0, RigLayout::LaserApertureDepth));
+			Projectors.Add(FTransform(Projector.Mount, Projector.Housing));
 		}
 
 		return Projectors;
@@ -155,7 +155,7 @@ namespace Perihelion::PropsLayout
 
 	FVector LaserBase(const FVector& Projector)
 	{
-		return Projector - FVector(0.0, 0.355, 0.0);
+		return Projector - FVector(0.0, 0.38, 0.0);
 	}
 
 	TArray<FRiserTier> RiserTiers()
@@ -253,8 +253,7 @@ namespace Perihelion::PropsLayout
 		{
 			if (Projector.Bank == ELaserBank::Low)
 			{
-				const FVector Housing = Projector.Aperture - FVector(0.0, 0.0, RigLayout::LaserApertureDepth);
-				Trusses.Add({.Type = {.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand}, .Placement = FTransform(Upright, FVector(Housing.X, 2.94, Housing.Z))});
+				Trusses.Add({.Type = {.Length = 2.874, .Section = VenueLayout::ETrussSection::Stand}, .Placement = FTransform(Upright, FVector(Projector.Housing.X, 2.94, Projector.Housing.Z))});
 			}
 		}
 

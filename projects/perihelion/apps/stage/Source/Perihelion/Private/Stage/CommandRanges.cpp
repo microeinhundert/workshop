@@ -1,6 +1,7 @@
 #include "Stage/CommandRanges.h"
 
 #include "FixturePersonality.h"
+#include "LaserBeams.h"
 #include "Score.h"
 #include "ShowFrame.h"
 
@@ -21,6 +22,7 @@ namespace Perihelion::CommandRanges
 		constexpr double SteepestBlade = 30.0;
 		constexpr double HighestTruss = 30.0;
 		constexpr double SteepestTruss = 45.0;
+		constexpr double ScanField = LaserPersonalities::ShowLaser.ScanDegrees;
 		constexpr uint32 AllJets = (1U << JetCount) - 1U;
 
 		/** A field's declaration with a range. */
@@ -137,10 +139,15 @@ namespace Perihelion::CommandRanges
 				GroupIndex(TEXT("SetFixtures.Command.Fixtures[].Index")),
 				Ranged(TEXT("SetLasers.Command.Lasers[].Index"), 0.0, LaserProjectorCount - 1.0),
 				Ranged(TEXT("SetLasers.Command.Lasers[].Gap"), 0.0, Backdrop::GapCount - 1.0),
+				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Beams"), 0.0, LaserBeams::MaximumBeams),
+				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Pan"), -ScanField / 2.0, ScanField / 2.0),
+				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Tilt"), -ScanField / 2.0, ScanField / 2.0),
+				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Width"), 0.0, ScanField),
+				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Height"), 0.0, ScanField),
+				Wrapped(TEXT("SetLasers.Command.Lasers[].Parameters.Roll")),
+				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Fill"), 0.0, 1.0),
 				Wrapped(TEXT("SetLasers.Command.Lasers[].Parameters.Phase")),
 				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Level"), 0.0, 1.0),
-				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.CueLevel"), 0.0, 1.0),
-				Wrapped(TEXT("SetLasers.Command.Lasers[].Parameters.CuePhase")),
 			};
 
 			for (const TCHAR* const Effect : {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets")})

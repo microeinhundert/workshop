@@ -3,31 +3,51 @@
 #include "Bench/PartTiming.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
-#include "Logging/StructuredLog.h"
+#include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
+#include "Math/RotationMatrix.h"
+#include "UObject/UObjectIterator.h"
 
 #include "LaserBeams.h"
 #include "ShowFrame.h"
-#include "StageAssets.h"
 #include "StageSpace.h"
 
 namespace
 {
 	using namespace Perihelion;
 
+	/**
+	 * Applies the lasers' switch to every stage in play.
+	 */
+	void ApplySwitch(IConsoleVariable* /*Variable*/)
+	{
+		for (TObjectIterator<UPerihelionLasersPart> Part; Part; ++Part)
+		{
+			if (Part->GetWorld() && Part->GetWorld()->IsGameWorld())
+			{
+				Part->ApplySwitch();
+			}
+		}
+	}
+
+	/**
+	 * Whether the lasers are drawn: a switch to measure what they cost against the stage without them.
+	 */
+	int32 bAreLasersShown = 1;
+	FAutoConsoleVariableRef LasersShownVariable(TEXT("Perihelion.Lasers.Show"), bAreLasersShown, TEXT("1 draws the lasers, 0 hides them."), FConsoleVariableDelegate::CreateStatic(&ApplySwitch));
+
 	/** A hidden instance: shrunk to nothing where it stands. */
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
 	/** Sets an instance's custom data where it changed; says whether it did. */
-	bool Store(float* const Data, const FLinearColor& Flux, const FVector& Along, const float Kind)
+	bool Store(const TArrayView<float> Data, const TStaticArray<float, LaserBeams::InstanceDataFloats>& Values)
 	{
-		const float Values[LaserBeams::InstanceDataFloats] = {Flux.R, Flux.G, Flux.B, static_cast<float>(Along.X), static_cast<float>(Along.Y), static_cast<float>(Along.Z), Kind};
-
-		if (FMemory::Memcmp(Data, Values, sizeof(Values)) == 0)
+		if (FMemory::Memcmp(Data.GetData(), Values.GetData(), Data.NumBytes()) == 0)
 		{
 			return false;
 		}
 
-		FMemory::Memcpy(Data, Values, sizeof(Values));
+		FMemory::Memcpy(Data.GetData(), Values.GetData(), Data.NumBytes());
 		return true;
 	}
 
@@ -41,6 +61,40 @@ namespace
 
 		Stored = Transform;
 		return true;
+	}
+
+	/**
+	 * The box that holds a stretch of light with room to spare, in the stage plan: its +z runs down the stretch's middle from behind the
+	 * aperture to past its farther end, and its x spans the wedge.
+	 */
+	FTransform BoxAround(const LaserBeams::FBeamLine& Line)
+	{
+		const FVector From = Line.FromEnd - Line.Start;
+		const FVector To = Line.ToEnd - Line.Start;
+		const FVector Middle = (From.GetSafeNormal() + To.GetSafeNormal()).GetSafeNormal();
+		const FVector Across = (To - From).GetSafeNormal();
+		const FVector Side = (Across - Across.Dot(Middle) * Middle).GetSafeNormal();
+		const FQuat Turn = Side.IsNearlyZero() ? FQuat::FindBetweenNormals(FVector::ZAxisVector, Middle) : FRotationMatrix::MakeFromZX(Middle, Side).ToQuat();
+
+		const double HalfWidth = FMath::Max(FMath::Abs(From.Dot(Side)), FMath::Abs(To.Dot(Side))) + LaserBeams::BoxMargin;
+		const double Length = FMath::Max(From.Dot(Middle), To.Dot(Middle)) + 2.0 * LaserBeams::BoxMargin;
+
+		return FTransform(Turn, Line.Start - LaserBeams::BoxMargin * Middle, FVector(HalfWidth, LaserBeams::BoxMargin, Length));
+	}
+
+	/**
+	 * A stretch of light as its instance's custom data, in the world the component stands in (`LaserBeams::InstanceDataFloats`).
+	 */
+	TStaticArray<float, LaserBeams::InstanceDataFloats> DataOf(const LaserBeams::FBeamLine& Line, const FTransform& Component)
+	{
+		const FVector Aperture = Component.TransformPosition(StageSpace::Position(Line.Start));
+		const FVector From = Component.TransformVectorNoScale(StageSpace::Direction(Line.FromEnd - Line.Start)) * StageSpace::CentimetresPerMetre;
+		const FVector To = Component.TransformVectorNoScale(StageSpace::Direction(Line.ToEnd - Line.Start)) * StageSpace::CentimetresPerMetre;
+		const FVector3f FromAlong(From.GetSafeNormal());
+		const FVector3f ToAlong(To.GetSafeNormal());
+
+		return {static_cast<float>(Aperture.X), static_cast<float>(Aperture.Y), static_cast<float>(Aperture.Z), FromAlong.X, FromAlong.Y, FromAlong.Z, ToAlong.X, ToAlong.Y, ToAlong.Z, static_cast<float>(From.Size()), static_cast<float>(To.Size()), Line.Flux.R,
+			Line.Flux.G, Line.Flux.B, static_cast<float>(Line.FirstPoint), static_cast<float>(Line.LastPoint)};
 	}
 }
 
@@ -58,11 +112,24 @@ void UPerihelionLasersPart::Build()
 		return;
 	}
 
+	// Light in the air: it casts nothing and stays out of the distance fields, Lumen's scene and the ray-traced one.
 	Beams->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Beams->SetCastShadow(false);
+	Beams->SetAffectDistanceFieldLighting(false);
+	Beams->SetAffectDynamicIndirectLighting(false);
+	Beams->bVisibleInRayTracing = false;
 	Beams->SetNumCustomDataFloats(LaserBeams::InstanceDataFloats);
 
+	ApplySwitch();
 	ShowFrame(FShowFrame());
+}
+
+void UPerihelionLasersPart::ApplySwitch()
+{
+	if (Beams)
+	{
+		Beams->SetVisibility(bAreLasersShown != 0);
+	}
 }
 
 void UPerihelionLasersPart::ShowFrame(const Perihelion::FShowFrame& Frame)
@@ -79,42 +146,41 @@ void UPerihelionLasersPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	{
 		InstanceTransforms.Init(Hidden, InstanceCount);
 		InstanceData.Init(0.0f, InstanceCount * LaserBeams::InstanceDataFloats);
-		Lines.SetNum(LaserBeamCount);
+		Lines.Reserve(InstanceCount);
+		ShownCount = 0;
 	}
 
+	Solids.Pose(Frame);
+	LaserBeams::LinesOf(Frame, Solids, Lines);
+
+	const FTransform& Component = Beams->GetComponentTransform();
+	const int32 Shown = FMath::Min(Lines.Num(), InstanceCount);
+	const int32 Touched = FMath::Max(Shown, ShownCount);
 	bool bMoved = false;
 	bool bRelit = false;
-	LaserBeams::LinesOf(Frame, Lines);
 
-	for (int32 Index = 0; Index < LaserBeamCount; ++Index)
+	for (int32 Index = 0; Index < Shown; ++Index)
 	{
-		const LaserBeams::FBeamLine& Line = Lines[Index];
-		const bool bShows = Line.bIsLit && !Frame.Show.bIsSolo;
-		const FVector Span = Line.End - Line.Start;
-		const FVector PlanAlong = Span.GetSafeNormal();
-		const FQuat Rotation = bShows ? FQuat::FindBetweenNormals(FVector::ZAxisVector, PlanAlong) : FQuat::Identity;
-		const FVector Along = StageSpace::Direction(PlanAlong);
-
-		// The beam runs from the aperture to the hall; its spot is a short drum where it lands, centred on the surface.
-		const FVector BeamSize = bShows ? FVector(LaserBeams::BeamRadius, LaserBeams::BeamRadius, Span.Length()) : FVector::ZeroVector;
-		const FVector SpotSize = bShows ? FVector(LaserBeams::SpotRadius, LaserBeams::SpotRadius, 2.0 * LaserBeams::SpotRadius) : FVector::ZeroVector;
-		const FVector SpotStart = Line.End - LaserBeams::SpotRadius * PlanAlong;
-
-		bMoved |= Store(InstanceTransforms[Index], StageSpace::Transform(FTransform(Rotation, Line.Start, BeamSize)));
-		bMoved |= Store(InstanceTransforms[LaserBeamCount + Index], StageSpace::Transform(FTransform(Rotation, SpotStart, SpotSize)));
-		bRelit |= Store(&InstanceData[Index * LaserBeams::InstanceDataFloats], Line.Flux, Along, 0.0f);
-		bRelit |= Store(&InstanceData[(LaserBeamCount + Index) * LaserBeams::InstanceDataFloats], Line.Flux, Along, 1.0f);
+		bMoved |= Store(InstanceTransforms[Index], StageSpace::Transform(BoxAround(Lines[Index])));
+		bRelit |= Store(TArrayView<float>(InstanceData).Slice(Index * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats), DataOf(Lines[Index], Component));
 	}
 
-	// One batch each, the render state marked dirty once, and the bounds following the beams' reach.
+	for (int32 Index = Shown; Index < Touched; ++Index)
+	{
+		bMoved |= Store(InstanceTransforms[Index], Hidden);
+	}
+
+	ShownCount = Shown;
+
+	// One batch each over the instances in use, the render state marked dirty once, and the bounds following the beams' reach.
 	if (bMoved)
 	{
-		Beams->BatchUpdateInstancesTransforms(0, InstanceTransforms, false, !bRelit, true);
+		Beams->BatchUpdateInstancesTransforms(0, TConstArrayView<FTransform>(InstanceTransforms).Left(Touched), false, !bRelit, true);
 		Beams->UpdateBounds();
 	}
 
 	if (bRelit)
 	{
-		Beams->SetCustomData(0, InstanceCount - 1, InstanceData, true);
+		Beams->SetCustomData(0, Shown - 1, TConstArrayView<float>(InstanceData).Left(Shown * LaserBeams::InstanceDataFloats), true);
 	}
 }

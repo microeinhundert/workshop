@@ -29,9 +29,7 @@ namespace Perihelion::Mirrors
 		static_assert(IsSame(EPerihelionScreenMotif::Wipe, EScreenMotif::Wipe) && IsSame(EPerihelionScreenMotif::Diamond, EScreenMotif::Diamond) && IsSame(EPerihelionScreenMotif::Ripple, EScreenMotif::Ripple) &&
 						  IsSame(EPerihelionScreenMotif::Wave, EScreenMotif::Wave) && IsSame(EPerihelionScreenMotif::Diagonals, EScreenMotif::Diagonals) && IsSame(EPerihelionScreenMotif::Box, EScreenMotif::Box),
 			"EPerihelionScreenMotif mirrors EScreenMotif.");
-		static_assert(IsSame(EPerihelionLaserPattern::Sway, ELaserPattern::Sway) && IsSame(EPerihelionLaserPattern::Comb, ELaserPattern::Comb) && IsSame(EPerihelionLaserPattern::Tunnel, ELaserPattern::Tunnel) &&
-						  IsSame(EPerihelionLaserPattern::Ladder, ELaserPattern::Ladder),
-			"EPerihelionLaserPattern mirrors ELaserPattern.");
+		static_assert(IsSame(EPerihelionLaserPattern::Line, ELaserPattern::Line) && IsSame(EPerihelionLaserPattern::Circle, ELaserPattern::Circle), "EPerihelionLaserPattern mirrors ELaserPattern.");
 		static_assert(IsSame(EPerihelionFixtureGroup::Apron, EFixtureGroup::Apron) && IsSame(EPerihelionFixtureGroup::RearTruss, EFixtureGroup::RearTruss) && IsSame(EPerihelionFixtureGroup::Rails, EFixtureGroup::Rails) &&
 						  IsSame(EPerihelionFixtureGroup::Ladders, EFixtureGroup::Ladders) && IsSame(EPerihelionFixtureGroup::BackRow, EFixtureGroup::BackRow) && IsSame(EPerihelionFixtureGroup::FlownFront, EFixtureGroup::FlownFront) &&
 						  IsSame(EPerihelionFixtureGroup::FlownSecond, EFixtureGroup::FlownSecond) && IsSame(EPerihelionFixtureGroup::FlownThird, EFixtureGroup::FlownThird) && IsSame(EPerihelionFixtureGroup::FlownRear, EFixtureGroup::FlownRear) &&
@@ -207,13 +205,16 @@ namespace Perihelion::Mirrors
 	void Hold(FPerihelionLaserParameters& Held, const FPerihelionLaserParameters& Command)
 	{
 		Hold(Held.Pattern, Command.Pattern);
+		Hold(Held.Beams, Command.Beams);
+		Hold(Held.Pan, Command.Pan);
+		Hold(Held.Tilt, Command.Tilt);
+		Hold(Held.Width, Command.Width);
+		Hold(Held.Height, Command.Height);
+		Hold(Held.Roll, Command.Roll);
+		Hold(Held.Fill, Command.Fill);
 		Hold(Held.Phase, Command.Phase);
 		Hold(Held.Color, Command.Color);
 		Hold(Held.Level, Command.Level);
-		Hold(Held.bIsCued, Command.bIsCued);
-		Hold(Held.CueLevel, Command.CueLevel);
-		Hold(Held.Cue, Command.Cue);
-		Hold(Held.CuePhase, Command.CuePhase);
 	}
 
 	bool IsHeld(const FPerihelionShowParameters& Held)
@@ -251,9 +252,9 @@ namespace Perihelion::Mirrors
 
 	bool IsHeld(const FPerihelionLaserParameters& Held)
 	{
-		const auto& [Pattern, Phase, Color, Level, bIsCued, CueLevel, Cue, CuePhase] = Held;
+		const auto& [Pattern, Beams, Pan, Tilt, Width, Height, Roll, Fill, Phase, Color, Level] = Held;
 
-		return Pattern || Phase || Color || Level || bIsCued || CueLevel || Cue || CuePhase;
+		return Pattern || Beams || Pan || Tilt || Width || Height || Roll || Fill || Phase || Color || Level;
 	}
 
 	void LayOver(const FPerihelionShowParameters& Held, FShowState& State)
@@ -381,14 +382,17 @@ namespace Perihelion::Mirrors
 
 	void LayOver(const FPerihelionLaserParameters& Held, FLaserState& Laser)
 	{
-		[[maybe_unused]] const auto& [Pattern, Phase, Color, Level, bIsCued, CueLevel, Cue, CuePhase] = Laser;
+		[[maybe_unused]] const auto& [Pattern, Beams, Pan, Tilt, Width, Height, Roll, Fill, Phase, Color, Level] = Laser;
 		Lay(Held.Pattern, Laser.Pattern);
+		Lay(Held.Beams, Laser.Beams);
+		Lay(Held.Pan, Laser.Pan);
+		Lay(Held.Tilt, Laser.Tilt);
+		Lay(Held.Width, Laser.Width);
+		Lay(Held.Height, Laser.Height);
+		Lay(Held.Roll, Laser.Roll);
+		Lay(Held.Fill, Laser.Fill);
 		Lay(Held.Phase, Laser.Phase);
 		Lay(Held.Color, Laser.Color);
 		Lay(Held.Level, Laser.Level);
-		Lay(Held.bIsCued, Laser.bIsCued);
-		Lay(Held.CueLevel, Laser.CueLevel);
-		Lay(Held.Cue, Laser.Cue);
-		Lay(Held.CuePhase, Laser.CuePhase);
 	}
 }

@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "LaserBeams.h"
 #include "PropsLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -100,12 +101,13 @@ void FPropsLayoutSpec::Define()
 
 	Describe(TEXT("The booth and the lasers"), [this]() {
 		It(TEXT("places the reference's six laser projectors in mirrored pairs first, then the gap columns' twenty"), [this]() {
-			const TArray<FVector> Projectors = LaserProjectors();
+			const TArray<FTransform> Projectors = LaserProjectors();
 			TestEqual(TEXT("Projectors"), Projectors.Num(), LaserProjectorCount);
 			TestEqual(TEXT("The gap columns'"), Projectors.Num() - ReferenceLaserProjectorCount, 20);
-			TestPlace(TEXT("The first"), Projectors[0], FVector(-8.4, 4.7, 1.8));
-			TestPlace(TEXT("The reference's last"), Projectors[ReferenceLaserProjectorCount - 1], FVector(13.9, 19.61, -8.0));
-			TestPlace(TEXT("The first's base"), LaserBase(Projectors[0]), FVector(-8.4, 4.345, 1.8));
+			TestPlace(TEXT("The first"), Projectors[0].GetTranslation(), FVector(-8.4, 4.7, 1.8));
+			TestPlace(TEXT("The reference's last"), Projectors[ReferenceLaserProjectorCount - 1].GetTranslation(), FVector(13.9, 19.61, -8.0));
+			TestPlace(TEXT("The first's base"), LaserBase(Projectors[0].GetTranslation()), FVector(-8.4, 4.32, 1.8));
+			TestTrue(TEXT("The first's front looks up at the audience"), Projectors[0].TransformVectorNoScale(FVector::ZAxisVector).Equals(LaserBeams::Direction(RigLayout::LaserProjectors()[0], FVector2D::ZeroVector), 1e-6));
 		});
 
 		It(TEXT("aims both monitor stacks' middle cabinets at the performer's head"), [this]() {
