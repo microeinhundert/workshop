@@ -1,7 +1,7 @@
-import { gitStdout } from '@microeinhundert/git';
 import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
-import { askGit, GIT_DEADLINE, repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
+import { repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
+import { ownSources } from '#src/features/comments/lib/own-sources.ts';
 import { CommentSourcesMissing, CommentSourcesOutside } from '#src/features/comments/model/comment-failures.ts';
 import { languageOf } from '#src/features/comments/model/source-language.ts';
 
@@ -165,24 +165,10 @@ const sourcesAt = Effect.fnUntraced(function* (place: string) {
 });
 
 /**
- * The files git does not ignore among some, which are none of the project's sources where it does. It is asked for a
- * list that it ends each name of with a NUL, since it would quote a name such as one with a quote in it otherwise.
- */
-const withoutIgnored = Effect.fnUntraced(function* (root: string, files: readonly string[]) {
-  if (Array.isReadonlyArrayEmpty(files)) {
-    return files;
-  }
-
-  const ignored = yield* gitStdout(root, ['--literal-pathspecs', 'ls-files', '--others', '--ignored', '--exclude-standard', '-z', '--', ...files], GIT_DEADLINE).pipe(askGit());
-
-  return Array.difference(files, String.split(ignored, '\0'));
-});
-
-/**
  * The C++, C# and HLSL files of `Source/` and `Shaders/` that the given files and folders name, relative to the stage's
  * folder, each once, sorted. What a tool writes, what git ignores and files in other languages are left out. Fails with
- * `CommentSourcesMissing` where a source or folder is not there, and with `CommentSourcesOutside` where one lies
- * outside the stage.
+ * `CommentSourcesMissing` where a source or folder is not there, with `CommentSourcesOutside` where one lies outside
+ * the stage, and with `CommentSourcesLinked` where one stands behind a link.
  */
 export const namedSources = Effect.fn('namedSources')(function* (root: string, names: readonly string[]) {
   const path = yield* Path.Path;
@@ -211,5 +197,5 @@ export const namedSources = Effect.fn('namedSources')(function* (root: string, n
     return path.relative(root, source);
   });
 
-  return yield* withoutIgnored(root, pipe(files, Array.dedupe, Array.sort(String.Order)));
+  return yield* ownSources(root, pipe(files, Array.dedupe, Array.sort(String.Order)));
 });

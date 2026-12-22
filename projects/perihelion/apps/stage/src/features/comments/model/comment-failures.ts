@@ -63,6 +63,26 @@ export class CommentSourcesOutside extends Schema.TaggedError<
 }
 
 /**
+ * A file the check would read stands behind a link in the source folders, so it may stand anywhere.
+ */
+export class CommentSourcesLinked extends Schema.TaggedError<
+  CommentSourcesLinked,
+  {
+    readonly brand: unique symbol;
+  }
+>()('CommentSourcesLinked', {
+  links: Schema.Array(Schema.String),
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names each link.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * The fixer is asked to write without a file or folder to write to.
  */
 export class CommentFilesUnnamed extends Schema.TaggedError<

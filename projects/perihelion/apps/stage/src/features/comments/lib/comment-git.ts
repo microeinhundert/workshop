@@ -15,7 +15,8 @@ const NEEDS_CHECKOUT = 'Run it in a git checkout of the repository.';
 
 /**
  * What to do about a question git has no answer to: where git ran and refused it, a checkout where it is in none, and
- * else what the question calls for. None where git could not run or did not end, which another checkout does not mend.
+ * else what the question calls for. None where git could not run or did not end, which another checkout does not mend,
+ * nor for a git that is in none and says so in another language than English: its own words stand alone.
  */
 const nextStep = ({ reason }: GitFailed, onRefusal: Option.Option<string>) => {
   return Match.value(reason).pipe(
