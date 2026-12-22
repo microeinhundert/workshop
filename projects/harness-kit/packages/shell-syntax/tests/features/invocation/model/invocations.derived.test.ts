@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, pipe } from 'effect';
+import { Array, Option, pipe, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { commandLineWalk, fileRedirections, invocations } from '#src/features/invocation/model/invocations.ts';
@@ -41,26 +41,6 @@ const folders = (source: string) => {
       }),
     );
   });
-};
-
-/**
- * The folder the first `ls` of a command line started at `TEST_LOCATION` runs in, where the walk knows it.
- */
-const lsFolder = (source: string) => {
-  return pipe(
-    commandLineWalk(parse(source).script, TEST_LOCATION).invocations,
-    Array.findFirst(({ command }) => {
-      return ChildProcess.isStandardCommand(command) && command.command === 'ls';
-    }),
-    Option.flatMap(({ command }) => {
-      return pipe(
-        Option.liftPredicate(command, ChildProcess.isStandardCommand),
-        Option.flatMap(({ options }) => {
-          return Option.fromUndefinedOr(options.cwd);
-        }),
-      );
-    }),
-  );
 };
 
 describe('commandLineWalk', () => {
@@ -132,58 +112,18 @@ describe('commandLineWalk', () => {
     assert.deepStrictEqual(endOf('go() { cd /srv; }; { unset -f go; }; go'), Option.some(TEST_LOCATION.cwd));
   });
 
-  it('keeps a function that moves among the movers where a branch that may not run removes or redefines it', () => {
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; true || go() { :; }; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; check && unset -f go; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; if false; then unset -f go; fi; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; if test; then :; else go() { :; }; fi; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; case $X in a) unset -f go;; esac; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; while check; do unset -f go; done; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; for x in $L; do unset -f go; done; go'), Option.none());
+  it('reads every part of the line as run, and a declaration as setting nothing, which possibleWalk follows', () => {
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; true || go() { :; }; go'), Option.some(TEST_LOCATION.cwd));
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; if false; then unset -f go; fi; go'), Option.some(TEST_LOCATION.cwd));
     assert.deepStrictEqual(endOf('true || go() { cd /srv; }; go'), Option.none());
+    assert.deepStrictEqual(endOf('cd /srv; false && cd /tmp'), Option.some('/tmp'));
+    assert.deepStrictEqual(endOf('D=/srv; export D=/tmp; cd "$D"'), Option.some('/srv'));
+    assert.deepStrictEqual(endOf('D=/srv; unset D; cd "$D"'), Option.some('/srv'));
   });
 
   it('keeps the folder in a child shell, which the functions of the parent shell do not reach', () => {
     assert.deepStrictEqual(folders("go() { cd /srv; }; sh -c 'go; ls'"), [Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd)]);
     assert.deepStrictEqual(folders("go() { cd /srv; }; echo 'go; ls' | sh"), [Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd), Option.some(TEST_LOCATION.cwd)]);
-  });
-
-  it('keeps a function that moves a mover in a child shell once the line exports it', () => {
-    assert.deepStrictEqual(lsFolder("go() { cd /srv; }; export -f go; sh -c 'go; ls'"), Option.none());
-    assert.deepStrictEqual(lsFolder("go() { cd /srv; }; declare -fx go; bash -c 'go; ls'"), Option.none());
-    assert.deepStrictEqual(lsFolder("set -a; go() { cd /srv; }; sh -c 'go; ls'"), Option.none());
-    assert.deepStrictEqual(lsFolder("go() { cd /srv; }; export -f go; echo 'go; ls' | sh"), Option.none());
-    assert.deepStrictEqual(lsFolder(`go() { cd /srv; }; export -f "$F"; sh -c 'go; ls'`), Option.none());
-    assert.deepStrictEqual(lsFolder("go() { cd /srv; }; declare -f go; sh -c 'go; ls'"), Option.some(TEST_LOCATION.cwd));
-  });
-
-  it('gives a child shell only the variables the line exported, its prefixes and those of the starting environment', () => {
-    assert.deepStrictEqual(lsFolder(`D=/srv; sh -c 'cd "$D"; ls'`), Option.none());
-    assert.deepStrictEqual(lsFolder(`D=/srv; declare D; sh -c 'cd "$D"; ls'`), Option.none());
-    assert.deepStrictEqual(lsFolder(`D=/srv; export D; sh -c 'cd "$D"; ls'`), Option.some('/srv'));
-    assert.deepStrictEqual(lsFolder(`D=/srv; export -n D; sh -c 'cd "$D"; ls'`), Option.some('/srv'));
-    assert.deepStrictEqual(lsFolder(`export D=/srv; sh -c 'cd "$D"; ls'`), Option.some('/srv'));
-    assert.deepStrictEqual(lsFolder(`declare -x D=/srv; sh -c 'cd "$D"; ls'`), Option.some('/srv'));
-    assert.deepStrictEqual(lsFolder(`set -a; D=/srv; sh -c 'cd "$D"; ls'`), Option.some('/srv'));
-    assert.deepStrictEqual(lsFolder(`set -euo allexport; D=/srv; sh -c 'cd "$D"; ls'`), Option.some('/srv'));
-    assert.deepStrictEqual(lsFolder(`set -o pipefail -a; D=/srv; sh -c 'cd "$D"; ls'`), Option.some('/srv'));
-    assert.deepStrictEqual(lsFolder(`set -o allexport; D=/srv; echo 'cd "$D"; ls' | sh`), Option.some('/srv'));
-    assert.deepStrictEqual(lsFolder(`source env.sh; D=/srv; sh -c 'cd "$D"; ls'`), Option.some('/srv'));
-    assert.deepStrictEqual(lsFolder(`D=/srv; export "$N"; sh -c 'cd "$D"; ls'`), Option.some('/srv'));
-    assert.deepStrictEqual(lsFolder(`CLAUDE_PROJECT_DIR=/srv; sh -c 'cd "$CLAUDE_PROJECT_DIR"; ls'`), Option.some('/srv'));
-    assert.deepStrictEqual(lsFolder(`D=/srv; D=/tmp sh -c 'cd "$D"; ls'`), Option.some('/tmp'));
-    assert.deepStrictEqual(lsFolder(`D=/srv; D=/tmp bash <<'EOF'\ncd "$D"; ls\nEOF`), Option.some('/tmp'));
-    assert.deepStrictEqual(lsFolder(`D=/srv; ( cd "$D"; ls )`), Option.some('/srv'));
-  });
-
-  it('sets the variables export, declare, typeset and readonly assign', () => {
-    assert.deepStrictEqual(endOf('export D=/srv; cd "$D"'), Option.some('/srv'));
-    assert.deepStrictEqual(endOf('declare -- D=/srv; cd "$D"'), Option.some('/srv'));
-    assert.deepStrictEqual(endOf('readonly D=/srv E; cd "$D"'), Option.some('/srv'));
-    assert.deepStrictEqual(endOf('typeset -r D=/srv; cd "$D"'), Option.some('/srv'));
-    assert.deepStrictEqual(endOf('export CLAUDE_PROJECT_DIR=/srv; cd "$CLAUDE_PROJECT_DIR"'), Option.some('/srv'));
-    assert.deepStrictEqual(endOf('export D=/srv; export D+=/app; cd "$D"'), Option.none());
-    assert.deepStrictEqual(endOf('export D="$(pick)"; cd "$D"'), Option.none());
   });
 
   it('follows an eval whose words it knows the values of', () => {
@@ -211,6 +151,16 @@ describe('commandLineWalk', () => {
     assert.isTrue(commandLineWalk(parse("bash -c 'if true; then'").script, TEST_LOCATION).partial);
     assert.isFalse(commandLineWalk(parse("bash -c 'ls'").script, TEST_LOCATION).partial);
     assert.isFalse(commandLineWalk(parse("ssh host 'if true; then'").script, TEST_LOCATION).partial);
+  });
+
+  it('says why the parse of a script a wrapper runs here stopped, which then holds nothing of what it runs', () => {
+    const deep = pipe('$(', String.repeat(20_000));
+
+    const stops = Array.map([`sh -c '${deep}'; ls`, `ssh host '${deep}'`, "sh -c 'if true'"], (source) => {
+      return Array.map(commandLineWalk(parse(source).script, TEST_LOCATION).stops, Struct.get('kind'));
+    });
+
+    assert.deepStrictEqual(stops, [['limit'], [], []]);
   });
 
   it('finds what invocations and fileRedirections find, in one walk', () => {

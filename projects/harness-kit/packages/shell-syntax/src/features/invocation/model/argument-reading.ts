@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, Option, pipe, Predicate, String, Struct } from 'effect';
 
 /**
  * How a program's argument list reads: what counts as an option, the options that take a value, and the forms an option
@@ -47,11 +47,11 @@ export interface ParsedArguments {
 const END_OF_OPTIONS = '--';
 
 /**
- * What an option word gives: the options it holds and the words after it.
+ * What an option word gives: the options it holds, and how many words it takes, two with the next as its value.
  */
 interface OptionStep {
   readonly options: readonly ParsedOption[];
-  readonly rest: readonly string[];
+  readonly taken: number;
 }
 
 /**
@@ -72,7 +72,7 @@ export const argumentGrammar = (valueOptions: readonly string[], form: Partial<P
 /**
  * The step of a flag: an option without a value.
  */
-const flagStep = (name: string, rest: readonly string[]): OptionStep => {
+const flagStep = (name: string): OptionStep => {
   return {
     options: [
       {
@@ -80,38 +80,36 @@ const flagStep = (name: string, rest: readonly string[]): OptionStep => {
         value: Option.none(),
       },
     ],
-    rest,
+    taken: 1,
   };
 };
 
 /**
  * The step of an option that takes a value: the one it carries itself, else the next word.
  */
-const valueStep = (name: string, carried: Option.Option<string>, rest: readonly string[]): OptionStep => {
+const valueStep = (name: string, carried: Option.Option<string>, next: Option.Option<string>): OptionStep => {
   return {
     options: [
       {
         name,
-        value: Option.orElse(carried, () => {
-          return Array.head(rest);
-        }),
+        value: Option.orElse(carried, Function.constant(next)),
       },
     ],
-    rest: Option.isSome(carried) ? rest : Array.drop(rest, 1),
+    taken: Option.isSome(carried) ? 1 : 2,
   };
 };
 
 /**
  * The option of a long word, with its value after `=` or in the next word when it takes one.
  */
-const readLongOption = (word: string, rest: readonly string[], grammar: ArgumentGrammar): OptionStep => {
+const readLongOption = (word: string, next: Option.Option<string>, grammar: ArgumentGrammar): OptionStep => {
   const name = pipe(word, String.split('='), Array.headNonEmpty);
 
   if (!Array.contains(grammar.valueOptions, name)) {
-    return flagStep(word, rest);
+    return flagStep(word);
   }
 
-  return valueStep(name, name === word ? Option.none() : Option.some(pipe(word, String.slice(name.length + 1))), rest);
+  return valueStep(name, name === word ? Option.none() : Option.some(pipe(word, String.slice(name.length + 1))), next);
 };
 
 /**
@@ -135,7 +133,7 @@ const letterFlag = (letter: string): ParsedOption => {
  * The options of a word of short options: one flag per letter up to the first letter that takes a value, which takes
  * the letters after it or the next word.
  */
-const readCluster = (word: string, rest: readonly string[], grammar: ArgumentGrammar): OptionStep => {
+const readCluster = (word: string, next: Option.Option<string>, grammar: ArgumentGrammar): OptionStep => {
   const letters = pipe(word, String.slice(1), String.split(''));
 
   const valued = Array.findFirstIndex(letters, (letter) => {
@@ -146,15 +144,15 @@ const readCluster = (word: string, rest: readonly string[], grammar: ArgumentGra
     onNone: () => {
       return {
         options: Array.map(letters, letterFlag),
-        rest,
+        taken: 1,
       };
     },
     onSome: (index) => {
-      const value = valueStep(`-${letters[index]}`, carriedValue(Array.join(Array.drop(letters, index + 1), ''), grammar), rest);
+      const value = valueStep(`-${letters[index]}`, carriedValue(Array.join(Array.drop(letters, index + 1), ''), grammar), next);
 
       return {
         options: [...Array.map(Array.take(letters, index), letterFlag), ...value.options],
-        rest: value.rest,
+        taken: value.taken,
       };
     },
   });
@@ -164,83 +162,90 @@ const readCluster = (word: string, rest: readonly string[], grammar: ArgumentGra
  * The option of a word that starts with one `-`: a value option alone takes the next word; a word that starts with one
  * (`-XPATCH`) holds its value when the grammar lets it attach; a cluster is read letter by letter.
  */
-const readShortOption = (word: string, rest: readonly string[], grammar: ArgumentGrammar): OptionStep => {
+const readShortOption = (word: string, next: Option.Option<string>, grammar: ArgumentGrammar): OptionStep => {
   const head = pipe(word, String.slice(0, 2));
 
   if (Array.contains(grammar.valueOptions, word)) {
-    return valueStep(word, Option.none(), rest);
+    return valueStep(word, Option.none(), next);
   }
 
   if (grammar.clusters && word.length > 2) {
-    return readCluster(word, rest, grammar);
+    return readCluster(word, next, grammar);
   }
 
   if (grammar.attached && word.length > 2 && Array.contains(grammar.valueOptions, head)) {
-    return valueStep(head, carriedValue(pipe(word, String.slice(2)), grammar), rest);
+    return valueStep(head, carriedValue(pipe(word, String.slice(2)), grammar), next);
   }
 
-  return flagStep(word, rest);
+  return flagStep(word);
 };
 
 /**
- * The option an option word gives, with the words after it.
+ * The option an option word gives, with the word after it as its value where it takes one.
  */
-const readOption = (word: string, rest: readonly string[], grammar: ArgumentGrammar): OptionStep => {
+const readOption = (word: string, next: Option.Option<string>, grammar: ArgumentGrammar): OptionStep => {
   if (pipe(word, String.startsWith('--'))) {
-    return readLongOption(word, rest, grammar);
+    return readLongOption(word, next, grammar);
   }
 
-  return readShortOption(word, rest, grammar);
+  return readShortOption(word, next, grammar);
 };
 
 /**
- * Reads the words one by one into what is read so far.
+ * The step of a word that ends the options: the given words, which are the last of the list, are all operands.
  */
-const readWords = (words: readonly string[], grammar: ArgumentGrammar, read: ParsedArguments): ParsedArguments => {
-  return Array.matchLeft(words, {
-    onEmpty: Function.constant(read),
-    onNonEmpty: (word, rest) => {
-      if (word === END_OF_OPTIONS) {
-        return {
-          ...read,
-          operands: [...read.operands, ...rest],
-        };
-      }
+const restStep = (operands: readonly string[]): OptionStep & ParsedArguments => {
+  return {
+    operands,
+    options: [],
+    taken: Number.POSITIVE_INFINITY,
+  };
+};
 
-      if (!grammar.isOption(word) && grammar.stopsAtOperand) {
-        return {
-          ...read,
-          operands: [...read.operands, ...words],
-        };
-      }
+/**
+ * What the word at an index of an argument list gives, with how many words it takes.
+ */
+const readWord = (words: readonly string[], index: number, grammar: ArgumentGrammar) => {
+  return Option.map(Array.get(words, index), (word): OptionStep & ParsedArguments => {
+    if (word === END_OF_OPTIONS) {
+      return restStep(Array.drop(words, index + 1));
+    }
 
-      if (!grammar.isOption(word)) {
-        return readWords(rest, grammar, {
-          ...read,
-          operands: [...read.operands, word],
-        });
-      }
+    if (grammar.isOption(word)) {
+      return {
+        ...readOption(word, Array.get(words, index + 1), grammar),
+        operands: [],
+      };
+    }
 
-      const step = readOption(word, rest, grammar);
+    if (grammar.stopsAtOperand) {
+      return restStep(Array.drop(words, index));
+    }
 
-      return readWords(step.rest, grammar, {
-        ...read,
-        options: [...read.options, ...step.options],
-      });
-    },
+    return {
+      operands: [word],
+      options: [],
+      taken: 1,
+    };
   });
 };
 
 /**
  * Reads an argument list under a grammar: the options with their values, and the operands. An option that takes a value
  * consumes the next word, or the `=` or attached form; a `--` ends the options; an option the grammar does not know is
- * an option without a value.
+ * an option without a value. The words are read one after another by their index, however many they are.
  */
 export const readArguments = (words: readonly string[], grammar: ArgumentGrammar): ParsedArguments => {
-  return readWords(words, grammar, {
-    operands: [],
-    options: [],
+  const steps = Array.unfold(0, (index) => {
+    return Option.map(readWord(words, index, grammar), (step): readonly [ParsedArguments, number] => {
+      return [step, index + step.taken];
+    });
   });
+
+  return {
+    operands: Array.flatMap(steps, Struct.get('operands')),
+    options: Array.flatMap(steps, Struct.get('options')),
+  };
 };
 
 /**

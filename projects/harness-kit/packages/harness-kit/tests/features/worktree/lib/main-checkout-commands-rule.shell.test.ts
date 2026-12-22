@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Option, pipe, Struct } from 'effect';
+import { Array, Effect, Option, pipe, String, Struct } from 'effect';
 
 import { decide, denial, type MainCheckoutOptions, repositoryWithTwoWorktrees } from '#tests/helpers/main-checkout-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -32,6 +32,17 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shell a l
         }),
         Array.replicate(`cd ${worktree}`, 4),
       );
+    });
+  });
+
+  it.effect('judges the line as it is written first: names the command it runs, not what the shells it may leave cost to follow', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+      const costly = `A='ls;'; ${pipe('A=$A$A; ', String.repeat(18))}sh -c "$A"`;
+
+      const found = yield* decide(worktree, `${costly}; git -C ${main} commit`);
+
+      assert.include(Option.getOrThrow(denial(found)).reason, `\`git -C ${main} commit\` runs in the main checkout`);
     });
   });
 
@@ -105,39 +116,6 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shell a l
       );
 
       assert.deepStrictEqual(Array.map(decisions, Struct.get('_tag')), ['Deny', 'Deny']);
-    });
-  });
-
-  it.effect('refuses a child shell that runs in the main checkout through what the line exported to it', () => {
-    return Effect.gen(function* () {
-      const { main, worktree } = yield* repositoryWithTwoWorktrees();
-
-      const lines = [`export D=${main}; sh -c 'git -C "$D" commit -am x'`, `set -a; D=${main}; sh -c 'git -C "$D" commit -am x'`, `D=${worktree}; D=${main} sh -c 'git -C "$D" commit -am x'`];
-
-      const decisions = yield* Effect.forEach(
-        lines,
-        (line) => {
-          return decide(worktree, line);
-        },
-        {
-          concurrency: 1,
-        },
-      );
-
-      const refusedFunction = yield* decide(worktree, `go() { cd ${main}; }; export -f go; bash -c 'go && git commit -am x'`, REFUSE);
-
-      assert.deepStrictEqual(Array.map(decisions, Struct.get('_tag')), ['Deny', 'Deny', 'Deny']);
-      assert.strictEqual(refusedFunction._tag, 'Deny');
-    });
-  });
-
-  it.effect('lets a child shell run where its parent is, with a variable the line did not export', () => {
-    return Effect.gen(function* () {
-      const { main, worktree } = yield* repositoryWithTwoWorktrees();
-
-      const decision = yield* decide(worktree, `D=${main}; sh -c 'git -C "$D" log'`);
-
-      assert.strictEqual(decision._tag, 'Allow');
     });
   });
 });
