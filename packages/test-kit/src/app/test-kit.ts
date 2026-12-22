@@ -56,7 +56,7 @@ export {
   withoutShell,
 } from '#src/shared/lib/scripted-processes.ts';
 
-export { forkUntilSleeping } from '#src/shared/lib/sleeping-fiber.ts';
+export { forkUntilSleeping, untilSleeping } from '#src/shared/lib/sleeping-fiber.ts';
 
 export { type FileTree, readJson, temporaryDirectory, writeFiles } from '#src/shared/lib/temporary-files.ts';
 

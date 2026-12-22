@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { forkUntilSleeping, HANGING } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, HANGING, untilSleeping } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, Function, pipe, String } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
@@ -29,11 +29,13 @@ layer(NodeServices.layer, {
 })('The engine line', (it) => {
   it.effect('lets one engine run of the host go at a time, telling the run that waits who is ahead of it and how long it waited', () => {
     return Effect.gen(function* () {
-      const { firstRun, programs, project, run } = yield* sharedCheckout('-game', gameRunsOn);
+      const { programs, project, run, standAt } = yield* sharedCheckout(gameRunsOn);
+      const gameStart = yield* standAt('-game');
+      const editorStart = yield* standAt('-ModelContextProtocolStartServer');
       const game = yield* Effect.forkChild(run(['game'], Function.identity));
 
-      yield* firstRun.reached;
-      yield* firstRun.letOn;
+      yield* gameStart.reached;
+      yield* gameStart.letOn;
       yield* TestClock.adjust(Duration.millis(1));
 
       const editor = yield* forkUntilSleeping(run(['editor'], Function.identity), CHECK_INTERVAL);
@@ -44,7 +46,12 @@ layer(NodeServices.layer, {
       const whileGame = yield* programs;
 
       yield* Fiber.interrupt(game);
-      yield* TestClock.adjust(CHECK_INTERVAL);
+      // The first editor looks a millisecond before the second, which finds it running and sleeps again behind it.
+      yield* TestClock.adjust(Duration.subtract(CHECK_INTERVAL, Duration.millis(1)));
+      yield* editorStart.reached;
+      yield* TestClock.adjust(Duration.millis(1));
+      yield* untilSleeping(secondEditor, CHECK_INTERVAL);
+      yield* editorStart.letOn;
       yield* Fiber.join(editor);
       yield* TestClock.adjust(CHECK_INTERVAL);
       yield* Fiber.join(secondEditor);
@@ -56,8 +63,7 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(told, [
         `Waiting for the engine line, which lets one engine run of the host go at a time: ahead of the editor is the game in ${project}.`,
         `Waiting for the engine line, which lets one engine run of the host go at a time: ahead of the editor are the game in ${project} and the editor in ${project}.`,
-        // It asked a millisecond after the game did and waited 2.001 s, rounded up.
-        'The editor took its turn after 3s.',
+        'The editor took its turn after 2s.',
         'The editor took its turn after 4s.',
       ]);
     });

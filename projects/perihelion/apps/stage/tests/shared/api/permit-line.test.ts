@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { forkUntilSleeping, temporaryDirectory } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, temporaryDirectory, untilSleeping } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, FileSystem, Path, pipe, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -43,6 +43,7 @@ layer(NodeServices.layer)('A fair permit line', (it) => {
       yield* Fiber.join(first.fiber);
       yield* TestClock.adjust(Duration.seconds(1));
       yield* second.begun;
+      yield* untilSleeping(thirdFiber, line.checkInterval);
 
       const whileSecond = yield* Ref.get(started);
 

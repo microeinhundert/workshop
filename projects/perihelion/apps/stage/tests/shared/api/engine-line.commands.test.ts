@@ -28,7 +28,8 @@ interface Beside {
  * each ended, and the engine programs that ran, in their order.
  */
 const besideEachOther = Effect.fnUntraced(function* (first: Beside, second: Beside) {
-  const { firstRun, programs, run } = yield* sharedCheckout('-AgentMode');
+  const { programs, run, standAt } = yield* sharedCheckout();
+  const firstRun = yield* standAt('-AgentMode');
   const firstCommand = yield* run(first.args, first.writes).pipe(Effect.result, Effect.forkChild);
 
   yield* firstRun.reached;

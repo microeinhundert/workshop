@@ -1,8 +1,8 @@
 import { assert, it } from '@effect/vitest';
-import { Duration, Effect, Fiber, Option } from 'effect';
+import { Deferred, Duration, Effect, Fiber, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { forkUntilSleeping } from '#src/shared/lib/sleeping-fiber.ts';
+import { forkUntilSleeping, untilSleeping } from '#src/shared/lib/sleeping-fiber.ts';
 
 /**
  * Work on the real clock, as real file-system or process work takes: the test clock does not move it on.
@@ -56,6 +56,57 @@ it.effect('leaves out a timer of other work on the clock, started before the eff
     );
 
     assert.include(defect, 'no sleep of at most 5s was pending');
+  });
+});
+
+it.effect('waits for the next timer of a fiber the clock woke, which work held up, and which an adjust before it moves past nothing', () => {
+  return Effect.gen(function* () {
+    const open = yield* Deferred.make<void>();
+    const ended = yield* Deferred.make<void>();
+
+    const fiber = yield* Effect.sleep(Duration.minutes(1)).pipe(Effect.andThen(Deferred.await(open)), Effect.andThen(Effect.sleep(Duration.minutes(1))), Effect.andThen(Deferred.succeed(ended, undefined)), forkUntilSleeping);
+
+    yield* TestClock.adjust(Duration.minutes(1));
+    // The fiber stands at the gate, so this adjust comes before its second timer.
+    yield* TestClock.adjust(Duration.minutes(1));
+    yield* realWork.pipe(Effect.andThen(Deferred.succeed(open, undefined)), Effect.forkChild);
+    yield* untilSleeping(fiber, Duration.minutes(1));
+
+    const endedBefore = yield* Deferred.isDone(ended);
+
+    yield* TestClock.adjust(Duration.minutes(1));
+    yield* Fiber.join(fiber);
+
+    const endedAfter = yield* Deferred.isDone(ended);
+
+    assert.deepStrictEqual([endedBefore, endedAfter], [false, true]);
+  });
+});
+
+it.effect('returns at once for a fiber that ends rather than sleep again', () => {
+  return Effect.gen(function* () {
+    const fiber = yield* forkUntilSleeping(Effect.sleep(Duration.minutes(1)).pipe(Effect.andThen(realWork), Effect.as('done')));
+
+    yield* TestClock.adjust(Duration.minutes(1));
+    yield* untilSleeping(fiber);
+    const done = yield* Fiber.join(fiber);
+
+    assert.strictEqual(done, 'done');
+  });
+});
+
+it.effect('fails the test for a fiber that forkUntilSleeping did not fork, whose timers it cannot see', () => {
+  return Effect.gen(function* () {
+    const fiber = yield* Effect.forkChild(Effect.sleep(Duration.minutes(1)));
+
+    const defect = yield* untilSleeping(fiber).pipe(
+      Effect.as(''),
+      Effect.catchDefect((cause) => {
+        return Effect.succeed(globalThis.String(cause));
+      }),
+    );
+
+    assert.strictEqual(defect, 'untilSleeping: the fiber was not forked by forkUntilSleeping, so its timers cannot be told apart');
   });
 });
 
