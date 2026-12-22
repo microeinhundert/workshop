@@ -226,14 +226,17 @@ void FLasersSpec::Define()
 		int32 Compared = 0;
 
 		// Every phrase of 16 beats, in steps of a twentieth of a beat over its last beat, once its cue is more than half gone.
-		for (int32 Step = 0; Step < 20 * Score::AnswerCues().Num(); ++Step)
+		for (int32 Phrase = 0; Phrase < Score::AnswerCues().Num(); ++Phrase)
 		{
-			const FShowFrame Frame = Score::FrameAt((16.0 * (Step / 20) + 15.0 + 0.05 * (Step % 20)) * Beat, false);
-
-			if (Frame.Show.Cue.Level < 0.5)
+			for (int32 Step = 0; Step < 20; ++Step)
 			{
-				++Compared;
-				TestEqual(FString::Printf(TEXT("Projectors lit at %.3f s"), Frame.Show.Clock.Seconds), LitCount(Frame), 0);
+				const FShowFrame Frame = Score::FrameAt((16.0 * Phrase + 15.0 + 0.05 * Step) * Beat, false);
+
+				if (Frame.Show.Cue.Level < 0.5)
+				{
+					++Compared;
+					TestEqual(FString::Printf(TEXT("Projectors lit at %.3f s"), Frame.Show.Clock.Seconds), LitCount(Frame), 0);
+				}
 			}
 		}
 

@@ -503,7 +503,9 @@ void FLaserBeamsSpec::Define()
 
 			TestTrue(FString::Printf(TEXT("%d stretches end on the batten and %d run past it"), Short, Long), Short > 0 && Long > 0);
 		});
+	});
 
+	Describe(TEXT("The light over the audience"), [this]() {
 		It(TEXT("blanks what would cross the audience less than 3 m over the floor, and draws the rest"), [this]() {
 			// The low pair stands 4.7 m up at the stage's front: level it clears the audience, 8 degrees down it does not.
 			const FLaserProjector& Projector = RigLayout::LaserProjectors()[0];
