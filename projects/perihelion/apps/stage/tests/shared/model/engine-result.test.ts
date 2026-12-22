@@ -8,6 +8,7 @@ import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
  * The result of a run the engine calls ok, with nothing logged as an error.
  */
 const CLEAN: EngineResult = {
+  fallbacks: {},
   log: {
     errors: 0,
     errorsByCategory: {},
@@ -23,6 +24,7 @@ describe('Engine result', () => {
 
   it('requireCleanRun fails with EngineRunUnclean, naming the errors by category and the first, where an ok run logged one', () => {
     const result: EngineResult = {
+      ...CLEAN,
       log: {
         errors: 3,
         errorsByCategory: {
@@ -31,7 +33,6 @@ describe('Engine result', () => {
         },
         firstErrors: ['LogPerihelionGenerate: The Generator failed: The engine could not save /Game/Generated/Materials/Surface.', 'LogGeometry: The mesh has no triangles.'],
       },
-      reason: 'ok',
     };
 
     assertFailure(

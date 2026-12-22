@@ -98,4 +98,4 @@ What the stage serves, on this machine only:
 
 ## Development
 
-The gates need no engine: `npm run fmt:check` also checks the layout of the C++ and C# below `Source/` with clang-format, and `npm run fmt` applies it. [`AGENTS.md`](../../AGENTS.md) of the project says how to work on the project, and its [`CONVENTIONS.md`](../../CONVENTIONS.md) how its Unreal code is written.
+The gates need no engine: `npm run fmt:check` also checks the layout of the C++ and C# below `Source/` with clang-format, and `npm run fmt` applies it; `npm run test:models` checks the model of the engine line, which `npm run test` leaves out. [`AGENTS.md`](../../AGENTS.md) of the project says how to work on the project, and its [`CONVENTIONS.md`](../../CONVENTIONS.md) how its Unreal code is written.

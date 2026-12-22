@@ -20,7 +20,7 @@ const SETTING_EXPECTED = 'Expected <name>=<number> for a console variable of r.,
 /**
  * A capture's record as the stage leaves it, read back.
  */
-const decodeRecord = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.JsonObject));
+const decodeRecord = Schema.decodeEffect(Schema.fromJsonString(Schema.JsonObject));
 
 /**
  * Reads back the record a capture of the name left beside its frame in the project.

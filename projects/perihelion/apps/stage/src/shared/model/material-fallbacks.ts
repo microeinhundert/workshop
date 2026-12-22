@@ -193,7 +193,7 @@ const fallbackInWords = (entry: string) => {
  * none, as the log names what the engine compiles while it plays, but only the result file what it caches when it
  * loads.
  */
-const recordedPart = ({ fallbacks = {} }: EngineResult) => {
+const recordedPart = ({ fallbacks }: EngineResult) => {
   const recorded = Record.get(fallbacks, 'default_material');
 
   if (Option.isNone(recorded) || recorded.value.count === 0) {

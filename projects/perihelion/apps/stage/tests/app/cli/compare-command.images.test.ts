@@ -13,7 +13,7 @@ import { runStage } from '#tests/helpers/stage-runs.ts';
 /**
  * Reads what `compare images` printed as the report it is.
  */
-const decodeReport = Schema.decodeUnknownEffect(Schema.fromJsonString(ImageDifference));
+const decodeReport = Schema.decodeEffect(Schema.fromJsonString(ImageDifference));
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {

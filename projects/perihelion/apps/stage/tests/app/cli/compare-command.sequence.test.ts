@@ -13,7 +13,7 @@ import { runStage } from '#tests/helpers/stage-runs.ts';
 /**
  * Reads the JSON `compare sequence` printed.
  */
-const decodeReport = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.JsonObject));
+const decodeReport = Schema.decodeEffect(Schema.fromJsonString(Schema.JsonObject));
 
 /**
  * A folder of frames of 4 × 4 pixels, each of one of the greys given, numbered from 0 as the engine names them, beside
