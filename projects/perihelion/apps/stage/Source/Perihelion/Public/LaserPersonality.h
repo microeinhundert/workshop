@@ -27,11 +27,14 @@
  * A real controller does not refuse a cue that would cross it: the projector's safety zones mask (blank) the beams that would, in every mode, as the data sheet says of its stored settings. So the
  * personality blanks them, and the desk takes any cue.
  *
- * A beam into a lens damages the camera's sensor, so the producers of televised shows work with their clients to "avoid TV camera locations" (ILDA, "Camera sensor damage",
- * https://ilda.com/camera-sensor-damage.htm, which gives no distance). The tool for it is the projector's attenuation map, "a 64 by 64 "pixel" brightness control map" over the scan field, each
- * cell at 0 to 100 % (Pangolin, BEYOND's manual, "Projection zones", https://wiki.pangolin.com/beyond:projection_zones-new). What the stage draws with it is its own: a camera's cell and 10 cm round
- * the lens dark, the light back to its full level over the two cells beyond, and the zone told where the camera stands at every moment, the moving crane's too. No source describes a map that
- * follows a camera, and none gives the 10 cm or the two cells.
+ * A beam into a lens damages the camera's sensor, so the producers of televised shows work with their clients to "avoid
+ * TV camera locations" (ILDA, "Camera sensor damage", https://ilda.com/camera-sensor-damage.htm, which gives no
+ * distance). The tool for it is the projector's attenuation map, "a 64 by 64 "pixel" brightness control map" over the
+ * scan field, each cell at 0 to 100 % (Pangolin, BEYOND's manual, "Projection zones",
+ * https://wiki.pangolin.com/beyond:projection_zones-new). So the cell is the map's own grain, and how the stage uses
+ * it is its own choice: dark for half a cell each way and 10 cm round the lens, back at the full level from the second
+ * cell on, and told where the camera stands at every moment, the moving crane's too. No source describes a map that
+ * follows a camera.
  */
 namespace Perihelion
 {
@@ -84,15 +87,25 @@ namespace Perihelion
 		double AudienceClearanceMetres = 0.0;
 
 		/**
-		 * How many cells the projector's attenuation map divides the scan field into, across and up, each with a level of its own.
+		 * How many cells the projector's attenuation map divides the scan field into, across and up, each with a level
+		 * of its own.
 		 */
 		double ZoneMapCells = 0.0;
 
 		/**
-		 * The margin round a camera's lens no light enters, metres, beyond the cell of the map it stands in; and over how many cells more the
-		 * light comes back to its full level.
+		 * The margin round a camera's lens no light enters, metres, whatever the distance: the stage's own number.
 		 */
 		double CameraMarginMetres = 0.0;
+
+		/**
+		 * How many cells of the map lie dark each way round a camera, beyond the margin. The cell is the map's own
+		 * grain; half of one each way, so that the dark middle is one cell wide, is the stage's own choice.
+		 */
+		double ZoneDarkCells = 0.0;
+
+		/**
+		 * Over how many cells more the light comes back to its full level: the stage's own choice.
+		 */
 		double ZoneFadeCells = 0.0;
 	};
 
@@ -119,7 +132,8 @@ namespace Perihelion
 			.AudienceClearanceMetres = 3.0,
 			.ZoneMapCells = 64.0,
 			.CameraMarginMetres = 0.1,
-			.ZoneFadeCells = 2.0,
+			.ZoneDarkCells = 0.5,
+			.ZoneFadeCells = 1.5,
 		};
 	}
 }

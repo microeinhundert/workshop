@@ -37,9 +37,14 @@ namespace
 	FAutoConsoleVariableRef LasersShownVariable(TEXT("Perihelion.Lasers.Show"), bAreLasersShown, TEXT("1 draws the lasers, 0 hides them."), FConsoleVariableDelegate::CreateStatic(&ApplySwitch));
 
 	/**
-	 * Whether the lasers keep out of the cameras: a switch to measure and to see what their zones take, against the same light with none.
+	 * Whether the lasers keep out of the cameras: a switch to measure and to see what their zones take, against the
+	 * same light with none.
 	 */
 	int32 bAreCamerasSpared = 1;
+
+	/**
+	 * The console's name for the cameras' switch, which the next frame the lasers show reads.
+	 */
 	FAutoConsoleVariableRef CameraZonesVariable(TEXT("Perihelion.Lasers.CameraZones"), bAreCamerasSpared, TEXT("1 keeps the lasers out of the views' cameras, 0 lets them through, from the next frame of the show on."));
 
 	/** A hidden instance: shrunk to nothing where it stands. */

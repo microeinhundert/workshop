@@ -678,8 +678,9 @@ namespace Perihelion
 		FCrowdState Crowd;
 
 		/**
-		 * Where the views' cameras stand, which the stage fills in as it takes the frame from the desk: it puts its own camera at the watched
-		 * view's place, and the lasers keep out of them all. The one place both read, so neither can move without the other.
+		 * Where the views' cameras stand, which the stage fills in as it takes the frame from the desk: it puts its own
+		 * camera at the watched view's place, and the lasers keep out of them all. The one place both read, so neither
+		 * can move without the other.
 		 */
 		FCameraPlaces Cameras;
 	};

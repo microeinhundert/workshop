@@ -92,7 +92,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * Where the views' cameras stand at one moment, metres, in `EPerihelionView`'s order, and none where no stage has placed them.
+	 * Where the views' cameras stand at one moment, metres, in `EPerihelionView`'s order, and none where no stage has
+	 * placed them.
 	 */
 	using FCameraPlaces = TArray<FVector, TFixedAllocator<ViewCount>>;
 
@@ -103,7 +104,8 @@ namespace Perihelion
 		PERIHELION_API FViewPose At(EPerihelionView View, int32 Act, double Seconds, double Zoom, double Yaw, double Pitch);
 
 		/**
-		 * Where every view's camera stands at a moment of the show, in an act: whichever is watched, the lasers keep out of them all.
+		 * Where every view's camera stands at a moment of the show, in an act: whichever is watched, the lasers keep
+		 * out of them all.
 		 */
 		PERIHELION_API FCameraPlaces Places(int32 Act, double Seconds);
 

@@ -174,7 +174,8 @@ static int32 ShownOn(const APerihelionStage& Shown)
 }
 
 /**
- * The desk's command that holds one projector's single beam at a point of its scan field and darkens every other projector.
+ * The desk's command that holds one projector's single beam at a point of its scan field and darkens every other
+ * projector.
  */
 static FPerihelionLasers OneBeam(const int32 Projector, const FVector2D& Aim)
 {
@@ -540,9 +541,10 @@ void FLaserBeamsSpec::Define()
 			TestEqual(TEXT("Stretches that end elsewhere"), Wrong, 0);
 		});
 
-		It(TEXT("lets no light within a cell of its map and 10 cm of a camera, and brings it back over the two cells beyond"), [this]() {
-			// A cell of a map of 64 across 50 degrees is 0.78125 degrees. Ten metres out the zone is so dark within 0.1 + 10 tan(0.78125) = 0.236 m of the lens and done from 0.1 + 10 tan(2.34375) = 0.509 m
-			// on, and halfway between, 0.373 m off, half the light passes.
+		It(TEXT("lets no light within half a cell of its map and 10 cm of a camera, and brings it back by the second cell"), [this]() {
+			// A cell of a map of 64 across 50 degrees is 0.78125 degrees. Ten metres out the zone is so dark within
+			// 0.1 + 10 tan(0.390625) = 0.168 m of the lens and done from 0.1 + 10 tan(1.5625) = 0.373 m on, and halfway
+			// between, 0.2705 m off, half the light passes.
 			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
 			const FVector Camera = Projector.Aperture() + 10.0 * LaserBeams::Direction(Projector, FVector2D::ZeroVector);
 			const auto ShareAt = [&Camera](const double Metres) {
@@ -552,10 +554,10 @@ void FLaserBeamsSpec::Define()
 			};
 
 			TestEqual(TEXT("Into the lens"), ShareAt(0.0), 0.0);
-			TestEqual(TEXT("23 cm off it"), ShareAt(0.23), 0.0);
-			TestEqual(TEXT("37.3 cm off it"), ShareAt(0.373), 0.5, 0.01);
-			TestEqual(TEXT("37.3 cm off it, on the other side"), ShareAt(-0.373), 0.5, 0.01);
-			TestEqual(TEXT("52 cm off it"), ShareAt(0.52), 1.0, 1e-6);
+			TestEqual(TEXT("16 cm off it"), ShareAt(0.16), 0.0);
+			TestEqual(TEXT("27 cm off it"), ShareAt(0.2705), 0.5, 0.01);
+			TestEqual(TEXT("27 cm off it, on the other side"), ShareAt(-0.2705), 0.5, 0.01);
+			TestEqual(TEXT("38 cm off it"), ShareAt(0.38), 1.0, 1e-6);
 		});
 
 		It(TEXT("cuts a batten's shadow out of a sheet and leaves the sheet whole beside it"), [this]() {
@@ -644,7 +646,6 @@ void FLaserBeamsSpec::Define()
 				}
 			}
 
-			// With the cameras' places worked out and kept clear, as the stage does it, and with none.
 			const auto MillisecondsOf = [&Solids, &Lines, &Fullest](const bool bHasCameras) {
 				constexpr int32 Frames = 200;
 				const double Start = FPlatformTime::Seconds();

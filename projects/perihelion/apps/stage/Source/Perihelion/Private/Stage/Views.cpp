@@ -167,6 +167,9 @@ namespace Perihelion::Views
 		};
 	}
 
+	/**
+	 * Each view's place, as its pose has it with nothing added by the watcher.
+	 */
 	FCameraPlaces Places(const int32 Act, const double Seconds)
 	{
 		FCameraPlaces Cameras;

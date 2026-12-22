@@ -90,7 +90,8 @@ static double LowestOverAudience(const Perihelion::FLaserProjector& Projector, c
 }
 
 /**
- * How near any of a frame's light passes to a point, metres: the distance to each stretch's whole wedge, its aperture and its two ends.
+ * How near any of a frame's light passes to a point, metres: the distance to each stretch's whole wedge, its aperture
+ * and its two ends.
  */
 static double NearestTo(const FVector& Point, const TConstArrayView<Perihelion::LaserBeams::FBeamLine> Lines)
 {
@@ -218,12 +219,30 @@ void FLasersSpec::Define()
 		TestTrue(TEXT("Nothing under 3 m over the audience, so its safety zone has nothing to blank"), Lowest >= 3.0);
 	});
 
-	It(TEXT("keeps every laser dark within a cell of its map and 10 cm of every view's lens, at every frame of the show, and takes little of its light for it"), [this]() {
+	It(TEXT("keeps every laser dark within half a cell of its map and 10 cm of every view's lens, at every frame of the show, and takes little of its light for it"), [this]() {
+		/**
+		 * What a view's camera and the lasers have to do with each other over the show.
+		 */
 		struct FPass
 		{
+			/**
+			 * How near the lens the light would pass with no zone to keep it off, metres.
+			 */
 			double Unspared = TNumericLimits<double>::Max();
+
+			/**
+			 * The show's moment of that, seconds.
+			 */
 			double UnsparedSeconds = 0.0;
+
+			/**
+			 * How near the lens the light passes, metres.
+			 */
 			double Spared = TNumericLimits<double>::Max();
+
+			/**
+			 * The light the view's zone takes by itself, added up over the frames.
+			 */
 			double Taken = 0.0;
 		};
 
@@ -262,8 +281,8 @@ void FLasersSpec::Define()
 				{
 					const double Distance = NearestTo(Cameras[View], MakeArrayView(&Line, 1));
 					Pass.Spared = FMath::Min(Pass.Spared, Distance);
-					// A map of 64 cells across a field of 50 degrees.
-					Inside += Distance < 0.1 + FVector::Distance(Cameras[View], Line.Start) * FMath::Tan(FMath::DegreesToRadians(50.0 / 64.0)) ? 1 : 0;
+					// Half a cell of a map of 64 across a field of 50 degrees.
+					Inside += Distance < 0.1 + FVector::Distance(Cameras[View], Line.Start) * FMath::Tan(FMath::DegreesToRadians(0.5 * 50.0 / 64.0)) ? 1 : 0;
 				}
 
 				if (bIsTaken)
