@@ -45,7 +45,10 @@ namespace
 			 "to as many angles as the atlas has tiles (every slot of the light function atlas the heads may take), 15 the middle apron head alone, straight up and open, 16 as 15 through a rotating gobo and "
 			 "the circular prism (the pair `npm run compare:shafts` measures); 0, the default, the show as programmed."));
 
-	/** The showcases of one head alone, whatever the show plays, and that head: the apron's middle one, whose beam rises before the dark sides of the hall. */
+	/**
+	 * The showcases of one head alone, whatever the show plays, and that head: the apron's middle one, whose beam rises
+	 * before the dark sides of the hall.
+	 */
 	constexpr int32 LoneShaftOpen = 15;
 	constexpr int32 LoneShaftThroughImages = 16;
 	constexpr int32 LoneShaftHead = 27;
@@ -53,8 +56,9 @@ namespace
 	TAutoConsoleVariable<int32> ExportImages(TEXT("Perihelion.RigLights.ExportImages"), 0, TEXT("Writes the heads' images' atlas to Saved/Agent/FixtureImages.hdr each time the rig draws into it, to look at."));
 
 	/**
-	 * Puts a showcase's optical function (`Perihelion.RigLights.Optics`) into a head's state as its mechanics would report it at rest, with fixed angles: the showcase runs no clock of its own, so a
-	 * held capture shows one frame. A strobe's clock stands at the show's moment (`ShowSeconds`), as a capture's frozen hold reports it.
+	 * Puts a showcase's optical function (`Perihelion.RigLights.Optics`) into a head's state as its mechanics would
+	 * report it at rest, with fixed angles: the showcase runs no clock of its own, so a held capture shows one frame. A
+	 * strobe's clock stands at the show's moment (`ShowSeconds`), as a capture's frozen hold reports it.
 	 */
 	void Showcase(FFixtureState& State, const int32 Function, const double ShowSeconds, const int32 Index)
 	{
@@ -91,7 +95,8 @@ namespace
 			case 12:
 			case 14:
 				State.RotatingGobo = 2;
-				// 14 turns the gobo to one of as many angles as the atlas has tiles: as many images as it holds, each a slot of the engine's light function atlas.
+				// 14 turns the gobo to one of as many angles as the atlas has tiles: as many images as it holds, each a
+				// slot of the engine's light function atlas.
 				State.RotatingGoboAngle = Function == 14 ? 360.0 * (Index % FixtureOptics::ImageCount) / FixtureOptics::ImageCount : 30.0;
 				State.Prism = EPrism::Circular;
 				State.PrismInsertion = 1.0;
@@ -147,8 +152,9 @@ namespace
 
 			case LoneShaftOpen:
 			case LoneShaftThroughImages:
-				// Whatever the show plays: white, straight up from the middle of the stage's lip, the rest of the rig dark. The narrowest beam is the slowest to take its image's shape, so it shows
-				// the most of the shaft near the lens; at a tenth of its light no picture of it clips.
+				// Whatever the show plays: white, straight up from the middle of the stage's lip, the rest of the rig
+				// dark. The narrowest beam is the slowest to take its image's shape, so it shows the most of the shaft
+				// near the lens; at a tenth of its light no picture of it clips.
 				State = FFixtureState();
 				State.Dimmer = Index == LoneShaftHead ? 0.1 : 0.0;
 				State.Zoom = Personalities::Profile.NarrowestZoom;
@@ -168,9 +174,10 @@ namespace
 	}
 
 	/**
-	 * How each group's heads shadow, the one place to choose it. Ray-traced shadows cost least, but the crowd stays out of ray tracing, so a ray-traced head casts no shadow of the crowd; a group
-	 * whose light rakes the crowd (the apron's and the flown front truss's, from the front and above) moves to virtual shadow maps where its crowd shadows are wanted, at about 1.2 to 3.8 ms a
-	 * light in the spike's measure.
+	 * How each group's heads shadow, the one place to choose it. Ray-traced shadows cost least, but the crowd stays out
+	 * of ray tracing, so a ray-traced head casts no shadow of the crowd; a group whose light rakes the crowd (the
+	 * apron's and the flown front truss's, from the front and above) moves to virtual shadow maps where its crowd
+	 * shadows are wanted, at about 1.2 to 3.8 ms a light in the spike's measure.
 	 */
 	EMegaLightsShadowMethod::Type ShadowMethodFor(const EFixtureGroup Group)
 	{
@@ -192,16 +199,26 @@ namespace
 		return EMegaLightsShadowMethod::RayTracing;
 	}
 
-	/** The head mesh is modelled with its lens along the plan's +z; a quarter turn about x lays that onto the head's axis (+y), which the tilt then turns onto the beam. */
+	/**
+	 * The head mesh is modelled with its lens along the plan's +z; a quarter turn about x lays that onto the head's
+	 * axis (+y), which the tilt then turns onto the beam.
+	 */
 	const FQuat LensOntoAxis(FVector::XAxisVector, FMath::DegreesToRadians(-90.0));
 
-	/** The solo set's spot: the violet of the solo palette, from the solo head straight down onto its deck. */
+	/**
+	 * The solo set's spot: the violet of the solo palette, from the solo head straight down onto its deck.
+	 */
 	const FLinearColor SoloColor = FLinearColor::FromSRGBColor(FColor(0xB0, 0x48, 0xFF));
 
-	/** The solo spot's zoom, degrees: a soft pool round the solo head's deck. */
+	/**
+	 * The solo spot's zoom, degrees: a soft pool round the solo head's deck.
+	 */
 	constexpr double SoloZoom = 24.0;
 
-	/** Sets a light up as a moving head's: movable, in candela, under MegaLights with its group's shadows, reaching across the hall, its lens as its source. */
+	/**
+	 * Sets a light up as a moving head's: movable, in candela, under MegaLights with its group's shadows, reaching
+	 * across the hall, its lens as its source.
+	 */
 	void SetUpHeadLight(USpotLightComponent& Light, const EMegaLightsShadowMethod::Type ShadowMethod)
 	{
 		Light.SetMobility(EComponentMobility::Movable);
@@ -211,26 +228,37 @@ namespace
 		Light.SetSourceRadius(Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre);
 		Light.bAllowMegaLights = true;
 		Light.MegaLightsShadowMethod = ShadowMethod;
-		// The shaft in the haze is the beam's (`RigLights::BeamMaterial`), integrated at the image's resolution; the fog's froxels would add the same light again, smeared over their cells.
+		// The shaft in the haze is the beam's (`RigLights::BeamMaterial`), integrated at the image's resolution; the
+		// fog's froxels would add the same light again, smeared over their cells.
 		Light.SetVolumetricScatteringIntensity(0.0f);
 		Light.bAffectTranslucentLighting = false;
 		Light.CastTranslucentShadows = false;
 		Light.SetCastShadows(false);
 	}
 
-	/** A hidden instance: shrunk to nothing where it stands. */
+	/**
+	 * A hidden instance: shrunk to nothing where it stands.
+	 */
 	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
-	/** The share by which an intensity must change before the rig sets it again: a hundredth, below the step the eye sees. */
+	/**
+	 * The share by which an intensity must change before the rig sets it again: a hundredth, below the step the eye
+	 * sees.
+	 */
 	constexpr double PerceptibleStep = 0.01;
 
-	/** Whether an intensity differs from another past the step the eye sees, or one of them is dark and the other not. */
+	/**
+	 * Whether an intensity differs from another past the step the eye sees, or one of them is dark and the other not.
+	 */
 	bool IsPerceptiblyOther(const double Now, const double Before)
 	{
 		return FMath::Abs(Now - Before) > PerceptibleStep * FMath::Max(Now, Before) || (Now == 0.0) != (Before == 0.0);
 	}
 
-	/** What the beams' material reads of a head's image: its tile, the share of its field a disc is flat over, its focus and its frosts. */
+	/**
+	 * What the beams' material reads of a head's image: its tile, the share of its field a disc is flat over, its focus
+	 * and its frosts.
+	 */
 	struct FBeamImage
 	{
 		int32 Tile = -1;
@@ -241,8 +269,9 @@ namespace
 	};
 
 	/**
-	 * Writes a head's beam into its instance as the beams' mesh and material take it (`RigLights::BeamDataFloats`), where it changed past what the eye sees; says whether the transform and the
-	 * data did. The cone runs from the apex to the beam's end, as wide there as the beam's field; the data is in the world the component stands in.
+	 * Writes a head's beam into its instance as the beams' mesh and material take it (`RigLights::BeamDataFloats`),
+	 * where it changed past what the eye sees; says whether the transform and the data did. The cone runs from the apex
+	 * to the beam's end, as wide there as the beam's field; the data is in the world the component stands in.
 	 */
 	TPair<bool, bool> StoreBeam(FTransform& Transform, const TArrayView<float> Data, const FTransform& Component, const RigLights::FHeadLight& Light, const RigLights::FHeadBeam* const Beam, const FVector& Right, const FBeamImage& Image)
 	{
@@ -311,7 +340,9 @@ namespace
 		return bIsOther;
 	}
 
-	/** Whether a head's channels are the same as before, so nothing of it needs setting. */
+	/**
+	 * Whether a head's channels are the same as before, so nothing of it needs setting.
+	 */
 	bool IsSame(const FFixtureState& A, const FFixtureState& B)
 	{
 		bool bIsSame = A.Pan == B.Pan && A.Tilt == B.Tilt && A.Dimmer == B.Dimmer && A.Shutter == B.Shutter && A.ShutterMode == B.ShutterMode && A.StrobeRate == B.StrobeRate && A.Cyan == B.Cyan && A.Magenta == B.Magenta && A.Yellow == B.Yellow &&
@@ -327,20 +358,28 @@ namespace
 		return bIsSame;
 	}
 
-	/** The slots of the engine's light function atlas, as many as it takes from `r.LightFunctionAtlas.Size` (2 to 16 a side, `LightFunctionAtlas.cpp`). */
+	/**
+	 * The slots of the engine's light function atlas, as many as it takes from `r.LightFunctionAtlas.Size` (2 to 16 a
+	 * side, `LightFunctionAtlas.cpp`).
+	 */
 	int32 LightFunctionAtlasSlots()
 	{
 		const IConsoleVariable* const Size = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LightFunctionAtlas.Size"));
 		return Size ? FMath::Square(FMath::Clamp(Size->GetInt(), 2, 16)) : 0;
 	}
 
-	/** Whether a rail or batten hangs as before. */
+	/**
+	 * Whether a rail or batten hangs as before.
+	 */
 	bool IsSame(const FTrussState& A, const FTrussState& B)
 	{
 		return A.Height == B.Height && A.Tilt == B.Tilt && A.Travel == B.Travel;
 	}
 
-	/** Shines a light as a head's light says, with the intensity it carries to its pool, hiding it when the head is dark. */
+	/**
+	 * Shines a light as a head's light says, with the intensity it carries to its pool, hiding it when the head is
+	 * dark.
+	 */
 	void Shine(USpotLightComponent& Light, const RigLights::FHeadLight& Head, const double PoolCandelas)
 	{
 		if (Light.IsVisible() != Head.bIsLit)
@@ -392,7 +431,8 @@ void UPerihelionRigLightsPart::Build()
 	LastStates.Reset();
 	bWasIsolated.Reset();
 
-	// What draws the heads' images hangs on the beams and the lights a build makes: play makes it for these ones, not for those of a build before.
+	// What draws the heads' images hangs on the beams and the lights a build makes: play makes it for these ones, not
+	// for those of a build before.
 	Images = nullptr;
 	BeamMaterial = nullptr;
 	bTriedImages = false;
@@ -400,12 +440,14 @@ void UPerihelionRigLightsPart::Build()
 	Bases = NewHeadsPiece(TEXT("FixtureBases"), StageAssets::FixtureBaseMesh, 0, FTransform::Identity);
 	Yokes = NewHeadsPiece(TEXT("FixtureYokes"), StageAssets::FixtureForkMesh, 0, FTransform::Identity);
 	Heads = NewHeadsPiece(TEXT("FixtureHeads"), StageAssets::FixtureBodyMesh, RigLights::LensDataFloats, FTransform::Identity);
-	// Every beam starts hidden, as the rig remembers it (`PrepareCaches`), so a head that is dark from the first frame on, whose beam never changes, has none.
+	// Every beam starts hidden, as the rig remembers it (`PrepareCaches`), so a head that is dark from the first frame
+	// on, whose beam never changes, has none.
 	Beams = NewHeadsPiece(TEXT("FixtureBeams"), RigLights::BeamMesh, RigLights::BeamDataFloats, Hidden);
 
 	if (Beams)
 	{
-		// Light in the air: it casts nothing and stays out of the distance fields, Lumen's scene and the ray-traced one.
+		// Light in the air: it casts nothing and stays out of the distance fields, Lumen's scene and the ray-traced
+		// one.
 		Beams->SetCastShadow(false);
 		Beams->SetAffectDistanceFieldLighting(false);
 		Beams->SetAffectDynamicIndirectLighting(false);
@@ -557,7 +599,8 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 		if (bTurned)
 		{
-			// The light looks down the beam with its z axis on the gate's top, so its light function's image stands as the head's (`FixtureOptics`); its y axis is the image's right.
+			// The light looks down the beam with its z axis on the gate's top, so its light function's image stands as
+			// the head's (`FixtureOptics`); its y axis is the image's right.
 			const FMatrix Axes = FRotationMatrix::MakeFromXZ(StageSpace::Direction(Pose.Beam), StageSpace::Direction(Pose.Top));
 			BaseTransforms[Index] = StageSpace::Transform(FTransform(Pose.Base, Pose.Pivot));
 			YokeTransforms[Index] = StageSpace::Transform(FTransform(Pose.Yoke, Pose.Pivot));
@@ -664,7 +707,8 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 void UPerihelionRigLightsPart::GuardLightFunctionSlots()
 {
-	// The engine says nothing in the log where a light finds no slot and lights unshaped, a gobo drawn as an open disc: the rig counts its own projected tiles and the wall's share.
+	// The engine says nothing in the log where a light finds no slot and lights unshaped, a gobo drawn as an open disc:
+	// the rig counts its own projected tiles and the wall's share.
 	const int32 Projected = Tiles.InUse();
 	const int32 Slots = LightFunctionAtlasSlots();
 
