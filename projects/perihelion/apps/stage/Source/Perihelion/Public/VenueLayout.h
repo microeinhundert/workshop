@@ -557,6 +557,27 @@ namespace Perihelion::VenueLayout
 	inline constexpr double WallColumnSpacing = 5.25;
 
 	/**
+	 * How far off the hall's centre line an exit sign's lit face stands, metres: 2 mm proud of its housing's front.
+	 */
+	inline constexpr double ExitSignFace = 31.853;
+
+	/**
+	 * How high the middle of an exit sign's face hangs: the middle of its housing, over the panel between two columns.
+	 */
+	inline constexpr double ExitSignHeight = 4.35;
+
+	/**
+	 * How wide an exit sign's face is along the wall, twice its height as its two square fields ask.
+	 */
+	inline constexpr double ExitSignWidth = 0.6;
+
+	/**
+	 * How tall an exit sign's face is: enough to be read from 60 m, the two hundredth part of its distance that a sign
+	 * lit from inside is made for.
+	 */
+	inline constexpr double ExitSignTall = 0.3;
+
+	/**
 	 * The height of the roof spines, six linear LED fixtures along the hall (`Spines`).
 	 */
 	inline constexpr double SpineHeight = 22.255;

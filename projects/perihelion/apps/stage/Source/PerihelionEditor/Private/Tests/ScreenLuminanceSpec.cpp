@@ -20,10 +20,10 @@ void FScreenLuminanceSpec::Define()
 		TestTrue(TEXT("The wall's full white"), ScreenLuminance::LedWall >= 3000.0f && ScreenLuminance::LedWall <= 6000.0f);
 	});
 
-	It(TEXT("runs the wall at the show at 150 to 200 nits for a full white, where a video operator pulls it down until a beam show's shafts read in front of it"), [this]() {
+	It(TEXT("runs the wall at the show at 500 to 800 nits for a full white, the low end of an indoor wall's, so it is the bright centre of the stage and a beam show's shafts read in front of it"), [this]() {
 		const double Indoors = ScreenLuminance::LedWall * WallLevelIndoors;
 
-		TestTrue(FString::Printf(TEXT("The wall indoors shines %.0f nits"), Indoors), Indoors >= 150.0 && Indoors <= 200.0);
+		TestTrue(FString::Printf(TEXT("The wall indoors shines %.0f nits"), Indoors), Indoors >= 500.0 && Indoors <= 800.0);
 		TestEqual(TEXT("The collection starts at the indoor level"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::WallLevel).Default, static_cast<float>(WallLevelIndoors));
 	});
 
@@ -39,6 +39,11 @@ void FScreenLuminanceSpec::Define()
 		{
 			TestTrue(FString::Printf(TEXT("%.0f nits"), Nits), Nits >= 100.0f && Nits <= 1000.0f);
 		}
+	});
+
+	It(TEXT("lights an exit sign's white at 500 nits or more, 5 to 15 times its green"), [this]() {
+		TestTrue(TEXT("The white"), ScreenLuminance::ExitSignWhite >= 500.0f);
+		TestTrue(TEXT("The white over the green"), ScreenLuminance::ExitSignWhite >= 5.0f * ScreenLuminance::ExitSignGreen && ScreenLuminance::ExitSignWhite <= 15.0f * ScreenLuminance::ExitSignGreen);
 	});
 
 	It(TEXT("gives a dark black-face panel the 2 to 5% albedo of black packages on a black mask"), [this]() {

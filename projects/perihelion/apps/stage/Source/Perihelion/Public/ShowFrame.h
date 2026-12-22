@@ -236,12 +236,14 @@ namespace Perihelion
 	};
 
 	/**
-	 * The LED walls' master level at the show: 3.5% of their panels' outdoor-rated white, 175 nits of a 5,000-nit
-	 * panel, where a video operator pulls a wall down against a beam show until the flagship heads' shafts read in
-	 * front of it on camera, its picture (whose mean is far below a full white) still readable and saturated. A moment
-	 * that belongs to the picture raises the fader from the desk (`FScreenState::WallLevel`).
+	 * The LED walls' master level at the show: 12% of their panels' outdoor-rated white, 600 nits of a 5,000-nit panel,
+	 * so the wall is the bright centre of the stage and the flagship heads' shafts still read in front of it. It is the
+	 * low end of what suppliers name for indoor walls, roughly 600 to 1,500 nits: figures of the trade, no standard. At
+	 * 1,000 nits the picture's colours pale and its brightest parts burn out to white on camera. The level is tied to
+	 * the haze (`StageHaze`): in a thicker one the wall sinks, and the shafts before it glow brighter. A moment that
+	 * belongs to the picture raises the fader from the desk (`FScreenState::WallLevel`).
 	 */
-	inline constexpr double WallLevelIndoors = 0.035;
+	inline constexpr double WallLevelIndoors = 0.12;
 
 	/**
 	 * The LED wall's look for an act.

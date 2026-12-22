@@ -58,7 +58,7 @@ static TArray<FString> ScreenNames()
 {
 	using namespace Perihelion;
 
-	return {StageAssets::LedMaterial, StageAssets::EdgeLightMaterial, StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CanopyMaterial};
+	return {StageAssets::LedMaterial, StageAssets::EdgeLightMaterial, StageAssets::StripMaterial, StageAssets::SpineLedMaterial, StageAssets::CanopyMaterial, StageAssets::ExitSignMaterial};
 }
 
 /**
