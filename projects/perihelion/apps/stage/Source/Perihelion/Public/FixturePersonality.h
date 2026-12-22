@@ -21,7 +21,9 @@
  * - Martin's MAC Ultra Performance, the other flagship LED profile with framing shutters (June 2021): pan 540° in 4.5 s and 180° in 2.5 s, tilt 268° in 3.6 s and 180° in 2.8 s, zoom from end to
  *   end in .85 s and focus in .75 s: the motors that carry the head's weight and its large lenses;
  * - Robe's Esprite, the FORTE's smaller sister, whose imaging parts are built alike (January 2020): the iris in .25 s, a gobo's next slot in .3 s and its furthest in .7 s, the prism in .6 s, a
- *   framing blade in .4 s, the animation wheel in .25 s;
+ *   framing blade in .4 s, the animation wheel in .25 s; and its optics in three groups, two that move for zoom and
+ *   focus and a fixed output group, the frosts on the front moving one (page 88), which the lens glass draws
+ *   (`Shaders/StageLens.ush`; the FORTE's datasheet gives its 13 lenses and its 180 mm output lens, not their groups);
  * - Clay Paky's Scenius Profile (September 2016): the framing module 90° in 1.5 s, the colour flags in .3 s at worst; Martin's MAC Quantum Profile (March 2015): the colour wheel's next slot in
  *   under .2 s, its furthest in .3 s.
  * No maker or review gives an acceleration: each is derived from the times above, less the time the motor control's smoothing takes where a motor is smoothed (`Mechanics::FSmoothedMotion`).

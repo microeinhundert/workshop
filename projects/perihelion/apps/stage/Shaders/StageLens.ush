@@ -1,0 +1,89 @@
+#pragma once
+
+/**
+ * What a viewer outside a moving head's beam sees in its front lens: the light its optics scatter (`LensLight`), which
+ * comes from several depths of the barrel. A profile's optics are three groups (`FixturePersonality.h`): the fixed
+ * output lens, which glows by its haze and dust, most where the beam passes its middle; behind it the moving front
+ * group, a brighter disc half as wide in the end of its tube, whose far inner wall catches the light; and behind that
+ * the rear group with the gate, whose image of the source is a small core seen through the front group. Each shifts
+ * behind the output lens as the viewer moves, so the lens has depth and a steep view loses the core behind the group's
+ * edge, while the source's reflection between the lenses moves the other way.
+ *
+ * How bright each part is, its size and its depth are estimates, chosen by eye on captures: no maker publishes them. A
+ * photograph of the unit's lit face from the side at a known exposure, with its dimmer and zoom noted, would replace
+ * them, and `RigLights::LensScatter` with them.
+ */
+
+/**
+ * How the scattered light spreads, per steradian, at a sine past the beam's edge: polished glass scatters mostly
+ * forward (Harvey and Shack's form, falling as the 3/2 power of the sine past a tenth), so a lens flares as the viewer
+ * nears its beam and dims to its side. Scaled so that it holds all of the light over the half of space before the lens.
+ */
+float StageLensSpread(float SineOff)
+{
+	return 3.67 * pow(1.0 + 100.0 * SineOff * SineOff, -0.75);
+}
+
+/**
+ * How the beam fills the front lens, over its mean: brightest in the middle and falling to a tenth at the rim, since
+ * fewer of the optics' rays cross a lens the further out they do. `Squared` is the distance from the lens's middle over
+ * its radius, squared. The glass glows by it and the shaft starts with it (`StageBeamShaft`), so the two read as one
+ * source.
+ */
+float StageLensFill(float Squared)
+{
+	return 0.1 + 1.8 * saturate(1.0 - Squared);
+}
+
+/**
+ * Whether a point lies inside a round edge of a radius, 1 inside and 0 outside, over a soft step no narrower than a
+ * pixel's `Footprint`.
+ */
+float StageLensInside(float Out, float Radius, float Soft, float Footprint)
+{
+	const float Step = max(Soft, Footprint);
+	return 1.0 - smoothstep(Radius - Step, Radius + Step, Out);
+}
+
+/**
+ * A small bright spot's light over the lens's own: a Gaussian that holds its share of the light, no narrower than a
+ * pixel.
+ */
+float StageLensSpot(float2 At, float Radius, float Footprint)
+{
+	const float Width = Radius * Radius + Footprint * Footprint;
+	return exp(-dot(At, At) / Width) / Width;
+}
+
+/**
+ * The lens's luminance over the light it scatters, lumens a square metre: `Across`, the point of the glass over the
+ * lens's radius, 0 at its middle and 1 at its rim; `Toward`, the unit direction to the viewer in the head's own frame,
+ * its third component along the beam; `Radius`, the lens's radius in centimetres; `Footprint`, a pixel's width there
+ * over the lens's radius, which each part is at least as soft as; `FieldSine` and `Frost` as `LensLight` holds them.
+ */
+float StageLensGlow(float2 Across, float3 Toward, float Radius, float Footprint, float FieldSine, float Frost)
+{
+	if (Toward.z <= 0.01)
+	{
+		return 0.0;
+	}
+
+	// Refraction at the front glass bends the view toward the axis, so what lies behind it seems a third nearer than
+	// the centimetres the depths below are given in.
+	const float2 Slope = -Toward.xy / (1.5 * Toward.z * Radius);
+	const float SineOff = max(0.0, sqrt(saturate(1.0 - Toward.z * Toward.z)) - FieldSine);
+	const float ToGroup = length(Across + 6.0 * Slope);
+
+	const float Glass = StageLensFill(dot(Across, Across));
+	const float Tube = StageLensInside(length(Across + 4.0 * Slope), 0.78, 0.025, Footprint);
+	const float Wall = Tube * (1.0 - StageLensInside(ToGroup, 0.76, 0.05, Footprint));
+	const float InGroup = StageLensInside(ToGroup, 0.5, 0.03, Footprint);
+	const float Group = InGroup * (3.0 + 2.0 * smoothstep(0.2, 0.5, ToGroup));
+	const float Core = InGroup * StageLensSpot(Across + 14.0 * Slope, 0.17, Footprint);
+	const float Reflection = Tube * StageLensSpot(Across - 5.0 * Slope, 0.075, Footprint);
+
+	const float Clear = 0.3 * Glass + 0.44 * Group + 0.5 * Wall + 0.24 * Core + 0.006 * Reflection;
+	// A frost fills the front lens before its light leaves, and hides what lies behind it.
+	const float Frosted = 0.95 * Glass + 0.05 * Group;
+	return StageLensSpread(SineOff) * lerp(Clear, Frosted, Frost);
+}
