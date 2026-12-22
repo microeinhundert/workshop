@@ -7,7 +7,7 @@ import { stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
 import { commitOn, CURRENT, currentAnswer, currentAnswerUnder, currentRequest, pushedWork } from '#tests/helpers/pull-request-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
-import { BANNER, withHangingCount, withUnreadCount } from '#tests/helpers/unread-counts.ts';
+import { BANNER, FLOOD, FLOOD_LIMIT, FLOOD_ORDER, withHangingCount, withUnreadCount } from '#tests/helpers/unread-counts.ts';
 
 layer(SESSION_STATE_LAYER)('pull request current where git gives no count of the commits it lacks', (it) => {
   it.effect(
@@ -53,6 +53,39 @@ layer(SESSION_STATE_LAYER)('pull request current where git gives no count of the
 
         assert.include(blockText(answer.decision), "Cannot tell whether `feature/hap-1-x`'s commits are pushed to pull request #7: git rev-list --count ");
         assert.include(blockText(answer.decision), 'had not finished after 5s');
+      }).pipe(withEnvironment({}));
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
+    'gives one line of git’s words, cut and without control characters, however much git prints',
+    () => {
+      return Effect.gen(function* () {
+        const { head, root } = yield* pushedWork();
+
+        const answer = yield* currentAnswer(root, Option.some(currentRequest(head))).pipe(withUnreadCount(FLOOD));
+
+        assert.isBelow(blockText(answer.decision).length, FLOOD_LIMIT);
+        assert.notInclude(blockText(answer.decision), FLOOD_ORDER);
+        assert.notInclude(blockText(answer.decision), '\u001B');
+        assert.include(blockText(answer.decision), '[…]');
+      }).pipe(withEnvironment({}));
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
+    'objects again once git gives another reason, and not to the same one',
+    () => {
+      return Effect.gen(function* () {
+        const { head, root } = yield* pushedWork();
+
+        const answer = yield* currentAnswer(root, Option.some(currentRequest(head))).pipe(withUnreadCount());
+        const other = yield* answer.run().pipe(withUnreadCount(failing('fatal: bad object')));
+        const again = yield* answer.run().pipe(withUnreadCount(failing('fatal: bad object')));
+
+        assert.deepStrictEqual([answer.decision._tag, other._tag, again._tag], ['BlockStop', 'BlockStop', 'Allow']);
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,

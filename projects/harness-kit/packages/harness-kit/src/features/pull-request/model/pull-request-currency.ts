@@ -1,7 +1,9 @@
 import { Array, DateTime, Function, Option, pipe, Record, Result, String } from 'effect';
 
 import type { PullRequest, ReviewThread } from '#src/features/forge/model/forge-records.ts';
+import type { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import { AUTHOR_TOKEN, type PrCurrentOptions } from '#src/features/pull-request/model/pull-request-options.ts';
+import { codeSpan, printableText, printedLine } from '#src/shared/model/printed-text.ts';
 import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -9,7 +11,7 @@ import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts
  * its working copy, and how many of its commits the pull request's head lacks, or why git gives no count of them.
  */
 export interface BranchRequest {
-  readonly ahead: Result.Result<number, string>;
+  readonly ahead: Result.Result<number, GitReadFailed>;
   readonly branch: string;
   readonly checkedOut: boolean;
   readonly pullRequest: PullRequest;
@@ -32,7 +34,7 @@ interface OwedThread {
  * and a ready mark.
  */
 interface OwedCurrency {
-  readonly ahead: Result.Result<number, string>;
+  readonly ahead: Result.Result<number, GitReadFailed>;
   readonly request: BranchRequest;
   readonly staleBody: boolean;
   readonly threads: readonly OwedThread[];
@@ -43,36 +45,6 @@ interface OwedCurrency {
  * The shortest head a finish verdict may name.
  */
 const MIN_HEAD = 7;
-
-/**
- * The first code point that is no control character, and the one control character above it (DEL).
- */
-const PRINTABLE_FROM = 0x20;
-
-/**
- * DEL, a control character above the printable range's start.
- */
-const DELETE = 0x7f;
-
-/**
- * Whether a character prints: a path from the forge may carry control characters into the agent's context.
- */
-const prints = (character: string) => {
-  return pipe(
-    character,
-    String.codePointAt(0),
-    Option.exists((code) => {
-      return code >= PRINTABLE_FROM && code !== DELETE;
-    }),
-  );
-};
-
-/**
- * A path without its control characters.
- */
-const printablePath = (path: string) => {
-  return pipe(path, String.split(''), Array.filter(prints), Array.join(''));
-};
 
 /**
  * The answer a thread's newest marked comment gives (`open`, `fixed`), if any comment carries the marker.
@@ -115,7 +87,7 @@ const safeUrl = (url: string, pullRequest: PullRequest) => {
 };
 
 /**
- * Where a thread is: its path, and its line when it is on one.
+ * Where a thread is: its path, which may carry control characters from the forge, and its line when it is on one.
  */
 const threadPlace = (thread: ReviewThread) => {
   const line = Option.match(thread.line, {
@@ -125,7 +97,7 @@ const threadPlace = (thread: ReviewThread) => {
     },
   });
 
-  return String.concat(printablePath(thread.path), line);
+  return String.concat(printableText(thread.path), line);
 };
 
 /**
@@ -310,8 +282,8 @@ const pushSection = (owed: OwedCurrency, remote: string) => {
   const push = `git push ${remote} ${checkedOut ? 'HEAD' : branch}:${pullRequest.head}`;
 
   const section = Result.match(owed.ahead, {
-    onFailure: (problem) => {
-      return `Cannot tell whether \`${branch}\`'s commits are pushed to pull request #${pullRequest.number}${copy}: ${problem}\nPush them: ${push}`;
+    onFailure: ({ message }) => {
+      return `Cannot tell whether ${codeSpan(branch)}'s commits are pushed to pull request #${pullRequest.number}${copy}: ${printedLine(message)}\nPush them: ${push}`;
     },
     onSuccess: (ahead) => {
       return `${ahead} commit(s) ahead of pull request #${pullRequest.number}${copy}: ${push}`;
@@ -384,7 +356,9 @@ export const currencyState = (owed: readonly OwedCurrency[]) => {
     });
 
     const ahead = Result.match(one.ahead, {
-      onFailure: Function.identity,
+      onFailure: ({ message }) => {
+        return printedLine(message);
+      },
       onSuccess: globalThis.String,
     });
 

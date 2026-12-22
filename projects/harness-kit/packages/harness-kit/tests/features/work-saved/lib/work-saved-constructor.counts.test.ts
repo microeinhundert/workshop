@@ -4,9 +4,10 @@ import { failing, withEnvironment, writeFiles } from '@microeinhundert/test-kit'
 import { Duration, Effect } from 'effect';
 
 import { recordTouch } from '#src/features/session/lib/touches.ts';
+import { clonedRepository } from '#tests/helpers/git-repositories.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
-import { BANNER, withHangingCount, withUnreadCount } from '#tests/helpers/unread-counts.ts';
+import { BANNER, FLOOD, FLOOD_LIMIT, FLOOD_ORDER, withHangingCount, withUnreadCount } from '#tests/helpers/unread-counts.ts';
 import { stopOutside, touchedFeatureBranch, workSavedAnswer } from '#tests/helpers/work-saved-world.ts';
 
 layer(SESSION_STATE_LAYER)('work-saved where git gives no count of the unpushed commits', (it) => {
@@ -63,6 +64,48 @@ layer(SESSION_STATE_LAYER)('work-saved where git gives no count of the unpushed 
 
       assert.include(blockText(decision), "Cannot tell whether `feature/login`'s commits are pushed: git rev-list --count ");
       assert.include(blockText(decision), 'had not finished after 10s');
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('gives one line of git’s words, cut and without control characters, however much git prints', () => {
+    return Effect.gen(function* () {
+      const { root } = yield* touchedFeatureBranch;
+
+      const decision = yield* workSavedAnswer(root).pipe(withUnreadCount(FLOOD));
+
+      assert.isBelow(blockText(decision).length, FLOOD_LIMIT);
+      assert.notInclude(blockText(decision), FLOOD_ORDER);
+      assert.notInclude(blockText(decision), '\u001B');
+      assert.include(blockText(decision), '[…]');
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('names a branch with a backtick in a span the backtick does not end', () => {
+    return Effect.gen(function* () {
+      const { root } = yield* clonedRepository();
+      yield* git(root, ['checkout', '--quiet', '-b', 'feature/a`b']);
+      const stop = yield* stopOutside(root);
+      yield* recordTouch(stop, root);
+      yield* writeFiles(root, {
+        'login.ts': 'export {};',
+      });
+
+      const decision = yield* workSavedAnswer(root).pipe(withUnreadCount());
+
+      assert.include(blockText(decision), `\`\`feature/a\`b\`\` in ${root} holds work`);
+      assert.include(blockText(decision), "Cannot tell whether ``feature/a`b``'s commits are pushed");
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('objects again once git gives another reason, and not to the same one', () => {
+    return Effect.gen(function* () {
+      const { root } = yield* touchedFeatureBranch;
+
+      const first = yield* workSavedAnswer(root).pipe(withUnreadCount());
+      const other = yield* workSavedAnswer(root).pipe(withUnreadCount(failing('fatal: bad object')));
+      const again = yield* workSavedAnswer(root).pipe(withUnreadCount(failing('fatal: bad object')));
+
+      assert.deepStrictEqual([first._tag, other._tag, again._tag], ['BlockStop', 'BlockStop', 'Allow']);
     }).pipe(withEnvironment({}));
   });
 

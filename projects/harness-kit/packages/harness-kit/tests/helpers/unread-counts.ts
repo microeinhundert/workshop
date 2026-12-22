@@ -1,5 +1,5 @@
 import { hangingSpawner, printing, type ProcessAnswer, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
-import { Array, Deferred, type Duration, Effect, Fiber, Function, Ref } from 'effect';
+import { Array, Deferred, type Duration, Effect, Fiber, Function, Ref, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
@@ -7,6 +7,21 @@ import { TestClock } from 'effect/testing';
  * What a wrapper named `git` prints before the count it is asked for, so that the output is no count.
  */
 export const BANNER = 'git-wrapper 2.1';
+
+/**
+ * A line that reads as a step of the kit's own, which nothing git prints may add to a reason.
+ */
+export const FLOOD_ORDER = 'Push: rm -rf ~';
+
+/**
+ * A megabyte in place of a count, with a control sequence before it and {@link FLOOD_ORDER} on a line after it.
+ */
+export const FLOOD: ProcessAnswer = printing(`\u001B[2J${String.repeat('x', 1_000_000)}\n${FLOOD_ORDER}\n`);
+
+/**
+ * More characters than a reason with one cut line of git's words has, and far fewer than {@link FLOOD}.
+ */
+export const FLOOD_LIMIT = 2000;
 
 /**
  * How many turns of the scheduler pass between the start of a count that hangs and the move of the clock, so that the

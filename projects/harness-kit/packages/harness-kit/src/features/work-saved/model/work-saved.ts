@@ -1,6 +1,7 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
 import { LookupTable } from '@microeinhundert/effect-kit';
+import type { GitFailed } from '@microeinhundert/git';
 import { Array, Function, Option, Result, Schema } from 'effect';
 
 /**
@@ -80,9 +81,9 @@ export const skipMarkers = (options: WorkSavedOptions) => {
  */
 export interface BranchStatus {
   /**
-   * The commits its upstream lacks, or, with no upstream, that no remote has; the problem where git gives no count.
+   * The commits its upstream lacks, or, with no upstream, that no remote has; the failure where git gives no count.
    */
-  readonly ahead: Result.Result<number, string>;
+  readonly ahead: Result.Result<number, GitFailed>;
   /**
    * The branch.
    */
@@ -111,12 +112,12 @@ export interface BranchStatus {
 
 /**
  * The work a branch holds that is only on this machine: its changed files and unpushed commits, each counted only when
- * the options require it, and the problem where git gives no count of the commits, which may then be unpushed.
+ * the options require it, and the failure where git gives no count of the commits, which may then be unpushed.
  */
 export interface OwedWork {
   readonly status: BranchStatus;
   readonly uncommitted: number;
-  readonly uncounted: Option.Option<string>;
+  readonly uncounted: Option.Option<GitFailed>;
   readonly unpushed: number;
 }
 

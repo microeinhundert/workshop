@@ -1,6 +1,6 @@
 import { existsWhenReadable } from '@microeinhundert/effect-kit';
 import { commitCount, gitFind, gitText } from '@microeinhundert/git';
-import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, String, Struct } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, String } from 'effect';
 
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -58,7 +58,7 @@ const commitsAhead = (root: string, ref: string, upstream: Option.Option<string>
     },
   });
 
-  return commitCount(root, range, GIT_READ_DEADLINE).pipe(Effect.mapError(Struct.get('message')), Effect.result);
+  return commitCount(root, range, GIT_READ_DEADLINE).pipe(Effect.result);
 };
 
 /**

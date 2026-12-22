@@ -52,6 +52,7 @@ Both are constructors listed in `BUILT_IN_CONSTRUCTORS`, built on `stopCheck`, s
   - For each touched branch, it skips a protected branch (globs) and a deploy branch of the repository's project (`deploy_branches`, through `ProjectResolver`), and a checked-out branch while its git dir shows a merge, rebase, cherry-pick or revert in progress; otherwise git counts the changed and untracked files (`git status --porcelain`, only for the branch that is checked out) and the commits the upstream lacks, or with no upstream that no remote has (`branchStatus`).
   - A branch that owes work blocks: `Commit the N changed file(s)…`, `Push: git push` (`git push -u origin HEAD` for a branch never pushed), and to do both without asking or say in the hand-off why the work stays local.
   - Where git gives no count of the commits (it refuses, runs out of time, or prints something else, as a wrapper of that name may), the branch blocks with ``Cannot tell whether `<branch>`'s commits are pushed: <git's words>`` beside what else is owed, unless `require` leaves `pushed` out.
+    - Git's words are one line without control characters, of 500 characters at most, with `[…]` where any was left out (`printedLine`), so what a command prints can neither fill the agent's context nor add a line that reads as the kit's own.
   - The state is each branch's root, name, head, unpushed count (or git's words) and changed files.
   - It fails open.
 
@@ -89,4 +90,5 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `work-saved`          | `src/features/work-saved/`                        |
 | `sharedBranches`      | `src/features/git/lib/git-facts.ts`               |
 | `branchStatus`        | `src/features/work-saved/api/branch-status.ts`    |
+| `printedLine`         | `src/shared/model/printed-text.ts`                |
 | `gitText`             | `packages/git/src/shared/lib/working-copy.ts`     |

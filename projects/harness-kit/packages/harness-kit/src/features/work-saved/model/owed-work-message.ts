@@ -1,6 +1,7 @@
-import { Array, Function, Option, pipe, Result } from 'effect';
+import { Array, Option, pipe, Result } from 'effect';
 
 import type { OwedWork } from '#src/features/work-saved/model/work-saved.ts';
+import { codeSpan, printedLine } from '#src/shared/model/printed-text.ts';
 
 /**
  * The command that pushes a branch: `git push` with an upstream; without one, the checked-out branch as `HEAD`, which
@@ -24,18 +25,18 @@ const pushCommand = (owed: OwedWork, remote: string) => {
 
 /**
  * The lines that name what a branch holds that is only on this machine, and that git gives no count of its commits,
- * with git's words.
+ * with one line of git's words ({@link printedLine}).
  */
 const owedLines = (owed: OwedWork): readonly string[] => {
   const { branch, root } = owed.status;
   const parts = Array.appendAll(owed.uncommitted > 0 ? [`${owed.uncommitted} changed file(s) not committed`] : [], owed.unpushed > 0 ? [`${owed.unpushed} commit(s) not pushed`] : []);
 
-  const held = Option.liftPredicate(`\`${branch}\` in ${root} holds work that is only on this machine: ${Array.join(parts, ', ')}.`, () => {
+  const held = Option.liftPredicate(`${codeSpan(branch)} in ${root} holds work that is only on this machine: ${Array.join(parts, ', ')}.`, () => {
     return Array.isReadonlyArrayNonEmpty(parts);
   });
 
-  const uncounted = Option.map(owed.uncounted, (problem) => {
-    return `Cannot tell whether \`${branch}\`'s commits are pushed: ${problem}`;
+  const uncounted = Option.map(owed.uncounted, ({ message }) => {
+    return `Cannot tell whether ${codeSpan(branch)}'s commits are pushed: ${printedLine(message)}`;
   });
 
   return Array.getSomes([held, uncounted]);
@@ -71,7 +72,9 @@ export const owedWorkObjection = (owed: readonly [OwedWork, ...OwedWork[]], remo
         const { status } = work;
 
         const ahead = Result.match(status.ahead, {
-          onFailure: Function.identity,
+          onFailure: ({ message }) => {
+            return printedLine(message);
+          },
           onSuccess: globalThis.String,
         });
 

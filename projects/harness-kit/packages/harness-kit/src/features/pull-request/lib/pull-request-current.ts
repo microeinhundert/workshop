@@ -1,4 +1,4 @@
-import { Array, Effect, Option, pipe, Result, Struct } from 'effect';
+import { Array, Effect, Option, pipe, Result } from 'effect';
 
 import { branchPullRequest } from '#src/features/forge/lib/branch-pull-request.ts';
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
@@ -40,7 +40,7 @@ const aheadOf = Effect.fnUntraced(function* ({ tip, touch }: TouchedTip, pullReq
     return Result.succeed(0);
   }
 
-  return yield* countBeyond(touch.root, head, tip).pipe(Effect.mapError(Struct.get('message')), Effect.result);
+  return yield* countBeyond(touch.root, head, tip).pipe(Effect.result);
 });
 
 /**
