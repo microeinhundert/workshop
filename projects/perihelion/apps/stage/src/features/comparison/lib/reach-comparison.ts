@@ -28,8 +28,8 @@ const encodeReport = Schema.encodeEffect(
  * Plays the show in the built game, sets how far the graphics card has each of the lights' rays run beside what the
  * stage's own triangles say, from three Views in turn, and prints what each moment's rays did as JSON. Fails with
  * `EngineRunUnclean`, naming the rays, where one ends elsewhere with no edge beside it to explain it, which the stage
- * logs as an error, with `ReachesIncomplete` where a moment was not compared, and with `ReachesUncompared` where no
- * ray was.
+ * logs as an error, with `ReachesIncomplete` where the log does not hold one comparison for each moment, and with
+ * `ReachesUncompared` where no ray was compared.
  */
 export const compareReaches = Effect.fn('compareReaches')(function* () {
   const { engine, stage } = yield* builtStage;

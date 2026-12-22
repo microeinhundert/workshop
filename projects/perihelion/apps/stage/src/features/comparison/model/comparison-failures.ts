@@ -136,7 +136,7 @@ export class OpenShaftDark extends Schema.TaggedError<
 }
 
 /**
- * A run that was to compare how far the lights' rays reach lost some of its moments.
+ * A run that was to compare how far the lights' rays reach did not log one comparison for each of its moments.
  */
 export class ReachesIncomplete extends Schema.TaggedError<
   ReachesIncomplete,

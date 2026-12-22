@@ -111,8 +111,20 @@ const comparedMoments = (log: string) => {
 };
 
 /**
- * What a run's log says its comparisons found. Fails with `ReachesIncomplete` where a moment of the run left no line,
- * and with `ReachesUncompared` where they compared no ray at all: both would read as agreement.
+ * Why a log with another number of comparisons than the run has moments says nothing of the run, for a message.
+ */
+const miscounted = (compared: number, asked: number) => {
+  if (compared < asked) {
+    return `The run compared ${compared} of its ${asked} moments: its log holds no line ("The lights' reaches at …") for the rest. The game ended early, or an answer never came back from the graphics card. Run it again.`;
+  }
+
+  return `The run compared ${compared} moments where it asks for ${asked}: its log holds more lines ("The lights' reaches at …") than the run has moments. Run it again.`;
+};
+
+/**
+ * What a run's log says its comparisons found. Fails with `ReachesIncomplete` where the log does not hold one line for
+ * each moment of the run, and with `ReachesUncompared` where they compared no ray at all, which would read as
+ * agreement.
  */
 export const requireReachReport = (log: string): Result.Result<ReachReport, ReachesIncomplete | ReachesUncompared> => {
   const moments = comparedMoments(log);
@@ -121,7 +133,7 @@ export const requireReachReport = (log: string): Result.Result<ReachReport, Reac
   if (moments.length !== asked) {
     return Result.fail(
       ReachesIncomplete.make({
-        message: `The run compared ${moments.length} of its ${asked} moments: its log holds no line ("The lights' reaches at …") for the rest. The game ended early, or an answer never came back from the graphics card. Run it again.`,
+        message: miscounted(moments.length, asked),
       }),
     );
   }
