@@ -60,7 +60,8 @@ describe('Load deadline', () => {
       const loaded = yield* underDeadline(Effect.succeed('loaded'));
       const failure = yield* Effect.fail(invalid).pipe(underDeadline, Effect.flip);
 
-      assert.deepStrictEqual([loaded, failure], ['loaded', invalid]);
+      assert.strictEqual(loaded, 'loaded');
+      assert.strictEqual(failure, invalid);
     });
   });
 });

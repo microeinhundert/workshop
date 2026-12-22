@@ -1,0 +1,39 @@
+---
+title: Troubleshooting
+description: What to check when the Stage does not answer, refuses a request or does not show what you sent.
+---
+
+## The Stage does not answer
+
+**`Failed to connect`, `Connection refused` or `RemoteControlUnreachable`.** The Stage is not running, or it is still starting. Its window has to show the picture first. If you opened it in Unreal's editor instead, start it with `npm run unreal:game`.
+
+**A WebSocket message gets no answer.** Its name is not one the Stage takes. [These are the names](/docs/remote-control/websocket#messages-the-stage-takes).
+
+**A web page logs `Failed to fetch`.** The page is not at `http://127.0.0.1:5173`. [Serve it there](/docs/remote-control/requests#call-it-from-a-web-page).
+
+## The Stage refuses a request
+
+The answer's `errorMessage` says what is wrong, and `field` where. [What the Stage refuses](/docs/remote-control/refusals) goes through each kind.
+
+If a request worked yesterday, the Stage may have been updated: [check the API version](/docs/remote-control/api-version).
+
+## The request answers 200 and nothing changes
+
+- **You programmed it before.** A field you programmed earlier stays, so a change to the palette or the Act passes a head you coloured yourself. [Release the channel](/docs/lights/playback-and-programmer#give-a-channel-back).
+- **The head is dark for another reason.** Set the Dimmer and the Shutter together with the rest.
+- **The truss is on its way.** Hoists take seconds: [give it time](/docs/lights/trusses#give-it-time).
+- **The laser is blanked.** It lies outside the scan field, too low over the crowd or into a camera. [Where a beam goes dark](/docs/lights/lasers#where-a-beam-goes-dark) lists the reasons.
+- **You are watching `Solo`.** That View shows a set of its own.
+
+## The Show looks stuck
+
+Someone still holds values, or the transport is held. This gives everything back and plays on:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- release
+npm run unreal:remote -- set-transport --time 0 --playing
+```
+
+## The Stage does not start
+
+The command that failed names what is missing and how to install it: Xcode's license, its Metal toolchain or the engine. Another run of the engine on the same Mac makes yours wait, and the terminal says who is ahead.

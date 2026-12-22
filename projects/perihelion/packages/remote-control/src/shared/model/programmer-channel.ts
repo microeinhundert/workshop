@@ -27,7 +27,11 @@ export type ControlSource = typeof ControlSource.Type;
  * channel where none is listed or the list is empty.
  */
 export const ReleaseCommand = Schema.Struct({
-  channels: Schema.optionalKey(Schema.Array(ProgrammerChannel)),
+  channels: Schema.Array(ProgrammerChannel)
+    .annotate({
+      description: 'The channels to hand back to Playback. Left out or empty, every channel is released.',
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**

@@ -1,4 +1,5 @@
-import { Array, Effect, Function, Match, Number, Option, pipe, Struct } from 'effect';
+import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
+import { Array, Effect, Function, Match, Option, pipe, Schema, Struct } from 'effect';
 
 import { transcriptText } from '#src/features/hook/lib/call-transcript.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -109,13 +110,18 @@ const blocksOf = (id: PolicyId, input: StopInput) => {
 };
 
 /**
+ * Reads the count of blocks its own entry records.
+ */
+const decodeBlocks = Schema.decodeOption(DigitsNumberSchema);
+
+/**
  * How many times the check blocked the stopping agent since it last passed.
  */
 const blocksSincePass = Effect.fnUntraced(function* (id: PolicyId, input: StopInput) {
   const sessionState = yield* SessionState;
   const count = yield* sessionState.read(input, blocksOf(id, input));
 
-  return pipe(count, Option.flatMap(Number.parse), Option.getOrElse(Function.constant(0)));
+  return pipe(count, Option.flatMap(decodeBlocks), Option.getOrElse(Function.constant(0)));
 });
 
 /**

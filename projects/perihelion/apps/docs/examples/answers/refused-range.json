@@ -1,0 +1,4 @@
+{
+  "errorMessage": "Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.",
+  "field": "Command.Fixtures[3].Parameters.Pan"
+}

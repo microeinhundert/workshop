@@ -29,7 +29,7 @@ ruleTester.run('house/no-untyped-folder-walk', noUntypedFolderWalk, {
       errors: [
         {
           message:
-            'This asks `stat` for the type of each entry of a listing. `stat` follows a symbolic link, so it fails on a dangling one, leaves the folder through a link and loops on a link to a folder above. `folderEntries(folder)` of `@microeinhundert/effect-kit` lists each entry with its own type, and `filesBelow(folder)` lists the files below a folder.',
+            'This asks `stat` for the type of each entry of a listing. `stat` follows a symbolic link, so it fails on a dangling one, leaves the folder through a link and loops on a link to a folder above. `folderEntries(folder)` of `@microeinhundert/effect-kit` lists each entry with its own type, `filesBelow(folder)` lists the files below a folder, and `filesAndLinksBelow(folder)` the links too, for a caller that clears the folder.',
         },
       ],
       name: 'a filter that asks stat for the type of each entry',
@@ -44,7 +44,7 @@ ruleTester.run('house/no-untyped-folder-walk', noUntypedFolderWalk, {
       errors: [
         {
           message:
-            '`readDirectoryEntries` may type an entry `Unknown`, where the file system does not say what it is, and a match on the types then drops the entry. List the folder with `folderEntries(folder)` of `@microeinhundert/effect-kit`, which looks at such an entry itself, or walk it with `filesBelow(folder)`.',
+            '`readDirectoryEntries` may type an entry `Unknown`, where the file system does not say what it is, and a match on the types then drops the entry. List the folder with `folderEntries(folder)` of `@microeinhundert/effect-kit`, which looks at such an entry itself, or walk it with `filesBelow(folder)`, or with `filesAndLinksBelow(folder)` where the symbolic links count too, as for a caller that clears the folder.',
         },
       ],
       name: 'the platform’s own listing with types',

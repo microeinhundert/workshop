@@ -61,7 +61,7 @@ namespace Perihelion::RigLights
 
 	double PoolCandelas(const FHeadLight& Light, const FHeadBeam& Beam)
 	{
-		return Light.Candelas * FMath::Exp(-StageHaze::BeamExtinction * (Beam.End - Beam.Start));
+		return Light.Candelas * FMath::Exp(-StageHaze::BeamExtinction * StageHaze::Share() * (Beam.End - Beam.Start));
 	}
 
 	FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, const double Strobe, const double ThrowMetres)

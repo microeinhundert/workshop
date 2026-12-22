@@ -8,6 +8,7 @@
 
 #include "ShowParameters.h"
 #include "StageAssets.h"
+#include "StageHaze.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -126,6 +127,17 @@ void FShowParametersSpec::Define()
 			TestEqual(TEXT("Backdrop level"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::BackdropLevel).Default, 1.0f);
 			TestEqual(TEXT("Flame age"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::FlameAge).Default, -1.0f);
 			TestEqual(TEXT("Pulse"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::Pulse).Default, 0.0f);
+		});
+
+		It(TEXT("leave the haze's densities as they are to the last bit, for the shafts and the lasers that take them times the haze's share"), [this]() {
+			const float Share = ShowParameters::ScalarOf(ShowParameters::EShowScalar::Haze).Default;
+			const FLinearColor Taken = StageHaze::Densities * Share;
+			const float Extinction = static_cast<float>(StageHaze::BeamExtinction);
+
+			// Compared without a tolerance: the same bits, not nearly the same number.
+			TestTrue(TEXT("Densities"), Taken.R == StageHaze::Densities.R && Taken.G == StageHaze::Densities.G && Taken.B == StageHaze::Densities.B);
+			TestTrue(TEXT("Beam extinction"), Extinction * Share == Extinction);
+			TestTrue(TEXT("The console's own share"), StageHaze::Share() == 1.0);
 		});
 	});
 }

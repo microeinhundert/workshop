@@ -7,7 +7,7 @@ import { ProjectResolver } from '#src/features/project/model/project-resolver.ts
 import type { Touch } from '#src/features/session/model/touch.ts';
 import { branchStatus } from '#src/features/work-saved/api/branch-status.ts';
 import { owedWorkObjection } from '#src/features/work-saved/model/owed-work-message.ts';
-import { owedWork, skipMarkers, type WorkSavedOptions } from '#src/features/work-saved/model/work-saved.ts';
+import { isRequired, owedWork, skipMarkers, type WorkSavedOptions } from '#src/features/work-saved/model/work-saved.ts';
 
 /**
  * The remote a branch is pushed to when the options name none.
@@ -97,7 +97,10 @@ const owedBy = Effect.fnUntraced(function* (touch: Touch, shared: readonly strin
     return Option.none();
   }
 
-  const status = yield* branchStatus(touch, skipMarkers(options));
+  const status = yield* branchStatus(touch, {
+    counted: isRequired(options, 'pushed'),
+    markers: skipMarkers(options),
+  });
 
   return Option.flatMap(status, (found) => {
     return owedWork(found, options);
@@ -129,6 +132,6 @@ export const judgeWorkSaved = (options: WorkSavedOptions) => {
       return Option.none();
     }
 
-    return Option.some(owedWorkObjection(found, options.remote ?? DEFAULT_REMOTE, Array.contains(options.require ?? ['pushed'], 'pushed')));
+    return Option.some(owedWorkObjection(found, options.remote ?? DEFAULT_REMOTE, isRequired(options, 'pushed')));
   });
 };

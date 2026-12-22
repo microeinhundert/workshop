@@ -29,18 +29,19 @@ const startOf = Effect.fnUntraced(function* (process: number) {
 
 /**
  * Whether a process has the id: any answer to the probe but that there is none, so that a process of another user,
- * which may not be signalled, counts.
+ * which may not be signalled, counts. The callers ask only for an id a process can have, so one that is refused is a
+ * defect.
  */
 const isThere = (process: number) => {
-  return Effect.map(
-    signalProcess({
-      group: false,
-      id: process,
-      signal: 'probe',
-    }),
-    (outcome) => {
+  return signalProcess({
+    group: false,
+    id: process,
+    signal: 'probe',
+  }).pipe(
+    Effect.orDie,
+    Effect.map((outcome) => {
       return outcome !== 'gone';
-    },
+    }),
   );
 };
 

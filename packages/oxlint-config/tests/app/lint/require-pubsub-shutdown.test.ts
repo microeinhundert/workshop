@@ -15,7 +15,7 @@ ruleTester.run('house/require-pubsub-shutdown', requirePubsubShutdown, {
       errors: [
         {
           message:
-            'Nothing here shuts this `PubSub` down, so a stream that reads it neither ends nor fails when its scope closes, and its consumer hangs. Make it with its release, `yield* Effect.acquireRelease(PubSub.unbounded<Message>(), PubSub.shutdown)`, or register `Effect.addFinalizer(() => PubSub.shutdown(messages))` where the order of the finalizers matters.',
+            'Nothing here ends this `PubSub`, so a stream that reads it neither ends nor fails when its scope closes, and its consumer hangs. Make it with its release, `yield* Effect.acquireRelease(PubSub.unbounded<Message>(), PubSub.shutdown)`, or register `Effect.addFinalizer(() => PubSub.shutdown(messages))` where the order of the finalizers matters; `PubSub.end` ends it with a last message. A release in a definition of this file that names this one counts too; one in another file does not, so write it beside the constructor.',
         },
       ],
       name: 'a PubSub made in the body of a layer',
@@ -35,8 +35,38 @@ ruleTester.run('house/require-pubsub-shutdown', requirePubsubShutdown, {
       errors: [ERROR],
       name: 'a PubSub beside another definition that shuts its own down',
     },
+    {
+      code: "import { Effect, PubSub } from 'effect'; const make = Effect.gen(function* () { return yield* PubSub.make({ atomicPubSub: () => PubSub.makeAtomicBounded(8), strategy: () => new PubSub.BackPressureStrategy() }); });",
+      errors: [ERROR],
+      name: 'a PubSub with a strategy of its own',
+    },
+    {
+      code: "import { Effect, PubSub } from 'effect'; const openEvents = () => { return PubSub.unbounded(); }; const make = Effect.gen(function* () { return { events: yield* openEvents() }; });",
+      errors: [ERROR],
+      name: 'a helper whose caller in the file releases nothing',
+    },
   ],
   valid: [
+    {
+      code: "import { Effect, PubSub } from 'effect'; export function openEvents() { return PubSub.unbounded(); } const make = Effect.gen(function* () { return { events: yield* Effect.acquireRelease(openEvents(), PubSub.shutdown) }; });",
+      name: 'a function declaration whose caller in the file releases what it makes',
+    },
+    {
+      code: "import { Effect, PubSub } from 'effect'; const make = Effect.gen(function* () { const events = yield* PubSub.unbounded(); yield* Effect.addFinalizer(() => { return Effect.sync(() => { PubSub.endUnsafe(events, 'closed'); }); }); return { events }; });",
+      name: 'a PubSub ended with a last message, synchronously',
+    },
+    {
+      code: "import { Effect, PubSub } from 'effect'; const make = Effect.gen(function* () { const open = PubSub.unbounded; return { events: yield* open() }; });",
+      name: 'a gap on purpose: an alias of the constructor, as every rule that resolves names leaves it',
+    },
+    {
+      code: "import { Effect, PubSub } from 'effect'; const make = Effect.gen(function* () { const events = yield* PubSub.unbounded(); yield* Effect.addFinalizer(() => { return PubSub.end(events, 'closed'); }); return { events }; });",
+      name: 'a PubSub ended with a last message',
+    },
+    {
+      code: "import { Effect, PubSub } from 'effect'; export const openEvents = () => { return PubSub.unbounded(); }; const make = Effect.gen(function* () { return { events: yield* Effect.acquireRelease(openEvents(), PubSub.shutdown) }; });",
+      name: 'a helper whose caller in the file releases what it makes',
+    },
     {
       code: "import { Effect, PubSub } from 'effect'; const make = Effect.gen(function* () { const events = yield* Effect.acquireRelease(PubSub.unbounded(), PubSub.shutdown); return { events }; });",
       name: 'a PubSub acquired with its release',

@@ -45,12 +45,15 @@ export const Prism = Schema.Literals(['none', 'circular', 'linear']);
 export type Prism = typeof Prism.Type;
 
 /**
- * One framing blade to program, each field left out where it is not programmed: how far it is pushed into the beam,
- * 0 (out) to 1 (past the centre), and its angle against its own edge of the gate.
+ * One framing blade to program, each field left out where it is not programmed.
  */
 export const FramingBlade = Schema.Struct({
-  angle: Schema.optionalKey(BladeAngle),
-  insertion: Schema.optionalKey(Level),
+  angle: BladeAngle.annotate({
+    description: 'The blade’s angle against its own edge of the beam, degrees.',
+  }).pipe(Schema.optionalKey),
+  insertion: Level.annotate({
+    description: 'How far the blade is pushed into the beam: 0 is out, 1 is past the centre.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
@@ -59,48 +62,103 @@ export const FramingBlade = Schema.Struct({
 export type FramingBlade = typeof FramingBlade.Type;
 
 /**
- * A moving head's channels to program, each left out where it is not programmed:
- *
- * - its position: pan and tilt in degrees, and how fast they move, 0 to 1 of the head's fastest;
- * - its light: the dimmer and the shutter from 0 to 1, how the shutter runs and the strobe rate;
- * - its colour: the cyan, magenta and yellow flags and the colour temperature correction from 0 to 1, the colour
- *   wheel's slot, or a colour the stage turns into flags (a flag set beside it wins);
- * - its beam: the zoom as the beam's full angle, the focus distance, the iris, the light and the heavy frost;
- * - its image: the rotating gobo's slot, index angle and rotation, the static gobo wheel's position and rotation, the
- *   animation wheel's insertion and rotation, the prism with its index angle and rotation;
- * - its framing: up to four blades, clockwise from the top, and the module's rotation.
+ * A moving head's channels to program, each left out where it is not programmed: its position, its light, its colour,
+ * its beam, the images in it and its framing. A value is the target the head's mechanics move to.
  */
 export const FixtureParameters = Schema.Struct({
-  animationWheel: Schema.optionalKey(Level),
-  animationWheelSpeed: Schema.optionalKey(AnimationRotationSpeed),
-  color: Schema.optionalKey(LightColour),
-  colorWheel: Schema.optionalKey(ColourWheelSlot),
-  cto: Schema.optionalKey(Level),
-  cyan: Schema.optionalKey(Level),
-  dimmer: Schema.optionalKey(Level),
-  focusDistance: Schema.optionalKey(FocusDistance),
-  framing: Schema.optionalKey(Schema.Array(FramingBlade).check(Schema.isMaxLength(FRAMING_BLADE_COUNT))),
-  framingRotation: Schema.optionalKey(FramingRotation),
-  heavyFrost: Schema.optionalKey(Level),
-  iris: Schema.optionalKey(Level),
-  lightFrost: Schema.optionalKey(Level),
-  magenta: Schema.optionalKey(Level),
-  moveSpeed: Schema.optionalKey(Level),
-  pan: Schema.optionalKey(PanDegrees),
-  prism: Schema.optionalKey(Prism),
-  prismAngle: Schema.optionalKey(Degrees),
-  prismSpeed: Schema.optionalKey(PrismRotationSpeed),
-  rotatingGobo: Schema.optionalKey(RotatingGoboSlot),
-  rotatingGoboAngle: Schema.optionalKey(Degrees),
-  rotatingGoboSpeed: Schema.optionalKey(GoboRotationSpeed),
-  shutter: Schema.optionalKey(Level),
-  shutterMode: Schema.optionalKey(ShutterMode),
-  staticGobo: Schema.optionalKey(StaticGoboSlot),
-  staticGoboSpeed: Schema.optionalKey(GoboWheelSpeed),
-  strobeRate: Schema.optionalKey(StrobeRate),
-  tilt: Schema.optionalKey(TiltDegrees),
-  yellow: Schema.optionalKey(Level),
-  zoom: Schema.optionalKey(BeamDegrees),
+  animationWheel: Level.annotate({
+    description: 'How far the animation wheel is in the beam: 0 is out, 1 is fully in.',
+  }).pipe(Schema.optionalKey),
+  animationWheelSpeed: AnimationRotationSpeed.annotate({
+    description: 'The animation wheel’s rotation, degrees a second.',
+  }).pipe(Schema.optionalKey),
+  color: LightColour.annotate({
+    description: 'A colour the Desk turns into the cyan, magenta and yellow flags that make its hue and saturation. A flag set beside it wins. The brightness stays the Dimmer’s.',
+  }).pipe(Schema.optionalKey),
+  colorWheel: ColourWheelSlot.annotate({
+    description: 'The colour wheel’s slot: 0 open, 1 red, 2 blue, 3 light red, 4 green, 5 deep blue. A fraction splits the beam between two neighbours.',
+  }).pipe(Schema.optionalKey),
+  cto: Level.annotate({
+    description: 'The colour temperature correction: 0 is the head’s own 6,700 K, 1 the warmest, 3,000 K.',
+  }).pipe(Schema.optionalKey),
+  cyan: Level.annotate({
+    description: 'The cyan flag: 0 is out of the beam, 1 is fully in, which takes the red out.',
+  }).pipe(Schema.optionalKey),
+  dimmer: Level.annotate({
+    description: 'The intensity: 0 is dark, 1 is full.',
+  }).pipe(Schema.optionalKey),
+  focusDistance: FocusDistance.annotate({
+    description: 'How far from the head the image in its beam is sharp, metres.',
+  }).pipe(Schema.optionalKey),
+  framing: Schema.Array(FramingBlade)
+    .check(Schema.isMaxLength(FRAMING_BLADE_COUNT))
+    .annotate({
+      description: 'The framing blades that cut the beam to a shape, the top one first, then clockwise as the head looks down its beam. An empty list changes none.',
+    })
+    .pipe(Schema.optionalKey),
+  framingRotation: FramingRotation.annotate({
+    description: 'The turn of all four blades together, degrees.',
+  }).pipe(Schema.optionalKey),
+  heavyFrost: Level.annotate({
+    description: 'The 5° frost, which turns the beam into a soft wash: 0 is out, 1 is fully in.',
+  }).pipe(Schema.optionalKey),
+  iris: Level.annotate({
+    description: 'The iris: 0 is closed to its smallest, 1 is open.',
+  }).pipe(Schema.optionalKey),
+  lightFrost: Level.annotate({
+    description: 'The 1° frost, which softens the beam’s edge: 0 is out, 1 is fully in.',
+  }).pipe(Schema.optionalKey),
+  magenta: Level.annotate({
+    description: 'The magenta flag: 0 is out of the beam, 1 is fully in, which takes the green out.',
+  }).pipe(Schema.optionalKey),
+  moveSpeed: Level.annotate({
+    description: 'How fast Pan and Tilt move to their targets, a share of the head’s fastest.',
+  }).pipe(Schema.optionalKey),
+  pan: PanDegrees.annotate({
+    description: 'The turn about the base’s axis, degrees. 0 faces the audience, and 190 and -170 aim alike, a whole turn apart.',
+  }).pipe(Schema.optionalKey),
+  prism: Prism.annotate({
+    description: 'The prism in the beam, which multiplies the image: three around the axis, or several in a row.',
+  }).pipe(Schema.optionalKey),
+  prismAngle: Degrees.annotate({
+    description: 'The angle the prism rests at, degrees. A turn is 360.',
+  }).pipe(Schema.optionalKey),
+  prismSpeed: PrismRotationSpeed.annotate({
+    description: 'The prism’s rotation, degrees a second. 0 holds its angle.',
+  }).pipe(Schema.optionalKey),
+  rotatingGobo: RotatingGoboSlot.annotate({
+    description: 'The rotating gobo wheel’s slot: 0 open, 1 tangle, 2 slashes, 3 leaves, 4 grain, 5 shards, 6 water glass.',
+  }).pipe(Schema.optionalKey),
+  rotatingGoboAngle: Degrees.annotate({
+    description: 'The angle the rotating gobo rests at, degrees. A turn is 360.',
+  }).pipe(Schema.optionalKey),
+  rotatingGoboSpeed: GoboRotationSpeed.annotate({
+    description: 'The rotating gobo’s rotation, degrees a second. 0 holds its angle.',
+  }).pipe(Schema.optionalKey),
+  shutter: Level.annotate({
+    description: 'How far the Shutter is open: 0 is closed, 1 is open.',
+  }).pipe(Schema.optionalKey),
+  shutterMode: ShutterMode.annotate({
+    description: 'How the Shutter moves.',
+  }).pipe(Schema.optionalKey),
+  staticGobo: StaticGoboSlot.annotate({
+    description: 'The static gobo wheel’s slot: 0 open, 1 three rings, 2 dash ring, 3 dots, 4 blades, 5 stars, 6 gravel. A fraction stands between two gobos.',
+  }).pipe(Schema.optionalKey),
+  staticGoboSpeed: GoboWheelSpeed.annotate({
+    description: 'The static gobo wheel’s own rotation, slots a second. 0 holds its slot.',
+  }).pipe(Schema.optionalKey),
+  strobeRate: StrobeRate.annotate({
+    description: 'Flashes a second, for every Shutter mode but `Steady`.',
+  }).pipe(Schema.optionalKey),
+  tilt: TiltDegrees.annotate({
+    description: 'The angle away from the base’s axis, degrees. 0 points straight out of the base (up when it stands, down when it hangs) and 90 is level. The head stops at 135.',
+  }).pipe(Schema.optionalKey),
+  yellow: Level.annotate({
+    description: 'The yellow flag: 0 is out of the beam, 1 is fully in, which takes the blue out.',
+  }).pipe(Schema.optionalKey),
+  zoom: BeamDegrees.annotate({
+    description: 'The full angle of the beam, degrees.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**

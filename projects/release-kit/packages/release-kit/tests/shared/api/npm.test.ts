@@ -131,7 +131,13 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
         return pipe(process.line, String.startsWith('npm dist-tag'));
       });
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assertSome(
+        Exit.findErrorOption(run.exit),
+        NpmCommandFailed.make({
+          fix: 'Rerun the job once the registry answers again.',
+          message: 'npm failed moving the dist-tag latest of @acme/widgets to 1.2.0 (E503): npm error code E503\nnpm error 503 Service Unavailable; the registry still did not answer after 5 tries.',
+        }),
+      );
       assert.deepStrictEqual(
         secondsFromFirst(
           Array.map(tries, (process) => {

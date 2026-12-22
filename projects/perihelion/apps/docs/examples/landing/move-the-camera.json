@@ -1,0 +1,10 @@
+[
+  {
+    "functionName": "SetView",
+    "parameters": { "Command": { "View": "Crane" } }
+  },
+  {
+    "functionName": "SetTransport",
+    "parameters": { "Command": { "Seconds": 47.4, "bIsPlaying": false } }
+  }
+]

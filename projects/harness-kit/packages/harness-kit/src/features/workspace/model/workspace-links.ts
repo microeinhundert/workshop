@@ -3,6 +3,7 @@
 import { Array, type Duration, Function, Option, Schema } from 'effect';
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
+import { codeSpan, shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * The options of the workspace-links Policy, as a configuration writes them. Each option's meaning and default are on
@@ -88,10 +89,10 @@ interface LinkProblems {
 const describe = ({ name, resolved }: MisresolvedPackage) => {
   return Option.match(resolved, {
     onNone: () => {
-      return `\`${name}\` is not installed`;
+      return `${codeSpan(name)} is not installed`;
     },
     onSome: (directory) => {
-      return `\`${name}\` resolves to ${directory}`;
+      return `${codeSpan(name)} resolves to ${shownName(directory)}`;
     },
   });
 };
@@ -115,7 +116,7 @@ const summarize = (misresolved: readonly [MisresolvedPackage, ...MisresolvedPack
  */
 const findings = ({ foreignModules, misresolved }: LinkProblems) => {
   const modules = Option.map(foreignModules, (target) => {
-    return `its node_modules is ${target}`;
+    return `its node_modules is ${shownName(target)}`;
   });
 
   const packages = Option.map(Option.liftPredicate(misresolved, Array.isReadonlyArrayNonEmpty), summarize);
@@ -132,8 +133,8 @@ export const misresolvedContext = (root: string, problems: LinkProblems, install
   return Option.map(Option.liftPredicate(findings(problems), Array.isReadonlyArrayNonEmpty), (clauses) => {
     return Array.join(
       [
-        `This checkout (${root}) does not load its own workspace packages: ${Array.join(clauses, '; ')}.`,
-        `Its apps would run another checkout's packages. Run \`${installCommand}\` in ${root} before running, testing, linting or type-checking anything there; a \`node_modules\` symlink to another checkout does not help, since lint and tests would then run that checkout's copy of every workspace package, including edited lint rules.`,
+        `This checkout (${shownName(root)}) does not load its own workspace packages: ${Array.join(clauses, '; ')}.`,
+        `Its apps would run another checkout's packages. Run \`${installCommand}\` in ${shownName(root)} before running, testing, linting or type-checking anything there; a \`node_modules\` symlink to another checkout does not help, since lint and tests would then run that checkout's copy of every workspace package, including edited lint rules.`,
       ],
       ' ',
     );
@@ -153,6 +154,6 @@ export const uncheckedContext = (installCommand: Option.Option<string>) => {
   });
 
   return (root: string, reason: string) => {
-    return `Could not check that the checkout ${root} loads its own workspace packages (${reason}). If it is a git worktree, run ${install} in it first.`;
+    return `Could not check that the checkout ${shownName(root)} loads its own workspace packages (${reason}). If it is a git worktree, run ${install} in it first.`;
   };
 };

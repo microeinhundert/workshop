@@ -1,5 +1,5 @@
-import { signalProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { Array, Duration, Effect, Function, Number, Option, pipe, String } from 'effect';
+import { DigitsNumberSchema, signalProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, Function, Option, pipe, Schema, String } from 'effect';
 
 import { processList } from '#src/shared/api/process-list.ts';
 
@@ -31,6 +31,13 @@ export const turnSwitch = (turn: string) => {
 };
 
 /**
+ * Reads the process id a line of the process list starts with, one of the ids a program can have: 0 and 1 are the
+ * system's own, and a signal to their group reaches the group of the command line itself, or every process of the
+ * person's.
+ */
+const decodeProcess = Schema.decodeOption(DigitsNumberSchema.check(Schema.isGreaterThan(1)));
+
+/**
  * A line of the process list as the program it lists, none for a line of another form.
  */
 const runningEngine = (line: string): Option.Option<RunningEngine> => {
@@ -38,7 +45,7 @@ const runningEngine = (line: string): Option.Option<RunningEngine> => {
 
   return pipe(
     Array.head(words),
-    Option.flatMap(Number.parse),
+    Option.flatMap(decodeProcess),
     Option.map((process) => {
       return {
         process,
@@ -65,18 +72,19 @@ const enginesOf = Effect.fnUntraced(function* (turn: string) {
 });
 
 /**
- * Sends a signal to the group of a program, itself and what it started, and says whether the group is gone.
+ * Sends a signal to the group of a program, itself and what it started, and says whether the group is gone. The id of a
+ * program that was read ({@link decodeProcess}) can lead a group, so one that is refused is a defect.
  */
 const signalGroup = (engine: RunningEngine, signal: 'probe' | 'SIGKILL' | 'SIGTERM') => {
-  return Effect.map(
-    signalProcess({
-      group: true,
-      id: engine.process,
-      signal,
-    }),
-    (outcome) => {
+  return signalProcess({
+    group: true,
+    id: engine.process,
+    signal,
+  }).pipe(
+    Effect.orDie,
+    Effect.map((outcome) => {
       return outcome === 'gone';
-    },
+    }),
   );
 };
 

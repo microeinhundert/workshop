@@ -24,13 +24,21 @@ struct FPerihelionShow
 	float FlameAge;
 	float Solo;
 	float WallLevel;
+	/**
+	 * How strongly the mist in the air stands out (`Perihelion.Air.Mist`), 1 as designed.
+	 */
+	float Mist;
+	/**
+	 * The share of the design's haze in the air (`Perihelion.Air.Haze`), 1 as designed.
+	 */
+	float Haze;
 	float3 Primary;
 	float3 Secondary;
 };
 
 // The show from the collection's fields, in `ShowParameters`' order: the scalars, then the vectors.
 FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float PhraseBeat, float Act, float CueLevel, float ScreenLook, float NextScreenLook, float ActCross, float ScreenMotif, float MotifLevel, float BackdropLevel, float FlameLevel,
-	float FlameAge, float Solo, float WallLevel, float4 Primary, float4 Secondary)
+	float FlameAge, float Solo, float WallLevel, float Mist, float Haze, float4 Primary, float4 Secondary)
 {
 	FPerihelionShow Show;
 	Show.Time = Time;
@@ -49,6 +57,8 @@ FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float Ph
 	Show.FlameAge = FlameAge;
 	Show.Solo = Solo;
 	Show.WallLevel = WallLevel;
+	Show.Mist = Mist;
+	Show.Haze = Haze;
 	Show.Primary = Primary.rgb;
 	Show.Secondary = Secondary.rgb;
 	return Show;

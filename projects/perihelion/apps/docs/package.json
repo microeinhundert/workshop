@@ -1,0 +1,55 @@
+{
+  "name": "@microeinhundert/perihelion-docs",
+  "private": true,
+  "description": "Perihelion's documentation: the guides to programming the stage's lights and visuals and to its Remote Control, their examples, and the reference generated from the schemas of its client and the commands of its command line, built into a sub-site with the docs shell (@microeinhundert/docs).",
+  "type": "module",
+  "imports": {
+    "#examples/*": "./examples/*",
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
+  "scripts": {
+    "build": "node src/app/cli.ts && react-router build",
+    "dev": "node src/app/cli.ts && react-router dev",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "house-lint",
+    "pretest": "test -d dist/pages || npm run build",
+    "pretest:coverage": "test -d dist/pages || npm run build",
+    "test": "vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.1",
+    "@microeinhundert/docs": "*",
+    "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/perihelion-remote-control": "*",
+    "@react-router/dev": "8.5.4",
+    "effect": "4.2.1",
+    "fumadocs-core": "16.20.4",
+    "fumadocs-mdx": "16.1.2",
+    "fumadocs-ui": "16.20.4",
+    "react": "19.3.1",
+    "react-router": "8.5.4"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.77.1",
+    "@effect/vitest": "4.2.1",
+    "@microeinhundert/test-kit": "*",
+    "@microeinhundert/typescript-config": "*",
+    "@types/mdx": "2.0.14",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "playwright": "1.66.0",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

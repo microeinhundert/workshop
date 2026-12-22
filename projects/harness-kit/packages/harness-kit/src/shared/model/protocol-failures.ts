@@ -1,5 +1,7 @@
 import { Schema } from 'effect';
 
+import { shownLines } from '#src/shared/model/printed-text.ts';
+
 /**
  * The fields every failure of an adapter's call names: the adapter that answered it (an executable's path, or the name
  * of an in-process adapter such as `jira` or `gh`, which runs no executable of the protocol) and the operation it was
@@ -13,12 +15,13 @@ const CALL_FIELDS = {
 
 /**
  * The fields of a failure of an adapter's call: the adapter and the operation it was called with, and a message that
- * names both before the given problem (`<adapter> <operation>: <problem>`).
+ * names both before the given problem (`<adapter> <operation>: <problem>`), which is often the remote's own text
+ * ({@link shownLines}).
  */
 export const callFailureFields = (adapter: string, operation: string, problem: string) => {
   return {
     adapter,
-    message: `${adapter} ${operation}: ${problem}`,
+    message: `${adapter} ${operation}: ${shownLines(problem)}`,
     operation,
   };
 };

@@ -11,6 +11,7 @@ import { type RunId, runIdOf } from '#src/features/gate/model/gate-run-id.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { sweepWithinDeadline } from '#src/shared/lib/bounded-sweep.ts';
 import { exitWith, interruptWith } from '#src/shared/lib/command-exit.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * A started run: what was asked, the store and the run's id and files, and when (epoch milliseconds) its time is up.
@@ -148,7 +149,7 @@ const finish = Effect.fnUntraced(function* (run: StartedRun, outcome: GateOutcom
     return yield* interruptWith(exitCode);
   }
 
-  return yield* exitWith(exitCode, `The gate ${run.request.name} did not pass: ${text}. Its output is in ${run.files.log}.`);
+  return yield* exitWith(exitCode, `The gate ${run.request.name} did not pass: ${text}. Its output is in ${shownName(run.files.log)}.`);
 });
 
 /**
@@ -174,7 +175,7 @@ const startRun = Effect.fnUntraced(function* (request: GateRequest) {
   const files = runFilesIn(path, store.runs, runId);
 
   yield* writeFileAtomic(files.pid, `${pid}\n`);
-  yield* Console.log(`harness-kit gate: ${request.name} · log ${files.log} · record ${files.exit}`);
+  yield* Console.log(`harness-kit gate: ${request.name} · log ${shownName(files.log)} · record ${shownName(files.exit)}`);
 
   const run: StartedRun = {
     deadline: DateTime.toEpochMillis(now) + Duration.toMillis(request.timeout),

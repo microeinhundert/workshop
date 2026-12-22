@@ -15,18 +15,16 @@ const CALLBACK_ERROR = {
   messageId: 'numberCallback',
 };
 
-/**
- * The diagnostic of `new Number(…)`.
- */
-const OBJECT_ERROR = {
-  messageId: 'numberObject',
-};
-
 ruleTester.run('house/no-number-constructor', noNumberConstructor, {
   invalid: [
     {
       code: 'const size = Number(text);',
-      errors: [ERROR],
+      errors: [
+        {
+          message:
+            '`Number(text)` returns `0` for empty or blank text and `NaN` for other text that is no number. Read the text with a schema that checks it first: `Schema.decodeOption(Schema.String.check(Schema.isStringFinite()).pipe(Schema.decodeTo(Schema.Finite, SchemaTransformation.numberFromString)))`. Text a pattern has matched already is `Number.parse(text)` of `effect`, an `Option`; on any other text `Number.parse` reads `0x10` as 16 and `Infinity` as a number, as `Number` does. A byte count such as `File.Info.size` is a `ByteSize`: convert it with `ByteSize.toNumber`, or `ByteSize.toNumberUnsafe` once `ByteSize.min` has bounded it.',
+        },
+      ],
       name: 'a variable',
     },
     {
@@ -51,7 +49,12 @@ ruleTester.run('house/no-number-constructor', noNumberConstructor, {
     },
     {
       code: 'const sizes = lines.map(Number);',
-      errors: [CALLBACK_ERROR],
+      errors: [
+        {
+          message:
+            '`Number` as a callback turns empty or blank text into `0` and other text that is no number into `NaN`. Decode each text with a schema that checks it first, built once (`Schema.decodeOption(Schema.String.check(Schema.isStringFinite()).pipe(Schema.decodeTo(Schema.Finite, SchemaTransformation.numberFromString)))`), or pass `Number.parse` of `effect` where a pattern has matched the text already.',
+        },
+      ],
       name: 'a callback of a method',
     },
     {
@@ -76,7 +79,12 @@ ruleTester.run('house/no-number-constructor', noNumberConstructor, {
     },
     {
       code: 'const size = new Number(text);',
-      errors: [OBJECT_ERROR],
+      errors: [
+        {
+          message:
+            '`new Number(text)` makes an object, which is no number primitive, and reads empty or blank text as `0`. Read the text with a schema that checks it first: `Schema.decodeOption(Schema.String.check(Schema.isStringFinite()).pipe(Schema.decodeTo(Schema.Finite, SchemaTransformation.numberFromString)))`.',
+        },
+      ],
       name: 'a Number object',
     },
   ],

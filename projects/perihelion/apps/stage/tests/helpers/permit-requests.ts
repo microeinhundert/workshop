@@ -80,3 +80,17 @@ export const filesIn = (folder: string) => {
     return fileSystem.readDirectory(folder);
   });
 };
+
+/**
+ * Runs a request on the line in a folder on which another process left a request: what it answered, and the files left
+ * after it.
+ */
+export const runAlone = Effect.fnUntraced(function* (folder: string) {
+  const ran = yield* withPermit(lineIn(folder), requestOf('next'))(Effect.succeed('ran'));
+  const left = yield* filesIn(folder);
+
+  return {
+    left,
+    ran,
+  };
+});

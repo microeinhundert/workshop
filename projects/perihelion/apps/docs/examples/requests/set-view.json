@@ -1,0 +1,8 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetView",
+  "parameters": {
+    "Command": { "View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5 }
+  },
+  "generateTransaction": false
+}

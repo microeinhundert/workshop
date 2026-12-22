@@ -68,7 +68,8 @@ ruleTester.run('house/no-unreported-defect-cause', noUnreportedDefectCause, {
   valid: VALID_CODE,
 });
 
-ruleTester.run('house/no-unreported-defect-cause (ignored defect)', noUnreportedDefectCause, {
+// A defect that is ignored.
+ruleTester.run('house/no-unreported-defect-cause', noUnreportedDefectCause, {
   invalid: Array.map(IGNORED_DEFECT_CODE, (code) => {
     return {
       code,

@@ -4,6 +4,7 @@ import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import type { PullRequestStage, StatusSyncOptions } from '#src/features/status-sync/model/status-sync-options.ts';
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
 import type { IssueStatus } from '#src/features/tracker/model/tracker-records.ts';
+import { codeSpan, shownName } from '#src/shared/model/printed-text.ts';
 import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -229,7 +230,7 @@ const stageText = (owed: OwedStatus) => {
     Match.when('draft', Function.constant('is open as a draft')),
     Match.when('ready', Function.constant('is open and ready for review')),
     Match.when('merged_into_default', () => {
-      return `is merged into \`${owed.pullRequest.base}\``;
+      return `is merged into ${codeSpan(owed.pullRequest.base)}`;
     }),
     Match.exhaustive,
   );
@@ -239,7 +240,7 @@ const stageText = (owed: OwedStatus) => {
  * The reason a lagging issue gives.
  */
 export const owedStatusReason = (owed: OwedStatus) => {
-  return `Pull request #${owed.pullRequest.number} ${stageText(owed)}, and ${owed.key} still reads \`${owed.status.name}\`; it belongs in the ${owed.expected.role} role, \`${owed.expected.status}\`.`;
+  return `Pull request #${owed.pullRequest.number} ${stageText(owed)}, and ${shownName(owed.key)} still reads ${codeSpan(owed.status.name)}; it belongs in the ${owed.expected.role} role, \`${owed.expected.status}\`.`;
 };
 
 /**
@@ -247,7 +248,7 @@ export const owedStatusReason = (owed: OwedStatus) => {
  */
 export const owedStatusFix = (options: StatusSyncOptions) => {
   return (owed: OwedStatus) => {
-    return pipe(options.transitionHint, String.replaceAll('{key}', owed.key), String.replaceAll('{status}', owed.expected.status));
+    return pipe(options.transitionHint, String.replaceAll('{key}', shownName(owed.key)), String.replaceAll('{status}', owed.expected.status));
   };
 };
 

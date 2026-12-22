@@ -103,10 +103,18 @@ const indexRefusal = (entry: FixtureNaming) => {
  * group; an entry that names no Fixture of the Rig is skipped.
  */
 export const FixtureEntry = Schema.Struct({
-  group: Schema.optionalKey(FixtureGroup),
-  id: Schema.optionalKey(FixtureId),
-  index: Schema.optionalKey(FixtureIndex),
-  parameters: FixtureParameters,
+  group: FixtureGroup.annotate({
+    description: 'The group to program. Without an index the entry programs every head of it.',
+  }).pipe(Schema.optionalKey),
+  id: FixtureId.annotate({
+    description: 'One head by its id, its place in the whole Rig. It wins over a group and an index.',
+  }).pipe(Schema.optionalKey),
+  index: FixtureIndex.annotate({
+    description: 'One head of the group, counted from 0 up to one less than the heads the group holds. It comes with a group.',
+  }).pipe(Schema.optionalKey),
+  parameters: FixtureParameters.annotate({
+    description: 'The channels to program on the heads named.',
+  }),
 }).check(Schema.makeFilter(indexRefusal));
 
 /**
@@ -119,7 +127,9 @@ export type FixtureEntry = typeof FixtureEntry.Type;
  * name the same Fixture.
  */
 export const FixturesCommand = Schema.Struct({
-  fixtures: Schema.Array(FixtureEntry),
+  fixtures: Schema.Array(FixtureEntry).annotate({
+    description: 'The heads to program and with what, applied in order: a later entry wins where two name the same head.',
+  }),
 });
 
 /**

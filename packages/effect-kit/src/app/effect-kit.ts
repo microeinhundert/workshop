@@ -8,9 +8,11 @@ export { type AtomicWrite, writeFileAtomic } from '#src/shared/lib/atomic-write.
 
 export { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';
 
+export { DigitsNumberSchema } from '#src/shared/lib/digits-number.ts';
+
 export { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 
-export { filesBelow, folderEntries } from '#src/shared/lib/folder-walk.ts';
+export { filesAndLinksBelow, filesBelow, folderEntries } from '#src/shared/lib/folder-walk.ts';
 
 export { matchesAnyGlob } from '#src/shared/lib/glob-match.ts';
 
@@ -18,7 +20,7 @@ export { LookupTable } from '#src/shared/lib/lookup-table.ts';
 
 export { ownProcessId } from '#src/shared/lib/own-process-id.ts';
 
-export { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
+export { ProcessIdRefused, ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
 
 export { provideBuilt } from '#src/shared/lib/provide-built.ts';
 

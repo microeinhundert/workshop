@@ -8,6 +8,7 @@ import { claudeConfigFolder, type InstalledPlugin, installedPlugins } from '#src
 import { isChecked, type PluginFreshnessOptions, type PluginFreshnessSettings, pluginFreshnessSettings, staleNote, type StalePlugin } from '#src/features/plugins/model/plugin-freshness.ts';
 import { newestVersion, olderThan } from '#src/features/plugins/model/plugin-version.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * The plugin when a newer version lies beside it in the cache or in the marketplace's checkout: the newest of them, the
@@ -66,7 +67,7 @@ const pluginNotes = Effect.fn('pluginNotes')(function* (root: string, settings: 
  * The context when the check could not finish, with the reason.
  */
 const uncheckedPlugins = (root: string, reason: string): string => {
-  return `The installed plugins were not checked for newer versions (session in ${root}): ${reason}.`;
+  return `The installed plugins were not checked for newer versions (session in ${shownName(root)}): ${reason}.`;
 };
 
 /**

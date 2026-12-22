@@ -11,7 +11,7 @@ import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
 import { editorRun } from '#src/shared/model/engine-runs.ts';
 import { gatedFileSystem } from '#tests/helpers/gated-file-system.ts';
-import { arrivingNow, HOST_PROCESS, leavePermit } from '#tests/helpers/permit-files.ts';
+import { arrivingNow, leavePermit, livingProcess } from '#tests/helpers/permit-files.ts';
 import { builtStageRoot, inStage, STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
 /**
@@ -20,9 +20,9 @@ import { builtStageRoot, inStage, STAND_IN_ENGINE } from '#tests/helpers/stage-f
 const CHECK_INTERVAL = Duration.seconds(2);
 
 /**
- * The editor's run of the stage project, once another process has its turn on the engine line.
+ * The editor's run of the stage project, once the given process, which is another, has its turn on the engine line.
  */
-const editorBehindCapture = Effect.gen(function* () {
+const editorBehindCapture = Effect.fnUntraced(function* (process: number) {
   const stageProject = yield* StageProject;
 
   const name = yield* arrivingNow;
@@ -30,7 +30,7 @@ const editorBehindCapture = Effect.gen(function* () {
   yield* leavePermit(stageProject.engineLine, {
     holder: 'the capture in /elsewhere',
     name,
-    process: HOST_PROCESS,
+    process,
   });
 
   return yield* runEngineInTurn(editorRun(STAND_IN_ENGINE, stageProject));
@@ -42,7 +42,8 @@ layer(NodeServices.layer)('An engine run on a busy engine line', (it) => {
       const project = yield* builtStageRoot;
       const started = yield* Ref.make<readonly StartedProcess[]>([]);
       const { engineLine } = yield* StageProject.pipe(inStage(project));
-      const editor = editorBehindCapture.pipe(inStage(project), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, Function.constant(printing('Mon Dec 21 12:30:05 2026\n')))));
+      const living = yield* livingProcess;
+      const editor = editorBehindCapture(living).pipe(inStage(project), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, Function.constant(printing('Mon Dec 21 12:30:05 2026\n')))));
       const waiting = yield* forkUntilSleeping(editor, CHECK_INTERVAL);
 
       yield* TestClock.adjust(Duration.hours(3));
@@ -78,7 +79,8 @@ layer(NodeServices.layer)('An engine run on a busy engine line', (it) => {
         return Effect.never;
       });
 
-      const waiting = yield* editorBehindCapture.pipe(inStage(project), Effect.provideService(FileSystem.FileSystem, hanging), forkUntilSleeping);
+      const living = yield* livingProcess;
+      const waiting = yield* editorBehindCapture(living).pipe(inStage(project), Effect.provideService(FileSystem.FileSystem, hanging), forkUntilSleeping);
 
       yield* TestClock.adjust(Duration.hours(3));
 

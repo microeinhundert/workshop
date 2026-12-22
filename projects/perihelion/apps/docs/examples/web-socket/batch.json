@@ -1,0 +1,35 @@
+{
+  "MessageName": "batch",
+  "Parameters": {
+    "Requests": [
+      {
+        "MessageName": "http",
+        "Parameters": {
+          "RequestId": 3,
+          "URL": "/remote/object/call",
+          "Verb": "PUT",
+          "Body": {
+            "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+            "functionName": "SetView",
+            "parameters": { "Command": { "View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5 } },
+            "generateTransaction": false
+          }
+        }
+      },
+      {
+        "MessageName": "http",
+        "Parameters": {
+          "RequestId": 4,
+          "URL": "/remote/object/call",
+          "Verb": "PUT",
+          "Body": {
+            "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+            "functionName": "SetTransport",
+            "parameters": { "Command": { "Seconds": 16.25, "bIsPlaying": false, "Rate": 1 } },
+            "generateTransaction": false
+          }
+        }
+      }
+    ]
+  }
+}

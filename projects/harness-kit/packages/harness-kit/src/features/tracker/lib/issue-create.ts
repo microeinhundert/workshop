@@ -6,6 +6,7 @@ import type { CREATE_ISSUE_OPERATION } from '#src/features/tracker/model/tracker
 import type { FoundIssue } from '#src/features/tracker/model/tracker-records.ts';
 import { dedupeWindowMinutes, type TrackerSettings } from '#src/features/tracker/model/tracker-settings.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import { shownLines, shownName } from '#src/shared/model/printed-text.ts';
 import type { ExternalFailure } from '#src/shared/model/protocol-failures.ts';
 
 /**
@@ -54,7 +55,7 @@ const findSame = Effect.fn('findSame')(function* (settings: TrackerSettings, iss
  * Prints the key of an issue alone on standard output, for a script to read, with the human report on standard error.
  */
 const printIssue = Effect.fn('printIssue')(function* (key: string, report: string) {
-  yield* Console.error(report);
+  yield* Console.error(shownLines(report));
   yield* Console.log(key);
 });
 
@@ -83,7 +84,7 @@ const recoverCreate = Effect.fn('recoverCreate')(function* (settings: TrackerSet
 
   return yield* Option.match(found, {
     onNone: () => {
-      return Effect.fail(trackerCallFailed(createFailure, `${issue.project} holds no issue titled "${issue.title}" after the failed create. ${NEVER_RETRY_BLIND}`));
+      return Effect.fail(trackerCallFailed(createFailure, `${issue.project} holds no issue titled "${shownName(issue.title)}" after the failed create. ${NEVER_RETRY_BLIND}`));
     },
     onSome: (same) => {
       return printIssue(same.key, `The create failed (${createFailure.message}), but ${issue.project} holds ${titled(issue)} now: ${named(same)}`);

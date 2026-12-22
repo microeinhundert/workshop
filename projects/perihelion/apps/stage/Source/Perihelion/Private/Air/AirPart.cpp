@@ -9,10 +9,13 @@
 #include "HAL/IConsoleManager.h"
 #include "Logging/StructuredLog.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 #include "UObject/UObjectIterator.h"
 
 #include "PropsLayout.h"
 #include "ShowFrame.h"
+#include "ShowParameters.h"
 #include "StageAssets.h"
 #include "StageHaze.h"
 #include "StageSpace.h"
@@ -23,7 +26,10 @@ namespace
 {
 	using namespace Perihelion;
 
-	TAutoConsoleVariable<float> HazeAmount(TEXT("Perihelion.Air.Haze"), 1.0f, TEXT("How much haze hangs in the hall, as a share of the design's: 0 clears the air and keeps the volumetric fog pass, 2 doubles every density."));
+	/**
+	 * How strongly the mist in the air shows, so the shafts can be seen and measured with it and without.
+	 */
+	TAutoConsoleVariable<float> MistAmount(TEXT("Perihelion.Air.Mist"), 1.0f, TEXT("How strongly the mist's folds and hollows stand out in the hall's haze and in every beam, as a share of the design's: 0 leaves an even haze of the same density."));
 
 	/**
 	 * The height fog's own density, in its unit (thousandths per centimetre): a trace a millionth of the haze's. The haze is the volume material's alone, but the engine leaves a fog of no
@@ -91,8 +97,26 @@ void UPerihelionAirPart::Build()
 	SoloHaze->SetHeightFogExtinction(0.0f);
 	SoloHaze->SetFogPhaseG(HazeForwardScattering);
 
+	Collection = ShowParameters::FindCollection();
 	AppliedAmount.Reset();
-	ThickenTo(HazeAmount.GetValueOnGameThread());
+	AppliedMist.Reset();
+	ThickenTo(static_cast<float>(StageHaze::Share()));
+	StirTo(MistAmount.GetValueOnGameThread());
+}
+
+void UPerihelionAirPart::StirTo(const float Share)
+{
+	if (AppliedMist == Share)
+	{
+		return;
+	}
+
+	AppliedMist = Share;
+
+	if (UMaterialParameterCollectionInstance* const Written = Collection ? GetWorld()->GetParameterCollectionInstance(Collection) : nullptr)
+	{
+		ShowParameters::SetMist(*Written, Share);
+	}
 }
 
 void UPerihelionAirPart::ThickenTo(const float Amount)
@@ -113,6 +137,11 @@ void UPerihelionAirPart::ThickenTo(const float Amount)
 	{
 		SoloHaze->SetRadialFogExtinction(static_cast<float>(SoloExtinction * Amount));
 	}
+
+	if (UMaterialParameterCollectionInstance* const Written = Collection ? GetWorld()->GetParameterCollectionInstance(Collection) : nullptr)
+	{
+		ShowParameters::SetHaze(*Written, Amount);
+	}
 }
 
 UPerihelionAirPart::UPerihelionAirPart()
@@ -123,7 +152,8 @@ UPerihelionAirPart::UPerihelionAirPart()
 void UPerihelionAirPart::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* const ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	ThickenTo(HazeAmount.GetValueOnGameThread());
+	ThickenTo(static_cast<float>(StageHaze::Share()));
+	StirTo(MistAmount.GetValueOnGameThread());
 }
 
 void UPerihelionAirPart::ShowFrame(const Perihelion::FShowFrame& Frame)

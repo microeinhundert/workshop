@@ -93,8 +93,8 @@ interface ShowFlagValues extends ConnectionFlags {
   readonly flamesAt: Option.Option<ShowSeconds>;
   readonly jetMask: Option.Option<typeof JetMask.Type>;
   readonly jetsAt: Option.Option<ShowSeconds>;
-  readonly look: Option.Option<typeof ScreenLook.Type>;
-  readonly motif: Option.Option<typeof ScreenMotif.Type>;
+  readonly look: Option.Option<ScreenLook>;
+  readonly motif: Option.Option<ScreenMotif>;
   readonly motifLevel: Option.Option<Level>;
   readonly primary: Option.Option<LightColour>;
   readonly secondary: Option.Option<LightColour>;

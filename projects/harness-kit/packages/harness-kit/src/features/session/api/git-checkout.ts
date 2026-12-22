@@ -22,26 +22,20 @@ export interface Checkout {
 /**
  * The line a linked worktree's `.git` file names its git dir with.
  */
-const GITDIR_LINE = /^gitdir: (.+)$/mu;
+const GITDIR_LINE = /^gitdir: ([^\r\n]+)/u;
 
 /**
- * The line a git dir's `HEAD` names its branch with, when it is not detached.
+ * The line a git dir's `HEAD` names its branch with, when it is not detached: to the line feed git ends it with, since
+ * a branch may hold a line separator (U+2028) or end with a no-break space, and the name without it is another branch.
  */
-const BRANCH_LINE = /^ref: refs\/heads\/(.+)$/mu;
+const BRANCH_LINE = /^ref: refs\/heads\/([^\r\n]+)/u;
 
 /**
- * The text the first group of a pattern captures in the text, trimmed, if it matches.
+ * The text the first group of a pattern captures in the text, if it matches.
  */
 const captured = (pattern: RegExp) => {
   return (text: string) => {
-    return pipe(
-      text,
-      String.match(pattern),
-      Option.flatMap(Array.get(1)),
-      Option.map((value) => {
-        return String.trim(value);
-      }),
-    );
+    return pipe(text, String.match(pattern), Option.flatMap(Array.get(1)));
   };
 };
 

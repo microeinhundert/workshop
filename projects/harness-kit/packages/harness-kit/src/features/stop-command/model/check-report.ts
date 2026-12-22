@@ -2,6 +2,7 @@ import { Array } from 'effect';
 
 import type { Objection } from '#src/features/session/lib/stop-check.ts';
 import { boundOutput, type OutputBounds } from '#src/features/stop-command/model/output-bound.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * What a stop command's objection is about.
@@ -51,8 +52,8 @@ export const missingFileObjection = (run: CheckRun, required: RequiredFile): Obj
   const { file, hint } = required;
 
   return {
-    fix: `Run \`${hint}\` in ${run.root}, then end the turn again.`,
-    reason: `Files the stop check \`${run.command}\` covers changed, but ${run.root} has no \`${file}\`, so it cannot run.`,
+    fix: `Run \`${hint}\` in ${shownName(run.root)}, then end the turn again.`,
+    reason: `Files the stop check \`${run.command}\` covers changed, but ${shownName(run.root)} has no \`${file}\`, so it cannot run.`,
     state: Array.join(['missing', run.root, file], '\n'),
   };
 };
@@ -62,7 +63,7 @@ export const missingFileObjection = (run: CheckRun, required: RequiredFile): Obj
  */
 export const interruptedObjection = (run: CheckRun, exitCode: number): Objection => {
   return {
-    fix: `Run \`${run.command}\` by hand in ${run.root} and fix what it reports; its last output is in ${run.log}.`,
+    fix: `Run \`${run.command}\` by hand in ${shownName(run.root)} and fix what it reports; its last output is in ${shownName(run.log)}.`,
     reason: `The stop check \`${run.command}\` was interrupted twice (exit ${exitCode}), so nothing was measured.`,
     state: Array.join(['interrupted', run.root, run.command, `${exitCode}`], '\n'),
   };
@@ -75,10 +76,10 @@ export const failedObjection = (run: CheckRun, outcome: CommandOutcome, bounds: 
   const { exitCode } = outcome;
   const bounded = boundOutput(outcome.output, bounds);
   const report = Array.join(bounded.lines, '\n');
-  const where = bounded.shortened ? `The output above is shortened. The full output is in ${run.log}.` : `The full output is in ${run.log}.`;
+  const where = bounded.shortened ? `The output above is shortened. The full output is in ${shownName(run.log)}.` : `The full output is in ${shownName(run.log)}.`;
 
   return {
-    fix: `Fix these issues, then end the turn again; \`${run.command}\` in ${run.root} checks them.`,
+    fix: `Fix these issues, then end the turn again; \`${run.command}\` in ${shownName(run.root)} checks them.`,
     reason: `\`${run.command}\` failed (exit ${exitCode}). Fix these issues:\n\n${report}\n\n${where}`,
     state: Array.join(['failed', run.root, run.command, `${exitCode}`, report], '\n'),
   };

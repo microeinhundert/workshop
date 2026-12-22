@@ -1,0 +1,52 @@
+---
+title: Send over WebSocket
+description: Keep one connection open for many requests a second, and match each answer to its request.
+---
+
+One connection to `ws://127.0.0.1:30020` carries the same requests as HTTP, without opening a new one for each. Use it to program every frame, or to [follow the state](/docs/remote-control/state#follow-it).
+
+## Send a request
+
+Wrap the request in an `http` message. `Verb`, `URL` and `Body` are the ones you would send over HTTP:
+
+<include meta='title="Send"'>../../../../examples/web-socket/set-transport.json</include>
+
+The answer repeats your `RequestId`, with the status and the body HTTP would have answered:
+
+<include meta='title="Received"'>../../../../examples/answers/web-socket-answer.json</include>
+
+## Match answers to requests
+
+Count `RequestId` up and keep the ones still open. Answers arrive between pushes of the state, which have a `Type` and no `RequestId`.
+
+A refused request answers the same way, with its status inside:
+
+<include meta='title="Received"'>../../../../examples/answers/web-socket-refusal.json</include>
+
+## Send several at once
+
+A `batch` holds whole messages, each as you would send it alone:
+
+<include meta='title="Send"'>../../../../examples/web-socket/batch.json</include>
+
+The answers come back one by one, each with its own `RequestId`. A refused message does not stop the ones after it.
+
+## Messages the Stage takes
+
+| Message             | What it does                  |
+| ------------------- | ----------------------------- |
+| `http`              | Sends one request             |
+| `batch`             | Sends several messages in one |
+| `stage.subscribe`   | Starts the push of the state  |
+| `stage.unsubscribe` | Ends it                       |
+
+A message whose name or form the Stage does not know gets no answer at all, not even a refusal. If your program waits forever, check the message first.
+
+## When the connection closes
+
+The Stage closed, or your network layer did. Nothing you programmed is lost while the Stage still runs. Connect again and subscribe again: the first push is the whole state.
+
+## Related
+
+- [Requests and answers](/docs/remote-control/requests)
+- [The client](/docs/clients/client#follow-the-state), which does the matching for you

@@ -8,6 +8,7 @@ import { checkedDrift, printProjectOnly } from '#src/features/settings/lib/setti
 import { driftMessage, settingsOf, type SettingsScope } from '#src/features/settings/lib/settings-sync.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { callExternal } from '#src/shared/api/external-call.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 import { CAPABILITIES_OPERATION } from '#src/shared/model/protocol-message.ts';
 
 /**
@@ -78,7 +79,7 @@ const probeBuiltIn = (adapter: BuiltInAdapter, port: ProbedPort) => {
       concurrency: 1,
     }),
     ([capabilities, person]) => {
-      return `(${adapter.use}) ${supports(capabilities)}, signed in as ${person.name}`;
+      return `(${adapter.use}) ${supports(capabilities)}, signed in as ${shownName(person.name)}`;
     },
   );
 };
@@ -146,7 +147,7 @@ const adapterProblems = Effect.fn('adapterProblems')(function* (adapters: readon
  * cannot hold (a plugin's permission rules, sandbox and sync entries).
  */
 const printLoaded = Effect.fnUntraced(function* (configFile: string, count: number, projectOnly: readonly string[]) {
-  yield* Console.log(`${configFile} loads, with ${count} ${count === 1 ? 'Policy' : 'Policies'}.`);
+  yield* Console.log(`${shownName(configFile)} loads, with ${count} ${count === 1 ? 'Policy' : 'Policies'}.`);
   yield* printProjectOnly(projectOnly);
 });
 
@@ -187,5 +188,5 @@ export const checkConfig = Effect.fn('checkConfig')(function* (scope: SettingsSc
     });
   }
 
-  return yield* Console.log(`${place.file} holds the hook entries and permission rules the configuration needs.`);
+  return yield* Console.log(`${shownName(place.file)} holds the hook entries and permission rules the configuration needs.`);
 });

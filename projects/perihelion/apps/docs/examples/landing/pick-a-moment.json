@@ -1,0 +1,10 @@
+[
+  {
+    "functionName": "SetView",
+    "parameters": { "Command": { "View": "Floor" } }
+  },
+  {
+    "functionName": "SetTransport",
+    "parameters": { "Command": { "Seconds": 9.4, "bIsPlaying": false } }
+  }
+]

@@ -4,9 +4,9 @@ import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 import { stableConstInitializer, variableTypeAnnotation } from '../../shared/lib/local-definitions.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { callReturnsOptionFunction, isOptionExpression, OPTION_FUNCTIONS } from '../../shared/lib/option-values.ts';
-import { pipedSteps } from '../../shared/lib/pipe-calls.ts';
+import { pipedSteps, previousStep } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References, typeReferences } from '../../shared/lib/references.ts';
-import { resolveExpressionBinding } from '../../shared/lib/scope.ts';
+import { resolveVariable } from '../../shared/lib/scope.ts';
 
 /**
  * The functions of `effect`'s `Array` module that return an `Option`: the element a read or a search finds.
@@ -67,12 +67,16 @@ const isAnnotatedOption = (references: References, variable: Variable): boolean 
 /**
  * Whether the file shows a value is an `Option`: written so, a `const` of one, or a binding annotated as one.
  */
-const isKnownOption = (references: References, node: ESTree.Argument): boolean => {
+const isKnownOption = (references: References, node: ESTree.Node): boolean => {
   if (isWrittenOption(references, node)) {
     return true;
   }
 
-  return Option.exists(resolveExpressionBinding(references.sourceCode, node), (variable) => {
+  const binding = Option.flatMap(Option.liftPredicate(node, isNodeOfType('Identifier')), (identifier) => {
+    return resolveVariable(references.sourceCode, identifier);
+  });
+
+  return Option.exists(binding, (variable) => {
     if (isAnnotatedOption(references, variable)) {
       return true;
     }
@@ -84,10 +88,29 @@ const isKnownOption = (references: References, node: ESTree.Argument): boolean =
 };
 
 /**
+ * The `Option` a call iterates, where the file shows that it is one: what a pipe runs before the call, or in the
+ * data-first form its first argument.
+ */
+const iteratedOption = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  return Option.match(previousStep(references, call), {
+    onNone: () => {
+      return Option.filter(Array.head(call.arguments), (subject) => {
+        return Predicate.isTupleOfAtLeast(call.arguments, 2) && isKnownOption(references, subject);
+      });
+    },
+    onSome: (before) => {
+      return Option.liftPredicate(before, () => {
+        return isKnownOption(references, before) || isOptionStep(references, before);
+      });
+    },
+  });
+};
+
+/**
  * Bans `Effect.forEach` over an `Option`. An `Option` is iterable so that `yield*` can read it, and it yields itself:
  * the call type-checks and runs its function once, for a `None` too, on the `Option` rather than on its value. The rule
  * sees an `Option` built in place, a `const` of one and a binding annotated `Option.Option<…>`, as the subject of the
- * data-first call; a value whose type comes from another module is not found.
+ * data-first call or as what a pipe hands it; a value whose type comes from another module is not found.
  */
 export const noOptionIteration = defineRule({
   create: (context) => {
@@ -95,13 +118,11 @@ export const noOptionIteration = defineRule({
 
     return {
       CallExpression: (node) => {
-        if (!isReferenceTo(references, node.callee, ['Effect.forEach']) || !Predicate.isTupleOfAtLeast(node.arguments, 2)) {
+        if (!isReferenceTo(references, node.callee, ['Effect.forEach'])) {
           return;
         }
 
-        const subject = Option.filter(Array.head(node.arguments), (argument) => {
-          return isKnownOption(references, argument);
-        });
+        const subject = iteratedOption(references, node);
 
         if (Option.isSome(subject)) {
           context.report({

@@ -7,6 +7,7 @@ export { parseRepositoryField, parseRepositorySlug, RepositoryShorthand, Reposit
 export {
   type ChangedPaths,
   changedPaths,
+  commitCount,
   gitFind,
   type GitLimits,
   gitRead,

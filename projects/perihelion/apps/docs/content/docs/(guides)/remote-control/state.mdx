@@ -1,0 +1,73 @@
+---
+title: Read and follow the state
+description: Ask where the Show stands and who plays each channel, once or every time it changes.
+---
+
+The state tells you the moment, the tempo, the beat, the Act, the View, and for each channel whether the Show or the Programmer plays it.
+
+## Ask once
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/get-state.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="read-the-stage.ts"'>../../../../examples/client/read-the-stage.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- get-state
+```
+
+</Tab>
+</Tabs>
+
+The Stage answers:
+
+<include meta='title="200"'>../../../../examples/answers/get-state.json</include>
+
+[GetState in the API reference](/docs/reference/get-state) explains each field.
+
+## Follow it
+
+Over WebSocket the Stage sends you the state itself. Subscribe with one message:
+
+<include meta='title="Send to ws://127.0.0.1:30020"'>../../../../examples/web-socket/subscribe.json</include>
+
+You get the state at once, and again whenever it changes, up to ten times a second:
+
+<include meta='title="Received"'>../../../../examples/answers/state-push.json</include>
+
+While the Show is held nothing changes, so nothing arrives. Send `stage.unsubscribe` to stop, or close the connection.
+
+From a shell, this prints a line for each change until you press Ctrl-C:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- watch
+```
+
+After Ctrl-C npm reports that the script failed with code 130. That is the Ctrl-C, and nothing went wrong.
+
+## Read one value
+
+To read the moment alone, send this to `PUT /remote/object/property`:
+
+<include meta='title="PUT /remote/object/property"'>../../../../examples/requests/read-seconds.json</include>
+
+<include meta='title="200"'>../../../../examples/answers/read-seconds.json</include>
+
+You can read `Seconds`, `View` and `ControlSource`, one at a time. You can write none of them: use the functions.
+
+## What the state leaves out
+
+It does not list the values you programmed, nor what each head is doing. Keep the values you send if you need them later.
+
+## Related
+
+- [Send many requests over WebSocket](/docs/remote-control/websocket)
+- [Playback and the Programmer](/docs/lights/playback-and-programmer)

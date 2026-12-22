@@ -1,4 +1,5 @@
-import { Duration, Effect, flow, Function, Number, Option, pipe, Predicate, type Redacted, Schedule, String } from 'effect';
+import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
+import { Duration, Effect, flow, Function, Option, pipe, Predicate, type Redacted, Schedule, Schema, String } from 'effect';
 import { Headers, HttpClient, type HttpClientError, HttpClientRequest, type HttpClientResponse } from 'effect/http';
 
 import { HTTP_PAUSES, isStatusCodeFailure, LONGEST_WAIT, REQUEST_TIMEOUT, type StatusCodeFailure, TRANSIENT_TRIES, withResponsesFailed } from '#src/shared/api/transient-retry.ts';
@@ -122,6 +123,11 @@ const failedForRateLimit = (error: unknown): error is StatusCodeFailure => {
 const withTransientAnswersFailed = withResponsesFailed(Predicate.or(HttpClient.isTransientResponse, isSpentRateLimit));
 
 /**
+ * Reads the time a spent rate limit resets at, in seconds since the epoch.
+ */
+const decodeSeconds = Schema.decodeOption(DigitsNumberSchema);
+
+/**
  * How long until a spent rate limit resets (`x-ratelimit-reset`, in seconds since the epoch), none where the answer
  * names no reset or one already past.
  */
@@ -129,7 +135,7 @@ const untilReset = (outcome: HttpClientError.HttpClientError, now: number) => {
   return pipe(
     headersOf(outcome),
     Option.flatMap(Headers.get('x-ratelimit-reset')),
-    Option.flatMap(Number.parse),
+    Option.flatMap(decodeSeconds),
     Option.map((reset) => {
       return Duration.millis(reset * 1000 - now);
     }),

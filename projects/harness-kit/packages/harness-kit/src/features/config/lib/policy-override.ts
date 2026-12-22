@@ -7,6 +7,7 @@ import { ALLOW_FILE_CONFIG_DIR_PREFIX, ALLOW_FILE_HOME_PREFIX, type Policy, type
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { listLines } from '#src/shared/model/list-lines.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * A user-level allow file a call read: its absolute path and its entries.
@@ -113,7 +114,7 @@ const allowFileSource = Effect.fnUntraced(function* (policy: Pick<Policy, 'id'>,
       return Array.contains(lines, policy.id);
     }),
     Option.map(({ path }) => {
-      return `the allow file ${path}`;
+      return `the allow file ${shownName(path)}`;
     }),
   );
 });

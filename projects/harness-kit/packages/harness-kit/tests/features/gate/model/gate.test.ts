@@ -53,6 +53,14 @@ describe('Gate', () => {
     assert.isFalse(holdsValueAt(json, ['scripts', 'check:translations', 'deeper']));
   });
 
+  it('a JSON query finds an element of an array by its index in digits, and under no other key', () => {
+    const found = Array.filter(['0', '0x0', '0e0', '0.', ' 0 ', '', '1'], (key) => {
+      return holdsValueAt([true], [key]);
+    });
+
+    assert.deepStrictEqual(found, ['0']);
+  });
+
   it('derived gates come last, each command once', () => {
     const own = [gateOf('npm test'), gateOf('npm run lint')];
     const gates = withDerived(own, [gateOf('npm run lint'), gateOf('npm run check'), gateOf('npm run check')]);

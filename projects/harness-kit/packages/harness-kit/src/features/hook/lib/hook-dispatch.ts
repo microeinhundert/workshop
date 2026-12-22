@@ -6,6 +6,7 @@ import type { HookEvent, HookInput } from '#src/features/hook/model/claude-code/
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { appliesTo, type Policy, type PolicyId } from '#src/features/hook/model/policy.ts';
 import { mergeDecisions, type Verdict } from '#src/features/hook/model/verdict.ts';
+import { shownLines } from '#src/shared/model/printed-text.ts';
 
 /**
  * A Policy's consent.
@@ -88,7 +89,7 @@ const undecided = (policy: Pick<Policy, 'failMode' | 'id'>, problem: string, pas
     problem,
     DecisionSchema.cases.Deny.make({
       fix: passes ? TRANSIENT_FIX : PERMANENT_FIX,
-      reason: `Policy ${policy.id} could not decide (${problem}) and fails closed.`,
+      reason: `Policy ${policy.id} could not decide (${shownLines(problem)}) and fails closed.`,
     }),
   );
 };
@@ -104,7 +105,7 @@ const unread = (policy: Pick<Policy, 'failMode' | 'id'>, event: HookEvent, probl
     unreadProblem,
     DecisionSchema.cases.Deny.make({
       fix: UNREAD_FIX,
-      reason: `The hook could not read its ${event} payload (${problem}), and Policy ${policy.id} fails closed.`,
+      reason: `The hook could not read its ${event} payload (${shownLines(problem)}), and Policy ${policy.id} fails closed.`,
     }),
   );
 };

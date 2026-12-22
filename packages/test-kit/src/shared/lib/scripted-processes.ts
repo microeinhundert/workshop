@@ -46,8 +46,8 @@ const streamOf = (text: string) => {
 
 /**
  * A spawner whose every process writes the given output to standard output and standard error alike and ends as the
- * given exit says; each spawn first runs `spawned`. Where a process cannot be observed ending (`unobservedExit`) or
- * never ends (`lastingExit`), this is the way to script it.
+ * given exit says; each spawn first runs `spawned`. Where a process never ends (`lastingExit`) or ends in a way
+ * no spawner here has, this is the way to script it.
  */
 export const standInSpawner = (exit: StandInExit, output: Stream.Stream<Uint8Array, PlatformError.PlatformError> = Stream.empty, spawned: Effect.Effect<unknown> = Effect.void) => {
   return ChildProcessSpawner.make(() => {
