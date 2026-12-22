@@ -10,6 +10,18 @@ static const float2 StageWallCentre = float2(0.0, 10.4);
 // The radius the looks are laid out on, metres: the corona's rim sits at about 0.8 of it.
 static const float StageLookRadius = 7.6;
 
+// A movement of the screens' content that turns a whole number of times in the score's 90 s, so it meets itself where the score loops: its angle in radians.
+float StageTurns(float Time, float TurnsInLoop)
+{
+	return Time * (2.0 * PI * TurnsInLoop / 90.0);
+}
+
+// How far the looks' noise has drifted, in noise cells: a third of a cell a second, eight of its four-cell tiles in the loop.
+float StageDrift(FPerihelionShow Show)
+{
+	return Show.Time * (32.0 / 90.0);
+}
+
 // Fractal noise at a point of a plane whose unit is one noise cell, from one of the turbulence texture's four fields (each four cells to its tile, five octaves): the screens' content
 // moves slowly across it, so it is read at its finest level.
 float4 StageNoise(Texture2D Turbulence, SamplerState TurbulenceSampler, float2 Point)
@@ -67,18 +79,18 @@ FStageCorona StageCoronaAt(float2 WallPoint, Texture2D Turbulence, SamplerState 
 	Corona.Point = (WallPoint - StageWallCentre) / StageLookRadius;
 	Corona.Radius = length(Corona.Point);
 
-	const float Drift = Show.Time * 0.34;
+	const float Drift = StageDrift(Show);
 	const float2 Around = Corona.Point / max(Corona.Radius, 1.0e-4);
 	Corona.Swirl = StageNoise(Turbulence, TurbulenceSampler, Around * 4.0 + float2(Drift, -Drift) + Corona.Radius * 2.0).x;
 	Corona.Billow = StageNoise(Turbulence, TurbulenceSampler, Corona.Point * 3.0 + float2(Drift, -Drift) + Corona.Swirl * 3.0).y;
-	Corona.Rim = Corona.Radius - 0.795 - 0.05 * Show.Pulse - 0.24 * (Corona.Swirl - 0.48) - 0.095 * (Corona.Billow - 0.5);
+	Corona.Rim = Corona.Radius - 0.805 - 0.24 * (Corona.Swirl - 0.48) - 0.095 * (Corona.Billow - 0.5);
 	return Corona;
 }
 
 // The corona's light: a dark disc ringed by a ragged rim of filaments and dust, with streams flowing off it.
 float StageCoronaLight(FStageCorona Corona, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
 {
-	const float Drift = Show.Time * 0.34;
+	const float Drift = StageDrift(Show);
 	const float2 Around = Corona.Point / max(Corona.Radius, 1.0e-4);
 	const float Dust = StageNoise(Turbulence, TurbulenceSampler, Around * float2(24.0, 20.0) + Corona.Radius * 1.3 - Drift).z;
 	const float Crackle = StageNoise(Turbulence, TurbulenceSampler, Corona.Point * 13.0 + Corona.Billow - Drift).w;
@@ -94,7 +106,7 @@ float StageCoronaLight(FStageCorona Corona, Texture2D Turbulence, SamplerState T
 // The horizon: one dim band of wisps drifting across a dark wall.
 float StageHorizonLight(FStageCorona Corona, FPerihelionShow Show)
 {
-	const float Band = abs(Corona.Point.y + 0.43 * sin(Corona.Point.x * 2.0 + Show.Time * 0.34) + Corona.Billow - 0.5);
+	const float Band = abs(Corona.Point.y + 0.43 * sin(Corona.Point.x * 2.0 + StageTurns(Show.Time, 5.0)) + Corona.Billow - 0.5);
 	return 0.24 * pow(saturate(1.0 - Band), 6.0) * (0.2 + 5.0 * pow(Corona.Swirl, 3.0));
 }
 
@@ -117,16 +129,23 @@ float3 StagePaletteColour(FStageCorona Corona, float Light, FPerihelionShow Show
 	return Colour * Light + float3(0.55, 0.74, 1.0) * Light * Light * 0.24;
 }
 
+// The brightness of a panel of the stripes' patchwork, dealt anew every bar: each panel fades to its next level over the bar's first two beats and holds it for the others.
+float StagePatch(float2 Panel, FPerihelionShow Show)
+{
+	const float Bar = Show.Beat * 0.25;
+	return lerp(PerihelionHash(Panel + floor(Bar) - 1.0), PerihelionHash(Panel + floor(Bar)), smoothstep(0.0, 0.5, frac(Bar)));
+}
+
 // The stripes: dense vertical bars over a patchwork of panels that change every bar, with a brightness sweeping across, on the wall's lower half only. `Footprint` is the metres one pixel
 // spans across and up, which fades the bars and rows the pixel cannot hold.
 float3 StageStripes(float2 WallPoint, float2 Footprint, FPerihelionShow Show, float3 Colour)
 {
-	const float Phase = WallPoint.x * 13.0 + 0.48 * sin(WallPoint.y * 0.74 + Show.Time);
+	const float Phase = WallPoint.x * 13.0 + 0.48 * sin(WallPoint.y * 0.74 + StageTurns(Show.Time, 14.0));
 	const float PhaseFootprint = Footprint.x * 13.0;
 	const float Bars = 0.3125 + 0.46875 * StageResolvedCos(Phase, PhaseFootprint) + 0.1875 * StageResolvedCos(2.0 * Phase, 2.0 * PhaseFootprint) + 0.03125 * StageResolvedCos(3.0 * Phase, 3.0 * PhaseFootprint);
 	const float Rows = lerp(0.952, 0.47 + 0.53 * smoothstep(0.04, 0.14, frac(WallPoint.y * 3.8)), PerihelionResolved(Footprint.y * 12.0));
-	const float Patch = PerihelionHash(floor(WallPoint * float2(1.4, 0.51)) + floor(Show.Beat * 0.25));
-	const float Sweep = pow(0.5 + 0.5 * cos(WallPoint.x * 0.34 - Show.Time * 1.67), 3.0);
+	const float Patch = StagePatch(floor(WallPoint * float2(1.4, 0.51)), Show);
+	const float Sweep = pow(0.5 + 0.5 * cos(WallPoint.x * 0.34 - StageTurns(Show.Time, 24.0)), 3.0);
 	const float Level = (0.19 + 0.81 * Patch) * (0.36 + 1.6 * Bars) * Rows * (0.55 + Sweep);
 
 	const float Lower = 1.0 - smoothstep(9.0, 9.12, WallPoint.y);
@@ -138,11 +157,9 @@ float3 StageStripes(float2 WallPoint, float2 Footprint, FPerihelionShow Show, fl
 static const float3 StageAmberStripes = float3(2.08, 0.75, 0.095);
 static const float3 StageMagentaStripes = float3(0.48, 0.045, 0.36);
 
-// The act's screen look (`EScreenLook`, whose values the Generator defines as `PERIHELION_LOOK_*`).
-float3 StageScreenLook(float2 WallPoint, float2 Footprint, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+// One of the acts' screen looks (`EScreenLook`, whose values the Generator defines as `PERIHELION_LOOK_*`).
+float3 StageScreenLook(int Look, float2 WallPoint, float2 Footprint, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
 {
-	const int Look = (int)round(Show.ScreenLook);
-
 	if (Look == PERIHELION_LOOK_AMBER_STRIPES || Look == PERIHELION_LOOK_MAGENTA_STRIPES)
 	{
 		return StageStripes(WallPoint, Footprint, Show, Look == PERIHELION_LOOK_AMBER_STRIPES ? StageAmberStripes : StageMagentaStripes);
@@ -167,7 +184,7 @@ float3 StageScreenLook(float2 WallPoint, float2 Footprint, Texture2D Turbulence,
 			break;
 	}
 
-	return StagePaletteColour(Corona, Light, Show) * (0.76 + 0.24 * Show.Pulse);
+	return StagePaletteColour(Corona, Light, Show) * 0.81;
 }
 
 // The distance in metres from a point to the answer cue's motif (`EScreenMotif`, defined as `PERIHELION_MOTIF_*`), mirrored about the centre line and moving over the cue's eight beats: lines wiping out, a diamond, a
@@ -199,11 +216,20 @@ float StageMotifDistance(float2 WallPoint, FPerihelionShow Show)
 // pixel, whose change across the pixel tells how fine a pattern the pixel holds.
 float3 StageLedContent(float2 WallPoint, float2 PixelPoint, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
 {
-	const float3 Look = StageScreenLook(WallPoint, fwidth(PixelPoint), Turbulence, TurbulenceSampler, Show);
+	const float2 Footprint = fwidth(PixelPoint);
+	float3 Look = StageScreenLook((int)round(Show.ScreenLook), WallPoint, Footprint, Turbulence, TurbulenceSampler, Show);
+
+	// Over an act's last bar the next act's look crosses in; the wall draws two pictures then and one the rest of the time.
+	BRANCH
+	if (Show.ActCross > 0.0)
+	{
+		Look = lerp(Look, StageScreenLook((int)round(Show.NextScreenLook), WallPoint, Footprint, Turbulence, TurbulenceSampler, Show), Show.ActCross);
+	}
+
 	const float Distance = StageMotifDistance(WallPoint, Show);
 	const float Trace = exp(-Distance * 2.7) + 0.16 * exp(-Distance * 0.48);
 	const float3 Ink = lerp(Show.Primary, Show.Secondary, 0.5 + 0.48 * sin(abs(WallPoint.x) * 0.31 + Show.Beat * PI * 0.25));
-	const float3 Cued = Look * Show.BackdropLevel + Trace * (Ink + 0.12) * (0.86 + 0.52 * Show.Pulse);
+	const float3 Cued = Look * Show.BackdropLevel + Trace * (Ink + 0.12) * 0.96;
 
 	return lerp(Look, Cued, Show.MotifLevel);
 }

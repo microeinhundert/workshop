@@ -10,20 +10,21 @@ namespace Perihelion::Score
 		/** A formation of a flown bank: the heights, metres, at the bay boundaries 0, 10, 20 and 30 m out from the centre line. */
 		using FFormation = double[4];
 
-		constexpr FFormation Crown = {3.6, 1.2, -1.2, -3.6};
-		constexpr FFormation Fold = {-2.4, 2.4, -2.4, 2.4};
-		constexpr FFormation Arch = {2.6, 2.6, 0.6, -3.4};
+		constexpr FFormation Crown = {1.98, 0.66, -0.66, -1.98};
+		constexpr FFormation Fold = {-1.32, 1.32, -1.32, 1.32};
 
-		/** The formation each phrase flies, and whether it is flown upside down (-1). */
-		constexpr const FFormation* PhraseFormations[] = {&Crown, &Fold, &Arch, &Fold, &Crown, &Arch, &Fold, &Crown, &Fold, &Arch, &Fold, &Crown};
-		constexpr double PhraseSigns[] = {1, 1, -1, -1, -1, 1, 1, 1, -1, -1, 1, -1};
-		constexpr int32 FormationCount = UE_ARRAY_COUNT(PhraseFormations);
-
-		/** Each bank starts its move this many beats after the bank in front of it. */
+		/** Each bank starts its change of formation this many beats after the bank in front of it. */
 		constexpr double BankDelayBeats = 1.25;
 
-		/** A formation holds for the first third of its phrase and blends into the next one over the rest. */
-		constexpr double FormationHold = 0.32;
+		/**
+		 * The beats the hoists take to reach their speed and to stop: 2.3 s, so a truss with its load starts and settles without a swing.
+		 */
+		constexpr double HoistRampBeats = 5.0;
+
+		/**
+		 * The beats the baffles' lighter hoist takes for the same: 1.4 s, so a phrase is enough to lower them at a hoist's speed.
+		 */
+		constexpr double BafflesRampBeats = 3.0;
 
 		/** The width of a bay, metres. */
 		constexpr double BayWidth = 10.0;
@@ -33,47 +34,59 @@ namespace Perihelion::Score
 		constexpr double RakeSlope = 0.076;
 		constexpr double LowTrimClearance = 5.298;
 
-		/** How much of a formation's relief a batten keeps at its low trim: 28 %. */
-		constexpr double LowRelief = 0.28;
+		/**
+		 * How far down the way to its low trim the score flies a batten: halfway, as far as a chain hoist gets in the half act each way takes.
+		 */
+		constexpr double DeepestTravel = 0.5;
 
-		/** The rails' rest height and travel, metres, and the tilt they rock by, degrees. */
+		/** How much of a formation's relief a batten keeps at its low trim: 70 %. */
+		constexpr double LowRelief = 0.7;
+
+		/** The rails' rest height and travel, metres, the tilt they rock by, degrees, and the beats one rise and fall takes: two acts, which a chain hoist follows. */
 		constexpr double RailRestHeight = 17.6;
 		constexpr double RailTravel = 1.45;
 		constexpr double RailTilt = 5.4431;
+		constexpr double RailPeriodBeats = 2.0 * BeatsPerAct;
 
-		/** The height a formation gives a boundary of the bays, flown as the phrase's sign says. */
-		double FormationHeight(const int32 Phrase, const int32 Boundary)
+		/**
+		 * How far a move down between two beats and back up between two later ones stands, 0 to 1.
+		 */
+		double DownAndBack(const double Beat, const double Down, const double DownEnd, const double Back, const double BackEnd)
 		{
-			return PhraseSigns[Phrase] * (*PhraseFormations[Phrase])[Boundary];
+			return Envelope::EvenMove(Beat, Down, DownEnd, HoistRampBeats) * (1.0 - Envelope::EvenMove(Beat, Back, BackEnd, HoistRampBeats));
 		}
 
 		/** How far a bank's battens have travelled down toward the audience at a beat, 0 to 1. */
 		double TravelAt(const double Beat, const int32 Bank)
 		{
-			// Three moves down: a cascade from the rear bank forward (beats 32 to 64), a shallow ripple from the front back (87 to 112) and a gather from the front back (144 to 190).
-			const double CascadeDelay = 3 - Bank;
-			const double Cascade = Envelope::SoftFade(Beat, 32 + CascadeDelay, 44 + CascadeDelay) * (1 - Envelope::SoftFade(Beat, 50 + CascadeDelay, 61 + CascadeDelay));
-			const double Gather = Envelope::SoftFade(Beat, 144 + Bank * 1.6, 160 + Bank * 1.6) * (1 - Envelope::SoftFade(Beat, 170 + (3 - Bank) * 1.35, 186 + (3 - Bank) * 1.35));
-			const double RippleBeat = Beat - 87 - Bank * 2;
-			const double Ripple = 0.38 * Envelope::SoftFade(RippleBeat, 0, 9) * (1 - Envelope::SoftFade(RippleBeat, 10, 19));
+			// Two moves down, each over an act and back up over the next: a cascade from the rear bank forward through the breakdown, and a gather from the front back into the finale.
+			const double FromRear = FlownBankCount - 1 - Bank;
+			const double Cascade = DownAndBack(Beat, 30.0 + FromRear, 60.0 + FromRear, 63.0 + FromRear, 93.0 + FromRear);
+			const double Gather = DownAndBack(Beat, 124.0 + Bank, 154.0 + Bank, 158.0 + FromRear, 188.0 + FromRear);
 
-			return FMath::Max3(Cascade, Gather, Ripple);
+			return DeepestTravel * FMath::Max(Cascade, Gather);
+		}
+
+		/**
+		 * How far a bank stands in the fold, 0 (the crown) to 1: into it over the drop and back out over the opening, while the battens hold their trim.
+		 */
+		double FoldAt(const double Beat, const int32 Bank)
+		{
+			const double Delay = Bank * BankDelayBeats;
+
+			return Beat < 2.0 * BeatsPerAct ? 1.0 - Envelope::EvenMove(Beat, Delay, Delay + 26.0, HoistRampBeats) : Envelope::EvenMove(Beat, 97.0 + Delay, 119.25 + Delay, HoistRampBeats);
 		}
 	}
 
 	FTrussState FlownAt(const double Beat, const FFlownBatten& Batten)
 	{
-		const double LoopBeats = LoopSeconds * Tempo / 60.0;
-		const double Cycle = FMath::Fmod(Beat - Batten.Bank * BankDelayBeats + LoopBeats, LoopBeats) / BeatsPerPhrase;
-		const int32 Phrase = FMath::Clamp(FMath::FloorToInt32(Cycle), 0, FormationCount - 1);
-		const int32 NextPhrase = (Phrase + 1) % FormationCount;
-		const double Blend = Envelope::SoftFade(Cycle - Phrase, FormationHold, 1.0);
+		const double Folded = FoldAt(Beat, Batten.Bank);
 		const int32 Bay = FMath::FloorToInt32(Batten.Offset / BayWidth);
-		const double Inner = FMath::Lerp(FormationHeight(Phrase, Bay), FormationHeight(NextPhrase, Bay), Blend);
-		const double Outer = FMath::Lerp(FormationHeight(Phrase, Bay + 1), FormationHeight(NextPhrase, Bay + 1), Blend);
+		const double Inner = FMath::Lerp(Crown[Bay], Fold[Bay], Folded);
+		const double Outer = FMath::Lerp(Crown[Bay + 1], Fold[Bay + 1], Folded);
 
 		const double Travel = TravelAt(Beat, Batten.Bank);
-		const double HighTrim = 14.85 + Batten.Bank * 0.35 + 0.48 * FMath::Sin(Beat * UE_DOUBLE_TWO_PI / BeatsPerAct - Batten.Bank * UE_DOUBLE_HALF_PI);
+		const double HighTrim = 14.85 + Batten.Bank * 0.35;
 		const double LowTrim = FMath::Max(0.0, Batten.Position.Z + 0.56 - RakeStartZ) * RakeSlope + LowTrimClearance;
 		const double Relief = FMath::Lerp(1.0, LowRelief, Travel);
 
@@ -85,10 +98,20 @@ namespace Perihelion::Score
 		return State;
 	}
 
+	double BafflesDownAt(const double Beat)
+	{
+		// Down over the drop's last phrase, in on the finale's first beat, and up again over the opening's first phrase.
+		constexpr double FinaleBeat = 4.0 * BeatsPerAct;
+		const double Down = Envelope::EvenMove(Beat, FinaleBeat - BeatsPerPhrase, FinaleBeat, BafflesRampBeats);
+		const double Up = Envelope::EvenMove(Beat, 0.0, BeatsPerPhrase, BafflesRampBeats);
+
+		return Beat < BeatsPerPhrase ? 1.0 - Up : Down;
+	}
+
 	FTrussState RailAt(const double Beat, const FRail& Rail)
 	{
 		// The rails rise and fall in a wave from the centre out, and rock in a wave from the audience's left.
-		const double Angle = Beat * 0.196;
+		const double Angle = Envelope::TurnAt(Beat, RailPeriodBeats);
 
 		FTrussState State;
 		State.Height = RailRestHeight + RailTravel * FMath::Sin(Angle + FMath::Abs(Rail.Index - 3) * 0.95);
