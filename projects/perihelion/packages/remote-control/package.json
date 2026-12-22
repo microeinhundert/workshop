@@ -9,6 +9,7 @@
   },
   "exports": {
     ".": "./src/app/remote-control.ts",
+    "./stage-reference": "./src/app/stage-reference.ts",
     "./stage-terms": "./src/app/stage-terms.ts",
     "./testing": "./tests/helpers/testing.ts"
   },

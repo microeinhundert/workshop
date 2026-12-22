@@ -18,8 +18,12 @@ export const FLOWN_BATTEN_COUNT = 20;
  * degrees. A Rail stands on the deck and travels nowhere, so it takes no travel. The Fixtures it carries move with it.
  */
 export const RailParameters = Schema.Struct({
-  height: Schema.optionalKey(TrussHeight),
-  tilt: Schema.optionalKey(TrussTiltDegrees),
+  height: TrussHeight.annotate({
+    description: 'The height of its centre above the hall floor, metres. Its hoists take it there at up to 0.467 metres a second.',
+  }).pipe(Schema.optionalKey),
+  tilt: TrussTiltDegrees.annotate({
+    description: 'Its tilt, degrees. Positive raises the end on the audience’s right.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
@@ -34,7 +38,9 @@ export type RailParameters = typeof RailParameters.Type;
  */
 export const FlownParameters = Schema.Struct({
   ...RailParameters.fields,
-  travel: Schema.optionalKey(Level),
+  travel: Level.annotate({
+    description: 'How far a Flown batten has come down toward the audience: 0 is flown out, 1 is its low trim. A Rail takes none.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
@@ -66,24 +72,38 @@ export type FlownIndex = typeof FlownIndex.Type;
  * A Rail to program and with what.
  */
 export const RailEntry = Schema.Struct({
-  index: RailIndex,
-  parameters: RailParameters,
+  index: RailIndex.annotate({
+    default: RailIndex.make(0),
+    description: 'The Rail, counted from the audience’s left. Always give it: an entry without one programs the first Rail.',
+  }),
+  parameters: RailParameters.annotate({
+    description: 'Where the Rail hangs.',
+  }),
 });
 
 /**
  * A Flown batten to program and with what.
  */
 export const FlownEntry = Schema.Struct({
-  index: FlownIndex,
-  parameters: FlownParameters,
+  index: FlownIndex.annotate({
+    default: FlownIndex.make(0),
+    description: 'The Flown batten, bank by bank from the one nearest the Stage; in a bank from the centre out, the audience’s left before its right. Always give it: an entry without one programs the first Flown batten.',
+  }),
+  parameters: FlownParameters.annotate({
+    description: 'Where the Flown batten hangs.',
+  }),
 });
 
 /**
  * What to program on the Rails and the Flown battens (`setTrusses`), each list's entries applied in order.
  */
 export const TrussesCommand = Schema.Struct({
-  flown: Schema.Array(FlownEntry),
-  rails: Schema.Array(RailEntry),
+  flown: Schema.Array(FlownEntry).annotate({
+    description: 'The Flown battens to program, applied in order: a later entry wins where two name the same one.',
+  }),
+  rails: Schema.Array(RailEntry).annotate({
+    description: 'The Rails to program, applied in order: a later entry wins where two name the same one.',
+  }),
 });
 
 /**

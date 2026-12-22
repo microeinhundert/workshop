@@ -1,0 +1,12 @@
+---
+title: Phasers
+description: Chases and waves the Stage runs by itself, in time with the beat. Not built yet.
+---
+
+<NotBuilt issue="2554">A channel takes one value.</NotBuilt>
+
+You will give a channel two or more values and the beats it takes to go through them, and the Stage will run them across a group as a chase or a wave, even while your program is silent.
+
+## Until then
+
+Send the values yourself, one request a frame. [WebSocket](/docs/remote-control/websocket) keeps one connection open for that. A laser's `Phase` and `Fill` already make [a chase along its figure](/docs/lights/lasers#make-it-move).

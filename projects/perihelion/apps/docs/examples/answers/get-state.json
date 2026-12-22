@@ -1,0 +1,19 @@
+{
+  "ReturnValue": {
+    "Seconds": 3.0712031155824659,
+    "bIsPlaying": true,
+    "Rate": 1,
+    "Tempo": 128,
+    "Beat": 6.551899979909261,
+    "Act": 0,
+    "View": "Floor",
+    "Yaw": 0,
+    "Pitch": 0,
+    "Zoom": 1,
+    "ControlSource": "Playback",
+    "ShowSource": "Playback",
+    "FixturesSource": "Playback",
+    "TrussesSource": "Playback",
+    "LasersSource": "Playback"
+  }
+}

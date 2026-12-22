@@ -1,0 +1,22 @@
+[
+  {
+    "functionName": "SetLasers",
+    "parameters": {
+      "Command": {
+        "Lasers": [
+          {
+            "Index": 1,
+            "Parameters": {
+              "Pattern": { "Pattern": "Line" },
+              "Beams": { "Beams": 5 },
+              "Width": { "Width": 30 },
+              "Tilt": { "Tilt": -8 },
+              "Color": { "Color": { "R": 0, "G": 1, "B": 0, "A": 1 } },
+              "Level": { "Level": 1 }
+            }
+          }
+        ]
+      }
+    }
+  }
+]

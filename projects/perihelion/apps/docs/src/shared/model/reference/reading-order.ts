@@ -1,0 +1,209 @@
+import { LookupTable } from '@microeinhundert/effect-kit';
+import type { FixtureParameters } from '@microeinhundert/perihelion-remote-control';
+import type { StageField } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { Array, Option, Order, pipe, Record } from 'effect';
+
+/**
+ * The fields of the commands and answers in the order a reader meets them, by their names in a request: what a command
+ * is about first, then what it changes. The client keeps its fields by the alphabet.
+ */
+const READING_ORDER: readonly string[] = [
+  // What an entry names.
+  'Id',
+  'Group',
+  'Index',
+  'Bank',
+  'Gap',
+  // The transport, the View and the state.
+  'Seconds',
+  'bIsPlaying',
+  'Rate',
+  'View',
+  'Yaw',
+  'Pitch',
+  // The Show's groups.
+  'Clock',
+  'Palette',
+  'Cue',
+  'Screens',
+  'Effects',
+  'bAreBafflesFlownIn',
+  'Act',
+  'Beat',
+  'Tempo',
+  'Pulse',
+  'Bar',
+  'Phrase',
+  'PhraseBeat',
+  'Primary',
+  'Secondary',
+  'Focus',
+  'Laser',
+  'Gel',
+  'Look',
+  'Motif',
+  'MotifLevel',
+  'BackdropLevel',
+  'WallLevel',
+  'Flames',
+  'Sparks',
+  'Jets',
+  'StartSeconds',
+  'DurationSeconds',
+  'Elapsed',
+  'bIsRunning',
+  'FlameLevel',
+  'JetMask',
+  // The trusses.
+  'Rails',
+  'Flown',
+  'Fixtures',
+  'Lasers',
+  'Parameters',
+  // A laser's figure.
+  'Pattern',
+  'Beams',
+  // A head's channels.
+  'Pan',
+  'Tilt',
+  'MoveSpeed',
+  'Travel',
+  'Width',
+  'Height',
+  'Roll',
+  'Fill',
+  'Phase',
+  'Dimmer',
+  'Shutter',
+  'ShutterMode',
+  'StrobeRate',
+  'Color',
+  'Level',
+  'Cyan',
+  'Magenta',
+  'Yellow',
+  'Cto',
+  'ColorWheel',
+  'Zoom',
+  'FocusDistance',
+  'Iris',
+  'LightFrost',
+  'HeavyFrost',
+  'RotatingGobo',
+  'RotatingGoboAngle',
+  'RotatingGoboSpeed',
+  'StaticGobo',
+  'StaticGoboSpeed',
+  'AnimationWheel',
+  'AnimationWheelSpeed',
+  'Prism',
+  'PrismAngle',
+  'PrismSpeed',
+  'Framing',
+  'Insertion',
+  'Angle',
+  'FramingRotation',
+  // Where the values come from, and the API.
+  'Channels',
+  'ControlSource',
+  'ShowSource',
+  'FixturesSource',
+  'TrussesSource',
+  'LasersSource',
+  'Version',
+  'WebSocketMessages',
+];
+
+/**
+ * The place of a field in {@link READING_ORDER}, after the last for one it lacks.
+ */
+const placeOf = (wireName: string) => {
+  return Option.getOrElse(
+    Array.findFirstIndex(READING_ORDER, (name) => {
+      return name === wireName;
+    }),
+    () => {
+      return READING_ORDER.length;
+    },
+  );
+};
+
+/**
+ * Fields in the order a reader meets them.
+ */
+export const inReadingOrder = (fields: readonly StageField[]) => {
+  return Array.sortWith(
+    fields,
+    ({ wireName }) => {
+      return placeOf(wireName);
+    },
+    Order.Number,
+  );
+};
+
+/**
+ * What each channel of a moving head is about, as the pages of a desk's encoders group them, so a channel the client
+ * adds fails the type check until it has a topic.
+ */
+const HEAD_TOPICS = LookupTable.make<keyof FixtureParameters, string>({
+  animationWheel: 'Gobos and prism',
+  animationWheelSpeed: 'Gobos and prism',
+  color: 'Colour',
+  colorWheel: 'Colour',
+  cto: 'Colour',
+  cyan: 'Colour',
+  dimmer: 'Light',
+  focusDistance: 'Beam',
+  framing: 'Framing',
+  framingRotation: 'Framing',
+  heavyFrost: 'Beam',
+  iris: 'Beam',
+  lightFrost: 'Beam',
+  magenta: 'Colour',
+  moveSpeed: 'Position',
+  pan: 'Position',
+  prism: 'Gobos and prism',
+  prismAngle: 'Gobos and prism',
+  prismSpeed: 'Gobos and prism',
+  rotatingGobo: 'Gobos and prism',
+  rotatingGoboAngle: 'Gobos and prism',
+  rotatingGoboSpeed: 'Gobos and prism',
+  shutter: 'Light',
+  shutterMode: 'Light',
+  staticGobo: 'Gobos and prism',
+  staticGoboSpeed: 'Gobos and prism',
+  strobeRate: 'Light',
+  tilt: 'Position',
+  yellow: 'Colour',
+  zoom: 'Beam',
+});
+
+/**
+ * A moving head's channels by what they are about, the topics in the order their first channel is read in; none for
+ * fields that are no head's channels.
+ */
+export const byHeadTopic = (fields: readonly StageField[]) => {
+  const placed = Array.map(inReadingOrder(fields), (field) => {
+    return Option.map(HEAD_TOPICS.lookup(field.name), (topic) => {
+      return {
+        field,
+        topic,
+      };
+    });
+  });
+
+  return Option.map(Option.all(placed), (channels) => {
+    return pipe(
+      channels,
+      Array.groupBy(({ topic }) => {
+        return topic;
+      }),
+      Record.map(
+        Array.map(({ field }) => {
+          return field;
+        }),
+      ),
+      Record.toEntries,
+    );
+  });
+};

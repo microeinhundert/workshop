@@ -1,0 +1,157 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { provideBuilt } from '@microeinhundert/effect-kit';
+import { RemoteControl, type RemoteRequest, StageRemote } from '@microeinhundert/perihelion-remote-control';
+import { sessionQuotes } from '@microeinhundert/perihelion-remote-control/testing';
+import { Array, Effect, FileSystem, Layer, Option, Ref, Schema } from 'effect';
+
+import { aimAHead } from '#examples/client/aim-a-head.ts';
+import { fireTheFlames } from '#examples/client/fire-the-flames.ts';
+import { flyABatten } from '#examples/client/fly-a-batten.ts';
+import { followATrack } from '#examples/client/follow-a-track.ts';
+import { laserFan } from '#examples/client/laser-fan.ts';
+import { readTheStage } from '#examples/client/read-the-stage.ts';
+import { redRails } from '#examples/client/red-rails.ts';
+
+/**
+ * Whether a request's body calls the function named.
+ */
+const callsFunction = (functionName: string) => {
+  const isCall = Schema.is(
+    Schema.Struct({
+      functionName: Schema.Literal(functionName),
+    }),
+  );
+
+  return ({ body }: RemoteRequest) => {
+    return Option.exists(body, isCall);
+  };
+};
+
+/**
+ * Whether a request asks for the version of the stage's API, which the client does before its first command.
+ */
+const asksVersion = callsFunction('GetApi');
+
+/**
+ * Whether a request asks for the stage's state.
+ */
+const asksState = callsFunction('GetState');
+
+/**
+ * What the recorded stage answered to a request: its version, its state, the moment, or, to a command, an empty one,
+ * which the client does not read.
+ */
+const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, nextAct, readSeconds }) => {
+  return (request: RemoteRequest) => {
+    if (asksVersion(request)) {
+      return api;
+    }
+
+    if (asksState(request)) {
+      return firstState;
+    }
+
+    if (request.route !== '/remote/object/property') {
+      return nextAct;
+    }
+
+    return readSeconds;
+  };
+});
+
+/**
+ * The bodies an example of the client sends to a stage that answers as the recorded one did, the question for the
+ * version left out.
+ */
+const bodiesSentBy = Effect.fnUntraced(function* <Value, Failure>(example: Effect.Effect<Value, Failure, StageRemote>) {
+  const requests = yield* Ref.make<readonly RemoteRequest[]>([]);
+  const answerTo = yield* recordedAnswerTo;
+
+  const remoteControl = Layer.succeed(
+    RemoteControl,
+    RemoteControl.of({
+      send: (request) => {
+        return Ref.update(requests, Array.append(request)).pipe(
+          Effect.as({
+            body: Option.some(answerTo(request)),
+            status: 200,
+          }),
+        );
+      },
+    }),
+  );
+
+  yield* example.pipe(provideBuilt(StageRemote.layerNoDeps.pipe(Layer.provide(remoteControl))));
+
+  const sent = yield* Ref.get(requests);
+
+  return Array.flatMap(sent, (request) => {
+    if (asksVersion(request)) {
+      return [];
+    }
+
+    return Option.toArray(request.body);
+  });
+});
+
+/**
+ * The request a JSON example holds.
+ */
+const requestOf = Effect.fnUntraced(function* (file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const text = yield* fileSystem.readFileString(`examples/${file}`);
+
+  return yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Json))(text);
+});
+
+/**
+ * Every example of the client that has a JSON tab beside it, with that request.
+ */
+const TABS = [
+  {
+    example: aimAHead,
+    file: 'requests/set-fixtures.json',
+  },
+  {
+    example: redRails,
+    file: 'lights/red-rails.json',
+  },
+  {
+    example: laserFan,
+    file: 'lights/laser-fan.json',
+  },
+  {
+    example: fireTheFlames,
+    file: 'lights/fire-the-flames.json',
+  },
+  {
+    example: followATrack(32.5, 124),
+    file: 'lights/follow-a-track.json',
+  },
+  {
+    example: flyABatten,
+    file: 'lights/fly-a-batten.json',
+  },
+  {
+    example: Effect.asVoid(readTheStage),
+    file: 'requests/get-state.json',
+  },
+  {
+    example: StageRemote.use((stageRemote) => {
+      return Effect.asVoid(stageRemote.readProperty('Seconds'));
+    }),
+    file: 'requests/read-seconds.json',
+  },
+];
+
+layer(NodeServices.layer)('The client’s examples', (it) => {
+  it.effect.each(TABS)('send the request of $file, which the page shows beside them', ({ example, file }) => {
+    return Effect.gen(function* () {
+      const bodies = yield* bodiesSentBy(example);
+      const request = yield* requestOf(file);
+
+      assert.deepStrictEqual(bodies, [request]);
+    });
+  });
+});

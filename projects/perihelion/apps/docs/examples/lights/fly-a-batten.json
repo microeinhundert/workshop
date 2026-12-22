@@ -1,0 +1,20 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetTrusses",
+  "parameters": {
+    "Command": {
+      "Rails": [],
+      "Flown": [
+        {
+          "Index": 0,
+          "Parameters": {
+            "Height": { "Height": 14 },
+            "Tilt": { "Tilt": 10 },
+            "Travel": { "Travel": 0.2 }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

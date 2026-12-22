@@ -1,0 +1,58 @@
+---
+title: The Rig
+description: What hangs and stands on the Stage, where it is, and how you name it in a request.
+---
+
+The Rig is everything on the Stage that carries light. You name its parts by group, by index or by id.
+
+<RigPicture />
+
+| No. | Part                                                            | Name it as                                                    |
+| --- | --------------------------------------------------------------- | ------------------------------------------------------------- |
+| 1   | The heads along the front edge of the Stage                     | group `Apron`                                                 |
+| 2   | The heads on the risers behind the booth                        | group `BackRow`                                               |
+| 3   | The heads across the back of the Stage                          | group `RearTruss`                                             |
+| 4   | The heads on the seven Rails over the Stage                     | group `Rails`                                                 |
+| 5   | The heads on the Flown battens over the audience, in four banks | groups `FlownFront`, `FlownSecond`, `FlownThird`, `FlownRear` |
+| 6   | The heads on the two side ladders                               | group `Ladders`                                               |
+| 7   | The heads in the ten Gap columns beside the LED wall            | group `GapColumns`                                            |
+| 8   | The low pair of laser projectors                                | bank `Low`                                                    |
+| 9   | The wing pair of laser projectors                               | bank `Wing`                                                   |
+| 10  | The LED wall                                                    | `Screens` of `SetShow`                                        |
+
+The upper pair of lasers (bank `Upper`) hangs in the dark above the Rails, and two more sit in each Gap column (bank `Gaps`). Number 5 marks the front bank of Flown battens. The other three hang above and behind this camera, over the crowd.
+
+## One kind of head
+
+Every Fixture on the Rig is the same moving head, so there is no separate wash or strobe to look for:
+
+- **A beam or a spot** is a head with a narrow zoom.
+- **A wash** is a head with a wide zoom and the heavy frost in.
+- **A strobe** is a head with its Shutter set to strobe.
+
+[Program the moving heads](/docs/lights/heads) shows each.
+
+## Name one head or many
+
+An entry of `SetFixtures` names its heads in one of three ways:
+
+| You write           | You program                             |
+| ------------------- | --------------------------------------- |
+| `Group`             | Every head of the group                 |
+| `Group` and `Index` | One head of the group, counted from 0   |
+| `Id`                | One head, counted through the whole Rig |
+
+Heads count from the audience's left, and up from the floor where they stand one above the other. [The reference](/docs/reference/set-fixtures#values-of-group) lists how many heads each group has and their ids.
+
+## Left and right
+
+Left and right are the audience's: `Index` 0 of `Rails` is on the left as you look at the Stage. The performers see it the other way round.
+
+## What moves the heads around
+
+The heads on the Rails and the Flown battens travel with their truss. Raise a Rail and its seven heads go up with it, still aimed the way they were. [Fly the trusses](/docs/lights/trusses) moves them.
+
+## Related
+
+- [Playback and the Programmer](/docs/lights/playback-and-programmer)
+- [SetFixtures in the API reference](/docs/reference/set-fixtures)

@@ -1,0 +1,67 @@
+---
+title: Playback and the Programmer
+description: Why what you set wins over the Show, how long it stays, and how to give it back.
+---
+
+The Stage has a Desk that works like a lighting console. **Playback** plays the built-in Show. What you send goes into the **Programmer**, which wins over Playback until you release it.
+
+## Your values win field by field
+
+Dim the Rails and they go dark, but they keep swinging: you programmed the Dimmer, so Playback still plays their Pan, Tilt and colour. Program the Pan as well and they stop turning too.
+
+This works the same everywhere:
+
+- A field you send again replaces the value you sent before.
+- A field you leave out keeps the value it has.
+- A field you never sent follows the Show.
+
+## Four channels
+
+What you program lands in one of four channels:
+
+| Channel    | You program it with |
+| ---------- | ------------------- |
+| `Show`     | `SetShow`           |
+| `Fixtures` | `SetFixtures`       |
+| `Trusses`  | `SetTrusses`        |
+| `Lasers`   | `SetLasers`         |
+
+The camera and the transport belong to no channel. They stay where you put them, and releasing does not move them.
+
+## The Show follows your Show channel
+
+`SetShow` changes what everything else is worked out from. Program the Act and Playback plays that Act's Looks on every head you have not programmed. Program the palette and every one of those heads takes the new colours. What you then set with `SetFixtures`, `SetTrusses` and `SetLasers` goes on top.
+
+## Give a channel back
+
+`Release` clears everything the Programmer holds on the channels you name, and Playback plays them again from where the Show stands:
+
+<Tabs groupId="call" items={['JSON', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/release.json</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- release --channel fixtures
+```
+
+</Tab>
+</Tabs>
+
+Leave `Channels` out to release all four. There is no way to release a single field or a single head: release the channel and program the rest again.
+
+<Callout title="Nothing releases itself" type="warn">
+  Your values stay when your program ends. If the Stage looks stuck, release every channel.
+</Callout>
+
+## See who is playing
+
+`GetState` says for each channel whether its values come from `Playback` or the `Programmer`. `ControlSource` is `Programmer` as soon as you hold anything at all. [Read and follow the state](/docs/remote-control/state) shows the answer.
+
+## Related
+
+- [Release in the API reference](/docs/reference/release)
+- [Program the moving heads](/docs/lights/heads)

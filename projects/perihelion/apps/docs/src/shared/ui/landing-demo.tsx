@@ -1,0 +1,89 @@
+import { Array } from 'effect';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from 'fumadocs-ui/components/tabs';
+import type { ReactElement } from 'react';
+
+import { CAPTURES } from '#src/shared/model/captures.ts';
+import { compactJson } from '#src/shared/model/compact-json.ts';
+import { type DemoStop, LANDING_DEMO } from '#src/shared/model/landing-demo.ts';
+
+/**
+ * Props of the parts of one stop of the demo.
+ */
+interface StopProps {
+  readonly stop: DemoStop;
+}
+
+/**
+ * The tab of one stop, with a bar in the accent over the one selected.
+ */
+const DemoTab = ({ stop }: StopProps): ReactElement => {
+  return (
+    <TabsTrigger
+      className="border-t-2 border-b-0 border-fd-border px-0 pt-3 pb-2 text-start outline-fd-ring duration-300 hover:border-fd-muted-foreground hover:text-fd-foreground focus-visible:outline-2 focus-visible:outline-offset-2 data-[state=active]:border-fd-primary data-[state=active]:text-fd-foreground"
+      value={stop.capture}
+    >
+      {stop.title}
+    </TabsTrigger>
+  );
+};
+
+/**
+ * What one stop does and the requests that do it, each a function's name and its command.
+ */
+const DemoRequests = ({ stop }: StopProps): ReactElement => {
+  return (
+    <div className="grid content-start gap-3 border-t p-4 sm:p-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+      <p className="text-sm text-pretty text-fd-muted-foreground">{stop.says}</p>
+      <div aria-label={`Requests: ${stop.title}`} className="flex flex-col gap-1 overflow-x-auto font-mono text-[0.8125rem] leading-relaxed whitespace-pre text-fd-foreground" role="group" tabIndex={0}>
+        {Array.map(stop.requests, ({ functionName, parameters }) => {
+          return (
+            <code key={functionName}>
+              <span className="font-medium text-fd-primary">{functionName}</span> {compactJson(parameters.Command)}
+            </code>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * The panel of one stop: the picture and the requests. Every panel lies in the same place and keeps its room while
+ * another is shown, so a change fades one into the next and moves nothing on the page.
+ */
+const DemoPanel = ({ stop }: StopProps): ReactElement => {
+  const { alt, source } = CAPTURES[stop.capture];
+
+  return (
+    <TabsContent
+      className="col-start-1 row-start-1 min-w-0 rounded-none bg-transparent p-0 transition-[opacity,visibility] duration-500 ease-out data-[state=inactive]:invisible data-[state=inactive]:block data-[state=inactive]:opacity-0 motion-reduce:transition-none"
+      forceMount
+      tabIndex={-1}
+      value={stop.capture}
+    >
+      <img alt={alt} className="aspect-video w-full bg-black object-cover" decoding="async" height={720} loading="lazy" src={source} width={1280} />
+      <DemoRequests stop={stop} />
+    </TabsContent>
+  );
+};
+
+/**
+ * The demo: a few things a reader can do to the stage, each with the picture it rendered and the requests that do it,
+ * as a tab list.
+ */
+export const LandingDemo = (): ReactElement => {
+  return (
+    <Tabs className="my-0 min-w-0 gap-4 overflow-visible rounded-none border-0 bg-transparent" defaultValue={Array.headNonEmpty(LANDING_DEMO).capture}>
+      <TabsList aria-label="What you can do" className="grid grid-cols-2 gap-x-5 gap-y-0 overflow-visible px-0 md:grid-cols-4">
+        {Array.map(LANDING_DEMO, (stop) => {
+          return <DemoTab key={stop.capture} stop={stop} />;
+        })}
+      </TabsList>
+      <div className="grid overflow-hidden rounded-xl border bg-fd-card">
+        {Array.map(LANDING_DEMO, (stop) => {
+          return <DemoPanel key={stop.capture} stop={stop} />;
+        })}
+      </div>
+    </Tabs>
+  );
+};

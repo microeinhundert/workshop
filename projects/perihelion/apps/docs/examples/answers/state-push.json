@@ -1,0 +1,20 @@
+{
+  "Type": "StageStateChanged",
+  "State": {
+    "Seconds": 46.321419253945351,
+    "bIsPlaying": true,
+    "Rate": 1,
+    "Tempo": 128,
+    "Beat": 98.819027741750077,
+    "Act": 3,
+    "View": "Crane",
+    "Yaw": 0,
+    "Pitch": 0,
+    "Zoom": 1.5,
+    "ControlSource": "Playback",
+    "ShowSource": "Playback",
+    "FixturesSource": "Playback",
+    "TrussesSource": "Playback",
+    "LasersSource": "Playback"
+  }
+}
