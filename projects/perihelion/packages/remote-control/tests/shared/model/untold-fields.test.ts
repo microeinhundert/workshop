@@ -52,7 +52,107 @@ const OPEN_VALUES = [
   },
 ];
 
-describe('untoldFields', () => {
+/**
+ * A struct that two fields may share.
+ */
+const BEATS = Schema.Struct({
+  beat: NOT_THREE,
+});
+
+describe('The fields a reference cannot tell', () => {
+  it.each([
+    {
+      schema: Schema.UniqueSymbol(Symbol.for('x')),
+      what: 'a unique symbol',
+    },
+    {
+      schema: Schema.Literal(1n),
+      what: 'a big integer as a word',
+    },
+    {
+      schema: Schema.Literals([1n, 2n]),
+      what: 'big integers as words',
+    },
+    {
+      schema: Schema.Literals(['a', 1n]),
+      what: 'a text beside a big integer',
+    },
+    {
+      schema: Schema.Union([Schema.UniqueSymbol(Symbol.for('x')), Schema.UniqueSymbol(Symbol.for('y'))]),
+      what: 'a union of unique symbols',
+    },
+    {
+      schema: Schema.Literal(3),
+      what: 'a number as a word',
+    },
+    {
+      schema: Schema.TemplateLiteral(['cue-', Schema.String]),
+      what: 'a kind the reader does not name',
+    },
+  ])('has the read fail on a value it does not print: $what', ({ schema }) => {
+    assert.include(unreadMessage(requireLevel(schema)), 'says more of level than');
+  });
+
+  it('has the read fail, naming the field, on a struct with a symbol for a key', () => {
+    const fields = requireLevel(
+      Schema.Struct({
+        [Symbol.for('x')]: Schema.Finite,
+      }),
+    );
+
+    assert.include(unreadMessage(fields), 'says more of level than');
+  });
+
+  it('has the read of a whole command fail on a symbol for a key', () => {
+    const fields = requireStageFields({
+      client: Schema.Struct({
+        [Symbol.for('x')]: Schema.Finite,
+      }),
+      wire: Schema.Struct({}),
+    });
+
+    assert.include(unreadMessage(fields), 'says more of the whole object than');
+  });
+
+  it('has the read fail on a symbol for a key on the wire’s side', () => {
+    const fields = requireStageFields({
+      client: Schema.Struct({
+        level: Schema.Finite,
+      }),
+      wire: Schema.Struct({
+        Level: Schema.Finite,
+        [Symbol.for('x')]: Schema.Finite,
+      }),
+    });
+
+    assert.include(unreadMessage(fields), 'The wire’s schema of the whole object');
+  });
+
+  it.each([
+    {
+      client: Schema.Struct({
+        high: BEATS,
+        low: BEATS,
+      }),
+      paths: 'high.beat, low.beat',
+      what: 'two fields',
+    },
+    {
+      client: Schema.Struct({
+        heads: Schema.Array(BEATS),
+      }),
+      paths: 'heads[].beat',
+      what: 'a list',
+    },
+  ])('names a field by its path, in a struct held by $what', ({ client, paths }) => {
+    const fields = requireStageFields({
+      client,
+      wire: Schema.Struct({}),
+    });
+
+    assert.include(unreadMessage(fields), `says more of ${paths} than`);
+  });
+
   it.each(OPEN_VALUES)('has the read of a field fail: $what', ({ schema }) => {
     assert.include(unreadMessage(requireLevel(schema)), 'says more of level than');
   });
@@ -126,7 +226,7 @@ describe('untoldFields', () => {
       what: 'a check with a schema of its own to compile',
     },
   ])('has the read fail, naming the field: $what', ({ schema }) => {
-    assert.include(unreadMessage(requireLevel(schema)), 'level');
+    assert.include(unreadMessage(requireLevel(schema)), 'says more of level than');
   });
 
   it('follows a schema that holds itself to its end', () => {
@@ -139,6 +239,6 @@ describe('untoldFields', () => {
       ),
     });
 
-    assert.include(unreadMessage(requireLevel(step)), 'says more of beat than');
+    assert.include(unreadMessage(requireLevel(step)), 'says more of level.beat than');
   });
 });

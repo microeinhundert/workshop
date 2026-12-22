@@ -131,19 +131,31 @@ const WHOLE = 'the whole object';
 
 /**
  * The document of a schema as an object's node. A struct without a field takes anything but `null` (`not`), which is
- * an object of no field here.
+ * an object of no field here. Fails where Effect writes no document of the schema (a struct with a symbol for a key).
  */
-const objectDocument = (schema: Schema.Top) => {
-  const document = Schema.toJsonSchemaDocument(schema).schema;
-  const isStruct = SchemaAST.isObjects(SchemaAST.toEncoded(schema.ast));
+const requireObjectDocument = (schema: Schema.Top, side: string) => {
+  const written = Result.try({
+    catch: (cause) => {
+      return StageFieldUnread.make({
+        message: `The ${side}’s schema of ${WHOLE} cannot be written as a JSON Schema document: ${globalThis.String(cause)}`,
+      });
+    },
+    try: () => {
+      return Schema.toJsonSchemaDocument(schema).schema;
+    },
+  });
 
-  if (isStruct && Predicate.hasProperty(document, 'not')) {
-    return {
-      type: 'object',
-    };
-  }
+  return Result.map(written, (document) => {
+    const isStruct = SchemaAST.isObjects(SchemaAST.toEncoded(schema.ast));
 
-  return document;
+    if (isStruct && Predicate.hasProperty(document, 'not')) {
+      return {
+        type: 'object',
+      };
+    }
+
+    return document;
+  });
 };
 
 /**
@@ -154,6 +166,7 @@ export const requireClientObject = (schema: Schema.Top) => {
   const untold = untoldFields({
     ast: schema.ast,
     name: WHOLE,
+    path: '',
   });
 
   if (Array.isReadonlyArrayNonEmpty(untold)) {
@@ -164,12 +177,16 @@ export const requireClientObject = (schema: Schema.Top) => {
     );
   }
 
-  return Result.mapError(decodeClientObject(objectDocument(schema)), unread(WHOLE, 'client'));
+  return Result.flatMap(requireObjectDocument(schema, 'client'), (document) => {
+    return Result.mapError(decodeClientObject(document), unread(WHOLE, 'client'));
+  });
 };
 
 /**
  * The node of the wire's schema of a command or an answer.
  */
 export const requireWireObject = (schema: Schema.Top) => {
-  return Result.mapError(decodeWireObject(objectDocument(schema)), unread(WHOLE, 'wire'));
+  return Result.flatMap(requireObjectDocument(schema, 'wire'), (document) => {
+    return Result.mapError(decodeWireObject(document), unread(WHOLE, 'wire'));
+  });
 };

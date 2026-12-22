@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, HashSet, type JsonSchema, Option, Predicate, SchemaAST, String } from 'effect';
+import { Array, Equivalence, type JsonSchema, Option, Predicate, SchemaAST, String } from 'effect';
 
 /**
  * The JSON type of the kinds of schema whose checks say something else for another type.
@@ -11,12 +11,19 @@ const JSON_TYPES = LookupTable.make<'Arrays' | 'Number' | 'String', JsonSchema.T
 });
 
 /**
- * A node of a schema with the name of the field it is of, a list's elements by the list's.
+ * A node of a schema with the name of the field it is of, a list's elements by the list's, and the path the names of
+ * the fields it holds start with (`heads[]` for the elements of `heads`, empty for a whole command).
  */
 interface NamedAst {
   readonly ast: SchemaAST.AST;
   readonly name: string;
+  readonly path: string;
 }
+
+/**
+ * Whether two nodes are one and the same, by reference: two nodes built alike are two.
+ */
+const isSameNode = Array.containsWith(Equivalence.strictEqual<SchemaAST.AST>());
 
 /**
  * Whether the JSON Schema document of a node says all of a check of it. A check says what it writes there in its
@@ -60,29 +67,81 @@ const hasEncodingChecks = (ast: SchemaAST.AST) => {
 };
 
 /**
- * Whether a node takes values it has no name or kind for: a record, whose fields are not named, or any value at all.
+ * Whether a node is one of the words of a set: a literal that is a text.
  */
-const isOpen = (ast: SchemaAST.AST) => {
-  if (SchemaAST.isObjects(ast)) {
-    return Array.isReadonlyArrayNonEmpty(ast.indexSignatures);
+const isWord = (ast: SchemaAST.AST) => {
+  if (SchemaAST.isLiteral(ast)) {
+    return Predicate.isString(ast.literal);
   }
 
-  return SchemaAST.isUnknown(ast) || SchemaAST.isAny(ast);
+  return false;
 };
 
 /**
- * Whether the JSON Schema document of a node says what the node takes. It does not say a type of its own
- * (`Schema.URL`), nor a value decoded from another form (`Schema.FiniteFromString`): it writes each as the plain value
- * of that form. Nor does it name what a record or a value of any kind (`Schema.Unknown`) takes: a record of such values
- * reads as an object of no field. Of the checks, those of a whole struct are let through, since its fields'
+ * Whether a node is a list: any number of elements of one schema, which a tuple is not.
+ */
+const isList = ({ elements, rest }: SchemaAST.Arrays) => {
+  return Array.isReadonlyArrayEmpty(elements) && rest.length === 1;
+};
+
+/**
+ * Whether a node is a struct: fields that all have a text for a name, which a record's and a symbol's are not.
+ */
+const isStruct = ({ indexSignatures, propertySignatures }: SchemaAST.Objects) => {
+  return (
+    Array.isReadonlyArrayEmpty(indexSignatures) &&
+    Array.every(propertySignatures, ({ name }) => {
+      return Predicate.isString(name);
+    })
+  );
+};
+
+/**
+ * The kinds the reference prints whatever they hold: a number (one that may be `NaN` or infinite is written as a union,
+ * which the reader of the document refuses), a yes or no, a text, and a suspended schema, which is what it stands for.
+ */
+const PLAIN_KINDS = [SchemaAST.isNumber, SchemaAST.isBoolean, SchemaAST.isString, SchemaAST.isSuspend];
+
+/**
+ * Whether a node is of a kind the reference prints: a plain kind, a word, a set of words, a list or a struct. A kind
+ * not named here is not printed, one of a later version of Effect included.
+ */
+const isPrinted = (ast: SchemaAST.AST) => {
+  const isPlain = Array.some(PLAIN_KINDS, (isKind) => {
+    return isKind(ast);
+  });
+
+  if (isPlain) {
+    return true;
+  }
+
+  if (SchemaAST.isUnion(ast)) {
+    return Array.every(ast.types, isWord);
+  }
+
+  if (SchemaAST.isArrays(ast)) {
+    return isList(ast);
+  }
+
+  if (SchemaAST.isObjects(ast)) {
+    return isStruct(ast);
+  }
+
+  return isWord(ast);
+};
+
+/**
+ * Whether the JSON Schema document of a node says what the node takes: the node is of a kind the reference prints, is
+ * not decoded from another form (`Schema.FiniteFromString`), which the document writes as the plain value of that form,
+ * and has no check the document leaves out. Of the checks, those of a whole struct are let through, since its fields'
  * descriptions tell them.
  */
 const isTold = (ast: SchemaAST.AST) => {
-  if (SchemaAST.isDeclaration(ast) || isOpen(ast)) {
+  if (!isPrinted(ast) || Predicate.isNotUndefined(ast.encoding)) {
     return false;
   }
 
-  if (Predicate.isNotUndefined(ast.encoding) || hasEncodingChecks(ast)) {
+  if (hasEncodingChecks(ast)) {
     return false;
   }
 
@@ -97,31 +156,59 @@ const isTold = (ast: SchemaAST.AST) => {
 };
 
 /**
- * The nodes a node holds: the elements of a list, the fields of an object by their names, the members of a union and
+ * The path of a field of a name in what a path leads to.
+ */
+const pathOf = (path: string, field: string) => {
+  if (String.isEmpty(path)) {
+    return field;
+  }
+
+  return `${path}.${field}`;
+};
+
+/**
+ * The fields of a struct, each named by its path.
+ */
+const fieldsOf = ({ propertySignatures }: SchemaAST.Objects, path: string): readonly NamedAst[] => {
+  return Array.map(propertySignatures, (field) => {
+    const held = pathOf(path, String.String(field.name));
+
+    return {
+      ast: field.type,
+      name: held,
+      path: held,
+    };
+  });
+};
+
+/**
+ * The nodes a told node holds: the elements of a list, the fields of a struct by their paths, the words of a set and
  * the node a suspended schema stands for, each but a field by the name of the node that holds it.
  */
-const heldBy = ({ ast, name }: NamedAst): readonly NamedAst[] => {
+const heldBy = ({ ast, name, path }: NamedAst): readonly NamedAst[] => {
   /**
-   * A node held under the name of the one that holds it.
+   * A node held under the name and at the path of the one that holds it.
    */
   const named = (held: SchemaAST.AST): NamedAst => {
     return {
       ast: held,
       name,
+      path,
     };
   };
 
   if (SchemaAST.isArrays(ast)) {
-    return Array.map([...ast.elements, ...ast.rest], named);
+    return Array.map(ast.rest, (element) => {
+      return {
+        ast: element,
+        name,
+        path: `${path}[]`,
+      };
+    });
   }
 
   if (SchemaAST.isObjects(ast)) {
-    return Array.map(ast.propertySignatures, (field) => {
-      return {
-        ast: field.type,
-        name: String.String(field.name),
-      };
-    });
+    return fieldsOf(ast, path);
   }
 
   if (SchemaAST.isUnion(ast)) {
@@ -136,20 +223,24 @@ const heldBy = ({ ast, name }: NamedAst): readonly NamedAst[] => {
 };
 
 /**
- * The names of the fields at a node and below it of whose values the JSON Schema document says less than the schema.
- * `above` holds the nodes on the way down to this one, so that a schema that holds itself is walked once.
+ * The paths of the fields at a node and below it of whose values the reference cannot tell all the schema says, each
+ * once. What such a node holds is not walked, since its field is already named. `above` holds the nodes on the way down
+ * to this one, so that a schema that holds itself is walked once.
  */
-export const untoldFields = (node: NamedAst, above = HashSet.empty<SchemaAST.AST>()): readonly string[] => {
-  if (HashSet.has(above, node.ast)) {
+export const untoldFields = (node: NamedAst, above: readonly SchemaAST.AST[] = []): readonly string[] => {
+  if (isSameNode(above, node.ast)) {
     return [];
   }
 
-  const own = isTold(node.ast) ? [] : [node.name];
-  const within = HashSet.add(above, node.ast);
+  if (!isTold(node.ast)) {
+    return [node.name];
+  }
+
+  const within = Array.append(above, node.ast);
 
   const below = Array.flatMap(heldBy(node), (held) => {
     return untoldFields(held, within);
   });
 
-  return [...own, ...below];
+  return Array.dedupe(below);
 };
