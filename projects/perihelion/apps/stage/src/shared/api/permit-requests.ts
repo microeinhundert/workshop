@@ -56,12 +56,14 @@ const OwnRequests = Context.Reference<MutableHashSet.MutableHashSet<string>>('@m
 });
 
 /**
- * The record in each file of a request: who holds it and the process that waits or runs with it.
+ * The record in each file of a request: who holds it and the process that waits or runs with it, by an id a request's
+ * process can have. 0 and 1 are the system's own, and an id of 0 or less names a group of processes, so a record with
+ * one of those is damaged, and its files are removed as those of a process that is gone.
  */
 const RequestRecord = Schema.fromJsonString(
   Schema.Struct({
     holder: Schema.String,
-    process: Schema.Int,
+    process: Schema.Int.check(Schema.isGreaterThan(1)),
   }),
 );
 
