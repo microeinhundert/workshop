@@ -241,7 +241,7 @@ layer(NodeServices.layer)('A permit line another process left its files on', (it
       )(slow.work).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         (request) => {
-          return forkUntilSleeping(request, line.checkInterval, Duration.seconds(3));
+          return forkUntilSleeping(request, line.checkInterval);
         },
         Effect.forkChild,
       );

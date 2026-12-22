@@ -69,7 +69,12 @@ const waited = Effect.fn(function* (poll: Effect.Effect<string>) {
 });
 ```
 
-It returns at once where the effect has ended, and takes only a fiber `forkUntilSleeping` forked.
+It returns at once where the effect has ended, and takes only a fiber `forkUntilSleeping` forked. What it counts as the next sleep:
+
+- One the effect opened after the clock woke it. An older one that is still pending, such as a deadline around the poll with little time left, does not count, however short it has become.
+- One no longer than `within`. A new sleep shorter than the one you mean counts too: move past that one first.
+
+Both waits fail the test with a defect that names the sleep they missed after four seconds of real time, before Vitest's own five are over; a test with a longer timeout can pass a longer limit as the last argument.
 
 ### Asserting that a fiber was interrupted
 
