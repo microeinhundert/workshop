@@ -42,6 +42,15 @@ const pageViolations = (page: Page, url: string, scheme: ColorScheme) => {
 };
 
 /**
+ * The violations axe finds on a page that is open, as lines a test prints.
+ */
+export const pageProblems = Effect.fn('pageProblems')(function* (page: Page, url: string, scheme: ColorScheme) {
+  const results = yield* pageViolations(page, url, scheme);
+
+  return axeProblems(results.violations, `${url} (${scheme})`);
+});
+
+/**
  * The violations axe finds (WCAG 2.2 AA and its best practices, which hold the headings to their order and the
  * landmarks to one `main`) on each of the given URLs in one colour scheme, once each page has loaded.
  */
@@ -54,9 +63,8 @@ export const accessibilityProblems = Effect.fn('accessibilityProblems')(function
     urls,
     Effect.fnUntraced(function* (url: string) {
       const page = yield* scopedPage(context, url);
-      const results = yield* pageViolations(page, url, scheme);
 
-      return axeProblems(results.violations, `${url} (${scheme})`);
+      return yield* pageProblems(page, url, scheme);
     }, Effect.scoped),
     {
       concurrency: 4,

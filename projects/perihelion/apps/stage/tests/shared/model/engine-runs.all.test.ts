@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Duration, Effect, Option, Record, Tuple } from 'effect';
 
 import { capturePlacement } from '#src/shared/model/capture-request.ts';
-import { benchRun, buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
+import { benchRun, buildRun, captureRun, commandedRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
 import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-fixtures.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
@@ -20,6 +20,15 @@ const RUNS = [
   ),
   Tuple.make('buildRun', buildRun(STAND_IN_ENGINE, STAGE)),
   Tuple.make('captureRun', captureRun(STAND_IN_ENGINE, STAGE, FRONT)),
+  Tuple.make(
+    'commandedRun',
+    commandedRun(STAND_IN_ENGINE, STAGE, {
+      commands: ['Perihelion.LightReach.Compare Floor'],
+      placement: capturePlacement(FRONT),
+      resolution: QHD,
+      title: 'The comparison',
+    }),
+  ),
   Tuple.make('compileDatabaseRun', compileDatabaseRun(STAND_IN_ENGINE, STAGE)),
   Tuple.make('editorRun', editorRun(STAND_IN_ENGINE, STAGE)),
   Tuple.make('gameRun', gameRun(STAND_IN_ENGINE, STAGE, QHD)),
@@ -57,6 +66,7 @@ describe('Every engine run', () => {
     assert.deepStrictEqual(offline, [
       ['benchRun', OFFLINE.length],
       ['captureRun', OFFLINE.length],
+      ['commandedRun', OFFLINE.length],
       ['editorRun', 0],
       ['gameRun', OFFLINE.length],
       ['generateRun', OFFLINE.length],
@@ -73,6 +83,7 @@ describe('Every engine run', () => {
       ['benchRun', 65],
       ['buildRun', Infinity],
       ['captureRun', 65],
+      ['commandedRun', 65],
       ['compileDatabaseRun', 30],
       ['editorRun', Infinity],
       ['gameRun', Infinity],

@@ -105,6 +105,13 @@ The stage's sizes, from the [design sheet](../rebuild-plan.md#1-the-design-sheet
 - `Lumen::UseHardwareRayTracing` (lines 171-181) needs `IsRayTracingEnabled` and inline support.
 - Hit lighting needs RayGen, which needs `CanUseRayTracingShaders` and `GRHISupportsRayTracingDispatchIndirect` (lines 250-260 and 314-317). Both hold on Metal SM6 with `RayTracingMode=Full`.
 
+**A pass of the project's own through the ray-traced scene (host).** It works on Metal SM6 from a compute shader with inline ray queries (#2587).
+
+- A scene view extension whose `GetFlags` returns `ESceneViewExtensionFlags::SubscribesToPostTLASBuild` is called back in `PostTLASBuild_RenderThread`, before the lights, the volumetric fog and the translucency (`DeferredShadingRenderer.cpp:3218-3238`, `3397`, `3634`), and takes the scene from `UE::FXRenderingUtils::RayTracing::GetRayTracingSceneViewRDG` (`Renderer/Public/FXRenderingUtils.h`). The shader needs `CFLAG_InlineRayTracing` and `CFLAG_Wave32`; Niagara's `NiagaraAsyncGpuTraceProviderHwrt.cpp` is a working example.
+- `FRayDesc::GetNativeDesc` (`Shaders/Private/RayTracing/RayTracingCommon.ush`) moves a ray's start by two origins it reads from the view's uniform buffer. A pass that does not bind `View` traces every ray 2.14 cm beside its start, from every camera alike. `GetPrimitiveData` (`Shaders/Private/SceneData.ush`), which tells what a hit belongs to, reads a uniform buffer `Primitive` that no compute pass binds, unless the shader is compiled with `VF_SUPPORTS_PRIMITIVE_SCENE_DATA`. For the second the engine logged `has unbound parameters not represented in the parameter struct`, once, in the run that compiled the shader.
+- 10,000 rays cost about 0.3 ms and 127,000 about 0.7 ms of the GPU at 2560 by 1440, against a frame of 52 to 55 ms.
+- `r.RayTracing.Culling` is 3 by default, which leaves out what fills less than `r.RayTracing.Culling.Angle` (1 degree) of the view, or lies past 300 m (`RayTracing/RayTracingInstanceCulling.cpp`); its help text calls 0 the default. At 0 the stage's frame costs about 0.2 ms more, held.
+
 **Ray-traced shadows.**
 
 - `r.RayTracing.Shadows` (default 0) is marked deprecated (`LightRendering.cpp:86-100`).

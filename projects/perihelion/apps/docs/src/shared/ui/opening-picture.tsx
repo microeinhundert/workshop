@@ -3,17 +3,24 @@ import type { ReactElement } from 'react';
 import { CAPTURES } from '#src/shared/model/captures.ts';
 
 /**
- * The landing page's backdrop: the stage from the floor under two sheets of laser light, across the whole opening,
- * darker toward the words in front of it, so that they keep 4.5:1 where a beam runs behind them (3:1 the headline),
- * which no check of the built site measures. On a narrow screen the picture keeps to the top, above the words. The page
- * hides it from assistive technology.
+ * The landing page's backdrop: the whole stage from the floor, 42 seconds into the Show, across the opening. The words
+ * stand in its crowd, which is darkened toward the foot so that they keep 4.5:1 (3:1 the headline), a contrast no check
+ * of the built site measures. A window too low for the picture cuts its ceiling; on a narrow screen it keeps to the
+ * top, above the words. The page hides it from assistive technology.
  */
 export const OpeningPicture = (): ReactElement => {
   return (
-    <div className="absolute inset-x-0 top-0 h-[25rem] lg:left-auto lg:h-full lg:w-[78vw]">
-      <img alt="" className="opening-picture size-full object-cover object-[50%_35%]" decoding="async" fetchPriority="high" height={1440} src={CAPTURES['floor-sheets'].source} width={2560} />
-      <div className="absolute inset-0 bg-linear-to-t from-fd-background from-4% via-fd-background/70 via-20% to-transparent to-50% lg:from-0% lg:via-fd-background/40 lg:via-25% lg:to-60%" />
-      <div className="absolute inset-0 hidden bg-linear-to-r from-fd-background from-5% via-fd-background/80 via-38% to-transparent to-68% lg:block" />
-    </div>
+    <>
+      <img
+        alt=""
+        className="opening-picture absolute inset-x-0 top-0 h-[25rem] w-full object-cover object-[50%_40%] lg:h-[calc(100%-3rem)] lg:object-[50%_75%]"
+        decoding="async"
+        fetchPriority="high"
+        height={1440}
+        src={CAPTURES['floor-wings'].source}
+        width={2560}
+      />
+      <div className="absolute inset-x-0 top-0 h-[25rem] bg-linear-to-t from-fd-background from-4% via-fd-background/70 via-20% to-transparent to-40% lg:top-auto lg:bottom-0 lg:h-[28rem] lg:from-15% lg:via-fd-background/80 lg:via-50% lg:to-100%" />
+    </>
   );
 };

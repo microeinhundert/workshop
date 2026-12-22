@@ -71,21 +71,23 @@
 }
 
 /**
- * The reference's tables: a field's name never breaks, and what it takes keeps a readable width, so a table scrolls in
- * its own box on a narrow screen before a range breaks over two lines.
+ * The reference's tables: a field's name never breaks, and what it takes keeps a readable width. On a phone the shell
+ * sets each row as a record of its own.
  */
-.prose td:first-child > code:only-child {
-  white-space: nowrap;
-}
+@media (width >= 40rem) {
+  .prose td:first-child > code:only-child {
+    white-space: nowrap;
+  }
 
-.prose :is(th, td):nth-child(2) {
-  min-width: 11rem;
-}
+  .prose :is(th, td):nth-child(2) {
+    min-width: 9.5rem;
+  }
 
-.prose :is(th, td):nth-child(3) {
-  min-width: 7rem;
-}
+  .prose :is(th, td):nth-child(3) {
+    min-width: 5.5rem;
+  }
 
-.prose :is(th, td):last-child {
-  min-width: 15rem;
+  .prose :is(th, td):last-child {
+    min-width: 13rem;
+  }
 }

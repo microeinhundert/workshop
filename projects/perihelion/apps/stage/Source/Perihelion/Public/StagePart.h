@@ -8,6 +8,7 @@
 #include "StagePart.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UPerihelionLightReach;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -47,6 +48,13 @@ public:
 	 * part sets a component only where a field it reads changed. A part that never changes ignores it.
 	 */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame);
+
+	/**
+	 * Asks for the rays of the part's lights, which end at the first solid thing in their way. The stage calls it once
+	 * every part has shown the frame, so everything stands where the frame has it, with the rays of the last frame
+	 * forgotten: a part asks for all of its own each time. A part without such light ignores it.
+	 */
+	virtual void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach);
 
 protected:
 	/** Makes the part's pieces, each through `NewPiece` and the helpers built on it, so the next `Assemble` replaces them. */
