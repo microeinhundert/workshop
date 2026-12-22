@@ -54,6 +54,11 @@ const INVALID_CODE = [
   'effect.pipe(Effect.catch(() => Effect.failSync(() => Failed.make({ reason }))));',
   'const refusal = () => Failed.make({ reason }); effect.pipe(Effect.catch(() => Effect.failSync(refusal)));',
   'function notFound(root) { return Failed.make({ reason: root }); } effect.pipe(Effect.catch(() => notFound(root)));',
+  'effect.pipe(Effect.catchTag(["NotFound", "Refused"], () => Effect.fail(Failed.make({ reason }))));',
+  'effect.pipe(Effect.catchTag(["NoSuchElementError", "NotFound"], () => Effect.fail(Failed.make({ reason }))));',
+  "import { Refused } from './refusal-failures.ts'; effect.pipe(Effect.catch(() => Refused.make({ reason })));",
+  "import { PlatformError } from 'effect'; effect.pipe(Effect.catch(() => PlatformError.PlatformError.make({ reason })));",
+  "import { Report } from './report.ts'; effect.pipe(Effect.mapError(() => Report.make({ reason })));",
 ];
 
 /**
@@ -119,6 +124,26 @@ ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
       code: 'effect.pipe(Effect.catch(Effect.fnUntraced(function* () { return yield* Failed.make({ reason }); })));',
       name: 'a gap on purpose: a handler that is a generator, whose body the rule does not read',
     },
+    {
+      code: 'effect.pipe(Effect.mapError(() => build(() => Failed.make({ reason }))));',
+      name: 'a gap on purpose: a new failure built in a nested function',
+    },
+    {
+      code: "import { notFound } from './failures.ts'; effect.pipe(Effect.catch(() => notFound(root)));",
+      name: 'a gap on purpose: a new failure built by an imported function',
+    },
+    {
+      code: 'effect.pipe(Effect.catchTag(["NoSuchElementError"], () => Effect.fail(Failed.make({ reason })))); effect.pipe(Effect.catchTag(["NoSuchElementError", "TimeoutError"], () => Effect.fail(Failed.make({ reason }))));',
+      name: 'a list of tags of failures that carry nothing',
+    },
+    {
+      code: "import { Effect, PubSub } from 'effect'; effect.pipe(Effect.catch(() => PubSub.make({ capacity: 2 })));",
+      name: 'an effect of Effect made from an object, which is no failure',
+    },
+    {
+      code: "import { Jobs } from './jobs.ts'; class Pool { static make(options) { return Effect.succeed(options); } } effect.pipe(Effect.catch(() => Jobs.make({ size }))); effect.pipe(Effect.catch(() => Pool.make({ size })));",
+      name: 'an effect made from an object by what is no failure class of the file and no import of a module of failures',
+    },
     'const folders = Result.match(Result.try(walk), { onFailure: (thrown) => failed(thrown), onSuccess: foldersOf });',
     'const folders = Result.match(requireFolders(walk), { onFailure: () => [], onSuccess: foldersOf });',
     'const read = Option.liftThrowable(walk);',
@@ -160,13 +185,11 @@ ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
     'effect.pipe(Effect.catch(Function.constant(Effect.succeed(0))));',
     'effect.pipe(Effect.catchTag("TimeoutError", Function.constant(Effect.fail(Failed.make({ reason })))));',
     'effect.pipe(Effect.mapError(() => Failed.make(reason)));',
-    'effect.pipe(Effect.mapError(() => build(() => Failed.make({ reason }))));',
     'effect.pipe(Effect.mapBoth({ onFailure: (cause) => Failed.make({ cause }), onSuccess: () => Done.make({ value }) }));',
     'effect.pipe(Effect.catchTags({ NotFound: (cause) => Effect.fail(Failed.make({ cause })) }));',
     'const notFound = (cause) => Failed.make({ cause }); effect.pipe(Effect.catch((cause) => notFound(cause)));',
     'const fallback = (root) => Effect.succeed(root); effect.pipe(Effect.catch(() => fallback(root)));',
     'const fallback = (root) => { if (root.isHome) { return Effect.succeed(root); } return Failed.make({ root }); }; effect.pipe(Effect.catch(() => fallback(root)));',
-    "import { notFound } from './failures.ts'; effect.pipe(Effect.catch(() => notFound(root)));",
     'const absent = (root) => Failed.make({ root }); effect.pipe(Effect.catchTag("NoSuchElementError", () => absent(root)));',
     'effect.pipe(Effect.map(() => Done.make({ value })));',
     'effect.pipe(Effect.flatMap(() => Effect.fail(Failed.make({ reason }))));',

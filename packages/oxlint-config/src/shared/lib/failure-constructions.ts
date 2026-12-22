@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, type Predicate, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import type { Definition, ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { calledDefinition } from './called-definition.ts';
@@ -6,8 +6,8 @@ import { holdsNode } from './child-nodes.ts';
 import { FAILURES_SUFFIX, isFailureClass } from './failure-classes.ts';
 import { enclosingBoundary } from './function-boundary.ts';
 import { isMemberNamed } from './member-name.ts';
-import { containsNode, isRuntimeFunction } from './node-types.ts';
-import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from './references.ts';
+import { containsNode, isNodeOfType, isRuntimeFunction } from './node-types.ts';
+import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, referencePath, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
 import { resolveVariable } from './scope.ts';
 
@@ -42,6 +42,13 @@ const isFailuresModule = (declaration: ESTree.Node): boolean => {
 };
 
 /**
+ * Whether an import reads a module of the package itself, by a relative path or a subpath (`#src/…`).
+ */
+const isOwnModule = (declaration: ESTree.Node): boolean => {
+  return declaration.type === 'ImportDeclaration' && /^[#.]/u.test(declaration.source.value);
+};
+
+/**
  * Whether a definition is a failure class: one of the module itself, or an import from a module of failures.
  */
 const definesFailure = (references: References, { node }: Definition): boolean => {
@@ -51,6 +58,51 @@ const definesFailure = (references: References, { node }: Definition): boolean =
       return isFailuresModule(parent);
     }),
     Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether a definition shows that what it defines is no failure class: another class of the module, a name of Effect
+ * without `Error` in its path, or an import from a module of the package that is no module of failures. An import from
+ * another package is not told.
+ */
+const definesNoFailure = (references: References, { name, node }: Definition): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('ClassDeclaration', Predicate.not(isFailureClass(references))),
+    Match.discriminator('type')('ImportNamespaceSpecifier', 'ImportSpecifier', ({ parent }) => {
+      return Option.match(referencePath(references, name), {
+        onNone: () => {
+          return isOwnModule(parent) && !isFailuresModule(parent);
+        },
+        onSome: Predicate.not(String.includes('Error')),
+      });
+    }),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether the file shows that the owner of a call of `make` or of a `new` is no failure class, as `PubSub` of
+ * `PubSub.make({ … })` ({@link definesNoFailure}).
+ */
+export const isShownNoFailure = (references: References, { callee }: Construction): boolean => {
+  return pipe(
+    Option.liftPredicate(callee, isNodeOfType('MemberExpression')),
+    Option.match({
+      onNone: Function.constant<ESTree.Node>(callee),
+      onSome: ({ object }) => {
+        return object;
+      },
+    }),
+    Option.liftPredicate(isNodeOfType('Identifier')),
+    Option.flatMap((identifier) => {
+      return resolveVariable(references.sourceCode, identifier);
+    }),
+    Option.exists(({ defs }) => {
+      return Array.some(defs, (definition) => {
+        return definesNoFailure(references, definition);
+      });
+    }),
   );
 };
 
