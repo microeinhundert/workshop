@@ -116,7 +116,7 @@ namespace Perihelion
 		/** The beat, counted from 0 at the start, with its fraction: 0 to 192. */
 		double Beat = 0.0;
 
-		/** The kick's envelope: 1 on each beat, falling toward 0 until the next. */
+		/** The kick's envelope: up to 1 within a sixth of each beat, falling toward 0 until the next. The LED strips alone breathe with it. */
 		double Pulse = 0.0;
 
 		/** The bar (4 beats), 0 to 47. */
@@ -132,7 +132,7 @@ namespace Perihelion
 		int32 Act = 0;
 	};
 
-	/** The act's two colours, which the fixtures, the screens and the ribbons share. */
+	/** The act's two colours, which the fixtures, the screens and the ribbons share: over an act's last bar they cross into the next act's. */
 	struct FShowPalette
 	{
 		/** The key colour, linear: the apron, the rails and the screens' highlights. */
@@ -142,13 +142,13 @@ namespace Perihelion
 		FLinearColor Secondary = FLinearColor::Black;
 	};
 
-	/** How an answer cue refocuses the stage's heads. */
+	/** How an answer cue refocuses the rows of the stage it takes, while the others hold their look below it. */
 	enum class ECueFocus : uint8
 	{
-		/** Every stage head opens toward the audience in a wave that runs out from the centre. */
+		/** The apron and the back row open toward the audience in a wave that runs out from the centre. */
 		Open,
 
-		/** The stage heads cross over the centre, swinging side to side. */
+		/** The rear truss and the ladders cross over the centre, swinging side to side. */
 		Cross,
 
 		/** The heads keep their focus; the rails swell and the flown banks ripple out from the centre. */
@@ -157,10 +157,10 @@ namespace Perihelion
 		/** The heads keep their focus; the flown banks relay the light from bank to bank. */
 		Relay,
 
-		/** The stage heads cut in narrow blades that swing across together. */
+		/** The apron and the rear truss cut across the stage once in narrow blades, together. */
 		Blade,
 
-		/** Every stage head closes on one point 9 m over the pit, circling toward the audience and back. */
+		/** The rails, the ladders and the back row close on one point 9 m over the pit, circling toward the audience and back. */
 		Iris,
 	};
 
@@ -261,6 +261,12 @@ namespace Perihelion
 
 		/** The beats since the cue began, 0 to 8 (negative before it), which times its movement. */
 		double Beat = 0.0;
+
+		/**
+		 * Whether the heads the cue takes find their marks in the dark over the beats before it, as the score's own cues have them; those of a cue the programmer levels by hand move with its
+		 * level.
+		 */
+		bool bIsMarked = false;
 	};
 
 	/** What the LED wall and the screens show. */
@@ -268,6 +274,12 @@ namespace Perihelion
 	{
 		/** The act's look. */
 		EScreenLook Look = EScreenLook::Corona;
+
+		/**
+		 * The look the pictures cross into, the next act's, and how far they have, 0 to 1 over an act's last bar and 0 the rest of the time.
+		 */
+		EScreenLook NextLook = EScreenLook::Corona;
+		double ActCross = 0.0;
 
 		/** The cue's graphic. */
 		EScreenMotif Motif = EScreenMotif::Wipe;
@@ -383,7 +395,7 @@ namespace Perihelion
 		/** The sparks the flame units throw with each burst. */
 		FEffectCue Sparks;
 
-		/** The fireballs' brightness, 0 to 1: up within .19 s of the burst, out between .54 and 1.06 s; it lights the stage and dims the heads. */
+		/** The fireballs' brightness, 0 to 1: up within .19 s of the burst, out between .54 and 1.06 s; it lights the stage. */
 		double FlameLevel = 0.0;
 
 		/** The CO2 jets' blast: 4.4 s of every 7.5 s through acts 4 and 5. */
@@ -417,6 +429,11 @@ namespace Perihelion
 		/** Whether the baffles are flown in: the three slatted panels, 65 m by 2.56 m, hung across the stage over the rig (18.9 to 22.2 m up, from 12 m behind to 1.6 m in front of the
 		 * wall's line), which close the space over the stage in acts 4 and 5 and are out of sight otherwise. The LED wall's wing screens, five a side, always show. */
 		bool bAreBafflesFlownIn = false;
+
+		/**
+		 * Whether the programmer holds the act against the score's clock: it then plays on, where the score crosses into the next over an act's last bar.
+		 */
+		bool bIsActHeld = false;
 
 		/** Whether the solo view shows its own set, with its own palette and no cue or effects, while the main stage is hidden. */
 		bool bIsSolo = false;

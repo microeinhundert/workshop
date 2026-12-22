@@ -1,11 +1,41 @@
 #include "Misc/AutomationTest.h"
 
-#include "FixtureAim.h"
 #include "FixtureColor.h"
 #include "Score.h"
 #include "Tests/DesignSample.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+
+namespace
+{
+	/**
+	 * A colour's hue as a head's flags can make it, its brightest band at full (the dimmer carries the brightness) and none darker than the flags' leak.
+	 */
+	FLinearColor HueOf(const FLinearColor& Color)
+	{
+		const float Leak = static_cast<float>(Perihelion::Personalities::Profile.FlagLeak);
+		const FLinearColor Hue = Color / FMath::Max3(Color.R, Color.G, Color.B);
+
+		return FLinearColor(FMath::Max(Hue.R, Leak), FMath::Max(Hue.G, Leak), FMath::Max(Hue.B, Leak), 1.0f);
+	}
+
+	/**
+	 * The colour a head's flags, correction and wheel let through of its source's white.
+	 */
+	FLinearColor MadeBy(const Perihelion::FFixtureState& Channels)
+	{
+		return Perihelion::FixtureColor::TransmissionOf({.Cyan = Channels.Cyan, .Magenta = Channels.Magenta, .Yellow = Channels.Yellow, .Cto = Channels.Cto, .ColorWheel = Channels.ColorWheel}, Perihelion::Personalities::Profile);
+	}
+
+	/**
+	 * Whether the channels the score plays on a head are ones a head has.
+	 */
+	bool IsInRange(const Perihelion::FFixtureState& Channels)
+	{
+		return FMath::IsWithinInclusive(Channels.Pan, -180.0, 180.0) && FMath::IsWithinInclusive(Channels.Tilt, 0.0, 180.0) && FMath::IsWithinInclusive(Channels.Dimmer, 0.0, 1.0) && FMath::IsWithinInclusive(Channels.Shutter, 0.0, 1.0) && Channels.Zoom > 0.0 &&
+			   Channels.Zoom < 60.0;
+	}
+}
 
 BEGIN_DEFINE_SPEC(FFixturesSpec, "Perihelion.Fixtures", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FFixturesSpec)
@@ -14,7 +44,7 @@ void FFixturesSpec::Define()
 {
 	using namespace Perihelion;
 
-	It(TEXT("aims, dims, colours, zooms and chases every head as the design does at every sampled moment, the chases and the colour's brightness on the dimmer and the hue on the flags"), [this]() {
+	It(TEXT("colours every head as the design does at every sampled moment, the hue on the flags and the shutter open"), [this]() {
 		const TValueOrError<DesignSample::FSample, FString>& Sample = DesignSample::Load();
 
 		if (!TestTrue(Sample.HasError() ? *Sample.GetError() : TEXT("Design sample"), Sample.HasValue()))
@@ -22,19 +52,7 @@ void FFixturesSpec::Define()
 			return;
 		}
 
-		const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
-		DesignSample::FDeviation Aim(TEXT("aim (°)"), 0.1);
-		DesignSample::FDeviation Tilt(TEXT("tilt (°)"), 0.1);
-		// The Iris closes every stage head on one point. The design aimed a rail's heads from their rest position across the stage, so as a rail rocks they missed the point by up to 0.6°; the score
-		// aims them from where they hang, and they meet it.
-		DesignSample::FDeviation IrisAim(TEXT("aim of the rails' heads under the Iris (°)"), 1.0);
-		DesignSample::FDeviation IrisTilt(TEXT("tilt of the rails' heads under the Iris (°)"), 1.0);
-		// A tenth of a percent: the finale's picked-out heads sit at a few percent, so a looser bound would let their levels drift unseen.
-		DesignSample::FDeviation Dimmer(TEXT("dimmer"), 0.001);
 		DesignSample::FDeviation Color(TEXT("colour"), 1.0 / 255.0);
-		// A hundredth of a degree: the narrowest beams open only 1.2°, so a tenth would hide a change of the lens.
-		DesignSample::FDeviation Zoom(TEXT("zoom (°)"), 0.01);
-		// The chases run on the dimmer, so the shutter stands open.
 		DesignSample::FDeviation Shutter(TEXT("shutter"), 0.0);
 
 		for (const DesignSample::FMoment& Moment : Sample.GetValue().Moments)
@@ -44,7 +62,7 @@ void FFixturesSpec::Define()
 				continue;
 			}
 
-			if (!TestEqual(TEXT("Heads sampled"), Moment.Fixtures.Num(), ReferenceFixtureCount))
+			if (!TestEqual(TEXT("Heads sampled"), Moment.HeadColors.Num(), ReferenceFixtureCount))
 			{
 				return;
 			}
@@ -53,58 +71,28 @@ void FFixturesSpec::Define()
 
 			for (int32 Index = 0; Index < ReferenceFixtureCount; ++Index)
 			{
-				const FRigFixture& Fixture = Fixtures[Index];
 				const FFixtureState& Channels = Frame.Fixtures[Index];
-				const DesignSample::FFixtureRow& Row = Moment.Fixtures[Index];
-				const double CarrierTilt = Fixture.Carrier == ECarrier::Rail ? Frame.Rails[Fixture.CarrierIndex].Tilt : Fixture.Carrier == ECarrier::FlownBatten ? Frame.Flown[Fixture.CarrierIndex].Tilt : 0.0;
-				const FVector Designed = FixtureAim::Direction(Fixture.Mounting, CarrierTilt, FixtureAim::FPanTilt{Row.Pan, Row.Tilt});
-				const FVector Pointed = FixtureAim::Direction(Fixture.Mounting, CarrierTilt, FixtureAim::FPanTilt{Channels.Pan, Channels.Tilt});
 				const FString Where = FString::Printf(TEXT("%.3f s head %d"), Moment.Seconds, Index);
-
-				// The pan is only defined away from the base's axis, so the aim is compared as the angle between the beams.
-				const bool bIsIrisOnRail = Fixture.Carrier == ECarrier::Rail && Frame.Show.Cue.Cue.Focus == ECueFocus::Iris && Frame.Show.Cue.Level > 0.0;
-				(bIsIrisOnRail ? IrisAim : Aim).Add(0.0, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Designed | Pointed, -1.0, 1.0))), Where);
-				(bIsIrisOnRail ? IrisTilt : Tilt).Add(Row.Tilt, Channels.Tilt, Where);
-				// The design dimmed a head by its dimmer, its colour's brightness and its shutter's chase; the head dims all of it with its dimmer, its colour from flags that leave a band no darker
-				// than their leak.
-				const double Brightest = FMath::Max3(Row.Color.R, Row.Color.G, Row.Color.B);
-				Dimmer.Add(Row.Dimmer * FMath::Min(Brightest, 1.0) * Row.Shutter, Channels.Dimmer, Where);
-
-				if (Brightest > 0.0)
-				{
-					const float Leak = static_cast<float>(Personalities::Profile.FlagLeak);
-					const FLinearColor Hue = Row.Color / static_cast<float>(Brightest);
-					const FLinearColor Made = FixtureColor::TransmissionOf({.Cyan = Channels.Cyan, .Magenta = Channels.Magenta, .Yellow = Channels.Yellow, .Cto = Channels.Cto, .ColorWheel = Channels.ColorWheel}, Personalities::Profile);
-					Color.Add(FLinearColor(FMath::Max(Hue.R, Leak), FMath::Max(Hue.G, Leak), FMath::Max(Hue.B, Leak), 1.0f), Made, Where);
-				}
-
-				Zoom.Add(Row.Zoom, Channels.Zoom, Where);
+				Color.Add(HueOf(Moment.HeadColors[Index]), MadeBy(Channels), Where);
 				Shutter.Add(1.0, Channels.Shutter, Where);
 			}
 		}
 
-		Aim.Report(*this);
-		Tilt.Report(*this);
-		IrisAim.Report(*this);
-		IrisTilt.Report(*this);
-		Dimmer.Report(*this);
 		Color.Report(*this);
-		Zoom.Report(*this);
 		Shutter.Report(*this);
 	});
 
 	It(TEXT("keeps every channel in its range through the whole score"), [this]() {
-		for (double Seconds = 0.0; Seconds < Score::LoopSeconds; Seconds += 0.7)
+		for (int32 Step = 0; Step < 129; ++Step)
 		{
+			const double Seconds = Step * 0.7;
 			const FShowFrame Frame = Score::FrameAt(Seconds, false);
 
 			for (int32 Index = 0; Index < FixtureCount; ++Index)
 			{
 				const FFixtureState& Channels = Frame.Fixtures[Index];
-				const bool bIsInRange = Channels.Pan >= -180.0 && Channels.Pan <= 180.0 && Channels.Tilt >= 0.0 && Channels.Tilt <= 180.0 && Channels.Dimmer >= 0.0 && Channels.Dimmer <= 1.0 && Channels.Shutter >= 0.0 && Channels.Shutter <= 1.0 &&
-										Channels.Zoom > 0.0 && Channels.Zoom < 60.0;
 
-				if (!bIsInRange)
+				if (!IsInRange(Channels))
 				{
 					AddError(FString::Printf(TEXT("Head %d at %.1f s: pan %.2f, tilt %.2f, dimmer %.3f, zoom %.2f, shutter %.3f."), Index, Seconds, Channels.Pan, Channels.Tilt, Channels.Dimmer, Channels.Zoom, Channels.Shutter));
 					return;
@@ -117,15 +105,10 @@ void FFixturesSpec::Define()
 		const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
 		TBitArray<> bIsLit(false, FixtureCount);
 
-		// The circuit chases run on the dimmer, so a head counts as lit where it lights at any moment of the act without an answer cue, a second in from either end.
-		for (double Seconds = 61.0; Seconds < 74.0; Seconds += 0.05)
+		// A head counts as lit where it lights at any moment of the act, up to its last bar, over which the light crosses into the next act's.
+		for (int32 Step = 0; Step < 260; ++Step)
 		{
-			const FShowFrame Frame = Score::FrameAt(Seconds, false);
-
-			if (Frame.Show.Cue.Level > 0.0)
-			{
-				continue;
-			}
+			const FShowFrame Frame = Score::FrameAt(60.0 + Step * 0.05, false);
 
 			for (int32 Index = 0; Index < FixtureCount; ++Index)
 			{

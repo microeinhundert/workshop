@@ -20,7 +20,7 @@ namespace Perihelion::ShowParameters
 	/** The beat with its fraction, 0 to 192 (`FShowClock::Beat`). */
 	inline constexpr const TCHAR* Beat = TEXT("Beat");
 
-	/** The kick's envelope, 0 to 1: 1 on each beat, falling toward 0 until the next (`FShowClock::Pulse`). */
+	/** The kick's envelope, 0 to 1: up to 1 within a sixth of each beat, falling toward 0 until the next (`FShowClock::Pulse`). */
 	inline constexpr const TCHAR* Pulse = TEXT("Pulse");
 
 	/** The beats into the phrase, 0 to 16; the answer cue runs from beat 8 (`FShowClock::PhraseBeat`). */
@@ -34,6 +34,16 @@ namespace Perihelion::ShowParameters
 
 	/** The LED wall's look for the act, 0 to 5, an `EScreenLook` (`FScreenState::Look`). */
 	inline constexpr const TCHAR* ScreenLook = TEXT("ScreenLook");
+
+	/**
+	 * The look the wall crosses into over an act's last bar, 0 to 5, an `EScreenLook` (`FScreenState::NextLook`).
+	 */
+	inline constexpr const TCHAR* NextScreenLook = TEXT("NextScreenLook");
+
+	/**
+	 * How far the pictures have crossed into the next act's, 0 to 1 over an act's last bar and 0 the rest of the time (`FScreenState::ActCross`).
+	 */
+	inline constexpr const TCHAR* ActCross = TEXT("ActCross");
 
 	/** The LED wall's graphic during the answer cue, 0 to 5, an `EScreenMotif` (`FScreenState::Motif`). */
 	inline constexpr const TCHAR* ScreenMotif = TEXT("ScreenMotif");
@@ -78,6 +88,8 @@ namespace Perihelion::ShowParameters
 		Act,
 		CueLevel,
 		ScreenLook,
+		NextScreenLook,
+		ActCross,
 		ScreenMotif,
 		MotifLevel,
 		BackdropLevel,
@@ -104,6 +116,8 @@ namespace Perihelion::ShowParameters
 		{EShowScalar::Act, Act, 0.0f},
 		{EShowScalar::CueLevel, CueLevel, 0.0f},
 		{EShowScalar::ScreenLook, ScreenLook, 0.0f},
+		{EShowScalar::NextScreenLook, NextScreenLook, 0.0f},
+		{EShowScalar::ActCross, ActCross, 0.0f},
 		{EShowScalar::ScreenMotif, ScreenMotif, 0.0f},
 		{EShowScalar::MotifLevel, MotifLevel, 0.0f},
 		{EShowScalar::BackdropLevel, BackdropLevel, 1.0f},

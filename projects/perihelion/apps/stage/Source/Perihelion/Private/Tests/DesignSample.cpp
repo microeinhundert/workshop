@@ -15,10 +15,8 @@ namespace Perihelion::DesignSample
 			static const TMap<FString, int32> Counts = {
 				{TEXT("rig"), 11},
 				{TEXT("time"), 3},
-				{TEXT("state"), 27},
-				{TEXT("rail"), 5},
-				{TEXT("flown"), 5},
-				{TEXT("fixture"), 10},
+				{TEXT("state"), 26},
+				{TEXT("fixture"), 5},
 				{TEXT("projector"), 8},
 				{TEXT("beam"), 5},
 			};
@@ -78,7 +76,6 @@ namespace Perihelion::DesignSample
 			State.Act = Cells.Integer();
 			State.Phrase = Cells.Integer();
 			State.Bar = Cells.Integer();
-			State.Pulse = Cells.Number();
 			State.CueLevel = Cells.Number();
 			State.CueBeat = Cells.Number();
 			State.Focus = Cells.Integer();
@@ -152,26 +149,10 @@ namespace Perihelion::DesignSample
 				{
 					Sample.Moments.Last().State = ReadState(Cells);
 				}
-				else if (Record == TEXT("rail") || Record == TEXT("flown"))
-				{
-					Cells.Integer();
-					FTrussRow Row;
-					Row.Height = Cells.Number();
-					Row.Tilt = Cells.Number();
-					Row.Travel = Cells.Number();
-					(Record == TEXT("rail") ? Sample.Moments.Last().Rails : Sample.Moments.Last().Flown).Add(Row);
-				}
 				else if (Record == TEXT("fixture"))
 				{
 					Cells.Integer();
-					FFixtureRow Row;
-					Row.Pan = Cells.Number();
-					Row.Tilt = Cells.Number();
-					Row.Dimmer = Cells.Number();
-					Row.Color = Cells.Color();
-					Row.Zoom = Cells.Number();
-					Row.Shutter = Cells.Number();
-					Sample.Moments.Last().Fixtures.Add(Row);
+					Sample.Moments.Last().HeadColors.Add(Cells.Color());
 				}
 				else if (Record == TEXT("projector"))
 				{

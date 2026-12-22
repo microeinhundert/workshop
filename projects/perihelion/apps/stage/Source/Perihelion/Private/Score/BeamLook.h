@@ -6,19 +6,24 @@
 #include "ShowFrame.h"
 
 /**
- * How the score programs one head before its channels are set: a focus direction, an intensity, a colour and a beam that covers a spot of a given radius at a given throw. The looks of the acts,
- * the answer cues and the chases each shape it in turn.
+ * How the score programs one head before its channels are set: a focus direction, a level, a colour and a beam that covers a spot of a given radius at a given throw. The looks of the acts and
+ * the answer cues each give one, and a head crosses between them.
  */
 namespace Perihelion::Score
 {
 	/** One head's programmed beam. */
 	struct FBeamLook
 	{
-		/** Where the beam points, a unit direction of the stage plan. */
+		/** Where the beam points, a direction of the stage plan of any length above 0. */
 		FVector Focus = FVector::UpVector;
 
-		/** The intensity, in the score's units: `FullIntensity` is a dimmer at full. */
-		double Intensity = 0.0;
+		/** The level, 0 to 1 of the head's full output. */
+		double Level = 0.0;
+
+		/**
+		 * How much of an answer cue's light the act gives the head, 0 to 1: all of it but in the finale, which stays nearly dark and picks out a few heads.
+		 */
+		double CueShare = 1.0;
 
 		/** The colour, linear. */
 		FLinearColor Color = FLinearColor::Black;
@@ -30,8 +35,26 @@ namespace Perihelion::Score
 		double Throw = 40.0;
 	};
 
-	/** The intensity of a dimmer at full: the brightest moment of the score (an apron head at the crest of the Open cue's wave) sits just under it. */
-	inline constexpr double FullIntensity = 3.2;
+	/**
+	 * What an answer cue asks of one head.
+	 */
+	struct FCueShape
+	{
+		/**
+		 * The level the head comes to, 0 to 1 of its full output.
+		 */
+		double Level = 0.0;
+
+		/**
+		 * The radius of the spot it opens or closes to at its look's throw, metres, where the cue changes it.
+		 */
+		TOptional<double> Spread;
+
+		/**
+		 * Where it points, a direction of the stage plan, where the cue aims it.
+		 */
+		TOptional<FVector> Focus;
+	};
 
 	/** The radius of a head's front lens, metres: the beam starts this wide. */
 	inline constexpr double LensRadius = 0.133;
@@ -39,15 +62,33 @@ namespace Perihelion::Score
 	/** Where a head hangs now, in the stage plan, metres: its carrier's height and tilt applied to its mounting position. */
 	FVector PlanPositionOf(const FRigFixture& Fixture, const FTrussState* Carrier);
 
-	/** The act's look for one head: its focus, intensity, colour and beam as the act programs its group, with the flown banks fanning out as they travel down. */
-	FBeamLook ActLook(const FShowState& State, const FRigFixture& Fixture, double CarrierTravel);
+	/**
+	 * A gap column head's direction in the column's fan over the audience: the lowest head into the front of it, each one above higher, the top one well over it, all a touch in toward the hall's
+	 * centre and leaning to the other side than their neighbours. A hundred heads aimed into the watcher's eyes melt into one bright wall; fanned out, only a few cross any one eye and the
+	 * others stand as beams.
+	 */
+	FVector FanOverAudience(const FRigFixture& Fixture);
 
-	/** The phrase's answer cue over a head's look, as far as the cue has taken over. */
-	FBeamLook WithAnswerCue(const FBeamLook& Look, const FShowState& State, const FRigFixture& Fixture, const FVector& PlanPosition);
+	/**
+	 * An act's look for one head: its focus, level, colour and beam as the act programs its group, with the flown banks fanning out as they travel down. The act is the clock's, the one it leaves
+	 * or the one it enters (`FActChange`).
+	 */
+	FBeamLook ActLook(const FShowState& State, int32 Act, const FRigFixture& Fixture, double CarrierTravel);
 
-	/** The accents that hand the light along the rows and between the rows, which also dim the heads while the flames burn. */
-	double HandOff(const FShowState& State, const FRigFixture& Fixture, const FVector& PlanPosition);
+	/**
+	 * Whether a cue takes a group: its heads go dark, move onto their marks in black and open with the cue, while the others hold the look below it.
+	 */
+	bool IsTaken(ECueFocus Focus, EFixtureGroup Group);
 
-	/** The circuit chase: four interleaved circuits per row, of which one or two are open and only neighbours crossfade. The shutter's opening, 0 to 1. */
-	double CircuitChase(double Beat, const FRigFixture& Fixture);
+	/**
+	 * What a cue asks of one head at a beat of the cue, over the level its look has. The movement runs on past the cue's eight beats, so a head that eases back out of it starts at the speed it
+	 * had.
+	 */
+	FCueShape CueShapeOf(ECueFocus Focus, double CueBeat, const FRigFixture& Fixture, const FVector& PlanPosition, double LookLevel);
+
+	/**
+	 * How far a head's circuit is open, 0 to 1. The heads of a row take turns on four interleaved circuits, two neighbours of which are open: every sixteen beats one hands its light to the next
+	 * over eight, so a row's picture changes while the light it gives does not.
+	 */
+	double CircuitShare(double Beat, const FRigFixture& Fixture);
 }

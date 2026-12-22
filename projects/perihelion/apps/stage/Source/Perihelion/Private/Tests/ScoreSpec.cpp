@@ -84,8 +84,17 @@ void FScoreSpec::Define()
 			TestEqual(TEXT("Phrase"), Clock.Phrase, 2);
 			TestEqual(TEXT("Bar"), Clock.Bar, 8);
 			TestEqual(TEXT("Phrase beat"), Clock.PhraseBeat, 3.2, 1e-9);
-			TestEqual(TEXT("Pulse"), Clock.Pulse, FMath::Exp(-1.0), 1e-9);
 			TestEqual(TEXT("Tempo"), Clock.Tempo, 128.0);
+		});
+
+		It(TEXT("swells the kick over 75 ms from every beat, and lets it fall until the next"), [this]() {
+			constexpr double BeatSeconds = 60.0 / 128.0;
+
+			TestEqual(TEXT("On the beat"), Score::ClockAt(8.0 * BeatSeconds).Pulse, 0.0, 0.02);
+			TestEqual(TEXT("37.5 ms later"), Score::ClockAt(8.0 * BeatSeconds + 0.0375).Pulse, 0.5, 1e-6);
+			TestEqual(TEXT("75 ms later"), Score::ClockAt(8.0 * BeatSeconds + 0.075).Pulse, 1.0, 1e-6);
+			TestEqual(TEXT("A fifth of a beat after that"), Score::ClockAt(8.36 * BeatSeconds).Pulse, FMath::Exp(-1.0), 1e-6);
+			TestTrue(TEXT("Nearly gone by the next beat"), Score::ClockAt(8.999 * BeatSeconds).Pulse < 0.02);
 		});
 
 		It(TEXT("loops every 90 s, in both directions"), [this]() {
@@ -129,7 +138,6 @@ void FScoreSpec::Define()
 			}
 
 			DesignSample::FDeviation Beat(TEXT("beat"), 1e-4);
-			DesignSample::FDeviation Pulse(TEXT("pulse"), 0.01);
 			DesignSample::FDeviation CueLevel(TEXT("cue level"), 0.01);
 			DesignSample::FDeviation CueBeat(TEXT("cue beat"), 1e-4);
 			DesignSample::FDeviation Backdrop(TEXT("backdrop level"), 0.01);
@@ -158,7 +166,6 @@ void FScoreSpec::Define()
 				}
 
 				Beat.Add(Row.Beat, State.Clock.Beat, Where);
-				Pulse.Add(Row.Pulse, State.Clock.Pulse, Where);
 				CueBeat.Add(Row.CueBeat, State.Cue.Beat, Where);
 				Backdrop.Add(Row.BackdropLevel, State.Screens.BackdropLevel, Where);
 				Colors.Add(Row.Gel, State.Cue.Cue.Gel, Where + TEXT(" gel"));
@@ -174,12 +181,26 @@ void FScoreSpec::Define()
 			}
 
 			Beat.Report(*this);
-			Pulse.Report(*this);
 			CueLevel.Report(*this);
 			CueBeat.Report(*this);
 			Backdrop.Report(*this);
 			Colors.Report(*this);
 			FlameLevel.Report(*this);
+		});
+
+		It(TEXT("crosses the wall into the next act's look over an act's last bar, and round the loop's end into the first's"), [this]() {
+			constexpr double BeatSeconds = 60.0 / 128.0;
+			const FScreenState Before = Score::StateAt(59.9 * BeatSeconds, false).Screens;
+			const FScreenState Halfway = Score::StateAt(62.0 * BeatSeconds, false).Screens;
+			const FScreenState After = Score::StateAt(64.0 * BeatSeconds, false).Screens;
+			const FScreenState AtTheLoop = Score::StateAt(190.0 * BeatSeconds, false).Screens;
+
+			TestEqual(TEXT("No cross before the last bar"), Before.ActCross, 0.0);
+			TestTrue(TEXT("The breakdown's horizon"), Halfway.Look == EScreenLook::Horizon);
+			TestTrue(TEXT("Into the build's rings"), Halfway.NextLook == EScreenLook::Rings);
+			TestEqual(TEXT("Halfway across"), Halfway.ActCross, 0.5, 1e-9);
+			TestTrue(TEXT("The rings alone on the build's first beat"), After.Look == EScreenLook::Rings && After.ActCross == 0.0);
+			TestTrue(TEXT("The finale's stripes into the opening's corona"), AtTheLoop.Look == EScreenLook::MagentaStripes && AtTheLoop.NextLook == EScreenLook::Corona && AtTheLoop.ActCross > 0.0);
 		});
 
 		It(TEXT("fires the flames for 1.9 s at the start of each phrase of act 0"), [this]() {

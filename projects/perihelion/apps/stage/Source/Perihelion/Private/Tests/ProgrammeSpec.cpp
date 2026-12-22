@@ -1,0 +1,559 @@
+#include "Misc/AutomationTest.h"
+
+#include "Algo/AnyOf.h"
+
+#include "FixturePersonality.h"
+#include "RigLayout.h"
+#include "RigLights.h"
+#include "Score.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace
+{
+	/**
+	 * The step the programme is played in, seconds: a lighting desk sends its levels and positions 44 times a second.
+	 */
+	constexpr double DeskStep = 1.0 / 44.0;
+
+	/**
+	 * The desk steps of the score's 90 s loop.
+	 */
+	constexpr int32 LoopSteps = 90 * 44;
+
+	/**
+	 * The beats the score strikes an accent on (`projects/perihelion/docs/rebuild-plan.md`, decision 15): the gap columns' hits of act 3, on the first beat of each phrase and of its answer.
+	 */
+	constexpr double AccentBeats[] = {96.0, 104.0, 112.0, 120.0};
+
+	/**
+	 * The beats an accent may still be ringing for, its attack and its decay.
+	 */
+	constexpr double AccentTail = 2.0;
+
+	/**
+	 * The share of its full light under which a head counts as dark.
+	 */
+	constexpr double Dark = 1.0 / 255.0;
+
+	/**
+	 * What a flagship profile head can do: a Martin MAC Ultra Performance measured by Mike Wood for Lighting&Sound America, June 2021 (540° of pan in 4.5 s and 180° in 2.5 s, 268° of tilt in
+	 * 3.6 s and 180° in 2.8 s), as the speed and acceleration of the symmetric move that takes both times, degrees a second and a second squared.
+	 */
+	constexpr double HeadPanSpeed = 189.0;
+	constexpr double HeadPanAcceleration = 115.0;
+	constexpr double HeadTiltSpeed = 110.0;
+	constexpr double HeadTiltAcceleration = 95.0;
+
+	/**
+	 * One head's channels at one step, as far as these specs read them.
+	 */
+	struct FPlayedHead
+	{
+		/**
+		 * The pan and tilt, degrees.
+		 */
+		double Pan = 0.0;
+		double Tilt = 0.0;
+
+		/**
+		 * The light, 0 to 1 of the head's full output: what its dimmer's curve makes of the dimmer.
+		 */
+		double Light = 0.0;
+	};
+
+	/**
+	 * The show's palette at one step.
+	 */
+	struct FPlayedPalette
+	{
+		/**
+		 * The act's two colours, linear.
+		 */
+		FLinearColor Primary;
+		FLinearColor Secondary;
+	};
+
+	/**
+	 * The whole loop as the score asks it of the rig, step by step, with the two steps after its end, which are its first two again.
+	 */
+	struct FPlayedLoop
+	{
+		/**
+		 * The heads of each step, `FixtureCount` a step.
+		 */
+		TArray<FPlayedHead> Heads;
+
+		/**
+		 * The palette of each step.
+		 */
+		TArray<FPlayedPalette> Palettes;
+
+		/**
+		 * The rig's light at each step: the sum of its heads'.
+		 */
+		TArray<double> Rig;
+
+		/**
+		 * One head at one step.
+		 */
+		const FPlayedHead& At(const int32 Step, const int32 Head) const
+		{
+			return Heads[Step * Perihelion::FixtureCount + Head];
+		}
+	};
+
+	/**
+	 * The beat at a step of the loop.
+	 */
+	double BeatAt(const int32 Step)
+	{
+		return Step * DeskStep * Perihelion::Score::Tempo / 60.0;
+	}
+
+	/**
+	 * Whether an accent of the score strikes or rings between two beats.
+	 */
+	bool IsAccented(const double FromBeat, const double ToBeat)
+	{
+		return Algo::AnyOf(AccentBeats, [FromBeat, ToBeat](const double Accent) {
+			return ToBeat >= Accent - 0.05 && FromBeat <= Accent + AccentTail;
+		});
+	}
+
+	/**
+	 * Plays the loop once for every spec that reads it.
+	 */
+	const FPlayedLoop& PlayedLoop()
+	{
+		static const FPlayedLoop Loop = [] {
+			using namespace Perihelion;
+
+			constexpr int32 Steps = LoopSteps + 2;
+			FPlayedLoop Played;
+			Played.Heads.Reserve(Steps * FixtureCount);
+			Played.Palettes.Reserve(Steps);
+			Played.Rig.Reserve(Steps);
+
+			for (int32 Step = 0; Step < Steps; ++Step)
+			{
+				const FShowFrame Frame = Score::FrameAt(Step * DeskStep, false);
+				double Rig = 0.0;
+
+				for (const FFixtureState& Head : Frame.Fixtures)
+				{
+					const double Light = RigLights::Output(Head);
+					Played.Heads.Add({.Pan = Head.Pan, .Tilt = Head.Tilt, .Light = Light});
+					Rig += Light;
+				}
+
+				Played.Palettes.Add({.Primary = Frame.Show.Palette.Primary, .Secondary = Frame.Show.Palette.Secondary});
+				Played.Rig.Add(Rig);
+			}
+
+			return Played;
+		}();
+
+		return Loop;
+	}
+
+	/**
+	 * The steps at which a level has swung by a share of its peak and turned: one per flash, a rise and the fall after it.
+	 */
+	TArray<int32> FlashesOf(const TConstArrayView<double> Levels, const double Swing)
+	{
+		TArray<int32> Flashes;
+		double Extreme = Levels[0];
+		bool bIsRising = true;
+
+		for (int32 Step = 1; Step < Levels.Num(); ++Step)
+		{
+			const double Level = Levels[Step];
+
+			if (bIsRising ? Level > Extreme : Level < Extreme)
+			{
+				Extreme = Level;
+			}
+			else if (FMath::Abs(Level - Extreme) > Swing)
+			{
+				if (bIsRising)
+				{
+					Flashes.Add(Step);
+				}
+
+				bIsRising = !bIsRising;
+				Extreme = Level;
+			}
+		}
+
+		return Flashes;
+	}
+
+	/**
+	 * The most flashes that fall into any span of the given seconds.
+	 */
+	int32 MostWithin(const TConstArrayView<int32> Flashes, const double Seconds)
+	{
+		int32 Most = 0;
+		int32 First = 0;
+
+		for (int32 Last = 0; Last < Flashes.Num(); ++Last)
+		{
+			while ((Flashes[Last] - Flashes[First]) * DeskStep >= Seconds)
+			{
+				++First;
+			}
+
+			Most = FMath::Max(Most, Last - First + 1);
+		}
+
+		return Most;
+	}
+
+	/**
+	 * The mean of the rig's light over an act.
+	 */
+	double MeanOfAct(const FPlayedLoop& Loop, const int32 Act)
+	{
+		constexpr int32 ActSteps = LoopSteps / Perihelion::ActCount;
+		double Sum = 0.0;
+
+		for (int32 Step = Act * ActSteps; Step < (Act + 1) * ActSteps; ++Step)
+		{
+			Sum += Loop.Rig[Step];
+		}
+
+		return Sum / ActSteps;
+	}
+
+	/**
+	 * The largest value a sweep of the loop found, and where.
+	 */
+	struct FWorst
+	{
+		/**
+		 * The value.
+		 */
+		double Value = 0.0;
+
+		/**
+		 * The head and the step it was found at.
+		 */
+		int32 Head = 0;
+		int32 Step = 0;
+
+		/**
+		 * Takes a value where it is larger.
+		 */
+		void Take(const double Candidate, const int32 InHead, const int32 InStep)
+		{
+			if (Candidate > Value)
+			{
+				Value = Candidate;
+				Head = InHead;
+				Step = InStep;
+			}
+		}
+
+		/**
+		 * Where it was found, in the plot's and the score's words.
+		 */
+		FString Where() const
+		{
+			const Perihelion::FRigFixture& Fixture = Perihelion::RigLayout::Fixtures()[Head];
+
+			return FString::Printf(TEXT("%.3f at beat %.2f on head %d (group %d, cell %.1f)"), Value, BeatAt(Step), Head, static_cast<int32>(Fixture.Group), Fixture.Cell);
+		}
+	};
+
+	/**
+	 * The largest value a measure of one head at one step finds over the steps of the loop that count.
+	 */
+	FWorst LargestOver(const TFunctionRef<bool(int32 Step)>& Counts, const TFunctionRef<double(int32 Step, int32 Head)>& Measure)
+	{
+		FWorst Largest;
+
+		for (int32 Step = 0; Step < LoopSteps; ++Step)
+		{
+			for (int32 Head = 0; Counts(Step) && Head < Perihelion::FixtureCount; ++Head)
+			{
+				Largest.Take(Measure(Step, Head), Head, Step);
+			}
+		}
+
+		return Largest;
+	}
+
+	/**
+	 * Every step of the loop, for a measure that counts all of them.
+	 */
+	bool EveryStep([[maybe_unused]] const int32 Step)
+	{
+		return true;
+	}
+
+	/**
+	 * The spans a head stays lit for over the loop, seconds, added to a list.
+	 */
+	void AddLitSpans(const FPlayedLoop& Loop, const int32 Head, TArray<double>& Spans)
+	{
+		int32 LitSteps = 0;
+
+		for (int32 Step = 0; Step <= LoopSteps; ++Step)
+		{
+			if (Step < LoopSteps && Loop.At(Step, Head).Light > Dark)
+			{
+				++LitSteps;
+			}
+			else if (LitSteps > 0)
+			{
+				Spans.Add(LitSteps * DeskStep);
+				LitSteps = 0;
+			}
+		}
+	}
+
+	/**
+	 * How far the rig's light rises and falls back, or falls and comes back, within a span of steps: the smaller of its largest rise and its largest fall.
+	 */
+	double ThereAndBack(const TConstArrayView<double> Levels)
+	{
+		double Lowest = Levels[0];
+		double Highest = Levels[0];
+		double Rise = 0.0;
+		double Fall = 0.0;
+
+		for (const double Level : Levels)
+		{
+			Lowest = FMath::Min(Lowest, Level);
+			Highest = FMath::Max(Highest, Level);
+			Rise = FMath::Max(Rise, Level - Lowest);
+			Fall = FMath::Max(Fall, Highest - Level);
+		}
+
+		return FMath::Min(Rise, Fall);
+	}
+
+	/**
+	 * The largest channel by which two colours differ.
+	 */
+	double DifferenceOf(const FLinearColor& A, const FLinearColor& B)
+	{
+		return FMath::Max3(FMath::Abs(A.R - B.R), FMath::Abs(A.G - B.G), FMath::Abs(A.B - B.B));
+	}
+
+	/**
+	 * How fast one of a head's angles moves from a step to the next, degrees a second.
+	 */
+	double SpeedOf(const FPlayedLoop& Loop, double FPlayedHead::* const Angle, const int32 Step, const int32 Head)
+	{
+		return FMath::FindDeltaAngleDegrees(Loop.At(Step, Head).*Angle, Loop.At(Step + 1, Head).*Angle) / DeskStep;
+	}
+
+	/**
+	 * One aiming cue: its phrase and the rows it takes.
+	 */
+	struct FAimingCue
+	{
+		/**
+		 * The phrase, 0 to 11.
+		 */
+		int32 Phrase = 0;
+
+		/**
+		 * The two or three rows.
+		 */
+		TArray<Perihelion::EFixtureGroup> Rows;
+	};
+
+	/**
+	 * The score's aiming cues (`projects/perihelion/docs/rebuild-plan.md`, decision 15).
+	 */
+	TArray<FAimingCue> AimingCues()
+	{
+		using enum Perihelion::EFixtureGroup;
+
+		const TArray<Perihelion::EFixtureGroup> Open = {Apron, BackRow};
+		const TArray<Perihelion::EFixtureGroup> Cross = {RearTruss, Ladders};
+		const TArray<Perihelion::EFixtureGroup> Blade = {Apron, RearTruss};
+		const TArray<Perihelion::EFixtureGroup> Iris = {Rails, Ladders, BackRow};
+
+		return {{0, Open}, {1, Cross}, {4, Blade}, {5, Iris}, {6, Cross}, {7, Open}, {10, Blade}, {11, Iris}};
+	}
+
+	/**
+	 * The brightest any head of a cue's rows stands between two beats of the cue.
+	 */
+	FWorst BrightestOf(const FAimingCue& Cue, const double FromBeat, const double ToBeat)
+	{
+		const FPlayedLoop& Loop = PlayedLoop();
+		const double CueStart = Cue.Phrase * Perihelion::Score::BeatsPerPhrase + 8.0;
+
+		return LargestOver([CueStart, FromBeat, ToBeat](const int32 Step) {
+			return FMath::IsWithinInclusive(BeatAt(Step) - CueStart, FromBeat, ToBeat);
+		}, [&Loop, &Cue](const int32 Step, const int32 Head) {
+			return Cue.Rows.Contains(Perihelion::RigLayout::Fixtures()[Head].Group) ? Loop.At(Step, Head).Light : 0.0;
+		});
+	}
+
+	/**
+	 * The light of the dimmest and of the brightest of the gap columns' heads at a beat of the score.
+	 */
+	TPair<double, double> ColumnLightAt(const double Beat)
+	{
+		const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Beat * 60.0 / Perihelion::Score::Tempo, false);
+		TPair<double, double> Extremes(1.0, 0.0);
+
+		// The columns' heads come last in the plot.
+		for (int32 Head = Perihelion::ReferenceFixtureCount; Head < Perihelion::FixtureCount; ++Head)
+		{
+			const double Light = Perihelion::RigLights::Output(Frame.Fixtures[Head]);
+			Extremes.Key = FMath::Min(Extremes.Key, Light);
+			Extremes.Value = FMath::Max(Extremes.Value, Light);
+		}
+
+		return Extremes;
+	}
+}
+
+BEGIN_DEFINE_SPEC(FProgrammeSpec, "Perihelion.Programme", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+END_DEFINE_SPEC(FProgrammeSpec)
+
+void FProgrammeSpec::Define()
+{
+	using namespace Perihelion;
+
+	Describe(TEXT("the light"), [this]() {
+		It(TEXT("keeps a head it lights on for four beats or more at the median"), [this]() {
+			TArray<double> LitSeconds;
+
+			for (int32 Head = 0; Head < FixtureCount; ++Head)
+			{
+				AddLitSpans(PlayedLoop(), Head, LitSeconds);
+			}
+
+			LitSeconds.Sort();
+			TestTrue(TEXT("Heads that light"), LitSeconds.Num() >= FixtureCount / 2);
+
+			const double Median = LitSeconds.IsEmpty() ? 0.0 : LitSeconds[LitSeconds.Num() / 2];
+			TestTrue(FString::Printf(TEXT("A head stays lit %.2f s at the median"), Median), Median >= 4.0 * 60.0 / Score::Tempo);
+		});
+
+		It(TEXT("fades every head's level, by a tenth of full at most from one desk step to the next, outside the accents"), [this]() {
+			const FPlayedLoop& Loop = PlayedLoop();
+			const FWorst Largest = LargestOver([](const int32 Step) {
+				return !IsAccented(BeatAt(Step), BeatAt(Step + 1));
+			}, [&Loop](const int32 Step, const int32 Head) {
+				return FMath::Abs(Loop.At(Step + 1, Head).Light - Loop.At(Step, Head).Light);
+			});
+
+			TestTrue(TEXT("The largest step of a head's level, ") + Largest.Where(), Largest.Value <= 0.1);
+		});
+
+		It(TEXT("holds the rig's light steady over every beat outside the accents: it never rises and falls back by a tenth of its peak"), [this]() {
+			const TConstArrayView<double> Rig = PlayedLoop().Rig;
+			const int32 BeatSteps = FMath::RoundToInt32(60.0 / Score::Tempo / DeskStep);
+			const double Peak = FMath::Max(PlayedLoop().Rig);
+			FWorst Largest;
+
+			for (int32 Start = 0; Start + BeatSteps < LoopSteps; ++Start)
+			{
+				Largest.Take(IsAccented(BeatAt(Start), BeatAt(Start + BeatSteps)) ? 0.0 : ThereAndBack(Rig.Mid(Start, BeatSteps + 1)) / Peak, 0, Start);
+			}
+
+			TestTrue(FString::Printf(TEXT("The largest rise and fall within a beat, %.1f%% of the peak at beat %.2f"), 100.0 * Largest.Value, BeatAt(Largest.Step)), Largest.Value <= 0.1);
+		});
+
+		// ITU-R BT.1702-3 (November 2023) allows no more than three flashes in any second over a quarter of the picture, and warns of flashing that goes on for more than five seconds even within
+		// that; the rig fills the picture in most views, so its whole light is held to both.
+		It(TEXT("flashes three times at most in any second, and five at most in any five"), [this]() {
+			const FPlayedLoop& Loop = PlayedLoop();
+			const TArray<int32> Flashes = FlashesOf(Loop.Rig, 0.1 * FMath::Max(Loop.Rig));
+			const int32 InOneSecond = MostWithin(Flashes, 1.0);
+			const int32 InFiveSeconds = MostWithin(Flashes, 5.0);
+
+			TestTrue(FString::Printf(TEXT("%d flashes in one second"), InOneSecond), InOneSecond <= 3);
+			TestTrue(FString::Printf(TEXT("%d flashes in five seconds"), InFiveSeconds), InFiveSeconds <= 5);
+		});
+
+		It(TEXT("breathes over the acts: the breakdown holds under half the light of the opening, and act 2 builds from it to the drop"), [this]() {
+			const FPlayedLoop& Loop = PlayedLoop();
+			const double Opening = MeanOfAct(Loop, 0);
+			const double Breakdown = MeanOfAct(Loop, 1);
+			const double Build = MeanOfAct(Loop, 2);
+			const double Drop = MeanOfAct(Loop, 3);
+
+			TestTrue(FString::Printf(TEXT("Breakdown %.1f against the opening's %.1f"), Breakdown, Opening), Breakdown < Opening / 2.0);
+			TestTrue(FString::Printf(TEXT("Breakdown %.1f, build %.1f, drop %.1f"), Breakdown, Build, Drop), Breakdown < Build && Build < Drop);
+		});
+
+		It(TEXT("crosses from one act's colours to the next, and round the loop's end, by a twentieth at most from one desk step to the next"), [this]() {
+			const TConstArrayView<FPlayedPalette> Palettes = PlayedLoop().Palettes;
+			FWorst Largest;
+
+			for (int32 Step = 0; Step < LoopSteps; ++Step)
+			{
+				Largest.Take(DifferenceOf(Palettes[Step].Primary, Palettes[Step + 1].Primary), 0, Step);
+				Largest.Take(DifferenceOf(Palettes[Step].Secondary, Palettes[Step + 1].Secondary), 0, Step);
+			}
+
+			TestTrue(FString::Printf(TEXT("The largest step of a colour, %.3f at beat %.2f"), Largest.Value, BeatAt(Largest.Step)), Largest.Value <= 0.05);
+		});
+	});
+
+	Describe(TEXT("the accents"), [this]() {
+		It(TEXT("strikes the gap columns to a third of full on four beats of act 3, an answer apart, and lets them ring out over two beats"), [this]() {
+			for (const double Beat : AccentBeats)
+			{
+				const double Dimmest = ColumnLightAt(Beat + 0.01).Key;
+				const double Brightest = ColumnLightAt(Beat + AccentTail).Value;
+
+				// The act's red reaches a head at nine tenths of its light, which the dimmer carries.
+				TestTrue(FString::Printf(TEXT("Every head at %.3f or more on beat %.0f"), Dimmest, Beat), Dimmest >= 0.9 / 3.0);
+				TestTrue(FString::Printf(TEXT("Every head at %.3f or less two beats after beat %.0f"), Brightest, Beat), Brightest <= 0.1);
+			}
+		});
+	});
+
+	Describe(TEXT("the movement"), [this]() {
+		It(TEXT("asks no head to pan or tilt faster, or to start and stop harder, than a flagship head can"), [this]() {
+			const FPlayedLoop& Loop = PlayedLoop();
+			const auto TestAxis = [this, &Loop](const TCHAR* const Axis, double FPlayedHead::* const Angle, const double Speed, const double Acceleration) {
+				const FWorst Fastest = LargestOver(&EveryStep, [&Loop, Angle](const int32 Step, const int32 Head) {
+					return FMath::Abs(SpeedOf(Loop, Angle, Step, Head));
+				});
+				const FWorst Hardest = LargestOver(&EveryStep, [&Loop, Angle](const int32 Step, const int32 Head) {
+					return FMath::Abs(SpeedOf(Loop, Angle, Step + 1, Head) - SpeedOf(Loop, Angle, Step, Head)) / DeskStep;
+				});
+
+				TestTrue(FString::Printf(TEXT("%s, degrees a second, %s"), Axis, *Fastest.Where()), Fastest.Value <= Speed);
+				TestTrue(FString::Printf(TEXT("%s, degrees a second squared, %s"), Axis, *Hardest.Where()), Hardest.Value <= Acceleration);
+			};
+
+			TestAxis(TEXT("Pan"), &FPlayedHead::Pan, HeadPanSpeed, HeadPanAcceleration);
+			TestAxis(TEXT("Tilt"), &FPlayedHead::Tilt, HeadTiltSpeed, HeadTiltAcceleration);
+		});
+
+		It(TEXT("keeps every head's tilt inside its yoke's stop"), [this]() {
+			const FPlayedLoop& Loop = PlayedLoop();
+			const FWorst Furthest = LargestOver(&EveryStep, [&Loop](const int32 Step, const int32 Head) {
+				return Loop.At(Step, Head).Tilt;
+			});
+
+			TestTrue(TEXT("The furthest tilt, ") + Furthest.Where(), Furthest.Value <= Personalities::Profile.FurthestTilt());
+		});
+
+		It(TEXT("moves the heads a cue takes onto their marks in black and opens them on the cue's beat"), [this]() {
+			for (const FAimingCue& Cue : AimingCues())
+			{
+				const FWorst Marking = BrightestOf(Cue, -6.0, 0.0);
+				const FWorst Open = BrightestOf(Cue, 0.0, 6.0);
+
+				TestTrue(FString::Printf(TEXT("Phrase %d marks in black, %s"), Cue.Phrase, *Marking.Where()), Marking.Value <= Dark);
+				TestTrue(FString::Printf(TEXT("Phrase %d opens, %s"), Cue.Phrase, *Open.Where()), Open.Value >= 0.03);
+			}
+		});
+	});
+}
+
+#endif

@@ -192,5 +192,6 @@ bool UPerihelionVenuePart::FScreenPicture::operator==(const FScreenPicture& Othe
 	const FScreenState& A = Screens;
 	const FScreenState& B = Other.Screens;
 
-	return Seconds == Other.Seconds && A.Look == B.Look && A.Motif == B.Motif && A.MotifLevel == B.MotifLevel && A.BackdropLevel == B.BackdropLevel && A.WallLevel == B.WallLevel && Primary == Other.Primary && Secondary == Other.Secondary;
+	return Seconds == Other.Seconds && A.Look == B.Look && A.NextLook == B.NextLook && A.ActCross == B.ActCross && A.Motif == B.Motif && A.MotifLevel == B.MotifLevel && A.BackdropLevel == B.BackdropLevel && A.WallLevel == B.WallLevel &&
+		   Primary == Other.Primary && Secondary == Other.Secondary;
 }
