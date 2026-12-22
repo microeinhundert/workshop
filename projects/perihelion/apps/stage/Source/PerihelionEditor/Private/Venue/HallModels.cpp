@@ -9,7 +9,9 @@ namespace Perihelion::VenueModels
 	{
 		using namespace VenueLayout;
 
-		/** The baffles' louvres: 15 slats across each panel's height, tilted 35 degrees, between mullions every 2.5 m. */
+		/**
+		 * The baffles' louvres: 15 slats across each panel's height, tilted 35 degrees, between mullions every 2.5 m.
+		 */
 		constexpr int32 BaffleSlats = 15;
 		constexpr double BaffleSlatTiltDegrees = 35.0;
 		constexpr double BaffleMullionSpacing = 2.5;
