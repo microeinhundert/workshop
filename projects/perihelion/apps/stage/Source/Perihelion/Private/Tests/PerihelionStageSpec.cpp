@@ -17,6 +17,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What the stage actor offers a Remote Control client: its functions, its readable properties, its version and its path
+ * in the map. What a request may then ask of them is `RemoteControlGuardSpec`'s.
+ */
 BEGIN_DEFINE_SPEC(FPerihelionStageSpec, "Perihelion.PerihelionStage", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**

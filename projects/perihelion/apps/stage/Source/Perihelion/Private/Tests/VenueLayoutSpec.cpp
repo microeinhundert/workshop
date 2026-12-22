@@ -6,10 +6,14 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * Where the venue's parts stand and how large they are: the LED screens, the booth, the trusses and their hoists, the
+ * PA and the hall.
+ */
 BEGIN_DEFINE_SPEC(FVenueLayoutSpec, "Perihelion.VenueLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * The design's tolerance: a millimetre.
+ * How close a measure must be to the design sheet's, metres: a millimetre.
  */
 static constexpr double Millimetre = 0.001;
 

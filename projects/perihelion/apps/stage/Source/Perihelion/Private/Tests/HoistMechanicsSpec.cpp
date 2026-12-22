@@ -7,12 +7,19 @@
 namespace
 {
 	/**
-	 * What a variable-speed chain hoist of a touring show lifts a truss at: a CyberHoist II CH0500S by its product
-	 * sheet (Ampco Flashlight), at most 0.467 m/s and 0.933 m/s², pinned 4 m out on either side of a rail's or flown
-	 * batten's middle.
+	 * The fastest a variable-speed chain hoist of a touring show lifts a truss, metres a second: a CyberHoist II
+	 * CH0500S by its product sheet (Ampco Flashlight).
 	 */
 	constexpr double HoistSpeed = 0.467;
+
+	/**
+	 * The hardest that hoist starts and stops, metres a second squared.
+	 */
 	constexpr double HoistAcceleration = 0.933;
+
+	/**
+	 * How far out from the middle of a rail or flown batten each of its two hoists is pinned, metres.
+	 */
 	constexpr double HoistReach = 4.0;
 
 	/**
@@ -111,6 +118,10 @@ namespace
 		return Watch(Desk, Seconds, [] {});
 	}
 
+	/**
+	 * The trusses and the baffles on their hoists, watched through the desk: how they follow the Director and the
+	 * score, and how a jump lands them.
+	 */
 	BEGIN_DEFINE_SPEC(FHoistMechanicsSpec, "Perihelion.HoistMechanics", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 	/**

@@ -18,6 +18,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What the guard lets a Remote Control client ask of the stage and what it refuses, with the answer a refusal gets. It
+ * is asked directly, with no server between.
+ */
 BEGIN_DEFINE_SPEC(FRemoteControlGuardSpec, "Perihelion.RemoteControlGuard", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
@@ -236,6 +240,10 @@ void FRemoteControlGuardSpec::Define()
 
 		It(TEXT("read the stage actor's own state, one property at a time, and refuse a read of anything else"), [this]() {
 			const FString StagePath = GetDefault<APerihelionStage>()->GetPathName();
+
+			/**
+			 * Why the guard refuses a read of an object's property, none where it takes it.
+			 */
 			const auto Read = [](const FString& ObjectPath, const TCHAR* const Property) {
 				return RemoteControlGuard::RefusalOf(TEXT("/remote/object/property"), EHttpServerRequestVerbs::VERB_PUT, FString::Printf(TEXT("{\"objectPath\": \"%s\", \"propertyName\": \"%s\", \"access\": \"READ_ACCESS\"}"), *ObjectPath, Property));
 			};
@@ -349,6 +357,9 @@ void FRemoteControlGuardSpec::Define()
 												"\"Prism\": {\"Prism\": \"Circular\"}, \"PrismAngle\": {\"PrismAngle\": -45}, \"PrismSpeed\": {\"PrismSpeed\": 600}, \"Framing\": [{\"Insertion\": {\"Insertion\": 1}, \"Angle\": {}}, {}, {}, "
 												"{\"Angle\": {\"Angle\": -30}}], \"FramingRotation\": {\"FramingRotation\": 60}}}]}}"));
 
+			/**
+			 * The parameters that set one channel of head 1, its value as JSON.
+			 */
 			const auto Channel = [](const TCHAR* const Field, const TCHAR* const Value) {
 				return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"%s\": {\"%s\": %s}}}]}}"), Field, Field, Value);
 			};
@@ -374,6 +385,10 @@ void FRemoteControlGuardSpec::Define()
 			{
 				const FString Name = Groups->GetNameStringByValue(Group);
 				const int32 Size = FixtureGroupSizes[Group];
+
+				/**
+				 * The parameters that dim the group's head at an index, behind an entry that names no head.
+				 */
 				const auto Entry = [&Name](const int32 Index) {
 					return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {}}, {\"Group\": {\"Group\": \"%s\"}, \"Index\": {\"Index\": %d}, \"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"), *Name, Index);
 				};

@@ -9,6 +9,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * Which of the stage part classes the engine finds the stage actor makes components of, and in what order.
+ */
 BEGIN_DEFINE_SPEC(FStagePartClassesSpec, "Perihelion.StagePartClasses", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FStagePartClassesSpec)
 

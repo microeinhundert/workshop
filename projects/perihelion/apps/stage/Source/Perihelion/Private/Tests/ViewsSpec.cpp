@@ -27,6 +27,10 @@ namespace
 	}
 }
 
+/**
+ * Where each View's camera stands, what it looks at and through which lens, over the show and under the watcher's turn
+ * and zoom.
+ */
 BEGIN_DEFINE_SPEC(FViewsSpec, "Perihelion.Views", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FViewsSpec)
 
@@ -112,14 +116,28 @@ void FViewsSpec::Define()
 
 		It(TEXT("frames the stage from the crane as the reference's crane does at act 0 beat 4.5 and act 2 beat 68.5"), [this]() {
 			/**
-			 * The reference's crane camera at those moments, from its world matrices in the stage plan's frame: where
-			 * it stands, metres, and where it looks (the matrix's third column, negated).
+			 * Where the design has the crane's camera at one of those moments, in the stage plan.
 			 */
 			struct FReferenceCrane
 			{
+				/**
+				 * The act of the moment.
+				 */
 				int32 Act;
+
+				/**
+				 * The show time, seconds.
+				 */
 				double Seconds;
+
+				/**
+				 * Where the camera stands, metres.
+				 */
 				FVector Position;
+
+				/**
+				 * The direction it looks in, of length 1 to the digits given.
+				 */
 				FVector Forward;
 			};
 

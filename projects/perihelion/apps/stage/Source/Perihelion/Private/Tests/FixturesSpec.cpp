@@ -57,6 +57,9 @@ namespace
 	 */
 	bool IsInRange(const FFixtureState& Channels)
 	{
+		/**
+		 * Whether a value is a share, 0 to 1.
+		 */
 		const auto IsShare = [](const double Value) {
 			return Value >= 0.0 && Value <= 1.0;
 		};
@@ -98,6 +101,10 @@ namespace
 	}
 }
 
+/**
+ * What the score asks of the moving heads at any moment: the design's colours, channels a head has, no needless turns
+ * and the dark finale. How its light and movement look over the show is `ProgrammeSpec`'s.
+ */
 BEGIN_DEFINE_SPEC(FFixturesSpec, "Perihelion.Fixtures", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**

@@ -5,6 +5,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * Where the stage's props stand and which way they face: the fixtures' mounts, the front of the stage, the booth, the
+ * laser projectors and the solo set.
+ */
 BEGIN_DEFINE_SPEC(FPropsLayoutSpec, "Perihelion.PropsLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
@@ -12,6 +16,9 @@ BEGIN_DEFINE_SPEC(FPropsLayoutSpec, "Perihelion.PropsLayout", EAutomationTestFla
  */
 static constexpr double Millimetre = 0.001;
 
+/**
+ * Tests that a prop stands where the design has it, to a millimetre on each axis of the stage plan.
+ */
 void TestPlace(const FString& What, const FVector& Actual, const FVector& Expected)
 {
 	TestTrue(FString::Printf(TEXT("%s at %s, designed at %s"), *What, *Actual.ToString(), *Expected.ToString()), Actual.Equals(Expected, Millimetre));

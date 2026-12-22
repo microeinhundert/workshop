@@ -22,6 +22,9 @@ namespace
 	}
 }
 
+/**
+ * The hall's haze as a visitor would see it: how far one sees through it, and how bright a beam stands in it.
+ */
 BEGIN_DEFINE_SPEC(FStageHazeSpec, "Perihelion.StageHaze", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FStageHazeSpec)
 

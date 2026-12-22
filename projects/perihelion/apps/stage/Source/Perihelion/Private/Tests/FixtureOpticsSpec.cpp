@@ -8,6 +8,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What each element of a moving head's optical train makes of its gate's image, and what of the light it lets through.
+ * The images as the shaders draw them are looked at in captures: these run without a renderer.
+ */
 BEGIN_DEFINE_SPEC(FFixtureOpticsSpec, "Perihelion.FixtureOptics", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
@@ -362,6 +366,9 @@ void FFixtureOpticsSpec::Define()
 
 	Describe(TEXT("The engine's light function atlas"), [this]() {
 		It(TEXT("has a colour slot as fine as a tile for every tile of the heads' images and every region of the wall at once"), [this]() {
+			/**
+			 * A console variable's whole number, as `Config/DefaultEngine.ini` sets it for the run.
+			 */
 			const auto Read = [this](const TCHAR* Name) {
 				const IConsoleVariable* const Variable = IConsoleManager::Get().FindConsoleVariable(Name);
 				TestNotNull(FString(Name), Variable);

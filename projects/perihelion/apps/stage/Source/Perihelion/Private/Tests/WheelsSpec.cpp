@@ -168,6 +168,10 @@ namespace
 		return Images.Num();
 	}
 
+	/**
+	 * How the score uses the heads' gobos and prisms over the show: how much of its light goes through one, that a
+	 * wheel turns in the dark, and what the images cost in light and in tiles.
+	 */
 	BEGIN_DEFINE_SPEC(FWheelsSpec, "Perihelion.Wheels", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 	END_DEFINE_SPEC(FWheelsSpec)
 

@@ -5,6 +5,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * How the crowd's tracks move to the show: what the music makes them do, when each band of the floor hears it, how one
+ * motion changes into the next and how the desk holds the crowd's energy.
+ */
 BEGIN_DEFINE_SPEC(FCrowdMotionSpec, "Perihelion.CrowdMotion", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**

@@ -5,6 +5,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The eased move of one of a head's parts, read between the desk's steps as a frame draws it.
+ */
 BEGIN_DEFINE_SPEC(FSmoothedMotionSpec, "Perihelion.SmoothedMotion", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
@@ -94,6 +97,10 @@ void FSmoothedMotionSpec::Define()
 	It(TEXT("never passes a standing target, from rest or at full speed, and comes to rest exactly on it"), [this, Pan]() {
 		FSmoothedMotion Motion;
 		double Furthest = 0.0;
+
+		/**
+		 * Keeps the furthest the motion has reached.
+		 */
 		const auto Watch = [&Furthest](const FMotion& Now) {
 			Furthest = FMath::Max(Furthest, Now.Position);
 		};
@@ -119,11 +126,29 @@ void FSmoothedMotionSpec::Define()
 	});
 
 	It(TEXT("moves the rig's head in the times its class was measured at on the bench"), [this]() {
+		/**
+		 * A move of the rig's head beside the time a reviewer measured it at.
+		 */
 		struct FTimed
 		{
+			/**
+			 * The move, as a failure names it.
+			 */
 			const TCHAR* Move;
+
+			/**
+			 * The seconds the rig's head takes.
+			 */
 			double Seconds;
+
+			/**
+			 * The seconds measured on the bench.
+			 */
 			double Measured;
+
+			/**
+			 * How far apart the two may lie, seconds.
+			 */
 			double Tolerance;
 		};
 		const Perihelion::FFixtureSpeeds& Speeds = Perihelion::Personalities::Profile.Speeds;

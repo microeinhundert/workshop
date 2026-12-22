@@ -4,6 +4,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The log line that says what size the view renders at, which `npm run unreal:capture` reads, and when a run writes it.
+ */
 BEGIN_DEFINE_SPEC(FRenderedSizeSpec, "Perihelion.RenderedSize", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FRenderedSizeSpec)
 

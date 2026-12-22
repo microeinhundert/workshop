@@ -8,10 +8,14 @@
 namespace
 {
 	/**
-	 * What a variable-speed chain hoist of a touring show lifts a truss at: a CyberHoist II CH0500S by its product
-	 * sheet (Ampco Flashlight), at most 0.467 m/s and 0.933 m/s².
+	 * The fastest a variable-speed chain hoist of a touring show lifts a truss, metres a second: a CyberHoist II
+	 * CH0500S by its product sheet (Ampco Flashlight).
 	 */
 	constexpr double HoistSpeed = 0.467;
+
+	/**
+	 * The hardest that hoist starts and stops, metres a second squared.
+	 */
 	constexpr double HoistAcceleration = 0.933;
 
 	/**
@@ -20,10 +24,18 @@ namespace
 	constexpr double HalfLength = 4.5;
 
 	/**
-	 * The beats of the score's loop, and the step it is sampled at: a 44th of a second.
+	 * The beats of the score's loop.
 	 */
 	constexpr double LoopBeats = 192.0;
+
+	/**
+	 * The step the loop is sampled at, seconds: the desk's.
+	 */
 	constexpr double StepSeconds = 1.0 / 44.0;
+
+	/**
+	 * The steps of the score's 90 s loop.
+	 */
 	constexpr int32 LoopSteps = 90 * 44;
 
 	/**
@@ -33,6 +45,10 @@ namespace
 	TPair<double, double> FastestEnd(const TFunctionRef<Perihelion::FTrussState(double)>& StateAt)
 	{
 		TPair<double, double> Fastest(0.0, 0.0);
+
+		/**
+		 * The height of one end of the truss at a step, metres; -1 is its left end, 1 its right.
+		 */
 		const auto EndAt = [&StateAt](const int32 Step, const double Side) {
 			const Perihelion::FTrussState State = StateAt(FMath::Fmod(Step * StepSeconds * Perihelion::Score::Tempo / 60.0, LoopBeats));
 
@@ -58,6 +74,9 @@ namespace
 	}
 }
 
+/**
+ * How the score flies the battens and rocks the rails, held to what the hoists under them can lift.
+ */
 BEGIN_DEFINE_SPEC(FTrussesSpec, "Perihelion.Trusses", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**

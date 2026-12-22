@@ -80,6 +80,10 @@ namespace
 	constexpr double Moment = 16.25;
 }
 
+/**
+ * The stage's lighting desk under its commands: the transport, what the programmer holds over playback and lets go of,
+ * and the View. The heads' and hoists' own movement has its specs (`HeadMechanicsSpec`, `HoistMechanicsSpec`).
+ */
 BEGIN_DEFINE_SPEC(FDeskSpec, "Perihelion.Desk", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FDeskSpec)
 
@@ -225,6 +229,10 @@ void FDeskSpec::Define()
 		It(TEXT("crosses into the next act over an act's last bar, but plays an act programmed without its beat on"), [this]() {
 			// Beat 63.8: the breakdown leaves the back row out, the build it crosses into opens on it.
 			constexpr double LastBeat = 29.90625;
+
+			/**
+			 * The output of the brightest head of the back row as the desk asks for it, 0 to 1.
+			 */
 			const auto BrightestOfBackRow = [](const FDesk& Desk) {
 				const FShowFrame Frame = Desk.Targets();
 				double Brightest = 0.0;
@@ -526,6 +534,9 @@ void FDeskSpec::Define()
 		});
 
 		It(TEXT("programs a whole bank, one gap column's two projectors, or one bank's projectors in one gap in place of the index, and nothing for a bank with no projector in the gap"), [this]() {
+			/**
+			 * The projectors an entry programs on a desk of its own, told by the level of 0.25 the entry gives them.
+			 */
 			const auto Programmed = [](const FPerihelionLaser& Laser) {
 				FDesk Desk;
 				Desk.SetTransport(HeldAt(Moment));

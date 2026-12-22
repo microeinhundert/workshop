@@ -22,6 +22,11 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The light each moving head throws: worked out from its channels, then as the stage's spot lights, beams, lenses and
+ * yokes show it. The second half builds the stage from the meshes `npm run unreal:generate` saved: it runs after a
+ * generate.
+ */
 BEGIN_DEFINE_SPEC(FRigLightsSpec, "Perihelion.RigLights", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
@@ -151,6 +156,10 @@ static Perihelion::FShowFrame ApronGoboFrame()
 void TestApronShares(const UInstancedStaticMeshComponent& Beams)
 {
 	constexpr int32 TileIndex = 15;
+
+	/**
+	 * The tile a head's beam reads from its instance's data, -1 for none.
+	 */
 	const auto TileOf = [&Beams](const int32 Index) {
 		return FMath::RoundToInt32(Beams.PerInstanceSMCustomData[Index * Perihelion::RigLights::BeamDataFloats + TileIndex]);
 	};
@@ -299,6 +308,10 @@ void TestLightsShow(const double Seconds)
 
 	int32 Lit = 0;
 	int32 Wrong = 0;
+
+	/**
+	 * Counts an expectation that does not hold.
+	 */
 	const auto Count = [&Wrong](const bool bHolds) {
 		Wrong += bHolds ? 0 : 1;
 	};
@@ -446,6 +459,9 @@ void FRigLightsSpec::DescribeHead()
 		});
 
 		It(TEXT("concentrates more light the narrower its zoom, passing four fifths of its widest flux a third of the way up its range"), [this]() {
+			/**
+			 * The solid angle of a beam with a zoom in degrees, steradians.
+			 */
 			const auto SolidAngle = [](const double Zoom) {
 				return 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(FMath::DegreesToRadians(Zoom / 2.0)));
 			};
@@ -521,6 +537,9 @@ void FRigLightsSpec::DescribeHead()
 	});
 
 	Describe(TEXT("GlowFor"), [this]() {
+		/**
+		 * The glow of a head's front lens for its channels, through its whole optical train.
+		 */
 		const auto Glow = [](const FFixtureState& State) {
 			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
 			return RigLights::GlowFor(State, Image, RigLights::LightFor(State, Image, 1.0, State.FocusDistance));

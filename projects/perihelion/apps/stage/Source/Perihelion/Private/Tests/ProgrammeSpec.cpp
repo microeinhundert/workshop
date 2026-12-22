@@ -50,9 +50,13 @@ namespace
 	struct FPlayedHead
 	{
 		/**
-		 * The pan and tilt, degrees.
+		 * The pan, degrees.
 		 */
 		double Pan = 0.0;
+
+		/**
+		 * The tilt, degrees.
+		 */
 		double Tilt = 0.0;
 
 		/**
@@ -68,9 +72,13 @@ namespace
 	struct FPlayedPalette
 	{
 		/**
-		 * The act's two colours, linear.
+		 * The act's key colour, linear.
 		 */
 		FLinearColor Primary;
+
+		/**
+		 * The act's accent colour, linear.
+		 */
 		FLinearColor Secondary;
 	};
 
@@ -239,9 +247,13 @@ namespace
 		double Value = 0.0;
 
 		/**
-		 * The head and the step it was found at.
+		 * The head it was found at; 0 where it is the whole show's.
 		 */
 		int32 Head = 0;
+
+		/**
+		 * The step it was found at.
+		 */
 		int32 Step = 0;
 
 		/**
@@ -367,6 +379,9 @@ namespace
 	 */
 	FWorst LargestColorStepOf(const FPlayedLoop& Loop)
 	{
+		/**
+		 * How far apart two colours are in their furthest channel.
+		 */
 		const auto DifferenceOf = [](const FLinearColor& A, const FLinearColor& B) {
 			return FMath::Max3(FMath::Abs(A.R - B.R), FMath::Abs(A.G - B.G), FMath::Abs(A.B - B.B));
 		};
@@ -544,6 +559,10 @@ namespace
 		return Heads;
 	}
 
+	/**
+	 * The score's light and movement over the whole loop, step by step of the desk, held to what a viewer can watch and
+	 * a rig can do (`projects/perihelion/docs/rebuild-plan.md`, decision 15).
+	 */
 	BEGIN_DEFINE_SPEC(FProgrammeSpec, "Perihelion.Programme", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 	/**
@@ -555,6 +574,9 @@ namespace
 	{
 		for (int32 Jet = 0; Jet < Perihelion::JetCount; ++Jet)
 		{
+			/**
+			 * Tests how many heads light the jet's plume at a moment, seconds.
+			 */
 			const auto TestHeads = [this, Jet](const double Seconds, const int32 Wanted) {
 				TestEqual(FString::Printf(TEXT("Heads on jet %d at %.2f s"), Jet, Seconds), HeadsLighting(Perihelion::Score::FrameAt(Seconds, false), Jet), Wanted);
 			};
@@ -691,6 +713,10 @@ namespace
 		Describe(TEXT("the movement"), [this]() {
 			It(TEXT("asks no head to pan or tilt faster, or to start and stop harder, than its motors can"), [this]() {
 				const FPlayedLoop& Loop = PlayedLoop();
+
+				/**
+				 * Tests one of the heads' two axes against its motor's limits over the whole loop.
+				 */
 				const auto TestAxis = [this, &Loop](const TCHAR* const Axis, double FPlayedHead::* const Angle, const Mechanics::FLimits& Limits) {
 					const FWorst Fastest = LargestOver(&EveryStep, [&Loop, Angle](const int32 Step, const int32 Head) {
 						return FMath::Abs(SpeedOf(Loop, Angle, Step, Head));

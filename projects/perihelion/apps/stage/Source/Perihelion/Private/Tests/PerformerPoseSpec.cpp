@@ -11,6 +11,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What the performer does at the decks and where their hands then are, posed on the performer
+ * `npm run unreal:generate` saved under `Content/`: the spec runs after a generate.
+ */
 BEGIN_DEFINE_SPEC(FPerformerPoseSpec, "Perihelion.PerformerPose", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**

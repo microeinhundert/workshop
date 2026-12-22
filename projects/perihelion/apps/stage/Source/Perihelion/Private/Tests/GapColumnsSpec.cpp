@@ -9,6 +9,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The columns of heads and laser projectors in the backdrop's gaps: where they stand between the screens, and what the
+ * score has them do.
+ */
 BEGIN_DEFINE_SPEC(FGapColumnsSpec, "Perihelion.GapColumns", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FGapColumnsSpec)
 
@@ -22,9 +26,13 @@ namespace
 	constexpr double Millimetre = 0.001;
 
 	/**
-	 * The step the programme is sampled at, seconds, and the samples of the score's 90 s.
+	 * The step the programme is sampled at, seconds.
 	 */
 	constexpr double SampleStep = 0.25;
+
+	/**
+	 * The samples of the score's 90 s.
+	 */
 	constexpr int32 SampleCount = 360;
 
 	/**

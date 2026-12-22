@@ -4,6 +4,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * A moving head's pan and tilt against the direction its beam takes, both ways, on every mounting.
+ */
 BEGIN_DEFINE_SPEC(FFixtureAimSpec, "Perihelion.FixtureAim", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FFixtureAimSpec)
 
@@ -58,6 +61,10 @@ void FFixtureAimSpec::Define()
 			// and -170°.
 			const FVector Right(FMath::Sin(FMath::DegreesToRadians(10.0)), 0.0, -FMath::Cos(FMath::DegreesToRadians(10.0)));
 			const FVector Left(-Right.X, 0.0, Right.Z);
+
+			/**
+			 * The pan that points an upright head along a direction, taken nearest a home, degrees.
+			 */
 			const auto PanOf = [](const FVector& Wanted, const double Home) {
 				return FixtureAim::PanTiltFor(EMounting::Upright, 0.0, Wanted, Home).Pan;
 			};

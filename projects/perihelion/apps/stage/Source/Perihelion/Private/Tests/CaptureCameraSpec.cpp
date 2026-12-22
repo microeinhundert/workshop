@@ -5,6 +5,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The camera a capture places by hand: what the command line's switches make of it, and where it then stands.
+ */
 BEGIN_DEFINE_SPEC(FCaptureCameraSpec, "Perihelion.CaptureCamera", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FCaptureCameraSpec)
 

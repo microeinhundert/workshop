@@ -5,6 +5,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The plot: which heads and laser projectors the rig holds, where each hangs and what carries it.
+ */
 BEGIN_DEFINE_SPEC(FRigLayoutSpec, "Perihelion.RigLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FRigLayoutSpec)
 

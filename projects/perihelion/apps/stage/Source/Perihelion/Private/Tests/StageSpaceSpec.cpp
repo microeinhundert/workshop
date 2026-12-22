@@ -4,6 +4,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The stage plan's places and directions carried into Unreal's world: other axes, the other handedness, centimetres.
+ */
 BEGIN_DEFINE_SPEC(FStageSpaceSpec, "Perihelion.StageSpace", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FStageSpaceSpec)
 

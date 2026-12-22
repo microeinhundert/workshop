@@ -91,15 +91,28 @@ namespace
 	}
 
 	/**
-	 * The fastest, hardest and sharpest pan (x) and tilt (y) of any head over frames in a row, degrees a second, a
-	 * second squared and cubed, from the last four frames' aims.
+	 * The most any head pans (x) and tilts (y) over frames in a row, told from each head's last four aims.
 	 */
 	struct FMovesSeen
 	{
+		/**
+		 * The most speed, degrees a second.
+		 */
 		FVector2D Fastest = FVector2D::ZeroVector;
+
+		/**
+		 * The most acceleration, degrees a second squared.
+		 */
 		FVector2D Hardest = FVector2D::ZeroVector;
+
+		/**
+		 * The most change of the acceleration, degrees a second cubed.
+		 */
 		FVector2D Sharpest = FVector2D::ZeroVector;
 
+		/**
+		 * Takes the next frame, as long after the last as every other; from the fourth on they count.
+		 */
 		void See(const Perihelion::FShowFrame& Shown, const double FrameSeconds)
 		{
 			++Frames;
@@ -122,13 +135,21 @@ namespace
 		}
 
 		/**
-		 * The frames seen, and each head's last four aims, the latest last.
+		 * The frames seen.
 		 */
 		int32 Frames = 0;
+
+		/**
+		 * Each head's last four aims, the latest last.
+		 */
 		TStaticArray<TStaticArray<FVector2D, 4>, Perihelion::FixtureCount> Aims = TStaticArray<TStaticArray<FVector2D, 4>, Perihelion::FixtureCount>(InPlace, TStaticArray<FVector2D, 4>(InPlace, FVector2D::ZeroVector));
 	};
 }
 
+/**
+ * The moving heads as their mechanics have them, watched through the desk: how they follow the score and a command, how
+ * a jump and a capture's hold land them, and what they cost the game thread.
+ */
 BEGIN_DEFINE_SPEC(FHeadMechanicsSpec, "Perihelion.HeadMechanics", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FHeadMechanicsSpec)
 
@@ -140,6 +161,9 @@ void FHeadMechanicsSpec::Define()
 
 	Describe(TEXT("Playing the score"), [this, Speeds]() {
 		It(TEXT("shows every head alike at a moment, whether the stage played up to it at 24, 60 or 144 frames a second"), [this]() {
+			/**
+			 * What the stage shows after playing the same span at a frame rate.
+			 */
 			const auto PlayedAt = [](const double FramesPerSecond) {
 				FDesk Desk;
 				Desk.SetTransport(TransportAt(20.0, true));
@@ -268,6 +292,10 @@ void FHeadMechanicsSpec::Define()
 			// Half round, which has one way within its travel, then, at speed and off the desk's own beat, back.
 			constexpr double Frame = 1.0 / 220.0;
 			TArray<double> Pans;
+
+			/**
+			 * Runs the desk for some frames and keeps the head's pan of each.
+			 */
 			const auto Watch = [&Desk, &Pans](const int32 Frames) {
 				for (int32 Index = 0; Index < Frames; ++Index)
 				{

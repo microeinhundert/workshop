@@ -4,6 +4,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * A moving head's colour as its filters make it, what each filter costs of the light, and the flags for a wanted
+ * colour.
+ */
 BEGIN_DEFINE_SPEC(FFixtureColorSpec, "Perihelion.FixtureColor", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**

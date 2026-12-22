@@ -4,6 +4,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * The crowd as its layout lays it on the floor: where people stand, how densely, in what groups, how they look and that
+ * a seed always gives the same ones.
+ */
 BEGIN_DEFINE_SPEC(FCrowdLayoutSpec, "Perihelion.CrowdLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
@@ -16,6 +20,9 @@ static constexpr double BodyHeights[] = {1.80, 1.67};
  */
 static constexpr double Millimetre = 0.001;
 
+/**
+ * The stage's crowd, laid once for all the cases, which only read it.
+ */
 TArray<Perihelion::CrowdLayout::FPerson> Crowd;
 
 /**
@@ -96,8 +103,7 @@ void FCrowdLayoutSpec::Define()
 	});
 
 	Describe(TEXT("The crowd's structure"), [this]() {
-		// The design sheet's densities: at least 2.5 a square metre behind the barrier, at most 1.5 at the back, four
-		// fifths of the study's grid.
+		// The design sheet's densities: at least 2.5 a square metre behind the barrier, at most 1.5 at the back.
 		It(TEXT("packs the barrier and thins toward the back"), [this]() {
 			const double AtBarrier = DensityIn(-15.0, 15.0, 6.8, 11.0);
 			const double Middle = DensityIn(-15.0, 15.0, 30.0, 40.0);
