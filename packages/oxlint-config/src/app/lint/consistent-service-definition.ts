@@ -126,7 +126,8 @@ export const consistentServiceDefinition = defineRule({
     messages: {
       inlineContract: 'Name the shape of this service with an interface (`Context.Service<Self, Port>()(id)`), or pass the `make` that implements it and let the shape be inferred.',
       missingMake: 'A service that names only itself must pass the `make` that implements it: `Context.Service<Self>()(id, { make })`.',
-      successOfMake: 'Pass `make` to the service instead of restating its success: `Context.Service<Self>()(id, { make })`, with `static readonly layer = Layer.effect(this, this.make)`.',
+      successOfMake:
+        'Pass `make` to the service instead of restating its success: `Context.Service<Self>()(id, { make })`, with `static readonly layerNoDeps = Layer.effect(this, this.make)` while `make` still requires other services, and `static readonly layer` once it requires none.',
     },
     type: 'suggestion',
   },
