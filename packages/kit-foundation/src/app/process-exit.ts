@@ -7,6 +7,13 @@ import { Cause, type Runtime } from 'effect';
 export type ExitProcess = (code: number, beforeExit?: () => void) => void;
 
 /**
+ * Reports a defect that comes once the process is ending, on standard error.
+ */
+const reportLate = (defect: Cause.Cause<never>) => {
+  globalThis.process.stderr.write(`${Cause.pretty(defect)}\n`);
+};
+
+/**
  * Ends the process with the given code once standard output and standard error have flushed, so a kit's answer (a
  * hook's JSON, a plan) and its report are never cut off by the exit, even where writes to a pipe are asynchronous
  * (macOS). A reader that has gone ends the wait; one that keeps the pipe open and never reads holds the process, as it
@@ -15,16 +22,23 @@ export type ExitProcess = (code: number, beforeExit?: () => void) => void;
  * `node:process`, whose module facade reads every property of `process`, standard input included, when it loads.
  */
 export const exitProcess: ExitProcess = (code, beforeExit) => {
-  // The code is decided: an exception that nothing catches while the outputs flush is reported and changes it no more.
-  // Node would end the process with 1 at once, and a hook that blocks with 2 would let its tool call run.
+  // The code is decided and survives every way the process can end from here on, since a hook that blocks with 2 lets
+  // its tool call run on any other code: Node would end the process with 0 where the event loop empties first, and with
+  // 1 on an exception that nothing catches.
+  globalThis.process.exitCode = code;
   globalThis.process.on('uncaughtException', (error) => {
-    globalThis.process.stderr.write(`${Cause.pretty(Cause.die(error))}\n`);
+    reportLate(Cause.die(error));
   });
 
   globalThis.process.stdout.write('', () => {
     globalThis.process.stderr.write('', () => {
-      beforeExit?.();
-      globalThis.process.exit(code);
+      try {
+        beforeExit?.();
+      } catch (error) {
+        reportLate(Cause.die(error));
+      } finally {
+        globalThis.process.exit(code);
+      }
     });
   });
 };

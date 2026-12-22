@@ -26,6 +26,24 @@ const binModule = (processExit: string) => {
 };
 
 /**
+ * Runs a module of the given statements, which end their process with `exitProcess`: its exit code and what it printed.
+ */
+const runModule = Effect.fnUntraced(function* (statements: string) {
+  const path = yield* Path.Path;
+
+  const folder = yield* temporaryDirectory({
+    'ending.mjs': `import { exitProcess } from '${path.resolve(import.meta.dirname, '../../src/app/process-exit.ts')}';\n\n${statements}`,
+  });
+
+  return yield* runProcess(
+    ChildProcess.make('node', [path.join(folder, 'ending.mjs')], {
+      forceKillAfter: WRITE_GRACE,
+      stdin: 'ignore',
+    }),
+  );
+});
+
+/**
  * Runs a shell script in a folder of its own, with the path of a failing program that writes much to each stream in
  * `PROGRAM`: what it printed.
  */
@@ -112,29 +130,47 @@ layer(NodeServices.layer)('Process exit', (it) => {
     },
   ])('keeps the code $code where an exception nothing catches comes while the outputs flush: $thrown', ({ code, thrown }) => {
     return Effect.gen(function* () {
-      const path = yield* Path.Path;
+      const run = yield* runModule(unindent`
+        queueMicrotask(() => {
+          throw ${thrown};
+        });
 
-      const folder = yield* temporaryDirectory({
-        'late.mjs': unindent`
-          import { exitProcess } from '${path.resolve(import.meta.dirname, '../../src/app/process-exit.ts')}';
-
-          queueMicrotask(() => {
-            throw ${thrown};
-          });
-
-          exitProcess(${code});
-        `,
-      });
-
-      const run = yield* runProcess(
-        ChildProcess.make('node', [path.join(folder, 'late.mjs')], {
-          forceKillAfter: WRITE_GRACE,
-          stdin: 'ignore',
-        }),
-      );
+        exitProcess(${code});
+      `);
 
       assert.strictEqual(run.exitCode, code);
       assert.include(run.stderr, 'too late');
+    });
+  });
+
+  it.effect.each([
+    {
+      code: 0,
+    },
+    {
+      code: 2,
+    },
+  ])('ends with the code $code where its last step throws, and reports what it threw', ({ code }) => {
+    return Effect.gen(function* () {
+      const run = yield* runModule(unindent`
+        exitProcess(${code}, () => {
+          throw new Error('no last step');
+        });
+      `);
+
+      assert.strictEqual(run.exitCode, code);
+      assert.include(run.stderr, 'no last step');
+    });
+  });
+
+  it.effect('ends with its code where the process ends of itself, since an output never says it has flushed', () => {
+    return Effect.gen(function* () {
+      const run = yield* runModule(unindent`
+        globalThis.process.stdout.write = () => true;
+        exitProcess(2);
+      `);
+
+      assert.strictEqual(run.exitCode, 2);
     });
   });
 });
