@@ -78,6 +78,44 @@ export class SequenceTooShort extends Schema.TaggedError<
 }
 
 /**
+ * The picture of the open shaft shows none, so no shaped one can be measured against it.
+ */
+export class OpenShaftDark extends Schema.TaggedError<
+  OpenShaftDark,
+  {
+    readonly brand: unique symbol;
+  }
+>()('OpenShaftDark', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the file and where to place the camera.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * The haze does not show a head's beam through one of its images, while it shows the open one.
+ */
+export class ShaftsDark extends Schema.TaggedError<
+  ShaftsDark,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ShaftsDark', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names each dark picture and its share.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A pair of frames could not be set side by side: a frame is no image sharp reads, or the comparison could not be
  * written.
  */
