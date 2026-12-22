@@ -1,9 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Option, Path } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 
-import { changedPaths, headCommit, isIgnored, mergeBase, verifyCommit } from '#src/shared/lib/working-copy.ts';
+import { GitRefused } from '#src/shared/lib/git-failures.ts';
+import { changedPaths, commitCount, headCommit, isIgnored, mergeBase, verifyCommit } from '#src/shared/lib/working-copy.ts';
 import { git } from '#tests/helpers/hermetic-git.ts';
+import { printingSpawner } from '#tests/helpers/printing-spawner.ts';
 import { temporaryDirectory } from '#tests/helpers/temporary-directory.ts';
 import { DEADLINE, repository } from '#tests/helpers/working-copy-repository.ts';
 
@@ -36,6 +39,47 @@ layer(NodeServices.layer, {
 
       assert.deepStrictEqual(named, Option.some(expected));
       assert.deepStrictEqual(unknown, Option.none());
+    });
+  });
+
+  it.effect('commitCount gives how many commits a range has, and fails for a revision the repository lacks', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository();
+
+      yield* git(root, ['switch', '--quiet', '--create', 'topic']);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'First']);
+      yield* git(root, ['commit', '--quiet', '--allow-empty', '--message', 'Second']);
+
+      const beyond = yield* commitCount(root, ['main..topic'], DEADLINE);
+      const none = yield* commitCount(root, ['topic', '--not', '--branches'], DEADLINE);
+      const failure = yield* Effect.flip(commitCount(root, ['main..missing'], DEADLINE));
+
+      assert.deepStrictEqual([beyond, none], [2, 0]);
+      assert.strictEqual(failure.reason._tag, 'GitRefused');
+    });
+  });
+
+  it.effect.each([
+    {
+      printed: '0x10',
+    },
+    {
+      printed: '1e3',
+    },
+    {
+      printed: 'git-wrapper 2.1\n3',
+    },
+    {
+      printed: '',
+    },
+  ])('commitCount fails for a git that exits 0 and prints "$printed", which is no count, naming what it printed', ({ printed }) => {
+    return Effect.gen(function* () {
+      const failure = yield* commitCount('/work', ['main..topic'], DEADLINE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner(printed)), Effect.flip);
+
+      assert.include(failure.message, 'git rev-list --count main..topic in /work');
+      assert.include(failure.message, `"${printed}"`);
+      assert.instanceOf(failure.reason, GitRefused);
+      assert.strictEqual(failure.reason.exitCode, 0);
     });
   });
 

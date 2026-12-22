@@ -62,27 +62,34 @@ layer(SESSION_STATE_LAYER)('the commits of a branch its upstream lacks', (it) =>
       ahead: 12,
       printed: '12',
     },
-    {
-      ahead: 0,
-      printed: '0x10',
-    },
-    {
-      ahead: 0,
-      printed: '1e3',
-    },
-    {
-      ahead: 0,
-      printed: '3 commits',
-    },
-    {
-      ahead: 0,
-      printed: '',
-    },
   ])('are $ahead where git prints "$printed"', ({ ahead, printed }) => {
     return Effect.gen(function* () {
       const counted = yield* aheadPrinted(printed, 'refs/remotes/origin/feature');
 
       assert.deepStrictEqual(counted, Option.some(ahead));
+    });
+  });
+
+  it.effect.each([
+    {
+      printed: '0x10',
+    },
+    {
+      printed: '1e3',
+    },
+    {
+      printed: '3 commits',
+    },
+    {
+      printed: '',
+    },
+  ])('are not known where git prints "$printed", which is no count, and the read fails, naming it', ({ printed }) => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(aheadPrinted(printed, 'refs/remotes/origin/feature'));
+
+      assert.strictEqual(failure._tag, 'GitFailed');
+      assert.include(failure.message, 'git rev-list --count refs/remotes/origin/feature..refs/heads/feature in ');
+      assert.include(failure.message, `it printed no count: "${printed}"`);
     });
   });
 

@@ -1,6 +1,6 @@
-import { DigitsNumberSchema, existsWhenReadable } from '@microeinhundert/effect-kit';
-import { gitFind, gitText } from '@microeinhundert/git';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Schema, String } from 'effect';
+import { existsWhenReadable } from '@microeinhundert/effect-kit';
+import { commitCount, gitFind, gitText } from '@microeinhundert/git';
+import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, String } from 'effect';
 
 import type { Checkout } from '#src/features/session/api/git-checkout.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -45,14 +45,9 @@ const upstreamOf = Effect.fnUntraced(function* (root: string, ref: string) {
 });
 
 /**
- * Reads the count `git rev-list --count` prints.
+ * How many commits of a branch its upstream lacks, or, with no upstream, no remote has.
  */
-const decodeCount = Schema.decodeOption(DigitsNumberSchema);
-
-/**
- * The commits of a branch that its upstream lacks, or, with no upstream, that no remote has.
- */
-const commitsAhead = Effect.fnUntraced(function* (root: string, ref: string, upstream: Option.Option<string>) {
+const commitsAhead = (root: string, ref: string, upstream: Option.Option<string>) => {
   const range = Option.match(upstream, {
     onNone: () => {
       return [ref, '--not', '--remotes'];
@@ -62,10 +57,8 @@ const commitsAhead = Effect.fnUntraced(function* (root: string, ref: string, ups
     },
   });
 
-  const count = yield* gitText(root, ['rev-list', '--count', ...range], GIT_READ_DEADLINE);
-
-  return Option.getOrElse(decodeCount(count), Function.constant(0));
-});
+  return commitCount(root, range, GIT_READ_DEADLINE);
+};
 
 /**
  * The changed and untracked files of a working copy, one `git status --porcelain` line each.
@@ -109,7 +102,7 @@ const statusIn = Effect.fnUntraced(function* (touch: Touch, checkout: Checkout, 
 /**
  * What git says about a branch the session touched, read with git in its working copy; none when the working copy or
  * the branch is gone, or when the branch is checked out while one of the operations the given git dir entries show is
- * in progress. Fails with `GitFailed` when git cannot read the working copy.
+ * in progress. Fails with `GitFailed` when git cannot read the working copy, or prints no count of its commits.
  */
 export const branchStatus = Effect.fn('branchStatus')(function* (touch: Touch, markers: readonly string[]) {
   const sessionState = yield* SessionState;

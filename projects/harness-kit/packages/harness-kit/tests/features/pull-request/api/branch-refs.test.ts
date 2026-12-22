@@ -1,7 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
+import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import { countBeyond } from '#src/features/pull-request/api/branch-refs.ts';
 import { scriptedGit } from '#tests/helpers/scripted-git.ts';
 
@@ -29,26 +31,6 @@ describe('the commits a tip has beyond a base', () => {
       counted: 12,
       printed: '12',
     },
-    {
-      counted: 0,
-      printed: '0x10',
-    },
-    {
-      counted: 0,
-      printed: '1e3',
-    },
-    {
-      counted: 0,
-      printed: ' 3',
-    },
-    {
-      counted: 0,
-      printed: '3 commits',
-    },
-    {
-      counted: 0,
-      printed: '',
-    },
   ])('are $counted where git prints "$printed"', ({ counted, printed }) => {
     return Effect.gen(function* () {
       const count = yield* countedFrom({
@@ -56,6 +38,39 @@ describe('the commits a tip has beyond a base', () => {
       });
 
       assert.strictEqual(count, counted);
+    });
+  });
+
+  it.effect.each([
+    {
+      printed: '0x10',
+    },
+    {
+      printed: '1e3',
+    },
+    {
+      printed: ' 3',
+    },
+    {
+      printed: '3 commits',
+    },
+    {
+      printed: '',
+    },
+  ])('are not known where git prints "$printed", which is no count, and the read fails, naming it', ({ printed }) => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        countedFrom({
+          'rev-list --count main..feature --': printed,
+        }),
+      );
+
+      deepStrictEqual(
+        failure,
+        GitReadFailed.make({
+          message: `git rev-list --count main..feature -- in /work/repository gave no answer: it printed no count: "${printed}"`,
+        }),
+      );
     });
   });
 

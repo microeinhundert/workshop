@@ -1,9 +1,10 @@
 import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
-import { Array, Effect, Function, Option, pipe, Schema, String } from 'effect';
+import { Array, Effect, Option, pipe, Schema, String } from 'effect';
 
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { defaultBranch, sharedBranches } from '#src/features/git/lib/git-facts.ts';
+import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 
 /**
  * The output of a git read in a working copy; none when git refused it (an unknown revision, a ref that is missing).
@@ -70,12 +71,26 @@ export const commitBeyond = Effect.fnUntraced(function* (root: string, tip: stri
 const decodeCount = Schema.decodeOption(DigitsNumberSchema);
 
 /**
- * How many commits the tip has that the base lacks; 0 when either is unknown.
+ * How many commits the tip has that the base lacks; 0 when git knows one of the two not. Fails with `GitReadFailed`
+ * where git answers with anything but a count, which says nothing about the two.
  */
 export const countBeyond = Effect.fnUntraced(function* (root: string, base: string, tip: string) {
-  const output = yield* gitRead(root, ['rev-list', '--count', `${base}..${tip}`, '--']);
+  const args = ['rev-list', '--count', `${base}..${tip}`, '--'];
+  const output = yield* gitRead(root, args);
 
-  return pipe(output, Option.flatMap(decodeCount), Option.getOrElse(Function.constant(0)));
+  if (Option.isNone(output)) {
+    return 0;
+  }
+
+  const count = decodeCount(output.value);
+
+  if (Option.isNone(count)) {
+    return yield* GitReadFailed.make({
+      message: `git ${Array.join(args, ' ')} in ${root} gave no answer: it printed no count: "${output.value}"`,
+    });
+  }
+
+  return count.value;
 });
 
 /**
